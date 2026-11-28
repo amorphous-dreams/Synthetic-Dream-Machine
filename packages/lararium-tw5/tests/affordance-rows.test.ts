@@ -338,13 +338,15 @@ describe.skipIf(wikiSkip)(`the call sigil: rendered by renderCall, read back by 
   /** What a neutral call reads back as: its word and its params, a switch `true`. */
   const asRead = (word: string, call: NeutralCall) => ({ word, params: Object.fromEntries(call.args) });
 
-  test("RED: one neutral call renders as a call sigil in the house's value grammar, a switch as a bare word, an address bare", () => {
-    expect(renderCall("sigil", "get", { address: "lar:///engine.record.reads", args: [["title", "Room 4"]] })).toBe("<<~ get title=`Room 4`>>");
+  test("RED: one neutral call renders as the one act sigil, ~lares, in the house's value grammar, a switch as a bare word", () => {
+    expect(renderCall("sigil", "get", { address: "lar:///engine.record.reads", args: [["title", "Room 4"]] })).toBe("<<~ lares get=`Room 4`>>");
+    expect(renderCall("sigil", "rename", { address: "", args: [["title", "a"], ["to", "b"]] })).toBe("<<~ lares rename=`a` to=`b`>>");
+    expect(renderCall("sigil", "get", { address: "", args: [["filter", "[tag[x]]"], ["aperture", "measure"]] })).toBe("<<~ lares filter=`[tag[x]]` aperture=`measure`>>");
     const call = neutralCallOf("library.oracle.speaks recipe/default asking/<words> fresh", "lar:///x.y.z");
-    expect(renderCall("sigil", "", call)).toBe("<<~ library.oracle.speaks recipe=`default` asking=`<words>` fresh>>");
-    // A word the parser would split (an address with its scheme, a spelling with a space) rides a string literal.
-    expect(renderCall("sigil", "lar:///library.oracle.speaks", { address: "", args: [] })).toBe(`<<~ "lar:///library.oracle.speaks">>`);
-    expect(renderCall("sigil", "oracle cast", { address: "", args: [] })).toBe(`<<~ "oracle cast">>`);
+    expect(renderCall("sigil", "", call)).toBe(`<<~ lares act=\`${call.address}\` recipe=\`default\` asking=\`<words>\` fresh>>`);
+    // Every other word, an address or a spelling with a space, rides act= as a value.
+    expect(renderCall("sigil", "lar:///library.oracle.speaks", { address: "", args: [] })).toBe("<<~ lares act=`lar:///library.oracle.speaks`>>");
+    expect(renderCall("sigil", "oracle cast", { address: "", args: [] })).toBe("<<~ lares act=`oracle cast`>>");
   });
 
   test("RED: parse of render returns the call, for a backtick, a single quote, both quotes, and the seed's own ${copula} mock", () => {
@@ -364,10 +366,9 @@ describe.skipIf(wikiSkip)(`the call sigil: rendered by renderCall, read back by 
       const sigil = renderCall("sigil", "get", call);
       expect(callOfSigil(sigil, parse), sigil).toEqual(asRead("get", call));
     }
-    // A cure's word may name an address: the string literal keeps its scheme, and so does the bare scheme the parser splits.
+    // A cure's word may name an address: act= keeps its scheme.
     expect(callOfSigil(renderCall("sigil", "lar:///library.oracle.speaks", { address: "", args: [["asking", "which road?"]] }), parse)).toEqual({ word: "lar:///library.oracle.speaks", params: { asking: "which road?" } });
-    expect(callOfSigil("<<~ lar:///library.oracle.speaks asking=`x`>>", parse)).toEqual({ word: "lar:///library.oracle.speaks", params: { asking: "x" } });
-    expect(callOfSigil("<<~get title=```it's `odd` ok```>>", parse)).toEqual({ word: "get", params: { title: "it's `odd` ok" } });
+    expect(callOfSigil("<<~lares get=```it's `odd` ok```>>", parse)).toEqual({ word: "get", params: { title: "it's `odd` ok" } });
   });
 
   test("RED: THE TRIPLE-QUOTE SUBSTITUTION LAW: a value holding $(…)$ or ${…}$ rides the triple quote, which no engine substitutes", () => {
@@ -385,10 +386,14 @@ describe.skipIf(wikiSkip)(`the call sigil: rendered by renderCall, read back by 
   });
 
   test("RED: a malformed sigil refuses sigil-malformed in the parser's own measure; a value typed for a render names its cure", () => {
-    expect(() => callOfSigil("<<~ get title=`x`", parse)).toThrow(/sigil-malformed: TiddlyWiki's macro-call parser .* reads no call/);
-    expect(() => callOfSigil("<<~ get title=`x`>> and more", parse)).toThrow(/sigil-malformed: .*ending at offset 19; " and more" stays unread/);
+    expect(() => callOfSigil("<<~ lares get=`x`", parse)).toThrow(/sigil-malformed: TiddlyWiki's macro-call parser .* reads no call/);
+    expect(() => callOfSigil("<<~ lares get=`x`>> and more", parse)).toThrow(/sigil-malformed: .*ending at offset 19; " and more" stays unread/);
     expect(() => callOfSigil("<<~>>", parse)).toThrow(/sigil-malformed: .*names no verb/);
-    expect(() => callOfSigil("<<~ get title={{Room 4}}>>", parse)).toThrow(/sigil-malformed: .*title \(indirect\).*cure: <<~ get title=`\{\{Room 4\}\}`>>/);
-    expect(() => callOfSigil("<<~ get title=`x`>>", undefined)).toThrow(/sigil-malformed: no TiddlyWiki engine stands here/);
+    expect(() => callOfSigil("<<~ lares get={{Room 4}}>>", parse)).toThrow(/sigil-malformed: .*get \(indirect\).*cure: <<~ lares get=`\{\{Room 4\}\}`>>/);
+    expect(() => callOfSigil("<<~ lares get=`x`>>", undefined)).toThrow(/sigil-malformed: no TiddlyWiki engine stands here/);
+    // THE VERB HEADS RETIRED (comms-ux 12): each refuses, its cure the same call under ~lares.
+    expect(() => callOfSigil("<<~ get title=`x`>>", parse)).toThrow(/sigil-malformed: .*heads its call with `get`.*cure: <<~ lares get=`x`>>/);
+    expect(() => callOfSigil("<<~ lar:///library.oracle.speaks asking=`x`>>", parse)).toThrow(/cure: <<~ lares act=`lar:\/\/\/library\.oracle\.speaks` asking=`x`>>/);
+    expect(() => callOfSigil("<<~ \"oracle cast\">>", parse)).toThrow(/cure: <<~ lares act=`oracle cast`>>/);
   });
 });

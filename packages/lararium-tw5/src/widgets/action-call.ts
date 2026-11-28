@@ -8,7 +8,7 @@ module-type: widget
  *
  *   <$button>Read<$action-call $word="get" title="Room 4"/></$button>
  *   <$button>Preview<$action-call $word="rite kukulu" mu="_!" $result="$:/state/lares/call/kukulu"/></$button>
- *   <$button>Run it<$action-call $word="<<~ get title=`Room 4`>>"/></$button>
+ *   <$button>Run it<$action-call $word="<<~ lares get=`Room 4`>>"/></$button>
  *
  * ── A CALL STANDS AS AN ACT ─────────────────────────────────────────────────────────────────────
  * The call fires when the action fires and never at render: rendering the button, or the result tiddler, calls nothing.

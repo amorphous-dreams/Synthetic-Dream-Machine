@@ -133,7 +133,7 @@ describe.skipIf(wikiSkip)(`the record port's call ask: the glass speaks the one 
       expect(by).toMatchObject({ status: "answered", result: { echoed: "hi", carrier: { carrier: ECHO_SEAT } } });
       expect(String((by.result as Record<string, unknown>)["has"])).toContain(`carrier/${ECHO_SEAT}`);
       expect(await ask({ subject: "echo-word", args: { word: "by its spelling" } })).toMatchObject({ status: "answered", result: { echoed: "by its spelling" } });
-      expect(await ask({ subject: `<<~ "${ECHO}" word=\`by sigil\`>>` })).toMatchObject({ status: "answered", result: { echoed: "by sigil" } });
+      expect(await ask({ subject: `<<~ lares act=\`${ECHO}\` word=\`by sigil\`>>` })).toMatchObject({ status: "answered", result: { echoed: "by sigil" } });
       expect(ran).toEqual([{ word: "hi" }, { word: "by its spelling" }, { word: "by sigil" }]);
       expect(await ask({ subject: ECHO, args: {} })).toMatchObject({ status: "refused", reason: "param-needed" });
       expect(ran).toHaveLength(3);

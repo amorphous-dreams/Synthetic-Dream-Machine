@@ -60,6 +60,7 @@ describe.skipIf(wikiSkip)(`<$action-call> lands the door's answer as a tiddler${
     expect(html("<<~ lares emote=`sets down the cup`>>")).toContain("sets down the cup");
     expect(html("<<~ lares emote=`sets down the cup`>>")).not.toContain("lar-lares-call");
     expect(html("<<~ lares get=`a` put=`b`>>")).toContain("two act keys refuse");
+    expect(html("<<~ lares get=`a` filter=`[tag[b]]`>>")).not.toContain("two act keys refuse");   // filter beside get shapes the get
     expect(html("<<~ lares>>")).toContain("lar-lares-status");
   });
 });
@@ -77,5 +78,6 @@ describe("laresActOf folds ~lares the way its button does", () => {
   test("no act key opens the status door; two refuse", () => {
     expect(laresActOf({ aperture: "measure" })).toEqual({ word: LARES_STATUS_DOOR, params: { aperture: "measure" } });
     expect(() => laresActOf({ get: "a", put: "b" })).toThrow(/2 act keys/);
+    expect(laresActOf({ get: "a", filter: "[tag[b]]" })).toEqual({ word: "get", params: { title: "a", filter: "[tag[b]]" } });
   });
 });
