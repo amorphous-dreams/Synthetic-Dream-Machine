@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-refusal`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-refusal"
+role          = "code-meme: holds the refusal the door raises by code and the refusals that name a missing or doubled record"
+source-file   = "packages/lararium-mesh/src/spirit-shrine/refusal.ts"
+source-sha256 = "sha256:a3a635b80b18b1a4ec75f6da2d3d5309ed7d796b2e6b57de9897e75a12c69d26"
+title         = "lar:///ha.ka.ba/lararium/mesh/spirit-shrine-refusal"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/spirit-shrine-refusal"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+The module holds the refusal the door raises by code and the refusals that name a missing or doubled record. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/spirit-shrine/refusal.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-refusal"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZLymSAMB-AgBceLpwnhLi697EuBcTo3MVufW_S6gI1k`>>
+
+<<^ code=`&#x0004;` to=`?`>>
