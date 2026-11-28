@@ -61,8 +61,10 @@ declare const $tw: { lares?: { call?: CallFace } } | undefined;
 const callFaceOf = (): CallFace | undefined => (typeof $tw === "undefined" ? undefined : $tw?.lares?.call);
 
 let requests = 0;
+/** This page's own nonce, so two pages' presses never share a record; the request id reads no clock. */
+const pageNonce = Math.random().toString(36).slice(2, 10);
 /** A request id unique within this page's life; `$request` pins one instead. */
-const nextRequest = (): string => `${Date.now().toString(36)}-${(++requests).toString(36)}`;
+const nextRequest = (): string => `${pageNonce}-${(++requests).toString(36)}`;
 
 /** The named params of a call: every attribute not starting with `$`, a blank value left out. */
 export function callParamsOf(attributes: Readonly<Record<string, string>>): Record<string, string> {

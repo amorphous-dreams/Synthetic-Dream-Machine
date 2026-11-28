@@ -14,7 +14,7 @@ type Face = (word: string, params?: Record<string, unknown>) => Promise<Record<s
 describe.skipIf(wikiSkip)(`<$action-call> lands the door's answer as a tiddler${skipNote}`, () => {
   let e: TW5Engine;
   let real: Face | undefined;
-  const lares = (): { call?: Face } => ((e.$tw as unknown as { lares: { call?: Face } }).lares);
+  const lares = (): { call: Face | undefined } => ((e.$tw as unknown as { lares: { call: Face | undefined } }).lares);
   const fire = (action: string): void =>
     (e.$tw as unknown as { rootWidget: { invokeActionString(s: string): void } }).rootWidget.invokeActionString(action);
   const field = (title: string, key: string): string => String(e.wiki.getTiddler(title)?.fields[key] ?? "");
