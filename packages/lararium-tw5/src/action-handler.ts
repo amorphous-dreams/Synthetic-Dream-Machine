@@ -33,7 +33,6 @@
  * Meme:    lar:///ha.ka.ba/lararium/api/residency-model
  */
 
-import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { refuseTw5DocsReserved, refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
 import { wearOf } from "@lararium/mesh/repo-wear";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
@@ -103,7 +102,6 @@ import {
 } from "@lararium/mesh/override-base";
 import { carrierHashOf } from "@lararium/mesh/carrier-form";
 import { yieldToHost } from "@lararium/mesh/host-task";
-import { standoffOf } from "@lararium/mesh/standoff-watch";
 import type { HostTaskYield } from "@lararium/mesh/host-task";
 import type { SessionWorn, VerbReactor, VerbTable } from "./verb-dispatcher.js";
 import type { TW5Instance } from "./types/tiddlywiki.js";
@@ -124,7 +122,7 @@ import { pairRenames } from "./delete-gate.js";
 
 
 /**
- * The render-leg digest the Confluence gate keys on — a native record's canonical
+ * The render-leg digest the three-way gate keys on — a native record's canonical
  * carrier text hashed and ALGORITHM-TAGGED (`sha256:hex`), so it sits in the SAME
  * digest-space as `carrierHash` (the disk `diskHash` + the projector's synced-tree
  * `obsHash`). The gate's candidate-render leg (`hash`) and its current-render leg
@@ -160,7 +158,7 @@ export interface Tw5Deserializer {
   /** Render a native record to its carrier BODY + `.meta` sidecar (the file-info
    *  the projector + the ingest echo gate share). The INGEST gate reads this join as
    *  the native congruence's `render` — its tagged digest equals `carrierHash(body, meta)` — so
-   *  a native filetype runs the SAME `decideIngest` Confluence gate a memetic carrier does
+   *  a native filetype runs the SAME `decideIngest` three-way gate a memetic carrier does
    *  (echo · canonical-equivalent · conflict · ingest), never a silent last-write-wins
    *  overwrite. Native declares ∅ structure and never grades error, so the gate's
    *  ahu-fidelity + refuse legs ride dormant for it — one shape, two families. The `.meta`
@@ -593,35 +591,14 @@ async function executeRepack(access: BagAccess, bag: string, packPath: string, t
 }
 
 /** Per-ACTION-verb reactor factory. */
-/** The carriers of a wave held back for a hand: each address and the key its stand-off stands under (`holdStandoffsForHand`). */
-const HELD_FOR_HAND = new WeakMap<IngestAction, ReadonlyMap<string, string>>();
-
-/** Mark each carrier of a wave that stands off at this island's disk shore: the executor answers it `conflict`, landing nothing. */
-function holdStandoffsForHand(action: IngestAction): void {
-  const held = new Map<string, string>();
-  for (const carrier of action.carriers) {
-    const key = standoffOf(action.toBag, carrier.uri);
-    if (key !== null) held.set(carrier.uri, key);
-  }
-  if (held.size > 0) HELD_FOR_HAND.set(action, held);
-}
-
-/** The row a held carrier answers: a stand-off awaits a person's hand, and the row names the command that settles it. */
-function awaitsHandRow(uri: string, key: string): Record<string, unknown> {
-  return {
-    uri, decision: "conflict", reason: "awaits-hand", grade: "clean",
-    warnings: [`${uri} stands off at this island's disk shore (key ${key}), and settling it runs on a person's hand; nothing landed for it. The operator runs \`lares shore keep-disk ${uri} --key ${key}\` (or \`lares shore keep-records ${uri} --key ${key}\`) at their own terminal.`],
-  };
-}
-
 export function makeActionReactorFor(verb: ActionVerb, opts: ActionHandlerOptions): VerbReactor {
   return async (args, ctx) => {
     const parsed = residencyFromContext(verb, args, ctx.invocation);
     if (!parsed) throw new Error(`action-handler/${verb}: malformed args — required fields missing or wrong type`);
-    // A STAND-OFF SETTLES BY A PERSON, ON THIS LEG TOO: a wave's `unattended` flag comes from its caller, so a wave a seat
-    // asked rides unattended whatever it claims, and the gate's no-base verdict stands off rather than adopting a file over
-    // records that say something else. The socket stamps the same on every INGEST a seat or an unread peer sends
-    // (`stampUnattendedIngest`), so a wave routed into a wiki island, where no asker rides, stands off the same way.
+    // ONLY A PERSON'S GESTURE ADOPTS A FILE OVER RECORDS, ON THIS LEG TOO: a wave's `unattended` flag comes from its caller, so
+    // a wave a seat asked rides unattended whatever it claims, and where the file holds no base over records that say something
+    // else the gate answers `conflict` (`no-base`) rather than adopting it. The socket stamps the same on every INGEST a seat or
+    // an unread peer sends (`stampUnattendedIngest`), so a wave routed into a wiki island, where no asker rides, answers the same.
     const action = parsed.verb === "INGEST" && ctx.asker === "seat" && parsed.unattended !== true ? { ...parsed, unattended: true } : parsed;
     // THE TW5 DOCS LIBRARY'S NAME HOLDS ONE RELATION (`tw5-docs-name`): no CREATE mints a bag under it, and no verb writes it,
     // as a destination or as a source, before any cap ask, placement check or store reach.
@@ -636,10 +613,6 @@ export function makeActionReactorFor(verb: ActionVerb, opts: ActionHandlerOption
     // names THAT face as its owner; an unnamed wave over a face-owned layer lands only where the daemon mount owns it.
     let faceStore: LarTiddlerStore | null = null;
     if (action.verb === "INGEST") faceStore = await faceWaveTarget(action, opts.faceTarget, ctx.worn);
-    // A STAND-OFF SETTLES ON A HAND (operator ruling, 2026-11-23): a carrier that stands off at this island's disk shore names
-    // a base the gate would trust, so it lands only from a person's line (`take-disk` and `keep-disk` ride exactly such a wave).
-    // From any other asker, and whatever the frame says of itself, THAT carrier answers `conflict` and the rest of the wave lands.
-    if (action.verb === "INGEST" && askerRefusal(ctx.asker) !== null) holdStandoffsForHand(action);
     if (action.verb === "LOAD" && (action.toBag === CONTROL_HOME_ID || action.toBag === SECRET_HOME_ID)) {
       throw new VerbRefusal("private-home-load", "private-home-load: LOAD cannot target the control or secret home; land through a working layer");
     }
@@ -1266,7 +1239,7 @@ async function executeLoad(action: LoadAction, access: BagAccess, tw5?: Tw5Deser
   // in, so a bulk LOAD would hold the island's thread until its last record landed. LOAD decides nothing
   // between its slices (it reads no standing record and removes none), so a hand edit or another verb that
   // takes the turn in between cannot be overwritten by a decision made before the yield. The executors
-  // that DO decide before they write (INGEST's Confluence gate, MOVE's read-then-retract) take no yield.
+  // that DO decide before they write (INGEST's three-way gate, MOVE's read-then-retract) take no yield.
   const o = origin(action);
   // THE FORK REMEMBERS ITS BASE: LOAD writes the layer's own store, around `CompositeStore.put`, so a LOAD into a wiki's
   // working layer names each copy's override base itself (`forkingOverrideBase`).
@@ -1291,7 +1264,7 @@ async function executeLoad(action: LoadAction, access: BagAccess, tw5?: Tw5Deser
 
 
 /**
- * INGEST — disk -> records through the Confluence gate, replace-by-group apply.
+ * INGEST — disk -> records through the three-way gate, replace-by-group apply.
  * The gesture supplies diskHash + syncedHash with each carrier (it holds the
  * disk grant and the Synced tree); the island computes only the
  * currentRenderHash from its own merge seat. On an ingest decision the fresh
@@ -1445,10 +1418,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
     }
   };
 
-  const heldForHand = HELD_FOR_HAND.get(action);
   for (const sent of action.carriers) {
-    const awaiting = heldForHand?.get(sent.uri);
-    if (awaiting !== undefined) { results.push(awaitsHandRow(sent.uri, awaiting)); continue; }
     // NO RECORD, NO BASE (face-pools A5): a base the gesture read off the pool's HEAD vouches only for a record the house
     // still holds. Where the records hold nothing under the carrier, it drops, and the carrier weighs as one that holds no
     // base: the file lands as an arrival, and no echo of HEAD pins a base for a record that stands nowhere.
@@ -1492,7 +1462,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       continue;
     }
     // The verb rode a reference, never a body: resolve the carrier body from the
-    // corpus CAS (or take an inline `text`) BEFORE the Confluence gate reads it. This
+    // corpus CAS (or take an inline `text`) BEFORE the three-way gate reads it. This
     // keeps a 16MB body out of the daemon command doc; it lands here, per-carrier, in
     // the TARGET bag doc (each scalar-string field under the automerge capacity wall).
     const carrierText = await resolveCarrierText(carrier, resolveByCid);
@@ -1522,7 +1492,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
     }
 
     // Route by content, mirroring LOAD: a memetic carrier (SOH heading / no
-    // native bridge) decomposes at the shore through the Confluence gate; ANY other
+    // native bridge) decomposes at the shore through the three-way gate; ANY other
     // legal TW5 filetype rides TW5's OWN deserializer registry, keyed by its
     // extension. The registry — not a CLI-side reimplementation — owns the
     // filetype routing; the island hands the bytes to it.
@@ -1620,7 +1590,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       };
 
       if (packInfo) {
-        // A PACK reconciles PER MEMBER through the ONE Confluence gate. Each member
+        // A PACK reconciles PER MEMBER through the ONE three-way gate. Each member
         // runs the single-carrier triangle (echo · canonical-equivalent ·
         // conflict) at member grain, its content-hash the leg, REUSING `decideIngest` (no
         // new comparison logic). The aside hash map (`$:/config/OriginalTiddlerHashes`) holds
@@ -1731,7 +1701,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
         continue;
       }
 
-      // A SINGLE native carrier runs the SAME `decideIngest` Confluence gate a memetic carrier
+      // A SINGLE native carrier runs the SAME `decideIngest` three-way gate a memetic carrier
       // does, parameterized by the NATIVE congruence (the shared `nativeRender` above IS the
       // `≈`). Native declares ∅ structure (the ahu-fidelity guard no-ops) and never grades
       // error (a native deserialize throws), so the gate's refuse + ahu legs ride dormant —
