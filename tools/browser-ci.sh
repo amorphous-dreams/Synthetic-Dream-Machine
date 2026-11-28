@@ -19,9 +19,9 @@
 #                                           (default bag lar:///ha.ka.ba/bags/lares; BROWSER_CI_BAG overrides)
 #   browser-ci.sh recipe add <bag-uri>      ensure the catalog recipe exists, then add the bag to the wiki the browser mounts
 #   browser-ci.sh recipe remove <bag-uri>   `wiki remove-bag` — the swarm's negative control
-#   browser-ci.sh get <meme-uri> [--bag <slug> | --recipe <slug>]
+#   browser-ci.sh get <meme-uri> [bag=<slug> | recipe=<slug>]
 #                                           `lares get title=<meme-uri> aperture=arc`, JSON on stdout (the text rides in data.meme.text). Default reads
-#                                           AS the mounted wiki (`--recipe <slug>`, crossing as recipe=<slug>)
+#                                           AS the mounted wiki (`recipe=<slug>`)
 #   browser-ci.sh info                      one JSON object for the host QA driver: origin (qa and host views), relay URL,
 #                                           gate public key (the node's `[lararium] gate key:` boot line), the founding
 #                                           face h0 the unlock mounts (`face`), the wiki slug, the wiki document the mount resolves (`wikiDoc`) and
@@ -216,7 +216,7 @@ case "$verb" in
         # The catalog recipe exists before composition changes are applied.
         json_verb wiki init "$slug" --json >/dev/null
         # WHERE THIS LANDS: `wiki add-bag` writes the NODE's own composition (its catalog recipe), which shadows a
-        # system wiki's default (oracle) recipe for the node's mount, its live watch and `get --recipe` alike. A
+        # system wiki's default (oracle) recipe for the node's mount, its live watch and `get recipe=` alike. A
         # catalog never crosses, so an admitted leaf still mounts the default recipe.
         wikis=$(lares wiki status --json)
         if printf '%s' "$wikis" | node -e '
@@ -228,7 +228,7 @@ case "$verb" in
             const wikis = reply.data?.catalog?.wikis;
             process.exit(Array.isArray(wikis) && wikis.some((wiki) => wiki.slug === process.argv[1] && wiki.kind === "system") ? 0 : 1);
           });' "$slug"; then
-          printf '%s\n' "browser-ci: note: $slug is a [system] wiki; this verb writes the node's own recipe (its catalog), which the node's mount and \`get --recipe\` read, and which no leaf receives. An admitted leaf mounts the default recipe (oracle lararium lares): ingest into a bag that recipe stacks (the default lar:///ha.ka.ba/bags/lares) to reach a leaf (see info: recipe.leafReadsDefaultRecipe)" >&2
+          printf '%s\n' "browser-ci: note: $slug is a [system] wiki; this verb writes the node's own recipe (its catalog), which the node's mount and \`get recipe=\` read, and which no leaf receives. An admitted leaf mounts the default recipe (oracle lararium lares): ingest into a bag that recipe stacks (the default lar:///ha.ka.ba/bags/lares) to reach a leaf (see info: recipe.leafReadsDefaultRecipe)" >&2
         fi
         json_verb wiki add-bag "$slug" "$uri" --json ;;
       # remove-bag answers in prose; its exit status carries the verdict.
@@ -238,12 +238,12 @@ case "$verb" in
   get)
     [ "$#" -ge 1 ] || die "get wants a meme URI"
     uri=$1; shift
-    if [ "$#" -eq 0 ]; then set -- --recipe "$(wiki_slug)"; fi
+    if [ "$#" -eq 0 ]; then set -- "recipe=$(wiki_slug)"; fi
     case "$1" in
-      --bag|--recipe) [ "$#" -eq 2 ] || die "get takes one --bag or --recipe slug" ;;
-      *) die "get takes --bag <slug> or --recipe <slug>" ;;
+      bag=?*|recipe=?*) [ "$#" -eq 1 ] || die "get takes one bag= or recipe= slug" ;;
+      *) die "get takes bag=<slug> or recipe=<slug>" ;;
     esac
-    json_verb get "title=$uri" "${1#--}=$2" aperture=arc --json ;;
+    json_verb get "title=$uri" "$1" aperture=arc --json ;;
   info)
     slug=$(wiki_slug)
     # The runner shares the node's network namespace, so its origin names the node by localhost.
@@ -260,7 +260,7 @@ case "$verb" in
     bags=$(lares wiki status --json | node -e 'let s=""; process.stdin.on("data",c=>s+=c); process.stdin.on("end",()=>{const r=JSON.parse(s).data?.residency ?? {}; console.log([...(r.pinned ?? []), ...(r.wela ?? []).map(x=>x.url)].join("\n"));});')
     # Every document the catalog and oracle plane register is data in the JSON wiki status.
     wikis=$(lares wiki status --json)
-    # The recipe's bag stack, in the layer order `wiki status --recipe` answers. A wiki without a catalog recipe yet answers no stack.
+    # The recipe's bag stack, in the layer order `wiki status recipe=` answers. A wiki without a catalog recipe yet answers no stack.
     stack=$(lares wiki status recipe="$slug" --json 2>/dev/null | node -e 'let s=""; process.stdin.on("data",c=>s+=c); process.stdin.on("end",()=>{try{console.log((JSON.parse(s).data?.layers ?? []).map(l=>l.bag).join("\n"));}catch{}});' || true)
     INFO_ORIGIN_QA=$origin INFO_PORT=$PORT INFO_SLUG=$slug INFO_FACES=$faces INFO_GATE=$gate INFO_BAGS=$bags \
     INFO_KEY=$key INFO_WIKIS=$wikis INFO_STACK=$stack \

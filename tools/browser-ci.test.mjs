@@ -86,7 +86,7 @@ test("ingest copies the carrier in and applies it", async () => {
   const r = await run(["ingest", "bags/elyncia/ha.ka.ba/elyncia/characters/primary-characters/lady-aki.mem"]);
   assert.equal(r.status, 0);
   assert.match(r.calls, /cp .*lady-aki\.mem cid123:\/workspace\/bags\/elyncia\//);
-  assert.match(r.calls, /ingest --source \/workspace\/bags\/elyncia\/.*lady-aki\.mem --to lar:\/\/\/ha\.ka\.ba\/bags\/lares --apply --yes/);
+  assert.match(r.calls, /ingest source=\/workspace\/bags\/elyncia\/.*lady-aki\.mem to=lar:\/\/\/ha\.ka\.ba\/bags\/lares apply=true --yes/);
 });
 
 test("qa runs the command in the disposable runner; no argv carries the Docker socket", async () => {
@@ -247,7 +247,7 @@ test("BROWSER_CI_WIKI names the wiki without asking the node", async () => {
   assert.doesNotMatch(r.calls, /wiki status --json/);
 });
 
-test("get reads AS the mounted wiki by default, and takes an explicit --bag or --recipe", async () => {
+test("get reads AS the mounted wiki by default, and takes an explicit bag= or recipe=", async () => {
   const u = "lar:///ha.ka.ba/x/y";
   assert.match((await run(["get", u])).calls, / get title=lar:\/\/\/ha\.ka\.ba\/x\/y recipe=lares aperture=arc --json/);
   assert.match((await run(["get", u, "bag=aki-fixture"])).calls, / get title=\S+ bag=aki-fixture aperture=arc --json/);
