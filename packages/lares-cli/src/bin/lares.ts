@@ -118,6 +118,7 @@ import { WALK_VERBS } from "../commands/walk-cmd.js";
 import { WIKI_VERBS } from "../commands/wiki.js";
 import { freshBuildGate, needsFreshBuild } from "../build-freshness.js";
 import { VERB_SURFACE, projectOntoSurface } from "@lararium/tw5";
+import { exitAfterStreams, guardClosedStreams } from "../closed-stream.js";
 
 type Handler = (args: ParsedArgs) => Promise<number>;
 
@@ -678,12 +679,14 @@ export function runCli(): void {
   if (keyed !== null && !("refused" in keyed)) echoSet(keyed.line);
   // A BARE LINE ROUTES AS THE BARE DOOR'S ADDRESS, so a container house answers it from the vessel's own host.
   const routed = keyed !== null && !("refused" in keyed) ? [...keyed.argv] : argv.length === 0 ? [BARE_ADDRESS] : argv;
+  // A READER THAT LEFT ENDS NOTHING BY CRASH: an EPIPE on stdout or stderr names itself once and the exit reads 141 (`closed-stream`).
+  const pipes = guardClosedStreams([{ name: "stdout", stream: process.stdout }, { name: "stderr", stream: process.stderr }]);
   bridge(forwardedArgv(routed, budgetMs), COMMAND_NAMES).then((forwarded) => forwarded ?? dispatch(routed)).then(
     async (code) => {
       disarm?.();
       try { await drainStdout(); }
-      catch (err) { console.error(err); process.exitCode = 1; return; }
-      process.exitCode = code;
+      catch (err) { if (pipes.closed() === null) console.error(err); process.exitCode = exitAfterStreams(pipes, 1); return; }
+      process.exitCode = exitAfterStreams(pipes, code);
       // A forwarded call reports nothing here (the shim's exec ran the verb, and that process reports).
       await reportStanding(code);
     },
