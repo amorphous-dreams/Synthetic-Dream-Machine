@@ -119,6 +119,18 @@ export function headsOf(candidates: readonly StreamEntry[], all: readonly Stream
     .map((entry) => entry.title);
 }
 
+/**
+ * THE CHAIN (comms-ux-enacts landing 18, the stream view): a head, then the entry its `prev` names, and on back, until a `prev`
+ * names nothing the wiki holds. A cycle stops at the first title it would repeat, so a hand-made loop renders once and never
+ * hangs. Flat, never recursive: a long stream walks no deeper than a short one.
+ */
+export function chainOf(head: string, prevOf: (title: string) => string | null): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (let at: string | null = head; at !== null && !seen.has(at); at = prevOf(at)) { seen.add(at); out.push(at); }
+  return out;
+}
+
 /** True where an entry's `to` reaches the reader `me` (an instance reads its own and its entity's; an entity reads every instance's). */
 export function addressedTo(to: string | null, me: string): boolean {
   if (to === null) return false;
