@@ -21,8 +21,6 @@ export interface BagMirrorConfig {
   readonly bagId: string;
   /** Absolute filesystem path; all writes are constrained under this root. */
   readonly mirrorRoot: string;
-  /** Marks a grant intended for bag-specific recovery projection. */
-  readonly mirrorClass?: "recovery";
   /**
    * Widened grant (capability, rides the manifest's diskMirrors): the mirror
    * MAY place files DIRECTLY in the root-bags-dir — the nearest ancestor of
@@ -142,11 +140,10 @@ export function carrierBaseRelPath(uri: string): string | null {
  * stable name whole; the mirrorRoot = the bag's residency dir.
  */
 export function namedBagMirror(
-  bagId: string, scope: string, mirrorRoot: string, titlePaths?: boolean, mirrorClass?: "recovery",
-  tempLayer?: boolean,
+  bagId: string, scope: string, mirrorRoot: string, titlePaths?: boolean, tempLayer?: boolean,
 ): BagMirrorConfig {
   void scope;
-  return { bagId, mirrorRoot, ...(titlePaths ? { titlePaths } : {}), ...(mirrorClass ? { mirrorClass } : {}), ...(tempLayer ? { tempLayer } : {}) };
+  return { bagId, mirrorRoot, ...(titlePaths ? { titlePaths } : {}), ...(tempLayer ? { tempLayer } : {}) };
 }
 
 /**
@@ -315,20 +312,19 @@ export function kahuaStageMirror(projectionRoot: string, face: FaceSite): BagMir
 
 /**
  * The daemon wiki's USER temp layer mirror: `wikis/daemon/temp` projects beside its working top, under
- * `<projections>/faces/<pet name>/wikis/daemon/temp`, as a recovery-class mirror the projector reads off the layer's own store.
+ * `<projections>/faces/<pet name>/wikis/daemon/temp`, a mirror like any other: its own bag, its own root.
  */
 export function daemonTempMirror(projectionRoot: string, face: FaceSite): BagMirrorConfig {
   return {
     bagId: wikiSlotUri("daemon", "temp"),
     mirrorRoot: joinPath(faceRoot(projectionRoot, face.segment), FACE_PLANES.wiki, TEMP_LAYER_DIR),
-    mirrorClass: "recovery",
     tempLayer: true,
   };
 }
 
 /**
  * The face's daemon canon mirror: `bags/daemon-<F>` projects as a two-way canon mirror to `<projections>/faces/<pet name>/bags/daemon/`,
- * under the projections root alone (never beside a canon source), with its Confluence agreement, take-disk door and kāpae
+ * under the projections root alone (never beside a canon source), with its agreement, capture door and kāpae
  * like every other canon mirror. A meme promoted into the daemon wiki's canon lands there and survives a re-founding.
  */
 export function daemonCanonMirror(projectionRoot: string, face: FaceSite): BagMirrorConfig {
@@ -509,7 +505,7 @@ export function wikisFileToUri(instanceRoot: string, filePath: string): string |
  * THE ONE LIST THE HOUSE IGNORES inside every mirror folder: what no scan reads back, no watcher wakes on, no export carries,
  * no import restores and no adoption copies. Paths read posix, relative to the mirror's holding folder (the wave's source):
  *
- *   - `topDirs`: a workspace's own tooling at the top (`.git`, `.vscode`), the shore's render of a stand-off (`.shore`, for
+ *   - `topDirs`: a workspace's own tooling at the top (`.git`, `.vscode`), the shore's own render (`.shore`, for
  *     `lares shore`), and the `temp` layer, which mirrors its own bag beside a working folder;
  *   - `dirSuffixes`: an orphan slot's folder (`<root-stem>.orphans/`): the projector writes it beside its root, and the
  *     family's root carries those slots home;
