@@ -54,6 +54,8 @@ import { cmdDocCensus } from "./doc-census.js";
 import { fresherBagOf, fresherLines, readFresher, type FresherAsk } from "./vessel-fresher.js";
 import { cmdStandForeground, cmdStandWithWeb, cmdRestart, cmdRiteRebuild, cmdRiteRefresh } from "./scripted.js";
 import { vesselDid } from "../env.js";
+import { breathDirFromEnv, readIslandBreath } from "@lararium/node";
+import { emitAnswer } from "../render.js";
 import { runVerb } from "../verb-call.js";
 import { summaryOutput } from "../verb-result.js";
 
@@ -189,6 +191,12 @@ const SUBS: Readonly<Record<string, { readonly run: Sub }>> = {
   stand: { run: standVessel },
   stop:  { run: (a) => cmdStop(under(a)) },
   lay:   { run: (a) => cmdLay(under(a)) },
+  breath: { run: async (a) => {
+    // THE BREATH THE ISLANDS WRITE (`island-breath`): this process reads the records beside the vessel and asks the vessel nothing.
+    const breath = readIslandBreath(breathDirFromEnv());
+    emitAnswer(a, { ok: true, data: { breath }, human: () => console.log(breath === null ? "no island breath stands here (an older image, or no island breathed yet)" : breath.map((r) => `${r.state.padEnd(8)} ${r.phase}#${r.progress} ${r.wikiUri}${r.fault ? ` — ${r.fault}` : ""}`).join("\n") || "no island breathed yet") }, "lares vessel breath: read");
+    return 0;
+  } },
   read:  { run: (a) => cmdRead(under(a)) },
   release: { run: (a) => cmdRelease(under(a)) },
   floor: { run: (a) => cmdFloor(under(a)) },
