@@ -20,6 +20,10 @@
  *   the plan    tools/bench-gate.mjs `plan({ door: true, tier, changed, whole })`: merge-develop, build, cli-verbs, heleuma,
  *               affordance-pack, redeclare-unbaked, commit-build (each stops the gate when red), witnesses-fast (it carries the
  *               typecheck and the tests ratchet), then the tier's tests
+ *   a test red  a TEST step (touched-/whole-/swift-/heavy-<pkg> vitest, tool-tests, pytest) that reads red reruns ONLY its failing
+ *               files or cases alone, once (`rerunAlone`): green alone, the step reads green and the line records
+ *               `reran-alone: <files>` (floor load timed it out, never the code); red alone, a real red, the line names its
+ *               first assertion. Build, typecheck, re-bake and witness steps never rerun: their red stands as read
  *   the verdict ONE document, the keeper's shape (`verdictOf`), at `$LARES_HOUSE/cache/bench/<rev>.json` over the committed HEAD;
  *               a step that moved the tracked tree voids it (red). LARES_HOUSE comes from the environment, else
  *               ~/.lares/lares-surface.env; none named leaves the verdict unwritten, said aloud (the rite annotates, never gates)
@@ -34,7 +38,7 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { isAbsolute, join } from "node:path";
+import { isAbsolute, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PACKAGES, TIERS, checkOwes, plan, runGate, scratchEnv, touchedPackages, verdictOf } from "./bench-gate.mjs";
 import { requireFloor } from "./floor-lock.mjs";
@@ -77,9 +81,10 @@ export function floorCommand(opts, { node = process.execPath, self = SELF, floor
   return [floorRun, ...(opts.ticket ? ["--ticket", opts.ticket] : []), "--ref", opts.ref, "--", node, self, "--inside", ...inner];
 }
 
-/** The one spawn every step and every git read rides: `{ status, stdout, stderr }`, a signal or a spawn fault reading status 1. */
+/** The one spawn every step and every git read rides: `{ status, stdout, stderr }`, a signal or a spawn fault reading status 1.
+ *  A captured run holds up to 512 MiB (a whole package's vitest log outgrows spawnSync's 1 MiB default and would read red). */
 export function realSh(cmd, args, { cwd, env, capture = false } = {}) {
-  const r = spawnSync(cmd, args, { cwd, env: env ?? process.env, encoding: "utf8", stdio: capture ? ["ignore", "pipe", "pipe"] : "inherit" });
+  const r = spawnSync(cmd, args, { cwd, env: env ?? process.env, encoding: "utf8", maxBuffer: 512 * 1024 * 1024, stdio: capture ? ["ignore", "pipe", "pipe"] : "inherit" });
   return { status: r.status ?? 1, stdout: r.stdout ?? "", stderr: r.stderr ?? (r.error ? String(r.error.message) : "") };
 }
 
@@ -113,6 +118,150 @@ export function redeclareUnbaked(root, say = console.log, fs = { existsSync, rea
   if (moved) fs.writeFileSync(file, text);
   else if (!red) say("redeclare-unbaked: every row names its source's bytes");
   return red ? 1 : 0;
+}
+
+// ── THE RERUN-ALONE RULE: a test red that passes alone reads as floor load, never as a break ──────────────────────────────
+
+const ANSI = /\x1b\[[0-9;]*[A-Za-z]/g;
+const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
+const SCRIPT = /\.[cm]?[jt]sx?$/;
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Which runner a step's red reruns under: "vitest" · "node" · "pytest", or "" for a step that never reruns (build, typecheck,
+ *  re-bake, witness, every check). Only the plan's test steps qualify, by name and by the runner its words call. */
+export function rerunKind(step) {
+  if (step.check || !Array.isArray(step.args)) return "";
+  if (/^(?:touched|whole|swift|heavy)-/.test(step.name) && step.args.includes("vitest")) return "vitest";
+  if (step.name === "tool-tests" && step.args[0] === "--test") return "node";
+  if (step.name === "pytest" && step.args.includes("pytest")) return "pytest";
+  return "";
+}
+
+/** A node --test location (`tools/x.test.mjs:3:1`, an absolute path, a file: URL) as a path relative to the step's cwd. */
+function nodeFile(loc, at) {
+  let f = loc.trim().replace(/^'|'$/g, "").replace(/:\d+:\d+$/, "");
+  if (f.startsWith("file://")) f = fileURLToPath(f);
+  if (isAbsolute(f)) f = relative(at, f);
+  return SCRIPT.test(f) ? f : "";
+}
+
+/**
+ * The failing targets a red run's log names, by runner:
+ *   vitest  the `FAIL  <file>` lines → [file, ...] (relative to the package, as vitest prints them)
+ *   node    the spec reporter's `✖ failing tests:` block (`test at <loc>` then `✖ <name>`), or TAP's `not ok N - <name>` with
+ *           its `location:` → [{ file, names: [...] }, ...]
+ *   pytest  the short summary's `FAILED <id>` / `ERROR <id>` lines → [node id, ...]
+ * An empty list means the log named nothing to aim at: the red stands real.
+ */
+export function failingOf(kind, text, at = ".") {
+  const lines = String(text).replace(ANSI, "").split("\n");
+  if (kind === "vitest") {
+    const files = [];
+    for (const l of lines) {
+      const m = /^\s*FAIL\s+(?:\|[^|]*\|\s+)?(\S+)/.exec(l);
+      if (m && SCRIPT.test(m[1]) && !files.includes(m[1])) files.push(m[1]);
+    }
+    return files;
+  }
+  if (kind === "pytest") {
+    const ids = [];
+    for (const l of lines) {
+      const m = /^(?:FAILED|ERROR)\s+(\S+?)(?:\s+-\s.*)?$/.exec(l.trim());
+      if (m && /\.py(?:::|$)/.test(m[1]) && !ids.includes(m[1])) ids.push(m[1]);
+    }
+    return ids;
+  }
+  if (kind !== "node") return [];
+  const byFile = new Map();
+  const add = (loc, name) => {
+    const file = nodeFile(loc, at);
+    if (!file || !name) return;
+    if (!byFile.has(file)) byFile.set(file, []);
+    const names = byFile.get(file);
+    if (!names.includes(name)) names.push(name);
+  };
+  const start = lines.findIndex((l) => /^\s*✖ failing tests:/.test(l));
+  if (start >= 0) {
+    for (let i = start + 1; i < lines.length; i++) {
+      const at1 = /^\s*test at (.+?)\s*$/.exec(lines[i]);
+      if (!at1) continue;
+      const next = lines.slice(i + 1).find((l) => l.trim());
+      const nm = next && /^\s*✖ (.+?)(?: \([\d.]+m?s\))?\s*$/.exec(next);
+      if (nm) add(at1[1], nm[1]);
+    }
+  } else {
+    for (let i = 0; i < lines.length; i++) {
+      const nok = /^\s*not ok \d+ - (.+?)(?:\s+# .*)?$/.exec(lines[i]);
+      if (!nok) continue;
+      for (let j = i + 1; j < lines.length && !/^\s*(?:not )?ok \d+/.test(lines[j]); j++) {
+        const loc = /^\s*location: (.+)$/.exec(lines[j]);
+        if (loc) { add(loc[1], nok[1].replace(/\\#/g, "#").replace(/\\\\/g, "\\")); break; }
+      }
+    }
+  }
+  return [...byFile].map(([file, names]) => ({ file, names }));
+}
+
+/** The spawns that rerun ONLY the failing targets, once, with the step's own flags: one vitest run over the failing files; one
+ *  node --test per failing file, `--test-name-pattern` naming its cases (a whole-file failure reruns the file unpatterned);
+ *  one pytest over the failing node ids. */
+export function rerunSpawns(kind, step, failing) {
+  if (kind === "vitest") return [{ cmd: step.cmd, args: [...step.args.filter((a) => !TEST_FILE.test(a)), ...failing], label: failing }];
+  if (kind === "pytest") {
+    const at = step.args.indexOf("pytest");
+    return [{ cmd: step.cmd, args: [...step.args.slice(0, at + 1), ...step.args.slice(at + 1).filter((a) => a.startsWith("-")), ...failing], label: failing }];
+  }
+  const flags = step.args.filter((a) => a.startsWith("-") && a !== "--test");
+  return failing.map(({ file, names }) => {
+    const whole = names.some((n) => n === file || n.endsWith(`/${file.split("/").pop()}`));
+    const patterns = whole ? [] : names.map((n) => `--test-name-pattern=${escapeRe(n)}`);
+    return { cmd: step.cmd, args: ["--test", ...flags, ...patterns, file], label: [file], node: true };
+  });
+}
+
+/** The first assertion line a red log prints (pytest's `E  …`, an AssertionError, a thrown Error, a timeout), "" where none. */
+export function assertionOf(text) {
+  const lines = String(text).replace(ANSI, "").split("\n");
+  const hit = lines.find((l) => /^\s*E\s{2,}\S/.test(l))
+    ?? lines.find((l) => /AssertionError|ERR_ASSERTION|timed out|TimeoutError/i.test(l))
+    ?? lines.find((l) => /^\s*(?:[A-Z][A-Za-z]*Error|Error)\b.*:/.test(l));
+  return hit ? hit.trim().slice(0, 240) : "";
+}
+
+/** How many tests a node --test log read passing (`ℹ pass N`, TAP's `# pass N`); null where it prints no tally. */
+export function passedOf(text) {
+  const m = /^\s*(?:ℹ|#) pass (\d+)\s*$/m.exec(String(text).replace(ANSI, ""));
+  return m ? Number(m[1]) : null;
+}
+
+/**
+ * Reruns a red test step's failing targets alone, once. Answers `{ code, files, assertion }`: code 0 where every rerun read green
+ * (files names what reran), else the rerun's red with its first assertion line. A log naming no target answers the first red.
+ */
+export function rerunAlone({ step, first, sh, cwd, envFor, say = console.log }) {
+  const kind = rerunKind(step);
+  const failing = kind ? failingOf(kind, `${first.stdout}\n${first.stderr}`, cwd) : [];
+  if (!failing.length) {
+    if (kind) say(`floor-gate: ${step.name} read red and its log named no failing file or case, so no rerun can aim; the red stands`);
+    return { code: first.status || 1, files: [], assertion: assertionOf(`${first.stdout}\n${first.stderr}`) };
+  }
+  const spawns = rerunSpawns(kind, step, failing);
+  const at = (f) => (step.cwd && step.cwd !== "." ? `${step.cwd}/${f}` : f);
+  const files = spawns.flatMap((s) => s.label).map(at);
+  say(`floor-gate: ${step.name} read red; rerunning only the failing ${kind === "pytest" ? "cases" : "files"} alone, once: ${files.join(", ")}`);
+  for (const s of spawns) {
+    const r = sh(s.cmd, s.args, { cwd, env: envFor(), capture: true });
+    const log = `${r.stdout}\n${r.stderr}`;
+    if (log.trim()) say(log.replace(/\s+$/, ""));
+    const none = s.node && r.status === 0 && passedOf(log) === 0;
+    if (r.status !== 0 || none) {
+      const assertion = none ? "the rerun ran no test (its name pattern matched none)" : assertionOf(log) || `exit ${r.status}, no assertion line printed`;
+      say(`floor-gate: ${step.name} red alone (${[s.cmd, ...s.args].join(" ")}): ${assertion}`);
+      return { code: r.status || 1, files, assertion };
+    }
+  }
+  say(`floor-gate: ${step.name} green alone; reran-alone: ${files.join(", ")}`);
+  return { code: 0, files, assertion: "" };
 }
 
 /**
@@ -157,9 +306,25 @@ export function gate({ root, tier = "small", whole = [], land = false, sh = real
       const msg = `lar:///floor.gate.commits/build-writes — the floor gate commits what the build wrote over develop ${base.slice(0, 9)}: ${paths.join(", ")}`;
       return git(["commit", "-q", "-m", msg], { capture: false, env: { ...env, ...(existsSync(larBin) ? { LARES_BIN: larBin } : {}) } }).status;
     }
-    return sh(s.cmd, s.args, { cwd: join(root, s.cwd), env: s.scratch ? scratchEnv(s.name) : env }).status;
+    const cwd = join(root, s.cwd);
+    const envFor = () => (s.scratch ? scratchEnv(s.name) : env);
+    if (!rerunKind(s)) return sh(s.cmd, s.args, { cwd, env: envFor() }).status;
+    // A TEST STEP runs captured (its log names what failed), echoed whole, and a red reruns only its failing targets alone, once.
+    const first = sh(s.cmd, s.args, { cwd, env: envFor(), capture: true });
+    const log = `${first.stdout ?? ""}\n${first.stderr ?? ""}`;
+    if (log.trim()) say(log.replace(/\s+$/, ""));
+    if (first.status === 0) return 0;
+    const again = rerunAlone({ step: s, first: { status: first.status, stdout: first.stdout ?? "", stderr: first.stderr ?? "" }, sh, cwd, envFor, say });
+    if (again.code === 0) reran.push(...again.files);
+    else if (again.files.length) redAlone.push(`${s.name}: ${again.assertion}`);
+    return again.code;
   };
-  const r = runGate(steps, run, say, { head: out1(["rev-parse", "--short", "HEAD"]), base: base.slice(0, 9), ...(owed?.digest ? { owes: owed.digest.slice(0, 16) } : {}), ...(clock ? { clock } : {}) });
+  const reran = [], redAlone = [];
+  const ran = runGate(steps, run, say, { head: out1(["rev-parse", "--short", "HEAD"]), base: base.slice(0, 9), ...(owed?.digest ? { owes: owed.digest.slice(0, 16) } : {}), ...(clock ? { clock } : {}) });
+  // THE RERUN'S RECORD rides the gate line, so the verdict carries it: what passed alone, and each real red's first assertion.
+  const notes = [...(reran.length ? [`reran-alone: ${reran.join(", ")}`] : []), ...(redAlone.length ? [`red alone: ${redAlone.join("; ")}`] : [])];
+  const r = notes.length ? { ...ran, line: `${ran.line} · ${notes.join(" · ")}` } : ran;
+  if (notes.length) say(r.line);
   // THE VERDICT names the committed HEAD; a step that moved the tracked tree after the commit voids it.
   const rev = out1(["rev-parse", "HEAD"]), tree = out1(["rev-parse", "HEAD^{tree}"]);
   const moved = out1(["status", "--porcelain", "--untracked-files=no"]) !== "";
@@ -170,7 +335,7 @@ export function gate({ root, tier = "small", whole = [], land = false, sh = real
   if (verdict && house) { file = verdictPath(house, rev); write(file, JSON.stringify(verdict)); say(`floor-gate: verdict over ${rev.slice(0, 12)} written to ${file}`); }
   else if (verdict) say("floor-gate: no LARES_HOUSE named (the environment or ~/.lares/lares-surface.env), so the verdict stays unwritten and the rite reads none");
   const done = (code, line, landed = false) => { say(line); return { code, line, landed, verdict, file }; };
-  if (read.code !== 0) return done(1, `FLOOR GATE HOLDS: not landed, the gate refused (${read.red?.join(", ") || read.line})`);
+  if (read.code !== 0) return done(1, `FLOOR GATE HOLDS: not landed, the gate refused (${read.red?.join(", ") || read.line})${redAlone.length ? ` · red alone: ${redAlone.join("; ")}` : ""}`);
   if (!land) return done(0, `FLOOR GATE HOLDS: green at ${rev.slice(0, 9)}, not landed (land=true lands)`);
   // THE LAND: develop re-read right before the push; a develop that moved refuses, and the push and the remote's read decide.
   const again = git(["fetch", "-q", "origin", "develop"]);
