@@ -95,7 +95,7 @@ export { readOwnHand, ownPeerKind, askerRefusal, handRefusalOf, handCodeOf, HAND
 // browser — reaches the same organs; py mirrors them by contract). Import them from `@lararium/mesh`.
 
 // The memetic-wikitext SENSORIUM — the concrete neither-top, co-located-peers instance: the reader
-// (island-scan → standoff strata + skeletal tier + typed association graph, TWO axes span×channel), the
+// (island-scan → span strata + skeletal tier + typed association graph, TWO axes span×channel), the
 // fractal FFZ-aligned coupler (stratum red↔black ≅ corpus formal↔informal through the mesh keel's
 // windowed-coupling runtime + linearity screen), and the `#has {formal, informal}` compose (coupling.
 // children, neither top). LI (理 pattern) ⊥ KI (氣 flow).
@@ -592,8 +592,7 @@ export type { CustodyFrame, CustodyAnswer, CustodyFrameDeps } from "./custody-fr
 export { nodePromoteStores, nodePromoteCas, promotedFile, kapaeFile, PROMOTED_FILE, KAPAE_FILE } from "./promoted-store.js";
 
 export { seatReadBackStandIn, readBackStandInSeated } from "./seal-ceremony.js";
-export { COLLAPSE_CONFIG_PREFIX, COLLAPSE_RULES, collapseConfigOf, collapseRuleTitle, decideCollapse, isCollapseRule, memeSealer, noLineMerge, rulesFor, type CollapseConfig, type CollapseRule, type CollapseToward, type CollapseVerdict } from "./standoff-collapse.js";
-export { StandoffKeeper, keeperWikiOf, standoffActions, standoffAlertWords, standoffDraftTitle, STANDOFF_FIELD, STANDOFF_KEPT_FIELD, STANDOFF_LOADED_FIELD, standoffLoadedDigest, type KeeperOutcome, type StandoffAlert } from "./standoff-drafts.js";
+export { diskCapture, captureWikiOf, captureDraftTitle, readCarrierAt, pointerBodyAt, movedFields, type DiskCaptureDeps, type CaptureWiki } from "./disk-capture.js";
 
 export { FLOOR_WORDS, FLOOR_GRAINS, readFloorDrifts, rowInGrain, floorRowLine, floorCardFor, floorCardTitle, type FloorWord, type FloorGrain, type FloorDriftRow, type FloorCard, type FloorLagInput } from "./floor-card.js";
 export { VESSEL_LIVE_LOG, SHORE_ASH_DIR, openVesselLogSink, otakiageLiveLog, tapProcessStreams, mintBootId, type VesselLogSink, type VesselLogSinkOptions } from "./vessel-log-sink.js";
