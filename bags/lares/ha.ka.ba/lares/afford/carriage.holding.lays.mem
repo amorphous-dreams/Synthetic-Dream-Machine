@@ -17,7 +17,7 @@ uri-path  = "ha.ka.ba/lares/afford/carriage.holding.lays"
 
 ! carriage.holding.lays ~ each bags/* holding, laid back into its doc by kind
 
-`lares vessel lay` walks every holding under the canon source and lays it into its doc, kind-routed and diff-gated, by the act CREATE and the ingest it runs (so it passes `change-id=`, `dry-run=true`, `in-wiki=true`, `shadow=true` and `tag-blobs=true` through to them). Bare it previews; `apply=true` lands, asking at a terminal, `yes=true` with none (an apply with neither refuses `usage`). `lag=true` reads how far canon lags the source and the floor's drift, writing nothing; `workbench=true` walks the workbench folders alone; `lift-kahua=<N>` lifts kahua items; `verbose=true` prints each line.
+`lares vessel lay` walks every holding under the canon source and lays it into its doc, kind-routed and diff-gated, by the act CREATE and the ingest it runs (so it passes `change-id=`, `dry-run=true`, `in-wiki=true`, `shadow=true` and `tag-blobs=true` through to them). Bare it previews; `apply=true` lands, asking at a terminal, `yes=true` with none (an apply with neither refuses `usage`). `lag=true` reads how far canon lags the source and the floor's drift, writing nothing; `canon=true` lays a household's canon at the checkout's head and tombstones what the head switch carried off (the kūkulu's own lay; between raises the vessel's checkout watch lands each disk edit); `lift-kahua=<N>` lifts kahua items; `verbose=true` prints each line.
 
 <<~/ahu>>
 
@@ -35,12 +35,12 @@ uri-path  = "ha.ka.ba/lares/afford/carriage.holding.lays"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ apply · lag · workbench · lift-kahua · verbose · change-id · dry-run · in-wiki · shadow · tag-blobs
+!! takes ~ apply · lag · canon · lift-kahua · verbose · change-id · dry-run · in-wiki · shadow · tag-blobs
 
 ```memetic-wikitext
 <<has entity=`arg` name=`apply` params=`kind/switch ~ land the lay; preview bare`>>
 <<has entity=`arg` name=`lag` params=`kind/switch ~ read canon's lag and the floor drift, writing nothing`>>
-<<has entity=`arg` name=`workbench` params=`kind/switch ~ walk the checkout's workbench folders alone`>>
+<<has entity=`arg` name=`canon` params=`kind/switch ~ lay a household's canon at the checkout's head; tombstone what the head switch carried off`>>
 <<has entity=`arg` name=`lift-kahua` params=`takes/index ~ lift kahua items for this face`>>
 <<has entity=`arg` name=`verbose` params=`kind/switch ~ print every line`>>
 <<has entity=`arg` name=`change-id` params=`takes/id ~ passed to the act and ingest beneath`>>
@@ -111,6 +111,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZKX9UcDM6zcgeoiBiW5IuVsvFuAcYJNtbH8wMLp0v54`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2oVM6ZJfSnXQCNkR5wJam4OBN0kHPwpbaqdVtY3YFrY`>>
 
 <<^ code=`&#x0004;` to=`?`>>
