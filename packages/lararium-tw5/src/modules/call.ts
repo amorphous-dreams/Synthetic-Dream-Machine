@@ -262,7 +262,7 @@ const valueOf = (a: MacroCallAttribute): unknown => (a.isPositional ? true : a.t
 const twiceIn = (attrs: readonly MacroCallAttribute[]): string | undefined => attrs.map(keyOf).find((key, i, keys) => keys.indexOf(key) !== i);
 
 /**
- * THE SCHEME REJOINED: TiddlyWiki's legacy `name:value` rule reads `lar://x.y.z` and `lar:///x.y.z` as a param `lar` holding
+ * THE SCHEME REJOINED: TiddlyWiki's `name:value` rule reads `lar://x.y.z` and `lar:///x.y.z` as a param `lar` holding
  * `//x.y.z` or `///x.y.z`; the reader joins either back into the local form, `lar:///x.y.z`.
  */
 const larStitched = (value: string): string => (value.startsWith("///") ? `lar:${value}` : `lar:/${value}`);
@@ -278,7 +278,7 @@ function evalAttr(evaluator: CallEvaluator, attr: MacroCallAttribute, source: st
  * A CALL HOLDS A CALL (course/sigil-calls-nest): the door call an `act=` value carries, read off TiddlyWiki's own parse of it.
  * Canonical ``<<~ lar <door> …>>``: the sigil `~`, positional `lar` (the scheme spoken), then the door's address, then the
  * door's own params in their own keyspace. ``<<~lar <door> …>>`` reads alike. The colon form (``<<~ lar://<door> …>>``,
- * ``<<~ lar:///<door> …>>``) reads as TiddlyWiki's legacy param `lar`, rejoined into `lar:///<door>` only where it leads. A
+ * ``<<~ lar:///<door> …>>``) reads as TiddlyWiki's `name:value` param `lar`, rejoined into `lar:///<door>` only where it leads. A
  * bare TiddlyWiki call (``<<<door> …>>``) names its door as its variable. Any other inner sigil refuses `sigil-malformed`,
  * naming the canonical form as its cure.
  */

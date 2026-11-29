@@ -277,7 +277,7 @@ function stringLiteralOf(value: string): string | null {
 
 /**
  * A door's address as the positional of a nested call: bare where TiddlyWiki reads it as one word (no space, quote, tick, `=`,
- * `:` or `/`), else a string literal, since a positional takes no tick and a colon there reads as a legacy `name:value`.
+ * `:` or `/`), else a string literal, since a positional takes no tick and a colon there reads as a `name:value` param.
  */
 export function positionalQuote(value: string): string {
   if (/^[^\s>"'`=:/]+$/.test(value)) return value;

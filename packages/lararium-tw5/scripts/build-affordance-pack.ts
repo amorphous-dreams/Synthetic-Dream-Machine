@@ -55,7 +55,7 @@ import { bccOf, headUriOf } from "@lararium/memetic-frame";
 import { bootTestWiki } from "../tests/test-wiki.js";
 import { TW5_CORE_SCRIPT_FILENAME } from "../src/generated-tw5-version.js";
 import { AFFORDANCE_TAG, AFFORD_SLOTS, AFFORD_SURFACES, addressOfTitle, bareAddressOf, kaheaTitles, type AffordSurface } from "../src/affordance-rows.js";
-import { routesOf, rowsOf, skinRows, takesRows, type TextOf } from "../src/affordance-read.js";
+import { routesOf, rowsOf, skinRows, type TextOf } from "../src/affordance-read.js";
 import { KIND_RE, ORACLE_SHELF_PREFIX } from "@lararium/mesh/oracle-cast";
 import { kaheaTarget } from "@lararium/mesh/oracle-loop";
 import { IRIS_SHRINE, VOICE_SLOTS, templateOf, voiceTitle } from "../src/modules/call.js";
