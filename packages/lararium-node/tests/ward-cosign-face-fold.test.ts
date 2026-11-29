@@ -27,7 +27,7 @@ import { wardCosignGate } from "@lararium/mesh/ward-cosign-gate";
 import { PERSONA_GROUP_ID_TIDDLER } from "@lararium/mesh/lar-uris";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { runFoundTheFace } from "../src/index.js";
-import { DurableNodeFSStorageAdapter } from "../src/durable-storage-adapter.js";
+import { nodeFateStorage } from "../src/vessel-fate-storage.js";
 import { ownedStore } from "../src/owned-store.js";
 import { larBootstrapPath } from "../src/vessel-paths.js";
 import { loadIntentFace, loadNodeWardCosignPort, runKeeperCosign } from "../src/commands/intent.js";
@@ -86,7 +86,7 @@ const withPersonaEntry = async <T>(how: PersonaEntry, run: () => Promise<T>): Pr
 /** Run one gated act over the port the node loads at the act, under one catalog and one bootstrap persona entry. */
 const gated = (which: keyof typeof catalogs, entry: PersonaEntry = "kept") => withLarRoot(ROOT, () => withPersonaEntry(entry, async () => {
   await openTestCustody();
-  const adapter = new DurableNodeFSStorageAdapter(storage), repo = new Repo({ storage: adapter, network: [] });
+  const adapter = nodeFateStorage(storage, () => "replica"), repo = new Repo({ storage: adapter, network: [] });
   try {
     let ran = 0;
     // The port loads at the act, inside the gated call: a fold that cannot be read refuses there, as the door's own call would.
@@ -101,7 +101,7 @@ test("CONTROL: the whole catalog lowers the one-device face on the unlock alone,
   expect(r).toMatchObject({ ran: 1, code: null });
   await withLarRoot(ROOT, async () => {
     await openTestCustody();
-    const adapter = new DurableNodeFSStorageAdapter(storage), repo = new Repo({ storage: adapter, network: [] });
+    const adapter = nodeFateStorage(storage, () => "replica"), repo = new Repo({ storage: adapter, network: [] });
     try {
       const loaded = await loadIntentFace(repo, catalogs["whole"], { group });
       expect(loaded.projection.devices).toHaveLength(1);
@@ -129,7 +129,7 @@ test("RED: a bootstrap persona entry naming a doc with no signed log reads no fo
 test("RED: ONE OWNER NAMES THE FACE'S GROUP: the kūkulu offer's face (the group its vouch signs) and the keeper vest's co-sign (the group its proof carries) both read the PersonaGroup id through the real builders, so the keeper's ordinal-to-group check never drifts apart from them", async () => {
   await withLarRoot(ROOT, async () => {
     await openTestCustody();
-    const adapter = new DurableNodeFSStorageAdapter(storage), repo = new Repo({ storage: adapter, network: [] });
+    const adapter = nodeFateStorage(storage, () => "replica"), repo = new Repo({ storage: adapter, network: [] });
     try {
       const { index } = await loadIntentFace(repo, catalogs["whole"], { group });
       const offered = await riteFaceOf(repo, catalogs["whole"], index);

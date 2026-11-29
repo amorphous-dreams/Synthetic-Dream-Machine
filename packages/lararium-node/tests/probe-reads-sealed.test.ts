@@ -87,7 +87,7 @@ let vesselKeyNow: Key | null = null;
 function sealedStore(storageDir: string, form: Form, key: Key, sealedId: () => string | null, hydrates = false): SealedDocumentStore {
   const row: SealedBagRow = form === "held" ? { bagId: PLANES.intents, face: null, held: key } : { bagId: PLANES.intents, face: FACE };
   const faced = form !== "held";
-  const inner: StorageAdapterInterface = new NodeFSStorageAdapter(storageDir);
+  const inner: StorageAdapterInterface = new NodeFSStorageAdapter(join(storageDir, "replica"));
   return new SealedDocumentStore({
     inner,
     bagOf: (documentId) => (sealedId() === null || sealedId() === documentId ? row : null),
@@ -131,7 +131,7 @@ interface SealedFixture { readonly daemonUrl: string; readonly sealedUrl: string
 
 /** A store holding a plain daemon document and one sealed document with a record in it, flushed and closed. */
 async function storeWithSealedDoc(storageDir: string, form: Form): Promise<SealedFixture> {
-  const plain = new Repo({ storage: new NodeFSStorageAdapter(storageDir) });
+  const plain = new Repo({ storage: new NodeFSStorageAdapter(join(storageDir, "replica")) });
   const daemon = plain.create<LarDoc>(emptyLarDoc());
   await plain.flush();
   await plain.shutdown();
@@ -345,7 +345,7 @@ d("the probe reads a sealed document as sealed; the keyed load at mount decides 
     if (!keep.ok) expect(keep.why).toContain(`\`lares vessel release ${s.sealedId}\``);
 
     expect(releaseQuarantinedDoc(storageDir, s.sealedId, "restored")).toMatchObject({ ok: true, act: "restored" });
-    const shard = join(storageDir, s.sealedId.slice(0, 2));
+    const shard = join(storageDir, "replica", s.sealedId.slice(0, 2));
     const aside = readdirSync(shard).find((name) => name.startsWith("sync-state-aside-"));
     expect(aside).toBeDefined();
     expect(readFileSync(join(shard, aside!, "store", "sync-state", "peer"), "utf8")).toBe("held sync state");

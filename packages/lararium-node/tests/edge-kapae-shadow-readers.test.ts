@@ -36,7 +36,7 @@ import { seedFaceAtom } from "./atom-fixture.js";
 import { seedFleet } from "./fleet-seed-fixture.js";
 import { scratchRoot as root, scratchHome, it } from "./support/scratch-fixture.js";
 import { keepHouse } from "./support/kept-house.js";
-import { seedFoundedDaemonDoc } from "./daemon-control-fixture.js";
+import { seedFoundedDaemonDoc } from "./founded-daemon-fixture.js";
 
 
 const REALM = "a".repeat(64);

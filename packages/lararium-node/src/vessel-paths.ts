@@ -4,7 +4,9 @@
  * `LAR_ROOT` names the house root and nothing else stands in for it; an unnamed root refuses by name
  * (`HouseRootUnnamed`, from `@lararium/mempalace/house-root`). The container sets `LAR_ROOT=/lar`. Beneath it:
  *
- *   <root>/hearth/vessel       the vessel substrate (Automerge Repo, the social bootstrap)
+ *   <root>/hearth/vessel       the vessel substrate: its homes by fate (`custody/` sealed, never rebuilt; `replica/` clear,
+ *                              rebuilt from the checkout and the projections; transit in memory, `vessel-homes`), the
+ *                              rendezvous, the social bootstrap, the catalog pointer and the sealed-value tier
  *   <root>/hearth/identity     the sovereign keypair + the veiled-Handle anchors
  *   <root>/hearth/nexus        the Nexus seal
  *   <root>/hearth/checkpoints  the watermarks (projection, harvest) — each re-derives from what it watches
@@ -311,8 +313,8 @@ export function scratchSensoriumInstanceDir(id: string): string {
 
 // ── The vessel substrate (Automerge Repo — NOT a sensorium) ──────────────────────────────────────
 
-/** Storage dir — the Automerge Repo, vessel key, and UDS socket, at `<root>/hearth/vessel`.
- *  Runtime store, not a sensorium (it carries no sensory fiber caps). */
+/** Storage dir — the vessel's homes by fate (`custody/`, `replica/`: `vessel-homes`), vessel key, and UDS socket, at
+ *  `<root>/hearth/vessel`. Runtime store, not a sensorium (it carries no sensory fiber caps). */
 export function larDataDir(): string {
   return join(larHearthHome(), "vessel");
 }

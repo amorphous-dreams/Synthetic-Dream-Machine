@@ -10,8 +10,8 @@ import { describe, expect, test } from "vitest";
 import { askIslandVerb, IslandVerbRefused } from "../src/island-verb-ask.js";
 import { createEngineWatch } from "../src/engine-watch.js";
 
-/** A control store that never holds an outcome: a placement would wait forever, so a refusal must come first. */
-const control = { get: async () => null, subscribe: () => () => {} } as unknown as Parameters<typeof askIslandVerb>[0]["control"];
+/** An answers store that never holds an outcome: a placement would wait forever, so a refusal must come first. */
+const answers = { get: async () => null, subscribe: () => () => {} } as unknown as Parameters<typeof askIslandVerb>[0]["answers"];
 
 const carrier = (i: number) => ({ uri: `lar:///t/c${i}`, file: `/b/c${i}.mem`, size: 18_000, diskHash: "sha256:a", syncedHash: null, ext: ".mem",
   text: "<<~ ahu slot=`#/s`>>\n".repeat(6) + "x".repeat(18_000) });
@@ -21,7 +21,7 @@ describe("askIslandVerb — the fall gate and the wave budget", () => {
     const engine = createEngineWatch();
     engine.note(new Error("Module terminated"), "ledger");
     const placed: unknown[] = [];
-    const ask = askIslandVerb({ control, placeVerb: (o) => { placed.push(o); }, verb: "shore", args: { op: "sense" }, requestedBy: "0xabc", requestId: "r1", engine });
+    const ask = askIslandVerb({ answers, placeVerb: (o) => { placed.push(o); }, verb: "shore", args: { op: "sense" }, requestedBy: "0xabc", requestId: "r1", engine });
     const err = await ask.answer.catch((e: unknown) => e);
     expect(err).toBeInstanceOf(IslandVerbRefused);
     expect((err as IslandVerbRefused).reason).toBe("engine-terminated");
@@ -30,7 +30,7 @@ describe("askIslandVerb — the fall gate and the wave budget", () => {
 
   test("an overweight INGEST refuses ingest-wave-over-budget and places nothing", async () => {
     const placed: unknown[] = [];
-    const ask = askIslandVerb({ control, placeVerb: (o) => { placed.push(o); }, verb: "INGEST",
+    const ask = askIslandVerb({ answers, placeVerb: (o) => { placed.push(o); }, verb: "INGEST",
       args: { "to-bag": "lar:///ha.ka.ba/bags/lares", carriers: Array.from({ length: 194 }, (_, i) => carrier(i)) }, requestedBy: "0xabc", requestId: "r2", engine: createEngineWatch() });
     const err = await ask.answer.catch((e: unknown) => e);
     expect((err as IslandVerbRefused).reason).toBe("ingest-wave-over-budget");
@@ -39,7 +39,7 @@ describe("askIslandVerb — the fall gate and the wave budget", () => {
 
   test("CONTROL: a standing engine and a light ask place once", async () => {
     const placed: unknown[] = [];
-    const ask = askIslandVerb({ control, placeVerb: (o) => { placed.push(o); }, verb: "shore", args: { op: "sense" }, requestedBy: "0xabc", requestId: "r3", engine: createEngineWatch() });
+    const ask = askIslandVerb({ answers, placeVerb: (o) => { placed.push(o); }, verb: "shore", args: { op: "sense" }, requestedBy: "0xabc", requestId: "r3", engine: createEngineWatch() });
     await new Promise((r) => setTimeout(r, 20));
     expect(placed).toHaveLength(1);
     ask.abandon();

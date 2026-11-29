@@ -166,8 +166,10 @@ describe("the node daemon address wire", () => {
       try { return await Repo.prototype.shutdown.apply(this, args); } finally { order.push("repo.shutdown ends"); }
     });
     const realClose = DurableNodeFSStorageAdapter.prototype.close;
+    const closed = new Set<DurableNodeFSStorageAdapter>();
     const close = vi.spyOn(DurableNodeFSStorageAdapter.prototype, "close").mockImplementation(async function (this: DurableNodeFSStorageAdapter) {
-      order.push("storage.close");
+      order.push(closed.has(this) ? "storage.close again" : "storage.close");
+      closed.add(this);
       return realClose.apply(this);
     });
     const claimsBefore = held.claims.length;
@@ -178,6 +180,7 @@ describe("the node daemon address wire", () => {
     expect(held.claims.length, "CONTROL: this boot took a store claim, so a Repo stood over a store").toBeGreaterThan(claimsBefore);
     // The engine's shutdown closes the storage it holds. A save the Repo's debounce starts after that lands no byte
     // (`durable-storage-adapter` counts it late), so the store the claim gives up next holds no write in flight.
-    expect(order).toEqual(["repo.shutdown begins", "storage.close", "repo.shutdown ends"]);
+    // The vessel rests by fate: two durable homes (custody, replica), each its own adapter, each closed once.
+    expect(order).toEqual(["repo.shutdown begins", "storage.close", "storage.close", "repo.shutdown ends"]);
   }, TIMEOUT_MS);
 });

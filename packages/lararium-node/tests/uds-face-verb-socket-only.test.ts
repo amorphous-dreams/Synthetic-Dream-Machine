@@ -6,7 +6,6 @@
  * synced record pairs the face's atom with the per-Nexus key the row answers. The `session:call` path, whose outcome body rests in the daemon
  * document beside its requester, refuses a face row and places nothing.
  */
-import { controlStoreOf } from "@lararium/mesh/control-home";
 import { afterEach, expect, test } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,14 +17,15 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { concludeVerb } from "@lararium/mesh/verb-tiddler";
-import { CONTROL_HOME_ID } from "@lararium/mesh/lar-uris";
+import { ANSWER_HOME_ID } from "@lararium/mesh/lar-uris";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type SessionFace } from "@lararium/mesh/session-contract";
 import { makeUdsSeat, serveUdsFront, type UdsSessionDoor } from "../src/uds-channel.js";
 import { claimStore } from "../src/owned-store.js";
+import { answersFor, landAnswer } from "./answer-fixture.js";
 
 /** Where receipt facts rested before they burned: no title stands under it. */
-const RECEIPT_TITLES = `${CONTROL_HOME_ID}/receipts/`;
+const RECEIPT_TITLES = `${ANSWER_HOME_ID}/receipts/`;
 
 const LEAF = "1eaf".repeat(16);                     // the per-Nexus key the row answers
 const REALM = "c1ab".repeat(16);
@@ -79,7 +79,7 @@ async function stand() {
     return { verb: act, realm: args["realm"], nexusAid: "nexus-one.synthetic", face: LEAF };
   } };
   const front = serveUdsFront({ claim });
-  front.attach(makeUdsSeat({ controlHandle: daemonHandle, control: controlStoreOf(daemonHandle), claim, repo: { flush: (ids) => repo.flush(ids) }, sessions: door,
+  front.attach(makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo: { flush: (ids) => repo.flush(ids) }, sessions: door,
     switchActs: { write: async () => {} }, sessionVerbs: new Set(["cabal-face"]),
     socketVerbs: new Set(["cabal-face", "realm-bag", "realm-bags", "realm-clock"]), sessionActs: sessionActs as never,
     placeVerb: (o) => {
@@ -87,7 +87,7 @@ async function stand() {
       placed.push(o);
       const outcome = concludeVerb({ requestId: o.requestId, verb: o.verb, status: "done", cause: "test-worker",
         batchMode: "best-effort", results: { summary: { ok: true, output: { face: LEAF } } } });
-      daemonHandle.change((doc) => { doc.tiddlers[outcome.tiddler.title] = outcome as unknown as LarDoc["tiddlers"][string]; });
+      landAnswer(daemonHandle, outcome);
     } }));
   const sock = createConnection(claim.socketPath);
   await new Promise<void>((resolve, reject) => { sock.once("connect", resolve); sock.once("error", reject); });

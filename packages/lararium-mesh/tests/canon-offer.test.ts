@@ -105,7 +105,7 @@ describe("the offer", () => {
   });
 
   test("RED: withheld and cap/** titles refuse to be offered; a forged row carrying one is set aside", async () => {
-    for (const title of ["lar:///ha.ka.ba/bags/daemon/cap/abc", "lar:///ha.ka.ba/bags/secret/cap/face/x", "$:/temp/scratch", "lar:///ha.ka.ba/bags/control/floor-pin/x", "lar:///ha.ka.ba/bags/lares/../daemon/cap/y"]) {
+    for (const title of ["lar:///ha.ka.ba/bags/daemon/cap/abc", "lar:///ha.ka.ba/bags/secret/cap/face/x", "$:/temp/scratch", "lar:///ha.ka.ba/vessel/answers/outcomes/x", "lar:///ha.ka.ba/bags/lares/../daemon/cap/y"]) {
       expect(offerWithheldTitle(title)).toBe(true);
       const working = memoryStore({ [title]: rec(title, "secret") });
       const board = memoryBoard();

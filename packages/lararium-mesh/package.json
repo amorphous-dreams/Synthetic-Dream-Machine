@@ -436,9 +436,9 @@
       "import": "./dist/content-key-lineage.js",
       "types": "./dist/content-key-lineage.d.ts"
     },
-    "./control-home": {
-      "import": "./dist/control-home.js",
-      "types": "./dist/control-home.d.ts"
+    "./answer-home": {
+      "import": "./dist/answer-home.js",
+      "types": "./dist/answer-home.d.ts"
     },
     "./conviction-dial": {
       "import": "./dist/conviction-dial.js",
@@ -483,10 +483,6 @@
     "./doc-load-probe-contract": {
       "import": "./dist/doc-load-probe-contract.js",
       "types": "./dist/doc-load-probe-contract.d.ts"
-    },
-    "./doc-swarm-wiki": {
-      "import": "./dist/doc-swarm-wiki.js",
-      "types": "./dist/doc-swarm-wiki.d.ts"
     },
     "./doctor-sweep": {
       "import": "./dist/doctor-sweep.js",
@@ -1216,6 +1212,14 @@
       "import": "./dist/compacting-storage.js",
       "types": "./dist/compacting-storage.d.ts"
     },
+    "./fate-storage": {
+      "import": "./dist/fate-storage.js",
+      "types": "./dist/fate-storage.d.ts"
+    },
+    "./replica-rebuild": {
+      "import": "./dist/replica-rebuild.js",
+      "types": "./dist/replica-rebuild.d.ts"
+    },
     "./sealed-rest": {
       "import": "./dist/sealed-rest.js",
       "types": "./dist/sealed-rest.d.ts"
@@ -1235,6 +1239,10 @@
     "./secret-home": {
       "import": "./dist/secret-home.js",
       "types": "./dist/secret-home.d.ts"
+    },
+    "./vessel-state": {
+      "import": "./dist/vessel-state.js",
+      "types": "./dist/vessel-state.d.ts"
     },
     "./secret-shapes": {
       "import": "./dist/secret-shapes.js",

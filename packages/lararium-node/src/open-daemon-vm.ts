@@ -37,7 +37,7 @@ import { nodeNewSyncChannel, nodeSpawnDaemonWorker } from "./worker-handle.js";
 import type { IslandCasData } from "./node-cas.js";
 import { PLANE_LABELS } from "@lararium/mesh/plane-labels";
 import { personaScopeTag } from "@lararium/mesh/persona-scope";
-import { standControlHome } from "@lararium/mesh/control-home";
+import { vesselStandingOf } from "@lararium/mesh/answer-home";
 import { daemonFaceCanonBag } from "@lararium/mesh/wiki-recipe";
 import { floorCidToMount } from "@lararium/mesh/floor-pin";
 import { type CapabilityRecord } from "@lararium/mesh/capability-record";
@@ -90,11 +90,14 @@ export interface DaemonVmOptions {
    *  catalog registry access. Library bags resolve island-side from the catalog registry. */
   grants:            IslandGrants;
   /**
-   * THE FLOOR KEY, READ WHERE THE CONTROL DOCUMENT READS: asked once the control document stands, so the island's floor gate
-   * and the host's working layer read the key this composition reads (a custody that opened at the control document's stand
-   * stands the floor key too). Absent, `grants.floorKey` rides as handed.
+   * THE FLOOR KEY, READ WHERE THE VESSEL'S STANDING READS: asked once the standing read, so the island's floor gate and the
+   * host's working layer read the key this composition reads (a custody that opened at the standing's read stands the
+   * floor key too). Absent, `grants.floorKey` rides as handed.
    */
   floorKey?:         () => NonNullable<IslandGrants["floorKey"]>;
+  /** The vessel's fixed-title state (`vessel-state`: its secret home), read for the accepted floor pin. Absent or null (a locked
+   *  vessel, a place with no face), the island mounts its genesis seed's floor. */
+  stateHandle?:      DocHandle<LarDoc> | null;
   /** Optional canon bag URIs for the daemon recipe. Empty by default. */
   libraryBags?:        readonly string[];
   /**
@@ -147,9 +150,9 @@ export async function openDaemonVm(opts: DaemonVmOptions): Promise<DaemonVmCore>
     // flight rather than as an absent doc, and earns the grace before it gets believed.
     { tideline: "hearth-private", label: PLANE_LABELS.daemon, settled: () => repo.flush() },
   );
-  // ── The vessel's control document, beside the daemon document that names it (`control-home`) ──
-  const controlHandle = await standControlHome(repo, daemonHandle);
-  // ONE READING: the floor's key reads after the control document stood, never before it.
+  // ── The vessel's standing (`answer-home`): open, locked or faceless, read once for this composition ──
+  const standing = await vesselStandingOf(repo);
+  // ONE READING: the floor's key reads after the vessel's standing read (a custody that opens there stands the key too).
   const grants: IslandGrants = opts.floorKey ? { ...opts.grants, floorKey: opts.floorKey() } : opts.grants;
   // ── Persona doc handle (same strategy) — the one VM tends both bags ──────────
   // A plane this replica already HOLDS (a joinee's admit landed it, or a sync delivered it) is read where it stands: the
@@ -202,7 +205,7 @@ export async function openDaemonVm(opts: DaemonVmOptions): Promise<DaemonVmCore>
   // The wrapper IS the shore — host pieces + recipe/storage + merge-on-arrival daemonHandle;
   // the lifecycle and the whole result surface (DaemonVmCore) live once in the core.
   return openDaemonVmCore(host, {
-    repo, daemonHandle, controlHandle, recipe, grants, coreHash,
+    repo, daemonHandle, standing, recipe, grants, coreHash,
     ...(personaHandle ? { personaHandle } : {}),
     ...(personaBagId  ? { personaBagId }  : {}),
     ...(pluginCids?.length ? { pluginCids } : {}),
@@ -214,16 +217,16 @@ export async function openDaemonVm(opts: DaemonVmOptions): Promise<DaemonVmCore>
     } } : {}),
     // The daemon VM's mirrors, one list (`daemonDiskMirrors`): the worn face's root `<projections>/faces/<pet name>/` (its daemon
     // working top under `wikis/daemon/`, its daemon canon under `bags/daemon/`, its kahua stage under `bags/kahua/`), crossroads back to its canon
-    // source where one stands; the control document and the daemon document hold none. The pet name names the folder (it carries
+    // source where one stands; the daemon document holds none. The pet name names the folder (it carries
     // across a re-found), the verified founding relation the bags; no daemon mount projects no private layer.
     ...(projectionRoot ? { diskMirrors: daemonDiskMirrors({ projectionRoot, canonBags: daemonBagsDir(), face: faceRelation && faceSegment ? { relation: faceRelation, segment: faceSegment } : null, canon: canonBag !== undefined, temp: tempMirror }) } : {}),
-    // THE VESSEL'S FLOOR PIN, off the control document that just stood: the daemon island mounts the accepted floor, so every
-    // face's `lares get title=… meme=true` and `meme list` over `bag=<house canon>` answers the released canon from its next composition on. A control document
-    // that reads nothing (a locked floor) names no pin, and the island reads its genesis seed's floor.
+    // THE VESSEL'S FLOOR PIN, off its fixed-title state: the daemon island mounts the accepted floor, so every face's
+    // `lares get title=… meme=true` and `meme list` over `bag=<house canon>` answers the released canon from its next composition
+    // on. A state that does not open (a locked floor) names no pin, and the island reads its genesis seed's floor.
     floorCid: () => {
       let doc: LarDoc | undefined;
-      try { doc = controlHandle.doc(); } catch { return null; }
-      const pick = floorCidToMount({ controlDoc: doc, nexus: null, genesis: null });
+      try { doc = opts.stateHandle?.doc(); } catch { return null; }
+      const pick = floorCidToMount({ stateDoc: doc, nexus: null, genesis: null });
       if (pick.note) console.info(`[floor] ${pick.note}`);
       return pick.source === "pin" ? pick.cid : null;
     },

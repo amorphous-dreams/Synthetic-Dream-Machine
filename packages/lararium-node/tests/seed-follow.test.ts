@@ -76,7 +76,7 @@ describe("the raise follows the image's seed with no hand", () => {
     const h = house();
     let locked = true;
     const r = rig(h);
-    const follower = seedFollower({ ...r.args, ports: async () => { if (locked) throw new FloorRefused("floor-control-unread", "locked"); return {} as FloorPinPorts; } });
+    const follower = seedFollower({ ...r.args, ports: async () => { if (locked) throw new FloorRefused("floor-state-unread", "locked"); return {} as FloorPinPorts; } });
     await follower();
     expect(readSeedFollowed(h.storageDir)).toBeNull();
     expect(r.follows).toEqual([]);

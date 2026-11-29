@@ -11,7 +11,6 @@
  * under a plain shell (no mark anywhere on its branch) reads `cli`, so the operator's own terminal keeps its hand, and a
  * run of this suite inside a harness reads as CI does (the harness stands above the vessel too, so the door never judges it).
  */
-import { controlStoreOf } from "@lararium/mesh/control-home";
 import { afterEach, expect, test } from "vitest";
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -30,6 +29,7 @@ import { makeUdsSeat, serveUdsFront, type UdsSessionDoor, type UdsSessionSigner 
 import { claimStore } from "../src/owned-store.js";
 import { harnessOnBranch, peerPidsIn, statOf, type PeerKind, type ProcReader } from "../src/uds-peer.js";
 import { STORE_DOOR_HAND_CODES, STORE_DOOR_HAND_ONLY_ACTS } from "../src/store-door-verbs.js";
+import { answersFor, landAnswer } from "./answer-fixture.js";
 
 const HARNESS_MARKS = ["CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "LARES_SEAT"] as const;
 
@@ -55,7 +55,7 @@ async function stand(opts: { peerKind?: (sock: Socket) => Promise<PeerKind> } = 
     anchor: { kind: "nexus", aid: "nexus-one.synthetic" }, mint: async () => ({ ok: true, signer: { drop() {} } as unknown as UdsSessionSigner }) } }) };
   const placed: Array<{ verb: string; requestId: string; asker?: string }> = [];
   const front = serveUdsFront({ claim });
-  front.attach(makeUdsSeat({ controlHandle: daemonHandle, control: controlStoreOf(daemonHandle), claim, repo: { flush: (ids) => repo.flush(ids) }, sessions: door,
+  front.attach(makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo: { flush: (ids) => repo.flush(ids) }, sessions: door,
     handOnlyActs: STORE_DOOR_HAND_ONLY_ACTS, handOnlyCodes: STORE_DOOR_HAND_CODES, ...(opts.peerKind ? { peerKind: opts.peerKind } : {}),
     switchActs: { write: async () => {} },
     mountOrdinal: () => 0,
@@ -64,7 +64,7 @@ async function stand(opts: { peerKind?: (sock: Socket) => Promise<PeerKind> } = 
       placed.push(o);
       const outcome = concludeVerb({ requestId: o.requestId, verb: o.verb, status: "done", cause: "test-worker",
         batchMode: "best-effort", results: { summary: { ok: true, output: { landed: true } } } });
-      daemonHandle.change((doc) => { doc.tiddlers[outcome.tiddler.title] = outcome as unknown as LarDoc["tiddlers"][string]; });
+      landAnswer(daemonHandle, outcome);
     } }));
   cleanups.push(async () => { await front.close(); await claim.release(); await repo.shutdown(); rmSync(dir, { recursive: true, force: true }); });
   return { socketPath: claim.socketPath, placed };

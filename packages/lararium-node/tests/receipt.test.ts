@@ -26,6 +26,7 @@ import { Repo, type DocumentId } from "@automerge/automerge-repo";
 import { attachMessageChannelSync, makeIslandRepo, replicaHeads } from "@lararium/mesh/island-repo-door";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { DurableNodeFSStorageAdapter } from "../src/durable-storage-adapter.js";
+import { vesselHomeDirs } from "../src/vessel-homes.js"; // restingRepo rests by fate: a clear document lands in replica
 import { restEvery, restingRepo } from "./resting-repo.js";
 import { receiptInStore } from "@lararium/mesh/receipt-with-heads";
 import { beforeEach, describe, expect, test } from "vitest";
@@ -94,7 +95,7 @@ describe("the receipt capability", () => {
       // A long save debounce: nothing reaches the store on its own inside this test, only through the act.
       const repo = restingRepo(dir, { saveDebounceRate: 60_000 });
       const handle = repo.create<LarDoc>(emptyLarDoc());
-      const stored = async (): Promise<number> => (await new DurableNodeFSStorageAdapter(dir).loadRange([handle.documentId])).length;
+      const stored = async (): Promise<number> => (await new DurableNodeFSStorageAdapter(vesselHomeDirs(dir).replica).loadRange([handle.documentId])).length;
       expect(await stored(), "CONTROL: the store holds nothing of the document before the act").toBe(0);
       await receiptInStore(repo, [handle.documentId as DocumentId]);
       expect(await stored(), "the document rests in the store when the act returns").toBeGreaterThan(0);
@@ -129,7 +130,7 @@ describe("the receipt capability", () => {
       attachMessageChannelSync(vessel, owner.port1 as unknown as MessagePort, () => legStands());
       await asking;
       expect(outcome).toBe("rested");
-      expect((await new DurableNodeFSStorageAdapter(dir).loadRange([handle.documentId])).length).toBeGreaterThan(0);
+      expect((await new DurableNodeFSStorageAdapter(vesselHomeDirs(dir).replica).loadRange([handle.documentId])).length).toBeGreaterThan(0);
       await island.shutdown(); await otherIsland.shutdown();
       for (const c of [owner, other]) { c.port1.close(); c.port2.close(); }
     } finally {
@@ -202,7 +203,7 @@ describe("the receipt capability", () => {
         const heads = { [id]: replicaHeads(handle) };
         const onClose = (): (() => void) => () => {};
         await receiptInStore(vessel, [id as DocumentId], { ready: Promise.resolve(peerId), onClose }, heads);
-        expect((await new DurableNodeFSStorageAdapter(dir).loadRange([id as DocumentId])).length).toBeGreaterThan(0);
+        expect((await new DurableNodeFSStorageAdapter(vesselHomeDirs(dir).replica).loadRange([id as DocumentId])).length).toBeGreaterThan(0);
         await island.shutdown();
         channel.port1.close(); channel.port2.close();
       } finally {

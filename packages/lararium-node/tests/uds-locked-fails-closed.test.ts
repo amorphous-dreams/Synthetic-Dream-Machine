@@ -2,8 +2,8 @@
  * uds-locked-fails-closed — A LOCKED HEARTH FAILS CLOSED at the verb door (operator ruling 2026-11-09).
  *
  * Gaia boots her node vessel on Tuesday and forgets to unlock it. Her MCP memory write reaches the UDS door while the
- * vessel's key stays shut: the control document stands as a stand-in (`standControlHome`), so the door answers
- * `vessel-locked`, places no verb, rests nothing and claims no durability. She unlocks (the vessel recomposes
+ * vessel's key stays shut: the composition reads its standing refused (`vesselStandingOf`), so the door answers
+ * `vessel-locked`, places no verb and holds nothing. She unlocks (the vessel recomposes
  * over the opened key) and retries under the same request id: it lands once. A second retry lands nothing new.
  *
  *   L1 — RED (Gaia Tuesday): locked, the invocation and its receipt read both refuse `vessel-locked`; nothing runs or rests
@@ -14,61 +14,50 @@ import { mkdtempSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createConnection } from "node:net";
-import * as A from "@automerge/automerge";
 import { Repo, type Chunk, type StorageAdapterInterface, type StorageKey } from "@automerge/automerge-repo";
 import { SealedDocumentStore } from "@lararium/mesh/sealed-doc-store";
 import {
   bindSecretHomeRest,
   enrollSecretHome,
   mintSecretHomeAddress,
-  mintVesselDocumentId,
   openSecretHome,
+  SecretHomeUnavailable,
   vesselHeldHomes,
 } from "@lararium/mesh/secret-home";
 import { concludeVerb, OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
-import { CONTROL_HOME_ID } from "@lararium/mesh/lar-uris";
-import {
-  controlHomeRefusal,
-  controlStoreOf,
-  nameControlHome,
-  standControlHome,
-  VESSEL_LOCKED,
-  CONTROL_HOME_UNNAMED,
-} from "@lararium/mesh/control-home";
-import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
+import { ANSWER_HOME_ID } from "@lararium/mesh/lar-uris";
+import { answerStore, vesselStandingOf, VESSEL_LOCKED, PLACE_FACELESS, type VesselUnavailable } from "@lararium/mesh/answer-home";
+import type { CompositeStore } from "@lararium/mesh/composite-store";
 import { startUdsChannel } from "../src/uds-channel.js";
 import { claimStore } from "../src/owned-store.js";
 
 /** Where receipt facts rested before they burned: no title stands under it. */
-const RECEIPT_TITLES = `${CONTROL_HOME_ID}/receipts/`;
+const RECEIPT_TITLES = `${ANSWER_HOME_ID}/receipts/`;
 
 describe("a locked hearth fails closed at the verb door", () => {
   test("L1/L3 — RED (Gaia Tuesday): locked, a memory write refuses `vessel-locked` and nothing runs or rests; after unlock the same id lands once, and a retry lands nothing new", async () => {
     const v = await foundedThenLocked();
-    const control = await standControlHome(v.repo, v.daemon);
-    expect(controlHomeRefusal(control)?.refusal).toBe(VESSEL_LOCKED);
+    const standing = await vesselStandingOf(v.repo);
+    expect(standing?.refusal).toBe(VESSEL_LOCKED);
 
     let placed = 0;
-    const first = await door(control, v.repo, () => { placed += 1; });
+    const first = await door(standing, v.repo, () => { placed += 1; });
     try {
       const refused = await send(first.socketPath, { verb: "memory-write", args: { text: "heron" }, requestedBy: "did:key:gaia", requestId: "tuesday-1" });
       expect(refused["status"]).toBe("error");
       expect(refused["refusal"]).toEqual({ reason: VESSEL_LOCKED });
-      expect(refused["durable"]).toBeUndefined();
       const receipt = await send(first.socketPath, { op: "receipt", requestId: "tuesday-1" });
       expect(receipt["refusal"]).toEqual({ reason: VESSEL_LOCKED });
       expect(placed).toBe(0);
     } finally { await first.close(); }
     await v.repo.flush();
-    expect(v.store.waiting(v.address.controlId)).toBe(0);
 
-    // THE UNLOCK: the key opens and the vessel recomposes, standing the control document itself.
+    // THE UNLOCK: the key opens and the vessel recomposes, standing open over a fresh answer store.
     await openSecretHome(v.repo, v.address);
-    const opened = await standControlHome(v.repo, v.daemon);
-    expect(controlHomeRefusal(opened)).toBeNull();
-    expect(titles(opened, RECEIPT_TITLES)).toEqual([]);
-    const openedStore = controlStoreOf(opened);
-    const second = await door(opened, v.repo, (o) => {
+    expect(await vesselStandingOf(v.repo)).toBeNull();
+    const openedStore = answerStore();
+    expect(await titles(openedStore, RECEIPT_TITLES)).toEqual([]);
+    const second = await door(null, v.repo, (o) => {
       placed += 1;
       setTimeout(() => { void openedStore.put(concludeVerb({ requestId: o.requestId, verb: o.verb, status: "done", cause: "test-island", batchMode: "best-effort", results: { summary: { ok: true, output: { landed: true } } } }), { kind: "lares-verb", requestId: o.requestId }); }, 20);
     }, openedStore);
@@ -78,37 +67,35 @@ describe("a locked hearth fails closed at the verb door", () => {
       const retry = await send(second.socketPath, { verb: "memory-write", args: { text: "heron" }, requestedBy: "did:key:gaia", requestId: "tuesday-1" });
       expect(retry["status"], JSON.stringify(retry)).toBe("done");
       expect(placed).toBe(1);
-      expect(titles(opened, OUTCOME_URI_PREFIX)).toEqual([`${OUTCOME_URI_PREFIX}tuesday-1`]);
-      expect(titles(opened, RECEIPT_TITLES), "no receipt rests: the verdict row answers the retry").toEqual([]);
+      expect(await titles(openedStore, OUTCOME_URI_PREFIX)).toEqual([`${OUTCOME_URI_PREFIX}tuesday-1`]);
+      expect(await titles(openedStore, RECEIPT_TITLES), "no receipt rests: the verdict row answers the retry").toEqual([]);
     } finally { await second.close(); }
     await v.repo.shutdown();
   });
 
   test("U1 — an unfounded place's verb door refuses `init-wiki` by name in one round trip: no verb places, no wait runs to the bound", async () => {
-    // A place that founded no face names no control document: the stand-in answers `control-home-unnamed`. A verb whose outcome
-    // ledger would rest there refuses at the door, before any placement or outcome wait (CI's W4 hang came from an ask at a socket
-    // no channel served, never from this door).
-    const { repo } = heldRepo(memoryAdapter());
-    const daemon = repo.create<LarDoc>(emptyLarDoc());
-    const control = await standControlHome(repo, daemon);
-    expect(controlHomeRefusal(control)?.refusal).toBe(CONTROL_HOME_UNNAMED);
+    // A place that founded no face stands `place-faceless`: its custody names no secret home. A verb refuses at the door,
+    // before any placement or outcome wait (CI's W4 hang came from an ask at a socket no channel served, never from this door).
+    const { repo } = heldRepo(memoryAdapter(), async () => { throw new SecretHomeUnavailable("this vessel's custody names no secret home; found the place first"); });
+    const standing = await vesselStandingOf(repo);
+    expect(standing?.refusal).toBe(PLACE_FACELESS);
     let placed = 0;
-    const gate = await door(control, repo, () => { placed += 1; });
+    const gate = await door(standing, repo, () => { placed += 1; });
     try {
       const t0 = performance.now();
       const refused = await send(gate.socketPath, { verb: "init-wiki", args: { slug: "veil-own" }, requestedBy: "did:key:veil", requestId: "unfounded-1" });
       expect(refused["status"]).toBe("error");
-      expect(refused["refusal"]).toEqual({ reason: CONTROL_HOME_UNNAMED });
+      expect(refused["refusal"]).toEqual({ reason: PLACE_FACELESS });
       expect(placed, "no verb placed").toBe(0);
       expect(performance.now() - t0, "one round trip, never the outcome wait's bound").toBeLessThan(2_000);
     } finally { await gate.close(); await repo.shutdown(); }
   });
 });
 
-async function door(controlHandle: Awaited<ReturnType<typeof standControlHome>>, repo: Repo, placeVerb: (o: { requestId: string; verb: string }) => void, control = controlStoreOf(controlHandle)) {
+async function door(standing: VesselUnavailable | null, repo: Repo, placeVerb: (o: { requestId: string; verb: string }) => void, answers: CompositeStore = answerStore()) {
   const dir = mkdtempSync(join(tmpdir(), "uds-locked-"));
   const claim = await claimStore(dir, { holder: "vessel" });
-  const channel = startUdsChannel({ controlHandle, control, claim, repo, timeoutMs: 3_000, placeVerb });
+  const channel = startUdsChannel({ standing, answers, claim, repo, timeoutMs: 3_000, placeVerb });
   for (let i = 0; i < 100 && !existsSync(claim.socketPath); i++) await new Promise((r) => setTimeout(r, 10));
   return { socketPath: claim.socketPath, close: async () => { await channel.close(); await claim.release(); rmSync(dir, { recursive: true, force: true }); } };
 }
@@ -128,20 +115,19 @@ function send(socketPath: string, inv: unknown): Promise<Record<string, unknown>
   });
 }
 
-const titles = (handle: { doc(): LarDoc | undefined }, prefix: string): string[] =>
-  Object.keys(handle.doc()?.tiddlers ?? {}).filter((t) => t.startsWith(prefix));
+const titles = async (answers: CompositeStore, prefix: string): Promise<string[]> =>
+  (await answers.listVisible()).filter((t) => t.startsWith(prefix));
 
-/** A vessel founded with its face (home and control minted, the daemon document naming control), then booted locked. */
+/** A vessel founded with its face (its secret home minted), then booted locked. */
 async function foundedThenLocked() {
   const inner = memoryAdapter();
   const founding = heldRepo(inner);
-  const address = { ...mintSecretHomeAddress(), controlId: mintVesselDocumentId() };
+  const address = mintSecretHomeAddress();
   await enrollSecretHome(founding.repo, address);
-  const daemonBytes = A.save((() => { const d = founding.repo.create<LarDoc>(emptyLarDoc()); nameControlHome(d, `automerge:${address.controlId}`); return d.doc(); })());
   await founding.repo.flush();
   await founding.repo.shutdown();
   const locked = heldRepo(inner);
-  return { address: address as typeof address & { controlId: string }, repo: locked.repo, store: locked.store, daemon: locked.repo.import<LarDoc>(daemonBytes) };
+  return { address, repo: locked.repo, store: locked.store };
 }
 
 function memoryAdapter(): StorageAdapterInterface {
@@ -157,11 +143,11 @@ function memoryAdapter(): StorageAdapterInterface {
   };
 }
 
-function heldRepo(inner: StorageAdapterInterface) {
+function heldRepo(inner: StorageAdapterInterface, standKey?: () => Promise<boolean>) {
   const homes = vesselHeldHomes();
   const refuse = async () => ({ refusal: "signer-unavailable" }) as never;
   const store = new SealedDocumentStore({ inner, bagOf: (id) => homes.bagOf(id), sessionFace: () => null, sessionOf: () => null, seal: refuse, open: refuse, waitOverSealed: true, hydrates: false });
   const repo = new Repo({ storage: store, network: [] });
-  bindSecretHomeRest(repo, homes.rest((id) => store.holdsSealed(id), () => { store.mapMoved(); void store.reseal(); }));
+  bindSecretHomeRest(repo, homes.rest((id) => store.holdsSealed(id), () => { store.mapMoved(); void store.reseal(); }, standKey));
   return { repo, store };
 }

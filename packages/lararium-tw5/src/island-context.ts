@@ -119,11 +119,10 @@ export interface IslandContext {
   /** The vessel's concrete disk mirror grants intersected with this recipe; absent for older/test contexts. */
   diskMirrors?: readonly { readonly bagId: string; readonly mirrorRoot: string; readonly scope: string; readonly titlePaths?: boolean; readonly tempLayer?: boolean }[];
   /**
-   * The vessel's CONTROL document as a store (`controlStoreOf` over `grants.controlUrl`): the daemon island's control
-   * families rest here (summons, outcomes, the effect index, ward audits). Never a recipe layer and never mirrored; absent
-   * on every wiki island.
+   * The daemon island's ANSWER store (`answerStore`, granted by `grants.answers`): its verbs' verdict rows and effect
+   * index, in memory alone. Never a recipe layer and never mirrored; absent on every wiki island.
    */
-  control?: CompositeStore;
+  answers?: CompositeStore;
   /** The floor's rest key as the vessel granted it (`IslandGrants.floorKey`): the floor registry's gate. Absent: none stands. */
   floorKey?: "stands" | "vessel-locked" | "floor-unkeyed";
   /**
@@ -137,6 +136,12 @@ export interface IslandContext {
   secretStore?: SecretHomeStore;
   /** The vessel's rest answering whether it holds the secret home sealed; asked before each secret act. */
   secretRest?: SecretRestAnswer;
+  /**
+   * THE VESSEL'S FIXED-TITLE STATE (`vessel-state`: the secret home as a store): the lease slots, the device daemon pointers and
+   * the share rows, on the daemon island alone. Never a recipe layer and never mirrored; absent on every wiki island and on a
+   * daemon whose vessel opened no secret home (a locked or faceless floor).
+   */
+  vesselState?: CompositeStore;
 }
 
 /**
@@ -167,8 +172,15 @@ export interface IslandBehavior {
   onHooAnu(ctx: IslandContext): void | Promise<void>;
 }
 
-/** The daemon island's control store, or a refusal by name: a daemon island granted no control document writes no control family. */
-export function controlOf(ctx: Pick<IslandContext, "control">): CompositeStore {
-  if (!ctx.control) throw new Error("control-home-unavailable: the daemon island carries no control document grant; the vessel stands its control document (`standControlHome`) before it opens the daemon VM");
-  return ctx.control;
+/** The daemon island's fixed-title state, or a refusal by name: a daemon island whose vessel opened no secret home (a locked or
+ *  faceless floor) reads and writes no lease slot, device pointer or share row. */
+export function vesselStateOf(ctx: Pick<IslandContext, "vesselState">): CompositeStore {
+  if (!ctx.vesselState) throw new Error("secret-home-unavailable: the daemon island carries no vessel state; the vessel opens its secret home with its face, and a locked or faceless floor holds none");
+  return ctx.vesselState;
+}
+
+/** The daemon island's answer store, or a refusal by name: an island granted no answer store answers no verb. */
+export function answersOf(ctx: Pick<IslandContext, "answers">): CompositeStore {
+  if (!ctx.answers) throw new Error("answers-ungranted: this island carries no answer store; the daemon VM grants it (`grants.answers`) to the daemon island alone");
+  return ctx.answers;
 }

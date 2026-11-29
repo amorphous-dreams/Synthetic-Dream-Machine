@@ -7,7 +7,6 @@
  * handler's signal. Only a HELD ask withdraws: a write runs on past its caller's hang-up. The island half reads in `packages/lararium-tw5/tests/withdraw-placed-ask.test.ts`; this file reads the seat.
  */
 import { describe, expect, test } from "vitest";
-import { controlStoreOf } from "@lararium/mesh/control-home";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -19,6 +18,7 @@ import { faceScopedId } from "@lararium/mesh/face-scoped-id";
 import type { SessionFace } from "@lararium/mesh/session-contract";
 import { heldAsk, makeUdsSeat, serveUdsFront, type UdsSessionDoor } from "../src/uds-channel.js";
 import { claimStore } from "../src/owned-store.js";
+import { answersFor, landAnswer } from "./answer-fixture.js";
 
 const fixtureMint = async () => ({ ok: true as const, signer: { dropped: false, drop() { (this as { dropped: boolean }).dropped = true; },
   certificate: null, sign: async () => ({ refusal: "test-signs-nothing" }) } });
@@ -72,7 +72,7 @@ async function rig() {
   const withdrawn: string[] = [];
   const withdrawWaits: Array<() => void> = [];
   const front = serveUdsFront({ claim });
-  front.attach(makeUdsSeat({ controlHandle: daemonHandle, control: controlStoreOf(daemonHandle), claim, repo, sessions: door,
+  front.attach(makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo, sessions: door,
     placeVerb: (o) => { placed.set(o.requestId, o); placedWaits.get(o.requestId)?.(); },
     withdrawAsk: (requestId) => { withdrawn.push(requestId); for (const wake of withdrawWaits.splice(0)) wake(); } }));
   const peers: Peer[] = [];
@@ -89,7 +89,7 @@ async function rig() {
     const held = placed.get(requestId)!;
     const outcome = concludeVerb({ requestId: held.requestId, verb: held.verb, status: "done", ...(held.face !== undefined && { face: held.face }),
       cause: "test-worker", batchMode: "best-effort", results: { summary: { ok: true } } });
-    daemonHandle.change((doc) => { doc.tiddlers[outcome.tiddler.title] = outcome as unknown as LarDoc["tiddlers"][string]; });
+    landAnswer(daemonHandle, outcome);
   };
   const close = async (): Promise<void> => {
     for (const peer of peers) peer.destroy();

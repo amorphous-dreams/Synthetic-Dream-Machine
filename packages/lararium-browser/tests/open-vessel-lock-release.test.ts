@@ -48,10 +48,10 @@ describe("openBrowserVessel and the store lock when the boot throws", () => {
     let repoStood = false;
     const refusingEngine = {
       open: (name: string, version?: number) => {
-        if (name.endsWith(":repo")) repoStood = true;
+        if (/:(custody|replica)$/.test(name)) repoStood = true;
         else if (!repoStood) return realEngine.open(name, version);
         const req: { error: DOMException; onerror?: (() => void) | null } = { error: new DOMException("no engine", "UnknownError") };
-        if (!name.endsWith(":repo")) setTimeout(() => req.onerror?.(), 0);
+        if (!/:(custody|replica)$/.test(name)) setTimeout(() => req.onerror?.(), 0);
         return req;
       },
     };

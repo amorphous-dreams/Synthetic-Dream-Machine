@@ -119,7 +119,7 @@ describe("seat-canon-reach — the AI seat never writes house canon live", () =>
 
   test("RED: a routed act the island clears for main refuses a seat asker naming a house canon bag, with or without a verifier; CONTROL: a COPY OUT, a cli asker and a face row pass", async () => {
     const dispatcher = (asker?: Hand) => new VerbDispatcher({
-      daemonVm: {} as never, daemon: new CompositeStore(), control: new CompositeStore(), registry: new VerbTable(),
+      daemonVm: {} as never, daemon: new CompositeStore(), answers: new CompositeStore(), registry: new VerbTable(),
       routeFn: async () => ({}), localOf: () => true, surfaceOf: () => false, askerOf: () => asker,
     });
     const routed = (verb: string, args: Record<string, unknown>) =>

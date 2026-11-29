@@ -8,18 +8,16 @@
  *                         Automerge. Tombstoned by the dispatcher after the
  *                         outcome lands. Local intent lives here, not shared truth.
  *
- *   bags/control/outcomes/<id>  DURABLE outcome tiddler in the Automerge-backed
- *                         daemon bag. Written by the dispatcher on done/error.
- *                         Syncs to all vessels. CRDT convergence here IS the result.
- *                         Shared aftermath lives here.
+ *   vessel/answers/outcomes/<id>  the outcome's VERDICT ROW, held in the realm's answer
+ *                         store (`answer-home`): memory alone, bounded, never synced and
+ *                         never rested. Written by the dispatcher on done/error; what the
+ *                         act changed rests where the act wrote it.
  *
  * Verb invocation paths:
  *   Local (in-process):   placeVerb() → wiki.addTiddler() → TW5 change event
- *                         → dispatcher runs → outcome to bags/control/outcomes/
- *   Remote (CLI/vessels): vessel writes bags/control/summons/<id> to Automerge →
- *                         IslandAdaptor flows it into TW5 wiki →
- *                         dispatcher translates to volatile invocation → processes →
- *                         outcome to bags/control/outcomes/
+ *                         → dispatcher runs → outcome to vessel/answers/outcomes/
+ *   The CLI reaches the island through the vessel's door, which places a volatile invocation the same way; no
+ *                         remote summons channel stands (early alpha holds no remote peer).
  *
  * Batch contract:
  *   One invocation tiddler may carry N targets (tiddler URIs, file paths, edge resource
@@ -29,7 +27,7 @@
  *
  * Reaction Engine note (UEFN / kumu):
  *   Each lararium vessel runs its own daemon VM + VerbDispatcher. Invocations are
- *   vessel-local; outcomes sync via CRDT. When the Verse-inspired ReactionEngine
+ *   vessel-local; outcomes answer in memory. When the Verse-inspired ReactionEngine
  *   matures, verb invocations become one shape of reaction trigger among many
  *   (event-signal tiddlers, alarm tiddlers, recipe-deltas). VerbReactor signatures
  *   are pure (args, context) → result — already ReactionEngine-compatible.
@@ -45,7 +43,7 @@
 
 import { mintRandomId } from "./entropy-door.js";
 import {
-  CONTROL_HOME_ID, VOLATILE_VM_PREFIX,
+  ANSWER_HOME_ID, VOLATILE_VM_PREFIX,
   LARES_VERB_EVENT_TAG, LARES_VERB_TAG,
 } from "./lar-uris.js";
 import { sha256Hex, sha256HexBytesSync, canonicalJsonBytes, utf8Bytes, defaultCryptoProvider, type DigestProvider } from "./crypto.js";
@@ -58,12 +56,8 @@ import type { ChoreReceiptMark } from "./chore-ask.js";
 /** Volatile verb invocation tiddlers — daemon TW5 wiki scratch, never synced. */
 export const VERB_URI_PREFIX = `${VOLATILE_VM_PREFIX}verbs/`;
 
-/** Automerge-backed verb summons, resting in the vessel's control document (`control-home`); the dispatcher translates
- *  each to a volatile invocation and tombstones it after pickup. */
-export const SUMMONS_URI_PREFIX = `${CONTROL_HOME_ID}/summons/`;
-
-/** Durable outcome tiddlers, resting in the vessel's control document (`control-home`), never in a mirrored layer. */
-export const OUTCOME_URI_PREFIX = `${CONTROL_HOME_ID}/outcomes/`;
+/** Outcome verdict rows, held in the realm's answer store (`answer-home`): memory alone, never in a layer. */
+export const OUTCOME_URI_PREFIX = `${ANSWER_HOME_ID}/outcomes/`;
 
 /** Result map key for single-result (no explicit targets) verbs. */
 export const VERB_RESULT_KEY = "summary" as const;
@@ -71,7 +65,7 @@ export const VERB_RESULT_KEY = "summary" as const;
 // ── Task / receipt ontology — content-addressed surface ──────────────────────
 // The pono attractor: a TASK = a content-addressed invocation
 // fact living in a bag; the BAG carries the addressing geometry (its keyhive
-// ring); a RECEIPT keys by the task it answers. The live verb/summons/outcome
+// ring); a RECEIPT keys by the task it answers. The live verb/outcome
 // path migrates onto this surface per packages/EPIC-TASK-ONTOLOGY.md. Until
 // then these compose alongside the running path, not replacing it.
 
@@ -109,18 +103,13 @@ export async function taskContentId(
   return formatDigest("sha256", await sha256Hex(canonicalJsonBytes(canonical), provider));
 }
 
-// ── Control-document prefixes ───────────────────────────────────────────────
+// ── Answer prefixes ─────────────────────────────────────────────────────────
 // No receipt fact rests anywhere: a same-id re-ask reads the vessel's answer ring (memory alone), the verdict row a
 // write leaves, or the effect row an effect key names (lar:///ha.ka.ba/lararium/mesh/receipt-ledger).
 
-/** Durable ward audits: `<control home>/ledger/ward/<id>`, in the vessel's control document. */
-export const WARD_AUDIT_URI_PREFIX = `${CONTROL_HOME_ID}/ledger/ward/`;
 
-/** The durable mailbox: `<control home>/mailbox/<wiki>/<id>`, in the vessel's control document. */
-export const MAILBOX_URI_PREFIX = `${CONTROL_HOME_ID}/mailbox/`;
-
-/** The effect index: `<control home>/effects/<effectKey>`, in the vessel's control document. */
-export const EFFECT_URI_PREFIX = `${CONTROL_HOME_ID}/effects/`;
+/** The effect index: `<answer home>/effects/<effectKey>`, in the realm's answer store (memory alone). */
+export const EFFECT_URI_PREFIX = `${ANSWER_HOME_ID}/effects/`;
 
 /**
  * The content digest over a verb's identity tuple — shared by the channel (arbitration:
@@ -128,7 +117,7 @@ export const EFFECT_URI_PREFIX = `${CONTROL_HOME_ID}/effects/`;
  * (digest-on-outcome: stamped onto the outcome tiddler so a later reader can re-check it
  * without re-walking the call). Distinct from `taskContentId` (the content-addressed task
  * surface, keyed by {subject,command,args,nonce}) — this digest keys the CURRENT running
- * verb/summons/outcome path's request identity, {verb,args,face,effectKey}.
+ * verb/outcome path's request identity, {verb,args,face,effectKey}.
  */
 export async function verbInputDigest(
   parts: { verb: string; args: Readonly<Record<string, unknown>>; face?: string | undefined; effectKey?: string },
@@ -313,12 +302,12 @@ function cutToBytes(text: string, bound: number): string {
 }
 
 /**
- * THE VERDICT ROW: what a whole outcome (`concludeVerb`) rests as in the control document. It keeps the request id, the
+ * THE VERDICT ROW: what a whole outcome (`concludeVerb`) leaves in the answer store. It keeps the request id, the
  * verb, the face, the status, the input digest, the effect key and `effect-of`, the refusal, the chore mark, an error
  * message bounded at {@link OUTCOME_ERROR_BOUND} bytes (`error-sha256` names the whole where the cut fell), a `visit` flag
  * where the output carried `visit: true`, and the measure of the body it left behind: `result-sha256` and `result-bytes`
  * over the canonical bytes of the results map. It carries no `results`, `touched`, `cause`, `batch-mode` or completion
- * stamp: a body answers its caller through the vessel's answer ring (`control-home` `answerRingOf`) and rests nowhere.
+ * stamp: a body answers its caller through the vessel's answer ring (`answer-home` `answerRingOf`) and rests nowhere.
  *
  * A record that carries no `results` (a copy whose body already left, itself a verdict) keeps the measure it names.
  */
@@ -418,49 +407,12 @@ export function buildVerb(opts: {
   };
 }
 
-/** Build an Automerge verb-summons record for remote vessel submission. */
-export function summon(opts: {
-  verb:        string;
-  args:        Record<string, unknown>;
-  requestedBy: string;
-  targets?:    string[];
-  batchMode?:  BatchMode;
-  requestId?:  string;
-  authority?:  string;
-  fromUri?:    string;
-  listenable?: string;
-  aud?:        string;
-  effectKey?:  string;
-}): LarTiddlerRecord {
-  const requestId = opts.requestId ?? newRequestId();
-  const title     = `${SUMMONS_URI_PREFIX}${requestId}`;
-  return {
-    tiddler: {
-      title,
-      tags:            LARES_VERB_TAG,
-      verb:            opts.verb,
-      args:            JSON.stringify(opts.args),
-      targets:         JSON.stringify(opts.targets ?? []),
-      "batch-mode":    opts.batchMode ?? "best-effort",
-      "request-id":    requestId,
-      status:          "pending",
-      "requested-by":  opts.requestedBy,
-      "requested-at":  new Date().toISOString(),
-      ...(opts.fromUri    !== undefined && { "from-uri":   opts.fromUri }),
-      ...(opts.listenable !== undefined && { listenable:   opts.listenable }),
-      ...(opts.aud        !== undefined && { aud:          opts.aud }),
-      ...(opts.effectKey  !== undefined && { "effect-key": opts.effectKey }),
-    },
-    meta: { authority: opts.authority ?? "lares-cli" },
-  };
-}
-
 /** Parse a flat tiddler field bag (from wiki.getTiddler().fields or
  *  record.tiddler) into a Verb. Returns null when the shape doesn't match. */
 export function parseVerb(fields: Record<string, unknown>): Verb | null {
   const title = typeof fields["title"] === "string" ? fields["title"] : null;
   if (!title) return null;
-  if (!title.startsWith(VERB_URI_PREFIX) && !title.startsWith(SUMMONS_URI_PREFIX)) return null;
+  if (!title.startsWith(VERB_URI_PREFIX)) return null;
 
   const tag = fields["tags"];
   const tagsStr = Array.isArray(tag) ? tag.join(" ") : (typeof tag === "string" ? tag : "");

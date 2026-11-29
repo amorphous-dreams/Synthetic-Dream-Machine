@@ -100,8 +100,8 @@ describe("red 3: the composer mounts the host working layer before any internal 
     expect(await report.first).toMatch(/^\[edge-seats\] (settled on a fold: 1 raise\(s\) owed|1 raise\(s\) stay owed: the key shore did not run \(.+\))/);
     const [title] = seatDutiesOutcomes(vessel.repo);
     expect(title, "the settle reported with no seat-duties outcome").toBeDefined();
-    // PLACEMENT: the outcome ledger rests in the vessel's control document (`daemon.control`), never in a wiki layer.
-    expect(await vessel.daemon.control.get(title!)).not.toBeNull();
+    // PLACEMENT: the outcome ledger waits in the vessel's answer store (`daemon.answers`), never in a wiki layer.
+    expect(await vessel.daemon.answers.get(title!)).not.toBeNull();
     expect(await vessel.daemon.composite.get(title!), "an outcome reached a wiki layer").toBeNull();
   }, 180_000);
 

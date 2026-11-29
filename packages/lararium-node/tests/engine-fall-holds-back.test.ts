@@ -35,7 +35,7 @@ afterEach(() => { if (dir) { rmSync(dir, { recursive: true, force: true }); dir 
 
 /** A store holding one daemon document with a record in it, flushed to disk and closed. */
 async function storeWithDaemonDoc(storageDir: string): Promise<string> {
-  const repo = new Repo({ storage: new NodeFSStorageAdapter(storageDir) });
+  const repo = new Repo({ storage: new NodeFSStorageAdapter(join(storageDir, "replica")) });
   const handle = repo.create<LarDoc>(emptyLarDoc());
   handle.change((doc) => { (doc.tiddlers as Record<string, unknown>)["lar:///ha.ka.ba/probe/held"] = { title: "lar:///ha.ka.ba/probe/held", text: "a record" }; });
   await repo.flush();
@@ -45,7 +45,7 @@ async function storeWithDaemonDoc(storageDir: string): Promise<string> {
 
 /** Boot the keel over that store with the real probe doors, aware of whatever falls rest there. */
 async function boot(storageDir: string, daemonUrl: string) {
-  const repo = new Repo({ storage: new NodeFSStorageAdapter(storageDir) });
+  const repo = new Repo({ storage: new NodeFSStorageAdapter(join(storageDir, "replica")) });
   const doors = fallAwareProbeDoors(readEngineFalls(storageDir), {
     probe: makeChildProcessDocLoadProbe(storageDir),
     recoverCleanTail: (verdict) => recoverCleanTail(storageDir, verdict),

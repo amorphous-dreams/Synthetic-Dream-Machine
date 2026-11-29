@@ -1,0 +1,68 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/fate-storage`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/fate-storage"
+role          = "code-meme: one storage adapter over three homes, each document resting where its fate names"
+source-file   = "packages/lararium-mesh/src/fate-storage.ts"
+source-sha256 = "sha256:ca9c25c6b01fca71455098315b17c645257b2ee574bafe7a824151773fb5869e"
+title         = "lar:///ha.ka.ba/lararium/mesh/fate-storage"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/fate-storage"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+! Vessel homes by fate
+
+''Fate follows the mirror, never a bag's kind.'' A vessel's store splits into three homes, and each document rests in one:
+
+|!home |!holds |!where it rests (node) |!where it rests (browser) |!rebuilds from |
+|replica |a document a resting layer with a mirror holds; the store's own id |`hearth/vessel/replica/` |`lares:replica:<key>` |the checkout's `bags/` and the projection trees |
+|custody |a document something names and no mirror holds: the secret home, sealed under the vessel's held key; each face's persona planes and selves record, clear |`hearth/vessel/custody/` |`lares:custody:<key>` |nothing: it backs up with `hearth/identity/` |
+|transit |a document nothing names yet (an unsolicited push, a save that outran its naming); every document's sync state |this process's memory |this tab's memory |the peer that pushed it; the next sync |
+
+A mirror that owes words reads ''replica owed''. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/fate-storage-dam`>>) carries what the split saw.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/law`>>
+
+!! Router law
+
+# Every key leads with its document, and the router routes on `key[0]`: save, load, remove, loadRange and removeRange.
+# A one-term key (`storage-adapter-id`, and `wireIdentityOf`'s scoped `storage-adapter-id-<scope>`) rests in replica, so a replica wipe mints a fresh id and peers resync whole.
+# Sync state (`[documentId, "sync-state", storageId]`, verified against automerge-repo 2.6.0-alpha.5's `StorageSubsystem`: the third term names the remote STORAGE id, not a peer id) rests in transit whatever the document's fate.
+# Fate decides at first save; the directory records it after. A load looks custody, then replica, then transit; no index file stands.
+# A transit document that gains a name moves its chunks home once and drops the transit copy (idempotent). A transit document whose fate reads custody never moves raw (custody rests sealed): it stays in transit and names itself stranded.
+# `holdBackStorage` stands outermost over every home, `restedOnSave` stays, the seal layer (custody's held key) stands above the router, and `claimStore` claims the vessel dir once.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/rites`>>
+
+!! Rites by directory
+
+* ''Re-found'' clears `hearth/` whole.
+* ''Kūkulu'' touches neither home.
+* ''Narrow rebuild:'' `lares shore flush` to owed-zero for every replica document, then `rm -rf hearth/vessel/replica/` (the operator's hand), then the boot pours the checkout's `bags/` and the projection trees back. The rebuild reads its own precondition (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/fate-storage-rebuild`>>) and refuses, naming its cure, while any mirror owes.
+* ''Backup'' = `hearth/identity/` + `hearth/vessel/custody/`.
+* ''No migration code in the vessel.'' The old pile (`hearth/vessel/<xx>/…` beside the new homes) moves once by hand through `tools/hearth-homes-move.mjs` (dry by default): with the vessel down after a graceful `tools/lares-container.sh down` and before `lares rite kukulu`, it moves each document sealed inline under the held key (the secret home; its id rests only inside the sealed `identity/secret-home.json`, so the script reads the store's format mark, never the row) and each id named by `ids=` into `custody/`. Everything else stays in the old pile, never poured into `replica/` (its Road A seals open nowhere now), until `prune=true` removes it once the new vessel stands and `lares shore` reads empty.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/fate-storage.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/fate-storage"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;IBP14HcGVvRMpquoJji_tVYz_M65QaPGoDnIiliicwg`>>
+
+<<^ code=`&#x0004;` to=`?`>>

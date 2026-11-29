@@ -33,7 +33,6 @@
  *       own write refuses too, the record's document holds neither name, and the sealed rows keep both.
  *       CONTROL: a clear still runs there, and removes a name an older vessel of the face left in the record.
  */
-import { controlStoreOf } from "@lararium/mesh/control-home";
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
 seatSuiteWard();
@@ -45,7 +44,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { concludeVerb, verbInputDigest, OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
-import { CONTROL_HOME_ID } from "@lararium/mesh/lar-uris";
+import { ANSWER_HOME_ID } from "@lararium/mesh/lar-uris";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
@@ -60,9 +59,10 @@ import type { PlaneRest } from "../src/sealed-acts.js";
 import { generateOrLoadPersonaGroupRoot, generateOrLoadVesselIdentity, makeNodePersonaPetnameStore } from "../src/node-vessel-identity.js";
 import { makeUdsSeat, serveUdsFront, type UdsFront } from "../src/uds-channel.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
+import { answersFor, landAnswer } from "./answer-fixture.js";
 
 /** Where receipt facts rested before they burned: no title stands under it. */
-const RECEIPT_TITLES = `${CONTROL_HOME_ID}/receipts/`;
+const RECEIPT_TITLES = `${ANSWER_HOME_ID}/receipts/`;
 
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
 
@@ -94,8 +94,12 @@ async function stand(door: (parsed: unknown, sock: Socket) => boolean, rest: Pla
   composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(workingHandle as never, wikiSlotUri("daemon", "working")), writable: true });
   const claim: StoreClaim & { readonly holder: "vessel" } = await claimStore(dir, { holder: "vessel" });
   const front: UdsFront = serveUdsFront({ claim, onFrame: door });
+  // The vessel's answer store (memory alone): what it holds counts beside the documents, so a leak into it reads too.
+  const answers = answersFor(daemonHandle);
+  const held = new Map<string, unknown>();
+  answers.subscribe((change) => { if (change.record) held.set(change.title, change.record); else held.delete(change.title); });
   front.attach(makeUdsSeat({
-    controlHandle: daemonHandle, control: controlStoreOf(daemonHandle), claim, repo, timeoutMs: 2_000,
+    standing: null, answers, claim, repo, timeoutMs: 2_000,
     // The worker lands a verb's OUTPUT in its outcome, stamped with its input digest, as the dispatcher's `writeOutcome` does.
     placeVerb: (o) => {
       const p = o as Placed;
@@ -104,7 +108,7 @@ async function stand(door: (parsed: unknown, sock: Socket) => boolean, rest: Pla
           requestId: p.requestId, verb: p.verb, status: "done", cause: "test-worker",
           batchMode: "best-effort", results: { summary: { echoed: p.args } }, inputDigest,
         });
-        daemonHandle.change((doc) => { doc.tiddlers[outcome.tiddler.title] = outcome as unknown as LarDoc["tiddlers"][string]; });
+        landAnswer(daemonHandle, outcome);
       });
     },
   }));
@@ -125,9 +129,9 @@ async function stand(door: (parsed: unknown, sock: Socket) => boolean, rest: Pla
     planeText: () => JSON.stringify(personaHandle.doc()),
     /** Another face's plane, as one text. */
     otherPlaneText: () => JSON.stringify(otherFaceHandle.doc()),
-    /** Every tiddler of both documents, by title, as one text. */
-    text: () => JSON.stringify([daemonHandle.doc(), workingHandle.doc()]),
-    titles: () => [...Object.keys(daemonHandle.doc().tiddlers ?? {}), ...Object.keys(workingHandle.doc().tiddlers ?? {})],
+    /** Every tiddler of both documents and every answer the vessel holds, by title, as one text. */
+    text: () => JSON.stringify([daemonHandle.doc(), workingHandle.doc(), Object.fromEntries(held)]),
+    titles: () => [...Object.keys(daemonHandle.doc().tiddlers ?? {}), ...Object.keys(workingHandle.doc().tiddlers ?? {}), ...held.keys()],
     async down() { front.close(); await claim.release(); rmSync(dir, { recursive: true, force: true }); },
   };
 }

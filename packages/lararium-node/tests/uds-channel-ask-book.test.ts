@@ -1,6 +1,6 @@
 /**
  * uds-channel-ask-book — NO RECEIPT RESTS: the verb door answers a request id from what it holds in memory (the answer
- * ring, its ask book) and from the verdict row a write leaves, and never writes a receipt title into the control document.
+ * ring, its ask book) and from the verdict row a write leaves, and never writes a receipt title into the answer store.
  *
  * The island here runs the dispatcher's own `writeOutcome` (`@lararium/tw5`): a write leaves its verdict row and, under an
  * effect key, its effect row; every answer rides the vessel's answer ring whole. Each worker counts what it ran, so a
@@ -9,9 +9,9 @@
  *   R1 — a same-id re-ask answers from the answer ring, and places nothing.
  *   R2 — past the ring, a write's re-ask reads its verdict row (the act record, its effect row beside it): released body,
  *        nothing placed; a read's re-ask runs again, honestly.
- *   R3 — 2,000 door calls leave no receipt title in the control document.
- *   R4 — 5,000 writes leave at most VERDICT_ROW_COUNT verdict rows (and as many effect rows): the oldest leave whole, and
- *        a re-ask of one runs fresh.
+ *   R3 — 2,000 door calls leave no receipt title in the answer store.
+ *   R4 — 5,000 writes leave at most ANSWER_STORE_RING answers (verdict rows and effect rows): the oldest leave, and a
+ *        re-ask of one runs fresh.
  *   plus the book's own laws: a cancel that meets nothing marks the id abandoned for this life (and a restart forgets it),
  *   a cancel that meets a running ask changes nothing, a same id with changed input refuses by name.
  */
@@ -20,18 +20,17 @@ import { mkdtempSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createConnection } from "node:net";
-import { Repo, type DocHandle } from "@automerge/automerge-repo";
-import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
-import { answerRingOf, controlStoreOf } from "@lararium/mesh/control-home";
+import { Repo } from "@automerge/automerge-repo";
+import { answerRingOf, answerStore, ANSWER_STORE_RING } from "@lararium/mesh/answer-home";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
-import { CONTROL_HOME_ID } from "@lararium/mesh/lar-uris";
+import { ANSWER_HOME_ID } from "@lararium/mesh/lar-uris";
 import { EFFECT_URI_PREFIX, OUTCOME_URI_PREFIX, type Verb } from "@lararium/mesh/verb-tiddler";
 import { writeOutcome } from "@lararium/tw5";
-import { AskBook, boundVerdictRows, startUdsChannel, VERDICT_ROW_COUNT, type UdsChannel } from "../src/uds-channel.js";
+import { AskBook, startUdsChannel, type UdsChannel } from "../src/uds-channel.js";
 import { claimStore, type StoreClaim } from "../src/owned-store.js";
 
 /** Where receipt facts rested before they burned: no title stands under it. */
-const RECEIPT_TITLES = `${CONTROL_HOME_ID}/receipts/`;
+const RECEIPT_TITLES = `${ANSWER_HOME_ID}/receipts/`;
 
 type Placed = { requestId: string; verb: string; args: Record<string, unknown>; requestedBy: string; effectKey?: string };
 
@@ -59,29 +58,31 @@ function invocationOf(p: Placed): Verb {
   } as unknown as Verb;
 }
 
-/** A vessel: one Repo, one control document, the door over a scratch claim. `hold` keeps a placed verb unanswered until
- *  the test lands it. A restart keeps the Repo and the document and stands a fresh door (and a fresh ring). */
+/** A vessel: one Repo, one answer store, the door over a scratch claim. `hold` keeps a placed verb unanswered until the
+ *  test lands it. `restart` stands a fresh door and lets the ring go; the answer store keeps its rows (past the ring). */
 class Vessel {
   claim!: StoreClaim & { readonly holder: "vessel" };
   channel!: UdsChannel;
-  control!: CompositeStore;
+  readonly control: CompositeStore = answerStore();
+  readonly answerTitles = new Set<string>();
   readonly ran: Placed[] = [];
   readonly held = new Map<string, () => void>();
   hold = false;
-  constructor(readonly repo: Repo, readonly controlHandle: DocHandle<LarDoc>, readonly dir: string) {}
+  constructor(readonly repo: Repo, readonly dir: string) {
+    this.control.subscribe((change) => { if (change.record) this.answerTitles.add(change.title); else this.answerTitles.delete(change.title); });
+  }
 
   static async boot(): Promise<Vessel> {
     const repo = new Repo({ sharePolicy: async () => true });
-    const v = new Vessel(repo, repo.create<LarDoc>(emptyLarDoc()), mkdtempSync(join(tmpdir(), "uds-ask-book-")));
+    const v = new Vessel(repo, mkdtempSync(join(tmpdir(), "uds-ask-book-")));
     await v.start();
     return v;
   }
 
   private async start(): Promise<void> {
-    this.control = controlStoreOf(this.controlHandle);
     this.claim = await claimStore(this.dir, { holder: "vessel" });
     this.channel = startUdsChannel({
-      controlHandle: this.controlHandle, control: this.control, claim: this.claim, repo: this.repo, timeoutMs: 5_000,
+      standing: null, answers: this.control, claim: this.claim, repo: this.repo, timeoutMs: 5_000,
       placeVerb: (o) => {
         const p = o as unknown as Placed;
         this.ran.push(p);
@@ -96,7 +97,7 @@ class Vessel {
   ask(verb: string, requestId: string, args: Record<string, unknown> = {}, effectKey?: string): Promise<Record<string, unknown>> {
     return send(this.socketPath, { verb, args, requestedBy: "did:key:test", requestId, ...(effectKey !== undefined ? { effectKey } : {}) });
   }
-  titles(): string[] { return Object.keys(this.controlHandle.doc()?.tiddlers ?? {}); }
+  titles(): string[] { return [...this.answerTitles]; }
 
   async restart(): Promise<void> {
     this.channel.close();
@@ -141,7 +142,7 @@ describe("the verb door answers a request id from memory and the act record, and
       expect(v.titles()).toContain(`${OUTCOME_URI_PREFIX}r2-write`);
       expect(v.titles()).not.toContain(`${OUTCOME_URI_PREFIX}r2-read`);
 
-      await v.restart();   // the ring and the book begin empty; the control document stands
+      await v.restart();   // the ring and the book begin empty; the answer store keeps the rows
 
       const write = await v.ask(WRITE, "r2-write", { n: 2 }, "effect-r2");
       expect(write["status"]).toBe("done");
@@ -159,7 +160,7 @@ describe("the verb door answers a request id from memory and the act record, and
     } finally { await v.teardown(); }
   });
 
-  test("★ R3 — 2,000 door calls leave no receipt title in the control document ★", async () => {
+  test("★ R3 — 2,000 door calls leave no receipt title in the answer store ★", async () => {
     const v = await Vessel.boot();
     try {
       for (let i = 0; i < 2_000; i++) {
@@ -243,8 +244,8 @@ describe("AskBook — one synchronous turn decides, one count bounds it", () => 
   });
 });
 
-describe("the verdict rows hold a count", () => {
-  test("★ R4 — 5,000 writes through the door leave at most VERDICT_ROW_COUNT verdict rows and effect rows; the oldest left whole and a re-ask of it runs fresh ★", async () => {
+describe("the answer store holds a count", () => {
+  test("★ R4 — 5,000 writes through the door leave at most ANSWER_STORE_RING answers; the oldest left and a re-ask of it runs fresh ★", async () => {
     const v = await Vessel.boot();
     try {
       for (let i = 0; i < 5_000; i++) {
@@ -252,42 +253,15 @@ describe("the verdict rows hold a count", () => {
         if (answer["status"] !== "done") throw new Error(`write ${i} answered ${JSON.stringify(answer).slice(0, 200)}`);
       }
       const under = (prefix: string): number => v.titles().filter((t) => t.startsWith(prefix)).length;
-      for (let i = 0; i < 300 && under(OUTCOME_URI_PREFIX) > VERDICT_ROW_COUNT; i++) await new Promise((r) => setTimeout(r, 10));
-      expect(under(OUTCOME_URI_PREFIX)).toBeLessThanOrEqual(VERDICT_ROW_COUNT);
-      expect(under(OUTCOME_URI_PREFIX)).toBeGreaterThan(VERDICT_ROW_COUNT / 2);
-      expect(under(EFFECT_URI_PREFIX)).toBeLessThanOrEqual(VERDICT_ROW_COUNT);
+      expect(v.titles().length).toBeLessThanOrEqual(ANSWER_STORE_RING);
+      expect(under(OUTCOME_URI_PREFIX)).toBeGreaterThan(ANSWER_STORE_RING / 4);
+      expect(under(EFFECT_URI_PREFIX)).toBeLessThanOrEqual(ANSWER_STORE_RING);
       expect(v.titles()).toContain(`${OUTCOME_URI_PREFIX}r4-4999`);
       expect(v.titles()).not.toContain(`${OUTCOME_URI_PREFIX}r4-0`);
       expect(v.titles()).not.toContain(`${EFFECT_URI_PREFIX}effect-r4-0`);
       const ran = v.ran.length;
       expect((await v.ask(WRITE, "r4-0", { n: 0 }, "effect-r4-0"))["status"]).toBe("done");
-      expect(v.ran.length, "past the kept rows, the re-ask runs fresh").toBe(ran + 1);
+      expect(v.ran.length, "past the kept answers, the re-ask runs fresh").toBe(ran + 1);
     } finally { await v.teardown(); }
   }, 600_000);
-
-  test("the bound sheds the oldest rows in one batch with their effect rows, keeps an effect row a newer request took, and reads a prior life's rows as the oldest", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
-    const handle = repo.create<LarDoc>(emptyLarDoc());
-    const control = controlStoreOf(handle);
-    const origin = { kind: "lares-verb", requestId: "t" } as const;
-    const row = (id: string, effectKey?: string) => control.put({ tiddler: { title: `${OUTCOME_URI_PREFIX}${id}`, "request-id": id, status: "done", ...(effectKey ? { "effect-key": effectKey } : {}) } }, origin);
-    const effect = (key: string, id: string) => control.put({ tiddler: { title: `${EFFECT_URI_PREFIX}${key}`, "effect-key": key, "request-id": id } }, origin);
-    await row("prior-0", "k-prior");
-    await effect("k-prior", "prior-0");
-    const bound = boundVerdictRows({ composite: control, bagId: CONTROL_HOME_ID, open: () => true, count: 4, shed: 2 });
-    try {
-      for (let i = 1; i <= 4; i++) await row(`n-${i}`, i === 1 ? "k-shared" : undefined);
-      await effect("k-shared", "n-4");   // a newer request took the key: its row stays when n-1 leaves
-      await bound.idle();
-      const outcomes = (): string[] => Object.keys(handle.doc()?.tiddlers ?? {}).filter((t) => t.startsWith(OUTCOME_URI_PREFIX)).sort();
-      expect(outcomes()).toEqual([`${OUTCOME_URI_PREFIX}n-3`, `${OUTCOME_URI_PREFIX}n-4`]);
-      const titles = Object.keys(handle.doc()?.tiddlers ?? {});
-      expect(titles).not.toContain(`${EFFECT_URI_PREFIX}k-prior`);
-      expect(titles).toContain(`${EFFECT_URI_PREFIX}k-shared`);
-      // CONTROL: under the count, nothing leaves.
-      await row("n-5");
-      await bound.idle();
-      expect(outcomes()).toHaveLength(3);
-    } finally { bound.close(); await repo.shutdown(); }
-  });
 });

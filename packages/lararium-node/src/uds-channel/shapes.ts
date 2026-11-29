@@ -5,9 +5,9 @@
  */
 
 import type { Socket } from "node:net";
-import type { DocHandle, Repo } from "@automerge/automerge-repo";
+import type { Repo } from "@automerge/automerge-repo";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
-import type { LarDoc } from "@lararium/mesh/base-doc";
+import type { VesselUnavailable } from "@lararium/mesh/answer-home";
 import type { CapabilityProfile, Hand, Session, SessionBinding, SessionFace, SessionTable } from "@lararium/mesh/session-contract";
 import type { ChoreReceiptMark } from "@lararium/mesh/chore-ask";
 import type { CallTouches } from "@lararium/mesh/call-touches";
@@ -122,18 +122,19 @@ export interface UdsChannelOptions {
   /** NO SILENT LOSS (sealed-store#/owed): a write verb's answer reads, after the Repo's flush, which documents held a save
    *  since its call began and still wait unsealed; a `done` answer then carries `rest: { band: "owed", … }`. */
   readonly restOwed?: { mark(): number; owed(since: number, touches: CallTouches | null): Promise<RestOwedBand | null> };
-  /** The vessel's control document (`standControlHome`): its heads name a receipt's durability. */
-  readonly controlHandle: DocHandle<LarDoc>;
-  /** The verbs a one-shot runs while the control document stands as a stand-in (`floor-verbs`); every other refuses by its name. */
+  /** The vessel's standing this composition read (`vesselStandingOf`): null where its key stands, else the refusal by
+   *  name (`vessel-locked`, `place-faceless`) every act but a floor verb answers. */
+  readonly standing: VesselUnavailable | null;
+  /** The verbs a one-shot runs while the vessel stands refused (`floor-verbs`); every other refuses by the standing's name. */
   readonly floorVerbs?: ReadonlySet<string>;
-  /** The control document as a store (result.daemon.control): the verdict rows a write leaves and the effect rows rest here. */
-  readonly control: CompositeStore;
+  /** The vessel's answer store (result.daemon.answers): the verdict rows a write leaves and the effect rows wait here. */
+  readonly answers: CompositeStore;
   /**
    * The DIRECT worker channel (result.daemon.placeVerb) — posts the invocation
    * (verb + `args` CONTENT) straight to the daemon worker over the MessageChannel,
    * so the carriers reach the dispatcher WITHOUT riding the daemon Automerge doc.
-   * The worker still writes the durable outcome to `bags/control/outcomes/<id>` in the control
-   * document, which this channel awaits through `control`. For a session call, the seat supplies
+   * The worker writes the outcome's verdict row to `vessel/answers/outcomes/<id>` in its answer store, which
+   * crosses to the vessel's (`answers`), where this channel awaits it. For a session call, the seat supplies
    * `requestedBy` from the verified presenter and `face` from the verified proof subject.
    */
   readonly placeVerb: (o: { origin: "channel"; verb: string; args: Record<string, unknown>; requestedBy: string; requestId: string; face?: string; ordinal?: number; asker?: Hand; chore?: ChoreReceiptMark; effectKey?: string }) => void;

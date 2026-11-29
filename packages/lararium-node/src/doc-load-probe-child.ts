@@ -28,6 +28,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { init, load, loadIncremental, getHeads } from "@automerge/automerge";
+import { docHomePath } from "./vessel-homes.js";
 import { partitionCleanTail, precheckChunkBytes } from "@lararium/mesh/store-integrity";
 
 function listBlobs(dir: string): string[] {
@@ -55,7 +56,7 @@ function main(): number {
     emit({ ok: false, reason: "usage: doc-load-probe-child <storageDir> <documentId> [--clean-tail]" });
     return 2;
   }
-  const base = join(storageDir, documentId.slice(0, 2), documentId.slice(2));
+  const base = docHomePath(storageDir, documentId);
   const snapshots = listBlobs(join(base, "snapshot"));
   const incrementals = listBlobs(join(base, "incremental"));
   // Path+bytes pairs in the canonical load order (snapshot(s) then incrementals) — the same

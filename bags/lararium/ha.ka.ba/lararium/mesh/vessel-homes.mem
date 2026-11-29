@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/vessel-homes`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/vessel-homes"
+role          = "code-meme: names the node vessel's two durable homes and the shard dir a document rests in"
+source-file   = "packages/lararium-node/src/vessel-homes.ts"
+source-sha256 = "sha256:c81e6e13dcb81c26b1518548baae1ffddab31a0ee5ad04b8ff1390b4c9335084"
+title         = "lar:///ha.ka.ba/lararium/mesh/vessel-homes"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/vessel-homes"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+The module names `<storageDir>/custody/` and `<storageDir>/replica/`, and answers the shard dir a document rests in (custody where custody holds it, else replica); the load probe, the integrity precheck and the quarantine read every chunk path through it (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/fate-storage`>>). The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/fate-storage-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-node/src/vessel-homes.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/vessel-homes"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rRhoJD6RxpIJlM_COe4ClxO_1XI5iNlrFawolRA3uNU`>>
+
+<<^ code=`&#x0004;` to=`?`>>

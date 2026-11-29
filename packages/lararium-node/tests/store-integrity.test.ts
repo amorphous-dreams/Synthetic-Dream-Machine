@@ -58,7 +58,7 @@ describe("precheckDocStore", () => {
   test("clean store dir reports ok; a torn incremental is surfaced", () => {
     const root = mkdtempSync(join(tmpdir(), "lares-store-integrity-"));
     const docId = "44u4T4NwgkkCoBdze4gyY8pFSNQC";
-    const base = join(root, docId.slice(0, 2), docId.slice(2));
+    const base = join(root, "replica", docId.slice(0, 2), docId.slice(2));
     mkdirSync(join(base, "snapshot"), { recursive: true });
     mkdirSync(join(base, "incremental"), { recursive: true });
     writeFileSync(join(base, "snapshot", "head0"), realDocBytes());

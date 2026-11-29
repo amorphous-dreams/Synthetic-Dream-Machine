@@ -6,7 +6,7 @@
  * or a cancel that reached it first: a later ask under the id refuses `abandoned`), what a session act's verdict read
  * (its answer rode the socket alone, so a retry under its id reads the receipt), and what input a landed ask carried (a
  * re-ask under its id with other input refuses by name, even where the answer that landed names no digest). The whole answers wait in the answer ring
- * (`control-home` `answerRingOf`) and a write's verdict row in the control document; the book holds neither.
+ * (`answer-home` `answerRingOf`) and a write's verdict row in the answer store; the book holds neither.
  *
  * ONE SYNCHRONOUS TURN DECIDES. `begin` reads and books in one turn, so two asks under one id never both run: the first
  * books the id running and the second reads it. No write, flush or clock decides anything here, and a restart begins with
@@ -17,7 +17,7 @@
  * Heleuma ha: see lararium/mesh/uds-channel-ask-book.
  */
 
-import { ANSWER_RING_COUNT } from "@lararium/mesh/control-home";
+import { ANSWER_RING_COUNT } from "@lararium/mesh/answer-home";
 
 /** What the book holds for one request id. `digest` names the input the ask carried (`verbInputDigest`); a cancel that
  *  met no ask names none. `action` names the verb or act, where the door read one. */

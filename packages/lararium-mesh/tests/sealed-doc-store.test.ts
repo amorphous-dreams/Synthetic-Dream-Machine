@@ -307,11 +307,9 @@ describe("the browser vessel names its face by one subject", () => {
     .replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
   it("B1 — the sealed rest carries no wornAt, the map face and the session subject are one value, and nothing reassigns the face from a dial", () => {
     expect(src).toMatch(/composeSealedRest</);
-    // The face map, beneath the vessel's held bags: device documents by owner, then the held homes (the secret home rests under
-    // the vessel's key, never a face's), in the one order the node reads (`vesselHeldBagOf`), then each carried face's selves
-    // record, then the map. The vessel files through `browserDeviceFiling`, whose one reading is `vesselHeldBagOf`. The pin reads
-    // the order of the readings, whatever the line wrap.
-    expect(src).toMatch(/const sealedBagOf = \(documentId: string\): SealedBag \| null =>\s*filing\.bagOf\(documentId\)\s*\?\?\s*selvesRecordBagOf\(documentId,\s*carriedSelves\(\),\s*litDevices\(\)\)\s*\?\?\s*sealedMap\.bagOf\(documentId\);/);
+    // Homes by fate (Road A cut): the seal maps the vessel's held home alone; every face and device document rests clear in
+    // the replica home, so the browser's sealed bag reads the secret home and nothing else.
+    expect(src).toMatch(/const sealedBagOf = \(documentId: string\): SealedBag \| null => secretHomes\.bagOf\(documentId\);/);
     const filing = readFileSync(new URL("../../lararium-browser/src/browser-device-filing.ts", import.meta.url), "utf8");
     expect(filing).toMatch(/bagOf: \(documentId\) => vesselHeldBagOf\(deviceDocs, secretHomes, opts\.litDevices\(\), documentId\) \?\? null/);
     expect(src).toMatch(/composeSealedRest<BrowserSaveSession>\(\{[\s\S]*?bagOf: sealedBagOf,[\s\S]*?sessionFace: \(\) => sealedCells\.face\(\),/);

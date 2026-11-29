@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/fate-storage-rebuild`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/replica-rebuild"
+role          = "code-meme: the narrow rebuild reads its own precondition and refuses while a mirror owes"
+source-file   = "packages/lararium-mesh/src/replica-rebuild.ts"
+source-sha256 = "sha256:bd3fb1c455d18b96b1ac8b15318be4ca4b26e408c271efa32ef42490372c99ac"
+title         = "lar:///ha.ka.ba/lararium/mesh/fate-storage-rebuild"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/fate-storage-rebuild"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+The module reads whether `hearth/vessel/replica/` may go: every layer whose mirror owes words refuses `replica-owed`, and so does a layer with no plaintext twin, until it projects or the record accepts its loss (`<face>:<layer>`). The refusal names its cure: `lares shore flush`, or light the face and project it. The rite it guards lives in <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/fate-storage#/rites`>>.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/replica-rebuild.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/replica-rebuild"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;L_hgP-OHy2TaXjnR2kWcYgZzOSaRtCBns2J8BZa946Y`>>
+
+<<^ code=`&#x0004;` to=`?`>>
