@@ -55,8 +55,8 @@ const ctx = (cap: Cap = writer): VerbContext => ({ daemon: {} as CompositeStore,
 /** The Relink offering's pinned plugin, read off the committed pack: a rig opts in with `relink`. */
 const RELINK_PLUGIN = JSON.parse(readFileSync(new URL("../offerings/relink/relink-plugin.json", import.meta.url), "utf8")) as Record<string, unknown>;
 
-async function rig(more: { personal?: boolean; relink?: boolean } = {}) {
-  const engine = await bootTestWiki({ ...(more.relink ? { extraPlugins: [RELINK_PLUGIN] } : {}), tiddlers: [
+async function rig(more: { personal?: boolean; relink?: boolean; skins?: "house" | "grammar" } = {}) {
+  const engine = await bootTestWiki({ ...(more.relink ? { extraPlugins: [RELINK_PLUGIN] } : {}), ...(more.skins ? { skins: more.skins } : {}), tiddlers: [
     { title: WORKING_POINTER, text: DAEMON },
     ...Array.from({ length: 12 }, (_, i) => ({
       title: `Note ${String(i + 1).padStart(2, "0")}`, type: "text/vnd.tiddlywiki", tags: "memory", priority: i % 2 ? "low" : "high",
@@ -3151,6 +3151,24 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
 });
 
 describe.skipIf(wikiSkip)(`lares.heads[] and lares.inbox[]: the log graph's two reads${skipNote}`, () => {
+  test("RED: a door-shaped house wiki answers lares.heads from the registered module; a wiki whose skin lacks it refuses by name", async () => {
+    const r = await msgRig();
+    const a = String((await r.msg({ stream: "skein#1", note: "the one head" }))["title"]);
+    // The module itself answers: the house skin registers `lares.heads` in the wiki's operator registry.
+    expect(Object.keys((r.engine.wiki as unknown as { getFilterOperators(): Record<string, unknown> }).getFilterOperators())).toContain("lares.heads");
+    expect(await r.titles("[lares.heads[skein#1]]")).toEqual([a]);
+    // A wiki that boots without the module (a house skin cut before filters/stream, the grammar alone here) holds the same
+    // carrier and stage, yet refuses by name with the cure, rather than read `lares.heads` as a field and answer nothing.
+    const bare = await rig({ skins: "grammar" });
+    bare.engine.wiki.addTiddler({ title: a, stream: "skein#1", note: "the one head", "$origin-bag": DAEMON });
+    const refused = await makeWikiFilterReactor(bare.opts)({ ...A, filter: "[lares.heads[skein#1]]" }, ctx()).then(() => null, (e: unknown) => e);
+    expect(refused).toBeInstanceOf(Error);
+    expect(String((refused as Error).message)).toMatch(/house-filter-unknown: "lares\.heads" names a house operator module \(lar:\/\/\/ha\.ka\.ba\/lararium\/tw5\/filters\/stream\) this wiki never registered/);
+    expect(String((refused as Error).message)).toContain("cure: lares vessel floor status grain=seed");
+    // An unregistered lares. operator refuses by name in the house wiki too.
+    await expect(r.titles("[lares.nope[]]")).rejects.toThrow(/house-filter-unknown: "lares\.nope" names no house function or registered operator/);
+  });
+
   test("RED: the inbox reads entries addressed to the stream or its entity; a reply naming one in re clears it", async () => {
     const r = await msgRig();
     const x = String((await r.msg({ stream: "skein#1", to: "lares-alpha#3", note: "to the instance" }))["title"]);

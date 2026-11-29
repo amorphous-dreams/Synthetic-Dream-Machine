@@ -128,7 +128,7 @@ import { AFFORDANCE_TAG, bareAddressOf } from "./affordance-rows.js";
 import { readCarrierShape } from "./carrier-shape.js";
 import type { TiddlerFields } from "./deserializer.js";
 import { alertNamedTitles, isHouseAlert, isOpenAlert, redactedAlertFields, staysHome, withheldFromReads } from "./stay-home.js";
-import { filtersText, functionPragmasOf, houseNamesOf, houseWidgetOf, refuseUnknownHouseOperators } from "./house-filters.js";
+import { filtersText, functionPragmasOf, houseNamesOf, houseWidgetOf, refuseUnknownHouseOperators, registeredHouseOperatorsOf } from "./house-filters.js";
 import { pageFilterAnswer, filterCursor, checkFilter, lineLensOf, matchingLines, WIKI_FILTER_ROWS, WIKI_FILTER_BYTES, WIKI_ANSWER_BYTES_MAX, type FilterRow, type FilterWiki } from "./filter-page.js";
 import { optionalStringArg, stringArg } from "./handler-args.js";
 import type { TW5Engine } from "./tw5-vm.js";
@@ -407,7 +407,9 @@ function readerView(wiki: EngineWiki, visible: Visible, house?: { text: string; 
     // THE HOUSE'S FUNCTIONS COME FROM THE CARRIER AS THE READER'S STACK SEATS IT: a filter run with no widget of its own runs
     // under the widget that carrier's text builds (house-filters), never under the wiki's `$:/tags/Global` imports.
     let widget: unknown;
-    const known = houseNamesOf(house.text);
+    // The operator modules count as the wiki's own registry holds them, never as a list declares them (a house skin cut
+    // before `filters/stream` registers no `lares.heads`, and the filter then refuses by name rather than read as a field).
+    const known = houseNamesOf(house.text, registeredHouseOperatorsOf(wiki as never));
     const run = wiki.filterTiddlers as unknown as (this: unknown, filter: string, widget?: unknown, source?: unknown) => string[];
     view["filterTiddlers"] = (filter: string, given?: unknown, source?: unknown): string[] => {
       refuseUnknownHouseOperators(filter, known);
