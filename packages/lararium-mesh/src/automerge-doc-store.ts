@@ -35,9 +35,10 @@ import { MemeProvider } from "./meme-provider.js";
 import type { LarDoc } from "./base-doc.js";
 import { parallelDraftTitle, readParallelDrafts, readsParallelDrafts, type ParallelDraftsChange } from "./parallel-drafts.js";
 import { headsEqual } from "./wiki-recipe.js";
-import { plainField, plainRecord, plainValue, storedDeleted, type StoredLarRecord, ownEntry, hasOwnEntry, isPrototypeKey } from "./stored-value.js";
-import { storedRecord, storedValue, writeField, PROTOTYPE_KEY_CODE } from "./stored-record.js";
-import { compareValue } from "./field-form.js";
+import { plainField, plainRecord, plainValue, storedDeleted, type StoredLarRecord, ownEntry, hasOwnEntry } from "./stored-value.js";
+import { storedRecord } from "./stored-record.js";
+import { contentEquals, mergeRecord, sameValue, type MutableLarTiddlerRecord } from "./automerge-doc-store/merge.js";
+import { foldInto, foldsOwed } from "./automerge-doc-store/fold.js";
 import { VerbRefusal } from "./verb-refusal.js";
 import { changeUnderActor, type WireIdentity } from "./wire-identity.js";
 
@@ -48,92 +49,6 @@ export type FaceActorDoor = Pick<WireIdentity, "actor">;
 export const WORN_FACE_UNWRITABLE = "worn-face-unwritable";
 /** A stale-base write naming a face the store cannot write as at its base: it refuses, never landing under the engine's actor. */
 export const STALE_BASE_UNDER_WORN_FACE = "stale-base-under-worn-face";
-
-type MutableLarTiddlerRecord = {
-  tiddler: Record<string, unknown> & { title: string };
-  meta?: Record<string, unknown> & { deleted?: boolean };
-};
-
-/** JSON with every map's keys sorted — the doc hands its maps back key-sorted, a caller's record
- *  arrives in authoring order, and the two spell one content. */
-function _canonicalJson(value: unknown): string {
-  return JSON.stringify(value, (_key, v: unknown) =>
-    v !== null && typeof v === "object" && !Array.isArray(v)
-      ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
-      : v);
-}
-
-/**
- * A value as content compares it, in the VM's form (`field-form.ts`, TW5's `isEqual`): an instant by its time whether it
- * arrives as TW5's string or a `Date`, a members field by its list, an immutable scalar as its string. `name` names the
- * record field (undefined for a `meta` key, compared as it stands).
- */
-function _contentOf(name: string | undefined, value: unknown): unknown {
-  const plain = plainValue(value);
-  return name === undefined ? plain : compareValue(name, plain);
-}
-
-function _contentValue(record: StoredLarRecord): unknown {
-  const raw = record as { tiddler: Record<string, unknown>; meta?: { deleted?: unknown } };
-  const tiddler = Object.fromEntries(Object.entries(raw.tiddler)
-    .filter(([key]) => key !== "$origin-bag")
-    .map(([key, value]) => [key, _contentOf(key, value)]));
-  return { tiddler, deleted: raw.meta?.deleted === true };
-}
-
-function _contentEquals(cur: StoredLarRecord, rec: LarTiddlerRecord): boolean {
-  return _canonicalJson(_contentValue(cur)) === _canonicalJson(_contentValue(rec));
-}
-
-/** Same value in the doc's medium: the stored side unwraps first, a list or map compares by its JSON form. */
-function _sameValue(name: string | undefined, stored: unknown, next: unknown): boolean {
-  const current = _contentOf(name, stored);
-  const wanted = _contentOf(name, next);
-  if (current === wanted) return true;
-  if (current === null || wanted === null || typeof current !== "object" || typeof wanted !== "object") return false;
-  return _canonicalJson(current) === _canonicalJson(wanted);
-}
-
-/**
- * Merge a record into the doc's copy field by field. A field whose value did not move is left
- * unassigned: an assignment supersedes every concurrent op on that key, so re-sending the live value
- * would erase a concurrent value this writer never saw. Each moved field writes by its form
- * (`stored-record.ts` `writeField`, `field-form.ts`): every string rests as an immutable scalar, an
- * instant as a timestamp, and a MEMBERS field (`tags`, `list`) edits its list in place, member by
- * member, where the writer named a base (`based`), and assigns whole where it named none.
- */
-function _mergeRecord(target: MutableLarTiddlerRecord, record: LarTiddlerRecord, based: boolean): void {
-  const nextMeta = record.meta ?? {};
-  // A `__proto__` KEY REFUSES BY NAME, before the merge touches the document: a parsed
-  // record's own `__proto__` field or meta key would reach the change proxy, where automerge 3.5.0 throws a
-  // bare RangeError (blind security read B2). KEEP: a live hostile form.
-  for (const [where, map] of [["field", record.tiddler], ["meta key", nextMeta]] as const) {
-    for (const key of Object.keys(map)) {
-      if (isPrototypeKey(key)) {
-        throw new VerbRefusal(PROTOTYPE_KEY_CODE, `${PROTOTYPE_KEY_CODE}: a record's ${where} \`${key}\` rewires the prototype chain, never names an entry — the write refuses`);
-      }
-    }
-  }
-  const t = target.tiddler;
-  for (const key of Object.keys(t)) {
-    if (key !== "$origin-bag" && !hasOwnEntry(record.tiddler, key)) delete t[key];
-  }
-  for (const [key, raw] of Object.entries(record.tiddler)) {
-    if (hasOwnEntry(t, key) && _sameValue(key, t[key], raw)) continue;
-    writeField(t, record.tiddler, key, raw, based);
-  }
-
-  if (!target.meta) target.meta = {};
-  const m = target.meta;
-  for (const [key, value] of Object.entries(nextMeta)) {
-    if (key === "deleted" || value === undefined) continue;
-    if (hasOwnEntry(m, key) && _sameValue(undefined, m[key], value)) continue;
-    m[key] = storedValue(value);
-  }
-  const deleted = nextMeta.deleted === true;
-  if (m.deleted !== deleted) m.deleted = deleted;
-  if (Object.keys(m).length === 0) delete target.meta;
-}
 
 /** A stored record as every reader past this shore holds it: frozen, every value unwrapped. */
 const _freezeRecord = plainRecord;
@@ -280,6 +195,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
       // writer's own envelope); only a remote or sync merge arrives as crdt-remote.
       const own = this._applying;
       this.provider.handleChange(remapped, own ?? remoteOrigin, own !== undefined);
+      this._foldContainers(remapped);
       this._surfaceConflicts(remapped);
     };
     handle.on("change", this._onChange);
@@ -335,6 +251,42 @@ export class AutomergeDocStore implements LarTiddlerStore {
   onParallelDrafts(fn: (change: ParallelDraftsChange) => void | Promise<void>): () => void {
     this._draftListeners.add(fn);
     return () => { this._draftListeners.delete(fn); };
+  }
+
+  /**
+   * THE CONTAINER FOLD (`automerge-doc-store/fold.ts`): a patch that touches a members or structure field may have left two
+   * containers on one key (two vessels each created it at once). The store folds the losing container's items into the
+   * winner in its own change, and the fold owes nothing the second time (idempotent by intent), so it raises no draft. A
+   * sealed or read-only handle folds nothing and says so.
+   */
+  private _folding = false;
+  private _foldContainers(patches: ReadonlyArray<{ path: unknown[] }>): void {
+    if (this._folding) return;
+    const wanted = new Map<string, Set<string> | null>();
+    for (const p of patches) {
+      const title = p.path[0];
+      if (typeof title !== "string") continue;
+      const key = p.path[1] === "tiddler" ? p.path[2] : undefined;
+      if (typeof key !== "string") { wanted.set(title, null); continue; }
+      const held = wanted.get(title);
+      if (held === null) continue;
+      if (held === undefined) wanted.set(title, new Set([key])); else held.add(key);
+    }
+    for (const [title, only] of wanted) {
+      const fields = ownEntry(ownEntry(this.handle.doc()?.tiddlers, title) as { tiddler?: Record<string, unknown> } | undefined, "tiddler") as Record<string, unknown> | undefined;
+      if (!fields) continue;
+      const owed = foldsOwed(fields, only ?? undefined);
+      if (owed.length === 0) continue;
+      this._folding = true;
+      try {
+        this.handle.change((doc) => {
+          const standing = ownEntry(ownEntry(doc.tiddlers as unknown as Record<string, { tiddler?: Record<string, unknown> }>, title), "tiddler");
+          if (standing) foldInto(standing, owed);
+        });
+      } catch (error) {
+        console.warn(`[AutomergeDocStore] the container fold of "${title}" landed nothing: ${String(error)}`);
+      } finally { this._folding = false; }
+    }
   }
 
   /** A patch Automerge marks as a conflict (`action: "conflict"`, or a put carrying `conflict: true`)
@@ -527,7 +479,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
     const current = atBase?.tiddlers;
     const moved = puts.filter((r) => {
       const existing = ownEntry(current, r.tiddler.title);
-      return !(existing && _contentEquals(existing, r));
+      return !(existing && contentEquals(existing, r));
     });
     // A BARE tombstone also moves a title that already reads deleted while its record still carries fields: it sheds them.
     const bare = options?.bare === true;
@@ -562,7 +514,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
       const base = ownEntry(current, title) as { tiddler: Record<string, unknown> } | undefined;
       const now = ownEntry(docNow?.tiddlers, title) as { tiddler?: Record<string, unknown> } | undefined;
       if (!base || !now?.tiddler || storedDeleted(ownEntry(docNow?.tiddlers, title))) continue;
-      const met = fields.filter((field) => hasOwnEntry(now.tiddler, field) && !_sameValue(field, ownEntry(now.tiddler, field), ownEntry(base.tiddler, field)));
+      const met = fields.filter((field) => hasOwnEntry(now.tiddler, field) && !sameValue(field, ownEntry(now.tiddler, field), ownEntry(base.tiddler, field)));
       if (met.length === 0) continue;
       surfaced.set(title, new Set(met));
       await this._surfaceRemoval(title, record, met, origin, requestedBase);
@@ -572,7 +524,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
       for (const record of moved) {
         const title = record.tiddler.title;
         const existing = ownEntry(tiddlers, title);
-        if (existing) _mergeRecord(existing, record, requestedBase !== undefined);
+        if (existing) mergeRecord(existing, record, requestedBase !== undefined);
         else {
           // A based create states its liveness, so a concurrent delete of the title reads as a conflict.
           const meta = based ? { ...(record.meta ?? {}), deleted: record.meta?.deleted === true } : record.meta;

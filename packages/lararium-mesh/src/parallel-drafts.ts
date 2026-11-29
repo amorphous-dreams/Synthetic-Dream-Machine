@@ -42,6 +42,8 @@
 import { getConflicts } from "@automerge/automerge";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { ownEntry, plainValue } from "./stored-value.js";
+import { formOf } from "./field-form.js";
+import { isContainer } from "./field-form-structure.js";
 
 /** What a doc store raises when a change leaves concurrent values standing on a record. */
 export interface ParallelDraftsChange {
@@ -146,6 +148,9 @@ export function readParallelDrafts(tiddlers: unknown, title: string): LarTiddler
       // much as arbitrating where something does.
       const values = Object.values(ops).map(plain);
       if (values.every((v) => same(v, values[0]))) continue;
+      // A members field whose every concurrent value is a list (two vessels each created it) folds into one by the store
+      // (`automerge-doc-store/fold.ts`): the form names the intent, so it raises no draft.
+      if (formOf(liveFields, field) === "members" && values.every(isContainer)) continue;
       for (const [opId, value] of Object.entries(ops)) {
         const actor = actorOf(opId);
         let draft = draftByOp.get(opId);

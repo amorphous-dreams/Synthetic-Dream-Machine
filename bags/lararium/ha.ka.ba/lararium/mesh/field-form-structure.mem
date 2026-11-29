@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/field-form-structure`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/field-form-structure"
+role          = "code-meme: the engine-free helpers the container forms share"
+source-file   = "packages/lararium-mesh/src/field-form-structure.ts"
+source-sha256 = "sha256:348ea1f587dc8a2864fd07af06b2bb3dccbc80c0ae82e27ce95804fcf91d62c8"
+title         = "lar:///ha.ka.ba/lararium/mesh/field-form-structure"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/field-form-structure"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+`isContainer` and `canonicalJson` serve the container forms: whether a value rests as a list or a map, and one key-sorted JSON spelling of a content. Landing 3c adds the structure form's parse and render beside them. DAM seen: no clock, no state, no import; the wiki's packed modules load it where no engine runs.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/field-form-structure.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/field-form-structure"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zAtW37CxWW695su82hMVSZSNxZXG11sMRQyyoMofadY`>>
+
+<<^ code=`&#x0004;` to=`?`>>

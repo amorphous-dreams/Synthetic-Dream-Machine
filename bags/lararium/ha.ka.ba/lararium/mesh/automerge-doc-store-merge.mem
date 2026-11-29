@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/automerge-doc-store-merge`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/automerge-doc-store-merge"
+role          = "code-meme: merges one record into the doc's copy field by field and compares content in the VM's form"
+source-file   = "packages/lararium-mesh/src/automerge-doc-store/merge.ts"
+source-sha256 = "sha256:47807597581bf25880997004b0d768a31fd183f003faf951f780d62d47b5d503"
+title         = "lar:///ha.ka.ba/lararium/mesh/automerge-doc-store-merge"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/automerge-doc-store-merge"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+`mergeRecord` writes each moved field of a record into the document's copy by its form (`stored-record.ts` `writeField`) and leaves a field that did not move unassigned, since an assignment supersedes every concurrent op on its key. `contentEquals` and `sameValue` compare in the VM's form (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/merge-grain`>>). The shard left `automerge-doc-store.ts` as the container fold landed; the store (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/automerge-doc-store`>>) composes it. DAM seen: no clock and no state; `mergeRecord` mutates the change proxy it is handed.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/automerge-doc-store/merge.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/automerge-doc-store-merge"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;p4sFbTXhBOKEyPCAjHxsDQ22wlvJw2yNhFmB0IkmM20`>>
+
+<<^ code=`&#x0004;` to=`?`>>

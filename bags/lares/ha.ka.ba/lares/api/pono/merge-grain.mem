@@ -47,6 +47,7 @@ Operator, 2026-11-28: Automerge already holds the merges, so use them; an unmerg
 * ''register'' (every field no module types): an immutable scalar; concurrent values surface as parallel drafts, the live value proceeds.
 * ''instant'' (`created`, `modified`: `parseDate`): an Automerge timestamp; a TW5 string and a `Date` of one instant compare unmoved. Clocks pace and annotate, never decide.
 * ''members'' (`tags` and `list` on every title: `parseStringArray`): an Automerge list, and a write at the writer's base edits it in place (the longest common run stays, every other member deletes or inserts), so each vessel's inserts and deletes all land. The read door reads the list through TW5's own invariant, `parse(stringify(x))`, so a member twice inserted reads once, at its first place. A close concurrent with a move of the same member leaves the member open: an add wins.
+* ''the container fold'' (a members field two vessels each created at once): two list containers stand on one key; the form names the intent, so the store folds the losing container's members into the winner by a splice (`automerge-doc-store/fold.ts`), idempotent by intent, and no draft surfaces. Any island may fold; the read door collapses a doubled member. The next write of the key at a base that saw the conflict assigns the key whole, so a removed member never returns from the loser.
 * ''characters'' (a draft's `text`, TW5's `isDraft`): edited at character grain (operator, 2026-11-27: only a draft's text takes per-character edits); it assigns whole until its landing writes `updateText`.
 
 ''The base law.'' Members (and characters) diff only against the record as at the writer's base (the doc store runs a based write through `changeAt`). A write with no base on a standing field steps one down the gradient: it assigns the field whole, as a register, so the engine keeps a concurrent value as a conflict and the parallel-drafts reader surfaces it, never a silent delete of a member the writer never saw.
@@ -74,6 +75,6 @@ Operator, 2026-11-28: Automerge already holds the merges, so use them; an unmerg
 <<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/research/storylist-projects-as-shared-record`>>
 <<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/research/tw5-field-forms-crdt-bindings`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;VHEtsr-zm7H53eaZ-_5hg9FZQ8TyCUkACjZknYdB2TY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;aVesfdoeSTYkmDVHqXhgWybsLLYkOuff-9M1F9AI7WM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -11,7 +11,7 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/stored-value
  */
 
-import { ImmutableString } from "@automerge/automerge";
+import { ImmutableString, getConflicts } from "@automerge/automerge";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { mutableLarRecord } from "./base-doc.js";
 import { isPlainMap, isPrototypeKey, isWrappedString, plainValue, type StoredLarRecord, type WrappedLarRecord } from "./stored-value.js";
@@ -82,7 +82,11 @@ export function storedFields(fields: Record<string, unknown>): unknown {
 export function writeField(target: Record<string, unknown>, fields: Record<string, unknown>, key: string, raw: unknown, based: boolean): void {
   const next = vmField(fields, key, raw);
   const stored = target[key];
-  if (based && formOf(fields, key) === "members" && Array.isArray(next) && Array.isArray(stored)) {
+  // A KEY STILL IN CONFLICT (a losing container the fold left standing) assigns whole: the assignment supersedes every op the
+  // writer saw at its base, so a member the writer removed never returns from the loser, and a container the writer never saw
+  // stays a concurrent op for the fold to take in.
+  const contested = based && formOf(fields, key) === "members" && Object.keys((getConflicts(target as never, key as never) as object | undefined) ?? {}).length > 1;
+  if (based && !contested && formOf(fields, key) === "members" && Array.isArray(next) && Array.isArray(stored)) {
     spliceMembers(stored as unknown as MemberList, next.map(String), plainValue, storedValue);
     return;
   }

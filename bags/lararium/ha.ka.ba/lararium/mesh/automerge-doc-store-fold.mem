@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/automerge-doc-store-fold`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/automerge-doc-store-fold"
+role          = "code-meme: folds a losing container into the winner where two vessels created one members field at once"
+source-file   = "packages/lararium-mesh/src/automerge-doc-store/fold.ts"
+source-sha256 = "sha256:511551e93879c89f8fd3b24681280624dd0796b3d362c6435ae5fc340c33a1d3"
+title         = "lar:///ha.ka.ba/lararium/mesh/automerge-doc-store-fold"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/automerge-doc-store-fold"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+`foldsOwed` names the fields whose losing containers hold items the winner lacks; `foldInto` splices them into the winner inside the store's own change. The fold is idempotent by intent: a fold already made owes nothing. A losing container stays standing as a conflict op, and the next write of that key at a base that saw it assigns the key whole (`stored-record.ts` `writeField`), so a removed member never returns. The parallel-drafts reader raises no draft for a folded field (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/automerge-doc-store#/contract`>>). DAM seen: the fold runs inside the store's change listener and changes the document from a read event; a sealed or read-only handle folds nothing and says so with one console line.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/automerge-doc-store/fold.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/automerge-doc-store-fold"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;dLKEJFUe8PzehJaVkKuqqlBFGCM1-7xaHztEeTifv3w`>>
+
+<<^ code=`&#x0004;` to=`?`>>

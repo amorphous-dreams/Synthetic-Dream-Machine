@@ -199,16 +199,26 @@ export interface MemberList {
  * assigns whole (`stored-record.ts` `writeField`).
  */
 export function spliceMembers(list: MemberList, next: readonly string[], read: (stored: unknown) => unknown, wrap: (member: string) => unknown): void {
+  spliceItems(list, next, String, read, wrap);
+}
+
+/**
+ * `spliceMembers` over items of any kind: `keyOf` spells each item's identity (a member by its string, a JSON item by its
+ * canonical JSON, so an item compares whole). The longest common run stays put; every other stored item deletes and every
+ * new one inserts at its place.
+ */
+export function spliceItems<T>(list: MemberList, next: readonly T[], keyOf: (item: unknown) => string, read: (stored: unknown) => unknown, wrap: (item: T) => unknown): void {
   const cur: string[] = [];
-  for (let i = 0; i < list.length; i++) cur.push(String(read(list[i])));
-  const n = cur.length, m = next.length;
+  for (let i = 0; i < list.length; i++) cur.push(keyOf(read(list[i])));
+  const want = next.map(keyOf);
+  const n = cur.length, m = want.length;
   const lcs: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) {
-    lcs[i]![j] = cur[i] === next[j] ? lcs[i + 1]![j + 1]! + 1 : Math.max(lcs[i + 1]![j]!, lcs[i]![j + 1]!);
+    lcs[i]![j] = cur[i] === want[j] ? lcs[i + 1]![j + 1]! + 1 : Math.max(lcs[i + 1]![j]!, lcs[i]![j + 1]!);
   }
   let i = 0, j = 0, at = 0;
   while (i < n || j < m) {
-    if (i < n && j < m && cur[i] === next[j]) { i++; j++; at++; }
+    if (i < n && j < m && cur[i] === want[j]) { i++; j++; at++; }
     else if (j < m && (i === n || lcs[i]![j + 1]! >= lcs[i + 1]![j]!)) { list.insertAt(at, wrap(next[j]!)); j++; at++; }
     else { list.deleteAt(at, 1); i++; }
   }
