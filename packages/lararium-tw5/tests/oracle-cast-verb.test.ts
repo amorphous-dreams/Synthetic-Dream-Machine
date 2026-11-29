@@ -155,7 +155,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     for (const extra of [{ nonce: "n1" }, { nonce: "n2", asking: "which road first?" }]) {
       const out = await r.cast({ recipe: "default", caster: "agent", at: AT, ...extra }, seat);
       expect(out).toMatchObject({ band: "asks", decision: "asks" });
-      expect(String((out["asks"] as Record<string, unknown>)["answer"])).toContain("--fresh");
+      expect(String((out["asks"] as Record<string, unknown>)["answer"])).toContain("fresh=true");
     }
     expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
   }, 60_000);
@@ -169,12 +169,12 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(bookedAsker(face(0, "a"))).not.toBe(bookedAsker(face(1, "b")));
   }, 60_000);
 
-  test("a seat's bare cast asks for its query first: nothing moves, and the cure names --asking", async () => {
+  test("a seat's bare cast asks for its query first: nothing moves, and the cure names asking=", async () => {
     const r = await rig();
     const seat = { ...r.ctx, asker: "seat" } as VerbContext;
     const out = await r.cast({ recipe: "default", caster: "agent", at: AT }, seat);
     expect(out).toMatchObject({ band: "asks", decision: "asks" });
-    expect(String((out["asks"] as Record<string, unknown>)["answer"])).toContain("--asking");
+    expect(String((out["asks"] as Record<string, unknown>)["answer"])).toContain("asking=");
     expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
   }, 60_000);
 
@@ -232,7 +232,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     const seat = { ...r.ctx, asker: "seat" } as VerbContext;
     const out = await r.cast({ recipe: "default", caster: "agent", asking: "which road first?", coins: [9, 9, 9, 9, 9, 9], at: AT }, seat);
     expect(out).toMatchObject({ band: "asks", decision: "asks" });
-    expect(String((out["asks"] as Record<string, unknown>)["answer"])).toContain("--coins");
+    expect(String((out["asks"] as Record<string, unknown>)["answer"])).toContain("coins=");
     expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
   }, 60_000);
 
@@ -296,7 +296,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     const unknown = await refusalOf(r, { recipe: "default", caster: "operator", asking: "q", by: "tarot", at: AT });
     expect(unknown.reason).toBe("oracle-shelf-unknown");
     expect(unknown.message).toContain("doa (three-coins) · e-jing (three-coins)");
-    expect(unknown.message).toContain("--by e-jing");
+    expect(unknown.message).toContain("by=e-jing");
     expect((await refusalOf(r, { recipe: "default", caster: "operator", asking: "q", by: "../e-jing", at: AT })).reason).toBe("oracle-shelf-unknown");
     expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
   }, 60_000);

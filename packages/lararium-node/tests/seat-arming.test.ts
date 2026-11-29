@@ -167,7 +167,7 @@ describe("the rite arms its heads behind the door", () => {
     await custody("arm-a2");
     expect(await why(act("seat.arm-genesis"))).toMatch(/^act-refused: no persona stands for a chair/);
     const roots = await stand([0, 1]);
-    expect(await why(act("seat.arm-genesis", { threshold: 3 }))).toMatch(/^act-refused: --threshold 3 sits past the 2 chairs that stood/);
+    expect(await why(act("seat.arm-genesis", { threshold: 3 }))).toMatch(/^act-refused: threshold=3 sits past the 2 chairs that stood/);
     writeNexusDoc(larSealHome(), { kind: NEXUS_DOC_DOMAIN, threshold: 1, sealEpochCid: null, kahu: [{ chairLabel: "Kept", verifyingKey: roots[1]! }] });
     expect(await why(act("seat.arm-genesis"))).toMatch(/^act-refused: a chair holds the persona root at h1 as its key/);
     writeNexusDoc(larSealHome(), { kind: NEXUS_DOC_DOMAIN, threshold: 1, sealEpochCid: null, kahu: [{ chairLabel: "Theirs", verifyingKey: "3d".repeat(32) }] });
