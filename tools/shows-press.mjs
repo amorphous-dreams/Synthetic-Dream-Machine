@@ -1,0 +1,423 @@
+#!/usr/bin/env node
+/**
+ * shows-press — every carrier's `#/shows` examples PRESSED against one scratch vessel, and each answer read for its shape.
+ *
+ * ── WHAT THE PARSE WITNESS CANNOT SEE ───────────────────────────────────────────────────────────
+ * `packages/lares-cli/tests/laws/affordance-examples-parse.law.test.ts` (W4) holds every example's cli line to its door's arg
+ * law: the flags parse, the verb stands. An example that parses can still lie about what the door ANSWERS: a param the
+ * `#/takes` binding refuses, a default that names a wiki no vessel holds, a band the carrier never tables. The glass already
+ * presses each row (comms-ux 12b, `afford-view.tid`'s ▶ button): affordance-read's `sigilOf` turns the row into the one sigil
+ * a terminal, a seat and a button hand `call`. This witness presses the same bytes through the same door, from a terminal
+ * (`lares -`, which reads one sigil on stdin and sends it whole to the vessel's `call` verb), and reads what came back.
+ *
+ * ── THE VERDICTS ────────────────────────────────────────────────────────────────────────────────
+ *   answers           the envelope reads ok, and any band it names stands in the carrier's `#/answers`. A host door
+ *                     (`handler/host` or `handler/seat` on the answer) counts here as BOUND: the vessel bound the row's params
+ *                     against `#/takes` and handed them to the terminal or the seat, whose own door runs the act.
+ *   refuses-as-shown  the call refused, and the row's own tagline names that refusal code (a code the carrier's `#/refuses`
+ *                     or `#/answers` tables): the example demonstrates the refusal.
+ *   held              not pressed, and SAID so per row, with its reason (below).
+ *   red               refused with a code the row does not name, answered a band the carrier never tables, asked a hand
+ *                     the row's gate testimony never names, threw, timed out, or felled the vessel.
+ *
+ * ── HELD ROWS: THE ROWS' OWN TESTIMONY DECIDES, NEVER A HAND LIST ───────────────────────────────
+ *   hand         the carrier's `#/gate` holds a carrier-wide gate (a gate row named after no arg) reading `who/hand`; or the
+ *                example binds an arg whose row reads `gate/hand`, or whose same-named gate row reads `who/hand` (the oracle's
+ *                `coins`, `fresh`). The press stands as a seat (the harness mark, `CLAUDECODE=1`), so a hand act would only
+ *                answer `asks`; `--as hand` presses those rows too, as the operator's hand on the scratch vessel.
+ *   custody      a carrier-wide gate named for a live custody door (`CUSTODY_GATES`) or holding a key a scratch vessel's
+ *                test route never seats (`CUSTODY_KEYS`: a face root, a cold route, a quorum's seats, the keep key).
+ *   placeholder  the row binds a `<placeholder>` value (`base/<hash>`): it teaches a shape, and no press can fill it.
+ *   off-surface  the row binds an arg the cli skin never takes, so the terminal renders no line for it (affordance-read's
+ *                `rowsOf` drops it on that surface); the glass may still press it.
+ *
+ * ── ISOLATION (CLAUDE.md, the house root law) ───────────────────────────────────────────────────
+ * One vessel, founded fresh under a scratch `LAR_ROOT` (`mkdtemp` under `LAR_STAGE_DIR`, else the OS temp dir, never inside
+ * this checkout), its genesis copied in, its custody seeded and unlocked through the test door (`tools/seed-test-custody.mjs`,
+ * `tools/unlock-test-custody.mjs`), exactly as `tests/harness/instance.ts` stands a staged vessel. Every child runs with
+ * `LAR_BAGS` and `LAR_GENESIS` removed, so no canon source resolves to the checkout's `bags/`. The tracked tree's
+ * `git status --porcelain` reads the same after the run as before it, or the run reads red (tree-clean's law).
+ * A press that fells the daemon reads red, and the vessel re-stands on the same root before the next press.
+ *
+ * A carrier whose `#/takes` names `yes` receives `yes=true` beside the sigil: the intent an agent off a terminal names in
+ * place of the terminal's y/N (the carriers' own `#/gate` testimony), said on the row's line.
+ *
+ * Usage:
+ *   node tools/shows-press.mjs [--plan] [--only <address substring>] [--as seat|hand] [--keep]
+ *     --plan   read the pack and print the census with every pressable row as `would-press`; stands no vessel
+ *     --only   press only the carriers whose bare address holds the substring
+ *     --as     the posture each press carries: `seat` (default, the harness mark) or `hand` (no mark)
+ *     --keep   leave the scratch root on disk after the run, and print where
+ * Exit: 0 no red · 1 any red row, or a write into the tracked tree · 2 no built shore, or no vessel would stand.
+ *
+ * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
+ */
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join, resolve, sep } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const TOOL = "shows-press";
+const SHORE = resolve(import.meta.dirname, "..");
+const PACK = join(SHORE, "packages/lararium-tw5/affordance-pack.json");
+const TW5_DIST = join(SHORE, "packages/lararium-tw5/dist");
+const CLI_BIN = join(SHORE, "packages/lares-cli/dist/src/bin/lares.js");
+const NODE_MAIN = join(SHORE, "packages/lararium-node/dist/src/main.js");
+const NODE_CWD = join(SHORE, "packages/lararium-node");
+const WARD_ROUTE = pathToFileURL(join(SHORE, "tools/test-ward-route.mjs")).href;
+
+/** The marks an AI harness sets (`HARNESS_SEAT_MARKS` in the CLI's local connector). */
+const SEAT_MARKS = ["CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED"];
+
+/** Carrier-wide gate names that stand for a live custody door. */
+export const CUSTODY_GATES = new Set(["custody", "quorum", "root", "keep-key"]);
+/** Gate keys a scratch vessel's published test route never seats. */
+export const CUSTODY_KEYS = new Set(["face-root", "route", "seat", "seats", "persona-root-or-seats", "persona-leaf", "keep-key", "vessel"]);
+/** The held reasons, in census order. */
+export const HELD_REASONS = ["hand", "custody", "placeholder", "off-surface"];
+
+/** How long one press may run before it reads red: a pace on a wait that would otherwise hold the whole census. */
+const PRESS_BOUND_MS = 120_000;
+/** How many times a felled vessel re-stands before every remaining press reads red. */
+const RESTANDS = 3;
+
+const PLACEHOLDER = /<[^<>\s][^<>]*>/;
+
+/** True where `text` names `code` as a whole word (a code's own hyphens bind inside it). */
+export function mentions(text, code) {
+  const esc = code.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^a-z0-9-])${esc}([^a-z0-9-]|$)`, "i").test(text);
+}
+
+/**
+ * THE PLAN: every carrier the baked pack holds, each with its `#/shows` rows, each row either pressable (its sigil, read
+ * through affordance-read's `rowsOf` on the cli surface) or held with its reason. `lib` hands the readers in
+ * (`rowsOf`, `takesRows`, `seatHintRows`, `skinRows`, `carrierOf`, `carrierViewOfText` from affordance-read, `parseHasRows`
+ * from affordance-rows), so a test plants a pack and reads the same derivation.
+ */
+export function planRows(pack, lib, { only = null, posture = "seat" } = {}) {
+  const records = pack.records ?? {};
+  const textOf = (t) => (Object.prototype.hasOwnProperty.call(records, t) ? records[t] : undefined);
+  const view = lib.carrierViewOfText(textOf);
+  const out = [];
+  for (const address of Object.keys(pack.carriers ?? {}).sort()) {
+    if (only !== null && !address.includes(only)) continue;
+    const title = lib.carrierOf(view, address);
+    if (title === null) { out.push({ address, title: null, rows: [], unread: "no carrier record answers this address in the pack" }); continue; }
+    const args = lib.takesRows(textOf, title);
+    const argNames = new Set(args.map((r) => r.name));
+    const gates = lib.seatHintRows(textOf, title).filter((r) => r.entity === "gate");
+    const wide = gates.filter((g) => !argNames.has(g.name));
+    const handGate = posture === "hand" ? undefined : wide.find((g) => g.params["who"] === "hand");
+    const custodyGate = wide.find((g) => CUSTODY_GATES.has(g.name) || CUSTODY_KEYS.has(g.params["key"] ?? ""));
+    const handArg = new Set(posture === "hand" ? [] : [
+      ...args.filter((r) => r.params["gate"] === "hand").map((r) => r.name),
+      ...gates.filter((g) => argNames.has(g.name) && g.params["who"] === "hand").map((g) => g.name),
+    ]);
+    const bands = lib.parseHasRows(textOf(`${title}#/answers`) ?? "", "band").map((r) => r.name);
+    const refusals = lib.parseHasRows(textOf(`${title}#/refuses`) ?? "", "refusal").map((r) => r.name);
+    const codes = [...new Set([...refusals, ...bands])];
+    const takesYes = argNames.has("yes");
+    const sigils = new Map(lib.rowsOf(textOf, title, "#/shows", "cli").filter((r) => r.entity === "example" && typeof r.sigil === "string").map((r) => [r.name, r.sigil]));
+    const rows = lib.parseHasRows(textOf(`${title}#/shows`) ?? "", "example").map((ex) => {
+      const row = { name: ex.name, tagline: ex.role, shown: codes.filter((c) => mentions(ex.role, c)), sigil: sigils.get(ex.name) ?? null, fill: {} };
+      const bound = [...Object.keys(ex.params).filter((k) => k !== "then"), ...ex.bare];
+      const placeholder = Object.entries(ex.params).find(([, v]) => PLACEHOLDER.test(v));
+      const handBound = bound.find((k) => handArg.has(k));
+      if (handGate) return { ...row, held: "hand", why: `gate ${handGate.name} reads who/hand` };
+      if (custodyGate) return { ...row, held: "custody", why: `gate ${custodyGate.name}${custodyGate.params["key"] ? ` key/${custodyGate.params["key"]}` : ""}` };
+      if (handBound) return { ...row, held: "hand", why: `binds ${handBound}, a hand's arg` };
+      if (placeholder) return { ...row, held: "placeholder", why: `${placeholder[0]}/${placeholder[1]}` };
+      if (row.sigil === null) return { ...row, held: "off-surface", why: "the cli skin renders no line for it" };
+      return takesYes && !bound.includes("yes") ? { ...row, fill: { yes: "true" } } : row;
+    });
+    out.push({ address, title, rows, bands, refusals });
+  }
+  return out;
+}
+
+/** The refusal code an envelope's error names: the vessel's own code where the hint or message leads with one. */
+export function refusalOf(error) {
+  if (!error || typeof error !== "object") return "error";
+  const hint = typeof error.hint === "string" ? /^refusal: (\S+)/.exec(error.hint)?.[1] : undefined;
+  if (hint) return hint;
+  const lead = typeof error.message === "string" ? /^([a-z][a-z0-9]*(?:-[a-z0-9]+)+):/.exec(error.message)?.[1] : undefined;
+  return lead ?? (typeof error.code === "string" ? error.code : "error");
+}
+
+/** The last JSON object a CLI wrote on stdout, or null. */
+export function envelopeOf(stdout) {
+  for (const line of String(stdout ?? "").trim().split("\n").reverse()) {
+    try { const v = JSON.parse(line); if (v && typeof v === "object") return v; } catch { /* not json */ }
+  }
+  return null;
+}
+
+/**
+ * ONE ROW'S VERDICT from one press. `answer` carries `{ code, stdout, stderr, timedOut, threw }` as the press saw them.
+ * Returns `{ verdict, why, bound? }`.
+ */
+export function verdictOf(row, carrier, answer) {
+  if (answer.threw) return { verdict: "red", why: `the press threw: ${answer.threw}` };
+  if (answer.timedOut) return { verdict: "red", why: `no answer inside ${PRESS_BOUND_MS / 1000}s` };
+  const env = envelopeOf(answer.stdout);
+  if (env === null) return { verdict: "red", why: `exit ${answer.code} and no envelope: ${String(answer.stderr ?? "").trim().split("\n").pop() ?? ""}`.trim() };
+  const bands = carrier.bands ?? [];
+  const shownAs = (code) => row.shown.includes(code);
+  if (env.ok === true) {
+    const data = env.data && typeof env.data === "object" ? env.data : {};
+    const band = typeof data.band === "string" ? data.band : null;
+    if (band === "asks") return shownAs("asks") ? { verdict: "refuses-as-shown", why: "asks" } : { verdict: "red", why: "answered asks: a hand the row's gate testimony never names" };
+    if (band !== null && bands.length > 0 && !bands.includes(band)) return { verdict: "red", why: `answered band ${band}, which the carrier's #/answers never tables (${bands.join(" · ")})` };
+    const handler = typeof data.handler === "string" ? data.handler : null;
+    return handler === "host" || handler === "seat" ? { verdict: "answers", why: `bound for the ${handler}`, bound: handler } : { verdict: "answers", why: band ?? "ok" };
+  }
+  const code = refusalOf(env.error);
+  const message = typeof env.error?.message === "string" ? env.error.message : "";
+  if (code === "owed" && bands.includes("owed")) return { verdict: "answers", why: "owed" };
+  if (shownAs(code)) return { verdict: "refuses-as-shown", why: code };
+  return { verdict: "red", why: `refused ${code}${message ? `: ${message}` : ""}` };
+}
+
+/**
+ * PRESS EVERY PRESSABLE ROW, in pack order. `press(sigil, fill)` answers one press; `vessel`, where given, carries
+ * `alive()` and `restand()`, read after each press: a press after which the daemon no longer stands reads red, and the
+ * vessel re-stands before the next one. Returns the results, one per row (held rows carried through).
+ */
+export async function pressAll(plan, press, vessel = null, { onRow = () => {} } = {}) {
+  let restands = 0;
+  let down = null;
+  const results = [];
+  for (const carrier of plan) {
+    for (const row of carrier.rows) {
+      if (row.held) { results.push({ address: carrier.address, row, verdict: "held", why: `${row.held}: ${row.why}` }); continue; }
+      if (down !== null) { results.push({ address: carrier.address, row, verdict: "red", why: down }); continue; }
+      let answer;
+      try { answer = await press(row.sigil, row.fill); } catch (e) { answer = { threw: e instanceof Error ? e.message : String(e) }; }
+      let v = verdictOf(row, carrier, answer);
+      if (vessel !== null && !vessel.alive()) {
+        v = { verdict: "red", why: `the vessel stopped after this press (${v.verdict}: ${v.why})` };
+        if (restands >= RESTANDS) down = `no vessel standing: it fell ${restands + 1} times`;
+        else {
+          restands++;
+          try { await vessel.restand(); } catch (e) { down = `no vessel standing: the re-stand refused (${e instanceof Error ? e.message.split("\n")[0] : e})`; }
+        }
+      }
+      const result = { address: carrier.address, row, ...v };
+      results.push(result);
+      onRow(result);
+    }
+  }
+  return results;
+}
+
+const VERDICTS = ["answers", "refuses-as-shown", "held", "red"];
+
+/** THE CENSUS: one line per carrier, the red and held rows by name, and one totals line. */
+export function censusLines(plan, results) {
+  const lines = [];
+  const by = new Map(plan.map((c) => [c.address, []]));
+  for (const r of results) by.get(r.address)?.push(r);
+  const tally = (rs) => Object.fromEntries([...VERDICTS, "would-press"].map((v) => [v, rs.filter((r) => r.verdict === v).length]));
+  const heldBy = (rs) => HELD_REASONS.map((h) => [h, rs.filter((r) => r.verdict === "held" && r.row.held === h).length]).filter(([, n]) => n > 0);
+  const width = Math.max(0, ...plan.map((c) => c.address.length));
+  let empty = 0, unread = 0;
+  for (const c of plan) {
+    const rs = by.get(c.address) ?? [];
+    if (c.unread) { unread++; lines.push(`  ${c.address.padEnd(width)}  ✗ ${c.unread}`); continue; }
+    if (c.rows.length === 0) { empty++; lines.push(`  ${c.address.padEnd(width)}  no #/shows rows`); continue; }
+    const t = tally(rs);
+    const bound = rs.filter((r) => r.bound).length;
+    const held = heldBy(rs);
+    const parts = [
+      ...(t["would-press"] ? [`would-press ${t["would-press"]}`] : []),
+      `answers ${t.answers}${bound ? ` (bound ${bound})` : ""}`,
+      `refuses-as-shown ${t["refuses-as-shown"]}`,
+      `held ${t.held}${held.length ? ` (${held.map(([h, n]) => `${h} ${n}`).join(", ")})` : ""}`,
+      `red ${t.red}`,
+    ];
+    lines.push(`  ${c.address.padEnd(width)}  ${parts.join(" · ")}${t.red ? "  ✗" : ""}`);
+  }
+  const held = results.filter((r) => r.verdict === "held");
+  if (held.length) {
+    lines.push("", "  held rows (not pressed, each with its reason):");
+    for (const r of held) lines.push(`    ${r.address}#${r.row.name}  ${r.why}`);
+  }
+  const red = results.filter((r) => r.verdict === "red");
+  if (red.length) {
+    lines.push("", "  ✗ red rows:");
+    for (const r of red) lines.push(`    ${r.address}#${r.row.name}  ${r.why}`, `      ${r.row.sigil}${Object.keys(r.row.fill ?? {}).length ? `  (filled: ${Object.entries(r.row.fill).map(([k, v]) => `${k}=${v}`).join(" ")})` : ""}`);
+  }
+  const t = tally(results);
+  const bound = results.filter((r) => r.bound).length;
+  const hb = heldBy(results);
+  lines.push("", `[${TOOL}] totals: ${plan.length} carrier(s) · ${results.length} example(s)${empty ? ` · ${empty} carrier(s) with no #/shows` : ""}${unread ? ` · ${unread} unread` : ""}`
+    + `${t["would-press"] ? ` · would-press ${t["would-press"]}` : ""} · answers ${t.answers}${bound ? ` (bound ${bound})` : ""} · refuses-as-shown ${t["refuses-as-shown"]}`
+    + ` · held ${t.held}${hb.length ? ` (${hb.map(([h, n]) => `${h} ${n}`).join(", ")})` : ""} · red ${t.red}`);
+  return lines;
+}
+
+// ── the real vessel: one scratch root, founded, stood and unlocked as tests/harness/instance.ts stands one ──────────────
+
+/** The environment every child of a press run reads: the scratch root and port, and no canon source pointing at the checkout. */
+export function isolatedEnv(base, root, port, posture = "hand") {
+  const env = { ...base, LAR_ROOT: root, LAR_PORT: String(port) };
+  delete env.LAR_BAGS;
+  delete env.LAR_GENESIS;
+  for (const m of SEAT_MARKS) delete env[m];
+  if (posture === "seat") env.CLAUDECODE = "1";
+  return env;
+}
+
+const freePort = () => new Promise((ok, bad) => {
+  const s = createServer();
+  s.once("error", bad);
+  s.listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => ok(port)); });
+});
+
+const looked = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function stopChild(child, graceMs = 15_000) {
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  const exited = new Promise((r) => child.once("exit", r));
+  child.kill("SIGTERM");
+  const outlived = await Promise.race([exited.then(() => false), looked(graceMs).then(() => true)]);
+  if (outlived) { child.kill("SIGKILL"); await exited; }
+}
+
+/** Stand one scratch vessel. Throws, naming the step and the tail of its log, where any step refuses. */
+export async function standVessel() {
+  const stage = process.env.LAR_STAGE_DIR ? (mkdirSync(process.env.LAR_STAGE_DIR, { recursive: true }), process.env.LAR_STAGE_DIR) : tmpdir();
+  const root = mkdtempSync(join(stage, "lares-shows-press-"));
+  if (resolve(root).startsWith(SHORE + sep)) throw new Error(`the scratch root ${root} stands inside the checkout; name an LAR_STAGE_DIR outside it`);
+  cpSync(join(SHORE, "genesis"), join(root, "genesis"), { recursive: true });
+  execFileSync(process.execPath, [join(SHORE, "tools/test-scratch-marker.mjs"), root], { stdio: "pipe" });
+  execFileSync(process.execPath, [join(SHORE, "tools/seed-test-custody.mjs"), root], { stdio: "pipe" });
+  let port = await freePort();
+  const found = spawnSync(process.execPath, ["--import", WARD_ROUTE, CLI_BIN, "vessel", "found", "--hearth", "--name", "shows-press", "--root", root, "--skip-build", "--json"], {
+    cwd: SHORE, env: isolatedEnv(process.env, root, port, "hand"), encoding: "utf8",
+  });
+  if (found.status !== 0) throw new Error(`the founding refused (exit ${found.status}):\n${(found.stdout ?? "").slice(-400)}\n${(found.stderr ?? "").slice(-800)}`);
+
+  let child = null;
+  let log = "";
+  const stand = async () => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      log = "";
+      const c = spawn(process.execPath, [NODE_MAIN, "--root", root, "--port", String(port)], { cwd: NODE_CWD, env: isolatedEnv(process.env, root, port, "hand"), stdio: ["ignore", "pipe", "pipe"] });
+      c.stdout.on("data", (d) => { log += String(d); });
+      c.stderr.on("data", (d) => { log += String(d); });
+      // The looks pace the wait; the daemon's own `phase → live` line, or its exit, decides it.
+      for (let look = 0; look < 720 && !log.includes("phase → live") && c.exitCode === null; look++) await looked(250);
+      if (log.includes("phase → live")) { child = c; return; }
+      await stopChild(c);
+      if (!/EADDRINUSE/.test(log)) throw new Error(`the daemon never reached live:\n${log.slice(-3000)}`);
+      port = await freePort();
+    }
+    throw new Error(`no free port held for the daemon:\n${log.slice(-800)}`);
+  };
+  const unlock = async () => {
+    for (let look = 0; look < 240; look++) {
+      const u = spawnSync(process.execPath, [join(SHORE, "tools/unlock-test-custody.mjs"), root], { encoding: "utf8", timeout: 150_000, killSignal: "SIGKILL" });
+      const answer = envelopeOf(u.stdout);
+      if (u.status === 0 || answer?.reading === "tree-absent") return;
+      if (u.status !== 3) throw new Error(`the test door never unlocked the vessel (rc ${u.status}): ${(u.stdout ?? "").slice(-400)} ${(u.stderr ?? "").slice(-400)}\n  the daemon's log ends:\n${log.slice(-2000)}`);
+      await looked(250);
+    }
+    throw new Error("no daemon answered the test door's unlock");
+  };
+  await stand();
+  try { await unlock(); } catch (e) { await stopChild(child); throw e; }
+  // EVERY PRESS RUNS FROM INSIDE THE SCRATCH ROOT: a host door that reads or writes a relative path (`source-uri=./imports/notes`,
+  // an export's `out/`) meets the scratch tree, never the checkout.
+  const cwd = join(root, "press");
+  mkdirSync(cwd, { recursive: true });
+  return {
+    root,
+    cwd,
+    get port() { return port; },
+    env: (posture) => isolatedEnv(process.env, root, port, posture),
+    alive: () => child !== null && child.exitCode === null && child.signalCode === null,
+    restand: async () => { if (child) await stopChild(child); await stand(); await unlock(); },
+    stop: async ({ keep = false } = {}) => {
+      if (child) await stopChild(child);
+      if (!keep) rmSync(root, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
+    },
+  };
+}
+
+/** One press through the terminal's door: `lares -` reads the sigil on stdin and hands it whole to the vessel's `call`. */
+export function cliPress(envOf, posture, cwd) {
+  return (sigil, fill = {}) => new Promise((ok) => {
+    const extra = Object.entries(fill).map(([k, v]) => `${k}=${v}`);
+    const child = spawn(process.execPath, ["--import", WARD_ROUTE, CLI_BIN, "-", ...extra, "--json"], { cwd, env: envOf(posture), stdio: ["pipe", "pipe", "pipe"] });
+    let stdout = "", stderr = "", timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; child.kill("SIGKILL"); }, PRESS_BOUND_MS);
+    child.stdout.on("data", (d) => { stdout += String(d); });
+    child.stderr.on("data", (d) => { stderr += String(d); });
+    child.on("error", (e) => { clearTimeout(timer); ok({ threw: e.message }); });
+    child.on("close", (code) => { clearTimeout(timer); ok({ code, stdout, stderr, timedOut }); });
+    child.stdin.end(sigil);
+  });
+}
+
+const treeState = () => spawnSync("git", ["-C", SHORE, "status", "--porcelain"], { encoding: "utf8" }).stdout ?? "";
+
+async function loadLib() {
+  const { distModule } = await import("./corpus-read.mjs");
+  const read = await distModule(TW5_DIST, "affordance-read.js", TOOL);
+  const rows = await distModule(TW5_DIST, "affordance-rows.js", TOOL);
+  return { ...read, parseHasRows: rows.parseHasRows };
+}
+
+async function main(argv) {
+  const opt = (name) => { const i = argv.indexOf(name); return i < 0 ? null : argv[i + 1] ?? null; };
+  const planOnly = argv.includes("--plan");
+  const keep = argv.includes("--keep");
+  const posture = opt("--as") ?? "seat";
+  if (posture !== "seat" && posture !== "hand") { console.error(`[${TOOL}] --as takes seat or hand (got ${posture})`); return 2; }
+  if (!existsSync(PACK)) { console.error(`[${TOOL}] no baked pack at ${PACK}\n  cure: pnpm --filter @lararium/tw5 build`); return 2; }
+  const pack = JSON.parse(readFileSync(PACK, "utf8"));
+  const plan = planRows(pack, await loadLib(), { only: opt("--only"), posture });
+
+  if (planOnly) {
+    const results = plan.flatMap((c) => c.rows.map((row) => (row.held
+      ? { address: c.address, row, verdict: "held", why: `${row.held}: ${row.why}` }
+      : { address: c.address, row, verdict: "would-press", why: row.sigil })));
+    console.log(`[${TOOL}] plan only: the pack read, no vessel stood · posture ${posture}`);
+    for (const l of censusLines(plan, results)) console.log(l);
+    return 0;
+  }
+
+  for (const need of [CLI_BIN, NODE_MAIN]) {
+    if (!existsSync(need)) { console.error(`[${TOOL}] no built shore at ${need}\n  cure: pnpm build`); return 2; }
+  }
+  const before = treeState();
+  let vessel;
+  try { vessel = await standVessel(); } catch (e) { console.error(`[${TOOL}] no scratch vessel would stand: ${e instanceof Error ? e.message : e}`); return 2; }
+  const halt = () => { void vessel.stop({ keep }).finally(() => process.exit(130)); };
+  process.once("SIGINT", halt);
+  process.once("SIGTERM", halt);
+  console.log(`[${TOOL}] pressing against a scratch vessel at ${vessel.root} (port ${vessel.port}) · posture ${posture}`);
+  let results;
+  try {
+    results = await pressAll(plan, cliPress(vessel.env, posture, vessel.cwd), vessel);
+  } finally {
+    await vessel.stop({ keep });
+  }
+  for (const l of censusLines(plan, results)) console.log(l);
+  if (keep) console.log(`[${TOOL}] the scratch root stands at ${vessel.root}`);
+  const after = treeState();
+  const wrote = after !== before;
+  if (wrote) {
+    console.log(`\n  ✗ the run wrote into the tracked tree; git status before and after differ:`);
+    for (const l of after.split("\n").filter((l) => l && !before.split("\n").includes(l))) console.log(`    ${l}`);
+  }
+  return results.some((r) => r.verdict === "red") || wrote ? 1 : 0;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (e) => { console.error(`[${TOOL}] ${e instanceof Error ? e.stack : e}`); process.exitCode = 2; });
+}

@@ -1,0 +1,186 @@
+/**
+ * shows-press can read every verdict it owes — each planted against a FAKE vessel, so no daemon stands.
+ *
+ * The plan reads a planted pack through the real readers (affordance-read's `rowsOf` and its kin, from tw5's built dist), the
+ * way the witness reads the baked one; the press answers from a table keyed on the sigil, standing in for `lares -` and the
+ * vessel's `call`. Each verdict reads planted: answers, a host door's bound answer, refuses-as-shown, a red refusal, a band
+ * the carrier never tables, an `asks` no gate names, a felled vessel and its re-stand, and every held reason.
+ */
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { join, resolve } from "node:path";
+import { test } from "node:test";
+import { censusLines, envelopeOf, isolatedEnv, mentions, planRows, pressAll, refusalOf, verdictOf } from "./shows-press.mjs";
+
+const ROOT = resolve(import.meta.dirname, "..");
+const DIST = join(ROOT, "packages/lararium-tw5/dist");
+const read = await import(join(DIST, "affordance-read.js"));
+const rows = await import(join(DIST, "affordance-rows.js"));
+const LIB = { ...read, parseHasRows: rows.parseHasRows };
+
+const seat = (address) => `lar:///ha.ka.ba/lares/afford/${address}`;
+const has = (entity, name, params) => `<<has entity=\`${entity}\` name=\`${name}\` params=\`${params}\`>>`;
+const block = (...lines) => "```memetic-wikitext\n" + lines.join("\n") + "\n```\n";
+
+/** One planted carrier's records under its stable seat. */
+function carrier(address, { shows = [], takes = [], gate = [], refuses = [], answers = [] }) {
+  const t = seat(address);
+  return {
+    [t]: `the planted carrier ${address}`,
+    [`${t}#/shows`]: block(...shows),
+    [`${t}#/takes`]: block(...takes),
+    [`${t}#/gate`]: block(...gate),
+    [`${t}#/refuses`]: block(...refuses),
+    [`${t}#/answers`]: block(...answers),
+    [`${t}#/skins`]: block(has("skin", "cli", `spells/[[lares ${address.split(".")[0]}]] ~ the terminal`)),
+  };
+}
+
+const PACK = {
+  carriers: { "lar:///test.thing.reads": {}, "lar:///test.hand.acts": {}, "lar:///test.custody.signs": {}, "lar:///test.empty.stands": {}, "lar:///test.no.record": {} },
+  records: {
+    ...carrier("test.thing.reads", {
+      takes: [has("arg", "title", "takes/title ~ the title"), has("arg", "base", "takes/hash ~ the base"), has("arg", "expected", "takes/words ~ the value expected"),
+        has("arg", "fresh", "~ throw anew"), has("arg", "yes", "~ the intent off a terminal")],
+      gate: [has("gate", "read", "who/seat-or-hand ~ the read cap"), has("gate", "fresh", "who/hand ~ a fresh read rides a hand")],
+      refuses: [has("refusal", "conflict", "~ a stale expected"), has("refusal", "param-unknown", "~ a param no row names")],
+      answers: [has("band", "answered", "exit/0 ~ the read landed"), has("band", "asks", "exit/5 ~ a seat asked a hand's act")],
+      shows: [
+        has("example", "plain", "title/[[Room 4]] ~ read a room"),
+        has("example", "stale", "title/[[Room 5]] expected/old ~ a stale expected answers conflict"),
+        has("example", "drift", "title/[[Room 6]] ~ a read whose param drifted"),
+        has("example", "off-band", "title/[[Room 7]] ~ a band nobody tables"),
+        has("example", "host", "title/[[Room 8]] ~ a terminal's own door runs it"),
+        has("example", "asked", "title/[[Room 9]] ~ a hand act no gate names"),
+        has("example", "felled", "title/[[Room 10]] ~ the press that fells the vessel"),
+        has("example", "after", "title/[[Room 11]] ~ the press after the fall"),
+        has("example", "a-base", "title/[[Room 12]] base/<hash> ~ teaches a shape"),
+        has("example", "fresh", "title/[[Room 13]] fresh/true ~ a hand throws anew"),
+      ],
+    }),
+    ...carrier("test.hand.acts", { gate: [has("gate", "hand", "who/hand ~ a hand alone decides")], shows: [has("example", "act", "~ the hand acts")] }),
+    ...carrier("test.custody.signs", { gate: [has("gate", "root", "who/seat-or-hand key/face-root ~ the face root signs")], shows: [has("example", "sign", "~ sign once")] }),
+    [seat("test.empty.stands")]: "a carrier with no examples",
+    [`${seat("test.empty.stands")}#/skins`]: block(has("skin", "cli", "spells/[[lares empty]] ~ the terminal")),
+  },
+};
+
+const ok = (data) => ({ code: 0, stdout: `${JSON.stringify({ ok: true, data })}\n`, stderr: "" });
+const refused = (code, message, exit = 4) => ({ code: exit, stdout: `${JSON.stringify({ ok: false, error: { code: "verb-error", message: `${code}: ${message}`, hint: `refusal: ${code}` } })}\n`, stderr: "" });
+
+/** The fake vessel's answers, by the room the sigil names. */
+function fakeVessel() {
+  const pressed = [];
+  let standing = true, restands = 0;
+  const press = async (sigil, fill) => {
+    pressed.push({ sigil, fill });
+    const room = /Room (\d+)/.exec(sigil)?.[1];
+    switch (room) {
+      case "4": return ok({ has: "<<~ has record>>" });
+      case "5": return refused("conflict", "the expected value stood stale");
+      case "6": return refused("param-unknown", "no row names `titel`");
+      case "7": return ok({ band: "sideways" });
+      case "8": return ok({ handler: "host", address: "lar:///test.thing.reads", params: { title: "Room 8" } });
+      case "9": return ok({ band: "asks" });
+      case "10": standing = false; return ok({});
+      case "11": return ok({});
+      default: return { code: 1, stdout: "", stderr: "lares: the door fell over\n" };
+    }
+  };
+  return { press, pressed, vessel: { alive: () => standing, restand: async () => { restands++; standing = true; } }, restands: () => restands };
+}
+
+test("the plan reads each row's sigil through rowsOf, holds by the rows' own testimony, and fills yes=true where #/takes names it", () => {
+  const plan = planRows(PACK, LIB);
+  const by = Object.fromEntries(plan.map((c) => [c.address, c]));
+  const reads = Object.fromEntries(by["lar:///test.thing.reads"].rows.map((r) => [r.name, r]));
+  assert.equal(reads.plain.sigil, "<<~ test.thing.reads title=`Room 4`>>");
+  assert.deepEqual(reads.plain.fill, { yes: "true" });
+  assert.deepEqual(reads.stale.shown, ["conflict"]);
+  assert.equal(reads["a-base"].held, "placeholder");
+  assert.match(reads["a-base"].why, /base\/<hash>/);
+  assert.equal(reads.fresh.held, "hand");
+  assert.match(reads.fresh.why, /binds fresh/);
+  assert.equal(by["lar:///test.hand.acts"].rows[0].held, "hand");
+  assert.equal(by["lar:///test.custody.signs"].rows[0].held, "custody");
+  assert.match(by["lar:///test.custody.signs"].rows[0].why, /key\/face-root/);
+  assert.equal(by["lar:///test.empty.stands"].rows.length, 0);
+  assert.match(by["lar:///test.no.record"].unread, /no carrier record/);
+});
+
+test("--as hand presses the rows a hand's gate held, and still holds the custody door", () => {
+  const plan = planRows(PACK, LIB, { posture: "hand" });
+  const by = Object.fromEntries(plan.map((c) => [c.address, c]));
+  assert.equal(by["lar:///test.hand.acts"].rows[0].held, undefined);
+  assert.equal(by["lar:///test.thing.reads"].rows.find((r) => r.name === "fresh").held, undefined);
+  assert.equal(by["lar:///test.custody.signs"].rows[0].held, "custody");
+});
+
+test("every verdict reads from a planted answer, a felled vessel re-stands, and the census names each row", async () => {
+  const plan = planRows(PACK, LIB);
+  const fake = fakeVessel();
+  const results = await pressAll(plan, fake.press, fake.vessel);
+  const v = Object.fromEntries(results.map((r) => [`${r.address}#${r.row.name}`, r]));
+  const at = (name) => v[`lar:///test.thing.reads#${name}`];
+  assert.equal(at("plain").verdict, "answers");
+  assert.equal(at("stale").verdict, "refuses-as-shown");
+  assert.equal(at("drift").verdict, "red");
+  assert.match(at("drift").why, /refused param-unknown/);
+  assert.equal(at("off-band").verdict, "red");
+  assert.match(at("off-band").why, /band sideways/);
+  assert.equal(at("host").verdict, "answers");
+  assert.equal(at("host").bound, "host");
+  assert.equal(at("asked").verdict, "red");
+  assert.match(at("asked").why, /asks/);
+  assert.equal(at("felled").verdict, "red");
+  assert.match(at("felled").why, /vessel stopped after this press/);
+  assert.equal(fake.restands(), 1);
+  assert.equal(at("after").verdict, "answers");
+  assert.equal(at("a-base").verdict, "held");
+  assert.equal(v["lar:///test.hand.acts#act"].verdict, "held");
+  // Held rows never reach the press.
+  assert.ok(!fake.pressed.some((p) => /Room 1[23]/.test(p.sigil)));
+  assert.ok(fake.pressed.every((p) => p.fill.yes === "true"));
+
+  const lines = censusLines(plan, results);
+  const line = (address) => lines.find((l) => l.trimStart().startsWith(address));
+  assert.match(line("lar:///test.thing.reads"), /answers 3 \(bound 1\) · refuses-as-shown 1 · held 2 \(hand 1, placeholder 1\) · red 4  ✗/);
+  assert.match(line("lar:///test.hand.acts"), /held 1 \(hand 1\) · red 0$/);
+  assert.match(line("lar:///test.empty.stands"), /no #\/shows rows/);
+  assert.match(line("lar:///test.no.record"), /✗ no carrier record/);
+  assert.ok(lines.includes("    lar:///test.custody.signs#sign  custody: gate root key/face-root"));
+  assert.ok(lines.some((l) => l === "      <<~ test.thing.reads title=`Room 6`>>  (filled: yes=true)"));
+  assert.match(lines.at(-1), /^\[shows-press\] totals: 5 carrier\(s\) · 12 example\(s\) · 1 carrier\(s\) with no #\/shows · 1 unread · answers 3 \(bound 1\) · refuses-as-shown 1 · held 4 \(hand 2, custody 1, placeholder 1\) · red 4$/);
+});
+
+test("a press that throws, times out or writes no envelope reads red, naming why", () => {
+  const row = { shown: [], fill: {} };
+  assert.match(verdictOf(row, {}, { threw: "spawn ENOENT" }).why, /threw: spawn ENOENT/);
+  assert.match(verdictOf(row, {}, { timedOut: true }).why, /no answer inside/);
+  const none = verdictOf(row, {}, { code: 1, stdout: "", stderr: "boom\n" });
+  assert.equal(none.verdict, "red");
+  assert.match(none.why, /exit 1 and no envelope: boom/);
+  assert.equal(verdictOf(row, { bands: ["owed"] }, refused("owed", "the write waits unsealed", 6)).verdict, "answers");
+});
+
+test("the readers: refusal codes, the last envelope, whole-word mentions, the isolated env", () => {
+  assert.equal(refusalOf({ code: "verb-error", message: "x", hint: "refusal: affordance-unhandled" }), "affordance-unhandled");
+  assert.equal(refusalOf({ code: "verb-error", message: "param-unknown: titel" }), "param-unknown");
+  assert.equal(refusalOf({ code: "cap-denied", message: "the cap falls short" }), "cap-denied");
+  assert.deepEqual(envelopeOf("noise\n{\"ok\":true}\n"), { ok: true });
+  assert.equal(envelopeOf("no json here"), null);
+  assert.ok(mentions("a stale expected answers conflict", "conflict"));
+  assert.ok(!mentions("an unconflicted read", "conflict"));
+  assert.ok(!mentions("a param-unknown-ish word", "param-unknown"));
+  const env = isolatedEnv({ LAR_BAGS: "/checkout/bags", LAR_GENESIS: "/g", CODEX_SANDBOX: "1", PATH: "/bin" }, "/tmp/r", 4100, "seat");
+  assert.deepEqual(env, { PATH: "/bin", LAR_ROOT: "/tmp/r", LAR_PORT: "4100", CLAUDECODE: "1" });
+  assert.equal(isolatedEnv({ CLAUDECODE: "1" }, "/tmp/r", 1, "hand").CLAUDECODE, undefined);
+});
+
+test("--plan reads the baked pack, stands no vessel, and prints one line per carrier and a totals line", () => {
+  const r = spawnSync(process.execPath, [join(ROOT, "tools/shows-press.mjs"), "--plan", "--only", "oracle"], { cwd: ROOT, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /plan only: the pack read, no vessel stood/);
+  assert.match(r.stdout, /^ {2}lar:\/\/\/library\.oracle\.speaks +would-press \d+ /m);
+  assert.match(r.stdout, /^\[shows-press\] totals: \d+ carrier\(s\) · \d+ example\(s\).* · would-press \d+ .* · red 0$/m);
+});
