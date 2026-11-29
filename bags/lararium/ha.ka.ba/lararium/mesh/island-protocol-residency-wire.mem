@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/island-protocol-residency-wire`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-residency-wire"
+role          = "code-meme: names eviction, the residency op and the wear-actor ask with their answers"
+source-file   = "packages/lararium-mesh/src/island-protocol/residency-wire.ts"
+source-sha256 = "sha256:0b3322f0f381f52d819ea9d29c2360dffb2fcfa28d50e66793c00afecce19a9d"
+title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-residency-wire"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-residency-wire"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+The daemon worker commands the pool to evict a lane or record a cold residency, and asks the vessel for a face's actor; each ask has its answer and factory where the callers build one. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/island-protocol/residency-wire.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/island-protocol-residency-wire"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;uPnQfR-owtOF8a6RI11b6Z4r0y0hlBA7EhxagggWydQ`>>
+
+<<^ code=`&#x0004;` to=`?`>>
