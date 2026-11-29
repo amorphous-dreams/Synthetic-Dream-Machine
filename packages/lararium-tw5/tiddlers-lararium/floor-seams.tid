@@ -108,7 +108,7 @@ GUARDS residency-keep-cap e2e residency-create share-grant-reaches-face
 
 SEAM canon-carriers
 MOVES canon-carriers t carrier-* modules/carrier-filetype* meme-normalize* native-canonical* tw5-file-info*
-MOVES canon-carriers m carrier-form* carrier-type* meme-merge* lar-uris* title-law*
+MOVES canon-carriers m carrier-form* field-form* carrier-type* meme-merge* lar-uris* title-law*
 MOVES canon-carriers n checkout-carriers* vault-carriers* carried-set* git-tree-reader* bag-paths*
 MOVES canon-carriers path genesis/** bags/**/*.meta bags/**/*.tid bags/**/*.json bags/**/*.txt bags/**/*.csv bags/**/*.css
 MOVES canon-carriers path packages/lararium-tw5/tiddlers/** packages/lararium-tw5/tiddlers-lararium/** packages/lararium-tw5/plugin-build/** packages/lararium-tw5/plugins/** packages/lararium-tw5/scripts/** packages/lararium-tw5/offerings/** packages/lararium-tw5/tw5-memes-root.*
@@ -190,7 +190,7 @@ GUARDS promote-kahua-offering e2e kahua-founding-stage promote-probe promotion-p
 
 SEAM floor-fleet-hearth
 MOVES floor-fleet-hearth m floor-* fleet-* hearth-floor-pins* place-floor-pin* genesis-*
-MOVES floor-fleet-hearth n floor-* fleet-* hearth-* genesis-* commands/floor* commands/fleet-join*
+MOVES floor-fleet-hearth n floor-* fleet-* hearth-* genesis-* seed-follow* commands/floor* commands/fleet-join*
 MOVES floor-fleet-hearth c commands/floor* commands/fleet* floor-cure*
 GUARDS floor-fleet-hearth e2e fleet-join herm-floor arrival-surfaces.e2e
 GUARDS floor-fleet-hearth node-e2e floor-user-wiki-refuses fleet-join-dial
@@ -270,7 +270,7 @@ MOVES island-vessel-boot n bulb* kindle* composition-shutdown* daemon-island-* d
 MOVES island-vessel-boot t daemon-behavior* daemon-protocol-seed* engine-watch* face-engine* fake-dom* host-globals-lend* modules/host-globals* lazy-resolver* module-pins* wiki-engine* wiki-behavior* wiki-handler-options* worker-data-verbs* vessel-residency-wiring* view-channel* slot-wait* generated-tw5-version* types/** modules/lar-root-services* modules/lararium-writable* lar-field-engine*
 MOVES island-vessel-boot c build-freshness* container-target* host-bridge* integration-check* link-bin* shim-locate* stand-page* stand-socket-wait* surface-env* vessel-condition* commands/host-cmd* commands/surface* commands/scripted* commands/posture-plan* commands/lay* hook-pause* commands/hooks*
 
-MOVES sealed-store-rest m ciphertext-cas* content-handle* stored-value* durability-receipt* receipt-with-heads* doc-census* doc-load-probe-contract* protected-doc-guard* anchor-store* held-rest-key* frontier-carry* merge-gate* agile-digest* plane-labels*
+MOVES sealed-store-rest m ciphertext-cas* content-handle* stored-value* field-form* durability-receipt* receipt-with-heads* doc-census* doc-load-probe-contract* protected-doc-guard* anchor-store* held-rest-key* frontier-carry* merge-gate* agile-digest* plane-labels*
 MOVES sealed-store-rest n doc-census-door* doc-load-probe* plane-secrets* plain-records* store-integrity* library-store* seal-* sealed-acts*
 MOVES sealed-store-rest t cas-preloads* compaction-handlers* envelope-fields* store-liveness*
 MOVES sealed-store-rest c commands/cas* commands/plane-record* commands/doc-census* sealed-records* lock-receipt*

@@ -92,7 +92,11 @@ describe("a reader receives immutable field values at a fraction of the plain-st
     const raw = handle.doc().tiddlers as unknown as Record<string, { tiddler: Record<string, unknown>; meta: Record<string, unknown> }>;
     for (const r of [records[0]!, sample]) {
       const rested = raw[r.tiddler.title]!;
-      for (const field of ["title", "text", "type", "tags"]) expect(A.isImmutableString(rested.tiddler[field]), `${field} rests immutable`).toBe(true);
+      for (const field of ["title", "text", "type"]) expect(A.isImmutableString(rested.tiddler[field]), `${field} rests immutable`).toBe(true);
+      // A members field (L3) rests as a list, each member an immutable scalar.
+      const tags = rested.tiddler["tags"] as unknown[];
+      expect(Array.isArray(tags), "tags rests as a members list").toBe(true);
+      for (const member of tags) expect(A.isImmutableString(member), "each tag rests immutable").toBe(true);
       expect(A.isImmutableString(rested.meta["changeId"]), "meta.changeId rests immutable").toBe(true);
     }
   }, 120_000);

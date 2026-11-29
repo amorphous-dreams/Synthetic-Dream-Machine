@@ -353,7 +353,7 @@ describe.skipIf(wikiSkip)(`wiki shore stage-one vectors${skipNote}`, () => {
     expect(writes).toHaveLength(1);
     expect(writes[0]).toEqual(landedHeads);
     expect(saved?.text).toBe("hand text");
-    expect(saved?.tags).toBe("base");
+    expect(saved?.tags).toEqual(["base"]);   // a members field reads as its list, whatever form the save sent
     expect(saved?.type).toBe("remote type");
     expect(await r.working.parallelDrafts(title)).toEqual([]);
 
