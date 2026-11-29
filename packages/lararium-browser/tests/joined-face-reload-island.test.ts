@@ -66,7 +66,7 @@ const halted = (extra: Partial<BrowserVesselOptions>): BrowserVesselOptions =>
   ({ onPhase: (phase: string) => { if (phase === "bootstrap-kept") throw new BootHalted(); }, ...extra }) as BrowserVesselOptions;
 /** The gate's read, over this browser's own store: how many KEL events stand for `prefix` on `island`'s board (null: none). */
 async function chainOn(idbName: string, island: string, prefix: string): Promise<number | null> {
-  const repo = new Repo({ storage: new IndexedDBStorageAdapter(`${idbName}:repo`), network: [] });
+  const repo = new Repo({ storage: new IndexedDBStorageAdapter(`${idbName}:replica`), network: [] });
   try { return personaKelChainForPrefix((await materializeSharedLarDoc(repo, personaKelBoardDocUrl(island), "board:persona-kel")).doc(), prefix)?.length ?? null; }
   finally { await repo.shutdown(); }
 }

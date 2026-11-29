@@ -63,7 +63,7 @@ let faceUp = true;
 
 /** The sealed store, mapping the documents `sealed()` names (every document while it answers null) to one faced bag. */
 function sealedStore(storageDir: string, sealed: () => readonly string[] | null, hydrates = true): SealedDocumentStore {
-  const inner: StorageAdapterInterface = new NodeFSStorageAdapter(storageDir);
+  const inner: StorageAdapterInterface = new NodeFSStorageAdapter(join(storageDir, "replica"));
   return new SealedDocumentStore({
     inner,
     bagOf: (documentId) => { const ids = sealed(); return ids === null || ids.includes(documentId) ? { bagId: SLOT.draftBagId, face: FACE } : null; },
@@ -258,7 +258,7 @@ describe("a sealed bag never mounts a writable fallback under an id its map does
   test("F5 — a social plane mounted with no probe: past the window it reads sealed and refuses a write; once the session stands it mounts and the write seals", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-sealed-fallback-")));
     const s = await storeWithSealedDoc(storageDir);
-    const daemonRepo = new Repo({ storage: new NodeFSStorageAdapter(storageDir), network: [] });
+    const daemonRepo = new Repo({ storage: new NodeFSStorageAdapter(join(storageDir, "replica")), network: [] });
     const daemonUrl = daemonRepo.create<LarDoc>(emptyLarDoc()).url;
     await daemonRepo.flush();
     await daemonRepo.shutdown();

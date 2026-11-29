@@ -45,7 +45,7 @@ function house(): { root: string; storageDir: string } {
 
 /** Plant one document's bytes and quarantine them, as a boot's condemn would. */
 function held(storageDir: string): void {
-  const live = join(storageDir, DOC.slice(0, 2), DOC.slice(2), "snapshot");
+  const live = join(storageDir, "replica", DOC.slice(0, 2), DOC.slice(2), "snapshot");
   mkdirSync(live, { recursive: true });
   writeFileSync(join(live, "chunk"), "torn bytes");
   quarantineDoc(storageDir, { documentId: DOC, status: "torn", reason: "planted" }, { bagId: "lar:///ha.ka.ba/bags/daemon" });
@@ -99,7 +99,7 @@ describe("lares vessel release <documentId> [keep=true|fresh=true]", () => {
     const s = said();
     expect(await dispatch(["vessel", "release", DOC, `root=${root}`, "skip-build=true"])).toBe(0);
     expect(s.out.join("\n")).toMatch(/released 4NMNnkMhL8jXrdJ9jamS2rUEaQDq/);
-    expect(existsSync(join(storageDir, DOC.slice(0, 2), DOC.slice(2), "snapshot", "chunk"))).toBe(true);
+    expect(existsSync(join(storageDir, "replica", DOC.slice(0, 2), DOC.slice(2), "snapshot", "chunk"))).toBe(true);
     expect(quarantineHolds(storageDir)).toEqual([]);
     // The claim let go: a fresh claim binds at once.
     const after = await claimStore(storageDir);

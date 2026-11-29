@@ -41,7 +41,7 @@ const TITLE = "lar:///ha.ka.ba/probe/quarantine-held";
 
 /** A store holding one daemon document with a record in it, flushed to disk and closed. */
 async function storeWithDaemonDoc(storageDir: string): Promise<string> {
-  const repo = new Repo({ storage: new NodeFSStorageAdapter(storageDir) });
+  const repo = new Repo({ storage: new NodeFSStorageAdapter(join(storageDir, "replica")) });
   const handle = repo.create<LarDoc>(emptyLarDoc());
   handle.change((doc) => { (doc.tiddlers as Record<string, unknown>)[TITLE] = { title: TITLE, text: "a record" }; });
   await repo.flush();
@@ -66,7 +66,7 @@ function tearWhole(storageDir: string, documentId: string): void {
  * store holds nothing for a url, as the vessel's own resolver does, so a blank read writable would show here.
  */
 async function boot(storageDir: string, daemonUrl: string) {
-  const repo = new Repo({ storage: new NodeFSStorageAdapter(storageDir) });
+  const repo = new Repo({ storage: new NodeFSStorageAdapter(join(storageDir, "replica")) });
   const assembly = await assembleVessel({
     repo,
     catalogHandle: repo.create<LarDoc>(emptyLarDoc()),

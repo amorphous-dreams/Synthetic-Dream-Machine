@@ -12,7 +12,8 @@
  *       wipe mints a fresh id.
  *   F5  a caller names a document before its bytes (`name`): it rests in replica unless its fate reads custody.
  *   F6  a range over every document (`loadRange([])`) answers all three homes; a document's remove clears it in each.
- *   F7  a transit document whose fate reads custody stays in transit and names itself stranded (never raw into custody).
+ *   F7  a transit document whose custody rest seals stays in transit and names itself stranded (never raw into custody);
+ *       one whose custody rests clear (`sealsInCustody` false) moves home like any other.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/fate-storage
  */
@@ -47,6 +48,8 @@ describe("fateStorage routes each document by its fate", () => {
     expect(await store.homeOf(c)).toBe("custody");
     expect(await store.homeOf(r)).toBe("replica");
     expect(await store.homeOf(u)).toBe("transit");
+    expect(store.transits(u)).toBe(true);
+    expect(store.transits(r)).toBe(false);
   });
 
   test("F2 — the directory records fate after the first save; a load looks custody, then replica, then transit", async () => {
@@ -167,5 +170,17 @@ describe("fateStorage routes each document by its fate", () => {
     expect(await homes.custody.loadRange([d])).toEqual([]);
     expect(text(await homes.transit.load([d, "incremental", "h1"]))).toBe("clear");
     expect(stranded).toEqual([d]);
+  });
+
+  test("F7b — a custody document the seal layer rests clear moves home raw", async () => {
+    const d = docId();
+    const fates = new Map<string, Exclude<Fate, "transit">>();
+    const homes = { custody: memoryStorage(), replica: memoryStorage(), transit: memoryStorage() };
+    const store = fateStorage({ homes, fateOf: (id) => fates.get(id) ?? null, sealsInCustody: () => false });
+    await store.save([d, "incremental", "h1"], bytes("plane"));
+    fates.set(d, "custody");
+    expect(await store.settle(d)).toBe("custody");
+    expect(text(await homes.custody.load([d, "incremental", "h1"]))).toBe("plane");
+    expect(await homes.transit.loadRange([d])).toEqual([]);
   });
 });

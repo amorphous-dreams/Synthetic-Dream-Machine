@@ -18,8 +18,9 @@
  * FATE DECIDES AT FIRST SAVE; THE DIRECTORY RECORDS IT AFTER. A document already resting in a home stays there: a load looks
  * custody → replica → transit, and no index file stands beside the homes. A transit document that gains a name moves its
  * chunks home once and drops the transit copy (`settle`, idempotent); a save after the naming moves it first. A transit
- * document whose fate reads custody never moves raw: custody rests sealed, and the seal layer above writes only the saves it
- * sealed, so the clear transit copy stays where it is and names itself stranded (`onStranded`).
+ * document whose custody rest seals never moves raw: the seal layer above writes only the saves it sealed, so the clear
+ * transit copy stays where it is and names itself stranded (`onStranded`). A custody document the seal layer rests clear
+ * (`sealsInCustody` false) moves home like any other.
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/fate-storage
  */
@@ -48,6 +49,8 @@ export interface FateStorage extends StorageAdapterInterface {
   moved(): Promise<number>;
   /** Every document with content waiting in transit now (sync state alone does not count). */
   transitDocuments(): string[];
+  /** Does `documentId`'s content wait in transit now? A save that landed there rested nowhere durable. */
+  transits(documentId: string): boolean;
 }
 
 const SYNC_STATE = "sync-state";
@@ -63,8 +66,12 @@ const withoutSyncState = (chunks: Chunk[]): Chunk[] => chunks.filter((c) => !isS
 export function fateStorage(input: {
   readonly homes: FateHomes;
   readonly fateOf: (documentId: string) => NamedFate | null | Promise<NamedFate | null>;
-  /** A transit document whose fate reads custody: it stays in transit, clear, and never moves raw into custody. */
+  /** A transit document whose fate reads custody and whose custody rest seals: it stays in transit, clear, and never moves
+   *  raw into custody. */
   readonly onStranded?: (documentId: string) => void;
+  /** Does custody seal this document (the vessel's held key)? A custody document the seal layer rests clear (a persona plane,
+   *  a selves record) moves home raw like any other. Absent: every custody document seals. */
+  readonly sealsInCustody?: (documentId: string) => boolean;
 }): FateStorage {
   const { homes } = input;
   /** The directory's record, read once per document per process: the home that holds it. */
@@ -113,7 +120,7 @@ export function fateStorage(input: {
       if (home !== "transit") return home;
       const fate = await fateOf(documentId);
       if (fate === null) return "transit";
-      if (fate === "custody") {
+      if (fate === "custody" && (input.sealsInCustody?.(documentId) ?? true)) {
         if (!strandedTold.has(documentId)) { strandedTold.add(documentId); try { input.onStranded?.(documentId); } catch { /* a listener's fault never moves a byte */ } }
         return "transit";
       }
@@ -188,6 +195,7 @@ export function fateStorage(input: {
       return n;
     },
     transitDocuments: () => [...inTransit],
+    transits: (documentId) => inTransit.has(documentId),
   };
 }
 

@@ -86,7 +86,7 @@ let faceLit = true;
 /** The sealed store: `mapped()` names the documents the bag map names (every one while it answers null); a document a caller
  *  names for the draft bag (`nameDocument`) maps by the bag's own row. */
 function sealedStore(storageDir: string, mapped: () => readonly string[] | null, hydrates = true, roster?: (documentId: string) => boolean | Promise<boolean>): SealedDocumentStore {
-  const inner: StorageAdapterInterface = new NodeFSStorageAdapter(storageDir);
+  const inner: StorageAdapterInterface = new NodeFSStorageAdapter(join(storageDir, "replica"));
   return new SealedDocumentStore({
     inner,
     // THE CLEAR-NAME ROSTER: present, it turns the store fail-closed for a document neither mapped nor named.

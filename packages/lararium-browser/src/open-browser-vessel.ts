@@ -47,6 +47,7 @@ import { nameControlHome } from "@lararium/mesh/control-home";
 import { daemonFaceCanonBag } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_SLOT_PREFIX, type LitDeviceFaces } from "@lararium/mesh/device-daemon-docs";
 import { selvesRecordBagOf } from "@lararium/mesh/persona-planes";
+import { fateStorage, memoryStorage } from "@lararium/mesh/fate-storage";
 import { openBrowserSecretHome, standBrowserSecretHome } from "./browser-secret-home.js";
 import { standBrowserFloorKey } from "./browser-floor-key.js";
 import { browserSeatKept, type SeatVerifyGround } from "./browser-fleet-seat.js";   // leaf-fleet (Leaf-Finisher)
@@ -892,10 +893,23 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // for (seated once the bootstrap stands, below). A record files under its own face while that face's lift stands, under
   // none otherwise, so it rides the fleet sync to this vessel and rests sealed, never clear, and the floor never reads it.
   let carriedSelves: () => readonly string[] = () => [];
-  // A device document files by its owner first, then the held homes (`vesselHeldBagOf`, the node's one order), then each
-  // carried face's selves record, then the map.
-  const sealedBagOf = (documentId: string): SealedBag | null =>
-    filing.bagOf(documentId) ?? selvesRecordBagOf(documentId, carriedSelves(), litDevices()) ?? sealedMap.bagOf(documentId);
+  // THE SEAL LAYER NARROWS TO CUSTODY (the node's one law; Road A burned 2026-11-28): the secret home and the control home
+  // seal under the vessel's held key, and nothing else seals.
+  const sealedBagOf = (documentId: string): SealedBag | null => secretHomes.bagOf(documentId);
+  // THE HOMES BY FATE (fate-storage, the node's one router): custody holds the held homes and each carried face's selves
+  // record, replica what a bag, a device filing, the shelf or a local caller names, transit the rest in this tab's memory.
+  const clearRoster = clearRosterOf({ names: (documentId) => sealedMap.names(documentId) || deviceDocs.has(documentId), shelf: () => clearShelf });
+  const vesselFate = fateStorage({
+    homes: {
+      custody: shoreStorage(new IndexedDBStorageAdapter(`${idbName}:custody`)),
+      replica: shoreStorage(new IndexedDBStorageAdapter(`${idbName}:replica`)),
+      transit: memoryStorage(),
+    },
+    fateOf: async (documentId) => secretHomes.has(documentId) || selvesRecordBagOf(documentId, carriedSelves(), litDevices()) !== null
+      ? "custody" : (await clearRoster(documentId)) ? "replica" : null,
+    sealsInCustody: (documentId) => secretHomes.has(documentId),
+    onStranded: (documentId) => console.warn(`[homes] ${documentId.slice(0, 12)}… waits in transit and its fate now reads custody: its clear copy never moves raw into custody`),
+  });
   const docStorePort = docStorePortCell(async (bagId) => {
     const documentId = sealedMap.docOf(bagId);
     const handle = documentId ? (repo.handles as Record<string, { isReady(): boolean; doc(): unknown } | undefined>)[documentId] : undefined;
@@ -904,13 +918,13 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     onSlot: (bagId, documentId, floor, lifted) => {
       // THE LIFT CARRIED A FLOOR WIKI'S CANON IN PLACE (the node's one order, Ruling 2): the document leaves the vessel's
       // class and files under the face's bag below, where `sealMapped` re-files its seal from the vessel's key to the face's.
-      if (lifted && deviceDocs.release(documentId) !== null) { sealedRest.store.mapMoved(); reverdict(); }
+      if (lifted && deviceDocs.release(documentId) !== null) { mapMoved(); reverdict(); }
       // A daemon device slot named before its first byte files by the group the control document names for it, never by
       // the face lit as it announces: it waits held (never clear, never under another face's key) until then.
       // A VEIL FLOOR'S WIKI SLOT (`floor`) files the same way (the node's one order): the vessel owns it, so it waits held and
       // then seals beside the control document under the vessel's key, never under a lit face's.
       if (bagId.startsWith(DAEMON_SLOT_PREFIX) || floor) {
-        if (deviceDocs.announced(bagId, documentId)) { sealedRest.store.mapMoved(); reverdict(); }
+        if (deviceDocs.announced(bagId, documentId)) { mapMoved(); reverdict(); }
         const session = sealedCells.session;
         if (session !== null) void sealedRest.sealMapped(documentId, session).catch(() => { /* it seals at its next booked save */ });
         return;
@@ -919,9 +933,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       if (named.has(documentId)) return;
       named.add(documentId);
       slotDocsNamed.set(bagId, named);
-      // THE ANNOUNCEMENT NAMES THE DOCUMENT FOR ITS BAG (the node's one order): a clear bag's slot joins the clear-name roster.
+      // THE ANNOUNCEMENT NAMES THE DOCUMENT FOR ITS BAG (the node's one order): it rests in replica.
+      vesselFate.name(documentId);
       sealedRest.store.nameDocument(documentId, bagId);
-      sealedRest.store.mapMoved();
+      mapMoved();
       const session = sealedCells.session;
       if (session !== null) void sealedRest.sealMapped(documentId, session).catch(() => { /* it seals at its next booked save */ });
     },
@@ -929,7 +944,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     // on it reads again, and every save of the standing session's face that waited in memory seals under it now; a rebook
     // seals idempotently. No clock re-asks.
     onReady: () => {
-      sealedRest.store.mapMoved();
+      mapMoved();
       const session = sealedCells.session;
       if (session === null) return;
       void sealedRest.rebook(session).catch(() => { /* each keeps waiting, never clear, for the next session */ });
@@ -942,15 +957,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     idPrefix: `docstore-${idbName}`,
   });
   const sealedRest = composeSealedRest<BrowserSaveSession>({
-    inner: shoreStorage(new IndexedDBStorageAdapter(`${idbName}:repo`)),
+    inner: vesselFate,
     bagOf: sealedBagOf,
-    // THE MAP BEFORE THE BYTES: a document named for a sealed bag ahead of its first byte maps by that bag's row (`nameDocument`).
-    bagRow: (bagId) => sealedMap.bagRow(bagId),
-    // UNKNOWN MEANS HOLD: the clear-name roster reads the same bag registry the map reads (`sealedBagMap.names`); a document
-    // no bag carries and no local caller opened (an unsolicited peer push) waits in memory until a name arrives.
-    // The federatable shelf names too: a public board an admitted peer pushes rests clear and survives a restart (`clearRosterOf`).
-    namesClear: clearRosterOf({ names: (documentId) => sealedMap.names(documentId), shelf: () => clearShelf }),
-    vesselKey: () => secretHomes.floorKey(),
     sessionFace: () => sealedCells.face(),
     door: docStoreDoor,
     flushRepo: async () => { await repo.flush(); },
@@ -960,6 +968,11 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     // the Repo's stand-down ends the wait by name.
     hydrates: true,
   });
+  // THE MAP MOVED: a hydration waiting on custody reads again, and every transit document a name now reaches moves home.
+  const mapMoved = (): void => {
+    sealedRest.store.mapMoved();
+    void vesselFate.moved().catch(() => { /* each waits in transit until its next naming */ });
+  };
   // THE VEIL AT THE WIRE (residency-follows-the-contract#/faces-sit-flat): this boot's Repo holds the store id of the face
   // it wears and a peer id minted for this boot alone (the floor holds its own), and each leg that reaches a peer (the
   // relay, the sibling channel) presents the alias of its (face, Nexus). The face settles below, after an admit or a
@@ -987,14 +1000,14 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   seatSealedRest(repo, {
     restsSealed: (documentId) => sealedRest.restsSealed(documentId),
     refusalOf: (documentId) => sealedRest.store.refusalOf(documentId),
-    nameDocument: (documentId, bagId) => sealedRest.store.nameDocument(documentId, bagId),
-    // THE ROSTER'S LOCAL HALF: every document a local caller of this Repo opens counts as named (`solicited`).
-    solicited: (documentId) => sealedRest.store.solicited(documentId),
+    nameDocument: (documentId, bagId) => { vesselFate.name(documentId); return sealedRest.store.nameDocument(documentId, bagId); },
+    // THE ROSTER'S LOCAL HALF: every document a local caller of this Repo opens counts as named, and rests in replica.
+    solicited: (documentId) => { vesselFate.name(documentId); return sealedRest.store.solicited(documentId); },
     onSettled: ({ documentId, status, reason }) => { if (status !== "mounted") console.warn(`[sealed-rest] ${documentId.slice(0, 12)}… stands ${status}, read-only: ${reason ?? ""}`); },
   });
   // THE SECRET HOME'S REST, bound to this Repo: an enrollment or an open maps the home before its first byte.
   bindSecretHomeRest(repo, secretHomes.rest((documentId) => sealedRest.restsSealed(documentId), () => {
-    sealedRest.store.mapMoved();
+    mapMoved();
     void sealedRest.store.reseal().catch(() => { /* each keeps waiting, never clear */ });
     reverdict();
   }, async () => {
@@ -1010,7 +1023,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // map re-reads, and the lifted session seals what now maps to its face.
   const classDeviceDaemonDocs = (controlDoc: LarDoc | undefined): void => {
     if (!deviceDocs.readControl(controlDoc)) return;
-    sealedRest.store.mapMoved();
+    mapMoved();
     reverdict();
     const session = sealedCells.session;
     if (session !== null) void sealedRest.rebook(session).catch(() => { /* each keeps waiting, never clear */ });
@@ -1026,7 +1039,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     const refresh = () => {
       vesselOnly.refreshFloor(daemon.doc());
       if (!deviceDocs.readFloor(daemon.doc())) return;
-      sealedRest.store.mapMoved();
+      mapMoved();
       reverdict();
     };
     refresh();
@@ -1912,7 +1925,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           if (!proof.ok) throw new Error(`[lararium-browser] Face proof: ${proof.refusal.why}${"plane" in proof.refusal ? ` ${proof.refusal.plane}` : ""}; re-found or re-admit the face`);
           wornRelation = faceRelationOf(proof.projection);
           if (wornRelation) daemonCanon = await standFaceDaemonCanon({ repo, control: await watchControl(await repo.find<LarDoc>(social.daemonUrl as AutomergeUrl)), faceRelation: wornRelation,
-            beforeFirstByte: (bagId, documentId) => { if (deviceDocs.canonMinted(bagId, documentId, wornRelation!)) reverdict(); sealedRest.store.mapMoved(); } });
+            beforeFirstByte: (bagId, documentId) => { if (deviceDocs.canonMinted(bagId, documentId, wornRelation!)) reverdict(); mapMoved(); } });
           const kahua = adoptKahuaPlane(proof.projection, wornGroup, kahuaCatalogRow(assembly.catalogHandle.doc()));
           if (kahua.staleRow) console.warn(`[lararium-browser] kahua stage: the catalog row names ${kahua.staleRow}, a stale hint (the face pins ${"mount" in kahua ? kahua.mount : "none"}); the pin decides`);
           provenKahuaUrl = adoptedKahuaUrl(kahua);
@@ -2201,7 +2214,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         receipt: browserIslandReceipt(repo, {
           ready: daemonIslandStood.then(() => daemon.syncLegReady()),
           onClose: (fn) => { receiptClosers.add(fn); return () => { receiptClosers.delete(fn); }; },
-        }, { name: (documentId) => sealedRest.store.solicited(documentId), heldOf: (documentId) => sealedRest.store.heldRefusalOf(documentId) }),
+        }, { name: (documentId) => { vesselFate.name(documentId); return sealedRest.store.solicited(documentId); }, heldOf: (documentId) => sealedRest.store.heldRefusalOf(documentId) }),
         cas: readCasBlobFromOpfs,
         docStore: (port) => docStorePort.attach(port),
         // V2: the daemon island's own store rests no document this rest seals (`islandRestGuard`).
@@ -2268,10 +2281,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         sealedCells.mounted = (bagId) => mountedDocumentId(assembly.composite.storeForBag(bagId));
         // A CATALOG ROW NAMES A DOCUMENT AT ONCE: each catalog change moves the map, so a held save a new row alone names lands then.
         unwatchCatalogNames();
-        unwatchCatalogNames = watchCatalogNames(catalogHandle, () => sealedRest.store.mapMoved());
+        unwatchCatalogNames = watchCatalogNames(catalogHandle, () => mapMoved());
         sealedCells.hold = (ask, verb) => lift.hold(ask, verb);
         sealedCells.session = session;
-        sealedRest.store.mapMoved();
+        mapMoved();
         for (const named of slotDocsNamed.values()) for (const documentId of named) void sealedRest.sealMapped(documentId, session).catch(() => { /* it seals at its next booked save */ });
         for (const documentId of deviceDocs.ids()) void sealedRest.sealMapped(documentId, session).catch(() => { /* it seals at its next booked save */ });
         void sealedRest.rebook(session).catch((e: unknown) => console.log(`[sealed-rest] a waiting save stays in memory: ${e instanceof Error ? e.message : String(e)}`));

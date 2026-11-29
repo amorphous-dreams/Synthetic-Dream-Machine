@@ -66,10 +66,10 @@ export interface SecretHomeRest {
  * THE VESSEL'S HELD HOMES, one table per store holder: the secret home and every vessel document classified beside it
  * (`enrollBeside`). A holder's bag map reads it first (`bagOf`); its share verdict keeps every one on the vessel (`has`).
  *
- * TWO KEYS, NEVER ONE (the-veil-ladder#/the-base-model). The secret home and the control document answer the SECRET
- * home's random key, which mints with a face. Every other document filed here belongs to the FLOOR (a wiki's floor working
- * layer and canon, the daemon wiki's floor memory) and answers the FLOOR's rest key (`floorRestKey`), which a vessel
- * holds with no face at all. Neither key opens the other's documents.
+ * CUSTODY ALONE (fate-storage; Road B burned 2026-11-28). The secret home and the control document file here, and both
+ * answer the secret home's random key, which mints with a face; they rest in the custody home. A floor's wiki layer and
+ * the daemon wiki's floor memory file nowhere here: they rest in replica, clear, beside their mirrors. The floor's rest
+ * key (`floorRestKey`) still stands on the rest as the floor registry's grant, and seals nothing.
  */
 export interface VesselHeldHomes {
   /** The held bag a document belongs to. `held` absent: the document rests sealed under the vessel's key, which has not
@@ -81,9 +81,6 @@ export interface VesselHeldHomes {
   ids(): readonly string[];
   /** The rest this table answers through: `restsSealed` reads the holder's store; `moved` tells it the map moved. */
   rest(restsSealed: (documentId: string) => Promise<boolean>, moved?: () => void, standKey?: () => Promise<boolean>): SecretHomeRest;
-  /** The floor's rest key where it stands, or null: a lifted floor document's values open with it one last time
-   *  (`SealedDocumentPorts.vesselKey`). */
-  floorKey(): HeldRestKey | null;
   /** Overwrite every held key (the holder stands down). */
   wipe(): void;
 }
@@ -94,8 +91,8 @@ export function vesselHeldHomes(): VesselHeldHomes {
   let vesselKey: HeldRestKey | null = null;
   let floorKey: HeldRestKey | null = null;
   let custodyControl: string | null = null;
-  // The key a filing answers: the secret home and the control document the secret home's key, every floor filing the floor's.
-  const keyOf = (bagId: string): HeldRestKey | null => bagId === SECRET_HOME_ID || bagId === CONTROL_HOME_ID ? vesselKey : floorKey;
+  // The key a filing answers: the secret home and the control document, the only filings (Road B burned: no floor document
+  // files beside them), both answer the secret home's key (`vesselKey`).
   // A HOME KEEPS ITS FILING: the secret home and the control document never re-file under another bag (a re-file would seal
   // the one under the other's content key, or hand the secret home to a control writer). The secret home's own enroll and
   // the custody row's control name file them; nothing else moves them.
@@ -107,12 +104,11 @@ export function vesselHeldHomes(): VesselHeldHomes {
     bagOf(documentId) {
       const bagId = homes.get(documentId);
       if (bagId === undefined) return null;
-      const held = keyOf(bagId);
+      const held = vesselKey;
       return held ? { bagId, face: null, held } : { bagId, face: null, locked: true };
     },
     has: (documentId) => homes.has(documentId),
     ids: () => [...homes.keys()],
-    floorKey: () => floorKey,
     rest(restsSealed, moved, standKey) {
       return {
         ...(standKey ? { standKey: async () => vesselKey !== null || await standKey() } : {}),
@@ -124,10 +120,12 @@ export function vesselHeldHomes(): VesselHeldHomes {
           if (first) for (const cb of [...keyed]) { try { cb(); } catch { /* one listener's fault never holds the rest */ } }
         },
         enrollBeside(documentId, bagId) {
-          if (bagId === SECRET_HOME_ID || fixed(documentId, bagId)) return false;
+          // ROAD B BURNED (sealed-bags-residue, 2026-11-28): a floor's wiki layer and the daemon wiki's floor memory rest in
+          // replica, clear, with their mirrors; only the control home files beside the secret home (custody).
+          if (bagId !== CONTROL_HOME_ID || fixed(documentId, bagId)) return false;
           if (bagId === CONTROL_HOME_ID && custodyControl !== null && documentId !== custodyControl) return false;
           if (homes.get(documentId) !== bagId) { homes.set(documentId, bagId); moved?.(); }
-          return keyOf(bagId) !== null;
+          return vesselKey !== null;
         },
         standFloorKey(key) {
           if (floorKey !== null) {

@@ -85,7 +85,7 @@ import type { Server }                  from "node:http";
 import type { HttpFaceDispatcher } from "./http-face-dispatcher.js";
 import type { DocHandle, AutomergeUrl, DocumentId, PeerId } from "@automerge/automerge-repo";
 import { Repo, interpretAsDocumentId }  from "@automerge/automerge-repo";
-import { DurableNodeFSStorageAdapter } from "./durable-storage-adapter.js";
+import { nodeFateStorage } from "./vessel-fate-storage.js";
 import { claimStore, type StoreClaim } from "./owned-store.js";
 import { NodeWSServerAdapter }          from "@automerge/automerge-repo-network-websocket";
 import type { WebSocketServer }         from "isomorphic-ws";
@@ -279,7 +279,7 @@ import type { PeerClass } from "@lararium/mesh/island-protocol";
 import type { PersonaGroupIdentityRing } from "@lararium/mesh/persona-group-ring";
 import { selfSlotShareDecision } from "./self-slot-share.js";
 import { vesselOnlyShareVerdict, vesselOnlyClass } from "./vessel-only-share.js";
-import { deviceDaemonDocs, vesselHeldBagOf, DAEMON_SLOT_PREFIX, type LitDeviceFaces } from "@lararium/mesh/device-daemon-docs";
+import { deviceDaemonDocs, DAEMON_SLOT_PREFIX, type LitDeviceFaces } from "@lararium/mesh/device-daemon-docs";
 import { selvesRecordBagOf, selvesRestOf, type SelvesRecordRef } from "@lararium/mesh/persona-planes";
 import { vesselOnlyBook } from "@lararium/mesh/vessel-only-book";
 import { classDeviceLedgers, readBootTiddlers, vesselPrivateBook, vesselPrivateRelationOpens } from "./vessel-private.js";
@@ -1252,7 +1252,7 @@ async function prepareNodeBootOn(
     // A REFUSED FACE'S PLANE SAVES STAY HELD, as its own documents' do (`settleFaceSaves`).
     settleFaceSaves(unmounted, why, { forget: (ids) => sealedRest.forget(ids), keep: (ids) => sealedRest.keep(ids) });
     for (const id of unmounted) void repo.removeFromCache(id as never).catch(() => {});
-    sealedRest.store.mapMoved();
+    mapMoved();
     return [...unmounted];
   };
   /** EACH REFUSED FACE'S DOCUMENTS, kept from the teardown its refusal ran: their waiting saves stay held for its next light,
@@ -1349,7 +1349,7 @@ async function prepareNodeBootOn(
   // opened): the map moves, so a hydration waiting on it reads again, and every save of `session`'s face that waits in
   // memory seals under it now. No clock re-asks; an event that never comes leaves each save waiting by name, never clear.
   const rebookWaiting = (session: BookedSession | null, why: string): void => {
-    sealedRest.store.mapMoved();
+    mapMoved();
     if (session === null) return;
     void sealedRest.rebook(saveSessionOf(session)).catch((e: unknown) => console.log(`[sealed-rest] a waiting save stays in memory after ${why}: ${e instanceof Error ? e.message : String(e)}`));
     for (const named of slotDocsNamed.values()) for (const documentId of named) sealNowMapped(documentId);
@@ -1359,7 +1359,7 @@ async function prepareNodeBootOn(
     // THE LIFT CARRIED A FLOOR WIKI'S CANON IN PLACE (the-veil-ladder#/the-base-model, Ruling 2): the document leaves the
     // vessel's class (the device table and the held homes release it) and files under the face's bag below, where
     // `sealNowMapped` re-files its seal from the vessel's key to the face's. A document the vessel never held releases nothing.
-    if (lifted && deviceDocs.release(documentId) !== null) { sealedRest.store.mapMoved(); reverdictLater(); }
+    if (lifted && deviceDocs.release(documentId) !== null) { mapMoved(); reverdictLater(); }
     // THE HOST'S WORKING LAYER FOLLOWS THE ISLAND'S (`host-working-follow`): a main-side write to the daemon wiki lands on
     // the document the island reads (the seat's lift moves it to the face's).
     followHostWorking(bagId, documentId, sibling);
@@ -1368,7 +1368,7 @@ async function prepareNodeBootOn(
     // A VEIL FLOOR'S WIKI SLOT (`floor`) files the same way: the vessel owns it, so it waits held until the control document
     // names it and then seals beside the control document under the vessel's key, never under a lit face's.
     if (bagId.startsWith(DAEMON_SLOT_PREFIX) || floor) {
-      if (deviceDocs.announced(bagId, documentId)) { sealedRest.store.mapMoved(); reverdictLater(); }
+      if (deviceDocs.announced(bagId, documentId)) { mapMoved(); reverdictLater(); }
       sealNowMapped(documentId);
       return;
     }
@@ -1381,13 +1381,12 @@ async function prepareNodeBootOn(
     slotDocsNamed.set(bagId, named);
     // THE ANNOUNCEMENT NAMES THE DOCUMENT FOR ITS BAG: a clear bag's slot (the island minted it on its own Repo) joins the
     // clear-name roster and its held saves land; a sealed bag's maps by that bag's row (`nameDocument`).
+    vesselFate.name(documentId);
     sealedRest.store.nameDocument(documentId, bagId);
-    sealedRest.store.mapMoved();
+    mapMoved();
     sealNowMapped(documentId);
   };
   const followHostWorking = hostWorkingFollower({ follow: (url) => daemonHolder.vm.followHostWorkingLayer(url) });
-  // The map as it reads now, named in the log each time it moves: the face, and each sealed bag's document.
-  let sealedMapNamed = "";
   // THE SECRET HOME (placement over patterns): the vessel's own secret document rests sealed under the held key its custody
   // keeps. Enrollment or an open (`secret-home-store`) names it here before the Repo moves a byte of it; it maps with no
   // face and no session, and no page recipe, disk mirror or peer ever reaches it.
@@ -1396,19 +1395,19 @@ async function prepareNodeBootOn(
   // `provenPlanes` stands, below). Each record files under its OWN face while that face stands lit, and under none while it
   // stands shut, so it neither loads nor rests clear until the lift and the floor never reads it (`selvesRecordBagOf`).
   let carriedSelves: () => readonly string[] = () => [];
-  const sealedBagOf = (documentId: string): SealedBag | null => {
-    // A device document files by its owner first, then the held homes (`vesselHeldBagOf`, the browser's one order).
-    const held = vesselHeldBagOf(deviceDocs, secretHomes, litDevices(), documentId);
-    if (held !== undefined) return held;
-    const mountedPlane = siblingPlanes.bagOf(documentId, litDevices());
-    if (mountedPlane !== null) return mountedPlane;
-    const selves = selvesRecordBagOf(documentId, carriedSelves(), litDevices());
-    if (selves !== null) return selves;
-    const face = sealedCells.face();
-    const named = face === null ? "none" : `${face.slice(0, 16)}… ${sealedCells.bags().map((b) => `${b}=${sealedMap.docOf(b)?.slice(0, 8) ?? "?"}`).join(" ")}`;
-    if (named !== sealedMapNamed) { sealedMapNamed = named; console.log(`[sealed-rest] the map names: ${named}`); }
-    return sealedMap.bagOf(documentId);
-  };
+  // THE SEAL LAYER NARROWS TO CUSTODY (fate-storage; Road A burned 2026-11-28): the secret home and the control home seal
+  // under the vessel's held key, and nothing else seals. A face's bag, a device slot, a sibling's plane and a selves record
+  // rest clear, each in the home its fate names.
+  const sealedBagOf = (documentId: string): SealedBag | null => secretHomes.bagOf(documentId);
+  // THE HOMES BY FATE (fate-storage): custody holds what something names and no mirror holds (the held homes, a face's
+  // persona planes and selves record); replica what a bag the vessel knows, a device filing, the federatable shelf or a local
+  // caller names; transit the rest, in this process's memory, until a name arrives (the old "unknown means wait" law).
+  const clearRoster = clearRosterOf({ names: (documentId) => sealedMap.names(documentId) || deviceDocs.has(documentId), shelf: () => clearShelf });
+  const custodyNames = (documentId: string): boolean =>
+    secretHomes.has(documentId) || siblingPlanes.bagOf(documentId, litDevices()) !== null || selvesRecordBagOf(documentId, carriedSelves(), litDevices()) !== null;
+  const vesselFate = nodeFateStorage(storageDir, async (documentId) => custodyNames(documentId) ? "custody" : (await clearRoster(documentId)) ? "replica" : null, {
+    sealsInCustody: (documentId) => secretHomes.has(documentId),
+  });
   const sealedDocOf = (bagId: string): string | null => sealedMap.docOf(bagId);
   const sessionIds = new WeakMap<object, NodeSaveSession>();
   let sessionSeq = 0;
@@ -1455,19 +1454,14 @@ async function prepareNodeBootOn(
     return true;
   };
   const sealedRest = composeSealedRest<NodeSaveSession>({
-    inner: restedOnSave(holdBackStorage(new DurableNodeFSStorageAdapter(storageDir), heldBack, (line) => console.warn(`[lararium] ${line}`)), (documentId) => {
+    // HOLD-BACK OUTERMOST OVER EVERY HOME; a save that landed in transit rested nowhere durable, so it tells no rest.
+    inner: restedOnSave(holdBackStorage(vesselFate, heldBack, (line) => console.warn(`[lararium] ${line}`)), (documentId) => {
+      if (vesselFate.transits(documentId)) return;
       if (sealedRest.store.waiting(documentId) === 0) heldTold.delete(documentId);
       if (restedListeners.size === 0 || sealedRest.store.waiting(documentId) > 0) return;
       for (const listener of [...restedListeners]) listener(documentId);
     }),
     bagOf: sealedBagOf,
-    // THE MAP BEFORE THE BYTES: a document named for a sealed bag ahead of its first byte maps by that bag's row (`nameDocument`).
-    bagRow: (bagId) => sealedMap.bagRow(bagId),
-    // UNKNOWN MEANS HOLD: the clear-name roster reads the same bag registry the map reads (`sealedBagMap.names`); a document
-    // no bag carries and no local caller opened (an unsolicited peer push) waits in memory until a name arrives.
-    // The federatable shelf names too: a public board an admitted peer pushes rests clear and survives a restart (`clearRosterOf`).
-    namesClear: clearRosterOf({ names: (documentId) => sealedMap.names(documentId), shelf: () => clearShelf }),
-    vesselKey: () => secretHomes.floorKey(),
     sessionFace: () => sealedCells.face(),
     openFaces: openFaceSubjects,
     wornAt: (face, subject) => sealedCells.wornAt(face, subject),
@@ -1518,6 +1512,11 @@ async function prepareNodeBootOn(
     // the Repo's stand-down ends the wait by name.
     hydrates: true,
   });
+  // THE MAP MOVED: a hydration waiting on custody reads again, and every transit document a name now reaches moves home.
+  const mapMoved = (): void => {
+    sealedRest.store.mapMoved();
+    void vesselFate.moved().catch((e: unknown) => console.warn(`[homes] a transit document stays in transit: ${e instanceof Error ? e.message : String(e)}`));
+  };
   // A STAND-DOWN THAT LEAVES A SAVE UNSEALED NAMES IT: each document, the refusal that held it and the bag the map names for
   // it now, never a byte of its body. Such a save rests nowhere new; only a replica that holds its change can hand it back.
   const nameHeldSaves = (waiting: number): void => {
@@ -1943,9 +1942,9 @@ async function prepareNodeBootOn(
     heldBack: heldBackReason(heldBack),
     restsSealed: (documentId) => sealedRest.restsSealed(documentId),
     refusalOf: (documentId) => sealedRest.store.refusalOf(documentId),
-    nameDocument: (documentId, bagId) => sealedRest.store.nameDocument(documentId, bagId),
-    // THE ROSTER'S LOCAL HALF: every document a local caller of this Repo opens counts as named (`solicited`).
-    solicited: (documentId) => sealedRest.store.solicited(documentId),
+    nameDocument: (documentId, bagId) => { vesselFate.name(documentId); return sealedRest.store.nameDocument(documentId, bagId); },
+    // THE ROSTER'S LOCAL HALF: every document a local caller of this Repo opens counts as named, and rests in replica.
+    solicited: (documentId) => { vesselFate.name(documentId); return sealedRest.store.solicited(documentId); },
     quarantine: (documentId, reason) => {
       const verdict = { documentId, status: "load-error" as const, reason };
       const bagId = sealedBagOf(documentId)?.bagId;
@@ -2007,7 +2006,7 @@ async function prepareNodeBootOn(
   // reads as resting.
   let stopping = false;
   const receiptDoor: ReceiptIssuer = fenceReceiptAtStop(
-    (documentIds, heads) => receiptInStore(repo, documentIds, { ready: daemonVmStood.then(() => daemonVm.syncLegReady()), onClose: onReceiptClose }, heads, { name: (documentId) => sealedRest.store.solicited(documentId), heldOf: (documentId) => sealedRest.store.heldRefusalOf(documentId) }),
+    (documentIds, heads) => receiptInStore(repo, documentIds, { ready: daemonVmStood.then(() => daemonVm.syncLegReady()), onClose: onReceiptClose }, heads, { name: (documentId) => { vesselFate.name(documentId); return sealedRest.store.solicited(documentId); }, heldOf: (documentId) => sealedRest.store.heldRefusalOf(documentId) }),
     { stopping: () => stopping, held: () => sealedRest.store.held() },
   );
   stood.push({ what: "the receipt waits", down: () => { for (const close of [...receiptClosers]) close(); receiptClosers.clear(); } });
@@ -2019,7 +2018,7 @@ async function prepareNodeBootOn(
   // The map moved (a home enrolled, or the vessel's key opened): every hydration waiting on it reads again, and a held
   // home's waiting saves (a floor's control writes) seal under the key that now stands.
   bindSecretHomeRest(repo, secretHomes.rest((documentId) => sealedRest.restsSealed(documentId), () => {
-    sealedRest.store.mapMoved();
+    mapMoved();
     void sealedRest.store.reseal().catch(() => { /* each keeps waiting, never clear */ });
     // The held homes ARE vessel-only: a home filed now re-asks every verdict a peer was handed before it.
     reverdictLater();
@@ -2678,7 +2677,7 @@ async function prepareNodeBootOn(
   let dropDialPresentation: (() => void) | null = null;
   // The daemon mount's place session (and the atom at this vessel's place its chain names), while that face stands lit and
   // proved here; the stand-down drops it (place-session-cell).
-  const reseatStanding = (): void => { dialSeat.stand(dialSession ?? placeCell.session()); sealedRest.store.mapMoved(); };
+  const reseatStanding = (): void => { dialSeat.stand(dialSession ?? placeCell.session()); mapMoved(); };
   const standDialSession = (presentation: unknown): void => {
     const signer = (presentation as { signer?: BookedSession["signer"] } | null | undefined)?.signer;
     const chain = dialAnchor.chain();
@@ -2734,7 +2733,7 @@ async function prepareNodeBootOn(
         if (!live()) { cell.standDown(); return; }
         const session = cell.session();
         seat.stand(session);
-        sealedRest.store.mapMoved();
+        mapMoved();
         if (session !== null) rebookWaiting(session, `the sibling ${worn.group.slice(0, 8)}…'s place session stood`);
       });
       seat.book(sealedCells.book);
@@ -2828,7 +2827,7 @@ async function prepareNodeBootOn(
     sealedCells.book = book;
     dialSeat.book(book);
     for (const sibling of siblingSessions.values()) sibling.seat.book(book);
-    sealedRest.store.mapMoved();
+    mapMoved();
     return {
       book,
       // EACH HAT ITS OWN FOLD: a sibling's raises read off its own fleet board, under its own atom.
@@ -2912,7 +2911,7 @@ async function prepareNodeBootOn(
     dropSiblingSession(group);
     siblingBasesKeepers.get(group)?.stop();
     siblingBasesKeepers.delete(group);
-    sealedRest.store.mapMoved();
+    mapMoved();
   };
   /** Every document this vessel holds whose sealed bag files under one of `subjects`: a face's own drain flushes these alone. */
   const docsOfFace = (...subjects: ReadonlyArray<string | null>): string[] => {
@@ -2964,7 +2963,7 @@ async function prepareNodeBootOn(
     // THE CUSTODY ID STAYS PAST DARK: the lend sweep the return to dark replays reads it to skip a face its pūlama names closing
     // (the next light reads it afresh).
     faceEntries.delete(ordinal);
-    sealedRest.store.mapMoved();
+    mapMoved();
     void intentRelay?.refresh().catch((e: unknown) => console.warn(`[lit-set] the relay did not refresh after face h${ordinal} closed: ${e instanceof Error ? e.message : String(e)}`));
   };
   /**
@@ -3230,7 +3229,7 @@ async function prepareNodeBootOn(
       refresh();
       handle.on("change", refresh);
       controlDocId = handle.documentId;
-      sealedRest.store.mapMoved();
+      mapMoved();
     }
     return handle;
   };
@@ -3456,8 +3455,8 @@ async function prepareNodeBootOn(
     sealedCells.mounted = (bagId) => mountedDocumentId(assembly.composite.storeForBag(bagId));
     // A CATALOG ROW NAMES A DOCUMENT AT ONCE: each catalog change moves the map, so a held save a new row alone names lands then.
     unwatchCatalogNames();
-    unwatchCatalogNames = watchCatalogNames(assembly.catalogHandle, () => sealedRest.store.mapMoved());
-    sealedRest.store.mapMoved();
+    unwatchCatalogNames = watchCatalogNames(assembly.catalogHandle, () => mapMoved());
+    mapMoved();
     catalogForViews = () => assembly.catalogHandle.doc() as LarDoc | undefined;
     const daemonDoc = (await readDaemonDoc()).doc();
     // At the FLOOR no key is held, custody refuses `CustodyLocked`, and the vessel boots faceless (no pin rests in the clear).
@@ -3530,7 +3529,7 @@ async function prepareNodeBootOn(
       try { faceCatalogExpected = faceCatalogDocUrl(secret); } finally { secret.fill(0); }
       faceCatalogDocId = documentIdOfUrl(faceCatalogExpected);
       vesselPrivate.add(faceCatalogExpected);
-      sealedRest.store.mapMoved();
+      mapMoved();
       view.expectFace();
     };
     const standFaceCatalog = async (secretHex: string): Promise<void> => {
@@ -4187,14 +4186,14 @@ async function prepareNodeBootOn(
         .map((id) => repo.handles[id as keyof typeof repo.handles]).filter((h): h is NonNullable<typeof h> => h !== undefined && h.isReady()) as never });
     }
     readDeviceDaemonDocs((await readControlDoc()).doc());
-    sealedRest.store.mapMoved();
+    mapMoved();
     // THE SHARE CONFIG'S FILE WINS (sealed-store#/the-share-config): `$LAR_ROOT/config/share.tid` survives a re-founding and a
     // person edits it by hand, so each boot reconciles it into the control document, the rows' one authority while it stands.
     await bootWait("share-config", "the control document's read and the share config's reconcile into it", async () => reconcileShareConfig(await readControlDoc())).catch((e: unknown) => console.warn(`[share] the share config stays as the control document holds it: ${e instanceof Error ? e.message : String(e)}`));
     const daemonCanon = canonBagId && wornRelation ? await bootWait("daemon-canon", "the worn face's daemon canon document (found or minted, mapped sealed before its first byte)", standFaceDaemonCanon({ repo, control: await readControlDoc(), faceRelation: wornRelation,
       beforeFirstByte: (bagId, documentId) => {
         if (deviceDocs.canonMinted(bagId, documentId, wornRelation)) reverdictLater();
-        sealedRest.store.mapMoved();
+        mapMoved();
       } })) : null;
     placeFace = faceLit && !!personaGroupId && wornFaceProved && activeAtom !== null && placeAid !== null
       ? placeProofSubjectRef({ atomKey: activeAtom.key, place: placeAid } as never) : null;
@@ -4203,7 +4202,7 @@ async function prepareNodeBootOn(
     // registry files beside it off the daemon document.
     readDeviceDaemonDocs((await readControlDoc()).doc());
     await bootWait("floor-registry", "the floor registry's document and its watch", () => watchFloorRegistry());
-    sealedRest.store.mapMoved();
+    mapMoved();
     // A sibling's planes need their own face proof before registration; joinedFaceAuth hands each sibling the vessel ground alone.
     const siblingKel = sovereign ? makePersonaKelRingHolder({ repo, nexusPubkey }) : null;
     if (siblingKel) kelHolders.push(siblingKel);
@@ -4254,7 +4253,7 @@ async function prepareNodeBootOn(
           beforeFirstByte: (bagId, documentId) => {
             if (!current()) return;
             if (deviceDocs.canonMinted(bagId, documentId, relation)) reverdictLater();
-            sealedRest.store.mapMoved();
+            mapMoved();
           } });
         if (!current()) return;
         const projections = larProjectionsHome();
@@ -4347,7 +4346,7 @@ async function prepareNodeBootOn(
         const ordinal = face.handleIndex!, opening = faceLife.opening(ordinal);
         return ordinal !== mountedFace && opening !== null ? [{ ordinal, atomKey: face.atom.key, opening }] : [];
       });
-      if (standing.length > 0) sealedRest.store.mapMoved();
+      if (standing.length > 0) mapMoved();
       return standing;
     };
     /**
@@ -4380,7 +4379,7 @@ async function prepareNodeBootOn(
         throw error;
       }
       if (!live()) return lit;
-      sealedRest.store.mapMoved();
+      mapMoved();
       const group = entry.personaGroupId;
       await registerFacePlanesForRelay({ group,
         relayEnabled: async (g) => {
