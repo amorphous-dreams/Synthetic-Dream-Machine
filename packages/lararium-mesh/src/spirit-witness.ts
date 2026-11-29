@@ -1,7 +1,7 @@
 /**
  * spirit-witness — the residue witness's pure core: a spirit's hand-back read for the frame and the Personas the seed asks of it.
  *
- * Text in, readings out; no I/O, no clock. `lares spirit residue <pet> --witness [--transcripts <dir|file>]` feeds it the
+ * Text in, readings out; no I/O, no clock. `lares spirit residue <pet> witness=true [transcripts=<dir|file>]` feeds it the
  * hand-backs a spirit landed (residue records) and the hand-backs its subagent transcripts carry, and prints one receipt line per
  * reading and one tally. The witness never refuses: a reading that dropped part of the frame reads as a named TELL carrying the
  * seed slot that re-stands it, and a text it could not read reads as a named UNREAD line carrying the read that cures it.
@@ -289,7 +289,7 @@ const filed = (r: FrameReading): string => (r.filing === null ? "unfiled" : r.fi
 export function witnessLine(w: Witnessed): string {
   if (w.kind === "unread") return `unread ${w.source} · ${w.why}; read it: ${w.cure}`;
   const r = w.reading;
-  if (w.kind === "elsewhere") return `elsewhere ${w.source} · files as ${filed(r)}; witness it under its own pet: lares spirit residue ${r.filing!.pet} --witness`;
+  if (w.kind === "elsewhere") return `elsewhere ${w.source} · files as ${filed(r)}; witness it under its own pet: lares spirit residue ${r.filing!.pet} witness=true`;
   const voices = `personas ${r.personas.length}${r.roles.length > 0 ? ` (${r.roles.join(", ")})` : ""}`;
   const loop = `↺ ${r.marks}/${r.tally ?? "-"}`;
   if (w.kind === "stands") return `stands ${w.source} · ${filed(r)} · ${voices} · ${loop}`;

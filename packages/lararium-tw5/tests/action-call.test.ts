@@ -54,12 +54,21 @@ describe.skipIf(wikiSkip)(`<$action-call> lands the door's answer as a tiddler${
     expect(field("$:/temp/kukulu", "refused")).toBe("hand-act-only");
   });
 
+  test("a refusal that names a cure lands it in `cure`, the call a view offers as the next press", async () => {
+    lares().call = () => Promise.reject(Object.assign(new Error("param-needed: needs title"), { reason: "param-needed", cure: "<<~ lares get=`<title>`>>" }));
+    fire(`<$action-call $word="get" $result="$:/temp/cured"/>`);
+    await settled();
+    expect(field("$:/temp/cured", "band")).toBe("void");
+    expect(field("$:/temp/cured", "cure")).toBe("<<~ lares get=`<title>`>>");
+  });
+
   test("the ~lares sigil renders a button for one act key, prose for emote, and refuses two act keys", () => {
     const html = (text: string): string => renderWikitext(e, text);
     expect(html("<<~ lares get=`Room 4`>>")).toContain("lar-lares-call");
     expect(html("<<~ lares emote=`sets down the cup`>>")).toContain("sets down the cup");
     expect(html("<<~ lares emote=`sets down the cup`>>")).not.toContain("lar-lares-call");
     expect(html("<<~ lares get=`a` put=`b`>>")).toContain("two act keys refuse");
+    expect(html("<<~ lares get=`a` filter=`[tag[b]]`>>")).not.toContain("two act keys refuse");   // filter beside get shapes the get
     expect(html("<<~ lares>>")).toContain("lar-lares-status");
   });
 });
@@ -77,5 +86,6 @@ describe("laresActOf folds ~lares the way its button does", () => {
   test("no act key opens the status door; two refuse", () => {
     expect(laresActOf({ aperture: "measure" })).toEqual({ word: LARES_STATUS_DOOR, params: { aperture: "measure" } });
     expect(() => laresActOf({ get: "a", put: "b" })).toThrow(/2 act keys/);
+    expect(laresActOf({ get: "a", filter: "[tag[b]]" })).toEqual({ word: "get", params: { title: "a", filter: "[tag[b]]" } });
   });
 });

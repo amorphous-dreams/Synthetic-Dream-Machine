@@ -17,7 +17,7 @@ uri-path  = "ha.ka.ba/lares/afford/face.rite.lands"
 
 ! face.rite.lands ~ land ~ rite-land, or rite-abandon
 
-`lares rite land --tessera <id>` runs `rite-land` in the vessel that stands after: it rests the host half, naming the begun half; a `--head` or `--image` named must match what the half began at, or it refuses `rite-land-differs`. `land --abandon --tessera <id>` (`rite-abandon`) sets a stale begun half down instead: a hand act that spends nothing, records no par, and frees the face to begin fresh; it names no head or image.
+`lares rite land tessera=<id>` runs `rite-land` in the vessel that stands after: it rests the host half, naming the begun half; a `head=` or `image=` named must match what the half began at, or it refuses `rite-land-differs`. `land abandon=true tessera=<id>` (`rite-abandon`) sets a stale begun half down instead: a hand act that spends nothing, records no par, and frees the face to begin fresh; it names no head or image.
 
 <<~/ahu>>
 
@@ -40,7 +40,7 @@ uri-path  = "ha.ka.ba/lares/afford/face.rite.lands"
 <<has entity=`arg` name=`tessera` params=`takes/id needs/required ~ the begun half's tessera`>>
 <<has entity=`arg` name=`head` params=`takes/commit ~ the head; must match the begun half`>>
 <<has entity=`arg` name=`image` params=`takes/digest ~ the image; must match the begun half`>>
-<<has entity=`arg` name=`abandon` params=`~ set the begun half down instead of landing it`>>
+<<has entity=`arg` name=`abandon` params=`kind/switch ~ set the begun half down instead of landing it`>>
 <<has entity=`arg` name=`face` params=`takes/index ~ one face, a whole persona index from 0`>>
 ```
 
@@ -108,6 +108,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Dw2C-zpLPimn8rTxUnco-SPO5xair32BFEn6OHhnLYI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Yfs8tv8dUCVDexzTS_bZ7J0hFCj8hfkuYZNNIrI7O2g`>>
 
 <<^ code=`&#x0004;` to=`?`>>

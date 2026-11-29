@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/island-protocol-sensorium-signal`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-sensorium-signal"
+role          = "code-meme: names the cap-owned sensorium read signal and builds it"
+source-file   = "packages/lararium-mesh/src/island-protocol/sensorium-signal.ts"
+source-sha256 = "sha256:3dbb4227f4eec18e30c0aff912de399f64533f1f740736c71f137c161f94a63a"
+title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-sensorium-signal"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-sensorium-signal"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+A signal whose type carries the cap-owned name (`sensorium:<verb>`), the guard that admits the namespace, and `mkSensoriumSignal`. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/island-protocol/sensorium-signal.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/island-protocol-sensorium-signal"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EQk6wu2FqBwwS7nopcVUF2g236hoxCJgsRoVoI_LBTk`>>
+
+<<^ code=`&#x0004;` to=`?`>>

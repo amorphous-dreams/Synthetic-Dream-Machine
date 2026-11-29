@@ -37,7 +37,7 @@ A Lararium runs as a ''swarm of one operator's vessels'' (a PersonaGroup) — ea
 
 > ''THE TRUE NAME MODEL HOLDS; the copy-the-key stopgap is RETIRED'' (operator ruling). Copying one key across vessels names the ''antipattern'' the multi-device literature warns against — SSB-fusion and Veilid both copy-the-key and both lose per-device revocation; Keybase built its per-device model precisely to escape "one PGP key everywhere." The pono target rides the ''two-axis model'': each vessel mints its OWN distinct key — the ''user×vessel bond'' — delegated into the operator ''PersonaGroup'' by a signed edge. The signed-delegation edge composes up the ''SOCIAL axis'' `device-vessel → PersonaGroup → CabalGroup` (who reads); above it, ''NexusGroup'' and ''DreamNet'' federate across the ''INFRA axis'' by treaty / mutual carriage-contract (who relays), not by delegation-up — the two axes cross at the vessel (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/dreamnet-architecture#/two-axis-topology`>>). The key is the node; the ''delegation is the relationship''. The identity model — the two axes, the per-vessel key, the delegation edge — stands whole at <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lararium-identity`>>; its mesh topology at <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/dreamnet-architecture`>>.
 
-''THE TRUE NAME MODEL — a distinct key per vessel, delegated in at the hearth's True Name'' (the hearth's seed-charter Nexus AID; a gateless leaf's edge states it empty, and no engine CID rides an edge). Each joinee mints its own key. `fleet join` carries one face's root-signed device edge and grants to that joinee; The face index belongs to the join request; face zero supplies the default until the named `--face <index>` door lands. The Binding Gate checks the signed edge against the fleet board. The founder keeps its own key and hands no seed to the joinee.
+''THE TRUE NAME MODEL — a distinct key per vessel, delegated in at the hearth's True Name'' (the hearth's seed-charter Nexus AID; a gateless leaf's edge states it empty, and no engine CID rides an edge). Each joinee mints its own key. `fleet join` carries one face's root-signed device edge and grants to that joinee; The face index belongs to the join request; face zero supplies the default until the named `face=<index>` door lands. The Binding Gate checks the signed edge against the fleet board. The founder keeps its own key and hands no seed to the joinee.
 
 ''The ground of the model'': each device keeps its own private key. Fleet join carries the signed `device-admit` edge, the face's certificates and grants, and the sealed address secret. Keyhive's public events and ciphertext cross through `persona-crossing.ts`; a recipient opens content through its own membership state and a bag's key delivery. No copied operator key crosses.
 
@@ -127,13 +127,13 @@ A ''browser'' vessel meets one more gate before any of this — the ''secure-con
 
 !! The Windows Surface
 
-A QA vessel on native Windows 11 (PowerShell, not WSL) stands up through the same `lares vessel stand --init` and `lares fleet join`, with these surface notes:
+A QA vessel on native Windows 11 (PowerShell, not WSL) stands up through the same `lares vessel stand init=true` and `lares fleet join`, with these surface notes:
 
 * ''`lares` global'' — `--install` writes a `lares.cmd` shim beside the bin (on Unix it symlinks into `~/.local/bin`). Add that directory to PATH so `lares` runs bare. The link step stays self-contained — it does not depend on `pnpm setup`/`PNPM_HOME`.
 * ''Python'' — the integration check resolves `python3` → `python` → `py`, so the check finds Windows' `python`/`py`.
 * ''The wake hook stays portable'' — it runs node exec-form (`node lares-wake-hook.mjs`), no shell, identical on Windows and Unix.
 * ''mempalace's keep-hooks run in bash'' (`Stop` / `PreCompact`) — on native Windows they need ''Git for Windows'' (which Claude Code already requires for its bash tool). With Git Bash present, `lares home tend` wires them as `bash "<path>"`; without it, the verbatim keep-leg stays dark until someone installs Git for Windows.
-* ''`lares vessel stand --restart`'' (the dev restart) checks POSIX ports with `lsof` then `ss`, and Windows ports with `netstat`; the restart path signals the discovered process (`packages/lares-cli/src/port-control.ts`).
+* ''`lares vessel stand restart=true`'' (the dev restart) checks POSIX ports with `lsof` then `ss`, and Windows ports with `netstat`; the restart path signals the discovered process (`packages/lares-cli/src/port-control.ts`).
 
 <<~/ahu>>
 
@@ -145,6 +145,6 @@ A QA vessel on native Windows 11 (PowerShell, not WSL) stands up through the sam
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zWUi4Q2KnV0VK1biUyloxkFzNPpNMKyaWjdio6y6SXI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8LiVzAPJQdPWCxlnCxVqsg7srfVceDws9o3gyCJDK8o`>>
 
 <<^ code=`&#x0004;` to=`?`>>

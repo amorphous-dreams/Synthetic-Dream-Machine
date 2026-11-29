@@ -72,7 +72,7 @@ vi.mock("../src/env.js", async (orig) => ({
 }));
 
 import { cmdLaw, nextPins, withoutRun, withRun, lawLineOf } from "../src/commands/law.js";
-import { COMMANDS } from "../src/bin/lares.js";
+import { COMMANDS, doorTakes } from "../src/bin/lares.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 
 const argv = (positional: string[], flags: Record<string, boolean> = { json: true }, options: Record<string, string> = {}): ParsedArgs =>
@@ -110,7 +110,7 @@ describe("lares law index", () => {
     expect(index).toEqual({ verb: "wiki-filter", args: { recipe: "default", filter: LAW_INDEX_FILTER, fields: ["description", "role"] } });
   });
 
-  test("the index prints plainly through a pipe unless --json asks; CONTROL: --limit and --after ride the wire", async () => {
+  test("the index prints plainly through a pipe unless json=true asks; CONTROL: --limit and --after ride the wire", async () => {
     const r = await run(argv(["index"], {}, { limit: "3", after: "3.abc" }));
     expect(r.out).toMatch(/^Lares law \(pinned first\): 4 pinned · 6 rows\n📌 lar:\/\/\/ha\.ka\.ba\/lares\/api\/noosphere-boot\n/);
     expect(r.out).toContain(`   ${LAW[0]} — the role of drift-ward\n`);
@@ -226,7 +226,7 @@ describe("the pin algebra and the command row", () => {
 
   test("the command table holds `law`, reading the flags its handler reads", () => {
     const row = COMMANDS.find((c) => c.name === "law");
-    expect(row?.accepts).toEqual(["after", "all", "face", "limit"]);
+    expect([...doorTakes(row!.name)].sort()).toEqual(["after", "all", "face", "limit"]);
     expect(row?.signs).toBeUndefined();
   });
 });

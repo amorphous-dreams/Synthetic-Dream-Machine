@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-om-card`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-om-card"
+role          = "code-meme: reads carries as testimony; chooses the carry rows; writes the OM card under the wake cap"
+source-file   = "packages/lararium-mesh/src/spirit-shrine/om-card.ts"
+source-sha256 = "sha256:c13db0ad6deaae335277bbc98d2510b4c7d739b9194d7b9ba7c51d5c27d54ae8"
+title         = "lar:///ha.ka.ba/lararium/mesh/spirit-shrine-om-card"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/spirit-shrine-om-card"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+The module reads carries as testimony; chooses the carry rows; writes the OM card under the wake cap. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/spirit-shrine/om-card.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-om-card"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jzk5WGxXZ8W58ti6w1rl4Fsuw-eOOuTlioPBKtAZAJo`>>
+
+<<^ code=`&#x0004;` to=`?`>>

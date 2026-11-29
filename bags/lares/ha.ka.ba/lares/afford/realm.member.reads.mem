@@ -17,7 +17,7 @@ uri-path  = "ha.ka.ba/lares/afford/realm.member.reads"
 
 ! realm.member.reads ~ the public record of admits, granting nothing
 
-`lares nexus members --list [--nexus <aid>]` folds one Nexus's members board, the public record of the admits its kahu signed, as this replica last synced it. It grants nothing.
+`lares nexus members list=true [nexus=<aid>]` folds one Nexus's members board, the public record of the admits its kahu signed, as this replica last synced it. It grants nothing.
 
 <<~/ahu>>
 
@@ -36,7 +36,7 @@ uri-path  = "ha.ka.ba/lares/afford/realm.member.reads"
 !! takes ~ list · nexus
 
 ```memetic-wikitext
-<<has entity=`arg` name=`list` params=`needs/required ~ fold the board`>>
+<<has entity=`arg` name=`list` params=`kind/switch needs/required ~ fold the board`>>
 <<has entity=`arg` name=`nexus` params=`takes/aid ~ a Nexus this vessel holds a charter for; absent, the primary`>>
 ```
 
@@ -59,7 +59,7 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ usage · vessel-composing · vessel-silent · vessel-locked · error
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[realm.member.reads list/true]] ~ name --list`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[realm.member.reads list/true]] ~ name list=true`>>
 <<has entity=`refusal` name=`vessel-composing` params=`~ an unlock still recomposes the vessel; run again once lares vault status reads ready`>>
 <<has entity=`refusal` name=`vessel-silent` params=`~ something holds the store and answers nothing; lares vessel read names the holder`>>
 <<has entity=`refusal` name=`vessel-locked` params=`~ the vessel key stands shut; lares vault unlock opens it`>>
@@ -103,6 +103,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qbNnSxfC1Ot9nOk5e6rMWw9imrR_v8EeNMTWX1cruRk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;RxNCcPa8uMTBKxora8_19nNqv6kicytnM6jOZ6MQTWQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -17,7 +17,7 @@ uri-path  = "ha.ka.ba/lares/afford/realm.steward.seals"
 
 ! realm.steward.seals ~ a name enters a record by its own hand first
 
-`lares nexus realm-bag <bag-uri> [--realm <id>] [--join | --cosign [--with <key>]] [--steward <key>…] [--tier <t>] [--expiry <rolls>] [--charter <key>=<realm-id>…]` seals the record of who keeps a realm bag, riding the key the acting face (`--face N`) presents to the realm's Nexus. `--join` asks to keep a bag another hand keeps; `--cosign` consents to a record naming this vessel's steward. With no `--realm` the act lands in the charter-derived realm.
+`lares nexus realm-bag <bag-uri> [realm=<id>] [join=true | cosign=true [with=<key>]] [steward=<key>…] [tier=<t>] [expiry=<rolls>] [charter=<key>=<realm-id>…]` seals the record of who keeps a realm bag, riding the key the acting face (`face=N`) presents to the realm's Nexus. `join=true` asks to keep a bag another hand keeps; `cosign=true` consents to a record naming this vessel's steward. With no `realm=` the act lands in the charter-derived realm.
 
 <<~/ahu>>
 
@@ -38,8 +38,8 @@ uri-path  = "ha.ka.ba/lares/afford/realm.steward.seals"
 ```memetic-wikitext
 <<has entity=`arg` name=`bag` params=`takes/uri needs/required seat/1 as/<bag-uri> ~ the realm bag`>>
 <<has entity=`arg` name=`realm` params=`takes/id ~ a cabal realm (64 hex); absent, the charter-derived realm`>>
-<<has entity=`arg` name=`join` params=`~ ask to keep a bag another hand keeps`>>
-<<has entity=`arg` name=`cosign` params=`~ consent to a record naming this vessel's steward`>>
+<<has entity=`arg` name=`join` params=`kind/switch ~ ask to keep a bag another hand keeps`>>
+<<has entity=`arg` name=`cosign` params=`kind/switch ~ consent to a record naming this vessel's steward`>>
 <<has entity=`arg` name=`with` params=`takes/key ~ beside cosign, the key consented with`>>
 <<has entity=`arg` name=`steward` params=`takes/list ~ hands that already sealed a record of this realm`>>
 <<has entity=`arg` name=`tier` params=`takes/word ~ the bag's tier`>>
@@ -111,6 +111,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YqfRdha28D-leTQZXQBDjGuA_AK3A1Rb2PtqMdCLlZc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;AsuU6434PyuHboMBXEHVeAkcEkcMXukAW2dJ79ncGWM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

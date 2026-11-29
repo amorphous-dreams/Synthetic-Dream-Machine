@@ -11,7 +11,7 @@
  *   list           look at the disk, then name each pending removal, a page at a time (`after` names the page behind,
  *                  `next` answers its cursor); `uris` narrows the answer to named carriers
  *   sense          look at the disk for the named carriers (the watcher sends what vanished or returned)
- *   settle         answer once the projection that landed records cause has run (`lares ingest --apply`
+ *   settle         answer once the projection that landed records cause has run (`lares ingest apply=true`
  *                  names each carrier it landed, the hash its records render and the causal heads it landed;
  *                  the word ends when the wiki holds them, or by name when the far side closes first)
  *   restore        write a vanished file back from the records and pin its base
@@ -419,11 +419,11 @@ export async function answerShoreSeats(seats: ShoreSeats, args: Readonly<Record<
   const noShore = { ok: false, refusal: "no-disk-shore", why: "the daemon island mounts no disk projection" };
   if (args["face"] !== undefined) {
     const face = args["face"];
-    if (typeof face !== "number" || !Number.isSafeInteger(face) || face < 0) return { ok: false, op, refusal: "face-malformed", why: "`face` names a handle index (a whole number from 0): `lares shore --face 2`" };
+    if (typeof face !== "number" || !Number.isSafeInteger(face) || face < 0) return { ok: false, op, refusal: "face-malformed", why: "`face` names a handle index (a whole number from 0): `lares shore face=2`" };
     const { face: _face, ...rest } = args;
     const projector = face === seats.worn ? seats.own : seats.lit(face);
     if (projector === null) {
-      return { ok: false, op, face, refusal: "face-unprojected", why: `face h${face} stands no projection on this vessel: it stands shut or unlit, or carries no folder (a lit face projects under its own root once it lights with one). \`lares vessel census\` names the faces lit and shut; \`lares vault unlock --face ${face}\` lights a shut one` };
+      return { ok: false, op, face, refusal: "face-unprojected", why: `face h${face} stands no projection on this vessel: it stands shut or unlit, or carries no folder (a lit face projects under its own root once it lights with one). \`lares vessel census\` names the faces lit and shut; \`lares vault unlock face=${face}\` lights a shut one` };
     }
     return { ...(await answerShore(projector, rest, asker)), face };
   }
@@ -545,7 +545,7 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
     // A REMOVE INTO HOUSE CANON NAMES ITS BAG: the record leaves that bag's own layer, and the routed gate reads the Kahu
     // hand only for a bag the envelope names (`gateRoutedVerb`). The CLI names it from the rows it read.
     if (op === "remove" && bag === null && isHouseCanonBag(target)) {
-      return { ok: false, op, refusal: "remove-names-its-bag", why: `${target} holds house canon, and a removal from it names that bag so the Kahu gate reads it: \`lares shore remove ${all ? "--all --count <n>" : uris.join(" ")} --bag ${target}\`` };
+      return { ok: false, op, refusal: "remove-names-its-bag", why: `${target} holds house canon, and a removal from it names that bag so the Kahu gate reads it: \`lares shore remove ${all ? "all=true count=<n>" : uris.join(" ")} bag=${target}\`` };
     }
     const answer = await projector.answerRemovals(op, target, { ...(all ? { all: true } : { uris }), ...(count !== undefined ? { count } : {}), ...(args["kapae"] === true ? { kapae: true } : {}) });
     // The counts ride beside the rows: past the outcome's row cap the rows stay behind, and the counts still

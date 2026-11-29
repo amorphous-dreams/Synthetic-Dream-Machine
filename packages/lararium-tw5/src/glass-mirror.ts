@@ -184,7 +184,9 @@ export async function openMirror(options: Omit<GlassPortOptions, "wiki" | "Tiddl
     const lares = ((tw as unknown as { lares?: Record<string, unknown> }).lares ??= {});
     lares["callDoor"] = async (plan: CallPlan): Promise<Record<string, unknown>> => {
       const reply = await adaptor!.call(plan.address, plan.params);
-      if (reply.status === "refused") throw new VerbRefusal(reply.reason, `the island's door refused the call: ${reply.reason}`);
+      if (reply.status === "refused") {
+        throw Object.assign(new VerbRefusal(reply.reason, reply.detail ?? `the island's door refused the call: ${reply.reason}`), reply.cure === undefined ? {} : { cure: reply.cure });
+      }
       return reply.answer;
     };
     // The boot's own records already stand: the flags re-derive from them before any landing.

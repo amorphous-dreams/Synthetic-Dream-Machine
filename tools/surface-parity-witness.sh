@@ -102,12 +102,13 @@ for f in CMDS.glob("*.ts"):
 subverbs = {s.replace("_", "-") for s in subverbs}
 
 # THE CALL SHAPE (comms-ux-enacts landings 8 and 11): the seat's tools are call words (`get`, `put`, `delete`, `rename`) and
-# the one `act`, each sending `{verb, params}` to the vessel's `call`; the CLI's call door reads the same heads, `act` among them
-# though no command-table row carries it (`lares act lar:///<address> …`). So a tool the top-level listing leaves out still
-# answers where the built CLI itself answers `<tool> --help` (a help read, never an act), and every affordance `act` reaches by
-# address the terminal reaches by the same address.
+# the one `act`, each sending `{verb, params}` to the vessel's `call`. The CLI's call door reads the call words, and an address
+# heads its own line (`lares lar:///<address> …`), so the seat's `act` reaches the terminal by the address it names. A tool the
+# top-level listing leaves out still answers where the built CLI answers `lares help <head>` (a help read, never an act).
+CLI_HEAD = {"act": "lar:///engine.law.indexes"}
+
 def call_head(tool: str) -> bool:
-    probe = subprocess.run(["node", str(CLI), tool, "--help"], capture_output=True, text=True)
+    probe = subprocess.run(["node", str(CLI), "help", CLI_HEAD.get(tool, tool)], capture_output=True, text=True)
     return probe.returncode == 0 and bool(probe.stdout.strip())
 
 def has_door(tool: str) -> str | None:
@@ -167,9 +168,9 @@ def daemon_verbs_cli(name: str) -> set:
 # and says what each one writes — so a reader meeting either door learns the difference here rather
 # than by running both and comparing stores.
 SLICING: dict[str, str] = {
-    "pour": ("CLI `pour --all` walks the whole tending movement, `pour --bulk` runs its drawers leg "
-             "alone and `pour --writeback` its bearing leg. The seat's pour act captures one pointer's "
-             "DRAWERS, and its `bulk` rides the same sweep spine `pour --bulk` reaches. Both fill a "
+    "pour": ("CLI `pour all=true` walks the whole tending movement, `pour bulk=true` runs its drawers leg "
+             "alone and `pour writeback=true` its bearing leg. The seat's pour act captures one pointer's "
+             "DRAWERS, and its `bulk` rides the same sweep spine `pour bulk=true` reaches. Both fill a "
              "sensorium; they enter at different legs."),
 }
 

@@ -129,11 +129,11 @@ import { AFFORDANCE_TAG, bareAddressOf } from "./affordance-rows.js";
 import { readCarrierShape } from "./carrier-shape.js";
 import type { TiddlerFields } from "./deserializer.js";
 import { alertNamedTitles, isHouseAlert, isOpenAlert, redactedAlertFields, staysHome, withheldFromReads } from "./stay-home.js";
-import { filtersText, functionPragmasOf, houseNamesOf, houseWidgetOf, refuseUnknownHouseOperators } from "./house-filters.js";
+import { filtersText, functionPragmasOf, houseNamesOf, houseWidgetOf, refuseUnknownHouseOperators, registeredHouseOperatorsOf } from "./house-filters.js";
 import { pageFilterAnswer, filterCursor, checkFilter, lineLensOf, matchingLines, WIKI_FILTER_ROWS, WIKI_FILTER_BYTES, WIKI_ANSWER_BYTES_MAX, type FilterRow, type FilterWiki } from "./filter-page.js";
 import { optionalStringArg, stringArg } from "./handler-args.js";
 import type { TW5Engine } from "./tw5-vm.js";
-import { wornOrigin } from "./verb-dispatcher.js";
+import { wornOrigin, callHostNow } from "./verb-dispatcher.js";
 import { CallRefusal, VOICE_SLOTS, callReaderOf, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse, type VoiceSlot } from "./modules/call.js";
 import type { AffordancePack } from "./affordance-pack.js";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
@@ -408,7 +408,9 @@ function readerView(wiki: EngineWiki, visible: Visible, house?: { text: string; 
     // THE HOUSE'S FUNCTIONS COME FROM THE CARRIER AS THE READER'S STACK SEATS IT: a filter run with no widget of its own runs
     // under the widget that carrier's text builds (house-filters), never under the wiki's `$:/tags/Global` imports.
     let widget: unknown;
-    const known = houseNamesOf(house.text);
+    // The operator modules count as the wiki's own registry holds them, never as a list declares them (a house skin cut
+    // before `filters/stream` registers no `lares.heads`, and the filter then refuses by name rather than read as a field).
+    const known = houseNamesOf(house.text, registeredHouseOperatorsOf(wiki as never));
     const run = wiki.filterTiddlers as unknown as (this: unknown, filter: string, widget?: unknown, source?: unknown) => string[];
     view["filterTiddlers"] = (filter: string, given?: unknown, source?: unknown): string[] => {
       refuseUnknownHouseOperators(filter, known);
@@ -2304,7 +2306,7 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
     const base = readBase(optionalStringArg(args, "base"), "tiddler-rename", false);
     /** A standing record this face reads. */
     const seen = (name: string): boolean => { const held = wiki.getTiddler(name); return held !== undefined && visible(name, held); };
-    const reaches = `\`lares wiki status --recipe ${anchor.recipe}\` names the layers this face reaches`;
+    const reaches = `\`lares wiki status recipe=${anchor.recipe}\` names the layers this face reaches`;
 
     for (let round = 0; ; round++) {
       const standing = wiki.tiddlerExists(title) ? wiki.getTiddler(title) : undefined;
@@ -2909,6 +2911,8 @@ function rankArg(raw: unknown): ApertureRank | null {
  */
 export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFloor | null | Promise<CallFloor | null> = packFloor): CallSource {
   return {
+    // The host's clock seam: the time of an act a carrier's `takes/time needs/always` arg asks for, stamped once at the call.
+    now: callHostNow,
     // The parser reads at the call, never at registration: a host that seats the verb before its engine boots (or a rig that
     // boots none) registers cleanly, and a sigil met with no engine answers `sigil-malformed` through callOfSigil's own path.
     get parse(): MacroCallParse | undefined {

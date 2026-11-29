@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = true
 l-space   = "stable"
-role      = "land one entry in a stream; read the inbox; withdraw an unanswered entry"
+role      = "land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.msg.lands", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.msg.lands"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -25,13 +25,15 @@ An entry carries two edges. `prev` names the one entry before it in its own stre
 
 `mu=?0` reads the stream's inbox as has lines: the entries addressed to the stream or its entity that no entry of the stream names directly in `re`, over the caller's view alone. `mu=00` withdraws the caller's own entry (`title`, else the stream's one head) while the view shows no record naming it in `re` and no later entry of the stream naming it as `prev`; the answer counts the records behind another face's wall that name it (`withheld`). Once answered, an entry stands in the history, and a reply corrects it. A stream's heads read `lares get filter='[lares.heads[<pet>#<n>]]'`, and its inbox `lares get filter='[lares.inbox[<pet>#<n>]]'`.
 
+The clues stand as a view over the entries, never as a ledger of their own. A spirit turn's entry that carries `drift-ward` (the joint that breaks first on outside contact) beside `about` (the title at its hash) reads as a clue. It stands open while no entry names it in `re` and its `about` title still stands at the pinned hash; it reads contacted once some entry names it in `re`, and that entry's note carries the result; it reads moot where no entry names it and the title moved off the pinned hash or left, a condition the records decide and never a clock. A contact outranks a moved pin. The inbox read (`mu=?0`) answers the open clues beside the unseen entries: the stream's own, or, where the call names `about` (a title, its pin left off), every stream's clues pointing at that title. The filter reads each state: `lares get filter='[lares.clues[open]]'`, `[lares.clues[contacted]]`, `[lares.clues[moot]]`, with a stream as the second operand (`[lares.clues[open],[<pet>#<n>]]`) and an `about` title as the third.
+
 Every write rides the put law: the root and the entry land through `engine.record.puts` with `create`, under the face's write cap and the Kahu predicate, each with its receipt; a retract rides `engine.record.removes`. A dry carry walks the entry's put to the last step and lands nothing.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/shows`>>
 
-!! shows ~ a-thought · a-msg · a-braid · a-hand-back · the-inbox · a-retract
+!! shows ~ a-thought · a-msg · a-braid · a-hand-back · the-inbox · the-open-clues · a-retract
 
 ```memetic-wikitext
 <<has entity=`example` name=`a-thought` params=`stream/lares-alpha#00003 note/[[the facet law keeps manufacturing exceptions]] ~ no to: the entry lands on the caller's own stream`>>
@@ -39,6 +41,7 @@ Every write rides the put law: the root and the entry land through `engine.recor
 <<has entity=`example` name=`a-braid` params=`stream/lares-alpha#00003 re/[[<entry-a> <entry-b>]] note/[[decided: library.oracle.speaks]] ~ re names several entries; a braid needs no verb`>>
 <<has entity=`example` name=`a-hand-back` params=`stream/lares-alpha#00003 to/lares-alpha#00003 re/[[<mandate> <skein's-last-entry>]] about/<handback>@<hash> note/[[hand-back from skein#1]] ~ the hand-back door lands this on the summoner's stream: re names the mandate and the instance's last entry`>>
 <<has entity=`example` name=`the-inbox` params=`stream/lares-alpha#00003 mu/?0 ~ the inbox as has lines, unseen entries alone`>>
+<<has entity=`example` name=`the-open-clues` params=`stream/lares-alpha#00003 mu/?0 about/<title> ~ beside the inbox, the open clues pointing at that title from any stream; with no about, the stream's own open clues`>>
 <<has entity=`example` name=`a-retract` params=`stream/lares-alpha#00003 mu/00 ~ the stream's head leaves while no reply names it`>>
 ```
 
@@ -53,7 +56,7 @@ Every write rides the put law: the root and the entry land through `engine.recor
 
 ```memetic-wikitext
 <<has entity=`arg` name=`mu` params=`takes/depth ~ the depth: ?0 the inbox, 00 a retract, _ a dry landing; none lands the entry`>>
-<<has entity=`cell` name=`?0` params=`mu/cup ~ the inbox: entries addressed to the stream that no entry of it names in re, as has lines`>>
+<<has entity=`cell` name=`?0` params=`mu/cup ~ the inbox: entries addressed to the stream that no entry of it names in re, as has lines, beside the open clues (the stream's own, or with about every stream's on that title)`>>
 <<has entity=`cell` name=`00` params=`mu/rest ~ a retract: the caller's own entry leaves while no record names it in re`>>
 <<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry landing: the entry's put walks its law to the last step and answers the summary, landing nothing`>>
 <<has entity=`cell` name=`_?` params=`mu/overview ~ the dry summary: the title, the prev it takes, the bag and layer, landing nothing`>>
@@ -62,7 +65,7 @@ Every write rides the put law: the root and the entry land through `engine.recor
 <<has entity=`arg` name=`note` params=`takes/words ~ one line, 72 characters or fewer; a landing needs it`>>
 <<has entity=`arg` name=`to` params=`takes/address ~ an entity or one instance; none lands a thought on the caller's own stream`>>
 <<has entity=`arg` name=`re` params=`takes/list ~ the entries it answers or braids, any stream, as TiddlyWiki writes a list`>>
-<<has entity=`arg` name=`about` params=`takes/pointer ~ a title at its hash, the thing the msg points at`>>
+<<has entity=`arg` name=`about` params=`takes/pointer ~ a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists`>>
 <<has entity=`arg` name=`slug` params=`takes/words ~ the title's slug; absent, the note's first words`>>
 <<has entity=`arg` name=`prev` params=`takes/title ~ the entry this one follows in its stream; absent, the stream's one head`>>
 <<has entity=`arg` name=`carry` params=`takes/tool-carry ~ the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field`>>
@@ -121,7 +124,7 @@ Testimony: the door checks; this slot grants nothing.
 ```memetic-wikitext
 <<has entity=`band` name=`landed` params=`exit/0 fields/[[title stream prev root decision bag layer hash]] ~ the entry landed through the put law; decision reads put`>>
 <<has entity=`band` name=`founded` params=`exit/0 fields/[[founded root]] ~ the first msg of a stream founded its root beside the entry`>>
-<<has entity=`band` name=`inbox` params=`exit/0 fields/[[stream inbox total]] ~ the unseen entries addressed to the stream, each with its has line`>>
+<<has entity=`band` name=`inbox` params=`exit/0 fields/[[stream inbox total clues]] ~ the unseen entries addressed to the stream, each with its has line, and the open clues with their about and ward`>>
 <<has entity=`band` name=`retracted` params=`exit/0 fields/[[title decision withheld]] ~ the caller's own unanswered entry left`>>
 <<has entity=`band` name=`exists` params=`exit/4 ~ the same birth fields already landed this entry; nothing moved`>>
 <<has entity=`band` name=`dry` params=`exit/0 fields/[[dry needs founds]] ~ a dry landing: what the entry's put would land; nothing landed`>>
@@ -177,6 +180,6 @@ The intent door's `prev` keeps its own meaning, a chain head for a co-sign; this
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;d3DrMMMAMUJE5cz71rpFu3veTirtD556Rnb5ay3oc0c`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;O_E6YiLRIASPFKiWh_EssxEIbyqjpxcqu9og03w2BHA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

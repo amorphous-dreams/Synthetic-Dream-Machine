@@ -17,12 +17,12 @@ import type { ProjectorCore } from "./core.js";
 import { safeReadEquals } from "./entries.js";
 import type { OrphanWiki } from "./entries.js";
 import { orphanRecordFile, orphanRelPath } from "./orphan-files.js";
-import { ownBaseAt, pin, forgetAt } from "./bases.js";
+import { ownBaseAt, pin, forgetAt, mountsBag } from "./bases.js";
 import { neverOnDisk } from "./reconcile.js";
 
-/** Every mirror an orphan folder may rest in. */
+/** Every mirror an orphan folder may rest in: each over a bag this composition mounts. */
 export function orphanMirrors(core: ProjectorCore): readonly BagMirrorConfig[] {
-  return core.mirrors;
+  return core.mirrors.filter((mirror) => mountsBag(core, mirror.bagId));
 }
 
 /** Every root whose orphan folder a mirror holds on disk: `<stem>.orphans/` names `lar:///<stem>`. */

@@ -313,7 +313,7 @@ export function seatContentKeys(input: ContentKeySeatInput): ContentKeySeat {
    *  keep standing by the lineage (u2), and nothing it signs after the revoke joins them. */
   const realmShadow = async (bagId: string): Promise<{ readonly refusal: "own-edge-shadowed"; readonly cause: string } | null> =>
     ((await input.realm?.shadowed?.(bagId)) === true
-      ? { refusal: "own-edge-shadowed", cause: "this face holds no seat in the workbench's realm now; the realm's owner seats it again (`lares wiki share <wiki> --write <this face's name>`)" }
+      ? { refusal: "own-edge-shadowed", cause: "this face holds no seat in the workbench's realm now; the realm's owner seats it again (`lares wiki share <wiki> write=<this face's name>`)" }
       : null);
   /** A realm workbench bag founds with the realm's declared history (`realmWorkbenchFounding`); every other bag as asked. */
   const foundingOf = async (bagId: string): Promise<{ readonly founding: { readonly history: "shareable" | "closed" } } | Record<string, never>> =>

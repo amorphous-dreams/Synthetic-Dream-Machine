@@ -25,7 +25,7 @@ import type { IslandBehavior, IslandContext } from "@lararium/tw5";
 // PURE subpath (no Automerge/wasm) — the same law `ingest-gate` reads `@lararium/mesh/agile-digest` under.
 import { canonicalizeCarrierText, carrierLanding } from "@lararium/tw5/carrier-canonical";
 import { LarDiskProjector } from "./disk-projector.js";
-import { confineMirrorWrite, namedBagMirror, FACES_PROJECTION_DIR } from "./bag-paths.js";
+import { confineMirrorWrite, namedBagMirror, underCanonSource, FACES_PROJECTION_DIR } from "./bag-paths.js";
 import { SyncedTree, syncedTreeDir, syncedTreeKey } from "./synced-tree.js";
 import { larProjectionCheckpointDir, larProjectionsHome } from "./vessel-paths.js";
 import { facePoolHeads } from "./pool-head.js";
@@ -33,7 +33,7 @@ import { nativeCarrierLanding } from "./native-landing.js";
 import { diskCapture, captureWikiOf, type Tw5WikiLike } from "./disk-capture.js";
 import { checkoutTracking } from "./checkout-carriers.js";
 import { readBackTempCarriers, TempLayerHousekeeper } from "./temp-layer.js";
-import { loadLaresConfig, tempExpiryDays, tempProjectionConsented } from "./lares-config.js";
+import { daemonBagsDir, loadLaresConfig, tempExpiryDays, tempProjectionConsented } from "./lares-config.js";
 import { SHORE_VERB, answerShore } from "./shore-verb.js";
 import { layersBeneathOf, removeInOwnLayer, viewLeaves } from "./shore-remove-door.js";
 import { bagProjectedEvent } from "./journal-append-gate.js";
@@ -139,9 +139,13 @@ export function mountDiskProjection(
   const tempMirrors = tempDefs.filter((def) =>
     tempSlug !== "" && def.bagId === wikiSlotUri(tempSlug, "temp") && projectionsRoot !== null && resolvePath(def.mirrorRoot).startsWith(projectionsRoot + sep)
     && ctx.composite.storeForBag(def.bagId) !== null);
-  const mirrors = allDefs.filter((def) => !def.tempLayer || tempMirrors.includes(def)).map(({ bagId, mirrorRoot, scope, titlePaths, tempLayer }) =>
-    namedBagMirror(bagId, scope, mirrorRoot, titlePaths, tempLayer),
-  );
+  // HOUSEHOLD CANON AT ITS SOURCE: a mirror rooted under the canon source (`LAR_BAGS`, the checkout's `bags/` where a household
+  // boots from it) holds one more replica of its bag, and the records follow it live (`BagMirrorConfig.canonSource`).
+  const canonBags = (() => { try { return daemonBagsDir(); } catch { return null; } })();
+  const mirrors = allDefs.filter((def) => !def.tempLayer || tempMirrors.includes(def)).map(({ bagId, mirrorRoot, scope, titlePaths, tempLayer }) => {
+    const mirror = namedBagMirror(bagId, scope, mirrorRoot, titlePaths, tempLayer);
+    return !tempLayer && underCanonSource(mirrorRoot, canonBags) ? { ...mirror, canonSource: true } : mirror;
+  });
   // READ-BACK AHEAD OF THE FIRST PASS: the temp layer comes up empty at every restart, so each carrier its mirror holds
   // re-enters the layer's store before the projector starts; the start scan then finds every record standing, and no
   // carrier reads as dropped (`temp-layer.ts`).
@@ -239,6 +243,23 @@ export function mountDiskProjection(
     // THE SAME WALL INGEST KEEPS: a DROPped bag takes no capture (`bag-retired`).
     retired: async (bagId) => { const store = ctx.composite.storeForBag(bagId); return store !== null && await storeIsRetired(store, bagId).catch(() => true); },
     notice: (line) => console.log(line),
+    // HOUSEHOLD CANON LANDS IN ITS OWN BAG: a canon file's words write that bag's records in one family act, never a save the
+    // cascade would route to a working layer above it.
+    bag: {
+      get: async (bagId, title) => {
+        const record = await ctx.composite.storeForBag(bagId)?.get(title);
+        return record && !record.meta?.deleted ? record.tiddler as Record<string, unknown> : null;
+      },
+      land: async (bagId, puts, removes) => {
+        const store = ctx.composite.storeForBag(bagId);
+        if (!store) throw new Error(`no layer of ${bagId} stands in this composition`);
+        const origin = { kind: "operator-import" as const, sessionId: "canon-capture" };
+        const records = puts.map((tiddler) => ({ tiddler: tiddler as Record<string, unknown> }));
+        if (typeof store.writeFamily === "function") { await store.writeFamily(records as never, [], origin, removes.length > 0 ? { retracts: removes } : undefined); return; }
+        for (const record of records) await store.put(record as never, origin);
+        for (const title of removes) await store.remove(title, origin);
+      },
+    },
   }),
   // A file vanished from the path its base names: the projector wrote nothing back and tombstoned nothing.
   // ONE ALERT PER BAG names the count and rides the same rail under its own ward kind; the set's key names
@@ -407,7 +428,7 @@ export function mountLitFaceProjection(
   if (stop === undefined) return undefined;
   const roots = granted.map((def) => def.mirrorRoot);
   litFaceRoots.set(face.handleIndex, roots);
-  // The island's shore reaches this face's projector by its handle index (`lares shore --face N`), until it stops.
+  // The island's shore reaches this face's projector by its handle index (`lares shore face=N`), until it stops.
   const seated = projector as LarDiskProjector | null;
   if (seated !== null) litFaceProjectors.set(face.handleIndex, seated);
   return async () => {

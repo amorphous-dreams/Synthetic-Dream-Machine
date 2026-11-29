@@ -1,0 +1,58 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/island-protocol-dam`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "working checklist: the island protocol split into tiddler-sized modules, and what each one showed"
+title     = "lar:///ha.ka.ba/lararium/mesh/island-protocol-dam"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lararium/mesh/island-protocol-dam"
+```
+
+<<~ ahu slot=`#/checklist`>>
+
+!! DAM checklist
+
+The split moved `island-protocol.ts` (1,757 lines, 124 exports, no classes, no module state) into modules under `packages/lararium-mesh/src/island-protocol/`, each wrapped by a heleuma code-meme. The file stays as a barrel of `export *` lines, so every importer and the `./island-protocol` package export carry unchanged. The cut moved bytes only: comments move with their declarations, and a doc comment that stood detached (the manifest's, the wiki alert's) now sits above the declaration it describes. Line counts name the files as the cut left them. The "pono?" column records what the split SAW; it prescribes no change.
+
+|!module (code-meme) |!lines |!does, holds, carries |!callers |!pono? (seen) |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-storage-grants`>> `island-protocol/storage-grants.ts` | 95 | names the store configs, the owned-document scope, the view standing and the grants a vessel hands an island | manifest, lifecycle (mkManifest), vessel pools, island boot | `IslandGrants` repeats one `string | null` url shape across eight optional slots (a table could generate the type and the grant reader). Three refusal and state enums ride inline as string unions (`controlRefusal`, `floorKey`, `writeSlot`). |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-manifest`>> `island-protocol/manifest.ts` | 215 | names the manifest and one lit face's auth; holds the daemon island's authn/z material | vessel pools, daemon VM boot, sovereign-kernel, face-lit paths | `daemonAuth` carries sixteen optional fields inline (the largest single shape in the protocol); `JoinedFaceAuth` is built by `Required<Pick<...>>` over it, so a field added there changes the face type by side effect. `diskMirrors` restates its element shape inline here and again in `mkManifest` (in lifecycle) and in `JoinedFaceAuth`. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-lifecycle`>> `island-protocol/lifecycle.ts` | 203 | names ready, ea, breath, fault, event, hooanu and teardown; builds each and the manifest | island kernels, vessel pools, watchdogs | Each `mk*` here holds one object literal, so a table keyed by `type` could build them. `mkManifest` takes `floorCid?: string | null` while the field reads `string | undefined`; the null folds away through a truthy check. `isTeardownFault` reads a string prefix off a free `error` field: a stringly-typed tag. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-place-verbs`>> `island-protocol/place-verbs.ts` | 184 | names verb placement, withdrawal, the telemetry feed and the kapae rewind; builds each | vessel doors, uds-channel, capture cap, daemon island | `mkDaemonPlaceVerb` stands as a ladder of ten `if (opts.x) msg.x = ...` lines, the optional-field boilerplate a table could generate (truthy checks drop empty strings, where `mkDaemonWorldline*` checks `!== undefined`: two rules for one job). `DaemonMsg_PlaceVerb` and `WikiMsg_PlaceVerb` share five fields by hand copy. Telemetry and kapae name a capture cap's wire inside the generic mesh protocol. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-verb-relay`>> `island-protocol/verb-relay.ts` | 144 | names the delegation round trip and the wiki-scope verb pair; builds each | daemon island dispatcher, node and browser vessels, wiki islands | `DaemonMsg_DelegateVerb` and `DaemonMsg_GateVerbRequest` (in gate-binding) repeat `verb` / `args` / `requestedBy`. `touched` rides the same inline `Readonly<Record<string, readonly string[]>>` on two result types. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-worldline`>> `island-protocol/worldline.ts` | 174 | names the compare and trajectory request and result pairs; builds each | daemon VM worldline reads, permainan host | Four `mk*` with the optional-field ladder (`!== undefined`). `trajectory` and `nullBaseline` ride as `unknown`, so the wire promises nothing about them. The request and result types name `order` as a plain string where an `ItcOrder` union stands. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-face-wire`>> `island-protocol/face-wire.ts` | 47 | names the lit-face settle, light, drop, bags and shore-log messages; builds and guards each | vessel face-light path, daemon island, shore sink | The only module that writes `mk*` and `is*` as arrow consts; every other module writes `function`: two styles for one job. Each `is*` guard compares one `type` literal, a check a table keyed by tag could generate. `FACE_SETTLED_OPS` holds the one runtime tuple the type and the door read. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-gate-binding`>> `island-protocol/gate-binding.ts` | 140 | names peer class, the binding resolve pair, the gate-verb pair and the gate's verdict; builds the pairs | keyholder worker, vessel pools, gate sorter | `IslandMsg_GateClear` and `IslandMsg_GateRefused` carry no `requestId` and no `mk*`, unlike every sibling answer; a caller writes the literal. `PeerClass` stands as a bare string union the sharePolicy reads; no guard or tuple exists beside it. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-residency-wire`>> `island-protocol/residency-wire.ts` | 106 | names eviction, the residency op and the wear-actor ask with their answers; builds the answers and the op | daemon island residency policy, pool mechanism, actor derivation | `DaemonMsg_ResidencyOp.op` stands as the one-member union `"register-cold"`. `DaemonMsg_WearActorRequest` and `DaemonMsg_WearActorResult` stand with no `mk*`, unlike the evict and residency pairs. Evict and residency results duplicate `{ requestId, ok, error? }` (one shape under two names). |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-floor-answer`>> `island-protocol/floor-answer.ts` | 74 | names the floor answer and the wiki alert; builds each | daemon island floor store, vessel answer ring, alert reactor | `DaemonMsg_FloorAnswer.record` types the tiddler as `Record<string, unknown>`, so the wire checks only the title at the door. `kind` on the alert rides as a free string selecting a tiddler title. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-view-wire`>> `island-protocol/view-wire.ts` | 64 | names the scoped view's catalog, content and settle exchange | session islands, the vessel's view owner | Three request and result pairs share `{ type, requestId }` plus one payload; none has a `mk*`, so every caller writes the literal. `refusal` rides as a free string on two results. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-cas-wire`>> `island-protocol/cas-wire.ts` | 76 | names the fetch door and the receipt and rest asks | island CAS resolver, vessel transport, receipt capability, sealed-rest guard | `IslandMsg_RestAnswer` stands as a two-armed union keyed by the presence of `sealed` or `refused`, a shape the reader tells apart by property test; a tag field would tell it by name. No factory builds any of the five messages. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-custody-wire`>> `island-protocol/custody-wire.ts` | 91 | names the custody write door, the dyad asks and the session sign door | keyholder island, vessel main thread, session door | `IslandMsg_SessionSigned` stands as four arms sharing one `type`, told apart by which field stands (`certificate`, `own`, `signature`, `refusal`): a stringly-typed union a tagged `kind` would clear. `CustodyWriteCarrier` holds one member (`"veil"`). `nexusOfChain` is the one non-factory function here. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-sensorium-signal`>> `island-protocol/sensorium-signal.ts` | 43 | names the cap-owned sensorium signal, guards its type and builds it | sensorium caps, vessel pools | The `type` field carries a template-literal tag (`sensorium:${string}`), the only open tag in the union: `isVesselToIslandMsg` reads it by regex beside the closed list. `mkSensoriumSignal` copies `requestId` into `args` as well. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-unions`>> `island-protocol/unions.ts` | 163 | unions every message each way; guards the vessel door and the island door | every island, pool and vessel entry; the sovereign kernel's listen | The tag lists inside both guards restate every union member's `type` by hand, so a new message needs a union edit AND a list edit (the list holds `daemon:verify-request` and `daemon:verify-result`, which name no union member in this file; federation-gate.ts mentions the verify pair). The guards read the tag alone for most kinds and read whole shapes for a few (`daemon:face-settled`, `daemon:floor-answer`, `daemon:shore-log`, `daemon:withdraw-verb`, the camera and the record port): two depths of check. A tag-to-reader table would unify them. Siblings import this module as `import type`, so the cut forms no value cycle. |
+
+!!! Cycle check ~ why unions lands last
+
+`VesselToIslandMsg` and `IslandToVesselMsg` name every message, and four siblings reference them: the `is*` guards in `face-wire`, `isTeardownFault` in `lifecycle`. Each of those imports `unions.ts` with `import type`, which the compiler erases, so no runtime edge points back. `unions.ts` imports values from `face-wire` (`FACE_SETTLED_OPS`) and `sensorium-signal` (`isSensoriumSignalType`) and the camera and port readers; the edge runs one way. No tool ran at the cutting seat (tsc refused): the floor door carries the compile and the mesh tests.
+
+!!! Open
+
+* The barrel `island-protocol.ts` keeps the original header law (Island Sovereignty), so the law still reads at the address importers name.
+* The windows' source tiddlers (`lar:///ha.ka.ba/lararium/mesh/source/island-protocol-…`) ship in no carrier yet, as with the disk projector (see #/registration).
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/registration`>>
+
+!! Heleuma registration
+
+`packages/lararium-tw5/scripts/sync-heleuma.ts` walks every mesh anchor whose `source-file` is set (`nodeSourceAnchors`), so these fifteen carriers join its window check and its `source-sha256` check with no registration edit. `build:heleuma:commit` restamps drift. The seam row `island-vessel-boot` in `packages/lararium-tw5/tiddlers-lararium/floor-seams.tid` carries `island-protocol/*` beside `island-protocol*`.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;eAOXnVLf3ylKkh3Lr7L3ry2QqxJTjVdobEVfFp1UTiI`>>
+
+<<^ code=`&#x0004;` to=`?`>>

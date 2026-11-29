@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-shrine-source`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-shrine-source"
+role          = "code-meme: holds the starter shrine's slots and writes the starter text and the shrine source"
+source-file   = "packages/lararium-mesh/src/spirit-shrine/shrine-source.ts"
+source-sha256 = "sha256:4cc241ed22834cde2e4280286e8a091c958faa1429e887c846c4f77ef9d77640"
+title         = "lar:///ha.ka.ba/lararium/mesh/spirit-shrine-shrine-source"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/spirit-shrine-shrine-source"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+The module holds the starter shrine's slots and writes the starter text and the shrine source. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/spirit-shrine/shrine-source.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-shrine-source"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;otKVG7n4A-yW140KKb1vegtctDgDQQtX47qQLaus5zQ`>>
+
+<<^ code=`&#x0004;` to=`?`>>

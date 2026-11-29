@@ -12,7 +12,7 @@
  * title stands selected before and after, and land the text with `tiddler-put` against the base it read. House canon takes
  * no byte: the pin set lives apart from every law meme, so the AI seat may pin as the operator may.
  *
- * The index prints plainly on a terminal and through a pipe; `--json` carries `{ filter, pins, rows, total, next }`, the body
+ * The index prints plainly on a terminal and through a pipe; `json=true` carries `{ filter, pins, rows, total, next }`, the body
  * the MCP seat's `act(address="lar:///engine.law.indexes")` answers.
  *
  * Meme: lar:///ha.ka.ba/lararium/tw5/daemon-law-tiddlers
@@ -134,7 +134,7 @@ async function lawIndex(args: ParsedArgs): Promise<number> {
     human: () => {
       console.log(`Lares law (pinned first): ${pins.titles.length} pinned · ${total} rows${rows.length < total ? ` (${rows.length} shown)` : ""}`);
       for (const row of rows) console.log(`${row.pinned ? "📌" : "  "} ${row.title}${row.description ? ` — ${row.description}` : ""}`);
-      if (next) console.log(`read further: lares law index --after ${next}  (or --all)`);
+      if (next) console.log(`read further: lares law index after=${next}  (or all=true)`);
       console.log(`the filter: lares get filter='${LAW_INDEX_FILTER}'`);
       console.log(`pin or unpin: lares law pin <uri> · lares law unpin <uri> (the pin set: ${LAW_PINS_TITLE})`);
     },

@@ -17,7 +17,7 @@ uri-path  = "ha.ka.ba/lares/afford/face.pool.opens"
 
 ! face.pool.opens ~ open ~ the editor line, and no workspace file
 
-`lares surface open` prints `<editor> -n` over the face's root and its realm pools and writes no workspace file. The editor reads from the house config tiddler `$:/config/lares/surface/Editor`, else `code`; `--launch` runs the line. A face with no root yet refuses until `surface init` lays it.
+`lares surface open` prints `<editor> -n` over the face's root and its realm pools and writes no workspace file. The editor reads from the house config tiddler `$:/config/lares/surface/Editor`, else `code`; `launch=true` runs the line. A face with no root yet refuses until `surface init` lays it.
 
 <<~/ahu>>
 
@@ -39,7 +39,7 @@ uri-path  = "ha.ka.ba/lares/afford/face.pool.opens"
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
 ```memetic-wikitext
-<<has entity=`arg` name=`launch` params=`~ run the editor line instead of printing it alone`>>
+<<has entity=`arg` name=`launch` params=`kind/switch ~ run the editor line instead of printing it alone`>>
 ```
 
 <<~/ahu>>
@@ -103,6 +103,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bZK0--PvCPvniZWbsNKAPbHOROEoUzKUFyG2q4RocE8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pFAQSZGZrKLxb96lWL9H3LYw9cFQaJa6vmqhTRShN3g`>>
 
 <<^ code=`&#x0004;` to=`?`>>

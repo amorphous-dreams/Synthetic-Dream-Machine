@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/island-protocol-place-verbs`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-place-verbs"
+role          = "code-meme: names the daemon island's verb placement, withdrawal, telemetry feed and kapae rewind"
+source-file   = "packages/lararium-mesh/src/island-protocol/place-verbs.ts"
+source-sha256 = "sha256:b688929ff7294a870b3d72f43a81178d1be25cbaa1b5863a6e1afdd855476d55"
+title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-place-verbs"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-place-verbs"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+`DaemonMsg_PlaceVerb` places a verb in the daemon wiki; `DaemonMsg_WithdrawVerb` withdraws a held ask; the telemetry and kapae messages feed and rewind the capture cap. The factories fold optional fields in only where they carry a value. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/island-protocol/place-verbs.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/island-protocol-place-verbs"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;TbL-pvNb9f7_SBPR5uq1oYB_SzMldvvwNYifM1pk_Wk`>>
+
+<<^ code=`&#x0004;` to=`?`>>

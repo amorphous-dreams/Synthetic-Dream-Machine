@@ -197,7 +197,7 @@ describe.skipIf(wikiSkip)(`a carrier's own act runs live${skipNote}`, () => {
       seatShore(r.engine, r.adaptor);
       const opts: TiddlerVerbOptions = { composite: r.composite, tw5: r.engine };
       await expect(makeCarrierActReactor(opts)({ act: "acts/none", address: "lar:///lantern.wick.trims" }, ctx()))
-        .rejects.toThrow(/act-missing: .*cure: <<~ get title=`lar:\/\/\/lantern\.wick\.trims#\/skins`>>/);
+        .rejects.toThrow(/act-missing: .*cure: <<~ lares get=`lar:\/\/\/lantern\.wick\.trims#\/skins`>>/);
     } finally { await r.stop(); }
   }, 120_000);
 });

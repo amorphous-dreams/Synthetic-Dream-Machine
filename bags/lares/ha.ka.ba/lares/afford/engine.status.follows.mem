@@ -17,9 +17,9 @@ uri-path  = "ha.ka.ba/lares/afford/engine.status.follows"
 
 ! engine.status.follows ~ the journal's matching entries, or the first one still to land
 
-Reads the vessel journal through the daemon. Without `--wait` it returns the matching entries already standing, within a ten-second read; with `--wait` it holds (up to two minutes) and answers on the first matching entry after `--since`, or after now where `--since` is absent. The cursor reads `<epoch:writer:seq>`, the seq a whole number from 1; the one kind today is `bag-projected`. Without a vessel standing the verb refuses by name and carries its hint.
+Reads the vessel journal through the daemon. Without `wait=true` it returns the matching entries already standing, within a ten-second read; with `wait=true` it holds (up to two minutes) and answers on the first matching entry after `since=`, or after now where `since=` is absent. The cursor reads `<epoch:writer:seq>`, the seq a whole number from 1; the one kind today is `bag-projected`. Without a vessel standing the verb refuses by name and carries its hint.
 
-`--json` prints the structured payload; the human line reads `events: N`, then one JSON line per entry.
+`json=true` prints the structured payload; the human line reads `events: N`, then one JSON line per entry.
 
 <<~/ahu>>
 
@@ -42,7 +42,7 @@ Reads the vessel journal through the daemon. Without `--wait` it returns the mat
 ```memetic-wikitext
 <<has entity=`arg` name=`since` params=`takes/epoch:writer:seq ~ read entries after this cursor; a malformed cursor refuses as usage`>>
 <<has entity=`arg` name=`kind` params=`takes/kind ~ one kind of entry: bag-projected`>>
-<<has entity=`arg` name=`wait` params=`~ hold until the first matching entry lands after the cursor`>>
+<<has entity=`arg` name=`wait` params=`kind/switch ~ hold until the first matching entry lands after the cursor`>>
 ```
 
 <<~/ahu>>
@@ -106,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;31OSHxfPISk9SQ9hrC-v_d0T4vLUrvlva6J7dXdIpNw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;z9k4ugRKpJaVCv50eygQRhHMqBTAtznrsUCq8L-h9uE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

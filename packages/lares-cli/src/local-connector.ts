@@ -20,7 +20,7 @@ import { rendezvousPath } from "@lararium/mesh/rendezvous-path";
 import { newRequestId } from "@lararium/mesh/verb-tiddler";
 import { larDataDir } from "./env.js";
 import type { SubmitResult, SubmitOptions } from "./verb-result.js";
-import { ASK_BUDGET_FLAG } from "./ask-budget.js";
+import { ASK_BUDGET_PARAM } from "./ask-budget.js";
 
 /** The agreed socket path — both sides derive the rendezvous from the substrate dir (`rendezvousPath`). */
 export function udsSocketPath(dataDir?: string | null): string {
@@ -39,7 +39,7 @@ export function udsSocketPath(dataDir?: string | null): string {
     throw new Error("[lares] a substrate root was required and none resolved — refusing to fall back to the ambient vessel");
   }
   // ONE DERIVATION, BOTH SIDES. The daemon binds `rendezvousPath` over its resolved substrate dir; this
-  // reads the same function over the same default. A `--storage`/`LAR_STORAGE` override moves the
+  // reads the same function over the same default. A `storage=`/`LAR_STORAGE` override moves the
   // daemon's dir and not this one; `lares vessel read` prints the resolved path when the two must be compared.
   return rendezvousPath({ root: dataDir ?? larDataDir(), uid: process.getuid?.() ?? 0 });
 }
@@ -290,25 +290,20 @@ export class LocalInvocationAborted extends Error {}
 export interface ReceiptAnswer {
   readonly requestId: string;
   /**
-   * `evicted` — the vessel's own receipt ring (D1, M1) dropped this id's full durable outcome
-   * past its retention bound; its fact survives (digest, effect key, terminal) but the result
-   * body is gone — `act.ts`/`receipt-cmd.ts` read this as `retention-gap`, never a bare "unknown"
-   * that would invite a silent re-run.
-   *
    * `unanswered` — THIS caller's own patience for the READ itself ended (M13): the socket connected
    * but no line came back within `patienceMs`, so this side destroyed the socket and gave up on
    * HEARING, never on the question. Unlike `unknown` (the vessel answered honestly that it never
    * arbitrated this id), `unanswered` means no answer arrived at all — a frozen or wedged peer. Never
    * read as a verdict on the act.
    */
-  readonly state: "abandoned" | "committed" | "interrupted" | "done" | "error" | "evicted" | "unknown" | "unanswered";
+  readonly state: "abandoned" | "committed" | "done" | "error" | "unknown" | "unanswered";
   readonly results?: Record<string, unknown>;
   readonly errorMessage?: string;
-  /** The vessel's own name for a refusal it answers with (a torn fact reads `receipt-fact-torn`). */
+  /** The vessel's own name for a refusal it answers with (a landed outcome's refusal, or `engine-terminated`). */
   readonly refusal?: { readonly reason: string };
   /** The chore's receipt mark the outcome rests with: the acting face, the asker's hand (`seat`, `cli`, `tab`), its session. */
   readonly chore?: { readonly acting: number; readonly asker: string; readonly session: string | null };
-  /** The engine's fall (`engine-watch` on the vessel), where the receipt came from the settled ledger after the engine stopped. */
+  /** The engine's fall (`engine-watch` on the vessel), where the receipt came from the vessel's memory after the engine stopped. */
   readonly engine?: { readonly status?: string; readonly cause?: string; readonly [k: string]: unknown };
 }
 
@@ -373,8 +368,8 @@ function readOnlyQuery(op: ReadOnlyOp, requestId: string, opts: { dataDir?: stri
  * Read a request id's receipt WITHOUT dispatching anything (H1). A second `invokeLocal` with the
  * same request id as a "read-back" would ride the EXACT SAME dispatch path as the original, so an id
  * this vessel already dropped as abandoned would run a second time, never a read. `queryReceipt` rides a dedicated
- * `{op:"receipt"}` line the vessel's own connection handler answers from its ledger + the durable
- * outcome doc alone.
+ * `{op:"receipt"}` line the vessel's own connection handler answers from its answer ring, a write's
+ * verdict row and its ask book alone.
  *
  * `patienceMs` (M13, default {@link DEFAULT_RECEIPT_PATIENCE_MS}) — see {@link readOnlyQuery}.
  */
@@ -383,10 +378,10 @@ export function queryReceipt(requestId: string, opts: { dataDir?: string | null;
 }
 
 /**
- * Withdraw a request id BEFORE it is read (M8) — `{op:"cancel"}`. Where no fact stands for the id, marks it
- * abandoned on the vessel's own ledger so a later line under the same id (a stray retry) refuses rather than
- * running. Answers the state that ledger holds once the cancel took its turn: `abandoned` where the withdrawal
- * stands, else the fact that already stood.
+ * Withdraw a request id BEFORE it is read (M8) — `{op:"cancel"}`. Where nothing the vessel holds names the id,
+ * its ask book marks it abandoned so a later line under the same id in that vessel life (a stray retry) refuses
+ * rather than running. Answers the state the vessel holds once the cancel took its turn: `abandoned` where the
+ * withdrawal stands, else what already stood.
  *
  * `patienceMs` (M13) — see {@link readOnlyQuery}.
  */
@@ -481,13 +476,13 @@ export async function invokeLocal(
   });
 }
 
-export { ASK_BUDGET_FLAG, askBudgetMs } from "./ask-budget.js";
+export { ASK_BUDGET_PARAM, askBudgetMs } from "./ask-budget.js";
 /** The code a process leaves by when its caller's budget ran out: the `outcome-unknown` family's own (`render.ts`). */
 export const ASK_BUDGET_EXIT = 6;
 
 /**
  * A CALLER GONE LEAVES NO ASK WAITING. A caller that waits a bounded while (a hook under its harness's bound) declares
- * that budget on the call itself (`--ask-budget-ms=<N>`, which the entry takes off the argv), and this process leaves when
+ * that budget on the call itself (`ask-budget-ms=<N>`, which the entry takes off the argv), and this process leaves when
  * it runs out: every socket it holds closes with it, so the vessel reads the hang-up the moment it reaches the line and never runs an ask nobody waits on (a read drops with
  * no work; an act not yet admitted rests `abandoned`). The caller's own signal may arrive late or never (a host shim
  * relays it through a second exec, and a kill of the shim strands the relay); the budget needs no relay.
@@ -508,7 +503,7 @@ export function armAskBudget(
   const say = deps.say ?? ((line: string) => { console.error(line); });
   // LIVENESS: this process's own wait, on its caller's word; the verb's answer disarms it.
   const timer = setTimeout(() => {
-    say(`lares: the caller's budget (${ASK_BUDGET_FLAG}=${budgetMs}) ran out before the vessel answered, so this process leaves and its ask closes with it: a read the vessel had not reached never runs. Read again with a longer budget or none; an act already admitted lands all the same (\`lares vessel request <id>\` reads it).`);
+    say(`lares: the caller's budget (${ASK_BUDGET_PARAM}=${budgetMs}) ran out before the vessel answered, so this process leaves and its ask closes with it: a read the vessel had not reached never runs. Read again with a longer budget or none; an act already admitted lands all the same (\`lares vessel request <id>\` reads it).`);
     leave(ASK_BUDGET_EXIT);
   }, Math.max(0, budgetMs - sinceStartMs()));
   // The budget never holds a finished process open.

@@ -13,7 +13,7 @@
  *
  *   1. the projector lands a carrier      → base := render, disk == base
  *   2. the operator edits the file        → disk moves
- *   3. `lares ingest --apply` ADOPTS it   → records move to render(parse(disk))
+ *   3. `lares ingest apply=true` ADOPTS it → records move to render(parse(disk))
  *   4. the projector reconciles           → disk ≠ base, records ≠ base
  *
  * On the three byte-hashes alone that reads as both moved, and a projector that captured every adoption would mint a

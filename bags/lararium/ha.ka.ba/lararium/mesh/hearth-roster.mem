@@ -4,13 +4,14 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-cacheable   = true
-l-space     = "lararium"
-role        = "the hearth roster as law: who is home, read where an agent wakes; the worn face per vessel and who holds the slot, the seats in two grains (here by presence, far by last signed act), the lanes a seat claims, the vota still waiting; one shape across the CLI, the MCP seat and the wake, clockless and isomorphic"
-source-file = "packages/lararium-mesh/src/hearth-roster.ts"
-title       = "lar:///ha.ka.ba/lararium/mesh/hearth-roster"
-type        = "text/memetic-wikitext+tiddlywiki"
-uri-path    = "ha.ka.ba/lararium/mesh/hearth-roster"
+cacheable     = true
+l-space       = "lararium"
+role          = "the hearth roster as law: who is home, read where an agent wakes; the worn face per vessel and who holds the slot, the seats in two grains (here by presence, far by last signed act), the lanes a seat claims, the vota still waiting; one shape across the CLI, the MCP seat and the wake, clockless and isomorphic"
+source-file   = "packages/lararium-mesh/src/hearth-roster.ts"
+title         = "lar:///ha.ka.ba/lararium/mesh/hearth-roster"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/hearth-roster"
+source-sha256 = "sha256:924f91c01cd2de9c4732a19d8808be848dc13d66bfaef70e13f79d743c07bcf8"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -19,7 +20,7 @@ uri-path    = "ha.ka.ba/lararium/mesh/hearth-roster"
 
 A session wakes into a house others already work in. The roster tells it who: the face each vessel wears and who holds that slot, which seats stand here and which spoke last from afar, which work a seat has claimed, and which asks still wait on an answer or an outcome. The operator reads it first; a fresh seat reads it second. The operator's own seat stands on it as an equal row.
 
-It answers at three doors with one body: `lares vessel roster` (`--json` carries the body whole), the MCP seat's `act(address="lar:///face.roster.reads")`, and the wake block "Lares hearth (who is home)", which caps it and skips quietly when no vessel answers.
+It answers at three doors with one body: `lares vessel roster` (`json=true` carries the body whole), the MCP seat's `act(address="lar:///face.roster.reads")`, and the wake block "Lares hearth (who is home)", which caps it and skips quietly when no vessel answers.
 
 <<~/ahu>>
 
@@ -82,6 +83,6 @@ The roster frames its rows by provenance and weight (<<~ loulou uri=`lar:///ha.k
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;azDPntH0VVI7IEt3SWIfa8B0Wmk6z689ceUtcq-EDqk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ApOagRZf7WSR8h3qjWpl6-x7clEDhw8BY49KLX4DKmw`>>
 
 <<^ code=`&#x0004;` to=`?`>>
