@@ -275,6 +275,7 @@ MOVES island-vessel-boot t daemon-behavior* daemon-protocol-seed* engine-watch* 
 MOVES island-vessel-boot c build-freshness* container-target* host-bridge* integration-check* link-bin* shim-locate* stand-page* stand-socket-wait* surface-env* vessel-condition* commands/host-cmd* commands/surface* commands/scripted* commands/posture-plan* commands/lay* hook-pause* commands/hooks*
 
 MOVES sealed-store-rest m ciphertext-cas* content-handle* stored-value* field-form* durability-receipt* receipt-with-heads* doc-census* doc-load-probe-contract* protected-doc-guard* anchor-store* held-rest-key* frontier-carry* merge-gate* agile-digest* plane-labels*
+MOVES sealed-store-rest path packages/lararium-mesh/src/automerge-doc-store/**
 MOVES sealed-store-rest n doc-census-door* doc-load-probe* plane-secrets* plain-records* store-integrity* library-store* seal-* sealed-acts*
 MOVES sealed-store-rest t cas-preloads* compaction-handlers* envelope-fields* store-liveness*
 MOVES sealed-store-rest c commands/cas* commands/plane-record* commands/doc-census* sealed-records* lock-receipt*

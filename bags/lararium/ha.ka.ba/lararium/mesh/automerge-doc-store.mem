@@ -11,7 +11,7 @@ source-file   = "packages/lararium-mesh/src/automerge-doc-store.ts"
 title         = "lar:///ha.ka.ba/lararium/mesh/automerge-doc-store"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/automerge-doc-store"
-source-sha256 = "sha256:4b577868b473dc791a72b97696fa01395b862eb397aff91aacd627a59bbae243"
+source-sha256 = "sha256:725afd0f53e2d0d5f7547d3450a85823f552d1c9b1952ca6b382087d9b9e8729"
 ```
 
 <<~ ahu slot=`#/contract`>>
@@ -28,6 +28,12 @@ Two doors hold the crossing. `stored-record.ts` wraps on the way in (`storedReco
 
 A write merges a record field by field at its base. A field whose value did not move takes no assignment, and Automerge writes no operation for a scalar set to an equal value. Two writers that set one field to different values leave a multi-value conflict that `parallel-drafts.ts` surfaces as attributed drafts; two writers that set different fields both land. Each field rests and merges in the form TW5's own field module declares (`field-form.ts`, <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/merge-grain`>>): an instant (`created`, `modified`) rests as a timestamp; a MEMBERS field (`tags`, `list`) rests as a list, and a write at the writer's base edits it in place, member by member, so two writers' inserts and deletes both land; a write with no base on a standing members field assigns it whole, so a concurrent value surfaces as a parallel draft.
 
+''The JSON text form.'' A tiddler whose `type` is `application/json` rests its text as an Automerge list or map (a dictionary as a map of keys), and a write at the writer's base edits it item by item or key by key, so two face-layout vessels that navigate at once leave `$:/HistoryList` holding both entries with no draft (`field-form-structure.ts`, <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/field-form-structure`>>). The read door renders the container back to TW5's text in one canonical form. The container fold takes in a structure two vessels created at once too.
+
+''Stamps alone surface nothing.'' A conflict whose every field falls in the stamp set (`modified`, `modifier`, `created`, `creator`) raises no parallel draft (`parallel-drafts.ts`): two vessels that edit different fields of one tiddler both write `modified`, and that clash loses no act. A conflict touching any other field surfaces as before, stamps riding along.
+
+''The container fold.'' Two vessels that each create a members field at once (a first tag) leave two list containers on one key. The form names the intent, so the store folds the losing container's members into the winner in its own change (only where the field stood absent before both writes) (`automerge-doc-store/fold.ts`, <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/automerge-doc-store-fold`>>), idempotent by intent, and the parallel-drafts reader raises no draft for it. The store's record merge and content compare live in `automerge-doc-store/merge.ts` (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/automerge-doc-store-merge`>>).
+
 !! A removal no reader can keep refuses by name
 
 ''The store decides nothing and authors nothing'' (house ruling under the operator's delegation; <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-founding-road#/rulings`>>). A based removal that drops fields a concurrent writer set leaves the concurrent values live in the merged record, and the hand's own record, without those fields, surfaces to each parallel-drafts reader, which keeps it beside the live record until a person settles the two. Where no parallel-drafts reader stands to keep the concurrent words, or every reader failed, the based removal refuses by name and nothing lands: the store writes no parallel draft of its own, since that draft would rest in a bag whose tier and steward the store never weighed. A reader's failure reads as no reader. The hand keeps its words in its own editor, reads the concurrent value and answers again against it, as a write over a stale base answers `conflict`.
@@ -42,6 +48,6 @@ A write merges a record field by field at its base. A field whose value did not 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;49FZ6uW1cGY4afe_bb27evmpGZJJHPa9FgKoa8ta3Y4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;uVqfEtiMi_UPPCnTvO02n1_4smN2rCIRBY7MXVDwlZg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

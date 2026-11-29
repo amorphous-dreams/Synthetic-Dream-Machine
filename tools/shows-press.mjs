@@ -31,6 +31,11 @@
  *   placeholder  the row binds a `<placeholder>` value (`base/<hash>`): it teaches a shape, and no press can fill it.
  *   off-surface  the row binds an arg the cli skin never takes, so the terminal renders no line for it (affordance-read's
  *                `rowsOf` drops it on that surface); the glass may still press it.
+ *   canon-reach  a write carrier (`.puts` `.adds` `.renames` `.removes`) whose row binds `recipe/lares` or a `from/` bag: it lands in canon,
+ *                which the witness never seeds and a scratch house takes no write into. The law holding, never a red.
+ *   no-bag       the row binds a `bag/` slug no scratch genesis seats (`ABSENT_BAGS`).
+ *   watch        only under `--hold-watch`: a watch row binds a face session, and `lares -` rides a one-shot call. By default the
+ *                row presses with a face fill (`WATCH_FILL`: `face=0 hold=1000`).
  *
  * ── ISOLATION (CLAUDE.md, the house root law) ───────────────────────────────────────────────────
  * One vessel, founded fresh under a scratch `LAR_ROOT` (`mkdtemp` under `LAR_STAGE_DIR`, else the OS temp dir, never inside
@@ -47,6 +52,7 @@
  *   node tools/shows-press.mjs [--plan] [--only <address substring>] [--keep]
  *     --plan   read the pack and print the census with every pressable row as `would-press`; stands no vessel
  *     --only   press only the carriers whose bare address holds the substring
+ *     --hold-watch  hold the watch rows (class `watch`) in place of pressing them with a face fill
  *     --keep   leave the scratch root on disk after the run, and print where
  * Exit: 0 no red · 1 any red row, or a write into the tracked tree · 2 no built shore, or no vessel would stand.
  *
@@ -76,7 +82,16 @@ export const CUSTODY_GATES = new Set(["custody", "quorum", "root", "keep-key"]);
 /** Gate keys a scratch vessel's published test route never seats. */
 export const CUSTODY_KEYS = new Set(["face-root", "route", "seat", "seats", "persona-root-or-seats", "persona-leaf", "keep-key", "vessel"]);
 /** The held reasons, in census order. */
-export const HELD_REASONS = ["hand", "custody", "placeholder", "off-surface"];
+export const HELD_REASONS = ["hand", "custody", "placeholder", "off-surface", "canon-reach", "no-bag", "no-content", "face-unmounted", "watch"];
+/** Carriers whose rows WRITE a record; one reaching canon (`recipe/lares`, a `from/` bag) lands where a scratch house takes no write. */
+const WRITE_CARRIER = /\.(puts|adds|renames|removes)$/;
+/** Carriers whose examples need content no scratch house holds (a source bag lacking the title, a host directory of carriers, a bundle file). */
+const NO_CONTENT = /(carriage\.bag\.copies|carriage\.bag\.loads|carriage\.bundle\.repacks)$/;
+const CANON_BAG = "lar:///ha.ka.ba/bags/lares";
+/** Bag slugs a row names that no scratch genesis seats (the witness never seeds canon, and invents no bag). */
+export const ABSENT_BAGS = new Set(["notes"]);
+/** What a watch face fill hands a watch row: a face session to bind to, and a short hold so the one-shot call answers inside the press bound. */
+export const WATCH_FILL = { face: "0", hold: "1000" };
 
 /** How long one press may run before it reads red: a pace on a wait that would otherwise hold the whole census. */
 const PRESS_BOUND_MS = 120_000;
@@ -97,7 +112,7 @@ export function mentions(text, code) {
  * (`rowsOf`, `takesRows`, `seatHintRows`, `skinRows`, `carrierOf`, `carrierViewOfText` from affordance-read, `parseHasRows`
  * from affordance-rows), so a test plants a pack and reads the same derivation.
  */
-export function planRows(pack, lib, { only = null, posture = "seat" } = {}) {
+export function planRows(pack, lib, { only = null, posture = "seat", watch = "fill" } = {}) {
   const records = pack.records ?? {};
   const textOf = (t) => (Object.prototype.hasOwnProperty.call(records, t) ? records[t] : undefined);
   const view = lib.carrierViewOfText(textOf);
@@ -120,6 +135,7 @@ export function planRows(pack, lib, { only = null, posture = "seat" } = {}) {
     const refusals = lib.parseHasRows(textOf(`${title}#/refuses`) ?? "", "refusal").map((r) => r.name);
     const codes = [...new Set([...refusals, ...bands])];
     const takesYes = argNames.has("yes");
+    const watches = argNames.has("until") && argNames.has("face");
     const sigils = new Map(lib.rowsOf(textOf, title, "#/shows", "cli").filter((r) => r.entity === "example" && typeof r.sigil === "string").map((r) => [r.name, r.sigil]));
     const rows = lib.parseHasRows(textOf(`${title}#/shows`) ?? "", "example").map((ex) => {
       const row = { name: ex.name, tagline: ex.role, shown: codes.filter((c) => mentions(ex.role, c)), sigil: sigils.get(ex.name) ?? null, fill: {} };
@@ -131,7 +147,22 @@ export function planRows(pack, lib, { only = null, posture = "seat" } = {}) {
       if (handBound) return { ...row, held: "hand", why: `binds ${handBound}, a hand's arg` };
       if (placeholder) return { ...row, held: "placeholder", why: `${placeholder[0]}/${placeholder[1]}` };
       if (row.sigil === null) return { ...row, held: "off-surface", why: "the cli skin renders no line for it" };
-      return takesYes && !bound.includes("yes") ? { ...row, fill: { yes: "true" } } : row;
+      if (NO_CONTENT.test(address)) return { ...row, held: "no-content", why: "the example needs content no scratch house holds (a source title, a host directory of carriers, a bundle file)" };
+      if (ex.params["target"] !== undefined) return { ...row, held: "face-unmounted", why: `target/${ex.params["target"]}: the vessel wears one face at a time, and a lit sibling's daemon wiki mounts only when worn` };
+      const bagTouch = ["from", "to", "bag"].find((k) => ex.params[k] === CANON_BAG);
+      const canonReach = (WRITE_CARRIER.test(address) && (ex.params["recipe"] === "lares" || /^lar:\/\/\/ha\.ka\.ba\/bags\//.test(ex.params["from"] ?? "")))
+        || (/carriage\.bag\./.test(address) && bagTouch !== undefined);
+      if (canonReach) return { ...row, held: "canon-reach", why: `a write into canon (${ex.params["recipe"] === "lares" ? "recipe/lares" : `${bagTouch ?? "from"}/${ex.params[bagTouch ?? "from"]}`}); the law holding, no scratch house takes it` };
+      if (/\.record\.reads$/.test(address) && /^lar:\/\/\/ha\.ka\.ba\/lares\//.test(ex.params["title"] ?? "")) return { ...row, held: "no-bag", why: `title ${ex.params["title"]}: a canon title the scratch genesis does not resolve` };
+      // A seed lands in the default layer and never in canon, so a read pinned to the canon bag finds no seeded title there.
+      if (/\.record\.reads$/.test(address) && ex.params["bag"] === "lares") return { ...row, held: "no-bag", why: "bag/lares: the scratch seeds land in the default layer, never in canon" };
+      const absent = ABSENT_BAGS.has(ex.params["bag"] ?? "");
+      if (absent) return { ...row, held: "no-bag", why: `bag/${ex.params["bag"]}, a bag no scratch genesis seats` };
+      const watchRow = watches && !bound.includes("id") && !bound.includes("face") && !/watch\//.test(ex.params["filter"] ?? "");
+      if (watchRow && watch === "hold") return { ...row, held: "watch", why: "a watch binds a face session; `lares -` rides a one-shot call (tiddler-verbs.ts:730) while the watch line opens a face session (watch-line.ts:36)" };
+      // Two faces stand once the sibling lights: a row whose carrier takes `face` and binds none acts as face 0.
+      const faceFill = argNames.has("face") && !bound.includes("face") ? { face: "0" } : {};
+      return { ...row, fill: { ...(takesYes && !bound.includes("yes") ? { yes: "true" } : {}), ...faceFill, ...(watchRow ? WATCH_FILL : {}) } };
     });
     out.push({ address, title, rows, bands, refusals });
   }
@@ -194,6 +225,8 @@ export async function pressAll(plan, press, vessel = null, { onRow = () => {} } 
     for (const row of carrier.rows) {
       if (row.held) { results.push({ address: carrier.address, row, verdict: "held", why: `${row.held}: ${row.why}` }); continue; }
       if (down !== null) { results.push({ address: carrier.address, row, verdict: "red", why: down }); continue; }
+      // A destructive row (a rename, a removal) moves a seeded title away: the titles its sigil names stand again before it presses.
+      if (vessel?.reseed && WRITE_CARRIER.test(carrier.address)) { try { await vessel.reseed(row.sigil); } catch { /* the press reads what stands */ } }
       let answer;
       try { answer = await press(row.sigil, row.fill); } catch (e) { answer = { threw: e instanceof Error ? e.message : String(e) }; }
       let v = verdictOf(row, carrier, answer);
@@ -297,10 +330,15 @@ export async function standVessel() {
   execFileSync(process.execPath, [join(SHORE, "tools/test-scratch-marker.mjs"), root], { stdio: "pipe" });
   execFileSync(process.execPath, [join(SHORE, "tools/seed-test-custody.mjs"), root], { stdio: "pipe" });
   let port = await freePort();
+  const wardArgs = (...a) => ["--import", WARD_ROUTE, CLI_BIN, ...a];
   const found = spawnSync(process.execPath, ["--import", WARD_ROUTE, CLI_BIN, "vessel", "found", "hearth=true", "name=shows-press", `root=${root}`, "skip-build=true", "json=true"], {
     cwd: SHORE, env: isolatedEnv(process.env, root, port, "hand"), encoding: "utf8",
   });
   if (found.status !== 0) throw new Error(`the founding refused (exit ${found.status}):\n${(found.stdout ?? "").slice(-400)}\n${(found.stderr ?? "").slice(-800)}`);
+
+  // LIGHT A SIBLING FACE before the daemon stands (tests/e2e/tiddler-door.test.ts:143-146), so `target=h1` and `face=1` visits answer.
+  const sibling = spawnSync(process.execPath, wardArgs("persona", "new", "1", "name=sibling", "json=true"), { cwd: SHORE, env: isolatedEnv(process.env, root, port), encoding: "utf8", timeout: 150_000, killSignal: "SIGKILL" });
+  if (sibling.status !== 0) throw new Error(`the sibling face refused (exit ${sibling.status}):\n${(sibling.stdout ?? "").slice(-400)}\n${(sibling.stderr ?? "").slice(-800)}`);
 
   let child = null;
   let log = "";
@@ -329,25 +367,54 @@ export async function standVessel() {
     }
     throw new Error("no daemon answered the test door's unlock");
   };
-  await stand();
-  try { await unlock(); } catch (e) { await stopChild(child); throw e; }
-  // EVERY PRESS RUNS FROM INSIDE THE SCRATCH ROOT: a host door that reads or writes a relative path (`source-uri=./imports/notes`,
-  // an export's `out/`) meets the scratch tree, never the checkout.
   const cwd = join(root, "press");
   mkdirSync(cwd, { recursive: true });
+  // SEED THE NON-CANON RECORDS the examples read, put, move and remove: each one `lares put … create=true json=true`, throwing on ok:false.
+  // Canon is never seeded. Runs after each unlock (the first, and every re-stand: a fresh daemon reads the same root, `create=true` lands only where none stands).
+  const seed = async (only = null, softAll = false) => {
+    for (const r of SEED_RECORDS) {
+      if (only !== null && !only(r)) continue;
+      const argv = ["put", `title=${r.title}`, "recipe=default", "create=true", `text=${r.text}`, ...(r.tag ? [`tag-add=${r.tag}`] : []), ...(r.face ? [`face=${r.face}`] : []), "json=true"];
+      const done = spawnSync(process.execPath, wardArgs(...argv), { cwd, env: isolatedEnv(process.env, root, port), encoding: "utf8", timeout: 150_000, killSignal: "SIGKILL" });
+      const env = envelopeOf(done.stdout);
+      if (env?.ok === true) continue;
+      // `create=true` refuses where the record already stands (a re-stand over the same root): that is the seed holding.
+      if (/already|exists|stands/i.test(String(env?.error?.message ?? ""))) continue;
+      const why = `seeding ${r.title} refused (exit ${done.status}): ${JSON.stringify(env?.error ?? done.stdout.slice(-300))} ${String(done.stderr ?? "").slice(-300)}`;
+      if (r.soft || softAll) { console.error(`[${TOOL}] ${why}; the rows reading it will say so`); continue; }
+      throw new Error(why);
+    }
+  };
+  await stand();
+  try { await unlock(); await seed(); } catch (e) { await stopChild(child); throw e; }
+  // EVERY PRESS RUNS FROM INSIDE THE SCRATCH ROOT: a host door that reads or writes a relative path (`source-uri=./imports/notes`,
+  // an export's `out/`) meets the scratch tree, never the checkout.
   return {
     root,
     cwd,
     get port() { return port; },
     env: () => isolatedEnv(process.env, root, port),
     alive: () => child !== null && child.exitCode === null && child.signalCode === null,
-    restand: async () => { if (child) await stopChild(child); await stand(); await unlock(); },
+    reseed: (sigil) => seed((r) => sigil.includes(r.title), true),
+    restand: async () => { if (child) await stopChild(child); await stand(); await unlock(); await seed(); },
     stop: async ({ keep = false } = {}) => {
       if (child) await stopChild(child);
       if (!keep) rmSync(root, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
     },
   };
 }
+
+/**
+ * The non-canon records the #/shows examples read, put, move and remove, each landed with `lares put … create=true`.
+ * No `Sibling note`: the vessel wears one face at a time, so h1's wiki stays unmounted and the `target/h1` visits hold as `face-unmounted`.
+ */
+export const SEED_RECORDS = [
+  { title: "Room 4", text: "by the window", tag: "memory" },
+  { title: "Room 5", text: "[[Room 4]]" },
+  { title: "Ledger", text: "the first line" },
+  { title: "Old Note", text: "to be struck" },
+  { title: "lar:///ha.ka.ba/kahua/memory/x", text: "<<~ ahu slot=`#/why`>>\n\nthe reason\n\n<<~/ahu>>", tag: "memory" },
+];
 
 /** One press through the terminal's door: `lares -` reads the sigil on stdin and hands it whole to the vessel's `call`. */
 export function cliPress(envOf, posture, cwd) {
@@ -380,7 +447,7 @@ async function main(argv) {
   const posture = postureOf(process.env);
   if (!existsSync(PACK)) { console.error(`[${TOOL}] no baked pack at ${PACK}\n  cure: pnpm --filter @lararium/tw5 build`); return 2; }
   const pack = JSON.parse(readFileSync(PACK, "utf8"));
-  const plan = planRows(pack, await loadLib(), { only: opt("--only"), posture });
+  const plan = planRows(pack, await loadLib(), { only: opt("--only"), posture, watch: argv.includes("--hold-watch") ? "hold" : "fill" });
 
   if (planOnly) {
     const results = plan.flatMap((c) => c.rows.map((row) => (row.held

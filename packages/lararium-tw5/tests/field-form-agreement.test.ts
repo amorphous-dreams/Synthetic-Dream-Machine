@@ -6,7 +6,7 @@
  * Research: lar:///ha.ka.ba/kahua/memory/research/tw5-field-forms-crdt-bindings
  */
 import { describe, expect, test, beforeAll } from "vitest";
-import { BOOT_FIELD_FORMS, fieldString, formOf, formsOfModules, moduleParse, type FieldModule } from "@lararium/mesh/field-form";
+import { BOOT_FIELD_FORMS, STAMP_FIELDS, fieldString, formOf, formsOfModules, moduleParse, parseStructure, type FieldModule } from "@lararium/mesh/field-form";
 
 import { createRequire } from "node:module";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
@@ -21,8 +21,9 @@ const Repo = meshRequire("@automerge/automerge-repo").Repo as new (options: { ne
 type Modules = Record<string, FieldModule & { name?: string; stringify?: (v: unknown) => string }>;
 type BootedTw = {
   Tiddler: (new (fields: Record<string, unknown>) => { fields: Record<string, unknown>; getFieldString(name: string): string; isDraft(): boolean }) & { fieldModules: Modules };
-  utils: { parseStringArray(v: unknown): unknown; stringifyList(v: unknown): string };
+  utils: { parseStringArray(v: unknown): unknown; stringifyList(v: unknown): string; parseFields(text: string, fields?: Record<string, string>): Record<string, string> };
 };
+type BootedWiki = { addTiddler(fields: Record<string, unknown>): void; getModificationFields(): Record<string, unknown>; getCreationFields(): Record<string, unknown> };
 
 describe.skipIf(wikiSkip)(`the field forms derive from the booted engine's field modules${skipNote}`, () => {
   let engine: TW5Engine;
@@ -44,10 +45,23 @@ describe.skipIf(wikiSkip)(`the field forms derive from the booted engine's field
     expect(formOf(json, "modified", forms)).toBe("instant");
     expect(formOf(json, "tags", forms)).toBe("members");
     expect(formOf(json, "list", forms)).toBe("members");
-    for (const name of ["color", "caption", "text"]) expect(formOf(json, name, forms), name).toBe("register");
+    for (const name of ["color", "caption"]) expect(formOf(json, name, forms), name).toBe("register");
+    expect(formOf(json, "text", forms)).toBe("structure");
     const draft = { title: "Draft of 'X'", "draft.of": "X", text: "t" };
     expect(new $tw.Tiddler(draft).isDraft()).toBe(true);
     expect(formOf(draft, "text", forms)).toBe("characters");
+  });
+
+  test("RED: the stamp set equals the fields TW5's getModificationFields and getCreationFields write", () => {
+    const wiki = (engine.$tw as unknown as { wiki: BootedWiki }).wiki;
+    wiki.addTiddler({ title: "$:/status/UserName", text: "operator" });
+    const live = [...Object.keys(wiki.getModificationFields()), ...Object.keys(wiki.getCreationFields())].sort();
+    expect(live).toEqual([...STAMP_FIELDS].sort());
+  });
+
+  test("the structure parse of a dictionary agrees with TW5's own parseFields", () => {
+    const text = "a: 1\nb:  two \nc: x: y";
+    expect(parseStructure("dictionary", text)).toEqual({ ...$tw.utils.parseFields(text) });
   });
 
   test("RED: a plugin field module whose parse answers an array derives members in the live registry", () => {

@@ -42,6 +42,8 @@
 import { getConflicts } from "@automerge/automerge";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { ownEntry, plainValue } from "./stored-value.js";
+import { STAMP_FIELDS, formOf, isContainer } from "./field-form.js";
+import { foldsByIntent } from "./automerge-doc-store/fold.js";
 
 /** What a doc store raises when a change leaves concurrent values standing on a record. */
 export interface ParallelDraftsChange {
@@ -108,7 +110,7 @@ function same(a: unknown, b: unknown): boolean {
  * Empty when the record carries no conflict. `tiddlers` is the doc's `tiddlers` map as Automerge
  * hands it out (a doc proxy, so `getConflicts` can read its ops).
  */
-export function readParallelDrafts(tiddlers: unknown, title: string): LarTiddlerRecord[] {
+export function readParallelDrafts(tiddlers: unknown, title: string, doc?: unknown): LarTiddlerRecord[] {
   if (!tiddlers || typeof tiddlers !== "object") return [];
   const map = tiddlers as Record<string, { tiddler?: Record<string, unknown>; meta?: Record<string, unknown> } | undefined>;
   // THE KEY DOOR: a title the map does not hold as its own answers nothing, never an inherited `constructor`.
@@ -139,6 +141,14 @@ export function readParallelDrafts(tiddlers: unknown, title: string): LarTiddler
     // Field conflicts: concurrent assignments to one field of one shared record.
     const tiddler = record.tiddler;
     const liveFields = plain(tiddler) as Record<string, unknown>;
+    // Which fields stand in conflict, and which of those a person would settle. A members or structure field whose every
+    // concurrent value is a container written where the field stood absent (a concurrent first create) folds into one by the
+    // store (`automerge-doc-store/fold.ts`, `foldsByIntent`); two whole assigns over a standing field stay a draft:
+    // the form names the intent, so it raises no draft. A conflict whose every field falls in the stamp set (`modified`,
+    // `modifier`, `created`, `creator`: TW5's `getModificationFields` and `getCreationFields`) loses no act, since no global
+    // now lets a clock decide; it raises no draft either. A conflict touching any other field surfaces as it always did,
+    // stamps riding along.
+    const conflictedOps = new Map<string, Array<[string, unknown]>>();
     for (const field of Object.keys(liveFields)) {
       const ops = getConflicts(tiddler as never, field as never) as Conflicts;
       if (!ops || Object.keys(ops).length < 2) continue;
@@ -146,7 +156,14 @@ export function readParallelDrafts(tiddlers: unknown, title: string): LarTiddler
       // much as arbitrating where something does.
       const values = Object.values(ops).map(plain);
       if (values.every((v) => same(v, values[0]))) continue;
-      for (const [opId, value] of Object.entries(ops)) {
+      const form = formOf(liveFields, field);
+      if ((form === "members" || form === "structure") && values.every(isContainer) && doc !== undefined && foldsByIntent(doc, title, tiddler as Record<string, unknown>, field)) continue;
+      conflictedOps.set(field, Object.entries(ops));
+    }
+    const settleable = [...conflictedOps.keys()].some((field) => !STAMP_FIELDS.has(field));
+    for (const [field, ops] of conflictedOps) {
+      if (!settleable) break;
+      for (const [opId, value] of ops) {
         const actor = actorOf(opId);
         let draft = draftByOp.get(opId);
         if (!draft) {

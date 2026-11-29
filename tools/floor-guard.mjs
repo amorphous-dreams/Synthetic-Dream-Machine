@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * floor-guard — a thin shim at the old path: it runs tools/bench-guard.mjs over the same stdin and passes its exit and stderr
- * through. It stays while the checkout's .claude/settings.json still names this path (the operator's hand moves that entry;
- * `lares home tend` seats the bench guard through lares-bench-guard-hook.mjs). Once that entry moves, this file burns.
+ * floor-guard — runs tools/bench-guard.mjs over the same stdin and passes its exit and stderr through. The checkout's
+ * .claude/settings.json names this path for its Bash hook; `lares home tend` seats the bench guard through
+ * lares-bench-guard-hook.mjs.
  */
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';

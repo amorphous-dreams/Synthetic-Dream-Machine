@@ -29,7 +29,7 @@ function world(): TendPorts {
   }
   execFileSync("git", ["init", "-q", repo]);
   mkdirSync(join(native, ".codex"), { recursive: true });
-  return { repo, homes: { native, windows: null }, homeLedger: mkdtempSync(join(dir, "hl-")), repoLedger: mkdtempSync(join(dir, "rl-")), claudeCli: false };
+  return { repo, homes: { native, windows: null }, homeLedger: mkdtempSync(join(dir, "hl-")), repoLedger: mkdtempSync(join(dir, "rl-")), claudeCli: false, mcp: { command: "/usr/bin/python3", args: ["/clone/lares_mcp.py"], env: { PYTHONPATH: "/clone/mp" } } };
 }
 
 describe("lares rite tend", () => {

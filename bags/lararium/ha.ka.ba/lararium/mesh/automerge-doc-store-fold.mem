@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/automerge-doc-store-fold`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/automerge-doc-store-fold"
+role          = "code-meme: folds a losing container into the winner where two vessels created one members or structure field at once"
+source-file   = "packages/lararium-mesh/src/automerge-doc-store/fold.ts"
+source-sha256 = "sha256:b6ad4fcadced2b64d6e907825e6925887427084fdfbe1aa8cd04442c782a9c41"
+title         = "lar:///ha.ka.ba/lararium/mesh/automerge-doc-store-fold"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/automerge-doc-store-fold"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+`foldsOwed` names the fields whose losing containers hold items the winner lacks, but only where the field stood absent from the record at the base of every container's write (a concurrent first create; `absentAtBase` finds each container's change by its op id and views the document at that change's dependencies). Where the field stood before both writes, two whole assignments are the gradient's register conflict and surface as parallel drafts. `foldInto` splices the missing items into the winner inside the store's own change (a list by its items, a map by its keys). The fold is idempotent by intent: a fold already made owes nothing. A losing container stays standing as a conflict op, and the next write of that key at a base that saw it assigns the key whole (`stored-record.ts` `writeField`), so a removed item never returns. DAM seen: the fold runs inside the store's change listener and changes the document from a read event; `absentAtBase` decodes the document's changes, so it runs only for a field already in container conflict; a sealed or read-only handle folds nothing and says so with one console line.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/automerge-doc-store/fold.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/automerge-doc-store-fold"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jxfw2F4c1N2Hbe3lYxCLL4IivwcLpaK-6VTXII0bNMk`>>
+
+<<^ code=`&#x0004;` to=`?`>>

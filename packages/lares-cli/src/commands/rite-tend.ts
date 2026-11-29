@@ -11,6 +11,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/afford/rite.tend.aligns
  */
+import type { LaresMcpCommand } from "../mcp-resolve.js";
 import { existsSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { repoRoot } from "@lararium/mesh/node";
@@ -45,6 +46,8 @@ export interface TendPorts {
   readonly claudeCli?: boolean;
   /** The familiar whose hooks the home tend seats; absent keeps the seated one. */
   readonly familiar?: string | null;
+  /** The lares MCP spawn the seat rows carry; absent resolves it from the checkout (a suite names a fixed one). */
+  readonly mcp?: LaresMcpCommand | null;
 }
 
 /** What the line narrows or forces. */
@@ -70,7 +73,7 @@ const rowOf = (radius: "home" | "repo", r: Row, repo: string, state: TendState =
 /** The two radii's items; the home's rows aim at the same checkout the repo's do. */
 function itemsOf(ports: TendPorts): Array<{ radius: "home" | "repo"; items: Item[]; ledger: Ledger }> {
   return [
-    { radius: "home", items: homeItems({ repo: ports.repo, homes: ports.homes, ...(ports.claudeCli === undefined ? {} : { claudeCli: ports.claudeCli }), familiar: ports.familiar ?? null }), ledger: new Ledger(ports.homeLedger) },
+    { radius: "home", items: homeItems({ repo: ports.repo, homes: ports.homes, ...(ports.claudeCli === undefined ? {} : { claudeCli: ports.claudeCli }), familiar: ports.familiar ?? null, ...(ports.mcp === undefined ? {} : { mcp: ports.mcp }) }), ledger: new Ledger(ports.homeLedger) },
     { radius: "repo", items: repoItems(ports.repo), ledger: new Ledger(ports.repoLedger) },
   ];
 }

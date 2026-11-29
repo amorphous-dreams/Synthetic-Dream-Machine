@@ -7,7 +7,9 @@
  * registers five `tiddlerfield` modules (`boot/boot.js`), and their `parse` names four forms:
  *   - INSTANT     `created`, `modified`: `parseDate` holds a `Date`;
  *   - MEMBERS     `tags`, `list`: `parseStringArray` holds a `string[]`;
- *   - CHARACTERS  the `text` of a record holding `draft.of` (`tiddler.isDraft()`): the one form no module carries;
+ *   - CHARACTERS  the `text` of a record holding `draft.of` (`tiddler.isDraft()`): a form no module carries;
+ *   - STRUCTURE   the `text` of a tiddler whose `type` TW5 reads as data (`application/json`, a dictionary): a list or a
+ *                 map (`field-form-structure.ts`);
  *   - REGISTER    every other field (`color`'s module parses nothing): a string, last writer wins at the field.
  * The form reads off a DECLARATION (a field module's `parse`, probed by what it answers), never off a value's shape, so a
  * plugin that registers a list-parsing field module brings its field into members by TW5's own affordance
@@ -16,11 +18,21 @@
  *
  * This module also holds the engine-free port of the boot field modules' parse and stringify (`parseDate`,
  * `stringifyDate`, `parseTitleList`, `stringifyList`), which `carrier-form.ts` reads for the carrier bytes. It imports
- * nothing: the read door, the wiki's packed modules and every node door load it where no engine runs.
+ * only its engine-free sibling `field-form-structure.ts`: the read door, the wiki's packed modules and every node door load it where no engine runs.
  */
 
-/** The four forms a field rests in. */
-export type FieldForm = "register" | "instant" | "members" | "characters";
+import { isContainer, renderStructure, structureKind, structureText } from "./field-form-structure.js";
+export { STRUCTURE_TYPES, isContainer, parseStructure, renderStructure, structureKind, structureText } from "./field-form-structure.js";
+
+/** The five forms a field rests in. */
+export type FieldForm = "register" | "instant" | "members" | "characters" | "structure";
+
+/**
+ * The stamp set: the fields TW5's `getModificationFields` (`modified`, `modifier`) and `getCreationFields` (`created`,
+ * `creator`) write. A conflict whose every field falls here loses no act (no global now: a clock annotates, never decides), so
+ * it surfaces no draft (`parallel-drafts.ts`). `lararium-tw5/tests/field-form-agreement.test.ts` pins it to a booted `$tw.wiki`.
+ */
+export const STAMP_FIELDS: ReadonlySet<string> = new Set(["created", "creator", "modified", "modifier"]);
 
 /** A `tiddlerfield` module as TW5 registers it: its `parse` names the form. */
 export interface FieldModule { readonly parse?: (value: unknown) => unknown }
@@ -60,10 +72,12 @@ export function formsOfModules(modules: Readonly<Record<string, FieldModule>>): 
 
 /**
  * The form `name` rests in on a record holding `fields`: the draft's `text` takes characters (`tiddler.isDraft()`: the record
- * holds `draft.of`), every other field the form its module declares, a register where none does.
+ * holds `draft.of`), the `text` of a tiddler whose `type` TW5 reads as data (`application/json`, a dictionary) takes
+ * structure, every other field the form its module declares, a register where none does.
  */
 export function formOf(fields: { readonly [field: string]: unknown } | null | undefined, name: string, forms: Readonly<Record<string, FieldForm>> = BOOT_FIELD_FORMS): FieldForm {
   if (name === "text" && fields != null && Object.prototype.hasOwnProperty.call(fields, "draft.of")) return "characters";
+  if (name === "text" && structureKind(fields) !== undefined) return "structure";
   return Object.prototype.hasOwnProperty.call(forms, name) ? forms[name]! : "register";
 }
 
@@ -161,7 +175,8 @@ export function vmValue(name: string, raw: unknown): unknown {
  * A field's value as TW5's `isEqual` compares it: an instant by its time, a members field by its list as the read door
  * reads it (a doubled member once), anything else as is.
  */
-export function compareValue(name: string, raw: unknown): unknown {
+export function compareValue(name: string, raw: unknown, fields?: { readonly [field: string]: unknown }): unknown {
+  if (name === "text" && fields !== undefined && (isContainer(raw) || structureKind(fields) !== undefined)) return structureText(fields, raw);
   const vm = readValue(name, vmValue(name, raw));
   return isDate(vm) ? vm.getTime() : vm;
 }
@@ -179,6 +194,17 @@ export function readValue(name: string, stored: unknown): unknown {
     return [...(parseTitleList(Array.isArray(stored) ? stringifyList(stored) : stored) ?? [])];
   }
   return stored;
+}
+
+/**
+ * A stored record's fields as the read door hands them on, in the VM's form: each field through `readValue`, and a `text` that
+ * rests as a container (the structure form) rendered back to TW5's text by the record's `type`. Edits `fields` in place.
+ */
+export function readFields(fields: Record<string, unknown>): Record<string, unknown> {
+  for (const key of Object.keys(fields)) fields[key] = readValue(key, fields[key]);
+  const text = fields["text"];
+  if (isContainer(text)) fields["text"] = renderStructure(structureKind(fields), text);
+  return fields;
 }
 
 // ── THE MEMBERS FORM'S WRITE OP ──────────────────────────────────────────────────────────────────────────────────────
@@ -199,16 +225,26 @@ export interface MemberList {
  * assigns whole (`stored-record.ts` `writeField`).
  */
 export function spliceMembers(list: MemberList, next: readonly string[], read: (stored: unknown) => unknown, wrap: (member: string) => unknown): void {
+  spliceItems(list, next, String, read, wrap);
+}
+
+/**
+ * `spliceMembers` over items of any kind: `keyOf` spells each item's identity (a member by its string, a JSON item by its
+ * canonical JSON, so an item compares whole). The longest common run stays put; every other stored item deletes and every
+ * new one inserts at its place.
+ */
+export function spliceItems<T>(list: MemberList, next: readonly T[], keyOf: (item: unknown) => string, read: (stored: unknown) => unknown, wrap: (item: T) => unknown): void {
   const cur: string[] = [];
-  for (let i = 0; i < list.length; i++) cur.push(String(read(list[i])));
-  const n = cur.length, m = next.length;
+  for (let i = 0; i < list.length; i++) cur.push(keyOf(read(list[i])));
+  const want = next.map(keyOf);
+  const n = cur.length, m = want.length;
   const lcs: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) {
-    lcs[i]![j] = cur[i] === next[j] ? lcs[i + 1]![j + 1]! + 1 : Math.max(lcs[i + 1]![j]!, lcs[i]![j + 1]!);
+    lcs[i]![j] = cur[i] === want[j] ? lcs[i + 1]![j + 1]! + 1 : Math.max(lcs[i + 1]![j]!, lcs[i]![j + 1]!);
   }
   let i = 0, j = 0, at = 0;
   while (i < n || j < m) {
-    if (i < n && j < m && cur[i] === next[j]) { i++; j++; at++; }
+    if (i < n && j < m && cur[i] === want[j]) { i++; j++; at++; }
     else if (j < m && (i === n || lcs[i]![j + 1]! >= lcs[i + 1]![j]!)) { list.insertAt(at, wrap(next[j]!)); j++; at++; }
     else { list.deleteAt(at, 1); i++; }
   }

@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
-import { postureOf, censusLines, envelopeOf, isolatedEnv, mentions, planRows, pressAll, refusalOf, verdictOf } from "./shows-press.mjs";
+import { ABSENT_BAGS, SEED_RECORDS, WATCH_FILL, HELD_REASONS, postureOf, censusLines, envelopeOf, isolatedEnv, mentions, planRows, pressAll, refusalOf, verdictOf } from "./shows-press.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const DIST = join(ROOT, "packages/lararium-tw5/dist");
@@ -185,4 +185,76 @@ test("--plan reads the baked pack, stands no vessel, and prints one line per car
   assert.match(r.stdout, /plan only: the pack read, no vessel stood/);
   assert.match(r.stdout, /^ {2}lar:\/\/\/library\.oracle\.speaks +would-press \d+ /m);
   assert.match(r.stdout, /^\[shows-press\] totals: \d+ carrier\(s\) · \d+ example\(s\).* · would-press \d+ .* · red 0$/m);
+});
+
+test("write rows into canon hold as canon-reach, an absent bag holds as no-bag, and the watch rows fill a face or hold", () => {
+  const pack = {
+    carriers: { "lar:///test.record.puts": {}, "lar:///test.record.removes": {}, "lar:///test.filter.watches": {}, "lar:///test.record.reads": {} },
+    records: {
+      ...carrier("test.record.puts", { takes: [has("arg", "title", "takes/title"), has("arg", "recipe", "takes/words"), has("arg", "file", "takes/host-path")],
+        shows: [has("example", "a-new", "title/[[New Note]] recipe/default ~ lands in the default layer"), has("example", "a-whole", "title/lar:///ha.ka.ba/lares/docs/x recipe/lares file/x.mem ~ lands a whole carrier")] }),
+      ...carrier("test.record.removes", { takes: [has("arg", "title", "takes/title"), has("arg", "bag", "takes/words")],
+        shows: [has("example", "one-bag", "title/[[Old Note]] bag/notes ~ that bag's record leaves"), has("example", "plain", "title/[[Old Note]] ~ leaves")] }),
+      ...carrier("test.filter.watches", { takes: [has("arg", "filter", "takes/filter"), has("arg", "until", "takes/filter"), has("arg", "face", "takes/words"), has("arg", "hold", "takes/words"), has("arg", "id", "takes/words")],
+        shows: [has("example", "hold-a-line", "filter/[tag[memory]] recipe/default ~ one line per change"), has("example", "list", "filter/[prefix[$:/state/lares/watch/]] ~ every live watch")] }),
+    },
+  };
+  const by = (plan) => Object.fromEntries(plan.flatMap((c) => c.rows.map((r) => [`${c.address.split("/").pop()}#${r.name}`, r])));
+  const fill = by(planRows(pack, LIB));
+  assert.equal(fill["test.record.puts#a-new"].held, undefined);
+  assert.equal(fill["test.record.puts#a-whole"].held, "canon-reach");
+  assert.match(fill["test.record.puts#a-whole"].why, /recipe\/lares/);
+  assert.equal(fill["test.record.removes#one-bag"].held, "no-bag");
+  assert.match(fill["test.record.removes#one-bag"].why, /bag\/notes/);
+  assert.equal(fill["test.record.removes#plain"].held, undefined);
+  assert.deepEqual(fill["test.filter.watches#hold-a-line"].fill, WATCH_FILL);
+  assert.equal(fill["test.filter.watches#list"].held, undefined);
+  // A face-taking carrier fills face=0 (two faces stand open once the sibling lights); the list press keeps no watch hold.
+  assert.equal(fill["test.filter.watches#list"].fill.face, "0");
+  assert.equal(fill["test.filter.watches#list"].fill.hold, undefined);
+  const held = by(planRows(pack, LIB, { watch: "hold" }));
+  assert.equal(held["test.filter.watches#hold-a-line"].held, "watch");
+  assert.equal(held["test.filter.watches#list"].held, undefined);
+  assert.ok(["canon-reach", "no-bag", "watch"].every((h) => HELD_REASONS.includes(h)));
+  assert.ok(ABSENT_BAGS.has("notes"));
+});
+
+test("the seed records name each example's title exactly and never reach canon", () => {
+  const byTitle = Object.fromEntries(SEED_RECORDS.map((r) => [r.title, r]));
+  for (const t of ["Room 4", "Room 5", "Ledger", "Old Note", "lar:///ha.ka.ba/kahua/memory/x"]) assert.ok(byTitle[t], t);
+  assert.equal(byTitle["Room 4"].text, "by the window");
+  assert.equal(byTitle["Room 4"].tag, "memory");
+  assert.equal(byTitle["Room 5"].text, "[[Room 4]]");
+  assert.match(byTitle["lar:///ha.ka.ba/kahua/memory/x"].text, /slot=`#\/why`/);
+  assert.ok(SEED_RECORDS.every((r) => !r.title.startsWith("lar:///ha.ka.ba/lares/")));
+});
+
+test("bag-wide canon rows, no-content carriers, canon reads and sibling visits hold; a face-taking carrier fills face=0; a write row reseeds the titles it names", async () => {
+  const pack = {
+    carriers: { "lar:///carriage.bag.drops": {}, "lar:///carriage.bag.copies": {}, "lar:///engine.record.reads": {}, "lar:///lares.lararium.status": {}, "lar:///engine.record.renames": {} },
+    records: {
+      ...carrier("carriage.bag.drops", { takes: [has("arg", "bag", "takes/uri")], shows: [has("example", "drop", "bag/lar:///ha.ka.ba/bags/lares ~ retire it"), has("example", "scratch", "bag/lar:///ha.ka.ba/bags/mine ~ retire mine")] }),
+      ...carrier("carriage.bag.copies", { takes: [has("arg", "title", "takes/title")], shows: [has("example", "copy", "title/[[Room 4]] ~ copy")] }),
+      ...carrier("engine.record.reads", { takes: [has("arg", "title", "takes/title"), has("arg", "recipe", "takes/words"), has("arg", "target", "takes/handle")],
+        shows: [has("example", "canon", "title/lar:///ha.ka.ba/lares/api/pono/affordance recipe/lares ~ canon"), has("example", "visit", "title/[[Room 4]] target/h1 ~ a visit"), has("example", "own", "title/[[Room 4]] ~ own")] }),
+      ...carrier("lares.lararium.status", { takes: [has("arg", "face", "takes/handle")], shows: [has("example", "plain", "~ status"), has("example", "named", "face/1 ~ status of h1")] }),
+      ...carrier("engine.record.renames", { takes: [has("arg", "title", "takes/title"), has("arg", "to", "takes/title")], shows: [has("example", "mv", "title/[[Room 4]] to/[[Room Four]] ~ rename")] }),
+    },
+  };
+  const plan = planRows(pack, LIB);
+  const row = (c, n) => plan.find((p) => p.address.endsWith(c)).rows.find((r) => r.name === n);
+  assert.equal(row("bag.drops", "drop").held, "canon-reach");
+  assert.equal(row("bag.drops", "scratch").held, undefined);
+  assert.equal(row("bag.copies", "copy").held, "no-content");
+  assert.equal(row("record.reads", "canon").held, "no-bag");
+  assert.equal(row("record.reads", "visit").held, "face-unmounted");
+  assert.equal(row("record.reads", "own").held, undefined);
+  assert.equal(row("lararium.status", "plain").fill.face, "0");
+  assert.equal(row("lararium.status", "named").fill.face, undefined);
+  assert.ok(["no-content", "face-unmounted"].every((h) => HELD_REASONS.includes(h)));
+  const reseeded = [];
+  const results = await pressAll(plan, async () => ok({}), { alive: () => true, restand: async () => {}, reseed: async (s) => { reseeded.push(s); } });
+  assert.equal(results.filter((r) => r.verdict === "answers").length, 5);
+  assert.equal(reseeded.length, 1);
+  assert.match(reseeded[0], /Room 4/);
 });

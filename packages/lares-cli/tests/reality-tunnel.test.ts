@@ -281,21 +281,23 @@ describe("the repo radius seats the seal merge driver in the clone's shared git 
     try { return execFileSync("git", ["-C", root, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); }
     catch { return null; }
   };
+  const sealRow = (r: { id: string }): boolean => r.id.startsWith("git.merge-driver");
+  const sealRow2 = (id: string): boolean => id.startsWith("git.merge-driver");
   const configBytes = (root: string): string => readFileSync(join(root, ".git", "config"), "utf8");
 
   it("the carrier declares both driver keys as repo items", () => {
-    const rows = declared(REPO).repo.filter((s) => s.kind === "git-config");
+    const rows = declared(REPO).repo.filter((s) => s.kind === "git-config" && String(s["key"]).startsWith("merge.mem-seal."));
     expect(rows.map((s) => [s["key"], s["value"]])).toEqual([["merge.mem-seal.name", NAME], ["merge.mem-seal.driver", DRIVER]]);
   });
 
   it("a scratch clone reads drift unset; tend sets both keys; a second tend changes nothing", async () => {
     const root = clone();
     const l = ledger();
-    const before = read(repoItems(root), l).filter((r) => r.host === "git");
+    const before = read(repoItems(root), l).filter((r) => r.host === "git" && sealRow(r));
     expect(before.map((r) => r.state)).toEqual(["drift", "drift"]);
     expect(before.every((r) => /unset/.test(r.detail))).toBe(true);
     const r1 = await tend(repoItems(root), l);
-    expect(r1.set.sort()).toEqual(["git.merge-driver", "git.merge-driver-name"]);
+    expect(r1.set.filter(sealRow2).sort()).toEqual(["git.merge-driver", "git.merge-driver-name"]);
     expect(git(root, "config", "--local", "--get", "merge.mem-seal.driver")).toBe(DRIVER);
     expect(git(root, "config", "--local", "--get", "merge.mem-seal.name")).toBe(NAME);
     const bytes = configBytes(root);
@@ -304,7 +306,7 @@ describe("the repo radius seats the seal merge driver in the clone's shared git 
     expect(r2.set).toEqual([]);
     expect(r2.generation).toBeNull();
     expect(configBytes(root)).toBe(bytes);
-    const after = r2.rows.filter((r) => r.host === "git");
+    const after = r2.rows.filter((r) => r.host === "git" && sealRow(r));
     expect(after.map((r) => [r.state, r.touched])).toEqual([["aligned", false], ["aligned", false]]);
   });
 
@@ -345,7 +347,7 @@ describe("the repo radius seats the seal merge driver in the clone's shared git 
     const root = clone();
     const show = (rel: string): string | null => { try { return execFileSync("git", ["-C", root, "show", `:${rel}`], { encoding: "utf8" }); } catch { return null; } };
     execFileSync("git", ["-C", root, "add", "-A"]);
-    const rows = read(repoItems(root, declared(root, show), show, { staged: true }), ledger(), indexReader(root)).filter((r) => r.host === "git");
+    const rows = read(repoItems(root, declared(root, show), show, { staged: true }), ledger(), indexReader(root)).filter((r) => r.host === "git" && sealRow(r));
     expect(rows.map((r) => r.state)).toEqual(["absent", "absent"]);
   });
 
@@ -355,7 +357,7 @@ describe("the repo radius seats the seal merge driver in the clone's shared git 
       mkdirSync(join(root, dirname(rel)), { recursive: true });
       writeFileSync(join(root, rel), readFileSync(join(REPO, rel), "utf8"));
     }
-    const rows = read(repoItems(root), ledger()).filter((r) => r.host === "git");
+    const rows = read(repoItems(root), ledger()).filter((r) => r.host === "git" && sealRow(r));
     expect(rows.map((r) => r.state)).toEqual(["absent", "absent"]);
   });
 
