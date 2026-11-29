@@ -244,7 +244,7 @@ test("RED: a face rehived since its begin (its old half verifies under no trust 
   const rehivedRed = async () => (await conferre(wiki, { hand: () => false, vessel: () => false, lead: () => false }, "new-group")).red;
   expect(await standingKukuluBegins([0], rehivedRed, "develop")).toEqual([]);
   const debt = await pendingBegins(wiki, "kukulu", "develop");
-  expect(() => refuseStandingBegin(debt)).toThrow(expect.objectContaining({ code: "rite-begun-stands", message: expect.stringMatching(new RegExp(`old-group tessera ${begun.tessera}[\\s\\S]*lares rite land abandon=true tessera=true`)) }));
+  expect(() => refuseStandingBegin(debt)).toThrow(expect.objectContaining({ code: "rite-begun-stands", message: expect.stringMatching(new RegExp(`old-group tessera ${begun.tessera}[\\s\\S]*lares rite land abandon=true tessera=${begun.tessera}`)) }));
   // abandon-follow-ups (b): the half no lent face carries refuses rite-begun-absent under every trust held now, so its cure names
   // what runs there (unlock the face that carries its group, then set it down as that face), never a bare abandon.
   let said = "";
