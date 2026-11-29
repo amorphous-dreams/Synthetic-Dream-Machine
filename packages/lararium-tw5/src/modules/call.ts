@@ -373,7 +373,8 @@ export function callOfSigil(sigil: string, parse: MacroCallParse | undefined, ev
     throw new CallRefusal("sigil-malformed", `${source} names ${twice}= twice; one call names each key once`, cureCall(lead.word, lead.params));
   }
   const read = readLevel(rest, source, nestedAt, evaluator);
-  if (nested !== undefined) read.params["act"] = nested.word;
+  // An act evaluating to nothing names no door: the key stays out, so the status door opens, as TiddlyWiki reads a missing value.
+  if (nested !== undefined && nested.word !== "") read.params["act"] = nested.word;
   const inner = nested !== undefined ? readLevel(nested.attrs, source, undefined, evaluator) : undefined;
   const typed = [...read.typed, ...(inner?.typed ?? [])];
   if (typed.length > 0) {

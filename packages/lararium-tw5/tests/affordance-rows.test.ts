@@ -449,7 +449,7 @@ describe.skipIf(wikiSkip)(`the call sigil: rendered by renderCall, read back by 
     beforeAll(() => {
       engine.wiki.addTiddler({ title: "Room 4", text: "the fourth room" });
       engine.wiki.addTiddler({ title: "$:/test/calls-nest/macros", tags: "$:/tags/Macro", text: "\\procedure ~doorof() engine.filter.watches\n\\procedure watchdoor() engine.filter.watches\n\\define shout(w) $w$!\n\\procedure echo(w) $(w)$!\n\\procedure nothing()\n" });
-      ev = evaluatorOf(engine.wiki as unknown as EvaluatorWiki);
+      ev = evaluatorOf(engine.wiki as unknown as EvaluatorWiki, (engine.$tw as unknown as { fakeDocument: { createElement(tag: string): unknown } }).fakeDocument);
     });
 
     test("RED: act= carries any other call: a sigil or a TiddlyWiki procedure evaluates, and its text names the door", () => {
