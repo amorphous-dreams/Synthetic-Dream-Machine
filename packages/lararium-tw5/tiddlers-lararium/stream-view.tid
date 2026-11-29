@@ -24,6 +24,7 @@ caption: a stream · walked from each head along `prev`
 \end
 
 <$list filter="[<currentTiddler>prefix[lar:///ha.ka.ba/kahua/memory/stream/]has[stream]!has[note]]" variable="_">
+
 <div class="lar-stream">
 <$let stream={{{ [<currentTiddler>get[stream]] }}}>
 <$list filter="[lares.heads<stream>]" variable="head" counter="n" emptyMessage="<p class='lar-stream-empty'>this stream holds no entry yet</p>">
