@@ -6,7 +6,7 @@
  * layout (`<id[0..2]>/<id rest>/{snapshot,incremental}/<hash>`); transit rests in this process's memory. A document id's
  * two-letter shard never spells `custody` or `replica`, so the homes never collide with the flat prefix pile beside them.
  */
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 /** The two durable homes under a vessel's storage dir. */
@@ -15,14 +15,28 @@ export function vesselHomeDirs(storageDir: string): { readonly custody: string; 
 }
 
 /**
- * The shard dir a document rests in, read off the store's own shape. A store that rests by fate (a `custody/` or `replica/`
- * dir stands) answers custody's dir where custody holds the document, else replica's (where a fresh save lands). A store
- * with neither home rests flat (a daemon worker's NodeFS store, `daemon/` or `daemon-owned/`, keeps the plain automerge-repo
- * layout), so it answers `<storageDir>/<id[0..2]>/<id rest>`.
+ * How a store dir rests, read off its own shape: `fate` where a `custody/` or `replica/` dir stands; `flat` where a two-letter
+ * shard dir stands at the root and neither home does (a daemon worker's NodeFS store, `daemon/` or `daemon-owned/`, keeps the
+ * plain automerge-repo layout); `unfounded` where neither stands yet. A writer that founds the homes (`open-node-vessel`,
+ * `owned-store`) opens by fate whatever it finds; every reader asks here.
+ */
+export function storeLayout(storageDir: string): "fate" | "flat" | "unfounded" {
+  const homes = vesselHomeDirs(storageDir);
+  if (existsSync(homes.custody) || existsSync(homes.replica)) return "fate";
+  try {
+    return readdirSync(storageDir).some((name) => /^[0-9A-Za-z]{2}$/.test(name)) ? "flat" : "unfounded";
+  } catch {
+    return "unfounded";
+  }
+}
+
+/**
+ * The shard dir a document rests in. A store that rests by fate answers custody's dir where custody holds the document, else
+ * replica's (where a fresh save lands); any other store answers the flat `<storageDir>/<id[0..2]>/<id rest>`.
  */
 export function docHomePath(storageDir: string, documentId: string): string {
-  const homes = vesselHomeDirs(storageDir);
   const under = (root: string): string => join(root, documentId.slice(0, 2), documentId.slice(2));
-  if (!existsSync(homes.custody) && !existsSync(homes.replica)) return under(storageDir);
+  if (storeLayout(storageDir) !== "fate") return under(storageDir);
+  const homes = vesselHomeDirs(storageDir);
   return existsSync(under(homes.custody)) ? under(homes.custody) : under(homes.replica);
 }
