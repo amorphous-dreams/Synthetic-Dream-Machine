@@ -7585,11 +7585,11 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.draft.lifts"
     },
     "lar:///carriage.draft.pulls": {
-      "bcc": "ni:///sha-256;Mh7OIorvI77xtXBya-P5Imf8BuvqwRkqhOnYcUKNVPA",
+      "bcc": "ni:///sha-256;TgUw0JMmf6xWwngGkV_fc65SF45Dw0_giU6YSfuDtx8",
       "calls": {
         "cli": [
-          "lares lar:///carriage.draft.pulls draft=true uri=lar:///ha.ka.ba/lares/docs/pono/example",
-          "lares lar:///carriage.draft.pulls draft=true uri=lar:///ha.ka.ba/lares/docs/pono/example to=lar:///ha.ka.ba/wikis/lares/working",
+          "lares lar:///carriage.draft.pulls uri=lar:///ha.ka.ba/lares/docs/pono/example",
+          "lares lar:///carriage.draft.pulls uri=lar:///ha.ka.ba/lares/docs/pono/example to=lar:///ha.ka.ba/wikis/lares/working",
           "lares lar:///carriage.draft.pulls uri=<uri>"
         ]
       },
@@ -7621,7 +7621,7 @@
           "#/head": [
             "  the pull-into-draft ceremony: a lower bag's tiddler gains a writable copy above it",
             "  `lares lar:///carriage.draft.pulls uri=<uri>` copies a tiddler that currently resolves from a lower bag into a writable draft bag (the active wiki's draft by default, or the bag `to=` names). The source bag stays intact and writes no tombstone; the new copy overlays the original through the composite's priority. Edit the draft, then land it in another bag with a residency action (`lares lar:///carriage.bag.moves`, `lares lar:///carriage.bag.copies`).",
-            "  The verb first asks the vessel which bags hold the tiddler (a title no bag holds answers `not found in any bag` and exits 5), then asks a terminal `Proceed? [y/N]` (a call off a terminal names `yes=true`). The draft rides the door with no verb word: the flag names the pull, and an ACTION verb beside it refuses."
+            "  The verb first asks the vessel which bags hold the tiddler (a title no bag holds answers `not found in any bag` and exits 5), then asks a terminal `Proceed? [y/N]` (a call off a terminal names `yes=true`). The address names the pull, so no verb word rides beside it."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -7630,8 +7630,8 @@
             "  not-found  no bag holds the tiddler; the verb exits 5 and names it"
           ],
           "#/shows": [
-            "  lares lar:///carriage.draft.pulls draft=true uri=lar:///ha.ka.ba/lares/docs/pono/example    # copy the tiddler into the active wiki's draft",
-            "  lares lar:///carriage.draft.pulls draft=true uri=lar:///ha.ka.ba/lares/docs/pono/example to=lar:///ha.ka.ba/wikis/lares/working    # copy it into the draft bag named"
+            "  lares lar:///carriage.draft.pulls uri=lar:///ha.ka.ba/lares/docs/pono/example    # copy the tiddler into the active wiki's draft",
+            "  lares lar:///carriage.draft.pulls uri=lar:///ha.ka.ba/lares/docs/pono/example to=lar:///ha.ka.ba/wikis/lares/working    # copy it into the draft bag named"
           ],
           "#/skins": [
             "  cli: lares lar:///carriage.draft.pulls"
@@ -7651,11 +7651,11 @@
             "",
             "  the pull-into-draft ceremony: a lower bag's tiddler gains a writable copy above it",
             "  `lares lar:///carriage.draft.pulls uri=<uri>` copies a tiddler that currently resolves from a lower bag into a writable draft bag (the active wiki's draft by default, or the bag `to=` names). The source bag stays intact and writes no tombstone; the new copy overlays the original through the composite's priority. Edit the draft, then land it in another bag with a residency action (`lares lar:///carriage.bag.moves`, `lares lar:///carriage.bag.copies`).",
-            "  The verb first asks the vessel which bags hold the tiddler (a title no bag holds answers `not found in any bag` and exits 5), then asks a terminal `Proceed? [y/N]` (a call off a terminal names `yes=true`). The draft rides the door with no verb word: the flag names the pull, and an ACTION verb beside it refuses.",
+            "  The verb first asks the vessel which bags hold the tiddler (a title no bag holds answers `not found in any bag` and exits 5), then asks a terminal `Proceed? [y/N]` (a call off a terminal names `yes=true`). The address names the pull, so no verb word rides beside it.",
             "",
             "Examples:",
-            "  lares lar:///carriage.draft.pulls draft=true uri=lar:///ha.ka.ba/lares/docs/pono/example    # copy the tiddler into the active wiki's draft",
-            "  lares lar:///carriage.draft.pulls draft=true uri=lar:///ha.ka.ba/lares/docs/pono/example to=lar:///ha.ka.ba/wikis/lares/working    # copy it into the draft bag named",
+            "  lares lar:///carriage.draft.pulls uri=lar:///ha.ka.ba/lares/docs/pono/example    # copy the tiddler into the active wiki's draft",
+            "  lares lar:///carriage.draft.pulls uri=lar:///ha.ka.ba/lares/docs/pono/example to=lar:///ha.ka.ba/wikis/lares/working    # copy it into the draft bag named",
             "",
             "Flags:",
             "  uri <lar-address>  the tiddler to pull, by its lar: address",
@@ -7700,7 +7700,7 @@
           "#/head": [
             "  the pull-into-draft ceremony: a lower bag's tiddler gains a writable copy above it",
             "  `lares lar:///carriage.draft.pulls uri=<uri>` copies a tiddler that currently resolves from a lower bag into a writable draft bag (the active wiki's draft by default, or the bag `to=` names). The source bag stays intact and writes no tombstone; the new copy overlays the original through the composite's priority. Edit the draft, then land it in another bag with a residency action (`lares lar:///carriage.bag.moves`, `lares lar:///carriage.bag.copies`).",
-            "  The verb first asks the vessel which bags hold the tiddler (a title no bag holds answers `not found in any bag` and exits 5), then asks a terminal `Proceed? [y/N]` (a call off a terminal names `yes=true`). The draft rides the door with no verb word: the flag names the pull, and an ACTION verb beside it refuses."
+            "  The verb first asks the vessel which bags hold the tiddler (a title no bag holds answers `not found in any bag` and exits 5), then asks a terminal `Proceed? [y/N]` (a call off a terminal names `yes=true`). The address names the pull, so no verb word rides beside it."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -7709,8 +7709,8 @@
             "  not-found  no bag holds the tiddler; the verb exits 5 and names it"
           ],
           "#/shows": [
-            "  $tw.lares.call(\"carriage.draft.pulls\", {\"draft\": true, \"uri\": \"lar:///ha.ka.ba/lares/docs/pono/example\"})    # copy the tiddler into the active wiki's draft",
-            "  $tw.lares.call(\"carriage.draft.pulls\", {\"draft\": true, \"uri\": \"lar:///ha.ka.ba/lares/docs/pono/example\", \"to\": \"lar:///ha.ka.ba/wikis/lares/working\"})    # copy it into the draft bag named"
+            "  $tw.lares.call(\"carriage.draft.pulls\", {\"uri\": \"lar:///ha.ka.ba/lares/docs/pono/example\"})    # copy the tiddler into the active wiki's draft",
+            "  $tw.lares.call(\"carriage.draft.pulls\", {\"uri\": \"lar:///ha.ka.ba/lares/docs/pono/example\", \"to\": \"lar:///ha.ka.ba/wikis/lares/working\"})    # copy it into the draft bag named"
           ],
           "#/skins": [
             "  cli: lares lar:///carriage.draft.pulls"
@@ -7730,11 +7730,11 @@
             "",
             "  the pull-into-draft ceremony: a lower bag's tiddler gains a writable copy above it",
             "  `lares lar:///carriage.draft.pulls uri=<uri>` copies a tiddler that currently resolves from a lower bag into a writable draft bag (the active wiki's draft by default, or the bag `to=` names). The source bag stays intact and writes no tombstone; the new copy overlays the original through the composite's priority. Edit the draft, then land it in another bag with a residency action (`lares lar:///carriage.bag.moves`, `lares lar:///carriage.bag.copies`).",
-            "  The verb first asks the vessel which bags hold the tiddler (a title no bag holds answers `not found in any bag` and exits 5), then asks a terminal `Proceed? [y/N]` (a call off a terminal names `yes=true`). The draft rides the door with no verb word: the flag names the pull, and an ACTION verb beside it refuses.",
+            "  The verb first asks the vessel which bags hold the tiddler (a title no bag holds answers `not found in any bag` and exits 5), then asks a terminal `Proceed? [y/N]` (a call off a terminal names `yes=true`). The address names the pull, so no verb word rides beside it.",
             "",
             "Examples:",
-            "  $tw.lares.call(\"carriage.draft.pulls\", {\"draft\": true, \"uri\": \"lar:///ha.ka.ba/lares/docs/pono/example\"})    # copy the tiddler into the active wiki's draft",
-            "  $tw.lares.call(\"carriage.draft.pulls\", {\"draft\": true, \"uri\": \"lar:///ha.ka.ba/lares/docs/pono/example\", \"to\": \"lar:///ha.ka.ba/wikis/lares/working\"})    # copy it into the draft bag named",
+            "  $tw.lares.call(\"carriage.draft.pulls\", {\"uri\": \"lar:///ha.ka.ba/lares/docs/pono/example\"})    # copy the tiddler into the active wiki's draft",
+            "  $tw.lares.call(\"carriage.draft.pulls\", {\"uri\": \"lar:///ha.ka.ba/lares/docs/pono/example\", \"to\": \"lar:///ha.ka.ba/wikis/lares/working\"})    # copy it into the draft bag named",
             "",
             "Arguments:",
             "  uri <lar-address>  the tiddler to pull, by its lar: address",
@@ -7771,7 +7771,7 @@
           "whole": [
             "Pull a tiddler from a lower bag into a writable draft",
             "`lares lar:///carriage.draft.pulls uri=<uri>` copies a tiddler that currently resolves from a lower bag into a writable draft bag (the active wiki's draft by default, or the bag `to=` names). The source bag stays intact and writes no tombstone; the new copy overlays the original through the composite's priority. Edit the draft, then land it in another bag with a residency action (`lares lar:///carriage.bag.moves`, `lares lar:///carriage.bag.copies`).",
-            "The verb first asks the vessel which bags hold the tiddler (a title no bag holds answers `not found in any bag` and exits 5), then asks a terminal `Proceed? [y/N]` (a call off a terminal names `yes=true`). The draft rides the door with no verb word: the flag names the pull, and an ACTION verb beside it refuses.",
+            "The verb first asks the vessel which bags hold the tiddler (a title no bag holds answers `not found in any bag` and exits 5), then asks a terminal `Proceed? [y/N]` (a call off a terminal names `yes=true`). The address names the pull, so no verb word rides beside it.",
             "Gate (the carrier's testimony; the door checks): write: a write into the draft layer; a terminal asks y/N unless yes=true rides, and a JSON call off a terminal refuses without it.",
             "Refuses: usage · not-found.",
             "Answers band: drafted · aborted.",
@@ -7794,7 +7794,7 @@
           "#/head": [
             "  the pull-into-draft ceremony: a lower bag's tiddler gains a writable copy above it",
             "  `lares lar:///carriage.draft.pulls uri=<uri>` copies a tiddler that currently resolves from a lower bag into a writable draft bag (the active wiki's draft by default, or the bag `to=` names). The source bag stays intact and writes no tombstone; the new copy overlays the original through the composite's priority. Edit the draft, then land it in another bag with a residency action (`lares lar:///carriage.bag.moves`, `lares lar:///carriage.bag.copies`).",
-            "  The verb first asks the vessel which bags hold the tiddler (a title no bag holds answers `not found in any bag` and exits 5), then asks a terminal `Proceed? [y/N]` (a call off a terminal names `yes=true`). The draft rides the door with no verb word: the flag names the pull, and an ACTION verb beside it refuses."
+            "  The verb first asks the vessel which bags hold the tiddler (a title no bag holds answers `not found in any bag` and exits 5), then asks a terminal `Proceed? [y/N]` (a call off a terminal names `yes=true`). The address names the pull, so no verb word rides beside it."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -7803,8 +7803,8 @@
             "  not-found  no bag holds the tiddler; the verb exits 5 and names it"
           ],
           "#/shows": [
-            "  <$ draft=\"yes\" uri=\"lar:///ha.ka.ba/lares/docs/pono/example\"/>    # copy the tiddler into the active wiki's draft",
-            "  <$ draft=\"yes\" uri=\"lar:///ha.ka.ba/lares/docs/pono/example\" to=\"lar:///ha.ka.ba/wikis/lares/working\"/>    # copy it into the draft bag named"
+            "  <$ uri=\"lar:///ha.ka.ba/lares/docs/pono/example\"/>    # copy the tiddler into the active wiki's draft",
+            "  <$ uri=\"lar:///ha.ka.ba/lares/docs/pono/example\" to=\"lar:///ha.ka.ba/wikis/lares/working\"/>    # copy it into the draft bag named"
           ],
           "#/skins": [
             "  cli: lares lar:///carriage.draft.pulls"
@@ -7824,11 +7824,11 @@
             "",
             "  the pull-into-draft ceremony: a lower bag's tiddler gains a writable copy above it",
             "  `lares lar:///carriage.draft.pulls uri=<uri>` copies a tiddler that currently resolves from a lower bag into a writable draft bag (the active wiki's draft by default, or the bag `to=` names). The source bag stays intact and writes no tombstone; the new copy overlays the original through the composite's priority. Edit the draft, then land it in another bag with a residency action (`lares lar:///carriage.bag.moves`, `lares lar:///carriage.bag.copies`).",
-            "  The verb first asks the vessel which bags hold the tiddler (a title no bag holds answers `not found in any bag` and exits 5), then asks a terminal `Proceed? [y/N]` (a call off a terminal names `yes=true`). The draft rides the door with no verb word: the flag names the pull, and an ACTION verb beside it refuses.",
+            "  The verb first asks the vessel which bags hold the tiddler (a title no bag holds answers `not found in any bag` and exits 5), then asks a terminal `Proceed? [y/N]` (a call off a terminal names `yes=true`). The address names the pull, so no verb word rides beside it.",
             "",
             "Examples:",
-            "  <$ draft=\"yes\" uri=\"lar:///ha.ka.ba/lares/docs/pono/example\"/>    # copy the tiddler into the active wiki's draft",
-            "  <$ draft=\"yes\" uri=\"lar:///ha.ka.ba/lares/docs/pono/example\" to=\"lar:///ha.ka.ba/wikis/lares/working\"/>    # copy it into the draft bag named",
+            "  <$ uri=\"lar:///ha.ka.ba/lares/docs/pono/example\"/>    # copy the tiddler into the active wiki's draft",
+            "  <$ uri=\"lar:///ha.ka.ba/lares/docs/pono/example\" to=\"lar:///ha.ka.ba/wikis/lares/working\"/>    # copy it into the draft bag named",
             "",
             "Arguments:",
             "  uri <lar-address>  the tiddler to pull, by its lar: address",
@@ -86285,7 +86285,7 @@
       ]
     }
   },
-  "hash": "sha256-11a7281b732b4082aca17834fce81aed52ce2c75ad2227a4a3372e078d810af4",
+  "hash": "sha256-63b8423b2962ff00db76d183e2cc7fa896fb0c4a3945096691f4642c4f0fbb75",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -86862,9 +86862,9 @@
     "lar:///ha.ka.ba/lares/afford/carriage.draft.pulls#/answers": "!! answers ~ drafted · aborted\n\n```memetic-wikitext\n<<has entity=`band` name=`drafted` params=`exit/0 fields/[[tiddler fromBag toBag status receipt]] ~ the copy landed in the draft bag; the source stays intact`>>\n<<has entity=`band` name=`aborted` params=`exit/0 ~ the person answered no at the prompt`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.draft.pulls#/edges": "!! edges ~ affordance · residency-model\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lararium/api/residency-model`>>",
     "lar:///ha.ka.ba/lares/afford/carriage.draft.pulls#/gate": "!! gate ~ write\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`write` params=`who/seat-or-hand ~ a write into the draft layer; a terminal asks y/N unless yes=true rides, and a JSON call off a terminal refuses without it`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/carriage.draft.pulls#/head": "! carriage.draft.pulls ~ the pull-into-draft ceremony: a lower bag's tiddler gains a writable copy above it\n\n`lares lar:///carriage.draft.pulls uri=<uri>` copies a tiddler that currently resolves from a lower bag into a writable draft bag (the active wiki's draft by default, or the bag `to=` names). The source bag stays intact and writes no tombstone; the new copy overlays the original through the composite's priority. Edit the draft, then land it in another bag with a residency action (`lares lar:///carriage.bag.moves`, `lares lar:///carriage.bag.copies`).\n\nThe verb first asks the vessel which bags hold the tiddler (a title no bag holds answers `not found in any bag` and exits 5), then asks a terminal `Proceed? [y/N]` (a call off a terminal names `yes=true`). The draft rides the door with no verb word: the flag names the pull, and an ACTION verb beside it refuses.",
+    "lar:///ha.ka.ba/lares/afford/carriage.draft.pulls#/head": "! carriage.draft.pulls ~ the pull-into-draft ceremony: a lower bag's tiddler gains a writable copy above it\n\n`lares lar:///carriage.draft.pulls uri=<uri>` copies a tiddler that currently resolves from a lower bag into a writable draft bag (the active wiki's draft by default, or the bag `to=` names). The source bag stays intact and writes no tombstone; the new copy overlays the original through the composite's priority. Edit the draft, then land it in another bag with a residency action (`lares lar:///carriage.bag.moves`, `lares lar:///carriage.bag.copies`).\n\nThe verb first asks the vessel which bags hold the tiddler (a title no bag holds answers `not found in any bag` and exits 5), then asks a terminal `Proceed? [y/N]` (a call off a terminal names `yes=true`). The address names the pull, so no verb word rides beside it.",
     "lar:///ha.ka.ba/lares/afford/carriage.draft.pulls#/refuses": "!! refuses ~ usage · not-found\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[carriage.draft.pulls uri/<uri>]] ~ the tiddler's address stands required`>>\n<<has entity=`refusal` name=`not-found` params=`~ no bag holds the tiddler; the verb exits 5 and names it`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/carriage.draft.pulls#/shows": "!! shows ~ pull-a-draft · pull-into-a-bag\n\n```memetic-wikitext\n<<has entity=`example` name=`pull-a-draft` params=`draft/true uri/lar:///ha.ka.ba/lares/docs/pono/example ~ copy the tiddler into the active wiki's draft`>>\n<<has entity=`example` name=`pull-into-a-bag` params=`draft/true uri/lar:///ha.ka.ba/lares/docs/pono/example to/lar:///ha.ka.ba/wikis/lares/working ~ copy it into the draft bag named`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/carriage.draft.pulls#/shows": "!! shows ~ pull-a-draft · pull-into-a-bag\n\n```memetic-wikitext\n<<has entity=`example` name=`pull-a-draft` params=`uri/lar:///ha.ka.ba/lares/docs/pono/example ~ copy the tiddler into the active wiki's draft`>>\n<<has entity=`example` name=`pull-into-a-bag` params=`uri/lar:///ha.ka.ba/lares/docs/pono/example to/lar:///ha.ka.ba/wikis/lares/working ~ copy it into the draft bag named`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.draft.pulls#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/carriage.draft.pulls#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/carriage.draft.pulls#/skins/cli": "!!! lares lar:///carriage.draft.pulls\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host grammar/call spells/[[lares lar:///carriage.draft.pulls]] ~ the terminal; the pull rides by its address through the call door`>>\n```",
