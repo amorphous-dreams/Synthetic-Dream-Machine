@@ -146,6 +146,8 @@ async function cmdCosign(args: ParsedArgs): Promise<number> {
     try { text = readFileSync(from, "utf8"); } catch { console.error(`refused: cannot read ${from}`); return 1; }
   }
   if (text === undefined) return usage(args, "hand in the partial: its JSON text, or from=<file>");
+  // THE ACT ID RIDES act-cid=: a bare act= would read as no confirmation and fall to the read, so it refuses by name.
+  if (args.options["act"] !== undefined) return usage(args, `the act id rides act-cid= (act-cid=${args.options["act"]}); act= names no param here`);
   let partial: unknown;
   try { partial = JSON.parse(text.trim()); }
   catch { console.error("refused: the input must hold ONE JSON partial and nothing else"); return 1; }
