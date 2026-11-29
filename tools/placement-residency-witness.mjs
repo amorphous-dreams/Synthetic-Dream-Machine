@@ -59,12 +59,15 @@ console.log("placement-residency-witness: the secret home takes every secret wri
 const mesh = await import("../packages/lararium-mesh/dist/index.js");
 const { daemonDiskMirrors } = await import("../packages/lararium-node/dist/src/bag-paths.js");
 const families = {
-  summons: mesh.SUMMONS_URI_PREFIX, outcomes: mesh.OUTCOME_URI_PREFIX, effects: mesh.EFFECT_URI_PREFIX,
-  "ward audits": mesh.WARD_AUDIT_URI_PREFIX, mailbox: mesh.MAILBOX_URI_PREFIX,
-  "lease epochs": mesh.leaseEpochPrefix("witness"),
+  outcomes: mesh.OUTCOME_URI_PREFIX, effects: mesh.EFFECT_URI_PREFIX,
 };
 for (const [family, prefix] of Object.entries(families)) {
   if (typeof prefix !== "string" || !prefix.startsWith(`${mesh.CONTROL_HOME_ID}/`)) throw new Error(`control family ${family} titles outside the control home: ${prefix}`);
+}
+// The fixed-title families (floor pins, lease slots, device pointers) title under the vessel's state, its secret home.
+const stateFamilies = { "floor pins": mesh.FLOOR_PIN_PREFIX, "lease epochs": mesh.leaseEpochPrefix("witness"), "daemon slots": mesh.DAEMON_SLOT_TITLE_ROOT, "daemon canons": mesh.DAEMON_CANON_TITLE_ROOT };
+for (const [family, prefix] of Object.entries(stateFamilies)) {
+  if (typeof prefix !== "string" || !prefix.startsWith(`${mesh.SECRET_HOME_ID}/`)) throw new Error(`state family ${family} titles outside the vessel state: ${prefix}`);
 }
 const PRIVATE_HOMES = new Set([mesh.CONTROL_HOME_ID, mesh.SECRET_HOME_ID, mesh.DAEMON_BAG_ID]);
 const F = "123e4567-e89b-42d3-a456-426614174000";
@@ -77,21 +80,23 @@ for (const face of [{ relation: F, segment: "witness" }, null]) {
     if (PRIVATE_HOMES.has(mirror.bagId)) throw new Error(`a daemon mirror names a private home by placement: ${mirror.bagId} -> ${mirror.mirrorRoot}`);
   }
 }
+// Ward alerts and realm feeds do not append unread per-event ledger titles.
+if (/WARD_AUDIT_URI_PREFIX|auditTitle/.test(read("packages/lararium-tw5/src/worker-data-verbs.ts"))) throw new Error("ward alert writes an audit title");
+if (/REALM_FEED_RECEIPT_PREFIX|ledger\/realm-feed\//.test(read("packages/lararium-tw5/src/cabal-realm-verbs.ts"))) throw new Error("realm feed writes a receipt title");
+// No remote summons channel stands: nothing titles a summons, and the dispatcher scans none.
+if (/SUMMONS_URI_PREFIX|heedSummons/.test(read("packages/lararium-tw5/src/verb-dispatcher.ts") + read("packages/lararium-mesh/src/verb-tiddler.ts"))) throw new Error("a summons channel still stands");
+
 // Each control writer names the control store, never a wiki layer or the daemon document.
 const controlWriters = [
   ["packages/lararium-tw5/src/verb-vm.ts", /await control\.put\(row, origin\)/, /daemon\.put\(/],
-  ["packages/lararium-tw5/src/worker-data-verbs.ts", /await control\.put\(/, /composite\.put\(\s*\{ tiddler: \{ title: auditTitle/],
-  ["packages/lararium-tw5/src/verb-summons.ts", /opts\.control\.tombstoneInBag/, /opts\.daemon\./],
-  ["packages/lararium-node/src/vessel-mailbox.ts", /\{ bag: CONTROL_HOME_ID \}/, /DAEMON_BAG_ID/],
+  ["packages/lararium-node/src/vessel-mailbox.ts", /updateCustodyRecord\("identity", MAILBOX_FILE/, /CONTROL_HOME_ID|DAEMON_BAG_ID/],
+  // The swarm's records rest in the vessel's sealed custody row, and the node composition hands the swarm door that row.
+  ["packages/lararium-node/src/swarm-wiki.ts", /updateCustodyRecord\("identity", SWARM_RECORDS_FILE/, /DAEMON_BAG_ID|CONTROL_HOME_ID|DocHandle/],
+  ["packages/lararium-node/src/open-node-vessel.ts", /swarmWiki: custodySwarmWiki\(\)/, /controlSwarmWiki/],
+  ["packages/lararium-keyhive/src/lease-frontier.ts", /storeForBag\(VESSEL_STATE_HOME\)/, /DAEMON_BAG_ID|CONTROL_HOME_ID/],
   // The verb door's only control write: the verdict-row bound's retract, handed the control home by the seat.
   ["packages/lararium-node/src/uds-channel/seat.ts", /boundVerdictRows\(\{ composite, bagId: CONTROL_HOME_ID,/, /wikiSlotUri\("daemon", "working"\)/],
   ["packages/lararium-node/src/uds-channel/row-bound.ts", /storeForBag\(a\.bagId\)/, /wikiSlotUri|DAEMON_BAG_ID/],
-  // The swarm wiki writes into the control document it is handed (`docSwarmWiki`, one composition in the mesh), the node
-  // re-exports it as `controlSwarmWiki`, and every node composition hands it the control document, never another.
-  ["packages/lararium-mesh/src/doc-swarm-wiki.ts", /export function docSwarmWiki\(controlDoc: /, /daemonSwarmWiki|DAEMON_BAG_ID/],
-  ["packages/lararium-node/src/swarm-wiki.ts", /export \{ docSwarmWiki as controlSwarmWiki \} from "@lararium\/mesh\/doc-swarm-wiki"/, /daemonSwarmWiki/],
-  ["packages/lararium-node/src/open-node-vessel.ts", /controlSwarmWiki\(readControlDoc\)/, /controlSwarmWiki\((?!readControlDoc\))/],
-  ["packages/lararium-keyhive/src/lease-frontier.ts", /storeForBag\(CONTROL_HOME_ID\)/, /DAEMON_BAG_ID/],
 ];
 for (const [path, must, mustNot] of controlWriters) {
   const text = read(path);

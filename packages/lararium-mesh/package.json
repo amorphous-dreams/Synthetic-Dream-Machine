@@ -480,10 +480,6 @@
       "import": "./dist/doc-load-probe-contract.js",
       "types": "./dist/doc-load-probe-contract.d.ts"
     },
-    "./doc-swarm-wiki": {
-      "import": "./dist/doc-swarm-wiki.js",
-      "types": "./dist/doc-swarm-wiki.d.ts"
-    },
     "./doctor-sweep": {
       "import": "./dist/doctor-sweep.js",
       "types": "./dist/doctor-sweep.d.ts"
@@ -1231,6 +1227,10 @@
     "./secret-home": {
       "import": "./dist/secret-home.js",
       "types": "./dist/secret-home.d.ts"
+    },
+    "./vessel-state": {
+      "import": "./dist/vessel-state.js",
+      "types": "./dist/vessel-state.d.ts"
     },
     "./secret-shapes": {
       "import": "./dist/secret-shapes.js",
