@@ -4059,7 +4059,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.bag.tends"
     },
     "lar:///carriage.bundle.exports": {
-      "bcc": "ni:///sha-256;jq8MF7wo_9Ouhe9Vd_JAfe58q0GLpJibTRyPCyNWcLU",
+      "bcc": "ni:///sha-256;ermx9pT4N8p5w_zVlORYN08RvrCr9bgGpEYws7kvgHA",
       "calls": {
         "cli": [
           "lares export ./house-keep",
@@ -4094,7 +4094,7 @@
           "#/head": [
             "  the keep: authored memory leaves the house as a sealed, verified bundle",
             "  `export <dest>` carries the operator's AUTHORED memory out before a re-founding. It writes a bundle outside the house root and the workspace: the daemon mount's wiki working carriers, the kāpae shadows and canon carriers, its kahua stage heads, draft recovery files, consented temp carriers, and house-minted bags, with a roster (the re-declare list of pet-names, Handles and chair labels, plus the share rows) sealed under the house's keep key (`<config>/keep-key`). Faces ride by path key, never by a key or a face relation, and the verb reads every byte back against its manifest before it answers.",
-            "  It waits for a settled projection: an unsettled carrier or a held save refuses by name unless `accept-omissions=true` names the bundle partial, and the manifest records each omission. A face whose live stage will not read cuts with no flag: its files travel, its standing heads stay behind as a counted `face-unread` omission, and this terminal alone names the face. Sensoriums never travel (they survive where they stand), and neither does the daemon document or the control document. The bundle rests UNENCRYPTED, private memory as plain files: keep it on a disk only you hold, and remove it once imported."
+            "  It waits for a settled projection: an unsettled carrier or a held save refuses by name unless `accept-omissions=true` names the bundle partial, and the manifest records each omission. A face whose live stage will not read cuts with no flag: its files travel, its standing heads stay behind as a counted `face-unread` omission, and this terminal alone names the face. Sensoriums never travel (they survive where they stand), and neither does the daemon document or the secret home. The bundle rests UNENCRYPTED, private memory as plain files: keep it on a disk only you hold, and remove it once imported."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -4124,7 +4124,7 @@
             "",
             "  the keep: authored memory leaves the house as a sealed, verified bundle",
             "  `export <dest>` carries the operator's AUTHORED memory out before a re-founding. It writes a bundle outside the house root and the workspace: the daemon mount's wiki working carriers, the kāpae shadows and canon carriers, its kahua stage heads, draft recovery files, consented temp carriers, and house-minted bags, with a roster (the re-declare list of pet-names, Handles and chair labels, plus the share rows) sealed under the house's keep key (`<config>/keep-key`). Faces ride by path key, never by a key or a face relation, and the verb reads every byte back against its manifest before it answers.",
-            "  It waits for a settled projection: an unsettled carrier or a held save refuses by name unless `accept-omissions=true` names the bundle partial, and the manifest records each omission. A face whose live stage will not read cuts with no flag: its files travel, its standing heads stay behind as a counted `face-unread` omission, and this terminal alone names the face. Sensoriums never travel (they survive where they stand), and neither does the daemon document or the control document. The bundle rests UNENCRYPTED, private memory as plain files: keep it on a disk only you hold, and remove it once imported.",
+            "  It waits for a settled projection: an unsettled carrier or a held save refuses by name unless `accept-omissions=true` names the bundle partial, and the manifest records each omission. A face whose live stage will not read cuts with no flag: its files travel, its standing heads stay behind as a counted `face-unread` omission, and this terminal alone names the face. Sensoriums never travel (they survive where they stand), and neither does the daemon document or the secret home. The bundle rests UNENCRYPTED, private memory as plain files: keep it on a disk only you hold, and remove it once imported.",
             "",
             "Examples:",
             "  lares export ./house-keep    # write the bundle and read it back whole",
@@ -4175,7 +4175,7 @@
           "#/head": [
             "  the keep: authored memory leaves the house as a sealed, verified bundle",
             "  `export <dest>` carries the operator's AUTHORED memory out before a re-founding. It writes a bundle outside the house root and the workspace: the daemon mount's wiki working carriers, the kāpae shadows and canon carriers, its kahua stage heads, draft recovery files, consented temp carriers, and house-minted bags, with a roster (the re-declare list of pet-names, Handles and chair labels, plus the share rows) sealed under the house's keep key (`<config>/keep-key`). Faces ride by path key, never by a key or a face relation, and the verb reads every byte back against its manifest before it answers.",
-            "  It waits for a settled projection: an unsettled carrier or a held save refuses by name unless `accept-omissions=true` names the bundle partial, and the manifest records each omission. A face whose live stage will not read cuts with no flag: its files travel, its standing heads stay behind as a counted `face-unread` omission, and this terminal alone names the face. Sensoriums never travel (they survive where they stand), and neither does the daemon document or the control document. The bundle rests UNENCRYPTED, private memory as plain files: keep it on a disk only you hold, and remove it once imported."
+            "  It waits for a settled projection: an unsettled carrier or a held save refuses by name unless `accept-omissions=true` names the bundle partial, and the manifest records each omission. A face whose live stage will not read cuts with no flag: its files travel, its standing heads stay behind as a counted `face-unread` omission, and this terminal alone names the face. Sensoriums never travel (they survive where they stand), and neither does the daemon document or the secret home. The bundle rests UNENCRYPTED, private memory as plain files: keep it on a disk only you hold, and remove it once imported."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -4205,7 +4205,7 @@
             "",
             "  the keep: authored memory leaves the house as a sealed, verified bundle",
             "  `export <dest>` carries the operator's AUTHORED memory out before a re-founding. It writes a bundle outside the house root and the workspace: the daemon mount's wiki working carriers, the kāpae shadows and canon carriers, its kahua stage heads, draft recovery files, consented temp carriers, and house-minted bags, with a roster (the re-declare list of pet-names, Handles and chair labels, plus the share rows) sealed under the house's keep key (`<config>/keep-key`). Faces ride by path key, never by a key or a face relation, and the verb reads every byte back against its manifest before it answers.",
-            "  It waits for a settled projection: an unsettled carrier or a held save refuses by name unless `accept-omissions=true` names the bundle partial, and the manifest records each omission. A face whose live stage will not read cuts with no flag: its files travel, its standing heads stay behind as a counted `face-unread` omission, and this terminal alone names the face. Sensoriums never travel (they survive where they stand), and neither does the daemon document or the control document. The bundle rests UNENCRYPTED, private memory as plain files: keep it on a disk only you hold, and remove it once imported.",
+            "  It waits for a settled projection: an unsettled carrier or a held save refuses by name unless `accept-omissions=true` names the bundle partial, and the manifest records each omission. A face whose live stage will not read cuts with no flag: its files travel, its standing heads stay behind as a counted `face-unread` omission, and this terminal alone names the face. Sensoriums never travel (they survive where they stand), and neither does the daemon document or the secret home. The bundle rests UNENCRYPTED, private memory as plain files: keep it on a disk only you hold, and remove it once imported.",
             "",
             "Examples:",
             "  $tw.lares.call(\"carriage.bundle.exports\", {\"dest\": \"./house-keep\"})    # write the bundle and read it back whole",
@@ -4247,7 +4247,7 @@
           "whole": [
             "Carry authored memory out of the house before a re-founding",
             "`export <dest>` carries the operator's AUTHORED memory out before a re-founding. It writes a bundle outside the house root and the workspace: the daemon mount's wiki working carriers, the kāpae shadows and canon carriers, its kahua stage heads, draft recovery files, consented temp carriers, and house-minted bags, with a roster (the re-declare list of pet-names, Handles and chair labels, plus the share rows) sealed under the house's keep key (`<config>/keep-key`). Faces ride by path key, never by a key or a face relation, and the verb reads every byte back against its manifest before it answers.",
-            "It waits for a settled projection: an unsettled carrier or a held save refuses by name unless `accept-omissions=true` names the bundle partial, and the manifest records each omission. A face whose live stage will not read cuts with no flag: its files travel, its standing heads stay behind as a counted `face-unread` omission, and this terminal alone names the face. Sensoriums never travel (they survive where they stand), and neither does the daemon document or the control document. The bundle rests UNENCRYPTED, private memory as plain files: keep it on a disk only you hold, and remove it once imported.",
+            "It waits for a settled projection: an unsettled carrier or a held save refuses by name unless `accept-omissions=true` names the bundle partial, and the manifest records each omission. A face whose live stage will not read cuts with no flag: its files travel, its standing heads stay behind as a counted `face-unread` omission, and this terminal alone names the face. Sensoriums never travel (they survive where they stand), and neither does the daemon document or the secret home. The bundle rests UNENCRYPTED, private memory as plain files: keep it on a disk only you hold, and remove it once imported.",
             "Gate (the carrier's testimony; the door checks): read: the verb reads private memory out of the house as plain files; a person runs it at their own terminal. keep-key: the roster seals under the house's keep key, <config>/keep-key.",
             "Refuses: usage · bundle-refused.",
             "Answers band: written · refused.",
@@ -4271,7 +4271,7 @@
           "#/head": [
             "  the keep: authored memory leaves the house as a sealed, verified bundle",
             "  `export <dest>` carries the operator's AUTHORED memory out before a re-founding. It writes a bundle outside the house root and the workspace: the daemon mount's wiki working carriers, the kāpae shadows and canon carriers, its kahua stage heads, draft recovery files, consented temp carriers, and house-minted bags, with a roster (the re-declare list of pet-names, Handles and chair labels, plus the share rows) sealed under the house's keep key (`<config>/keep-key`). Faces ride by path key, never by a key or a face relation, and the verb reads every byte back against its manifest before it answers.",
-            "  It waits for a settled projection: an unsettled carrier or a held save refuses by name unless `accept-omissions=true` names the bundle partial, and the manifest records each omission. A face whose live stage will not read cuts with no flag: its files travel, its standing heads stay behind as a counted `face-unread` omission, and this terminal alone names the face. Sensoriums never travel (they survive where they stand), and neither does the daemon document or the control document. The bundle rests UNENCRYPTED, private memory as plain files: keep it on a disk only you hold, and remove it once imported."
+            "  It waits for a settled projection: an unsettled carrier or a held save refuses by name unless `accept-omissions=true` names the bundle partial, and the manifest records each omission. A face whose live stage will not read cuts with no flag: its files travel, its standing heads stay behind as a counted `face-unread` omission, and this terminal alone names the face. Sensoriums never travel (they survive where they stand), and neither does the daemon document or the secret home. The bundle rests UNENCRYPTED, private memory as plain files: keep it on a disk only you hold, and remove it once imported."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -4301,7 +4301,7 @@
             "",
             "  the keep: authored memory leaves the house as a sealed, verified bundle",
             "  `export <dest>` carries the operator's AUTHORED memory out before a re-founding. It writes a bundle outside the house root and the workspace: the daemon mount's wiki working carriers, the kāpae shadows and canon carriers, its kahua stage heads, draft recovery files, consented temp carriers, and house-minted bags, with a roster (the re-declare list of pet-names, Handles and chair labels, plus the share rows) sealed under the house's keep key (`<config>/keep-key`). Faces ride by path key, never by a key or a face relation, and the verb reads every byte back against its manifest before it answers.",
-            "  It waits for a settled projection: an unsettled carrier or a held save refuses by name unless `accept-omissions=true` names the bundle partial, and the manifest records each omission. A face whose live stage will not read cuts with no flag: its files travel, its standing heads stay behind as a counted `face-unread` omission, and this terminal alone names the face. Sensoriums never travel (they survive where they stand), and neither does the daemon document or the control document. The bundle rests UNENCRYPTED, private memory as plain files: keep it on a disk only you hold, and remove it once imported.",
+            "  It waits for a settled projection: an unsettled carrier or a held save refuses by name unless `accept-omissions=true` names the bundle partial, and the manifest records each omission. A face whose live stage will not read cuts with no flag: its files travel, its standing heads stay behind as a counted `face-unread` omission, and this terminal alone names the face. Sensoriums never travel (they survive where they stand), and neither does the daemon document or the secret home. The bundle rests UNENCRYPTED, private memory as plain files: keep it on a disk only you hold, and remove it once imported.",
             "",
             "Examples:",
             "  <$ dest=\"./house-keep\"/>    # write the bundle and read it back whole",
@@ -56995,7 +56995,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.approval.signs"
     },
     "lar:///realm.bag.shares": {
-      "bcc": "ni:///sha-256;3ccTvLWLNUmZExJHM60QK-sqVuvZsB5w3vqhdBQbiV0",
+      "bcc": "ni:///sha-256;bj8bcbvcDgTL4UoXVA4Pc-aTJNAhisly3tm3lA7faLs",
       "calls": {
         "cli": [
           "lares bag share lares read='Lares Alpha' note='the review face reads the lares bag'",
@@ -57026,7 +57026,7 @@
         "note": "why the row stands",
         "read": "face pet-names added to the readers",
         "read_remove": "face pet-names taken out of the readers",
-        "remove": "unshare: the row leaves the file and the control document",
+        "remove": "unshare: the row leaves the file and the vessel state",
         "workspace": "refused on a bag (a wiki's workbench rests there); a bag takes none",
         "write": "face pet-names added to the writers",
         "write_remove": "face pet-names taken out of the writers"
@@ -57047,7 +57047,7 @@
           "#/head": [
             "  a bag's share row: names beside names, by reference and never by copy",
             "  A share row says who reads and who writes a bag, by face PET-NAME as a title list (`a b [[c d]]`), `*` for every face, or empty; `hN` and `face=N` resolve to that face's pet-name (`face=` adds face N to the readers), so a row always names faces by pet-name. A line names its DELTA: `read=` and `write=` add names beside the standing ones and never replace a list, `read-remove=` and `write-remove=` take names out (each taken-out face's landed grant revokes; a face standing shut keeps the row as it stood, named), and what the line leaves unnamed (the other list, the note, the owner) stands, so the same line twice changes nothing. `list=true` shows every row and the one resolver's answer per bag (with `json=true`, each row AS WRITTEN beside the resolver's answer); `remove=true` unshares the row.",
-            "  The row writes through to `$LAR_ROOT/config/share.tid` (it survives a re-founding; a person edits it by hand, and the next boot reconciles it in, the file winning) and, with a vessel standing, into the control document (`share-set`); then the operator's hand lands it (`share-apply`): each lit grantee takes the bag's row by reference and a delegation from the owner's hive, and a grant whose face stands shut waits behind an opaque flag until it lights. ONE ROW PER SLUG: a wiki row standing for the slug refuses `share-kind-standing`, and nothing writes. Sharing rides by reference and delegation, never a copy."
+            "  The row writes through to `$LAR_ROOT/config/share.tid` (it survives a re-founding; a person edits it by hand, and the next boot reconciles it in, the file winning) and, with a vessel standing, into the vessel's fixed-title state (`share-set`); then the operator's hand lands it (`share-apply`): each lit grantee takes the bag's row by reference and a delegation from the owner's hive, and a grant whose face stands shut waits behind an opaque flag until it lights. ONE ROW PER SLUG: a wiki row standing for the slug refuses `share-kind-standing`, and nothing writes. Sharing rides by reference and delegation, never a copy."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -57061,7 +57061,7 @@
             "  lares bag share lares read='Lares Alpha' note='the review face reads the lares bag'    # add one reader beside the standing ones",
             "  lares bag share lares read-remove='Lares Alpha'    # take a name out; its landed grant revokes",
             "  lares bag share list=true    # every row and the resolver's answer per bag",
-            "  lares bag share lares remove=true    # the row leaves the file and the control document"
+            "  lares bag share lares remove=true    # the row leaves the file and the vessel state"
           ],
           "#/skins": [
             "  cli: lares bag share"
@@ -57075,7 +57075,7 @@
             "  note <words>  why the row stands",
             "  face <handle-index>  add face N to the readers, by its handle index",
             "  list  show every row and the resolver's answer per bag",
-            "  remove  unshare: the row leaves the file and the control document",
+            "  remove  unshare: the row leaves the file and the vessel state",
             "  workspace <name>  refused on a bag (a wiki's workbench rests there); a bag takes none"
           ],
           "line": [
@@ -57088,13 +57088,13 @@
             "",
             "  a bag's share row: names beside names, by reference and never by copy",
             "  A share row says who reads and who writes a bag, by face PET-NAME as a title list (`a b [[c d]]`), `*` for every face, or empty; `hN` and `face=N` resolve to that face's pet-name (`face=` adds face N to the readers), so a row always names faces by pet-name. A line names its DELTA: `read=` and `write=` add names beside the standing ones and never replace a list, `read-remove=` and `write-remove=` take names out (each taken-out face's landed grant revokes; a face standing shut keeps the row as it stood, named), and what the line leaves unnamed (the other list, the note, the owner) stands, so the same line twice changes nothing. `list=true` shows every row and the one resolver's answer per bag (with `json=true`, each row AS WRITTEN beside the resolver's answer); `remove=true` unshares the row.",
-            "  The row writes through to `$LAR_ROOT/config/share.tid` (it survives a re-founding; a person edits it by hand, and the next boot reconciles it in, the file winning) and, with a vessel standing, into the control document (`share-set`); then the operator's hand lands it (`share-apply`): each lit grantee takes the bag's row by reference and a delegation from the owner's hive, and a grant whose face stands shut waits behind an opaque flag until it lights. ONE ROW PER SLUG: a wiki row standing for the slug refuses `share-kind-standing`, and nothing writes. Sharing rides by reference and delegation, never a copy.",
+            "  The row writes through to `$LAR_ROOT/config/share.tid` (it survives a re-founding; a person edits it by hand, and the next boot reconciles it in, the file winning) and, with a vessel standing, into the vessel's fixed-title state (`share-set`); then the operator's hand lands it (`share-apply`): each lit grantee takes the bag's row by reference and a delegation from the owner's hive, and a grant whose face stands shut waits behind an opaque flag until it lights. ONE ROW PER SLUG: a wiki row standing for the slug refuses `share-kind-standing`, and nothing writes. Sharing rides by reference and delegation, never a copy.",
             "",
             "Examples:",
             "  lares bag share lares read='Lares Alpha' note='the review face reads the lares bag'    # add one reader beside the standing ones",
             "  lares bag share lares read-remove='Lares Alpha'    # take a name out; its landed grant revokes",
             "  lares bag share list=true    # every row and the resolver's answer per bag",
-            "  lares bag share lares remove=true    # the row leaves the file and the control document",
+            "  lares bag share lares remove=true    # the row leaves the file and the vessel state",
             "",
             "Flags:",
             "  <bag>  the bag the row names",
@@ -57105,7 +57105,7 @@
             "  note <words>  why the row stands",
             "  face <handle-index>  add face N to the readers, by its handle index",
             "  list  show every row and the resolver's answer per bag",
-            "  remove  unshare: the row leaves the file and the control document",
+            "  remove  unshare: the row leaves the file and the vessel state",
             "  workspace <name>  refused on a bag (a wiki's workbench rests there); a bag takes none",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -57148,7 +57148,7 @@
           "#/head": [
             "  a bag's share row: names beside names, by reference and never by copy",
             "  A share row says who reads and who writes a bag, by face PET-NAME as a title list (`a b [[c d]]`), `*` for every face, or empty; `hN` and `face=N` resolve to that face's pet-name (`face=` adds face N to the readers), so a row always names faces by pet-name. A line names its DELTA: `read=` and `write=` add names beside the standing ones and never replace a list, `read-remove=` and `write-remove=` take names out (each taken-out face's landed grant revokes; a face standing shut keeps the row as it stood, named), and what the line leaves unnamed (the other list, the note, the owner) stands, so the same line twice changes nothing. `list=true` shows every row and the one resolver's answer per bag (with `json=true`, each row AS WRITTEN beside the resolver's answer); `remove=true` unshares the row.",
-            "  The row writes through to `$LAR_ROOT/config/share.tid` (it survives a re-founding; a person edits it by hand, and the next boot reconciles it in, the file winning) and, with a vessel standing, into the control document (`share-set`); then the operator's hand lands it (`share-apply`): each lit grantee takes the bag's row by reference and a delegation from the owner's hive, and a grant whose face stands shut waits behind an opaque flag until it lights. ONE ROW PER SLUG: a wiki row standing for the slug refuses `share-kind-standing`, and nothing writes. Sharing rides by reference and delegation, never a copy."
+            "  The row writes through to `$LAR_ROOT/config/share.tid` (it survives a re-founding; a person edits it by hand, and the next boot reconciles it in, the file winning) and, with a vessel standing, into the vessel's fixed-title state (`share-set`); then the operator's hand lands it (`share-apply`): each lit grantee takes the bag's row by reference and a delegation from the owner's hive, and a grant whose face stands shut waits behind an opaque flag until it lights. ONE ROW PER SLUG: a wiki row standing for the slug refuses `share-kind-standing`, and nothing writes. Sharing rides by reference and delegation, never a copy."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -57162,7 +57162,7 @@
             "  $tw.lares.call(\"realm.bag.shares\", {\"bag\": \"lares\", \"read\": \"Lares Alpha\", \"note\": \"the review face reads the lares bag\"})    # add one reader beside the standing ones",
             "  $tw.lares.call(\"realm.bag.shares\", {\"bag\": \"lares\", \"read-remove\": \"Lares Alpha\"})    # take a name out; its landed grant revokes",
             "  $tw.lares.call(\"realm.bag.shares\", {\"list\": true})    # every row and the resolver's answer per bag",
-            "  $tw.lares.call(\"realm.bag.shares\", {\"bag\": \"lares\", \"remove\": true})    # the row leaves the file and the control document"
+            "  $tw.lares.call(\"realm.bag.shares\", {\"bag\": \"lares\", \"remove\": true})    # the row leaves the file and the vessel state"
           ],
           "#/skins": [
             "  cli: lares bag share"
@@ -57176,7 +57176,7 @@
             "  note <words>  why the row stands",
             "  face <handle-index>  add face N to the readers, by its handle index",
             "  list  show every row and the resolver's answer per bag",
-            "  remove  unshare: the row leaves the file and the control document",
+            "  remove  unshare: the row leaves the file and the vessel state",
             "  workspace <name>  refused on a bag (a wiki's workbench rests there); a bag takes none"
           ],
           "line": [
@@ -57189,13 +57189,13 @@
             "",
             "  a bag's share row: names beside names, by reference and never by copy",
             "  A share row says who reads and who writes a bag, by face PET-NAME as a title list (`a b [[c d]]`), `*` for every face, or empty; `hN` and `face=N` resolve to that face's pet-name (`face=` adds face N to the readers), so a row always names faces by pet-name. A line names its DELTA: `read=` and `write=` add names beside the standing ones and never replace a list, `read-remove=` and `write-remove=` take names out (each taken-out face's landed grant revokes; a face standing shut keeps the row as it stood, named), and what the line leaves unnamed (the other list, the note, the owner) stands, so the same line twice changes nothing. `list=true` shows every row and the one resolver's answer per bag (with `json=true`, each row AS WRITTEN beside the resolver's answer); `remove=true` unshares the row.",
-            "  The row writes through to `$LAR_ROOT/config/share.tid` (it survives a re-founding; a person edits it by hand, and the next boot reconciles it in, the file winning) and, with a vessel standing, into the control document (`share-set`); then the operator's hand lands it (`share-apply`): each lit grantee takes the bag's row by reference and a delegation from the owner's hive, and a grant whose face stands shut waits behind an opaque flag until it lights. ONE ROW PER SLUG: a wiki row standing for the slug refuses `share-kind-standing`, and nothing writes. Sharing rides by reference and delegation, never a copy.",
+            "  The row writes through to `$LAR_ROOT/config/share.tid` (it survives a re-founding; a person edits it by hand, and the next boot reconciles it in, the file winning) and, with a vessel standing, into the vessel's fixed-title state (`share-set`); then the operator's hand lands it (`share-apply`): each lit grantee takes the bag's row by reference and a delegation from the owner's hive, and a grant whose face stands shut waits behind an opaque flag until it lights. ONE ROW PER SLUG: a wiki row standing for the slug refuses `share-kind-standing`, and nothing writes. Sharing rides by reference and delegation, never a copy.",
             "",
             "Examples:",
             "  $tw.lares.call(\"realm.bag.shares\", {\"bag\": \"lares\", \"read\": \"Lares Alpha\", \"note\": \"the review face reads the lares bag\"})    # add one reader beside the standing ones",
             "  $tw.lares.call(\"realm.bag.shares\", {\"bag\": \"lares\", \"read-remove\": \"Lares Alpha\"})    # take a name out; its landed grant revokes",
             "  $tw.lares.call(\"realm.bag.shares\", {\"list\": true})    # every row and the resolver's answer per bag",
-            "  $tw.lares.call(\"realm.bag.shares\", {\"bag\": \"lares\", \"remove\": true})    # the row leaves the file and the control document",
+            "  $tw.lares.call(\"realm.bag.shares\", {\"bag\": \"lares\", \"remove\": true})    # the row leaves the file and the vessel state",
             "",
             "Arguments:",
             "  bag <slug>  the bag the row names",
@@ -57206,7 +57206,7 @@
             "  note <words>  why the row stands",
             "  face <handle-index>  add face N to the readers, by its handle index",
             "  list  show every row and the resolver's answer per bag",
-            "  remove  unshare: the row leaves the file and the control document",
+            "  remove  unshare: the row leaves the file and the vessel state",
             "  workspace <name>  refused on a bag (a wiki's workbench rests there); a bag takes none",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -57241,7 +57241,7 @@
           "whole": [
             "Name who reads and writes a bag, by face pet name",
             "A share row says who reads and who writes a bag, by face PET-NAME as a title list (`a b [[c d]]`), `*` for every face, or empty; `hN` and `face=N` resolve to that face's pet-name (`face=` adds face N to the readers), so a row always names faces by pet-name. A line names its DELTA: `read=` and `write=` add names beside the standing ones and never replace a list, `read-remove=` and `write-remove=` take names out (each taken-out face's landed grant revokes; a face standing shut keeps the row as it stood, named), and what the line leaves unnamed (the other list, the note, the owner) stands, so the same line twice changes nothing. `list=true` shows every row and the one resolver's answer per bag (with `json=true`, each row AS WRITTEN beside the resolver's answer); `remove=true` unshares the row.",
-            "The row writes through to `$LAR_ROOT/config/share.tid` (it survives a re-founding; a person edits it by hand, and the next boot reconciles it in, the file winning) and, with a vessel standing, into the control document (`share-set`); then the operator's hand lands it (`share-apply`): each lit grantee takes the bag's row by reference and a delegation from the owner's hive, and a grant whose face stands shut waits behind an opaque flag until it lights. ONE ROW PER SLUG: a wiki row standing for the slug refuses `share-kind-standing`, and nothing writes. Sharing rides by reference and delegation, never a copy.",
+            "The row writes through to `$LAR_ROOT/config/share.tid` (it survives a re-founding; a person edits it by hand, and the next boot reconciles it in, the file winning) and, with a vessel standing, into the vessel's fixed-title state (`share-set`); then the operator's hand lands it (`share-apply`): each lit grantee takes the bag's row by reference and a delegation from the owner's hive, and a grant whose face stands shut waits behind an opaque flag until it lights. ONE ROW PER SLUG: a wiki row standing for the slug refuses `share-kind-standing`, and nothing writes. Sharing rides by reference and delegation, never a copy.",
             "Gate (the carrier's testimony; the door checks): hand: a share lands a grant from the owner's hive; a person runs the landing at their own terminal, and an AI harness on its branch refuses by name.",
             "Refuses: share-kind-standing · workspace-refused · share-filter-unsupported.",
             "Answers band: row · list.",
@@ -57264,7 +57264,7 @@
           "#/head": [
             "  a bag's share row: names beside names, by reference and never by copy",
             "  A share row says who reads and who writes a bag, by face PET-NAME as a title list (`a b [[c d]]`), `*` for every face, or empty; `hN` and `face=N` resolve to that face's pet-name (`face=` adds face N to the readers), so a row always names faces by pet-name. A line names its DELTA: `read=` and `write=` add names beside the standing ones and never replace a list, `read-remove=` and `write-remove=` take names out (each taken-out face's landed grant revokes; a face standing shut keeps the row as it stood, named), and what the line leaves unnamed (the other list, the note, the owner) stands, so the same line twice changes nothing. `list=true` shows every row and the one resolver's answer per bag (with `json=true`, each row AS WRITTEN beside the resolver's answer); `remove=true` unshares the row.",
-            "  The row writes through to `$LAR_ROOT/config/share.tid` (it survives a re-founding; a person edits it by hand, and the next boot reconciles it in, the file winning) and, with a vessel standing, into the control document (`share-set`); then the operator's hand lands it (`share-apply`): each lit grantee takes the bag's row by reference and a delegation from the owner's hive, and a grant whose face stands shut waits behind an opaque flag until it lights. ONE ROW PER SLUG: a wiki row standing for the slug refuses `share-kind-standing`, and nothing writes. Sharing rides by reference and delegation, never a copy."
+            "  The row writes through to `$LAR_ROOT/config/share.tid` (it survives a re-founding; a person edits it by hand, and the next boot reconciles it in, the file winning) and, with a vessel standing, into the vessel's fixed-title state (`share-set`); then the operator's hand lands it (`share-apply`): each lit grantee takes the bag's row by reference and a delegation from the owner's hive, and a grant whose face stands shut waits behind an opaque flag until it lights. ONE ROW PER SLUG: a wiki row standing for the slug refuses `share-kind-standing`, and nothing writes. Sharing rides by reference and delegation, never a copy."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -57278,7 +57278,7 @@
             "  <$ bag=\"lares\" read=\"Lares Alpha\" note=\"the review face reads the lares bag\"/>    # add one reader beside the standing ones",
             "  <$ bag=\"lares\" read-remove=\"Lares Alpha\"/>    # take a name out; its landed grant revokes",
             "  <$ list=\"yes\"/>    # every row and the resolver's answer per bag",
-            "  <$ bag=\"lares\" remove=\"yes\"/>    # the row leaves the file and the control document"
+            "  <$ bag=\"lares\" remove=\"yes\"/>    # the row leaves the file and the vessel state"
           ],
           "#/skins": [
             "  cli: lares bag share"
@@ -57292,7 +57292,7 @@
             "  note <words>  why the row stands",
             "  face <handle-index>  add face N to the readers, by its handle index",
             "  list  show every row and the resolver's answer per bag",
-            "  remove  unshare: the row leaves the file and the control document",
+            "  remove  unshare: the row leaves the file and the vessel state",
             "  workspace <name>  refused on a bag (a wiki's workbench rests there); a bag takes none"
           ],
           "line": [
@@ -57305,13 +57305,13 @@
             "",
             "  a bag's share row: names beside names, by reference and never by copy",
             "  A share row says who reads and who writes a bag, by face PET-NAME as a title list (`a b [[c d]]`), `*` for every face, or empty; `hN` and `face=N` resolve to that face's pet-name (`face=` adds face N to the readers), so a row always names faces by pet-name. A line names its DELTA: `read=` and `write=` add names beside the standing ones and never replace a list, `read-remove=` and `write-remove=` take names out (each taken-out face's landed grant revokes; a face standing shut keeps the row as it stood, named), and what the line leaves unnamed (the other list, the note, the owner) stands, so the same line twice changes nothing. `list=true` shows every row and the one resolver's answer per bag (with `json=true`, each row AS WRITTEN beside the resolver's answer); `remove=true` unshares the row.",
-            "  The row writes through to `$LAR_ROOT/config/share.tid` (it survives a re-founding; a person edits it by hand, and the next boot reconciles it in, the file winning) and, with a vessel standing, into the control document (`share-set`); then the operator's hand lands it (`share-apply`): each lit grantee takes the bag's row by reference and a delegation from the owner's hive, and a grant whose face stands shut waits behind an opaque flag until it lights. ONE ROW PER SLUG: a wiki row standing for the slug refuses `share-kind-standing`, and nothing writes. Sharing rides by reference and delegation, never a copy.",
+            "  The row writes through to `$LAR_ROOT/config/share.tid` (it survives a re-founding; a person edits it by hand, and the next boot reconciles it in, the file winning) and, with a vessel standing, into the vessel's fixed-title state (`share-set`); then the operator's hand lands it (`share-apply`): each lit grantee takes the bag's row by reference and a delegation from the owner's hive, and a grant whose face stands shut waits behind an opaque flag until it lights. ONE ROW PER SLUG: a wiki row standing for the slug refuses `share-kind-standing`, and nothing writes. Sharing rides by reference and delegation, never a copy.",
             "",
             "Examples:",
             "  <$ bag=\"lares\" read=\"Lares Alpha\" note=\"the review face reads the lares bag\"/>    # add one reader beside the standing ones",
             "  <$ bag=\"lares\" read-remove=\"Lares Alpha\"/>    # take a name out; its landed grant revokes",
             "  <$ list=\"yes\"/>    # every row and the resolver's answer per bag",
-            "  <$ bag=\"lares\" remove=\"yes\"/>    # the row leaves the file and the control document",
+            "  <$ bag=\"lares\" remove=\"yes\"/>    # the row leaves the file and the vessel state",
             "",
             "Arguments:",
             "  bag <slug>  the bag the row names",
@@ -57322,7 +57322,7 @@
             "  note <words>  why the row stands",
             "  face <handle-index>  add face N to the readers, by its handle index",
             "  list  show every row and the resolver's answer per bag",
-            "  remove  unshare: the row leaves the file and the control document",
+            "  remove  unshare: the row leaves the file and the vessel state",
             "  workspace <name>  refused on a bag (a wiki's workbench rests there); a bag takes none",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -71316,7 +71316,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.wiki.moves"
     },
     "lar:///realm.wiki.shares": {
-      "bcc": "ni:///sha-256;QKC5hWTrPU0hplveFtUy6iYROaYDk3eLXvWFQTnZG_4",
+      "bcc": "ni:///sha-256;3IUYr2tdAH_tHspQCpArZbPzGx0OQgRAxe6p7xus5no",
       "calls": {
         "cli": [
           "lares wiki share works read='ana bo' note='the garden crew'",
@@ -71343,7 +71343,7 @@
         "note": "why the row stands",
         "read": "face pet-names added to the readers",
         "read_remove": "face pet-names taken out of the readers",
-        "remove": "unshare: the row leaves the file and the control document",
+        "remove": "unshare: the row leaves the file and the vessel state",
         "wiki": "the wiki the row names",
         "workspace": "the operator-configured directory the workbench mirror rests in",
         "write": "face pet-names added to the writers",
@@ -71364,7 +71364,7 @@
           ],
           "#/head": [
             "  one shared workbench every member face syncs",
-            "  `lares wiki share <wiki>` writes the slug's share row: its canon by reference and its working layer as one shared workbench every member face syncs, through a private cabal realm the landing founds once. A line names its delta: `read=` and `write=` add names, `read-remove=` and `write-remove=` take names out (revoking each taken-out face's landed grant), and what the line leaves unnamed stands. `workspace=<name>` rests the workbench's mirror in an operator-configured directory; `list=true` shows the resolved answer; `remove=true` unshares. The row writes through to `config/share.tid` and, with a vessel standing, the control document; the daemon wiki never shares."
+            "  `lares wiki share <wiki>` writes the slug's share row: its canon by reference and its working layer as one shared workbench every member face syncs, through a private cabal realm the landing founds once. A line names its delta: `read=` and `write=` add names, `read-remove=` and `write-remove=` take names out (revoking each taken-out face's landed grant), and what the line leaves unnamed stands. `workspace=<name>` rests the workbench's mirror in an operator-configured directory; `list=true` shows the resolved answer; `remove=true` unshares. The row writes through to `config/share.tid` and, with a vessel standing, the vessel's fixed-title state; the daemon wiki never shares."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -71390,7 +71390,7 @@
             "  face <handle-index>  add face N to the readers, by its handle index",
             "  workspace <name>  the operator-configured directory the workbench mirror rests in",
             "  list  show every row and the resolver's answer",
-            "  remove  unshare: the row leaves the file and the control document"
+            "  remove  unshare: the row leaves the file and the vessel state"
           ],
           "line": [
             "lares wiki share — share a wiki with sibling faces through a private cabal"
@@ -71401,7 +71401,7 @@
             "lares wiki share — share a wiki with sibling faces through a private cabal",
             "",
             "  one shared workbench every member face syncs",
-            "  `lares wiki share <wiki>` writes the slug's share row: its canon by reference and its working layer as one shared workbench every member face syncs, through a private cabal realm the landing founds once. A line names its delta: `read=` and `write=` add names, `read-remove=` and `write-remove=` take names out (revoking each taken-out face's landed grant), and what the line leaves unnamed stands. `workspace=<name>` rests the workbench's mirror in an operator-configured directory; `list=true` shows the resolved answer; `remove=true` unshares. The row writes through to `config/share.tid` and, with a vessel standing, the control document; the daemon wiki never shares.",
+            "  `lares wiki share <wiki>` writes the slug's share row: its canon by reference and its working layer as one shared workbench every member face syncs, through a private cabal realm the landing founds once. A line names its delta: `read=` and `write=` add names, `read-remove=` and `write-remove=` take names out (revoking each taken-out face's landed grant), and what the line leaves unnamed stands. `workspace=<name>` rests the workbench's mirror in an operator-configured directory; `list=true` shows the resolved answer; `remove=true` unshares. The row writes through to `config/share.tid` and, with a vessel standing, the vessel's fixed-title state; the daemon wiki never shares.",
             "",
             "Examples:",
             "  lares wiki share works read='ana bo' note='the garden crew'    # two faces read the wiki",
@@ -71418,7 +71418,7 @@
             "  face <handle-index>  add face N to the readers, by its handle index",
             "  workspace <name>  the operator-configured directory the workbench mirror rests in",
             "  list  show every row and the resolver's answer",
-            "  remove  unshare: the row leaves the file and the control document",
+            "  remove  unshare: the row leaves the file and the vessel state",
             "",
             "Gate (the carrier's testimony; the door checks):",
             "  hand: a share lands a grant from the owner's hive; a person runs the landing at their own terminal",
@@ -71457,7 +71457,7 @@
           ],
           "#/head": [
             "  one shared workbench every member face syncs",
-            "  `lares wiki share <wiki>` writes the slug's share row: its canon by reference and its working layer as one shared workbench every member face syncs, through a private cabal realm the landing founds once. A line names its delta: `read=` and `write=` add names, `read-remove=` and `write-remove=` take names out (revoking each taken-out face's landed grant), and what the line leaves unnamed stands. `workspace=<name>` rests the workbench's mirror in an operator-configured directory; `list=true` shows the resolved answer; `remove=true` unshares. The row writes through to `config/share.tid` and, with a vessel standing, the control document; the daemon wiki never shares."
+            "  `lares wiki share <wiki>` writes the slug's share row: its canon by reference and its working layer as one shared workbench every member face syncs, through a private cabal realm the landing founds once. A line names its delta: `read=` and `write=` add names, `read-remove=` and `write-remove=` take names out (revoking each taken-out face's landed grant), and what the line leaves unnamed stands. `workspace=<name>` rests the workbench's mirror in an operator-configured directory; `list=true` shows the resolved answer; `remove=true` unshares. The row writes through to `config/share.tid` and, with a vessel standing, the vessel's fixed-title state; the daemon wiki never shares."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -71483,7 +71483,7 @@
             "  face <handle-index>  add face N to the readers, by its handle index",
             "  workspace <name>  the operator-configured directory the workbench mirror rests in",
             "  list  show every row and the resolver's answer",
-            "  remove  unshare: the row leaves the file and the control document"
+            "  remove  unshare: the row leaves the file and the vessel state"
           ],
           "line": [
             " — share a wiki with sibling faces through a private cabal"
@@ -71494,7 +71494,7 @@
             " — share a wiki with sibling faces through a private cabal",
             "",
             "  one shared workbench every member face syncs",
-            "  `lares wiki share <wiki>` writes the slug's share row: its canon by reference and its working layer as one shared workbench every member face syncs, through a private cabal realm the landing founds once. A line names its delta: `read=` and `write=` add names, `read-remove=` and `write-remove=` take names out (revoking each taken-out face's landed grant), and what the line leaves unnamed stands. `workspace=<name>` rests the workbench's mirror in an operator-configured directory; `list=true` shows the resolved answer; `remove=true` unshares. The row writes through to `config/share.tid` and, with a vessel standing, the control document; the daemon wiki never shares.",
+            "  `lares wiki share <wiki>` writes the slug's share row: its canon by reference and its working layer as one shared workbench every member face syncs, through a private cabal realm the landing founds once. A line names its delta: `read=` and `write=` add names, `read-remove=` and `write-remove=` take names out (revoking each taken-out face's landed grant), and what the line leaves unnamed stands. `workspace=<name>` rests the workbench's mirror in an operator-configured directory; `list=true` shows the resolved answer; `remove=true` unshares. The row writes through to `config/share.tid` and, with a vessel standing, the vessel's fixed-title state; the daemon wiki never shares.",
             "",
             "Examples:",
             "  $tw.lares.call(\"realm.wiki.shares\", {\"wiki\": \"works\", \"read\": \"ana bo\", \"note\": \"the garden crew\"})    # two faces read the wiki",
@@ -71511,7 +71511,7 @@
             "  face <handle-index>  add face N to the readers, by its handle index",
             "  workspace <name>  the operator-configured directory the workbench mirror rests in",
             "  list  show every row and the resolver's answer",
-            "  remove  unshare: the row leaves the file and the control document",
+            "  remove  unshare: the row leaves the file and the vessel state",
             "",
             "Gate (the carrier's testimony; the door checks):",
             "  hand: a share lands a grant from the owner's hive; a person runs the landing at their own terminal",
@@ -71542,7 +71542,7 @@
           ],
           "whole": [
             "Share a wiki with sibling faces through a private cabal",
-            "`lares wiki share <wiki>` writes the slug's share row: its canon by reference and its working layer as one shared workbench every member face syncs, through a private cabal realm the landing founds once. A line names its delta: `read=` and `write=` add names, `read-remove=` and `write-remove=` take names out (revoking each taken-out face's landed grant), and what the line leaves unnamed stands. `workspace=<name>` rests the workbench's mirror in an operator-configured directory; `list=true` shows the resolved answer; `remove=true` unshares. The row writes through to `config/share.tid` and, with a vessel standing, the control document; the daemon wiki never shares.",
+            "`lares wiki share <wiki>` writes the slug's share row: its canon by reference and its working layer as one shared workbench every member face syncs, through a private cabal realm the landing founds once. A line names its delta: `read=` and `write=` add names, `read-remove=` and `write-remove=` take names out (revoking each taken-out face's landed grant), and what the line leaves unnamed stands. `workspace=<name>` rests the workbench's mirror in an operator-configured directory; `list=true` shows the resolved answer; `remove=true` unshares. The row writes through to `config/share.tid` and, with a vessel standing, the vessel's fixed-title state; the daemon wiki never shares.",
             "Gate (the carrier's testimony; the door checks): hand: a share lands a grant from the owner's hive; a person runs the landing at their own terminal.",
             "Refuses: share-kind-standing · share-face-private · share-filter-unsupported.",
             "Answers band: shared.",
@@ -71564,7 +71564,7 @@
           ],
           "#/head": [
             "  one shared workbench every member face syncs",
-            "  `lares wiki share <wiki>` writes the slug's share row: its canon by reference and its working layer as one shared workbench every member face syncs, through a private cabal realm the landing founds once. A line names its delta: `read=` and `write=` add names, `read-remove=` and `write-remove=` take names out (revoking each taken-out face's landed grant), and what the line leaves unnamed stands. `workspace=<name>` rests the workbench's mirror in an operator-configured directory; `list=true` shows the resolved answer; `remove=true` unshares. The row writes through to `config/share.tid` and, with a vessel standing, the control document; the daemon wiki never shares."
+            "  `lares wiki share <wiki>` writes the slug's share row: its canon by reference and its working layer as one shared workbench every member face syncs, through a private cabal realm the landing founds once. A line names its delta: `read=` and `write=` add names, `read-remove=` and `write-remove=` take names out (revoking each taken-out face's landed grant), and what the line leaves unnamed stands. `workspace=<name>` rests the workbench's mirror in an operator-configured directory; `list=true` shows the resolved answer; `remove=true` unshares. The row writes through to `config/share.tid` and, with a vessel standing, the vessel's fixed-title state; the daemon wiki never shares."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -71590,7 +71590,7 @@
             "  face <handle-index>  add face N to the readers, by its handle index",
             "  workspace <name>  the operator-configured directory the workbench mirror rests in",
             "  list  show every row and the resolver's answer",
-            "  remove  unshare: the row leaves the file and the control document"
+            "  remove  unshare: the row leaves the file and the vessel state"
           ],
           "line": [
             " — share a wiki with sibling faces through a private cabal"
@@ -71601,7 +71601,7 @@
             " — share a wiki with sibling faces through a private cabal",
             "",
             "  one shared workbench every member face syncs",
-            "  `lares wiki share <wiki>` writes the slug's share row: its canon by reference and its working layer as one shared workbench every member face syncs, through a private cabal realm the landing founds once. A line names its delta: `read=` and `write=` add names, `read-remove=` and `write-remove=` take names out (revoking each taken-out face's landed grant), and what the line leaves unnamed stands. `workspace=<name>` rests the workbench's mirror in an operator-configured directory; `list=true` shows the resolved answer; `remove=true` unshares. The row writes through to `config/share.tid` and, with a vessel standing, the control document; the daemon wiki never shares.",
+            "  `lares wiki share <wiki>` writes the slug's share row: its canon by reference and its working layer as one shared workbench every member face syncs, through a private cabal realm the landing founds once. A line names its delta: `read=` and `write=` add names, `read-remove=` and `write-remove=` take names out (revoking each taken-out face's landed grant), and what the line leaves unnamed stands. `workspace=<name>` rests the workbench's mirror in an operator-configured directory; `list=true` shows the resolved answer; `remove=true` unshares. The row writes through to `config/share.tid` and, with a vessel standing, the vessel's fixed-title state; the daemon wiki never shares.",
             "",
             "Examples:",
             "  <$ wiki=\"works\" read=\"ana bo\" note=\"the garden crew\"/>    # two faces read the wiki",
@@ -71618,7 +71618,7 @@
             "  face <handle-index>  add face N to the readers, by its handle index",
             "  workspace <name>  the operator-configured directory the workbench mirror rests in",
             "  list  show every row and the resolver's answer",
-            "  remove  unshare: the row leaves the file and the control document",
+            "  remove  unshare: the row leaves the file and the vessel state",
             "",
             "Gate (the carrier's testimony; the door checks):",
             "  hand: a share lands a grant from the owner's hive; a person runs the landing at their own terminal",
@@ -84629,7 +84629,7 @@
         "",
         "  the keep: authored memory leaves the house as a sealed, verified bundle",
         "  `export <dest>` carries the operator's AUTHORED memory out before a re-founding. It writes a bundle outside the house root and the workspace: the daemon mount's wiki working carriers, the kāpae shadows and canon carriers, its kahua stage heads, draft recovery files, consented temp carriers, and house-minted bags, with a roster (the re-declare list of pet-names, Handles and chair labels, plus the share rows) sealed under the house's keep key (`<config>/keep-key`). Faces ride by path key, never by a key or a face relation, and the verb reads every byte back against its manifest before it answers.",
-        "  It waits for a settled projection: an unsettled carrier or a held save refuses by name unless `accept-omissions=true` names the bundle partial, and the manifest records each omission. A face whose live stage will not read cuts with no flag: its files travel, its standing heads stay behind as a counted `face-unread` omission, and this terminal alone names the face. Sensoriums never travel (they survive where they stand), and neither does the daemon document or the control document. The bundle rests UNENCRYPTED, private memory as plain files: keep it on a disk only you hold, and remove it once imported.",
+        "  It waits for a settled projection: an unsettled carrier or a held save refuses by name unless `accept-omissions=true` names the bundle partial, and the manifest records each omission. A face whose live stage will not read cuts with no flag: its files travel, its standing heads stay behind as a counted `face-unread` omission, and this terminal alone names the face. Sensoriums never travel (they survive where they stand), and neither does the daemon document or the secret home. The bundle rests UNENCRYPTED, private memory as plain files: keep it on a disk only you hold, and remove it once imported.",
         "",
         "Examples:",
         "  lares export ./house-keep    # write the bundle and read it back whole",
@@ -86285,7 +86285,7 @@
       ]
     }
   },
-  "hash": "sha256-c74742522acf4ae8c56d73c376c03edf4a0ba1e8c1a1bcee76c23963b852bf83",
+  "hash": "sha256-b502d4e07eb77470462763610ea735bfd6b7c03c1c00fd179c9d35e3c0db14ea",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -86730,7 +86730,7 @@
     "lar:///ha.ka.ba/lares/afford/carriage.bundle.exports#/answers": "!! answers ~ written · refused\n\n```memetic-wikitext\n<<has entity=`band` name=`written` params=`exit/0 fields/[[dest bundleId faces counts tempBytes omissions unreadFaces]] ~ the bundle written and read back whole; the lines count each layer and name what stayed behind`>>\n<<has entity=`band` name=`refused` params=`~ the bundle refused by name; nothing landed`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.bundle.exports#/edges": "!! edges ~ affordance · kahua-memory-stage\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage`>>",
     "lar:///ha.ka.ba/lares/afford/carriage.bundle.exports#/gate": "!! gate ~ read · keep-key\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`read` params=`who/hand ~ the verb reads private memory out of the house as plain files; a person runs it at their own terminal`>>\n<<has entity=`gate` name=`keep-key` params=`key/keep-key ~ the roster seals under the house's keep key, <config>/keep-key`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/carriage.bundle.exports#/head": "! carriage.bundle.exports ~ the keep: authored memory leaves the house as a sealed, verified bundle\n\n`export <dest>` carries the operator's AUTHORED memory out before a re-founding. It writes a bundle outside the house root and the workspace: the daemon mount's wiki working carriers, the kāpae shadows and canon carriers, its kahua stage heads, draft recovery files, consented temp carriers, and house-minted bags, with a roster (the re-declare list of pet-names, Handles and chair labels, plus the share rows) sealed under the house's keep key (`<config>/keep-key`). Faces ride by path key, never by a key or a face relation, and the verb reads every byte back against its manifest before it answers.\n\nIt waits for a settled projection: an unsettled carrier or a held save refuses by name unless `accept-omissions=true` names the bundle partial, and the manifest records each omission. A face whose live stage will not read cuts with no flag: its files travel, its standing heads stay behind as a counted `face-unread` omission, and this terminal alone names the face. Sensoriums never travel (they survive where they stand), and neither does the daemon document or the control document. The bundle rests UNENCRYPTED, private memory as plain files: keep it on a disk only you hold, and remove it once imported.",
+    "lar:///ha.ka.ba/lares/afford/carriage.bundle.exports#/head": "! carriage.bundle.exports ~ the keep: authored memory leaves the house as a sealed, verified bundle\n\n`export <dest>` carries the operator's AUTHORED memory out before a re-founding. It writes a bundle outside the house root and the workspace: the daemon mount's wiki working carriers, the kāpae shadows and canon carriers, its kahua stage heads, draft recovery files, consented temp carriers, and house-minted bags, with a roster (the re-declare list of pet-names, Handles and chair labels, plus the share rows) sealed under the house's keep key (`<config>/keep-key`). Faces ride by path key, never by a key or a face relation, and the verb reads every byte back against its manifest before it answers.\n\nIt waits for a settled projection: an unsettled carrier or a held save refuses by name unless `accept-omissions=true` names the bundle partial, and the manifest records each omission. A face whose live stage will not read cuts with no flag: its files travel, its standing heads stay behind as a counted `face-unread` omission, and this terminal alone names the face. Sensoriums never travel (they survive where they stand), and neither does the daemon document or the secret home. The bundle rests UNENCRYPTED, private memory as plain files: keep it on a disk only you hold, and remove it once imported.",
     "lar:///ha.ka.ba/lares/afford/carriage.bundle.exports#/refuses": "!! refuses ~ usage · bundle-refused\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[carriage.bundle.exports dest/<dest>]] ~ the destination directory stands required`>>\n<<has entity=`refusal` name=`bundle-refused` params=`cure/[[carriage.bundle.exports dest/<dest> accept-omissions/true]] ~ an unsettled carrier or a held save stands; the line names it, and accept-omissions=true cuts a partial bundle that records each omission`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.bundle.exports#/shows": "!! shows ~ cut-a-bundle · accept-the-gaps\n\n```memetic-wikitext\n<<has entity=`example` name=`cut-a-bundle` params=`dest/./house-keep ~ write the bundle and read it back whole`>>\n<<has entity=`example` name=`accept-the-gaps` params=`dest/./house-keep accept-omissions/true ~ cut a partial bundle that names each omission`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.bundle.exports#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
@@ -88678,13 +88678,13 @@
     "lar:///ha.ka.ba/lares/afford/realm.bag.shares#/answers": "!! answers ~ row · list\n\n```memetic-wikitext\n<<has entity=`band` name=`row` params=`exit/0 ~ the resolved row prints: who reads, who writes, who waits`>>\n<<has entity=`band` name=`list` params=`exit/0 ~ every row and the one resolver's answer per bag`>>\n```",
     "lar:///ha.ka.ba/lares/afford/realm.bag.shares#/edges": "!! edges ~ affordance · sealed-store\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-share-config`>>",
     "lar:///ha.ka.ba/lares/afford/realm.bag.shares#/gate": "!! gate ~ hand\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`hand` params=`who/hand ~ a share lands a grant from the owner's hive; a person runs the landing at their own terminal, and an AI harness on its branch refuses by name`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/realm.bag.shares#/head": "! realm.bag.shares ~ a bag's share row: names beside names, by reference and never by copy\n\nA share row says who reads and who writes a bag, by face PET-NAME as a title list (`a b [[c d]]`), `*` for every face, or empty; `hN` and `face=N` resolve to that face's pet-name (`face=` adds face N to the readers), so a row always names faces by pet-name. A line names its DELTA: `read=` and `write=` add names beside the standing ones and never replace a list, `read-remove=` and `write-remove=` take names out (each taken-out face's landed grant revokes; a face standing shut keeps the row as it stood, named), and what the line leaves unnamed (the other list, the note, the owner) stands, so the same line twice changes nothing. `list=true` shows every row and the one resolver's answer per bag (with `json=true`, each row AS WRITTEN beside the resolver's answer); `remove=true` unshares the row.\n\nThe row writes through to `$LAR_ROOT/config/share.tid` (it survives a re-founding; a person edits it by hand, and the next boot reconciles it in, the file winning) and, with a vessel standing, into the control document (`share-set`); then the operator's hand lands it (`share-apply`): each lit grantee takes the bag's row by reference and a delegation from the owner's hive, and a grant whose face stands shut waits behind an opaque flag until it lights. ONE ROW PER SLUG: a wiki row standing for the slug refuses `share-kind-standing`, and nothing writes. Sharing rides by reference and delegation, never a copy.",
+    "lar:///ha.ka.ba/lares/afford/realm.bag.shares#/head": "! realm.bag.shares ~ a bag's share row: names beside names, by reference and never by copy\n\nA share row says who reads and who writes a bag, by face PET-NAME as a title list (`a b [[c d]]`), `*` for every face, or empty; `hN` and `face=N` resolve to that face's pet-name (`face=` adds face N to the readers), so a row always names faces by pet-name. A line names its DELTA: `read=` and `write=` add names beside the standing ones and never replace a list, `read-remove=` and `write-remove=` take names out (each taken-out face's landed grant revokes; a face standing shut keeps the row as it stood, named), and what the line leaves unnamed (the other list, the note, the owner) stands, so the same line twice changes nothing. `list=true` shows every row and the one resolver's answer per bag (with `json=true`, each row AS WRITTEN beside the resolver's answer); `remove=true` unshares the row.\n\nThe row writes through to `$LAR_ROOT/config/share.tid` (it survives a re-founding; a person edits it by hand, and the next boot reconciles it in, the file winning) and, with a vessel standing, into the vessel's fixed-title state (`share-set`); then the operator's hand lands it (`share-apply`): each lit grantee takes the bag's row by reference and a delegation from the owner's hive, and a grant whose face stands shut waits behind an opaque flag until it lights. ONE ROW PER SLUG: a wiki row standing for the slug refuses `share-kind-standing`, and nothing writes. Sharing rides by reference and delegation, never a copy.",
     "lar:///ha.ka.ba/lares/afford/realm.bag.shares#/refuses": "!! refuses ~ share-kind-standing · workspace-refused · share-filter-unsupported\n\n```memetic-wikitext\n<<has entity=`refusal` name=`share-kind-standing` params=`cure/[[realm.bag.shares bag/<bag> remove/true]] ~ a wiki row stands for the slug; unshare it through its own door first`>>\n<<has entity=`refusal` name=`workspace-refused` params=`cure/[[realm.bag.shares bag/<bag> read/<names>]] ~ workspace= names where a WIKI's workbench rests; a bag takes none`>>\n<<has entity=`refusal` name=`share-filter-unsupported` params=`~ an hN token names no face carrying a pet-name here`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/realm.bag.shares#/shows": "!! shows ~ share-with-a-face · narrow-a-list · read-the-rows · unshare\n\n```memetic-wikitext\n<<has entity=`example` name=`share-with-a-face` params=`bag/lares read/[[Lares Alpha]] note/[[the review face reads the lares bag]] ~ add one reader beside the standing ones`>>\n<<has entity=`example` name=`narrow-a-list` params=`bag/lares read-remove/[[Lares Alpha]] ~ take a name out; its landed grant revokes`>>\n<<has entity=`example` name=`read-the-rows` params=`list/true ~ every row and the resolver's answer per bag`>>\n<<has entity=`example` name=`unshare` params=`bag/lares remove/true ~ the row leaves the file and the control document`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/realm.bag.shares#/shows": "!! shows ~ share-with-a-face · narrow-a-list · read-the-rows · unshare\n\n```memetic-wikitext\n<<has entity=`example` name=`share-with-a-face` params=`bag/lares read/[[Lares Alpha]] note/[[the review face reads the lares bag]] ~ add one reader beside the standing ones`>>\n<<has entity=`example` name=`narrow-a-list` params=`bag/lares read-remove/[[Lares Alpha]] ~ take a name out; its landed grant revokes`>>\n<<has entity=`example` name=`read-the-rows` params=`list/true ~ every row and the resolver's answer per bag`>>\n<<has entity=`example` name=`unshare` params=`bag/lares remove/true ~ the row leaves the file and the vessel state`>>\n```",
     "lar:///ha.ka.ba/lares/afford/realm.bag.shares#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/realm.bag.shares#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/realm.bag.shares#/skins/cli": "!!! lares bag share\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares bag share]] ~ the terminal; the wiki form stays on its own door`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/realm.bag.shares#/takes": "!! takes ~ bag · read · write · read-remove · write-remove · note · face · list · remove · workspace\n\n```memetic-wikitext\n<<has entity=`arg` name=`bag` params=`takes/slug seat/1 as/<bag> ~ the bag the row names`>>\n<<has entity=`arg` name=`read` params=`takes/names ~ face pet-names added to the readers`>>\n<<has entity=`arg` name=`write` params=`takes/names ~ face pet-names added to the writers`>>\n<<has entity=`arg` name=`read-remove` params=`takes/names ~ face pet-names taken out of the readers`>>\n<<has entity=`arg` name=`write-remove` params=`takes/names ~ face pet-names taken out of the writers`>>\n<<has entity=`arg` name=`note` params=`takes/words ~ why the row stands`>>\n<<has entity=`arg` name=`face` params=`takes/handle-index ~ add face N to the readers, by its handle index`>>\n<<has entity=`arg` name=`list` params=`kind/switch ~ show every row and the resolver's answer per bag`>>\n<<has entity=`arg` name=`remove` params=`kind/switch ~ unshare: the row leaves the file and the control document`>>\n<<has entity=`arg` name=`workspace` params=`takes/name ~ refused on a bag (a wiki's workbench rests there); a bag takes none`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/realm.bag.shares#/takes": "!! takes ~ bag · read · write · read-remove · write-remove · note · face · list · remove · workspace\n\n```memetic-wikitext\n<<has entity=`arg` name=`bag` params=`takes/slug seat/1 as/<bag> ~ the bag the row names`>>\n<<has entity=`arg` name=`read` params=`takes/names ~ face pet-names added to the readers`>>\n<<has entity=`arg` name=`write` params=`takes/names ~ face pet-names added to the writers`>>\n<<has entity=`arg` name=`read-remove` params=`takes/names ~ face pet-names taken out of the readers`>>\n<<has entity=`arg` name=`write-remove` params=`takes/names ~ face pet-names taken out of the writers`>>\n<<has entity=`arg` name=`note` params=`takes/words ~ why the row stands`>>\n<<has entity=`arg` name=`face` params=`takes/handle-index ~ add face N to the readers, by its handle index`>>\n<<has entity=`arg` name=`list` params=`kind/switch ~ show every row and the resolver's answer per bag`>>\n<<has entity=`arg` name=`remove` params=`kind/switch ~ unshare: the row leaves the file and the vessel state`>>\n<<has entity=`arg` name=`workspace` params=`takes/name ~ refused on a bag (a wiki's workbench rests there); a bag takes none`>>\n```",
     "lar:///ha.ka.ba/lares/afford/realm.cabal.clocks": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/realm.cabal.clocks#/answers": "!! answers ~ clock\n\n```memetic-wikitext\n<<has entity=`band` name=`clock` params=`exit/0 fields/[[maintainers maintainerCount effectiveEpoch spread leadingCount trailingEpoch standing]] ~ the local sighting, numbers alone`>>\n```",
     "lar:///ha.ka.ba/lares/afford/realm.cabal.clocks#/edges": "!! edges ~ affordance · cabal-realm\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm`>>",
@@ -89222,13 +89222,13 @@
     "lar:///ha.ka.ba/lares/afford/realm.wiki.shares#/answers": "!! answers ~ shared\n\n```memetic-wikitext\n<<has entity=`band` name=`shared` params=`exit/0 ~ the resolved row echoes`>>\n```",
     "lar:///ha.ka.ba/lares/afford/realm.wiki.shares#/edges": "!! edges ~ affordance · cabal-realm · sealed-store\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store`>>",
     "lar:///ha.ka.ba/lares/afford/realm.wiki.shares#/gate": "!! gate ~ hand\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`hand` params=`who/hand ~ a share lands a grant from the owner's hive; a person runs the landing at their own terminal`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/realm.wiki.shares#/head": "! realm.wiki.shares ~ one shared workbench every member face syncs\n\n`lares wiki share <wiki>` writes the slug's share row: its canon by reference and its working layer as one shared workbench every member face syncs, through a private cabal realm the landing founds once. A line names its delta: `read=` and `write=` add names, `read-remove=` and `write-remove=` take names out (revoking each taken-out face's landed grant), and what the line leaves unnamed stands. `workspace=<name>` rests the workbench's mirror in an operator-configured directory; `list=true` shows the resolved answer; `remove=true` unshares. The row writes through to `config/share.tid` and, with a vessel standing, the control document; the daemon wiki never shares.",
+    "lar:///ha.ka.ba/lares/afford/realm.wiki.shares#/head": "! realm.wiki.shares ~ one shared workbench every member face syncs\n\n`lares wiki share <wiki>` writes the slug's share row: its canon by reference and its working layer as one shared workbench every member face syncs, through a private cabal realm the landing founds once. A line names its delta: `read=` and `write=` add names, `read-remove=` and `write-remove=` take names out (revoking each taken-out face's landed grant), and what the line leaves unnamed stands. `workspace=<name>` rests the workbench's mirror in an operator-configured directory; `list=true` shows the resolved answer; `remove=true` unshares. The row writes through to `config/share.tid` and, with a vessel standing, the vessel's fixed-title state; the daemon wiki never shares.",
     "lar:///ha.ka.ba/lares/afford/realm.wiki.shares#/refuses": "!! refuses ~ share-kind-standing · share-face-private · share-filter-unsupported\n\n```memetic-wikitext\n<<has entity=`refusal` name=`share-kind-standing` params=`~ a bag row stands for the slug; unshare it through lares bag share first`>>\n<<has entity=`refusal` name=`share-face-private` params=`~ the daemon wiki never shares`>>\n<<has entity=`refusal` name=`share-filter-unsupported` params=`~ an hN token names no face carrying a pet-name here`>>\n```",
     "lar:///ha.ka.ba/lares/afford/realm.wiki.shares#/shows": "!! shows ~ share · list · unshare\n\n```memetic-wikitext\n<<has entity=`example` name=`share` params=`wiki/works read/[[ana bo]] note/[[the garden crew]] ~ two faces read the wiki`>>\n<<has entity=`example` name=`list` params=`list/true ~ every row and its resolved answer`>>\n<<has entity=`example` name=`unshare` params=`wiki/works remove/true ~ the row leaves`>>\n```",
     "lar:///ha.ka.ba/lares/afford/realm.wiki.shares#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/realm.wiki.shares#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/realm.wiki.shares#/skins/cli": "!!! lares wiki share\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares wiki share]] ~ the terminal`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/realm.wiki.shares#/takes": "!! takes ~ wiki · read · write · read-remove · write-remove · note · face · workspace · list · remove\n\n```memetic-wikitext\n<<has entity=`arg` name=`wiki` params=`takes/slug seat/1 as/<wiki> ~ the wiki the row names`>>\n<<has entity=`arg` name=`read` params=`takes/names ~ face pet-names added to the readers`>>\n<<has entity=`arg` name=`write` params=`takes/names ~ face pet-names added to the writers`>>\n<<has entity=`arg` name=`read-remove` params=`takes/names ~ face pet-names taken out of the readers`>>\n<<has entity=`arg` name=`write-remove` params=`takes/names ~ face pet-names taken out of the writers`>>\n<<has entity=`arg` name=`note` params=`takes/words ~ why the row stands`>>\n<<has entity=`arg` name=`face` params=`takes/handle-index ~ add face N to the readers, by its handle index`>>\n<<has entity=`arg` name=`workspace` params=`takes/name ~ the operator-configured directory the workbench mirror rests in`>>\n<<has entity=`arg` name=`list` params=`kind/switch ~ show every row and the resolver's answer`>>\n<<has entity=`arg` name=`remove` params=`kind/switch ~ unshare: the row leaves the file and the control document`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/realm.wiki.shares#/takes": "!! takes ~ wiki · read · write · read-remove · write-remove · note · face · workspace · list · remove\n\n```memetic-wikitext\n<<has entity=`arg` name=`wiki` params=`takes/slug seat/1 as/<wiki> ~ the wiki the row names`>>\n<<has entity=`arg` name=`read` params=`takes/names ~ face pet-names added to the readers`>>\n<<has entity=`arg` name=`write` params=`takes/names ~ face pet-names added to the writers`>>\n<<has entity=`arg` name=`read-remove` params=`takes/names ~ face pet-names taken out of the readers`>>\n<<has entity=`arg` name=`write-remove` params=`takes/names ~ face pet-names taken out of the writers`>>\n<<has entity=`arg` name=`note` params=`takes/words ~ why the row stands`>>\n<<has entity=`arg` name=`face` params=`takes/handle-index ~ add face N to the readers, by its handle index`>>\n<<has entity=`arg` name=`workspace` params=`takes/name ~ the operator-configured directory the workbench mirror rests in`>>\n<<has entity=`arg` name=`list` params=`kind/switch ~ show every row and the resolver's answer`>>\n<<has entity=`arg` name=`remove` params=`kind/switch ~ unshare: the row leaves the file and the vessel state`>>\n```",
     "lar:///ha.ka.ba/lares/afford/render.sidebar.lays": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/render.sidebar.lays#/answers": "!! answers ~ put · conflict\n\n```memetic-wikitext\n<<has entity=`band` name=`put` params=`fields/[[title expected resulting decision receipt change]] ~ the layout landed through the put, its receipt beside it`>>\n<<has entity=`band` name=`conflict` params=`fields/[[title expected observed]] ~ the layout read differs from expected; nothing landed`>>\n```",
     "lar:///ha.ka.ba/lares/afford/render.sidebar.lays#/edges": "!! edges ~ affordance · wiki-surface-scout\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/wiki-surface-scout`>>",
