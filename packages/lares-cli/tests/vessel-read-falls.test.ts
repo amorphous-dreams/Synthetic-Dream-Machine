@@ -82,7 +82,7 @@ describe("vessel read names the falls and the held ids with no daemon standing",
 
   test("SF3 — a quarantined id reads held, naming `lares vessel release`", async () => {
     const { root, store } = house();
-    const live = join(store, QUARANTINED.slice(0, 2), QUARANTINED.slice(2), "snapshot");
+    const live = join(store, "replica", QUARANTINED.slice(0, 2), QUARANTINED.slice(2), "snapshot");
     mkdirSync(live, { recursive: true });
     writeFileSync(join(live, "chunk"), "torn");
     quarantineDoc(store, { documentId: QUARANTINED, status: "torn" });
@@ -103,7 +103,7 @@ describe("vessel read names the falls and the held ids with no daemon standing",
     const { root, store } = house();
     fell(store);
     restEngineFall(store, { cause: "module-terminated", path: "ledger", detail: "x", since: "2026-11-23T02:00:00.000Z", lastSettled: null, inFlight: null }, "b".repeat(32));
-    const live = join(store, QUARANTINED.slice(0, 2), QUARANTINED.slice(2), "snapshot");
+    const live = join(store, "replica", QUARANTINED.slice(0, 2), QUARANTINED.slice(2), "snapshot");
     mkdirSync(live, { recursive: true });
     writeFileSync(join(live, "chunk"), "torn");
     quarantineDoc(store, { documentId: QUARANTINED, status: "torn" });

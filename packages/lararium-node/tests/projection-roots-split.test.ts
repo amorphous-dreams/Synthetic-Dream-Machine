@@ -15,7 +15,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } fro
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
-import { CROSSROADS_DOC_URI, DAEMON_BAG_ID, CONTROL_HOME_ID } from "@lararium/mesh/lar-uris";
+import { CROSSROADS_DOC_URI, DAEMON_BAG_ID, ANSWER_HOME_ID } from "@lararium/mesh/lar-uris";
 import { KAHUA_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import {
   projectionRoots, daemonWorkingMirror, kahuaStageMirror, daemonDiskMirrors, isPrivateProjectionSlug,
@@ -83,7 +83,7 @@ describe("the daemon VM's mirrors under distinct state, canon and projection roo
     const mirrors = daemonDiskMirrors({ projectionRoot: projections, canonBags: canon, face: { relation: TAG, segment: "Heron" } });
     const byBag = new Map(mirrors.map((m) => [m.bagId, m.mirrorRoot]));
     expect(byBag.get(wikiSlotUri("daemon", "working"))).toBe(join(projections, "faces", "Heron", "wikis", "daemon"));
-    expect(byBag.has(CONTROL_HOME_ID)).toBe(false);
+    expect(byBag.has(ANSWER_HOME_ID)).toBe(false);
     expect(byBag.get(KAHUA_BAG)).toBe(join(projections, "faces", "Heron", "bags", "kahua"));
     expect(byBag.get(CROSSROADS_DOC_URI)).toBe(join(canon, "crossroads"));
     expect(mirrors.some((m) => m.bagId === DAEMON_BAG_ID)).toBe(false);

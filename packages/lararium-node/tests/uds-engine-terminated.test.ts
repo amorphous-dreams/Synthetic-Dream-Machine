@@ -16,7 +16,7 @@
  *   - an INGEST wave past one document's budget refuses `ingest-wave-over-budget` before arbitration, so a direct client
  *     that bypasses the CLI's paging meets the daemon's bound.
  */
-import { answerRingOf, controlStoreOf } from "@lararium/mesh/control-home";
+import { answerRingOf, answerStore } from "@lararium/mesh/answer-home";
 import { describe, test, expect } from "vitest";
 import { mkdtempSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -65,19 +65,19 @@ async function withChannel(run: (rig: Rig) => Promise<void>): Promise<void> {
   const engine = createEngineWatch(() => new Date("2026-11-22T10:34:00.000Z"));
   let dead = false;
   let reads = 0;
-  // THE INJECTED FAULT: the control store's read throws the terminated binding's own words while `dead` holds.
-  const control = controlStoreOf(handle);
+  // THE INJECTED FAULT: the answer store's read throws the terminated binding's own words while `dead` holds.
+  const control = answerStore();
   const get = control.get.bind(control);
   control.get = async (title: string) => { reads += 1; if (dead) throw new Error("Module terminated"); return get(title); };
   const channel = startUdsChannel({
-    controlHandle: handle,
-    control,
-    // The island lands the verdict in the control document and hands the whole answer to the ring, as `writeOutcome` does.
+    standing: null,
+    answers: control,
+    // The island lands the verdict in the answer store and hands the whole answer to the ring, as `writeOutcome` does.
     placeVerb: (o) => {
       const p = o as Placed;
       placed.push(p);
       const outcome = concludeVerb({ requestId: p.requestId, verb: p.verb, status: "done", cause: "test-worker", batchMode: "best-effort", results: { summary: { ok: true } } });
-      handle.change((doc) => { doc.tiddlers[outcome.tiddler.title] = outcome as unknown as LarDoc["tiddlers"][string]; });
+      void control.put(outcome, { kind: "lares-verb", requestId: p.requestId });
       answerRingOf(control).put(outcome);
     },
     claim,

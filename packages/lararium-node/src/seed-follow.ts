@@ -10,7 +10,7 @@
  * THE HAND STAYS FREE. The vessel follows each seed ONCE: the seed it followed rests in `seed-followed.json` beside the store, and a
  * boot over that same seed moves nothing, whatever the operator did since (`lares vessel floor adopt revert=true`, `commit=true`, an
  * accept, or an adopt by hand all stand). A newer image's seed follows again. A throw (no charter, an unread store) marks nothing
- * and the next boot reads afresh; a control home that reads locked asks again at the next mount, once the vessel opens.
+ * and the next boot reads afresh; a state document that reads locked asks again at the next mount, once the vessel opens.
  */
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -75,8 +75,8 @@ export interface SeedFollowArgs {
 /** What one follow attempt read: `followed` (the seed marked), `skipped` (nothing to follow), `retry` (ask again at the next mount). */
 export type SeedFollowState = "followed" | "skipped" | "retry";
 
-/** A refusal whose cure is the vessel opening (a locked control home): the next mount asks again. */
-const opensLater = (e: unknown): boolean => (e as { refusal?: unknown } | null)?.refusal === "floor-control-unread";
+/** A refusal whose cure is the vessel opening (a locked state document): the next mount asks again. */
+const opensLater = (e: unknown): boolean => (e as { refusal?: unknown } | null)?.refusal === "floor-state-unread";
 
 /** One follow of the image's seed: marks the seed once the decision ran, whatever it answered. Never throws. */
 export async function followImageSeed(args: SeedFollowArgs): Promise<SeedFollowState> {

@@ -1,4 +1,4 @@
-import { CONTROL_HOME_ID, SECRET_HOME_ID, bagUri } from "@lararium/mesh/lar-uris";
+import { SECRET_HOME_ID, bagUri } from "@lararium/mesh/lar-uris";
 import { DAEMON_SLOT_PREFIX } from "@lararium/mesh/device-daemon-docs";
 import { documentIdOfUrl } from "@lararium/mesh/sealed-rest";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
@@ -21,11 +21,11 @@ const DAEMON_CANON_PREFIX = bagUri("daemon-");
 const RELATION = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 /** A DEVICE-PRIVATE BAG, by its classification alone: the daemon wiki's device slots (working, draft, personal), a face's
- *  daemon canon (`bags/daemon-<F>`), the secret home and the control home. Its document stays on this vessel. */
+ *  daemon canon (`bags/daemon-<F>`) and the secret home. Its document stays on this vessel. */
 export function isDevicePrivateBag(bagId: string): boolean {
   return bagId.startsWith(DAEMON_SLOT_PREFIX)
     || (bagId.startsWith(DAEMON_CANON_PREFIX) && RELATION.test(bagId.slice(DAEMON_CANON_PREFIX.length)))
-    || bagId === SECRET_HOME_ID || bagId === CONTROL_HOME_ID;
+    || bagId === SECRET_HOME_ID;
 }
 
 /**

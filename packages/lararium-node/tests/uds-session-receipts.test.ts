@@ -1,5 +1,4 @@
-import { describe, expect, test, vi } from "vitest";
-import { controlStoreOf } from "@lararium/mesh/control-home";
+import { describe, expect, test } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,11 +10,11 @@ import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { concludeVerb } from "@lararium/mesh/verb-tiddler";
 import { faceScopedId } from "@lararium/mesh/face-scoped-id";
-import { validateDurabilityReceipt } from "@lararium/mesh/durability-receipt";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import type { SessionFace } from "@lararium/mesh/session-contract";
 import { makeUdsSeat, serveUdsFront, type UdsSessionDoor } from "../src/uds-channel.js";
 import { claimStore } from "../src/owned-store.js";
+import { answersFor, landAnswer } from "./answer-fixture.js";
 
 /** The fixture door's mint: a signer the seat can drop, holding no key. */
 const fixtureMint = async () => ({ ok: true as const, signer: { dropped: false, drop() { (this as { dropped: boolean }).dropped = true; } } });
@@ -60,18 +59,6 @@ describe("face bound session receipts", () => {
   test("cross face reads and cancels reveal nothing; same ids and effect keys remain separate", async () => {
     const repo = new Repo({ sharePolicy: async () => true });
     const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
-    const originalFlush = repo.flush.bind(repo);
-    let holdDurable = false;
-    let releaseDurable: (() => void) | undefined;
-    let markDurableEntered: (() => void) | undefined;
-    const durableEntered = new Promise<void>((resolve) => { markDurableEntered = resolve; });
-    const flush = vi.spyOn(repo, "flush").mockImplementation(async (documents) => {
-      if (holdDurable && documents?.includes(daemonHandle.documentId)) {
-        markDurableEntered?.();
-        await new Promise<void>((resolve) => { releaseDurable = resolve; });
-      }
-      return originalFlush(documents);
-    });
     const workingHandle = repo.create<LarDoc>(emptyLarDoc());
     const composite = new CompositeStore();
     composite.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID), writable: true, defaultWritable: false });
@@ -85,7 +72,7 @@ describe("face bound session receipts", () => {
     let releaseHold: (() => void) | undefined;
     const holdStarted = new Promise<void>((resolve) => { releaseHold = resolve; });
     let held: { requestId: string; verb: string; requestedBy: string; face?: string } | undefined;
-    const seat = () => makeUdsSeat({ controlHandle: daemonHandle, control: controlStoreOf(daemonHandle), claim, repo, sessions: door,
+    const seat = () => makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo, sessions: door,
       placeVerb: (o) => {
         placed.push(o);
         if (o.verb === "hold") { held = o; releaseHold?.(); return; }
@@ -95,7 +82,7 @@ describe("face bound session receipts", () => {
           ...(o.face !== undefined && { face: o.face }),
           cause: "test-worker", batchMode: "best-effort",
           results: { summary: { ok: true, output: { args: o.args, ...(prior && { prior }) } } } });
-        daemonHandle.change((doc) => { doc.tiddlers[outcome.tiddler.title] = outcome as unknown as LarDoc["tiddlers"][string]; });
+        landAnswer(daemonHandle, outcome);
       } });
     let front = serveUdsFront({ claim });
     front.attach(seat());
@@ -115,21 +102,10 @@ describe("face bound session receipts", () => {
         ({ op: "session:call", ...env, requestId, verb: "load", args, requestedBy: "verified-a", ...(effectKey && { effectKey }) });
       const ask = (peer: Peer, env: Record<string, unknown>, op: string, requestId: string) =>
         peer.ask({ op, ...env, requestId });
-      const before = flush.mock.calls.length;
-      holdDurable = true;
-      let replyWritten = false;
-      const firstReply = a.peer.ask(call(a.env, "a-only", { from: "a" }, "same-effect"))
-        .then((answer) => { replyWritten = true; return answer; });
-      await durableEntered;
-      expect(replyWritten).toBe(false);
-      holdDurable = false;
-      releaseDurable?.();
-      const resultA = await firstReply;
+      const resultA = await a.peer.ask(call(a.env, "a-only", { from: "a" }, "same-effect"));
       expect(resultA).toMatchObject({ kind: "session:result", requestId: "a-only", status: "done" });
-      expect(flush.mock.calls.length).toBeGreaterThan(before);
-      expect(validateDurabilityReceipt(resultA.durable)).not.toBeNull();
-      expect((resultA.durable as { heads: string[] }).heads).toEqual(daemonHandle.heads());
-      expect((resultA.durable as { ownerEpoch: string }).ownerEpoch).toBe(a.env.ownerEpoch);
+      // NO RECEIPT CLAIMS DURABILITY: a verb's answer rests in memory alone (answer-home), so the result names no heads.
+      expect(resultA.durable).toBeUndefined();
       expect(await ask(b.peer, b.env, "session:receipt", "a-only")).toMatchObject({ receipt: { state: "unknown", face: "proof-b" } });
       expect(await ask(b.peer, b.env, "session:cancel", "a-only")).toMatchObject({ receipt: { state: "abandoned" } });
       expect(await ask(a.peer, a.env, "session:receipt", "a-only")).toMatchObject({ receipt: { state: "done", face: "proof-a" } });
@@ -157,7 +133,7 @@ describe("face bound session receipts", () => {
       const landed = concludeVerb({ requestId: held!.requestId, verb: held!.verb, status: "done",
         ...(held!.face !== undefined && { face: held!.face }),
         cause: "test-worker", batchMode: "best-effort", results: { summary: { ok: true } } });
-      daemonHandle.change((doc) => { doc.tiddlers[landed.tiddler.title] = landed as unknown as LarDoc["tiddlers"][string]; });
+      landAnswer(daemonHandle, landed);
       expect(await ask(sameFaceReader.peer, sameFaceReader.env, "session:receipt", "held"))
         .toMatchObject({ receipt: { state: "done" } });
       const pending = await ask(a.peer, a.env, "session:receipt", "never-seen");
@@ -180,7 +156,7 @@ describe("face bound session receipts", () => {
       front.attach(seat());
       const restarted = await open("a");
       expect(await ask(restarted.peer, restarted.env, "session:receipt", "a-only"))
-        .toMatchObject({ receipt: { state: "done", position: { durable: { docUrl: daemonHandle.url } } } });
+        .toMatchObject({ receipt: { state: "done" } });
       expect(await ask(restarted.peer, restarted.env, "session:receipt", "unlanded"))
         .toMatchObject({ receipt: { state: "unknown", position: { ownerEpoch: claim.life } } });
       expect(claim.life, "the restart begins another life").not.toBe(priorLife);

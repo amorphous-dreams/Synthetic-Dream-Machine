@@ -3,7 +3,6 @@
  * band (`rest`), a read never asks the vessel for one, and a reading that fails answers owed by name, never a bare ok.
  * Canon: lar:///ha.ka.ba/kahua/memory/research/signer-refused
  */
-import { controlStoreOf } from "@lararium/mesh/control-home";
 import { describe, expect, test } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,6 +20,7 @@ import { startUdsChannel, type UdsSessionDoor } from "../src/uds-channel.js";
 import { claimStore } from "../src/owned-store.js";
 import { watchCallTouches } from "@lararium/mesh/call-touches";
 import { seatNodeCallScope } from "../src/node-call-scope.js";
+import { answersFor, landAnswer } from "./answer-fixture.js";
 
 /** The fixture door's mint: a signer the seat can drop, holding no key. */
 const fixtureMint = async () => ({ ok: true as const, signer: {
@@ -86,7 +86,7 @@ describe("no silent loss at the UDS seat: one stamp for every call whose own cha
     const waiting = new Set<string>([heldHandle.documentId, stageHandle.documentId, "island-doc"]);
     const asked: Array<string[]> = [];
     let throws = false;
-    const channel = startUdsChannel({ controlHandle: daemonHandle, control: controlStoreOf(daemonHandle), claim, repo, sessions: door,
+    const channel = startUdsChannel({ standing: null, answers: answersFor(daemonHandle), claim, repo, sessions: door,
       restOwed: {
         mark: () => 0,
         owed: async (_since, touches) => {
@@ -115,7 +115,7 @@ describe("no silent loss at the UDS seat: one stamp for every call whose own cha
           : o.verb === "kahua-propose" ? { touched: {} } : {};
         const outcome = concludeVerb({ requestId: o.requestId, verb: o.verb, status: "done", ...(o.face !== undefined && { face: o.face }),
           cause: "test-worker", batchMode: "best-effort", results: { summary: { ok: true, output: { decision: "put" } } }, ...touched });
-        daemonHandle.change((doc) => { doc.tiddlers[outcome.tiddler.title] = outcome as unknown as LarDoc["tiddlers"][string]; });
+        landAnswer(daemonHandle, outcome);
       } });
     const a = await Peer.connect(claim.socketPath);
     try {

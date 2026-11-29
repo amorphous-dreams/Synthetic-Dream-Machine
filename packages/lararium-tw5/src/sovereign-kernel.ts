@@ -70,8 +70,9 @@ import { islandSecretHome } from "@lararium/mesh/secret-home";
 import { type KahuaStageFace } from "@lararium/mesh/kahua-stage-store";
 import { type Repo, type DocHandle, type AutomergeUrl, type StorageAdapterInterface } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import { CONTROL_HOME_ID } from "@lararium/mesh/lar-uris";
-import { controlStoreOf, floorAnswerStore, answerRingOf, ControlHomeUnavailable } from "@lararium/mesh/control-home";
+import { SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
+import { vesselStateStoreOf } from "@lararium/mesh/vessel-state";
+import { answerStore, answerRingOf } from "@lararium/mesh/answer-home";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { IslandKernel } from "./island-kernel.js";
 import { waitForSlotDocument } from "./slot-wait.js";
@@ -173,8 +174,9 @@ export function runSovereignKernel(
   /** This island has said `receipt:asks-done`: only then may the vessel's `receipt:close` end its receipts. */
   let _asksDonePosted = false;
   let _composite: CompositeStore | null = null;
-  /** The daemon island's control store (`grants.controlUrl`); null on every wiki island. */
-  let _control: CompositeStore | null = null;
+  /** The daemon island's answer store (`grants.answers`); null on every wiki island. */
+  let _answers: CompositeStore | null = null;
+  let _vesselState: CompositeStore | null = null;
   let _ctx:       IslandContext | null  = null;
   let _lazyUnsub: (() => void) | null   = null;
   let _bridgeUnsub: (() => void) | null = null;   // the outbound bridge (Road B) — one listener, cancelled at teardown
@@ -453,26 +455,23 @@ export function runSovereignKernel(
       return librarySlotUrl(slot, msg.grants, catalog ? (s) => libraryDocUrl(catalog, s) : null);
     };
 
-    // THE CONTROL DOCUMENT, an access grant the daemon island alone carries: resolved here and held as its own store, never
-    // laid into the recipe's composite, so no control record reaches the engine's wiki or a mirrored layer.
-    _control = null;
-    if (msg.grants.controlRefusal) {
-      // A LOCKED (or faceless) VESSEL FAILS CLOSED: the island resolves no control document and every control act refuses by name.
-      // The floor still answers the acts that write no control fact: each answer crosses to the vessel's own floor store, the
-      // memory the verb door waits on, and rests nowhere.
-      _control = floorAnswerStore(new ControlHomeUnavailable("the vessel cannot read its control document now", msg.grants.controlRefusal),
-        (record) => _post(mkDaemonFloorAnswer({ tiddler: { ...record.tiddler }, ...(record.meta ? { meta: { ...record.meta } } : {}) })));
-    } else if (msg.grants.controlUrl) {
-      const controlHandle = await _resolveSlot(_repo, msg.grants.controlUrl, CONTROL_HOME_ID, msg.wikiUri);
-      if (!controlHandle) return;
-      _handles.set(CONTROL_HOME_ID, controlHandle);
-      _control = controlStoreOf(controlHandle);
+    // THE ANSWER STORE, the daemon island's alone (`grants.answers`): held in memory as its own store, never laid into the
+    // recipe's composite, so no answer reaches the engine's wiki or a mirrored layer. Each verdict row and effect row it
+    // takes crosses to the vessel's answer store, where the verb door waits, and rests nowhere.
+    _answers = msg.grants.answers
+      ? answerStore((record) => _post(mkDaemonFloorAnswer({ tiddler: { ...record.tiddler }, ...(record.meta ? { meta: { ...record.meta } } : {}) })))
+      : null;
+    // THE VESSEL'S FIXED-TITLE STATE rides the secret home's grant (`daemonAuth.secretUrl`), the daemon island's alone: resolved
+    // here and held as its own store, never laid into the recipe's composite. A floor whose vessel opened no secret home holds none.
+    _vesselState = null;
+    if (msg.daemonAuth?.secretUrl && host.restsAtVessel) {
+      const stateHandle = await _resolveSlot(_repo, msg.daemonAuth.secretUrl, SECRET_HOME_ID, msg.wikiUri);
+      if (stateHandle) _vesselState = vesselStateStoreOf(stateHandle);
     }
-    // EVERY WHOLE ANSWER CROSSES TO THE VESSEL'S ANSWER RING, floor or not: the island's ring holds each outcome its verbs
-    // conclude (`writeOutcome`), and hands it to the vessel's own ring over this message, where the verb door's caller
-    // waits. The control document rests the verdict row alone; the body rides here and rests nowhere.
-    if (_control) {
-      answerRingOf(_control).subscribe((_requestId, record) =>
+    // EVERY WHOLE ANSWER CROSSES TO THE VESSEL'S ANSWER RING: the island's ring holds each outcome its verbs conclude
+    // (`writeOutcome`), and hands it to the vessel's own ring over this message, where the verb door's caller waits.
+    if (_answers) {
+      answerRingOf(_answers).subscribe((_requestId, record) =>
         _post(mkDaemonFloorAnswer({ tiddler: { ...record.tiddler }, ...(record.meta ? { meta: { ...record.meta } } : {}) }, true)));
     }
 
@@ -661,7 +660,7 @@ export function runSovereignKernel(
               // reconciling the SAME path boot just walked.
               // The CID plane the kernel already pulls engine/plugin bytes from, lifted to
               // behaviors: a residency handler resolves a carrier body a verb rode by reference.
-              _ctx = { wikiUri: msg.wikiUri, composite: _composite!, ...(_control ? { control: _control } : {}), ...(msg.grants.floorKey ? { floorKey: msg.grants.floorKey } : {}), ...(floorCanon ? { floorCanon } : {}), tw5, handles: _handles, post: _post, requestDrain: () => _adaptor?.requestDrain(), saveBagOf: (title: string) => _adaptor?.saveBagOf(title) ?? null, repo: _repo!, kahuaUrl: msg.grants.kahuaUrl ?? null, hearthWorkingUrl: msg.grants.hearthWorkingUrl ?? null, kahuaFace, kahuaFaceWatch, ...(_receipt ? { receipt: _receipt } : {}), catalogUrl, faceCatalogUrl, oracleUrl: msg.grants.islandUrl, engine, recipe: msg.recipe, resolveByCid, ...(msg.coreHash ? { bootSet: { engineCid: msg.coreHash, pluginCids: [...(msg.pluginCids ?? [])] } } : {}), diskMirrors: msg.diskMirrors ?? [], ...(resolved ? { resolvedMount: true } : {}), ...(view ? { viewCatalog: (name: string) => view.catalog(name) } : {}), ...secretHomeOf(msg) };
+              _ctx = { wikiUri: msg.wikiUri, composite: _composite!, ...(_answers ? { answers: _answers } : {}), ...(_vesselState ? { vesselState: _vesselState } : {}), ...(msg.grants.floorKey ? { floorKey: msg.grants.floorKey } : {}), ...(floorCanon ? { floorCanon } : {}), tw5, handles: _handles, post: _post, requestDrain: () => _adaptor?.requestDrain(), saveBagOf: (title: string) => _adaptor?.saveBagOf(title) ?? null, repo: _repo!, kahuaUrl: msg.grants.kahuaUrl ?? null, hearthWorkingUrl: msg.grants.hearthWorkingUrl ?? null, kahuaFace, kahuaFaceWatch, ...(_receipt ? { receipt: _receipt } : {}), catalogUrl, faceCatalogUrl, oracleUrl: msg.grants.islandUrl, engine, recipe: msg.recipe, resolveByCid, ...(msg.coreHash ? { bootSet: { engineCid: msg.coreHash, pluginCids: [...(msg.pluginCids ?? [])] } } : {}), diskMirrors: msg.diskMirrors ?? [], ...(resolved ? { resolvedMount: true } : {}), ...(view ? { viewCatalog: (name: string) => view.catalog(name) } : {}), ...secretHomeOf(msg) };
               // Read-side skinny-handle rehydration: answer TW5's own `lazyLoad` event (fired when
               // `getTiddlerText` meets a bodyless `_is_skinny` tiddler) by pulling the body from the corpus
               // CAS through the SAME resolveByCid shore the kernel already rides for engine/plugin blobs. The

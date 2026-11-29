@@ -14,8 +14,8 @@
 import { describe, test, expect } from "vitest";
 import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { CompositeStore } from "@lararium/mesh/composite-store";
-import { CONTROL_HOME_ID, DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
-import { CONTROL_HOME_UNNAMED, ControlHomeUnavailable, floorAnswerStore } from "@lararium/mesh/control-home";
+import { ANSWER_HOME_ID, DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
+import { answerStore } from "@lararium/mesh/answer-home";
 import { emptyLarDoc, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { isVeilBagRow } from "@lararium/mesh/catalog-view";
@@ -27,9 +27,9 @@ import { operatorDaemonOptions } from "../src/operator-daemon-behavior.js";
 const PLACE = "a".repeat(64);
 const FLOOR = /waking floor|persona new 0/i;
 
-/** A faceless place's daemon island: its control store stands as the unnamed stand-in, and `floorKey` reads the vessel's grant. */
+/** A faceless place's daemon island: its answer store stands in memory, and `floorKey` reads the vessel's grant. */
 function floor(floorKey: "stands" | "vessel-locked" | "floor-unkeyed" | undefined) {
-  const control = floorAnswerStore(new ControlHomeUnavailable("this place names no control document", CONTROL_HOME_UNNAMED));
+  const answers = answerStore();
   const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
   const catalog = repo.create<LarDoc>(emptyLarDoc());
   const composite = new CompositeStore();
@@ -37,10 +37,10 @@ function floor(floorKey: "stands" | "vessel-locked" | "floor-unkeyed" | undefine
   const posts: Array<Record<string, unknown>> = [];
   const docStoreDoor = { post: (m: unknown) => { posts.push(m as Record<string, unknown>); }, listen: () => () => {} };
   const registry = new VerbTable();
-  const ctx = { composite, control, ...(floorKey ? { floorKey } : {}), repo, catalogUrl: catalog.url, tw5: {} as never, post: () => {} } as never;
+  const ctx = { composite, answers, ...(floorKey ? { floorKey } : {}), repo, catalogUrl: catalog.url, tw5: {} as never, post: () => {} } as never;
   operatorDaemonOptions({ daemonAuth: { placeVerifyingKey: PLACE, registerBags: [] } } as never, { docStoreDoor } as never).wireWorkerVerbs?.(registry, ctx);
   const verbCtx = { daemon: {} as never, invocation: { requestId: "r1" } as never, cap: async () => ({ ok: true }) } as never;
-  return { repo, catalog, control, composite, posts, run: (verb: string, args: Record<string, unknown>) => registry.get(verb)!(args, verbCtx) };
+  return { repo, catalog, answers, composite, posts, run: (verb: string, args: Record<string, unknown>) => registry.get(verb)!(args, verbCtx) };
 }
 
 describe("★ the floor's verb gate names the held key, never a seated face ★", () => {
@@ -56,7 +56,7 @@ describe("★ the floor's verb gate names the held key, never a seated face ★"
     expect(f.posts.find((m) => m["type"] === "docstore:slot" && m["bagId"] === wikiBagUri("tabs"))).toMatchObject({ documentId, floor: true });
     expect(tiddlerText(await f.composite.get(floorSlotTitle("tabs", "canon")))).toBe(out.wikiDocUrl);
     expect(floorSlotTitle("tabs", "canon").startsWith(`${DAEMON_BAG_ID}/`)).toBe(true);
-    expect(floorSlotTitle("tabs", "canon").startsWith(CONTROL_HOME_ID)).toBe(false);
+    expect(floorSlotTitle("tabs", "canon").startsWith(ANSWER_HOME_ID)).toBe(false);
     await f.repo.shutdown();
   });
 

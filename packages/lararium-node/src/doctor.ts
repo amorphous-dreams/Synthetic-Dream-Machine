@@ -9,16 +9,24 @@ import { readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { sweepDocs, type DoctorReport } from "@lararium/mesh/doctor-sweep";
 import { makeChildProcessDocLoadProbe } from "./doc-load-probe.js";
+import { vesselHomeDirs } from "./vessel-homes.js";
 
 const SHARD_RE = /^[0-9A-Za-z]{2}$/;
 
 /**
- * List every documentId stored under a NodeFS root. A doc lives at
- * `<root>/<shard2>/<rest>/{snapshot,incremental}` — the id reads back as `shard2 + rest`.
+ * List every documentId stored under a NodeFS root: under its two homes (`custody/`, `replica/`) where it rests by fate,
+ * else flat. A doc lives at `<home or root>/<shard2>/<rest>/{snapshot,incremental}` — the id reads back as `shard2 + rest`.
  * The aux dirs (`cas`, `capture-nalu`, `daemon`/`lares` sub-stores, quarantine folders)
  * carry no 2-char shard name and drop out.
  */
 export function enumerateStoreDocs(storageDir: string): string[] {
+  // A store that rests by fate lists its two durable homes (`vessel-homes`); a store with neither home rests flat.
+  const homes = vesselHomeDirs(storageDir);
+  if (existsSync(homes.custody) || existsSync(homes.replica)) return [...enumerateFlatDocs(homes.custody), ...enumerateFlatDocs(homes.replica)];
+  return enumerateFlatDocs(storageDir);
+}
+
+function enumerateFlatDocs(storageDir: string): string[] {
   const out: string[] = [];
   let shards: string[];
   try {

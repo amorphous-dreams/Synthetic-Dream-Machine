@@ -73,7 +73,6 @@ import { charterHomeFor, primaryNexusAid, readCarriedCharters } from "./carried-
 import { readNexusDoc } from "./nexus-doc.js";
 import { nodeNexusIsland } from "./nexus-standing.js";
 import { verifyEd25519 } from "@lararium/mesh/ed25519-door";
-import { controlHomeRefusal } from "@lararium/mesh/control-home";
 
 export interface RaiseDoorOptions {
   /** This vessel's own verifying key — a grant for any other vessel answers nothing here. */
@@ -167,9 +166,10 @@ export function standRaiseDoor(opts: RaiseDoorOptions): RaiseDoor {
 /**
  * Read only signed quorum advances under the charter lineage this vessel verified.
  */
-export function leaseEpochOnBoard(handle: DocHandle<LarDoc>, resource: string, lineage: HandLineage | null): number | null {
-  // A stand-in control handle (the key shut, or no face) holds no epoch: the fence reads unread, never genesis 0.
-  return lineage === null || controlHomeRefusal(handle) !== null ? null : quorumLeaseEpochOnBoard(handle.doc(), resource, lineage);
+export function leaseEpochOnBoard(handle: DocHandle<LarDoc> | null, resource: string, lineage: HandLineage | null): number | null {
+  // The lease slots rest in the vessel's fixed-title state (its secret home): a vessel whose state did not open (the key
+  // shut, or no face) holds no epoch, so the fence reads unread, never genesis 0.
+  return lineage === null || handle === null ? null : quorumLeaseEpochOnBoard(handle.doc(), resource, lineage);
 }
 
 /**

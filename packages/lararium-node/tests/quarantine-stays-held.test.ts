@@ -24,7 +24,7 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, dirname } from "node:path";
 import { Repo } from "@automerge/automerge-repo";
 import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
 import { assembleVessel } from "@lararium/mesh/open-vessel-core";
@@ -41,7 +41,7 @@ const TITLE = "lar:///ha.ka.ba/probe/quarantine-held";
 
 /** A store holding one daemon document with a record in it, flushed to disk and closed. */
 async function storeWithDaemonDoc(storageDir: string): Promise<string> {
-  const repo = new Repo({ storage: new NodeFSStorageAdapter(storageDir) });
+  const repo = new Repo({ storage: new NodeFSStorageAdapter(join(storageDir, "replica")) });
   const handle = repo.create<LarDoc>(emptyLarDoc());
   handle.change((doc) => { (doc.tiddlers as Record<string, unknown>)[TITLE] = { title: TITLE, text: "a record" }; });
   await repo.flush();
@@ -66,7 +66,7 @@ function tearWhole(storageDir: string, documentId: string): void {
  * store holds nothing for a url, as the vessel's own resolver does, so a blank read writable would show here.
  */
 async function boot(storageDir: string, daemonUrl: string) {
-  const repo = new Repo({ storage: new NodeFSStorageAdapter(storageDir) });
+  const repo = new Repo({ storage: new NodeFSStorageAdapter(join(storageDir, "replica")) });
   const assembly = await assembleVessel({
     repo,
     catalogHandle: repo.create<LarDoc>(emptyLarDoc()),
@@ -150,7 +150,7 @@ d("a quarantined document stays held across boots until a hand act releases it",
     mkdirSync(syncDir, { recursive: true });
     writeFileSync(join(syncDir, "peer"), "old sync state");
     expect(releaseQuarantinedDoc(storageDir, daemonId, "fresh")).toMatchObject({ ok: true, act: "fresh" });
-    const shard = join(storageDir, daemonId.slice(0, 2));
+    const shard = dirname(docStorePath(storageDir, daemonId)); // the aside stands beside the doc, in the home it rests in
     const aside = readdirSync(shard).find((name) => name.startsWith("sync-state-aside-"));
     expect(aside).toBeDefined();
     expect(readFileSync(join(shard, aside!, "store", "sync-state", "peer"), "utf8")).toBe("old sync state");

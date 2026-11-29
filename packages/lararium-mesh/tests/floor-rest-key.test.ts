@@ -8,12 +8,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { Repo, type Chunk, type StorageAdapterInterface, type StorageKey } from "@automerge/automerge-repo";
-import {
-  ALL_DOMAINS, CONTROL_HOME_ID, DAEMON_BAG_ID, FLOOR_REST_KEY_INFO, FLOOR_UNKEYED, FloorUnavailable, VESSEL_LOCKED,
-  AutomergeDocStore, CompositeStore, SealedDocumentStore, bindSecretHomeRest, emptyLarDoc, enrollBesideSecretHome, enrollSecretHome,
-  floorDaemonSlotTitle, floorKeyStandsOn, floorRegistryOf, floorRestKey, floorSlotTitle, mintHeldRestKey, mintSecretHomeAddress, openHeld,
-  sealHeld, seedFloorDoor, standFloorKeyOn, vesselHeldHomes, wikiSlotUri, type FloorKeyRefusal, type LarDoc,
-} from "../src/index.js";
+import { ALL_DOMAINS, ANSWER_HOME_ID, DAEMON_BAG_ID, FLOOR_REST_KEY_INFO, FLOOR_UNKEYED, FloorUnavailable, VESSEL_LOCKED, AutomergeDocStore, CompositeStore, SealedDocumentStore, bindSecretHomeRest, emptyLarDoc, floorDaemonSlotTitle, floorRegistryOf, floorRestKey, floorSlotTitle, mintHeldRestKey, openHeld, sealHeld, seedFloorDoor, standFloorKeyOn, vesselHeldHomes, wikiSlotUri, type FloorKeyRefusal, type LarDoc } from "../src/index.js";
 
 const seed = (fill: number) => new Uint8Array(32).fill(fill);
 const GARDEN = wikiSlotUri("garden", "working");
@@ -72,40 +67,6 @@ describe("the floor's rest key: one helper, each host's own door", () => {
 });
 
 describe("the held homes keep two keys apart", () => {
-  test("RED FK4: a floor document seals with NO secret home standing, and the control document does not", async () => {
-    const { homes, repo } = heldRepo();
-    const floorDoc = mintSecretHomeAddress().documentId, control = mintSecretHomeAddress().documentId;
-    expect(enrollBesideSecretHome(repo, floorDoc, GARDEN), "mapped, held: no floor key stands yet").toBe(false);
-    expect(homes.bagOf(floorDoc)).toEqual({ bagId: GARDEN, face: null, locked: true });
-    expect(floorKeyStandsOn(repo)).toBe(false);
-    const floor = floorRestKey(seedFloorDoor(seed(7)));
-    expect(standFloorKeyOn(repo, floor)).toBe(true);
-    expect(floorKeyStandsOn(repo)).toBe(true);
-    expect([...(homes.bagOf(floorDoc)?.held ?? [])]).toEqual([...floor]);
-    // No face landed: no secret home's key stands, so a control document maps held and reads no key.
-    expect(enrollBesideSecretHome(repo, control, CONTROL_HOME_ID)).toBe(false);
-    expect(homes.bagOf(control)).toEqual({ bagId: CONTROL_HOME_ID, face: null, locked: true });
-    await repo.shutdown();
-  });
-
-  test("RED FK5: the floor key differs from the secret-home key, and a face landing moves neither", async () => {
-    const { homes, repo } = heldRepo();
-    const floor = floorRestKey(seedFloorDoor(seed(7)));
-    standFloorKeyOn(repo, floor);
-    const floorDoc = mintSecretHomeAddress().documentId;
-    enrollBesideSecretHome(repo, floorDoc, GARDEN);
-    // A face lands: its secret home mints with a random key of its own, and the control document files beside it.
-    const address = { ...mintSecretHomeAddress(), controlId: mintSecretHomeAddress().documentId };
-    const home = await enrollSecretHome(repo, address);
-    const secretHeld = homes.bagOf(home.handle.documentId)?.held, controlHeld = homes.bagOf(address.controlId)?.held, floorHeld = homes.bagOf(floorDoc)?.held;
-    expect([...(secretHeld ?? [])]).toEqual([...address.key]);
-    expect([...(controlHeld ?? [])]).toEqual([...address.key]);
-    expect([...(floorHeld ?? [])], "the floor document still answers the floor's key").toEqual([...floor]);
-    expect([...(floorHeld ?? [])]).not.toEqual([...(secretHeld ?? [])]);
-    expect([...(homes.floorKey() ?? [])], "the Lift opens floor values with the floor's key after the secret home mints").toEqual([...floor]);
-    await repo.shutdown();
-  });
-
   test("FK6: one floor key per rest: the same key again changes nothing, another refuses", async () => {
     const { repo, moves } = heldRepo();
     const floor = floorRestKey(seedFloorDoor(seed(7)));
@@ -160,7 +121,7 @@ describe("the floor registry's gate names the floor key", () => {
     await registry.remove(title, "test");
     expect(await registry.get(title)).toBeNull();
     expect(Object.keys(handle.doc()?.tiddlers ?? {})).toEqual([floorDaemonSlotTitle("working")]);
-    await expect(registry.put(`${CONTROL_HOME_ID}/floor-slot/garden/working`, { text: "automerge:x" }, "test"), "a control title names no floor row").rejects.toThrow(/names no floor row/);
+    await expect(registry.put(`${ANSWER_HOME_ID}/floor-slot/garden/working`, { text: "automerge:x" }, "test"), "an answer title names no floor row").rejects.toThrow(/names no floor row/);
     await repo.shutdown();
   });
 });

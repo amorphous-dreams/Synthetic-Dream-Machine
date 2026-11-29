@@ -15,7 +15,6 @@
  *   - `{op:"cancel"}` withdraws an id before it is read, so it cannot be dispatched later (M8);
  *   - a set-back/set-forward `Date.now()` moves none of it — the book reads no clock at all.
  */
-import { controlStoreOf } from "@lararium/mesh/control-home";
 import { describe, test, expect } from "vitest";
 import { mkdtempSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -31,6 +30,7 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { recordMineDuration, TIMEOUT_FLOOR_MS } from "@lararium/mempalace";
 import { startUdsChannel } from "../src/uds-channel.js";
 import { claimStore } from "../src/owned-store.js";
+import { answersFor, landAnswer } from "./answer-fixture.js";
 
 interface Placed { verb: string; args: Record<string, unknown>; requestedBy: string; requestId: string; }
 
@@ -84,8 +84,8 @@ async function withChannel(
   const claim = await claimStore(dir, { holder: "vessel" });
   const placed: Placed[] = [];
   const channel = startUdsChannel({
-    controlHandle: daemonHandle,
-    control: controlStoreOf(daemonHandle),
+    standing: null,
+    answers: answersFor(daemonHandle),
     placeVerb: (o) => { const p = o as Placed; placed.push(p); placeVerbImpl(p, daemonHandle); },
     claim,
     repo,
@@ -107,7 +107,7 @@ const doneWorker = (p: Placed, daemonHandle: ReturnType<Repo["create"]>) => {
     cause: "test-worker", batchMode: "best-effort",
     results: { summary: { ok: true } },
   });
-  daemonHandle.change((doc) => { doc.tiddlers[outcome.tiddler.title] = outcome as unknown as LarDoc["tiddlers"][string]; });
+  landAnswer(daemonHandle, outcome);
 };
 
 describe("uds-channel — H1 arbitration, one winner per request id", () => {

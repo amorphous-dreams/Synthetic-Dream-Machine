@@ -1,5 +1,4 @@
 import { describe, expect, test } from "vitest";
-import { controlStoreOf } from "@lararium/mesh/control-home";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,6 +13,7 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type SessionFace } from "@lararium/mesh/session-contract";
 import { startUdsChannel, type UdsSessionDoor } from "../src/uds-channel.js";
 import { claimStore } from "../src/owned-store.js";
+import { answersFor, landAnswer } from "./answer-fixture.js";
 
 /** The fixture door's mint: a signer the seat can drop, holding no key. */
 const fixtureMint = async () => ({ ok: true as const, signer: { dropped: false, drop() { (this as { dropped: boolean }).dropped = true; } } });
@@ -73,12 +73,12 @@ describe("UDS session socket", () => {
       face: face(faceRef === "hint-b" ? "b" : "a"), ordinal: Math.max(0, "abc".indexOf(faceRef.slice(-1))), profile: "seat", presenter: `verified-${faceRef}`, anchor: { kind: "place" as const, aid: "place-fixture", head: "place-head" }, caps: ["load"], mint: fixtureMint,
     } }) };
     const start = (sessions?: UdsSessionDoor) => startUdsChannel({
-      controlHandle: daemonHandle, control: controlStoreOf(daemonHandle), claim, repo, ...(sessions && { sessions }),
+      standing: null, answers: answersFor(daemonHandle), claim, repo, ...(sessions && { sessions }),
       placeVerb: (o) => {
         placed.push(o);
         const outcome = concludeVerb({ requestId: o.requestId, verb: o.verb, status: "done",
           cause: "test-worker", batchMode: "best-effort", results: { summary: { ok: true } } });
-        daemonHandle.change((doc) => { doc.tiddlers[outcome.tiddler.title] = outcome as unknown as LarDoc["tiddlers"][string]; });
+        landAnswer(daemonHandle, outcome);
       },
     });
     const channel = start(door);
@@ -124,7 +124,7 @@ describe("UDS session socket", () => {
     composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(workingHandle, wikiSlotUri("daemon", "working")), writable: true });
     const dir = mkdtempSync(join(tmpdir(), "uds-no-door-"));
     const claim = await claimStore(dir, { holder: "vessel" });
-    const channel = startUdsChannel({ controlHandle: daemonHandle, control: controlStoreOf(daemonHandle), claim, repo, placeVerb: () => { throw new Error("no verb should run"); } });
+    const channel = startUdsChannel({ standing: null, answers: answersFor(daemonHandle), claim, repo, placeVerb: () => { throw new Error("no verb should run"); } });
     const peer = await Peer.connect(claim.socketPath);
     try {
       expect(await peer.ask({ op: "session:open", requestId: "no-door", faceRef: "hint-a", hand: "seat" }))

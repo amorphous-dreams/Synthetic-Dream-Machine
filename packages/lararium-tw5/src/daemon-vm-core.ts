@@ -31,7 +31,7 @@ import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { computeRecipeFingerprint, wikiSlotUri, kahuaRecipe, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { documentIdOfUrl, mountedDocumentId, rebindWorkingLayer } from "@lararium/mesh/sealed-rest";
 import { attachMessageChannelSync } from "@lararium/mesh/island-repo-door";
-import { controlStoreOf, controlHomeRefusal, answerRingOf } from "@lararium/mesh/control-home";
+import { answerStore, answerRingOf, type VesselUnavailable } from "@lararium/mesh/answer-home";
 import { floorRefusalOf } from "@lararium/mesh/floor-registry";
 import { awaitIslandMsg, type VesselWorkerHandle } from "@lararium/mesh/vessel-host";
 import {
@@ -160,9 +160,9 @@ export interface DaemonVmCoreOptions {
   personaHandle?:   DocHandle<LarDoc>;
   /** The mounted plane's bag id, derived from its PersonaGroup's own doc id — one name, everywhere. */
   personaBagId?:    string;
-  /** The vessel's CONTROL document (`standControlHome`), resolved by the platform wrapper: granted to the island as
-   *  `controlUrl` and stood here as the host's control store, where the outcome ledger (a write's verdict rows) reads. */
-  controlHandle:    DocHandle<LarDoc>;
+  /** The vessel's standing for this composition (`vesselStandingOf`), read by the platform wrapper: null where its key
+   *  stands, else the refusal by name (`vessel-locked`, `place-faceless`). An unlock composes again. */
+  standing:         VesselUnavailable | null;
   /** One-recipe model for the daemon island. */
   recipe:          WikiRecipe;
   /** Typed structural capabilities (engine doc, daemon bag, the lares bag, catalog registry access). */
@@ -247,11 +247,11 @@ export class HostWorkingBindingRefusal extends Error {
 export interface DaemonVmCore {
   daemonHandle:    DocHandle<LarDoc>;
   composite:      CompositeStore;
-  /** The vessel's control document as a store (`controlStoreOf`): the outcome ledger, the effect index and the receipt
-   *  facts read and write here, never in a layer a mirror reads. */
-  control:        CompositeStore;
-  /** The control document beneath `control` (its heads name a receipt's durability). */
-  controlHandle:  DocHandle<LarDoc>;
+  /** The vessel's answer store (`answerStore`): the verdict rows and effect rows the island hands across, in memory alone,
+   *  never in a layer a mirror reads; its answer ring (`answerRingOf`) holds the whole bodies. */
+  answers:        CompositeStore;
+  /** The vessel's standing this composition read (null: open). */
+  standing:       VesselUnavailable | null;
   /** Direct access for proof readers; never a composite layer. */
   personaPlane: { bagId: string; handle: DocHandle<LarDoc> } | null;
   /** Resolve the worker's daemon binding and mount that exact document as the host default. */
@@ -260,7 +260,7 @@ export interface DaemonVmCore {
    * The island named `url` as the daemon working slot's document (the seat's lift moves it from the floor's document to
    * the face's derived one): the host's mounted working layer follows, so a main-side write to the daemon wiki lands on
    * the document the island reads. Nothing moves before the host mounts its layer, or where it stands on that document
-   * already. The outcome ledger rests in the control store (`control`), never in this layer.
+   * already. The outcome ledger rides the answer store (`answers`), never this layer.
    */
   followHostWorkingLayer: (url: string) => Promise<void>;
   workerEa:       Promise<void>;
@@ -407,7 +407,7 @@ class DisposedMidHandshake extends Error {
 }
 
 export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions): DaemonVmCore {
-  const { repo, daemonHandle, controlHandle, personaHandle, personaBagId, recipe, coreHash, pluginCids, daemonAuth, storage, ownedDocument, diskMirrors, workerScriptUrl } = opts;
+  const { repo, daemonHandle, standing, personaHandle, personaBagId, recipe, coreHash, pluginCids, daemonAuth, storage, ownedDocument, diskMirrors, workerScriptUrl } = opts;
 
   // Mutable delegation config — set via mountMainVerbs(). The worker gates routed
   // verbs (verify-then-delegate); main trusts the channel, so no main-side verifier.
@@ -442,11 +442,10 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   let _cutDown: (() => void) | null = null;
   let _verbEventHandler: ((e: { verb: string; args: Record<string, unknown>; origin: "channel" | "surface" | "content"; fromUri?: string; listenable?: string }) => void) | null = null;
 
-  // The island reaches the control document by grant alone; the host reads it through its own control store.
-  // A STAND-IN (the vessel's key shut, or no face named one) grants its refusal, never a document to resolve.
-  const controlRefused = controlHomeRefusal(controlHandle);
-  const grants: IslandGrants = { ...opts.grants, controlUrl: controlHandle.url, ...(controlRefused ? { controlRefusal: controlRefused.refusal } : {}) };
-  const control = controlStoreOf(controlHandle);
+  // THE VESSEL'S ANSWER STORE: the island's own answer store hands each verdict row and effect row across
+  // (`daemon:floor-answer`), and its ring each whole body; both rest nowhere.
+  const grants: IslandGrants = { ...opts.grants, answers: true };
+  const answers = answerStore();
 
   // ── Vessel composite (cap-event writes) ─────────────────────────────────────
   const composite  = new CompositeStore();
@@ -634,15 +633,13 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       console.error(`[daemon-island:fault] ${JSON.stringify(raw).slice(0, 240)}`);
     }
 
-    // A FLOOR'S VERB ANSWER: the island's floor store took it; the vessel's floor store holds it for the verb door that waits.
+    // A VERB ANSWER: the island's answer store took it; the vessel's answer store holds it for the verb door that waits.
     if (raw.type === "daemon:floor-answer") {
       const msg = raw as DaemonMsg_FloorAnswer;
-      // A WHOLE ANSWER rides to the vessel's answer ring, memory alone, on every vessel: the door's caller reads it there.
-      if (msg.answer === true) { answerRingOf(control).put(msg.record as unknown as LarTiddlerRecord); return; }
-      if (controlRefused) {
-        void control.put(msg.record as unknown as LarTiddlerRecord, { kind: "lares-verb", requestId: String(msg.record.tiddler["request-id"] ?? "") })
-          .catch((e: unknown) => console.warn(`[daemon] a floor answer for ${String(msg.record.tiddler.title)} found no floor: ${e instanceof Error ? e.message : String(e)}`));
-      }
+      // A WHOLE ANSWER rides to the vessel's answer ring, memory alone: the door's caller reads it there.
+      if (msg.answer === true) { answerRingOf(answers).put(msg.record as unknown as LarTiddlerRecord); return; }
+      void answers.put(msg.record as unknown as LarTiddlerRecord, { kind: "lares-verb", requestId: String(msg.record.tiddler["request-id"] ?? "") })
+        .catch((e: unknown) => console.warn(`[daemon] an answer for ${String(msg.record.tiddler.title)} found no home: ${e instanceof Error ? e.message : String(e)}`));
       return;
     }
 
@@ -864,10 +861,10 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       if (composite.defaultWritableBagId() !== slot) throw new NoWorkingLayerRefusal("Mounting the host working layer", "The daemon working layer stands without being the default writable; restart the vessel so it mounts as the default.");
       return;
     }
-    // A LOCKED (OR FACELESS) FLOOR FAILS CLOSED: the daemon working slot is a device document the control document names,
-    // and a stand-in names none, so the host mounts no working layer and every host write refuses by name until the
-    // unlocked composition stands the control document itself.
-    if (controlRefused) { console.log(`[daemon] host working layer waits: ${controlRefused.message}`); return; }
+    // A LOCKED (OR FACELESS) FLOOR FAILS CLOSED: the daemon working slot rests in a device document the vessel state names, and
+    // a vessel that stands refused reads none, so the host mounts no working layer and every host write refuses by name
+    // until the unlocked composition stands.
+    if (standing) { console.log(`[daemon] host working layer waits: ${standing.message}`); return; }
     await workerEa;
     const recipeTrace = { wikiDocId: daemonHandle.url, libraryBagDocIds: [] as readonly string[] };
     const fingerprint = await computeRecipeFingerprint(recipeTrace);
@@ -879,7 +876,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     } catch (cause) {
       // A FLOOR THAT CANNOT SEAL STANDS (operator ruling 2026-11-09): where the island's floor key does not stand (a locked
       // hearth, a herm that derives none), the island holds the daemon's working layer in its memory alone, and the host
-      // mounts none, as for a control stand-in: every host write refuses by name until an unlock composes again.
+      // mounts none, as for a refused standing: every host write refuses by name until an unlock composes again.
       const floorRefused = cause instanceof Error ? floorRefusalOf(cause.message) : null;
       if (floorRefused) { console.log(`[daemon] host working layer waits: the floor's rest key does not stand (${floorRefused})`); return; }
       throw new HostWorkingBindingRefusal(slot, cause);
@@ -907,8 +904,8 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     daemonHandle,
     personaPlane,
     composite,
-    control,
-    controlHandle,
+    answers,
+    standing,
     mountHostWorkingLayer,
     followHostWorkingLayer,
     workerEa,

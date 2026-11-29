@@ -7,18 +7,18 @@
  */
 
 /**
- * Island → vessel: one verb ANSWER the daemon island's floor store took (`floorAnswerStore`): an outcome, or the effect
- * index beside a done one, for an act a place answered with no readable control document. The vessel holds it in its own
- * floor store for the caller that waits on it; nothing rests.
+ * Island → vessel: one verb ANSWER the daemon island's answer store took (`answerStore`): an outcome's verdict row, or
+ * the effect index beside a done one. The vessel holds it in its own answer store for the caller that waits on it;
+ * nothing rests.
  */
 export interface DaemonMsg_FloorAnswer {
   type: "daemon:floor-answer";
-  /** The answer record, under an outcome or effect title (the vessel's floor store refuses any other). */
+  /** The answer record, under an outcome or effect title (the vessel's answer store refuses any other). */
   record: { tiddler: Record<string, unknown>; meta?: Record<string, unknown> };
   /**
-   * True where `record` carries a WHOLE outcome for the vessel's answer ring (`control-home` `answerRingOf`): every
-   * vessel's island hands each verb's whole answer across this way, floor or not, and the vessel holds it in memory for
-   * the caller that waits. Absent, the record rides to the floor store as before.
+   * True where `record` carries a WHOLE outcome for the vessel's answer ring (`answer-home` `answerRingOf`): every
+   * vessel's island hands each verb's whole answer across this way, and the vessel holds it in memory for the caller that
+   * waits. Absent, the record rides to the vessel's answer store.
    */
   answer?: true;
 }

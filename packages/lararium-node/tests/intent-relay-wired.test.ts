@@ -22,7 +22,9 @@ import { intentAdmissionCid, intentAdmissionRecordsOfGroup } from "../../larariu
 import { admitAgentEntry, makeFaceIntentDoor } from "../../lararium-keyhive/src/face-intent-door.js";
 import { loadPersonaGroupRootSeed } from "../src/node-vessel-identity.js";
 import { runFoundTheFace } from "../src/index.js";
-import { DurableNodeFSStorageAdapter } from "../src/durable-storage-adapter.js";
+import { nodeFateStorage } from "../src/vessel-fate-storage.js";
+// The vessel dir rests by fate (custody/, replica/): a test repo over it opens the same router, every fresh save to replica.
+const vesselStore = (dir: string) => nodeFateStorage(dir, () => "replica");
 import { ownedStore } from "../src/owned-store.js";
 import { storeDoorDirect } from "../src/store-door-verbs.js";
 import { larBootstrapPath, larSealHome } from "../src/vessel-paths.js";
@@ -115,7 +117,7 @@ test("RED: a killed relay reopens its flushed receipt and retries once; CONTROL:
   await withLarRoot(ROOT, async () => {
     // The relay admits only a face its ring enables (`face-off` otherwise): the operator's switch stands first.
     await openTestCustody(); await intentRelayKeyOrMint(); await enableIntentRelayFace(group);
-    const open = () => { const adapter = new DurableNodeFSStorageAdapter(storage); return { adapter, repo: new Repo({ storage: adapter, network: [] }) }; };
+    const open = () => { const adapter = vesselStore(storage); return { adapter, repo: new Repo({ storage: adapter, network: [] }) }; };
     clockless();
     try {
       const failed = open();
@@ -172,7 +174,7 @@ test("RED: a locked face resolves no relay face; CONTROL: the same face resolves
 test("RED: a broken sibling anchor does not hide a healthy relay face; CONTROL: healthy rows resolve and an unknown group does not", async () => {
   await withLarRoot(ROOT, async () => {
     await openTestCustody();
-    const adapter = new DurableNodeFSStorageAdapter(storage), repo = new Repo({ storage: adapter, network: [] });
+    const adapter = vesselStore(storage), repo = new Repo({ storage: adapter, network: [] });
     try {
       const indexes = await identityAnchors.listAnchoredPersonas();
       const realLoad = identityAnchors.loadIdentityAnchors;
@@ -235,7 +237,7 @@ test("RED: a valid rotation merged after the face loads reaches the admission's 
     const run = async (rotates: boolean) => {
       // A copy of the store per run, so the rotation never reaches the file's other tests.
       const copy = mkdtempSync(join(ROOT, "rotation-")); cpSync(storage, copy, { recursive: true });
-      const adapter = new DurableNodeFSStorageAdapter(copy), repo = new Repo({ storage: adapter, network: [] });
+      const adapter = vesselStore(copy), repo = new Repo({ storage: adapter, network: [] });
       try {
         const loaded = await loadIntentFace(repo, catalogUrl, { group });
         if (rotates) {

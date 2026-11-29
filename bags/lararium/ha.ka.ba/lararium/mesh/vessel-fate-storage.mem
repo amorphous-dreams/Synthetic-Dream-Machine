@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/vessel-fate-storage`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/vessel-fate-storage"
+role          = "code-meme: stands the router over the node vessel's durable homes and a memory transit"
+source-file   = "packages/lararium-node/src/vessel-fate-storage.ts"
+source-sha256 = "sha256:5b3bceb9505b923f09d6944a2dc8261613df612d2c206563236307a58750d738"
+title         = "lar:///ha.ka.ba/lararium/mesh/vessel-fate-storage"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/vessel-fate-storage"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+The module stands `fateStorage` over two `DurableNodeFSStorageAdapter`s and a memory transit, and names a stranded transit document in the log; the vessel and the direct store holder (`owned-store`) each stand one (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/fate-storage`>>). The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/fate-storage-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-node/src/vessel-fate-storage.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/vessel-fate-storage"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9PUQmTuS5UjGHWJOAtvbLZnsOstqH6FtpCvm7ExWvcU`>>
+
+<<^ code=`&#x0004;` to=`?`>>

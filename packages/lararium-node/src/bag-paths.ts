@@ -310,8 +310,8 @@ export function facePersonalRoot(projectionRoot: string, segment: string): strin
 
 /**
  * The daemon wiki's disk mirror: its working layer, bound to the daemon mount, writes files to `<projections>/faces/<pet name>/wikis/daemon/`.
- * The daemon document and the control document have no mirror: every control family rests in the control document
- * (`control-home`), so placement keeps it off these mirrors.
+ * The daemon document has no mirror, and a verb's answers rest in no document at all (`answer-home`: memory alone), so
+ * placement keeps them off these mirrors.
  */
 export function daemonWorkingMirror(projectionRoot: string, face: FaceSite): BagMirrorConfig {
   return { bagId: wikiSlotUri("daemon", "working"), mirrorRoot: joinPath(faceRoot(projectionRoot, face.segment), FACE_PLANES.wiki) };

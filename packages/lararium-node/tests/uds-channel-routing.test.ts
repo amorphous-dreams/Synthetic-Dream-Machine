@@ -10,7 +10,6 @@
  * dispatcher does) and asserts the content never touches daemon.
  */
 
-import { controlStoreOf } from "@lararium/mesh/control-home";
 import { describe, test, expect } from "vitest";
 import { mkdtempSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,13 +17,14 @@ import { join } from "node:path";
 import { createConnection } from "node:net";
 import { Repo } from "@automerge/automerge-repo";
 import { emptyLarDoc, mutableLarRecord, type LarDoc } from "@lararium/mesh/base-doc";
-import { concludeVerb, SUMMONS_URI_PREFIX, OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
+import { concludeVerb, OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { startUdsChannel } from "../src/uds-channel.js";
 import { claimStore, StoreHeld } from "../src/owned-store.js";
+import { answersFor, landAnswer } from "./answer-fixture.js";
 
 interface Placed { verb: string; args: Record<string, unknown>; requestedBy: string; requestId: string; }
 
@@ -74,8 +74,8 @@ describe("uds-channel — carriers bypass the daemon doc (co-located routing)", 
     const placed: Placed[] = [];
 
     const channel = startUdsChannel({
-      controlHandle: daemonHandle,
-      control: controlStoreOf(daemonHandle),
+      standing: null,
+      answers: answersFor(daemonHandle),
       // Stand in for the daemon worker: land the carriers in the TARGET bag (as the
       // dispatcher's executeIngest does via access.write(destBag)), then write the
       // durable outcome into daemon — the ONLY thing daemon's doc ever sees.
@@ -92,7 +92,7 @@ describe("uds-channel — carriers bypass the daemon doc (co-located routing)", 
           cause: "test-worker", batchMode: "best-effort",
           results: { summary: { ok: true, output: { toBag: String(o.args["toBag"]) } } },
         });
-        daemonHandle.change((doc) => { doc.tiddlers[outcome.tiddler.title] = outcome as unknown as LarDoc["tiddlers"][string]; });
+        landAnswer(daemonHandle, outcome);
       },
       claim,
       repo,
@@ -115,10 +115,11 @@ describe("uds-channel — carriers bypass the daemon doc (co-located routing)", 
       expect(placed).toHaveLength(1);
       expect((placed[0].args["carriers"] as Array<{ text: string }>)[0].text).toBe(CARRIER_BODY);
 
-      // daemon's doc carries the outcome/receipt — and NO summons.
+      // The answer store carries the outcome (memory alone); the daemon's doc carries no outcome and NO summons.
       const daemonTitles = Object.keys(daemonHandle.doc().tiddlers);
-      expect(daemonTitles.some((t) => t.startsWith(SUMMONS_URI_PREFIX))).toBe(false);
-      expect(daemonTitles.some((t) => t.startsWith(OUTCOME_URI_PREFIX))).toBe(true);
+      expect(daemonTitles.some((t) => t.includes("/summons/"))).toBe(false);
+      expect(daemonTitles.some((t) => t.startsWith(OUTCOME_URI_PREFIX))).toBe(false);
+      expect((await answersFor(daemonHandle).listVisible()).some((t) => t.startsWith(OUTCOME_URI_PREFIX))).toBe(true);
 
       // The whole daemon doc — history included via the live doc — carries ZERO carrier content.
       expect(JSON.stringify(daemonHandle.doc())).not.toContain(CARRIER_BODY);
@@ -144,7 +145,7 @@ describe("uds-channel — carriers bypass the daemon doc (co-located routing)", 
     const dir = mkdtempSync(join(tmpdir(), "uds-routing-"));
     const claim = await claimStore(dir, { holder: "vessel" });
     const placed: Placed[] = [];
-    const channel = startUdsChannel({ controlHandle: daemonHandle, control: controlStoreOf(daemonHandle), placeVerb: (o) => { placed.push(o as Placed); }, claim, repo });
+    const channel = startUdsChannel({ standing: null, answers: answersFor(daemonHandle), placeVerb: (o) => { placed.push(o as Placed); }, claim, repo });
     try {
       await waitForSocket(claim.socketPath);
       const sock = createConnection(claim.socketPath);
@@ -175,8 +176,8 @@ describe("uds-channel — carriers bypass the daemon doc (co-located routing)", 
     const claim = await claimStore(dir, { holder: "vessel" });
     const placed: Placed[] = [];
     const channel = startUdsChannel({
-      controlHandle: daemonHandle,
-      control: controlStoreOf(daemonHandle),
+      standing: null,
+      answers: answersFor(daemonHandle),
       placeVerb: (o) => {
         placed.push(o as Placed);
         const outcome = concludeVerb({
@@ -184,7 +185,7 @@ describe("uds-channel — carriers bypass the daemon doc (co-located routing)", 
           cause: "test-worker", batchMode: "best-effort",
           results: { summary: { ok: true } },
         });
-        daemonHandle.change((doc) => { doc.tiddlers[outcome.tiddler.title] = outcome as unknown as LarDoc["tiddlers"][string]; });
+        landAnswer(daemonHandle, outcome);
       },
       claim,
       repo,
@@ -215,7 +216,7 @@ describe("uds-channel — carriers bypass the daemon doc (co-located routing)", 
       const dir = mkdtempSync(join(tmpdir(), "uds-routing-"));
       const claim = await claimStore(dir, { holder: "vessel" });
       const placed: Placed[] = [];
-      const channel = startUdsChannel({ controlHandle: daemonHandle, control: controlStoreOf(daemonHandle), placeVerb: (o) => { placed.push(o as Placed); }, claim, repo });
+      const channel = startUdsChannel({ standing: null, answers: answersFor(daemonHandle), placeVerb: (o) => { placed.push(o as Placed); }, claim, repo });
       try {
         await waitForSocket(claim.socketPath);
         Date.now = () => realNow() + skewMs; // a set-back or a set-forward device clock
@@ -240,7 +241,7 @@ describe("uds-channel — carriers bypass the daemon doc (co-located routing)", 
     const claim = await claimStore(dir, { holder: "vessel" });
     try {
       const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
-      const channel = startUdsChannel({ controlHandle: daemonHandle, control: controlStoreOf(daemonHandle), placeVerb: () => { /* none */ }, claim, repo });
+      const channel = startUdsChannel({ standing: null, answers: answersFor(daemonHandle), placeVerb: () => { /* none */ }, claim, repo });
       channel.close();
       const answer = await sendInvocation(claim.socketPath, { verb: "act", args: {}, requestedBy: "did:key:test-operator" });
       expect(answer["status"]).toBe("error");
