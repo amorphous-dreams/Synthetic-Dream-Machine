@@ -154,6 +154,8 @@ export function planRows(pack, lib, { only = null, posture = "seat", watch = "fi
         || (/carriage\.bag\./.test(address) && bagTouch !== undefined);
       if (canonReach) return { ...row, held: "canon-reach", why: `a write into canon (${ex.params["recipe"] === "lares" ? "recipe/lares" : `${bagTouch ?? "from"}/${ex.params[bagTouch ?? "from"]}`}); the law holding, no scratch house takes it` };
       if (/\.record\.reads$/.test(address) && /^lar:\/\/\/ha\.ka\.ba\/lares\//.test(ex.params["title"] ?? "")) return { ...row, held: "no-bag", why: `title ${ex.params["title"]}: a canon title the scratch genesis does not resolve` };
+      // A seed lands in the default layer and never in canon, so a read pinned to the canon bag finds no seeded title there.
+      if (/\.record\.reads$/.test(address) && ex.params["bag"] === "lares") return { ...row, held: "no-bag", why: "bag/lares: the scratch seeds land in the default layer, never in canon" };
       const absent = ABSENT_BAGS.has(ex.params["bag"] ?? "");
       if (absent) return { ...row, held: "no-bag", why: `bag/${ex.params["bag"]}, a bag no scratch genesis seats` };
       const watchRow = watches && !bound.includes("id") && !bound.includes("face") && !/watch\//.test(ex.params["filter"] ?? "");

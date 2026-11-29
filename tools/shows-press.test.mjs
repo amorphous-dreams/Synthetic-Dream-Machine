@@ -209,7 +209,9 @@ test("write rows into canon hold as canon-reach, an absent bag holds as no-bag, 
   assert.equal(fill["test.record.removes#plain"].held, undefined);
   assert.deepEqual(fill["test.filter.watches#hold-a-line"].fill, WATCH_FILL);
   assert.equal(fill["test.filter.watches#list"].held, undefined);
-  assert.equal(fill["test.filter.watches#list"].fill.face, undefined);
+  // A face-taking carrier fills face=0 (two faces stand open once the sibling lights); the list press keeps no watch hold.
+  assert.equal(fill["test.filter.watches#list"].fill.face, "0");
+  assert.equal(fill["test.filter.watches#list"].fill.hold, undefined);
   const held = by(planRows(pack, LIB, { watch: "hold" }));
   assert.equal(held["test.filter.watches#hold-a-line"].held, "watch");
   assert.equal(held["test.filter.watches#list"].held, undefined);
@@ -229,14 +231,14 @@ test("the seed records name each example's title exactly and never reach canon",
 
 test("bag-wide canon rows, no-content carriers, canon reads and sibling visits hold; a face-taking carrier fills face=0; a write row reseeds the titles it names", async () => {
   const pack = {
-    carriers: { "lar:///test.carriage.bag.drops": {}, "lar:///test.carriage.bag.copies": {}, "lar:///test.engine.record.reads": {}, "lar:///test.lararium.status": {}, "lar:///test.engine.record.renames": {} },
+    carriers: { "lar:///carriage.bag.drops": {}, "lar:///carriage.bag.copies": {}, "lar:///engine.record.reads": {}, "lar:///lares.lararium.status": {}, "lar:///engine.record.renames": {} },
     records: {
-      ...carrier("test.carriage.bag.drops", { takes: [has("arg", "bag", "takes/uri")], shows: [has("example", "drop", "bag/lar:///ha.ka.ba/bags/lares ~ retire it"), has("example", "scratch", "bag/lar:///ha.ka.ba/bags/mine ~ retire mine")] }),
-      ...carrier("test.carriage.bag.copies", { takes: [has("arg", "title", "takes/title")], shows: [has("example", "copy", "title/[[Room 4]] ~ copy")] }),
-      ...carrier("test.engine.record.reads", { takes: [has("arg", "title", "takes/title"), has("arg", "recipe", "takes/words"), has("arg", "target", "takes/handle")],
+      ...carrier("carriage.bag.drops", { takes: [has("arg", "bag", "takes/uri")], shows: [has("example", "drop", "bag/lar:///ha.ka.ba/bags/lares ~ retire it"), has("example", "scratch", "bag/lar:///ha.ka.ba/bags/mine ~ retire mine")] }),
+      ...carrier("carriage.bag.copies", { takes: [has("arg", "title", "takes/title")], shows: [has("example", "copy", "title/[[Room 4]] ~ copy")] }),
+      ...carrier("engine.record.reads", { takes: [has("arg", "title", "takes/title"), has("arg", "recipe", "takes/words"), has("arg", "target", "takes/handle")],
         shows: [has("example", "canon", "title/lar:///ha.ka.ba/lares/api/pono/affordance recipe/lares ~ canon"), has("example", "visit", "title/[[Room 4]] target/h1 ~ a visit"), has("example", "own", "title/[[Room 4]] ~ own")] }),
-      ...carrier("test.lararium.status", { takes: [has("arg", "face", "takes/handle")], shows: [has("example", "plain", "~ status"), has("example", "named", "face/1 ~ status of h1")] }),
-      ...carrier("test.engine.record.renames", { takes: [has("arg", "title", "takes/title"), has("arg", "to", "takes/title")], shows: [has("example", "mv", "title/[[Room 4]] to/[[Room Four]] ~ rename")] }),
+      ...carrier("lares.lararium.status", { takes: [has("arg", "face", "takes/handle")], shows: [has("example", "plain", "~ status"), has("example", "named", "face/1 ~ status of h1")] }),
+      ...carrier("engine.record.renames", { takes: [has("arg", "title", "takes/title"), has("arg", "to", "takes/title")], shows: [has("example", "mv", "title/[[Room 4]] to/[[Room Four]] ~ rename")] }),
     },
   };
   const plan = planRows(pack, LIB);
