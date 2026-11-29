@@ -2584,7 +2584,10 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     expect(await face("<<~ lares get=`Note 04`>>")).toMatchObject({ title: "Note 04", carrier: { carrier: READS_SEAT } });
     // A sigil the parser reads no call in refuses by name, and nothing runs.
     await expect(r.sigil("<<~ lares get=`Note 04`")).rejects.toMatchObject({ reason: "sigil-malformed" });
-    await expect(r.sigil("<<~ lares get={{Note 04}}>>")).rejects.toThrow(/cure: <<~ lares get=`\{\{Note 04\}\}`>>/);
+    // A value TiddlyWiki types for a render evaluates in the call source's engine wiki (calls-nest): a filter names its title.
+    expect(await r.sigil("<<~ lares get={{{ [[Note 04]] }}}>>")).toMatchObject({ title: "Note 04", carrier: { carrier: READS_SEAT } });
+    // Where no evaluator rides (this face has parse only), the same value refuses naming it, its cure the call written as text.
+    await expect(face("<<~ lares get={{Note 04}}>>")).rejects.toThrow(/no evaluator stands here.*cure: <<~ lares get=`\{\{Note 04\}\}`>>/);
   });
 
   test("REACH: a refusal from call carries a cure sigil, and feeding that sigil back to call lands the cure", async () => {

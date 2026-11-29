@@ -75,7 +75,7 @@ const NODE_CWD = join(SHORE, "packages/lararium-node");
 const WARD_ROUTE = pathToFileURL(join(SHORE, "tools/test-ward-route.mjs")).href;
 
 /** The marks an AI harness sets (`HARNESS_SEAT_MARKS` in the CLI's local connector). */
-const SEAT_MARKS = ["CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED"];
+const SEAT_MARKS = ["CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "LARES_SEAT"];
 
 /** Carrier-wide gate names that stand for a live custody door. */
 export const CUSTODY_GATES = new Set(["custody", "quorum", "root", "keep-key"]);

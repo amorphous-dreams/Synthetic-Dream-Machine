@@ -9,6 +9,6 @@ type: text/vnd.tiddlywiki
 <!-- mu — a TOOL of the five, or a carry of two (Detail, Signal-Jam, Rest …), and the standpoint it carries; the old `~carry` merged here. The boot seed declares it as `has` with the entity fixed, so this stands as
      that same relation under its own head: a NAME, and what it holds, each named and ticked. -->
 
-\procedure ~mu(name:"" params:"")
+\procedure ~mu(name:"Arcana" params:"ascii/0 glyph/🜍 element/Orichalcum pull/reset mu/unask-the-question")
 <$transclude $variable="~has" entity="mu" name=<<name>> params=<<params>>/>
 \end

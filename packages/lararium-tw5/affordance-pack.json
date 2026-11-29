@@ -12972,7 +12972,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.filter.watches"
     },
     "lar:///engine.floor.pins": {
-      "bcc": "ni:///sha-256;ehltR--NNY5WCf5kX1ITuqe8XA40g8N6pBAyVMIJitk",
+      "bcc": "ni:///sha-256;x5TOhyqo7VujlgUhPa1AQc118C3sgTdSpwRPtaGM-UY",
       "calls": {
         "cli": [
           "lares vessel floor status",
@@ -12994,7 +12994,6 @@
         }
       },
       "params": {
-        "act": "status, accept, seed or adopt",
         "apply": "adopt: land the local floor",
         "commit": "adopt: commit a staged local floor",
         "genesis": "seed and adopt: the genesis dir",
@@ -13003,7 +13002,8 @@
         "nexus": "the Nexus whose floor",
         "porch": "the porch origin read",
         "release": "accept: the release to walk to",
-        "revert": "adopt: revert a staged local floor"
+        "revert": "adopt: revert a staged local floor",
+        "step": "status, accept, seed or adopt"
       },
       "renders": {
         "cli": {
@@ -13124,22 +13124,22 @@
           "#/loop": [],
           "#/refuses": [
             "  usage  name status, accept, seed or adopt; adopt takes one of apply=true, commit=true, revert=true",
-            "    cure: $tw.lares.call(\"engine.floor.pins\", {\"act\": \"status\"})",
+            "    cure: $tw.lares.call(\"engine.floor.pins\", {\"step\": \"status\"})",
             "  floor-not-descendant  the release descends from no pin",
             "  floor-fork-unsettled  two heads stand; both named",
             "  floor-needs-hand  a seat reads the floor and never accepts or lands",
             "  floor-seed-unread  no seed reads in the genesis dir"
           ],
           "#/shows": [
-            "  $tw.lares.call(\"engine.floor.pins\", {\"act\": \"status\"})    # read the pin",
-            "  $tw.lares.call(\"engine.floor.pins\", {\"act\": \"accept\"})    # fast-forward to the sole newest",
-            "  $tw.lares.call(\"engine.floor.pins\", {\"act\": \"adopt\"})    # preview the local floor"
+            "  $tw.lares.call(\"engine.floor.pins\", {\"step\": \"status\"})    # read the pin",
+            "  $tw.lares.call(\"engine.floor.pins\", {\"step\": \"accept\"})    # fast-forward to the sole newest",
+            "  $tw.lares.call(\"engine.floor.pins\", {\"step\": \"adopt\"})    # preview the local floor"
           ],
           "#/skins": [
             "  cli: lares vessel floor"
           ],
           "#/takes": [
-            "  act <word>  status, accept, seed or adopt",
+            "  step <word>  status, accept, seed or adopt",
             "  release <cid>  accept: the release to walk to",
             "  grain <word>  status: canon, seed, shadow, lag or all",
             "  genesis <dir>  seed and adopt: the genesis dir",
@@ -13154,7 +13154,7 @@
             " — read, accept, seed or adopt the vessel's pin on its floor"
           ],
           "whole": [
-            "engine.floor.pins(act=<word>, [release=<cid>], [grain=<word>], [genesis=<dir>], [image=<digest>], [nexus=<aid>], [porch=<origin>], [apply], [commit], [revert])",
+            "engine.floor.pins(step=<word>, [release=<cid>], [grain=<word>], [genesis=<dir>], [image=<digest>], [nexus=<aid>], [porch=<origin>], [apply], [commit], [revert])",
             "",
             " — read, accept, seed or adopt the vessel's pin on its floor",
             "",
@@ -13162,12 +13162,12 @@
             "  `lares vessel floor status|accept [<release>]|seed|adopt` reads and moves the vessel's floor pin. `status` names the pin, the newest release, fast-forward and fork (`grain=canon|seed|shadow|lag|all`); `accept` walks prior from the pin, refusing a non-descendant or an unsettled fork, a hand's act; `seed [genesis=<dir>]` reads the seed a genesis offers (`image=<digest>` prints the pūlama frame); `adopt` previews bare, and `apply=true`, `commit=true` or `revert=true` land or settle a local floor, each the hand's. `nexus=<aid>` names the Nexus, `porch=<origin>` the porch read.",
             "",
             "Examples:",
-            "  $tw.lares.call(\"engine.floor.pins\", {\"act\": \"status\"})    # read the pin",
-            "  $tw.lares.call(\"engine.floor.pins\", {\"act\": \"accept\"})    # fast-forward to the sole newest",
-            "  $tw.lares.call(\"engine.floor.pins\", {\"act\": \"adopt\"})    # preview the local floor",
+            "  $tw.lares.call(\"engine.floor.pins\", {\"step\": \"status\"})    # read the pin",
+            "  $tw.lares.call(\"engine.floor.pins\", {\"step\": \"accept\"})    # fast-forward to the sole newest",
+            "  $tw.lares.call(\"engine.floor.pins\", {\"step\": \"adopt\"})    # preview the local floor",
             "",
             "Arguments:",
-            "  act <word>  status, accept, seed or adopt",
+            "  step <word>  status, accept, seed or adopt",
             "  release <cid>  accept: the release to walk to",
             "  grain <word>  status: canon, seed, shadow, lag or all",
             "  genesis <dir>  seed and adopt: the genesis dir",
@@ -13183,7 +13183,7 @@
             "",
             "Refuses (each with its cure):",
             "  usage  name status, accept, seed or adopt; adopt takes one of apply=true, commit=true, revert=true",
-            "    cure: $tw.lares.call(\"engine.floor.pins\", {\"act\": \"status\"})",
+            "    cure: $tw.lares.call(\"engine.floor.pins\", {\"step\": \"status\"})",
             "  floor-not-descendant  the release descends from no pin",
             "  floor-fork-unsettled  two heads stand; both named",
             "  floor-needs-hand  a seat reads the floor and never accepts or lands",
@@ -13237,22 +13237,22 @@
           "#/loop": [],
           "#/refuses": [
             "  usage  name status, accept, seed or adopt; adopt takes one of apply=true, commit=true, revert=true",
-            "    cure: <$ act=\"status\"/>",
+            "    cure: <$ step=\"status\"/>",
             "  floor-not-descendant  the release descends from no pin",
             "  floor-fork-unsettled  two heads stand; both named",
             "  floor-needs-hand  a seat reads the floor and never accepts or lands",
             "  floor-seed-unread  no seed reads in the genesis dir"
           ],
           "#/shows": [
-            "  <$ act=\"status\"/>    # read the pin",
-            "  <$ act=\"accept\"/>    # fast-forward to the sole newest",
-            "  <$ act=\"adopt\"/>    # preview the local floor"
+            "  <$ step=\"status\"/>    # read the pin",
+            "  <$ step=\"accept\"/>    # fast-forward to the sole newest",
+            "  <$ step=\"adopt\"/>    # preview the local floor"
           ],
           "#/skins": [
             "  cli: lares vessel floor"
           ],
           "#/takes": [
-            "  act <word>  status, accept, seed or adopt",
+            "  step <word>  status, accept, seed or adopt",
             "  release <cid>  accept: the release to walk to",
             "  grain <word>  status: canon, seed, shadow, lag or all",
             "  genesis <dir>  seed and adopt: the genesis dir",
@@ -13267,7 +13267,7 @@
             " — read, accept, seed or adopt the vessel's pin on its floor"
           ],
           "whole": [
-            "engine.floor.pins(act=<word>, [release=<cid>], [grain=<word>], [genesis=<dir>], [image=<digest>], [nexus=<aid>], [porch=<origin>], [apply], [commit], [revert])",
+            "engine.floor.pins(step=<word>, [release=<cid>], [grain=<word>], [genesis=<dir>], [image=<digest>], [nexus=<aid>], [porch=<origin>], [apply], [commit], [revert])",
             "",
             " — read, accept, seed or adopt the vessel's pin on its floor",
             "",
@@ -13275,12 +13275,12 @@
             "  `lares vessel floor status|accept [<release>]|seed|adopt` reads and moves the vessel's floor pin. `status` names the pin, the newest release, fast-forward and fork (`grain=canon|seed|shadow|lag|all`); `accept` walks prior from the pin, refusing a non-descendant or an unsettled fork, a hand's act; `seed [genesis=<dir>]` reads the seed a genesis offers (`image=<digest>` prints the pūlama frame); `adopt` previews bare, and `apply=true`, `commit=true` or `revert=true` land or settle a local floor, each the hand's. `nexus=<aid>` names the Nexus, `porch=<origin>` the porch read.",
             "",
             "Examples:",
-            "  <$ act=\"status\"/>    # read the pin",
-            "  <$ act=\"accept\"/>    # fast-forward to the sole newest",
-            "  <$ act=\"adopt\"/>    # preview the local floor",
+            "  <$ step=\"status\"/>    # read the pin",
+            "  <$ step=\"accept\"/>    # fast-forward to the sole newest",
+            "  <$ step=\"adopt\"/>    # preview the local floor",
             "",
             "Arguments:",
-            "  act <word>  status, accept, seed or adopt",
+            "  step <word>  status, accept, seed or adopt",
             "  release <cid>  accept: the release to walk to",
             "  grain <word>  status: canon, seed, shadow, lag or all",
             "  genesis <dir>  seed and adopt: the genesis dir",
@@ -13296,7 +13296,7 @@
             "",
             "Refuses (each with its cure):",
             "  usage  name status, accept, seed or adopt; adopt takes one of apply=true, commit=true, revert=true",
-            "    cure: <$ act=\"status\"/>",
+            "    cure: <$ step=\"status\"/>",
             "  floor-not-descendant  the release descends from no pin",
             "  floor-fork-unsettled  two heads stand; both named",
             "  floor-needs-hand  a seat reads the floor and never accepts or lands",
@@ -41105,7 +41105,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.lease.rolls"
     },
     "lar:///face.lei.frames": {
-      "bcc": "ni:///sha-256;fF4GdNqZotTUuRZeKcl5InnSr6tqt-Dq0SwXxyhcO6Q",
+      "bcc": "ni:///sha-256;7rdd_-hsgSgHQBLW1eljgjWpZcKDy8LSN54PLmEPihE",
       "calls": {
         "cli": [
           "lares lei terms kui rite=kukulu branch=main returns=3"
@@ -41125,7 +41125,6 @@
         }
       },
       "params": {
-        "act": "the pūlama act: kui, restring or unstring",
         "after": "beside kui",
         "all": "beside kui: every open face's terms",
         "branch": "the lei's branch",
@@ -41134,7 +41133,8 @@
         "lei": "beside unstring",
         "reach": "beside kui or restring",
         "returns": "beside kui or restring",
-        "rite": "the rite the lei grants: push, kukulu or keep"
+        "rite": "the rite the lei grants: push, kukulu or keep",
+        "step": "the pūlama's lei act: kui, restring or unstring"
       },
       "renders": {
         "cli": {
@@ -41168,7 +41168,7 @@
             "  cli: lares lei terms"
           ],
           "#/takes": [
-            "  <act>  the pūlama act: kui, restring or unstring",
+            "  <kui|restring|unstring>  the pūlama's lei act: kui, restring or unstring",
             "  rite <rite>  the rite the lei grants: push, kukulu or keep",
             "  branch <name>  the lei's branch",
             "  reach <reach>  beside kui or restring",
@@ -41183,7 +41183,7 @@
             "lares lei terms — print the terms JSON the pūlama's lei act takes; writes nothing"
           ],
           "whole": [
-            "usage: lares lei terms <act> rite=<rite> branch=<name> [reach=<reach>] [returns=<n>] [head=<commit>] [after=<cid>] [lei=<cid>] [all=<true>] [face=<index>]",
+            "usage: lares lei terms <kui|restring|unstring> rite=<rite> branch=<name> [reach=<reach>] [returns=<n>] [head=<commit>] [after=<cid>] [lei=<cid>] [all=<true>] [face=<index>]",
             "",
             "lares lei terms — print the terms JSON the pūlama's lei act takes; writes nothing",
             "",
@@ -41194,7 +41194,7 @@
             "  lares lei terms kui rite=kukulu branch=main returns=3    # the terms of a kui",
             "",
             "Flags:",
-            "  <act>  the pūlama act: kui, restring or unstring",
+            "  <kui|restring|unstring>  the pūlama's lei act: kui, restring or unstring",
             "  rite <rite>  the rite the lei grants: push, kukulu or keep",
             "  branch <name>  the lei's branch",
             "  reach <reach>  beside kui or restring",
@@ -41255,13 +41255,13 @@
             "  keep-lei-unseen  a keep lei may stand on a face shut or unread; open it or name face="
           ],
           "#/shows": [
-            "  $tw.lares.call(\"face.lei.frames\", {\"act\": \"kui\", \"rite\": \"kukulu\", \"branch\": \"main\", \"returns\": 3})    # the terms of a kui"
+            "  $tw.lares.call(\"face.lei.frames\", {\"step\": \"kui\", \"rite\": \"kukulu\", \"branch\": \"main\", \"returns\": 3})    # the terms of a kui"
           ],
           "#/skins": [
             "  cli: lares lei terms"
           ],
           "#/takes": [
-            "  act <act>  the pūlama act: kui, restring or unstring",
+            "  step <word>  the pūlama's lei act: kui, restring or unstring",
             "  rite <rite>  the rite the lei grants: push, kukulu or keep",
             "  branch <name>  the lei's branch",
             "  reach <reach>  beside kui or restring",
@@ -41276,7 +41276,7 @@
             " — print the terms JSON the pūlama's lei act takes; writes nothing"
           ],
           "whole": [
-            "face.lei.frames(act=<act>, rite=<rite>, branch=<name>, [reach=<reach>], [returns=<n>], [head=<commit>], [after=<cid>], [lei=<cid>], [all], [face=<index>])",
+            "face.lei.frames(step=<word>, rite=<rite>, branch=<name>, [reach=<reach>], [returns=<n>], [head=<commit>], [after=<cid>], [lei=<cid>], [all], [face=<index>])",
             "",
             " — print the terms JSON the pūlama's lei act takes; writes nothing",
             "",
@@ -41284,10 +41284,10 @@
             "  `lares lei terms <kui|restring|unstring>` prints one stdout line: the terms JSON the pūlama's `lei <act>` takes, in its order, since the pūlama opens no document. `face` comes from `face=`, else for a keep the keep's face (whose keep lei stands, else h0), else the daemon mount; a restring's `after` from the line's tip. `kui all=true` prints `{ \"faces\": [ … ] }`, one terms object per open face at its own tip. Each act takes only its own flags. It writes nothing and asks no route.",
             "",
             "Examples:",
-            "  $tw.lares.call(\"face.lei.frames\", {\"act\": \"kui\", \"rite\": \"kukulu\", \"branch\": \"main\", \"returns\": 3})    # the terms of a kui",
+            "  $tw.lares.call(\"face.lei.frames\", {\"step\": \"kui\", \"rite\": \"kukulu\", \"branch\": \"main\", \"returns\": 3})    # the terms of a kui",
             "",
             "Arguments:",
-            "  act <act>  the pūlama act: kui, restring or unstring",
+            "  step <word>  the pūlama's lei act: kui, restring or unstring",
             "  rite <rite>  the rite the lei grants: push, kukulu or keep",
             "  branch <name>  the lei's branch",
             "  reach <reach>  beside kui or restring",
@@ -41362,13 +41362,13 @@
             "  keep-lei-unseen  a keep lei may stand on a face shut or unread; open it or name face="
           ],
           "#/shows": [
-            "  <$ act=\"kui\" rite=\"kukulu\" branch=\"main\" returns=\"3\"/>    # the terms of a kui"
+            "  <$ step=\"kui\" rite=\"kukulu\" branch=\"main\" returns=\"3\"/>    # the terms of a kui"
           ],
           "#/skins": [
             "  cli: lares lei terms"
           ],
           "#/takes": [
-            "  act <act>  the pūlama act: kui, restring or unstring",
+            "  step <word>  the pūlama's lei act: kui, restring or unstring",
             "  rite <rite>  the rite the lei grants: push, kukulu or keep",
             "  branch <name>  the lei's branch",
             "  reach <reach>  beside kui or restring",
@@ -41383,7 +41383,7 @@
             " — print the terms JSON the pūlama's lei act takes; writes nothing"
           ],
           "whole": [
-            "face.lei.frames(act=<act>, rite=<rite>, branch=<name>, [reach=<reach>], [returns=<n>], [head=<commit>], [after=<cid>], [lei=<cid>], [all], [face=<index>])",
+            "face.lei.frames(step=<word>, rite=<rite>, branch=<name>, [reach=<reach>], [returns=<n>], [head=<commit>], [after=<cid>], [lei=<cid>], [all], [face=<index>])",
             "",
             " — print the terms JSON the pūlama's lei act takes; writes nothing",
             "",
@@ -41391,10 +41391,10 @@
             "  `lares lei terms <kui|restring|unstring>` prints one stdout line: the terms JSON the pūlama's `lei <act>` takes, in its order, since the pūlama opens no document. `face` comes from `face=`, else for a keep the keep's face (whose keep lei stands, else h0), else the daemon mount; a restring's `after` from the line's tip. `kui all=true` prints `{ \"faces\": [ … ] }`, one terms object per open face at its own tip. Each act takes only its own flags. It writes nothing and asks no route.",
             "",
             "Examples:",
-            "  <$ act=\"kui\" rite=\"kukulu\" branch=\"main\" returns=\"3\"/>    # the terms of a kui",
+            "  <$ step=\"kui\" rite=\"kukulu\" branch=\"main\" returns=\"3\"/>    # the terms of a kui",
             "",
             "Arguments:",
-            "  act <act>  the pūlama act: kui, restring or unstring",
+            "  step <word>  the pūlama's lei act: kui, restring or unstring",
             "  rite <rite>  the rite the lei grants: push, kukulu or keep",
             "  branch <name>  the lei's branch",
             "  reach <reach>  beside kui or restring",
@@ -52405,7 +52405,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.spirit.wakes"
     },
     "lar:///lares.lararium.status": {
-      "bcc": "ni:///sha-256;QjDtdof0kAez8d0geoukxqrSuw8ZGoOAtTEWoH8HCnk",
+      "bcc": "ni:///sha-256;DT8PnK_wQKH_2UvvHGq46sGGprr_TecXDBZT5z65_r0",
       "calls": {
         "cli": [
           "lares",
@@ -59065,23 +59065,23 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.canon.promotes"
     },
     "lar:///realm.edge.cosigns": {
-      "bcc": "ni:///sha-256;xT5KmXjnHhumQTk3tInKwHfcuP5j3uG6x46b4-6-jTU",
+      "bcc": "ni:///sha-256;eE69l97NKoGO15eNtbyF6O-0048ka1HwaPuuilDOiEA",
       "calls": {
         "cli": [
           "lares edge cosign from=partial.json",
-          "lares edge cosign from=partial.json act=<act-cid>",
+          "lares edge cosign from=partial.json act-cid=<act-cid>",
           "lares edge cosign from=partial.json"
         ]
       },
       "kinds": {
         "cli": {
-          "act": "act-cid",
+          "act-cid": "act-cid",
           "face": "index",
           "from": "host-path"
         }
       },
       "params": {
-        "act": "the act id the read printed: sign and land",
+        "act_cid": "the act id the read printed: sign and land",
         "face": "the acting face, by persona index; absent, the one face standing open",
         "from": "the partial, from a file",
         "partial": "the partial, inline"
@@ -59098,11 +59098,11 @@
             "  lar:///ha.ka.ba/lares/api/pono/kapae"
           ],
           "#/gate": [
-            "  hand: the seats this vessel holds sign once act= names the act read"
+            "  hand: the seats this vessel holds sign once act-cid= names the act read"
           ],
           "#/head": [
             "  a quorum partial, read and cosigned by the next seat",
-            "  `lares edge cosign (<partial-json> | from=<file>)` reads ONE partial and prints only what its verified bytes say, signing nothing, so a person reads whom the act sets aside first. `act=<act-cid>` names the act id that read printed; then this vessel's seats sign, and the act lands once it counts. Any other act id refuses."
+            "  `lares edge cosign (<partial-json> | from=<file>)` reads ONE partial and prints only what its verified bytes say, signing nothing, so a person reads whom the act sets aside first. `act-cid=<act-cid>` names the act id that read printed; then this vessel's seats sign, and the act lands once it counts. Any other act id refuses."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -59112,7 +59112,7 @@
           ],
           "#/shows": [
             "  lares edge cosign from=partial.json    # read the partial, signing nothing",
-            "  lares edge cosign from=partial.json act=<act-cid>    # add this vessel's seats"
+            "  lares edge cosign from=partial.json act-cid=<act-cid>    # add this vessel's seats"
           ],
           "#/skins": [
             "  cli: lares edge cosign"
@@ -59120,32 +59120,32 @@
           "#/takes": [
             "  <partial-json>  the partial, inline",
             "  from <host-path>  the partial, from a file",
-            "  act <act-cid>  the act id the read printed: sign and land",
+            "  act-cid <act-cid>  the act id the read printed: sign and land",
             "  face <index>  the acting face, by persona index; absent, the one face standing open"
           ],
           "line": [
-            "lares edge cosign — read an edge partial, and with act= add this vessel's seats"
+            "lares edge cosign — read an edge partial, and with act-cid= add this vessel's seats"
           ],
           "whole": [
-            "usage: lares edge cosign [<partial-json>] [from=<host-path>] [act=<act-cid>] [face=<index>]",
+            "usage: lares edge cosign [<partial-json>] [from=<host-path>] [act-cid=<act-cid>] [face=<index>]",
             "",
-            "lares edge cosign — read an edge partial, and with act= add this vessel's seats",
+            "lares edge cosign — read an edge partial, and with act-cid= add this vessel's seats",
             "",
             "  a quorum partial, read and cosigned by the next seat",
-            "  `lares edge cosign (<partial-json> | from=<file>)` reads ONE partial and prints only what its verified bytes say, signing nothing, so a person reads whom the act sets aside first. `act=<act-cid>` names the act id that read printed; then this vessel's seats sign, and the act lands once it counts. Any other act id refuses.",
+            "  `lares edge cosign (<partial-json> | from=<file>)` reads ONE partial and prints only what its verified bytes say, signing nothing, so a person reads whom the act sets aside first. `act-cid=<act-cid>` names the act id that read printed; then this vessel's seats sign, and the act lands once it counts. Any other act id refuses.",
             "",
             "Examples:",
             "  lares edge cosign from=partial.json    # read the partial, signing nothing",
-            "  lares edge cosign from=partial.json act=<act-cid>    # add this vessel's seats",
+            "  lares edge cosign from=partial.json act-cid=<act-cid>    # add this vessel's seats",
             "",
             "Flags:",
             "  <partial-json>  the partial, inline",
             "  from <host-path>  the partial, from a file",
-            "  act <act-cid>  the act id the read printed: sign and land",
+            "  act-cid <act-cid>  the act id the read printed: sign and land",
             "  face <index>  the acting face, by persona index; absent, the one face standing open",
             "",
             "Gate (the carrier's testimony; the door checks):",
-            "  hand: the seats this vessel holds sign once act= names the act read",
+            "  hand: the seats this vessel holds sign once act-cid= names the act read",
             "",
             "Refuses (each with its cure):",
             "  unreadable  the file reads nothing, or the input holds more than ONE JSON partial",
@@ -59179,11 +59179,11 @@
             "  lar:///ha.ka.ba/lares/api/pono/kapae"
           ],
           "#/gate": [
-            "  hand: the seats this vessel holds sign once act= names the act read"
+            "  hand: the seats this vessel holds sign once act-cid= names the act read"
           ],
           "#/head": [
             "  a quorum partial, read and cosigned by the next seat",
-            "  `lares edge cosign (<partial-json> | from=<file>)` reads ONE partial and prints only what its verified bytes say, signing nothing, so a person reads whom the act sets aside first. `act=<act-cid>` names the act id that read printed; then this vessel's seats sign, and the act lands once it counts. Any other act id refuses."
+            "  `lares edge cosign (<partial-json> | from=<file>)` reads ONE partial and prints only what its verified bytes say, signing nothing, so a person reads whom the act sets aside first. `act-cid=<act-cid>` names the act id that read printed; then this vessel's seats sign, and the act lands once it counts. Any other act id refuses."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -59193,7 +59193,7 @@
           ],
           "#/shows": [
             "  $tw.lares.call(\"realm.edge.cosigns\", {\"from\": \"partial.json\"})    # read the partial, signing nothing",
-            "  $tw.lares.call(\"realm.edge.cosigns\", {\"from\": \"partial.json\", \"act\": \"<act-cid>\"})    # add this vessel's seats"
+            "  $tw.lares.call(\"realm.edge.cosigns\", {\"from\": \"partial.json\", \"act-cid\": \"<act-cid>\"})    # add this vessel's seats"
           ],
           "#/skins": [
             "  cli: lares edge cosign"
@@ -59201,32 +59201,32 @@
           "#/takes": [
             "  partial <json>  the partial, inline",
             "  from <host-path>  the partial, from a file",
-            "  act <act-cid>  the act id the read printed: sign and land",
+            "  act-cid <act-cid>  the act id the read printed: sign and land",
             "  face <index>  the acting face, by persona index; absent, the one face standing open"
           ],
           "line": [
-            " — read an edge partial, and with act= add this vessel's seats"
+            " — read an edge partial, and with act-cid= add this vessel's seats"
           ],
           "whole": [
-            "realm.edge.cosigns([partial=<json>], [from=<host-path>], [act=<act-cid>], [face=<index>])",
+            "realm.edge.cosigns([partial=<json>], [from=<host-path>], [act-cid=<act-cid>], [face=<index>])",
             "",
-            " — read an edge partial, and with act= add this vessel's seats",
+            " — read an edge partial, and with act-cid= add this vessel's seats",
             "",
             "  a quorum partial, read and cosigned by the next seat",
-            "  `lares edge cosign (<partial-json> | from=<file>)` reads ONE partial and prints only what its verified bytes say, signing nothing, so a person reads whom the act sets aside first. `act=<act-cid>` names the act id that read printed; then this vessel's seats sign, and the act lands once it counts. Any other act id refuses.",
+            "  `lares edge cosign (<partial-json> | from=<file>)` reads ONE partial and prints only what its verified bytes say, signing nothing, so a person reads whom the act sets aside first. `act-cid=<act-cid>` names the act id that read printed; then this vessel's seats sign, and the act lands once it counts. Any other act id refuses.",
             "",
             "Examples:",
             "  $tw.lares.call(\"realm.edge.cosigns\", {\"from\": \"partial.json\"})    # read the partial, signing nothing",
-            "  $tw.lares.call(\"realm.edge.cosigns\", {\"from\": \"partial.json\", \"act\": \"<act-cid>\"})    # add this vessel's seats",
+            "  $tw.lares.call(\"realm.edge.cosigns\", {\"from\": \"partial.json\", \"act-cid\": \"<act-cid>\"})    # add this vessel's seats",
             "",
             "Arguments:",
             "  partial <json>  the partial, inline",
             "  from <host-path>  the partial, from a file",
-            "  act <act-cid>  the act id the read printed: sign and land",
+            "  act-cid <act-cid>  the act id the read printed: sign and land",
             "  face <index>  the acting face, by persona index; absent, the one face standing open",
             "",
             "Gate (the carrier's testimony; the door checks):",
-            "  hand: the seats this vessel holds sign once act= names the act read",
+            "  hand: the seats this vessel holds sign once act-cid= names the act read",
             "",
             "Refuses (each with its cure):",
             "  unreadable  the file reads nothing, or the input holds more than ONE JSON partial",
@@ -59251,12 +59251,12 @@
         },
         "mcp": {
           "line": [
-            "Read an edge partial, and with act= add this vessel's seats"
+            "Read an edge partial, and with act-cid= add this vessel's seats"
           ],
           "whole": [
-            "Read an edge partial, and with act= add this vessel's seats",
-            "`lares edge cosign (<partial-json> | from=<file>)` reads ONE partial and prints only what its verified bytes say, signing nothing, so a person reads whom the act sets aside first. `act=<act-cid>` names the act id that read printed; then this vessel's seats sign, and the act lands once it counts. Any other act id refuses.",
-            "Gate (the carrier's testimony; the door checks): hand: the seats this vessel holds sign once act= names the act read.",
+            "Read an edge partial, and with act-cid= add this vessel's seats",
+            "`lares edge cosign (<partial-json> | from=<file>)` reads ONE partial and prints only what its verified bytes say, signing nothing, so a person reads whom the act sets aside first. `act-cid=<act-cid>` names the act id that read printed; then this vessel's seats sign, and the act lands once it counts. Any other act id refuses.",
+            "Gate (the carrier's testimony; the door checks): hand: the seats this vessel holds sign once act-cid= names the act read.",
             "Refuses: unreadable · EdgeCosignError.",
             "Answers band: read · landed · refused.",
             "Mirrors: lares edge cosign (affordance realm.edge.cosigns).",
@@ -59274,11 +59274,11 @@
             "  lar:///ha.ka.ba/lares/api/pono/kapae"
           ],
           "#/gate": [
-            "  hand: the seats this vessel holds sign once act= names the act read"
+            "  hand: the seats this vessel holds sign once act-cid= names the act read"
           ],
           "#/head": [
             "  a quorum partial, read and cosigned by the next seat",
-            "  `lares edge cosign (<partial-json> | from=<file>)` reads ONE partial and prints only what its verified bytes say, signing nothing, so a person reads whom the act sets aside first. `act=<act-cid>` names the act id that read printed; then this vessel's seats sign, and the act lands once it counts. Any other act id refuses."
+            "  `lares edge cosign (<partial-json> | from=<file>)` reads ONE partial and prints only what its verified bytes say, signing nothing, so a person reads whom the act sets aside first. `act-cid=<act-cid>` names the act id that read printed; then this vessel's seats sign, and the act lands once it counts. Any other act id refuses."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -59288,7 +59288,7 @@
           ],
           "#/shows": [
             "  <$ from=\"partial.json\"/>    # read the partial, signing nothing",
-            "  <$ from=\"partial.json\" act=\"<act-cid>\"/>    # add this vessel's seats"
+            "  <$ from=\"partial.json\" act-cid=\"<act-cid>\"/>    # add this vessel's seats"
           ],
           "#/skins": [
             "  cli: lares edge cosign"
@@ -59296,32 +59296,32 @@
           "#/takes": [
             "  partial <json>  the partial, inline",
             "  from <host-path>  the partial, from a file",
-            "  act <act-cid>  the act id the read printed: sign and land",
+            "  act-cid <act-cid>  the act id the read printed: sign and land",
             "  face <index>  the acting face, by persona index; absent, the one face standing open"
           ],
           "line": [
-            " — read an edge partial, and with act= add this vessel's seats"
+            " — read an edge partial, and with act-cid= add this vessel's seats"
           ],
           "whole": [
-            "realm.edge.cosigns([partial=<json>], [from=<host-path>], [act=<act-cid>], [face=<index>])",
+            "realm.edge.cosigns([partial=<json>], [from=<host-path>], [act-cid=<act-cid>], [face=<index>])",
             "",
-            " — read an edge partial, and with act= add this vessel's seats",
+            " — read an edge partial, and with act-cid= add this vessel's seats",
             "",
             "  a quorum partial, read and cosigned by the next seat",
-            "  `lares edge cosign (<partial-json> | from=<file>)` reads ONE partial and prints only what its verified bytes say, signing nothing, so a person reads whom the act sets aside first. `act=<act-cid>` names the act id that read printed; then this vessel's seats sign, and the act lands once it counts. Any other act id refuses.",
+            "  `lares edge cosign (<partial-json> | from=<file>)` reads ONE partial and prints only what its verified bytes say, signing nothing, so a person reads whom the act sets aside first. `act-cid=<act-cid>` names the act id that read printed; then this vessel's seats sign, and the act lands once it counts. Any other act id refuses.",
             "",
             "Examples:",
             "  <$ from=\"partial.json\"/>    # read the partial, signing nothing",
-            "  <$ from=\"partial.json\" act=\"<act-cid>\"/>    # add this vessel's seats",
+            "  <$ from=\"partial.json\" act-cid=\"<act-cid>\"/>    # add this vessel's seats",
             "",
             "Arguments:",
             "  partial <json>  the partial, inline",
             "  from <host-path>  the partial, from a file",
-            "  act <act-cid>  the act id the read printed: sign and land",
+            "  act-cid <act-cid>  the act id the read printed: sign and land",
             "  face <index>  the acting face, by persona index; absent, the one face standing open",
             "",
             "Gate (the carrier's testimony; the door checks):",
-            "  hand: the seats this vessel holds sign once act= names the act read",
+            "  hand: the seats this vessel holds sign once act-cid= names the act read",
             "",
             "Refuses (each with its cure):",
             "  unreadable  the file reads nothing, or the input holds more than ONE JSON partial",
@@ -59345,11 +59345,11 @@
           ]
         }
       },
-      "role": "read an edge partial, and with act= add this vessel's seats",
+      "role": "read an edge partial, and with act-cid= add this vessel's seats",
       "takes": {
         "cli": [
           "from",
-          "act",
+          "act-cid",
           "face"
         ]
       },
@@ -61850,7 +61850,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.invite.takes"
     },
     "lar:///realm.kahu.admits": {
-      "bcc": "ni:///sha-256;7T0EtVybvyTH6ZqVgAjTevl6qx1Smqv_avDUaCW5BNo",
+      "bcc": "ni:///sha-256;vRsK9JWoTG9BFJA3Cm9eKGCwmOm6Jjn2utWhXIb6D20",
       "calls": {
         "cli": [
           "lares nexus cabal admit <group> out=p.json",
@@ -61860,13 +61860,13 @@
       },
       "kinds": {
         "cli": {
-          "act": "cid",
+          "act-cid": "cid",
           "nexus": "aid",
           "out": "host-path"
         }
       },
       "params": {
-        "act": "beside cosign, the act CID read aloud",
+        "act_cid": "beside cosign, the act CID read aloud",
         "group": "the group, or the partial a cosign reads",
         "nexus": "the Nexus, by AID; absent, the primary charter's",
         "out": "write the partial for the next vault",
@@ -61886,11 +61886,11 @@
           ],
           "#/head": [
             "  admission takes the seat quorum",
-            "  `lares nexus cabal <admit | remove | cosign | standing>` admits a PersonaGroup into a Nexus's Kahu cabal at the seat quorum, or takes it out; short of the threshold the act stays a partial (`out=`), and another vault's `cosign <partial> act=<cid>` adds its seats once a person reads the act CID aloud. `standing <group>` reads where the group stands as of the last sync."
+            "  `lares nexus cabal <admit | remove | cosign | standing>` admits a PersonaGroup into a Nexus's Kahu cabal at the seat quorum, or takes it out; short of the threshold the act stays a partial (`out=`), and another vault's `cosign <partial> act-cid=<cid>` adds its seats once a person reads the act CID aloud. `standing <group>` reads where the group stands as of the last sync."
           ],
           "#/loop": [],
           "#/refuses": [
-            "  usage  an unknown act, or a missing group or act=",
+            "  usage  an unknown act, or a missing group or act-cid=",
             "    cure: lares nexus cabal standing <group>",
             "  vessel-composing  an unlock still recomposes the vessel; run again once lares vault status reads ready",
             "  vessel-silent  something holds the store and answers nothing; lares vessel read names the holder",
@@ -61907,7 +61907,7 @@
           "#/takes": [
             "  <admit|remove|cosign|standing>  the cabal act",
             "  <group|partial>  the group, or the partial a cosign reads",
-            "  act <cid>  beside cosign, the act CID read aloud",
+            "  act-cid <cid>  beside cosign, the act CID read aloud",
             "  nexus <aid>  the Nexus, by AID; absent, the primary charter's",
             "  out <host-path>  write the partial for the next vault"
           ],
@@ -61915,12 +61915,12 @@
             "lares nexus cabal — admit, remove or cosign a PersonaGroup in the Kahu cabal"
           ],
           "whole": [
-            "usage: lares nexus cabal <admit|remove|cosign|standing> <group|partial> [act=<cid>] [nexus=<aid>] [out=<host-path>]",
+            "usage: lares nexus cabal <admit|remove|cosign|standing> <group|partial> [act-cid=<cid>] [nexus=<aid>] [out=<host-path>]",
             "",
             "lares nexus cabal — admit, remove or cosign a PersonaGroup in the Kahu cabal",
             "",
             "  admission takes the seat quorum",
-            "  `lares nexus cabal <admit | remove | cosign | standing>` admits a PersonaGroup into a Nexus's Kahu cabal at the seat quorum, or takes it out; short of the threshold the act stays a partial (`out=`), and another vault's `cosign <partial> act=<cid>` adds its seats once a person reads the act CID aloud. `standing <group>` reads where the group stands as of the last sync.",
+            "  `lares nexus cabal <admit | remove | cosign | standing>` admits a PersonaGroup into a Nexus's Kahu cabal at the seat quorum, or takes it out; short of the threshold the act stays a partial (`out=`), and another vault's `cosign <partial> act-cid=<cid>` adds its seats once a person reads the act CID aloud. `standing <group>` reads where the group stands as of the last sync.",
             "",
             "Examples:",
             "  lares nexus cabal admit <group> out=p.json    # open an admission",
@@ -61929,7 +61929,7 @@
             "Flags:",
             "  <admit|remove|cosign|standing>  the cabal act",
             "  <group|partial>  the group, or the partial a cosign reads",
-            "  act <cid>  beside cosign, the act CID read aloud",
+            "  act-cid <cid>  beside cosign, the act CID read aloud",
             "  nexus <aid>  the Nexus, by AID; absent, the primary charter's",
             "  out <host-path>  write the partial for the next vault",
             "",
@@ -61937,7 +61937,7 @@
             "  quorum: the seat quorum signs",
             "",
             "Refuses (each with its cure):",
-            "  usage  an unknown act, or a missing group or act=",
+            "  usage  an unknown act, or a missing group or act-cid=",
             "    cure: lares nexus cabal standing <group>",
             "  vessel-composing  an unlock still recomposes the vessel; run again once lares vault status reads ready",
             "  vessel-silent  something holds the store and answers nothing; lares vessel read names the holder",
@@ -61971,11 +61971,11 @@
           ],
           "#/head": [
             "  admission takes the seat quorum",
-            "  `lares nexus cabal <admit | remove | cosign | standing>` admits a PersonaGroup into a Nexus's Kahu cabal at the seat quorum, or takes it out; short of the threshold the act stays a partial (`out=`), and another vault's `cosign <partial> act=<cid>` adds its seats once a person reads the act CID aloud. `standing <group>` reads where the group stands as of the last sync."
+            "  `lares nexus cabal <admit | remove | cosign | standing>` admits a PersonaGroup into a Nexus's Kahu cabal at the seat quorum, or takes it out; short of the threshold the act stays a partial (`out=`), and another vault's `cosign <partial> act-cid=<cid>` adds its seats once a person reads the act CID aloud. `standing <group>` reads where the group stands as of the last sync."
           ],
           "#/loop": [],
           "#/refuses": [
-            "  usage  an unknown act, or a missing group or act=",
+            "  usage  an unknown act, or a missing group or act-cid=",
             "    cure: $tw.lares.call(\"realm.kahu.admits\", {\"sub\": \"standing\", \"group\": \"<group>\"})",
             "  vessel-composing  an unlock still recomposes the vessel; run again once lares vault status reads ready",
             "  vessel-silent  something holds the store and answers nothing; lares vessel read names the holder",
@@ -61992,7 +61992,7 @@
           "#/takes": [
             "  sub <word>  the cabal act",
             "  group <id>  the group, or the partial a cosign reads",
-            "  act <cid>  beside cosign, the act CID read aloud",
+            "  act-cid <cid>  beside cosign, the act CID read aloud",
             "  nexus <aid>  the Nexus, by AID; absent, the primary charter's",
             "  out <host-path>  write the partial for the next vault"
           ],
@@ -62000,12 +62000,12 @@
             " — admit, remove or cosign a PersonaGroup in the Kahu cabal"
           ],
           "whole": [
-            "realm.kahu.admits(sub=<word>, group=<id>, [act=<cid>], [nexus=<aid>], [out=<host-path>])",
+            "realm.kahu.admits(sub=<word>, group=<id>, [act-cid=<cid>], [nexus=<aid>], [out=<host-path>])",
             "",
             " — admit, remove or cosign a PersonaGroup in the Kahu cabal",
             "",
             "  admission takes the seat quorum",
-            "  `lares nexus cabal <admit | remove | cosign | standing>` admits a PersonaGroup into a Nexus's Kahu cabal at the seat quorum, or takes it out; short of the threshold the act stays a partial (`out=`), and another vault's `cosign <partial> act=<cid>` adds its seats once a person reads the act CID aloud. `standing <group>` reads where the group stands as of the last sync.",
+            "  `lares nexus cabal <admit | remove | cosign | standing>` admits a PersonaGroup into a Nexus's Kahu cabal at the seat quorum, or takes it out; short of the threshold the act stays a partial (`out=`), and another vault's `cosign <partial> act-cid=<cid>` adds its seats once a person reads the act CID aloud. `standing <group>` reads where the group stands as of the last sync.",
             "",
             "Examples:",
             "  $tw.lares.call(\"realm.kahu.admits\", {\"sub\": \"admit\", \"group\": \"<group>\", \"out\": \"p.json\"})    # open an admission",
@@ -62014,7 +62014,7 @@
             "Arguments:",
             "  sub <word>  the cabal act",
             "  group <id>  the group, or the partial a cosign reads",
-            "  act <cid>  beside cosign, the act CID read aloud",
+            "  act-cid <cid>  beside cosign, the act CID read aloud",
             "  nexus <aid>  the Nexus, by AID; absent, the primary charter's",
             "  out <host-path>  write the partial for the next vault",
             "",
@@ -62022,7 +62022,7 @@
             "  quorum: the seat quorum signs",
             "",
             "Refuses (each with its cure):",
-            "  usage  an unknown act, or a missing group or act=",
+            "  usage  an unknown act, or a missing group or act-cid=",
             "    cure: $tw.lares.call(\"realm.kahu.admits\", {\"sub\": \"standing\", \"group\": \"<group>\"})",
             "  vessel-composing  an unlock still recomposes the vessel; run again once lares vault status reads ready",
             "  vessel-silent  something holds the store and answers nothing; lares vessel read names the holder",
@@ -62049,7 +62049,7 @@
           ],
           "whole": [
             "Admit, remove or cosign a PersonaGroup in the Kahu cabal",
-            "`lares nexus cabal <admit | remove | cosign | standing>` admits a PersonaGroup into a Nexus's Kahu cabal at the seat quorum, or takes it out; short of the threshold the act stays a partial (`out=`), and another vault's `cosign <partial> act=<cid>` adds its seats once a person reads the act CID aloud. `standing <group>` reads where the group stands as of the last sync.",
+            "`lares nexus cabal <admit | remove | cosign | standing>` admits a PersonaGroup into a Nexus's Kahu cabal at the seat quorum, or takes it out; short of the threshold the act stays a partial (`out=`), and another vault's `cosign <partial> act-cid=<cid>` adds its seats once a person reads the act CID aloud. `standing <group>` reads where the group stands as of the last sync.",
             "Gate (the carrier's testimony; the door checks): quorum: the seat quorum signs.",
             "Refuses: usage · vessel-composing · vessel-silent · vessel-locked · error.",
             "Answers band: acted.",
@@ -62070,11 +62070,11 @@
           ],
           "#/head": [
             "  admission takes the seat quorum",
-            "  `lares nexus cabal <admit | remove | cosign | standing>` admits a PersonaGroup into a Nexus's Kahu cabal at the seat quorum, or takes it out; short of the threshold the act stays a partial (`out=`), and another vault's `cosign <partial> act=<cid>` adds its seats once a person reads the act CID aloud. `standing <group>` reads where the group stands as of the last sync."
+            "  `lares nexus cabal <admit | remove | cosign | standing>` admits a PersonaGroup into a Nexus's Kahu cabal at the seat quorum, or takes it out; short of the threshold the act stays a partial (`out=`), and another vault's `cosign <partial> act-cid=<cid>` adds its seats once a person reads the act CID aloud. `standing <group>` reads where the group stands as of the last sync."
           ],
           "#/loop": [],
           "#/refuses": [
-            "  usage  an unknown act, or a missing group or act=",
+            "  usage  an unknown act, or a missing group or act-cid=",
             "    cure: <$ sub=\"standing\" group=\"<group>\"/>",
             "  vessel-composing  an unlock still recomposes the vessel; run again once lares vault status reads ready",
             "  vessel-silent  something holds the store and answers nothing; lares vessel read names the holder",
@@ -62091,7 +62091,7 @@
           "#/takes": [
             "  sub <word>  the cabal act",
             "  group <id>  the group, or the partial a cosign reads",
-            "  act <cid>  beside cosign, the act CID read aloud",
+            "  act-cid <cid>  beside cosign, the act CID read aloud",
             "  nexus <aid>  the Nexus, by AID; absent, the primary charter's",
             "  out <host-path>  write the partial for the next vault"
           ],
@@ -62099,12 +62099,12 @@
             " — admit, remove or cosign a PersonaGroup in the Kahu cabal"
           ],
           "whole": [
-            "realm.kahu.admits(sub=<word>, group=<id>, [act=<cid>], [nexus=<aid>], [out=<host-path>])",
+            "realm.kahu.admits(sub=<word>, group=<id>, [act-cid=<cid>], [nexus=<aid>], [out=<host-path>])",
             "",
             " — admit, remove or cosign a PersonaGroup in the Kahu cabal",
             "",
             "  admission takes the seat quorum",
-            "  `lares nexus cabal <admit | remove | cosign | standing>` admits a PersonaGroup into a Nexus's Kahu cabal at the seat quorum, or takes it out; short of the threshold the act stays a partial (`out=`), and another vault's `cosign <partial> act=<cid>` adds its seats once a person reads the act CID aloud. `standing <group>` reads where the group stands as of the last sync.",
+            "  `lares nexus cabal <admit | remove | cosign | standing>` admits a PersonaGroup into a Nexus's Kahu cabal at the seat quorum, or takes it out; short of the threshold the act stays a partial (`out=`), and another vault's `cosign <partial> act-cid=<cid>` adds its seats once a person reads the act CID aloud. `standing <group>` reads where the group stands as of the last sync.",
             "",
             "Examples:",
             "  <$ sub=\"admit\" group=\"<group>\" out=\"p.json\"/>    # open an admission",
@@ -62113,7 +62113,7 @@
             "Arguments:",
             "  sub <word>  the cabal act",
             "  group <id>  the group, or the partial a cosign reads",
-            "  act <cid>  beside cosign, the act CID read aloud",
+            "  act-cid <cid>  beside cosign, the act CID read aloud",
             "  nexus <aid>  the Nexus, by AID; absent, the primary charter's",
             "  out <host-path>  write the partial for the next vault",
             "",
@@ -62121,7 +62121,7 @@
             "  quorum: the seat quorum signs",
             "",
             "Refuses (each with its cure):",
-            "  usage  an unknown act, or a missing group or act=",
+            "  usage  an unknown act, or a missing group or act-cid=",
             "    cure: <$ sub=\"standing\" group=\"<group>\"/>",
             "  vessel-composing  an unlock still recomposes the vessel; run again once lares vault status reads ready",
             "  vessel-silent  something holds the store and answers nothing; lares vessel read names the holder",
@@ -62146,7 +62146,7 @@
       "role": "admit, remove or cosign a PersonaGroup in the Kahu cabal",
       "takes": {
         "cli": [
-          "act",
+          "act-cid",
           "nexus",
           "out"
         ]
@@ -66951,7 +66951,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.offer.signs"
     },
     "lar:///realm.offering.inspects": {
-      "bcc": "ni:///sha-256;8r33wWrXp-PW5jwYSEQhXXfqi-tZagHTskamtrzmazo",
+      "bcc": "ni:///sha-256;QFn8hqzQM20wfvF40JptMOlprPEciGhUmpvcEbMJ2zo",
       "calls": {
         "cli": [
           "lares nexus offering inspect <offering-cid>",
@@ -66962,8 +66962,8 @@
         "cli": {}
       },
       "params": {
-        "act": "inspect",
-        "cid": "the offering"
+        "cid": "the offering",
+        "step": "inspect"
       },
       "renders": {
         "cli": {
@@ -67063,7 +67063,7 @@
           "#/loop": [],
           "#/refuses": [
             "  usage  name inspect and one CID",
-            "    cure: $tw.lares.call(\"realm.offering.inspects\", {\"act\": \"inspect\", \"cid\": \"<offering-cid>\"})",
+            "    cure: $tw.lares.call(\"realm.offering.inspects\", {\"step\": \"inspect\", \"cid\": \"<offering-cid>\"})",
             "  not-found  no offering of that CID stands here",
             "  vessel-composing  an unlock still recomposes the vessel; run again once lares vault status reads ready",
             "  vessel-silent  something holds the store and answers nothing; lares vessel read names the holder",
@@ -67071,20 +67071,20 @@
             "  error  the store refused; the message names why"
           ],
           "#/shows": [
-            "  $tw.lares.call(\"realm.offering.inspects\", {\"act\": \"inspect\", \"cid\": \"<offering-cid>\"})    # read one offering"
+            "  $tw.lares.call(\"realm.offering.inspects\", {\"step\": \"inspect\", \"cid\": \"<offering-cid>\"})    # read one offering"
           ],
           "#/skins": [
             "  cli: lares nexus offering"
           ],
           "#/takes": [
-            "  act <word>  inspect",
+            "  step <word>  inspect",
             "  cid <cid>  the offering"
           ],
           "line": [
             " — read one exact local offering by its CID"
           ],
           "whole": [
-            "realm.offering.inspects(act=<word>, cid=<cid>)",
+            "realm.offering.inspects(step=<word>, cid=<cid>)",
             "",
             " — read one exact local offering by its CID",
             "",
@@ -67092,10 +67092,10 @@
             "  `lares nexus offering inspect <offering-cid>` reads one exact local gift through the store door: its inspection status, byte status and adoption.",
             "",
             "Examples:",
-            "  $tw.lares.call(\"realm.offering.inspects\", {\"act\": \"inspect\", \"cid\": \"<offering-cid>\"})    # read one offering",
+            "  $tw.lares.call(\"realm.offering.inspects\", {\"step\": \"inspect\", \"cid\": \"<offering-cid>\"})    # read one offering",
             "",
             "Arguments:",
-            "  act <word>  inspect",
+            "  step <word>  inspect",
             "  cid <cid>  the offering",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -67103,7 +67103,7 @@
             "",
             "Refuses (each with its cure):",
             "  usage  name inspect and one CID",
-            "    cure: $tw.lares.call(\"realm.offering.inspects\", {\"act\": \"inspect\", \"cid\": \"<offering-cid>\"})",
+            "    cure: $tw.lares.call(\"realm.offering.inspects\", {\"step\": \"inspect\", \"cid\": \"<offering-cid>\"})",
             "  not-found  no offering of that CID stands here",
             "  vessel-composing  an unlock still recomposes the vessel; run again once lares vault status reads ready",
             "  vessel-silent  something holds the store and answers nothing; lares vessel read names the holder",
@@ -67156,7 +67156,7 @@
           "#/loop": [],
           "#/refuses": [
             "  usage  name inspect and one CID",
-            "    cure: <$ act=\"inspect\" cid=\"<offering-cid>\"/>",
+            "    cure: <$ step=\"inspect\" cid=\"<offering-cid>\"/>",
             "  not-found  no offering of that CID stands here",
             "  vessel-composing  an unlock still recomposes the vessel; run again once lares vault status reads ready",
             "  vessel-silent  something holds the store and answers nothing; lares vessel read names the holder",
@@ -67164,20 +67164,20 @@
             "  error  the store refused; the message names why"
           ],
           "#/shows": [
-            "  <$ act=\"inspect\" cid=\"<offering-cid>\"/>    # read one offering"
+            "  <$ step=\"inspect\" cid=\"<offering-cid>\"/>    # read one offering"
           ],
           "#/skins": [
             "  cli: lares nexus offering"
           ],
           "#/takes": [
-            "  act <word>  inspect",
+            "  step <word>  inspect",
             "  cid <cid>  the offering"
           ],
           "line": [
             " — read one exact local offering by its CID"
           ],
           "whole": [
-            "realm.offering.inspects(act=<word>, cid=<cid>)",
+            "realm.offering.inspects(step=<word>, cid=<cid>)",
             "",
             " — read one exact local offering by its CID",
             "",
@@ -67185,10 +67185,10 @@
             "  `lares nexus offering inspect <offering-cid>` reads one exact local gift through the store door: its inspection status, byte status and adoption.",
             "",
             "Examples:",
-            "  <$ act=\"inspect\" cid=\"<offering-cid>\"/>    # read one offering",
+            "  <$ step=\"inspect\" cid=\"<offering-cid>\"/>    # read one offering",
             "",
             "Arguments:",
-            "  act <word>  inspect",
+            "  step <word>  inspect",
             "  cid <cid>  the offering",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -67196,7 +67196,7 @@
             "",
             "Refuses (each with its cure):",
             "  usage  name inspect and one CID",
-            "    cure: <$ act=\"inspect\" cid=\"<offering-cid>\"/>",
+            "    cure: <$ step=\"inspect\" cid=\"<offering-cid>\"/>",
             "  not-found  no offering of that CID stands here",
             "  vessel-composing  an unlock still recomposes the vessel; run again once lares vault status reads ready",
             "  vessel-silent  something holds the store and answers nothing; lares vessel read names the holder",
@@ -84561,7 +84561,7 @@
       ],
       "brief": "cosign · kapae · settle · un-kapae",
       "help": [
-        "  lares edge cosign  read an edge partial, and with act= add this vessel's seats",
+        "  lares edge cosign  read an edge partial, and with act-cid= add this vessel's seats",
         "  lares edge un-kapae  take the marker over one relationship back down",
         "  lares edge kapae  set one relationship aside under the hand that holds it",
         "  lares edge settle  answer the raises this vessel counts on its fleet's edge board",
@@ -86285,7 +86285,7 @@
       ]
     }
   },
-  "hash": "sha256-63b8423b2962ff00db76d183e2cc7fa896fb0c4a3945096691f4642c4f0fbb75",
+  "hash": "sha256-e222a385f392d18df8eaf339e98959c70a0e747ca8889a5d215397d119e2ee64",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -86485,7 +86485,7 @@
       "  lares cabal join  read whether an applicant crosses into a realm, writing nothing",
       "  lares cabal vouch  stake the acting face's own standing on one joiner",
       "  lares meme promote  cross one carrier into a canon bag as a recorded residency move",
-      "  lares edge cosign  read an edge partial, and with act= add this vessel's seats",
+      "  lares edge cosign  read an edge partial, and with act-cid= add this vessel's seats",
       "  lares edge un-kapae  take the marker over one relationship back down",
       "  lares edge kapae  set one relationship aside under the hand that holds it",
       "  lares edge settle  answer the raises this vessel counts on its fleet's edge board",
@@ -87052,12 +87052,12 @@
     "lar:///ha.ka.ba/lares/afford/engine.floor.pins#/edges": "!! edges ~ affordance · vessel-door\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/cli/vessel-door`>>",
     "lar:///ha.ka.ba/lares/afford/engine.floor.pins#/gate": "!! gate ~ hand\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`hand` params=`who/seat-or-hand ~ status, seed and an adopt preview open to a seat; accept and adopt's landings refuse floor-needs-hand`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.floor.pins#/head": "! engine.floor.pins ~ the vessel's floor pin, one per Nexus\n\n`lares vessel floor status|accept [<release>]|seed|adopt` reads and moves the vessel's floor pin. `status` names the pin, the newest release, fast-forward and fork (`grain=canon|seed|shadow|lag|all`); `accept` walks prior from the pin, refusing a non-descendant or an unsettled fork, a hand's act; `seed [genesis=<dir>]` reads the seed a genesis offers (`image=<digest>` prints the pūlama frame); `adopt` previews bare, and `apply=true`, `commit=true` or `revert=true` land or settle a local floor, each the hand's. `nexus=<aid>` names the Nexus, `porch=<origin>` the porch read.",
-    "lar:///ha.ka.ba/lares/afford/engine.floor.pins#/refuses": "!! refuses ~ usage · floor-not-descendant · floor-fork-unsettled · floor-needs-hand · floor-seed-unread\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[engine.floor.pins act/status]] ~ name status, accept, seed or adopt; adopt takes one of apply=true, commit=true, revert=true`>>\n<<has entity=`refusal` name=`floor-not-descendant` params=`~ the release descends from no pin`>>\n<<has entity=`refusal` name=`floor-fork-unsettled` params=`~ two heads stand; both named`>>\n<<has entity=`refusal` name=`floor-needs-hand` params=`~ a seat reads the floor and never accepts or lands`>>\n<<has entity=`refusal` name=`floor-seed-unread` params=`~ no seed reads in the genesis dir`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.floor.pins#/shows": "!! shows ~ status · accept · adopt\n\n```memetic-wikitext\n<<has entity=`example` name=`status` params=`act/status ~ read the pin`>>\n<<has entity=`example` name=`accept` params=`act/accept ~ fast-forward to the sole newest`>>\n<<has entity=`example` name=`adopt` params=`act/adopt ~ preview the local floor`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.pins#/refuses": "!! refuses ~ usage · floor-not-descendant · floor-fork-unsettled · floor-needs-hand · floor-seed-unread\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[engine.floor.pins step/status]] ~ name status, accept, seed or adopt; adopt takes one of apply=true, commit=true, revert=true`>>\n<<has entity=`refusal` name=`floor-not-descendant` params=`~ the release descends from no pin`>>\n<<has entity=`refusal` name=`floor-fork-unsettled` params=`~ two heads stand; both named`>>\n<<has entity=`refusal` name=`floor-needs-hand` params=`~ a seat reads the floor and never accepts or lands`>>\n<<has entity=`refusal` name=`floor-seed-unread` params=`~ no seed reads in the genesis dir`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.pins#/shows": "!! shows ~ status · accept · adopt\n\n```memetic-wikitext\n<<has entity=`example` name=`status` params=`step/status ~ read the pin`>>\n<<has entity=`example` name=`accept` params=`step/accept ~ fast-forward to the sole newest`>>\n<<has entity=`example` name=`adopt` params=`step/adopt ~ preview the local floor`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.floor.pins#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/engine.floor.pins#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/engine.floor.pins#/skins/cli": "!!! lares vessel floor\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares vessel floor]] ~ the terminal`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.floor.pins#/takes": "!! takes ~ act · release · grain · genesis · image · nexus · porch · apply · commit · revert\n\n```memetic-wikitext\n<<has entity=`arg` name=`act` params=`takes/word needs/required seat/1 as/<status|accept|seed|adopt> ~ status, accept, seed or adopt`>>\n<<has entity=`arg` name=`release` params=`takes/cid seat/2 as/<release> ~ accept: the release to walk to`>>\n<<has entity=`arg` name=`grain` params=`takes/word ~ status: canon, seed, shadow, lag or all`>>\n<<has entity=`arg` name=`genesis` params=`takes/dir ~ seed and adopt: the genesis dir`>>\n<<has entity=`arg` name=`image` params=`takes/digest ~ seed: print the pūlama frame for this image`>>\n<<has entity=`arg` name=`nexus` params=`takes/aid ~ the Nexus whose floor`>>\n<<has entity=`arg` name=`porch` params=`takes/origin ~ the porch origin read`>>\n<<has entity=`arg` name=`apply` params=`kind/switch ~ adopt: land the local floor`>>\n<<has entity=`arg` name=`commit` params=`kind/switch ~ adopt: commit a staged local floor`>>\n<<has entity=`arg` name=`revert` params=`kind/switch ~ adopt: revert a staged local floor`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.pins#/takes": "!! takes ~ step · release · grain · genesis · image · nexus · porch · apply · commit · revert\n\n```memetic-wikitext\n<<has entity=`arg` name=`step` params=`takes/word needs/required seat/1 as/<status|accept|seed|adopt> ~ status, accept, seed or adopt`>>\n<<has entity=`arg` name=`release` params=`takes/cid seat/2 as/<release> ~ accept: the release to walk to`>>\n<<has entity=`arg` name=`grain` params=`takes/word ~ status: canon, seed, shadow, lag or all`>>\n<<has entity=`arg` name=`genesis` params=`takes/dir ~ seed and adopt: the genesis dir`>>\n<<has entity=`arg` name=`image` params=`takes/digest ~ seed: print the pūlama frame for this image`>>\n<<has entity=`arg` name=`nexus` params=`takes/aid ~ the Nexus whose floor`>>\n<<has entity=`arg` name=`porch` params=`takes/origin ~ the porch origin read`>>\n<<has entity=`arg` name=`apply` params=`kind/switch ~ adopt: land the local floor`>>\n<<has entity=`arg` name=`commit` params=`kind/switch ~ adopt: commit a staged local floor`>>\n<<has entity=`arg` name=`revert` params=`kind/switch ~ adopt: revert a staged local floor`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.hold.releases": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/engine.hold.releases#/answers": "!! answers ~ released · refused\n\n```memetic-wikitext\n<<has entity=`band` name=`released` params=`exit/0 ~ the hold ended`>>\n<<has entity=`band` name=`refused` params=`exit/1 ~ refused by name`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.hold.releases#/edges": "!! edges ~ affordance · vessel-door\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/cli/vessel-door`>>",
@@ -88097,11 +88097,11 @@
     "lar:///ha.ka.ba/lares/afford/face.lei.frames#/gate": "!! gate ~ seat\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ reads the line and writes nothing`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.lei.frames#/head": "! face.lei.frames ~ terms ~ one stdout line for the pūlama\n\n`lares lei terms <kui|restring|unstring>` prints one stdout line: the terms JSON the pūlama's `lei <act>` takes, in its order, since the pūlama opens no document. `face` comes from `face=`, else for a keep the keep's face (whose keep lei stands, else h0), else the daemon mount; a restring's `after` from the line's tip. `kui all=true` prints `{ \"faces\": [ … ] }`, one terms object per open face at its own tip. Each act takes only its own flags. It writes nothing and asks no route.",
     "lar:///ha.ka.ba/lares/afford/face.lei.frames#/refuses": "!! refuses ~ usage · face-none-open · swarm-lei-forked · swarm-lei-after-moved · swarm-lei-nothing-to-restring · keep-lei-unseen\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`~ a missing rite, branch or lei, a stray flag, or a malformed count`>>\n<<has entity=`refusal` name=`face-none-open` params=`~ no face stands open`>>\n<<has entity=`refusal` name=`swarm-lei-forked` params=`~ the line forks; name one tip`>>\n<<has entity=`refusal` name=`swarm-lei-after-moved` params=`~ no lei stands on the line to follow`>>\n<<has entity=`refusal` name=`swarm-lei-nothing-to-restring` params=`~ no lei stands to restring`>>\n<<has entity=`refusal` name=`keep-lei-unseen` params=`~ a keep lei may stand on a face shut or unread; open it or name face=`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/face.lei.frames#/shows": "!! shows ~ kui\n\n```memetic-wikitext\n<<has entity=`example` name=`kui` params=`act/kui rite/kukulu branch/main returns/3 ~ the terms of a kui`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.lei.frames#/shows": "!! shows ~ kui\n\n```memetic-wikitext\n<<has entity=`example` name=`kui` params=`step/kui rite/kukulu branch/main returns/3 ~ the terms of a kui`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.lei.frames#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/face.lei.frames#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/face.lei.frames#/skins/cli": "!!! lares lei terms\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares lei terms]] ~ the terminal`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/face.lei.frames#/takes": "!! takes ~ act · rite · branch · reach · returns · head · after · lei · all · face\n\n```memetic-wikitext\n<<has entity=`arg` name=`act` params=`takes/act needs/required seat/1 as/<act> ~ the pūlama act: kui, restring or unstring`>>\n<<has entity=`arg` name=`rite` params=`takes/rite needs/required ~ the rite the lei grants: push, kukulu or keep`>>\n<<has entity=`arg` name=`branch` params=`takes/name needs/required ~ the lei's branch`>>\n<<has entity=`arg` name=`reach` params=`takes/reach ~ beside kui or restring`>>\n<<has entity=`arg` name=`returns` params=`takes/n ~ beside kui or restring`>>\n<<has entity=`arg` name=`head` params=`takes/commit ~ beside kui or restring`>>\n<<has entity=`arg` name=`after` params=`takes/cid ~ beside kui`>>\n<<has entity=`arg` name=`lei` params=`takes/cid ~ beside unstring`>>\n<<has entity=`arg` name=`all` params=`kind/switch ~ beside kui: every open face's terms`>>\n<<has entity=`arg` name=`face` params=`takes/index ~ the face whose line this reads or strings, a whole count from 0`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.lei.frames#/takes": "!! takes ~ step · rite · branch · reach · returns · head · after · lei · all · face\n\n```memetic-wikitext\n<<has entity=`arg` name=`step` params=`takes/word needs/required seat/1 as/<kui|restring|unstring> ~ the pūlama's lei act: kui, restring or unstring`>>\n<<has entity=`arg` name=`rite` params=`takes/rite needs/required ~ the rite the lei grants: push, kukulu or keep`>>\n<<has entity=`arg` name=`branch` params=`takes/name needs/required ~ the lei's branch`>>\n<<has entity=`arg` name=`reach` params=`takes/reach ~ beside kui or restring`>>\n<<has entity=`arg` name=`returns` params=`takes/n ~ beside kui or restring`>>\n<<has entity=`arg` name=`head` params=`takes/commit ~ beside kui or restring`>>\n<<has entity=`arg` name=`after` params=`takes/cid ~ beside kui`>>\n<<has entity=`arg` name=`lei` params=`takes/cid ~ beside unstring`>>\n<<has entity=`arg` name=`all` params=`kind/switch ~ beside kui: every open face's terms`>>\n<<has entity=`arg` name=`face` params=`takes/index ~ the face whose line this reads or strings, a whole count from 0`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.lei.lands": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/face.lei.lands#/answers": "!! answers ~ landed · stopped\n\n```memetic-wikitext\n<<has entity=`band` name=`landed` params=`exit/0 fields/[[faces stopped]] ~ each record landed`>>\n<<has entity=`band` name=`stopped` params=`exit/1 ~ the pūlama's signing stopped; the reading names where`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.lei.lands#/edges": "!! edges ~ affordance · seat-harness\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/seat-harness`>>",
@@ -88515,7 +88515,7 @@
     "lar:///ha.ka.ba/lares/afford/lares.lararium.status#/shows": "!! shows ~ the-ground · every-lit-wiki · the-verdict · the-residue · the-checklist · one-line\n\n```memetic-wikitext\n<<has entity=`example` name=`the-ground` params=`~ the status line, the layered pins, the keys: what the bare door answers`>>\n<<has entity=`example` name=`every-lit-wiki` params=`mu/wand ~ every lit wiki and its islands`>>\n<<has entity=`example` name=`the-verdict` params=`mu/sword ~ one verdict for the hearth, the worn daemon wiki and the asker's face, its exit code beside it`>>\n<<has entity=`example` name=`the-residue` params=`mu/pentacle ~ owed mirrors, pending removals, begun halves`>>\n<<has entity=`example` name=`the-checklist` params=`mu/precision aperture/arc ~ the pre-restand checklist in one call, the verdict's exit beside it`>>\n<<has entity=`example` name=`one-line` params=`mu/sword aperture/pulse ~ one line asserted, a spirit's cheapest check`>>\n```",
     "lar:///ha.ka.ba/lares/afford/lares.lararium.status#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/lares.lararium.status#/skins/$postamble": "\n\n",
-    "lar:///ha.ka.ba/lares/afford/lares.lararium.status#/skins/cli": "!!! lares\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host door/part spells/[[lares]] grammar/call ~ the terminal; the bare line, its dials as keywords (lares mu=_0 aperture=arc)`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/lares.lararium.status#/skins/cli": "!!! lares\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host dry/walks door/part spells/[[lares]] grammar/call ~ the terminal; the bare line, its dials as keywords (lares mu=_0 aperture=arc), and a call door that reaches it runs the same read; it reads only, so every carry walks dry`>>\n```",
     "lar:///ha.ka.ba/lares/afford/lares.lararium.status#/takes": "!! takes ~ mu · aperture · face · mandate\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/aperture`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`aperture` params=`takes/range skins/console,cli default/beat ~ the range; this door's default reads 6/beat: the status line, the pins and the keys`>>\n<<has entity=`cell` name=`00` params=`mu/rest ~ the ground: the status line, the layered pins, the keys`>>\n<<has entity=`cell` name=`*0` params=`mu/wand via/[[lares wiki status]] ~ every lit wiki and its islands, lit or dark`>>\n<<has entity=`cell` name=`?0` params=`mu/cup via/[[lares vessel roster]] ~ the relation map: who holds each face and seat, and how the worn face reaches each wiki`>>\n<<has entity=`cell` name=`!0` params=`mu/sword ~ one verdict with an exit code for three: the hearth, the worn face's daemon wiki, the asker's own face; dark answers 1 as a report, and a spirit that reads it waits on the house's next event`>>\n<<has entity=`cell` name=`_0` params=`mu/pentacle via/[[lares shore]],[[lares rite receipts]] ~ the hidden residue: owed mirrors and pending removals, begun halves`>>\n<<has entity=`cell` name=`*!` params=`mu/detail ~ the board verified: every lit wiki, then the verdict`>>\n<<has entity=`cell` name=`*?` params=`mu/relation ~ the live graph: every lit wiki beside the relation map`>>\n<<has entity=`cell` name=`_!` params=`mu/precision ~ the pre-restand checklist: the residue, then the verdict and its exit`>>\n<<has entity=`cell` name=`_?` params=`mu/overview ~ what the residue would block: each line naming the act it holds back`>>\n<<has entity=`cell` name=`*_` params=`mu/signal-jam ~ an explicit debug dump: every lit wiki and the residue, every door at once`>>\n<<has entity=`cell` name=`?!` params=`mu/dubious-move ~ the relation map answered with a warning: relations read on trust, the verdict named as the next call`>>\n<<has entity=`arg` name=`face` params=`takes/handle ~ the lit face the read rides; the verdict reads that face's own standing`>>\n<<has entity=`arg` name=`mandate` params=`takes/title ~ the mandate record whose pins field layers above the face's; absent, LARES_MANDATE names it`>>\n```",
     "lar:///ha.ka.ba/lares/afford/library.body.acquires": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/library.body.acquires#/answers": "!! answers ~ acquired\n\n```memetic-wikitext\n<<has entity=`band` name=`acquired` params=`exit/0 fields/[[held moved path meta]] ~ the body stands on the shelf; held where the same bytes already stood`>>\n```",
@@ -88754,14 +88754,14 @@
     "lar:///ha.ka.ba/lares/afford/realm.edge.cosigns": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/realm.edge.cosigns#/answers": "!! answers ~ read · landed · refused\n\n```memetic-wikitext\n<<has entity=`band` name=`read` params=`exit/0 ~ what the partial sets aside; nothing signed`>>\n<<has entity=`band` name=`landed` params=`exit/0 ~ the seats signed; the act counts and landed, or waits on more seats`>>\n<<has entity=`band` name=`refused` params=`exit/1 ~ refused by name`>>\n```",
     "lar:///ha.ka.ba/lares/afford/realm.edge.cosigns#/edges": "!! edges ~ affordance · kapae\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/kapae`>>",
-    "lar:///ha.ka.ba/lares/afford/realm.edge.cosigns#/gate": "!! gate ~ hand\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`hand` params=`who/hand key/seats ~ the seats this vessel holds sign once act= names the act read`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/realm.edge.cosigns#/head": "! realm.edge.cosigns ~ a quorum partial, read and cosigned by the next seat\n\n`lares edge cosign (<partial-json> | from=<file>)` reads ONE partial and prints only what its verified bytes say, signing nothing, so a person reads whom the act sets aside first. `act=<act-cid>` names the act id that read printed; then this vessel's seats sign, and the act lands once it counts. Any other act id refuses.",
+    "lar:///ha.ka.ba/lares/afford/realm.edge.cosigns#/gate": "!! gate ~ hand\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`hand` params=`who/hand key/seats ~ the seats this vessel holds sign once act-cid= names the act read`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/realm.edge.cosigns#/head": "! realm.edge.cosigns ~ a quorum partial, read and cosigned by the next seat\n\n`lares edge cosign (<partial-json> | from=<file>)` reads ONE partial and prints only what its verified bytes say, signing nothing, so a person reads whom the act sets aside first. `act-cid=<act-cid>` names the act id that read printed; then this vessel's seats sign, and the act lands once it counts. Any other act id refuses.",
     "lar:///ha.ka.ba/lares/afford/realm.edge.cosigns#/refuses": "!! refuses ~ unreadable · EdgeCosignError\n\n```memetic-wikitext\n<<has entity=`refusal` name=`unreadable` params=`cure/[[realm.edge.cosigns from/partial.json]] ~ the file reads nothing, or the input holds more than ONE JSON partial`>>\n<<has entity=`refusal` name=`EdgeCosignError` params=`~ the partial or the act id refused by name`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/realm.edge.cosigns#/shows": "!! shows ~ read · sign\n\n```memetic-wikitext\n<<has entity=`example` name=`read` params=`from/partial.json ~ read the partial, signing nothing`>>\n<<has entity=`example` name=`sign` params=`from/partial.json act/<act-cid> ~ add this vessel's seats`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/realm.edge.cosigns#/shows": "!! shows ~ read · sign\n\n```memetic-wikitext\n<<has entity=`example` name=`read` params=`from/partial.json ~ read the partial, signing nothing`>>\n<<has entity=`example` name=`sign` params=`from/partial.json act-cid/<act-cid> ~ add this vessel's seats`>>\n```",
     "lar:///ha.ka.ba/lares/afford/realm.edge.cosigns#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/realm.edge.cosigns#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/realm.edge.cosigns#/skins/cli": "!!! lares edge cosign\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares edge cosign]] ~ the terminal`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/realm.edge.cosigns#/takes": "!! takes ~ partial · from · act · face\n\n```memetic-wikitext\n<<has entity=`arg` name=`partial` params=`takes/json seat/1 as/<partial-json> ~ the partial, inline`>>\n<<has entity=`arg` name=`from` params=`takes/host-path ~ the partial, from a file`>>\n<<has entity=`arg` name=`act` params=`takes/act-cid ~ the act id the read printed: sign and land`>>\n<<has entity=`arg` name=`face` params=`takes/index ~ the acting face, by persona index; absent, the one face standing open`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/realm.edge.cosigns#/takes": "!! takes ~ partial · from · act-cid · face\n\n```memetic-wikitext\n<<has entity=`arg` name=`partial` params=`takes/json seat/1 as/<partial-json> ~ the partial, inline`>>\n<<has entity=`arg` name=`from` params=`takes/host-path ~ the partial, from a file`>>\n<<has entity=`arg` name=`act-cid` params=`takes/act-cid ~ the act id the read printed: sign and land`>>\n<<has entity=`arg` name=`face` params=`takes/index ~ the acting face, by persona index; absent, the one face standing open`>>\n```",
     "lar:///ha.ka.ba/lares/afford/realm.edge.lowers": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/realm.edge.lowers#/answers": "!! answers ~ recorded · partial · refused\n\n```memetic-wikitext\n<<has entity=`band` name=`recorded` params=`exit/0 ~ edge, act-cid, parents, hand, board and whether the shadow stands under this hand`>>\n<<has entity=`band` name=`partial` params=`exit/0 ~ the seats signed of the threshold, and the partial's line`>>\n<<has entity=`band` name=`refused` params=`exit/1 ~ refused by name`>>\n```",
     "lar:///ha.ka.ba/lares/afford/realm.edge.lowers#/edges": "!! edges ~ affordance · kapae\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/kapae`>>",
@@ -88864,13 +88864,13 @@
     "lar:///ha.ka.ba/lares/afford/realm.kahu.admits#/answers": "!! answers ~ acted\n\n```memetic-wikitext\n<<has entity=`band` name=`acted` params=`exit/0 ~ the act landed, the partial written, or the standing`>>\n```",
     "lar:///ha.ka.ba/lares/afford/realm.kahu.admits#/edges": "!! edges ~ affordance · founding-runbook\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/founding-runbook`>>",
     "lar:///ha.ka.ba/lares/afford/realm.kahu.admits#/gate": "!! gate ~ quorum\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`quorum` params=`who/hand key/seat ~ the seat quorum signs`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/realm.kahu.admits#/head": "! realm.kahu.admits ~ admission takes the seat quorum\n\n`lares nexus cabal <admit | remove | cosign | standing>` admits a PersonaGroup into a Nexus's Kahu cabal at the seat quorum, or takes it out; short of the threshold the act stays a partial (`out=`), and another vault's `cosign <partial> act=<cid>` adds its seats once a person reads the act CID aloud. `standing <group>` reads where the group stands as of the last sync.",
-    "lar:///ha.ka.ba/lares/afford/realm.kahu.admits#/refuses": "!! refuses ~ usage · vessel-composing · vessel-silent · vessel-locked · error\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[realm.kahu.admits sub/standing group/<group>]] ~ an unknown act, or a missing group or act=`>>\n<<has entity=`refusal` name=`vessel-composing` params=`~ an unlock still recomposes the vessel; run again once lares vault status reads ready`>>\n<<has entity=`refusal` name=`vessel-silent` params=`~ something holds the store and answers nothing; lares vessel read names the holder`>>\n<<has entity=`refusal` name=`vessel-locked` params=`~ the vessel key stands shut; lares vault unlock opens it`>>\n<<has entity=`refusal` name=`error` params=`~ the store refused; the message names why`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/realm.kahu.admits#/head": "! realm.kahu.admits ~ admission takes the seat quorum\n\n`lares nexus cabal <admit | remove | cosign | standing>` admits a PersonaGroup into a Nexus's Kahu cabal at the seat quorum, or takes it out; short of the threshold the act stays a partial (`out=`), and another vault's `cosign <partial> act-cid=<cid>` adds its seats once a person reads the act CID aloud. `standing <group>` reads where the group stands as of the last sync.",
+    "lar:///ha.ka.ba/lares/afford/realm.kahu.admits#/refuses": "!! refuses ~ usage · vessel-composing · vessel-silent · vessel-locked · error\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[realm.kahu.admits sub/standing group/<group>]] ~ an unknown act, or a missing group or act-cid=`>>\n<<has entity=`refusal` name=`vessel-composing` params=`~ an unlock still recomposes the vessel; run again once lares vault status reads ready`>>\n<<has entity=`refusal` name=`vessel-silent` params=`~ something holds the store and answers nothing; lares vessel read names the holder`>>\n<<has entity=`refusal` name=`vessel-locked` params=`~ the vessel key stands shut; lares vault unlock opens it`>>\n<<has entity=`refusal` name=`error` params=`~ the store refused; the message names why`>>\n```",
     "lar:///ha.ka.ba/lares/afford/realm.kahu.admits#/shows": "!! shows ~ admit · standing\n\n```memetic-wikitext\n<<has entity=`example` name=`admit` params=`sub/admit group/<group> out/p.json ~ open an admission`>>\n<<has entity=`example` name=`standing` params=`sub/standing group/<group> ~ read a group's standing`>>\n```",
     "lar:///ha.ka.ba/lares/afford/realm.kahu.admits#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/realm.kahu.admits#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/realm.kahu.admits#/skins/cli": "!!! lares nexus cabal\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares nexus cabal]] ~ the terminal`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/realm.kahu.admits#/takes": "!! takes ~ sub · group · act · nexus · out\n\n```memetic-wikitext\n<<has entity=`arg` name=`sub` params=`takes/word needs/required seat/1 as/<admit|remove|cosign|standing> ~ the cabal act`>>\n<<has entity=`arg` name=`group` params=`takes/id needs/required seat/2 as/<group|partial> ~ the group, or the partial a cosign reads`>>\n<<has entity=`arg` name=`act` params=`takes/cid ~ beside cosign, the act CID read aloud`>>\n<<has entity=`arg` name=`nexus` params=`takes/aid ~ the Nexus, by AID; absent, the primary charter's`>>\n<<has entity=`arg` name=`out` params=`takes/host-path ~ write the partial for the next vault`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/realm.kahu.admits#/takes": "!! takes ~ sub · group · act-cid · nexus · out\n\n```memetic-wikitext\n<<has entity=`arg` name=`sub` params=`takes/word needs/required seat/1 as/<admit|remove|cosign|standing> ~ the cabal act`>>\n<<has entity=`arg` name=`group` params=`takes/id needs/required seat/2 as/<group|partial> ~ the group, or the partial a cosign reads`>>\n<<has entity=`arg` name=`act-cid` params=`takes/cid ~ beside cosign, the act CID read aloud`>>\n<<has entity=`arg` name=`nexus` params=`takes/aid ~ the Nexus, by AID; absent, the primary charter's`>>\n<<has entity=`arg` name=`out` params=`takes/host-path ~ write the partial for the next vault`>>\n```",
     "lar:///ha.ka.ba/lares/afford/realm.kapae.flags": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/realm.kapae.flags#/answers": "!! answers ~ flagged\n\n```memetic-wikitext\n<<has entity=`band` name=`flagged` params=`exit/0 ~ the flag stands on the board; the answer prints as JSON`>>\n```",
     "lar:///ha.ka.ba/lares/afford/realm.kapae.flags#/edges": "!! edges ~ affordance · kapae\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/kapae`>>",
@@ -89059,12 +89059,12 @@
     "lar:///ha.ka.ba/lares/afford/realm.offering.inspects#/edges": "!! edges ~ affordance · founding-runbook\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/founding-runbook`>>",
     "lar:///ha.ka.ba/lares/afford/realm.offering.inspects#/gate": "!! gate ~ seat-or-hand\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`seat-or-hand` params=`who/seat-or-hand ~ reads the local store`>>\n```",
     "lar:///ha.ka.ba/lares/afford/realm.offering.inspects#/head": "! realm.offering.inspects ~ one immutable gift, read\n\n`lares nexus offering inspect <offering-cid>` reads one exact local gift through the store door: its inspection status, byte status and adoption.",
-    "lar:///ha.ka.ba/lares/afford/realm.offering.inspects#/refuses": "!! refuses ~ usage · not-found · vessel-composing · vessel-silent · vessel-locked · error\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[realm.offering.inspects act/inspect cid/<offering-cid>]] ~ name inspect and one CID`>>\n<<has entity=`refusal` name=`not-found` params=`~ no offering of that CID stands here`>>\n<<has entity=`refusal` name=`vessel-composing` params=`~ an unlock still recomposes the vessel; run again once lares vault status reads ready`>>\n<<has entity=`refusal` name=`vessel-silent` params=`~ something holds the store and answers nothing; lares vessel read names the holder`>>\n<<has entity=`refusal` name=`vessel-locked` params=`~ the vessel key stands shut; lares vault unlock opens it`>>\n<<has entity=`refusal` name=`error` params=`~ the store refused; the message names why`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/realm.offering.inspects#/shows": "!! shows ~ inspect\n\n```memetic-wikitext\n<<has entity=`example` name=`inspect` params=`act/inspect cid/<offering-cid> ~ read one offering`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/realm.offering.inspects#/refuses": "!! refuses ~ usage · not-found · vessel-composing · vessel-silent · vessel-locked · error\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[realm.offering.inspects step/inspect cid/<offering-cid>]] ~ name inspect and one CID`>>\n<<has entity=`refusal` name=`not-found` params=`~ no offering of that CID stands here`>>\n<<has entity=`refusal` name=`vessel-composing` params=`~ an unlock still recomposes the vessel; run again once lares vault status reads ready`>>\n<<has entity=`refusal` name=`vessel-silent` params=`~ something holds the store and answers nothing; lares vessel read names the holder`>>\n<<has entity=`refusal` name=`vessel-locked` params=`~ the vessel key stands shut; lares vault unlock opens it`>>\n<<has entity=`refusal` name=`error` params=`~ the store refused; the message names why`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/realm.offering.inspects#/shows": "!! shows ~ inspect\n\n```memetic-wikitext\n<<has entity=`example` name=`inspect` params=`step/inspect cid/<offering-cid> ~ read one offering`>>\n```",
     "lar:///ha.ka.ba/lares/afford/realm.offering.inspects#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/realm.offering.inspects#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/realm.offering.inspects#/skins/cli": "!!! lares nexus offering\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares nexus offering]] ~ the terminal`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/realm.offering.inspects#/takes": "!! takes ~ act · cid\n\n```memetic-wikitext\n<<has entity=`arg` name=`act` params=`takes/word needs/required seat/1 as/<inspect> ~ inspect`>>\n<<has entity=`arg` name=`cid` params=`takes/cid needs/required seat/2 as/<offering-cid> ~ the offering`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/realm.offering.inspects#/takes": "!! takes ~ step · cid\n\n```memetic-wikitext\n<<has entity=`arg` name=`step` params=`takes/word needs/required seat/1 as/<inspect> ~ inspect`>>\n<<has entity=`arg` name=`cid` params=`takes/cid needs/required seat/2 as/<offering-cid> ~ the offering`>>\n```",
     "lar:///ha.ka.ba/lares/afford/realm.place.carries": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/realm.place.carries#/answers": "!! answers ~ carrying\n\n```memetic-wikitext\n<<has entity=`band` name=`carrying` params=`exit/0 fields/[[carryBundle]] ~ the carry landed; carryBundle rides the answer`>>\n```",
     "lar:///ha.ka.ba/lares/afford/realm.place.carries#/edges": "!! edges ~ affordance · founding-runbook · membership-doctrine\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/founding-runbook`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/membership-doctrine`>>",

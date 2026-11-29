@@ -41,7 +41,8 @@ import { cmdEvents }                  from "../commands/events.js";
 import { cmdWiki }                                from "../commands/wiki.js";
 import { cmdCall } from "../commands/call.js";
 import { KeywordUsage, isKeywordLine, readKeywords, type KeywordLine } from "../keywords.js";
-import { BARE_ADDRESS, cmdBare, liveReaders } from "../commands/bare.js";
+import { BARE_ADDRESS, cmdBare, liveReaders, statusHostDoor } from "../commands/bare.js";
+import { seatHostDoor } from "../commands/act.js";
 import { cmdIngest }                  from "../commands/ingest.js";
 import { cmdExport }                  from "../commands/export.js";
 import { cmdImport }                  from "../commands/import.js";
@@ -487,6 +488,10 @@ export function keywordArgv(argv: readonly string[]): { readonly line: KeywordLi
 async function bareDoor(params: Readonly<Record<string, string>>): Promise<number> {
   return await cmdBare(params, liveReaders((argv) => dispatch(argv)), COMMAND_NAMES, async () => { printHelp(); return 0; });
 }
+
+// STATUS, ONE CALL ROAD: a call reaching the status address (`lares -` with <<~ lares>>, a sigil's act=) runs the bare door at
+// the terminal, as the bare line does; the bare line keeps its own road, which answers while the house stands dark.
+seatHostDoor(BARE_ADDRESS, statusHostDoor(bareDoor));
 
 /** The set line a keyword call rode, echoed on stderr where it names any of the panel's own keywords. */
 function echoSet(line: KeywordLine): void {
