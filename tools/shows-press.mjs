@@ -409,6 +409,7 @@ export async function standVessel() {
  * No `Sibling note`: the vessel wears one face at a time, so h1's wiki stays unmounted and the `target/h1` visits hold as `face-unmounted`.
  */
 export const SEED_RECORDS = [
+  { title: "lar:///ha.ka.ba/lares/docs/pono/example", text: "an example the carriers' rows name" },
   { title: "Room 4", text: "by the window", tag: "memory" },
   { title: "Room 5", text: "[[Room 4]]" },
   { title: "Ledger", text: "the first line" },

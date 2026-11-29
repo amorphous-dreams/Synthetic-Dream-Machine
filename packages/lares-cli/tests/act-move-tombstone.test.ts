@@ -21,7 +21,7 @@ vi.mock("../src/env.js", async (orig) => ({
   vesselDid: async () => "0x" + "ab".repeat(32),
 }));
 
-import { cmdAct } from "../src/commands/act.js";
+import { actHostDoor, cmdAct } from "../src/commands/act.js";
 import { cmdWikiResolve } from "../src/commands/wiki.js";
 import { parseArgs } from "../src/parse-args.js";
 import type { ParsedArgs } from "../src/parse-args.js";
@@ -62,9 +62,29 @@ describe("lares lar:///carriage.bag.moves carrying a tombstone", () => {
     const lines: string[] = [];
     vi.spyOn(console, "log").mockImplementation((line: unknown) => { lines.push(String(line)); });
     vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await cmdAct(actArgs(["MOVE"], { title: T, from: WORKING }))).toBe(2);
+    expect(await cmdAct({ ...actArgs(["MOVE"], { title: T, from: WORKING }), flags: {} })).toBe(0);
     expect(h.calls.map((c) => c.verb)).toEqual(["where"]);
     expect(lines).toEqual(["bags holding the title:", CANON, "lar:///ha.ka.ba/bags/library", "name the bag where the delete takes place with to=<bag>"]);
+  });
+
+  test("holder lookup emits an ok JSON envelope", async () => {
+    h.replies["where"] = { bags: [CANON] };
+    let output = "";
+    vi.spyOn(process.stdout, "write").mockImplementation((chunk) => { output += String(chunk); return true; });
+    expect(await cmdAct(actArgs(["MOVE"], { title: T, from: WORKING }))).toBe(0);
+    expect(JSON.parse(output)).toEqual({ ok: true, data: { holders: [CANON] } });
+  });
+
+  test("host switch spellings carry shadow to the MOVE", async () => {
+    const door = actHostDoor("lar:///carriage.bag.moves")!;
+    for (const shadow of [true, "true", "yes"]) {
+      let output = "";
+      const write = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => { output += String(chunk); return true; });
+      expect(await door.run(actArgs([]), { title: T, from: WORKING, to: CANON, shadow }, null)).toBe(0);
+      expect(JSON.parse(output).ok).toBe(true);
+      expect(h.calls.at(-1)?.args).toMatchObject({ args: { shadow: true } });
+      write.mockRestore();
+    }
   });
 
   test("wiki resolve names the bag that hides a title and prints no winner for it", async () => {

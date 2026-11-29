@@ -5,7 +5,7 @@
  *
  * The door reads the world through `HouseReaders`; each test seats its own, so nothing here reaches a vessel or git.
  */
-import { describe, test, expect } from "vitest";
+import { describe, test, expect, vi } from "vitest";
 import { MU_CARRY_ORDER, APERTURE_RANKS } from "@lararium/tw5";
 import { BARE_ADDRESS, FACE_PINS, HOUSE_PINS, bareAsk, cmdBare, keysLine, pinsOf, statusHostDoor, viewDoors, type HouseReaders } from "../src/commands/bare.js";
 import { actHostDoor, seatHostDoor } from "../src/commands/act.js";
@@ -42,6 +42,18 @@ function rig(opts: { lit?: boolean; face?: string | null; mandatePins?: string; 
   };
   return { readers, said, ran, calls };
 }
+
+test("status host emits its readings in one JSON envelope", async () => {
+  const r = rig();
+  let output = "";
+  const write = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => { output += String(chunk); return true; });
+  try {
+    const door = statusHostDoor((params, args) => cmdBare(params, r.readers, DOORS, undefined, args));
+    expect(await door.run({ command: "call", positional: [], options: {}, flags: { json: true } }, {}, null)).toBe(0);
+    expect(JSON.parse(output)).toMatchObject({ ok: true, data: { has: expect.stringContaining(BARE_ADDRESS), revision: expect.stringContaining("abc1234"), dark: false, lines: expect.any(Array) } });
+    expect(r.said).toEqual([]);
+  } finally { write.mockRestore(); }
+});
 
 describe("bare `lares` reads mu=00 aperture=beat", () => {
   test("RED: the dials default to Rest and beat, and read every seed carry and every rank", () => {

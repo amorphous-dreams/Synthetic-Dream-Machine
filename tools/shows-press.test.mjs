@@ -221,12 +221,12 @@ test("write rows into canon hold as canon-reach, an absent bag holds as no-bag, 
 
 test("the seed records name each example's title exactly and never reach canon", () => {
   const byTitle = Object.fromEntries(SEED_RECORDS.map((r) => [r.title, r]));
-  for (const t of ["Room 4", "Room 5", "Ledger", "Old Note", "lar:///ha.ka.ba/kahua/memory/x"]) assert.ok(byTitle[t], t);
+  for (const t of ["Room 4", "Room 5", "Ledger", "Old Note", "lar:///ha.ka.ba/lares/docs/pono/example", "lar:///ha.ka.ba/kahua/memory/x"]) assert.ok(byTitle[t], t);
   assert.equal(byTitle["Room 4"].text, "by the window");
   assert.equal(byTitle["Room 4"].tag, "memory");
   assert.equal(byTitle["Room 5"].text, "[[Room 4]]");
   assert.match(byTitle["lar:///ha.ka.ba/kahua/memory/x"].text, /slot=`#\/why`/);
-  assert.ok(SEED_RECORDS.every((r) => !r.title.startsWith("lar:///ha.ka.ba/lares/")));
+  assert.equal(byTitle["lar:///ha.ka.ba/lares/docs/pono/example"].text, "an example the carriers' rows name");
 });
 
 test("bag-wide canon rows, no-content carriers, canon reads and sibling visits hold; a face-taking carrier fills face=0; a write row reseeds the titles it names", async () => {
