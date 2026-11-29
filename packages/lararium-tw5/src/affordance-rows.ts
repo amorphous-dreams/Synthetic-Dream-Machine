@@ -292,6 +292,15 @@ export function sigilQuote(value: string): string {
   return stringLiteralOf(value) ?? `\`\`\`${value}\`\`\``;
 }
 
+/**
+ * ONE KEYSPACE (the sigil-key law): the keys the one act sigil spends on its own fold, never a carrier's. `act=` names the word,
+ * get, put, delete and rename name the act with their title, and `emote=` narrates; any of them beside `act=` reads as a second
+ * act key or a stage direction, never as a param. So no carrier's `#/takes` may name an arg by one of them: the bake refuses it
+ * (`affordance-arg-reserved`), the cure a name by the arg's meaning (`step`, `act-cid`). `filter` stays free: beside `act=` it
+ * rides as a plain arg.
+ */
+export const SIGIL_RESERVED_KEYS: readonly string[] = Object.freeze(["act", "emote", "get", "put", "delete", "rename"]);
+
 /** The act keys whose value names the title (`<<~ lares get=`Room 4`>>`). */
 const TITLED_ACTS: ReadonlySet<string> = new Set(["get", "put", "delete", "rename"]);
 

@@ -71,6 +71,13 @@ describe.skipIf(wikiSkip)(`<$action-call> lands the door's answer as a tiddler${
     expect(html("<<~ lares get=`a` filter=`[tag[b]]`>>")).not.toContain("two act keys refuse");   // filter beside get shapes the get
     expect(html("<<~ lares>>")).toContain("lar-lares-status");
   });
+
+  test("the ~lares sigil's act= carries filter= as the word's plain arg, its button sending both", async () => {
+    const html = renderWikitext(e, "<<~ lares act=`watch` filter=`[tag[x]]`>>");
+    expect(html).not.toContain("two act keys refuse");
+    expect(html).toContain("lar-lares-call");
+    expect(renderWikitext(e, "<<~ lares act=`watch` get=`a`>>")).toContain("two act keys refuse");
+  });
 });
 
 describe("laresActOf folds ~lares the way its button does", () => {
@@ -87,5 +94,11 @@ describe("laresActOf folds ~lares the way its button does", () => {
     expect(laresActOf({ aperture: "measure" })).toEqual({ word: LARES_STATUS_DOOR, params: { aperture: "measure" } });
     expect(() => laresActOf({ get: "a", put: "b" })).toThrow(/2 act keys/);
     expect(laresActOf({ get: "a", filter: "[tag[b]]" })).toEqual({ word: "get", params: { title: "a", filter: "[tag[b]]" } });
+  });
+  test("beside act=, filter rides the named word as a plain arg; a reserved key beside act= still refuses", () => {
+    expect(laresActOf({ act: "watch", filter: "[tag[x]]" })).toEqual({ word: "watch", params: { filter: "[tag[x]]" } });
+    expect(laresActOf({ act: "lar:///engine.filter.watches", filter: "[tag[x]]", until: "lands" })).toEqual({ word: "lar:///engine.filter.watches", params: { filter: "[tag[x]]", until: "lands" } });
+    expect(() => laresActOf({ act: "watch", get: "a" })).toThrow(/2 act keys \(get, act\)/);
+    expect(() => laresActOf({ get: "A", put: "B" })).toThrow(/2 act keys \(get, put\)/);
   });
 });

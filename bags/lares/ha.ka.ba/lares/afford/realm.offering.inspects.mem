@@ -26,17 +26,17 @@ uri-path  = "ha.ka.ba/lares/afford/realm.offering.inspects"
 !! shows ~ inspect
 
 ```memetic-wikitext
-<<has entity=`example` name=`inspect` params=`act/inspect cid/<offering-cid> ~ read one offering`>>
+<<has entity=`example` name=`inspect` params=`step/inspect cid/<offering-cid> ~ read one offering`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ act · cid
+!! takes ~ step · cid
 
 ```memetic-wikitext
-<<has entity=`arg` name=`act` params=`takes/word needs/required seat/1 as/<inspect> ~ inspect`>>
+<<has entity=`arg` name=`step` params=`takes/word needs/required seat/1 as/<inspect> ~ inspect`>>
 <<has entity=`arg` name=`cid` params=`takes/cid needs/required seat/2 as/<offering-cid> ~ the offering`>>
 ```
 
@@ -59,7 +59,7 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ usage · not-found · vessel-composing · vessel-silent · vessel-locked · error
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[realm.offering.inspects act/inspect cid/<offering-cid>]] ~ name inspect and one CID`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[realm.offering.inspects step/inspect cid/<offering-cid>]] ~ name inspect and one CID`>>
 <<has entity=`refusal` name=`not-found` params=`~ no offering of that CID stands here`>>
 <<has entity=`refusal` name=`vessel-composing` params=`~ an unlock still recomposes the vessel; run again once lares vault status reads ready`>>
 <<has entity=`refusal` name=`vessel-silent` params=`~ something holds the store and answers nothing; lares vessel read names the holder`>>
@@ -104,6 +104,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;8r33wWrXp-PW5jwYSEQhXXfqi-tZagHTskamtrzmazo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QFn8hqzQM20wfvF40JptMOlprPEciGhUmpvcEbMJ2zo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

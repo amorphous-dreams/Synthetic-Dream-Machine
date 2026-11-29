@@ -396,4 +396,17 @@ describe.skipIf(wikiSkip)(`the call sigil: rendered by renderCall, read back by 
     expect(() => callOfSigil("<<~ lar:///library.oracle.speaks asking=`x`>>", parse)).toThrow(/cure: <<~ lares act=`lar:\/\/\/library\.oracle\.speaks` asking=`x`>>/);
     expect(() => callOfSigil("<<~ \"oracle cast\">>", parse)).toThrow(/cure: <<~ lares act=`oracle cast`>>/);
   });
+
+  test("ONE KEY, ONE VALUE: a key named twice refuses sigil-malformed by name, its cure the call with the first value", () => {
+    expect(() => callOfSigil("<<~ lares act=`engine.floor.pins` act=`status`>>", parse)).toThrow(/sigil-malformed: .*names act= twice.*cure: <<~ lares act=`engine\.floor\.pins`>>/);
+    expect(() => callOfSigil("<<~ lares get=`a` aperture=`arc` aperture=`pulse`>>", parse)).toThrow(/sigil-malformed: .*names aperture= twice.*cure: <<~ lares get=`a` aperture=`arc`>>/);
+    expect(() => callOfSigil("<<~ lares get=`a` fresh fresh>>", parse)).toThrow(/sigil-malformed: .*names fresh= twice/);
+  });
+
+  test("filter beside act= rides as the word's plain arg, through render and parse alike", () => {
+    const sigil = renderCall("sigil", "watch", { address: "", args: [["filter", "[tag[x]]"]] });
+    expect(sigil).toBe("<<~ lares act=`watch` filter=`[tag[x]]`>>");
+    expect(callOfSigil(sigil, parse)).toEqual({ word: "watch", params: { filter: "[tag[x]]" } });
+    expect(() => callOfSigil("<<~ lares get=`A` put=`B`>>", parse)).toThrow(/sigil-malformed: .*2 act keys/);
+  });
 });

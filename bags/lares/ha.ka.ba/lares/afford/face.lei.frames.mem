@@ -26,17 +26,17 @@ uri-path  = "ha.ka.ba/lares/afford/face.lei.frames"
 !! shows ~ kui
 
 ```memetic-wikitext
-<<has entity=`example` name=`kui` params=`act/kui rite/kukulu branch/main returns/3 ~ the terms of a kui`>>
+<<has entity=`example` name=`kui` params=`step/kui rite/kukulu branch/main returns/3 ~ the terms of a kui`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ act · rite · branch · reach · returns · head · after · lei · all · face
+!! takes ~ step · rite · branch · reach · returns · head · after · lei · all · face
 
 ```memetic-wikitext
-<<has entity=`arg` name=`act` params=`takes/act needs/required seat/1 as/<act> ~ the pūlama act: kui, restring or unstring`>>
+<<has entity=`arg` name=`step` params=`takes/word needs/required seat/1 as/<kui|restring|unstring> ~ the pūlama's lei act: kui, restring or unstring`>>
 <<has entity=`arg` name=`rite` params=`takes/rite needs/required ~ the rite the lei grants: push, kukulu or keep`>>
 <<has entity=`arg` name=`branch` params=`takes/name needs/required ~ the lei's branch`>>
 <<has entity=`arg` name=`reach` params=`takes/reach ~ beside kui or restring`>>
@@ -112,6 +112,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;fF4GdNqZotTUuRZeKcl5InnSr6tqt-Dq0SwXxyhcO6Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7rdd_-hsgSgHQBLW1eljgjWpZcKDy8LSN54PLmEPihE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

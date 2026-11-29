@@ -227,6 +227,17 @@ export function callOfSigil(sigil: string, parse: MacroCallParse | undefined): {
   }
   const params: Record<string, unknown> = {};
   const typed: string[] = [];
+  // ONE KEY, ONE VALUE: a key the call names twice refuses by name, never the last value silently overwriting the first.
+  const twice = rest.map((a) => (a.isPositional ? String(a.value ?? "") : a.name)).find((key, i, keys) => keys.indexOf(key) !== i);
+  if (twice !== undefined) {
+    const kept: Record<string, unknown> = {};
+    for (const a of rest) {
+      const key = a.isPositional ? String(a.value ?? "") : a.name;
+      if (!(key in kept)) kept[key] = a.isPositional ? true : a.type === "substituted" ? a.rawValue ?? "" : String(a.value ?? "");
+    }
+    const lead = word === "lares" ? (() => { try { return laresActOf(kept, source); } catch { return { word, params: kept }; } })() : { word, params: kept };
+    throw new CallRefusal("sigil-malformed", `${source} names ${twice}= twice; one call names each key once (a carrier whose arg shares an act key's name renames that arg)`, cureCall(lead.word, lead.params));
+  }
   for (const a of rest) {
     if (a.isPositional) { params[String(a.value ?? "")] = true; continue; }
     if (a.type === "string") { params[a.name] = String(a.value ?? ""); continue; }
@@ -255,13 +266,15 @@ export const LARES_STATUS_DOOR = "lar:///lares.lararium.status";
  * `<<~ lares get=`Room 4`>>` read as the call it carries, the same fold the `~lares` procedure's button makes (sigil-lares.tid):
  * get, put, delete and rename name the verb and their value the title (unless `title=` names it); `filter=` rides the get door
  * as its filter; `act=` names the verb word, spelling or address itself. `emote=` narrates and rides no param. No act key opens
- * the status door; two refuse `sigil-malformed`.
+ * the status door; two refuse `sigil-malformed`. Beside `get=` or `act=`, `filter=` rides as a plain arg (a get's filter, or a
+ * carrier's own `filter` arg: ``<<~ lares act=`watch` filter=`[tag[x]]`>>``); the reserved keys (`SIGIL_RESERVED_KEYS`) never do.
  */
 export function laresActOf(given: Readonly<Record<string, unknown>>, source = "<<~ lares …>>"): { word: string; params: Record<string, unknown> } {
   const params: Record<string, unknown> = { ...given };
   delete params["emote"];
-  // `filter=` beside `get=` shapes that get (it rides the get door either way); alone it names the act.
-  const keys = LARES_ACT_KEYS.filter((key) => typeof params[key] === "string" && params[key] !== "" && !(key === "filter" && typeof params["get"] === "string" && params["get"] !== ""));
+  const named = (key: string): boolean => typeof params[key] === "string" && params[key] !== "";
+  // `filter=` beside `get=` shapes that get, and beside `act=` rides the named word as its arg; alone it names the act.
+  const keys = LARES_ACT_KEYS.filter((key) => named(key) && !(key === "filter" && (named("get") || named("act"))));
   if (keys.length > 1) {
     // The cure keeps the first act key and every shaping key, the others dropped.
     const first: Record<string, unknown> = { ...params };

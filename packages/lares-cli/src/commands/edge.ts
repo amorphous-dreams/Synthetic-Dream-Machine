@@ -132,12 +132,12 @@ async function cmdPartial(args: ParsedArgs, raised: boolean): Promise<number> {
 }
 
 /**
- * `lares edge cosign (<partial-json> | from=<file>) [act=<act-cid>]` — read a partial; with `act=`, add this
+ * `lares edge cosign (<partial-json> | from=<file>) [act-cid=<act-cid>]` — read a partial; with `act-cid=`, add this
  * vessel's seats and land the act once it counts.
  *
  * THE WHOLE INPUT IS ONE PARTIAL. No line beside it gets read as a description: every line this verb prints
- * comes from the partial's own verified bytes. Without `act=` it signs nothing, so a person reads whom the act
- * sets aside before any seat signs; `act=` names the act id that read printed, and any other act refuses.
+ * comes from the partial's own verified bytes. Without `act-cid=` it signs nothing, so a person reads whom the act
+ * sets aside before any seat signs; `act-cid=` names the act id that read printed, and any other act refuses.
  */
 async function cmdCosign(args: ParsedArgs): Promise<number> {
   const from = args.options["from"];
@@ -149,7 +149,7 @@ async function cmdCosign(args: ParsedArgs): Promise<number> {
   let partial: unknown;
   try { partial = JSON.parse(text.trim()); }
   catch { console.error("refused: the input must hold ONE JSON partial and nothing else"); return 1; }
-  const confirmActCid = args.options["act"];
+  const confirmActCid = args.options["act-cid"];
   try {
     const r = (await storeVerb("edge-cosign", { partial, ...(confirmActCid !== undefined ? { confirmActCid } : {}), ...faceOption(args) }, EdgeCosignError)).output as unknown as EdgeCosignResult;
     console.log(r.would !== undefined
@@ -165,12 +165,12 @@ async function cmdCosign(args: ParsedArgs): Promise<number> {
     if (r.would !== undefined) {
       console.log(`  signed:   ${r.signed.map((k) => `${k.slice(0, 16)}…`).join(", ")}`);
       console.log(r.would === "cosign"
-        ? `  next:     to add this vessel's seats, run the same command with act=${r.actCid}`
-        : `  next:     the act arrived whole; to land it on this vessel's board, run the same command with act=${r.actCid}`);
+        ? `  next:     to add this vessel's seats, run the same command with act-cid=${r.actCid}`
+        : `  next:     the act arrived whole; to land it on this vessel's board, run the same command with act-cid=${r.actCid}`);
       return 0;
     }
     console.log(`  added:    ${r.added.length === 0 ? "(none — the act arrived whole)" : r.added.map((k) => `${k.slice(0, 16)}…`).join(", ")}`);
-    if (r.landed) console.log("  next:     hand the line below back, so each seat's vessel lands the same act (`lares edge cosign '<partial>'`, then `act=<act-cid>`)");
+    if (r.landed) console.log("  next:     hand the line below back, so each seat's vessel lands the same act (`lares edge cosign '<partial>'`, then `act-cid=<act-cid>`)");
     else console.log("  next:     hand the line below to another seat's vessel");
     console.log(JSON.stringify(r.partial));
     return 0;
