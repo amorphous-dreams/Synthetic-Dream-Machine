@@ -231,7 +231,7 @@ describe("a retired refusal name (no receipt rests on the vessel) falls to verb-
       h.reply = { status: "error", requestId: "r", errorMessage: reason, refusal: { reason } };
       const cap: string[] = [];
       const spy = vi.spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => { cap.push(String(chunk)); return true; });
-      const code = await cmdAct(act("CLEAR", "--bag", "lar:///test/catalog"));
+      const code = await cmdAct(act("CLEAR", "bag=lar:///test/catalog"));
       spy.mockRestore();
       expect(code).toBe(4);
       expect((JSON.parse(cap.join("")) as { error: { code: string } }).error.code).toBe("verb-error");

@@ -94,7 +94,7 @@ test("the plan reads each row's sigil through rowsOf, holds by the rows' own tes
   const plan = planRows(PACK, LIB);
   const by = Object.fromEntries(plan.map((c) => [c.address, c]));
   const reads = Object.fromEntries(by["lar:///test.thing.reads"].rows.map((r) => [r.name, r]));
-  assert.equal(reads.plain.sigil, "<<~ test.thing.reads title=`Room 4`>>");
+  assert.equal(reads.plain.sigil, "<<~ lares act=`test.thing.reads` title=`Room 4`>>");
   assert.deepEqual(reads.plain.fill, { yes: "true" });
   assert.deepEqual(reads.stale.shown, ["conflict"]);
   assert.equal(reads["a-base"].held, "placeholder");
@@ -149,7 +149,7 @@ test("every verdict reads from a planted answer, a felled vessel re-stands, and 
   assert.match(line("lar:///test.empty.stands"), /no #\/shows rows/);
   assert.match(line("lar:///test.no.record"), /✗ no carrier record/);
   assert.ok(lines.includes("    lar:///test.custody.signs#sign  custody: gate root key/face-root"));
-  assert.ok(lines.some((l) => l === "      <<~ test.thing.reads title=`Room 6`>>  (filled: yes=true)"));
+  assert.ok(lines.some((l) => l === "      <<~ lares act=`test.thing.reads` title=`Room 6`>>  (filled: yes=true)"));
   assert.match(lines.at(-1), /^\[shows-press\] totals: 5 carrier\(s\) · 12 example\(s\) · 1 carrier\(s\) with no #\/shows · 1 unread · answers 3 \(bound 1\) · refuses-as-shown 1 · held 4 \(hand 2, custody 1, placeholder 1\) · red 4$/);
 });
 
