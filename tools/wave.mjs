@@ -1,53 +1,45 @@
+#!/usr/bin/env node
 /**
- * wave — THE LANDING WAVE: every queued head merged onto one branch off <onto>, the door run ONCE over the lot, then a whole sweep
- * at the crest. Commits and merges keep the Nalu engine's cadence: heads gather, a wave folds them, the crest sweeps.
- * A host-process tool beside floor-gate.mjs; it never re-implements the door, it spawns `tools/floor-gate.mjs <wave sha> land=true`
- * (that door lands onto develop only today).
+ * wave — THE WAVE LOOP: a thin host loop around the git nalu (packages/lararium-mesh/src/git-nalu.ts, the fourth
+ * projection-nalu instance). The nalu holds the judgment (waves accumulate, crests coalesce, raises reconcile per repo); this
+ * loop only carries the house's records to it and its words back, and answers its vota with the herm's bench hand
+ * (tools/bench-hand.mjs, which runs tools/door.mjs once per answer).
  *
- *   node tools/wave.mjs [onto=develop] [as=<pet>#<n>] [cadence=<seconds>] [crest=<k>] [root=<checkout>] [recipe=default]
+ *   node tools/wave.mjs [as=<pet>#<n>] [root=<checkout>] [recipe=default] [once=true]
  *
- * THE ADDRESS: `<host>/<owner>/<repo>@<branch>` (a Go module path with an @ ref; GitHub Actions `uses:` reads the same), derived from
- * the checkout's `git remote get-url origin` (ssh `git@host:owner/repo.git`, `ssh://git@host/owner/repo`, `https://host/owner/repo(.git)`,
- * any self-hosted host) plus `onto` (default develop). Operators pull many repos into one house; the address names which.
- * THE HOUSE CARRIES THE COMMS, NO FLAT FILE: the tool calls the house only through the lares CLI (the door) and never writes a house
- * file. The one host file is the PID lock (a host-process gate).
- *   ENQUEUE   a spirit or sibling lands a stream entry addressed to that address, `about` naming the head as <branch>@<sha>:
- *               lares msg 'stream=<pet>#<n>' 'to=<host>/<owner>/<repo>@<branch>' 'about=<branch>@<sha>' 'note=wave: <branch>' recipe=default
- *             The queue is `lares get 'filter=[lares.inbox[<address>]]' recipe=default`: entries to the address that no entry of the
- *             runner's stream names in re=.
- *             FALLBACK (where the live house does not yet serve lares.inbox): read `[prefix[lar:///ha.ka.ba/kahua/memory/stream/]field:to[<address>]]`
- *             and drop every entry some entry of the runner's stream names in re= (see inbox below).
- *             DOOR NOTE: the msg door's `to` accepts an entity or `<pet>#<n>` only (refusal `to-malformed`; cure: widen isAddress in
- *             packages/lararium-tw5/src/msg-verbs.ts and the engine.msg.lands takes row to a repo@branch address kind).
- *   VERDICTS  land on the stream of whoever runs the tool (`as=<pet>#<n>`, default lares-alpha#00001; no new entity):
- *               folded + landed  `LANDED <sha9> wave <n>: <branch>`  re= the head's entry, to= its stream (the entry leaves the inbox)
- *               bounced          `bounced wave <n> <branch>: <paths>` re= the head's entry, to= its stream (the owner re-enqueues)
- *               held             `held wave <n> <step>: <assertion>` to= the head's stream, about= the head's about, NO re=: the
- *                                head stays queued, and the held about (branch@sha) gates a retry until the head lands a new sha
- *               crest            `crest after wave <n> GREEN|RED ...` one entry per sweep
- *   STATE     none on disk: wave n is 1 + the highest `wave <n>` across the runner's stream; the crest counts LANDED waves beyond the
- *             last crest entry's n.
- * ONE WAVE: fetch; `wave/<n>` off origin/<onto>; merge each head's sha in order. A conflict only in build-written files (lane-pick's
- * GENERATED) resolves to the base side; any other conflict aborts that head's merge and bounces it; the wave goes on. Push `wave/<n>`,
- * run the door small-tier with land=true. A held wave (door refused) leaves every folded entry unanswered.
- * CADENCE: each tick, if a head is due and no wave runs, run one wave; every `crest` landed waves (default 5), or when the inbox empties
- * after a landing, run `node tools/floor-gate.mjs origin/<onto> whole=lararium-node,lararium-mesh,lararium-tw5`. A red sweep is
- * reported for fix-forward, never reverted. A door refusal stops that tick and names the refusal.
- * Prints per wave: `wave <n>: folded <k> · bounced <names> · LANDED <sha> | HELD <step>: <assertion>`.
+ * THE HOUSE CARRIES EVERY RECORD; the loop reaches it through the lares CLI alone (the door) and writes no house file. The one host
+ * file stays the PID lock.
+ *   PREFERENCES  config tiddlers in the daemon-face wiki, each read every tick, each with a default where none stands:
+ *                  $:/config/lares/wave/tended        the repository branches the loop tends (a TiddlyWiki list); default the
+ *                                                     checkout's origin at develop
+ *                  $:/config/lares/wave/cadence       seconds between ticks, and a wave's longest wait (default 60)
+ *                  $:/config/lares/wave/crest-k       landed waves per crest (default 3)
+ *                  $:/config/lares/wave/raise-window  the raise window (read for L5's raise; the raise itself rests held until then)
+ *                  $:/config/lares/wave/hold          yes holds every wave, no lets them run (default no)
+ *   HEADS        a spirit lands `lares msg stream=<pet>#<n> to=<host>/<owner>/<repo>@<branch> about=<branch>@<sha> note=…`;
+ *                the loop reads `[lares.inbox[<address>]]` (entries no entry of any stream names in re), FALLBACK the
+ *                `field:to` rows less every entry the runner's stream names in re, where the live house serves no repo inbox yet.
+ *   CONTROLS     every peer calls one act, `lares lar:///engine.wave.steers stream=… to=<address> control=<word> [branch=<b>]`,
+ *                which lands an entry noted `control <word> [<branch>]`; the loop hands it to the nalu and answers it (re=) with
+ *                what moved. `hold`/`resume` also write the hold preference, so the state rests readable in the house.
+ *   VERDICTS     land on the runner's stream (`as=`, default lares-alpha#00001): re= every entry the head's branch carried,
+ *                to= its owner, about=<branch>@<sha>; a crest or raise verdict lands as a thought on the runner's stream.
+ * Raises rest held (a green crest writes `raise-held`) until L5 wires the pūlama's raise.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { GENERATED } from "./lane-pick.mjs";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { answer as benchAnswer } from "./bench-hand.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
-const GATE = join(dirname(SELF), "floor-gate.mjs");
-export const USAGE = "usage: node tools/wave.mjs [onto=develop] [as=<pet>#<n>] [cadence=<seconds>] [crest=<k>] [root=<checkout>] [recipe=default]";
-export const SWEEP_WHOLE = "lararium-node,lararium-mesh,lararium-tw5";
+const ROOT = join(dirname(SELF), "..");
+export const USAGE = "usage: node tools/wave.mjs [as=<pet>#<n>] [root=<checkout>] [recipe=default] [once=true]";
 const STREAM_PREFIX = "lar:///ha.ka.ba/kahua/memory/stream/";
-export const isGenerated = (path) => GENERATED.includes(path);
+export const PREF = "$:/config/lares/wave/";
+export const DEFAULTS = Object.freeze({ cadence: 60, crestK: 3, raiseWindow: "", hold: false });
+
 /** `host/owner/repo` from a git remote url: ssh `git@host:owner/repo.git`, `ssh://git@host[:port]/owner/repo`, `https://host/owner/repo(.git)`, a self-hosted host alike. */
 export function repoPath(url) {
   const u = String(url).trim().replace(/\/+$/, "").replace(/\.git$/, "");
@@ -59,6 +51,12 @@ export function repoPath(url) {
 }
 /** The queue address: `<host>/<owner>/<repo>@<branch>`. */
 export const addressOf = (url, onto = "develop") => `${repoPath(url)}@${onto}`;
+/** `{ repo, branch }` an address names. */
+export function splitAddress(address) {
+  const at = address.lastIndexOf("@");
+  if (at <= 0) throw new Error(`${address} reads no <host>/<owner>/<repo>@<branch>`);
+  return { repo: address.slice(0, at), branch: address.slice(at + 1) };
+}
 const clip = (text, n = 72) => (text.length <= n ? text : `${text.slice(0, n - 1)}…`);
 
 export function realSh(cmd, args, { cwd, env, capture = true } = {}) {
@@ -69,33 +67,30 @@ export function realSh(cmd, args, { cwd, env, capture = true } = {}) {
 /** The house door refused: the tick stops and names it. */
 export class DoorRefusal extends Error {}
 
-/** The door over the lares CLI: `{ msg(params), get(params) }` each answering `data`, a refusal throwing DoorRefusal. */
+/** The door over the lares CLI: `{ msg, get, put }`, each answering `data`, a refusal throwing DoorRefusal. */
 export function larCli({ env = process.env, sh = realSh, recipe = "default" } = {}) {
   const bin = env.LARES_BIN || "lares";
   const call = (verb, params) => {
-    const argv = [verb, ...Object.entries({ ...params, recipe }).map(([k, v]) => `${k}=${v}`)];
-    const r = bin.endsWith(".mjs") ? sh(process.execPath, [bin, ...argv], { env }) : sh(bin, argv, { env });
+    const argv = [verb, ...Object.entries({ ...params, recipe }).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}=${v}`)];
+    const r = bin.endsWith(".mjs") || bin.endsWith(".js") ? sh(process.execPath, [bin, ...argv], { env }) : sh(bin, argv, { env });
     let body;
     try { body = JSON.parse(r.stdout); } catch { throw new DoorRefusal(`lares ${verb}: no JSON answer (exit ${r.status}) ${(r.stderr || r.stdout).trim().slice(0, 200)}`); }
     if (r.status !== 0 || body.ok === false) throw new DoorRefusal(`lares ${verb}: ${JSON.stringify(body.error ?? body).slice(0, 300)}`);
     return body.data ?? body;
   };
-  return { msg: (p) => call("msg", p), get: (p) => call("get", p) };
+  return { msg: (p) => call("msg", p), get: (p) => call("get", p), put: (p) => call("put", p) };
 }
 
-/** Reads the words: `{ onto, as, cadence, crest, root, recipe }`. Throws a usage fault by name. */
+/** Reads the words: `{ as, root, recipe, once }`. Throws a usage fault by name. */
 export function parseArgs(argv) {
-  const out = { onto: "develop", as: "lares-alpha#00001", cadence: 0, crest: 5, root: "", recipe: "default" };
+  const out = { as: "lares-alpha#00001", root: "", recipe: "default", once: false };
   for (const a of argv) {
     const m = /^([a-z]+)=(.*)$/.exec(a);
     if (!m) throw new Error(`unknown argument ${a}`);
     const [, k, v] = m;
-    if (k === "root" || k === "as" || k === "recipe" || k === "onto") out[k] = v;
-    else if (k === "cadence" || k === "crest") {
-      const n = Number(v);
-      if (!Number.isFinite(n) || n < (k === "crest" ? 1 : 0)) throw new Error(`${k}=${v}: name a ${k === "crest" ? "positive" : "non-negative"} number`);
-      out[k] = n;
-    } else throw new Error(`unknown key ${k}= (takes onto=, as=, cadence=, crest=, root=, recipe=)`);
+    if (k === "root" || k === "as" || k === "recipe") out[k] = v;
+    else if (k === "once") out.once = v === "true";
+    else throw new Error(`unknown key ${k}= (takes as=, root=, recipe=, once=)`);
   }
   return out;
 }
@@ -113,180 +108,153 @@ export function takeLock(file, pid = process.pid) {
   return () => { try { if (Number(readFileSync(file, "utf8").trim()) === pid) unlinkSync(file); } catch { /* gone already */ } };
 }
 
-const words = (list) => (list ?? "").split(/\s+/).map((t) => t.replace(/^\[\[|\]\]$/g, "")).filter(Boolean);
+const words = (list) => (list ?? "").match(/\[\[[^\]]*\]\]|\S+/g)?.map((t) => t.replace(/^\[\[|\]\]$/g, "")).filter(Boolean) ?? [];
 const FIELDS = "about,stream,note,re,to";
+const fieldsOf = (d) => d.tiddler?.fields ?? d.fields ?? {};
 const entryOf = (door, title) => {
-  const d = door.get({ title, fields: FIELDS });
-  const f = d.tiddler?.fields ?? d.fields ?? {};
+  const f = fieldsOf(door.get({ title, fields: FIELDS }));
   return { title, about: f.about ?? "", stream: f.stream ?? "", note: f.note ?? "", re: words(f.re), to: f.to ?? "" };
 };
 const prefixOf = (stream) => `${STREAM_PREFIX}${stream.replace("#", "-")}-`;
 
-/** The wave stream's own entries (verdicts, crests), read through the door. */
-export function floorEntries(door, as) {
-  const d = door.get({ filter: `[prefix[${prefixOf(as)}]]` });
-  return (d.titles ?? []).map((t) => entryOf(door, t));
+/** One preference's text, or null where no record stands (a refused read reads as none: the default holds). */
+function prefText(door, key) {
+  try {
+    const f = fieldsOf(door.get({ title: `${PREF}${key}`, fields: "text" }));
+    return typeof f.text === "string" && f.text.trim() !== "" ? f.text.trim() : null;
+  } catch (e) {
+    if (e instanceof DoorRefusal) return null;
+    throw e;
+  }
 }
 
-/** The queue: entries addressed to <address> that no verdict-stream entry names in re=. lares.inbox first, the field:to fallback where the house lacks it. */
-export function inbox(door, floor, address) {
+/** The preferences as they stand now, each defaulted where no record names it. */
+export function readPrefs(door, fallbackAddress) {
+  const num = (key, dflt, min) => { const n = Number(prefText(door, key)); return Number.isFinite(n) && n >= min ? n : dflt; };
+  const tended = words(prefText(door, "tended") ?? "");
+  return {
+    tended: tended.length ? tended : fallbackAddress ? [fallbackAddress] : [],
+    cadence: num("cadence", DEFAULTS.cadence, 1),
+    crestK: num("crest-k", DEFAULTS.crestK, 1),
+    raiseWindow: prefText(door, "raise-window") ?? DEFAULTS.raiseWindow,
+    hold: /^(yes|true|on)$/i.test(prefText(door, "hold") ?? ""),
+  };
+}
+
+/** The queue: entries addressed to <address> that no entry names in re=. lares.inbox first, the field:to fallback where the house lacks it. */
+export function inbox(door, as, address) {
   let titles;
   try { titles = door.get({ filter: `[lares.inbox[${address}]]` }).titles ?? []; }
   catch (e) {
     if (!(e instanceof DoorRefusal)) throw e;
-    // FALLBACK: the live house serves lares.inbox only after genesis-follows and the next kūkulu; until then read the same rows by field.
-    const to = door.get({ filter: `[prefix[${STREAM_PREFIX}]field:to[${address}]]` }).titles ?? [];
-    const answered = new Set(floor.flatMap((e) => e.re));
-    titles = to.filter((t) => !answered.has(t));
+    // FALLBACK: the live house serves a repository inbox only after this tree's next raise; until then read the same rows by field.
+    const mine = (door.get({ filter: `[prefix[${prefixOf(as)}]]` }).titles ?? []).map((t) => entryOf(door, t));
+    const answered = new Set(mine.flatMap((e) => e.re));
+    titles = (door.get({ filter: `[prefix[${STREAM_PREFIX}]field:to[${address}]]` }).titles ?? []).filter((t) => !answered.has(t));
   }
-  return titles.map((t) => entryOf(door, t)).filter((e) => e.about);
+  return titles.map((t) => entryOf(door, t));
 }
 
-/** `{ title, stream, about, branch, sha }`: the head one inbox entry names (`about` = <branch>@<sha>). */
-export function headOf(e) {
-  const at = e.about.lastIndexOf("@");
-  const branch = at > 0 ? e.about.slice(0, at) : e.about;
-  const sha = at > 0 ? e.about.slice(at + 1) : "";
-  return { title: e.title, stream: e.stream, about: e.about, branch, sha, ref: sha || branch, name: branch };
+/** A control entry's word and branch, or null where the entry carries no `control <word>` note. */
+export function controlOf(e) {
+  const m = /^control\s+(\S+)(?:\s+(\S+))?/.exec(e.note);
+  return m ? { word: m[1], branch: e.about || m[2] || "" } : null;
 }
 
-/** The heads a wave may fold now: queued heads whose branch@sha no verdict-stream `held` entry already names (a red never spins). */
-export function dueHeads(entries, floor) {
-  const held = new Set(floor.filter((e) => e.note.startsWith("held ")).map((e) => e.about));
-  return entries.map(headOf).filter((h) => !held.has(h.about));
-}
-
-const waveNumbers = (floor, lead) => floor.filter((e) => e.note.startsWith(lead)).map((e) => Number(/wave (\d+)/.exec(e.note)?.[1])).filter(Number.isFinite);
-export const nextWave = (floor) => Math.max(0, ...waveNumbers(floor, "")) + 1;
-/** Landed waves beyond the last crest entry. */
-export const landedSinceCrest = (floor) => {
-  const last = Math.max(0, ...waveNumbers(floor, "crest"));
-  return new Set(waveNumbers(floor, "LANDED").filter((n) => n > last)).size;
-};
-
-/** Reads the door's output: the held step (the red steps its HOLDS line names) and the first assertion line. */
-export function readHeld(stdout, stderr = "") {
-  const lines = `${stdout}\n${stderr}`.split("\n");
-  const last = [...lines].reverse().find((l) => /FLOOR GATE (HOLDS|NOT LANDED|REFUSES)|BENCH GATE REFUSES/.test(l)) ?? "";
-  const paren = /\(([^)]*)\)\s*$/.exec(last);
-  const step = (paren ? paren[1] : last.replace(/^.*?(HOLDS|NOT LANDED|REFUSES):?\s*/, "")).trim() || "door";
-  const hit = lines.find((l) => /AssertionError|^\s*not ok|\bFAIL\b|✗|×/.test(l));
-  return { step, assertion: (hit ?? last).trim().slice(0, 300) || "no assertion read" };
-}
-
-/**
- * ONE WAVE over `root`, its verdicts landed as verdict-stream entries through `door`. Git and the floor-gate door ride `sh`.
- * Answers `{ n, line, folded, bounced, landed, held, empty }`.
- */
-export function runWave({ root, door, onto = "develop", as = "lares-alpha#00001", heads, floor, sh = realSh, say = console.log, env = process.env, gatePath = GATE, node = process.execPath } = {}) {
-  if (!heads.length) return { n: 0, line: "", folded: [], bounced: [], landed: null, held: null, empty: true };
-  const n = nextWave(floor);
-  const git = (args, extra = {}) => sh("git", args, { cwd: root, capture: true, env, ...extra });
-  const out1 = (args) => git(args).stdout.trim();
-  const land = (note, head, extra = {}) => door.msg({ stream: as, note: clip(note), to: head.stream, about: head.about, ...extra });
-  const result = { n, folded: [], bounced: [], landed: null, held: null, empty: false };
-  const heldAll = (folded, step, assertion, line) => {
-    result.held = { step, assertion };
-    for (const h of folded.length ? folded : []) land(`held wave ${n} ${step}: ${assertion}`, h);
-    return { ...result, line };
+/** The doors one repository's nalu runs on: vota through the bench hand, verdicts as entries through the msg door. */
+export function doorsFor({ door, as, root, answer = benchAnswer, say = console.log }) {
+  return {
+    offer: async (votum) => answer(votum, { cwd: root }),
+    verdict: (v) => {
+      const h = v.head;
+      const note = clip(`${v.kind} ${h ? h.branch : v.branch}: ${v.note}`);
+      door.msg({ stream: as, note, ...(h ? { to: h.owner, re: h.entries.join(" "), about: `${h.branch}@${h.sha}` } : {}) });
+      say(note);
+    },
+    raise: async () => { throw new Error("the pūlama raise rides L5; raises rest held"); },
   };
-  const fetched = git(["fetch", "-q", "origin"]);
-  if (fetched.status !== 0) return heldAll(heads, "fetch", fetched.stderr.trim(), `wave ${n}: folded 0 · bounced none · HELD fetch: ${fetched.stderr.trim()}`);
-  const base = out1(["rev-parse", `origin/${onto}`]);
-  const branch = `wave/${n}`;
-  const co = git(["checkout", "-q", "-B", branch, base]);
-  if (co.status !== 0) return heldAll(heads, "checkout", co.stderr.trim(), `wave ${n}: folded 0 · bounced none · HELD checkout: ${co.stderr.trim()}`);
-  const folded = [];
-  for (const h of heads) {
-    const m = git(["merge", "--no-ff", "--no-edit", "-m", `lar:///wave.folds/${h.name} — wave ${n} folds ${h.ref}`, h.ref]);
-    if (m.status === 0) { folded.push(h); continue; }
-    const conflicted = out1(["diff", "--name-only", "--diff-filter=U"]).split("\n").filter(Boolean);
-    if (conflicted.length && conflicted.every(isGenerated)) {
-      const take = git(["checkout", "--ours", "--", ...conflicted]);
-      const add = take.status === 0 ? git(["add", "--", ...conflicted]) : take;
-      const fin = add.status === 0 ? git(["commit", "--no-edit", "-q"]) : add;
-      if (fin.status === 0) { folded.push(h); continue; }
+}
+
+/** The loop's state: one nalu per tended address, built on first sight. */
+export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer = benchAnswer, say = console.log, now = () => performance.now() }) {
+  const nalus = new Map();
+  const naluFor = async (address, prefs) => {
+    let n = nalus.get(address);
+    if (!n) {
+      const { repo, branch } = splitAddress(address);
+      n = new GitNalu({ repo, branch, crestK: prefs.crestK, gate: { depth: 5, maxWaitMs: prefs.cadence * 1000, maxDepth: 8, maxRetries: 2, backoffBaseMs: 0, backoffMaxMs: 0 }, doors: doorsFor({ door, as, root, answer, say }) });
+      await n.control("hold-raise"); // the raise rests held until L5 wires the pūlama
+      nalus.set(address, n);
     }
-    git(["merge", "--abort"]);
-    const why = conflicted.length ? conflicted.join(" ") : `no merge (${(m.stderr || m.stdout).trim().split("\n")[0]})`;
-    result.bounced.push({ name: h.name, paths: conflicted, why });
-    // the bounce answers the head's entry (re=): it leaves the inbox and the owner's own inbox shows why
-    land(`bounced wave ${n} ${h.name}: ${why}`, h, { re: h.title });
-    say(`bounced: ${h.name} ${why}`);
-  }
-  result.folded = folded.map((h) => h.name);
-  const bouncedNames = result.bounced.length ? result.bounced.map((b) => `${b.name} ${b.why}`).join("; ") : "none";
-  const head = `wave ${n}: folded ${folded.length} · bounced ${bouncedNames}`;
-  if (!folded.length) return { ...result, line: `${head} · HELD merge: no head folded` };
-  const sha = out1(["rev-parse", "HEAD"]);
-  const pushed = git(["push", "-q", "origin", `${branch}:refs/heads/${branch}`, "--force"]);
-  if (pushed.status !== 0) return heldAll(folded, "push", `git push origin ${branch} exited ${pushed.status}`, `${head} · HELD push: git push origin ${branch} exited ${pushed.status}`);
-  const gate = sh(node, [gatePath, sha, "land=true"], { cwd: root, env, capture: true });
-  const landed = /FLOOR GATE LANDED (\w+)/.exec(gate.stdout);
-  if (gate.status !== 0 || !landed) {
-    const r = readHeld(gate.stdout, gate.stderr);
-    return heldAll(folded, r.step, r.assertion, `${head} · HELD ${r.step}: ${r.assertion}`);
-  }
-  result.landed = out1(["rev-parse", "HEAD"]) || landed[1];
-  for (const h of folded) land(`LANDED ${result.landed.slice(0, 9)} wave ${n}: ${h.name}`, h, { re: h.title });
-  return { ...result, line: `${head} · LANDED ${result.landed.slice(0, 9)}` };
-}
+    return n;
+  };
 
-/** The whole sweep over develop; its verdict lands as ONE verdict-stream entry, a red reported for fix-forward and never reverted. */
-export function runSweep({ root, door, onto = "develop", as = "lares-alpha#00001", n, sh = realSh, say = console.log, env = process.env, gatePath = GATE, node = process.execPath } = {}) {
-  const r = sh(node, [gatePath, `origin/${onto}`, `whole=${SWEEP_WHOLE}`], { cwd: root, env, capture: true });
-  const green = r.status === 0;
-  const held = green ? null : readHeld(r.stdout, r.stderr);
-  const note = green ? `crest after wave ${n} GREEN` : `crest after wave ${n} RED ${held.step}: ${held.assertion}`;
-  door.msg({ stream: as, note: clip(note) });
-  const line = green ? `sweep after wave ${n}: GREEN` : `sweep after wave ${n}: RED ${held.step}: ${held.assertion} (fix forward; develop stands)`;
-  say(line);
-  return { green, line };
-}
-
-/** One tick: a wave where a head is due, then the crest sweep where the landings or an emptied inbox call for it. A door refusal stops the tick. */
-export function tick(ctx) {
-  const { door, as = "lares-alpha#00001", address, crest = 5, say = console.log, lock } = ctx;
-  try {
-    let floor = floorEntries(door, as);
-    const heads = dueHeads(inbox(door, floor, address), floor);
-    if (!heads.length) return { ran: false };
-    const release = takeLock(lock);
-    if (!release) { say("wave: a wave runs (the lock names a live PID); this tick waits"); return { ran: false, locked: true }; }
+  /** One tick over every tended address. A door refusal stops the tick and names it. */
+  async function tick(fallbackAddress) {
     try {
-      const w = runWave({ ...ctx, heads, floor });
-      say(w.line);
-      let sweep = null;
-      if (w.landed) {
-        floor = floorEntries(door, as);
-        const emptied = inbox(door, floor, address).length === 0; // held heads stay queued, so they keep the crest waiting for k
-        if (landedSinceCrest(floor) >= crest || emptied) sweep = runSweep({ ...ctx, n: w.n });
+      const prefs = readPrefs(door, fallbackAddress);
+      const out = [];
+      for (const address of prefs.tended) {
+        const n = await naluFor(address, prefs);
+        const entries = inbox(door, as, address);
+        const heads = entries.filter((e) => !controlOf(e) && e.about.includes("@"));
+        n.ingest(heads.map((e) => ({ title: e.title, owner: e.stream, about: e.about })));
+        let hold = prefs.hold;
+        for (const e of entries) {
+          const c = controlOf(e);
+          if (!c) continue;
+          let line;
+          try {
+            if (c.word === "hold" || c.word === "resume") {
+              hold = c.word === "hold";
+              door.put({ title: `${PREF}hold`, text: hold ? "yes" : "no" });
+            }
+            line = await n.control(c.word, { branch: c.branch, nowMs: now() });
+          } catch (err) {
+            if (err instanceof DoorRefusal) throw err;
+            line = `refused: ${err instanceof Error ? err.message : String(err)}`;
+          }
+          door.msg({ stream: as, to: e.stream, re: e.title, note: clip(`${c.word}: ${line}`) });
+          say(`${address} ${c.word}: ${line}`);
+        }
+        await n.control(hold ? "hold" : "resume");
+        const landed = await n.tick(now());
+        out.push({ address, landed, stats: n.stats() });
       }
-      return { ran: true, wave: w, sweep };
-    } finally { release(); }
-  } catch (e) {
-    if (!(e instanceof DoorRefusal)) throw e;
-    say(`wave: the house door refused; this tick stops: ${e.message}`);
-    return { ran: false, refused: e.message };
+      return { ran: true, out };
+    } catch (e) {
+      if (!(e instanceof DoorRefusal)) throw e;
+      say(`wave: the house door refused; this tick stops: ${e.message}`);
+      return { ran: false, refused: e.message };
+    }
   }
+  return { tick, nalus };
 }
 
 if (process.argv[1] === SELF) {
   let opts;
   try { opts = parseArgs(process.argv.slice(2)); } catch (e) { console.error(`wave: ${e.message}\n${USAGE}`); process.exit(2); }
-  const top = realSh("git", ["rev-parse", "--show-toplevel"], { cwd: opts.root || dirname(SELF) });
-  if (top.status !== 0) { console.error("wave: no checkout to merge in"); process.exit(2); }
+  const top = realSh("git", ["rev-parse", "--show-toplevel"], { cwd: opts.root || ROOT });
+  if (top.status !== 0) { console.error("wave: no checkout to merge in (cure: root=<checkout>)"); process.exit(2); }
   const root = top.stdout.trim();
-  const dirty = realSh("git", ["status", "--porcelain", "--untracked-files=no"], { cwd: root }).stdout.trim();
-  if (dirty) { console.error(`wave: ${root} stands dirty; commit or stash first`); process.exit(2); }
   const url = realSh("git", ["remote", "get-url", "origin"], { cwd: root });
-  let address;
-  try { if (url.status !== 0) throw new Error(`git remote get-url origin: ${url.stderr.trim()}`); address = addressOf(url.stdout, opts.onto); } catch (e) { console.error(`wave: ${e.message}`); process.exit(2); }
-  const lock = join(process.env.LAR_ROOT ? join(process.env.LAR_ROOT, "cache", "bench") : tmpdir(), "wave.lock");
-  const ctx = { root, door: larCli({ recipe: opts.recipe }), onto: opts.onto, as: opts.as, address, crest: opts.crest, lock };
-  if (!opts.cadence) { const t = tick(ctx); process.exit(t.refused || t.wave?.held ? 1 : 0); }
+  let fallback;
+  try { if (url.status !== 0) throw new Error(`git remote get-url origin: ${url.stderr.trim()}`); fallback = addressOf(url.stdout, "develop"); } catch (e) { console.error(`wave: ${e.message}`); process.exit(2); }
+  const lockFile = join(process.env.LAR_ROOT ? join(process.env.LAR_ROOT, "run") : tmpdir(), "wave.lock");
+  const release = takeLock(lockFile);
+  if (!release) { console.error(`wave: a wave loop runs already (the lock ${lockFile} names a live PID)`); process.exit(1); }
+  const { GitNalu } = await import(pathToFileURL(join(root, "packages/lararium-mesh/dist/git-nalu.js")).href);
+  const door = larCli({ recipe: opts.recipe });
+  const loop = makeLoop({ door, as: opts.as, root, GitNalu });
   let stop = false;
   process.on("SIGINT", () => { stop = true; });
   process.on("SIGTERM", () => { stop = true; });
-  while (!stop) { tick(ctx); await new Promise((r) => setTimeout(r, opts.cadence * 1000)); }
+  try {
+    do {
+      await loop.tick(fallback);
+      if (opts.once) break;
+      const prefs = readPrefs(door, fallback);
+      await new Promise((r) => setTimeout(r, prefs.cadence * 1000));
+    } while (!stop);
+  } finally { release(); }
 }

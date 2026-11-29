@@ -11,8 +11,9 @@
  *
  * HOW IT ANSWERS
  *   small   fetch the target and each head's branch; stand a scratch worktree at origin/<target>; merge each head's sha in order.
- *           A head whose sha the fetch never brought, or whose merge conflicts with the target plus the heads before it, reads
- *           red by name and rides out of the wave (its merge aborted). The merged heads rest on one wave ref
+ *           A conflict only in build-written files (lane-pick's GENERATED) takes the target's side and the merge concludes; a head
+ *           whose sha the fetch never brought, or whose merge conflicts anywhere else with the target plus the heads before it,
+ *           reads red by name and rides out of the wave (its merge aborted). The merged heads rest on one wave ref
  *           (refs/heads/wave/<first-sha>-<count>), and the door runs once over it: `door.mjs <wave> tier=small land=true`. A green
  *           door lands the wave and the answer names develop's new sha; a red door answers every merged head red (the per-head
  *           blame rides the "rerun alone" control, never a second door run inside one answer).
@@ -25,6 +26,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { GENERATED } from "./lane-pick.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
 export const DOOR = fileURLToPath(new URL("./door.mjs", import.meta.url));
@@ -47,6 +49,10 @@ export function parseVotum(raw) {
   if (v.tier === "small" && heads.length === 0) throw new Error("a small-tier votum names no head");
   return { repo: String(v.repo ?? ""), branch: v.branch, tier: v.tier, heads };
 }
+
+const conflicted = (out) => out.split("\n").map((l) => l.trim()).filter(Boolean);
+/** True where every conflicted path names a build-written file (and at least one conflicts). */
+export const generatedOnly = (out) => { const files = conflicted(out); return files.length > 0 && files.every((f) => GENERATED.includes(f)); };
 
 /** The door's last FLOOR GATE line, and the sha a LANDED line names. */
 export function doorLine(log) {
@@ -89,7 +95,14 @@ export function answer(votum, { run = realRun, cwd = process.cwd(), node = proce
     if (add.status !== 0) return { green: false, red: v.heads.map((h) => h.branch), note: `the wave worktree refused (git exit ${add.status}): ${add.stderr.trim()}` };
     for (const h of v.heads) {
       if (git(["cat-file", "-e", `${h.sha}^{commit}`], dir).status !== 0) { red.push(h.branch); notes.push(`${h.branch}@${h.sha.slice(0, 9)}: no such commit after the fetch (cure: push the branch)`); continue; }
-      const m = git(["-c", "user.name=bench-hand", "-c", "user.email=bench-hand@lares.invalid", "merge", "--no-edit", "-q", h.sha], dir);
+      const who = ["-c", "user.name=bench-hand", "-c", "user.email=bench-hand@lares.invalid"];
+      const m = git([...who, "merge", "--no-edit", "-q", h.sha], dir);
+      if (m.status !== 0 && generatedOnly(git(["diff", "--name-only", "--diff-filter=U"], dir).stdout)) {
+        // a build-written file re-renders at the door's build: the target's side stands and the merge concludes
+        const files = conflicted(git(["diff", "--name-only", "--diff-filter=U"], dir).stdout);
+        const done = [["checkout", "--ours", "--", ...files], ["add", "--", ...files], [...who, "commit", "--no-edit", "-q"]].every((args) => git(args, dir).status === 0);
+        if (done) { merged.push(h); continue; }
+      }
       if (m.status !== 0) {
         git(["merge", "--abort"], dir);
         red.push(h.branch);

@@ -62,7 +62,9 @@ describe("the wave — heads keyed by branch, one small-tier votum", () => {
     h.nalu.ingest([e1, h.entry("a#1", "spirit/a@a2")]);
     expect(h.nalu.stats().queued).toBe(1);
     expect(await h.nalu.tick(60_000)).toBe(1); // the cadence crests a shallow queue
-    expect(h.vota[0]!.heads).toEqual([{ branch: "spirit/a", sha: "a2", owner: "a#1", entry: "e1" }]);
+    expect(h.vota[0]!.heads).toEqual([{ branch: "spirit/a", sha: "a2", owner: "a#1", entry: "e2", entries: ["e1", "e2"] }]);
+    // the verdict names every entry the branch carried, so each leaves the inbox
+    expect(h.verdicts[0]!.head!.entries).toEqual(["e1", "e2"]);
   });
 });
 
@@ -160,5 +162,59 @@ describe("crest and raise", () => {
     await h.nalu.tick(1);
     await settle(); await settle(); await h.nalu.raisesIdle();
     expect(h.kinds().at(-1)).toBe("raised");
+  });
+});
+
+describe("the controls — one word each, any peer (house.wave.steers)", () => {
+  test("hold stops the waves, take crests a shallow queue now, resume lets the cadence run", async () => {
+    const h = harness({ gate: { ...GATE, depth: 5 } });
+    h.nalu.ingest([h.entry("a#1", "spirit/a@a1")]);
+    expect(await h.nalu.control("hold")).toBe("the waves hold");
+    expect(await h.nalu.tick(1e9)).toBe(0);
+    expect(await h.nalu.control("take")).toMatch(/no wave taken/);
+    expect(await h.nalu.control("resume")).toBe("the waves resume");
+    expect(await h.nalu.control("take", { nowMs: 1 })).toBe("a wave taken: 1 landed");
+    expect(h.nalu.holds()).toEqual({ waves: false, raises: false, raiseOwed: false });
+  });
+
+  test("finish re-admits a held head before its ref moves; bounce sends one back; a head no wave holds refuses with its cure", async () => {
+    let red = true;
+    const h = harness({ answer: (v) => (v.tier === "whole" || !red ? { green: true } : { green: false }) });
+    h.nalu.ingest([h.entry("a#1", "spirit/a@a1"), h.entry("b#1", "spirit/b@b1")]);
+    await h.nalu.tick(0);
+    expect(h.nalu.stats().held).toBe(2);
+    red = false;
+    expect(await h.nalu.control("finish", { branch: "spirit/a" })).toBe("spirit/a rejoins the next wave");
+    expect(await h.nalu.tick(1)).toBe(1);
+    expect(await h.nalu.control("bounce", { branch: "spirit/b", note: "stale" })).toBe("spirit/b bounced");
+    expect(h.verdicts.at(-1)).toMatchObject({ kind: "bounced", note: "stale", head: { branch: "spirit/b" } });
+    expect(h.nalu.stats()).toMatchObject({ held: 0, live: 0 });
+    await expect(h.nalu.control("bounce", { branch: "spirit/z" })).rejects.toThrow(/cure: branch=<branch>/);
+  });
+
+  test("alone reruns one head by itself: green lands it, red bounces it", async () => {
+    const h = harness({ answer: (v) => (v.tier === "whole" ? { green: true } : { green: v.heads.length === 1 && v.heads[0]!.branch === "spirit/a" }) });
+    h.nalu.ingest([h.entry("a#1", "spirit/a@a1"), h.entry("b#1", "spirit/b@b1")]);
+    await h.nalu.tick(0); // the pair reads red together
+    expect(await h.nalu.control("alone", { branch: "spirit/a" })).toBe("spirit/a landed alone");
+    expect(await h.nalu.control("alone", { branch: "spirit/b" })).toBe("spirit/b red alone: bounced");
+    expect(h.vota.filter((v) => v.tier === "small").map((v) => v.heads.map((x) => x.branch))).toEqual([["spirit/a", "spirit/b"], ["spirit/a"], ["spirit/b"]]);
+    expect(h.nalu.stats()).toMatchObject({ held: 0, live: 0 });
+  });
+
+  test("hold-raise keeps a green crest's raise owed; release-raise runs it; raise marks one now", async () => {
+    const h = harness();
+    await h.nalu.control("hold-raise");
+    h.nalu.ingest([h.entry("a#1", "spirit/a@a1")]);
+    await h.nalu.tick(0);
+    await settle(); await settle(); await h.nalu.raisesIdle();
+    expect(h.kinds()).toEqual(["landed:spirit/a@a1", "crest-green", "raise-held"]);
+    expect(h.raised).toEqual([]);
+    expect(await h.nalu.control("release-raise")).toBe("raises resume: the owed raise runs");
+    await settle(); await h.nalu.raisesIdle();
+    expect(h.raised).toEqual(["github.com/o/r"]);
+    await h.nalu.control("raise");
+    await settle(); await h.nalu.raisesIdle();
+    expect(h.raised).toEqual(["github.com/o/r", "github.com/o/r"]);
   });
 });

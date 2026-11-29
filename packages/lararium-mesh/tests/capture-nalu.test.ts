@@ -228,3 +228,29 @@ describe("FlushRefusal on the clock path (no retryKey)", () => {
     expect(drained).toEqual([[rec(1), rec(2)], [rec(0)]]);
   });
 });
+
+describe("release and drop — the peers' hands on held and queued items", () => {
+  test("release re-admits a held item ahead with its count kept; drop removes it from pool and held alike", async () => {
+    const a = { branch: "a" }, b = { branch: "b" };
+    const h = refHarness({ refuse: () => "all", maxRetries: 1 });
+    h.refs.set("a", "1"); h.refs.set("b", "1");
+    h.nalu.enqueue(a);
+    await expect(h.nalu.tick(0)).rejects.toThrow();
+    expect(h.nalu.release((x) => x.branch === "a")).toBe(1);
+    expect(h.nalu.depth()).toBe(1);
+    await expect(h.nalu.tick(1)).rejects.toThrow(); // the second refusal passes maxRetries: the count rode the release
+    expect(h.bounced).toEqual([a]);
+    h.nalu.enqueue(b);
+    expect(h.nalu.drop((x) => x.branch === "b")).toEqual([b]);
+    expect(h.nalu.depth()).toBe(0);
+    expect(h.nalu.release(() => true)).toBe(0);
+  });
+
+  test("force crests a shallow pool before depth or max-wait", async () => {
+    const { nalu, drained } = harness();
+    nalu.enqueue(rec(1));
+    expect(await nalu.tick(1)).toBe(0);
+    expect(await nalu.tick(2, true)).toBe(1);
+    expect(drained).toHaveLength(1);
+  });
+});

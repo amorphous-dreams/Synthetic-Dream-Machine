@@ -185,10 +185,33 @@ export class CaptureNalu<T = CaptureRecord> implements ProjectionGate {
     };
   }
 
-  /** The gate: crest when depth OR max-wait crosses, unless flushing or in backoff. */
-  shouldFlush(nowMs: number): boolean {
+  /** The gate: crest when depth OR max-wait crosses, unless flushing or in backoff. `force` (a peer's "take a wave
+   *  now") crests any non-empty pool no flush or backoff holds. */
+  shouldFlush(nowMs: number, force = false): boolean {
     if (this.flushing || nowMs < this.backoffUntilMs || this.queue.length === 0) return false;
-    return this.queue.length >= this.gate.depth || nowMs - this.lastFlushMs >= this.gate.maxWaitMs;
+    return force || this.queue.length >= this.gate.depth || nowMs - this.lastFlushMs >= this.gate.maxWaitMs;
+  }
+
+  /** Held items the predicate picks rejoin the hot pool now, ahead of new arrivals, their refusal counts kept (a peer's
+   *  "finish a held one"). Answers how many rejoined. */
+  release(pick: (item: T) => boolean): number {
+    const back = this.held.filter((h) => pick(h.item));
+    if (back.length === 0) return 0;
+    this.held = this.held.filter((h) => !pick(h.item));
+    this.queue = back.map((h) => h.item).concat(this.queue);
+    this.clampToReserve();
+    return back.length;
+  }
+
+  /** Items the predicate picks leave the hot pool and the held set, their counts forgotten (a peer's bounce, or a lone
+   *  rerun taking the item out of the wave). Answers what left. */
+  drop(pick: (item: T) => boolean): T[] {
+    const gone = [...this.queue.filter(pick), ...this.held.filter((h) => pick(h.item)).map((h) => h.item)];
+    if (gone.length === 0) return gone;
+    this.queue = this.queue.filter((item) => !pick(item));
+    this.held = this.held.filter((h) => !pick(h.item));
+    for (const item of gone) this.attempts.delete(item);
+    return gone;
   }
 
   /**
@@ -201,9 +224,9 @@ export class CaptureNalu<T = CaptureRecord> implements ProjectionGate {
    * durable quarantine (poison — never head-of-line-blocks the single writer). Returns the
    * count filed (0 if no flush ran); re-throws on failure.
    */
-  async tick(nowMs: number): Promise<number> {
+  async tick(nowMs: number, force = false): Promise<number> {
     this.readmitMoved();
-    if (!this.shouldFlush(nowMs)) return 0;
+    if (!this.shouldFlush(nowMs, force)) return 0;
     const batch = this.queue;
     this.queue = [];
     this.flushing = true;

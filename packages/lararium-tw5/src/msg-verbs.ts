@@ -43,11 +43,16 @@ import { makeTiddlerDeleteReactor, makeTiddlerPutReactor, readerViewOf, type Rea
 import { CallRefusal, cureCall, type CallSeat } from "./modules/call.js";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { hasLine, param } from "./has-line.js";
-import { NOTE_MAX, clueOf, cluesOf, entryOf, entryTitleOf, headsOf, inboxOf, isAddress, noteFault, readStream, reOf, slugOf, streamRootOf, type StreamClue, type StreamEntry } from "./stream-entries.js";
+import { NOTE_MAX, clueOf, cluesOf, entryOf, entryTitleOf, headsOf, inboxOf, isAddress, isRepoAddress, noteFault, readStream, reOf, slugOf, streamRootOf, type StreamClue, type StreamEntry } from "./stream-entries.js";
 import { pointerStands, type PinWiki } from "./pointer-stands.js";
 
 /** The msg carrier's address. */
 export const MSG_ADDRESS = "lar:///engine.msg.lands";
+/** The waves' one control act: a control word lands as an entry to a repository branch (git-nalu's host loop answers it). */
+export const WAVE_STEERS_ADDRESS = "lar:///engine.wave.steers";
+/** The words the wave loop takes; finish, alone and bounce name a head's branch. Mirrors `GIT_CONTROLS` in @lararium/mesh/git-nalu. */
+export const WAVE_CONTROLS: readonly string[] = ["hold", "resume", "take", "finish", "alone", "bounce", "raise", "hold-raise", "release-raise"];
+const WAVE_HEAD_CONTROLS: readonly string[] = ["finish", "alone", "bounce"];
 
 /** The panel fields an entry carries, as the call names them and as the entry's fields hold them. */
 const PANEL: ReadonlyArray<readonly [arg: string, field: string]> = [
@@ -198,7 +203,7 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   }
   const to = textArg(args, "to");
   if (to !== null && !isAddress(to)) {
-    throw new CallRefusal("to-malformed", `"${to}" reads no address: to names an entity (lares-alpha) or one instance (lares-alpha#00003)`, cureCall("msg", { stream, to: "<pet>", note }));
+    throw new CallRefusal("to-malformed", `"${to}" reads no address: to names an entity (lares-alpha), one instance (lares-alpha#00003) or a repository branch (github.com/owner/repo@develop)`, cureCall("msg", { stream, to: "<pet>", note }));
   }
   const about = lineOf(args, "about", "about");
   const re = listArg(args["re"]);
@@ -277,6 +282,21 @@ export const MSG_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.freeze(
       if (mu === "00") return { ...rest, retract: true };
       const stream = typeof rest["stream"] === "string" ? { stream: rest["stream"] } : {};
       throw new CallRefusal("mu-cell-empty", `the msg door answers ?0 (the inbox), 00 (a retract) and the dry depths, and ${mu} (${muWordsOf(mu)}) names none, so it lands nothing`, cureCall("msg", stream));
+    },
+  },
+  // THE WAVES' CONTROL (nalu-landings L4): one act for every control and every peer. It folds into a msg landing: the entry goes
+  // to the repository branch, its note `control <word> [<branch>]`, its `about` the head's branch; the wave loop answers it.
+  [WAVE_STEERS_ADDRESS]: {
+    verb: "msg",
+    fold: ({ control, branch, mu: _mu, ...rest }) => {
+      const stream = typeof rest["stream"] === "string" ? rest["stream"] : "<pet>#<n>";
+      const to = typeof rest["to"] === "string" ? rest["to"].trim() : "";
+      const word = typeof control === "string" ? control.trim() : "";
+      const head = typeof branch === "string" ? branch.trim() : "";
+      if (!isRepoAddress(to)) throw new CallRefusal("wave-address", `"${to}" reads no repository branch: to names <host>/<owner>/<repo>@<branch>`, cureCall("engine.wave.steers", { stream, to: "<host>/<owner>/<repo>@<branch>", control: word || "hold" }));
+      if (!WAVE_CONTROLS.includes(word)) throw new CallRefusal("wave-control-unknown", `"${word}" names no wave control; the words: ${WAVE_CONTROLS.join(" · ")}`, cureCall("engine.wave.steers", { stream, to, control: "hold" }));
+      if (WAVE_HEAD_CONTROLS.includes(word) && head === "") throw new CallRefusal("wave-control-branch", `${word} names the head's branch`, cureCall("engine.wave.steers", { stream, to, control: word, branch: "<branch>" }));
+      return { ...rest, to, note: head === "" ? `control ${word}` : `control ${word} ${head}`, ...(head === "" ? {} : { about: head }) };
     },
   },
 });

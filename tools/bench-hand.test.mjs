@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { answer, doorLine, parseVotum } from "./bench-hand.mjs";
+import { answer, doorLine, generatedOnly, parseVotum } from "./bench-hand.mjs";
 
 /** A fake spawn door: records each call, answers by the first rule whose test matches. */
 function fakeRun(rules = []) {
@@ -84,4 +84,22 @@ test("a votum over another target refuses by name with its cure, and spawns noth
   assert.equal(a.green, false);
   assert.match(a.note, /develop alone.*cure: offer the votum over develop/);
   assert.deepEqual(f.calls, []);
+});
+
+test("small: a conflict only in build-written files takes the target's side and the head stays in the wave", () => {
+  const f = fakeRun([
+    [isMerge("bbbb"), { status: 1 }],
+    [(cmd, args) => cmd === "git" && args[0] === "diff", { stdout: "genesis/unbaked.json\n" }],
+    [isDoor, { stdout: "FLOOR GATE LANDED d00d on develop (was beef)\n" }],
+  ]);
+  const a = answer({ branch: "develop", tier: "small", heads: [head("spirit/a", "aaaa"), head("spirit/b", "bbbb")] }, opts(f.run));
+  assert.equal(a.green, true);
+  assert.ok(f.calls.includes("git checkout --ours -- genesis/unbaked.json"));
+  assert.ok(!f.calls.includes("git merge --abort"));
+});
+
+test("generatedOnly: every conflicted path build-written, and at least one", () => {
+  assert.equal(generatedOnly("genesis/unbaked.json\n"), true);
+  assert.equal(generatedOnly("genesis/unbaked.json\nsrc/x.ts\n"), false);
+  assert.equal(generatedOnly(""), false);
 });

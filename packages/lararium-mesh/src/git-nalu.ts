@@ -50,7 +50,10 @@ export interface VotumHead {
   readonly branch: string;
   readonly sha: string;
   readonly owner: string;
+  /** the newest entry naming this branch. */
   readonly entry: string;
+  /** every entry naming this branch that no verdict has answered yet; a verdict names them all in `re`. */
+  readonly entries: readonly string[];
 }
 
 /** The bench votum the carrier offers and the herm answers once. */
@@ -73,7 +76,17 @@ export interface BenchAnswer {
   readonly note?: string;
 }
 
-export type GitVerdictKind = "landed" | "red" | "bounced" | "crest-green" | "crest-red" | "raised" | "raise-failed";
+export type GitVerdictKind = "landed" | "red" | "bounced" | "crest-green" | "crest-red" | "raised" | "raise-failed" | "raise-held";
+
+/**
+ * THE CONTROLS every peer calls through one act carrier (lar:///ha.ka.ba/lares/afford/house.wave.steers): each lands as an entry
+ * to the repository branch, and the host loop hands it here. `hold`/`resume` pause and resume the waves; `take` crests a wave now;
+ * `finish` re-admits a held head now; `alone` reruns one head by itself (green lands it, red bounces it); `bounce` sends a head back
+ * to its owner; `raise` raises now; `hold-raise`/`release-raise` keep raises waiting and let the owed one run.
+ */
+export const GIT_CONTROLS = ["hold", "resume", "take", "finish", "alone", "bounce", "raise", "hold-raise", "release-raise"] as const;
+export type GitControl = (typeof GIT_CONTROLS)[number];
+export const isGitControl = (word: string): word is GitControl => (GIT_CONTROLS as readonly string[]).includes(word);
 
 /** A verdict entry: re= the head's entry, to= its owner (a crest or raise verdict names no head). */
 export interface GitVerdict {
@@ -133,6 +146,8 @@ export class GitNalu {
   private readonly doors: GitNaluDoors;
   /** branch → the ref the newest entry names: the retryKey reads here. */
   private readonly refs = new Map<string, string>();
+  /** branch → the entries naming it that no verdict has answered yet (the newest last). */
+  private readonly unanswered = new Map<string, string[]>();
   /** branch → its live head (queued, flying or held); a newer entry for it folds into `refs`. */
   private readonly live = new Map<string, GitHead>();
   private readonly seen = new Set<string>();
@@ -141,6 +156,9 @@ export class GitNalu {
   private readonly raises: KeyedReconcileGate<string>;
   private readonly crestK: number;
   private landedWaves = 0;
+  private held = false;
+  private raiseHeld = false;
+  private raiseOwed = false;
 
   constructor(opts: GitNaluOptions) {
     this.repo = opts.repo;
@@ -152,12 +170,7 @@ export class GitNalu {
         flush: (batch) => this.wave(batch),
         // the inbox holds the reserve: a spilled head leaves memory, and the next ingest reads its entry again
         onOverflow: (heads) => { for (const h of heads) this.forget(h); },
-        onDeadLetter: (heads) => {
-          for (const h of heads) {
-            this.doors.verdict({ kind: "bounced", repo: this.repo, branch: this.branch, head: this.votumHead(h), note: "red past its retries: bounced to its owner" });
-            this.live.delete(h.branch);
-          }
-        },
+        onDeadLetter: (heads) => { for (const h of heads) this.bounceOne(h, "red past its retries: bounced to its owner"); },
         retryKey: (h) => this.refs.get(h.branch) ?? "",
       },
       opts.gate ?? GIT_WAVE_GATE,
@@ -185,6 +198,7 @@ export class GitNalu {
       if (!about) continue;
       this.seen.add(e.title);
       this.refs.set(about.branch, about.sha);
+      this.unanswered.set(about.branch, [...(this.unanswered.get(about.branch) ?? []), e.title]);
       if (this.live.has(about.branch)) continue;
       const head: GitHead = { branch: about.branch, owner: e.owner, entry: e.title };
       this.live.set(about.branch, head);
@@ -192,13 +206,69 @@ export class GitNalu {
     }
   }
 
-  /** One beat: the wave gate crests on depth or cadence. A refusal already wrote its verdicts. */
-  async tick(nowMs: number): Promise<number> {
+  /** One beat: the wave gate crests on depth or cadence (or now, forced). A held nalu runs no wave. A refusal already wrote
+   *  its verdicts. */
+  async tick(nowMs: number, force = false): Promise<number> {
+    if (this.held) return 0;
     try {
-      return await this.nalu.tick(nowMs);
+      return await this.nalu.tick(nowMs, force);
     } catch {
       return 0;
     }
+  }
+
+  /**
+   * One control, by its word; `branch` names the head for finish, alone and bounce. Answers one line saying what moved, or
+   * throws naming why nothing could (a head no wave holds).
+   */
+  async control(word: GitControl, opts: { readonly branch?: string; readonly nowMs?: number; readonly note?: string } = {}): Promise<string> {
+    const needHead = (): GitHead => {
+      const h = opts.branch ? this.live.get(opts.branch) : undefined;
+      if (!h) throw new Error(`${word}: no live head on ${opts.branch ?? "(no branch named)"}; name a branch the wave holds (cure: branch=<branch>)`);
+      return h;
+    };
+    switch (word) {
+      case "hold": this.held = true; return "the waves hold";
+      case "resume": this.held = false; return "the waves resume";
+      case "take": {
+        const n = await this.tick(opts.nowMs ?? 0, true);
+        return this.held ? "the waves hold: no wave taken (resume first)" : `a wave taken: ${n} landed`;
+      }
+      case "finish": {
+        const h = needHead();
+        const n = this.nalu.release((x) => x.branch === h.branch);
+        return n ? `${h.branch} rejoins the next wave` : `${h.branch} rests queued already`;
+      }
+      case "alone": {
+        const h = needHead();
+        this.nalu.drop((x) => x.branch === h.branch);
+        const answer = await this.doors.offer({ repo: this.repo, branch: this.branch, tier: "small", heads: [this.votumHead(h)] });
+        if (answer.green) {
+          this.landedOne([h], answer);
+          return `${h.branch} landed alone`;
+        }
+        this.bounceOne(h, answer.note ?? "red alone: bounced to its owner");
+        return `${h.branch} red alone: bounced`;
+      }
+      case "bounce": {
+        const h = needHead();
+        this.nalu.drop((x) => x.branch === h.branch);
+        this.bounceOne(h, opts.note ?? "bounced by a peer's control");
+        return `${h.branch} bounced`;
+      }
+      case "raise": this.raises.mark(this.repo); return `a raise of ${this.repo} marked`;
+      case "hold-raise": this.raiseHeld = true; return "raises hold";
+      case "release-raise": {
+        this.raiseHeld = false;
+        if (this.raiseOwed) { this.raiseOwed = false; this.raises.mark(this.repo); return "raises resume: the owed raise runs"; }
+        return "raises resume";
+      }
+    }
+  }
+
+  /** Whether the waves or the raises hold now (a readable state for the host loop's records). */
+  holds(): { readonly waves: boolean; readonly raises: boolean; readonly raiseOwed: boolean } {
+    return { waves: this.held, raises: this.raiseHeld, raiseOwed: this.raiseOwed };
   }
 
   /** Observability: the wave's counters, the live heads, the waves landed since the last crest. */
@@ -218,12 +288,39 @@ export class GitNalu {
   }
 
   private votumHead(h: GitHead): VotumHead {
-    return { branch: h.branch, sha: this.refs.get(h.branch) ?? "", owner: h.owner, entry: h.entry };
+    const entries = this.unanswered.get(h.branch) ?? [];
+    return { branch: h.branch, sha: this.refs.get(h.branch) ?? "", owner: h.owner, entry: entries.at(-1) ?? h.entry, entries: entries.length ? [...entries] : [h.entry] };
+  }
+
+  /** A verdict on one head: it names every unanswered entry of the branch, which then leave the inbox. */
+  private headVerdict(kind: GitVerdictKind, h: GitHead, note: string): void {
+    this.doors.verdict({ kind, repo: this.repo, branch: this.branch, head: this.votumHead(h), note });
+    this.unanswered.delete(h.branch);
+  }
+
+  private bounceOne(h: GitHead, note: string): void {
+    this.headVerdict("bounced", h, note);
+    this.live.delete(h.branch);
+  }
+
+  /** Landed heads leave; the wave counts toward the crest, which marks every k landed waves or when the queue empties. */
+  private landedOne(landed: readonly GitHead[], answer: BenchAnswer): void {
+    for (const h of landed) {
+      this.headVerdict("landed", h, answer.note ?? `landed on ${this.branch}${answer.sha ? `@${answer.sha}` : ""}`);
+      this.live.delete(h.branch);
+    }
+    if (landed.length === 0) return;
+    this.landedWaves++;
+    if (this.landedWaves >= this.crestK || this.nalu.depth() === 0) {
+      this.landedWaves = 0;
+      this.crest.mark();
+    }
   }
 
   private forget(h: GitHead): void {
     this.live.delete(h.branch);
-    this.seen.delete(h.entry);
+    for (const title of this.unanswered.get(h.branch) ?? [h.entry]) this.seen.delete(title);
+    this.unanswered.delete(h.branch);
   }
 
   /** The wave SINK: one small-tier votum; landed heads leave, red heads refuse by name. */
@@ -232,20 +329,9 @@ export class GitNalu {
     const redBranches = answer.green ? new Set<string>() : new Set(answer.red ?? batch.map((h) => h.branch));
     const refused = batch.filter((h) => redBranches.has(h.branch));
     const landed = batch.filter((h) => !redBranches.has(h.branch));
-    for (const h of landed) {
-      this.doors.verdict({ kind: "landed", repo: this.repo, branch: this.branch, head: this.votumHead(h), note: answer.note ?? `landed on ${this.branch}${answer.sha ? `@${answer.sha}` : ""}` });
-      this.live.delete(h.branch);
-    }
+    this.landedOne(landed, answer);
     for (const h of refused) {
-      this.doors.verdict({ kind: "red", repo: this.repo, branch: this.branch, head: this.votumHead(h), note: answer.note ?? "the wave read red: push a fix to re-ride" });
-    }
-    if (landed.length) {
-      this.landedWaves++;
-      // crest every k landed waves, or when the landing leaves the queue empty
-      if (this.landedWaves >= this.crestK || this.nalu.depth() === 0) {
-        this.landedWaves = 0;
-        this.crest.mark();
-      }
+      this.headVerdict("red", h, answer.note ?? "the wave read red: push a fix to re-ride");
     }
     if (refused.length) throw new FlushRefusal(refused, answer.note ?? "the wave read red");
     return landed.length;
@@ -263,6 +349,11 @@ export class GitNalu {
   }
 
   private async raise(repo: string): Promise<void> {
+    if (this.raiseHeld) {
+      this.raiseOwed = true;
+      this.doors.verdict({ kind: "raise-held", repo, branch: this.branch, note: "a green crest owes a raise; raises hold (release-raise runs it)" });
+      return;
+    }
     try {
       await this.doors.raise(repo);
       this.doors.verdict({ kind: "raised", repo, branch: this.branch, note: "raised from the green crest" });

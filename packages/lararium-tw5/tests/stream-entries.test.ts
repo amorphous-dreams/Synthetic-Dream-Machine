@@ -85,6 +85,19 @@ describe("the log graph", () => {
     expect(inboxOf([y, indirect], [y, indirect, reply], "lares-alpha#3")).toEqual(["y"]);
     expect(addressedTo(null, "lares-alpha#3")).toBe(false);
   });
+
+  test("a repository branch reads as an address; its inbox holds the heads no entry of any stream names in re (git-nalu)", () => {
+    const repo = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
+    expect(isAddress(repo)).toBe(true);
+    for (const bad of ["github.com/owner@develop", "github.com/o/r", "Host/o/r@b", "github.com/o/r@"]) expect(isAddress(bad), bad).toBe(false);
+    const head = entry("h", "skein#1", { to: repo });
+    const other = entry("o", "skein#2", { to: `${repo.slice(0, -"develop".length)}main` });
+    const verdict = entry("v", "lares-alpha#00001", { to: "skein#1", re: ["h"] });
+    expect(inboxOf([head, other], [head, other], repo)).toEqual(["h"]);
+    // the verdict names the head from the wave runner's stream: no stream writes as the repository, so any naming reads seen
+    expect(inboxOf([head, other, verdict], [head, other, verdict], repo)).toEqual([]);
+    expect(addressedTo(repo, "skein")).toBe(false);
+  });
 });
 
 describe("hum's fold: the settled entries (landing 17)", () => {
