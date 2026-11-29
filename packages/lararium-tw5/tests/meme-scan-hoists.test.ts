@@ -1,3 +1,4 @@
+// vm-grammar-boundary: exempt — a scanner parity test: it compares the cached scan table against a fresh one, so it drives collectEvents directly.
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
