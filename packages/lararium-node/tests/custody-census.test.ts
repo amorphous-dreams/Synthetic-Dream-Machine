@@ -12,7 +12,7 @@ const SPEC: ReadonlyArray<readonly [row: string, classes: readonly CustodyPart[]
   ["carriage-consent", ["F"], false], ["nexus-key-line", ["F"], false], ["carriage-admit", ["F"], false],
   ["sealed-rest", ["F"], false], ["sealed-own", ["F"], true], ["sealed-chunk", ["F"], false],
   ["gate-root", ["D"], true], ["veil-archive", ["D"], true], ["veil-archive-prev", ["D"], false], ["veil-archive-aside", ["D"], false], ["veil-lift", ["D"], false], ["face-atom", ["D"], false], ["face-anchor", ["D"], false], ["face-atom-ask", ["D"], false], ["promoted", ["D"], false], ["kapae-local", ["D"], false], ["face-owner", ["D"], false], ["face-ward-key", ["D"], false],
-  ["switch-acts", ["D"], false], ["enroll-pending", ["D"], true], ["grant-pending", ["D"], true], ["admissions", ["D"], true],
+  ["switch-acts", ["D"], false], ["mailbox", ["D"], false], ["swarm-records", ["D"], false], ["enroll-pending", ["D"], true], ["grant-pending", ["D"], true], ["admissions", ["D"], true],
   ["anchors", ["D"], false], ["persona-roster", ["D"], false],
   ["persona-petnames", ["D"], false], ["persona-declarations", ["D"], false],
   ["public-handles", ["D"], false], ["vessel-face-key", ["D"], false], ["face-address-secret", ["D"], false],

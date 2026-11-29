@@ -14,9 +14,15 @@ export function vesselHomeDirs(storageDir: string): { readonly custody: string; 
   return { custody: join(storageDir, "custody"), replica: join(storageDir, "replica") };
 }
 
-/** The shard dir a document rests in: custody's where custody holds it, else replica's (where a fresh save would land). */
+/**
+ * The shard dir a document rests in, read off the store's own shape. A store that rests by fate (a `custody/` or `replica/`
+ * dir stands) answers custody's dir where custody holds the document, else replica's (where a fresh save lands). A store
+ * with neither home rests flat (a daemon worker's NodeFS store, `daemon/` or `daemon-owned/`, keeps the plain automerge-repo
+ * layout), so it answers `<storageDir>/<id[0..2]>/<id rest>`.
+ */
 export function docHomePath(storageDir: string, documentId: string): string {
   const homes = vesselHomeDirs(storageDir);
   const under = (root: string): string => join(root, documentId.slice(0, 2), documentId.slice(2));
+  if (!existsSync(homes.custody) && !existsSync(homes.replica)) return under(storageDir);
   return existsSync(under(homes.custody)) ? under(homes.custody) : under(homes.replica);
 }

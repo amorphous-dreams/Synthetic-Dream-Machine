@@ -9,6 +9,7 @@
  *   · RED: a save that dies mid-chunk under the holder's Repo leaves no torn chunk on disk; CONTROL (a planted
  *     known positive): the same fault under the stock adapter tears a chunk, so the instrument sees a tear.
  */
+import { vesselHomeDirs } from "../src/vessel-homes.js";
 import { promises as fsp, mkdtempSync, rmSync, writeFileSync, readdirSync, readFileSync, statSync, mkdirSync, existsSync, linkSync, unlinkSync } from "node:fs";
 import { createConnection } from "node:net";
 import { tmpdir } from "node:os";
@@ -492,7 +493,8 @@ describe("ownedStore — T2: the direct holder never writes clear over a sealed 
     const A = await import("@automerge/automerge");
     // A sealed bag's document at rest: the vessel's store left a pointer to its sealed value, and no clear byte.
     const sealedDoc = "4NMNnkMhL8jXrxRQAdy5DpbKHvBg";
-    const seed = new DurableNodeFSStorageAdapter(dir);
+    // A face-sealed rest stands as a pointer in the replica home (the direct holder's own fate for a document it holds no key to).
+    const seed = new DurableNodeFSStorageAdapter(vesselHomeDirs(dir).replica);
     await seed.save([sealedDoc, "snapshot", "aa".repeat(32)], new TextEncoder().encode(`lares-sealed-value:${"b".repeat(64)}`));
     await seed.close();
     const clearOf = () => readdirSync(dir, { recursive: true }).map(String).filter((p) => p.includes(sealedDoc.slice(2)) || p.includes(sealedDoc));

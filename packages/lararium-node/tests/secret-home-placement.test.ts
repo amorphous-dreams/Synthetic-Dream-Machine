@@ -33,7 +33,7 @@ import { standFaceAtom } from "../src/face-atom-store.js";
 import { ownedStore } from "../src/owned-store.js";
 import { SECRET_HOME_FILE, openVesselSecretHome, readSecretHomeAddress, standVesselSecretHome } from "../src/secret-home-store.js";
 import { larBootstrapPath, larDataDir, larIdentityDir } from "../src/vessel-paths.js";
-import { DurableNodeFSStorageAdapter } from "../src/durable-storage-adapter.js";
+import { nodeFateStorage } from "../src/vessel-fate-storage.js";
 import { direct } from "./direct-store.js";
 import { foundDirect, seatSeedCharter } from "./found-route.js";
 import { founderAndJoineeActs, frontierFromFoundingSeed } from "./admit-acts.js";
@@ -119,7 +119,7 @@ async function founderForB() {
 function recordingHolder(storageDir: string) {
   const events: string[] = [];
   const held = new Map<string, HeldRestKey>();
-  const durable = new DurableNodeFSStorageAdapter(storageDir);
+  const durable = nodeFateStorage(storageDir, (id) => (held.has(id) ? "custody" : "replica"));
   const inner: StorageAdapterInterface = {
     load: (key: StorageKey) => durable.load(key),
     loadRange: (prefix: StorageKey): Promise<Chunk[]> => durable.loadRange(prefix),
@@ -196,7 +196,7 @@ describe("the vessel's secret home, by placement", () => {
     await inScratchRoot(root, async () => {
       await foundDirect({ storageDir: larDataDir(), genesisDir });
       await seatSeedCharter();
-      const bare = new Repo({ storage: new DurableNodeFSStorageAdapter(larDataDir()), network: [] });
+      const bare = new Repo({ storage: nodeFateStorage(larDataDir(), () => "replica"), network: [] });
       await expect(runFoundTheFace({ repo: bare, genesisDir })).rejects.toThrow(/secret-home-unavailable/);
       await bare.shutdown();
       // The place's own daemon document holds no seal, dyad or cap event.

@@ -20,24 +20,31 @@
 import { Repo, type RepoConfig, type StorageAdapterInterface } from "@automerge/automerge-repo";
 import { SealedDocumentStore } from "@lararium/mesh/sealed-doc-store";
 import { bindSecretHomeRest, vesselHeldHomes } from "@lararium/mesh/secret-home";
+import { fateStorage, memoryStorage } from "@lararium/mesh/fate-storage";
 import { DurableNodeFSStorageAdapter } from "../src/durable-storage-adapter.js";
+import { vesselHomeDirs } from "../src/vessel-homes.js";
 
 /** A Repo over a store on disk, with the one act that lets its directory leave. */
 export type RestingRepo = Repo & {
   /** Shut the Repo down, then close its storage adapter. Resolves once no write of this Repo can land. Runs once. */
   rest(): Promise<void>;
   /** The adapter this Repo writes through; `lateWrites` counts what arrived after `rest()` and landed nothing. */
-  readonly restingStorage: DurableNodeFSStorageAdapter;
+  readonly restingStorage: { readonly lateWrites: number };
 };
 
 const standing = new Set<RestingRepo>();
 
 /** Open a Repo over `storageDir`. `config` carries everything a Repo takes except its storage. */
 export function restingRepo(storageDir: string, config: Omit<RepoConfig, "storage"> = {}, opts: { readonly heldHomes?: boolean } = {}): RestingRepo {
-  const storage = new DurableNodeFSStorageAdapter(storageDir);
-  // `heldHomes`: the Repo holds the vessel's held homes the way a standing vessel does (the secret home and the control
-  // document map sealed under the vessel's key, opened through its custody on demand), so a fence read reaches them.
+  // `heldHomes`: the Repo holds the vessel's held homes the way a standing vessel does (the secret home sealed under the
+  // vessel's key, opened through its custody on demand), so a fence read reaches them.
   const held = opts.heldHomes ? vesselHeldHomes() : null;
+  // The store rests by fate as a vessel's does (`vessel-fate-storage`): a held home in custody, every other document in
+  // replica, sync state in this process's memory. So a store door opened over the same dir later reads what this Repo wrote.
+  const dirs = vesselHomeDirs(storageDir);
+  const custody = new DurableNodeFSStorageAdapter(dirs.custody), replica = new DurableNodeFSStorageAdapter(dirs.replica);
+  const storage = fateStorage({ homes: { custody, replica, transit: memoryStorage() }, fateOf: (id) => (held?.bagOf(id) ? "custody" : "replica") });
+  const lateCount = { get lateWrites(): number { return custody.lateWrites + replica.lateWrites; } };
   const refuse = async () => ({ refusal: "signer-unavailable" }) as never;
   const sealed = held ? new SealedDocumentStore({ inner: storage, bagOf: (id) => held.bagOf(id), sessionFace: () => null, sessionOf: () => null, seal: refuse, open: refuse, refuseClearOverSealed: true }) : null;
   const repo = new Repo({ ...config, storage: (sealed ?? storage) as StorageAdapterInterface }) as RestingRepo;
@@ -47,7 +54,7 @@ export function restingRepo(storageDir: string, config: Omit<RepoConfig, "storag
     }));
   }
   let resting: Promise<void> | null = null;
-  Object.defineProperty(repo, "restingStorage", { value: storage });
+  Object.defineProperty(repo, "restingStorage", { value: lateCount });
   Object.defineProperty(repo, "rest", {
     value: (): Promise<void> => {
       resting ??= (async () => {
