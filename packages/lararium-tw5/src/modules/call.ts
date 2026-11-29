@@ -183,6 +183,8 @@ export interface MacroCallAttribute {
   readonly rawValue?: string;
   readonly isPositional?: boolean;
   readonly assignmentOperator?: string;
+  /** A `((name))` value: TiddlyWiki types it `macro` too, and it carries no door call. */
+  readonly isMVV?: boolean;
   readonly start?: number;
   readonly end?: number;
 }
@@ -198,16 +200,144 @@ export interface MacroCallNode {
 export type MacroCallParse = (source: string, pos: number) => MacroCallNode | null;
 
 /**
+ * THE EVALUATOR SEAM (course/sigil-calls-nest, the superset ruling): memetic-wikitext serves as a superset of TiddlyWiki
+ * wikitext, so any TiddlyWiki call may nest and any value TiddlyWiki types for a render evaluates as TiddlyWiki evaluates it.
+ * `value` reads one parsed attribute as `Widget.prototype.computeAttribute` does (a filter's first result, a text reference's
+ * text, a macro call's value, an MVV's first value, a substituted string's substitution); `defines` tells a bare inner call
+ * that names a defined TiddlyWiki variable (a macro or procedure) from a bare door address. The caller supplies its own wiki:
+ * where none rides, `callOfSigil` keeps its refusal, naming the evaluator as missing.
+ */
+export interface CallEvaluator {
+  value(attr: MacroCallAttribute): string | undefined;
+  defines?(name: string): boolean;
+}
+
+/** The slice of a TiddlyWiki wiki an evaluator reads through. */
+export interface EvaluatorWiki { makeWidget(parser: unknown, options?: unknown): unknown }
+
+type EvalWidget = {
+  computeAttribute(attr: MacroCallAttribute, options?: { asList?: boolean }): unknown;
+  getVariable(name: string, options?: { defaultValue?: string }): string | undefined;
+  render?(parent: unknown, next: unknown): void;
+  children?: EvalWidget[];
+};
+
+/**
+ * `wiki`'s own evaluator: a root widget over that wiki, its global macros imported (`$:/tags/Macro`, as a page render imports
+ * them), built on first use. Render-time evaluation: it reads the wiki's tiddlers, filters and global variables, and fires no
+ * action; no `currentTiddler` or other widget-scoped variable stands (a call carries no render tree).
+ */
+export function evaluatorOf(wiki: EvaluatorWiki, document?: { createElement(tag: string): unknown }): CallEvaluator {
+  let scope: EvalWidget | undefined;
+  const widget = (): EvalWidget => {
+    if (scope !== undefined) return scope;
+    const tree = [{ type: "importvariables", attributes: { filter: { name: "filter", type: "string", value: "[[$:/core/ui/PageMacros]] [all[shadows+tiddlers]tag[$:/tags/Macro]!has[draft.of]]" } }, children: [{ type: "text", text: "" }] }];
+    // HEADLESS: render into `$tw.fakeDocument`, never a real DOM (the caller hands the fake document its VM holds).
+    const root = wiki.makeWidget({ tree }, document === undefined ? undefined : { document }) as EvalWidget;
+    root.render?.(document?.createElement("div"), null);
+    let leaf: EvalWidget = root;
+    while (leaf.children !== undefined && leaf.children.length > 0) leaf = leaf.children[leaf.children.length - 1]!;
+    return (scope = leaf);
+  };
+  return {
+    value: (attr) => {
+      const out = widget().computeAttribute(attr, attr.isMVV === true ? { asList: true } : {});
+      const first = Array.isArray(out) ? out[0] : out;
+      return first === undefined || first === null ? undefined : String(first);
+    },
+    defines: (name) => widget().getVariable(name, { defaultValue: "\u0000" }) !== "\u0000",
+  };
+}
+
+/** The one spelling a nested act takes: the cure every refusal of an inner call names. */
+export const NESTED_ACT_CURE = "<<~ lares act=<<~ lar <door> …>> >>";
+
+/** One level's key: a positional reads as its own word (a switch), a named param as its name. */
+const keyOf = (a: MacroCallAttribute): string => (a.isPositional ? String(a.value ?? "") : a.name);
+
+/** The value one attribute carries as written: a switch `true`, a string its value, a ticked one its `rawValue` (a call substitutes nothing). */
+const valueOf = (a: MacroCallAttribute): unknown => (a.isPositional ? true : a.type === "substituted" ? a.rawValue ?? "" : String(a.value ?? ""));
+
+/** The key one level names twice, or undefined. */
+const twiceIn = (attrs: readonly MacroCallAttribute[]): string | undefined => attrs.map(keyOf).find((key, i, keys) => keys.indexOf(key) !== i);
+
+/**
+ * THE SCHEME REJOINED: TiddlyWiki's `name:value` rule reads `lar://x.y.z` and `lar:///x.y.z` as a param `lar` holding
+ * `//x.y.z` or `///x.y.z`; the reader joins either back into the local form, `lar:///x.y.z`.
+ */
+const larStitched = (value: string): string => (value.startsWith("///") ? `lar:${value}` : `lar:/${value}`);
+
+/** One attribute evaluated as TiddlyWiki evaluates it; the evaluator's own fault refuses `sigil-malformed`, never escapes bare. */
+function evalAttr(evaluator: CallEvaluator, attr: MacroCallAttribute, source: string): string {
+  try { return evaluator.value(attr) ?? ""; } catch (fault) {
+    throw new CallRefusal("sigil-malformed", `${source} carries a value TiddlyWiki's evaluation refuses (${attr.name || "positional"}, ${attr.type}): ${fault instanceof Error ? fault.message : String(fault)}`);
+  }
+}
+
+/**
+ * A CALL HOLDS A CALL (course/sigil-calls-nest): the door call an `act=` value carries, read off TiddlyWiki's own parse of it.
+ * Canonical ``<<~ lar <door> …>>``: the sigil `~`, positional `lar` (the scheme spoken), then the door's address, then the
+ * door's own params in their own keyspace. ``<<~lar <door> …>>`` reads alike. The colon form (``<<~ lar://<door> …>>``,
+ * ``<<~ lar:///<door> …>>``) reads as TiddlyWiki's `name:value` param `lar`, rejoined into `lar:///<door>` only where it leads. A
+ * bare TiddlyWiki call (``<<<door> …>>``) names its door as its variable. Any other inner sigil refuses `sigil-malformed`,
+ * naming the canonical form as its cure.
+ */
+function nestedDoorOf(at: MacroCallAttribute, source: string, evaluator?: CallEvaluator): { word: string; attrs: MacroCallAttribute[] } {
+  const node = at.value as MacroCallNode;
+  const head = String(node.attributes["$variable"]?.value ?? "");
+  const attrs = node.orderedAttributes.filter((a) => a.name !== "$variable");
+  const refuse = (why: string): never => { throw new CallRefusal("sigil-malformed", `${source} carries ${why} in act=; a nested act rides <<~ lar <door> …>>, and no evaluator stands here to run another call as TiddlyWiki does`, NESTED_ACT_CURE); };
+  // ANY OTHER CALL EVALUATES as TiddlyWiki evaluates a macro-valued attribute; its result text names the door (empty: missing).
+  const evaluated = (why: string): { word: string; attrs: MacroCallAttribute[] } => {
+    if (evaluator === undefined) return refuse(why);
+    return { word: evalAttr(evaluator, at, source).trim(), attrs: [] };
+  };
+  const addressed = (): string => {
+    const door = attrs.shift();
+    if (door === undefined || !door.isPositional || door.type !== "string" || String(door.value ?? "") === "") return refuse(`a ~lar call naming no door`);
+    return String(door.value);
+  };
+  if (head === "~" || head === "~lar") {
+    if (head === "~") {
+      const lead = attrs[0];
+      if (lead !== undefined && !lead.isPositional && lead.name === "lar" && lead.assignmentOperator === ":" && String(lead.value ?? "").startsWith("//")) {
+        attrs.shift();
+        return { word: larStitched(String(lead.value)), attrs };
+      }
+      if (lead === undefined || !lead.isPositional || lead.type !== "string" || String(lead.value ?? "") !== "lar") {
+        return evaluated(`the sigil <<~ ${lead === undefined ? "" : keyOf(lead)} …>>`);
+      }
+      attrs.shift();
+    }
+    return { word: addressed(), attrs };
+  }
+  if (head.startsWith("~lar:")) return { word: larStitched(head.slice("~lar:".length)), attrs };
+  if (head.startsWith("~")) return evaluated(`the sigil <<${head} …>>`);
+  if (head === "") return refuse("a call naming no door");
+  if (evaluator?.defines?.(head) === true) return evaluated(`the TiddlyWiki call <<${head} …>>`);
+  return { word: head, attrs };
+}
+
+/**
  * A SIGIL GOES IN (comms-ux-enacts landing 5): ``<<~ lares get=`Room 4`>>`` read by TiddlyWiki's own macro-call parser inside the
  * VM, never a second parser beside it. ONE HEAD CALLS: `~lares` (`<<~ lares …>>` and `<<~lares …>>` read alike), its act key
  * naming the verb (`laresActOf`); the seven verb heads (`<<~ get …>>` and kin, an address or a spelling as the head) retired
  * with comms-ux 12, so any other head refuses `sigil-malformed`, its cure the same call under `~lares`. Each named param keeps
  * the value the parser hands, a ticked one its `rawValue` as written (a call substitutes nothing), the triple tick and every
- * string literal included; a bare word past the head reads as a switch. A value the parser types for a render (a filter, a text reference, a
- * macro call) refuses `sigil-malformed`, its cure the same call with that value written as text; a source the parser reads no
- * call in, or reads past before its end, refuses `sigil-malformed` in the parser's own measure.
+ * string literal included; a bare word past the head reads as a switch.
+ *
+ * A CALL HOLDS A CALL (course/sigil-calls-nest): `act=` may carry the door's call itself, ``<<~ lares act=<<~ lar
+ * engine.filter.watches filter=`[tag[memory]]`>> >>``, read structurally (`nestedDoorOf`): the inner call names the word, and its
+ * params ride in their own keyspace (`act`, `filter`, any name), so a door arg that shares a key with the sigil has a home. Each
+ * level names each key once; a key named at both levels refuses, as does any other act key beside a nested act.
+ *
+ * THE SUPERSET RULING: where an `evaluator` rides, any other inner call in `act=` (another sigil, any TiddlyWiki macro or
+ * procedure) and every value the parser types for a render (filtered, indirect, macro, MVV, substituted) evaluate as TiddlyWiki
+ * evaluates them (`Widget.prototype.computeAttribute`), a result of nothing reading as missing. Where none rides (a rig that passes
+ * only `parse`), such a value refuses `sigil-malformed`, naming the evaluator as missing, its cure the same call with that value
+ * written as text; a source the parser reads no call in, or reads past before its end, refuses in the parser's own measure.
  */
-export function callOfSigil(sigil: string, parse: MacroCallParse | undefined): { word: string; params: Record<string, unknown> } {
+export function callOfSigil(sigil: string, parse: MacroCallParse | undefined, evaluator?: CallEvaluator): { word: string; params: Record<string, unknown> } {
   const source = sigil.trim();
   if (parse === undefined) throw new CallRefusal("sigil-malformed", `no TiddlyWiki engine stands here to read ${source}; a call sigil parses in the VM alone`);
   const node = parse(source, 0);
@@ -225,25 +355,73 @@ export function callOfSigil(sigil: string, parse: MacroCallParse | undefined): {
     else if (lead !== undefined && lead.isPositional && lead.type === "string") word = String(lead.value ?? "");
     else throw new CallRefusal("sigil-malformed", `${source} names no verb: the head reads \`${head}\`, and no word follows it`, "<<~ lares get=`<title>`>>");
   }
+  // THE NESTED ACT: `act=` carrying a whole call, read before any other value, so a malformed inner call refuses by its own name.
+  const nestedAt = word === "lares" ? rest.find((a) => a.name === "act" && !a.isPositional && a.type === "macro" && a.isMVV !== true) : undefined;
+  const nested = nestedAt !== undefined ? nestedDoorOf(nestedAt, source, evaluator) : undefined;
+  // ONE KEY, ONE VALUE: a key the call names twice refuses by name, never the last value silently overwriting the first. Where
+  // the twice-named key is `act`, the cure nests the second value inside the first: the door's own `act` arg has a home there.
+  const twice = twiceIn(rest);
+  if (twice !== undefined) {
+    const kept: Record<string, unknown> = {};
+    for (const a of rest) if (!(keyOf(a) in kept)) kept[keyOf(a)] = a === nestedAt ? nested!.word : valueOf(a);
+    if (twice === "act" && word === "lares") {
+      const second = rest.filter((a) => keyOf(a) === "act")[1]!;
+      const { act: first, ...others } = kept;
+      throw new CallRefusal("sigil-malformed", `${source} names act= twice; the door's own act rides inside a nested call`, cureCall(String(first), { ...others, act: valueOf(second) }));
+    }
+    const lead = word === "lares" ? (() => { try { return laresActOf(kept, source); } catch { return { word, params: kept }; } })() : { word, params: kept };
+    throw new CallRefusal("sigil-malformed", `${source} names ${twice}= twice; one call names each key once`, cureCall(lead.word, lead.params));
+  }
+  const read = readLevel(rest, source, nestedAt, evaluator);
+  // An act evaluating to nothing names no door: the key stays out, so the status door opens, as TiddlyWiki reads a missing value.
+  if (nested !== undefined && nested.word !== "") read.params["act"] = nested.word;
+  const inner = nested !== undefined ? readLevel(nested.attrs, source, undefined, evaluator) : undefined;
+  const typed = [...read.typed, ...(inner?.typed ?? [])];
+  if (typed.length > 0) {
+    const cure = word === "lares" ? laresActOf(read.params, source) : { word, params: read.params };
+    throw new CallRefusal("sigil-malformed", `${source} carries a value the parser types for a render: ${typed.join(", ")}; no evaluator stands here to evaluate it as TiddlyWiki does, so a call reads its values as written`, cureCall(cure.word, { ...cure.params, ...(inner?.params ?? {}) }));
+  }
+  if (word !== "lares") {
+    throw new CallRefusal("sigil-malformed", `${source} heads its call with \`${word}\`; every act rides the one act sigil ~lares`, cureCall(word, read.params));
+  }
+  const outer = laresActOf(read.params, source);
+  if (inner === undefined) return outer;
+  const innerTwice = twiceIn(nested!.attrs);
+  if (innerTwice !== undefined) {
+    throw new CallRefusal("sigil-malformed", `${source} names ${innerTwice}= twice inside its nested act; one call names each key once`, cureCall(outer.word, { ...outer.params, ...inner.params }));
+  }
+  const both = Object.keys(inner.params).find((key) => key in outer.params);
+  if (both !== undefined) {
+    throw new CallRefusal("sigil-malformed", `${source} names ${both}= both beside act= and inside it; one call names each key once, the door's params inside`, cureCall(outer.word, { ...outer.params, ...inner.params }));
+  }
+  return { word: outer.word, params: { ...outer.params, ...inner.params } };
+}
+
+/**
+ * One level's params, and the values the parser typed for a render (`skip`, the nested act, read apart). With an evaluator, each
+ * such value evaluates as TiddlyWiki evaluates it (filtered: first result; indirect: the reference's text; macro: the call's
+ * value; MVV: the first value; a substituted string holding `$(v)$` or `${ }$`: its substitution), and one evaluating to nothing
+ * reads as missing. Without, a typed value stays listed in `typed` for the refusal.
+ */
+function readLevel(attrs: readonly MacroCallAttribute[], source: string, skip?: MacroCallAttribute, evaluator?: CallEvaluator): { params: Record<string, unknown>; typed: string[] } {
   const params: Record<string, unknown> = {};
   const typed: string[] = [];
-  for (const a of rest) {
-    if (a.isPositional) { params[String(a.value ?? "")] = true; continue; }
-    if (a.type === "string") { params[a.name] = String(a.value ?? ""); continue; }
-    if (a.type === "substituted") { params[a.name] = a.rawValue ?? ""; continue; }
-    // A VALUE TYPED FOR A RENDER: the cure writes its source text as the value.
+  for (const a of attrs) {
+    if (a === skip) continue;
+    const substitutes = a.type === "substituted" && /\$\(|\$\{[\s\S]*\}\$/.test(a.rawValue ?? "");
+    if (evaluator !== undefined && (a.type === "filtered" || a.type === "indirect" || a.type === "macro" || substitutes)) {
+      const text = evalAttr(evaluator, a, source);
+      if (text === "") continue;
+      if (a.isPositional) params[text] = true; else params[a.name] = text;
+      continue;
+    }
+    if (a.isPositional || a.type === "string" || a.type === "substituted") { params[keyOf(a)] = valueOf(a); continue; }
+    // A VALUE TYPED FOR A RENDER, no evaluator to run it: the cure writes its source text as the value.
     const raw = a.start !== undefined && a.end !== undefined ? source.slice(a.start, a.end).trim() : "";
     params[a.name] = raw.slice(raw.indexOf("=") + 1).trim();
     typed.push(`${a.name} (${a.type})`);
   }
-  if (typed.length > 0) {
-    const cure = word === "lares" ? laresActOf(params, source) : { word, params };
-    throw new CallRefusal("sigil-malformed", `${source} carries a value the parser types for a render: ${typed.join(", ")}; a call reads its values as written`, cureCall(cure.word, cure.params));
-  }
-  if (word !== "lares") {
-    throw new CallRefusal("sigil-malformed", `${source} heads its call with \`${word}\`; every act rides the one act sigil ~lares`, cureCall(word, params));
-  }
-  return laresActOf(params, source);
+  return { params, typed };
 }
 
 /** The act keys `~lares` carries (comms-ux 12): one per call. */
@@ -255,13 +433,15 @@ export const LARES_STATUS_DOOR = "lar:///lares.lararium.status";
  * `<<~ lares get=`Room 4`>>` read as the call it carries, the same fold the `~lares` procedure's button makes (sigil-lares.tid):
  * get, put, delete and rename name the verb and their value the title (unless `title=` names it); `filter=` rides the get door
  * as its filter; `act=` names the verb word, spelling or address itself. `emote=` narrates and rides no param. No act key opens
- * the status door; two refuse `sigil-malformed`.
+ * the status door; two refuse `sigil-malformed`. Beside `get=` or `act=`, `filter=` rides as a plain arg (a get's filter, or a
+ * carrier's own `filter` arg: ``<<~ lares act=`watch` filter=`[tag[x]]`>>``); the reserved keys (`SIGIL_RESERVED_KEYS`) never do.
  */
 export function laresActOf(given: Readonly<Record<string, unknown>>, source = "<<~ lares …>>"): { word: string; params: Record<string, unknown> } {
   const params: Record<string, unknown> = { ...given };
   delete params["emote"];
-  // `filter=` beside `get=` shapes that get (it rides the get door either way); alone it names the act.
-  const keys = LARES_ACT_KEYS.filter((key) => typeof params[key] === "string" && params[key] !== "" && !(key === "filter" && typeof params["get"] === "string" && params["get"] !== ""));
+  const named = (key: string): boolean => typeof params[key] === "string" && params[key] !== "";
+  // `filter=` beside `get=` shapes that get, and beside `act=` rides the named word as its arg; alone it names the act.
+  const keys = LARES_ACT_KEYS.filter((key) => named(key) && !(key === "filter" && (named("get") || named("act"))));
   if (keys.length > 1) {
     // The cure keeps the first act key and every shaping key, the others dropped.
     const first: Record<string, unknown> = { ...params };
@@ -717,12 +897,12 @@ export const isCallSigil = (word: string): boolean => word.trimStart().startsWit
  * stand as a whole call sigil (``$tw.lares.call("<<~ lares get=`Room 4`>>")``), read through `parse`, the engine's own parser;
  * params given beside it fill what the sigil leaves out.
  */
-export function callFaceOf(wiki: ReaderWiki, door: () => LaresCallDoor | undefined, parse?: MacroCallParse): (word: string, params?: Record<string, unknown>) => Promise<Record<string, unknown>> {
+export function callFaceOf(wiki: ReaderWiki, door: () => LaresCallDoor | undefined, parse?: MacroCallParse, evaluator?: CallEvaluator): (word: string, params?: Record<string, unknown>) => Promise<Record<string, unknown>> {
   return async (given, more = {}) => {
     let word = given;
     let params: Record<string, unknown> = more;
     if (isCallSigil(given)) {
-      const read = callOfSigil(given, parse);
+      const read = callOfSigil(given, parse, evaluator);
       word = read.word;
       params = { ...more, ...read.params };
     }
@@ -741,6 +921,8 @@ export function startup(): void {
   $tw.lares ??= {};
   const lares = $tw.lares;
   const utils = ($tw as unknown as { utils?: { parseMacroInvocationAsTransclusion?: MacroCallParse } }).utils;
-  lares.call = callFaceOf($tw.wiki as unknown as ReaderWiki, () => lares.callDoor, utils?.parseMacroInvocationAsTransclusion?.bind(utils));
+  // SCOPE: the evaluator reads this VM's own `$tw.wiki` (its tiddlers, filters, global macros), under a root widget: no
+  // `currentTiddler`, no widget-scoped variable (an action-call widget's own scope does not reach `$tw.lares.call`), no action fires.
+  lares.call = callFaceOf($tw.wiki as unknown as ReaderWiki, () => lares.callDoor, utils?.parseMacroInvocationAsTransclusion?.bind(utils), evaluatorOf($tw.wiki as unknown as EvaluatorWiki, ($tw as unknown as { fakeDocument?: { createElement(tag: string): unknown } }).fakeDocument));
 }
 

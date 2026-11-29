@@ -180,7 +180,9 @@ export const REGEN = Object.freeze([
   { name: "cli-verbs", stop: true, cmd: "node", args: ["packages/lararium-sensorium/scripts/gen_cli_verbs.mjs"], cwd: "." },
   { name: "heleuma", stop: true, cmd: "pnpm", args: ["--filter", "@lararium/tw5", "build:heleuma", "--sync-modules"], cwd: "." },
   { name: "affordance-pack", stop: true, cmd: "npx", args: ["tsx", "scripts/build-affordance-pack.ts"], cwd: "packages/lararium-tw5" },
-  { name: "redeclare-unbaked", stop: true, check: "unbaked" },
+  // GENESIS FOLLOWS THE SKINS: the develop bake after the build's plugin pack, so develop's genesis never lags develop's skins; it
+  // folds shared bytes alone (the KUPONO law), so unmoved skins bake byte for byte and commit-build carries nothing of it.
+  { name: "genesis-bake", stop: true, cmd: "pnpm", args: ["--filter", "@lararium/node", "exec", "tsx", "scripts/build-genesis-island.ts"], cwd: "." },
   { name: "commit-build", stop: true, check: "commit" },
 ]);
 

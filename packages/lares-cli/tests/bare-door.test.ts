@@ -7,7 +7,8 @@
  */
 import { describe, test, expect } from "vitest";
 import { MU_CARRY_ORDER, APERTURE_RANKS } from "@lararium/tw5";
-import { BARE_ADDRESS, FACE_PINS, HOUSE_PINS, bareAsk, cmdBare, keysLine, pinsOf, viewDoors, type HouseReaders } from "../src/commands/bare.js";
+import { BARE_ADDRESS, FACE_PINS, HOUSE_PINS, bareAsk, cmdBare, keysLine, pinsOf, statusHostDoor, viewDoors, type HouseReaders } from "../src/commands/bare.js";
+import { actHostDoor, seatHostDoor } from "../src/commands/act.js";
 
 const DOORS = ["rite", "bag", "wiki", "vessel", "shore"];
 const PIN_TEXT = "!! pins\n\n```memetic-wikitext\n<<~ lares get=`lar:///h` aperture=`measure`>>\n<<~ lares act=`lar:///engine.law.indexes`>>\n```\n<<~ ahu slot=`#/x`>>\n<<has entity=`x` name=`y`>>";
@@ -166,5 +167,32 @@ describe("bare `lares` reads mu=00 aperture=beat", () => {
 
   test("the keys line names the call door's act keywords, then every door word, and points at lares help", () => {
     expect(keysLine(["rite", "get", "bag"])).toBe("keys: get= put= delete= rename= filter= rite= bag=  (lares help: every door · lares help mu=?0)");
+  });
+});
+
+describe("status, one call road: a call reaching the status address runs the bare door at the terminal", () => {
+  const line = (options: Record<string, string> = {}) => ({ command: "-", positional: [], options, flags: {} });
+
+  test("the status door walks dry and runs the bare door over the bound params, the plan's carry as its mu", async () => {
+    const asked: Array<Readonly<Record<string, string>>> = [];
+    const door = statusHostDoor(async (params) => { asked.push(params); return 0; });
+    expect(door.dry).toBe(true);
+    expect(await door.run(line(), { mu: "pentacle", aperture: "arc", mandate: "lar:///m/mandate" }, "_0")).toBe(0);
+    expect(await door.run(line({ face: "2" }), { aperture: "beat" }, null)).toBe(0);
+    expect(asked).toEqual([{ aperture: "arc", mandate: "lar:///m/mandate", mu: "_0" }, { aperture: "beat", face: "2" }]);
+  });
+
+  test("the bare door's exit rides back as the call's exit (the Sword's dark verdict answers 1)", async () => {
+    const r = rig({ lit: false });
+    const door = statusHostDoor(async (params) => await cmdBare(params, r.readers, DOORS));
+    expect(await door.run(line(), {}, "!0")).toBe(1);
+    expect(r.said.some((l) => l.startsWith("verdict: dark"))).toBe(true);
+  });
+
+  test("a seated host door answers its address through actHostDoor", () => {
+    const door = statusHostDoor(async () => 0);
+    seatHostDoor(BARE_ADDRESS, door);
+    expect(actHostDoor(BARE_ADDRESS)).toBe(door);
+    expect(actHostDoor("lar:///no.such.door")).toBeNull();
   });
 });

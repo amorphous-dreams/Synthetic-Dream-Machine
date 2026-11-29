@@ -26,19 +26,19 @@ uri-path  = "ha.ka.ba/lares/afford/engine.floor.pins"
 !! shows ~ status · accept · adopt
 
 ```memetic-wikitext
-<<has entity=`example` name=`status` params=`act/status ~ read the pin`>>
-<<has entity=`example` name=`accept` params=`act/accept ~ fast-forward to the sole newest`>>
-<<has entity=`example` name=`adopt` params=`act/adopt ~ preview the local floor`>>
+<<has entity=`example` name=`status` params=`step/status ~ read the pin`>>
+<<has entity=`example` name=`accept` params=`step/accept ~ fast-forward to the sole newest`>>
+<<has entity=`example` name=`adopt` params=`step/adopt ~ preview the local floor`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ act · release · grain · genesis · image · nexus · porch · apply · commit · revert
+!! takes ~ step · release · grain · genesis · image · nexus · porch · apply · commit · revert
 
 ```memetic-wikitext
-<<has entity=`arg` name=`act` params=`takes/word needs/required seat/1 as/<status|accept|seed|adopt> ~ status, accept, seed or adopt`>>
+<<has entity=`arg` name=`step` params=`takes/word needs/required seat/1 as/<status|accept|seed|adopt> ~ status, accept, seed or adopt`>>
 <<has entity=`arg` name=`release` params=`takes/cid seat/2 as/<release> ~ accept: the release to walk to`>>
 <<has entity=`arg` name=`grain` params=`takes/word ~ status: canon, seed, shadow, lag or all`>>
 <<has entity=`arg` name=`genesis` params=`takes/dir ~ seed and adopt: the genesis dir`>>
@@ -69,7 +69,7 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ usage · floor-not-descendant · floor-fork-unsettled · floor-needs-hand · floor-seed-unread
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[engine.floor.pins act/status]] ~ name status, accept, seed or adopt; adopt takes one of apply=true, commit=true, revert=true`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[engine.floor.pins step/status]] ~ name status, accept, seed or adopt; adopt takes one of apply=true, commit=true, revert=true`>>
 <<has entity=`refusal` name=`floor-not-descendant` params=`~ the release descends from no pin`>>
 <<has entity=`refusal` name=`floor-fork-unsettled` params=`~ two heads stand; both named`>>
 <<has entity=`refusal` name=`floor-needs-hand` params=`~ a seat reads the floor and never accepts or lands`>>
@@ -114,6 +114,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ehltR--NNY5WCf5kX1ITuqe8XA40g8N6pBAyVMIJitk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;x5TOhyqo7VujlgUhPa1AQc118C3sgTdSpwRPtaGM-UY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -328,6 +328,9 @@ describe("the Cut 4 frame sigils", () => {
     // comms-ux 12: the act keys and the bare status door read pono (the carrier law, research/glass-action-buttons).
     for (const live of ["<<~ lares>>", "<<~ lares get=`Room 4`>>", "<<~ lares act=`lar:///lares.lararium.status` mu=`?0`>>", "<<~ lares rename=`a` to=`b` emote=`moves the card`>>"])
       expect(act.test(live), live).toBe(true);
+    // A call holds a call (course/sigil-calls-nest): act= carries the door's call, the canonical, colon and bare spellings alike.
+    for (const nested of ["<<~ lares act=<<~ lar engine.floor.pins act=`status`>> >>", "<<~ lares act=<<~ lar://engine.filter.watches filter=`[tag[x]]`>> >>", "<<~ lares act=<<engine.filter.watches filter=`[tag[x]]`>> emote=`leans in`>>"])
+      expect(act.test(nested), nested).toBe(true);
   });
 
   test("★ sigil-wai.tid stands as the wikispace conditional's head, and its example matches its pattern ★", () => {

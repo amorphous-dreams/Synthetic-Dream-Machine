@@ -23,8 +23,8 @@ type: text/vnd.tiddlywiki
 
 \procedure ~set(lares mode mood mu stance aperture ooda-ha drift-ward from to note)
 \whitespace trim
-~ set&#32;{{{ [<lares>match[yield]then<set-yield>] :else[<lares>match[steer]then<set-steer>] :else[<set-aim>] +[enlist-input[]]
+~ set&#32;<$text text={{{ [<lares>match[yield]then<set-yield>] :else[<lares>match[steer]then<set-steer>] :else[<set-aim>] +[enlist-input[]]
 :filter[getvariable[]!is[blank]]
 :map[getvariable[]addprefix[=`]addprefix<currentTiddler>addsuffix[`]]
-+[join[ ]] }}}&#32;{{{ [<note>!is[blank]addprefix[note=`]addsuffix[`]] }}}
++[join[ ]] }}}/>&#32;<$text text={{{ [<note>!is[blank]addprefix[note=`]addsuffix[`]] }}}/>
 \end

@@ -190,7 +190,7 @@ GUARDS promote-kahua-offering e2e kahua-founding-stage promote-probe promotion-p
 
 SEAM floor-fleet-hearth
 MOVES floor-fleet-hearth m floor-* fleet-* hearth-floor-pins* place-floor-pin* genesis-*
-MOVES floor-fleet-hearth n floor-* fleet-* hearth-* genesis-* commands/floor* commands/fleet-join*
+MOVES floor-fleet-hearth n floor-* fleet-* hearth-* genesis-* seed-follow* commands/floor* commands/fleet-join*
 MOVES floor-fleet-hearth c commands/floor* commands/fleet* floor-cure*
 GUARDS floor-fleet-hearth e2e fleet-join herm-floor arrival-surfaces.e2e
 GUARDS floor-fleet-hearth node-e2e floor-user-wiki-refuses fleet-join-dial
