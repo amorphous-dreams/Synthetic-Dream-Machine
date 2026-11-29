@@ -20,7 +20,7 @@ import { RecordingDocument, RecordingNode, cameraContainer, cameraDocument, fire
 import { toBlocks, toLabelHtml, toText, type Block } from "./recording-serialisers.js";
 import { mountCamera } from "./tw5-camera.js";
 import { registerActionReactors, makeTw5Deserializer } from "./action-handler.js";
-import { VerbTable, makeCallReactor, type VerbContext } from "./verb-dispatcher.js";
+import { VerbTable, makeCallReactor, callHostNow, type VerbContext } from "./verb-dispatcher.js";
 import { callReaderOf, type MacroCallParse } from "./modules/call.js";
 import { checkFilter, pageFilterAnswer, type FilterRow } from "./filter-page.js";
 import { filtersText, houseFilterWikiOf } from "./house-filters.js";
@@ -596,6 +596,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         const reactor = makeCallReactor(verbTable(ctx, msg.portId), {
           readerOf: () => callReaderOf($tw.wiki),
           parse: $tw.utils?.parseMacroInvocationAsTransclusion?.bind($tw.utils),
+          now: callHostNow,
         });
         const sigil = subject.trimStart().startsWith("<<");
         answered(await reactor({ ...(sigil ? { sigil: subject } : { verb: subject }), params, surface: "tw5" }, { daemon: ctx.composite, invocation, cap }));

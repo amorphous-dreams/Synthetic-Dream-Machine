@@ -333,9 +333,10 @@ export function cliValuesOf(address: string, word: string, params: Readonly<Reco
  * or that its skin row `omits/`, takes no value there). Defaults fill first (a `one-of` member's default only where no member
  * rides); then `needs/` holds. Answers the params in neutral names, defaults filled.
  */
-export function bindCall(reader: CallReader, address: string, carrier: string, word: string, params: Readonly<Record<string, unknown>>, surface: AffordSurface = "console"): Record<string, unknown> {
+export function bindCall(reader: CallReader, address: string, carrier: string, word: string, params: Readonly<Record<string, unknown>>, surface: AffordSurface = "console", now?: () => string): Record<string, unknown> {
   const omitted = skinOmits(skinRow(skinRows(reader.textOf, carrier), surface));
-  const rows = takesRows(reader.textOf, carrier).filter((r) => argOnSurface(r, surface, omitted));
+  const all = takesRows(reader.textOf, carrier);
+  const rows = all.filter((r) => argOnSurface(r, surface, omitted));
   const names = new Set(rows.map((r) => r.name));
   for (const key of Object.keys(params)) {
     if (names.has(key)) continue;
@@ -352,6 +353,13 @@ export function bindCall(reader: CallReader, address: string, carrier: string, w
     const choice = groupOf(row, "one-of");
     if (choice !== null && choice.some((m) => present(m) || params[m] !== undefined)) continue;
     bound[row.name] = fallback;
+  }
+  // THE TIME OF THE ACT (the call host's clock seam): a `takes/time needs/always` arg the caller leaves unnamed reads the
+  // host's `now` once, on any surface, as testimony of when the act happened; the core reads no clock and the time decides nothing.
+  if (now !== undefined) {
+    for (const row of all) {
+      if (row.params["takes"] === "time" && row.params["needs"] === "always" && !present(row.name) && params[row.name] === undefined) bound[row.name] = now();
+    }
   }
   const seen = new Set<string>();
   for (const row of rows) {
@@ -450,9 +458,9 @@ function takesCells(reader: CallReader, carrier: string): HasRow[] {
 }
 
 /** RESOLVE AND BIND: the whole plan, read over the live stack; a `mu` param meets the carrier's cells. */
-export function planCall(reader: CallReader, word: string, params: Readonly<Record<string, unknown>> = {}, surface: AffordSurface = "console"): CallPlan {
+export function planCall(reader: CallReader, word: string, params: Readonly<Record<string, unknown>> = {}, surface: AffordSurface = "console", now?: () => string): CallPlan {
   const { address, carrier } = resolveCall(reader, word, params);
-  const bound = bindCall(reader, address, carrier, word, params, surface);
+  const bound = bindCall(reader, address, carrier, word, params, surface, now);
   const mu = bound["mu"] === undefined ? undefined : muOfCall(reader, carrier, word, bound);
   const aperture = bound["aperture"] === undefined ? undefined : apertureOfCall(word, bound);
   const handler = handlerOf(reader, carrier, surface);
