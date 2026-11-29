@@ -94,8 +94,12 @@ async function stand(door: (parsed: unknown, sock: Socket) => boolean, rest: Pla
   composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(workingHandle as never, wikiSlotUri("daemon", "working")), writable: true });
   const claim: StoreClaim & { readonly holder: "vessel" } = await claimStore(dir, { holder: "vessel" });
   const front: UdsFront = serveUdsFront({ claim, onFrame: door });
+  // The vessel's answer store (memory alone): what it holds counts beside the documents, so a leak into it reads too.
+  const answers = answersFor(daemonHandle);
+  const held = new Map<string, unknown>();
+  answers.subscribe((change) => { if (change.record) held.set(change.title, change.record); else held.delete(change.title); });
   front.attach(makeUdsSeat({
-    standing: null, answers: answersFor(daemonHandle), claim, repo, timeoutMs: 2_000,
+    standing: null, answers, claim, repo, timeoutMs: 2_000,
     // The worker lands a verb's OUTPUT in its outcome, stamped with its input digest, as the dispatcher's `writeOutcome` does.
     placeVerb: (o) => {
       const p = o as Placed;
@@ -125,9 +129,9 @@ async function stand(door: (parsed: unknown, sock: Socket) => boolean, rest: Pla
     planeText: () => JSON.stringify(personaHandle.doc()),
     /** Another face's plane, as one text. */
     otherPlaneText: () => JSON.stringify(otherFaceHandle.doc()),
-    /** Every tiddler of both documents, by title, as one text. */
-    text: () => JSON.stringify([daemonHandle.doc(), workingHandle.doc()]),
-    titles: () => [...Object.keys(daemonHandle.doc().tiddlers ?? {}), ...Object.keys(workingHandle.doc().tiddlers ?? {})],
+    /** Every tiddler of both documents and every answer the vessel holds, by title, as one text. */
+    text: () => JSON.stringify([daemonHandle.doc(), workingHandle.doc(), Object.fromEntries(held)]),
+    titles: () => [...Object.keys(daemonHandle.doc().tiddlers ?? {}), ...Object.keys(workingHandle.doc().tiddlers ?? {}), ...held.keys()],
     async down() { front.close(); await claim.release(); rmSync(dir, { recursive: true, force: true }); },
   };
 }

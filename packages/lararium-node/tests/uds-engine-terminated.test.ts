@@ -65,7 +65,7 @@ async function withChannel(run: (rig: Rig) => Promise<void>): Promise<void> {
   const engine = createEngineWatch(() => new Date("2026-11-22T10:34:00.000Z"));
   let dead = false;
   let reads = 0;
-  // THE INJECTED FAULT: the control store's read throws the terminated binding's own words while `dead` holds.
+  // THE INJECTED FAULT: the answer store's read throws the terminated binding's own words while `dead` holds.
   const control = answerStore();
   const get = control.get.bind(control);
   control.get = async (title: string) => { reads += 1; if (dead) throw new Error("Module terminated"); return get(title); };
@@ -77,7 +77,7 @@ async function withChannel(run: (rig: Rig) => Promise<void>): Promise<void> {
       const p = o as Placed;
       placed.push(p);
       const outcome = concludeVerb({ requestId: p.requestId, verb: p.verb, status: "done", cause: "test-worker", batchMode: "best-effort", results: { summary: { ok: true } } });
-      handle.change((doc) => { doc.tiddlers[outcome.tiddler.title] = outcome as unknown as LarDoc["tiddlers"][string]; });
+      void control.put(outcome, { kind: "lares-verb", requestId: p.requestId });
       answerRingOf(control).put(outcome);
     },
     claim,

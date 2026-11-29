@@ -36,7 +36,7 @@ describe("the lease-epoch fence's wiring", () => {
 
   test("★ operator-daemon-behavior.ts ALSO threads it into the boot-time bootDaemonKeyhive call (Binding Gate door) ★", () => {
     const src = KEYHIVE_SRC("operator-daemon-behavior.ts");
-    expect(src).toMatch(/bindingGateLease\s*=\s*await readLeaseEpoch\(ctx\.control\)/);
+    expect(src).toMatch(/bindingGateLease\s*=\s*await readLeaseEpoch\(ctx\.vesselState\)/);
     expect(src).toMatch(/bindingGateLease\.kind\s*===\s*"epoch"\s*\?\s*\{\s*expectedEpoch:\s*bindingGateLease\.n/);
   });
 

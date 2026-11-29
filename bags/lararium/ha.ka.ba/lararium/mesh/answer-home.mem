@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/answer-home"
 role          = "code-meme: a verb's answers wait in the vessel's memory (the answer store and the answer ring), and the vessel's standing reads off the secret home's custody"
 source-file   = "packages/lararium-mesh/src/answer-home.ts"
-source-sha256 = "sha256:c90d21165841f16b9fe2c242cd96f4f517023d924bf41a033d1768e7dda69921"
+source-sha256 = "sha256:062e80805ad15199787b643e7761cedc0f7485b98c629b30bdfd50ca7f79b05c"
 title         = "lar:///ha.ka.ba/lararium/mesh/answer-home"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/answer-home"
@@ -25,7 +25,7 @@ uri-path      = "ha.ka.ba/lararium/mesh/answer-home"
 
 !! DAM checklist (control-burn#1)
 
-The vessel's control document retired whole (operator, 2026-11-28: "The 'control document' retires completely (early alpha owes no backwards compatibility)"). Each family it held moved to the home that owns it, or burned where nothing read it. The "pono?" column records what the burn SAW; it prescribes no change.
+No control document stands in the vessel. Each family stands in the home that owns it, and a family nothing reads holds no home. The "pono?" column records what the burn SAW; it prescribes no change.
 
 |!family |!its home now |!moved by |!pono? (seen) |
 | summons (remote verb transport) | burned | control-rest (`e1ec2786e`) | Nothing in the runtime wrote one: early alpha holds no remote peer. |
@@ -56,6 +56,6 @@ The vessel's control document retired whole (operator, 2026-11-28: "The 'control
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HTeKI-tPQR_QpcxNVAb2Q2mXrs0Vq2wqCogOWtZxnbE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KiE4DmpZiDb11EZgTjhUtQ7qw3zJ1saOS3LsbKfqHCE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

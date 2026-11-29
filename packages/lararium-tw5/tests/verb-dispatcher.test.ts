@@ -76,9 +76,9 @@ function makeDaemon(): CompositeStore {
   return composite;
 }
 
-/** The daemon composite (holding no ledger) beside the control store the ledger rests in. */
+/** The daemon composite (holding no ledger) beside the answer store the ledger rides. */
 function makeStores(): { daemon: CompositeStore; control: CompositeStore } {
-  return { daemon: makeDaemon(), answers: memoryAnswerStore() };
+  return { daemon: makeDaemon(), control: memoryAnswerStore() };
 }
 
 /** Flush N real macrotask turns — the dispatcher's getLive→dedup→writeOutcome chain crosses a

@@ -1694,7 +1694,6 @@
   "tests/uds-peer-bind.test.ts": 1,
   "tests/uds-seat-proposes-never-lifts.test.ts": 0.8,
   "tests/uds-session-door.test.ts": 0.2,
-  "tests/uds-session-fault.test.ts": 0.2,
   "tests/uds-session-pipeline.test.ts": 0.2,
   "tests/uds-session-receipts.test.ts": 0.3,
   "tests/uds-session-socket.test.ts": 0.2,
