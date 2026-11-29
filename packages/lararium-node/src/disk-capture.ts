@@ -68,7 +68,7 @@ export interface DiskCaptureDeps {
   /**
    * THE BAG'S OWN RECORDS, for household canon at its source (`MovedFile.canon`): the record a bag holds under a title (null
    * where it holds none), and one act that writes the records a canon file says into that bag and removes the family records
-   * the file no longer says. Absent, a canon file's words take the ordinary road.
+   * the file omits. Absent, a canon file's words take the ordinary road.
    */
   readonly bag?: {
     get(bagId: string, title: string): Promise<Fields | null>;
@@ -151,7 +151,7 @@ async function captureNow(deps: DiskCaptureDeps, moved: MovedFile): Promise<Capt
   const omitted = deps.wiki.titles().filter((title) => (title === uri || title.startsWith(`${uri}#`)) && !said.has(title) && !title.startsWith("Draft of "));
 
   // HOUSEHOLD CANON AT ITS SOURCE: the checkout holds the bag's newest words (the household reads live canon), so they land
-  // in the bag's own records whatever moved beside them, and the family records the file no longer says leave the bag. No
+  // in the bag's own records whatever moved beside them, and the family records the file omits leave the bag. No
   // draft stands: a draft the records then wrote over would put older words back over the checkout.
   if (moved.canon === true && deps.bag !== undefined) {
     const bag = deps.bag;
