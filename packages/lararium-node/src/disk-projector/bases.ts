@@ -18,11 +18,26 @@ export function docOf(core: ProjectorCore, bagId: string): string | undefined {
   return core.documentOf?.(bagId) || undefined;
 }
 
-/** Whether a base names ANOTHER document than the one this composition reads for the bag: such a base vouches for nothing here. */
+/**
+ * Whether a base names ANOTHER document than the one this composition reads for the bag: such a base vouches for nothing here.
+ * A composition that names NO document for the bag (it mounts none: a wiki that reads `lares` through its oracle floor) reads
+ * every base naming one as another's: the Synced tree is the house's one tree, and a sibling island's agreement proves nothing
+ * about records this composition never held.
+ */
 export function otherDocument(core: ProjectorCore, bagId: string, base: SyncedBase | null): boolean {
   if (base === null || base.doc === undefined) return false;
   const mine = docOf(core, bagId);
-  return mine !== undefined && base.doc !== mine;
+  return mine === undefined ? core.documentOf !== undefined : base.doc !== mine;
+}
+
+/**
+ * WHETHER THIS COMPOSITION MOUNTS THE BAG a mirror reflects. A grant may name a mirror over a bag the island's composition
+ * holds no layer of (every recipe designates `lares` and `lararium`, and a wiki that reads `lares` through its oracle floor
+ * mounts no live `lares` layer): such a mirror holds no records here, so its projector neither writes there nor unlinks a
+ * file there. The bag's own island mirrors it. With no layer door the projector reads every mirror as mounted.
+ */
+export function mountsBag(core: ProjectorCore, bagId: string): boolean {
+  return core.layerIndexOf === undefined || core.layerIndexOf(bagId) >= 0;
 }
 
 /**

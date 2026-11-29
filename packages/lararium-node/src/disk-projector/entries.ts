@@ -33,7 +33,9 @@ export interface OrphanWiki {
  * ONE FILE A HAND MOVED, as the projector hands it to the capture door (`LarDiskProjectorOptions.capture`): the bag and the
  * carrier, the path and the hash of the bytes that stand there, the base that stood at that path (what this projector last
  * wrote or last saw captured), the hash of the render the records hold now (null where the records hold no such carrier),
- * and `behind` where the records lost the history that base read (the file then holds the newer words).
+ * and `behind` where the records lost the history that base read (the file then holds the newer words). `canon` marks a file
+ * in a canon source root (`BagMirrorConfig.canonSource`): the household reads live canon, so its words land as the bag's own
+ * save whatever moved beside them, and never stand as drafts the records then write over.
  */
 export interface MovedFile {
   readonly bagId: string;
@@ -43,10 +45,12 @@ export interface MovedFile {
   readonly base: { readonly disk: string; readonly records: string } | null;
   readonly records: string | null;
   readonly behind?: true;
+  readonly canon?: true;
 }
 
-/** What the capture door did with a moved file: its words landed in the records, stood as parallel drafts, or did not land (and why). */
-export type CaptureOutcome = { readonly kind: "landed" } | { readonly kind: "drafted"; readonly drafts: readonly string[] } | { readonly kind: "refused"; readonly why: string };
+/** What the capture door did with a moved file: its words landed in the records (`wrote` counts the records that took
+ *  words, where the door counts them), stood as parallel drafts, or did not land (and why). */
+export type CaptureOutcome = { readonly kind: "landed"; readonly wrote?: number } | { readonly kind: "drafted"; readonly drafts: readonly string[] } | { readonly kind: "refused"; readonly why: string };
 
 /** Read a file and compare it byte-for-byte against `body`; a missing or
  *  unreadable file reads as unequal (the caller then writes). */
