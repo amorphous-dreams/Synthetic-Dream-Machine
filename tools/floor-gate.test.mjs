@@ -17,7 +17,7 @@ const PLAN = [
 ];
 
 /** A fake spawn over a planted repo: git reads answer from the state; every call lands in `calls`; `red` names steps that exit 3. */
-function fakeRepo({ red = [], developAfter = BASE, pushStatus = 0, remote = HEAD, dirtyAfter = false, wrote = "" } = {}) {
+function fakeRepo({ red = [], developAfter = BASE, pushStatus = 0, remote = HEAD, dirtyAfter = false, wrote = "", conflicts = "" } = {}) {
   const calls = [];
   let fetches = 0;
   const sh = (cmd, args, opts = {}) => {
@@ -32,11 +32,12 @@ function fakeRepo({ red = [], developAfter = BASE, pushStatus = 0, remote = HEAD
       if (rest[0] === "HEAD^{tree}") return ok(`${TREE}\n`);
       return ok(`${HEAD}\n`);
     }
+    if (verb === "diff" && rest.includes("--diff-filter=U")) return ok(conflicts);
     if (verb === "diff" && rest[0] === "--name-only" && rest[1] === "HEAD") return ok(wrote);
     if (verb === "diff") return ok("packages/lares-cli/tests/x.test.ts\n");
     if (verb === "status") return ok(dirtyAfter ? " M packages/x.ts\n" : "");
     if (verb === "ls-files") return ok("");
-    if (verb === "merge") return { status: red.includes("merge") ? 1 : 0, stdout: "", stderr: "" };
+    if (verb === "merge") return { status: red.includes("merge") || conflicts ? 1 : 0, stdout: "", stderr: "" };
     if (verb === "push") return { status: pushStatus, stdout: "", stderr: "" };
     if (verb === "ls-remote") return ok(`${remote}\trefs/heads/develop\n`);
     return ok();
@@ -187,4 +188,23 @@ test("houseRoot: LARES_HOUSE from the environment, a relative one names none", (
   assert.equal(houseRoot({ LARES_HOUSE: "/h", HOME: "/nonexistent" }), "/h");
   assert.equal(houseRoot({ LARES_HOUSE: "rel/h", HOME: "/nonexistent" }), "");
   assert.equal(houseRoot({ HOME: "/nonexistent" }), "");
+});
+
+test("RED a merge conflicting only in build-written files takes develop's side, concludes, and the run continues", () => {
+  const repo = fakeRepo({ conflicts: "packages/lararium-tw5/plugins/lares-lararium.json\ngenesis/unbaked.json\n" });
+  const { r, said } = run(repo);
+  assert.equal(r.code, 0);
+  assert.ok(repo.calls.includes("git checkout --theirs -- packages/lararium-tw5/plugins/lares-lararium.json genesis/unbaked.json"));
+  assert.ok(repo.calls.some((c) => c.startsWith("git commit --no-edit")));
+  assert.ok(said.some((l) => /^merge: generated conflicts resolved \(2\)/.test(l)));
+  assert.ok(repo.calls.includes("pnpm build"), "the build step did not run after the resolved merge");
+});
+
+test("RED a mixed conflict refuses, naming the non-generated path, and takes no side", () => {
+  const repo = fakeRepo({ conflicts: "genesis/unbaked.json\npackages/lares-cli/src/x.ts\n" });
+  const { r, said } = run(repo);
+  assert.equal(r.code, 1);
+  assert.ok(said.some((l) => l.includes("packages/lares-cli/src/x.ts") && !l.includes("unbaked")));
+  assert.ok(!repo.calls.some((c) => c.startsWith("git checkout --theirs")));
+  assert.ok(!repo.calls.includes("pnpm build"));
 });
