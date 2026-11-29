@@ -42,8 +42,7 @@
 import { getConflicts } from "@automerge/automerge";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { ownEntry, plainValue } from "./stored-value.js";
-import { formOf } from "./field-form.js";
-import { isContainer } from "./field-form-structure.js";
+import { formOf, isContainer } from "./field-form.js";
 
 /** What a doc store raises when a change leaves concurrent values standing on a record. */
 export interface ParallelDraftsChange {
@@ -141,6 +140,10 @@ export function readParallelDrafts(tiddlers: unknown, title: string): LarTiddler
     // Field conflicts: concurrent assignments to one field of one shared record.
     const tiddler = record.tiddler;
     const liveFields = plain(tiddler) as Record<string, unknown>;
+    // Which fields stand in conflict. A members or structure field whose every concurrent value is a container (two vessels
+    // each created it) folds into one by the store (`automerge-doc-store/fold.ts`): the form names the intent, so it raises
+    // no draft.
+    const conflictedOps = new Map<string, Array<[string, unknown]>>();
     for (const field of Object.keys(liveFields)) {
       const ops = getConflicts(tiddler as never, field as never) as Conflicts;
       if (!ops || Object.keys(ops).length < 2) continue;
@@ -148,10 +151,12 @@ export function readParallelDrafts(tiddlers: unknown, title: string): LarTiddler
       // much as arbitrating where something does.
       const values = Object.values(ops).map(plain);
       if (values.every((v) => same(v, values[0]))) continue;
-      // A members field whose every concurrent value is a list (two vessels each created it) folds into one by the store
-      // (`automerge-doc-store/fold.ts`): the form names the intent, so it raises no draft.
-      if (formOf(liveFields, field) === "members" && values.every(isContainer)) continue;
-      for (const [opId, value] of Object.entries(ops)) {
+      const form = formOf(liveFields, field);
+      if ((form === "members" || form === "structure") && values.every(isContainer)) continue;
+      conflictedOps.set(field, Object.entries(ops));
+    }
+    for (const [field, ops] of conflictedOps) {
+      for (const [opId, value] of ops) {
         const actor = actorOf(opId);
         let draft = draftByOp.get(opId);
         if (!draft) {

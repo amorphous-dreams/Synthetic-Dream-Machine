@@ -27,16 +27,17 @@ export type MutableLarTiddlerRecord = {
  * arrives as TW5's string or a `Date`, a members field by its list, an immutable scalar as its string. `name` names the
  * record field (undefined for a `meta` key, compared as it stands).
  */
-function _contentOf(name: string | undefined, value: unknown): unknown {
+function _contentOf(name: string | undefined, value: unknown, fields?: Record<string, unknown>): unknown {
   const plain = plainValue(value);
-  return name === undefined ? plain : compareValue(name, plain);
+  return name === undefined ? plain : compareValue(name, plain, fields);
 }
 
 function _contentValue(record: StoredLarRecord): unknown {
   const raw = record as { tiddler: Record<string, unknown>; meta?: { deleted?: unknown } };
+  const fields = plainValue(raw.tiddler) as Record<string, unknown>;
   const tiddler = Object.fromEntries(Object.entries(raw.tiddler)
     .filter(([key]) => key !== "$origin-bag")
-    .map(([key, value]) => [key, _contentOf(key, value)]));
+    .map(([key, value]) => [key, _contentOf(key, value, fields)]));
   return { tiddler, deleted: raw.meta?.deleted === true };
 }
 
@@ -45,9 +46,9 @@ export function contentEquals(cur: StoredLarRecord, rec: LarTiddlerRecord): bool
 }
 
 /** Same value in the doc's medium: the stored side unwraps first, a list or map compares by its JSON form. */
-export function sameValue(name: string | undefined, stored: unknown, next: unknown): boolean {
-  const current = _contentOf(name, stored);
-  const wanted = _contentOf(name, next);
+export function sameValue(name: string | undefined, stored: unknown, next: unknown, fields?: Record<string, unknown>): boolean {
+  const current = _contentOf(name, stored, fields);
+  const wanted = _contentOf(name, next, fields);
   if (current === wanted) return true;
   if (current === null || wanted === null || typeof current !== "object" || typeof wanted !== "object") return false;
   return canonicalJson(current) === canonicalJson(wanted);
@@ -78,7 +79,7 @@ export function mergeRecord(target: MutableLarTiddlerRecord, record: LarTiddlerR
     if (key !== "$origin-bag" && !hasOwnEntry(record.tiddler, key)) delete t[key];
   }
   for (const [key, raw] of Object.entries(record.tiddler)) {
-    if (hasOwnEntry(t, key) && sameValue(key, t[key], raw)) continue;
+    if (hasOwnEntry(t, key) && sameValue(key, t[key], raw, record.tiddler)) continue;
     writeField(t, record.tiddler, key, raw, based);
   }
 

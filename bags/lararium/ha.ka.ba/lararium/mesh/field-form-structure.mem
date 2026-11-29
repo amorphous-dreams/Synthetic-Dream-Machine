@@ -7,9 +7,9 @@
 cacheable     = true
 heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/field-form-structure"
-role          = "code-meme: the engine-free helpers the container forms share"
+role          = "code-meme: the structure form, where TW5's type mark makes a tiddler's text a list or a map"
 source-file   = "packages/lararium-mesh/src/field-form-structure.ts"
-source-sha256 = "sha256:348ea1f587dc8a2864fd07af06b2bb3dccbc80c0ae82e27ce95804fcf91d62c8"
+source-sha256 = "sha256:e3bc853dc2853a26db3a453ad9bc8ef89b9c2adafefd45977da4b61f072e5921"
 title         = "lar:///ha.ka.ba/lararium/mesh/field-form-structure"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/field-form-structure"
@@ -17,7 +17,7 @@ uri-path      = "ha.ka.ba/lararium/mesh/field-form-structure"
 
 <<~ ahu slot=`#/purpose`>>
 
-`isContainer` and `canonicalJson` serve the container forms: whether a value rests as a list or a map, and one key-sorted JSON spelling of a content. Landing 3c adds the structure form's parse and render beside them. DAM seen: no clock, no state, no import; the wiki's packed modules load it where no engine runs.
+The structure form: a tiddler whose `type` TW5 reads as data rests its `text` as Automerge JSON. `structureKind` reads TW5's own type mark (`application/json`, `application/x-tiddler-dictionary`); `parseStructure` answers the container or nothing; `renderStructure` and `structureText` render one canonical text (keys sorted, JSON compact), so a record read and a record sent compare by one render. A plugin tiddler (TW5's `plugin-type` mark) holds its text whole, and a text TW5's parser would lose rests a register string. The pono (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/merge-grain`>>) states the form. DAM seen: a JSON text re-renders in one canonical spelling, so the bytes of a non-plugin JSON tiddler change on its first read; no clock, no state, no import.
 
 <<~/ahu>>
 
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/field-form-structure"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zAtW37CxWW695su82hMVSZSNxZXG11sMRQyyoMofadY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;XCgeaxpTXccBBS94dWqJvlh1VwIHW6hqDDSOYhy-Vz0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

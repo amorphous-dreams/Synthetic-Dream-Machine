@@ -2,7 +2,7 @@
  * automerge-doc-store/fold — THE CONTAINER FOLD (landing 3b of research/tw5-field-forms-crdt-bindings; a shard of
  * `automerge-doc-store.ts`).
  *
- * Two vessels that each create a members field (a first tag) at once leave two
+ * Two vessels that each create a members field (a first tag) or a structure text (a first history) at once leave two
  * container objects on one key: Automerge keeps the winner live and the other as a conflict op. The form names the intent
  * (both vessels meant "add these members"), so this is no conflict to surface: the losing container's items fold into the
  * winner by a splice, and no draft stands. Any island may fold; the winner reads alike everywhere, every island splices the
@@ -50,7 +50,7 @@ export function foldsOwed(fields: Fields, only?: ReadonlySet<string>): string[] 
   for (const key of Object.keys(fields)) {
     if (only !== undefined && !only.has(key)) continue;
     const form = formOf(fields, key);
-    if (form !== "members") continue;
+    if (form !== "members" && form !== "structure") continue;
     const containers = containersOn(fields, key);
     if (containers === undefined) continue;
     const winner = new Set(itemsOf(fields[key]).map(([id]) => id));

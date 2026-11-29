@@ -7,7 +7,9 @@
  * registers five `tiddlerfield` modules (`boot/boot.js`), and their `parse` names four forms:
  *   - INSTANT     `created`, `modified`: `parseDate` holds a `Date`;
  *   - MEMBERS     `tags`, `list`: `parseStringArray` holds a `string[]`;
- *   - CHARACTERS  the `text` of a record holding `draft.of` (`tiddler.isDraft()`): the one form no module carries;
+ *   - CHARACTERS  the `text` of a record holding `draft.of` (`tiddler.isDraft()`): a form no module carries;
+ *   - STRUCTURE   the `text` of a tiddler whose `type` TW5 reads as data (`application/json`, a dictionary): a list or a
+ *                 map (`field-form-structure.ts`);
  *   - REGISTER    every other field (`color`'s module parses nothing): a string, last writer wins at the field.
  * The form reads off a DECLARATION (a field module's `parse`, probed by what it answers), never off a value's shape, so a
  * plugin that registers a list-parsing field module brings its field into members by TW5's own affordance
@@ -16,11 +18,14 @@
  *
  * This module also holds the engine-free port of the boot field modules' parse and stringify (`parseDate`,
  * `stringifyDate`, `parseTitleList`, `stringifyList`), which `carrier-form.ts` reads for the carrier bytes. It imports
- * nothing: the read door, the wiki's packed modules and every node door load it where no engine runs.
+ * only its engine-free sibling `field-form-structure.ts`: the read door, the wiki's packed modules and every node door load it where no engine runs.
  */
 
-/** The four forms a field rests in. */
-export type FieldForm = "register" | "instant" | "members" | "characters";
+import { isContainer, renderStructure, structureKind, structureText } from "./field-form-structure.js";
+export { STRUCTURE_TYPES, isContainer, parseStructure, renderStructure, structureKind, structureText } from "./field-form-structure.js";
+
+/** The five forms a field rests in. */
+export type FieldForm = "register" | "instant" | "members" | "characters" | "structure";
 
 /** A `tiddlerfield` module as TW5 registers it: its `parse` names the form. */
 export interface FieldModule { readonly parse?: (value: unknown) => unknown }
@@ -60,10 +65,12 @@ export function formsOfModules(modules: Readonly<Record<string, FieldModule>>): 
 
 /**
  * The form `name` rests in on a record holding `fields`: the draft's `text` takes characters (`tiddler.isDraft()`: the record
- * holds `draft.of`), every other field the form its module declares, a register where none does.
+ * holds `draft.of`), the `text` of a tiddler whose `type` TW5 reads as data (`application/json`, a dictionary) takes
+ * structure, every other field the form its module declares, a register where none does.
  */
 export function formOf(fields: { readonly [field: string]: unknown } | null | undefined, name: string, forms: Readonly<Record<string, FieldForm>> = BOOT_FIELD_FORMS): FieldForm {
   if (name === "text" && fields != null && Object.prototype.hasOwnProperty.call(fields, "draft.of")) return "characters";
+  if (name === "text" && structureKind(fields) !== undefined) return "structure";
   return Object.prototype.hasOwnProperty.call(forms, name) ? forms[name]! : "register";
 }
 
@@ -161,7 +168,8 @@ export function vmValue(name: string, raw: unknown): unknown {
  * A field's value as TW5's `isEqual` compares it: an instant by its time, a members field by its list as the read door
  * reads it (a doubled member once), anything else as is.
  */
-export function compareValue(name: string, raw: unknown): unknown {
+export function compareValue(name: string, raw: unknown, fields?: { readonly [field: string]: unknown }): unknown {
+  if (name === "text" && fields !== undefined && (isContainer(raw) || structureKind(fields) !== undefined)) return structureText(fields, raw);
   const vm = readValue(name, vmValue(name, raw));
   return isDate(vm) ? vm.getTime() : vm;
 }
@@ -179,6 +187,17 @@ export function readValue(name: string, stored: unknown): unknown {
     return [...(parseTitleList(Array.isArray(stored) ? stringifyList(stored) : stored) ?? [])];
   }
   return stored;
+}
+
+/**
+ * A stored record's fields as the read door hands them on, in the VM's form: each field through `readValue`, and a `text` that
+ * rests as a container (the structure form) rendered back to TW5's text by the record's `type`. Edits `fields` in place.
+ */
+export function readFields(fields: Record<string, unknown>): Record<string, unknown> {
+  for (const key of Object.keys(fields)) fields[key] = readValue(key, fields[key]);
+  const text = fields["text"];
+  if (isContainer(text)) fields["text"] = renderStructure(structureKind(fields), text);
+  return fields;
 }
 
 // ── THE MEMBERS FORM'S WRITE OP ──────────────────────────────────────────────────────────────────────────────────────
