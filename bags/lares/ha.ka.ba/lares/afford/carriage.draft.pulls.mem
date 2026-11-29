@@ -29,7 +29,7 @@ The verb first asks the vessel which bags hold the tiddler (a title no bag holds
 
 ```memetic-wikitext
 <<has entity=`example` name=`pull-a-draft` params=`uri/lar:///ha.ka.ba/lares/docs/pono/example ~ copy the tiddler into the active wiki's draft`>>
-<<has entity=`example` name=`pull-into-a-bag` params=`uri/lar:///ha.ka.ba/lares/docs/pono/example to/lar:///ha.ka.ba/wikis/lares/working ~ copy it into the draft bag named`>>
+<<has entity=`example` name=`pull-into-a-bag` params=`uri/lar:///ha.ka.ba/lares/docs/pono/example to/lar:///ha.ka.ba/wikis/daemon/draft ~ copy it into the draft bag named`>>
 ```
 
 <<~/ahu>>
@@ -105,6 +105,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;TgUw0JMmf6xWwngGkV_fc65SF45Dw0_giU6YSfuDtx8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;j9suzOQQJpJIeVxr7Ckxdw7BEj61sjCr-21_S49WVD0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

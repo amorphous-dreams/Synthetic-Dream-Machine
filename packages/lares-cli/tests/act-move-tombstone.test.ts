@@ -80,7 +80,7 @@ describe("lares lar:///carriage.bag.moves carrying a tombstone", () => {
     for (const shadow of [true, "true", "yes"]) {
       let output = "";
       const write = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => { output += String(chunk); return true; });
-      expect(await door.run(actArgs([]), { title: T, from: WORKING, to: CANON, shadow }, null)).toBe(0);
+      expect(await door.run(actArgs([]), { title: T, from: WORKING, to: CANON, shadow, yes: true }, null)).toBe(0);
       expect(JSON.parse(output).ok).toBe(true);
       expect(h.calls.at(-1)?.args).toMatchObject({ args: { shadow: true } });
       write.mockRestore();
