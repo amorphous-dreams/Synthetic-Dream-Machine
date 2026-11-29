@@ -52543,7 +52543,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/library.index.writes"
     },
     "lar:///library.oracle.speaks": {
-      "bcc": "ni:///sha-256;BWKKUd37p_V7dQPcQaUeTWRkMoyrTV3H50d97DhXBDg",
+      "bcc": "ni:///sha-256;r6o_Ha3RXzkYIBSRVSfIY40nfNUcjiaXHSB5hFA5628",
       "calls": {
         "cli": [
           "lares oracle cast --recipe default --asking 'which lane lands first' --uncertain 'two lanes both ready; the floor runs one at a time'",
@@ -52825,7 +52825,7 @@
             "  console: oracle-cast"
           ],
           "#/takes": [
-            "  at <time>  the time of the cast, as testimony; the cli reads it once",
+            "  at <time>  the time of the cast, as testimony; a caller names it, or the call host stamps it once",
             "  by <kind>  the shelf consulted, library/oracles/<kind>/; its index declares the method",
             "  asking <words>  the query, named before the throw; the same words answer the same throw",
             "  uncertain <words>  the gathered uncertainty, in any words; fills #/orient at the first throw",
@@ -52863,7 +52863,7 @@
             "  $tw.lares.call(\"oracle-cast\", {\"recipe\": \"default\", \"asking\": \"which lane lands first\", \"fresh\": true})    # a person asks the same words anew",
             "",
             "Arguments:",
-            "  at <time>  the time of the cast, as testimony; the cli reads it once",
+            "  at <time>  the time of the cast, as testimony; a caller names it, or the call host stamps it once",
             "  by <kind>  the shelf consulted, library/oracles/<kind>/; its index declares the method",
             "  asking <words>  the query, named before the throw; the same words answer the same throw",
             "  uncertain <words>  the gathered uncertainty, in any words; fills #/orient at the first throw",
@@ -53000,7 +53000,7 @@
             "  console: oracle-cast"
           ],
           "#/takes": [
-            "  at <time>  the time of the cast, as testimony; the cli reads it once",
+            "  at <time>  the time of the cast, as testimony; a caller names it, or the call host stamps it once",
             "  asking <words>  the query, named before the throw; the same words answer the same throw",
             "  uncertain <words>  the gathered uncertainty, in any words; fills #/orient at the first throw",
             "  observe <pointers>  the records, hashes and branches the arm holds; fills #/observe at the first throw",
@@ -53036,7 +53036,7 @@
             "  <$action-oracle-cast recipe=\"default\" asking=\"which lane lands first\" fresh=\"yes\"/>    # a person asks the same words anew",
             "",
             "Arguments:",
-            "  at <time>  the time of the cast, as testimony; the cli reads it once",
+            "  at <time>  the time of the cast, as testimony; a caller names it, or the call host stamps it once",
             "  asking <words>  the query, named before the throw; the same words answer the same throw",
             "  uncertain <words>  the gathered uncertainty, in any words; fills #/orient at the first throw",
             "  observe <pointers>  the records, hashes and branches the arm holds; fills #/observe at the first throw",
@@ -83948,7 +83948,7 @@
       ]
     }
   },
-  "hash": "sha256-573c9ab6afce441158e6f28bcc642ab2143d75ecb0e9ca1038a8462c9e5ccdad",
+  "hash": "sha256-c30130fa6d7d9ec49dc1a13209a6a2d7a038145dde164afa6752fa55a78813bf",
   "index": {
     "cli": [
       "  lares act lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -86249,7 +86249,7 @@
     "lar:///ha.ka.ba/lares/afford/library.oracle.speaks#/skins/console": "!!! oracle-cast\n\n```memetic-wikitext\n<<has entity=`skin` name=`console` params=`spells/oracle-cast ~ the wire verb every vessel answers`>>\n```",
     "lar:///ha.ka.ba/lares/afford/library.oracle.speaks#/skins/mcp": "!!! act lar:///library.oracle.speaks\n\n```memetic-wikitext\n<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///library.oracle.speaks]] omits/realm,face,at,fresh,seed,nonce ~ the seat; names the time at the call`>>\n```",
     "lar:///ha.ka.ba/lares/afford/library.oracle.speaks#/skins/tw5": "!!! action-oracle-cast\n\n```memetic-wikitext\n<<has entity=`skin` name=`tw5` params=`spells/action-oracle-cast ~ the action widget in a wiki`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/library.oracle.speaks#/takes": "!! takes ~ container · face · at · by · asking · uncertain · observe · caster · coins · fresh · seed · nonce\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`at` params=`takes/time needs/always skins/mcp,tw5,console ~ the time of the cast, as testimony; the cli reads it once`>>\n<<has entity=`arg` name=`by` params=`takes/kind default/e-jing skins/cli,mcp,console ~ the shelf consulted, library/oracles/<kind>/; its index declares the method`>>\n<<has entity=`arg` name=`asking` params=`takes/words needs/seat ~ the query, named before the throw; the same words answer the same throw`>>\n<<has entity=`arg` name=`uncertain` params=`takes/words ~ the gathered uncertainty, in any words; fills #/orient at the first throw`>>\n<<has entity=`arg` name=`observe` params=`takes/pointers ~ the records, hashes and branches the arm holds; fills #/observe at the first throw`>>\n<<has entity=`arg` name=`caster` params=`takes/name default/operator ~ who cast, as annotation; the throw keys on the booked asker`>>\n<<has entity=`arg` name=`coins` params=`takes/six-values gate/hand ~ six line values of 6 to 9, bottom first: a person's own throw`>>\n<<has entity=`arg` name=`fresh` params=`gate/hand ~ a new throw for the same words`>>\n<<has entity=`arg` name=`seed` params=`takes/words gate/hand ~ coins drawn from these words; the record names the seed by a 16-hex digest`>>\n<<has entity=`arg` name=`nonce` params=`takes/hex gate/hand skins/mcp,tw5,console ~ minted at the word; the cli mints one for a bare cast`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/library.oracle.speaks#/takes": "!! takes ~ container · face · at · by · asking · uncertain · observe · caster · coins · fresh · seed · nonce\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`at` params=`takes/time needs/always skins/mcp,tw5,console ~ the time of the cast, as testimony; a caller names it, or the call host stamps it once`>>\n<<has entity=`arg` name=`by` params=`takes/kind default/e-jing skins/cli,mcp,console ~ the shelf consulted, library/oracles/<kind>/; its index declares the method`>>\n<<has entity=`arg` name=`asking` params=`takes/words needs/seat ~ the query, named before the throw; the same words answer the same throw`>>\n<<has entity=`arg` name=`uncertain` params=`takes/words ~ the gathered uncertainty, in any words; fills #/orient at the first throw`>>\n<<has entity=`arg` name=`observe` params=`takes/pointers ~ the records, hashes and branches the arm holds; fills #/observe at the first throw`>>\n<<has entity=`arg` name=`caster` params=`takes/name default/operator ~ who cast, as annotation; the throw keys on the booked asker`>>\n<<has entity=`arg` name=`coins` params=`takes/six-values gate/hand ~ six line values of 6 to 9, bottom first: a person's own throw`>>\n<<has entity=`arg` name=`fresh` params=`gate/hand ~ a new throw for the same words`>>\n<<has entity=`arg` name=`seed` params=`takes/words gate/hand ~ coins drawn from these words; the record names the seed by a 16-hex digest`>>\n<<has entity=`arg` name=`nonce` params=`takes/hex gate/hand skins/mcp,tw5,console ~ minted at the word; the cli mints one for a bare cast`>>\n```",
     "lar:///ha.ka.ba/lares/afford/library.shelf.lists": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/library.shelf.lists#/answers": "!! answers ~ listed\n\n```memetic-wikitext\n<<has entity=`band` name=`listed` params=`exit/0 fields/[[home collections]] ~ each collection with entries, bytes and ref`>>\n```",
     "lar:///ha.ka.ba/lares/afford/library.shelf.lists#/edges": "!! edges ~ affordance · content-resolution\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/content-resolution`>>",

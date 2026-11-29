@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-budgets`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-budgets"
+role          = "code-meme: holds the waking caps, the advisory weight and the strict guard on a slot write"
+source-file   = "packages/lararium-mesh/src/spirit-shrine/budgets.ts"
+source-sha256 = "sha256:03c22cbcd06d01dee5440d96303df42879f7abf32d2b569f0b9eddd4783d21c2"
+title         = "lar:///ha.ka.ba/lararium/mesh/spirit-shrine-budgets"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/spirit-shrine-budgets"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+The module holds the waking caps, the advisory weight and the strict guard on a slot write. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/spirit-shrine/budgets.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-budgets"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qV-WebRv_4YwFE9-pQmPUDfmuqW5M3m2ZCnbm5Cu64Y`>>
+
+<<^ code=`&#x0004;` to=`?`>>

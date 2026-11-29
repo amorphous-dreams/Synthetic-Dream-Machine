@@ -51,6 +51,7 @@ const CENSUS: ReadonlyArray<Record<string, string>> = [
   { title: "下書き 'X'", "draft.of": "X", "draft.title": "X", text: "" },
   { title: "Draft of Beer", text: "a recipe, not a draft" },
   { title: "$:/StoryList", list: "HelloThere", text: "" },
+  { title: "$:/lares/story/face", list: "HelloThere", text: "" },
   { title: "$:/state/folded/HelloThere", text: "hide" },
   { title: "$:/state/tab-sidebar", text: "$:/core/ui/SideBar/Open" },
   { title: "$:/palette", text: "$:/palettes/Vanilla" },
@@ -101,7 +102,10 @@ describe.skipIf(wikiSkip)(`lar-kind — one word for the kind of a raw tiddler${
   test("personal titles match exact view-state names and explicit state prefixes", () => {
     expect(kindOf("$:/palette")).toBe("personal");
     expect(kindOf("$:/palettes/Vanilla")).toBe("system");
-    expect(kindOf("$:/StoryList")).toBe("personal");
+    // The FACE layout's story follows the person; TW5's own `$:/StoryList` belongs to the LOCAL layout (face-story).
+    expect(kindOf("$:/lares/story/face")).toBe("personal");
+    expect(kindOf("$:/lares/history/face")).toBe("personal");
+    expect(kindOf("$:/StoryList")).toBe("system");
     expect(kindOf("$:/StoryListX")).toBe("system");
   });
 

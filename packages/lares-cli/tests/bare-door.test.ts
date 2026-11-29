@@ -10,7 +10,7 @@ import { MU_CARRY_ORDER, APERTURE_RANKS } from "@lararium/tw5";
 import { BARE_ADDRESS, FACE_PINS, HOUSE_PINS, bareAsk, cmdBare, keysLine, pinsOf, viewDoors, type HouseReaders } from "../src/commands/bare.js";
 
 const DOORS = ["rite", "bag", "wiki", "vessel", "shore"];
-const PIN_TEXT = "!! pins\n\n```memetic-wikitext\n<<~ get title=`lar:///h` aperture=`measure`>>\n<<~ lar:///engine.law.indexes>>\n```\n<<~ ahu slot=`#/x`>>\n<<has entity=`x` name=`y`>>";
+const PIN_TEXT = "!! pins\n\n```memetic-wikitext\n<<~ lares get=`lar:///h` aperture=`measure`>>\n<<~ lares act=`lar:///engine.law.indexes`>>\n```\n<<~ ahu slot=`#/x`>>\n<<has entity=`x` name=`y`>>";
 
 interface Rig { readonly readers: HouseReaders; readonly said: string[]; readonly ran: string[][]; readonly calls: Array<{ verb: string; params: Readonly<Record<string, string>> }> }
 
@@ -52,14 +52,14 @@ describe("bare `lares` reads mu=00 aperture=beat", () => {
   });
 
   test("RED: the ground answers its has line, the one status line, the pins house → face → mandate as runnable sigils, then the keys", async () => {
-    const r = rig({ facePins: "<<~ get title=`lar:///face/own`>>", mandatePins: "<<~ get title=`lar:///mandate/one`>>" });
+    const r = rig({ facePins: "<<~ lares get=`lar:///face/own`>>", mandatePins: "<<~ lares get=`lar:///mandate/one`>>" });
     expect(await cmdBare({ mandate: "lar:///m/mandate" }, r.readers, DOORS)).toBe(0);
     expect(r.said[0]).toBe(`<<~ has name=\`${BARE_ADDRESS}\` params=\`mu/00 aperture/6/beat ~ rest at beat\`>>`);
     expect(r.said[1]).toMatch(/^the house stands lit \(attach\) · checkout abc1234 · 3 behind develop · lit by: unread · faces: /);
     expect(r.said.slice(2)).toEqual([
-      "pins (house):", "  <<~ get title=`lar:///h` aperture=`measure`>>", "  <<~ lar:///engine.law.indexes>>",
-      "pins (face):", "  <<~ get title=`lar:///face/own`>>",
-      "pins (mandate lar:///m/mandate):", "  <<~ get title=`lar:///mandate/one`>>",
+      "pins (house):", "  <<~ lares get=`lar:///h` aperture=`measure`>>", "  <<~ lares act=`lar:///engine.law.indexes`>>",
+      "pins (face):", "  <<~ lares get=`lar:///face/own`>>",
+      "pins (mandate lar:///m/mandate):", "  <<~ lares get=`lar:///mandate/one`>>",
       keysLine(DOORS),
     ]);
     expect(r.ran, "the ground runs no other door").toEqual([]);
@@ -159,7 +159,8 @@ describe("bare `lares` reads mu=00 aperture=beat", () => {
   });
 
   test("the pins reader takes call sigils alone: never a has row, a slot frame or a kahea", () => {
-    expect(pinsOf(PIN_TEXT)).toEqual(["<<~ get title=`lar:///h` aperture=`measure`>>", "<<~ lar:///engine.law.indexes>>"]);
+    expect(pinsOf(PIN_TEXT)).toEqual(["<<~ lares get=`lar:///h` aperture=`measure`>>", "<<~ lares act=`lar:///engine.law.indexes`>>"]);
+    expect(pinsOf("<<~ lares emote=`sets down the cup`>>\n<<~ lares>>\n<<~ get title=`retired`>>")).toEqual([]);   // prose, the status door and a retired verb head pin nothing
     expect(pinsOf(undefined)).toEqual([]);
   });
 

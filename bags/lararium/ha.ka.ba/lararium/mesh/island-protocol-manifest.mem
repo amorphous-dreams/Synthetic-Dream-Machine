@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/island-protocol-manifest`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-manifest"
+role          = "code-meme: names the manifest a vessel delivers and the auth one lit face carries"
+source-file   = "packages/lararium-mesh/src/island-protocol/manifest.ts"
+source-sha256 = "sha256:5ce17d31f02d8f6d648a1287a567b49a5a020b22b863c1cb8f0f5cf367ba0adf"
+title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-manifest"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-manifest"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+`IslandMsg_Manifest` carries the recipe, the grants, the sync port and the daemon island's auth material. `JoinedFaceAuth` carries what one lit face adds. The module holds types alone. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/island-protocol/manifest.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/island-protocol-manifest"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;W5UFGhbW_9uXlsY9hopMkVJRkMMX3Iysp2X4El_iWRA`>>
+
+<<^ code=`&#x0004;` to=`?`>>

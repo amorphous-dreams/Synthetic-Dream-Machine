@@ -7,8 +7,9 @@
  *
  *   wikis/{slug}/temp     — volatile, in-memory, $:/temp/* lives here
  *   wikis/{slug}/draft    — "Draft of …" tiddlers, CRDT, high-churn (unsaved)
- *   wikis/{slug}/personal — operator cross-device viewing state ($:/StoryList,
- *                            $:/state/folded/*, $:/state/tab-*), CRDT. The doc a
+ *   wikis/{slug}/personal — operator cross-device viewing state (the FACE layout's
+ *                            $:/lares/story/face + $:/lares/history/face, $:/state/folded/*,
+ *                            $:/state/tab-*), CRDT; TW5's $:/StoryList rests in temp. The doc a
  *                            slot binds to is keyed per (PersonaGroup × recipe-
  *                            fingerprint) by the vessel resolver; the slot URI carries
  *                            the address, the resolver hands over the per-fingerprint doc.
@@ -59,7 +60,7 @@ export type SlotUri = string;
  *   wikis/{slug}/draft    — "Draft of …" tiddlers, CRDT, high-churn (unsaved)
  *   wikis/{slug}/working  — the SAVED live write layer, CRDT; normal edits route
  *                            here, canon publishes on a promotion MOVE (shore-law)
- *   wikis/{slug}/personal — operator cross-device viewing state ($:/StoryList,
+ *   wikis/{slug}/personal — operator cross-device viewing state ($:/lares/story/face,
  *                            $:/state/folded/*), CRDT
  */
 export type WikiSlotKind = "temp" | "draft" | "working" | "personal";

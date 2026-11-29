@@ -122,11 +122,14 @@ describe("HOUSE_IGNORED — the one list every scan, watcher and bundle honours"
 
   test("view state names the personal titles by TiddlyWiki's flattened file name, and no other system title (lar-kind weld)", () => {
     const flat = (title: string): string => `${title.replace(/^\$:\//, "$__").replace(/[/\\<>~:"|?*^]/g, "_")}.tid`;
-    for (const title of ["$:/StoryList", "$:/palette", "$:/state/folded/Room 4", "$:/state/tab-1749438307"]) {
+    for (const title of ["$:/lares/story/face", "$:/lares/history/face", "$:/palette", "$:/state/folded/Room 4", "$:/state/tab-1749438307"]) {
       expect(isPersonalTitle(title), title).toBe(true);
       expect(houseIgnored(`personal/lares/${flat(title)}`), title).not.toBeNull();
     }
     expect(houseIgnored(flat("$:/HistoryList")), "the navigator's history rides with its story").not.toBeNull();
+    // The LOCAL layout's story rests in the island's temp layer (face-story), and the house still never reads a copy back.
+    expect(isPersonalTitle("$:/StoryList")).toBe(false);
+    expect(houseIgnored(flat("$:/StoryList"))).not.toBeNull();
     for (const title of ["$:/config/lares/ProjectionFilter", "$:/state/popup/x", "$:/temp/x"]) {
       expect(isPersonalTitle(title), title).toBe(false);
       expect(houseIgnored(flat(title)), title).toBeNull();

@@ -12,8 +12,10 @@
  * house's filters only where the carrier names it. Each house name reads from the carrier where it parses (the `\function`
  * form, one-line or multi-line, or the `function` sigil) and from the floor where it does not, name by name; a `lares.`
  * function the carrier adds beyond the house set rides beside them. A filter that names a `lares.` operator nothing resolves
- * (no house function, no function the carrier adds, no filter operator module such as `lares.heads` and `lares.inbox`)
- * refuses by name, never falling through to TiddlyWiki's field operator.
+ * (no house function, no function the carrier adds, no filter operator module the wiki itself registers) refuses by name,
+ * never falling through to TiddlyWiki's field operator. The operator modules count only as the wiki's module registry holds
+ * them (`registeredHouseOperatorsOf`): a wiki booted on a house skin cut before `filters/stream` holds no `lares.heads`, and
+ * names no list declares stand in for the module.
  *
  * Meme: lar:///ha.ka.ba/lares/api/filters
  */
@@ -27,10 +29,27 @@ export const HOUSE_FILTERS_TITLE = "lar:///ha.ka.ba/lares/api/filters";
 /** The stem every house function name opens with. */
 export const HOUSE_FUNCTION_STEM = "lares.";
 /**
- * The house's filter operator MODULES (`filters/stream`): operators in their own right, which TiddlyWiki reads before any
- * function of the same name. A layer re-seats one by seating a module tiddler at its title.
+ * The house's filter operator MODULES the house skin ships (`filters/stream`): operators in their own right, which TiddlyWiki
+ * reads before any function of the same name. A layer re-seats one by seating a module tiddler at its title. This list only
+ * names the cure: a filter reaches one where the wiki registers it (`registeredHouseOperatorsOf`), never by this list.
  */
 export const HOUSE_OPERATOR_NAMES: readonly string[] = ["lares.heads", "lares.inbox", "lares.clues"];
+
+/** The module that ships each house operator module, for the refusal's words. */
+const HOUSE_OPERATOR_MODULE = "lar:///ha.ka.ba/lararium/tw5/filters/stream";
+
+/** A wiki whose filter operator registry reads (TiddlyWiki's `getFilterOperators`, every `filteroperator` module it loaded). */
+interface OperatorWiki { getFilterOperators?(): Record<string, unknown> }
+
+/**
+ * The `lares.` filter operators the wiki's module registry holds: what TiddlyWiki itself dispatches to, read from the wiki and
+ * never from prose or a declared list. Empty where the wiki reads no registry.
+ */
+export function registeredHouseOperatorsOf(wiki: OperatorWiki): string[] {
+  let ops: Record<string, unknown> | undefined;
+  try { ops = typeof wiki.getFilterOperators === "function" ? wiki.getFilterOperators() : undefined; } catch { ops = undefined; }
+  return Object.keys(ops ?? {}).filter((name) => name.startsWith(HOUSE_FUNCTION_STEM) && typeof ops![name] === "function").sort();
+}
 
 /** The house's function names, in the carrier's order. */
 export const HOUSE_FUNCTION_NAMES: readonly string[] = ["lares.law.pins", "lares.law", "lares.road", "lares.course.citers", "lares.course.text-uncited", "lares.course.uncited", "lares.course.standing", "lares.course", "lares.waves", "lares.attractors", "lares.stage", "lares.broken", "lares.unreached"];
@@ -134,24 +153,35 @@ export function functionPragmasOf(text: string): string {
   return [...HOUSE_FUNCTION_NAMES.map((name) => held.get(name) ?? floor.get(name)!), ...addedNamesOf(held).map((name) => held.get(name)!)].join("\n\n");
 }
 
-/** Every `lares.` operator a filter may name over a carrier's text: the house functions, the carrier's added ones, the operator modules. */
-export function houseNamesOf(text: string): string[] {
-  return [...HOUSE_FUNCTION_NAMES, ...addedNamesOf(houseBlocksOf(text)), ...HOUSE_OPERATOR_NAMES];
+/**
+ * Every `lares.` operator a filter may name over a carrier's text: the house functions, the carrier's added ones, and the
+ * operator modules the wiki registers (`registeredHouseOperatorsOf`), handed in by the caller that holds the wiki.
+ */
+export function houseNamesOf(text: string, registered: readonly string[] = []): string[] {
+  return [...new Set([...HOUSE_FUNCTION_NAMES, ...addedNamesOf(houseBlocksOf(text)), ...registered])];
 }
 
 /** The house operators a filter names: each `lares.<name>[` operator, as written. */
 const HOUSE_OPERATOR = /(?<![\w.\/:#-])(lares\.[\w.-]+)(?=\[)/g;
 
+/** The lines that read and move the house skin a wiki boots on: the seed row names whether a newer house skin waits. */
+export const HOUSE_SKIN_CURE = "lares vessel floor status grain=seed";
+
 /**
  * A filter naming a `lares.` operator nothing resolves refuses by name: TiddlyWiki would read it as a field name and answer the
- * whole store. `known` names what resolves (`houseNamesOf` the seated carrier); absent, the house set and the operator modules.
+ * whole store. `known` names what resolves (`houseNamesOf` the seated carrier and the wiki's registered operators); absent, the
+ * house functions alone, since no operator module counts unless a wiki registers it. A house operator module the wiki lacks
+ * names its cure: the wiki boots a house skin cut before the module, and the floor's seed row names the newer skin.
  */
-export function refuseUnknownHouseOperators(filter: string, known: readonly string[] = [...HOUSE_FUNCTION_NAMES, ...HOUSE_OPERATOR_NAMES]): void {
+export function refuseUnknownHouseOperators(filter: string, known: readonly string[] = HOUSE_FUNCTION_NAMES): void {
   if (!filter.includes(HOUSE_FUNCTION_STEM)) return;
   for (const match of filter.matchAll(HOUSE_OPERATOR)) {
-    if (!known.includes(match[1]!)) {
-      throw new VerbRefusal("house-filter-unknown", `house-filter-unknown: "${match[1]}" names no house function or operator (${known.join(", ")}); the filter refuses before it can read as a field name`);
+    const name = match[1]!;
+    if (known.includes(name)) continue;
+    if (HOUSE_OPERATOR_NAMES.includes(name)) {
+      throw new VerbRefusal("house-filter-unknown", `house-filter-unknown: "${name}" names a house operator module (${HOUSE_OPERATOR_MODULE}) this wiki never registered: it boots a house skin cut before that module, so the filter refuses before it can read as a field name; cure: ${HOUSE_SKIN_CURE} (it names whether a seed carrying the module waits; \`lares vessel floor adopt\` takes one, and a seed baked before the module carries none)`);
     }
+    throw new VerbRefusal("house-filter-unknown", `house-filter-unknown: "${name}" names no house function or registered operator (${known.join(", ")}); the filter refuses before it can read as a field name; cure: lares get title=${HOUSE_FILTERS_TITLE} (the carrier's \\function blocks name what resolves)`);
   }
 }
 

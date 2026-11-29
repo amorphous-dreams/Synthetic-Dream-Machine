@@ -18,7 +18,7 @@ module-type: filteroperator
  *   volatile   `$:/temp/volatile/…`            never leaves the process
  *   temporary  `$:/temp/…`                     lives for the session
  *   draft      the `draft.of` FIELD stands     — the operator's ruling: the field is the switch
- *   personal   view state that follows a person across devices (`$:/StoryList`, folded, tabs, palette)
+ *   personal   view state that follows a person across devices (the face layout's story and history, folded, tabs, palette)
  *   system     any other `$:/` title
  *   content    everything else
  *
@@ -30,6 +30,7 @@ module-type: filteroperator
  *
  * A title whose tiddler is absent reads by its title alone — the only reads the title can carry.
  */
+import { FACE_STORY_TITLES } from "@lararium/mesh/face-story";
 import type { TW5FilterOperator, TW5FilterSource, TW5Wiki } from "../types/tiddlywiki.js";
 
 export type TiddlerKind = "volatile" | "temporary" | "draft" | "personal" | "system" | "content";
@@ -40,8 +41,10 @@ export type TiddlerKind = "volatile" | "temporary" | "draft" | "personal" | "sys
  * operator, so the set has one spelling.
  */
 export const PERSONAL_TITLE_EXACT: readonly string[] = [
-  "$:/StoryList",
   "$:/palette",
+  // The FACE layout's story and history (`face-story.ts`). TW5's own `$:/StoryList` and `$:/HistoryList` belong to the LOCAL
+  // layout and rest in the island's own temp layer (the cascade names them).
+  ...FACE_STORY_TITLES,
 ];
 
 export const PERSONAL_TITLE_PREFIXES: readonly string[] = [

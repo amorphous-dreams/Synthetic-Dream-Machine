@@ -118,9 +118,25 @@ describe.skipIf(wikiSkip)(`routing totality — the cascade routes, it does not 
   test("the volatile and view-state routes keep their slots", () => {
     expect(route("$:/temp/x")).toBe("SLOT/temp");
     expect(route("$:/state/y")).toBe("SLOT/temp");
-    expect(route("$:/StoryList")).toBe("SLOT/personal");
     expect(route("$:/state/folded/x")).toBe("SLOT/personal");
     expect(route("lar:///ha.ka.ba/x/y")).toBe("SLOT/working");
+  });
+
+  /**
+   * TWO LAYOUTS, TWO FIXED PLACEMENTS (face-story; operator, 2026-11-28). The LOCAL layout (TW5's own page) binds `$:/StoryList`
+   * and `$:/HistoryList`, which rest in the island's own temp layer; the FACE layout binds `$:/lares/story/face` and
+   * `$:/lares/history/face`, which rest in the face's personal layer. `$:/layout` rests local: each vessel picks its mode.
+   */
+  test("★ each layout's story titles hold one fixed placement, and the layout switch rests local ★", () => {
+    expect(route("$:/StoryList")).toBe("SLOT/temp");
+    expect(route("$:/HistoryList")).toBe("SLOT/temp");
+    expect(route("$:/lares/story/face")).toBe("SLOT/personal");
+    expect(route("$:/lares/history/face")).toBe("SLOT/personal");
+    expect(route("$:/layout")).toBe("SLOT/temp");
+    // CONTROL: a neighbour of each title routes by its own kind.
+    expect(route("$:/StoryListX")).toBe("SLOT/working");
+    expect(route("$:/lares/story/faces")).toBe("SLOT/working");
+    expect(route("$:/layouts")).toBe("SLOT/working");
   });
 
   /**
