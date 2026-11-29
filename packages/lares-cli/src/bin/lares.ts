@@ -485,8 +485,8 @@ export function keywordArgv(argv: readonly string[]): { readonly line: KeywordLi
  * lar:///lares.lararium.status. It runs here, at the terminal, whether or not the house answers: a dark house reads as a
  * report. Its views run other doors through this dispatcher; `aperture=theme` adds the full door list `lares help` prints.
  */
-async function bareDoor(params: Readonly<Record<string, string>>): Promise<number> {
-  return await cmdBare(params, liveReaders((argv) => dispatch(argv)), COMMAND_NAMES, async () => { printHelp(); return 0; });
+async function bareDoor(params: Readonly<Record<string, string>>, args?: ParsedArgs): Promise<number> {
+  return await cmdBare(params, liveReaders((argv) => dispatch(argv)), COMMAND_NAMES, async () => { printHelp(); return 0; }, args);
 }
 
 // STATUS, ONE CALL ROAD: a call reaching the status address (`lares -` with <<~ lares>>, a sigil's act=) runs the bare door at

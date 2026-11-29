@@ -365,11 +365,12 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
       console.error(verb === "MOVE" ? "lares lar:///carriage.bag.moves: title=, from= and to= (or from= and to= alone to move the whole layer) required" : `${said(verb)}: title=, from= and to= all required`);
       return 2;
     }
-    if (layerMove && args.flags["shadow"]) {
+    const shadow = args.flags["shadow"] === true || ["true", "yes"].includes((args.options["shadow"] ?? "").toLowerCase());
+    if (layerMove && shadow) {
       console.error("lares lar:///carriage.bag.moves: shadow=true names one tombstoned title; a layer move names none");
       return 2;
     }
-    if (verb !== "MOVE" && args.flags["shadow"]) {
+    if (verb !== "MOVE" && shadow) {
       console.error(`${said(verb)}: shadow=true rides a MOVE of a tombstone alone (lar:///carriage.bag.moves)`);
       return 2;
     }
@@ -382,20 +383,23 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
           console.error("lares lar:///carriage.bag.moves: title=, from= and to= all required");
           return 2;
         }
-        console.log("bags holding the title:");
-        for (const bag of holders.filter((candidate) => candidate !== fromBag)) console.log(bag);
-        console.log("name the bag where the delete takes place with to=<bag>");
+        const candidates = holders.filter((candidate) => candidate !== fromBag);
+        emit({ ...args, flags: { ...args.flags, json: args.flags["json"] === true } }, { ok: true, data: { holders: candidates }, human: () => {
+          console.log("bags holding the title:");
+          for (const bag of candidates) console.log(bag);
+          console.log("name the bag where the delete takes place with to=<bag>");
+        } });
       } catch (err) {
         console.error(`${said("MOVE")}: could not read the bags holding ${title}: ${err instanceof Error ? err.message : String(err)}`);
         return 4;
       }
-      return 2;
+      return 0;
     }
     if (title) actionArgs["title"] = title;
     actionArgs["from-bag"]   = fromBag;
     actionArgs["to-bag"]     = toBag;
     actionArgs["change-id"]  = changeId;
-    if (verb === "MOVE" && args.flags["shadow"]) actionArgs["shadow"] = true;
+    if (verb === "MOVE" && shadow) actionArgs["shadow"] = true;
   } else if (isBagVerb(verb)) {
     const bag = args.options["bag"];
     if (!bag) {

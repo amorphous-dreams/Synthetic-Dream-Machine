@@ -43,6 +43,7 @@ import { udsAlive } from "../local-connector.js";
 import { readStandingMarker } from "../standing-report.js";
 import { tryDoor } from "./door-call.js";
 import type { ParsedArgs } from "../parse-args.js";
+import { emit } from "../render.js";
 import type { HostDoor } from "./act.js";
 
 /** The carrier the bare door spells, and its pin records. */
@@ -245,7 +246,7 @@ export async function verdict(readers: HouseReaders, status: StatusFields, face:
  * the plan's canonical carry as its `mu` and the session's `face` beside them. The status door reads only, so every carry walks
  * dry (`dry: true`), its Pentacle cells included. `run` names the bare door the bin holds (its views need the bin's dispatcher).
  */
-export function statusHostDoor(run: (params: Readonly<Record<string, string>>) => Promise<number>): HostDoor {
+export function statusHostDoor(run: (params: Readonly<Record<string, string>>, args?: ParsedArgs) => Promise<number>): HostDoor {
   return {
     dry: true,
     run: async (args, params, carry) => {
@@ -258,48 +259,52 @@ export function statusHostDoor(run: (params: Readonly<Record<string, string>>) =
       else if (typeof params["mu"] === "string" && params["mu"] !== "") asked["mu"] = params["mu"];
       const face = args.options["face"];
       if (asked["face"] === undefined && typeof face === "string" && face !== "") asked["face"] = face;
-      return await run(asked);
+      return await run(asked, args);
     },
   };
 }
 
 /** THE BARE DOOR: the status line, the pins, the keys, then the lens's views, at the asked range. */
-export async function cmdBare(params: Readonly<Record<string, string>>, readers: HouseReaders, doors: readonly string[], helpRun?: () => Promise<number>): Promise<number> {
+export async function cmdBare(params: Readonly<Record<string, string>>, readers: HouseReaders, doors: readonly string[], helpRun?: () => Promise<number>, args?: ParsedArgs): Promise<number> {
   const ask = bareAsk(params);
   if ("fault" in ask) { console.error(`lares: ${ask.fault}`); return 2; }
   const { carry, rank, face, mandate } = ask;
   const status = await readStatus(readers, face);
-  readers.say(`<<~ has name=\`${BARE_ADDRESS}\` params=\`mu/${carry} aperture/${apertureWords(ask)} ~ ${muWordsOf(carry)} at ${rank}\`>>`);
-  for (const line of statusLines(status, rank)) readers.say(line);
+  const lines: string[] = [];
+  const json = args?.flags["json"] === true;
+  const say = (line: string): void => { lines.push(line); if (!json) readers.say(line); };
+  say(`<<~ has name=\`${BARE_ADDRESS}\` params=\`mu/${carry} aperture/${apertureWords(ask)} ~ ${muWordsOf(carry)} at ${rank}\`>>`);
+  for (const line of statusLines(status, rank)) say(line);
   let pinsAnswered: boolean | null = null;
   if (rank !== "pulse") {
-    if (status.dark) readers.say("pins: unread while the house stands dark (`lares rite kukulu` raises it)");
+    if (status.dark) say("pins: unread while the house stands dark (`lares rite kukulu` raises it)");
     else {
       const read = await readPins(readers, face, mandate);
       pinsAnswered = read.answered;
       for (const { layer, pins } of read.layers) {
         if (pins.length === 0) continue;
-        readers.say(`pins (${layer}):`);
-        for (const pin of pins) readers.say(`  ${pin}`);
+        say(`pins (${layer}):`);
+        for (const pin of pins) say(`  ${pin}`);
       }
     }
-    readers.say(keysLine(doors));
+    say(keysLine(doors));
   }
   let exit = 0;
   for (const view of VIEWS[carry] ?? []) {
     if (view === "verdict") {
       const v = await verdict(readers, status, face, pinsAnswered);
-      for (const line of v.lines) readers.say(line);
+      for (const line of v.lines) say(line);
       exit = Math.max(exit, v.exit);
       continue;
     }
-    if (view === "warn") { readers.say("⚠ relations read on trust (unknown until verified): `lares mu=!0` names the verdict"); continue; }
-    if (status.dark) { readers.say(`${`lares ${view.join(" ")}`}: unread while the house stands dark`); continue; }
-    readers.say(`── lares ${view.join(" ")}`);
+    if (view === "warn") { say("⚠ relations read on trust (unknown until verified): `lares mu=!0` names the verdict"); continue; }
+    if (status.dark) { say(`${`lares ${view.join(" ")}`}: unread while the house stands dark`); continue; }
+    say(`── lares ${view.join(" ")}`);
     // A view's own exit never fails the read: the bare door reports, and the sword alone answers by its exit.
     // The rite door asks which face it acts as where several stand lit: the asker's face rides it.
-    await readers.run(view[0] === "rite" && face !== null ? [...view, `face=${face}`] : [...view]);
+    if (!json) await readers.run(view[0] === "rite" && face !== null ? [...view, `face=${face}`] : [...view]);
   }
-  if (rank === "theme" && helpRun !== undefined) { readers.say("── lares help"); await helpRun(); }
+  if (!json && rank === "theme" && helpRun !== undefined) { say("── lares help"); await helpRun(); }
+  if (json && args !== undefined) emit(args, { ok: true, data: { has: lines[0], ...status, lines, views: viewDoors(carry) }, human: () => {} });
   return exit;
 }
