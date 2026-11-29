@@ -338,7 +338,7 @@ MOVES verb-dispatch t modules/nalu-engine* modules/reaction-router* nalu-form*
 MOVES verb-dispatch c commands/events* commands/receipt-cmd*
 
 MOVES recipe-wiki-bag m compose-follow* library-tier* shell-leaving-record* mint-census*
-MOVES recipe-wiki-bag t recipe-planes* catalog-accessor* default-story* filter-page*
+MOVES recipe-wiki-bag t recipe-planes* catalog-accessor* default-story* filter-page* modules/face-story-bridge* face-story-bridge*
 MOVES recipe-wiki-bag c commands/library*
 
 MOVES residency-keep-cap m share-config*
