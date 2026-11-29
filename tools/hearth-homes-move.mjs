@@ -1,44 +1,44 @@
 #!/usr/bin/env node
 /**
- * hearth-homes-move — the step-4 hand move: the old vessel pile splits into the homes by fate.
+ * hearth-homes-move — the step-4 hand move: the flat vessel pile splits into the homes by fate.
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/fate-storage#/rites · mandate lar:///ha.ka.ba/kahua/memory/research/vessel-homes-by-fate
  *
  * WHAT MOVES. The homes-by-fate code reads a vessel's documents from `hearth/vessel/custody/` and
- * `hearth/vessel/replica/` alone, never from the old pile (`hearth/vessel/<xx>/<rest>`). Custody holds what nothing
+ * `hearth/vessel/replica/` alone, never from the flat pile (`hearth/vessel/<xx>/<rest>`). Custody holds what nothing
  * rebuilds: the vessel's SECRET HOME, sealed inline under the vessel's held key. Its id rests only inside the sealed
  * custody row `hearth/identity/secret-home.json` beside its key, so this script never reads that row: it reads the
  * store instead, four bytes per chunk. A document whose chunk files ALL open with the sealed-value format mark
  * (`facf2c4b` = SHA-256("lar:///ha.ka.ba/lares/domain/sealed-chunk")[0..4]) rests sealed INLINE under a held key: the
- * secret home (and, on a vessel founded before control-burn, the retired control document beside it; it moves too,
+ * secret home (and any whole-sealed control document standing beside it; it moves too,
  * inert, since nothing distinguishes the two without the key). A face-sealed document (Road A) rests as a
  * `lares-sealed-value:` pointer, never inline, and stays behind. `ids=<docId,docId>` names further custody ids by hand
  * (a face's persona plane or selves record, read off the operator's own record); each moves the same way.
  *
- * WHAT STAYS. Every other shard of the old pile stays where it stands and is never moved into `replica/`: those
+ * WHAT STAYS. Every other shard of the flat pile stays where it stands and is never moved into `replica/`: those
  * documents carry Road A seals and inbox values the clear replica never opens, and the replica rebuilds whole from the
- * checkout's `bags/` and the projection trees. The old shards leave only by `prune=true`, after the new vessel stands
+ * checkout's `bags/` and the projection trees. The flat shards leave only by `prune=true`, after the new vessel stands
  * and `lares shore` reads owed-zero, so nothing the rebuild has not poured back goes first. `cad/`, the catalog
  * pointer, the journals and every non-shard file stay put.
  *
  * ORDER AGAINST THE KŪKULU. The host shim's kūkulu walks build → down → re-stand → up with no step between its down
  * and its up (tools/lares-container.sh `pulama_restand`, `down_vessel`), so the move cannot ride inside the rite. It
  * runs with the vessel DOWN, between a graceful down and the kūkulu that raises the new image:
- *   1. vessel standing (old image): `node tools/hearth-homes-move.mjs` (dry; reads `lares shore`, prints the plan);
+ *   1. vessel standing (the image before this landing): `node tools/hearth-homes-move.mjs` (dry; reads `lares shore`, prints the plan);
  *   2. `lares shore flush` until the shore reads empty (settle any row with `lares shore`);
  *   3. `tools/lares-container.sh down` (the graceful down: census and keep). NEVER `docker stop`;
  *   4. vessel down: `node tools/hearth-homes-move.mjs apply=true shore=read` (`shore=read` testifies that step 2 read
  *      empty just before the down; the script cannot read the shore with no vessel standing);
  *   5. `lares rite kukulu` (it finds no vessel standing and walks from where the house stands);
  *   6. once the new vessel stands and `lares shore` reads empty: `node tools/hearth-homes-move.mjs prune=true`, then
- *      `prune=true apply=true`, to remove the old shards.
+ *      `prune=true apply=true`, to remove the flat shards.
  *
  * MODES (keywords, never dashes):
  *   dry=true (default)  print every source → target and move nothing
  *   apply=true          move (refuses while a vessel stands, or a target already exists)
  *   shore=read          with apply=true: the hand read `lares shore` empty before the down
  *   ids=<a,b>           extra custody document ids
- *   prune=true          list (dry) or, with apply=true, remove the old pile's shard dirs; needs a standing vessel and an
+ *   prune=true          list (dry) or, with apply=true, remove the flat pile's shard dirs; needs a standing vessel and an
  *                       empty shore, and both homes present
  * Env: LARES_HOUSE (default ~/.lares), LARES_BIN (default `lares`).
  */
@@ -90,7 +90,7 @@ function requireEmptyShore() {
   if (rows > 0) refuse(`the shore holds ${rows} row(s) for a hand`, "run `lares shore flush`, then settle every row `lares shore` lists (`lares shore remove|restore …`), and re-run once it reads empty");
 }
 
-/** The old pile's documents: `<xx>/<rest>` dirs directly under the vessel dir. */
+/** The flat pile's documents: `<xx>/<rest>` dirs directly under the vessel dir. */
 function oldDocs() {
   const docs = [];
   for (const xx of list(vesselDir).sort()) {
@@ -131,7 +131,7 @@ if (prune) {
   const shards = list(vesselDir).filter((n) => isShard(n) && isDir(join(vesselDir, n))).sort();
   for (const xx of shards) console.log(`${apply ? "remove" : "would remove"} ${join(vesselDir, xx)}`);
   if (apply) for (const xx of shards) rmSync(join(vesselDir, xx), { recursive: true, force: true });
-  console.log(`${shards.length} old shard dir(s) ${apply ? "removed" : "listed; nothing removed (prune=true apply=true removes)"}`);
+  console.log(`${shards.length} flat shard dir(s) ${apply ? "removed" : "listed; nothing removed (prune=true apply=true removes)"}`);
   process.exit(0);
 }
 
@@ -149,17 +149,17 @@ if (apply) {
 const extra = new Set((args.ids ?? "").split(",").map((s) => s.trim()).filter(Boolean));
 const docs = oldDocs();
 const custody = docs.filter((d) => extra.has(d.id) || restsSealedWhole(join(vesselDir, d.xx, d.rest)));
-for (const id of extra) if (!docs.some((d) => d.id === id)) console.log(`note: ids= names ${id}, which the old pile holds no dir for`);
+for (const id of extra) if (!docs.some((d) => d.id === id)) console.log(`note: ids= names ${id}, which the flat pile holds no dir for`);
 const moves = custody.map((d) => ({ id: d.id, from: join(vesselDir, d.xx, d.rest), to: join(custodyDir, d.xx, d.rest), why: extra.has(d.id) ? "named by ids=" : "sealed whole, inline (facf2c4b)" }));
 for (const m of moves) if (existsSync(m.to)) refuse(`${m.to} already exists`, "read what stands there by hand; the move never overwrites a home");
 
 console.log(`house: ${house}`);
 console.log(`vessel: ${stands === true ? "stands" : stands === false ? "down" : "unknown (no docker reading)"}`);
-console.log(`old pile: ${docs.length} document(s); custody: ${moves.length}; stays for the replica rebuild: ${docs.length - moves.length}`);
+console.log(`flat pile: ${docs.length} document(s); custody: ${moves.length}; stays for the replica rebuild: ${docs.length - moves.length}`);
 for (const m of moves) console.log(`${apply ? "move" : "would move"} ${m.from} -> ${m.to}  [${m.why}]`);
 if (apply) {
   for (const m of moves) { mkdirSync(join(m.to, ".."), { recursive: true }); renameSync(m.from, m.to); }
-  console.log(`${moves.length} custody document(s) moved; ${docs.length - moves.length} stay in the old pile until prune=true after the new vessel stands`);
+  console.log(`${moves.length} custody document(s) moved; ${docs.length - moves.length} stay in the flat pile until prune=true after the new vessel stands`);
 } else {
   console.log("dry: nothing moved (apply=true shore=read moves, with the vessel down)");
 }

@@ -60,7 +60,7 @@ describe("the node holds the lit set (sealed-store#/the-lit-set)", () => {
     const node = stripped(["lararium-node", "src", "open-node-vessel.ts"]);
     expect(node).toMatch(/const litSibling = async \(entry: JoinedFaceAuth, live: \(\) => boolean\): Promise<void> => \{[\s\S]{0,900}await standSiblingSession\(\{ group, atomKey: entry\.atom\.key \}, current, entry\.deviceEdge\.personaRootDid\)/);
     expect(node).toMatch(/for \(const sibling of siblingSessions\.values\(\)\) sibling\.seat\.book\(book\)/);
-    expect(node).toMatch(/standFaceDaemonCanon\(\{ repo, control, faceRelation: relation/);
+    expect(node).toMatch(/standFaceDaemonCanon\(\{ repo, state, faceRelation: relation/);
     expect(node).toMatch(/siblingBasesKeepers\.set\(group, keepFaceBases\(/);
     // A closed face forgets its saves, a refused one keeps them: the choice lives in `settleFaceSaves` (face-lend.ts), the teardown hands it both doors.
     expect(node).toMatch(/settleFaceSaves\(owned, why, \{ forget: \(ids\) => sealedRest\.forget\(ids\), keep: \(ids\) => sealedRest\.keep\(ids\) \}\);[\s\S]{0,120}repo\.removeFromCache\(/);

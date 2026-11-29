@@ -1399,7 +1399,7 @@ async function prepareNodeBootOn(
   const sealedBagOf = (documentId: string): SealedBag | null => secretHomes.bagOf(documentId);
   // THE HOMES BY FATE (fate-storage): custody holds what something names and no mirror holds (the held homes, a face's
   // persona planes and selves record); replica what a bag the vessel knows, a device filing, the federatable shelf or a local
-  // caller names; transit the rest, in this process's memory, until a name arrives (the old "unknown means wait" law).
+  // caller names; transit the rest, in this process's memory, until a name arrives (the "unknown means wait" law).
   const clearRoster = clearRosterOf({ names: (documentId) => sealedMap.names(documentId) || deviceDocs.has(documentId), shelf: () => clearShelf });
   const custodyNames = (documentId: string): boolean =>
     secretHomes.has(documentId) || siblingPlanes.bagOf(documentId, litDevices()) !== null || selvesRecordBagOf(documentId, carriedSelves(), litDevices()) !== null;

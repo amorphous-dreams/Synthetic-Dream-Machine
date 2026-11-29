@@ -358,7 +358,7 @@ BOTH island-vessel-boot cli-door-table e2e-root
 
 # ── placed by the census ───────────────────────────────────────────────────────────────────────────────────────────
 MOVES island-vessel-boot m boot-wait*
-MOVES sealed-store-rest m compacting-storage*
+MOVES sealed-store-rest m compacting-storage* fate-storage* replica-rebuild*
 MOVES disk-shore n shore-remove-door*
 MOVES cli-door-table c ask-budget* standing-report*
 # the comms-ux doors (comms-ux-enacts landings 9–17): the keyword head, the bare door, the msg and watch carriers, the shore votum
