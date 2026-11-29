@@ -82,12 +82,15 @@ export const CUSTODY_GATES = new Set(["custody", "quorum", "root", "keep-key"]);
 /** Gate keys a scratch vessel's published test route never seats. */
 export const CUSTODY_KEYS = new Set(["face-root", "route", "seat", "seats", "persona-root-or-seats", "persona-leaf", "keep-key", "vessel"]);
 /** The held reasons, in census order. */
-export const HELD_REASONS = ["hand", "custody", "placeholder", "off-surface", "canon-reach", "no-bag", "watch"];
+export const HELD_REASONS = ["hand", "custody", "placeholder", "off-surface", "canon-reach", "no-bag", "no-content", "face-unmounted", "watch"];
 /** Carriers whose rows WRITE a record; one reaching canon (`recipe/lares`, a `from/` bag) lands where a scratch house takes no write. */
 const WRITE_CARRIER = /\.(puts|adds|renames|removes)$/;
+/** Carriers whose examples need content no scratch house holds (a source bag lacking the title, a host directory of carriers, a bundle file). */
+const NO_CONTENT = /(carriage\.bag\.copies|carriage\.bag\.loads|carriage\.bundle\.repacks)$/;
+const CANON_BAG = "lar:///ha.ka.ba/bags/lares";
 /** Bag slugs a row names that no scratch genesis seats (the witness never seeds canon, and invents no bag). */
 export const ABSENT_BAGS = new Set(["notes"]);
-/** What a face fill hands a watch row: a face session to bind to, and a short hold so the one-shot call answers inside the press bound. */
+/** What a watch face fill hands a watch row: a face session to bind to, and a short hold so the one-shot call answers inside the press bound. */
 export const WATCH_FILL = { face: "0", hold: "1000" };
 
 /** How long one press may run before it reads red: a pace on a wait that would otherwise hold the whole census. */
@@ -144,13 +147,20 @@ export function planRows(pack, lib, { only = null, posture = "seat", watch = "fi
       if (handBound) return { ...row, held: "hand", why: `binds ${handBound}, a hand's arg` };
       if (placeholder) return { ...row, held: "placeholder", why: `${placeholder[0]}/${placeholder[1]}` };
       if (row.sigil === null) return { ...row, held: "off-surface", why: "the cli skin renders no line for it" };
-      const canonReach = WRITE_CARRIER.test(address) && (ex.params["recipe"] === "lares" || /^lar:\/\/\/ha\.ka\.ba\/bags\//.test(ex.params["from"] ?? ""));
-      if (canonReach) return { ...row, held: "canon-reach", why: `a write into canon (${ex.params["recipe"] === "lares" ? "recipe/lares" : `from/${ex.params["from"]}`}); the law holding, no scratch house takes it` };
+      if (NO_CONTENT.test(address)) return { ...row, held: "no-content", why: "the example needs content no scratch house holds (a source title, a host directory of carriers, a bundle file)" };
+      if (ex.params["target"] !== undefined) return { ...row, held: "face-unmounted", why: `target/${ex.params["target"]}: the vessel wears one face at a time, and a lit sibling's daemon wiki mounts only when worn` };
+      const bagTouch = ["from", "to", "bag"].find((k) => ex.params[k] === CANON_BAG);
+      const canonReach = (WRITE_CARRIER.test(address) && (ex.params["recipe"] === "lares" || /^lar:\/\/\/ha\.ka\.ba\/bags\//.test(ex.params["from"] ?? "")))
+        || (/carriage\.bag\./.test(address) && bagTouch !== undefined);
+      if (canonReach) return { ...row, held: "canon-reach", why: `a write into canon (${ex.params["recipe"] === "lares" ? "recipe/lares" : `${bagTouch ?? "from"}/${ex.params[bagTouch ?? "from"]}`}); the law holding, no scratch house takes it` };
+      if (/\.record\.reads$/.test(address) && /^lar:\/\/\/ha\.ka\.ba\/lares\//.test(ex.params["title"] ?? "")) return { ...row, held: "no-bag", why: `title ${ex.params["title"]}: a canon title the scratch genesis does not resolve` };
       const absent = ABSENT_BAGS.has(ex.params["bag"] ?? "");
       if (absent) return { ...row, held: "no-bag", why: `bag/${ex.params["bag"]}, a bag no scratch genesis seats` };
       const watchRow = watches && !bound.includes("id") && !bound.includes("face") && !/watch\//.test(ex.params["filter"] ?? "");
       if (watchRow && watch === "hold") return { ...row, held: "watch", why: "a watch binds a face session; `lares -` rides a one-shot call (tiddler-verbs.ts:730) while the watch line opens a face session (watch-line.ts:36)" };
-      return { ...row, fill: { ...(takesYes && !bound.includes("yes") ? { yes: "true" } : {}), ...(watchRow ? WATCH_FILL : {}) } };
+      // Two faces stand once the sibling lights: a row whose carrier takes `face` and binds none acts as face 0.
+      const faceFill = argNames.has("face") && !bound.includes("face") ? { face: "0" } : {};
+      return { ...row, fill: { ...(takesYes && !bound.includes("yes") ? { yes: "true" } : {}), ...faceFill, ...(watchRow ? WATCH_FILL : {}) } };
     });
     out.push({ address, title, rows, bands, refusals });
   }
@@ -213,6 +223,8 @@ export async function pressAll(plan, press, vessel = null, { onRow = () => {} } 
     for (const row of carrier.rows) {
       if (row.held) { results.push({ address: carrier.address, row, verdict: "held", why: `${row.held}: ${row.why}` }); continue; }
       if (down !== null) { results.push({ address: carrier.address, row, verdict: "red", why: down }); continue; }
+      // A destructive row (a rename, a removal) moves a seeded title away: the titles its sigil names stand again before it presses.
+      if (vessel?.reseed && WRITE_CARRIER.test(carrier.address)) { try { await vessel.reseed(row.sigil); } catch { /* the press reads what stands */ } }
       let answer;
       try { answer = await press(row.sigil, row.fill); } catch (e) { answer = { threw: e instanceof Error ? e.message : String(e) }; }
       let v = verdictOf(row, carrier, answer);
@@ -357,8 +369,9 @@ export async function standVessel() {
   mkdirSync(cwd, { recursive: true });
   // SEED THE NON-CANON RECORDS the examples read, put, move and remove: each one `lares put … create=true json=true`, throwing on ok:false.
   // Canon is never seeded. Runs after each unlock (the first, and every re-stand: a fresh daemon reads the same root, `create=true` lands only where none stands).
-  const seed = async () => {
+  const seed = async (only = null, softAll = false) => {
     for (const r of SEED_RECORDS) {
+      if (only !== null && !only(r)) continue;
       const argv = ["put", `title=${r.title}`, "recipe=default", "create=true", `text=${r.text}`, ...(r.tag ? [`tag-add=${r.tag}`] : []), ...(r.face ? [`face=${r.face}`] : []), "json=true"];
       const done = spawnSync(process.execPath, wardArgs(...argv), { cwd, env: isolatedEnv(process.env, root, port), encoding: "utf8", timeout: 150_000, killSignal: "SIGKILL" });
       const env = envelopeOf(done.stdout);
@@ -366,7 +379,7 @@ export async function standVessel() {
       // `create=true` refuses where the record already stands (a re-stand over the same root): that is the seed holding.
       if (/already|exists|stands/i.test(String(env?.error?.message ?? ""))) continue;
       const why = `seeding ${r.title} refused (exit ${done.status}): ${JSON.stringify(env?.error ?? done.stdout.slice(-300))} ${String(done.stderr ?? "").slice(-300)}`;
-      if (r.soft) { console.error(`[${TOOL}] ${why}; the rows reading it will say so`); continue; }
+      if (r.soft || softAll) { console.error(`[${TOOL}] ${why}; the rows reading it will say so`); continue; }
       throw new Error(why);
     }
   };
@@ -380,6 +393,7 @@ export async function standVessel() {
     get port() { return port; },
     env: () => isolatedEnv(process.env, root, port),
     alive: () => child !== null && child.exitCode === null && child.signalCode === null,
+    reseed: (sigil) => seed((r) => sigil.includes(r.title), true),
     restand: async () => { if (child) await stopChild(child); await stand(); await unlock(); await seed(); },
     stop: async ({ keep = false } = {}) => {
       if (child) await stopChild(child);
@@ -390,12 +404,11 @@ export async function standVessel() {
 
 /**
  * The non-canon records the #/shows examples read, put, move and remove, each landed with `lares put … create=true`.
- * `Sibling note` rides the lit sibling's own wiki (`face=1`): soft, since a refusal there only turns the `a-visit` rows red, named.
+ * No `Sibling note`: the vessel wears one face at a time, so h1's wiki stays unmounted and the `target/h1` visits hold as `face-unmounted`.
  */
 export const SEED_RECORDS = [
   { title: "Room 4", text: "by the window", tag: "memory" },
   { title: "Room 5", text: "[[Room 4]]" },
-  { title: "Sibling note", text: "a note on the sibling's wiki", tag: "memory", face: "1", soft: true },
   { title: "Ledger", text: "the first line" },
   { title: "Old Note", text: "to be struck" },
   { title: "lar:///ha.ka.ba/kahua/memory/x", text: "<<~ ahu slot=`#/why`>>\n\nthe reason\n\n<<~/ahu>>", tag: "memory" },
