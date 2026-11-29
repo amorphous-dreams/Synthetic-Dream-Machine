@@ -218,9 +218,9 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       // The closure reader rides beside the shim, as it does in the checkout.
       await writeFile(join(repo, "tools", "pulama-closure.mjs"), await readFile(join(ROOT, "tools", "pulama-closure.mjs"), "utf8"));
       // THE FLOOR rides beside the shim too (mandate/floor-gate-1): an image build takes the floor lock through battery.sh's
-      // door, floor-lock's ancestor read and floor-run's headroom admit (with the ledger and disk limits it imports), as it does
-      // in the checkout; a build whose admit finds no floor-run refuses "the floor's headroom read failed".
-      for (const tool of ["battery.sh", "floor-lock.mjs", "floor-run.mjs", "floor-ledger.mjs", "disk-guard.mjs"]) {
+      // door, floor-lock's ancestor read and bench-run's headroom admit (with the ledger and disk limits it imports), as it does
+      // in the checkout; a build whose admit finds no bench-run refuses "the floor's headroom read failed".
+      for (const tool of ["battery.sh", "floor-lock.mjs", "bench-run.mjs", "floor-ledger.mjs", "disk-guard.mjs"]) {
         await writeFile(join(repo, "tools", tool), await readFile(join(ROOT, "tools", tool), "utf8"));
       }
       // "pulama": a clean checkout that carries a pūlama entry, so a build reads its code closure.
@@ -265,7 +265,7 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
     // A standing vessel answers a steady verdict unless a test scripts another answer.
     const steady = '{"data":{"standing":{"act":"attach","reason":"steady"}}}';
     // Each run's floor lock stands in its own scratch dir: a build never queues on the box's real floor (a suite run under
-    // floor-run holds it, and a run in a fresh pid namespace cannot see that ancestor, so it would wait forever).
+    // bench-run holds it, and a run in a fresh pid namespace cannot see that ancestor, so it would wait forever).
     const base = { PATH: `${dir}:${process.env.PATH}`, CALL_LOG: log, HOME: home, LARES_COMPOSE_FILE: compose, FAKE_OBSERVE_OUTPUT: steady, LARES_BATTERY_LOCK: join(dir, "floor.lock"), ...gitEnv };
     // `@HEAD@` (and `@HEAD12@`, its first twelve) in an env value names the scratch checkout's own HEAD.
     const head = checkout && checkout !== "none" ? spawnSync("git", ["-C", join(dir, "repo"), "rev-parse", "HEAD"], { encoding: "utf8" }).stdout.trim() : "";

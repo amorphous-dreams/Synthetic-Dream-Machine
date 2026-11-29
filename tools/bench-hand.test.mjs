@@ -1,0 +1,87 @@
+// bench-hand — the herm's bench hand answers one votum by one door run over a wave ref; every spawn rides a fake here.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+import { answer, doorLine, parseVotum } from "./bench-hand.mjs";
+
+/** A fake spawn door: records each call, answers by the first rule whose test matches. */
+function fakeRun(rules = []) {
+  const calls = [];
+  const run = (cmd, args, opts) => {
+    calls.push([cmd, ...args].join(" "));
+    for (const [match, r] of rules) if (match(cmd, args, opts)) return { status: 0, stdout: "", stderr: "", ...r };
+    return { status: 0, stdout: "", stderr: "" };
+  };
+  return { run, calls };
+}
+const isDoor = (cmd, args) => cmd === "node" && args[0] === "/t/door.mjs";
+const isMerge = (sha) => (cmd, args) => cmd === "git" && args.includes("merge") && args.at(-1) === sha;
+const opts = (run, extra = {}) => ({ run, cwd: "/repo", node: "node", door: "/t/door.mjs", say: () => {}, scratch: () => "/tmp/wave", remove: () => {}, ...extra });
+const head = (branch, sha) => ({ branch, sha, owner: `${branch}#1`, entry: `e-${branch}` });
+
+test("parseVotum: names the field at fault; a small tier needs a head", () => {
+  assert.throws(() => parseVotum("{}"), /no target branch/);
+  assert.throws(() => parseVotum({ branch: "develop", tier: "big" }), /tier/);
+  assert.throws(() => parseVotum({ branch: "develop", tier: "small", heads: [] }), /names no head/);
+  assert.throws(() => parseVotum({ branch: "develop", tier: "small", heads: [{ branch: "b" }] }), /no branch or sha/);
+  assert.deepEqual(parseVotum({ repo: "r", branch: "develop", tier: "whole" }).heads, []);
+});
+
+test("doorLine: the last FLOOR GATE line, and a LANDED line's sha", () => {
+  assert.deepEqual(doorLine("x\nFLOOR GATE HOLDS: no\nFLOOR GATE LANDED abc123 on develop (was 0)\n"), { line: "FLOOR GATE LANDED abc123 on develop (was 0)", sha: "abc123" });
+  assert.deepEqual(doorLine("nothing"), { line: "" });
+});
+
+test("small: the heads merge onto one wave ref, the door runs once over it with land, and green names develop's new sha", () => {
+  const f = fakeRun([[isDoor, { stdout: "FLOOR GATE LANDED d00d on develop (was beef)\n" }]]);
+  const a = answer({ repo: "r", branch: "develop", tier: "small", heads: [head("spirit/a", "aaaaaaaaaaaaaa"), head("spirit/b", "bbbb")] }, opts(f.run));
+  assert.deepEqual(a, { green: true, sha: "d00d", note: "FLOOR GATE LANDED d00d on develop (was beef)" });
+  const doors = f.calls.filter((c) => c.startsWith("node /t/door.mjs"));
+  assert.deepEqual(doors, ["node /t/door.mjs wave/aaaaaaaaaaaa-2 tier=small land=true"]);
+  assert.ok(f.calls[0].startsWith("git fetch -q origin develop spirit/a spirit/b"));
+  assert.ok(f.calls.includes("git worktree add --detach /tmp/wave origin/develop"));
+  assert.ok(f.calls.includes("git update-ref refs/heads/wave/aaaaaaaaaaaa-2 HEAD"));
+  assert.ok(f.calls.includes("git worktree remove --force /tmp/wave"));
+  assert.equal(f.calls.at(-1), "git update-ref -d refs/heads/wave/aaaaaaaaaaaa-2");
+});
+
+test("small: a conflicting head reads red by name and rides out; the rest land", () => {
+  const f = fakeRun([[isMerge("bbbb"), { status: 1 }], [isDoor, { stdout: "FLOOR GATE LANDED d00d on develop (was beef)\n" }]]);
+  const a = answer({ branch: "develop", tier: "small", heads: [head("spirit/a", "aaaa"), head("spirit/b", "bbbb")] }, opts(f.run));
+  assert.equal(a.green, false);
+  assert.deepEqual(a.red, ["spirit/b"]);
+  assert.equal(a.sha, "d00d");
+  assert.match(a.note, /spirit\/b@bbbb: conflicts with develop \+ spirit\/a/);
+  assert.ok(f.calls.includes("git merge --abort"));
+});
+
+test("small: a red door answers every merged head red, and runs no second door", () => {
+  const f = fakeRun([[isDoor, { status: 1, stdout: "FLOOR GATE HOLDS: not landed, the gate refused (touched-lararium-mesh)\n" }]]);
+  const a = answer({ branch: "develop", tier: "small", heads: [head("spirit/a", "aaaa"), head("spirit/b", "bbbb")] }, opts(f.run));
+  assert.deepEqual(a, { green: false, red: ["spirit/a", "spirit/b"], note: "FLOOR GATE HOLDS: not landed, the gate refused (touched-lararium-mesh)" });
+  assert.equal(f.calls.filter((c) => c.startsWith("node /t/door.mjs")).length, 1);
+});
+
+test("small: a sha the fetch never brought reads red with its cure; with no head merged, no door runs", () => {
+  const f = fakeRun([[(cmd, args) => cmd === "git" && args[0] === "cat-file", { status: 1 }]]);
+  const a = answer({ branch: "develop", tier: "small", heads: [head("spirit/a", "aaaa")] }, opts(f.run));
+  assert.deepEqual(a.red, ["spirit/a"]);
+  assert.match(a.note, /no such commit after the fetch \(cure: push the branch\)/);
+  assert.equal(f.calls.filter((c) => c.startsWith("node ")).length, 0);
+  assert.ok(f.calls.includes("git worktree remove --force /tmp/wave"));
+});
+
+test("whole: the crest's sweep runs the door once over origin/<target>, tier whole, no land", () => {
+  const f = fakeRun([[isDoor, { stdout: "FLOOR GATE HOLDS: green at abc, not landed (land=true lands)\n" }]]);
+  const a = answer({ branch: "develop", tier: "whole", heads: [] }, opts(f.run));
+  assert.equal(a.green, true);
+  assert.deepEqual(f.calls, ["git fetch -q origin develop", "node /t/door.mjs origin/develop tier=whole"]);
+});
+
+test("a votum over another target refuses by name with its cure, and spawns nothing", () => {
+  const f = fakeRun();
+  const a = answer({ branch: "main", tier: "small", heads: [head("spirit/a", "aaaa")] }, opts(f.run));
+  assert.equal(a.green, false);
+  assert.match(a.note, /develop alone.*cure: offer the votum over develop/);
+  assert.deepEqual(f.calls, []);
+});

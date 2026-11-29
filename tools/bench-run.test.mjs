@@ -1,4 +1,4 @@
-// floor-run — one metered heavy run admitted by headroom: bytes decide the stop, the receipt lands in the ledger (or mirror).
+// bench-run — one metered heavy run admitted by headroom: bytes decide the stop, the receipt lands in the ledger (or mirror).
 // RED-FIRST: written by floor-warden#2 (mandate/floor-gate-1), run by the familiar.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,11 +7,11 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { admits, awaitAdmission, benchCommand, coresOf, headroom, meteredRun, othersOf, parseArgs, remainingOf, removeBench, reserve, stopVerdict, sweepGone, verdictOf, BENCH_GB, DEFAULT_BUDGET_GB, STOPPED_EXIT } from './floor-run.mjs';
+import { admits, awaitAdmission, benchCommand, coresOf, headroom, meteredRun, othersOf, parseArgs, remainingOf, removeBench, reserve, stopVerdict, sweepGone, verdictOf, BENCH_GB, DEFAULT_BUDGET_GB, STOPPED_EXIT } from './bench-run.mjs';
 import { writeFileSync } from 'node:fs';
 import { exited, floorEnv } from './floor-test-kit.mjs';
 
-const TOOL = fileURLToPath(new URL('./floor-run.mjs', import.meta.url));
+const TOOL = fileURLToPath(new URL('./bench-run.mjs', import.meta.url));
 const G = 1024 ** 3;
 const scratchEnv = () => { const d = mkdtempSync(join(tmpdir(), 'floor-run-')); return { d, env: floorEnv(join(d, 'lock'), { LARES_BIN: '/nonexistent/lares' }) }; };
 

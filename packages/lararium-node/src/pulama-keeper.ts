@@ -518,7 +518,7 @@ const REV = /^[0-9a-f]{40}$/;
  */
 export const BENCH_VERDICT_KIND = "lares-bench-verdict";
 export function keeperBenchVerdict(bench: unknown, rev: string, tree: string): { readonly hash: string; readonly line: string } | KeeperRefusal {
-  const cure = "the floor writes one over that tree (node tools/floor-run.mjs -- node tools/bench-gate.mjs --verdict <file>, in the checkout at the revision)";
+  const cure = "the floor writes one over that tree (node tools/bench-run.mjs -- node tools/bench-gate.mjs --verdict <file>, in the checkout at the revision)";
   const v = typeof bench === "object" && bench !== null && !Array.isArray(bench) ? (bench as Record<string, unknown>) : null;
   if (v === null || v["kind"] !== BENCH_VERDICT_KIND || typeof v["line"] !== "string" || typeof v["code"] !== "number") return refuse("keeper-lei-bench-unread", `the host handed no bench verdict over ${rev}; ${cure}`);
   if (v["rev"] !== rev || v["tree"] !== tree) return refuse("keeper-lei-bench-differs", `the bench verdict names ${String(v["rev"])} (tree ${String(v["tree"])}), and the testimony names ${rev} (tree ${tree}); ${cure}`);

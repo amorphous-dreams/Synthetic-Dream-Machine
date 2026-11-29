@@ -8,7 +8,7 @@
 # custody door, or bind a <placeholder>, read `held`, each named with its reason. See tools/shows-press.mjs.
 #
 # A floor command: it stands a vessel, so witness-all holds it out (HELD_OUT) and the familiar runs it through the floor:
-#   node tools/floor-run.mjs --holder shows-press -- tools/shows-press-witness.sh
+#   node tools/bench-run.mjs --holder shows-press -- tools/shows-press-witness.sh
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 # Each `lares` child it spawns takes the harness's test ward route by its own `--import` (tools/shows-press.mjs).

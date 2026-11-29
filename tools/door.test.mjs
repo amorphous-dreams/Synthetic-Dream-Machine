@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { VERDICT_KIND } from "./bench-gate.mjs";
-import { assertionOf, failingOf, floorCommand, gate, houseRoot, parseArgs, redeclareUnbaked, rerunKind, rerunSpawns, verdictPath } from "./floor-gate.mjs";
+import { assertionOf, failingOf, floorCommand, gate, houseRoot, parseArgs, redeclareUnbaked, rerunKind, rerunSpawns, verdictPath } from "./door.mjs";
 
 const BASE = "b".repeat(40), HEAD = "a".repeat(40), TREE = "c".repeat(40), MOVED = "d".repeat(40);
 const PLAN = [
@@ -167,9 +167,9 @@ test("parseArgs: the ref, the tier, whole by slug or dir, land; faults name them
   assert.throws(() => parseArgs(["x", "y"], pk), /unknown argument y/);
 });
 
-test("floorCommand: the door hands itself to floor-run's --ref bench, never re-implementing it", () => {
-  const words = floorCommand({ ref: "spirit/x", tier: "small", whole: ["tests"], land: true, ticket: "t9" }, { node: "node", self: "/f/floor-gate.mjs", floorRun: "/f/floor-run.mjs" });
-  assert.deepEqual(words, ["/f/floor-run.mjs", "--ticket", "t9", "--ref", "spirit/x", "--", "node", "/f/floor-gate.mjs", "--inside", "tier=small", "whole=tests", "land=true"]);
+test("floorCommand: the door hands itself to bench-run's --ref bench, never re-implementing it", () => {
+  const words = floorCommand({ ref: "spirit/x", tier: "small", whole: ["tests"], land: true, ticket: "t9" }, { node: "node", self: "/f/door.mjs", floorRun: "/f/bench-run.mjs" });
+  assert.deepEqual(words, ["/f/bench-run.mjs", "--ticket", "t9", "--ref", "spirit/x", "--", "node", "/f/door.mjs", "--inside", "tier=small", "whole=tests", "land=true"]);
 });
 
 test("redeclareUnbaked: a moved source takes its new sha in place; an unmoved row stays; a vanished source reads red", () => {

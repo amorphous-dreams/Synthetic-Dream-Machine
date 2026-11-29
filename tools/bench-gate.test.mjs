@@ -83,7 +83,7 @@ test("RED verdictOf: one document over the revision and its tree, the gate's exi
   assert.throws(() => verdictOf({ code: 0, line: "", steps: [], secs: 0 }, { rev: "HEAD", tree }), /40 hex/);
 });
 
-// THE ONE PLAN serves the landing door too (tools/floor-gate.mjs): `door` merges, re-renders and commits; `tier` picks the tests.
+// THE ONE PLAN serves the landing door too (tools/door.mjs): `door` merges, re-renders and commits; `tier` picks the tests.
 test("RED door plan: merge, build, the re-renders and commit-build each stop the gate, in that order, before witnesses-fast", () => {
   for (const tier of ["small", "whole"]) {
     const steps = plan({ tier, door: true, touched: [] });

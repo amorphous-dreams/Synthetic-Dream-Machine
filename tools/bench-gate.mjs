@@ -2,14 +2,14 @@
 /**
  * bench-gate — the cheap, deterministic laws that read the SUM of lanes, run on the lane with develop merged in
  * (ruling/2026-11-25-branches-not-prs). Since mandate/floor-gate-1 only the familiar runs it, on the floor: a tasked spirit
- * hands back a floor ticket naming it, and the familiar runs `node tools/floor-run.mjs --ticket <id> -- node tools/bench-gate.mjs`
+ * hands back a floor ticket naming it, and the familiar runs `node tools/bench-run.mjs --ticket <id> -- node tools/bench-gate.mjs`
  * (outside the floor lock the gate refuses with exit 64; `--list` reads and runs anywhere).
  *
  *   node tools/bench-gate.mjs [--list] [--base <ref>]
  *   node tools/bench-gate.mjs --verdict <file>                           (the keeper's local witness; below)
  *
- * THE ONE PLAN: `plan()` below serves this gate and the landing door (`tools/floor-gate.mjs`, the small and whole tiers over a
- * `floor-run --ref` bench). The seconds table and its re-measure live in `tools/unit-weights.mjs`; the vessel roster rides as
+ * THE ONE PLAN: `plan()` below serves this gate and the landing door (`tools/door.mjs`, the small and whole tiers over a
+ * `bench-run --ref` bench). The seconds table and its re-measure live in `tools/unit-weights.mjs`; the vessel roster rides as
  * data in `tools/vessel-tests.json`.
  *
  * ── THE STEPS (research/test-corpus-mu, "the bench gate") ────────────────────────────────────────
@@ -359,7 +359,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(0);
   }
   // THE FLOOR (mandate/floor-gate-1): the gate builds and tests, so it runs only inside the one floor lock; the familiar runs
-  // it through `node tools/floor-run.mjs -- node tools/bench-gate.mjs`, and a tasked spirit hands that line back.
+  // it through `node tools/bench-run.mjs -- node tools/bench-gate.mjs`, and a tasked spirit hands that line back.
   requireFloor("bench-gate.mjs", args);
   const head = git(["rev-parse", "--short", "HEAD"]).stdout.trim();
   const r = runGate(steps, (s) => (s.check === "owes" ? checkOwes(owed) : s.check ? checkDevelop(base) : exec(s)), console.log, { head, base: git(["rev-parse", "--short", base]).stdout.trim(), owes: owed.digest.slice(0, 16) });
