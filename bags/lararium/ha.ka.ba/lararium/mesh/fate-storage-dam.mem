@@ -38,10 +38,10 @@ The homes-by-fate landing (<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/research
 * `open-node-vessel.ts`: `standingSaveSession`, `sessionOfFace`, `standingSaveSessionFor`, `sealNowMapped`, `rebookWaiting`, `settleFaceSaves`' keep/forget, `drainPlans`, the dial's rebook at `sealedRestLock`; `face-lend.ts`; the browser's twins.
 * `islandRestGuard` stays BY DESIGN: it keeps a custody document out of each island's own store, which the mandate's burn list missed.
 * Sharding `sealed-rest.ts` and `open-node-vessel.ts` rides the per-face burn, so the shards cut once along what remains.
-* About 20 test files exercise the per-face seal (`sealed-rest*.test.ts`, `lit-set-sealed-rest`, `face-slot-*`, `sealed-map-before-bytes`, `catalog-before-seal-map`, `sealed-pending-rest`, `sealed-crossing-*`, `floor-rest-key`, `device-daemon-docs-sealed`): they read red until that burn deletes them with their machinery.
+* Tests that drive `composeSealedRest` or `sealedBagMap` directly (`sealed-rest*.test.ts`, `lit-set-sealed-rest`, `sealed-map-before-bytes`, `catalog-before-seal-map`, `sealed-pending-rest`) still pass against machinery that no vessel fires; they burn with it. Tests that file a floor document beside the secret home (`floor-rest-key`, `secret-home`, `control-home-custody`, `sealed-store-instruments`, `secret-home-placement`) and vessel-level tests that expect a face's bag or a device slot to rest sealed (`face-slot-seal-restart`, `sealed-rest-vessel`, `sealed-crossing-vessel`, `device-daemon-docs-sealed`, `host-working-follows-its-face`, `face-slot-docs-sealed`) read red now: each asserts a law the operator overruled, and burns rather than trues.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Kid-IzPYSW4hfUuMf_cKxgJaFXSiRdN0anArJnMvyfE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QD71oXkIe5f6_3HNE7cSWlG9aKsZFKzPvmjrPP0Vli0`>>
 
 <<^ code=`&#x0004;` to=`?`>>
