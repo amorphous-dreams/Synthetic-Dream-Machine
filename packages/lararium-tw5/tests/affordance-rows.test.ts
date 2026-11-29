@@ -17,7 +17,7 @@ const TAKES = [
   "<<has entity=`arg` name=`recipe` params=`takes/slug needs/one-of:recipe,bag ~ the wiki that takes the cast`>>",
   "<<has entity=`arg` name=`bag` params=`takes/slug needs/one-of:recipe,bag ~ the bag that takes the cast`>>",
   "<<~ has entity=`arg` name=`asking` params=`takes/words needs/seat ~ the question, named before the throw`>>",
-  "<<has entity=`arg` name=`fresh` params=`gate/hand ~ a new throw for the same words`>>",
+  "<<has entity=`arg` name=`fresh` params=`kind/switch gate/hand ~ a new throw for the same words`>>",
 ].join("\n");
 
 describe("the row reader", () => {
@@ -49,8 +49,8 @@ describe("the row reader", () => {
 describe("the skins derive spellings by rule", () => {
   const skin = (maps: string): HasRow => ({ entity: "skin", name: "mcp", params: { spells: "oracle_cast", maps }, bare: [], role: "" });
 
-  test("RED 4: cli --kebab, mcp snake_case, tw5 attribute, console key; a skin row names only its exceptions", () => {
-    expect(spellArg("cli", "dry_run")).toBe("--dry-run");
+  test("RED 4: cli kebab-case, mcp snake_case, tw5 attribute, console key; a skin row names only its exceptions", () => {
+    expect(spellArg("cli", "dry_run")).toBe("dry-run");
     expect(spellArg("mcp", "dry-run")).toBe("dry_run");
     expect(spellArg("tw5", "dryRun")).toBe("dry-run");
     expect(spellArg("console", "asking")).toBe("asking");
@@ -60,19 +60,19 @@ describe("the skins derive spellings by rule", () => {
   test("RED 5: one neutral call renders runnable on every surface", () => {
     const call = neutralCallOf("library.oracle.speaks recipe/default asking/<words>", "lar:///x.y.z");
     expect(call.address).toBe("lar:///library.oracle.speaks");
-    expect(renderCall("cli", "lares oracle cast", call)).toBe("lares oracle cast --recipe default --asking <words>");
+    expect(renderCall("cli", "lares oracle cast", call)).toBe("lares oracle cast recipe=default asking=<words>");
     expect(renderCall("mcp", "oracle_cast", call)).toBe(`oracle_cast(recipe="default", asking="<words>")`);
     expect(renderCall("tw5", "action-oracle-cast", call)).toBe(`<$action-oracle-cast recipe="default" asking="<words>"/>`);
     expect(renderCall("console", "", call)).toBe(`$tw.lares.call("library.oracle.speaks", {"recipe": "default", "asking": "<words>"})`);
     // A carrier that skins a console spelling (a verb word) renders the call by that word.
     expect(renderCall("console", "get", { address: "lar:///engine.record.reads", args: [["title", "Room 4"]] })).toBe(`$tw.lares.call("get", {"title": "Room 4"})`);
     const example = parseHasRows("<<has entity=`example` name=`e` params=`recipe/default asking/[[which road first?]] fresh then/oracle.read.casts ~ x`>>")[0]!;
-    expect(renderCall("cli", "lares oracle cast", exampleCall(example, "lar:///library.oracle.speaks"))).toBe("lares oracle cast --recipe default --asking 'which road first?' --fresh");
+    expect(renderCall("cli", "lares oracle cast", exampleCall(example, "lar:///library.oracle.speaks"))).toBe("lares oracle cast recipe=default asking='which road first?' fresh=true");
   });
 
   test("RED 6: the usage spine groups a one-of choice and brackets every optional arg", () => {
     const rows = parseHasRows(TAKES);
-    expect(usageOf("cli", "lares oracle cast", rows)).toBe("usage: lares oracle cast (--recipe <slug> | --bag <slug>) [--asking <words>] [--fresh]");
+    expect(usageOf("cli", "lares oracle cast", rows)).toBe("usage: lares oracle cast (recipe=<slug> | bag=<slug>) [asking=<words>] [fresh=<true>]");
     expect(usageOf("mcp", "oracle_cast", rows)).toBe("oracle_cast((recipe=<slug> | bag=<slug>), [asking=<words>], [fresh])");
   });
 
@@ -80,14 +80,14 @@ describe("the skins derive spellings by rule", () => {
     const called = (spells: string): HasRow => ({ entity: "skin", name: "cli", params: { spells, grammar: "call" }, bare: [], role: "" });
     expect(spellArg("cli", "max_bytes", called("[[lares get]]"))).toBe("max-bytes");
     expect(renderCall("cli", "lares get", { address: "lar:///engine.record.reads", args: [["title", "x"], ["aperture", "measure"]] }, called("[[lares get]]"))).toBe("lares get title=x aperture=measure");
-    expect(renderCall("cli", "lares put", { address: "lar:///engine.record.puts", args: [["title", "Room 4"], ["create", true]] }, called("[[lares put]]"))).toBe("lares put 'title=Room 4' create=true");
+    expect(renderCall("cli", "lares put", { address: "lar:///engine.record.puts", args: [["title", "Room 4"], ["create", true]] }, called("[[lares put]]"))).toBe("lares put title='Room 4' create=true");
     expect(usageOf("cli", "lares oracle cast", parseHasRows(TAKES), called("[[lares oracle cast]]"))).toBe("usage: lares oracle cast (recipe=<slug> | bag=<slug>) [asking=<words>] [fresh=<true>]");
     // A seat/N row rides by name under the call shape: no position.
     const seated = parseHasRows("<<has entity=`arg` name=`title` params=`takes/title seat/1 as/<title> ~ the record`>>");
     expect(usageOf("cli", "lares get", seated, called("[[lares get]]"))).toBe("usage: lares get [title=<title>]");
     expect(renderCall("cli", "lares get", { address: "lar:///engine.record.reads", args: [["title", "x"]] }, called("[[lares get]]"), seatsOf(seated))).toBe("lares get title=x");
-    // CONTROL: a cli row with no grammar/call keeps its door's --flag table.
-    expect(usageOf("cli", "lares oracle cast", parseHasRows(TAKES))).toBe("usage: lares oracle cast (--recipe <slug> | --bag <slug>) [--asking <words>] [--fresh]");
+    // CONTROL: a cli row with no grammar/call speaks the same params by name (seats aside), a switch as `<true>`.
+    expect(usageOf("cli", "lares oracle cast", parseHasRows(TAKES))).toBe("usage: lares oracle cast (recipe=<slug> | bag=<slug>) [asking=<words>] [fresh=<true>]");
   });
 
   test("RED 7: the unfold read speaks the read door's own words on each surface", () => {
@@ -114,7 +114,7 @@ describe("addresses and wildcards (DAM law 2)", () => {
     const textOf = (t: string): string | undefined => records[t];
     expect(affordView(textOf, "lar:///library.oracle.speaks", "spells", "cli", "")).toEqual(["lares oracle cast"]);
     expect(affordView(textOf, "lar:///library.oracle.speaks", "spells", "mcp", "")).toEqual([]);
-    expect(JSON.parse(affordView(textOf, "lar:///library.oracle.speaks", "rows", "cli", "#/takes")[2]!)).toMatchObject({ name: "asking", spell: "--asking", value: "words" });
+    expect(JSON.parse(affordView(textOf, "lar:///library.oracle.speaks", "rows", "cli", "#/takes")[2]!)).toMatchObject({ name: "asking", spell: "asking", value: "words" });
     expect(affordView(textOf, "lar:///library.oracle.speaks", "prose", "mcp", "#/head")).toEqual(["cast the coins", "A line sums three coins."]);
     expect(affordView(textOf, "lar:///library.oracle.speaks", "body", "mcp", "#/head")).toEqual(["A line sums three coins."]);
     expect(() => affordView(textOf, "lar:///library.oracle.speaks", "nope", "cli", "")).toThrow(/afford-view-unknown/);
@@ -132,7 +132,7 @@ describe("the canon seat (weaver#1: canon seats no bare root)", () => {
     expect(kaheaTitles("<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>"))
       .toEqual(["lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container"]);
     const call = neutralCallOf("library.oracle.speaks fresh/true", "lar:///x.y.z");
-    expect(renderCall("cli", "lares oracle cast", call)).toBe("lares oracle cast --fresh");
+    expect(renderCall("cli", "lares oracle cast", call)).toBe("lares oracle cast fresh=true");
   });
 });
 
@@ -142,18 +142,18 @@ describe("a positional arg (`seat/N`)", () => {
     "<<has entity=`arg` name=`day` params=`takes/number seat/2 as/<day> needs/all-of:day,month,year ~ the day`>>",
     "<<has entity=`arg` name=`month` params=`takes/number seat/3 as/<month> needs/all-of:day,month,year ~ the month`>>",
     "<<has entity=`arg` name=`year` params=`takes/number seat/4 as/<year> needs/all-of:day,month,year ~ the year`>>",
-    "<<has entity=`arg` name=`json` params=`~ the envelope`>>",
+    "<<has entity=`arg` name=`json` params=`kind/switch ~ the envelope`>>",
   ].join("\n");
   const rows = parseHasRows(DATE);
 
   test("RED 1: the cli rides it bare in its seat, the lead glued on; the code surfaces ride it by name, a whole number bare", () => {
     const call = exampleCall(parseHasRows("<<has entity=`example` name=`x` params=`json day/5 format/[[%X]] month/1 ~ a day`>>")[0]!, "lar:///oracle.calendar.dates");
-    expect(renderCall("cli", "lares ddate", call, undefined, seatsOf(rows))).toBe("lares ddate '+%X' 5 1 --json");
+    expect(renderCall("cli", "lares ddate", call, undefined, seatsOf(rows))).toBe("lares ddate '+%X' 5 1 json=true");
     expect(renderCall("mcp", "ddate", call)).toBe(`ddate(day=5, format="%X", month=1, json=True)`);
   });
 
   test("RED 2: the cli usage spine leads with the positionals in seat order, then the flags", () => {
-    expect(usageOf("cli", "lares ddate", rows)).toBe("usage: lares ddate [+FORMAT] [<day> <month> <year>] [--json]");
+    expect(usageOf("cli", "lares ddate", rows)).toBe("usage: lares ddate [+FORMAT] [<day> <month> <year>] [json=<true>]");
     expect(usageOf("mcp", "ddate", rows)).toBe("ddate([format=<words>], [day=<number>, month=<number>, year=<number>], [json])");
   });
 
@@ -338,13 +338,15 @@ describe.skipIf(wikiSkip)(`the call sigil: rendered by renderCall, read back by 
   /** What a neutral call reads back as: its word and its params, a switch `true`. */
   const asRead = (word: string, call: NeutralCall) => ({ word, params: Object.fromEntries(call.args) });
 
-  test("RED: one neutral call renders as a call sigil in the house's value grammar, a switch as a bare word, an address bare", () => {
-    expect(renderCall("sigil", "get", { address: "lar:///engine.record.reads", args: [["title", "Room 4"]] })).toBe("<<~ get title=`Room 4`>>");
+  test("RED: one neutral call renders as the one act sigil, ~lares, in the house's value grammar, a switch as a bare word", () => {
+    expect(renderCall("sigil", "get", { address: "lar:///engine.record.reads", args: [["title", "Room 4"]] })).toBe("<<~ lares get=`Room 4`>>");
+    expect(renderCall("sigil", "rename", { address: "", args: [["title", "a"], ["to", "b"]] })).toBe("<<~ lares rename=`a` to=`b`>>");
+    expect(renderCall("sigil", "get", { address: "", args: [["filter", "[tag[x]]"], ["aperture", "measure"]] })).toBe("<<~ lares filter=`[tag[x]]` aperture=`measure`>>");
     const call = neutralCallOf("library.oracle.speaks recipe/default asking/<words> fresh", "lar:///x.y.z");
-    expect(renderCall("sigil", "", call)).toBe("<<~ library.oracle.speaks recipe=`default` asking=`<words>` fresh>>");
-    // A word the parser would split (an address with its scheme, a spelling with a space) rides a string literal.
-    expect(renderCall("sigil", "lar:///library.oracle.speaks", { address: "", args: [] })).toBe(`<<~ "lar:///library.oracle.speaks">>`);
-    expect(renderCall("sigil", "oracle cast", { address: "", args: [] })).toBe(`<<~ "oracle cast">>`);
+    expect(renderCall("sigil", "", call)).toBe(`<<~ lares act=\`${call.address}\` recipe=\`default\` asking=\`<words>\` fresh>>`);
+    // Every other word, an address or a spelling with a space, rides act= as a value.
+    expect(renderCall("sigil", "lar:///library.oracle.speaks", { address: "", args: [] })).toBe("<<~ lares act=`lar:///library.oracle.speaks`>>");
+    expect(renderCall("sigil", "oracle cast", { address: "", args: [] })).toBe("<<~ lares act=`oracle cast`>>");
   });
 
   test("RED: parse of render returns the call, for a backtick, a single quote, both quotes, and the seed's own ${copula} mock", () => {
@@ -364,10 +366,9 @@ describe.skipIf(wikiSkip)(`the call sigil: rendered by renderCall, read back by 
       const sigil = renderCall("sigil", "get", call);
       expect(callOfSigil(sigil, parse), sigil).toEqual(asRead("get", call));
     }
-    // A cure's word may name an address: the string literal keeps its scheme, and so does the bare scheme the parser splits.
+    // A cure's word may name an address: act= keeps its scheme.
     expect(callOfSigil(renderCall("sigil", "lar:///library.oracle.speaks", { address: "", args: [["asking", "which road?"]] }), parse)).toEqual({ word: "lar:///library.oracle.speaks", params: { asking: "which road?" } });
-    expect(callOfSigil("<<~ lar:///library.oracle.speaks asking=`x`>>", parse)).toEqual({ word: "lar:///library.oracle.speaks", params: { asking: "x" } });
-    expect(callOfSigil("<<~get title=```it's `odd` ok```>>", parse)).toEqual({ word: "get", params: { title: "it's `odd` ok" } });
+    expect(callOfSigil("<<~lares get=```it's `odd` ok```>>", parse)).toEqual({ word: "get", params: { title: "it's `odd` ok" } });
   });
 
   test("RED: THE TRIPLE-QUOTE SUBSTITUTION LAW: a value holding $(…)$ or ${…}$ rides the triple quote, which no engine substitutes", () => {
@@ -385,10 +386,14 @@ describe.skipIf(wikiSkip)(`the call sigil: rendered by renderCall, read back by 
   });
 
   test("RED: a malformed sigil refuses sigil-malformed in the parser's own measure; a value typed for a render names its cure", () => {
-    expect(() => callOfSigil("<<~ get title=`x`", parse)).toThrow(/sigil-malformed: TiddlyWiki's macro-call parser .* reads no call/);
-    expect(() => callOfSigil("<<~ get title=`x`>> and more", parse)).toThrow(/sigil-malformed: .*ending at offset 19; " and more" stays unread/);
+    expect(() => callOfSigil("<<~ lares get=`x`", parse)).toThrow(/sigil-malformed: TiddlyWiki's macro-call parser .* reads no call/);
+    expect(() => callOfSigil("<<~ lares get=`x`>> and more", parse)).toThrow(/sigil-malformed: .*ending at offset 19; " and more" stays unread/);
     expect(() => callOfSigil("<<~>>", parse)).toThrow(/sigil-malformed: .*names no verb/);
-    expect(() => callOfSigil("<<~ get title={{Room 4}}>>", parse)).toThrow(/sigil-malformed: .*title \(indirect\).*cure: <<~ get title=`\{\{Room 4\}\}`>>/);
-    expect(() => callOfSigil("<<~ get title=`x`>>", undefined)).toThrow(/sigil-malformed: no TiddlyWiki engine stands here/);
+    expect(() => callOfSigil("<<~ lares get={{Room 4}}>>", parse)).toThrow(/sigil-malformed: .*get \(indirect\).*cure: <<~ lares get=`\{\{Room 4\}\}`>>/);
+    expect(() => callOfSigil("<<~ lares get=`x`>>", undefined)).toThrow(/sigil-malformed: no TiddlyWiki engine stands here/);
+    // THE VERB HEADS RETIRED (comms-ux 12): each refuses, its cure the same call under ~lares.
+    expect(() => callOfSigil("<<~ get title=`x`>>", parse)).toThrow(/sigil-malformed: .*heads its call with `get`.*cure: <<~ lares get=`x`>>/);
+    expect(() => callOfSigil("<<~ lar:///library.oracle.speaks asking=`x`>>", parse)).toThrow(/cure: <<~ lares act=`lar:\/\/\/library\.oracle\.speaks` asking=`x`>>/);
+    expect(() => callOfSigil("<<~ \"oracle cast\">>", parse)).toThrow(/cure: <<~ lares act=`oracle cast`>>/);
   });
 });

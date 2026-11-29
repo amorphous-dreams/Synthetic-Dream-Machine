@@ -119,6 +119,18 @@ export function headsOf(candidates: readonly StreamEntry[], all: readonly Stream
     .map((entry) => entry.title);
 }
 
+/**
+ * THE CHAIN (comms-ux-enacts landing 18, the stream view): a head, then the entry its `prev` names, and on back, until a `prev`
+ * names nothing the wiki holds. A cycle stops at the first title it would repeat, so a hand-made loop renders once and never
+ * hangs. Flat, never recursive: a long stream walks no deeper than a short one.
+ */
+export function chainOf(head: string, prevOf: (title: string) => string | null): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (let at: string | null = head; at !== null && !seen.has(at); at = prevOf(at)) { seen.add(at); out.push(at); }
+  return out;
+}
+
 /** True where an entry's `to` reaches the reader `me` (an instance reads its own and its entity's; an entity reads every instance's). */
 export function addressedTo(to: string | null, me: string): boolean {
   if (to === null) return false;
@@ -162,5 +174,77 @@ export function settledOf(candidates: readonly StreamEntry[], all: readonly Stre
     .filter((entry) => writesAs(entry.stream, me) && !heads.has(entry.title) && seenBy(entry, all))
     .filter((entry) => !all.some((other) => other.re.includes(entry.title) && !seenBy(other, all)))
     .map((entry) => entry.title)
+    .sort();
+}
+
+/**
+ * THE CLUES (lar:///ha.ka.ba/kahua/memory/course/comms-ux-enacts, the clue view): each spirit turn lands an entry whose
+ * `drift-ward` names the joint that breaks first on outside contact, beside the `about` it points at (`<title>@<hash>`). The
+ * ledger stands as a VIEW over those entries, never as rows of its own:
+ *
+ *   open       no entry names the clue in `re`, and its `about` still stands at the pinned hash
+ *   contacted  some entry names it in `re`; that entry's note carries the result
+ *   moot       no entry names it, and its `about` title hashes otherwise, or stands nowhere
+ *
+ * A contact outranks a moved pin: once tested, the clue's answer stands in the history whatever its pointer did since. The pin
+ * check rides `stands` (`pointer-stands` reads it off a wiki), so this leaf stays pure over what a caller hands it; no clock decides.
+ */
+export const CLUE_STATES = ["open", "contacted", "moot"] as const;
+export type ClueState = (typeof CLUE_STATES)[number];
+
+/** One clue: its entry, the `about` it points at, its ward's words. */
+export interface StreamClue {
+  readonly entry: StreamEntry;
+  readonly about: string;
+  readonly ward: string;
+}
+
+/** A pointer read: the title it names and the hash it pins, null where the word names no hash. */
+export interface Pointer {
+  readonly title: string;
+  readonly hash: string | null;
+}
+
+/** `<title>@<hash>` split on the last `@` whose tail holds no `/` (a session form's authority keeps its own `@`); a bare title pins nothing. */
+export function pointerOf(raw: string): Pointer {
+  const word = raw.trim();
+  const at = word.lastIndexOf("@");
+  if (at <= 0 || word.slice(at + 1).includes("/") || word.slice(at + 1) === "") return { title: word, hash: null };
+  return { title: word.slice(0, at), hash: word.slice(at + 1) };
+}
+
+/** A clue read off one record's fields, or null where the record stands as no entry or carries no `drift-ward` and `about`. */
+export function clueOf(title: string, fields: Readonly<Record<string, unknown>> | undefined): StreamClue | null {
+  const entry = entryOf(title, fields);
+  if (entry === null) return null;
+  const about = fieldText(fields!["about"]).trim();
+  const ward = fieldText(fields!["drift-ward"]).trim();
+  return about === "" || ward === "" ? null : { entry, about, ward };
+}
+
+/** The entries (among `all`) that name the clue in `re`: its contacts, ordered by title. */
+export const contactsOf = (clue: StreamClue, all: readonly StreamEntry[]): string[] =>
+  all.filter((other) => other.title !== clue.entry.title && other.re.includes(clue.entry.title)).map((other) => other.title).sort();
+
+/** A clue's state: contacted where an entry names it, else open while its pointer stands, else moot. */
+export function clueStateOf(clue: StreamClue, all: readonly StreamEntry[], stands: (pointer: Pointer) => boolean): ClueState {
+  if (contactsOf(clue, all).length > 0) return "contacted";
+  return stands(pointerOf(clue.about)) ? "open" : "moot";
+}
+
+/**
+ * THE CLUES IN ONE STATE: each clue of `candidates` in `state`, ordered by title. `stream` narrows to the clues a stream written
+ * as it holds (an instance its own; an entity every instance's), and `about` to the clues whose pointer names that title (its
+ * pin, where the narrowing names one, left off).
+ */
+export function cluesOf(
+  candidates: readonly StreamClue[], all: readonly StreamEntry[], state: ClueState, stands: (pointer: Pointer) => boolean,
+  narrow: { readonly stream?: string | null; readonly about?: string | null } = {},
+): string[] {
+  const about = narrow.about ? pointerOf(narrow.about).title : null;
+  return candidates
+    .filter((clue) => (narrow.stream ? writesAs(clue.entry.stream, narrow.stream) : true) && (about === null || pointerOf(clue.about).title === about))
+    .filter((clue) => clueStateOf(clue, all, stands) === state)
+    .map((clue) => clue.entry.title)
     .sort();
 }

@@ -4,13 +4,14 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-cacheable   = true
-l-space     = "lararium"
-role        = "invariant law: the social plane's tiddler shapes and typed readers — identities-plane, circles-plane, sessions-plane. TIDDLER-FIRST: every principal, circle, session and presence record lives IN tiddlers, so a TW5 field filter queries them directly. Names the three entities, what a reader refuses, the Keyhive-mirroring fields, and the audit trail that never decreases."
-source-file = "packages/lararium-mesh/src/social-tiddlers.ts"
-title       = "lar:///ha.ka.ba/lararium/mesh/social-tiddlers"
-type        = "text/memetic-wikitext+tiddlywiki"
-uri-path    = "ha.ka.ba/lararium/mesh/social-tiddlers"
+cacheable     = true
+l-space       = "lararium"
+role          = "invariant law: the social plane's tiddler shapes and typed readers — identities-plane, circles-plane, sessions-plane. TIDDLER-FIRST: every principal, circle, session and presence record lives IN tiddlers, so a TW5 field filter queries them directly. Names the three entities, what a reader refuses, the Keyhive-mirroring fields, and the audit trail that never decreases."
+source-file   = "packages/lararium-mesh/src/social-tiddlers.ts"
+title         = "lar:///ha.ka.ba/lararium/mesh/social-tiddlers"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/social-tiddlers"
+source-sha256 = "sha256:2104ff92d67a50926d667e1994c885d68accce2d78a407bd24f98c3786eab1f2"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -59,6 +60,6 @@ and a map of FFZ clocks. It names live attention rather than durable membership.
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/automerge-tiga`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/circles-kowloon`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0Pdv_X8bqPc5H2NYVk-xAbWf5I2WxuuTMg_IzeKReeg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;WIVsx0HAj9oN2s75iT55AE8jRkqIo6n56ThPYwX2wpY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

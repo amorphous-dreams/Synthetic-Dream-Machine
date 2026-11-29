@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { VERDICT_KIND } from "./bench-gate.mjs";
-import { floorCommand, gate, houseRoot, parseArgs, redeclareUnbaked, verdictPath } from "./floor-gate.mjs";
+import { assertionOf, failingOf, floorCommand, gate, houseRoot, parseArgs, redeclareUnbaked, rerunKind, rerunSpawns, verdictPath } from "./floor-gate.mjs";
 
 const BASE = "b".repeat(40), HEAD = "a".repeat(40), TREE = "c".repeat(40), MOVED = "d".repeat(40);
 const PLAN = [
@@ -17,11 +17,16 @@ const PLAN = [
 ];
 
 /** A fake spawn over a planted repo: git reads answer from the state; every call lands in `calls`; `red` names steps that exit 3. */
-function fakeRepo({ red = [], developAfter = BASE, pushStatus = 0, remote = HEAD, dirtyAfter = false, wrote = "" } = {}) {
+function fakeRepo({ red = [], developAfter = BASE, pushStatus = 0, remote = HEAD, dirtyAfter = false, wrote = "", conflicts = "", answer } = {}) {
   const calls = [];
+  const seen = new Map();
   let fetches = 0;
   const sh = (cmd, args, opts = {}) => {
-    calls.push([cmd, ...args].join(" "));
+    const words = [cmd, ...args].join(" ");
+    calls.push(words);
+    seen.set(words, (seen.get(words) ?? 0) + 1);
+    const answered = answer?.(words, seen.get(words), opts);
+    if (answered) return { stdout: "", stderr: "", ...answered };
     if (cmd !== "git") return { status: red.includes(args.join(" ")) ? 3 : 0, stdout: "", stderr: "" };
     const ok = (stdout = "") => ({ status: 0, stdout, stderr: "" });
     const [verb, ...rest] = args;
@@ -32,11 +37,12 @@ function fakeRepo({ red = [], developAfter = BASE, pushStatus = 0, remote = HEAD
       if (rest[0] === "HEAD^{tree}") return ok(`${TREE}\n`);
       return ok(`${HEAD}\n`);
     }
+    if (verb === "diff" && rest.includes("--diff-filter=U")) return ok(conflicts);
     if (verb === "diff" && rest[0] === "--name-only" && rest[1] === "HEAD") return ok(wrote);
     if (verb === "diff") return ok("packages/lares-cli/tests/x.test.ts\n");
     if (verb === "status") return ok(dirtyAfter ? " M packages/x.ts\n" : "");
     if (verb === "ls-files") return ok("");
-    if (verb === "merge") return { status: red.includes("merge") ? 1 : 0, stdout: "", stderr: "" };
+    if (verb === "merge") return { status: red.includes("merge") || conflicts ? 1 : 0, stdout: "", stderr: "" };
     if (verb === "push") return { status: pushStatus, stdout: "", stderr: "" };
     if (verb === "ls-remote") return ok(`${remote}\trefs/heads/develop\n`);
     return ok();
@@ -187,4 +193,147 @@ test("houseRoot: LARES_HOUSE from the environment, a relative one names none", (
   assert.equal(houseRoot({ LARES_HOUSE: "/h", HOME: "/nonexistent" }), "/h");
   assert.equal(houseRoot({ LARES_HOUSE: "rel/h", HOME: "/nonexistent" }), "");
   assert.equal(houseRoot({ HOME: "/nonexistent" }), "");
+});
+
+test("RED a merge conflicting only in build-written files takes develop's side, concludes, and the run continues", () => {
+  const repo = fakeRepo({ conflicts: "packages/lararium-tw5/plugins/lares-lararium.json\ngenesis/unbaked.json\n" });
+  const { r, said } = run(repo);
+  assert.equal(r.code, 0);
+  assert.ok(repo.calls.includes("git checkout --theirs -- packages/lararium-tw5/plugins/lares-lararium.json genesis/unbaked.json"));
+  assert.ok(repo.calls.some((c) => c.startsWith("git commit --no-edit")));
+  assert.ok(said.some((l) => /^merge: generated conflicts resolved \(2\)/.test(l)));
+  assert.ok(repo.calls.includes("pnpm build"), "the build step did not run after the resolved merge");
+});
+
+test("RED a mixed conflict refuses, naming the non-generated path, and takes no side", () => {
+  const repo = fakeRepo({ conflicts: "genesis/unbaked.json\npackages/lares-cli/src/x.ts\n" });
+  const { r, said } = run(repo);
+  assert.equal(r.code, 1);
+  assert.ok(said.some((l) => l.includes("packages/lares-cli/src/x.ts") && !l.includes("unbaked")));
+  assert.ok(!repo.calls.some((c) => c.startsWith("git checkout --theirs")));
+  assert.ok(!repo.calls.includes("pnpm build"));
+});
+
+// ── THE RERUN-ALONE RULE ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const TOOL_PLAN = [
+  { name: "merge-develop", stop: true, check: "merge" },
+  { name: "build", stop: true, cmd: "pnpm", args: ["build"], cwd: "." },
+  { name: "witnesses-fast", cmd: "bash", args: ["tools/witness-all.sh", "--fast"], cwd: "." },
+  { name: "tool-tests", cmd: "node", args: ["--test", "tools/lares-container.test.mjs", "tools/launch-codex.test.mjs"], cwd: "." },
+];
+/** The node spec reporter's tail over three ps1 shim cases that timed out under floor load. */
+const SPEC_RED = [
+  "✔ launch-codex reads its seat (2.1ms)",
+  "✖ ps1 shim binds the house (30001.2ms)",
+  "ℹ tests 40",
+  "ℹ pass 37",
+  "ℹ fail 3",
+  "✖ failing tests:",
+  "",
+  "test at tools/lares-container.test.mjs:410:1",
+  "✖ ps1 shim binds the house (30001.2ms)",
+  "  'test timed out after 30000ms'",
+  "",
+  "test at tools/lares-container.test.mjs:430:1",
+  "✖ ps1 shim names the workspace (30000.9ms)",
+  "  'test timed out after 30000ms'",
+  "",
+  "test at tools/lares-container.test.mjs:452:1",
+  "✖ ps1 shim refuses a hearth dir (a.k.a. [x]) (30000.4ms)",
+  "  'test timed out after 30000ms'",
+].join("\n");
+const RERUN = "node --test --test-name-pattern=ps1 shim binds the house --test-name-pattern=ps1 shim names the workspace --test-name-pattern=ps1 shim refuses a hearth dir \\(a\\.k\\.a\\. \\[x\\]\\) tools/lares-container.test.mjs";
+const runTools = (repo, over = {}) => run(repo, { planFn: () => TOOL_PLAN.map((s) => ({ ...s, ...(s.args ? { args: [...s.args] } : {}) })), ...over });
+
+test("RED a test red that passes alone lands: only the failing cases rerun, once, and the verdict records reran-alone", () => {
+  const repo = fakeRepo({ answer: (w, n) => {
+    if (w === "node --test tools/lares-container.test.mjs tools/launch-codex.test.mjs") return { status: 1, stdout: SPEC_RED };
+    if (w === RERUN) return { status: 0, stdout: "ℹ tests 3\nℹ pass 3\nℹ fail 0" };
+  } });
+  const { r, said, written } = runTools(repo, { land: true });
+  assert.equal(r.code, 0, said.join("\n"));
+  assert.ok(r.landed);
+  assert.equal(repo.calls.filter((c) => c === RERUN).length, 1, "the failing cases rerun alone, exactly once");
+  assert.equal(repo.calls.filter((c) => c.startsWith("node --test")).length, 2, "the whole step never reruns");
+  const doc = JSON.parse(written[verdictPath("/house", HEAD)]);
+  assert.equal(doc.code, 0);
+  assert.equal(doc.steps.find((s) => s.name === "tool-tests").code, 0);
+  assert.match(doc.line, /^BENCH GATE GREEN .* · reran-alone: tools\/lares-container\.test\.mjs$/);
+  assert.match(said.at(-1), /^FLOOR GATE LANDED/);
+});
+
+test("RED a test red that fails alone refuses, naming its first assertion line; nothing pushes", () => {
+  const repo = fakeRepo({ answer: (w) => {
+    if (w === "node --test tools/lares-container.test.mjs tools/launch-codex.test.mjs") return { status: 1, stdout: SPEC_RED };
+    if (w === RERUN) return { status: 1, stdout: "✖ ps1 shim binds the house (12.0ms)\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n  '/lar' !== '/home'\nℹ pass 2\nℹ fail 1" };
+  } });
+  const { r, said, written } = runTools(repo, { land: true });
+  assert.equal(r.code, 1);
+  assert.equal(r.landed, false);
+  assert.ok(!repo.calls.some((c) => c.startsWith("git push")));
+  assert.equal(repo.calls.filter((c) => c === RERUN).length, 1);
+  assert.match(said.at(-1), /^FLOOR GATE HOLDS: not landed, the gate refused \(tool-tests \(exit 1\)\) · red alone: tool-tests: AssertionError \[ERR_ASSERTION\]: Expected values to be strictly equal:$/);
+  assert.match(JSON.parse(written[verdictPath("/house", HEAD)]).line, /red alone: tool-tests: AssertionError/);
+});
+
+test("RED a build red never reruns: build runs once, and no later step runs", () => {
+  const repo = fakeRepo({ answer: (w) => (w === "pnpm build" ? { status: 1, stdout: " FAIL  tests/x.test.ts > a\nAssertionError: nope" } : undefined) });
+  const { r } = runTools(repo, { land: true });
+  assert.equal(r.code, 1);
+  assert.equal(repo.calls.filter((c) => c === "pnpm build").length, 1);
+  assert.ok(!repo.calls.some((c) => c.startsWith("node --test") || c.startsWith("git push")));
+});
+
+test("RED a witness red never reruns, even when its log reads like a test's", () => {
+  const repo = fakeRepo({ answer: (w) => (w === "bash tools/witness-all.sh --fast" ? { status: 1, stdout: SPEC_RED } : undefined) });
+  const { r } = runTools(repo, { land: true });
+  assert.equal(r.code, 1);
+  assert.equal(repo.calls.filter((c) => c.startsWith("bash tools/witness-all.sh")).length, 1);
+  assert.ok(!repo.calls.some((c) => c.includes("--test-name-pattern")));
+});
+
+test("RED a vitest red reruns only its FAIL files with the step's own flags; pytest reruns only its failing node ids", () => {
+  const whole = { name: "whole-lares-cli", cmd: "npx", args: ["vitest", "run", "--passWithNoTests"], cwd: "packages/lares-cli" };
+  const vlog = "\x1b[31m FAIL \x1b[39m tests/a.test.ts > suite > one\n FAIL  tests/a.test.ts > suite > two\n FAIL  |cli| tests/b.test.ts [ tests/b.test.ts ]\n ❯ tests/a.test.ts (4 tests | 2 failed)";
+  assert.deepEqual(failingOf("vitest", vlog), ["tests/a.test.ts", "tests/b.test.ts"]);
+  assert.deepEqual(rerunSpawns("vitest", whole, ["tests/a.test.ts"])[0].args, ["vitest", "run", "--passWithNoTests", "tests/a.test.ts"]);
+  const touched = { name: "touched-lares-cli", cmd: "npx", args: ["vitest", "run", "tests/a.test.ts", "tests/c.test.ts"], cwd: "packages/lares-cli" };
+  assert.deepEqual(rerunSpawns("vitest", touched, ["tests/a.test.ts"])[0].args, ["vitest", "run", "tests/a.test.ts"]);
+  const py = { name: "pytest", cmd: "python3", args: ["-m", "pytest", "-q", "s/test_a.py", "s/test_b.py"], cwd: "." };
+  const plog = "F.\n=== short test summary info ===\nFAILED s/test_a.py::test_one - AssertionError: assert 1 == 2\nERROR s/test_b.py::test_two\n1 failed, 1 error";
+  assert.deepEqual(failingOf("pytest", plog), ["s/test_a.py::test_one", "s/test_b.py::test_two"]);
+  assert.deepEqual(rerunSpawns("pytest", py, ["s/test_a.py::test_one"])[0].args, ["-m", "pytest", "-q", "s/test_a.py::test_one"]);
+  assert.equal(assertionOf("s/test_a.py:3: in test_one\nE       assert 1 == 2\nE        +  where"), "E       assert 1 == 2");
+});
+
+test("node --test: spec and TAP logs both name file and cases; a whole-file failure reruns the file unpatterned", () => {
+  assert.deepEqual(failingOf("node", SPEC_RED), [{ file: "tools/lares-container.test.mjs", names: ["ps1 shim binds the house", "ps1 shim names the workspace", "ps1 shim refuses a hearth dir (a.k.a. [x])"] }]);
+  const tap = "TAP version 13\nnot ok 3 - ps1 shim \\# one\n  ---\n  duration_ms: 30000\n  location: '/bench/tools/lares-container.test.mjs:410:1'\n  failureType: 'testTimeoutFailure'\n  ...\nok 4 - fine\n  ---\n  location: '/bench/tools/lares-container.test.mjs:500:1'\n  ...";
+  assert.deepEqual(failingOf("node", tap, "/bench"), [{ file: "tools/lares-container.test.mjs", names: ["ps1 shim # one"] }]);
+  const crash = "✖ failing tests:\n\ntest at tools/x.test.mjs:1:1\n✖ tools/x.test.mjs (40.1ms)\n  'test failed'";
+  const step = { name: "tool-tests", cmd: "node", args: ["--test", "tools/x.test.mjs"], cwd: "." };
+  assert.deepEqual(rerunSpawns("node", step, failingOf("node", crash)).map((s) => s.args), [["--test", "tools/x.test.mjs"]]);
+});
+
+test("a rerun whose name pattern matched no test stands red (no silent zero), and a red log naming nothing stands as read", () => {
+  const zero = fakeRepo({ answer: (w) => {
+    if (w === "node --test tools/lares-container.test.mjs tools/launch-codex.test.mjs") return { status: 1, stdout: SPEC_RED };
+    if (w === RERUN) return { status: 0, stdout: "ℹ tests 0\nℹ pass 0\nℹ fail 0" };
+  } });
+  const a = runTools(zero, { land: true });
+  assert.equal(a.r.code, 1);
+  assert.match(a.said.at(-1), /red alone: tool-tests: the rerun ran no test/);
+  const mute = fakeRepo({ answer: (w) => (w.startsWith("node --test") ? { status: 1, stdout: "Segmentation fault" } : undefined) });
+  const b = runTools(mute, { land: true });
+  assert.equal(b.r.code, 1);
+  assert.equal(mute.calls.filter((c) => c.startsWith("node --test")).length, 1);
+});
+
+test("rerunKind: the plan's test steps rerun; build, typecheck, re-bake, witnesses and checks never do", () => {
+  assert.equal(rerunKind({ name: "touched-lares-cli", cmd: "npx", args: ["vitest", "run", "x.test.ts"] }), "vitest");
+  assert.equal(rerunKind({ name: "whole-lararium-node", cmd: "npx", args: ["vitest", "run"] }), "vitest");
+  assert.equal(rerunKind({ name: "tool-tests", cmd: "node", args: ["--test", "tools/a.test.mjs"] }), "node");
+  assert.equal(rerunKind({ name: "pytest", cmd: "python3", args: ["-m", "pytest", "-q"] }), "pytest");
+  for (const s of [{ name: "build", cmd: "pnpm", args: ["build"] }, { name: "witnesses-fast", cmd: "bash", args: ["tools/witness-all.sh", "--fast"] }, { name: "affordance-pack", cmd: "npx", args: ["tsx", "x.ts"] }, { name: "carrier-pins", cmd: "node", args: ["tools/rite-walk.mjs", "--bind"] }, { name: "commit-build", check: "commit" }]) assert.equal(rerunKind(s), "", s.name);
 });

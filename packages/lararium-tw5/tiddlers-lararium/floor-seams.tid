@@ -62,14 +62,14 @@ GUARDS disk-shore path packages/lararium-tw5/tests/wiki-shore*.test.ts
 
 SEAM island-vessel-boot trunk
 MOVES island-vessel-boot n open-node-vessel* open-daemon-vm* node-wiki-island* node-daemon-island* island-* vessel-island-pool* worker-handle* vessel-life* vessel-raise* vessel-paths* main boot-* lares-config*
-MOVES island-vessel-boot m island-protocol* island-repo* open-vessel-core* lar-vessel* lararium-vessel* boot-resolver*
+MOVES island-vessel-boot m island-protocol* island-protocol/* island-repo* open-vessel-core* lar-vessel* lararium-vessel* boot-resolver*
 MOVES island-vessel-boot t island-* daemon-vm-* tw5-vm* verb-vm* sovereign-kernel* vessel-steps* boot-census* nalu-form*
 MOVES island-vessel-boot c commands/vessel* commands/stand* standup* spawn* env house-config*
 GUARDS island-vessel-boot e2e smoke vessel-reboot boot-holds-the-store daemon-island-reopen face-lit-stays-bootable sealed-wiki-restart
 GUARDS island-vessel-boot tool two-phase-boot
 
 SEAM uds-seat-gates trunk
-MOVES uds-seat-gates n uds-channel* uds-peer* uds-session-door* socket-claim* socket-sorter* vessel-gates* hand-act-gate* seat-hand* seat-settle* session-sign-door* journal-append-gate* promote-act-gate*
+MOVES uds-seat-gates n uds-channel* uds-channel/* uds-peer* uds-session-door* socket-claim* socket-sorter* vessel-gates* hand-act-gate* seat-hand* seat-settle* session-sign-door* journal-append-gate* promote-act-gate*
 MOVES uds-seat-gates c local-connector* session-connector* sealed-act-door* port-control*
 MOVES uds-seat-gates m session-* signed-act* signer-class* hand-refusal* ed25519-door* wait-handle*
 MOVES uds-seat-gates t native-door-gate* record-port-invoke-gate* tw5-module-gate*
@@ -224,7 +224,7 @@ GUARDS intent-handle-social e2e herm-floor
 GUARDS intent-handle-social node-e2e fleet-join-dial
 
 SEAM swarm-spirit-floor-queue
-MOVES swarm-spirit-floor-queue m swarm-* spirit-* oracle-cast* ddate* oracle-loop*
+MOVES swarm-spirit-floor-queue m swarm-* spirit-* spirit-shrine/* oracle-cast* ddate* oracle-loop*
 MOVES swarm-spirit-floor-queue n swarm-wiki*
 MOVES swarm-spirit-floor-queue t floor-ledger* floor-owes* filters/floor-queue* oracle-cast-verb*
 MOVES swarm-spirit-floor-queue c commands/spirit* commands/lei* spirit-words*
@@ -363,6 +363,6 @@ MOVES disk-shore n shore-remove-door*
 MOVES cli-door-table c ask-budget* standing-report*
 # the comms-ux doors (comms-ux-enacts landings 9–17): the keyword head, the bare door, the msg and watch carriers, the shore votum
 MOVES cli-door-table c commands/bare* keywords* summoned-stream*
-MOVES verb-dispatch t msg-verbs* stream-entries* modules/watch* filters/stream*
+MOVES verb-dispatch t msg-verbs* stream-entries* pointer-stands* modules/watch* filters/stream* stream-frontier* stream-view* stream-glass* stream-inbox*
 MOVES island-vessel-boot t host-globals-now*
 MOVES disk-shore m shore-votum*

@@ -111,11 +111,12 @@ describe("a caller that leaves a held ask withdraws it", () => {
     expect(heldAsk("filter-watch", { filter: "[tag[x]]" })).toBe(true);
     expect(heldAsk("call", { verb: "watch", params: {} })).toBe(true);
     expect(heldAsk("call", { verb: "lar:///engine.filter.watches", params: {} })).toBe(true);
-    expect(heldAsk("call", { sigil: "<<~ watch filter=`[tag[x]]`>>" })).toBe(true);
+    expect(heldAsk("call", { sigil: "<<~ lares act=`watch` filter=`[tag[x]]`>>" })).toBe(true);
+    expect(heldAsk("call", { sigil: "<<~ lares act=`lar:///engine.filter.watches`>>" })).toBe(true);
     expect(heldAsk("events", { wait: true })).toBe(true);
     expect(heldAsk("events", {})).toBe(false);
     expect(heldAsk("call", { verb: "put", params: {} })).toBe(false);
-    expect(heldAsk("call", { sigil: "<<~ put title=`watch`>>" })).toBe(false);
+    expect(heldAsk("call", { sigil: "<<~ lares put=`watch`>>" })).toBe(false);
     expect(heldAsk("tiddler-put", { title: "x" })).toBe(false);
   });
 

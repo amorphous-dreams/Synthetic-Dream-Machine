@@ -114,10 +114,10 @@ export function bareAsk(params: Readonly<Record<string, string>>): BareAsk | { r
   return { carry: mu.carry, rank: aperture.rank, n: aperture.n, face: params["face"] ?? null, mandate: params["mandate"] ?? null };
 }
 
-/** The call sigils a record's text carries, one per line (`<<~ get title=… >>`, `<<~ lar:///… …>>`). */
+/** The call sigils a record's text carries, one per line: the one act sigil with an act key (`<<~ lares get=`…`>>`, `<<~ lares act=`lar:///…`>>`). */
 export function pinsOf(text: string | undefined): string[] {
   if (typeof text !== "string") return [];
-  return text.split("\n").map((l) => l.trim()).filter((l) => /^<<~ (?!has\b|set\b|ahu\b|\/ahu\b|kahea\b|kanawai\b|oracle\b)[^\s>]+[^\n]*>>$/.test(l));
+  return text.split("\n").map((l) => l.trim()).filter((l) => /^<<~ ?lares\s+(?:[^\n]*\s)?(?:get|put|delete|rename|filter|act)=[^\n]*>>$/.test(l));
 }
 
 /** The text a get answered: a carrier's whole text, a record's text, or a named field. */
@@ -132,7 +132,7 @@ function textOf(output: Record<string, unknown> | null, field = "text"): string 
 
 /** The act keywords a call may name: the call door's, then every door word. */
 export function keysLine(doors: readonly string[]): string {
-  const calls = ["get", "put", "delete", "rename", "filter", "act"];
+  const calls = ["get", "put", "delete", "rename", "filter"];
   return `keys: ${[...calls, ...doors.filter((d) => !calls.includes(d))].map((k) => `${k}=`).join(" ")}  (lares help: every door · lares help mu=?0)`;
 }
 
@@ -273,7 +273,7 @@ export async function cmdBare(params: Readonly<Record<string, string>>, readers:
     readers.say(`── lares ${view.join(" ")}`);
     // A view's own exit never fails the read: the bare door reports, and the sword alone answers by its exit.
     // The rite door asks which face it acts as where several stand lit: the asker's face rides it.
-    await readers.run(view[0] === "rite" && face !== null ? [...view, `--face=${face}`] : [...view]);
+    await readers.run(view[0] === "rite" && face !== null ? [...view, `face=${face}`] : [...view]);
   }
   if (rank === "theme" && helpRun !== undefined) { readers.say("── lares help"); await helpRun(); }
   return exit;

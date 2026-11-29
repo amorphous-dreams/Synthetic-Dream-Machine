@@ -4,13 +4,14 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-cacheable   = true
-l-space     = "lararium"
-role        = "self-documentation: TODO describe mirror-paths.ts"
-source-file = "packages/lararium-mesh/src/mirror-paths.ts"
-title       = "lar:///ha.ka.ba/lararium/mesh/mirror-paths"
-type        = "text/memetic-wikitext+tiddlywiki"
-uri-path    = "ha.ka.ba/lararium/mesh/mirror-paths"
+cacheable     = true
+l-space       = "lararium"
+role          = "self-documentation: TODO describe mirror-paths.ts"
+source-file   = "packages/lararium-mesh/src/mirror-paths.ts"
+title         = "lar:///ha.ka.ba/lararium/mesh/mirror-paths"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/mirror-paths"
+source-sha256 = "sha256:5fc3af1c635b3e8129774a476a6f0ea11812addc3315777c26e8d345d768a8ac"
 ```
 
 <<~ ahu slot=`#/contract`>>
@@ -19,6 +20,6 @@ TODO: describe the load-bearing surface this file owns.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;31R80KWWK4rI7sWH5neNNYum1wAw-T6HfaXcrRAp8KQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Kdilmx-rqkw5E_J69lPE-IIamWiXLcNgRKL4oc24fxk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

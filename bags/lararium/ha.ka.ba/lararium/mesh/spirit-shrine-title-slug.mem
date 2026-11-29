@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-title-slug`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-title-slug"
+role          = "code-meme: turns a title into a pet-name slug; asks whether an entry names a title"
+source-file   = "packages/lararium-mesh/src/spirit-shrine/title-slug.ts"
+source-sha256 = "sha256:bc5430d2964c574a22b3263d20871e9fc3fa0d04bb391e37b670955026655276"
+title         = "lar:///ha.ka.ba/lararium/mesh/spirit-shrine-title-slug"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/spirit-shrine-title-slug"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+The module turns a title into a pet-name slug; asks whether an entry names a title. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/spirit-shrine/title-slug.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-title-slug"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LJmFm9Uzm3qfDDhNjElbukDH-V2T60EvSCXwaeaJV88`>>
+
+<<^ code=`&#x0004;` to=`?`>>

@@ -38,7 +38,7 @@ describe("resolveFace", () => {
   });
   it("RED: two faces open, a command naming none refuses and lists both, whatever face the composition mounts", async () => {
     for (const i of [0, 1]) { await generateOrLoadPersonaGroupRoot(i); await seedFaceAtom(i); }
-    await expect(resolveFace()).rejects.toThrow(/faces h0, h1.* open: name the face .*--face N/);
+    await expect(resolveFace()).rejects.toThrow(/faces h0, h1.* open: name the face .*face=N/);
     setMountedFace(1);                                   // the unlock's mount choice is the composition's, never a default face
     try { await expect(resolveFace()).rejects.toBeInstanceOf(FaceNotNamed); } finally { setMountedFace(undefined); }
     expect(await resolveFace(1)).toBe(1);                // CONTROL: a named face wins
@@ -47,7 +47,7 @@ describe("resolveFace", () => {
   it("RED: two faces open, one holding its anchors, a command naming none still refuses: anchors never pick the face", async () => {
     for (const i of [0, 1]) await generateOrLoadPersonaGroupRoot(i);
     await seedFaceAtom(0);                               // h0 alone holds anchors; h1 stands open with none
-    await expect(resolveFace()).rejects.toThrow(/faces h0, h1.* open: name the face .*--face N/);
+    await expect(resolveFace()).rejects.toThrow(/faces h0, h1.* open: name the face .*face=N/);
     expect(await resolveFace(1)).toBe(1);                // CONTROL: the named face wins, anchored or not
   });
   it("CONTROL: with one of two faces left open, that face resolves", async () => {

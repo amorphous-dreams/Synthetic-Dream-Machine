@@ -6,7 +6,7 @@ lar-pattern: <<~\s*mu\s+name=`([\w.-]+)`(?:\s+params=`([^`]*)`)?\s*>>
 lar-example: <<~ mu name=`Wand` params=`ascii/* glyph/🜂 element/Fire pull/ignition`>>
 type: text/vnd.tiddlywiki
 
-<!-- mu — a TOOL of the four, and the standpoint it carries. The boot seed declares it as `has` with the entity fixed, so this stands as
+<!-- mu — a TOOL of the five, or a carry of two (Detail, Signal-Jam, Rest …), and the standpoint it carries; the old `~carry` merged here. The boot seed declares it as `has` with the entity fixed, so this stands as
      that same relation under its own head: a NAME, and what it holds, each named and ticked. -->
 
 \procedure ~mu(name:"" params:"")

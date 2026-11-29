@@ -50,7 +50,7 @@ import { parseArgs, type ParsedArgs } from "../src/parse-args.js";
 
 const memeArgs = (positional: string[], options: Record<string, string> = {}, flags: Record<string, boolean> = {}): ParsedArgs =>
   ({ command: "meme", positional, options, flags: { json: true, ...flags } } as unknown as ParsedArgs);
-/** A call line as a terminal types it (`lares put title=… file=…`), `--json` asked unless the line names `--no-json`. */
+/** A call line as a terminal types it (`lares put title=… file=…`), `json=true` asked unless the line names `json=false`. */
 const callArgs = (...tokens: string[]): ParsedArgs => {
   const parsed = parseArgs(tokens);
   return parsed.flags["json"] === undefined ? { ...parsed, flags: { ...parsed.flags, json: true } } : parsed;
@@ -62,7 +62,7 @@ const by = (address: string): Record<string, unknown> => ({ carrier: { carrier: 
 /** No host crossing reached. */
 const NO_SOURCES: CallSources = { read: () => { throw new Error("no file read"); }, stdin: async () => { throw new Error("no stdin read"); } };
 
-/** Run a door and hand back its exit, the one JSON line `--json` printed (if any), and every human line. */
+/** Run a door and hand back its exit, the one JSON line `json=true` printed (if any), and every human line. */
 async function said(run: () => Promise<number>): Promise<{ code: number; json: Record<string, unknown> | null; lines: string[]; errors: string[] }> {
   const out: string[] = [];
   const lines: string[] = [];
@@ -188,7 +188,7 @@ describe("lares put slot= — a slot's text needs no base", () => {
 
   test("★ a slot's file= with no base= sends cleanly; the human answer names the counts and both bases, each by its use ★", async () => {
     h.reply = slotLanded;
-    const out = await said(() => cmdCall(callArgs("put", "title=lar:///t/x", "slot=#/a", `file=${tmpFile("new body")}`, "bag=sdm", "--no-json")));
+    const out = await said(() => cmdCall(callArgs("put", "title=lar:///t/x", "slot=#/a", `file=${tmpFile("new body")}`, "bag=sdm", "json=false")));
     expect(out.code).toBe(0);
     expect(h.calls).toEqual([sent("put", { title: "lar:///t/x", slot: "#/a", text: "new body", bag: "sdm" })]);
     expect(out.lines).toContain("  landed 1 · kept 1 · tombstoned 0");
@@ -211,7 +211,7 @@ describe("lares delete family=true — the removal, in a recipe or a bag", () =>
   });
   test("★ family=true bag= takes the family out of one bag ★", async () => {
     h.reply = { bag: "sdm", title: "lar:///t/x", decision: "removed", tombstoned: [], retracted: ["lar:///t/x"], ...by("engine.record.removes") };
-    const out = await said(() => cmdCall(callArgs("delete", "title=lar:///t/x", "bag=sdm", "family=true", "--no-json")));
+    const out = await said(() => cmdCall(callArgs("delete", "title=lar:///t/x", "bag=sdm", "family=true", "json=false")));
     expect(out.code).toBe(0);
     expect(h.calls).toEqual([sent("delete", { title: "lar:///t/x", bag: "sdm", family: "true" })]);
     expect(out.lines).toContain("  tombstoned 0 · retracted 1");
@@ -356,11 +356,11 @@ describe("lares meme normalize — the write seat, local, no daemon", () => {
 });
 
 describe("projectPlan — the seat law, no daemon", () => {
-  test("a target off the list refuses; a missing --to refuses; --recipe with --bag refuses", () => {
-    expect(() => projectPlan(memeArgs(["project", "x.mem"], { to: "pdf" }))).toThrow(/--to/);
+  test("a target off the list refuses; a missing to= refuses; recipe= with bag= refuses", () => {
+    expect(() => projectPlan(memeArgs(["project", "x.mem"], { to: "pdf" }))).toThrow(/to= names the target/);
     // The carrier itself reads through the one door (`lares get title=<uri> aperture=arc`): `mem` left the targets.
-    expect(() => projectPlan(memeArgs(["project", "lar:///t/x"], { to: "mem", recipe: "default" }))).toThrow(/--to names the target, one of md · html · tid · json/);
-    expect(() => projectPlan(memeArgs(["project", "x.mem"]))).toThrow(/--to/);
+    expect(() => projectPlan(memeArgs(["project", "lar:///t/x"], { to: "mem", recipe: "default" }))).toThrow(/to= names the target, one of md · html · tid · json/);
+    expect(() => projectPlan(memeArgs(["project", "x.mem"]))).toThrow(/to= names the target/);
     expect(() => projectPlan(memeArgs(["project", "lar:///t/x"], { to: "html", recipe: "sdm", bag: "sdm" }))).toThrow(/no-container/);
   });
   test("local file projection refuses two named containers before creating output", async () => {
@@ -370,7 +370,7 @@ describe("projectPlan — the seat law, no daemon", () => {
     writeFileSync(source, "<<^ code=`&#x0001;`>> local\n", "utf8");
     const stderr = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await cmdMeme(memeArgs(["project", source], { to: "md", out: output, recipe: "a", bag: "b" }, { json: false }))).toBe(2);
-    expect(stderr.mock.calls.flat().join(" ")).toMatch(/no-container.*--recipe.*--bag/s);
+    expect(stderr.mock.calls.flat().join(" ")).toMatch(/no-container.*recipe=.*bag=/s);
     stderr.mockRestore();
     expect(existsSync(join(output, "source.md"))).toBe(false);
     expect(existsSync(join(output, "source.md.meta"))).toBe(false);
@@ -378,7 +378,7 @@ describe("projectPlan — the seat law, no daemon", () => {
   });
 });
 
-describe("lares meme project --to md over a file — local, byte for byte", () => {
+describe("lares meme project to=md over a file — local, byte for byte", () => {
   test("★ writes <name>.md + <name>.md.meta as projectSubmission renders them, and touches no wire ★", async () => {
     const d = mkdtempSync(join(tmpdir(), "lares-meme-")); dirs.push(d);
     vi.spyOn(console, "log").mockImplementation(() => {});
@@ -487,7 +487,7 @@ describe("lares meme project store targets", () => {
  * corpus carrier (`docs/pono/lar-uri.mem` — pinned ground, same as weave.test.ts's own use of it)
  * proves it rather than a hand-built stub.
  */
-describe("lares meme project --to md — a bare re-project reads the pair's OWN recorded target", () => {
+describe("lares meme project to=md — a bare re-project reads the pair's OWN recorded target", () => {
   const LAR_URI = join(REPO, "bags/lares/ha.ka.ba/lares/docs/pono/lar-uri.mem");
 
   test("★ RED→GREEN: a bare re-project of a standing kramdown pair keeps its dialect — no flags, no clobber ★", async () => {
@@ -558,7 +558,7 @@ describe("lares meme project --to md — a bare re-project reads the pair's OWN 
  * address (`lar:///ha.ka.ba/lares/api/pono/prism`) resolves back to itself, so a pair projected
  * from it here proves current against the real corpus file, exactly as the shelf's pairs do.
  */
-describe("lares meme project --to md --check — the fold of submission-parity", () => {
+describe("lares meme project to=md check=<dir> — the fold of submission-parity", () => {
   const clean = (d: string): void => {
     void cmdMeme(memeArgs(["project", PRISM], { to: "md", out: d }));
   };
@@ -593,11 +593,11 @@ describe("lares meme project --to md --check — the fold of submission-parity",
     expect(mdBefore).toContain("- `law ");
   });
 
-  test("the bare-flag spelling names its target off the normal source position", async () => {
+  test("an empty check= names its target off the normal source position (check takes a value; check=true refuses at dispatch)", async () => {
     const d = mkdtempSync(join(tmpdir(), "lares-meme-")); dirs.push(d);
     vi.spyOn(console, "log").mockImplementation(() => {});
     await clean(d);
-    const code = await cmdMeme(memeArgs(["project", d], { to: "md" }, { check: true }));
+    const code = await cmdMeme(memeArgs(["project", d], { to: "md", check: "" }));
     vi.restoreAllMocks();
     expect(code).toBe(0);
   });
@@ -732,7 +732,7 @@ describe("lares meme project — the daemon seat rides meme-project", () => {
 
 /**
  * THE SIDECAR RIDES THE JSON REPLY. The daemon's `meme-project` answers `{ text, meta }` for md — a carrier in
- * two files — and the CLI's `--json` reply carried `text` alone unless `--out` wrote the `.meta` to disk, so a
+ * two files — and the CLI's `json=true` reply carried `text` alone unless `--out` wrote the `.meta` to disk, so a
  * JSON consumer (the MCP twin, the docker check, an AI at the QA lab) read half the pair. Measured on the docker
  * meme scenario: "B projects it to md — the check wants a `meta` key the projection never answers".
  */

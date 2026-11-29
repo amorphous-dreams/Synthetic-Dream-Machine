@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-record`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-record"
+role          = "code-meme: shapes a familiar's record from what the doors answer; mints its id; names a slot's writer field"
+source-file   = "packages/lararium-mesh/src/spirit-shrine/record.ts"
+source-sha256 = "sha256:f7444a09cb958b11b24eaf2c50282a310ab01d5c3258642aded43a517c7dbfdc"
+title         = "lar:///ha.ka.ba/lararium/mesh/spirit-shrine-record"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/spirit-shrine-record"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+The module shapes a familiar's record from what the doors answer; mints its id; names a slot's writer field. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/spirit-shrine/record.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-record"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NVJ0sN5cYnIqO0Cg1zP16hfyTbRyoCkgkzBNoCYOLkE`>>
+
+<<^ code=`&#x0004;` to=`?`>>

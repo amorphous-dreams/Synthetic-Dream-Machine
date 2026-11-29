@@ -7,7 +7,7 @@
  *       B files the inception. Both answer one AID, both carried charters read it, both seeds stand byte-identical.
  *   C2  RED: the verbs refuse before anything moves: no release manifest, no `--out`, no fingerprint typed off a
  *       terminal, a misheard fingerprint, a file of the wrong kind; CONTROL: C1.
- *   C3  THE TERMINAL ROAD (W8): without `--json` on a staged root (the read-back stands in), `open` prints its
+ *   C3  THE TERMINAL ROAD (W8): without `json=true` on a staged root (the read-back stands in), `open` prints its
  *       cold-key card and writes the offer. A fresh joint Nexus holds no charter at `open`, so the card names the
  *       three fields the chair holds (purpose, chair, generation) and no charter line (`cold-key-card.ts`: a caller
  *       holding no charter fingerprint names the three it holds). CONTROL: `join` prints its card the same way;
@@ -137,8 +137,8 @@ describe("lares nexus seal cofound", () => {
       const release = join(courier, "release.json"), offerPath = join(courier, "offer.json"), joinPath = join(courier, "join.json");
       writeFileSync(release, JSON.stringify(RELEASE));
       at(A);
-      expect((await run(nexus(["open"], { out: offerPath }))).out["error"]["message"]).toMatch(/--release/);
-      expect((await run(nexus(["open"], { release }))).out["error"]["message"]).toMatch(/--out/);
+      expect((await run(nexus(["open"], { out: offerPath }))).out["error"]["message"]).toMatch(/release=/);
+      expect((await run(nexus(["open"], { release }))).out["error"]["message"]).toMatch(/out=/);
       writeFileSync(join(courier, "bad-release.json"), JSON.stringify({ ...RELEASE, format: "another" }));
       expect((await run(nexus(["open"], { release: join(courier, "bad-release.json"), out: offerPath }))).out["error"]["message"]).toMatch(/no release manifest/);
       // A counter-suffixed format names no release manifest: the refusal names the shape it lacks, never a version.
@@ -151,7 +151,7 @@ describe("lares nexus seal cofound", () => {
 
       at(B);
       const before = listSeatKeys().length;
-      expect((await run(nexus(["join", offerPath], { out: joinPath }))).out["error"]["message"]).toMatch(/--heard/);
+      expect((await run(nexus(["join", offerPath], { out: joinPath }))).out["error"]["message"]).toMatch(/heard=/);
       expect((await run(nexus(["join", offerPath], { out: joinPath, heard: "0000-1111" }))).out["error"]["message"]).toMatch(/as heard/);
       expect((await run(nexus(["join", release], { out: joinPath, heard: seatFingerprint(aSeat) }))).out["error"]["message"]).toMatch(/no cofound offer/);
       expect(listSeatKeys().length).toBe(before);

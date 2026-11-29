@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/island-protocol-face-wire`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-face-wire"
+role          = "code-meme: names the lit-face settle, light, drop, bag and shore-log messages"
+source-file   = "packages/lararium-mesh/src/island-protocol/face-wire.ts"
+source-sha256 = "sha256:1582f4946574c4126a37f9cd025b255b8d1df432e461088d8c707b8023c9e2ad"
+title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-face-wire"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-face-wire"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+The settled answer a face's light, drop and bag ask earns, the lit and drop messages, the bag re-registration and the shore-log batch, with `FACE_SETTLED_OPS` as the one tuple the type and the door read. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/island-protocol/face-wire.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/island-protocol-face-wire"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LBfheASB5pDCix9CcDynWPgxhnjGV30qZ_rGx1AElkg`>>
+
+<<^ code=`&#x0004;` to=`?`>>

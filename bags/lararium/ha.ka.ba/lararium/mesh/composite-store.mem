@@ -4,13 +4,14 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-cacheable   = true
-l-space     = "lararium"
-role        = "invariant law: CompositeStore — a recipe-ordered overlay of store layers under standard TW5 recipe law. Reads fan out and the highest priority wins; every write routes to ONE designated writable store. Names the async-layer hazard a caller must order around, and why a subscriber must read origin."
-source-file = "packages/lararium-mesh/src/composite-store.ts"
-title       = "lar:///ha.ka.ba/lararium/mesh/composite-store"
-type        = "text/memetic-wikitext+tiddlywiki"
-uri-path    = "ha.ka.ba/lararium/mesh/composite-store"
+cacheable     = true
+l-space       = "lararium"
+role          = "invariant law: CompositeStore — a recipe-ordered overlay of store layers under standard TW5 recipe law. Reads fan out and the highest priority wins; every write routes to ONE designated writable store. Names the async-layer hazard a caller must order around, and why a subscriber must read origin."
+source-file   = "packages/lararium-mesh/src/composite-store.ts"
+title         = "lar:///ha.ka.ba/lararium/mesh/composite-store"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/composite-store"
+source-sha256 = "sha256:bb1b69f2f875a1e4971c7b5de4bbfaed4d7586586c9d19e96e877f9328f00f3b"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -63,6 +64,6 @@ empty bag rather than as a missed window'' — the failure this note exists to n
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/tiddler-store`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/docs/lararium-doc-stack`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;xoEQu4pG035-7zwnr0wCzbewEKvXI00Sxt15EBBYsYU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;UHtR4wlwrqMqV1xP91gU0XFqs8SSgEUi5cpDz2lxGKA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

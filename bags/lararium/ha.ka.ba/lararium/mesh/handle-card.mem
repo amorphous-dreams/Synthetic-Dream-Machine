@@ -4,13 +4,14 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-cacheable   = true
-l-space     = "lararium"
-role        = "invariant law: a Handle is a QUORUM-PRESENTED NAME, and its card is what one such name shows the world. Names the k-of-n HandleGlamour (the owner-set generalises the lone key, 1-of-1 the degenerate personal face), the self-certifying card, the owner-binding folded into the prefix, the four moves (rotation · burn · graft · attest), and the TWO verification tiers — self-contained structure ⊥ board-checked presentation authority."
-source-file = "packages/lararium-mesh/src/handle-card.ts"
-title       = "lar:///ha.ka.ba/lararium/mesh/handle-card"
-type        = "text/memetic-wikitext+tiddlywiki"
-uri-path    = "ha.ka.ba/lararium/mesh/handle-card"
+cacheable     = true
+l-space       = "lararium"
+role          = "invariant law: a Handle is a QUORUM-PRESENTED NAME, and its card is what one such name shows the world. Names the k-of-n HandleGlamour (the owner-set generalises the lone key, 1-of-1 the degenerate personal face), the self-certifying card, the owner-binding folded into the prefix, the four moves (rotation · burn · graft · attest), and the TWO verification tiers — self-contained structure ⊥ board-checked presentation authority."
+source-file   = "packages/lararium-mesh/src/handle-card.ts"
+title         = "lar:///ha.ka.ba/lararium/mesh/handle-card"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/handle-card"
+source-sha256 = "sha256:5f17c61406bd62c238c6e9009b25e9d71a35ca39d188fa144f1afe283c741d3e"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -295,6 +296,6 @@ forgery rides it too and dies at the recogniser, and the writer's arity itself s
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/persona-circle`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/registry-filter`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gV2KPkQlFxJIgKiQtaYBj1Y-otmde0JqGqitJq-f7jI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CyYfARllswC0RdathhJUv24ZLNoGLGi66LrTnNPzBMQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

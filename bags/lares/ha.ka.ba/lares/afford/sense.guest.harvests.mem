@@ -17,7 +17,7 @@ uri-path  = "ha.ka.ba/lares/afford/sense.guest.harvests"
 
 ! sense.guest.harvests ~ the comparator built through the vendored miner's own path
 
-`lares mempalace harvest` builds the guest comparator from every harness transcript through the plain vendored miner (`mine --mode convos --wing <wing>`), carrying no Lares vocabulary. The discovery and staging live in python; this leg shells the lane and renders its report. `--dry-run` previews; `--wing` and `--project` narrow it.
+`lares mempalace harvest` builds the guest comparator from every harness transcript through the plain vendored miner (`mine --mode convos --wing <wing>`), carrying no Lares vocabulary. The discovery and staging live in python; this leg shells the lane and renders its report. `dry-run=true` previews; `wing=` and `project=` narrow it.
 
 <<~/ahu>>
 
@@ -37,7 +37,7 @@ uri-path  = "ha.ka.ba/lares/afford/sense.guest.harvests"
 !! takes ~ dry-run · wing · project
 
 ```memetic-wikitext
-<<has entity=`arg` name=`dry-run` params=`~ preview the harvest and write nothing`>>
+<<has entity=`arg` name=`dry-run` params=`kind/switch ~ preview the harvest and write nothing`>>
 <<has entity=`arg` name=`wing` params=`takes/name ~ one wing alone`>>
 <<has entity=`arg` name=`project` params=`takes/name ~ one project alone`>>
 ```
@@ -101,6 +101,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;groZAdWWQB8A-M3OiX1xZEgDMLyAn_UFkN91nUWtxqg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;UNKQ1kVJiozOnXpVOcmj8FS6VyHvpOCYSCEwhMnYw6s`>>
 
 <<^ code=`&#x0004;` to=`?`>>

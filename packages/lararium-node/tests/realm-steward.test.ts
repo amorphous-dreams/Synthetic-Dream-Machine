@@ -86,7 +86,7 @@ async function actor(offset: number): Promise<Actor> {
     rootSeed, root, vessel, actingSeed, acting, secondSeed, second, holds: "named",
     vault: {
       async faceLeaf() {
-        if (self.holds === "unnamed") throw new FaceNotNamed("this vessel stands faces h0, h1 open: name the face the command acts as (--face N)");
+        if (self.holds === "unnamed") throw new FaceNotNamed("this vessel stands faces h0, h1 open: name the face the command acts as (face=N)");
         return self.holds === "named" ? { verifyingKey: acting, seed: actingSeed } : null;
       },
       async heldKeys() { return { personaGroupRoots: [root], vesselKeys: [vessel], nexusScopedKeys: [acting, second], veiledHandles: [] }; },
@@ -129,9 +129,9 @@ describe("the realm steward door", () => {
     const publicKeyBytes = Uint8Array.from(a.acting.match(/../g)!.map((byte) => Number.parseInt(byte, 16)));
     expect(await ed.verifyAsync(signatureBytes, bytes, publicKeyBytes)).toBe(true);
     a.holds = "unnamed";
-    await expect(faceStewardSigner(AID, a.vault)).rejects.toMatchObject({ refusal: "face-not-named", message: expect.stringContaining("--face N") });
+    await expect(faceStewardSigner(AID, a.vault)).rejects.toMatchObject({ refusal: "face-not-named", message: expect.stringContaining("face=N") });
     a.holds = "rootless";
-    await expect(faceStewardSigner(AID, a.vault)).rejects.toMatchObject({ refusal: "face-root-absent", message: expect.stringContaining("--face N") });
+    await expect(faceStewardSigner(AID, a.vault)).rejects.toMatchObject({ refusal: "face-root-absent", message: expect.stringContaining("face=N") });
   });
 
   test("D2 guard classifies keys; control: second held per-Nexus key passes", async () => {
@@ -208,7 +208,7 @@ describe("the realm steward door", () => {
     await expect(run({ stewards: [a.root] })).rejects.toMatchObject({ refusal: "steward-key-class" });
     // A key that sealed nothing in this realm: the door cannot class it, so no hand but its own may write it.
     const before = await realmText();
-    await expect(run({ stewards: [c.acting] })).rejects.toMatchObject({ refusal: "steward-name-unproven", message: expect.stringContaining("--join") });
+    await expect(run({ stewards: [c.acting] })).rejects.toMatchObject({ refusal: "steward-name-unproven", message: expect.stringContaining("join=true") });
     await expect(run({ stewards: [c.root] })).rejects.toMatchObject({ refusal: "steward-name-unproven" });
     expect(await realmText()).toBe(before);
     expect(before).not.toContain(c.acting);
@@ -362,7 +362,7 @@ describe("the realm steward door", () => {
     await run(planeA, a, {});
     await run(planeB, b, { join: true });
     await run(planeC, c, { join: true });
-    await expect(run(planeA, a, { cosign: true })).rejects.toThrow(/2 different proposals.*--with/);
+    await expect(run(planeA, a, { cosign: true })).rejects.toThrow(/2 different proposals.*with=/);
     expect((await planeA.standing()).get(BAG)?.keptBy).toEqual([a.acting]);
     // A `with` that names a hand which sealed neither ask finds nothing to consent to.
     await expect(run(planeA, a, { cosign: true, with: "f".repeat(64) })).rejects.toThrow("no standing proposal");
@@ -419,7 +419,7 @@ describe("the realm steward door", () => {
     realm.change((d) => { writeRealmBagRegistration(d, planted, h.acting, false); });
     const before = JSON.stringify(realm.doc().tiddlers);
     const run = (plane: typeof planeA, who: Actor, args: Record<string, unknown>) => runRealmBag({ plane, args: { bag: BAG, ...args }, vault: who.vault, registryDocs: () => [registryDoc()] });
-    await expect(run(planeA, a, { cosign: true })).rejects.toThrow(/no registration stands.*--with/);
+    await expect(run(planeA, a, { cosign: true })).rejects.toThrow(/no registration stands.*with=/);
     expect(JSON.stringify(realm.doc().tiddlers)).toBe(before);
     expect((await planeA.standing()).has(BAG)).toBe(false);
     // CONTROL: B sealed another book here, proposes a first joint registration that names A, and A consents WITH B.

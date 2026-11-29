@@ -3,7 +3,7 @@
  * drafts its daemon top holds and writes it on the face's intents plane. Digests ride; bodies never leave the device.
  *
  * The daemon never syncs; the proposal reaches the operator's hand through the face's intents plane, pinned to the
- * proposing atom, and the operator's CLI binds the body by digest (`lares kahua lift --proposal <id> --file <body>`).
+ * proposing atom, and the operator's CLI binds the body by digest (`lares kahua lift proposal=<id> file=<body>`).
  * A proposal grants nothing: the lift still reads the lōkahi cap and the operator's grant.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage

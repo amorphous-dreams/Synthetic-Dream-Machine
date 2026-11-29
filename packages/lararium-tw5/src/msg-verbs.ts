@@ -4,7 +4,7 @@
  *
  *   msg { recipe, stream, note, to?, re?, about?, slug?, prev?, carry?, mode?, mood?, stance?, aperture?, driftWard?, seat?, model?, mandate?, dry? }
  *       → { recipe, stream, title, prev, root, founded, decision, … the put's receipt }       one entry lands
- *   msg { recipe, stream, read: "inbox" }   → { recipe, stream, inbox: [{ title, has, … }], total }   (`mu=?0`)
+ *   msg { recipe, stream, read: "inbox", about? } → { recipe, stream, inbox: [{ title, has, … }], total, clues: [{ title, has, about, ward }] }   (`mu=?0`)
  *   msg { recipe, stream, retract: true, title? } → { recipe, stream, title, decision: "retracted", withheld }   (`mu=00`)
  *
  * ONE AFFORDANCE. A msg with no `to` lands on the caller's own stream (a thought, a note to self); with `to`, it addresses an
@@ -20,7 +20,9 @@
  * entry of the stream refuses `prev-unknown`.
  *
  * SEEN, WITHOUT FLAGS OR CLOCKS. The inbox (`mu=?0`) reads the entries addressed to the stream (or its entity) that no entry of
- * the stream names directly in `re`, over the reader's view alone. A retract (`mu=00`) removes the caller's own entry, the
+ * the stream names directly in `re`, over the reader's view alone. Beside it stand the OPEN CLUES (`stream-entries`' `cluesOf`):
+ * the entries carrying `drift-ward` and `about` that no entry names in `re`, their pin still standing (`pointer-stands`), the
+ * ones the stream wrote, or, where the call names `about`, the ones pointing at that title from any stream. A retract (`mu=00`) removes the caller's own entry, the
  * stream's one head where no `title` names it, while the view shows no record naming it in `re` (`msg-answered`) and no entry
  * of the stream naming it as `prev` (`msg-followed`); the answer counts the records behind another face's wall that name it
  * (`withheld`). Once answered, an entry stands in the history: a reply corrects it.
@@ -41,7 +43,8 @@ import { makeTiddlerDeleteReactor, makeTiddlerPutReactor, readerViewOf, type Rea
 import { CallRefusal, cureCall, type CallSeat } from "./modules/call.js";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { hasLine, param } from "./has-line.js";
-import { NOTE_MAX, entryOf, entryTitleOf, headsOf, inboxOf, isAddress, noteFault, readStream, reOf, slugOf, streamRootOf, type StreamEntry } from "./stream-entries.js";
+import { NOTE_MAX, clueOf, cluesOf, entryOf, entryTitleOf, headsOf, inboxOf, isAddress, noteFault, readStream, reOf, slugOf, streamRootOf, type StreamClue, type StreamEntry } from "./stream-entries.js";
+import { pointerStands, type PinWiki } from "./pointer-stands.js";
 
 /** The msg carrier's address. */
 export const MSG_ADDRESS = "lar:///engine.msg.lands";
@@ -112,7 +115,14 @@ function entryHas(title: string, fields: Readonly<Record<string, unknown>> | und
 /** The call a reader runs to name `prev` on a forked stream. */
 const forkCure = (stream: string, heads: readonly string[], note: string): string => heads.map((head) => cureCall("msg", { stream, prev: head, note })).join(" · ");
 
-/** THE INBOX (`mu=?0`): the entries addressed to the stream or its entity that no entry of the stream names in `re`. */
+/** Every clue the view holds, read once. */
+function cluesIn(wiki: ReaderViewWiki): StreamClue[] {
+  const out: StreamClue[] = [];
+  wiki.each((tiddler, title) => { const clue = clueOf(title, tiddler.fields); if (clue !== null) out.push(clue); });
+  return out;
+}
+
+/** THE INBOX (`mu=?0`): the entries addressed to the stream or its entity that no entry of the stream names in `re`, and the open clues. */
 async function readInbox(opts: TiddlerVerbOptions, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Record<string, unknown>> {
   const stream = streamOf(args);
   const { recipe, view } = await readerViewOf(opts, args, ctx, "msg");
@@ -122,9 +132,17 @@ async function readInbox(opts: TiddlerVerbOptions, args: Readonly<Record<string,
     const fields = view.getTiddler(title)?.fields;
     return { title, has: entryHas(title, fields), from: String(fields?.["stream"] ?? ""), note: String(fields?.["note"] ?? "") };
   });
+  // THE OPEN CLUES, A VIEW AND NEVER A LEDGER: `about` names a title (its pin, where given, left off) and reads every stream's
+  // clues on it; absent, the stream's own.
+  const about = lineOf(args, "about", "about");
+  const all = cluesIn(view);
+  const byTitle = new Map(all.map((clue) => [clue.entry.title, clue]));
+  const open = cluesOf(all, entries, "open", (pointer) => pointerStands(view as unknown as PinWiki, pointer), about === null ? { stream } : { about });
+  const clues = open.map((title) => ({ title, has: entryHas(title, view.getTiddler(title)?.fields), about: byTitle.get(title)!.about, ward: byTitle.get(title)!.ward }));
+  const words = [inbox.length === 0 ? "the inbox stands empty" : `${inbox.length} unseen`, ...(clues.length > 0 ? [`${clues.length} open clue${clues.length === 1 ? "" : "s"}`] : [])].join("; ");
   return {
-    has: hasLine(streamRootOf(stream), [param("stream", stream), param("inbox", inbox.length)], inbox.length === 0 ? "the inbox stands empty" : `${inbox.length} unseen`),
-    recipe, stream, inbox, total: inbox.length,
+    has: hasLine(streamRootOf(stream), [param("stream", stream), param("inbox", inbox.length), param("clues", clues.length)], words),
+    recipe, stream, inbox, total: inbox.length, clues,
   };
 }
 

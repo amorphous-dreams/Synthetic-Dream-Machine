@@ -17,7 +17,7 @@ uri-path  = "ha.ka.ba/lares/afford/realm.cabal.feeds"
 
 ! realm.cabal.feeds ~ the offering that keeps a realm alive
 
-`lares cabal feed --realm <id>` rolls the acting face's own maintenance-feed slot in the realm; a face feeds, never a device, and feeding twice rolls twice, so the clock measures how hard each hand feeds. Two members feeding at once never clobber each other or move the admission lease.
+`lares cabal feed realm=<id>` rolls the acting face's own maintenance-feed slot in the realm; a face feeds, never a device, and feeding twice rolls twice, so the clock measures how hard each hand feeds. Two members feeding at once never clobber each other or move the admission lease.
 
 <<~/ahu>>
 
@@ -60,7 +60,7 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ usage · CabalFaceError · store-refused
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[realm.cabal.feeds realm/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef]] ~ --realm expects a 64-hex cabal-realm doc id`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[realm.cabal.feeds realm/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef]] ~ realm= expects a 64-hex cabal-realm doc id`>>
 <<has entity=`refusal` name=`CabalFaceError` params=`~ the face holds no key at the realm's Nexus`>>
 <<has entity=`refusal` name=`store-refused` params=`~ the store door refused, or no vessel answers; the line names why`>>
 ```
@@ -102,6 +102,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;x7dWtZrvM8lwxDLW4wkSqnelvMfRc7Onp7R5XIWF0Jo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;k-sr36uPgjjhaVUJfBaYr_LReLY8YqE_zBRSaFEa3DA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

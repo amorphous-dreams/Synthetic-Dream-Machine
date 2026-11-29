@@ -6,7 +6,7 @@ docname: "draft-fontany-memetic-wikitext-framing-00"
 ipr: "trust200902"
 lang: "en"
 source: "lar:///ha.ka.ba/lares/api/pono/memetic-wikitext-framing"
-source-check: "ni:///sha-256;jsBpuO24nnddRXA_zAnqGGhcUjQiiVkTtNdgERZKf_o"
+source-check: "ni:///sha-256;56FoILPHmxxqxelh76-O7GIJd6uGOuzHOV_KrqiIWG4"
 title: "lar:///ha.ka.ba/lares/api/pono/memetic-wikitext-framing"
 tongue: "x-lares>en"
 variant: "kramdown-rfc2629"
@@ -923,7 +923,7 @@ channel, one id scheme, one tongue-marking, one grammar per span.
 
 A woven artifact declares its **dialect** as an RFC 7764-registered Markdown variant — CommonMark, GFM,
 kramdown-rfc2629, or another registered name — never an unnamed house flavour, carried as a
-`WeaveProfile` (`kaheaMarker`, `frontmatter`, `requiredMeta`) the weave path selects on `--dialect`.
+`WeaveProfile` (`kaheaMarker`, `frontmatter`, `requiredMeta`) the weave path selects on `dialect=`.
 Metadata travels per RFC 7763: a `.md.meta` sidecar when the woven file sits on a shelf beside others
 (the CommonMark shelf pair's standing shape), YAML frontmatter when a profile travels standalone. The
 frontmatter writer keeps a strict subset — every value double-quoted, every key sorted — defending the
@@ -964,7 +964,7 @@ fragment reads as a JSON Pointer (RFC 6901), reused per RFC 8820, whose referenc
 
 ### Tongue
 
-**Weave direction.** A woven file declares `lang` (BCP 47) for the reader's tongue under a `--tongue`
+**Weave direction.** A woven file declares `lang` (BCP 47) for the reader's tongue under a `tongue=`
 selection and `tongue: "x-lares>en"` for its own authoring lineage — the private-use `x-lares` subtag
 marking a Lares-authored source, `>en` marking the tongue it wove into; `tongue` joins the frontmatter
 ONLY when a tongue wove, and its absence weaves every sigil head canonical, byte-identical to a
@@ -1083,14 +1083,14 @@ names a bag declaration inside that shared carrier shape.
 
 <<~ scale name=`carrier` ranks=```complete ~ DOCTYPE + SOH + root TOML + STX + ETX + block check + EOT stand in order -> graded ~ each absent or displaced mark remains visible to the operator -> addressed ~ `uri-path` names a meme -> bag-declaring ~ `bag` names a bag's self-description; its fields and prose travel in the same checked body```>>
 
-`lares meme check --gradient` reads it. It reports each carrier's missing or displaced marks and fails
+`lares meme check gradient=true` reads it. It reports each carrier's missing or displaced marks and fails
 on a fault. A bag-declaring carrier carries STX, ETX, EOT, and a block check so its authoritative fields
 and prose share one integrity scope. A content file declaring itself in a `.meta` beside it travels as a
 sidecar pair, settled where the file list stands known.
 
 ### The graph a carrier points into
 
-A carrier can read whole and point at nothing. `lares meme check --edges` takes that second reading: which
+A carrier can read whole and point at nothing. `lares meme check edges=true` takes that second reading: which
 addresses these carriers name, and which of them any carrier holds. **Run it either side of a move** —
 equal counts prove the weld held, a rise names what broke.
 

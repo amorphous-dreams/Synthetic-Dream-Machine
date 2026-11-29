@@ -143,7 +143,7 @@ TW5 child edit
   -> projection fan-out + ReactionGraph dispatch
 ```
 
-Residency transitions travel through the ACTION verb surface (`ADD`, `COPY`, `MOVE`, `CLEAR`, `DROP`, `LOAD`) governed by the [Residency Model Epic](.shelf/EPIC-RESIDENCY-MODEL.md). The `lares act` CLI carries the operator surface; no `promote` shim exists. Do not let live wiki edits write `bags/` directly — operators land bag content through ACTION verbs.
+Residency transitions travel through the ACTION verb surface (`ADD`, `COPY`, `MOVE`, `CLEAR`, `DROP`, `LOAD`) governed by the [Residency Model Epic](.shelf/EPIC-RESIDENCY-MODEL.md). Each residency act rides the CLI by its address (`lares lar:///carriage.bag.moves …`); no `promote` shim exists. Do not let live wiki edits write `bags/` directly — operators land bag content through ACTION verbs.
 
 <<~/ahu>>
 
@@ -294,6 +294,6 @@ When reporting back, use OODA-HA receipts: observe facts, orient boundary, decid
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RHcQXnQVjO9VR6VhL3gXnReeOAofe6sUtVggBK3cbcE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jZpUGxcokHtuyHJTovDM767JYcPRuVCqhPhe6pP17lg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

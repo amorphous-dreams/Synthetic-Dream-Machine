@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-presence-lease`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-presence-lease"
+role          = "code-meme: joins an instance to the card's presence; claims the wake epoch lease"
+source-file   = "packages/lararium-mesh/src/spirit-shrine/presence-lease.ts"
+source-sha256 = "sha256:222dd972e819666eaa72473de4684fa3cde3e41fe8847c008718531dab5a0a20"
+title         = "lar:///ha.ka.ba/lararium/mesh/spirit-shrine-presence-lease"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/spirit-shrine-presence-lease"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+The module joins an instance to the card's presence; claims the wake epoch lease. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/spirit-shrine/presence-lease.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-presence-lease"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gb_MVTXBAE-6VVYuhfBg3LmyrhL0wTwoFiGpinQdFmk`>>
+
+<<^ code=`&#x0004;` to=`?`>>

@@ -21,7 +21,7 @@ import { makeWikiFilterReactor, makeWikiRenderReactor, makeTiddlerGetReactor, ma
 import {
   seedDaemonLawTiddlers, DAEMON_LAW_TIDDLERS, LAW_INDEX_FILTER, LAW_PINS_FILTER, LAW_PINS_TITLE, LAW_BOOT_SEED, LAW_MU_ROOT, LAW_CANON_BAG_PATTERN, lawStandsFilter,
 } from "../src/daemon-law-tiddlers.js";
-import { HOUSE_FILTERS_TITLE, HOUSE_FILTERS_FLOOR, HOUSE_FUNCTION_NAMES, functionPragmasOf, houseBlocksOf, refuseUnknownHouseOperators } from "../src/house-filters.js";
+import { HOUSE_FILTERS_TITLE, HOUSE_FILTERS_FLOOR, HOUSE_FUNCTION_NAMES, functionPragmasOf, houseBlocksOf, houseNamesOf, refuseUnknownHouseOperators, registeredHouseOperatorsOf } from "../src/house-filters.js";
 import { seedDaemonProtocol } from "../src/daemon-protocol-seed.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
@@ -109,7 +109,17 @@ describe("the house's function text, with no wiki booted", () => {
   test("a lares. operator outside the house set refuses by name; a house name and a title naming lares. pass", () => {
     expect(() => refuseUnknownHouseOperators("[lares.nope[]]")).toThrow(/house-filter-unknown/);
     expect(() => refuseUnknownHouseOperators("[tag[a]] +[lares.lawx[]]")).toThrow(/house-filter-unknown/);
-    for (const ok of ["[lares.heads[]]", "[lares.inbox[skein#1]]", "[lares.law[]]", "[lares.law.pins[]]", "[lares.course[open]]", "[lares.stage[state]!regexp[#]]", "[[lar:///ha.ka.ba/lares.x]]", "[prefix[lar:///ha.ka.ba/lares/api]]"]) expect(() => refuseUnknownHouseOperators(ok)).not.toThrow();
+    for (const ok of ["[lares.law[]]", "[lares.law.pins[]]", "[lares.course[open]]", "[lares.stage[state]!regexp[#]]", "[[lar:///ha.ka.ba/lares.x]]", "[prefix[lar:///ha.ka.ba/lares/api]]"]) expect(() => refuseUnknownHouseOperators(ok)).not.toThrow();
+  });
+
+  test("an operator module counts only where the wiki registers it, never by a declared name; its refusal names the cure", () => {
+    expect(() => refuseUnknownHouseOperators("[lares.heads[]]")).toThrow(/names a house operator module .* this wiki never registered.*cure: lares vessel floor status grain=seed/);
+    const wiki = { getFilterOperators: () => ({ "lares.heads": () => [], "lares.inbox": () => [], tag: () => [], "lares.odd": "not a function" }) };
+    expect(registeredHouseOperatorsOf(wiki)).toEqual(["lares.heads", "lares.inbox"]);
+    expect(registeredHouseOperatorsOf({})).toEqual([]);
+    const known = houseNamesOf(CARRIER_TEXT, registeredHouseOperatorsOf(wiki));
+    for (const ok of ["[lares.heads[]]", "[lares.inbox[skein#1]]"]) expect(() => refuseUnknownHouseOperators(ok, known)).not.toThrow();
+    expect(houseNamesOf(CARRIER_TEXT)).not.toContain("lares.heads");
   });
 });
 
