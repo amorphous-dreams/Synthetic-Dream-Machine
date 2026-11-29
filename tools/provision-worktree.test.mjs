@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { realpathSync, cpSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { realpathSync, cpSync, existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { assertDestination, provision, provisionExisting, provisionSourceOnly } from './provision-worktree.mjs';
@@ -402,7 +402,7 @@ test('an existing-worktree call names a missing directory and a path that is no 
   } finally { f.close(); }
 });
 
-// RED-FIRST (floor-warden#2, mandate/floor-gate-1): a tasked spirit's bench holds the tracked tree alone.
+// RED-FIRST (floor-warden#2, mandate/floor-gate-1): a tasked spirit's bench holds the tracked tree, its modules linked.
 test('RED: --source-only adds the worktree on a new branch after the disk guard, and runs no submodule, install or build', () => {
   const base = mkdtempSync(join(tmpdir(), 'provision-source-only-'));
   const source = join(base, 'source'); mkdirSync(source);
@@ -413,6 +413,26 @@ test('RED: --source-only adds the worktree on a new branch after the disk guard,
   assert.equal(out.head, 'abc123');
   assert.ok(calls.some((c) => c === `git -C ${realpathSync(source)} worktree add -b spirit/x ${join(base, 'bench')} origin/develop`), calls.join('\n'));
   assert.ok(!calls.some((c) => /pnpm|npm|submodule|tsc|build/.test(c)), `a source-only bench ran: ${calls.join(' | ')}`);
+});
+
+test('--source-only links the source node_modules (root and each package) into the bench, copies none, and warns on a differing lockfile', () => {
+  const base = mkdtempSync(join(tmpdir(), 'provision-source-only-'));
+  const source = join(base, 'source');
+  for (const d of ['node_modules/typescript', 'packages/a/node_modules/vitest', 'packages/b']) mkdirSync(join(source, d), { recursive: true });
+  writeFileSync(join(source, 'pnpm-lock.yaml'), 'lock: 1\n');
+  const bench = join(base, 'bench');
+  // The fake `git worktree add` lays the tracked tree: both package dirs, the lockfile, no modules.
+  const run = (cmd, args) => {
+    if (args.includes('worktree')) { for (const d of ['packages/a', 'packages/b']) mkdirSync(join(bench, d), { recursive: true }); writeFileSync(join(bench, 'pnpm-lock.yaml'), 'lock: 2\n'); }
+    return 'abc\n';
+  };
+  const lines = [];
+  const out = provisionSourceOnly({ source, destination: bench, branch: 'spirit/x', run, log: (l) => lines.push(l), guard: noGuard });
+  assert.deepEqual(out.linked, ['node_modules', join('packages', 'a', 'node_modules')]);
+  assert.equal(lstatSync(join(bench, 'node_modules')).isSymbolicLink(), true);
+  assert.equal(readlinkSync(join(bench, 'packages/a/node_modules')), join(realpathSync(source), 'packages/a/node_modules'));
+  assert.equal(existsSync(join(bench, 'packages/b/node_modules')), false, 'a package with no modules in the source links none');
+  assert.ok(lines.some((l) => /WARN: .*pnpm-lock\.yaml differs.*floor-run\.mjs -- node tools\/provision-worktree\.mjs/.test(l)), lines.join('\n'));
 });
 
 test('RED: --source-only with no branch adds a detached tree at the base; a bad branch name refuses before git runs', () => {
