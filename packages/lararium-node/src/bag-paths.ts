@@ -7,7 +7,7 @@
  * stated title, and `projectionRoots` reads the canon source once.
  */
 
-import { resolve as resolvePath, join as joinPath, dirname, basename, extname, isAbsolute, sep } from "path";
+import { resolve as resolvePath, join as joinPath, dirname, basename, extname, isAbsolute, relative as relativePath, sep } from "path";
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "fs";
 import { stripMemeExt } from "@lararium/mesh/mirror-paths";
 import { wikiSlotUri, daemonFaceCanonBag, KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
@@ -42,6 +42,21 @@ export interface BagMirrorConfig {
    * ({@link isTempLayerInternalTitle}) and projects only what a hand or a verb set down in the layer on purpose.
    */
   readonly tempLayer?: boolean;
+  /**
+   * HOUSEHOLD CANON AT ITS SOURCE (disk as replica, ruled 2026-11-28): the mirror root stands under the canon source
+   * (`LAR_BAGS`, the checkout's `bags/` where a household boots from it), so the disk holds one more replica of the bag
+   * and the records follow it live. The projector never unlinks a file there because the records lack it (the file lands
+   * into the records instead), and a file whose words moved beside the records lands as the bag's save, never as drafts
+   * the records then write over. A vanish tombstones only through the shore after a hand's `git checkout`.
+   */
+  readonly canonSource?: boolean;
+}
+
+/** Whether `mirrorRoot` stands at or beneath the canon source `canonBags` (both resolved): such a mirror holds household canon at its source. */
+export function underCanonSource(mirrorRoot: string, canonBags: string | null): boolean {
+  if (canonBags === null || canonBags === "") return false;
+  const rel = relativePath(resolvePath(canonBags), resolvePath(mirrorRoot));
+  return rel === "" || (rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
 }
 
 /** The leaf a wiki's user temp layer projects under, beside its working mirror: `wikis/<wiki-folder>/temp`. */
