@@ -27,6 +27,7 @@ declare -A HELD_OUT=(
   [herm-mesh-roll-witness]="stands the docker-compose relay mesh and rolls A's charter between its joins"
   [mesh-scenarios]="stands the docker-compose mesh on the product image, scenario by scenario — needs docker"
   [browser-weld-witness]="drives a real browser against a standing web surface"
+  [shows-press-witness]="founds a scratch vessel and presses every carrier's #/shows example through \`lares -\` — a floor command: node tools/floor-run.mjs --holder shows-press -- tools/shows-press-witness.sh"
   [tree-clean-witness]="the e2e set runs through the CI shards; a local run stages vessels and reads any write into the tracked tree as red"
   [witness-all]="this script"
 )
