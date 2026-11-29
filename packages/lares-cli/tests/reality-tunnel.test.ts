@@ -416,6 +416,28 @@ describe("the home radius", () => {
     expect(readFileSync(join(h.native, ".claude/settings.json"), "utf8")).toBe(before);
   });
 
+  it("the bench guard rides Codex and Copilot too: each host's pre-command hook seats the thin adapter at the main clone, and a second tend writes nothing", async () => {
+    const root = clone();
+    const h = homes();
+    const l = ledger();
+    writeFileSync(join(h.native, ".codex/config.toml"), `model = "m"\n\n[[hooks.PreToolUse]]\n\n[[hooks.PreToolUse.hooks]]\ntype = "command"\ncommand = "mine.sh"\n`);
+    await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l);
+    const toml = readFileSync(join(h.native, ".codex/config.toml"), "utf8");
+    expect(toml).toContain(`command = "${root}/packages/lares-cli/.claude-plugin/hooks/lares-bench-guard-codex-hook.mjs"`);
+    expect(toml).toContain('command = "mine.sh"');
+    const copilot = JSON.parse(readFileSync(join(h.native, ".copilot/hooks/lares.json"), "utf8"));
+    expect(copilot).toEqual({ version: 1, hooks: { preToolUse: [{ type: "command", bash: `${root}/packages/lares-cli/.claude-plugin/hooks/lares-bench-guard-copilot-hook.mjs`, timeoutSec: 10 }] } });
+    const before = [toml, JSON.stringify(copilot)];
+    expect((await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l)).wrote).toEqual([]);
+    expect([readFileSync(join(h.native, ".codex/config.toml"), "utf8"), JSON.stringify(JSON.parse(readFileSync(join(h.native, ".copilot/hooks/lares.json"), "utf8")))]).toEqual(before);
+    // The rows stand in the carrier, and each adapter script is executable (Codex and Copilot run the path itself).
+    for (const id of ["codex.bench-guard-hook", "copilot.bench-guard-hook"]) {
+      const row = declared(REPO).home.find((s) => s.id === id)!;
+      expect(row).toMatchObject({ kind: id.startsWith("codex") ? "toml-hook" : "copilot-hook", timeout: 10 });
+      expect(statSync(join(REPO, String(row["script"]))).mode & 0o111).not.toBe(0);
+    }
+  });
+
   it("hooks and the bin link aim at the main clone, and a tend converges", async () => {
     const root = clone();
     const h = homes();
@@ -703,8 +725,9 @@ describe("the home radius", () => {
     const first = read(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l);
     expect(OWNED.map((id) => first.find((x) => x.id === id)!.state)).toEqual(["aligned", "aligned", "aligned"]);
     await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l);
-    expect(existsSync(join(h.native, ".copilot/hooks/lares.json"))).toBe(false);
-    expect(readFileSync(join(h.native, ".codex/config.toml"), "utf8")).not.toContain("hooks");
+    // Only the bench guard's own hooks stand in the Codex and Copilot hook files; no stray file or block rides beside them.
+    expect(JSON.stringify(JSON.parse(readFileSync(join(h.native, ".copilot/hooks/lares.json"), "utf8")).hooks)).not.toContain("lares-stray");
+    expect(readFileSync(join(h.native, ".codex/config.toml"), "utf8")).not.toMatch(/hooks\.(?!PreToolUse)/);
   });
 
   it("Codex: a block that shares an undeclared house hook with another command reads foreign, never stripped", () => {
