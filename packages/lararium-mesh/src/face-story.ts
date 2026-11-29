@@ -23,6 +23,8 @@ export const FACE_STORY_TITLE = "$:/lares/story/face";
 /** The face layout's navigation history. */
 export const FACE_HISTORY_TITLE = "$:/lares/history/face";
 export const FACE_STORY_TITLES: readonly string[] = [FACE_STORY_TITLE, FACE_HISTORY_TITLE];
+/** The face layout (a `$:/tags/Layout` tiddler): `$:/layout` naming it puts this vessel's river on the face story. */
+export const FACE_LAYOUT_TITLE = "lar:///ha.ka.ba/lararium/tw5/layout/face";
 
 /** Whether concurrent values on a title merge as a quiet register, surfacing no parallel draft: the face story and history. */
 export function mergesAsRegister(title: string): boolean {
