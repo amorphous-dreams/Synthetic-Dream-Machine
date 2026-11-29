@@ -35,6 +35,7 @@ caption: affordance carrier · the wiki view
 <div class={{{ [<result>get[band]addprefix[lar-call-card lar-call-band-]] }}}>
 <span class="lar-call-band"><$text text={{{ [<result>get[band]] }}}/></span>&#32;<$text text={{{ [<result>get[refused]] }}}/>
 <pre><$text text={{{ [<result>get[text]] }}}/></pre>
+<$list filter="[<result>get[cure]]" variable="cure"><p class="lar-call-cure"><$button class="lar-lares-call lar-lares-cure" tooltip=<<cure>>><$action-call $word=<<cure>> $result=<<result>> $request={{{ [<currentTiddler>addsuffix[/]addsuffix<name>addsuffix[/cure]] }}}/>▶&#32;cure</$button>&#32;<code><$text text=<<cure>>/></code></p></$list>
 </div>
 </$list>
 </div>

@@ -86,7 +86,7 @@ const imageOf = (fields: Record<string, string> | null) => JSON.stringify(fields
 /** A call's reply on the glass: the island's answer carrier, or the refusal code its door named. */
 export type GlassCallAnswer =
   | { readonly status: "answered"; readonly answer: Record<string, unknown> }
-  | { readonly status: "refused"; readonly reason: string };
+  | { readonly status: "refused"; readonly reason: string; readonly detail?: string; readonly cure?: string };
 
 export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const { wiki, Tiddler, transport, portId } = opts;
@@ -294,7 +294,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
       calling.delete(msg.askId);
       settle(msg.status === "answered"
         ? { status: "answered", answer: (msg.result ?? {}) as Record<string, unknown> }
-        : { status: "refused", reason: msg.reason ?? "call-refused" });
+        : { status: "refused", reason: msg.reason ?? "call-refused", ...(msg.detail === undefined ? {} : { detail: msg.detail }), ...(msg.cure === undefined ? {} : { cure: msg.cure }) });
     } else if (msg.type === "port:answer") {
       const ask = loading.get(msg.askId);
       if (!ask) return;
