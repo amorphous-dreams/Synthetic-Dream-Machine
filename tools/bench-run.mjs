@@ -9,7 +9,7 @@
  *
  *   THE DOOR   outside the floor it re-enters itself through `tools/battery.sh` (the door serialises the admission read, never
  *              the runs), so no metered run ever runs unlocked; an unopenable door exits 64 and runs nothing. Each admitted
- *              run holds its own lock, `.floor/run-<pid>.lock`, keyed by the battery shell's pid (tools/floor-lock.mjs).
+ *              run holds its own lock, `.floor/run-<pid>.lock`, keyed by the battery shell's pid (tools/bench-lock.mjs).
  *   THE HEADROOM  `--admit` (battery.sh calls it at the door) reads two measurements and admits once both hold: C: free, less
  *              this run's budget and every live run's unspent budget, stays at or above the disk floor; and beside another run,
  *              the load (`os.loadavg()`, one minute) stands under the cores (`os.cpus()`, times LARES_FLOOR_LOAD_PER_CORE, 1 by
@@ -37,7 +37,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { cpus, loadavg, tmpdir, userInfo } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { floorDir, heldRun, HERE } from './floor-lock.mjs';
+import { floorDir, heldRun, HERE } from './bench-lock.mjs';
 
 /** Bytes as gigabytes, two places; `?` where no reading stands. */
 export const gb = (bytes) => (Number.isFinite(bytes) ? (bytes / 1024 ** 3).toFixed(2) : '?');

@@ -304,6 +304,18 @@ status = "the handback lands as residue"
 what = "each spirit's handback inside the checkout or a bound workspace runs the one return door (`lares spirit handback <pet>[#<n>] file=-`): the report lands as residue under its pet name, and an instance's summons edge, where one stands, names it"
 
 [[home]]
+id = "claude.bench-guard-hook"
+host = "claude"
+kind = "claude-hook"
+file = ".claude/settings.json"
+event = "PreToolUse"
+matcher = "Bash"
+script = "packages/lares-cli/.claude-plugin/hooks/lares-bench-guard-hook.mjs"
+runner = "node"
+timeout = 10
+what = "each Bash call hands to the bench guard of the checkout the session works in (`tools/bench-guard.mjs`): a spirit runs its light checks itself and the bench paces the heavy runs; a project carrying no guard passes every call"
+
+[[home]]
 id = "claude.loads-hook"
 host = "claude"
 kind = "claude-hook"
@@ -489,6 +501,6 @@ A fire that wakes into the house returns through `lares spirit handback <pet>[#<
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QBBYdbRbhJ_OCK3G4zdGkN93HFpqnj8VBUdBJa8-zaY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QXx2s1UOyc-rKw3SEzqA9TE44MZyGqe7Q-LE2fL1R9s`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -51,7 +51,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { requireFloor } from "./floor-lock.mjs";
+import { requireFloor } from "./bench-lock.mjs";
 import { lines as owesLines, owes as floorOwes } from "./floor-owes.mjs";
 import { PACKAGES, SWIFT_SECONDS, isE2e, readWeights } from "./unit-weights.mjs";
 

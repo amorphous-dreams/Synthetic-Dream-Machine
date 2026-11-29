@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { assertDisk } from './disk-guard.mjs';
 import { wasmStampBody } from './stamp-build.mjs';
 import { treeSharedInodes } from './module-inodes.mjs';
-import { requireFloor } from './floor-lock.mjs';
+import { requireFloor } from './bench-lock.mjs';
 
 export const USAGE_EXISTING = 'usage: provision-worktree.mjs --existing <worktree>';
 export const USAGE_SOURCE_ONLY = 'usage: provision-worktree.mjs --source-only <empty-dir> [--branch <name>] [--base <ref>]';
@@ -204,7 +204,7 @@ function seatBuildInputs({ tree, run, log }) {
 
 /**
  * A SOURCE-ONLY BENCH (mandate/floor-gate-1, operator Q3): a tasked spirit edits, commits, pushes and checks its own work
- * with the light runs (tools/floor-guard.mjs: typecheck, `node --test` over named tool files, one package's named vitest
+ * with the light runs (tools/bench-guard.mjs: typecheck, `node --test` over named tool files, one package's named vitest
  * files), while builds and whole suites go through the floor; so its bench needs the tracked tree and the source tree's
  * modules: `git worktree add` (a new `branch` off `base`, default `origin/develop`, or a detached `base` with no branch named)
  * after the disk guard, then SYMLINKS to the source's `node_modules` (the root and each package's), never a copy. No

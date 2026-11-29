@@ -19,7 +19,7 @@
 # exit code.
 #
 # THE FLOOR (mandate/floor-gate-1): a run's own lock IS its place on the floor. It re-enters: a run already inside a held run
-# (an ancestor took a run lock: tools/floor-lock.mjs reads the kernel's lock table) runs the command at once, since a second
+# (an ancestor took a run lock: tools/bench-lock.mjs reads the kernel's lock table) runs the command at once, since a second
 # take would wait on the door its own ancestor's admission may still hold and read that ancestor as a neighbour. The heavy
 # tools (provision-worktree, bench-gate, bench-run) refuse outside it; `node tools/bench-run.mjs -- <command>` takes it and
 # meters the run's bytes.
@@ -41,7 +41,7 @@ if [ "${1:-}" = "--budget-gb" ]; then
   BUDGET_GB=$2; shift 2
 fi
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-if command -v node >/dev/null 2>&1 && LARES_BATTERY_LOCK=$LOCK node "$HERE/floor-lock.mjs" --held >/dev/null 2>&1; then
+if command -v node >/dev/null 2>&1 && LARES_BATTERY_LOCK=$LOCK node "$HERE/bench-lock.mjs" --held >/dev/null 2>&1; then
   echo "battery: the floor already stands held by this run; running inside it" >&2
   "$@"; exit $?
 fi

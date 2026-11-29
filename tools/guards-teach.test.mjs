@@ -18,8 +18,8 @@ test('stash refusal teaches a procedure', () => {
   endsInPono(r.stderr);
 });
 
-test('floor-guard refusal teaches a procedure (RED-FIRST, mandate/floor-gate-1)', () => {
-  const r = run(process.execPath, ['tools/floor-guard.mjs'], { input: JSON.stringify({ agent_id: 'a1', tool_input: { command: 'pnpm test' }, cwd: root }) });
+test('bench-guard refusal teaches a procedure (RED-FIRST, mandate/floor-gate-1)', () => {
+  const r = run(process.execPath, ['tools/bench-guard.mjs'], { input: JSON.stringify({ agent_id: 'a1', tool_input: { command: 'pnpm test' }, cwd: root }) });
   assert.equal(r.status, 2, r.stderr);
   endsInPono(r.stderr);
 });

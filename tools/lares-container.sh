@@ -1176,7 +1176,7 @@ prune_rev_tags() {
 # box's docker held ~54G, 22G of it build cache, the night the VHD died), so it takes the floor like any run: it takes
 # tools/battery.sh's door, waits until `bench-run.mjs --admit` reads headroom (C: bytes against the disk floor, the load
 # against the cores; no count of runs stands), and holds its own run lock (`.floor/run-<pid>.lock`) for the build. A build
-# already inside a held run (a kukulu run under tools/bench-run.mjs) runs on: tools/floor-lock.mjs reads an ancestor's lock
+# already inside a held run (a kukulu run under tools/bench-run.mjs) runs on: tools/bench-lock.mjs reads an ancestor's lock
 # off the kernel's table. With no host node to read the table or the headroom, it takes its run lock unread. After each build
 # the build CACHE prunes (`docker builder prune --all`): cache only, never an image, so the kept revision tags still back
 # `lares rite kukulu rollback=` (the image before) and `rollback=<rev>`.
@@ -1186,7 +1186,7 @@ floor_take() {
   f_door=$(bash "$HERE/battery.sh" --lock-path 2>/dev/null) || f_door=""
   f_dir=$(bash "$HERE/battery.sh" --floor-dir 2>/dev/null) || f_dir=""
   [ -n "$f_door" ] && [ -n "$f_dir" ] || die "build refuses: the floor lock reads nowhere (bash $HERE/battery.sh --lock-path failed); set an absolute LARES_BATTERY_LOCK"
-  if command -v node >/dev/null 2>&1 && node "$HERE/floor-lock.mjs" --held >/dev/null 2>&1; then
+  if command -v node >/dev/null 2>&1 && node "$HERE/bench-lock.mjs" --held >/dev/null 2>&1; then
     printf 'lares-container: the floor already stands held by this run; the image builds inside it\n' >&2; return 0
   fi
   # Probe every open in a subshell first: under a POSIX sh (dash), a failing redirection on the special builtin `exec` exits the

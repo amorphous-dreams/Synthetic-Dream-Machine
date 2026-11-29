@@ -402,6 +402,20 @@ describe("the home radius", () => {
     expect(JSON.parse(readFileSync(join(h.native, ".copilot/settings.json"), "utf8"))).toEqual({ commandHistoryMaxSize: 1000, model: "m" });
   });
 
+  it("the bench guard rides the home tend: PreToolUse(Bash) runs the hook at the main clone, and a second tend writes nothing", async () => {
+    const root = clone();
+    const h = homes();
+    const l = ledger();
+    await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l);
+    const settings = JSON.parse(readFileSync(join(h.native, ".claude/settings.json"), "utf8")) as { hooks: Record<string, Array<{ matcher?: string; hooks: Array<{ command: string; args?: string[] }> }>> };
+    const bash = settings.hooks["PreToolUse"]!.filter((g) => g.matcher === "Bash").flatMap((g) => g.hooks);
+    expect(bash).toContainEqual(expect.objectContaining({ command: "node", args: [`${root}/packages/lares-cli/.claude-plugin/hooks/lares-bench-guard-hook.mjs`] }));
+    expect(JSON.stringify(settings)).not.toContain("floor-guard");
+    const before = readFileSync(join(h.native, ".claude/settings.json"), "utf8");
+    expect((await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l)).wrote).toEqual([]);
+    expect(readFileSync(join(h.native, ".claude/settings.json"), "utf8")).toBe(before);
+  });
+
   it("hooks and the bin link aim at the main clone, and a tend converges", async () => {
     const root = clone();
     const h = homes();

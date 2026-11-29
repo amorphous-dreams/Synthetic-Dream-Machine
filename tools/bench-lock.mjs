@@ -1,21 +1,21 @@
 #!/usr/bin/env node
 /**
- * floor-lock — THE TOOL WALL: a heavy tool runs only inside a held run on the floor (mandate/floor-gate-1; research/test-
+ * bench-lock — THE TOOL WALL: a heavy tool runs only inside a held run on the floor (mandate/floor-gate-1; research/test-
  * floor-proposal §1b.2). No count of runs stands: measured headroom (C: bytes against the disk floor, the load against the
  * cores) admits each run at `tools/battery.sh`'s door, and every admitted run holds its OWN lock, `.floor/run-<pid>.lock`
  * beside the door (`battery.sh --floor-dir`), keyed by the pid of the battery shell that took it. The door stays the
  * battery's: LARES_BATTERY_LOCK, else `<passwd home>/.lares-scratch/.battery.lock`, never $HOME.
  *
- *   node tools/floor-lock.mjs --held                 exit 0 where this process runs inside a held run, 1 otherwise
- *   node tools/floor-lock.mjs --run                  prints the pid keying the run this process runs inside (exit 1 outside)
- *   node tools/floor-lock.mjs --status               one row per held run: its key, the process holding it (pid and command)
- *   node tools/floor-lock.mjs --lock-path            the door's path, as battery.sh names it
- *   node tools/floor-lock.mjs --floor-dir            the floor's directory, as battery.sh names it
+ *   node tools/bench-lock.mjs --held                 exit 0 where this process runs inside a held run, 1 otherwise
+ *   node tools/bench-lock.mjs --run                  prints the pid keying the run this process runs inside (exit 1 outside)
+ *   node tools/bench-lock.mjs --status               one row per held run: its key, the process holding it (pid and command)
+ *   node tools/bench-lock.mjs --lock-path            the door's path, as battery.sh names it
+ *   node tools/bench-lock.mjs --floor-dir            the floor's directory, as battery.sh names it
  *
  * HOW "INSIDE" READS, with no environment marker (no new env vars; a marker a child inherits would also outlive the lock):
  * the kernel's own lock state, read by OPEN FILE, never by pid alone. battery.sh opens its run lock on fd 9 and runs
  * `flock -n 9`: flock(1) runs as a CHILD process that locks the shell's open file and exits, so `/proc/locks` names the
- * flock(1) pid, which no heavy run descends from (the nested-take deadlock of 2026-11-25: floor-run -> battery.sh -> floor-run
+ * flock(1) pid, which no heavy run descends from (the nested-take deadlock of 2026-11-25: bench-run -> battery.sh -> bench-run
  * read unheld and waited on its own lock). So this process runs inside the floor where this process or an ancestor holds a
  * descriptor on a run lock whose open file carries the FLOCK: `/proc/<pid>/fdinfo/<fd>` lists a `lock:` line for every lock
  * that open file owns (Linux has listed them there since 4.x). A bare descriptor never counts: a waiter holds one too. The
@@ -154,7 +154,7 @@ export function statusText(rows) {
 export function floorRefusal(tool, argv = []) {
   const line = ['node', `tools/${tool}`, ...argv].join(' ');
   return `floor: refused — ${tool} runs only on the floor, each run admitted by measured headroom (mandate/floor-gate-1).\n` +
-    `pono: node tools/floor-run.mjs -- ${line}   (a tasked spirit hands that line back as a floor ticket instead)`;
+    `pono: node tools/bench-run.mjs -- ${line}   (a tasked spirit hands that line back as a floor ticket instead)`;
 }
 
 /** The wall a heavy tool's CLI entry calls first: exits 64 with the cure where the floor stands unheld by this process. */
@@ -174,6 +174,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     if (arg === '--held') process.exit(heldRun({ dir: floorDir() }) ? 0 : 1);
     if (arg === '--run') { const run = heldRun({ dir: floorDir() }); if (run) console.log(run.key); process.exit(run ? 0 : 1); }
     if (arg === '--status') { console.log(statusText(runStatus({ dir: floorDir() }))); process.exit(0); }
-    console.error('usage: floor-lock.mjs --held | --run | --status | --lock-path | --floor-dir'); process.exit(2);
-  } catch (error) { console.error(`floor-lock: ${error.message}`); process.exit(arg === '--held' ? 1 : 2); }
+    console.error('usage: bench-lock.mjs --held | --run | --status | --lock-path | --floor-dir'); process.exit(2);
+  } catch (error) { console.error(`bench-lock: ${error.message}`); process.exit(arg === '--held' ? 1 : 2); }
 }
