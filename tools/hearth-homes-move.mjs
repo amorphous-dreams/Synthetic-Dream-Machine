@@ -8,7 +8,7 @@
  * `hearth/vessel/replica/` alone, never from the old pile (`hearth/vessel/<xx>/<rest>`). Custody holds what nothing
  * rebuilds: the vessel's SECRET HOME, sealed inline under the vessel's held key. Its id rests only inside the sealed
  * custody row `hearth/identity/secret-home.json` beside its key, so this script never reads that row: it reads the
- * store instead, four bytes per chunk. A document whose chunk files open with the sealed-value format mark
+ * store instead, four bytes per chunk. A document whose chunk files ALL open with the sealed-value format mark
  * (`facf2c4b` = SHA-256("lar:///ha.ka.ba/lares/domain/sealed-chunk")[0..4]) rests sealed INLINE under a held key: the
  * secret home (and, on a vessel founded before control-burn, the retired control document beside it; it moves too,
  * inert, since nothing distinguishes the two without the key). A face-sealed document (Road A) rests as a
@@ -100,8 +100,12 @@ function oldDocs() {
   return docs;
 }
 
-/** Does any chunk file of the document open with the sealed-value format mark (inline sealed)? Reads four bytes each. */
-function restsSealedInline(docDir) {
+/** Does EVERY chunk file of the document open with the sealed-value format mark (sealed whole, inline)? Reads four bytes each. */
+function restsSealedWhole(docDir) {
+  // A held home seals whole. A document mixing clear Automerge chunks with sealed ones holds replica words whose saves
+  // once waited in the vessel's inbox under its key (`save-unnamed`, e.g. the lararium canon doc): it rebuilds from the
+  // checkout and stays for the replica rebuild.
+  let sealed = 0;
   for (const kind of ["snapshot", "incremental"]) {
     for (const name of list(join(docDir, kind))) {
       if (name.endsWith(".tmp")) continue;
@@ -110,11 +114,12 @@ function restsSealedInline(docDir) {
       try {
         fd = openSync(p, "r");
         const head = Buffer.alloc(4);
-        if (readSync(fd, head, 0, 4, 0) === 4 && head.equals(MARK)) return true;
-      } catch { /* unreadable: not counted */ } finally { if (fd !== undefined) closeSync(fd); }
+        if (readSync(fd, head, 0, 4, 0) === 4 && head.equals(MARK)) sealed += 1;
+        else return false;
+      } catch { return false; } finally { if (fd !== undefined) closeSync(fd); }
     }
   }
-  return false;
+  return sealed > 0;
 }
 
 if (!isDir(vesselDir)) refuse(`no vessel dir at ${vesselDir}`, "set LARES_HOUSE to the house root that holds hearth/vessel");
@@ -143,9 +148,9 @@ if (apply) {
 
 const extra = new Set((args.ids ?? "").split(",").map((s) => s.trim()).filter(Boolean));
 const docs = oldDocs();
-const custody = docs.filter((d) => extra.has(d.id) || restsSealedInline(join(vesselDir, d.xx, d.rest)));
+const custody = docs.filter((d) => extra.has(d.id) || restsSealedWhole(join(vesselDir, d.xx, d.rest)));
 for (const id of extra) if (!docs.some((d) => d.id === id)) console.log(`note: ids= names ${id}, which the old pile holds no dir for`);
-const moves = custody.map((d) => ({ id: d.id, from: join(vesselDir, d.xx, d.rest), to: join(custodyDir, d.xx, d.rest), why: extra.has(d.id) ? "named by ids=" : "sealed inline (facf2c4b)" }));
+const moves = custody.map((d) => ({ id: d.id, from: join(vesselDir, d.xx, d.rest), to: join(custodyDir, d.xx, d.rest), why: extra.has(d.id) ? "named by ids=" : "sealed whole, inline (facf2c4b)" }));
 for (const m of moves) if (existsSync(m.to)) refuse(`${m.to} already exists`, "read what stands there by hand; the move never overwrites a home");
 
 console.log(`house: ${house}`);
