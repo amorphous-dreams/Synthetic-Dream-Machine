@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * bench-gate — the cheap, deterministic laws that read the SUM of lanes, run on the lane with develop merged in
- * (ruling/2026-11-25-branches-not-prs). Since mandate/floor-gate-1 only the familiar runs it, on the floor: a tasked spirit
- * hands back a floor ticket naming it, and the familiar runs `node tools/bench-run.mjs --ticket <id> -- node tools/bench-gate.mjs`
+ * (ruling/2026-11-25-branches-not-prs). Since mandate/floor-gate-1 it runs on the floor only, inside the wave's door: a tasked
+ * spirit pushes its branch and joins a wave, and the door runs `node tools/bench-run.mjs -- node tools/bench-gate.mjs` once per wave
  * (outside the floor lock the gate refuses with exit 64; `--list` reads and runs anywhere).
  *
  *   node tools/bench-gate.mjs [--list] [--base <ref>]

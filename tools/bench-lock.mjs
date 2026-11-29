@@ -154,7 +154,7 @@ export function statusText(rows) {
 export function floorRefusal(tool, argv = []) {
   const line = ['node', `tools/${tool}`, ...argv].join(' ');
   return `floor: refused — ${tool} runs only on the floor, each run admitted by measured headroom (mandate/floor-gate-1).\n` +
-    `pono: node tools/bench-run.mjs -- ${line}   (a tasked spirit hands that line back as a floor ticket instead)`;
+    `pono: node tools/bench-run.mjs -- ${line}   (a tasked spirit pushes its branch and joins a wave instead: lares msg 'stream=<pet>#<n>' 'to=<host>/<owner>/<repo>@<branch>' 'about=<branch>@<sha>' 'note=wave: <branch>' recipe=default)`;
 }
 
 /** The wall a heavy tool's CLI entry calls first: exits 64 with the cure where the floor stands unheld by this process. */

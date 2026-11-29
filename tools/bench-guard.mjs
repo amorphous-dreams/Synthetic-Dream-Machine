@@ -318,7 +318,7 @@ export const isSubAgent = (input) => typeof input?.agent_id === 'string' && inpu
 export function reasonFor(verb, input) {
   const cwd = input?.cwd || process.cwd();
   const command = String(input?.tool_input?.command ?? '').replace(/\s+/g, ' ').trim();
-  return `${REASON_HEAD}: ${verb}.\n${OWN_EYES}.\npono: commit and push your lane, then hand back a floor ticket: FLOOR TICKET <lane> <branch> <sha> · run: node tools/bench-run.mjs -- ${command} · in: ${cwd} (a landing: node tools/door.mjs <sha> land=true)`;
+  return `${REASON_HEAD}: ${verb}.\n${OWN_EYES}.\npono: commit and push your branch, then join a wave (lares msg 'stream=<pet>#<n>' 'to=<host>/<owner>/<repo>@<branch>' 'about=<branch>@<sha>' 'note=wave: <branch>' recipe=default); a heavy run through the door: node tools/bench-run.mjs -- ${command} · in: ${cwd} (a wave's door: node tools/door.mjs <sha> land=true)`;
 }
 
 export function decide(input) {
@@ -342,7 +342,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     } catch {
       // A fault fails closed only for a sub-agent whose raw input names a heavy program; the main thread always passes.
       const sub = input ? isSubAgent(input) : /"agent_id"\s*:\s*"[^"]+"/.test(raw);
-      if (sub && HEAVY_RAW.test(raw)) { process.stderr.write(`${REASON_HEAD}: unreadable.\npono: hand the command back as a floor ticket: node tools/bench-run.mjs -- <command>\n`); process.exit(2); }
+      if (sub && HEAVY_RAW.test(raw)) { process.stderr.write(`${REASON_HEAD}: unreadable.\npono: join a wave, or run it through the door: node tools/bench-run.mjs -- <command>\n`); process.exit(2); }
       process.exit(0);
     }
   });
