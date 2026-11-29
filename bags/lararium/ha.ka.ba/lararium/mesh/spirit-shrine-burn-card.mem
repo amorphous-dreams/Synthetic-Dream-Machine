@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-burn-card`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-burn-card"
+role          = "code-meme: shapes the otakiage burn and the card-backed spirit's record"
+source-file   = "packages/lararium-mesh/src/spirit-shrine/burn-card.ts"
+source-sha256 = "sha256:451e1c64b2913a065846707957cd3b1b82a619d33f3dec3914ce10274dbed1aa"
+title         = "lar:///ha.ka.ba/lararium/mesh/spirit-shrine-burn-card"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/spirit-shrine-burn-card"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+The module shapes the otakiage burn and the card-backed spirit's record. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/spirit-shrine/burn-card.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-burn-card"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;b5MQDPS-uGmpMivLywZyR78wCJ7is5rF9KneCHQZcyU`>>
+
+<<^ code=`&#x0004;` to=`?`>>

@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-offers-echoes-mandate`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-offers-echoes-mandate"
+role          = "code-meme: holds the ʻālana circle: reads and writes the offering, joins and checks the echo, writes the mandate lines"
+source-file   = "packages/lararium-mesh/src/spirit-shrine/offers-echoes-mandate.ts"
+source-sha256 = "sha256:c8ceec1ec11e1c90cd1d249fa28830d5aea18164e63b93112cb8298c8dba54d7"
+title         = "lar:///ha.ka.ba/lararium/mesh/spirit-shrine-offers-echoes-mandate"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/spirit-shrine-offers-echoes-mandate"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+The module holds the ʻālana circle: reads and writes the offering, joins and checks the echo, writes the mandate lines. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/spirit-shrine/offers-echoes-mandate.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-offers-echoes-mandate"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;IByteuwBzZZIa6_A8gM2E5Tq00SJnZOEc8WrDZZopp8`>>
+
+<<^ code=`&#x0004;` to=`?`>>

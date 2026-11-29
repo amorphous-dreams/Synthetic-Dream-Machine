@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-words`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-words"
+role          = "code-meme: holds the spirit door's words, defaults, caps, budgets and addresses"
+source-file   = "packages/lararium-mesh/src/spirit-shrine/words.ts"
+source-sha256 = "sha256:d72a27d638dcc3bf2e2c7d09c14cf389d53cff38434c200eec5a6b1b48bc5f4a"
+title         = "lar:///ha.ka.ba/lararium/mesh/spirit-shrine-words"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/spirit-shrine-words"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+The module holds the spirit door's words, defaults, caps, budgets and addresses. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/spirit-shrine/words.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-words"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;SILhgS1iuDPPrWgZoUQFmy-K0KoRkhrhaKbhSecGXHA`>>
+
+<<^ code=`&#x0004;` to=`?`>>
