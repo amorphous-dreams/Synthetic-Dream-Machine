@@ -17,6 +17,7 @@ import type { LarDoc } from "./base-doc.js";
 import { storedLarRecord } from "./stored-record.js";
 import { ownEntry, plainRecord, storedDeleted, isPrototypeKey } from "./stored-value.js";
 import type { KahuaSource } from "./kahua-stage.js";
+import { BOOT_FIELD_FORMS, fieldString, readValue } from "./field-form.js";
 
 /** One staged row as a lift reads it: its body, the fields a lift may carry, and its content digest. */
 export interface KahuaStagedMeme {
@@ -31,11 +32,24 @@ export interface KahuaStagedMeme {
 export const KAHUA_STAGED_REVISION_PREFIX = "staged:";
 
 /** A field a staged row carries onto a lift: the stage law's own (`liftField`, kahua-stage.ts), string-valued alone. */
-const carried = (k: string, v: unknown): v is string => typeof v === "string" && k !== "title" && k !== "text" && !k.startsWith("kahua-");
+const carriedName = (k: string): boolean => k !== "title" && k !== "text" && !k.startsWith("kahua-");
+
+/**
+ * A carried field in TW5's one string form (`Tiddler.getFieldString`, via `readValue` then `fieldString`), or null where it
+ * carries none. The store rests a members or instant field in its own form (a list, a timestamp), staging hands a string:
+ * both read as the same string here, so one row holds one digest on every side.
+ */
+export function kahuaFieldString(k: string, v: unknown): string | null {
+  if (!carriedName(k)) return null;
+  if (typeof v === "string") return BOOT_FIELD_FORMS[k] === undefined ? v : fieldString(k, readValue(k, v));
+  if (BOOT_FIELD_FORMS[k] === undefined) return null;
+  const s = fieldString(k, readValue(k, v));
+  return s === "" && v !== "" ? null : s;
+}
 
 /** The content digest of a row: sha-256 over its body and its carried fields, key-sorted. A field that moves moves it. */
 export function kahuaMemeDigest(meme: { readonly text: string; readonly fields: Readonly<Record<string, string>> }): string {
-  const fields = Object.fromEntries(Object.entries(meme.fields).filter(([k, v]) => carried(k, v)).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+  const fields = Object.fromEntries(Object.entries(meme.fields).map(([k, v]): [string, string | null] => [k, kahuaFieldString(k, v)]).filter((e): e is [string, string] => e[1] !== null).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
   return sha256HexBytesSync(canonicalJsonBytes({ text: meme.text, fields }));
 }
 
@@ -47,7 +61,7 @@ export function readKahuaStagedMeme(doc: LarDoc | null | undefined, title: strin
   const tiddler = plainRecord(record).tiddler as Record<string, unknown>;
   if (typeof tiddler["text"] !== "string") return null;
   const fields: Record<string, string> = {};
-  for (const [k, v] of Object.entries(tiddler)) if (carried(k, v)) fields[k] = v;
+  for (const [k, v] of Object.entries(tiddler)) { const s = kahuaFieldString(k, v); if (s !== null) fields[k] = s; }
   const text = tiddler["text"] as string;
   return { title, text, fields, digest: kahuaMemeDigest({ text, fields }) };
 }
@@ -59,7 +73,7 @@ export function readKahuaStagedMeme(doc: LarDoc | null | undefined, title: strin
 export function stageKahuaMeme(draft: LarDoc, meme: { readonly title: string; readonly text: string; readonly fields?: Readonly<Record<string, string>> }, authority: string): { readonly row: KahuaStagedMeme; readonly wrote: boolean } {
   if (meme.title.length === 0 || isPrototypeKey(meme.title)) throw new Error("kahua-stage-title: name the row's title");
   const fields: Record<string, string> = {};
-  for (const [k, v] of Object.entries(meme.fields ?? {})) if (carried(k, v)) fields[k] = v;
+  for (const [k, v] of Object.entries(meme.fields ?? {})) { const s = kahuaFieldString(k, v); if (s !== null) fields[k] = s; }
   const wanted: KahuaStagedMeme = { title: meme.title, text: meme.text, fields, digest: kahuaMemeDigest({ text: meme.text, fields }) };
   if (readKahuaStagedMeme(draft, meme.title)?.digest === wanted.digest) return { row: wanted, wrote: false };
   draft.tiddlers[meme.title] = storedLarRecord(meme.title, { ...fields, text: meme.text }, authority);
