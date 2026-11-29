@@ -1212,6 +1212,14 @@
       "import": "./dist/compacting-storage.js",
       "types": "./dist/compacting-storage.d.ts"
     },
+    "./fate-storage": {
+      "import": "./dist/fate-storage.js",
+      "types": "./dist/fate-storage.d.ts"
+    },
+    "./replica-rebuild": {
+      "import": "./dist/replica-rebuild.js",
+      "types": "./dist/replica-rebuild.d.ts"
+    },
     "./sealed-rest": {
       "import": "./dist/sealed-rest.js",
       "types": "./dist/sealed-rest.d.ts"
