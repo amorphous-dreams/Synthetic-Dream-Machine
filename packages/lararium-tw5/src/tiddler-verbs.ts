@@ -134,7 +134,7 @@ import { pageFilterAnswer, filterCursor, checkFilter, lineLensOf, matchingLines,
 import { optionalStringArg, stringArg } from "./handler-args.js";
 import type { TW5Engine } from "./tw5-vm.js";
 import { wornOrigin, callHostNow } from "./verb-dispatcher.js";
-import { CallRefusal, VOICE_SLOTS, callReaderOf, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse, type VoiceSlot } from "./modules/call.js";
+import { CallRefusal, evaluatorOf, type CallEvaluator, type EvaluatorWiki, VOICE_SLOTS, callReaderOf, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse, type VoiceSlot } from "./modules/call.js";
 import type { AffordancePack } from "./affordance-pack.js";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { APERTURE_RANKS, filterRangeArgs, readRangeArgs, type ApertureRank } from "./modules/aperture.js";
@@ -2918,6 +2918,12 @@ export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFlo
     get parse(): MacroCallParse | undefined {
       const utils = (opts.tw5?.$tw as unknown as { utils?: { parseMacroInvocationAsTransclusion?: MacroCallParse } } | undefined)?.utils;
       return utils?.parseMacroInvocationAsTransclusion?.bind(utils);
+    },
+    // THE EVALUATOR: a sigil's nested calls and typed values evaluate in the daemon engine's own `$tw.wiki` (its tiddlers and
+    // global macros, a root widget, no actions), NOT the named recipe's view: the sigil parses before its params name a recipe.
+    get evaluator(): CallEvaluator | undefined {
+      const tw = opts.tw5?.$tw as unknown as { wiki?: EvaluatorWiki } | undefined;
+      return tw?.wiki === undefined ? undefined : evaluatorOf(tw.wiki);
     },
     readerOf: async (ctx, params) => {
       const asked = params["recipe"];

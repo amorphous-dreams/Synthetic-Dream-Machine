@@ -151,3 +151,19 @@ describe("laresActOf folds ~lares the way its button does", () => {
     expect(() => laresActOf({ get: "A", put: "B" })).toThrow(/2 act keys \(get, put\)/);
   });
 });
+
+// ── ANY TW5 CALL NESTS (course/sigil-calls-nest): the VM's own call face evaluates in $tw.wiki ─────────────────────────
+describe.skipIf(wikiSkip)(`$tw.lares.call evaluates the sigil's TiddlyWiki values in its own wiki${skipNote}`, () => {
+  let e: TW5Engine;
+  beforeAll(async () => { e = await bootTestWiki(); }, 60_000);
+  test("RED: a filter value and a nested TiddlyWiki procedure evaluate before the plan reads; the plan names the evaluated title and door", async () => {
+    e.wiki.addTiddler({ title: "Room 4", text: "the fourth room" });
+    e.wiki.addTiddler({ title: "$:/test/calls-nest/face", tags: "$:/tags/Macro", text: "\\procedure watchdoor() engine.filter.watches\n" });
+    const call = (e.$tw as unknown as { lares: { call: Face } }).lares.call;
+    // The plan may bind or refuse on its own terms (the carrier rows this rig seats); what it never does is refuse the sigil.
+    const outcome = (sigil: string): Promise<string> => call(sigil).then((a) => JSON.stringify(a), (f: unknown) => String((f as Error).message));
+    expect(await outcome("<<~ lares get={{{ [[Room 4]] }}}>>")).not.toMatch(/sigil-malformed|no evaluator/);
+    expect(await outcome("<<~ lares act=<<watchdoor>> >>")).not.toMatch(/sigil-malformed|no evaluator/);
+    expect(await outcome("<<~ lares act=<<watchdoor>> >>")).toContain("engine.filter.watches");
+  });
+});
