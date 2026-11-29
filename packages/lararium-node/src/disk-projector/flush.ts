@@ -14,7 +14,7 @@ import { contentHash, syncedTreeKey } from "../synced-tree.js";
 import type { ProjectorCore } from "./core.js";
 import { sitedKey, safeReadEquals, contentOf } from "./entries.js";
 import { carrierDiskFiles } from "./disk-files.js";
-import { otherDocument, pin, basedHomes } from "./bases.js";
+import { otherDocument, pin, basedHomes, mountsBag } from "./bases.js";
 import { projectingLeg } from "./capture.js";
 import { lowerShadowAt } from "./dropped.js";
 import { settleHomes } from "./homes.js";
@@ -185,6 +185,9 @@ export async function sweepLeftMirrors(core: ProjectorCore, bagId: string, tiddl
     // The carrier still lives in this bag (shadowed, not moved) → keep its file.
     if (holdingBags?.has(otherMirror.bagId)) continue;
     if (keptRoots.has(resolvePath(otherMirror.mirrorRoot))) continue;
+    // A mirror over a bag this composition never mounted proves nothing about its files, and household canon at its source
+    // never leaves because a carrier left the bag: the checkout keeps it until a hand's `git checkout` takes it.
+    if (!mountsBag(core, otherMirror.bagId) || otherMirror.canonSource === true) continue;
     const staleFiles = mirrorCarrierFiles(core, otherMirror, tiddlerUri);
     if (staleFiles === null) continue;
     // Never unlink what THIS flush just wrote. Path identity — not bag
