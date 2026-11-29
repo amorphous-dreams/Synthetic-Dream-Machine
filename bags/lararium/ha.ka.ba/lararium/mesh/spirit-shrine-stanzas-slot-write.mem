@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-stanzas-slot-write`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-stanzas-slot-write"
+role          = "code-meme: writes and reads the conflict stanza; folds a line out by content; shapes a slot write's body"
+source-file   = "packages/lararium-mesh/src/spirit-shrine/stanzas-slot-write.ts"
+source-sha256 = "sha256:d2a2b5cbe6d6e927c112fd4b2097d7ad78b1de4fc682120a530af1d02eae905a"
+title         = "lar:///ha.ka.ba/lararium/mesh/spirit-shrine-stanzas-slot-write"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/spirit-shrine-stanzas-slot-write"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+The module writes and reads the conflict stanza; folds a line out by content; shapes a slot write's body. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/spirit-shrine/stanzas-slot-write.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-stanzas-slot-write"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4WVd9NfoPoWA3hZTCdMA9fIq04HDIYQtibEELFkWAp0`>>
+
+<<^ code=`&#x0004;` to=`?`>>

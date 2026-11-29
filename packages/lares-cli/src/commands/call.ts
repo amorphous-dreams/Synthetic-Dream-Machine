@@ -121,7 +121,7 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
   if (line.words[0] === "-") {
     if (line.words.length > 1) throw new DoorUsage("`lares -` reads one bracketed call sigil from stdin and takes no other word; params beside it fill what the sigil leaves out");
     const sigil = (await sources.stdin()).toString("utf8").trim();
-    if (sigil === "") throw new DoorUsage("`lares -` read no call sigil on stdin (e.g. printf '<<~ get title=`Room 4`>>' | lares -)");
+    if (sigil === "") throw new DoorUsage("`lares -` read no call sigil on stdin (e.g. printf '<<~ lares get=`Room 4`>>' | lares -)");
     const params = await crossHost(given, sources);
     return { plan: { verb: "call", args: { sigil, params, surface: "cli" } }, face: face ?? null };
   }

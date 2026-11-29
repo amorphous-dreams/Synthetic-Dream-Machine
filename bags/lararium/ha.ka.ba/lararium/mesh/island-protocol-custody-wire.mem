@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/island-protocol-custody-wire`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-custody-wire"
+role          = "code-meme: names the custody write door, the dyad asks and the session sign door"
+source-file   = "packages/lararium-mesh/src/island-protocol/custody-wire.ts"
+source-sha256 = "sha256:280442750c66e7e9d7b1dffaa7554cd7bd187370f4791dbfc9ca9727944c9278"
+title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-custody-wire"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-custody-wire"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+The custody write door seals bytes under the key the vessel's main thread holds; the dyad pair reads a device's fleet standing; the session sign door reads and signs for a session, with the own-chain shapes it answers. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/island-protocol/custody-wire.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/island-protocol-custody-wire"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QPZ_uJTeoRTgorZ15SUayDEplcQJqPV0NTxzh9vWxWU`>>
+
+<<^ code=`&#x0004;` to=`?`>>

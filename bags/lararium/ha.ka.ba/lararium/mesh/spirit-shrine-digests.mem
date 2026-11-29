@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-digests`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-digests"
+role          = "code-meme: names carries and residues by address; hashes; reads secret shapes under the strict reading"
+source-file   = "packages/lararium-mesh/src/spirit-shrine/digests.ts"
+source-sha256 = "sha256:4b64d4fddab88c14367694643834d5ea29d4c961a8b77e7c6050dea518565caa"
+title         = "lar:///ha.ka.ba/lararium/mesh/spirit-shrine-digests"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/spirit-shrine-digests"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+The module names carries and residues by address; hashes; reads secret shapes under the strict reading. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/spirit-shrine/digests.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-digests"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;hrC90H4-66lHn11s1OBzrdC9LGQ9qe9n7CTwDT9-ewo`>>
+
+<<^ code=`&#x0004;` to=`?`>>

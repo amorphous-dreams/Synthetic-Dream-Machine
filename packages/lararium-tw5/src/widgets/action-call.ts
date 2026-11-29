@@ -8,7 +8,7 @@ module-type: widget
  *
  *   <$button>Read<$action-call $word="get" title="Room 4"/></$button>
  *   <$button>Preview<$action-call $word="rite kukulu" mu="_!" $result="$:/state/lares/call/kukulu"/></$button>
- *   <$button>Run it<$action-call $word="<<~ get title=`Room 4`>>"/></$button>
+ *   <$button>Run it<$action-call $word="<<~ lares get=`Room 4`>>"/></$button>
  *
  * ── A CALL STANDS AS AN ACT ─────────────────────────────────────────────────────────────────────
  * The call fires when the action fires and never at render: rendering the button, or the result tiddler, calls nothing.
@@ -21,7 +21,8 @@ module-type: widget
  * The answer lands at `$result`, default `$:/state/lares/call/<request-id>`: `band` (answered, or `void` for a refusal),
  * `text` (the answer's human line, else its JSON), `answer` (the whole answer as JSON), `word`, `params` and `request-id`.
  * Before the reply the record stands at band `owed`, so a view of it shows the press in flight. A refusal lands band
- * `void` with its code in `refused`. `$request` pins the request id (a duplicate press rides the same record).
+ * `void` with its code in `refused` and, where the door named one, its runnable cure in `cure` (a view offers it as the next
+ * press). `$request` pins the request id (a duplicate press rides the same record).
  */
 
 import type { TW5Wiki } from "../types/tiddlywiki.js";
@@ -120,7 +121,8 @@ ActionCallWidget.prototype.invokeAction = function (this: ActionCall): boolean {
     (error: unknown) => {
       const reason = (error as { reason?: unknown })?.reason;
       const code = typeof reason === "string" ? reason : "call-unavailable";
-      wiki.addTiddler({ ...base, band: "void", refused: code, text: error instanceof Error ? error.message : code });
+      const cure = (error as { cure?: unknown })?.cure;
+      wiki.addTiddler({ ...base, band: "void", refused: code, text: error instanceof Error ? error.message : code, ...(typeof cure === "string" && cure !== "" ? { cure } : {}) });
     });
   return true; // Action was invoked
 };

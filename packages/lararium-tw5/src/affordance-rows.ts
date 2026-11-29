@@ -258,7 +258,7 @@ const literal = (v: string): string => (/^-?\d+$/.test(v) ? v : JSON.stringify(v
 
 /**
  * The surfaces a neutral call renders on: every skin's own, and the `sigil` (comms-ux-enacts landing 5), the bracketed call every
- * surface reads alike (``<<~ get title=`Room 4`>>``). The sigil skins no door and routes no spelling: it renders the call in the
+ * surface reads alike (``<<~ lares get=`Room 4`>>``). The sigil skins no door and routes no spelling: it renders the call in the
  * house's one value grammar, and `call` reads it back through TiddlyWiki's own macro-call parser in the VM.
  */
 export type RenderSurface = AffordSurface | "sigil";
@@ -292,22 +292,23 @@ export function sigilQuote(value: string): string {
   return stringLiteralOf(value) ?? `\`\`\`${value}\`\`\``;
 }
 
-/** The sigil's head word: a word the parser reads as one positional stands bare; any other (an address, a spelling with a space) rides a string literal. */
-function sigilWord(word: string): string {
-  if (/^[^\s>"'`=:/]+$/.test(word)) return word;
-  if (!word.includes('"')) return `"${word}"`;
-  return stringLiteralOf(word) ?? `"""${word}"""`;
-}
+/** The act keys whose value names the title (`<<~ lares get=`Room 4`>>`). */
+const TITLED_ACTS: ReadonlySet<string> = new Set(["get", "put", "delete", "rename"]);
 
 /** One neutral call rendered runnable on one surface, given that surface's spelling (`lares oracle cast`, `oracle_cast`, …). */
 export function renderCall(surface: RenderSurface, spells: string, call: NeutralCall, skin?: HasRow, seats?: ReadonlyMap<string, Seat>): string {
   switch (surface) {
     case "sigil": {
-      // THE ONE CALL AS A SIGIL: the verb word (the console spelling where one stands, the bare address otherwise), each param by
-      // its neutral name in the house's value grammar, a bare switch as a bare word (a positional reads back as the switch).
-      const word = spells.trim() || call.address.replace(/^lar:\/\/\//, "");
-      const args = call.args.map(([k, v]) => (v === true ? ` ${k}` : ` ${k}=${sigilQuote(v)}`)).join("");
-      return `<<~ ${sigilWord(word)}${args}>>`;
+      // THE ONE CALL AS A SIGIL rides the one act sigil, `~lares` (comms-ux 12): get, put, delete and rename carry their title as
+      // the act key's value; a get with a filter and no title rides `filter=`; every other word (a spelling, an address) rides
+      // `act=`. Each other param keeps its neutral name in the house's value grammar; a bare switch rides as a bare word.
+      const word = spells.trim() || call.address;
+      const titled = TITLED_ACTS.has(word) ? call.args.find(([k, v]) => k === "title" && v !== true && v !== "") : undefined;
+      const filtered = word === "get" && titled === undefined ? call.args.find(([k, v]) => k === "filter" && v !== true && v !== "") : undefined;
+      const lead = titled ?? filtered;
+      const head = titled !== undefined ? `${word}=${sigilQuote(titled[1])}` : filtered !== undefined ? `filter=${sigilQuote(filtered[1])}` : `act=${sigilQuote(word)}`;
+      const args = call.args.filter((a) => a !== lead).map(([k, v]) => (v === true ? ` ${k}` : ` ${k}=${sigilQuote(v)}`)).join("");
+      return `<<~ lares ${head}${args}>>`;
     }
     case "cli": {
       if (callGrammar(skin)) return [spells, ...call.args.map(([k, v]) => shellQuote(`${spellArg(surface, k, skin)}=${v === true ? "true" : v}`))].join(" ");

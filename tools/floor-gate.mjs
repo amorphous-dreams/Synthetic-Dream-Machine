@@ -115,6 +115,18 @@ export function redeclareUnbaked(root, say = console.log, fs = { existsSync, rea
   return red ? 1 : 0;
 }
 
+/** The paths the build itself writes (every landing re-bakes them, so every later head conflicts on them): the only conflicts the merge may resolve. */
+export const GENERATED = [
+  /^genesis\/unbaked\.json$/,
+  /^packages\/lararium-tw5\/affordance-pack\.json$/,
+  /^packages\/lararium-tw5\/plugins\/lares-lararium\.json$/,
+  /^packages\/lararium-tw5\/plugins\/lares-memetic-wikitext\.json$/,
+  /^packages\/lararium-tw5\/plugins\/standalone\/[^/]+\.attestation\.json$/,
+  /^packages\/lararium-tw5\/plugins\/standalone\/[^/]+\.tid$/,
+  /^packages\/lararium-tw5\/src\/plugin-tiddler\.generated\.ts$/,
+];
+export const isGenerated = (p) => GENERATED.some((re) => re.test(p));
+
 /**
  * THE GATE, inside the bench: every git read and every step through `sh`, so a test hands it a fake. Answers
  * `{ code, line, landed, verdict, file }`; `code` reads 0 only where the gate read green and (where asked) develop took HEAD.
@@ -142,7 +154,25 @@ export function gate({ root, tier = "small", whole = [], land = false, sh = real
   const steps = planFn({ tier, door: true, changed, whole, root, touched: touchedPackages(changed), ...(owed ? { owed } : {}), ...(weights ? { weights } : {}) });
   const larBin = join(root, "packages/lares-cli/bin/lares.mjs");
   const run = (s) => {
-    if (s.check === "merge") return git(["merge", "--no-edit", base], { capture: false }).status;
+    if (s.check === "merge") {
+      const merged = git(["merge", "--no-edit", base], { capture: false });
+      if (merged.status === 0) return 0;
+      // A conflict only in files the build writes: develop's side stands (in a merge of develop into the head, develop is "theirs"); the build step rewrites them.
+      const conflicted = out1(["diff", "--name-only", "--diff-filter=U"]).split("\n").filter(Boolean);
+      const other = conflicted.filter((p) => !isGenerated(p));
+      if (conflicted.length === 0 || other.length) {
+        say(`merge: conflicts in non-generated path(s) the door cannot resolve: ${other.join(", ") || "(none named)"}; merge origin/develop by hand, resolve each, then run the door again`);
+        return merged.status;
+      }
+      const taken = git(["checkout", "--theirs", "--", ...conflicted]);
+      if (taken.status !== 0) { say(`merge: git checkout --theirs failed (exit ${taken.status}) over ${conflicted.join(", ")}`); return taken.status; }
+      const added = git(["add", "--", ...conflicted]);
+      if (added.status !== 0) return added.status;
+      const done = git(["commit", "--no-edit", "-q"], { capture: false, env: { ...env, ...(existsSync(larBin) ? { LARES_BIN: larBin } : {}) } });
+      if (done.status !== 0) return done.status;
+      say(`merge: generated conflicts resolved (${conflicted.length}): ${conflicted.join(", ")}`);
+      return 0;
+    }
     if (s.check === "owes") return checkOwes(owed, say);
     if (s.check === "unbaked") return redeclare(root);
     if (s.check === "commit") {

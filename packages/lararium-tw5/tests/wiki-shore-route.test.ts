@@ -140,11 +140,14 @@ describe.skipIf(wikiSkip)(`wiki shore routing${skipNote}`, () => {
     expect(r.wiki.getTiddler(session)).toBeUndefined();
     expect(r.wiki.getTiddler(folded)).toBeUndefined();
 
-    // CONTROL: the story list routes to the personal layer; ordinary canon content hides from working.
+    // CONTROL: the LOCAL layout's story list rests in the island's temp layer and the FACE layout's in the personal layer
+    // (face-story); ordinary canon content hides from working.
     const storyMark = r.calls.length;
     r.wiki.addTiddler(new r.Tiddler({ title: story, list: "HelloThere" }));
+    r.wiki.addTiddler(new r.Tiddler({ title: "$:/lares/story/face", list: "HelloThere" }));
     await hand(r, boundary);
-    expect(r.calls.slice(storyMark).filter((c) => c.puts.includes(story)).map((c) => c.bag)).toEqual([personalBag]);
+    expect(r.calls.slice(storyMark).filter((c) => c.puts.includes(story)).map((c) => c.bag)).toEqual([tempBag]);
+    expect(r.calls.slice(storyMark).filter((c) => c.puts.includes("$:/lares/story/face")).map((c) => c.bag)).toEqual([personalBag]);
     expect(heads(r, workingBag)).toBe(workingBefore);
     const plain = "lar:///t/route/plain-canon";
     await r.canon.put({ tiddler: { title: plain, text: "canon text" } }, remote);

@@ -209,10 +209,12 @@ describe.skipIf(wikiSkip)(`a boot write stands synced when the shore starts${ski
     await adaptor.handsRested();
     expect(Object.keys(held(personal)), "the engine's startup story left for the personal layer").toEqual([]);
     expect(wiki.filterTiddlers("[all[tiddlers]tag[$:/tags/Alert]field:alert-kind[unrouted-save]]"), "a startup write raised a refusal").toEqual([]);
-    // CONTROL — once the pointers stand, a person opening a tiddler moves the story, and that leaves.
-    wiki.addTiddler(new Tiddler({ title: "$:/StoryList", list: "GettingStarted [[Lady Aki]]" }));
+    // CONTROL — once the pointers stand, a person opening a tiddler in the FACE layout moves the face story, and that leaves for
+    // the personal layer; the LOCAL layout's `$:/StoryList` stays in the island's own temp layer (face-story).
+    wiki.addTiddler(new Tiddler({ title: "$:/StoryList", list: "GettingStarted" }));
+    wiki.addTiddler(new Tiddler({ title: "$:/lares/story/face", list: "GettingStarted [[Lady Aki]]" }));
     await adaptor.handsRested();
-    expect(Object.keys(held(personal))).toEqual(["$:/StoryList"]);
+    expect(Object.keys(held(personal))).toEqual(["$:/lares/story/face"]);
     stop();
   }, 120_000);
 });

@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-crossings`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-crossings"
+role          = "code-meme: reads the crossing marks; refuses a write on a crossed instance; writes the mark"
+source-file   = "packages/lararium-mesh/src/spirit-shrine/crossings.ts"
+source-sha256 = "sha256:6f101ddcb4504f6d8cc05ea1259de3f671c6be1381fb693c0146b3e370864711"
+title         = "lar:///ha.ka.ba/lararium/mesh/spirit-shrine-crossings"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/spirit-shrine-crossings"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+The module reads the crossing marks; refuses a write on a crossed instance; writes the mark. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/spirit-shrine/crossings.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-crossings"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KUzX7juckulPzUst1ztSumQ7wIF_oJuM4tKne85qaqo`>>
+
+<<^ code=`&#x0004;` to=`?`>>

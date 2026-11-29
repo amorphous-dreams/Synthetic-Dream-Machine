@@ -43,7 +43,13 @@ TW5 carries a category of state that lives between those two scopes — the
 operator's cross-device viewing state. TW5's own default `$:/config/SyncFilter`
 demonstrates the distinction: it excludes `$:/state/*` and `$:/HistoryList`
 from sync but ''leaves `$:/StoryList` syncable'' because the open story
-river represents operator intent worth carrying to their other devices.
+river can represent operator intent worth carrying to their other devices.
+The house makes that a choice of layout (operator, 2026-11-28): the LOCAL
+layout (TW5's own page) keeps `$:/StoryList` and `$:/HistoryList` in the
+island's own temp layer, and the FACE layout binds its navigator to
+`$:/lares/story/face` and `$:/lares/history/face`, which ride this personal
+layer across the face's vessels. `$:/layout` rests local, so each vessel
+picks its mode.
 
 The missing scope: ''the operator's authorised device vessel mesh'' — what
 Keyhive already names a `PersonaGroup`.
@@ -157,6 +163,10 @@ own slots at boot — so a rule never hardcodes a wiki's identity:
 [prefix[$:/status/]then{lar:///ha.ka.ba/lararium/config/current-wiki-temp}]
 [prefix[$:/boot/]then{lar:///ha.ka.ba/lararium/config/current-wiki-temp}]
 [prefix[$:/HistoryList]then{lar:///ha.ka.ba/lararium/config/current-wiki-temp}]
+[match[$:/StoryList]then{lar:///ha.ka.ba/lararium/config/current-wiki-temp}]
+[match[$:/layout]then{lar:///ha.ka.ba/lararium/config/current-wiki-temp}]
+[match[$:/isEncrypted]then{lar:///ha.ka.ba/lararium/config/current-wiki-temp}]
+[status[pending]plugin-type[import]then{lar:///ha.ka.ba/lararium/config/current-wiki-temp}]
 [lar-kind[]match[personal]then{lar:///ha.ka.ba/lararium/config/current-wiki-personal}]
 [prefix[$:/state/]then{lar:///ha.ka.ba/lararium/config/current-wiki-temp}]
 [is[draft]then{lar:///ha.ka.ba/lararium/config/current-wiki-draft}]
@@ -164,7 +174,7 @@ own slots at boot — so a rule never hardcodes a wiki's identity:
 [regexp[.]then{lar:///ha.ka.ba/lararium/config/current-wiki-bag}]
 ```
 
-The personal layer takes what `lar-kind[]` calls `personal` (the cross-device viewing state: `$:/StoryList`, `$:/state/folded/*`, `$:/state/tab-*`, `$:/palette`); a draft routes by TW5's `draft.of` field (`is[draft]`), never its title; the `[regexp[.]]` catch-all lands anything else at the write layer, and only the two named empty-operand rules withhold.
+The personal layer takes what `lar-kind[]` calls `personal` (the cross-device viewing state: the face layout's `$:/lares/story/face` and `$:/lares/history/face`, `$:/state/folded/*`, `$:/state/tab-*`, `$:/palette`; TW5's own `$:/StoryList` belongs to the local layout and rests in temp); a draft routes by TW5's `draft.of` field (`is[draft]`), never its title; the `[regexp[.]]` catch-all lands anything else at the write layer, and only the two named empty-operand rules withhold.
 
 `island-recipe.ts` seeds `current-wiki-{temp,draft,personal,bag}` to the mounted wiki's
 own per-wiki slots (`wikis/{slug}/{temp,draft,personal}` and its working/canon write
@@ -350,7 +360,7 @@ Three research spirits (Keyhive/BeeKEM · object-capability theory · MLS/TreeKE
 
 ''Ruled'' (operator, 2026-09-11, "Approve all, OODA-HA forwards"; one clause of the moʻolelo first told at `scale-stories-basket-one#/exit`), quote license: "the later grant lands as a record on the PersonaGroup doc and the joinee's own kit takes the seat against the published seal, reading never re-cuts".
 
-''Never-delete.'' Operator view state carries durability — `$:/StoryList`, `$:/state/folded/*`, `$:/state/tab-*`, and `$:/palette` represent the operator's actual viewing history per recipe. Bindings persist indefinitely; the operator's view state across all recipes they have ever opened stays recoverable.
+''Never-delete.'' Operator view state carries durability — the face layout's `$:/lares/story/face`, `$:/state/folded/*`, `$:/state/tab-*`, and `$:/palette` represent the operator's actual viewing history per recipe. Bindings persist indefinitely; the operator's view state across all recipes they have ever opened stays recoverable.
 
 ''Cap-rotation on PersonaGroup membership change.'' When the operator admits a new device, the founding ceremony already grants the new device admin access to the admin doc. The new device reads the admin doc, sees existing binding tiddlers, mounts the same `@personal`/`@draft` docs. Keyhive's CRDT-of-capabilities means the new device also gains access to the underlying `@personal`/`@draft` docs (each carries a delegation to the PersonaGroup, and the new device joined the PersonaGroup) — no per-binding re-grant required. //(Verified 2026-06-03: access is membership-graph reachability, so the new edge covers every doc the group can reach, retroactively.)//
 
@@ -409,11 +419,11 @@ The handoff names "S9 / lararium-browser S4 real boot" as still in flight (Index
 
 The approved [[residency-model|lar:///ha.ka.ba/lararium/api/residency-model]] coordinate-space architecture governs how the recipe walks bag manifestations for any title. This slot + its bindings sit BELOW it: they govern how the resolver builds the bag-URL map that feeds the recipe in the first place. The slot URI, the `(PersonaGroup × recipe-fingerprint)` keying, and the Yang/Yin/Chao position above the `bags/{slug}` canon all survive the residency model intact. Three layers compose, one operator gesture:
 
-* The cascade tiddler (`lar:///ha.ka.ba/lararium/config/bag-paths`) routes `$:/StoryList` writes to the personal layer (via `current-wiki-personal`) as a ''first-write default'', not authoritative routing. Under the residency model a title MAY have residency in `wikis/{slug}/personal` AND `bags/{slug}` AND a canon library simultaneously; the recipe walks priority and surfaces the topmost Manifestation. The cascade decides where a write goes unless a layer above its choice already holds the title: that title stays where it lives, and a title only a lower layer holds copies up into the cascade's layer.
+* The cascade tiddler (`lar:///ha.ka.ba/lararium/config/bag-paths`) routes the face layout's `$:/lares/story/face` writes to the personal layer (via `current-wiki-personal`) as a ''first-write default'', not authoritative routing. Under the residency model a title MAY have residency in `wikis/{slug}/personal` AND `bags/{slug}` AND a canon library simultaneously; the recipe walks priority and surfaces the topmost Manifestation. The cascade decides where a write goes unless a layer above its choice already holds the title: that title stays where it lives, and a title only a lower layer holds copies up into the cascade's layer.
 * The binding tiddler in the admin doc names which Automerge document THIS device, in THIS recipe, mounts at the `wikis/{slug}/personal` URI.
-* The residency model surfaces `$:/StoryList` as the topmost manifestation in the resolver-defined priority order.
+* The residency model surfaces `$:/lares/story/face` as the topmost manifestation in the resolver-defined priority order.
 
-Open the wiki; the StoryList syncs to your other devices because each layer holds its piece. This enactment lands as the personal-slot slot's coordination with the residency model (#/migration below), not as an independent migration.
+Open the wiki in the face layout; the face story syncs to your other devices because each layer holds its piece. In the local layout the story stays on the vessel that holds it. This enactment lands as the personal-slot slot's coordination with the residency model (#/migration below), not as an independent migration.
 
 <<~/ahu>>
 
@@ -429,11 +439,11 @@ Open the wiki; the StoryList syncs to your other devices because each layer hold
 # Keyhive PersonaGroup grant + capability check on the `@personal` and `@draft` bags.
 # Tests:
 *** ''Single-bag residency (original 7):''
-'''' Two devices, same recipe, same PersonaGroup → write StoryList on device A, observe on device B.
-'''' Two devices, different recipe, same PersonaGroup → write StoryList on device A, device B sees nothing.
+'''' Two devices, same recipe, same PersonaGroup → write `$:/lares/story/face` on device A, observe on device B (`face-story.test.ts` pairs a browser glass with a node page).
+'''' Two devices, different recipe, same PersonaGroup → write `$:/lares/story/face` on device A, device B sees nothing.
 '''' Two devices, same recipe, different PersonaGroup → no cross-talk.
 *** ''Multi-bag residency (+2, from residency-model reconciliation):''
-'''' ''Test 8 (multi-bag overlay):'' write `$:/StoryList` in `wikis/{slug}/personal`, then `lares lar:///carriage.record.adds title=$:/StoryList from=wikis/{slug}/personal to=bags/{slug}`. Assert resolveAll returns both bags; resolveTopmost picks the personal layer per recipe priority; origin-bag field reads `wikis/{slug}/personal`; the `bags/{slug}` Manifestation remains visible to `lares wiki resolve $:/StoryList`.
+'''' ''Test 8 (multi-bag overlay):'' write `$:/lares/story/face` in `wikis/{slug}/personal`, then `lares lar:///carriage.record.adds title=$:/lares/story/face from=wikis/{slug}/personal to=bags/{slug}`. Assert resolveAll returns both bags; resolveTopmost picks the personal layer per recipe priority; origin-bag field reads `wikis/{slug}/personal`; the `bags/{slug}` Manifestation remains visible to `lares wiki resolve $:/lares/story/face`.
 '''' ''Test 9 (transfer effect record):'' `lares lar:///carriage.bag.moves title=MyNote from=wikis/{slug}/personal to=bags/{slug}` produces one `transfer` effect record pairing accession (`bags/{slug}`) + deaccession (`wikis/{slug}/personal`); the deaccession log persists in `wikis/{slug}/personal/log/residency/` after the tiddler leaves.
 *** ''Eventual-consistency (S7.7):'' binding present, doc not-yet-decryptable → boot proceeds, mounts on sync.
 # Update memory-store.md personal-slot references.
@@ -495,6 +505,6 @@ register's lived surface — the living grammar in use before curation lifts it 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yGkB9vmEfkEjhXkSNlJ77LpBwmu2mnRxGUYJQn3lLUY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;IYBkojiAqjPFoldjIHc01FRcShrP0yMwh5nF5Lwg7GM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

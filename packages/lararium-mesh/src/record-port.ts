@@ -193,6 +193,9 @@ export interface PortMsg_Answer {
   askId: string;
   status: "answered" | "refused";
   reason?: string;
+  /** A refused call's own words and its cure, a runnable call sigil (comms-ux 12: the glass offers the cure as the next press). */
+  detail?: string;
+  cure?: string;
   result?: unknown;
 }
 

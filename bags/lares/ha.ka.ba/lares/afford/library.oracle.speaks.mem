@@ -50,7 +50,7 @@ The heading `library` names where the consult reads: the oracle shelves rest amo
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
 ```memetic-wikitext
-<<has entity=`arg` name=`at` params=`takes/time needs/always skins/mcp,tw5,console ~ the time of the cast, as testimony; the cli reads it once`>>
+<<has entity=`arg` name=`at` params=`takes/time needs/always skins/mcp,tw5,console ~ the time of the cast, as testimony; a caller names it, or the call host stamps it once`>>
 <<has entity=`arg` name=`by` params=`takes/kind default/e-jing skins/cli,mcp,console ~ the shelf consulted, library/oracles/<kind>/; its index declares the method`>>
 <<has entity=`arg` name=`asking` params=`takes/words needs/seat ~ the query, named before the throw; the same words answer the same throw`>>
 <<has entity=`arg` name=`uncertain` params=`takes/words ~ the gathered uncertainty, in any words; fills #/orient at the first throw`>>
@@ -176,6 +176,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qY5GLHU4YKuyA5ZEUsLvn0689j3NmgUrOD1jacYF6w4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Wh_Puj36J4nqQm3Gwc6ORs42ZxhZVFawP6_Hsgl1WeE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

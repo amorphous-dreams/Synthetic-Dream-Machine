@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/island-protocol-unions`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-unions"
+role          = "code-meme: unions every vessel and island message and guards each door"
+source-file   = "packages/lararium-mesh/src/island-protocol/unions.ts"
+source-sha256 = "sha256:c0db754cd9d0ad33ec79c2943355a55d103bd4d5649b25afd1ea1f1483d1b596"
+title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-unions"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-unions"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+`VesselToIslandMsg` and `IslandToVesselMsg` name every message; `isVesselToIslandMsg` and `isIslandToVesselMsg` read the type tag at the island and vessel doors. The siblings import this module for types only, so no value cycle forms. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/island-protocol/unions.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/island-protocol-unions"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ElWBoYrnWtvZ2ctE_lRL8MFkXg95bxA-6jArPuF7IMY`>>
+
+<<^ code=`&#x0004;` to=`?`>>

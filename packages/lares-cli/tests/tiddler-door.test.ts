@@ -179,7 +179,7 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
   });
 
   test("★ `lares -` reads one call sigil from stdin and sends it whole; params beside the `-` ride as params ★", async () => {
-    const sigil = "<<~ get title=`Room 4`>>";
+    const sigil = "<<~ lares get=`Room 4`>>";
     const stdin = (bytes: string): CallSources => ({ read: () => { throw new Error("no file read"); }, stdin: async () => Buffer.from(bytes) });
     expect((await callPlan(parseArgs(["-"]), stdin(`${sigil}\n`))).plan).toEqual({ verb: "call", args: { sigil, params: {}, surface: "cli" } });
     expect((await callPlan(parseArgs(["-", "recipe=kahu"]), stdin(sigil))).plan).toEqual({ verb: "call", args: { sigil, params: { recipe: "kahu" }, surface: "cli" } });

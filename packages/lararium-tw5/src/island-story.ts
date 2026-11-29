@@ -2,8 +2,9 @@
  * island-story — the worker island opens its own default story, and keeps it where the composition can hold it.
  *
  * The island opens the wiki's default story at its first whole snapshot (`default-story.ts`), after the outbound bridge stands, so
- * the `$:/StoryList` (and the `$:/HistoryList` entry) the opener writes reach the bridge as any write does. A composition that mounts
- * a layer for them saves them there: the personal layer carries the story across devices. A composition that mounts none (a faceless
+ * the `$:/StoryList` (and the `$:/HistoryList` entry) the opener writes reach the bridge as any write does. These are the LOCAL
+ * layout's titles (`@lararium/mesh/face-story`): a composition that mounts the island's temp layer saves them there, on this vessel
+ * alone; the FACE layout's river reads its own titles from the personal layer. A composition that mounts none (a faceless
  * floor, a session surface, a pure local boot) keeps them in the engine alone: the island never owes a save it cannot make, raises no
  * unrouted-save alert for a write no person made, and its teardown names nothing unsaved.
  */
