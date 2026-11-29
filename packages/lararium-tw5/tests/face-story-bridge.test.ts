@@ -16,7 +16,8 @@ const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 1
 describe.skipIf(wikiSkip)(`the face layout carries TW5's story and the face's as one river${skipNote}`, () => {
   test("RED: a core act on $:/StoryList lands on the face story, and a sibling's face-story open lands on $:/StoryList", async () => {
     const e = await bootTestWiki({ tiddlers: [{ title: "$:/layout", text: FACE_LAYOUT_TITLE }, { title: FACE_STORY_TITLE, list: "A B" }] });
-    expect(listOf(e, "$:/StoryList")).toEqual(["A", "B"]);   // the boot carry reads the face's river first
+    await tick();   // the fixture lands after boot; its change batch reaches the carry on the next tick
+    expect(listOf(e, "$:/StoryList")).toEqual(["A", "B"]);   // the face's river comes live
     e.wiki.addTiddler({ title: "$:/StoryList", list: "Draft A B" });       // what the new-tiddler shortcut does
     await tick();
     expect(listOf(e, FACE_STORY_TITLE)).toEqual(["Draft", "A", "B"]);

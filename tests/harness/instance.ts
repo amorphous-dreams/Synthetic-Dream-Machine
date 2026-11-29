@@ -387,7 +387,7 @@ export async function growStagedQuorum(cli: (args: readonly string[]) => Promise
   const chairs = handles.length + 1;
   // The founding face (persona zero, the seed chair's holder) acts the roll: several faces stand open now, and a command
   // acts as the face it names.
-  const roll = await cli(["nexus", "seal", "rotate", "face=0", `cold-key=${code}`, `threshold=${String}`(Math.floor(chairs / 2) + 1), "json=true"]);
+  const roll = await cli(["nexus", "seal", "rotate", "face=0", `cold-key=${code}`, `threshold=${String(Math.floor(chairs / 2) + 1)}`, "json=true"]);
   if (roll.code !== 0) throw new Error(`seal rotate failed (${roll.code})\n${roll.stdout.slice(-400)}\n${roll.stderr.slice(-800)}`);
   const next = ((roll.json?.["data"] ?? {}) as { cards?: Array<{ code?: string }> }).cards?.map((c) => c.code ?? "").filter((c) => c.length > 0) ?? [];
   hearthCards.set(root, next.join(","));

@@ -5344,7 +5344,7 @@ async function prepareNodeBootOn(
   };
 
   // Island pool (worker_threads) + the event bus + the sovereign-worker command bindings.
-  const makePool: VesselOrchestration<VesselIslandPool>["makePool"] = (daemonForPool, assembly) => {
+  const makePool: VesselOrchestration<VesselIslandPool>["makePool"] = (_daemonForPool, assembly) => {
     // ── Durable mailbox (lane law §7) — keel mechanism (vessel-mailbox.ts,
     // substrate-agnostic); this vessel supplies only its live-delivery path. Assigned to the
     // forward-declared ref so the shared residency wiring's undeliverable-alert hook parks here.

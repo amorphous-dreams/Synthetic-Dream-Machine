@@ -47,7 +47,7 @@ const answer = (r: CliResult): Record<string, any> => JSON.parse(r.stdout.trim()
 const stageThenLift = async (title: string, body: string, fields: string, extra: readonly string[] = []): Promise<CliResult> => {
   const staged = await hearth!.cli(["kahua", "stage", title, `text=${body}`, `fields=${fields}`]);
   if (staged.code !== 0) return staged;
-  return hearth!.cli(["kahua", "lift", title, `digest=${String}`(answer(staged)["digest"]), "taint=none", `sources=${SOURCES}`, ...extra]);
+  return hearth!.cli(["kahua", "lift", title, `digest=${String(answer(staged)["digest"])}`, "taint=none", `sources=${SOURCES}`, ...extra]);
 };
 // The staged hearth routes no plain title to a bag (its wiki bag holds nothing), so a tiddler the module writes never persists; the island
 // adaptor names each write it could not land (`unrouted-save: "<title>"`) in the daemon's log. That line IS the observable: the module ran
