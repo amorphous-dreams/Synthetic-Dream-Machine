@@ -132,7 +132,7 @@ import { filtersText, functionPragmasOf, houseNamesOf, houseWidgetOf, refuseUnkn
 import { pageFilterAnswer, filterCursor, checkFilter, lineLensOf, matchingLines, WIKI_FILTER_ROWS, WIKI_FILTER_BYTES, WIKI_ANSWER_BYTES_MAX, type FilterRow, type FilterWiki } from "./filter-page.js";
 import { optionalStringArg, stringArg } from "./handler-args.js";
 import type { TW5Engine } from "./tw5-vm.js";
-import { wornOrigin } from "./verb-dispatcher.js";
+import { wornOrigin, callHostNow } from "./verb-dispatcher.js";
 import { CallRefusal, VOICE_SLOTS, callReaderOf, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse, type VoiceSlot } from "./modules/call.js";
 import type { AffordancePack } from "./affordance-pack.js";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
@@ -2908,6 +2908,8 @@ function rankArg(raw: unknown): ApertureRank | null {
  */
 export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFloor | null | Promise<CallFloor | null> = packFloor): CallSource {
   return {
+    // The host's clock seam: the time of an act a carrier's `takes/time needs/always` arg asks for, stamped once at the call.
+    now: callHostNow,
     // The parser reads at the call, never at registration: a host that seats the verb before its engine boots (or a rig that
     // boots none) registers cleanly, and a sigil met with no engine answers `sigil-malformed` through callOfSigil's own path.
     get parse(): MacroCallParse | undefined {

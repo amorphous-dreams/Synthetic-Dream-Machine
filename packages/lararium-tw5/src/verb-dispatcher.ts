@@ -335,7 +335,12 @@ export interface CallSource {
   readonly parse?: MacroCallParse | undefined;
   /** The machina's voice (landing 21): the renderer and floor Iris-Sprite's templates read through; absent, the plain words stand. */
   readonly voice?: CallVoice | undefined;
+  /** The host's clock seam: the time a `takes/time needs/always` arg left unnamed reads, as testimony (bindCall). Absent, none stamps. */
+  readonly now?: (() => string) | undefined;
 }
+
+/** THE CALL HOST'S CLOCK SEAM: the one wall-clock read a call takes, the time an act happened, handed to CallSource.now. */
+export const callHostNow = (): string => new Date().toISOString();
 
 /** The host's seat of the registry inside a wiki VM (`$tw.lares.callDoor`): each plan runs under one context. */
 export const callDoorOf = (table: VerbTable, ctx: VerbContext) => (plan: CallPlan): Promise<Record<string, unknown>> => runPlan(table, plan, ctx);
@@ -375,7 +380,7 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
     const surface = surfaceOf(typeof args["surface"] === "string" ? args["surface"] : "console");
     const reader = await source.readerOf(ctx, params);
     try {
-      const plan = planCall(reader, verb, params, surface);
+      const plan = planCall(reader, verb, params, surface, source.now);
       const receipt = reader.receiptOf(plan.carrier);
       const answer = plan.host ? hostAnswer(plan, receipt) : muAnswer(stampAnswer(await runPlan(table, plan, ctx), plan.address, receipt), plan);
       return await voicedAnswer(answer, reader, source.voice);
