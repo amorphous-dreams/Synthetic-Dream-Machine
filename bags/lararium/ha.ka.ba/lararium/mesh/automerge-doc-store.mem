@@ -30,6 +30,8 @@ A write merges a record field by field at its base. A field whose value did not 
 
 ''The JSON text form.'' A tiddler whose `type` is `application/json` rests its text as an Automerge list or map (a dictionary as a map of keys), and a write at the writer's base edits it item by item or key by key, so two face-layout vessels that navigate at once leave `$:/HistoryList` holding both entries with no draft (`field-form-structure.ts`, <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/field-form-structure`>>). The read door renders the container back to TW5's text in one canonical form. The container fold takes in a structure two vessels created at once too.
 
+''Stamps alone surface nothing.'' A conflict whose every field falls in the stamp set (`modified`, `modifier`, `created`, `creator`) raises no parallel draft (`parallel-drafts.ts`): two vessels that edit different fields of one tiddler both write `modified`, and that clash loses no act. A conflict touching any other field surfaces as before, stamps riding along.
+
 ''The container fold.'' Two vessels that each create a members field at once (a first tag) leave two list containers on one key. The form names the intent, so the store folds the losing container's members into the winner in its own change (`automerge-doc-store/fold.ts`, <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/automerge-doc-store-fold`>>), idempotent by intent, and the parallel-drafts reader raises no draft for it. The store's record merge and content compare live in `automerge-doc-store/merge.ts` (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/automerge-doc-store-merge`>>).
 
 !! A removal no reader can keep refuses by name
@@ -46,6 +48,6 @@ A write merges a record field by field at its base. A field whose value did not 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pQ1JnQgWUeFqT6Li-eBuaCIxUVizkykGAI1NPY4gsXc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;oDcIPlXd9JeFUO7_yM8a-eq_pH8Sf4gNcAKgUPqrDU8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -42,7 +42,7 @@
 import { getConflicts } from "@automerge/automerge";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { ownEntry, plainValue } from "./stored-value.js";
-import { formOf, isContainer } from "./field-form.js";
+import { STAMP_FIELDS, formOf, isContainer } from "./field-form.js";
 
 /** What a doc store raises when a change leaves concurrent values standing on a record. */
 export interface ParallelDraftsChange {
@@ -140,9 +140,12 @@ export function readParallelDrafts(tiddlers: unknown, title: string): LarTiddler
     // Field conflicts: concurrent assignments to one field of one shared record.
     const tiddler = record.tiddler;
     const liveFields = plain(tiddler) as Record<string, unknown>;
-    // Which fields stand in conflict. A members or structure field whose every concurrent value is a container (two vessels
-    // each created it) folds into one by the store (`automerge-doc-store/fold.ts`): the form names the intent, so it raises
-    // no draft.
+    // Which fields stand in conflict, and which of those a person would settle. A members or structure field whose every
+    // concurrent value is a container (two vessels each created it) folds into one by the store (`automerge-doc-store/fold.ts`):
+    // the form names the intent, so it raises no draft. A conflict whose every field falls in the stamp set (`modified`,
+    // `modifier`, `created`, `creator`: TW5's `getModificationFields` and `getCreationFields`) loses no act, since no global
+    // now lets a clock decide; it raises no draft either. A conflict touching any other field surfaces as it always did,
+    // stamps riding along.
     const conflictedOps = new Map<string, Array<[string, unknown]>>();
     for (const field of Object.keys(liveFields)) {
       const ops = getConflicts(tiddler as never, field as never) as Conflicts;
@@ -155,7 +158,9 @@ export function readParallelDrafts(tiddlers: unknown, title: string): LarTiddler
       if ((form === "members" || form === "structure") && values.every(isContainer)) continue;
       conflictedOps.set(field, Object.entries(ops));
     }
+    const settleable = [...conflictedOps.keys()].some((field) => !STAMP_FIELDS.has(field));
     for (const [field, ops] of conflictedOps) {
+      if (!settleable) break;
       for (const [opId, value] of ops) {
         const actor = actorOf(opId);
         let draft = draftByOp.get(opId);

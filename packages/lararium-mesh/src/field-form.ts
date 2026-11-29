@@ -27,6 +27,13 @@ export { STRUCTURE_TYPES, isContainer, parseStructure, renderStructure, structur
 /** The five forms a field rests in. */
 export type FieldForm = "register" | "instant" | "members" | "characters" | "structure";
 
+/**
+ * The stamp set: the fields TW5's `getModificationFields` (`modified`, `modifier`) and `getCreationFields` (`created`,
+ * `creator`) write. A conflict whose every field falls here loses no act (no global now: a clock annotates, never decides), so
+ * it surfaces no draft (`parallel-drafts.ts`). `lararium-tw5/tests/field-form-agreement.test.ts` pins it to a booted `$tw.wiki`.
+ */
+export const STAMP_FIELDS: ReadonlySet<string> = new Set(["created", "creator", "modified", "modifier"]);
+
 /** A `tiddlerfield` module as TW5 registers it: its `parse` names the form. */
 export interface FieldModule { readonly parse?: (value: unknown) => unknown }
 

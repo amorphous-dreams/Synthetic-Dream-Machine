@@ -5,6 +5,8 @@
  * intent, so the store folds the losing container's members into the winner (idempotent) and no draft surfaces.
  * L3c JSON TEXT FORM: a tiddler whose `type` is `application/json` rests its text as Automerge JSON, and
  * `application/x-tiddler-dictionary` as a map; two face-layout vessels navigate at once and `$:/HistoryList` holds both.
+ * L4 STAMPS ALONE SURFACE NOTHING: two vessels edit DIFFERENT fields, both write `modified`; no draft surfaces. A conflict that
+ * touches any other field surfaces as before, stamps riding along.
  */
 import { describe, test, expect } from "vitest";
 import { Repo, type DocHandle } from "@automerge/automerge-repo";
@@ -162,5 +164,36 @@ describe("L3c the JSON text form", () => {
     await glass.put({ tiddler: { title: "$:/plugins/x/y", type: JSON_TYPE, "plugin-type": "plugin", text } }, island);
     expect(Array.isArray(restOf(hg, "$:/plugins/x/y")["text"])).toBe(false);
     expect((await glass.get("$:/plugins/x/y"))!.tiddler["text"]).toBe(text);
+  });
+});
+
+describe("L4 stamps alone surface nothing", () => {
+  test("RED: two vessels edit DIFFERENT fields; both land and the stamp conflict raises no draft", async () => {
+    const { glass, page, hg, hp } = twoVessels();
+    const heard: ParallelDraftsChange[] = [];
+    glass.onParallelDrafts((c) => { heard.push(c); });
+    await glass.put({ tiddler: { title: "Note", text: "t", caption: "c", modified: "20261128100000000" } }, island);
+    hp.merge(hg);
+    await glass.put({ tiddler: { title: "Note", text: "t2", caption: "c", modified: "20261128100001000" } }, island, at(glass));
+    await page.put({ tiddler: { title: "Note", text: "t", caption: "c2", modified: "20261128100002000" } }, door, at(page));
+    hg.merge(hp);
+    hp.merge(hg);
+    expect((await glass.get("Note"))!.tiddler).toMatchObject({ text: "t2", caption: "c2" });
+    expect(glass.parallelDrafts("Note")).toEqual([]);
+    expect(page.parallelDrafts("Note")).toEqual([]);
+    expect(heard).toEqual([]);
+  });
+
+  test("a conflict on another field still surfaces, the stamps riding along", async () => {
+    const { glass, page, hg, hp } = twoVessels();
+    await glass.put({ tiddler: { title: "Note", text: "t", modified: "20261128100000000" } }, island);
+    hp.merge(hg);
+    await glass.put({ tiddler: { title: "Note", text: "from glass", modified: "20261128100001000" } }, island, at(glass));
+    await page.put({ tiddler: { title: "Note", text: "from page", modified: "20261128100002000" } }, door, at(page));
+    hg.merge(hp);
+    hp.merge(hg);
+    const drafts = glass.parallelDrafts("Note");
+    expect(drafts.length).toBe(2);
+    expect(drafts.every((d) => String(d.tiddler["lar-conflict-fields"]).split(" ").includes("text"))).toBe(true);
   });
 });

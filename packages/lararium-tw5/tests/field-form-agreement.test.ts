@@ -6,7 +6,7 @@
  * Research: lar:///ha.ka.ba/kahua/memory/research/tw5-field-forms-crdt-bindings
  */
 import { describe, expect, test, beforeAll } from "vitest";
-import { BOOT_FIELD_FORMS, fieldString, formOf, formsOfModules, moduleParse, parseStructure, type FieldModule } from "@lararium/mesh/field-form";
+import { BOOT_FIELD_FORMS, STAMP_FIELDS, fieldString, formOf, formsOfModules, moduleParse, parseStructure, type FieldModule } from "@lararium/mesh/field-form";
 
 import { createRequire } from "node:module";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
@@ -23,6 +23,7 @@ type BootedTw = {
   Tiddler: (new (fields: Record<string, unknown>) => { fields: Record<string, unknown>; getFieldString(name: string): string; isDraft(): boolean }) & { fieldModules: Modules };
   utils: { parseStringArray(v: unknown): unknown; stringifyList(v: unknown): string; parseFields(text: string, fields?: Record<string, string>): Record<string, string> };
 };
+type BootedWiki = { addTiddler(fields: Record<string, unknown>): void; getModificationFields(): Record<string, unknown>; getCreationFields(): Record<string, unknown> };
 
 describe.skipIf(wikiSkip)(`the field forms derive from the booted engine's field modules${skipNote}`, () => {
   let engine: TW5Engine;
@@ -49,6 +50,13 @@ describe.skipIf(wikiSkip)(`the field forms derive from the booted engine's field
     const draft = { title: "Draft of 'X'", "draft.of": "X", text: "t" };
     expect(new $tw.Tiddler(draft).isDraft()).toBe(true);
     expect(formOf(draft, "text", forms)).toBe("characters");
+  });
+
+  test("RED: the stamp set equals the fields TW5's getModificationFields and getCreationFields write", () => {
+    const wiki = (engine.$tw as unknown as { wiki: BootedWiki }).wiki;
+    wiki.addTiddler({ title: "$:/status/UserName", text: "operator" });
+    const live = [...Object.keys(wiki.getModificationFields()), ...Object.keys(wiki.getCreationFields())].sort();
+    expect(live).toEqual([...STAMP_FIELDS].sort());
   });
 
   test("the structure parse of a dictionary agrees with TW5's own parseFields", () => {

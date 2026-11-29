@@ -6,7 +6,7 @@
  * Research: lar:///ha.ka.ba/kahua/memory/research/tw5-field-forms-crdt-bindings
  */
 import { describe, test, expect } from "vitest";
-import { BOOT_FIELD_FORMS, fieldString, formOf, formOfModule, formsOfModules, moduleParse, parseStructure, parseTitleList, readFields, readValue, spliceItems, spliceMembers, stringifyList, structureText, type MemberList } from "../src/field-form.js";
+import { BOOT_FIELD_FORMS, STAMP_FIELDS, fieldString, formOf, formOfModule, formsOfModules, moduleParse, parseStructure, parseTitleList, readFields, readValue, spliceItems, spliceMembers, stringifyList, structureText, type MemberList } from "../src/field-form.js";
 
 /** A plain array that records the ops a change proxy would take. */
 function recorded(start: string[]): { list: MemberList & string[]; ops: string[] } {
@@ -95,10 +95,11 @@ describe("field-form", () => {
     expect(readFields({ title: "H", type: "application/json", text: [{ title: "A" }], tags: ["x", "x"] })).toEqual({ title: "H", type: "application/json", text: '[{"title":"A"}]', tags: ["x"] });
   });
 
-  test("spliceItems compares items whole by their key", () => {
+  test("spliceItems compares items whole by their key; the stamp set names TW5's modification and creation fields", () => {
     const { list, ops } = recorded(['{"t":"A"}', '{"t":"B"}']);
     spliceItems(list, [{ t: "A" }, { t: "C" }], (v) => JSON.stringify(v), (v) => v, (v) => JSON.stringify(v));
     expect([...list]).toEqual(['{"t":"A"}', '{"t":"C"}']);
     expect(ops).toEqual(['+1:{"t":"C"}', "-2"]);
+    expect([...STAMP_FIELDS].sort()).toEqual(["created", "creator", "modified", "modifier"]);
   });
 });
