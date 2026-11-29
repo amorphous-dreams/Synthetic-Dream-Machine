@@ -83,7 +83,9 @@ const controlWriters = [
   ["packages/lararium-tw5/src/worker-data-verbs.ts", /await control\.put\(/, /composite\.put\(\s*\{ tiddler: \{ title: auditTitle/],
   ["packages/lararium-tw5/src/verb-summons.ts", /opts\.control\.tombstoneInBag/, /opts\.daemon\./],
   ["packages/lararium-node/src/vessel-mailbox.ts", /\{ bag: CONTROL_HOME_ID \}/, /DAEMON_BAG_ID/],
-  ["packages/lararium-node/src/uds-channel.ts", /storeForBag\(CONTROL_HOME_ID\)/, /wikiSlotUri\("daemon", "working"\)/],
+  // The verb door's only control write: the verdict-row bound's retract, handed the control home by the seat.
+  ["packages/lararium-node/src/uds-channel/seat.ts", /boundVerdictRows\(\{ composite, bagId: CONTROL_HOME_ID,/, /wikiSlotUri\("daemon", "working"\)/],
+  ["packages/lararium-node/src/uds-channel/row-bound.ts", /storeForBag\(a\.bagId\)/, /wikiSlotUri|DAEMON_BAG_ID/],
   // The swarm wiki writes into the control document it is handed (`docSwarmWiki`, one composition in the mesh), the node
   // re-exports it as `controlSwarmWiki`, and every node composition hands it the control document, never another.
   ["packages/lararium-mesh/src/doc-swarm-wiki.ts", /export function docSwarmWiki\(controlDoc: /, /daemonSwarmWiki|DAEMON_BAG_ID/],

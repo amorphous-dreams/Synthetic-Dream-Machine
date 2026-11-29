@@ -10,7 +10,7 @@
  *
  * ONE SYNCHRONOUS TURN DECIDES. `begin` reads and books in one turn, so two asks under one id never both run: the first
  * books the id running and the second reads it. No write, flush or clock decides anything here, and a restart begins with
- * an empty book, as the ring does: an id the book and the ring no longer name re-runs honestly (an effect key dedups it at
+ * an empty book, as the ring does: an id neither the book nor the ring names re-runs honestly (an effect key dedups it at
  * the island's effect row).
  *
  * ONE BOUND, A COUNT: past {@link ANSWER_RING_COUNT} ids the oldest entry leaves, whatever it holds.

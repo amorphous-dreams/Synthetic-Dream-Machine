@@ -77,7 +77,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
   // verdict). An answer that lands in the ring marks the running entry landed: the ring answers from then on.
   const book = new AskBook();
   const unsubLanded = reads.onAnswer((requestId) => book.landed(requestId));
-  const { answerReceipt, settledReceipt, sessionReceipt } = makeDoorReceipts({ reads, book, ownerEpoch, settleDurably, log });
+  const { readReceipt, settledReceipt, sessionReceipt } = makeDoorReceipts({ reads, book, ownerEpoch, settleDurably, log });
   // THE VERDICT ROWS HOLD A COUNT (`row-bound`): the newest rows stay, the oldest leave whole with their effect rows.
   const rowBound = boundVerdictRows({ composite, bagId: CONTROL_HOME_ID, open: () => controlHomeRefusal(controlHandle) === null, onFault: log });
 
@@ -733,7 +733,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         void work.finally(() => { arbitrating -= 1; if (idle()) drained?.(); });
       };
       if (isReceiptQuery(parsed)) {
-        tended(answerReceipt(parsed.requestId).then(
+        tended(readReceipt(parsed.requestId).then(
           (answer) => { respond(answer as unknown as Record<string, unknown>); },
           (err)    => fail(err instanceof Error ? err.message : String(err)),
         ));
@@ -745,7 +745,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         // caller withdrew. What it asks back: what this vessel holds for the id after the cancel took its turn. A
         // cancel that met nothing reads `abandoned`; one that met a dispatch reads what the vessel holds for that act,
         // which runs on.
-        tended(cancelAsk(parsed.requestId).then(() => answerReceipt(parsed.requestId)).then(
+        tended(cancelAsk(parsed.requestId).then(() => readReceipt(parsed.requestId)).then(
           (answer) => { respond(answer as unknown as Record<string, unknown>); },
           (err) => fail(err instanceof Error ? err.message : String(err)),
         ));

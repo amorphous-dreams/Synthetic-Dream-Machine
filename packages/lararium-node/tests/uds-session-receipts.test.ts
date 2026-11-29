@@ -164,12 +164,14 @@ describe("face bound session receipts", () => {
       expect((pending.receipt as { position: { durable?: unknown } }).position.durable).toBeUndefined();
       const later = await open("a");
       expect(await ask(later.peer, later.env, "session:receipt", "a-only")).toMatchObject({ receipt: { state: "done" } });
-      // An ask still running when this life ends rests nothing: the next life names no state for it.
-      void later.peer.ask({ op: "session:call", ...later.env, requestId: "unlanded", verb: "hold", args: {} });
+      // An ask still running when this life ends rests nothing: the next life names no state for it. It rides a session of
+      // its own, since a peer reads its replies in order and this ask answers none before the life ends.
+      const holder = await open("a");
+      void holder.peer.ask({ op: "session:call", ...holder.env, requestId: "unlanded", verb: "hold", args: {} });
       for (let i = 0; i < 500 && !placed.some((p) => p.requestId === faceScopedId("proof-a", "unlanded")); i++) await new Promise((r) => setTimeout(r, 10));
       expect(await ask(later.peer, later.env, "session:receipt", "unlanded")).toMatchObject({ receipt: { state: "pending", action: "hold" } });
       const priorLife = claim.life;
-      later.peer.destroy();
+      holder.peer.destroy();
       await front.detach();
       front.close();
       await claim.release();

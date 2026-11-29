@@ -18,7 +18,7 @@ import type { ReceiptAnswer } from "./shapes.js";
 export interface DoorReceipts {
   /** A `{op:"receipt"}` read: the outcome where one stands (even under an abandonment: a record that landed says the act
    *  ran, on whatever road), else what the book holds, else `unknown`. */
-  answerReceipt(requestId: string): Promise<ReceiptAnswer>;
+  readReceipt(requestId: string): Promise<ReceiptAnswer>;
   /**
    * A receipt AFTER THE ENGINE FELL reads memory alone (the ring and the book): no store read reaches the dead engine. An
    * id memory never held refuses `engine-terminated`: the dead engine cannot say whether it ran, and `unknown` would
@@ -55,7 +55,7 @@ export function makeDoorReceipts(a: {
     return { requestId, state };
   };
   return {
-    answerReceipt: async (requestId) => {
+    readReceipt: async (requestId) => {
       const outcome = await reads.retrievedOutcome(requestId);
       return outcome ? fromOutcome(requestId, outcome) : fromBook(requestId);
     },

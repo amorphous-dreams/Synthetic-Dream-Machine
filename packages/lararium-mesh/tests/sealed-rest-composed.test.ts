@@ -29,7 +29,7 @@ describe("each vessel's Repo stands on the sealed rest", () => {
     expect(node).toMatch(/wireIdentityOf\(\{\s*store:\s*sealedRest\.store,/);
     // The node's Repo wraps that rest in `compactingStorage` (every document compacts by count and bytes, never by clock).
     expect(node).toMatch(/new Repo\(\{\s*storage:\s*compactingStorage\(wire\.storage,[\s\S]{0,800}?\}\),\s*peerId:\s*wire\.peerId,/);
-    const uds = stripped(["lararium-node", "src", "uds-channel.ts"]);
+    const uds = stripped(["lararium-node", "src", "uds-channel", "seat.ts"]);
     expect(uds).toMatch(/await opts\.beforeSignerDrops\?\.\(/);
   });
 
