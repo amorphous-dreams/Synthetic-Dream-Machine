@@ -1,10 +1,11 @@
 /**
- * projection-nalu — the pattern integrity behind the three nalus.
+ * projection-nalu — the pattern integrity behind the four nalus.
  *
  * A sovereign SOURCE's state, carried by a gated wave, FLUSHED to a substrate SINK:
  *   `SOURCE → forward-pass → NALU gate → SINK`
  * `role = capability ≠ platform` — the engine is fixed; the SINK is the injected capability.
- * Three live instances: node lararium → disk · browser lararium → DOM · chat → mempalace.
+ * Four live instances: node lararium → disk · browser lararium → DOM · chat → mempalace ·
+ * node lararium → git (git-nalu.ts: waves accumulate, crests coalesce, raises reconcile per repo).
  *
  * TWO GATE-FAMILIES — CONSERVED, not arbitrary. A three-domain rhyme (
  * physiology · earth-systems · human-systems) shows both families running TOGETHER in one
