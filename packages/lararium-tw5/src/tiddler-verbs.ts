@@ -2922,8 +2922,8 @@ export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFlo
     // THE EVALUATOR: a sigil's nested calls and typed values evaluate in the daemon engine's own `$tw.wiki` (its tiddlers and
     // global macros, a root widget, no actions), NOT the named recipe's view: the sigil parses before its params name a recipe.
     get evaluator(): CallEvaluator | undefined {
-      const tw = opts.tw5?.$tw as unknown as { wiki?: EvaluatorWiki } | undefined;
-      return tw?.wiki === undefined ? undefined : evaluatorOf(tw.wiki);
+      const tw = opts.tw5?.$tw as unknown as { wiki?: EvaluatorWiki; fakeDocument?: { createElement(tag: string): unknown } } | undefined;
+      return tw?.wiki === undefined ? undefined : evaluatorOf(tw.wiki, tw.fakeDocument);
     },
     readerOf: async (ctx, params) => {
       const asked = params["recipe"];

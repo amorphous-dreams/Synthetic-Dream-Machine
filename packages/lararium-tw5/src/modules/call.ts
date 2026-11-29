@@ -227,14 +227,14 @@ type EvalWidget = {
  * them), built on first use. Render-time evaluation: it reads the wiki's tiddlers, filters and global variables, and fires no
  * action; no `currentTiddler` or other widget-scoped variable stands (a call carries no render tree).
  */
-export function evaluatorOf(wiki: EvaluatorWiki, makeDocument?: () => unknown): CallEvaluator {
+export function evaluatorOf(wiki: EvaluatorWiki, document?: { createElement(tag: string): unknown }): CallEvaluator {
   let scope: EvalWidget | undefined;
   const widget = (): EvalWidget => {
     if (scope !== undefined) return scope;
     const tree = [{ type: "importvariables", attributes: { filter: { name: "filter", type: "string", value: "[[$:/core/ui/PageMacros]] [all[shadows+tiddlers]tag[$:/tags/Macro]!has[draft.of]]" } }, children: [{ type: "text", text: "" }] }];
-    const root = wiki.makeWidget({ tree }, makeDocument === undefined ? undefined : { document: makeDocument() }) as EvalWidget;
-    const container = (makeDocument?.() ?? (globalThis as unknown as { $tw?: { fakeDocument?: { createElement(tag: string): unknown } } }).$tw?.fakeDocument?.createElement("div"));
-    root.render?.(container, null);
+    // HEADLESS: render into `$tw.fakeDocument`, never a real DOM (the caller hands the fake document its VM holds).
+    const root = wiki.makeWidget({ tree }, document === undefined ? undefined : { document }) as EvalWidget;
+    root.render?.(document?.createElement("div"), null);
     let leaf: EvalWidget = root;
     while (leaf.children !== undefined && leaf.children.length > 0) leaf = leaf.children[leaf.children.length - 1]!;
     return (scope = leaf);
@@ -922,6 +922,6 @@ export function startup(): void {
   const utils = ($tw as unknown as { utils?: { parseMacroInvocationAsTransclusion?: MacroCallParse } }).utils;
   // SCOPE: the evaluator reads this VM's own `$tw.wiki` (its tiddlers, filters, global macros), under a root widget: no
   // `currentTiddler`, no widget-scoped variable (an action-call widget's own scope does not reach `$tw.lares.call`), no action fires.
-  lares.call = callFaceOf($tw.wiki as unknown as ReaderWiki, () => lares.callDoor, utils?.parseMacroInvocationAsTransclusion?.bind(utils), evaluatorOf($tw.wiki as unknown as EvaluatorWiki));
+  lares.call = callFaceOf($tw.wiki as unknown as ReaderWiki, () => lares.callDoor, utils?.parseMacroInvocationAsTransclusion?.bind(utils), evaluatorOf($tw.wiki as unknown as EvaluatorWiki, ($tw as unknown as { fakeDocument?: { createElement(tag: string): unknown } }).fakeDocument));
 }
 

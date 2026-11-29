@@ -587,7 +587,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
           readerOf: () => callReaderOf($tw.wiki),
           parse: $tw.utils?.parseMacroInvocationAsTransclusion?.bind($tw.utils),
           // Evaluates in this port's own engine wiki (`ctx.tw5.$tw.wiki`): its tiddlers and global macros, a root widget, no actions.
-          evaluator: evaluatorOf($tw.wiki as unknown as EvaluatorWiki),
+          evaluator: evaluatorOf($tw.wiki as unknown as EvaluatorWiki, ($tw as unknown as { fakeDocument?: { createElement(tag: string): unknown } }).fakeDocument),
           now: callHostNow,
         });
         const sigil = subject.trimStart().startsWith("<<");

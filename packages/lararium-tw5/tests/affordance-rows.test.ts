@@ -448,7 +448,7 @@ describe.skipIf(wikiSkip)(`the call sigil: rendered by renderCall, read back by 
     let ev: CallEvaluator;
     beforeAll(() => {
       engine.wiki.addTiddler({ title: "Room 4", text: "the fourth room" });
-      engine.wiki.addTiddler({ title: "$:/test/calls-nest/macros", tags: "$:/tags/Macro", text: "\\procedure ~doorof() engine.filter.watches\n\\procedure watchdoor() engine.filter.watches\n\\procedure shout(w) <<w>>!\n\\procedure nothing()\n" });
+      engine.wiki.addTiddler({ title: "$:/test/calls-nest/macros", tags: "$:/tags/Macro", text: "\\procedure ~doorof() engine.filter.watches\n\\procedure watchdoor() engine.filter.watches\n\\define shout(w) $w$!\n\\procedure echo(w) $(w)$!\n\\procedure nothing()\n" });
       ev = evaluatorOf(engine.wiki as unknown as EvaluatorWiki);
     });
 
@@ -456,6 +456,8 @@ describe.skipIf(wikiSkip)(`the call sigil: rendered by renderCall, read back by 
       expect(callOfSigil("<<~ lares act=<<~doorof>> >>", parse, ev)).toEqual({ word: "engine.filter.watches", params: {} });
       expect(callOfSigil("<<~ lares act=<<watchdoor>> >>", parse, ev)).toEqual({ word: "engine.filter.watches", params: {} });
       expect(callOfSigil("<<~ lares act=<<shout who>> >>", parse, ev)).toEqual({ word: "who!", params: {} });
+      // A \procedure yields its raw body, as TiddlyWiki's macro-valued attribute does (no wikification, no $(w)$ fill).
+      expect(callOfSigil("<<~ lares act=<<echo who>> >>", parse, ev)).toEqual({ word: "$(w)$!", params: {} });
       // The structural read stands beside it: a door call and a bare door address (no such variable) read as before.
       expect(callOfSigil("<<~ lares act=<<~ lar engine.filter.watches filter=`[tag[memory]]`>> >>", parse, ev)).toEqual(WATCHES);
       expect(callOfSigil("<<~ lares act=<<engine.filter.watches filter=`[tag[memory]]`>> >>", parse, ev)).toEqual(WATCHES);
