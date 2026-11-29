@@ -40,7 +40,7 @@ import { type ChoreReceiptMark } from "@lararium/mesh/chore-ask";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
 import { type CapabilityVerifier } from "@lararium/mesh/capability";
 import { wikiSlugOfBag } from "@lararium/mesh/surface-recipe-door";
-import { answerRingOf } from "@lararium/mesh/control-home";
+import { answerRingOf } from "@lararium/mesh/answer-home";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { dispatchVerb, placeVerb, type VerbPlacement, copyEffectOutcome, removeVerb, isVisitResults, EFFECT_URI_PREFIX } from "./verb-vm.js";
 import type { TW5Engine } from "./tw5-vm.js";
@@ -377,11 +377,10 @@ export interface VerbDispatcherOptions {
   readonly daemonVm:   TW5Engine;
   readonly daemon:    CompositeStore;
   /**
-   * The vessel's CONTROL document as a store (`controlStoreOf`): the outcome ledger and effect index this dispatcher
-   * writes and reads. No recipe composes it and no mirror names it, so no control record reaches a
-   * projected layer by placement.
+   * The island's ANSWER store (`answerStore`): the outcome ledger and effect index this dispatcher writes and reads, in
+   * memory alone. No recipe composes it and no mirror names it, so no answer reaches a projected layer by placement.
    */
-  readonly control:   CompositeStore;
+  readonly answers:   CompositeStore;
   readonly registry:  VerbTable;
   readonly verifier?: CapabilityVerifier;
   /** Who a verb presents as. Absent: the invocation's own `requestedBy`. The one place every cap check resolves it. */
@@ -503,7 +502,7 @@ export class VerbDispatcher {
   }
 
   /**
-   * Effect dedup (D1, P2.5 iter 4) — before running, read `<control home>/effects/<effectKey>`.
+   * Effect dedup (D1, P2.5 iter 4) — before running, read `<answer home>/effects/<effectKey>`.
    * A prior `done` attempt under a DIFFERENT requestId with a MATCHING input digest (the digest the
    * effect row itself names) answers this attempt as a copy (`effect-of: priorRequestId`) and never
    * runs the handler: the copy carries the prior body where this island's answer ring still holds
@@ -550,7 +549,7 @@ export class VerbDispatcher {
       verb: invocation.action, args: invocation.args, face: invocation.face, effectKey,
     });
 
-    const priorFact = await this.opts.control.getLive(EFFECT_URI_PREFIX + effectKey);
+    const priorFact = await this.opts.answers.getLive(EFFECT_URI_PREFIX + effectKey);
     const priorRequestId = priorFact ? String(priorFact.tiddler["request-id"] ?? "") : "";
     if (priorRequestId) {
       const field = (fields: Record<string, unknown> | undefined, key: string): string | undefined =>
@@ -565,7 +564,7 @@ export class VerbDispatcher {
       if (priorDigest === inputDigest) {
         // THE BODY, WHERE THIS ISLAND STILL HOLDS IT: its answer ring. A body
         // that will not parse matches nothing, and a body that left answers by its measure alone.
-        const held = answerRingOf(this.opts.control).get(priorRequestId)?.tiddler as Record<string, unknown> | undefined;
+        const held = answerRingOf(this.opts.answers).get(priorRequestId)?.tiddler as Record<string, unknown> | undefined;
         const heldResults = held?.["status"] === "done" ? field(held, "results") : undefined;
         let priorResults: Record<string, VerbTargetResult> | null = null;
         let torn = false;
@@ -578,7 +577,7 @@ export class VerbDispatcher {
         // A copy answers a body or the measure of one: a prior that offers neither (a torn body beside no hash) runs fresh.
         const answerable = priorResults !== null || resultSha256 !== undefined;
         if (!visit && answerable && this.replayAdmitted(invocation)) {
-          await copyEffectOutcome(this.opts.daemonVm, this.opts.control, invocation, {
+          await copyEffectOutcome(this.opts.daemonVm, this.opts.answers, invocation, {
             priorRequestId, priorResults, inputDigest, ...this.markOf(invocation),
             ...(resultSha256 !== undefined && { resultSha256 }), ...(resultBytes !== undefined && { resultBytes }),
           });
@@ -590,7 +589,7 @@ export class VerbDispatcher {
       }
     }
 
-    await dispatchVerb(this.opts.daemonVm, this.opts.control, invocation, () => this.runHandler(invocation, signal), this.opts.choreOf?.(invocation));
+    await dispatchVerb(this.opts.daemonVm, this.opts.answers, invocation, () => this.runHandler(invocation, signal), this.opts.choreOf?.(invocation));
   }
 
   /** The chore mark the island booked for this act, as an outcome's spread (empty where none). */
@@ -618,7 +617,7 @@ export class VerbDispatcher {
         const abort = new AbortController();
         this.inFlight.add(invocation.requestId);
         this.inFlightAbort.set(invocation.requestId, abort);
-        void this.opts.control.getLive(OUTCOME_URI_PREFIX + invocation.requestId).then(async (prior) => {
+        void this.opts.answers.getLive(OUTCOME_URI_PREFIX + invocation.requestId).then(async (prior) => {
           // Durable idempotency — the CRDT is the dedup store: a verb whose
           // outcome already landed has already taken effect, so skip re-execution
           // (exactly-once EFFECT, not delivery). See project_asymmetric_peer_handoff.
@@ -645,7 +644,7 @@ export class VerbDispatcher {
           // Effect dedup (D1): a distinct requestId naming the SAME effect skips the
           // handler entirely when a prior done attempt's digest matches; see above.
           if (invocation.effectKey) return this.dispatchWithEffectDedup(invocation, abort.signal);
-          return dispatchVerb(this.opts.daemonVm, this.opts.control, invocation, () => this.runHandler(invocation, abort.signal), this.opts.choreOf?.(invocation));
+          return dispatchVerb(this.opts.daemonVm, this.opts.answers, invocation, () => this.runHandler(invocation, abort.signal), this.opts.choreOf?.(invocation));
         }).catch((err) => {
           console.error("[verb-dispatcher] verb dispatch crashed:", err);
         }).finally(() => {

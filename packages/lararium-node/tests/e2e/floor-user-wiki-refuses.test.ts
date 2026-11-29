@@ -182,7 +182,7 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
     // the verbs a floor answers where its rest key stands.
     const front = serveUdsFront({ claim: first.vessel.storeClaim });
     front.attach(makeUdsSeat({
-      controlHandle: first.vessel.daemon.controlHandle, control: first.vessel.daemon.control,
+      standing: first.vessel.daemon.standing, answers: first.vessel.daemon.answers,
       placeVerb: (o) => first.vessel.daemon.placeVerb(o), claim: first.vessel.storeClaim, repo: first.vessel.repo,
       floorVerbs: floorVerbsFor(first.vessel.floorKey === "stands"),
     }));

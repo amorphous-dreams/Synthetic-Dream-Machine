@@ -1,5 +1,4 @@
 /** Seal refusals reach the face-wiki alert rail; absent a home wiki the answer names none. */
-import { memoryControlStore } from "./control-store-fixture.js";
 import { describe, expect, test } from "vitest";
 
 import { CompositeStore } from "@lararium/mesh/composite-store";
@@ -20,7 +19,6 @@ async function daemonStore(): Promise<CompositeStore> {
   const working = new MemoryTiddlerStore(DAEMON_WORKING);
   composite.addLayer({ bagId: DAEMON_WORKING, store: working, writable: true });
   workingLayers.set(composite, working);
-  controls.set(composite, memoryControlStore());
   return composite;
 }
 
@@ -30,18 +28,14 @@ async function putHomePreference(composite: CompositeStore, slug: string): Promi
   expect(await workingLayers.get(composite)!.get(HOME_WIKI_TITLE), "the home preference rests in the daemon's working layer").toBeTruthy();
 }
 
-/** A control document stands beside each daemon store. */
-const controls = new WeakMap<CompositeStore, CompositeStore>();
-const controlFor = (composite: CompositeStore): CompositeStore => controls.get(composite)!;
 
 describe("seal refusals reach the face-wiki alert", () => {
-  test("without a home wiki the answer names none and no control row lands", async () => {
+  test("without a home wiki the answer names none", async () => {
     const composite = await daemonStore();
     const posted: DaemonMsg_WikiAlert[] = [];
     const out = await react(composite, (m) => posted.push(m));
     expect(out.alerted).toBe("none");
     expect(posted).toEqual([]);
-    expect(await controlFor(composite).listVisible()).toEqual([]);
   });
   test("the home wiki receives the seal refusal on the ward rail", async () => {
     const composite = await daemonStore();
@@ -52,7 +46,6 @@ describe("seal refusals reach the face-wiki alert", () => {
     expect(posted).toHaveLength(1);
     expect(posted[0]).toMatchObject({ wikiSlug: "home", kind: "disk-ward" });
     expect(posted[0]?.message).toMatch(/archive-seal.*does not open it/);
-    expect(await controlFor(composite).listVisible()).toEqual([]);
   });
 
   /**

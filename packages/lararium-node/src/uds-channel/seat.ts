@@ -1,6 +1,6 @@
 /**
  * THE VERB DOOR'S SEAT (`makeUdsSeat`): one composition's hold on the verb socket. It reads each line or session frame,
- * gates it (the engine's fall, a locked control document, the hand and seat walls, the chore face, a visit's target, the
+ * gates it (the engine's fall, a locked or faceless vessel, the hand and seat walls, the chore face, a visit's target, the
  * face's actor), arbitrates its request id in memory (`AskBook`, beside the answer ring and a write's verdict row), hands
  * the invocation to the daemon island over the direct channel, and answers once the outcome lands. No receipt rests: a
  * same-id re-ask reads the ring or the row, joins a running ask, or runs again where neither names it.
@@ -15,13 +15,11 @@ import { HEARTH_CLOSING, HEARTH_ROSTER_VERB, hearthRosterOf } from "../hearth-ro
 import { choreAtDoor, entersADrain, isChore } from "../chore-face.js";
 import type { ChoreReceiptMark } from "@lararium/mesh/chore-ask";
 import { FLOOR_VERBS } from "../floor-verbs.js";
-import { NoWorkingLayerRefusal } from "@lararium/mesh/composite-store";
 import { newRequestId, verbInputDigest } from "@lararium/mesh/verb-tiddler";
-import { CONTROL_HOME_ID } from "@lararium/mesh/lar-uris";
-import { ControlHomeUnavailable, controlHomeRefusal, assertControlHomeOpen, answerRingOf } from "@lararium/mesh/control-home";
+import { ANSWER_HOME_ID } from "@lararium/mesh/lar-uris";
+import { VesselUnavailable, AnswerTitleForeign, answerRingOf } from "@lararium/mesh/answer-home";
 import { SessionTable, sessionBinding, type SessionBinding, type Hand } from "@lararium/mesh/session-contract";
 import { faceScopedId } from "@lararium/mesh/face-scoped-id";
-import { type DurabilityReceipt } from "@lararium/mesh/durability-receipt";
 import { switchSession, type SwitchIntent, type SwitchOutcome } from "@lararium/mesh/session-switch";
 import { ingestWaveRefusal } from "@lararium/mesh/ingest-wave-budget";
 import { answersUntracked, inCallScope, ridesAnswerRing, takeCallTouches, takeCallUntracked, READ_VERBS, type CallTouches } from "@lararium/mesh/call-touches";
@@ -30,13 +28,12 @@ import { ENGINE_TERMINATED, engineTerminatedRefusal } from "../engine-watch.js";
 import { AskBook } from "./ask-book.js";
 import { serveUdsFront } from "./front.js";
 import { makeOutcomeReads } from "./outcome-reads.js";
-import { boundVerdictRows } from "./row-bound.js";
 import { heldAsk, inputDigestOf, isCancelQuery, isReceiptQuery, mergeCallTouches, reusedWithChangedInput, toldOutcome, touchedOfField, VesselWaitExpired, withheldVisit } from "./outcome.js";
 import { makeDoorReceipts } from "./receipts.js";
 import { sameAnchor, SLOW_DOOR_CALL_MS, type DoorGate, type Invocation, type RestOwedBand, type SessionAnchor, type UdsChannel, type UdsChannelOptions, type UdsSeat, type UdsSessionSigner, type UdsSessionSupply } from "./shapes.js";
 
 export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
-  const { controlHandle, claim } = opts;
+  const { standing, claim } = opts;
   const floorVerbs = opts.floorVerbs ?? FLOOR_VERBS;
   const timeoutMs = opts.timeoutMs ?? 30_000;
   const log = opts.onLog ?? (() => { /* quiet */ });
@@ -52,38 +49,27 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     log(`slow door call "${verb}" (request ${requestId}): ${Math.round(admittedAt - readAt)} ms from the read to the dispatch, ${Math.round(landedAt - admittedAt)} ms on the island until its outcome landed`);
   };
 
-  // The verdict rows a write leaves rest in the vessel's control document, the control store's one default writable.
-  const composite = opts.control;
-  if (composite.defaultWritableBagId() !== CONTROL_HOME_ID) {
-    throw new NoWorkingLayerRefusal("Opening the UDS channel", "Stand the vessel's control document (`standControlHome`) as the control store's default writable first.");
+  // The verdict rows a write leaves wait in the vessel's answer store (`answer-home`), memory alone.
+  const composite = opts.answers;
+  if (composite.defaultWritableBagId() !== ANSWER_HOME_ID) {
+    throw new AnswerTitleForeign(`${String(composite.defaultWritableBagId())} (the UDS channel opens over the vessel's answer store, \`answerStore\`)`);
   }
 
   // THE OWNER'S EPOCH IS THE VESSEL'S LIFE (session-contract): one name for one relation, minted by the store claim.
   const ownerEpoch = claim.life;
-  // NO RECEIPT CLAIMS DURABILITY OVER MEMORY: a stand-in control handle (the vessel's key shut) refuses by name, never
-  // answers heads a save still holds.
-  const settleDurably = async (): Promise<DurabilityReceipt> => {
-    assertControlHomeOpen(controlHandle);
-    const heads = controlHandle.heads();
-    await opts.repo.flush([controlHandle.documentId]);
-    return { docUrl: controlHandle.url, heads, ownerEpoch };
-  };
-
-  // THE ANSWER RING (`control-home` `answerRingOf`): the whole outcomes of the verbs this vessel ran, in memory alone. The
-  // island hands each across as it concludes; the control document rests a write's verdict row and no body.
-  const reads = makeOutcomeReads({ composite, controlHandle, ring: answerRingOf(composite), timeoutMs });
+  // THE ANSWER RING (`answer-home` `answerRingOf`): the whole outcomes of the verbs this vessel ran, in memory alone. The
+  // island hands each across as it concludes; the answer store holds a write's verdict row and no body.
+  const reads = makeOutcomeReads({ composite, ring: answerRingOf(composite), timeoutMs });
   const { heldFieldsOf, rowFieldsOf, retrievedOutcome, awaitOutcome, outcomeLanded } = reads;
   // THE ASK BOOK: what this door holds in memory about each request id it met in this life (running, abandoned, an act's
   // verdict). An answer that lands in the ring marks the running entry landed: the ring answers from then on.
   const book = new AskBook();
   const unsubLanded = reads.onAnswer((requestId) => book.landed(requestId));
-  const { readReceipt, settledReceipt, sessionReceipt } = makeDoorReceipts({ reads, book, ownerEpoch, settleDurably, log });
-  // THE VERDICT ROWS HOLD A COUNT (`row-bound`): the newest rows stay, the oldest leave whole with their effect rows.
-  const rowBound = boundVerdictRows({ composite, bagId: CONTROL_HOME_ID, open: () => controlHomeRefusal(controlHandle) === null, onFault: log });
+  const { readReceipt, settledReceipt, sessionReceipt } = makeDoorReceipts({ reads, book, ownerEpoch, log });
 
   // Hand the invocation (verb + args CONTENT) to the daemon worker over the DIRECT
   // MessageChannel (placeVerb → the worker's volatile invocation), then await the
-  // outcome via the answer ring and the control store's change events. The carriers NEVER enter
+  // outcome via the answer ring and the answer store's change events. The carriers NEVER enter
   // the daemon's documents. A co-located CLI shares the worker's process, so the CRDT summons
   // (the remote-peer transport) would be a pointless content-bloating round-trip.
   const runVerb = async (inv: Invocation, requestId: string, needsRow = false): Promise<Record<string, unknown>> => {
@@ -308,7 +294,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         frame["op"] !== "session:receipt" && frame["op"] !== "session:cancel") return sessionRefuse(sock, "unknown-op", requestId);
     const checked = table.checkBound(frame, state.binding);
     if (!checked.ok) return sessionRefuse(sock, checked.refusal, requestId);
-    // A DEAD ENGINE REFUSES BY NAME before any session verb, act, receipt or cancel reads the control document; a close still closes.
+    // A DEAD ENGINE REFUSES BY NAME before any session verb, act, receipt or cancel reads the answer store; a close still closes.
     const sessionFall = opts.engine?.fallen();
     if (sessionFall && frame["op"] !== "session:close") return sessionRefuse(sock, ENGINE_TERMINATED, requestId, engineTerminatedRefusal(sessionFall).message);
     if (frame["op"] !== "session:close" && await anchorLeft(sock, state, requestId)) return;
@@ -340,7 +326,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       return sessionRefuse(sock, "malformed-message", requestId);
     }
     // A FACE ROW'S ANSWER RIDES THE SOCKET ALONE (`session:act`), as does a realm verb's that names a face's key: a call's
-    // outcome body rests in the vessel's control document beside the session's face, so neither rides one.
+    // outcome body waits in the vessel's answer ring beside the session's face, so neither rides one.
     if (opts.sessionVerbs?.has(frame["verb"]) || opts.socketVerbs?.has(frame["verb"])) return sessionRefuse(sock, "answers-on-the-socket", requestId);
     // A SPIRIT'S HAND PROPOSES on a call too: a hand-only island verb (`retire-wiki`) refuses a seat session by its code.
     if (state.supply.profile === "seat" && opts.handOnlyActs?.has(frame["verb"])) return sessionRefuse(sock, opts.handOnlyCodes?.get(frame["verb"]) ?? "beyond-profile", requestId);
@@ -539,7 +525,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       ? (parsed as Record<string, unknown>)["requestId"] as string : undefined;
     sessionTurns.set(sock, next.catch((error) => {
       log(`session frame failed: ${error instanceof Error ? error.message : String(error)}`);
-      sessionRefuse(sock, error instanceof ControlHomeUnavailable ? error.refusal : "session-fault", requestId);
+      sessionRefuse(sock, error instanceof VesselUnavailable ? error.refusal : "session-fault", requestId);
     }));
   };
   let arbitrating = 0;
@@ -554,12 +540,10 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     if (typeof callId !== "string" || callId.length === 0) return handleCall(parsed, sock, null, sessionRequestId, onSessionReply, mark, gate);
     return inCallScope(callId, () => handleCall(parsed, sock, callId, sessionRequestId, onSessionReply, mark, gate));
   };
-  /** The documents a call changed here and on the island, the control document's own bookkeeping left out. */
+  /** The documents a call changed here and on the island. */
   const touchesOf = (callId: string | null, island: unknown): CallTouches | null => {
     const merged = mergeCallTouches(touchedOfField(island), callId !== null ? takeCallTouches(callId) : null);
-    if (merged === null) return null;
-    const { [controlHandle.documentId]: _control, ...rest } = merged;
-    return Object.keys(rest).length > 0 ? rest : null;
+    return merged !== null && Object.keys(merged).length > 0 ? merged : null;
   };
   /** The owed band for one call's own changes; a reading that fails answers owed by name, never sealed. A path that ran
    *  for the call and reported nothing (`untracked`) joins the band by its verb: visible, never ok. */
@@ -656,7 +640,6 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         const named = choreMark !== undefined ? { ...stamped, chore: choreMark } : stamped;
         const payload = sessionRequestId === undefined ? named : {
           kind: "session:result", ...named, requestId: sessionRequestId,
-          ...((answer["status"] === "done" || answer["status"] === "error") && controlHomeRefusal(controlHandle) === null ? { durable: await settleDurably() } : {}),
         };
         // THE CHECK AND THE WRITE IN ONE TURN: past every await, the target's actor reads its opening and writes, or refuses.
         answerLine(payload);
@@ -710,24 +693,24 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         })().catch((err: unknown) => { if (!sock.destroyed) fail(err instanceof Error ? err.message : String(err)); });
         return;
       }
-      // A LOCKED VESSEL FAILS CLOSED, AND A FACELESS PLACE HOLDS NO CONTROL DOCUMENT: with the control document unread (the
-      // key shut, or no face named one), a session's frame and a cancel refuse by that name before they read the document.
-      // THE FLOOR STILL ANSWERS: a one-shot floor verb runs on the floor (below), and an act that writes a control record
-      // refuses by the same name at that write; its answer waits in the floor store's memory and rests nowhere.
-      const controlRefused = controlHomeRefusal(controlHandle);
-      if (controlRefused && (sessionRequestId !== undefined || isCancelQuery(parsed))) return fail(controlRefused.message, controlRefused.refusal);
-      if (controlRefused && isReceiptQuery(parsed)) {
+      // A LOCKED VESSEL FAILS CLOSED, AND A FACELESS PLACE HOLDS NO FACE: with the vessel standing refused (the
+      // key shut, or no face founded here), a session's frame and a cancel refuse by that name.
+      // THE FLOOR STILL ANSWERS: a one-shot floor verb runs on the floor (below), and every other act refuses by the same
+      // name; a floor answer waits in the answer store's memory and rests nowhere.
+      const standingRefused = standing;
+      if (standingRefused && (sessionRequestId !== undefined || isCancelQuery(parsed))) return fail(standingRefused.message, standingRefused.refusal);
+      if (standingRefused && isReceiptQuery(parsed)) {
         // The floor answers from its memory alone: an answer it still holds reads back; any other refuses by name.
         void retrievedOutcome(parsed.requestId).then((held) => held
           ? respond({ requestId: parsed.requestId, state: held["status"], ...(held["results"] !== undefined ? { results: held["results"] } : {}),
             ...(held["body"] !== undefined ? { body: held["body"] } : {}), ...(held["visit"] !== undefined ? { visit: held["visit"] } : {}),
             ...(held["errorMessage"] !== undefined ? { errorMessage: held["errorMessage"] } : {}), ...(held["refusal"] !== undefined ? { refusal: held["refusal"] } : {}) })
-          : fail(controlRefused.message, controlRefused.refusal), (err) => fail(err instanceof Error ? err.message : String(err)));
+          : fail(standingRefused.message, standingRefused.refusal), (err) => fail(err instanceof Error ? err.message : String(err)));
         return;
       }
       // READ-ONLY QUERIES NEVER REACH `placeVerb`.
       // BOTH DOORS BELOW COUNT AS WORK THE SEAT WAITS OUT: a caller that hangs up while its cancel or its read still reads
-      // the control document never lets the seat read as drained under them.
+      // the answer store never lets the seat read as drained under them.
       const tended = (work: Promise<void>): void => {
         arbitrating += 1;
         void work.finally(() => { arbitrating -= 1; if (idle()) drained?.(); });
@@ -851,9 +834,9 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         // The worker's own digest formula (`verbInputDigest`, mesh) — async, so computed inside
         // this deferred tick rather than synchronously in the `data` handler above.
         const inputDigest = await inputDigestOf(inv);
-        const floorRefused = controlHomeRefusal(controlHandle);
-        // THE FLOOR'S ONE-SHOT: a floor verb alone runs while the control document stands as a stand-in; its answer waits
-        // in the floor store's memory and rests nowhere.
+        const floorRefused = standing;
+        // THE FLOOR'S ONE-SHOT: a floor verb alone runs while the vessel stands refused; its answer waits in the answer
+        // store's memory and rests nowhere.
         if (floorRefused && !floorVerbs.has(inv.verb)) return fail(floorRefused.message, floorRefused.refusal);
         // A READ RIDES THE ANSWER RING AND LEAVES NO ROW (`ridesAnswerRing`: a READ verb, no effect key). A write leaves its
         // verdict row (the act record), and its answer leaves only once that row stands (`awaitOutcome` `needsRow`).
@@ -925,7 +908,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
             if (wrote !== null) log(`read-verb-wrote: "${inv.verb}" (request ${requestId}) stands in the read set and its call changed ${Object.keys(wrote).length} document(s); its verdict row lands after the fact. Take "${inv.verb}" out of READ_VERBS (mesh call-touches) or end the write in its handler.`);
           } else if (needsRow) {
             // A WRITE'S VERDICT ROW STOOD BESIDE ITS ANSWER: the last settled wave a fall names.
-            try { opts.engine?.settled(controlHandle.heads()); } catch { /* heads unread: the write still landed */ }
+            opts.engine?.settled([]);
           }
           respond(outcome);
         }, waitFailed);
@@ -940,7 +923,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
           else fail(refused.message, refused.refusal);
           return;
         }
-        const named = error instanceof ControlHomeUnavailable ? error.refusal : null;
+        const named = error instanceof VesselUnavailable ? error.refusal : null;
         if (sessionRequestId !== undefined) { refuseSession(named ?? "session-fault"); onSessionReply?.(); }
         else fail(named ? (error as Error).message : "this vessel faulted before dispatch; nothing ran", named ?? "door-fault");
       }).finally(() => { arbitrating -= 1; if (idle()) drained?.(); }); }));
@@ -959,7 +942,6 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       }
       if (!idle()) await new Promise<void>((resolve) => { drained = resolve; });
       unsubLanded();
-      rowBound.close();
       reads.close();
     },
   };

@@ -260,7 +260,6 @@ import {
 } from "@lararium/mesh/sibling-channel";
 import { groupSecretSealTitle, verifyGroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
-import { standControlHome } from "@lararium/mesh/control-home";
 import { vesselFloorCid, raiseFloorAlert } from "@lararium/mesh/floor-pin";
 import { readFace } from "@lararium/mesh/face-reading";
 import { proveFaceFromLog } from "@lararium/mesh/face-boot-proof";
@@ -1156,13 +1155,10 @@ async function prepareNodeBootOn(
   // T2: the face's own catalog, by the document its secret derives, named sealed from the moment the face proves and
   // before the document opens (`expectFaceCatalog`); null at the floor and on a herm.
   let faceCatalogDocId: string | null = null;
-  // The vessel's control document (`control-home`): minted at founding beside the secret home and sealed under the vessel's
-  // own key (`secretHomes`, operator ruling A6), named here once the vessel stands it.
-  let controlDocId: string | null = null;
-  // THE PER-DEVICE DAEMON DOCUMENTS the control document names (`daemon-slot/<kind>/<group>`, `daemon-canon/<face>`): the
+  // THE PER-DEVICE DAEMON DOCUMENTS the vessel state names (`daemon-slot/<kind>/<group>`, `daemon-canon/<face>`): the
   // daemon wiki's device slots and the face's daemon canon, the AI's memory on this device. Each files by the face that OWNS
   // it (`device-daemon-docs`): a group's slot or a face's canon seals under that face's key while it stands lit and waits
-  // held otherwise; a floor's own slot seals beside the control document under the vessel's key, held until the key opens.
+  // held otherwise; a floor's own slot seals beside the secret home under the vessel's key, held until the key opens.
   const deviceDocs = deviceDaemonDocs({
     enrollFloor: (documentId, bagId) => { if (!secretHomes.has(documentId)) enrollBesideSecretHome(repo, documentId, bagId); },
     releaseFloor: (documentId) => { releaseBesideSecretHome(repo, documentId); },
@@ -1363,10 +1359,10 @@ async function prepareNodeBootOn(
     // THE HOST'S WORKING LAYER FOLLOWS THE ISLAND'S (`host-working-follow`): a main-side write to the daemon wiki lands on
     // the document the island reads (the seat's lift moves it to the face's).
     followHostWorking(bagId, documentId, sibling);
-    // A DAEMON DEVICE SLOT files by the group the control document names for it, never by the face lit as it announces: it
-    // maps held (never clear, never under another face's key) until the control document names its owner.
-    // A VEIL FLOOR'S WIKI SLOT (`floor`) files the same way: the vessel owns it, so it waits held until the control document
-    // names it and then seals beside the control document under the vessel's key, never under a lit face's.
+    // A DAEMON DEVICE SLOT files by the group the vessel state names for it, never by the face lit as it announces: it
+    // maps held (never clear, never under another face's key) until the vessel state names its owner.
+    // A VEIL FLOOR'S WIKI SLOT (`floor`) files the same way: the vessel owns it, so it waits held until the vessel state
+    // names it and then seals beside the secret home under the vessel's key, never under a lit face's.
     if (bagId.startsWith(DAEMON_SLOT_PREFIX) || floor) {
       if (deviceDocs.announced(bagId, documentId)) { sealedRest.store.mapMoved(); reverdictLater(); }
       sealNowMapped(documentId);
@@ -1694,7 +1690,7 @@ async function prepareNodeBootOn(
     () => (catalogForViews ? bridgeBooks(catalogForViews(), kahuCanon) : new Set<string>()),
     (group) => (wornKahua && wornKahua.group === group ? wornKahua.url : null),
     (group) => (wornPromoteGroup === group ? wornPromote : null),
-    // THE FACE'S DAEMON WORKING SLOT (road row `L4f`): the document the control document names for that face's working slot.
+    // THE FACE'S DAEMON WORKING SLOT (road row `L4f`): the document the vessel state names for that face's working slot.
     (group) => { const id = deviceDocs.ids().find((d) => deviceDocs.workingGroupOf(d)?.toLowerCase() === group.toLowerCase()); return id ? `automerge:${id}` : null; });
   stood.push({ what: "the face views", down: () => faceViews.close() });
   // THIS HEARTH'S OWN HOSTING DOCS — one per Nexus it carries, under its own gate key. A contracted peer (a carrier
@@ -1836,10 +1832,10 @@ async function prepareNodeBootOn(
   // A WIKI ISLAND RECEIVES WHAT ITS OWN MOUNT NAMES (`wiki-island-reach`): the bag the vessel files each document under, by the
   // resolver's names, the daemon document's own layer and the catalog's rows.
   const vesselDocBagOf = vesselDocBags({ slotDocs: slotDocsNamed, catalog: () => sealedCells.catalog(), named: () => [[DAEMON_BAG_ID, sealedCells.mounted(DAEMON_BAG_ID)]] });
-  // The deny set GROWS as the control document names device documents: each growth re-asks every cached verdict.
+  // The deny set GROWS as the vessel state names device documents: each growth re-asks every cached verdict.
   const vesselOnly = vesselOnlyBook(() => repo);
   const repo = new Repo({
-    // EVERY DOCUMENT COMPACTS BY COUNT AND BYTES, never by clock (`compactingStorage`): the control document's outcome ledger
+    // EVERY DOCUMENT COMPACTS BY COUNT AND BYTES, never by clock (`compactingStorage`): the burned control document's outcome ledger
     // grew a 30 MB snapshot, so the engine's own policy (incremental bytes reach the snapshot's) left thousands of chunks
     // standing between compactions. The live document a compaction snapshots comes off this Repo's own handle table.
     storage: compactingStorage(wire.storage, {
@@ -1873,10 +1869,10 @@ async function prepareNodeBootOn(
       // single byte is decided (measured: a stranger at the floor read a private plane).
       await new Promise<void>((settle) => queueMicrotask(settle));
       const wsSocket = (network.sockets as Record<string, unknown> | undefined)?.[peerId];
-      // VESSEL-ONLY DOCUMENTS STAY ON THIS VESSEL: the secret home and every document the control document names reach the
+      // VESSEL-ONLY DOCUMENTS STAY ON THIS VESSEL: the secret home and every document the vessel state names reach the
       // house's own proven islands alone, never a wire peer, sibling or other device, whatever lane would otherwise admit them.
       // It reads BY BAG as well as by name: a device-private document any boot-time source files (a held home, an announced
-      // device slot, a catalog row) stays here before the control document hydrates and while its custody row cannot read.
+      // device slot, a catalog row) stays here before the vessel state hydrates and while its custody row cannot read.
       // ONE DOCUMENT YIELDS (road row `L4f`): the daemon wiki's working slot of the face this peer's session proved. The lanes
       // below then decide it, and that face's own fleet view lets it through (`faceFleetViews`).
       const peerFace = faceViews.faceOf(peerId);
@@ -2017,25 +2013,26 @@ async function prepareNodeBootOn(
   // THE SECRET HOME'S REST, bound to this Repo: an enrollment or an open maps the home before its first byte, and the rest
   // alone answers whether it holds the home sealed (`@lararium/mesh` `secret-home`).
   // The map moved (a home enrolled, or the vessel's key opened): every hydration waiting on it reads again, and a held
-  // home's waiting saves (a floor's control writes) seal under the key that now stands.
+  // home's waiting saves (a floor's held writes) seal under the key that now stands.
   bindSecretHomeRest(repo, secretHomes.rest((documentId) => sealedRest.restsSealed(documentId), () => {
     sealedRest.store.mapMoved();
     void sealedRest.store.reseal().catch(() => { /* each keeps waiting, never clear */ });
     // The held homes ARE vessel-only: a home filed now re-asks every verdict a peer was handed before it.
     reverdictLater();
   }, async () => {
-    // The key stands where this vessel's custody stands open; a locked vessel answers false and its control writes wait held.
-    try { await openVesselSecretHome(repo); return true; } catch { return false; }
+    // The key stands where this vessel's custody stands open; a locked vessel answers false and its held writes wait. A
+    // custody that names no secret home holds no face: that refusal rides out by name, so the standing reads `place-faceless`.
+    try { await openVesselSecretHome(repo); return true; } catch (e) { if (e instanceof SecretHomeUnavailable) throw e; return false; }
   }));
   // THE FLOOR'S REST KEY (the-veil-ladder#/the-base-model, in-house ruling 7): one child of the custody root, stood on this
   // Repo's rest where the custody stands unlocked, so every floor document seals with no secret home and no face. A locked
   // hearth derives none (`vessel-locked`), and a place the operator asked to stand as a herm derives none and registers
   // none (`floor-unkeyed`). The custody's open stands it for the saves that wait; the daemon island's gate reads the answer
-  // this composition holds where its control document stood, and an unlock composes again.
+  // this composition holds where its standing read, and an unlock composes again.
   const standFloorKey = (): "stands" | "vessel-locked" | "floor-unkeyed" => {
     if (opts.askedHerm) return "floor-unkeyed";
-    // ONE READING WITH THE CONTROL DOCUMENT: the floor's key stands wherever this home's custody stands open, as the control
-    // document reads there, whatever rows this composition was handed. A founded node composed at its floor over an open
+    // ONE READING WITH THE VESSEL'S STANDING: the floor's key stands wherever this home's custody stands open, as the
+    // standing reads there, whatever rows this composition was handed. A founded node composed at its floor over an open
     // custody keeps its daemon wiki's floor slot, and its host working layer mounts on it.
     if (floorKeyStandsOn(repo)) return "stands";
     let key: HeldRestKey;
@@ -2044,9 +2041,9 @@ async function prepareNodeBootOn(
     try { standFloorKeyOn(repo, key); } finally { key.fill(0); }
     return "stands";
   };
-  // The composition's reading of the floor key: read here, and read again where the daemon's control document stands (a custody
-  // that opens at that stand, through its seat's opener, stands the key too), so the island's floor gate, the host's working
-  // layer and the floor verbs all read the key the control document read under.
+  // The composition's reading of the floor key: read here, and read again where the daemon's standing reads (a custody
+  // that opens at that read, through its seat's opener, stands the key too), so the island's floor gate, the host's working
+  // layer and the floor verbs all read the key the standing read under.
   let floorKeyGrant = standFloorKey();
   const stopFloorKeyOpened = standingCustody()?.onOpened?.(() => { try { standFloorKey(); } catch (e) { console.warn(`[floor] the floor's rest key did not stand when the custody opened: ${e instanceof Error ? e.message : String(e)}`); } }) ?? null;
   stood.push({ what: "the floor key watch", down: () => { stopFloorKeyOpened?.(); } });
@@ -3182,13 +3179,13 @@ async function prepareNodeBootOn(
     return moved;
   };
   /** Reconcile `$LAR_ROOT/config/share.tid` into the vessel's fixed-title state: the file wins; with no file, the rows stand. */
-  const reconcileShareConfig = async (control: DocHandle<LarDoc>): Promise<void> => {
+  const reconcileShareConfig = async (state: DocHandle<LarDoc>): Promise<void> => {
     const path = join(larConfigHome(), SHARE_CONFIG_FILE);
     const file = existsSync(path) ? parseShareFile(readFileSync(path, "utf8")) : null;
-    const held = Object.entries(control.doc()?.tiddlers ?? {}).map(([, r]) => shareEntryOf((plainRecordOrNull(r as never)?.tiddler ?? {}) as Record<string, unknown>)).filter((r): r is ShareEntry => r !== null);
+    const held = Object.entries(state.doc()?.tiddlers ?? {}).map(([, r]) => shareEntryOf((plainRecordOrNull(r as never)?.tiddler ?? {}) as Record<string, unknown>)).filter((r): r is ShareEntry => r !== null);
     const { put, remove } = reconcileShareEntries(file, held);
     if (put.length + remove.length === 0) return;
-    control.change((doc) => {
+    state.change((doc) => {
       for (const row of put) { const { title: _t, ...fields } = shareEntryFields(row); const title = shareEntryTitle(row.slug); doc.tiddlers[title] = storedLarRecord(title, fields, "share-config"); }
       for (const title of remove) delete doc.tiddlers[title];
     });
@@ -3206,7 +3203,7 @@ async function prepareNodeBootOn(
   } });
 
   // THE FLOOR'S REGISTRY rests in the place's daemon document (`device-daemon-docs` `readFloor`): each row files a floor
-  // document under the floor's rest key and keeps it on this vessel, with no control document standing.
+  // document under the floor's rest key and keeps it on this vessel, with no secret home standing.
   let floorWatched = false;
   const watchFloorRegistry = async (): Promise<void> => {
     if (floorWatched) return;
@@ -3235,12 +3232,6 @@ async function prepareNodeBootOn(
       stateDocId = handle.documentId;
       sealedRest.store.mapMoved();
     }
-    return handle;
-  };
-  // The vessel's control document, named by the daemon document (`control-home`): minted with the face, beside the secret home.
-  const readControlDoc = async (): Promise<DocHandle<LarDoc>> => {
-    const handle = await standControlHome(repo, await readDaemonDoc());
-    if (controlDocId !== handle.documentId) { controlDocId = handle.documentId; sealedRest.store.mapMoved(); }
     return handle;
   };
 
@@ -4158,8 +4149,8 @@ async function prepareNodeBootOn(
       if (raised !== standingAnchor) { await keepFaceAnchorOfGroup(raised); standingAnchor = raised; }
     }
     const faceLit = activeAtom !== null && atomSeed !== null;
-    // THE DAEMON WIKI'S CANON FOLLOWS THE WORN FACE (`daemonFaceCanonBag`): `bags/daemon-<F>`, the document the control
-    // document names, minted at the face's first lit stand. A face that stands unlit or unproven, and the floor, read no canon.
+    // THE DAEMON WIKI'S CANON FOLLOWS THE WORN FACE (`daemonFaceCanonBag`): `bags/daemon-<F>`, the document the vessel
+    // state names, minted at the face's first lit stand. A face that stands unlit or unproven, and the floor, read no canon.
     const wornRelation = wornFaceProved && wornFaceProjection && personaGroupId ? (await import("@lararium/mesh/face-relation")).faceRelationOf(wornFaceProjection) : null;
     // R1: the bags the sealed rest seals, the daemon mount's own wiki bags, the daemon wiki's slots and canon (U1's D half), only
     // while that face stands lit and proved; the face's hive registers each (`wornFaceWikiBags`). The canon stands only where
@@ -4176,7 +4167,7 @@ async function prepareNodeBootOn(
     // EVERY PERSONAL LAYER AND DRAFT THE WORN FACE'S RESOLVER NAMED seals under the lit face beside them (`isFaceSlotBag`): the
     // island registered each on the face's hive before it named it, so the map reads them live off the names it heard.
     sealedCells.bags = () => wornFaceWikiBags({ slot, lit: faceStandsLit, ...(canonBagId ? { daemonCanon: canonBagId } : {}), announced: slotDocsNamed.keys() }).sealed;
-    // THE LIT FACE'S DEVICE DAEMON DOCUMENTS (the control document names them): they seal under that face from here on.
+    // THE LIT FACE'S DEVICE DAEMON DOCUMENTS (the vessel state names them): they seal under that face from here on.
     wornDeviceGroup = faceLit && wornFaceProved && personaGroupId ? personaGroupId : null;
     wornDeviceRelation = wornDeviceGroup !== null ? wornRelation : null;
     // THE FACE LABEL AND ITS BASES, written by the vessel whenever a face stands (`face-labels`): the label names the pet-name
@@ -4210,10 +4201,8 @@ async function prepareNodeBootOn(
       ? placeProofSubjectRef({ atomKey: activeAtom.key, place: placeAid } as never) : null;
     await bootWait("place-session", "the place session's stand under the worn face", standPlaceSession(placeFace !== null && personaGroupId && activeAtom ? { group: personaGroupId, atomKey: activeAtom.key } : null));
     // The vessel state opens before the daemon island opens over it, and the map names its device documents from here on;
-    // the floor's registry files beside it off the daemon document. The control document (the verb's answer families) stands
-    // beside them, as the daemon island's grant names it.
+    // the floor's registry files beside it off the daemon document.
     readDeviceDaemonDocs((await readStateDoc().catch(() => null))?.doc());
-    await readControlDoc();
     await bootWait("floor-registry", "the floor registry's document and its watch", () => watchFloorRegistry());
     sealedRest.store.mapMoved();
     // A sibling's planes need their own face proof before registration; joinedFaceAuth hands each sibling the vessel ground alone.
@@ -4551,7 +4540,7 @@ async function prepareNodeBootOn(
           // The daemon mount's daemon canon (`bags/daemon-<F>`), the document its catalog names; none at the floor.
           ...(daemonCanon ? { canonUrl: daemonCanon.url } : {}),
         },
-        // ONE READING WITH THE CONTROL DOCUMENT: the daemon VM reads the floor key again once its control document stood.
+        // ONE READING WITH THE VESSEL'S STANDING: the daemon VM reads the floor key again once its standing read.
         floorKey: () => (floorKeyGrant = standFloorKey()),
         // A SESSION'S ORDINAL TO ITS FACE: the mounted face's group, or a lit sibling's; a tool-door write names it on its origin.
         wornGroupOf: (ordinal: number) => {
@@ -5022,7 +5011,7 @@ async function prepareNodeBootOn(
       worldlineVerbCap(),
     ]);
 
-    return { workerEa: daemonVm.workerEa, mountMainVerbs: daemonVm.mountMainVerbs, resolveBinding: daemonVm, control: daemonVm.control };
+    return { workerEa: daemonVm.workerEa, mountMainVerbs: daemonVm.mountMainVerbs, resolveBinding: daemonVm, answers: daemonVm.answers };
   };
 
   // Thin main verb plane. Every daemon verb that touches the catalog / recipe /
@@ -5562,7 +5551,7 @@ async function prepareNodeBootOn(
   // After live: settle boot pinning after every island has reached live.
   /**
    * THE SHORE'S FLUSH, ASKED OF EVERY ISLAND THAT MOUNTS A DISK SHORE (`shore` op `flush`). The daemon island answers on the
-   * island-ask road, through the control document; each resident wiki island whose recipe grants a mirror answers on the
+   * island-ask road, through the answer store; each resident wiki island whose recipe grants a mirror answers on the
    * pool's direct verb road (`placeWikiVerb`), which crosses no main-thread document. So after the main engine falls the wiki
    * islands still flush, and the daemon island's part names `engine-terminated` (its answer rides the document the fallen
    * engine holds). A flush places no record: it writes what an island already holds to its mirrors.
@@ -5763,7 +5752,6 @@ async function prepareNodeBootOn(
       const pointers: Array<{ id: string } & DocRef> = [{ id: catalogId, kind: "catalog", by: "the catalog pointer" }];
       roles.set(catalogId, "catalog");
       if (faceCatalogDocId !== null) { roles.set(faceCatalogDocId, "catalog"); pointers.push({ id: faceCatalogDocId, kind: "catalog", by: "the face's catalog" }); }
-      if (controlDocId !== null) { roles.set(controlDocId, "control"); pointers.push({ id: controlDocId, kind: "control", by: "the control home" }); }
       if (daemonId !== null) { roles.set(daemonId, "daemon"); pointers.push({ id: daemonId, kind: "pointer", by: "the bootstrap's daemon document" }); }
       return readDocCensus({
         storageDir, repo: repo as unknown as DocCensusDoor["repo"], roles: () => roles, pointers: () => pointers,

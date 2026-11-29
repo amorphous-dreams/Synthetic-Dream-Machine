@@ -1,5 +1,4 @@
 import { describe, expect, test, vi } from "vitest";
-import { controlStoreOf } from "@lararium/mesh/control-home";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,6 +14,7 @@ import type { SessionFace } from "@lararium/mesh/session-contract";
 import { claimStore } from "@lararium/node";
 import { makeUdsSeat, serveUdsFront } from "../../lararium-node/src/uds-channel.js";
 import { openLocalSession, SessionRefused } from "../src/session-connector.js";
+import { answersFor, landAnswer } from "../../lararium-node/tests/answer-fixture.js";
 
 /** The fixture door's mint: a signer the seat can drop, holding no key. */
 const fixtureMint = async () => ({ ok: true as const, signer: { dropped: false, drop() { (this as { dropped: boolean }).dropped = true; } } });
@@ -37,7 +37,7 @@ describe("local session connector", () => {
     const placed: Array<{ face?: string; requestedBy: string }> = [];
     const write = vi.spyOn(Socket.prototype, "write");
     const front = serveUdsFront({ claim });
-    front.attach(makeUdsSeat({ controlHandle: daemonHandle, control: controlStoreOf(daemonHandle), claim, repo, switchActs: { write: async () => {} },
+    front.attach(makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo, switchActs: { write: async () => {} },
       sessions: { anchorNow: async () => ({ kind: "place" as const, aid: "place-fixture", head: "place-head" }), open: async ({ faceRef }) => faceRef === "refuse"
         ? { ok: false, refusal: "face-unverified" }
         : { ok: true, supply: { face: faceRef === "b" ? faceB : faceRef === "c" ? faceC : face, ordinal: Math.max(0, "abc".indexOf(faceRef.slice(-1))), profile: "seat", presenter: `verified-${faceRef}`,
@@ -47,7 +47,7 @@ describe("local session connector", () => {
         const outcome = concludeVerb({ requestId: o.requestId, verb: o.verb, status: "done",
           ...(o.face !== undefined && { face: o.face }), cause: "worker", batchMode: "best-effort",
           results: { summary: { ok: true, output: { value: 1 } } } });
-        daemonHandle.change((doc) => { doc.tiddlers[outcome.tiddler.title] = outcome as unknown as LarDoc["tiddlers"][string]; });
+        landAnswer(daemonHandle, outcome);
       } }));
     try {
       await expect(openLocalSession({ faceRef: "refuse", dataDir: dir })).rejects.toMatchObject({

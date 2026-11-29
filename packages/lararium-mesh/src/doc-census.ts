@@ -4,7 +4,7 @@
  * A store keeps every document its Repo ever saved, and no door removes one. Before any sweep, a census reads each
  * document in each store of the vessel and names what names it: the live composition (a pointer it reads back, a
  * derived address, a cap's mint, a handle its Repo holds open) or another document whose content carries its id (a
- * catalog row, a slot pointer, a binding mint, a keyhive bag-doc row, a control row). A document nothing names reads
+ * catalog row, a slot pointer, a binding mint, a keyhive bag-doc row). A document nothing names reads
  * `unnamed`. A narrow reading proves nothing: the binding-mint instrument read zero over 79 orphan maps, so this
  * census reads every reference kind it can see, and names the documents it could not open rather than guessing.
  *
@@ -46,7 +46,6 @@ export const DOC_REF_KINDS = [
   "binding",       // a personal or draft binding row
   "keyhive-bag",   // a keyhive bag-doc row (`lar:///ha.ka.ba/keyhive/bag-doc/…`)
   "derived",       // a derived address the composition computed (`deterministicDocUrl`)
-  "control",       // the control home, or a row of the vessel's control document
   "pointer",       // a pointer the composition reads back (the bootstrap's daemon document, and kin)
   "cap-mint",      // a document a cap created while the live composition built
   "live-handle",   // a document the live Repo holds open
@@ -105,7 +104,7 @@ export interface DocCensusInput {
   readonly stores?: readonly string[];
   /** The live composition's own names, by document id. */
   readonly named: ReadonlyArray<{ readonly id: string } & DocRef>;
-  /** The role the composition knows a document by (`catalog`, `control`, `daemon`): it labels the names that document carries. */
+  /** The role the composition knows a document by (`catalog`, `daemon`): it labels the names that document carries. */
   readonly roles?: ReadonlyMap<string, string>;
   /** Shapes the current house does not read, by document id and why (the composition's own marks). */
   readonly lastVersion?: ReadonlyMap<string, string>;
@@ -196,7 +195,6 @@ export function refKindOf(role: string | undefined, title: string, fields: Reado
   if (title.startsWith(KEYHIVE_BAG_DOC)) return "keyhive-bag";
   if (SLOT_TITLE.test(title) || kind.endsWith("slot")) return "slot";
   if (role === "catalog") return "catalog";
-  if (role === "control") return "control";
   return "doc";
 }
 

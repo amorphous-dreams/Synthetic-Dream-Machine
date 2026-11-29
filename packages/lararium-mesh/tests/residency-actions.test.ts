@@ -458,7 +458,7 @@ describe("isResidencyActionUri", () => {
   });
 
   test("rejects the burned summons title (no remote summons channel stands)", () => {
-    expect(isResidencyActionUri("lar:///ha.ka.ba/bags/control/summons/abc123")).toBe(false);
+    expect(isResidencyActionUri("lar:///ha.ka.ba/vessel/answers/outcomes/abc123")).toBe(false);
   });
 
   test("rejects non-verb-tiddler URIs", () => {

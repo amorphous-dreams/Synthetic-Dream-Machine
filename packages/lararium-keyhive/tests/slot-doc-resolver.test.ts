@@ -27,7 +27,7 @@ import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { emptyLarDoc, mutableLarRecord, type LarDoc } from "@lararium/mesh/base-doc";
 import { realmWorkbenchDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { ledgerWorkbenches, workbenchKeyDocs } from "@lararium/mesh/workbench";
-import { VESSEL_LOCKED } from "@lararium/mesh/control-home";
+import { VESSEL_LOCKED } from "@lararium/mesh/answer-home";
 import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
 import { floorRegistryOf } from "@lararium/mesh/floor-registry";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";

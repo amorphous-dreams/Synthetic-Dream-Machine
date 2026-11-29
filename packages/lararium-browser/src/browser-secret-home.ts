@@ -15,7 +15,6 @@ import {
   encodeSecretHomeAddress,
   enrollSecretHome,
   mintSecretHomeAddress,
-  mintVesselDocumentId,
   openSecretHome,
   SecretHomeUnavailable,
   type SecretHome,
@@ -35,21 +34,20 @@ export async function openBrowserSecretHome(idbName: string, repo: Repo): Promis
 
 /** Stand the browser's secret home: open the one its keystore names, or enroll a fresh one and keep its address after
  *  the document rests sealed. */
-export async function standBrowserSecretHome(idbName: string, repo: Repo): Promise<SecretHome & { readonly controlUrl: string | null }> {
+export async function standBrowserSecretHome(idbName: string, repo: Repo): Promise<SecretHome> {
   const held = await readKeystoreRecord(idbName, SECRET_HOME_RECORD);
   if (held !== undefined) {
     const address = held instanceof Uint8Array ? decodeSecretHomeAddress(held) : null;
     if (address === null) throw new SecretHomeUnavailable("the keystore's secret-home row reads malformed");
-    return { ...await openSecretHome(repo, address), controlUrl: address.controlId ? `automerge:${address.controlId}` : null };
+    return openSecretHome(repo, address);
   }
-  // THE CONTROL DOCUMENT MINTS BESIDE THE HOME (operator ruling A6): one row names both, one vessel key seals both.
-  const address = { ...mintSecretHomeAddress(), controlId: mintVesselDocumentId() };
+  const address = mintSecretHomeAddress();
   const home = await enrollSecretHome(repo, address);
-  await repo.flush([home.handle.documentId, ...(home.control ? [home.control.documentId] : [])]);
+  await repo.flush([home.handle.documentId]);
   await withCustodyRecords(idbName, async (rows) => {
     const standing = await rows.read(SECRET_HOME_RECORD);
     if (standing !== undefined) throw new SecretHomeUnavailable("another secret home's address landed first");
     await rows.write(SECRET_HOME_RECORD, encodeSecretHomeAddress(address));
   });
-  return { ...home, controlUrl: `automerge:${address.controlId}` };
+  return home;
 }

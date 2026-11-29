@@ -45,7 +45,6 @@ describe("lease-ownership — one fold, two planes, two spaces", () => {
     // scheme and no bag, so it addresses whichever board holds it and can follow a realm onto a
     // shared one without dragging the daemon's authority space along.
     expect(leaseEpochPrefix(REALM)).toContain("/bags/secret/");
-    expect(leaseEpochPrefix(REALM)).not.toContain("/bags/control/");
     expect(realmFeedPrefix(REALM)).not.toContain("bags/daemon");
     expect(realmFeedPrefix(REALM)).not.toContain("lar:///");
   });

@@ -21,7 +21,7 @@ import { emptyLarDoc, mutableLarRecord, tiddlerText, type LarDoc } from "@larari
 import { floorSlotTitle, floorDaemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { realmWorkbenchDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { privateCabalRealmId, ledgerWorkbenches } from "@lararium/mesh/workbench";
-import { VESSEL_LOCKED } from "@lararium/mesh/control-home";
+import { VESSEL_LOCKED } from "@lararium/mesh/answer-home";
 import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
 import { floorRegistryOf, FLOOR_UNKEYED, type FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";

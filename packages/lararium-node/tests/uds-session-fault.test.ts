@@ -6,7 +6,6 @@
  * the flush stands again, and the log holds the detail the wire never carried.
  * The harness borrows uds-session-switch.test.ts's.
  */
-import { controlStoreOf } from "@lararium/mesh/control-home";
 import { describe, expect, test } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -23,6 +22,7 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type SessionFace } from "@lararium/mesh/session-contract";
 import { startUdsChannel, type SessionAnchor, type UdsSessionDoor } from "../src/uds-channel.js";
 import { claimStore } from "../src/owned-store.js";
+import { answersFor, landAnswer } from "./answer-fixture.js";
 
 /** The fixture door's mint: a signer the seat can drop, holding no key. */
 const fixtureMint = async () => ({ ok: true as const, signer: { dropped: false, drop() { (this as { dropped: boolean }).dropped = true; } } });
@@ -116,14 +116,14 @@ async function stand(label: string, opts: {
     logged.push(act);
   } };
   const lines: string[] = [];
-  const channel = startUdsChannel({ controlHandle: daemonHandle, control: controlStoreOf(daemonHandle), claim, repo: flushing, sessions: door, switchActs, sessionVerbs: new Set(["face-row"]),
+  const channel = startUdsChannel({ standing: null, answers: answersFor(daemonHandle), claim, repo: flushing, sessions: door, switchActs, sessionVerbs: new Set(["face-row"]),
     onLog: (line) => { lines.push(line); },
     placeVerb: (o) => {
       placed.push(o);
       // The outcome names its face, as the worker's does, so the session's receipt reads it terminal.
       const outcome = concludeVerb({ requestId: o.requestId, verb: o.verb, status: "done", ...(o.face !== undefined ? { face: o.face } : {}),
         cause: "test-worker", batchMode: "best-effort", results: { summary: { ok: true } } });
-      daemonHandle.change((doc) => { doc.tiddlers[outcome.tiddler.title] = outcome as unknown as LarDoc["tiddlers"][string]; });
+      landAnswer(daemonHandle, outcome);
     },
   });
   const peers: Peer[] = [];

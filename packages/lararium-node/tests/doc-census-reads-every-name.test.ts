@@ -48,9 +48,9 @@ async function plantHouse() {
   const bound = doc({ x: row({ text: "bound" }) });
   const bag = doc({ x: row({ text: "a bag" }) });
   const slot = doc({ x: row({ text: "a slot" }) });
-  const ctlRow = doc({ x: row({ text: "a device" }) });
+  const stateRow = doc({ x: row({ text: "a device" }) });
   const catRow = doc({ x: row({ text: "a bag's doc" }) });
-  const control = doc({ "device/one": row({ text: ctlRow }) });
+  const state = doc({ "device/one": row({ text: stateRow }) });
   const daemon = doc({
     [`personal-minted/fp1/${idOf(mint)}`]: row({ text: mint, kind: "binding-mint", "binding-kind": "personal-binding" }),
     "lar:///ha.ka.ba/bindings/fp2": row({ text: bound, kind: "personal-binding", fingerprint: "fp2" }),
@@ -75,7 +75,7 @@ async function plantHouse() {
   // AN ISLAND STORE holding a copy of the mint document.
   const m = idOf(mint);
   cpSync(join(storageDir, m.slice(0, 2), m.slice(2)), join(storageDir, "notes", m.slice(0, 2), m.slice(2)), { recursive: true });
-  return { storageDir, ids: Object.fromEntries(Object.entries({ mint, bound, bag, slot, ctlRow, catRow, control, daemon, catalog, derived, second, orphan }).map(([k, v]) => [k, idOf(v)])), sealedId, shellId };
+  return { storageDir, ids: Object.fromEntries(Object.entries({ mint, bound, bag, slot, stateRow, catRow, state, daemon, catalog, derived, second, orphan }).map(([k, v]) => [k, idOf(v)])), sealedId, shellId };
 }
 
 describe("the document census reads every name", () => {
@@ -92,11 +92,11 @@ describe("the document census reads every name", () => {
     const reading = await readDocCensus({
       storageDir,
       repo: live as never,
-      roles: () => new Map([[ids.catalog!, "catalog"], [ids.control!, "control"], [ids.daemon!, "daemon"]]),
+      roles: () => new Map([[ids.catalog!, "catalog"], [ids.state!, "state"], [ids.daemon!, "daemon"]]),
       pointers: () => [
         { id: ids.catalog!, kind: "catalog", by: "the catalog pointer" },
         { id: ids.daemon!, kind: "pointer", by: "the daemon document" },
-        { id: ids.control!, kind: "control", by: "the control home" },
+        { id: ids.state!, kind: "pointer", by: "the vessel state" },
       ],
     });
     const of = (id: string, store = ROOT_STORE): DocCensusRow => reading.rows.find((r) => r.id === id && r.store === store)!;
@@ -106,12 +106,12 @@ describe("the document census reads every name", () => {
     expect(kinds(ids.bound!)).toContain("binding");
     expect(kinds(ids.bag!)).toContain("keyhive-bag");
     expect(kinds(ids.slot!)).toContain("slot");
-    expect(kinds(ids.ctlRow!)).toContain("control");
+    expect(kinds(ids.stateRow!)).toContain("doc");
     expect(kinds(ids.catRow!)).toContain("catalog");
     expect(kinds(ids.derived!)).toContain("derived");
     expect(of(ids.derived!).names.find((n) => n.kind === "derived")!.by).not.toContain("a-key-never-labelled");
     expect(kinds(idOf(capMinted))).toContain("cap-mint");
-    for (const k of ["mint", "bound", "bag", "slot", "ctlRow", "catRow", "control", "daemon", "catalog", "derived"]) expect(of(ids[k]!).class, k).toBe("current");
+    for (const k of ["mint", "bound", "bag", "slot", "stateRow", "catRow", "state", "daemon", "catalog", "derived"]) expect(of(ids[k]!).class, k).toBe("current");
     expect(of(ids.orphan!).class).toBe("orphan");
     expect(of(ids.orphan!).why).toBe("unnamed");
     expect(of(ids.second!).class).toBe("orphan");

@@ -18,7 +18,7 @@ import { VESSEL_STATE_HOME } from "../src/vessel-state.js";
 const CONTROL = bagUri("control");
 
 describe("the fixed-title families rest in the vessel's state", () => {
-  test("RED: lease slots and device pointers title under the secret home, never under bags/control", () => {
+  test("RED: lease slots and device pointers title under the secret home", () => {
     expect(VESSEL_STATE_HOME).toBe(SECRET_HOME_ID);
     for (const title of [leaseEpochPrefix("group"), leaseEpochSlotUri("group", "writer"), daemonSlotTitle("working", "group"), daemonCanonTitle("face")]) {
       expect(title.startsWith(`${SECRET_HOME_ID}/`), title).toBe(true);

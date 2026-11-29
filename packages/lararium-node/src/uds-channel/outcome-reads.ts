@@ -1,18 +1,16 @@
 /**
  * THE DOOR'S OUTCOME READS: where an answer stands and how a wait hears it land.
  *
- * Two places hold what a verb concluded. The vessel's ANSWER RING (`control-home` `answerRingOf`) holds the whole outcome
- * in memory alone; the island hands each across as it concludes. The control document holds the VERDICT ROW a write leaves
+ * Two places hold what a verb concluded, both in memory. The vessel's ANSWER RING (`answer-home` `answerRingOf`) holds the
+ * whole outcome; the island hands each across as it concludes. The ANSWER STORE holds the VERDICT ROW a write leaves
  * (`verb-tiddler` `verdictRowOf`): status, digest, refusal and the measure of the body, never the body. A read leaves no
  * row. Every read here takes the ring first and the row second, so a body answers while the ring holds it and its verdict
  * answers after it left.
  * Heleuma ha: see lararium/mesh/uds-channel-outcome-reads.
  */
 
-import type { DocHandle } from "@automerge/automerge-repo";
-import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
-import type { AnswerRing } from "@lararium/mesh/control-home";
+import type { AnswerRing } from "@lararium/mesh/answer-home";
 import { OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
 // The adaptive-timeout SERVO (fail on a GRADIENT, never a cliff): a per-verb wait that GROWS with the observed durations
 // and clamps FLOOR..CEIL, so a long-but-honest verb is never false-killed the way a fixed cliff killed them.
@@ -22,7 +20,7 @@ import { VesselWaitExpired, toldOutcome, withheldVisit } from "./outcome.js";
 export interface OutcomeReads {
   /** The whole answer the ring holds for `requestId`, or null once it left. */
   heldFieldsOf(requestId: string): Record<string, unknown> | null;
-  /** The verdict row the control document rests for `requestId`, or null (a read, or an id no write named). */
+  /** The verdict row the answer store holds for `requestId`, or null (a read, or an id no write named). */
   rowFieldsOf(requestId: string): Promise<Record<string, unknown> | null>;
   /** The ring, then the row, as the door tells it; null where neither stands. */
   readOutcomeFor(requestId: string): Promise<Record<string, unknown> | null>;
@@ -46,12 +44,11 @@ export interface OutcomeReads {
 
 export function makeOutcomeReads(a: {
   readonly composite: CompositeStore;
-  readonly controlHandle: DocHandle<LarDoc>;
   readonly ring: AnswerRing;
   /** The floor of every wait (`verbBudgetMs`). */
   readonly timeoutMs: number;
 }): OutcomeReads {
-  const { composite, controlHandle, ring, timeoutMs } = a;
+  const { composite, ring, timeoutMs } = a;
   const rowFieldsOf = async (requestId: string): Promise<Record<string, unknown> | null> => {
     const event = await composite.get(`${OUTCOME_URI_PREFIX}${requestId}`);
     if (!event || event.meta?.deleted) return null;
@@ -90,13 +87,11 @@ export function makeOutcomeReads(a: {
     answerOwed.delete(requestId);
     return toldOutcome(row, requestId);
   };
-  /** Hear a change that may land `requestId`: the control store's row, the document beneath it, and the ring. */
+  /** Hear a change that may land `requestId`: the answer store's row, and the ring. */
   const hear = (requestId: string, check: () => void): (() => void) => {
-    const onChange = (): void => check();
     const unsubscribeStore = composite.subscribe((change) => { if (change.title === `${OUTCOME_URI_PREFIX}${requestId}`) check(); });
     const unsubscribeRing = ring.subscribe((answered) => { if (answered === requestId) check(); });
-    controlHandle.on("change", onChange);
-    return () => { controlHandle.off("change", onChange); unsubscribeStore(); unsubscribeRing(); };
+    return () => { unsubscribeStore(); unsubscribeRing(); };
   };
   const awaitOutcome = (verb: string, requestId: string, askedTimeoutMs?: number, needsRow = false): Promise<Record<string, unknown>> =>
     new Promise<Record<string, unknown>>((resolve, reject) => {

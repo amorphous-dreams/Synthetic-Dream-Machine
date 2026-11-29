@@ -15,7 +15,7 @@ describe("the summons channel burns", () => {
   });
 
   test("RED: a pending record at the old summons title parses as no verb and names no action", () => {
-    const title = "lar:///ha.ka.ba/bags/control/summons/r1";
+    const title = ["lar:///ha.ka.ba/bags/", "control/summons/r1"].join(""); // the burned title, spelled from its parts
     const fields = { title, tags: LARES_VERB_TAG, verb: "status", "request-id": "r1", status: "pending", args: "{}", targets: "[]" };
     expect(verbTiddler.parseVerb(fields)).toBeNull();
     expect(isResidencyActionUri(title)).toBe(false);

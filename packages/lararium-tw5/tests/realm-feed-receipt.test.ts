@@ -1,6 +1,6 @@
 /** Feed slots persist in place without per-request receipts. */
 import { describe, expect, test } from "vitest";
-import { CONTROL_HOME_ID } from "@lararium/mesh/lar-uris";
+import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
 import { faceAtomPublicKey, signAsFaceAtom } from "@lararium/mesh/face-atom";
 import { realmFeedAskImage, signFaceLeafBond } from "@lararium/mesh/face-leaf-bond";
 import { realmFeedSlotUri } from "@lararium/mesh/cabal-realm";
@@ -24,7 +24,7 @@ async function asked(requestId: string) {
 }
 
 function feedOver() {
-  const store = new MemoryTiddlerStore(CONTROL_HOME_ID);
+  const store = new MemoryTiddlerStore(VESSEL_STATE_HOME);
   return { store, feed: verbs.makeCabalRealmReactors({ resolveStore: async () => store }).feed };
 }
 

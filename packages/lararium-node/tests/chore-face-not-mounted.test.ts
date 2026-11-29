@@ -7,7 +7,6 @@
  * Reads keep their path, and a place row acts as the place.
  */
 import { CHORE_FREE_VERBS } from "../src/chore-face.js";
-import { controlStoreOf } from "@lararium/mesh/control-home";
 import { afterEach, expect, test, vi } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -25,6 +24,7 @@ import { makeUdsSeat, serveUdsFront, type UdsSessionDoor, type UdsSessionSigner 
 import { claimStore } from "../src/owned-store.js";
 import { SessionSignBook, type BookedSession } from "@lararium/mesh/session-sign-book";
 import { faceLives, type FaceLives } from "../src/face-lifecycle.js";
+import { answersFor, landAnswer } from "./answer-fixture.js";
 
 // A caller's wait reads the seat's own floor alone here (no learned servo), so a test can let one give up in a breath.
 vi.mock("@lararium/mempalace", async (actual) => ({ ...(await actual<typeof import("@lararium/mempalace")>()), adaptiveTimeoutMs: () => 0 }));
@@ -81,7 +81,7 @@ async function stand(lane: { readonly faceDark?: (face: number) => string | null
   const placed: Array<{ verb: string; requestId: string; ordinal?: number; args: Record<string, unknown>; requestedBy: string }> = [];
   const held: Array<() => void> = [];
   const front = serveUdsFront({ claim });
-  front.attach(makeUdsSeat({ controlHandle: daemonHandle, control: controlStoreOf(daemonHandle), claim, repo: { flush: (ids) => repo.flush(ids) }, sessions: door,
+  front.attach(makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo: { flush: (ids) => repo.flush(ids) }, sessions: door,
     switchActs: { write: async () => {} },
     mountOrdinal: () => 0,
     lentOrdinals: async () => [0, 1],
@@ -99,7 +99,7 @@ async function stand(lane: { readonly faceDark?: (face: number) => string | null
       const land = () => {
         const outcome = concludeVerb({ requestId: o.requestId, verb: o.verb, status: "done", cause: "test-worker",
           batchMode: "best-effort", results: { summary: { ok: true, output: lane.output ? lane.output(o) : { landed: true } } }, ...(o.chore ? { chore: o.chore } : {}) });
-        daemonHandle.change((doc) => { doc.tiddlers[outcome.tiddler.title] = outcome as unknown as LarDoc["tiddlers"][string]; });
+        landAnswer(daemonHandle, outcome);
       };
       // A held verb's outcome lands only when the test releases it: its reply is still on its way.
       if (lane.hold?.has(o.verb)) held.push(land); else land();

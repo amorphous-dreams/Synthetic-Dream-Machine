@@ -8,7 +8,7 @@
  */
 import { VESSEL_STATE_HOME } from "../src/vessel-state.js";
 import { describe, expect, test } from "vitest";
-import { CONTROL_HOME_ID, DAEMON_BAG_ID, daemonFaceCanonBag, deviceDaemonDocs, floorDaemonSlotTitle, floorOnlyDocIds, isFloorRegistryTitle, makeVesselOnlyDocs, floorSlotOf, floorSlotTitle, emptyLarDoc, storedLarRecord, wikiSlotUri, type LarDoc, type LitDeviceFace, type LitDeviceFaces } from "../src/index.js";
+import { ANSWER_HOME_ID, DAEMON_BAG_ID, daemonFaceCanonBag, deviceDaemonDocs, floorDaemonSlotTitle, floorOnlyDocIds, isFloorRegistryTitle, makeVesselOnlyDocs, floorSlotOf, floorSlotTitle, emptyLarDoc, storedLarRecord, wikiSlotUri, type LarDoc, type LitDeviceFace, type LitDeviceFaces } from "../src/index.js";
 
 const WORKING = wikiSlotUri("daemon", "working");
 const G1 = "group-one", G2 = "group-two";
@@ -147,7 +147,7 @@ describe("the veil floor's wiki slot seals under the vessel's key (the-veil-ladd
     expect(floorSlotOf(floorSlotTitle("my wiki/β", "working"))).toEqual({ slug: "my wiki/β", kind: "working" });
     expect(floorSlotOf(`${DAEMON_BAG_ID}/floor/slot/garden`)).toBeNull();
     expect(floorSlotOf(floorDaemonSlotTitle("working"))).toBeNull();
-    expect(floorSlotOf(`${CONTROL_HOME_ID}/floor-slot/garden/working`), "no control row names a floor slot").toBeNull();
+    expect(floorSlotOf(`${ANSWER_HOME_ID}/floor-slot/garden/working`), "no answer row names a floor slot").toBeNull();
     expect(isFloorRegistryTitle(floorSlotTitle("garden", "working")) && isFloorRegistryTitle(floorDaemonSlotTitle("draft"))).toBe(true);
     expect(floorSlotTitle("garden", "working").startsWith(`${DAEMON_BAG_ID}/`), "the registry rests in the daemon document").toBe(true);
   });

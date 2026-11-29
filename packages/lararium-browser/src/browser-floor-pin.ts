@@ -1,7 +1,7 @@
 /**
  * browser-floor-pin — the browser vessel's binding of the ONE floor pin seam (`@lararium/mesh` `floor-pin`).
  *
- * The vessel pins the floor (w26-floor-lane#/the-vessel-pin): the browser reads the same pin, from the same control-home
+ * The vessel pins the floor (w26-floor-lane#/the-vessel-pin): the browser reads the same pin, from the same vessel-state
  * row, and decides status and accept through the same mesh functions the node calls. Only the substrate forks:
  *
  *   · `home`     — the vessel's fixed-title state (`vessel-state`: its secret home), as the boot opened it; none opened (a locked
@@ -36,7 +36,7 @@ export interface BrowserFloorRefusal {
 }
 
 export interface BrowserFloorBinding {
-  /** The control document the boot stood, or null where none stands. */
+  /** The vessel state the boot opened (its secret home), or null where none stands. */
   readonly home:            () => FloorPinHome | null;
   /** The Nexus the page holds for this hearth, pin-spelled (hex of the AID's UTF-8). */
   readonly nexusPin:        string | null | undefined;

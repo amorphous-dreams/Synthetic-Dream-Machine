@@ -6,7 +6,7 @@
  * whose bag classifies device-private) still stays on this vessel: a wire peer, sibling or other device reads none of it.
  */
 import { describe, expect, test } from "vitest";
-import { CONTROL_HOME_ID, SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
+import { SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
 import { daemonFaceCanonBag, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { makeVesselOnlyDocs } from "@lararium/mesh/vessel-only-book";
@@ -19,7 +19,7 @@ const ISLANDS = new Set(["island"]);
 
 describe("the vessel-only class reads by bag in the boot window", () => {
   test("device-private bags classify by their own name", () => {
-    for (const bag of [wikiSlotUri("daemon", "working"), wikiSlotUri("daemon", "draft"), wikiSlotUri("daemon", "personal"), daemonFaceCanonBag(F1), SECRET_HOME_ID, CONTROL_HOME_ID]) {
+    for (const bag of [wikiSlotUri("daemon", "working"), wikiSlotUri("daemon", "draft"), wikiSlotUri("daemon", "personal"), daemonFaceCanonBag(F1), SECRET_HOME_ID]) {
       expect(isDevicePrivateBag(bag), bag).toBe(true);
     }
     for (const bag of [wikiSlotUri("lares", "working"), wikiBagUri("daemon"), "lar:///ha.ka.ba/bags/daemon-not-a-relation"]) expect(isDevicePrivateBag(bag), bag).toBe(false);

@@ -1,5 +1,4 @@
 import { describe, expect, test, vi } from "vitest";
-import { controlStoreOf } from "@lararium/mesh/control-home";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,12 +9,13 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { concludeVerb } from "@lararium/mesh/verb-tiddler";
-import { CONTROL_HOME_ID } from "@lararium/mesh/lar-uris";
+import { ANSWER_HOME_ID } from "@lararium/mesh/lar-uris";
 import { type SwitchIntent, type SwitchOutcome } from "@lararium/mesh/session-switch";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type SessionFace } from "@lararium/mesh/session-contract";
 import { makeUdsSeat, serveUdsFront, type SessionAnchor, type UdsSessionDoor } from "../src/uds-channel.js";
 import { claimStore } from "../src/owned-store.js";
+import { answersFor, landAnswer } from "./answer-fixture.js";
 
 /** The fixture door's mint: a signer the seat can drop, holding no key. */
 const fixtureMint = async () => ({ ok: true as const, signer: { dropped: false, drop() { (this as { dropped: boolean }).dropped = true; } } });
@@ -125,12 +125,12 @@ async function stand(label: string, opts: {
   // The front and its seat stand apart, so a test can unseat the seat and read what it waits out.
   const front = serveUdsFront({ claim });
   const channel = { close: () => front.close(), detach: () => front.detach() };
-  front.attach(makeUdsSeat({ controlHandle: daemonHandle, control: controlStoreOf(daemonHandle), claim, repo: flushing, sessions: door, switchActs, sessionVerbs: new Set(["face-row"]), sessionActs,
+  front.attach(makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo: flushing, sessions: door, switchActs, sessionVerbs: new Set(["face-row"]), sessionActs,
     placeVerb: (o) => {
       placed.push(o);
       const outcome = concludeVerb({ requestId: o.requestId, verb: o.verb, status: "done",
         cause: "test-worker", batchMode: "best-effort", results: { summary: { ok: true } } });
-      daemonHandle.change((doc) => { doc.tiddlers[outcome.tiddler.title] = outcome as unknown as LarDoc["tiddlers"][string]; });
+      landAnswer(daemonHandle, outcome);
     },
   }));
   const peers: Peer[] = [];
@@ -403,7 +403,7 @@ describe("UDS session switch", () => {
       const receipt = await a.ask({ op: "session:receipt", ...envA, requestId: "roll" });
       expect(receipt).toMatchObject({ kind: "session:receipt", receipt: { state: "done", face: "proof-a" } });
       // No receipt rests: the door's memory holds it, and it carries the act and the face, and no argument or answer.
-      expect((await v.composite.listVisible()).filter((t) => t.startsWith(`${CONTROL_HOME_ID}/receipts/`))).toEqual([]);
+      expect((await v.composite.listVisible()).filter((t) => t.startsWith(`${ANSWER_HOME_ID}/receipts/`))).toEqual([]);
       expect(receipt).toMatchObject({ receipt: { action: "act:host.roll" } });
       // The durable fence names heads and a document url, random bytes a substring search could meet: the search reads the rest.
       const { position: _position, ...said } = receipt["receipt"] as Record<string, unknown>;

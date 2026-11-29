@@ -65,7 +65,7 @@ import { mutableLarRecord } from "@lararium/mesh/base-doc";
 import { faceIntentVerbs } from "@lararium/mesh/intent-verbs";
 import { faceRecordsOf } from "@lararium/mesh/face-reading";
 import { isVesselGround } from "@lararium/mesh/register-bags";
-import { ControlHomeUnavailable } from "@lararium/mesh/control-home";
+import { VesselUnavailable } from "@lararium/mesh/answer-home";
 import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import type { IslandBehavior, IslandContext, DaemonBehaviorOptions, VerbReactor, VerbTable } from "@lararium/tw5";
 import type { IslandMsg_Manifest, JoinedFaceAuth } from "@lararium/mesh/island-protocol";
@@ -586,7 +586,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     wikiWearsFace(ctx.tw5, worn);
     bindShoreCustody(ctx.tw5, {
       // WHAT THE HOUSE KNOWS TODAY: a bag the worn face's own composition mounts writable is its own write; a bag the lit set
-      // resolves as another lit face's own lane (its control document naming that face the owner) belongs to that face. A shared
+      // resolves as another lit face's own lane (its vessel state naming that face the owner) belongs to that face. A shared
       // wiki's workbench steward is named by no record this island reads, so such a bag answers no holder here (the write stands
       // as the face's own, and its cap decides at the store).
       holderOf: async (bag, face) => {
@@ -886,7 +886,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   };
 
   /**
-   * THE DAEMON WIKI'S EDIT SLOTS: its draft and personal layers, device documents the control document names beside its
+   * THE DAEMON WIKI'S EDIT SLOTS: its draft and personal layers, device documents the vessel state names beside its
    * working slot (`deviceSlot`). A projected daemon surface edits: TW5 writes each `Draft of …` to the draft slot and its
    * story list to the personal slot through the recipe's own routing (`current-wiki-draft`, `current-wiki-personal`). With
    * neither mounted, every such write refused `unrouted-save`, and a control event that wrote one never settled, so the
@@ -905,7 +905,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       let resolved: Awaited<ReturnType<SlotDocResolver["slotDoc"]>>;
       try { resolved = await slotDocsOf(ctx).slotDoc(slug, kind); }
       catch (cause) {
-        if (!(cause instanceof ControlHomeUnavailable || cause instanceof FloorUnavailable)) { console.warn(`[daemon] the ${kind} slot stands not: ${cause instanceof Error ? cause.message : String(cause)}`); continue; }
+        if (!(cause instanceof VesselUnavailable || cause instanceof FloorUnavailable)) { console.warn(`[daemon] the ${kind} slot stands not: ${cause instanceof Error ? cause.message : String(cause)}`); continue; }
         ctx.composite.addLayer({ bagId: bag, store: new MemoryTiddlerStore(bag), writable: true, defaultWritable: false }, recipeLayerIndex(ctx.composite, ctx.recipe, bag));
         floorBags.add(bag);
         continue;
@@ -941,10 +941,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       catch (cause) {
         // A FLOOR THAT CANNOT SEAL FAILS CLOSED: the daemon wiki's floor working slot is a device document the floor registry
         // names, and a floor whose rest key does not stand (a locked hearth, a herm) names none and mints none; a face's
-        // slot waits the same way on a control document the vessel cannot read. The daemon wiki then writes its engine
+        // slot waits the same way on a vessel state the vessel cannot read. The daemon wiki then writes its engine
         // state into a layer held in this island's memory alone: no document, no rest, no sync, gone at the next
-        // composition. Every control act still refuses by name; nothing here waits for a key.
-        if (!(cause instanceof ControlHomeUnavailable || cause instanceof FloorUnavailable)) throw cause;
+        // composition. Every keyed act still refuses by name; nothing here waits for a key.
+        if (!(cause instanceof VesselUnavailable || cause instanceof FloorUnavailable)) throw cause;
         const scratch = new MemoryTiddlerStore(working);
         ctx.composite.addLayer({ bagId: working, store: scratch, writable: true, defaultWritable: true }, recipeLayerIndex(ctx.composite, ctx.recipe, working));
         floorBags.add(working);
@@ -1333,7 +1333,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           // The crossing gate's tier reader — node's disk, injected here so the gate can price direction.
           ...(bagTier ? { bagTier } : {}),
           ...(kahuReach ? { kahuReach } : {}),
-          // THE LIT SET: a face-named INGEST lands in THAT face's own document, the owner read off the control document.
+          // THE LIT SET: a face-named INGEST lands in THAT face's own document, the owner read off the vessel state.
           faceTarget: litFaceTargetOf(ctx),
           // A wave's render warnings ride the wiki-alert rail into the operator's pinned VM.
           alert: makeIngestAlertRail(ctx.composite, ctx.post),
@@ -1629,7 +1629,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
               signReceipt: faceAtom().sign,
             });
             // A ROLL THE ANSWER LEFT OWED SETTLES UNDER THE SESSION THAT BOOKED THIS ASK, inside the act: a seat roll names no
-            // signer, and under placement the verb's own outcome rests in the control document, so no face-sealed save follows
+            // signer, and under placement the verb's own outcome waits in the answer store, so no face-sealed save follows
             // to settle it. An ask no session booked settles nothing here, and the roll stays owed for the next session act.
             if (mountedFace.seat) {
               let signer: RecordSigner | null = null;
@@ -2046,13 +2046,13 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             // Each named wiki's engine composed over the shell that left: the next ask composes afresh.
             afterForget: async () => { await namedWikiEngines?.dropAll().catch(() => undefined); },
             // THE RECORD OF LEAVING'S HOME: the worn face's own daemon working slot, only where the composition holds it in a
-            // document (`ctx.handles`) and that document is the one the control names for this face (`daemonRetiredHome`).
+            // document (`ctx.handles`) and that document is the one the vessel state names for this face (`daemonRetiredHome`).
             retiredHome: () => daemonRetiredHome({
               wikiSlug: ctx.recipe.wikiSlug,
               hasBag: (bag) => ctx.composite.hasBag(bag),
               store: (bag) => ctx.composite.storeForBag(bag),
               handleUrl: (bag) => ctx.handles.get(bag)?.url,
-              controlUrl: async () => {
+              stateSlotUrl: async () => {
                 const text = (await vesselStateOf(ctx).get(daemonSlotTitle("working", daemonAuth.personaGroupId!)))?.tiddler?.text;
                 return typeof text === "string" && text.length > 0 ? text : null;
               },
@@ -2076,7 +2076,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // No tier reader standing reads every bag as undeclared, so a re-stamp fails toward the face, never toward F.
         registry.register("restamp-bag-tier", makeRestampBagTierReactor({ catalog, bagTier: bagTier ?? (() => null) }));
       }
-      // THE SHARE CONFIG (sealed-store#/the-share-config): its rows rest in the vessel's control document, which no face reads;
+      // THE SHARE CONFIG (sealed-store#/the-share-config): its rows rest in the vessel's fixed-title state, which no face reads;
       // the operator's CLI door writes them (and the file beside them), and no agent surface reaches them.
       registry.register("share-set", makeShareSetReactor({ state: () => vesselStateOf(ctx) }), { summary: "Write or remove one share row ($:/config/lares/share/<slug>): who reads and writes a bag, by face pet-name.", surfaces: [VERB_SURFACE.cli] });
       registry.register("share-list", makeShareListReactor({ state: () => vesselStateOf(ctx) }), { summary: "List the share rows the vessel's fixed-title state holds.", surfaces: [VERB_SURFACE.cli] });
@@ -2131,22 +2131,22 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // THE CARRIED ROWS of a share (`applyShares`): a granted bag's catalog row rests in the vessel's fixed-title state, under the
       // vessel's key, until its grantee stands worn and its own catalog half opens.
       const SHARE_ORIGIN = { kind: "lares-verb", requestId: "share-apply" } as const;
-      const shareCarryOver = (control: ReturnType<typeof vesselStateOf>): NonNullable<Parameters<typeof applyShares>[0]["carry"]> => ({
+      const shareCarryOver = (state: ReturnType<typeof vesselStateOf>): NonNullable<Parameters<typeof applyShares>[0]["carry"]> => ({
         put: async (group, bag, row) => {
           const title = shareCarryTitle(group, bag);
           const text = JSON.stringify(row);
-          if (tiddlerText(await control.get(title)) !== text) await control.put(mutableLarRecord(title, { text }, "share-apply"), SHARE_ORIGIN);
+          if (tiddlerText(await state.get(title)) !== text) await state.put(mutableLarRecord(title, { text }, "share-apply"), SHARE_ORIGIN);
         },
         list: async (group) => {
           const out: Array<{ bag: string; row: never }> = [];
-          for (const title of await control.listVisible()) {
+          for (const title of await state.listVisible()) {
             const named = shareCarryOf(title);
             if (named === null || named.group !== group) continue;
-            try { out.push({ bag: named.bag, row: JSON.parse(tiddlerText(await control.get(title)) ?? "null") as never }); } catch { /* a torn row carries nothing */ }
+            try { out.push({ bag: named.bag, row: JSON.parse(tiddlerText(await state.get(title)) ?? "null") as never }); } catch { /* a torn row carries nothing */ }
           }
           return out.filter((c) => c.row !== null);
         },
-        clear: async (group, bag) => { const title = shareCarryTitle(group, bag); if (await control.get(title)) await control.remove(title, SHARE_ORIGIN); },
+        clear: async (group, bag) => { const title = shareCarryTitle(group, bag); if (await state.get(title)) await state.remove(title, SHARE_ORIGIN); },
       });
       // THE WEAR LIFTS WHAT CARRIED: this island stands for the worn face, whose own catalog half opens here, so each row a
       // sibling's share carried for it lands now, by the stand itself and by no later hand.
@@ -2181,7 +2181,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             catalog: async () => lit?.catalogUrl ? await findOrThrow(ctx.repo, lit.catalogUrl, `the catalog half of h${handleIndex}`, { timeoutMs: DOCUMENT_HANG_BOUND_MS }) as never : null,
           };
         });
-        const control = vesselStateOf(ctx);
+        const state = vesselStateOf(ctx);
         const unshare = Array.isArray(args["unshare"]) ? (args["unshare"] as unknown[]).filter((s): s is string => typeof s === "string") : [];
         // THE NAMES A SHARE LINE TOOK OUT (`--read-remove`, `--write-remove`): each pair's landed grant revokes.
         const retract = Array.isArray(args["retract"])
@@ -2192,14 +2192,14 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           : [];
         const ORIGIN = { kind: "lares-verb", requestId: "share-apply" } as const;
         const applied = await applyShares({
-          rows: () => readShareEntries(control), faces,
+          rows: () => readShareEntries(state), faces,
           salt: daemonAuth.placeVerifyingKey,
           log: (line) => console.log(line),
-          carry: shareCarryOver(control),
+          carry: shareCarryOver(state),
           flag: {
-            set: async (title) => { if (!(await control.get(title))) await control.put(mutableLarRecord(title, { text: "owed" }, "share-apply"), ORIGIN); },
-            clear: async (title) => { if (await control.get(title)) await control.remove(title, ORIGIN); },
-            has: async (title) => Boolean(await control.get(title)),
+            set: async (title) => { if (!(await state.get(title))) await state.put(mutableLarRecord(title, { text: "owed" }, "share-apply"), ORIGIN); },
+            clear: async (title) => { if (await state.get(title)) await state.remove(title, ORIGIN); },
+            has: async (title) => Boolean(await state.get(title)),
           },
           // THE WORKBENCH'S OWNER, read off the vessel's ledger: the lit face whose own derived realm binds the slug.
           workbenchOwner: async (slug) => {

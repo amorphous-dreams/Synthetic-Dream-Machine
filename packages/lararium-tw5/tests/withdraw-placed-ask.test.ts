@@ -4,7 +4,7 @@
  * the dispatcher aborts the handler's signal, so a held handler (a watch) stops. The seat half reads in
  * `packages/lararium-node/tests/uds-withdraw-ask.test.ts`.
  */
-import { memoryControlStore } from "./control-store-fixture.js";
+import { memoryAnswerStore } from "./answer-store-fixture.js";
 import { describe, test, expect } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
@@ -69,7 +69,7 @@ describe("the island withdraws a placed ask whose caller left", () => {
       started = true;
       ctx.signal?.addEventListener("abort", () => { aborted = true; resolve({ withdrawn: true }); }, { once: true });
     }));
-    const dispatcher = new VerbDispatcher({ daemonVm: tw5, daemon: makeDaemon(), control: memoryControlStore(), registry, localOf: () => true });
+    const dispatcher = new VerbDispatcher({ daemonVm: tw5, daemon: makeDaemon(), answers: memoryAnswerStore(), registry, localOf: () => true });
     dispatcher.start();
     try {
       dispatcher.placeVerb({ verb: "hold", args: {}, requestedBy: "me", requestId: "held-1" });

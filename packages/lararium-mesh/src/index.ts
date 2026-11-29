@@ -142,7 +142,7 @@ export * from "./oracle-cast.js";
 export * from "./oracle-loop.js";
 export * from "./door-band.js";
 export * from "./epoch-lease.js";
-export { controlHomeUrlOf, standControlHome, readControlHome, nameControlHome, ControlHomeUnavailable, controlStoreOf, VESSEL_LOCKED, CONTROL_HOME_UNNAMED, controlHomeRefusal, assertControlHomeOpen, refusingControlStore, floorAnswerStore, isFloorAnswerTitle, FLOOR_ANSWER_RING, answerRingOf, makeAnswerRing, ANSWER_RING_COUNT, ANSWER_RING_BYTES, vesselLockedRefusal, freshBaseControlDoc, CONTROL_FRESH_BASE_AT_CHANGES, type ControlFreshBase, type AnswerRing, type ControlHomeRefusal } from "./control-home.js";
+export { VESSEL_LOCKED, PLACE_FACELESS, VesselUnavailable, vesselLockedRefusal, placeFacelessRefusal, vesselStandingOf, answerStore, isAnswerTitle, AnswerTitleForeign, ANSWER_STORE_RING, answerRingOf, makeAnswerRing, ANSWER_RING_COUNT, ANSWER_RING_BYTES, type AnswerRing, type VesselRefusal } from "./answer-home.js";
 export { vesselOnlyBook, repoReverdict, vesselOnlyDocIds, floorOnlyDocIds, makeVesselOnlyDocs } from "./vessel-only-book.js";
 export * from "./lar-did.js";
 export * from "./device-delegation.js";

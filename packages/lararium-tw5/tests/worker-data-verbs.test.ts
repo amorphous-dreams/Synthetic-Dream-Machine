@@ -1,5 +1,4 @@
 import { describe, expect, test } from "vitest";
-import { memoryControlStore } from "./control-store-fixture.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import type { DocHandle, Repo } from "@lararium/mesh/automerge";
@@ -79,11 +78,10 @@ describe("where — registered wiki slot membership", () => {
 });
 
 describe("disk ward alert route", () => {
-  test("a refusal with no home wiki names the missing audience and writes no control row", async () => {
+  test("a refusal with no home wiki names the missing audience and writes no row", async () => {
     const composite = new CompositeStore();
-    const control = memoryControlStore();
     const result = await fileWardRefusal(composite, () => {}, { bagId: CANON, uri: "lar:///ward/test", reason: "test" });
     expect(result).toEqual({ alerted: "none", bagId: CANON, uri: "lar:///ward/test" });
-    expect(await control.listVisible()).toEqual([]);
+    expect(await composite.listVisible()).toEqual([]);
   });
 });

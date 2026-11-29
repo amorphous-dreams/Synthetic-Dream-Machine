@@ -119,11 +119,10 @@ export interface IslandContext {
   /** The vessel's concrete disk mirror grants intersected with this recipe; absent for older/test contexts. */
   diskMirrors?: readonly { readonly bagId: string; readonly mirrorRoot: string; readonly scope: string; readonly titlePaths?: boolean; readonly tempLayer?: boolean }[];
   /**
-   * The vessel's CONTROL document as a store (`controlStoreOf` over `grants.controlUrl`): the daemon island's control
-   * families rest here (summons, outcomes, the effect index). Never a recipe layer and never mirrored; absent
-   * on every wiki island.
+   * The daemon island's ANSWER store (`answerStore`, granted by `grants.answers`): its verbs' verdict rows and effect
+   * index, in memory alone. Never a recipe layer and never mirrored; absent on every wiki island.
    */
-  control?: CompositeStore;
+  answers?: CompositeStore;
   /** The floor's rest key as the vessel granted it (`IslandGrants.floorKey`): the floor registry's gate. Absent: none stands. */
   floorKey?: "stands" | "vessel-locked" | "floor-unkeyed";
   /**
@@ -180,8 +179,8 @@ export function vesselStateOf(ctx: Pick<IslandContext, "vesselState">): Composit
   return ctx.vesselState;
 }
 
-/** The daemon island's control store, or a refusal by name: a daemon island granted no control document writes no control family. */
-export function controlOf(ctx: Pick<IslandContext, "control">): CompositeStore {
-  if (!ctx.control) throw new Error("control-home-unavailable: the daemon island carries no control document grant; the vessel stands its control document (`standControlHome`) before it opens the daemon VM");
-  return ctx.control;
+/** The daemon island's answer store, or a refusal by name: an island granted no answer store answers no verb. */
+export function answersOf(ctx: Pick<IslandContext, "answers">): CompositeStore {
+  if (!ctx.answers) throw new Error("answers-ungranted: this island carries no answer store; the daemon VM grants it (`grants.answers`) to the daemon island alone");
+  return ctx.answers;
 }

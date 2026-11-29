@@ -191,8 +191,8 @@ logs_have() {
 # rides a DAEMON-ROUTED verb, so a pass means a verb actually completed.
 #
 # A HERM STANDS AS A PLACE WITH NO FACE, and a place with no face answers only its floor
-# (packages/lararium-node/src/floor-verbs.ts: the control document mints with the face): `residency`
-# (`wiki status`) refuses `control-home-unnamed` there on every poll, so the herm's probe rides
+# (packages/lararium-node/src/floor-verbs.ts: the secret home mints with the face): `residency`
+# (`wiki status`) refuses `place-faceless` there on every poll, so the herm's probe rides
 # `unbound-docs` (`vessel unbound`) instead, a read-only floor query that still crosses the socket.
 answers() {
   case "$1" in

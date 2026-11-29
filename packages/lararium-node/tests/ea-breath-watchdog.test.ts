@@ -78,7 +78,7 @@ describe("openDaemonVmCore — the ea-breath watchdog", () => {
 
     const core = openDaemonVmCore(host, {
       repo,
-      daemonHandle, controlHandle: repo.create<LarDoc>(emptyLarDoc()),
+      daemonHandle, standing: null,
       personaHandle,
       recipe:          { wikiSlug: "daemon" },
       grants:          { islandUrl: daemonHandle.url },

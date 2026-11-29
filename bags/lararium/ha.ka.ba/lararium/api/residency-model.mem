@@ -85,7 +85,7 @@ The M.2 verb-as-tiddler-field pipeline carries the action surface. ACTION verbs 
 
 ```
 lar:///lararium.local.vm/verbs/<requestId>   # volatile local invocation (admin VM scratch)
-lar:///ha.ka.ba/bags/control/outcomes/<requestId>  # durable outcome, in the vessel control document
+lar:///ha.ka.ba/vessel/answers/outcomes/<requestId>  # outcome verdict row, in the vessel's answer store (memory)
 ```
 
 An ACTION arrives as a `Verb` whose `verb` field belongs to `ACTION_VERBS` (the wire field stays "verb"; the parsed `Verb.action` carries it). Per-verb arguments ride inside the existing JSON `args` field — kebab-case on the wire, camelCase in the TypeScript discriminated union. Example ADD invocation tiddler fields:
@@ -300,6 +300,6 @@ rhymes with this model's thermal residency yet stays distinct (retrieval grain, 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;KXv4p_70OE6eShuX2gucuCyL_uetqdFzZcFgNxVpKE8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;V0EhhYx8ZY-vD_znvYCt5eu7TX1w1k2obSgtLpKXpNw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -79,12 +79,12 @@ describe("the browser seals its device daemon documents by owner, as the node do
       expect(floor?.face).toBeNull();
     }
     // A face lands: its secret home mints with a key of its own, and the floor's slot keeps the floor's key.
-    const address = { ...mintSecretHomeAddress(), controlId: mintVesselDocumentId() };
-    await enrollSecretHome(v.repo, address);
+    const address = mintSecretHomeAddress();
+    const home = await enrollSecretHome(v.repo, address);
     v.device.readState(control({ [slot(G1)]: "group-slot", [`${VESSEL_STATE_HOME}/daemon-canon/${F1}`]: "canon" }));
     expect([...(v.bagOf("floor-slot", LIT)?.held ?? [])]).toEqual([...floorKey()]);
     expect([...(v.bagOf("floor-slot", LIT)?.held ?? [])], "the floor key differs from the secret home's key").not.toEqual([...address.key]);
-    expect([...(v.homes.bagOf(address.controlId)?.held ?? [])]).toEqual([...address.key]);
+    expect([...(v.homes.bagOf(home.handle.documentId)?.held ?? [])]).toEqual([...address.key]);
     expect(v.bagOf("group-slot", LIT)).toEqual({ bagId: WORKING, face: FACE1 });
     expect(v.bagOf("canon", LIT)).toEqual({ bagId: daemonFaceCanonBag(F1), face: FACE1 });
     // Unlit, a group's slot waits held: no face, and never the vessel's key.
@@ -95,7 +95,7 @@ describe("the browser seals its device daemon documents by owner, as the node do
 
   test("a restart that reads the same registries files every document the same way, and the floor's slot reads back under the floor's key alone", async () => {
     const inner = memoryAdapter();
-    const address = { ...mintSecretHomeAddress(), controlId: mintVesselDocumentId() };
+    const address = mintSecretHomeAddress();
     const floorId = mintVesselDocumentId();
     const doc = control({ [slot(G1)]: "group-slot" });
     const daemonDoc = control({ [floorDaemonSlotTitle("working")]: floorId });

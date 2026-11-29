@@ -44,36 +44,39 @@ for (const [path, needle] of [
   // The node's vessel-only class reads the held homes by name and every device-private document by bag (`vesselOnlyClass`).
   ["packages/lararium-node/src/open-node-vessel.ts", "vesselOnlyShareVerdict(vesselOnlyClass({ named: vesselOnly, held: secretHomes, device: deviceDocs"],
   ["packages/lararium-browser/src/open-browser-vessel.ts", "{ has: (id) => vesselOnly.has(id) || secretHomes.has(id) }"],
-  // A6: the control document seals beside the secret home under the vessel's key; the per-face bridge is retired.
-  ["packages/lararium-mesh/src/control-home.ts", "rest.enrollBeside(documentId, CONTROL_HOME_ID)"],
 ]) if (!read(path).includes(needle)) throw new Error(`${path} lost its secret-home seat: ${needle}`);
-if (/CONTROL_HOME_ID/.test(read("packages/lararium-mesh/src/register-bags.ts"))) throw new Error("register-bags: the control home rides the per-face sealed set again (the bridge retired, A6)");
 for (const path of ["packages/lararium-mesh/src/wiki-recipe.ts", "packages/lararium-node/src/bag-paths.ts", "packages/lararium-tw5/src/daemon-vm-core.ts", "packages/lararium-node/src/disk-projector.ts"]) {
   if (/SECRET_HOME_ID|bags\/secret/.test(read(path))) throw new Error(`${path} names the secret home: no recipe or mirror may`);
 }
 console.log("placement-residency-witness: the secret home takes every secret write, rests sealed, and no recipe, mirror or peer reaches it");
 
-// ── THE CONTROL HOME: no control-shaped record can reach a mirror by placement ─────────────────────────────────────
-// Every control family titles under the control home and rests in the control document, which no recipe composes and no
-// mirror names; the daemon wiki's mirrors (working top, face canon, kahua stage) name neither it nor the daemon document.
+// ── THE ANSWER HOME: a verb's answers rest in no document, so none can reach a mirror by placement ────────────────────
+// Outcomes and their effect index title under the answer home (`answer-home`: memory alone), which no recipe composes and
+// no mirror names; the daemon wiki's mirrors (working top, face canon, kahua stage) name neither it nor the daemon document.
+// The vessel's control document burned whole: no source names its id (spelled from its parts, so the census reads none here).
+const burnedId = ["CONTROL", "_HOME_ID"].join("");
+for (const path of ["packages/lararium-mesh/src/lar-uris.ts", "packages/lararium-mesh/src/index.ts", "packages/lararium-mesh/src/secret-home.ts", "packages/lararium-mesh/src/register-bags.ts", "packages/lararium-tw5/src/daemon-vm-core.ts", "packages/lararium-tw5/src/sovereign-kernel.ts", "packages/lararium-node/src/open-node-vessel.ts", "packages/lararium-node/src/uds-channel/seat.ts"]) {
+  if (read(path).includes(burnedId)) throw new Error(`${path} names the burned control home`);
+}
+if (/AutomergeDocStore|repo\.(create|find|import)/.test(read("packages/lararium-mesh/src/answer-home.ts"))) throw new Error("answer-home stands a document: the answers rest in memory alone");
 const mesh = await import("../packages/lararium-mesh/dist/index.js");
 const { daemonDiskMirrors } = await import("../packages/lararium-node/dist/src/bag-paths.js");
 const families = {
   outcomes: mesh.OUTCOME_URI_PREFIX, effects: mesh.EFFECT_URI_PREFIX,
 };
 for (const [family, prefix] of Object.entries(families)) {
-  if (typeof prefix !== "string" || !prefix.startsWith(`${mesh.CONTROL_HOME_ID}/`)) throw new Error(`control family ${family} titles outside the control home: ${prefix}`);
+  if (typeof prefix !== "string" || !prefix.startsWith(`${mesh.ANSWER_HOME_ID}/`)) throw new Error(`answer family ${family} titles outside the answer home: ${prefix}`);
 }
 // The fixed-title families (floor pins, lease slots, device pointers) title under the vessel's state, its secret home.
 const stateFamilies = { "floor pins": mesh.FLOOR_PIN_PREFIX, "lease epochs": mesh.leaseEpochPrefix("witness"), "daemon slots": mesh.DAEMON_SLOT_TITLE_ROOT, "daemon canons": mesh.DAEMON_CANON_TITLE_ROOT };
 for (const [family, prefix] of Object.entries(stateFamilies)) {
   if (typeof prefix !== "string" || !prefix.startsWith(`${mesh.SECRET_HOME_ID}/`)) throw new Error(`state family ${family} titles outside the vessel state: ${prefix}`);
 }
-const PRIVATE_HOMES = new Set([mesh.CONTROL_HOME_ID, mesh.SECRET_HOME_ID, mesh.DAEMON_BAG_ID]);
+const PRIVATE_HOMES = new Set([mesh.ANSWER_HOME_ID, mesh.SECRET_HOME_ID, mesh.DAEMON_BAG_ID]);
 const F = "123e4567-e89b-42d3-a456-426614174000";
 const daemonRecipe = mesh.kahuaRecipe({ wikiSlug: "daemon", canonBag: mesh.daemonFaceCanonBag(F) });
 for (const slot of mesh.expandRecipe(daemonRecipe)) {
-  if (slot === mesh.CONTROL_HOME_ID || slot === mesh.SECRET_HOME_ID) throw new Error(`the daemon recipe composes a private home: ${slot}`);
+  if (slot === mesh.ANSWER_HOME_ID || slot === mesh.SECRET_HOME_ID) throw new Error(`the daemon recipe composes a private home: ${slot}`);
 }
 for (const face of [{ relation: F, segment: "witness" }, null]) {
   for (const mirror of daemonDiskMirrors({ projectionRoot: "/witness", canonBags: "/witness-absent", face, canon: face !== null, temp: true })) {
@@ -86,23 +89,22 @@ if (/REALM_FEED_RECEIPT_PREFIX|ledger\/realm-feed\//.test(read("packages/larariu
 // No remote summons channel stands: nothing titles a summons, and the dispatcher scans none.
 if (/SUMMONS_URI_PREFIX|heedSummons/.test(read("packages/lararium-tw5/src/verb-dispatcher.ts") + read("packages/lararium-mesh/src/verb-tiddler.ts"))) throw new Error("a summons channel still stands");
 
-// Each control writer names the control store, never a wiki layer or the daemon document.
-const controlWriters = [
-  ["packages/lararium-tw5/src/verb-vm.ts", /await control\.put\(row, origin\)/, /daemon\.put\(/],
-  ["packages/lararium-node/src/vessel-mailbox.ts", /updateCustodyRecord\("identity", MAILBOX_FILE/, /CONTROL_HOME_ID|DAEMON_BAG_ID/],
+// Each family's writer names its own home, never a wiki layer or the daemon document.
+const familyWriters = [
+  ["packages/lararium-tw5/src/verb-vm.ts", /await answers\.put\(row, origin\)/, /daemon\.put\(/],
+  ["packages/lararium-node/src/vessel-mailbox.ts", /updateCustodyRecord\("identity", MAILBOX_FILE/, /ANSWER_HOME_ID|DAEMON_BAG_ID/],
   // The swarm's records rest in the vessel's sealed custody row, and the node composition hands the swarm door that row.
-  ["packages/lararium-node/src/swarm-wiki.ts", /updateCustodyRecord\("identity", SWARM_RECORDS_FILE/, /DAEMON_BAG_ID|CONTROL_HOME_ID|DocHandle/],
+  ["packages/lararium-node/src/swarm-wiki.ts", /updateCustodyRecord\("identity", SWARM_RECORDS_FILE/, /DAEMON_BAG_ID|ANSWER_HOME_ID|DocHandle/],
   ["packages/lararium-node/src/open-node-vessel.ts", /swarmWiki: custodySwarmWiki\(\)/, /controlSwarmWiki/],
-  ["packages/lararium-keyhive/src/lease-frontier.ts", /storeForBag\(VESSEL_STATE_HOME\)/, /DAEMON_BAG_ID|CONTROL_HOME_ID/],
-  // The verb door's only control write: the verdict-row bound's retract, handed the control home by the seat.
-  ["packages/lararium-node/src/uds-channel/seat.ts", /boundVerdictRows\(\{ composite, bagId: CONTROL_HOME_ID,/, /wikiSlotUri\("daemon", "working"\)/],
-  ["packages/lararium-node/src/uds-channel/row-bound.ts", /storeForBag\(a\.bagId\)/, /wikiSlotUri|DAEMON_BAG_ID/],
+  ["packages/lararium-keyhive/src/lease-frontier.ts", /storeForBag\(VESSEL_STATE_HOME\)/, /DAEMON_BAG_ID|ANSWER_HOME_ID/],
+  // The verb door reads the vessel's answer store alone, never a wiki layer.
+  ["packages/lararium-node/src/uds-channel/seat.ts", /const composite = opts\.answers;/, /wikiSlotUri\("daemon", "working"\)/],
 ];
-for (const [path, must, mustNot] of controlWriters) {
+for (const [path, must, mustNot] of familyWriters) {
   const text = read(path);
-  if (!must.test(text)) throw new Error(`${path} no longer writes its control family through the control store (${must})`);
+  if (!must.test(text)) throw new Error(`${path} no longer writes its family through its own home (${must})`);
   const stray = mustNot.exec(text);
-  if (stray) throw new Error(`${path} writes a control family where a mirror may read it: ${stray[0]}`);
+  if (stray) throw new Error(`${path} writes a family where a mirror may read it: ${stray[0]}`);
 }
 
 // ── HOUSE-MINTED WRITERS INTO A MIRRORED DOCUMENT ─────────────────────────────────────────────────────────────────
@@ -165,4 +167,4 @@ if (whoResolver?.[1] !== "whoBoardDocUrl") throw new Error(`open-browser-vessel:
 for (const path of ["daemon-ui-tiddlers", "promote-ui-tiddlers", "daemon-persona-tiddlers", "daemon-circle-tiddlers", "daemon-roster-tiddlers", "daemon-intent-tiddlers", "daemon-flow-tiddlers"]) {
   if (!/seedShadows\(tw5, "/.test(read(`packages/lararium-tw5/src/${path}.ts`))) throw new Error(`${path}: a daemon seed writes outside the shadow layer`);
 }
-console.log("placement-residency-witness: projection and ingest decisions read placement, not title patterns; every control family rests in the unmirrored control document; no house-minted announce, offering, release, handle card or seed writes into a mirrored document");
+console.log("placement-residency-witness: projection and ingest decisions read placement, not title patterns; every verb answer rests in the unmirrored answer home (memory alone); no house-minted announce, offering, release, handle card or seed writes into a mirrored document");

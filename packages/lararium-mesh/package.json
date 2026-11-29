@@ -432,9 +432,9 @@
       "import": "./dist/content-key-lineage.js",
       "types": "./dist/content-key-lineage.d.ts"
     },
-    "./control-home": {
-      "import": "./dist/control-home.js",
-      "types": "./dist/control-home.d.ts"
+    "./answer-home": {
+      "import": "./dist/answer-home.js",
+      "types": "./dist/answer-home.d.ts"
     },
     "./conviction-dial": {
       "import": "./dist/conviction-dial.js",

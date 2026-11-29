@@ -19,7 +19,7 @@
 
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { daemonFaceCanonBag, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
-import { standControlHome } from "@lararium/mesh/control-home";
+import { vesselStandingOf } from "@lararium/mesh/answer-home";
 import { floorCidToMount } from "@lararium/mesh/floor-pin";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { type Repo, type AutomergeUrl } from "@lararium/mesh/automerge";
@@ -130,8 +130,8 @@ export async function openBrowserDaemonVm(
       return repo.create<LarDoc>(emptyLarDoc());
     }
   })();
-  // ── The vessel's control document, named by the daemon document (`control-home`) ──
-  const controlHandle = await standControlHome(repo, daemonHandle);
+  // ── The vessel's standing (`answer-home`): open, locked or faceless, read once for this composition ──
+  const standing = await vesselStandingOf(repo);
   // ── Persona doc handle (same find-or-create) — the one VM tends both bags ────
   const personaHandle = await (async () => {
     try {
@@ -153,7 +153,7 @@ export async function openBrowserDaemonVm(
   // The wrapper IS the shore — host pieces + find-or-create daemonHandle; the lifecycle and the
   // whole result surface (DaemonVmCore) live once in the core. Return it directly, no re-spread.
   return openDaemonVmCore(host, {
-    repo, daemonHandle, controlHandle, recipe: daemonRecipe, grants, coreHash,
+    repo, daemonHandle, standing, recipe: daemonRecipe, grants, coreHash,
     ...(personaHandle ? { personaHandle } : {}),
     ...(personaBagId  ? { personaBagId }  : {}),
     ...(pluginCids?.length ? { pluginCids } : {}),

@@ -4,7 +4,7 @@
  *
  * The worker attaches the daemon wiki's working layer through the real `operatorDaemonOptions` boot; the host
  * composite then mounts the document the worker's own binding resolver names. A verdict row written through the
- * host's CONTROL store lands in the control document and in neither that working document,
+ * host's ANSWER store waits there in memory and lands in neither that working document,
  * the daemon bag nor the persona layer, with and without a persona layer on the host.
  */
 import { afterEach, describe, expect, test } from "vitest";
@@ -22,7 +22,7 @@ const teardown: Array<() => void> = [];
 afterEach(() => { while (teardown.length) { try { teardown.pop()!(); } catch { /* best-effort */ } } });
 
 describe("daemon VM host composite working binding", () => {
-  test.each([false, true])("a verdict row written on the host's control store lands in the control document, never the worker's working document (persona layer on the host: %s)", async (seated) => {
+  test.each([false, true])("a verdict row written on the host's answer store waits there, never in the worker's working document (persona layer on the host: %s)", async (seated) => {
     const st = await standFoundedIsland(teardown);
     const opts = operatorDaemonOptions({ daemonAuth: st.daemonAuth } as never, { dyadReading: () => "clear" });
     const kh = await opts.verifierFactory!(st.ctx);
@@ -50,7 +50,7 @@ describe("daemon VM host composite working binding", () => {
       },
     };
     const core = openDaemonVmCore(host, {
-      repo: st.vesselRepo, daemonHandle: st.daemonHandle, controlHandle: st.vesselRepo.create<LarDoc>(emptyLarDoc()),
+      repo: st.vesselRepo, daemonHandle: st.daemonHandle, standing: null,
       ...(personaHandle ? { personaHandle, personaBagId: "lar:///ha.ka.ba/personas/test" } : {}),
       recipe: { wikiSlug: "daemon" }, grants: { islandUrl: st.daemonHandle.url }, coreHash: null,
       workerScriptUrl: new URL("file:///unused-fake-worker"),
@@ -73,12 +73,11 @@ describe("daemon VM host composite working binding", () => {
 
     const requestId = `host-row-${seated}`;
     const title = `${OUTCOME_URI_PREFIX}${requestId}`;
-    await core.control.put({ tiddler: { title, "request-id": requestId, verb: "nexus-kapae", status: "done", "input-digest": "digest-1" } }, { kind: "lares-verb", requestId });
+    await core.answers.put({ tiddler: { title, "request-id": requestId, verb: "nexus-kapae", status: "done", "input-digest": "digest-1" } }, { kind: "lares-verb", requestId });
     const hostWorking = await st.vesselRepo.find<LarDoc>(answer.workingUrl as AutomergeUrl);
-    expect(core.controlHandle.doc()?.tiddlers[title], "the verdict row rests in the control document").toBeDefined();
     expect(hostWorking.doc()?.tiddlers[title], "the verdict row reached the mirrored working document").toBeUndefined();
     expect(st.daemonHandle.doc()?.tiddlers[title]).toBeUndefined();
     expect(personaHandle?.doc()?.tiddlers[title]).toBeUndefined();
-    expect((await core.control.get(title))?.tiddler).toMatchObject({ "request-id": requestId });
+    expect((await core.answers.get(title))?.tiddler, "the verdict row waits in the answer store").toMatchObject({ "request-id": requestId });
   }, 60_000);
 });

@@ -15,7 +15,7 @@ import { VESSEL_STATE_HOME, vesselStateStoreOf } from "../src/vessel-state.js";
 const NEXUS = "a".repeat(64);
 
 describe("the floor pin rests in the vessel's fixed-title state", () => {
-  test("RED: the pin titles under the secret home, never under bags/control", () => {
+  test("RED: the pin titles under the secret home", () => {
     expect(VESSEL_STATE_HOME).toBe(SECRET_HOME_ID);
     expect(FLOOR_PIN_PREFIX.startsWith(`${SECRET_HOME_ID}/`)).toBe(true);
     expect(FLOOR_PIN_PREFIX.startsWith(`${bagUri("control")}/`)).toBe(false);

@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { memoryControlStore } from "./control-store-fixture.js";
+import { memoryAnswerStore } from "./answer-store-fixture.js";
 import { CompositeStore, NoWorkingLayerRefusal } from "@lararium/mesh/composite-store";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
@@ -65,8 +65,8 @@ describe("a write into the daemon's own wiki without a working layer", () => {
     const { daemon, daemonBag, tw5, options } = stand();
     const registry = new VerbTable();
     registry.register("tiddler-put", makeTiddlerPutReactor(options));
-    const control = memoryControlStore();
-    const dispatcher = new VerbDispatcher({ daemonVm: tw5 as unknown as TW5Engine, daemon, control, registry });
+    const control = memoryAnswerStore();
+    const dispatcher = new VerbDispatcher({ daemonVm: tw5 as unknown as TW5Engine, daemon, answers: control, registry });
     const landed = new Promise<void>((resolve) => {
       control.subscribe((change) => { if (change.title === `${OUTCOME_URI_PREFIX}meme-no-working`) resolve(); });
     });

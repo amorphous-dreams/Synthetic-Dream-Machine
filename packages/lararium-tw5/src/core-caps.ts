@@ -35,8 +35,8 @@ import { VerbTable } from "./verb-dispatcher.js";
 /** The daemon VM surface the orchestrator drives (node + browser both satisfy it). */
 export interface VesselDaemonVm {
   workerEa:       Promise<void>;
-  /** The vessel's control document as a store (`control-home`): the durable mailbox parks here. */
-  control:        CompositeStore;
+  /** The vessel's answer store (`answer-home`): the verdict rows and effect rows its island hands across, in memory. */
+  answers:        CompositeStore;
   mountMainVerbs: (registry: VerbTable) => void;
   resolveBinding: BindingResolver;
 }

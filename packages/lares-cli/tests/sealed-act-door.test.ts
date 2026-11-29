@@ -55,7 +55,6 @@
  *       `handleIndex` alone; the custody door's own act frame refuses each.
  *                                 control: an act of the place (`petname.set`) keeps the custody door's frame
  */
-import { controlStoreOf } from "@lararium/mesh/control-home";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import type { Socket } from "node:net";
@@ -80,6 +79,7 @@ import { sealedActVia } from "../src/sealed-act-door.js";
 import { sendCustodyFrame } from "../src/custody-door.js";
 import { carryOwnName, clearOwnName, makeFleetDeclarationStore, makeFleetPetnameStore, readFleetSelves } from "../src/daemon-persona-store.js";
 import { loadHandleBook, saveHandleBook, sealedDeclarationStore, sealedPetnameStore } from "../src/sealed-records.js";
+import { answersFor } from "../../lararium-node/tests/answer-fixture.js";
 
 vi.setConfig({ testTimeout: 180_000, hookTimeout: 180_000 });
 
@@ -133,7 +133,7 @@ async function standVessel(opts: { unlocked: boolean; table?: (act: string, args
   const composite = new CompositeStore();
   composite.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID), writable: true, defaultWritable: false });
   composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(workingHandle, wikiSlotUri("daemon", "working")), writable: true });
-  const seat = makeUdsSeat({ controlHandle: daemonHandle, control: controlStoreOf(daemonHandle), claim, repo, placeVerb: () => {},
+  const seat = makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo, placeVerb: () => {},
     sessionActs: { names: SESSION_ACTS, run: async (act, args) => ({ ...(await door.act(act, args)) }) },
     sessions: { anchorNow: async () => PLACE, open: async ({ faceRef }) => {
       const ordinal = Number(/^h(\d+)$/.exec(faceRef)?.[1] ?? NaN);
