@@ -36,7 +36,6 @@ function memoryAdapter(): StorageAdapterInterface & { readonly bytes: Map<string
     async removeRange(prefix) { for (const key of [...bytes.keys()]) if (starts(key, prefix)) bytes.delete(key); },
   };
 }
-const unsettled = Symbol("unsettled");
 
 describe("a save the holder refused names the holder's refusal and its cause", () => {
   it("`save-unsealed` reaches onHeld with the refusal and the cause the door gave", async () => {
