@@ -1175,9 +1175,9 @@ prune_rev_tags() {
 }
 # THE FLOOR TAKES IMAGE BUILDS TOO (mandate/floor-gate-1, operator Q4). An image build writes as much as a test battery (the
 # box's docker held ~54G, 22G of it build cache, the night the VHD died), so it takes the floor like any run: it takes
-# tools/battery.sh's door, waits until `floor-run.mjs --admit` reads headroom (C: bytes against the disk floor, the load
+# tools/battery.sh's door, waits until `bench-run.mjs --admit` reads headroom (C: bytes against the disk floor, the load
 # against the cores; no count of runs stands), and holds its own run lock (`.floor/run-<pid>.lock`) for the build. A build
-# already inside a held run (a kukulu run under tools/floor-run.mjs) runs on: tools/floor-lock.mjs reads an ancestor's lock
+# already inside a held run (a kukulu run under tools/bench-run.mjs) runs on: tools/bench-lock.mjs reads an ancestor's lock
 # off the kernel's table. With no host node to read the table or the headroom, it takes its run lock unread. After each build
 # the build CACHE prunes (`docker builder prune --all`): cache only, never an image, so the kept revision tags still back
 # `lares rite kukulu rollback=` (the image before) and `rollback=<rev>`.
@@ -1187,7 +1187,7 @@ floor_take() {
   f_door=$(bash "$HERE/battery.sh" --lock-path 2>/dev/null) || f_door=""
   f_dir=$(bash "$HERE/battery.sh" --floor-dir 2>/dev/null) || f_dir=""
   [ -n "$f_door" ] && [ -n "$f_dir" ] || die "build refuses: the floor lock reads nowhere (bash $HERE/battery.sh --lock-path failed); set an absolute LARES_BATTERY_LOCK"
-  if command -v node >/dev/null 2>&1 && node "$HERE/floor-lock.mjs" --held >/dev/null 2>&1; then
+  if command -v node >/dev/null 2>&1 && node "$HERE/bench-lock.mjs" --held >/dev/null 2>&1; then
     printf 'lares-container: the floor already stands held by this run; the image builds inside it\n' >&2; return 0
   fi
   # Probe every open in a subshell first: under a POSIX sh (dash), a failing redirection on the special builtin `exec` exits the
@@ -1199,7 +1199,7 @@ floor_take() {
   # The door holds one admission read at a time (flock decides); the headroom read's pace only spaces its reads.
   flock 8 || die "build refuses: flock on the floor lock $f_door failed"
   if command -v node >/dev/null 2>&1; then
-    node "$HERE/floor-run.mjs" --admit "$f_dir" "$$" 4 || { exec 8>&-; die "build refuses: the floor's headroom read failed"; }
+    node "$HERE/bench-run.mjs" --admit "$f_dir" "$$" 4 || { exec 8>&-; die "build refuses: the floor's headroom read failed"; }
   fi
   exec 7>"$f_dir/run-$$.lock" || die "build refuses: the floor $f_dir cannot open here; an image builds only on the floor"
   flock -n 7 || die "build refuses: flock on $f_dir/run-$$.lock failed"
@@ -1820,7 +1820,7 @@ keeper_commit_lei() { # $1 = the revision, $2 = the branch whose kukulu lei lice
     differs) kl_bench_said="the bench verdict over another tree (annotated)"
       printf 'lares-container: name-successor --lei: the bench verdict at %s names another revision or tree than %s (keeper-lei-bench-differs); an annotation, never a gate: the live raise judges\n' "$kl_bench" "$kl_rev" >&2 ;;
     *) kl_bench_said="no bench verdict (annotated)"
-      printf 'lares-container: name-successor --lei: no bench verdict rests over %s at %s (keeper-lei-bench-unread); an annotation, never a gate: the live raise judges (the floor writes one: node tools/floor-run.mjs -- node tools/bench-gate.mjs --verdict %s)\n' "$kl_rev" "$kl_bench" "$kl_bench" >&2 ;;
+      printf 'lares-container: name-successor --lei: no bench verdict rests over %s at %s (keeper-lei-bench-unread); an annotation, never a gate: the live raise judges (the floor writes one: node tools/bench-run.mjs -- node tools/bench-gate.mjs --verdict %s)\n' "$kl_rev" "$kl_bench" "$kl_bench" >&2 ;;
   esac
   # CI DEMOTES TO ANNOTATION: where gh answers, its conclusion rides beside the vest (a red one prints loudly); a gh absent or a
   # GitHub unreachable reads `unread`, and neither blocks.

@@ -281,21 +281,23 @@ describe("the repo radius seats the seal merge driver in the clone's shared git 
     try { return execFileSync("git", ["-C", root, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); }
     catch { return null; }
   };
+  const sealRow = (r: { id: string }): boolean => r.id.startsWith("git.merge-driver");
+  const sealRow2 = (id: string): boolean => id.startsWith("git.merge-driver");
   const configBytes = (root: string): string => readFileSync(join(root, ".git", "config"), "utf8");
 
   it("the carrier declares both driver keys as repo items", () => {
-    const rows = declared(REPO).repo.filter((s) => s.kind === "git-config");
+    const rows = declared(REPO).repo.filter((s) => s.kind === "git-config" && String(s["key"]).startsWith("merge.mem-seal."));
     expect(rows.map((s) => [s["key"], s["value"]])).toEqual([["merge.mem-seal.name", NAME], ["merge.mem-seal.driver", DRIVER]]);
   });
 
   it("a scratch clone reads drift unset; tend sets both keys; a second tend changes nothing", async () => {
     const root = clone();
     const l = ledger();
-    const before = read(repoItems(root), l).filter((r) => r.host === "git");
+    const before = read(repoItems(root), l).filter((r) => r.host === "git" && sealRow(r));
     expect(before.map((r) => r.state)).toEqual(["drift", "drift"]);
     expect(before.every((r) => /unset/.test(r.detail))).toBe(true);
     const r1 = await tend(repoItems(root), l);
-    expect(r1.set.sort()).toEqual(["git.merge-driver", "git.merge-driver-name"]);
+    expect(r1.set.filter(sealRow2).sort()).toEqual(["git.merge-driver", "git.merge-driver-name"]);
     expect(git(root, "config", "--local", "--get", "merge.mem-seal.driver")).toBe(DRIVER);
     expect(git(root, "config", "--local", "--get", "merge.mem-seal.name")).toBe(NAME);
     const bytes = configBytes(root);
@@ -304,7 +306,7 @@ describe("the repo radius seats the seal merge driver in the clone's shared git 
     expect(r2.set).toEqual([]);
     expect(r2.generation).toBeNull();
     expect(configBytes(root)).toBe(bytes);
-    const after = r2.rows.filter((r) => r.host === "git");
+    const after = r2.rows.filter((r) => r.host === "git" && sealRow(r));
     expect(after.map((r) => [r.state, r.touched])).toEqual([["aligned", false], ["aligned", false]]);
   });
 
@@ -345,7 +347,7 @@ describe("the repo radius seats the seal merge driver in the clone's shared git 
     const root = clone();
     const show = (rel: string): string | null => { try { return execFileSync("git", ["-C", root, "show", `:${rel}`], { encoding: "utf8" }); } catch { return null; } };
     execFileSync("git", ["-C", root, "add", "-A"]);
-    const rows = read(repoItems(root, declared(root, show), show, { staged: true }), ledger(), indexReader(root)).filter((r) => r.host === "git");
+    const rows = read(repoItems(root, declared(root, show), show, { staged: true }), ledger(), indexReader(root)).filter((r) => r.host === "git" && sealRow(r));
     expect(rows.map((r) => r.state)).toEqual(["absent", "absent"]);
   });
 
@@ -355,7 +357,7 @@ describe("the repo radius seats the seal merge driver in the clone's shared git 
       mkdirSync(join(root, dirname(rel)), { recursive: true });
       writeFileSync(join(root, rel), readFileSync(join(REPO, rel), "utf8"));
     }
-    const rows = read(repoItems(root), ledger()).filter((r) => r.host === "git");
+    const rows = read(repoItems(root), ledger()).filter((r) => r.host === "git" && sealRow(r));
     expect(rows.map((r) => r.state)).toEqual(["absent", "absent"]);
   });
 
@@ -400,6 +402,42 @@ describe("the home radius", () => {
     expect(toml).toContain('persistence = "save-all"');
     expect(toml).not.toContain("max_bytes");
     expect(JSON.parse(readFileSync(join(h.native, ".copilot/settings.json"), "utf8"))).toEqual({ commandHistoryMaxSize: 1000, model: "m" });
+  });
+
+  it("the bench guard rides the home tend: PreToolUse(Bash) runs the hook at the main clone, and a second tend writes nothing", async () => {
+    const root = clone();
+    const h = homes();
+    const l = ledger();
+    await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l);
+    const settings = JSON.parse(readFileSync(join(h.native, ".claude/settings.json"), "utf8")) as { hooks: Record<string, Array<{ matcher?: string; hooks: Array<{ command: string; args?: string[] }> }>> };
+    const bash = settings.hooks["PreToolUse"]!.filter((g) => g.matcher === "Bash").flatMap((g) => g.hooks);
+    expect(bash).toContainEqual(expect.objectContaining({ command: "node", args: [`${root}/packages/lares-cli/.claude-plugin/hooks/lares-bench-guard-hook.mjs`] }));
+    expect(JSON.stringify(settings)).not.toContain("floor-guard");
+    const before = readFileSync(join(h.native, ".claude/settings.json"), "utf8");
+    expect((await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l)).wrote).toEqual([]);
+    expect(readFileSync(join(h.native, ".claude/settings.json"), "utf8")).toBe(before);
+  });
+
+  it("the bench guard rides Codex and Copilot too: each host's pre-command hook seats the thin adapter at the main clone, and a second tend writes nothing", async () => {
+    const root = clone();
+    const h = homes();
+    const l = ledger();
+    writeFileSync(join(h.native, ".codex/config.toml"), `model = "m"\n\n[[hooks.PreToolUse]]\n\n[[hooks.PreToolUse.hooks]]\ntype = "command"\ncommand = "mine.sh"\n`);
+    await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l);
+    const toml = readFileSync(join(h.native, ".codex/config.toml"), "utf8");
+    expect(toml).toContain(`command = "${root}/packages/lares-cli/.claude-plugin/hooks/lares-bench-guard-codex-hook.mjs"`);
+    expect(toml).toContain('command = "mine.sh"');
+    const copilot = JSON.parse(readFileSync(join(h.native, ".copilot/hooks/lares.json"), "utf8"));
+    expect(copilot).toEqual({ version: 1, hooks: { preToolUse: [{ type: "command", bash: `${root}/packages/lares-cli/.claude-plugin/hooks/lares-bench-guard-copilot-hook.mjs`, timeoutSec: 10 }] } });
+    const before = [toml, JSON.stringify(copilot)];
+    expect((await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l)).wrote).toEqual([]);
+    expect([readFileSync(join(h.native, ".codex/config.toml"), "utf8"), JSON.stringify(JSON.parse(readFileSync(join(h.native, ".copilot/hooks/lares.json"), "utf8")))]).toEqual(before);
+    // The rows stand in the carrier, and each adapter script is executable (Codex and Copilot run the path itself).
+    for (const id of ["codex.bench-guard-hook", "copilot.bench-guard-hook"]) {
+      const row = declared(REPO).home.find((s) => s.id === id)!;
+      expect(row).toMatchObject({ kind: id.startsWith("codex") ? "toml-hook" : "copilot-hook", timeout: 10 });
+      expect(statSync(join(REPO, String(row["script"]))).mode & 0o111).not.toBe(0);
+    }
   });
 
   it("hooks and the bin link aim at the main clone, and a tend converges", async () => {
@@ -689,8 +727,9 @@ describe("the home radius", () => {
     const first = read(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l);
     expect(OWNED.map((id) => first.find((x) => x.id === id)!.state)).toEqual(["aligned", "aligned", "aligned"]);
     await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l);
-    expect(existsSync(join(h.native, ".copilot/hooks/lares.json"))).toBe(false);
-    expect(readFileSync(join(h.native, ".codex/config.toml"), "utf8")).not.toContain("hooks");
+    // Only the bench guard's own hooks stand in the Codex and Copilot hook files; no stray file or block rides beside them.
+    expect(JSON.stringify(JSON.parse(readFileSync(join(h.native, ".copilot/hooks/lares.json"), "utf8")).hooks)).not.toContain("lares-stray");
+    expect(readFileSync(join(h.native, ".codex/config.toml"), "utf8")).not.toMatch(/hooks\.(?!PreToolUse)/);
   });
 
   it("Codex: a block that shares an undeclared house hook with another command reads foreign, never stripped", () => {

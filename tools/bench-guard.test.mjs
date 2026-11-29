@@ -1,4 +1,4 @@
-// floor-guard's table: a spirit's light checks (typecheck, syntax, named tool tests, one package's named vitest files) run;
+// bench-guard's table: a spirit's light checks (typecheck, syntax, named tool tests, one package's named vitest files) run;
 // a paced verb (builds, installs, whole suites, e2e, the battery) refuses with the floor's cure; reads, data words and the
 // main thread pass. mandate/floor-gate-1; the-spirits-see-their-work (operator, 2026-11-28).
 import { test } from 'node:test';
@@ -8,10 +8,10 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { heavyVerb, decide, isSubAgent, REASON_HEAD, MAX_FILES, VESSEL } from './floor-guard.mjs';
+import { heavyVerb, decide, isSubAgent, REASON_HEAD, MAX_FILES, VESSEL } from './bench-guard.mjs';
 
 // A workspace root (a pnpm-workspace.yaml stands there) and one package inside it: a bare script reads its cwd.
-const WS = mkdtempSync(join(tmpdir(), 'floor-guard-ws-'));
+const WS = mkdtempSync(join(tmpdir(), 'bench-guard-ws-'));
 writeFileSync(join(WS, 'pnpm-workspace.yaml'), "packages:\n  - 'packages/*'\n");
 const PKG = join(WS, 'packages/lararium-node');
 mkdirSync(PKG, { recursive: true });
@@ -48,8 +48,8 @@ const REFUSE = [
   ['provision --existing', 'node tools/provision-worktree.mjs --existing .worktrees/x'],
   ['the bench gate', 'node tools/bench-gate.mjs'],
   ['the battery legs', 'node tools/battery-legs.mjs --legs build'],
-  ['the floor runner itself', 'node tools/floor-run.mjs -- pnpm build'],
-  ['the floor gate', 'node tools/floor-gate.mjs abc123 land=true'],
+  ['the bench runner itself', 'node tools/bench-run.mjs -- pnpm build'],
+  ['the landing door', 'node tools/door.mjs abc123 land=true'],
   ['the battery', 'bash tools/battery.sh pnpm -r build'],
   ['witness-all by path', './tools/witness-all.sh --fast'],
   ['tree-clean-witness over the e2e sets', 'bash tools/tree-clean-witness.sh'],
@@ -81,11 +81,11 @@ const ADMIT = [
   ['a focused tsc exec (--noEmit writes nothing)', 'pnpm -C packages/lares-cli exec tsc --noEmit -p tsconfig.typecheck.json'],
   ['npx tsc --noEmit', 'npx tsc --noEmit -p tsconfig.tests.json'],
   ['bare tsc --noEmit, incremental off', 'tsc --noEmit --incremental false -p tsconfig.json'],
-  ['a syntax check', 'node --check tools/floor-guard.mjs'],
+  ['a syntax check', 'node --check tools/bench-guard.mjs'],
   ['a syntax check of a paced tool (reads it, runs none of it)', 'node --check tools/provision-worktree.mjs'],
   ['node --test over a named tool file', 'node --test tools/stash-guard.test.mjs'],
-  ['node --test over two named tool files', 'node --test tools/floor-guard.test.mjs tools/guards-teach.test.mjs'],
-  ['node --test with a name pattern', 'node --test --test-name-pattern heavy tools/floor-guard.test.mjs'],
+  ['node --test over two named tool files', 'node --test tools/bench-guard.test.mjs tools/guards-teach.test.mjs'],
+  ['node --test with a name pattern', 'node --test --test-name-pattern heavy tools/bench-guard.test.mjs'],
   ['node --test under timeout', 'timeout 600 node --test tools/x.test.mjs'],
   ['npx vitest over named files', 'npx vitest run tests/a.test.ts tests/b.test.ts'],
   ['a filtered vitest exec over a named file', 'pnpm --filter @lararium/node exec vitest run tests/x.test.ts'],
@@ -145,21 +145,21 @@ test('RED: the harness marks a sub-agent by agent_id alone; agent_type without a
   assert.equal(isSubAgent({ agent_id: '' }), false);
 });
 
-test('decide refuses a sub-agent paced verb naming the floor cure (floor-run over the command, floor-gate for a landing) and the light runs; the familiar passes', () => {
+test('decide refuses a sub-agent paced verb naming the floor cure (bench-run over the command, door for a landing) and the light runs; the familiar passes', () => {
   const out = decide(SUB);
   assert.equal(out.refuse, true);
   assert.ok(out.reason.startsWith(REASON_HEAD));
-  assert.match(out.reason, /pono: .*join a wave .*lares msg .*node tools\/floor-run\.mjs -- pnpm test · in: \/w/s);
-  assert.match(out.reason, /node tools\/floor-gate\.mjs <sha> land=true/);
+  assert.match(out.reason, /pono: .*join a wave .*lares msg .*node tools\/bench-run\.mjs -- pnpm test · in: \/w/s);
+  assert.match(out.reason, /node tools\/door\.mjs <sha> land=true/);
   assert.match(out.reason, /your own eyes: .*typecheck.*node --test tools\/<file>\.test\.mjs.*vitest run/);
   assert.equal(decide(MAIN).refuse, false);
   assert.equal(decide({ ...SUB, tool_input: { command: 'git status' } }).refuse, false);
-  assert.equal(decide({ ...SUB, tool_input: { command: 'node --test tools/floor-guard.test.mjs' } }).refuse, false);
+  assert.equal(decide({ ...SUB, tool_input: { command: 'node --test tools/bench-guard.test.mjs' } }).refuse, false);
   assert.equal(decide({ ...SUB, cwd: PKG, tool_input: { command: 'npx vitest run tests/a.test.ts' } }).refuse, false);
 });
 
 test('RED: the hook process exits 2 for a sub-agent heavy verb, 0 for the main thread, and fails closed only for a sub-agent', () => {
-  const script = fileURLToPath(new URL('./floor-guard.mjs', import.meta.url));
+  const script = fileURLToPath(new URL('./bench-guard.mjs', import.meta.url));
   const run = (stdin) => spawnSync(process.execPath, [script], { input: stdin, encoding: 'utf8' });
   const refused = run(JSON.stringify(SUB));
   assert.equal(refused.status, 2);
@@ -169,10 +169,34 @@ test('RED: the hook process exits 2 for a sub-agent heavy verb, 0 for the main t
   assert.equal(run('{ not json, pnpm test').status, 0);
 });
 
-test('RED: settings.json wires floor-guard beside stash-guard on PreToolUse(Bash)', async () => {
-  const { readFileSync } = await import('node:fs');
-  const settings = JSON.parse(readFileSync(fileURLToPath(new URL('../.claude/settings.json', import.meta.url)), 'utf8'));
+test('RED: the bench guard reaches every session: the home hook script stands, and the checkout\'s own hook path runs it', async () => {
+  const { existsSync, readFileSync } = await import('node:fs');
+  const at = (rel) => fileURLToPath(new URL(`../${rel}`, import.meta.url));
+  // THE HOME ROW's seating rides packages/lares-cli/tests/reality-tunnel.test.ts (the hook script path it names); here the script stands.
+  assert.ok(existsSync(at('packages/lares-cli/.claude-plugin/hooks/lares-bench-guard-hook.mjs')));
+  // THE CHECKOUT'S OWN ENTRY stands beside stash-guard; every script it names stands.
+  const settings = JSON.parse(readFileSync(at('.claude/settings.json'), 'utf8'));
   const commands = settings.hooks.PreToolUse.filter((h) => h.matcher === 'Bash').flatMap((h) => h.hooks.map((x) => x.command));
   assert.ok(commands.some((c) => c.includes('tools/stash-guard.mjs')));
-  assert.ok(commands.some((c) => c.includes('tools/floor-guard.mjs')));
+  for (const c of commands) { const script = /tools\/[\w.-]+\.mjs/.exec(c)?.[0]; assert.ok(script && existsSync(at(script)), c); }
+});
+
+test('the home hook hands a call to the checkout\'s bench guard, and passes where the project carries none', async () => {
+  const hook = fileURLToPath(new URL('../packages/lares-cli/.claude-plugin/hooks/lares-bench-guard-hook.mjs', import.meta.url));
+  const { guardFor } = await import(hook);
+  const repo = mkdtempSync(join(tmpdir(), 'bench-guard-home-'));
+  mkdirSync(join(repo, 'tools'), { recursive: true });
+  mkdirSync(join(repo, 'a', 'b'), { recursive: true });
+  writeFileSync(join(repo, 'tools', 'bench-guard.mjs'), "let r='';process.stdin.on('data',(c)=>{r+=c});process.stdin.on('end',()=>{process.stderr.write('stub saw '+JSON.parse(r).tool_input.command);process.exit(2)});\n");
+  assert.equal(guardFor('', join(repo, 'a', 'b')), join(repo, 'tools', 'bench-guard.mjs'));
+  assert.equal(guardFor(repo, '/'), join(repo, 'tools', 'bench-guard.mjs'));
+  const elsewhere = mkdtempSync(join(tmpdir(), 'bench-guard-none-'));
+  assert.equal(guardFor('', elsewhere), null);
+  const call = JSON.stringify({ agent_id: 'a1', tool_input: { command: 'pnpm build' }, cwd: join(repo, 'a') });
+  const env = { ...process.env, CLAUDE_PROJECT_DIR: '' };
+  const r = spawnSync(process.execPath, [hook], { input: call, encoding: 'utf8', env });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /stub saw pnpm build/);
+  const passes = spawnSync(process.execPath, [hook], { input: JSON.stringify({ tool_input: { command: 'pnpm build' }, cwd: elsewhere }), encoding: 'utf8', env });
+  assert.equal(passes.status, 0);
 });

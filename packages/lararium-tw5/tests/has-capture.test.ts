@@ -16,7 +16,7 @@ function fakeEngine() {
     enqueue: async (t, s, b) => void (calls.enqueue.push([t, s]), calls.branches.push(b)),
     tick: async () => (calls.tick++, 0),
     recover: async () => (calls.recover++, 0),
-    stats: () => ({ depth: 0, failures: 0, spilled: 0, deadLettered: 0 }),
+    stats: () => ({ depth: 0, failures: 0, spilled: 0, deadLettered: 0, held: 0 }),
     compactIfDrained: async () => {},
     dispose: () => void calls.dispose++,
   };
@@ -46,7 +46,7 @@ describe("hasCapture — the capture cap inside a causal island", () => {
     expect(f.calls.tick).toBeGreaterThanOrEqual(2);
 
     // the OUT post shore emits a coalesced telemetry:frame through ctx.post
-    f.firePost()!({ stats: { depth: 3, failures: 0, spilled: 0, deadLettered: 0 }, gate: { depth: 8, maxWaitMs: 2000, maxDepth: 64, maxRetries: 5, backoffBaseMs: 100, backoffMaxMs: 5000 }, rev: 1 });
+    f.firePost()!({ stats: { depth: 3, failures: 0, spilled: 0, deadLettered: 0, held: 0 }, gate: { depth: 8, maxWaitMs: 2000, maxDepth: 64, maxRetries: 5, backoffBaseMs: 100, backoffMaxMs: 5000 }, rev: 1 });
     expect(posted).toHaveLength(1);
     const frame = posted[0] as { listenable: string; payload: Record<string, number> };
     expect(frame.listenable).toBe(TELEMETRY_FRAME);

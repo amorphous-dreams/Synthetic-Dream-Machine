@@ -1,7 +1,7 @@
 /**
  * floor-test-kit — TheFloorTestNeverSeesItsFloor: a test of the floor runs hermetic against temp locks and injected
  * readings, whatever floor runs it (the bench gate's tool-tests leg runs these files INSIDE a live floor run, beside
- * every other tool test, on a loaded and niced box). The floor's own tests (battery, floor-lock, floor-run) share the two
+ * every other tool test, on a loaded and niced box). The floor's own tests (battery, bench-lock, bench-run) share the two
  * helpers here, so one tested definition holds each law.
  *
  *   exited(child)        the child's exit code, read off the child's OWN RECORD first. A bare `child.on('exit')` hung

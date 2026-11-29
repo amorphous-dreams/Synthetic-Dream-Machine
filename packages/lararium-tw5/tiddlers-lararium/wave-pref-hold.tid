@@ -1,0 +1,5 @@
+title: $:/config/lares/wave/hold
+type: text/plain
+caption: yes holds every wave (engine.wave.steers control=hold writes it), no lets them run
+
+no

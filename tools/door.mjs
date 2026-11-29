@@ -1,19 +1,18 @@
 #!/usr/bin/env node
 /**
- * floor-gate — THE LANDING DOOR: one ref proved on the floor over develop, its verdict written where the rite reads it, and
+ * door — THE LANDING DOOR: one ref proved on the floor over develop, its verdict written where the rite reads it, and
  * develop moved to it only when every step reads clean. It replaces the hand-rebuilt landing script (the night one printed
  * LANDED over a failed push, its pipe hiding the exit): every exit here reads as a spawn status, in code, never shell plumbing.
  *
- *   node tools/floor-gate.mjs <ref> [tier=small|whole] [whole=<pkg,...>] [land=true] [ticket=<id>]
+ *   node tools/door.mjs <ref> [tier=small|whole] [whole=<pkg,...>] [land=true]
  *
  *   <ref>     the branch or commit to prove (resolved in the floor's checkout: `spirit/x`, `origin/spirit/x`, a sha)
  *   tier      small (the default): the lane's touched test files per package, the door tool suites, the holder's pytest pair;
  *             whole: the bench gate's full floor plus what the ticket rule owes. Both share ONE plan (tools/bench-gate.mjs `plan`)
  *   whole     packages run whole beside the tier (a slug, `lares-cli`, or its dir, `packages/lares-cli`), comma-joined
  *   land      true pushes HEAD:develop once every step reads clean and develop still stands where the bench merged it
- *   ticket    the floor ticket the run receipts under (floor-run's `--ticket`: its sha dedupe and ledger lines)
  *
- * HOW IT RUNS: the door never re-implements the floor. It hands itself to `tools/floor-run.mjs --ref <ref>`, which admits the run
+ * HOW IT RUNS: the door never re-implements the floor. It hands itself to `tools/bench-run.mjs --ref <ref>`, which admits the run
  * by measured headroom, adds an ephemeral worktree at the ref, provisions it, and runs THIS file (the floor's own copy, never the
  * lane's) inside it with `--inside`; the bench goes away after, green, red or stopped. Inside, in order:
  *   fetch       `git fetch origin develop`; develop's sha now names the base every later read compares against
@@ -40,19 +39,19 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PACKAGES, TIERS, checkOwes, plan, runGate, scratchEnv, touchedPackages, verdictOf } from "./bench-gate.mjs";
-import { requireFloor } from "./floor-lock.mjs";
+import { requireFloor } from "./bench-lock.mjs";
 import { owes as floorOwes } from "./floor-owes.mjs";
 import { surfaceValue } from "./house-canon.mjs";
 import { readWeights } from "./unit-weights.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
-const FLOOR_RUN = fileURLToPath(new URL("./floor-run.mjs", import.meta.url));
-export const USAGE = "usage: node tools/floor-gate.mjs <ref> [tier=small|whole] [whole=<pkg,...>] [land=true] [ticket=<id>]";
-const KEYS = new Set(["tier", "whole", "land", "ticket"]);
+const BENCH_RUN = fileURLToPath(new URL("./bench-run.mjs", import.meta.url));
+export const USAGE = "usage: node tools/door.mjs <ref> [tier=small|whole] [whole=<pkg,...>] [land=true]";
+const KEYS = new Set(["tier", "whole", "land"]);
 
-/** Reads the door's words: `{ ref, tier, whole: [pkg dirs], land, ticket, inside }`. Throws a usage fault by name. */
+/** Reads the door's words: `{ ref, tier, whole: [pkg dirs], land, inside }`. Throws a usage fault by name. */
 export function parseArgs(argv, packages = PACKAGES) {
-  const out = { ref: "", tier: "small", whole: [], land: false, ticket: "", inside: false };
+  const out = { ref: "", tier: "small", whole: [], land: false, inside: false };
   for (const a of argv) {
     if (a === "--inside") { out.inside = true; continue; }
     const m = /^([a-z]+)=(.*)$/.exec(a);
@@ -61,7 +60,6 @@ export function parseArgs(argv, packages = PACKAGES) {
     if (!KEYS.has(k)) throw new Error(`unknown key ${k}= (the door takes ${[...KEYS].join("=, ")}=)`);
     if (k === "tier") { if (!TIERS.includes(v)) throw new Error(`tier=${v}: name one of ${TIERS.join(", ")}`); out.tier = v; }
     if (k === "land") { if (v !== "true" && v !== "false") throw new Error(`land=${v}: name true or false`); out.land = v === "true"; }
-    if (k === "ticket") out.ticket = v;
     if (k === "whole") {
       for (const w of v.split(",").map((x) => x.trim()).filter(Boolean)) {
         const dir = packages.find((d) => d === w || d.split("/").pop() === w);
@@ -74,10 +72,10 @@ export function parseArgs(argv, packages = PACKAGES) {
   return out;
 }
 
-/** The words the floor runs: floor-run's `--ref` bench around this file's own `--inside` run. */
-export function floorCommand(opts, { node = process.execPath, self = SELF, floorRun = FLOOR_RUN } = {}) {
+/** The words the floor runs: bench-run's `--ref` bench around this file's own `--inside` run. */
+export function floorCommand(opts, { node = process.execPath, self = SELF, floorRun = BENCH_RUN } = {}) {
   const inner = [`tier=${opts.tier}`, ...(opts.whole.length ? [`whole=${opts.whole.join(",")}`] : []), ...(opts.land ? ["land=true"] : [])];
-  return [floorRun, ...(opts.ticket ? ["--ticket", opts.ticket] : []), "--ref", opts.ref, "--", node, self, "--inside", ...inner];
+  return [floorRun, "--ref", opts.ref, "--", node, self, "--inside", ...inner];
 }
 
 /** The one spawn every step and every git read rides: `{ status, stdout, stderr }`, a signal or a spawn fault reading status 1.
@@ -229,13 +227,13 @@ export function rerunAlone({ step, first, sh, cwd, envFor, say = console.log }) 
   const kind = rerunKind(step);
   const failing = kind ? failingOf(kind, `${first.stdout}\n${first.stderr}`, cwd) : [];
   if (!failing.length) {
-    if (kind) say(`floor-gate: ${step.name} read red and its log named no failing file or case, so no rerun can aim; the red stands`);
+    if (kind) say(`door: ${step.name} read red and its log named no failing file or case, so no rerun can aim; the red stands`);
     return { code: first.status || 1, files: [], assertion: assertionOf(`${first.stdout}\n${first.stderr}`) };
   }
   const spawns = rerunSpawns(kind, step, failing);
   const at = (f) => (step.cwd && step.cwd !== "." ? `${step.cwd}/${f}` : f);
   const files = spawns.flatMap((s) => s.label).map(at);
-  say(`floor-gate: ${step.name} read red; rerunning only the failing ${kind === "pytest" ? "cases" : "files"} alone, once: ${files.join(", ")}`);
+  say(`door: ${step.name} read red; rerunning only the failing ${kind === "pytest" ? "cases" : "files"} alone, once: ${files.join(", ")}`);
   for (const s of spawns) {
     const r = sh(s.cmd, s.args, { cwd, env: envFor(), capture: true });
     const log = `${r.stdout}\n${r.stderr}`;
@@ -243,11 +241,11 @@ export function rerunAlone({ step, first, sh, cwd, envFor, say = console.log }) 
     const none = s.node && r.status === 0 && passedOf(log) === 0;
     if (r.status !== 0 || none) {
       const assertion = none ? "the rerun ran no test (its name pattern matched none)" : assertionOf(log) || `exit ${r.status}, no assertion line printed`;
-      say(`floor-gate: ${step.name} red alone (${[s.cmd, ...s.args].join(" ")}): ${assertion}`);
+      say(`door: ${step.name} red alone (${[s.cmd, ...s.args].join(" ")}): ${assertion}`);
       return { code: r.status || 1, files, assertion };
     }
   }
-  say(`floor-gate: ${step.name} green alone; reran-alone: ${files.join(", ")}`);
+  say(`door: ${step.name} green alone; reran-alone: ${files.join(", ")}`);
   return { code: 0, files, assertion: "" };
 }
 
@@ -335,9 +333,9 @@ export function gate({ root, tier = "small", whole = [], land = false, sh = real
   const read = moved ? { ...r, code: 1, line: `BENCH GATE REFUSES: the tracked tree moved under the gate · ${r.secs} s` } : r;
   if (moved) say(read.line);
   let verdict = null, file = "";
-  try { verdict = verdictOf(read, { rev, tree }); } catch (e) { say(`floor-gate: no verdict: ${e.message}`); }
-  if (verdict && house) { file = verdictPath(house, rev); write(file, JSON.stringify(verdict)); say(`floor-gate: verdict over ${rev.slice(0, 12)} written to ${file}`); }
-  else if (verdict) say("floor-gate: no LARES_HOUSE named (the environment or ~/.lares/lares-surface.env), so the verdict stays unwritten and the rite reads none");
+  try { verdict = verdictOf(read, { rev, tree }); } catch (e) { say(`door: no verdict: ${e.message}`); }
+  if (verdict && house) { file = verdictPath(house, rev); write(file, JSON.stringify(verdict)); say(`door: verdict over ${rev.slice(0, 12)} written to ${file}`); }
+  else if (verdict) say("door: no LARES_HOUSE named (the environment or ~/.lares/lares-surface.env), so the verdict stays unwritten and the rite reads none");
   const done = (code, line, landed = false) => { say(line); return { code, line, landed, verdict, file }; };
   if (read.code !== 0) return done(1, `FLOOR GATE HOLDS: not landed, the gate refused (${read.red?.join(", ") || read.line})${redAlone.length ? ` · red alone: ${redAlone.join("; ")}` : ""}`);
   if (!land) return done(0, `FLOOR GATE HOLDS: green at ${rev.slice(0, 9)}, not landed (land=true lands)`);
@@ -345,7 +343,7 @@ export function gate({ root, tier = "small", whole = [], land = false, sh = real
   const again = git(["fetch", "-q", "origin", "develop"]);
   if (again.status !== 0) return done(1, `FLOOR GATE NOT LANDED: the re-read of develop refused (git fetch exit ${again.status}); rerun the door`);
   const now = out1(["rev-parse", "origin/develop"]);
-  if (now !== base) return done(1, `FLOOR GATE NOT LANDED: develop moved from ${base.slice(0, 9)} to ${now.slice(0, 9)} under the gate; pono: rerun the door (node tools/floor-gate.mjs <ref> ... land=true), which merges the new develop`);
+  if (now !== base) return done(1, `FLOOR GATE NOT LANDED: develop moved from ${base.slice(0, 9)} to ${now.slice(0, 9)} under the gate; pono: rerun the door (node tools/door.mjs <ref> ... land=true), which merges the new develop`);
   const pushed = git(["push", "origin", "HEAD:develop"], { capture: false });
   if (pushed.status !== 0) return done(1, `FLOOR GATE NOT LANDED: git push origin HEAD:develop exited ${pushed.status}`);
   const remote = out1(["ls-remote", "origin", "refs/heads/develop"]).split(/\s+/)[0] ?? "";
@@ -355,15 +353,15 @@ export function gate({ root, tier = "small", whole = [], land = false, sh = real
 
 if (process.argv[1] === SELF) {
   let opts;
-  try { opts = parseArgs(process.argv.slice(2)); } catch (e) { console.error(`floor-gate: ${e.message}\n${USAGE}`); process.exit(2); }
+  try { opts = parseArgs(process.argv.slice(2)); } catch (e) { console.error(`door: ${e.message}\n${USAGE}`); process.exit(2); }
   if (!opts.inside) {
-    // THE FLOOR runs it: floor-run admits by headroom, stands the --ref bench, runs this file inside it and passes the exit through.
+    // THE FLOOR runs it: bench-run admits by headroom, stands the --ref bench, runs this file inside it and passes the exit through.
     const r = spawnSync(process.execPath, floorCommand(opts), { stdio: "inherit" });
     process.exit(r.status ?? 1);
   }
-  requireFloor("floor-gate.mjs", process.argv.slice(2));
+  requireFloor("door.mjs", process.argv.slice(2));
   const top = realSh("git", ["rev-parse", "--show-toplevel"], { cwd: process.cwd(), capture: true });
-  if (top.status !== 0) { console.error("floor-gate: --inside runs in the bench worktree floor-run stands; this directory stands in no checkout"); process.exit(2); }
+  if (top.status !== 0) { console.error("door: --inside runs in the bench worktree bench-run stands; this directory stands in no checkout"); process.exit(2); }
   const root = top.stdout.trim();
   const weightsFile = join(root, "tools/unit-weights.json");
   const r = gate({ root, tier: opts.tier, whole: opts.whole, land: opts.land, ...(existsSync(weightsFile) ? { weights: readWeights(weightsFile) } : {}) });

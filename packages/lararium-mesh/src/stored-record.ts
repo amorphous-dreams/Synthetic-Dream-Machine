@@ -11,12 +11,13 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/stored-value
  */
 
-import { ImmutableString } from "@automerge/automerge";
+import { ImmutableString, getConflicts } from "@automerge/automerge";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { mutableLarRecord } from "./base-doc.js";
 import { isPlainMap, isPrototypeKey, isWrappedString, plainValue, type StoredLarRecord, type WrappedLarRecord } from "./stored-value.js";
 import { assertStorableTitle } from "./title-law.js";
-import { formOf, spliceMembers, vmValue, type MemberList } from "./field-form.js";
+import { formOf, isContainer, parseStructure, spliceItems, spliceMembers, structureKind, vmValue, type MemberList } from "./field-form.js";
+import { canonicalJson } from "./field-form-structure.js";
 import { VerbRefusal } from "./verb-refusal.js";
 
 /** The code a `__proto__` key refuses under, wherever it arrives: a field key here, a doc's bytes at the shore. */
@@ -49,10 +50,29 @@ export function storedValue(value: unknown): unknown {
   return value;
 }
 
-/** A field in the form `$tw.Tiddler` holds it (`field-form.ts`), whatever form the hand sent; a wrapped scalar unwraps first. */
+/**
+ * A field in the form `$tw.Tiddler` holds it (`field-form.ts`), whatever form the hand sent; a wrapped scalar unwraps first.
+ * A structure's text (`application/json`, a dictionary) reads as its container where the text parses as the type's data, and
+ * stays the sent string where it does not (a register, one step down the gradient).
+ */
 function vmField(fields: Record<string, unknown>, key: string, raw: unknown): unknown {
   const form = formOf(fields, key);
+  if (form === "structure") return parseStructure(structureKind(fields)!, raw) ?? (isWrappedString(raw) ? raw.val : raw);
   return form === "instant" || form === "members" ? vmValue(key, isWrappedString(raw) ? raw.val : raw) : raw;
+}
+
+/** One stored container edited in place to read `next`: a list by its items (each compared whole), a map by its keys. */
+function editStructure(stored: unknown, next: Record<string, unknown> | unknown[]): void {
+  if (Array.isArray(next)) {
+    spliceItems(stored as unknown as MemberList, next, (item) => canonicalJson(item), plainValue, storedValue);
+    return;
+  }
+  const map = stored as Record<string, unknown>;
+  for (const key of Object.keys(map)) if (!Object.hasOwn(next, key)) delete map[key];
+  for (const [key, item] of Object.entries(next)) {
+    if (Object.hasOwn(map, key) && canonicalJson(plainValue(map[key])) === canonicalJson(item)) continue;
+    map[key] = storedValue(item);
+  }
 }
 
 /**
@@ -82,8 +102,19 @@ export function storedFields(fields: Record<string, unknown>): unknown {
 export function writeField(target: Record<string, unknown>, fields: Record<string, unknown>, key: string, raw: unknown, based: boolean): void {
   const next = vmField(fields, key, raw);
   const stored = target[key];
-  if (based && formOf(fields, key) === "members" && Array.isArray(next) && Array.isArray(stored)) {
+  const form = formOf(fields, key);
+  // A KEY STILL IN CONFLICT (a losing container the fold left standing) assigns whole: the assignment supersedes every op the
+  // writer saw at its base, so a member the writer removed never returns from the loser, and a container the writer never saw
+  // stays a concurrent op for the fold to take in.
+  const contested = based && (form === "members" || form === "structure") && Object.keys((getConflicts(target as never, key as never) as object | undefined) ?? {}).length > 1;
+  if (based && !contested && form === "members" && Array.isArray(next) && Array.isArray(stored)) {
     spliceMembers(stored as unknown as MemberList, next.map(String), plainValue, storedValue);
+    return;
+  }
+  // A STRUCTURE edits its stored container in place, key by key or item by item, on the same terms as members: only where the
+  // writer named a base, and only where the stored value and the next one are the same kind of container.
+  if (based && !contested && form === "structure" && isContainer(next) && isContainer(stored) && Array.isArray(next) === Array.isArray(stored)) {
+    editStructure(stored, next);
     return;
   }
   target[key] = storedValue(Array.isArray(next) ? [...next] : next);

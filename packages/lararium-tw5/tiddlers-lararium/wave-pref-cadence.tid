@@ -1,0 +1,5 @@
+title: $:/config/lares/wave/cadence
+type: text/plain
+caption: seconds between the wave loop's ticks, and a wave's longest wait
+
+60

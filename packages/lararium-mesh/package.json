@@ -684,6 +684,10 @@
       "import": "./dist/genesis-intake.js",
       "types": "./dist/genesis-intake.d.ts"
     },
+    "./git-nalu": {
+      "import": "./dist/git-nalu.js",
+      "types": "./dist/git-nalu.d.ts"
+    },
     "./hand-lineage": {
       "import": "./dist/hand-lineage.js",
       "types": "./dist/hand-lineage.d.ts"

@@ -32,6 +32,7 @@ const DOORS: Readonly<Record<string, string>> = {
   "packages/lararium-mesh/src/stored-value.ts": "the read door",
   "packages/lararium-mesh/src/stored-record.ts": "the write door",
   "packages/lararium-mesh/src/automerge-doc-store.ts": "the shore: it merges a hand's record into the document field by field, inside the change",
+  "packages/lararium-mesh/src/automerge-doc-store/fold.ts": "the shore's fold shard: it reads a change's base view to ask whether a field stood absent before two vessels created it",
 };
 
 /** A file whose flagged lines stand outside the law, with the reason and the exact count. */

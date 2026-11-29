@@ -1,4 +1,4 @@
-// floor-run — one metered heavy run admitted by headroom: bytes decide the stop, the receipt lands in the ledger (or mirror).
+// bench-run — one metered heavy run admitted by headroom: bytes decide the stop, the receipt lands in the ledger (or mirror).
 // RED-FIRST: written by floor-warden#2 (mandate/floor-gate-1), run by the familiar.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,11 +7,11 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { admits, awaitAdmission, benchCommand, coresOf, headroom, meteredRun, othersOf, parseArgs, remainingOf, removeBench, reserve, stopVerdict, sweepGone, verdictOf, BENCH_GB, DEFAULT_BUDGET_GB, STOPPED_EXIT } from './floor-run.mjs';
+import { admits, awaitAdmission, benchCommand, coresOf, headroom, meteredRun, othersOf, parseArgs, remainingOf, removeBench, reserve, stopVerdict, sweepGone, verdictOf, BENCH_GB, DEFAULT_BUDGET_GB, STOPPED_EXIT } from './bench-run.mjs';
 import { writeFileSync } from 'node:fs';
 import { exited, floorEnv } from './floor-test-kit.mjs';
 
-const TOOL = fileURLToPath(new URL('./floor-run.mjs', import.meta.url));
+const TOOL = fileURLToPath(new URL('./bench-run.mjs', import.meta.url));
 const G = 1024 ** 3;
 const scratchEnv = () => { const d = mkdtempSync(join(tmpdir(), 'floor-run-')); return { d, env: floorEnv(join(d, 'lock'), { LARES_BIN: '/nonexistent/lares' }) }; };
 
@@ -24,9 +24,10 @@ test('RED: the stop verdict reads bytes alone: past the budget, under the floor,
 });
 
 test('RED: parseArgs takes the command after --, the 4G default budget, and refuses a bad budget or a missing command', () => {
-  const o = parseArgs(['--ticket', 'a@1234567', '--', 'pnpm', 'build']);
+  const o = parseArgs(['--holder', 'hoao', '--', 'pnpm', 'build']);
   assert.deepEqual(o.command, ['pnpm', 'build']);
-  assert.equal(o.ticket, 'a@1234567');
+  assert.equal(o.holder, 'hoao');
+  assert.throws(() => parseArgs(['--ticket', 'a@1234567', '--', 'x']), /unknown argument --ticket/); // the ticket ledger burned
   assert.equal(o.budgetGb, DEFAULT_BUDGET_GB);
   assert.equal(DEFAULT_BUDGET_GB, 4);
   assert.throws(() => parseArgs(['pnpm', 'build']), /after --/);
@@ -55,17 +56,15 @@ test('RED: a green run reports its code; a red one reads RED', async () => {
   assert.equal(verdictOf(red), 'RED');
 });
 
-test('RED: the CLI re-enters the door, runs, and receipts TAKE then DONE in the mirror, keyed by the run, while the doors stand dark', () => {
+test('RED: the CLI re-enters the door, runs, and names its verdict line keyed by the run; no ledger file lands', () => {
   const { d, env } = scratchEnv();
-  const r = spawnSync(process.execPath, [TOOL, '--ticket', 'lane-a@abcdef012', '--holder', 'test-familiar', '--', 'bash', '-c', 'echo inside; exit 0'], { encoding: 'utf8', env });
+  const r = spawnSync(process.execPath, [TOOL, '--holder', 'test-familiar', '--', 'bash', '-c', 'echo inside; exit 0'], { encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /inside/);
   const key = /battery: holding the box, run (\d+)/.exec(r.stderr)?.[1];
   assert.ok(key, r.stderr);
   assert.match(r.stderr, new RegExp(`floor: GREEN run=${key} wrote=`));
-  const log = readFileSync(join(d, '.floor', 'queue.log'), 'utf8').trim().split('\n');
-  assert.match(log[0], new RegExp(`^TAKE lane-a@abcdef012 test-familiar c-free=\\S+ run=${key}$`));
-  assert.match(log[1], new RegExp(`^DONE lane-a@abcdef012 GREEN wrote=\\S+ c-drop=\\S+ run=${key} · exit 0 · bash -c echo inside; exit 0$`));
+  assert.ok(!existsSync(join(d, '.floor', 'queue.log')));
 });
 
 test('RED: the CLI passes the command code through, refuses usage with 2, and exits 64 where the door cannot open', () => {

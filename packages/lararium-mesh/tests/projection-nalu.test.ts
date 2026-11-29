@@ -25,6 +25,47 @@ function manualGate(onFlush: (rev: number) => void) {
 }
 
 describe("CoalesceGate", () => {
+  test("SELF-CLOCK: a promise-returning crest holds the flight; marks during it ride ONE next crest", async () => {
+    const flushes: number[] = [];
+    let release: () => void = () => {};
+    let armed = 0;
+    let pending: Fire = null;
+    const gate = new CoalesceGate({
+      windowMs: 10,
+      onFlush: (rev) => { flushes.push(rev); return new Promise<void>((r) => { release = r; }); },
+      setTimer: (fn) => { armed++; pending = fn; return 1 as unknown as ReturnType<typeof setTimeout>; },
+      clearTimer: () => {},
+    });
+    const crest = () => { const fn = pending; pending = null; fn?.(); };
+    gate.mark(); crest();
+    expect(flushes).toEqual([1]);
+    gate.mark(); gate.mark();                // the source moves during the flight
+    expect(armed).toBe(1);                   // no second window arms while the crest flies
+    release(); await new Promise((r) => setTimeout(r, 0));
+    expect(armed).toBe(2);                   // the settle arms one window for the waiting marks
+    crest();
+    expect(flushes).toEqual([1, 2]);         // one more crest, reading the newest source
+  });
+
+  test("SELF-CLOCK: a rejected crest reaches onError and the gate keeps working", async () => {
+    const errors: number[] = [];
+    let pending: Fire = null;
+    const gate = new CoalesceGate({
+      windowMs: 10,
+      onFlush: () => Promise.reject(new Error("red crest")),
+      onError: (_e, rev) => errors.push(rev),
+      setTimer: (fn) => { pending = fn; return 1 as unknown as ReturnType<typeof setTimeout>; },
+      clearTimer: () => {},
+    });
+    const crest = () => { const fn = pending; pending = null; fn?.(); };
+    gate.mark(); crest();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(errors).toEqual([1]);
+    gate.mark(); crest();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(errors).toEqual([1, 2]);
+  });
+
   test("a burst of marks collapses to ONE flush (newest-wins), rev monotone across waves", () => {
     const flushes: number[] = [];
     const { gate, crest } = manualGate((rev) => flushes.push(rev));

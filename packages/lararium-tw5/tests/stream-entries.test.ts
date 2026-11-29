@@ -46,9 +46,11 @@ describe("a stream's titles", () => {
     expect(noteFault("  ")).toBe("note-needed");
   });
 
-  test("an address names an entity or one instance", () => {
+  test("an address names an entity, one instance or a repository's branch", () => {
     for (const ok of ["lares-alpha", "lares-alpha#00003", "skein#1"]) expect(isAddress(ok), ok).toBe(true);
     for (const bad of ["Lares Alpha", "lares-alpha#", "a#b#c", ""]) expect(isAddress(bad), bad).toBe(false);
+    for (const ok of ["github.com/amorphous-dreams/Synthetic-Dream-Machine@develop", "github.com/o/r@spirit/collapse5"]) expect(isAddress(ok), ok).toBe(true);
+    for (const bad of ["github.com/o/r", "github.com/o@develop", "github.com/o/r@", "github.com/o/r@a b"]) expect(isAddress(bad), bad).toBe(false);
   });
 });
 
@@ -84,6 +86,21 @@ describe("the log graph", () => {
     // Seen reads direct naming alone, never a walk: a reply to the reply leaves y unseen.
     expect(inboxOf([y, indirect], [y, indirect, reply], "lares-alpha#3")).toEqual(["y"]);
     expect(addressedTo(null, "lares-alpha#3")).toBe(false);
+  });
+
+  test("a repository branch reads as an address; its inbox holds the heads no entry of any stream names in re (git-nalu)", () => {
+    const repo = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
+    expect(isAddress(repo)).toBe(true);
+    for (const bad of ["github.com/owner@develop", "github.com/o/r", "Host/o/r@b", "host/o/r@b", "github.com/o/r@"]) expect(isAddress(bad), bad).toBe(false);
+    // a group's subgroup and a port read too (wave.mjs derives both from a self-hosted origin)
+    for (const ok of ["git.example.org/group/sub/game@main", "git.example.org:2222/o/r@main"]) expect(isAddress(ok), ok).toBe(true);
+    const head = entry("h", "skein#1", { to: repo });
+    const other = entry("o", "skein#2", { to: `${repo.slice(0, -"develop".length)}main` });
+    const verdict = entry("v", "lares-alpha#00001", { to: "skein#1", re: ["h"] });
+    expect(inboxOf([head, other], [head, other], repo)).toEqual(["h"]);
+    // the verdict names the head from the wave runner's stream: no stream writes as the repository, so any naming reads seen
+    expect(inboxOf([head, other, verdict], [head, other, verdict], repo)).toEqual([]);
+    expect(addressedTo(repo, "skein")).toBe(false);
   });
 });
 

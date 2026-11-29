@@ -1,4 +1,4 @@
-// floor-lock — the tool wall reads the kernel's lock table: inside the floor where an ancestor holds a run's own lock.
+// bench-lock — the tool wall reads the kernel's lock table: inside the floor where an ancestor holds a run's own lock.
 // RED-FIRST: written by floor-warden#2 (mandate/floor-gate-1), run by the familiar.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,14 +7,14 @@ import { mkdirSync, mkdtempSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ancestry, flocksOf, floorHeld, floorRefusal, heldRun, runLocks, runStatus, statusText, requireFloor, FLOOR_EXIT } from './floor-lock.mjs';
+import { ancestry, flocksOf, floorHeld, floorRefusal, heldRun, runLocks, runStatus, statusText, requireFloor, FLOOR_EXIT } from './bench-lock.mjs';
 import { spawn } from 'node:child_process';
 import { existsSync, symlinkSync } from 'node:fs';
 import { exited, floorEnv, gone, FLOOR_MARKS } from './floor-test-kit.mjs';
 
 const TOOLS = fileURLToPath(new URL('.', import.meta.url));
 const BATTERY = join(TOOLS, 'battery.sh');
-const dir = () => mkdtempSync(join(tmpdir(), 'floor-lock-'));
+const dir = () => mkdtempSync(join(tmpdir(), 'bench-lock-'));
 
 /** A fixture /proc: pids with parents, and a locks table. */
 function fakeProc(d, parents, locks) {
@@ -46,12 +46,12 @@ test('RED: held where an ancestor holds a FLOCK on the lock inode; unheld for a 
   assert.equal(floorHeld({ lock: join(d, 'absent'), pid: 30, proc: fakeProc(join(d, 'e'), parents, '') }), false);
 });
 
-test('RED: requireFloor refuses with exit 64 and the floor-run cure; passes where held', () => {
+test('RED: requireFloor refuses with exit 64 and the bench-run cure; passes where held', () => {
   const said = []; let code = null;
   const env = floorEnv(join(dir(), 'lock'));
   requireFloor('bench-gate.mjs', ['--base', 'x'], { env, held: () => false, exit: (c) => { code = c; }, say: (s) => said.push(s) });
   assert.equal(code, FLOOR_EXIT);
-  assert.match(said.join('\n'), /pono: node tools\/floor-run\.mjs -- node tools\/bench-gate\.mjs --base x/);
+  assert.match(said.join('\n'), /pono: node tools\/bench-run\.mjs -- node tools\/bench-gate\.mjs --base x/);
   assert.equal(requireFloor('bench-gate.mjs', [], { env, held: () => true, exit: () => { throw new Error('exited'); } }), true);
   assert.match(floorRefusal('provision-worktree.mjs'), /^floor: refused/);
 });
@@ -59,9 +59,9 @@ test('RED: requireFloor refuses with exit 64 and the floor-run cure; passes wher
 test('RED: a real battery run reads as held inside, and --held reads unheld outside', () => {
   const lock = join(dir(), 'lock');
   const env = floorEnv(lock);
-  const inside = spawnSync('bash', [BATTERY, process.execPath, join(TOOLS, 'floor-lock.mjs'), '--held'], { encoding: 'utf8', env });
+  const inside = spawnSync('bash', [BATTERY, process.execPath, join(TOOLS, 'bench-lock.mjs'), '--held'], { encoding: 'utf8', env });
   assert.equal(inside.status, 0, inside.stderr);
-  const outside = spawnSync(process.execPath, [join(TOOLS, 'floor-lock.mjs'), '--held'], { encoding: 'utf8', env });
+  const outside = spawnSync(process.execPath, [join(TOOLS, 'bench-lock.mjs'), '--held'], { encoding: 'utf8', env });
   assert.equal(outside.status, 1);
 });
 
@@ -80,7 +80,7 @@ test('RED: the heavy CLIs refuse outside the floor (64, naming the cure) and the
   const node = (args) => spawnSync(process.execPath, args, { encoding: 'utf8', env, cwd: join(TOOLS, '..') });
   const gate = node([join(TOOLS, 'bench-gate.mjs')]);
   assert.equal(gate.status, FLOOR_EXIT, gate.stderr);
-  assert.match(gate.stderr, /pono: node tools\/floor-run\.mjs -- node tools\/bench-gate\.mjs/);
+  assert.match(gate.stderr, /pono: node tools\/bench-run\.mjs -- node tools\/bench-gate\.mjs/);
   assert.equal(node([join(TOOLS, 'bench-gate.mjs'), '--list']).status, 0);
   const prov = node([join(TOOLS, 'provision-worktree.mjs'), join(dir(), 'wt')]);
   assert.equal(prov.status, FLOOR_EXIT, prov.stderr);
@@ -97,7 +97,7 @@ test('RED: the shim takes the floor around the compose build, prunes the build c
   assert.ok(take > -1 && take < build && build < prune && prune < give, 'floor_take -> compose build -> prune_build_cache -> floor_give');
   assert.match(shim, /prune_build_cache\(\) \{\n\s+if docker builder prune --all --force/);
   assert.doesNotMatch(shim.slice(shim.indexOf('prune_build_cache() {'), shim.indexOf('build_image() {')), /docker (image|system) prune|docker rmi/);
-  assert.match(shim, /node "\$HERE\/floor-lock\.mjs" --held/);
+  assert.match(shim, /node "\$HERE\/bench-lock\.mjs" --held/);
 });
 
 // THE NESTED-TAKE DEADLOCK (2026-11-25): battery.sh runs `flock 9`, and flock(1) locks the shell's open file from a CHILD that
@@ -118,10 +118,10 @@ test('RED: held where /proc/locks names a gone flock(1) pid but an ancestor hold
   assert.equal(floorHeld({ lock, pid: 30, proc }), false);
 });
 
-test('RED: a nested take under floor-run never waits on itself: floor-run -> battery.sh, floor-run -> floor-run, both run at once', () => {
+test('RED: a nested take under bench-run never waits on itself: bench-run -> battery.sh, bench-run -> bench-run, both run at once', () => {
   const lock = join(dir(), 'lock');
   const env = floorEnv(lock, { LARES_BIN: '/nonexistent/lares' });
-  const RUN = join(TOOLS, 'floor-run.mjs');
+  const RUN = join(TOOLS, 'bench-run.mjs');
   // The timeout guards a hang only (the deadlock waited forever); the verdict reads the exit and the output.
   const viaBattery = spawnSync(process.execPath, [RUN, '--', 'bash', BATTERY, 'echo', 'nested-battery-ran'], { encoding: 'utf8', env, timeout: 60_000 });
   assert.equal(viaBattery.status, 0, viaBattery.stderr);
@@ -132,7 +132,7 @@ test('RED: a nested take under floor-run never waits on itself: floor-run -> bat
   assert.equal(viaRun.status, 0, viaRun.stderr);
   assert.match(viaRun.stdout, /nested-run-ran/);
   assert.equal((viaRun.stderr.match(/battery: waiting for headroom/g) ?? []).length, 1, 'one take, never a second wait');
-  // The familiar's step 1 shape: a heavy CLI under floor-run passes the wall (its own usage refusal, never the floor's 64).
+  // The familiar's step 1 shape: a heavy CLI under bench-run passes the wall (its own usage refusal, never the floor's 64).
   const wall = spawnSync(process.execPath, [RUN, '--', process.execPath, join(TOOLS, 'provision-worktree.mjs'), '--existing', join(dir(), 'nowhere')], { encoding: 'utf8', env, timeout: 60_000 });
   assert.notEqual(wall.status, 64, wall.stderr);
   assert.doesNotMatch(wall.stderr, /floor: refused/);
@@ -183,7 +183,7 @@ test('RED: three real batteries hold three runs at once; each reads its own run,
   const d = dir(); const lock = join(d, '.battery.lock');
   const env = floorEnv(lock);
   const marks = ['a', 'b', 'c'].map((n) => join(d, n)), rel = join(d, 'rel');
-  const hold = (mark) => `touch ${mark}; node ${join(TOOLS, 'floor-lock.mjs')} --run > ${mark}.tmp && mv ${mark}.tmp ${mark}.run; while [ ! -e ${rel} ]; do :; done`;
+  const hold = (mark) => `touch ${mark}; node ${join(TOOLS, 'bench-lock.mjs')} --run > ${mark}.tmp && mv ${mark}.tmp ${mark}.run; while [ ! -e ${rel} ]; do :; done`;
   const kids = marks.map((m) => spawn('bash', [BATTERY, 'bash', '-c', hold(m)], { env, stdio: 'ignore', detached: true }));
   try {
   for (const m of marks) { await until(m); await until(`${m}.run`); }
@@ -192,7 +192,7 @@ test('RED: three real batteries hold three runs at once; each reads its own run,
   assert.equal(new Set(keys).size, 3, 'three runs, three keys, each reading its own');
   // Each key names its battery shell: the shell that spawned the run.
   kids.forEach((k, i) => assert.equal(keys[i], String(k.pid)));
-  const status = spawnSync(process.execPath, [join(TOOLS, 'floor-lock.mjs'), '--status'], { encoding: 'utf8', env }).stdout;
+  const status = spawnSync(process.execPath, [join(TOOLS, 'bench-lock.mjs'), '--status'], { encoding: 'utf8', env }).stdout;
   for (const key of keys) assert.match(status, new RegExp(`^run ${key} held by pid \\d+`, 'm'));
   writeFileSync(rel, '');
   for (const k of kids) assert.equal(await exited(k), 0);
@@ -207,7 +207,7 @@ test('RED: a nested take inside a run runs at once, never waiting on itself, wit
   try {
   await until(inA);
   // This battery takes its own run; the nested battery inside it reads that run held by its ancestor and runs at once.
-  const r = spawnSync('bash', [BATTERY, 'bash', BATTERY, 'node', join(TOOLS, 'floor-lock.mjs'), '--run'], { encoding: 'utf8', env, timeout: 60_000 });
+  const r = spawnSync('bash', [BATTERY, 'bash', BATTERY, 'node', join(TOOLS, 'bench-lock.mjs'), '--run'], { encoding: 'utf8', env, timeout: 60_000 });
   assert.equal(r.status, 0, r.stderr);
   const key = /holding the box, run (\d+)/.exec(r.stderr)?.[1];
   assert.ok(key, r.stderr);
@@ -222,7 +222,7 @@ test('RED: a nested take inside a run runs at once, never waiting on itself, wit
 // THE GATE HUNG HERE (2026-11-26, 50 minutes at 0% CPU inside a floor run's tool-tests leg). Measured: the two-batteries
 // case wrote its release once and never reached its `finally`; no later case began. It awaited the first holder's exit and
 // only then listened for the second's, which had already gone on the loaded box, and node:test keeps a file alive for a
-// pending case while another stands queued. Nothing rode down from the live floor: the lock descriptor stops at floor-run
+// pending case while another stands queued. Nothing rode down from the live floor: the lock descriptor stops at bench-run
 // (node marks it close-on-exec) and no floor mark stands in the environment. RED-FIRST: written by ahi-loa#1, run by the familiar.
 test('RED: exited() answers for a child that has already gone: the event fired with no listener, the record still reads', async () => {
   const child = spawn('true', [], { stdio: 'ignore' });

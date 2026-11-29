@@ -26,7 +26,7 @@
  */
 
 import type { LarTiddlerRecord } from "./tiddler-store.js";
-import { readValue } from "./field-form.js";
+import { readFields } from "./field-form.js";
 
 /** Automerge marks its immutable scalar with a registered symbol, so the mark reads the same across
  *  every loaded copy of the library (`instanceof` would not). */
@@ -181,7 +181,7 @@ export function plainRecord(record: StoredLarRecord): LarTiddlerRecord {
   const fields = plainValue(ownEntry(raw, "tiddler") ?? {}) as Record<string, unknown>;
   // THE VM FORM (`field-form.ts`): an instant reads as a `Date`, a members field as TW5's list invariant holds it (a member
   // two writers both inserted reads once, at its first place), the values `$tw.Tiddler` holds.
-  for (const key of Object.keys(fields)) fields[key] = readValue(key, fields[key]);
+  readFields(fields);
   const tiddler = Object.freeze(fields as LarTiddlerRecord["tiddler"]);
   return Object.freeze(meta !== undefined
     ? { tiddler, meta: Object.freeze(plainValue(meta) as NonNullable<LarTiddlerRecord["meta"]>) }

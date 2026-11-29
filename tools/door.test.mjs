@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { REGEN, VERDICT_KIND } from "./bench-gate.mjs";
-import { assertionOf, failingOf, floorCommand, gate, houseRoot, parseArgs, rerunKind, rerunSpawns, verdictPath } from "./floor-gate.mjs";
+import { assertionOf, failingOf, floorCommand, gate, houseRoot, parseArgs, rerunKind, rerunSpawns, verdictPath } from "./door.mjs";
 
 const BASE = "b".repeat(40), HEAD = "a".repeat(40), TREE = "c".repeat(40), MOVED = "d".repeat(40);
 const PLAN = [
@@ -156,8 +159,9 @@ test("commit-build commits what the build wrote, and nothing where it wrote noth
 
 test("parseArgs: the ref, the tier, whole by slug or dir, land; faults name themselves", () => {
   const pk = ["packages/lares-cli", "tests"];
-  assert.deepEqual(parseArgs(["spirit/x"], pk), { ref: "spirit/x", tier: "small", whole: [], land: false, ticket: "", inside: false });
-  assert.deepEqual(parseArgs(["abc", "tier=whole", "whole=lares-cli,tests", "land=true", "ticket=t1"], pk), { ref: "abc", tier: "whole", whole: ["packages/lares-cli", "tests"], land: true, ticket: "t1", inside: false });
+  assert.deepEqual(parseArgs(["spirit/x"], pk), { ref: "spirit/x", tier: "small", whole: [], land: false, inside: false });
+  assert.deepEqual(parseArgs(["abc", "tier=whole", "whole=lares-cli,tests", "land=true"], pk), { ref: "abc", tier: "whole", whole: ["packages/lares-cli", "tests"], land: true, inside: false });
+  assert.throws(() => parseArgs(["abc", "ticket=t1"], pk), /unknown key ticket=/); // the ticket ledger burned (nalu-landings L4)
   assert.throws(() => parseArgs([], pk), /name the ref/);
   assert.throws(() => parseArgs(["x", "tier=huge"], pk), /tier=huge/);
   assert.throws(() => parseArgs(["x", "whole=nope"], pk), /whole=nope/);
@@ -165,9 +169,9 @@ test("parseArgs: the ref, the tier, whole by slug or dir, land; faults name them
   assert.throws(() => parseArgs(["x", "y"], pk), /unknown argument y/);
 });
 
-test("floorCommand: the door hands itself to floor-run's --ref bench, never re-implementing it", () => {
-  const words = floorCommand({ ref: "spirit/x", tier: "small", whole: ["tests"], land: true, ticket: "t9" }, { node: "node", self: "/f/floor-gate.mjs", floorRun: "/f/floor-run.mjs" });
-  assert.deepEqual(words, ["/f/floor-run.mjs", "--ticket", "t9", "--ref", "spirit/x", "--", "node", "/f/floor-gate.mjs", "--inside", "tier=small", "whole=tests", "land=true"]);
+test("floorCommand: the door hands itself to bench-run's --ref bench, never re-implementing it", () => {
+  const words = floorCommand({ ref: "spirit/x", tier: "small", whole: ["tests"], land: true }, { node: "node", self: "/f/door.mjs", floorRun: "/f/bench-run.mjs" });
+  assert.deepEqual(words, ["/f/bench-run.mjs", "--ref", "spirit/x", "--", "node", "/f/door.mjs", "--inside", "tier=small", "whole=tests", "land=true"]);
 });
 
 // GENESIS FOLLOWS THE SKINS (genesis-follows#1): a skin change the door lands without a bake reads red at the parity witness, so the

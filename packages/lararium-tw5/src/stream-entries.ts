@@ -35,6 +35,10 @@ export const NOTE_MAX = 72;
 const SEGMENT = "[a-z0-9]+(?:-[a-z0-9]+)*";
 const STREAM_NAME = new RegExp(`^(${SEGMENT})#([a-z0-9]+)$`);
 const ENTITY_NAME = new RegExp(`^${SEGMENT}$`);
+/** A repository's branch, named industry-style (a Go module@version): `<host>/<owner>/<repo>@<branch>`, the branch a wave lands
+ *  on. The host carries a dot and may carry a port; the path carries two segments or more (a group's subgroup); the branch may
+ *  carry slashes (`spirit/x`). */
+const REPO_BRANCH = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::[0-9]+)?(?:\/[A-Za-z0-9._-]+){2,}@[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*$/;
 
 /** A stream's name read: its entity (the pet name) and its instance. Null where the name reads no `pet#n`. */
 export function readStream(raw: string): { readonly pet: string; readonly n: string } | null {
@@ -42,8 +46,11 @@ export function readStream(raw: string): { readonly pet: string; readonly n: str
   return match === null ? null : { pet: match[1]!, n: match[2]! };
 }
 
-/** True where a `to` names an entity (`lares-alpha`) or one instance (`lares-alpha#00003`). */
-export const isAddress = (raw: string): boolean => ENTITY_NAME.test(raw) || STREAM_NAME.test(raw);
+/** True where a `to` names a repository's branch (`github.com/<owner>/<repo>@develop`): no stream writes as it (git-nalu). */
+export const isRepoAddress = (raw: string): boolean => REPO_BRANCH.test(raw);
+
+/** True where a `to` names an entity (`lares-alpha`), one instance (`lares-alpha#00003`) or a repository's branch. */
+export const isAddress = (raw: string): boolean => ENTITY_NAME.test(raw) || STREAM_NAME.test(raw) || isRepoAddress(raw);
 
 /** The entity a stream or an address names: the pet name before any `#`. */
 export const entityOf = (name: string): string => name.split("#")[0]!;
@@ -134,6 +141,7 @@ export function chainOf(head: string, prevOf: (title: string) => string | null):
 /** True where an entry's `to` reaches the reader `me` (an instance reads its own and its entity's; an entity reads every instance's). */
 export function addressedTo(to: string | null, me: string): boolean {
   if (to === null) return false;
+  if (isRepoAddress(me)) return to === me;
   if (me.includes("#")) return to === me || to === entityOf(me);
   return to === me || entityOf(to) === me;
 }
@@ -149,7 +157,9 @@ export function writesAs(stream: string, me: string): boolean {
  */
 export function inboxOf(candidates: readonly StreamEntry[], all: readonly StreamEntry[], me: string): string[] {
   const seen = new Set<string>();
-  for (const entry of all) if (writesAs(entry.stream, me)) for (const title of entry.re) seen.add(title);
+  // A repository branch writes no stream of its own: an entry any stream names in `re` (a verdict) reads as seen.
+  const repo = isRepoAddress(me);
+  for (const entry of all) if (repo || writesAs(entry.stream, me)) for (const title of entry.re) seen.add(title);
   return candidates.filter((entry) => addressedTo(entry.to, me) && !seen.has(entry.title)).map((entry) => entry.title).sort();
 }
 

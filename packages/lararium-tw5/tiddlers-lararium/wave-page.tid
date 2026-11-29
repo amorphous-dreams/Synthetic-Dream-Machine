@@ -1,0 +1,26 @@
+title: lar:///ha.ka.ba/lararium/tw5/wave/page
+type: text/vnd.tiddlywiki
+caption: Landing waves
+
+\whitespace trim
+<p>Heads land as entries to a repository branch; the wave loop (<code>tools/wave.mjs</code>, around the git nalu) merges the queued heads onto one wave, runs the door once, and answers each head with a verdict entry. Every peer steers the waves through one act: <code>lares lar:///engine.wave.steers stream=&lt;pet&gt;#&lt;n&gt; to=&lt;address&gt; control=&lt;word&gt;</code> (hold · resume · take · finish · alone · bounce · raise · hold-raise · release-raise).</p>
+
+<h3>Preferences</h3>
+<table>
+<tr><td>tended</td><td><$text text={{{ [{$:/config/lares/wave/tended}!is[blank]else[the checkout's origin at develop]] }}}/></td></tr>
+<tr><td>cadence</td><td><$text text={{$:/config/lares/wave/cadence}}/> s</td></tr>
+<tr><td>crest k</td><td><$text text={{$:/config/lares/wave/crest-k}}/></td></tr>
+<tr><td>raise window</td><td><$text text={{{ [{$:/config/lares/wave/raise-window}!is[blank]else[none named]] }}}/></td></tr>
+<tr><td>last good</td><td><$text text={{{ [{$:/config/lares/wave/last-good}!is[blank]else[no raise has napped yet]] }}}/></td></tr>
+<tr><td>hold</td><td><$text text={{$:/config/lares/wave/hold}}/></td></tr>
+</table>
+
+<h3>Queued (each tended branch's inbox)</h3>
+<$list filter="[enlist{$:/config/lares/wave/tended}]" variable="address" emptyMessage="<em>no tended branch named; the loop tends its checkout's origin at develop</em>">
+
+<h4><$text text=<<address>>/></h4>
+<$list filter="[lares.inbox<address>]" emptyMessage="<em>no head waits</em>">
+
+<div class="lar-wave-row"><code><$text text={{!!about}}/></code> · <$text text={{!!stream}}/> · <$text text={{!!note}}/></div>
+</$list>
+</$list>

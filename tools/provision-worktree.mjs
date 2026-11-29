@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { assertDisk } from './disk-guard.mjs';
 import { wasmStampBody } from './stamp-build.mjs';
 import { treeSharedInodes } from './module-inodes.mjs';
-import { requireFloor } from './floor-lock.mjs';
+import { requireFloor } from './bench-lock.mjs';
 
 export const USAGE_EXISTING = 'usage: provision-worktree.mjs --existing <worktree>';
 export const USAGE_SOURCE_ONLY = 'usage: provision-worktree.mjs --source-only <empty-dir> [--branch <name>] [--base <ref>]';
@@ -204,14 +204,14 @@ function seatBuildInputs({ tree, run, log }) {
 
 /**
  * A SOURCE-ONLY BENCH (mandate/floor-gate-1, operator Q3): a tasked spirit edits, commits, pushes and checks its own work
- * with the light runs (tools/floor-guard.mjs: typecheck, `node --test` over named tool files, one package's named vitest
+ * with the light runs (tools/bench-guard.mjs: typecheck, `node --test` over named tool files, one package's named vitest
  * files), while builds and whole suites go through the floor; so its bench needs the tracked tree and the source tree's
  * modules: `git worktree add` (a new `branch` off `base`, default `origin/develop`, or a detached `base` with no branch named)
  * after the disk guard, then SYMLINKS to the source's `node_modules` (the root and each package's), never a copy. No
  * submodules, no install, no build: ~0.3G of source in place of ~0.5G of modules and 25-50k small files plus a whole build,
  * and no heavy write ever stands concurrent. It takes no floor lock, since it writes nothing heavy. The typecheck configs map
  * every workspace package to its `src` (tsconfig.base.json `paths`), so the linked third-party modules carry a typecheck; a
- * vitest run that imports a workspace package's dist wants a built bench (the floor: `node tools/floor-run.mjs -- node
+ * vitest run that imports a workspace package's dist wants a built bench (the floor: `node tools/bench-run.mjs -- node
  * tools/provision-worktree.mjs <dir>`).
  */
 export function provisionSourceOnly({ source = ROOT, destination, branch, base = 'origin/develop', run = defaultRun, log = console.log, guard = assertDisk }) {
@@ -224,7 +224,7 @@ export function provisionSourceOnly({ source = ROOT, destination, branch, base =
   run('git', args, source);
   const head = run('git', ['-C', destination, 'rev-parse', 'HEAD'], destination).trim();
   const linked = linkSourceModules(source, destination, log);
-  log(`SOURCE-ONLY bench at ${destination} (${branch ? `branch ${branch}` : 'detached'} off ${base}, HEAD ${head}): no submodules, no install, no build; ${linked.length} node_modules linked from the source; a spirit checks its own work (typecheck, named tool tests, named vitest files), and builds and whole suites go to the floor (node tools/floor-run.mjs -- <command>)`);
+  log(`SOURCE-ONLY bench at ${destination} (${branch ? `branch ${branch}` : 'detached'} off ${base}, HEAD ${head}): no submodules, no install, no build; ${linked.length} node_modules linked from the source; a spirit checks its own work (typecheck, named tool tests, named vitest files), and builds and whole suites go to the floor (node tools/bench-run.mjs -- <command>)`);
   return { destination, head, linked };
 }
 
@@ -244,7 +244,7 @@ export function linkSourceModules(source, destination, log = console.log) {
   if (existsSync(packages)) for (const dir of readdirSync(packages).sort()) link(join('packages', dir, 'node_modules'));
   const lock = (root) => { try { return readFileSync(join(root, 'pnpm-lock.yaml'), 'utf8'); } catch { return null; } };
   if (linked.length && lock(source) !== lock(destination)) {
-    log(`WARN: the bench's pnpm-lock.yaml differs from the source's, so its linked node_modules may read stale types; a built bench: node tools/floor-run.mjs -- node tools/provision-worktree.mjs <dir>`);
+    log(`WARN: the bench's pnpm-lock.yaml differs from the source's, so its linked node_modules may read stale types; a built bench: node tools/bench-run.mjs -- node tools/provision-worktree.mjs <dir>`);
   }
   return linked;
 }
