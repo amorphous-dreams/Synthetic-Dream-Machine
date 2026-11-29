@@ -35,6 +35,8 @@ export const NOTE_MAX = 72;
 const SEGMENT = "[a-z0-9]+(?:-[a-z0-9]+)*";
 const STREAM_NAME = new RegExp(`^(${SEGMENT})#([a-z0-9]+)$`);
 const ENTITY_NAME = new RegExp(`^${SEGMENT}$`);
+/** A repository's branch, named industry-style (a Go module@version): `<host>/<owner>/<repo>@<branch>`, the branch a wave lands on. */
+const REPO_BRANCH = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/[A-Za-z0-9._-]+){2}@[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*$/;
 
 /** A stream's name read: its entity (the pet name) and its instance. Null where the name reads no `pet#n`. */
 export function readStream(raw: string): { readonly pet: string; readonly n: string } | null {
@@ -42,8 +44,8 @@ export function readStream(raw: string): { readonly pet: string; readonly n: str
   return match === null ? null : { pet: match[1]!, n: match[2]! };
 }
 
-/** True where a `to` names an entity (`lares-alpha`) or one instance (`lares-alpha#00003`). */
-export const isAddress = (raw: string): boolean => ENTITY_NAME.test(raw) || STREAM_NAME.test(raw);
+/** True where a `to` names an entity (`lares-alpha`), one instance (`lares-alpha#00003`) or a repository's branch (`github.com/<owner>/<repo>@develop`). */
+export const isAddress = (raw: string): boolean => ENTITY_NAME.test(raw) || STREAM_NAME.test(raw) || REPO_BRANCH.test(raw);
 
 /** The entity a stream or an address names: the pet name before any `#`. */
 export const entityOf = (name: string): string => name.split("#")[0]!;

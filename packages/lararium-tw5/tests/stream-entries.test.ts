@@ -46,9 +46,11 @@ describe("a stream's titles", () => {
     expect(noteFault("  ")).toBe("note-needed");
   });
 
-  test("an address names an entity or one instance", () => {
+  test("an address names an entity, one instance or a repository's branch", () => {
     for (const ok of ["lares-alpha", "lares-alpha#00003", "skein#1"]) expect(isAddress(ok), ok).toBe(true);
     for (const bad of ["Lares Alpha", "lares-alpha#", "a#b#c", ""]) expect(isAddress(bad), bad).toBe(false);
+    for (const ok of ["github.com/amorphous-dreams/Synthetic-Dream-Machine@develop", "github.com/o/r@spirit/collapse5"]) expect(isAddress(ok), ok).toBe(true);
+    for (const bad of ["github.com/o/r", "github.com/o@develop", "github.com/o/r@", "github.com/o/r@a b"]) expect(isAddress(bad), bad).toBe(false);
   });
 });
 
