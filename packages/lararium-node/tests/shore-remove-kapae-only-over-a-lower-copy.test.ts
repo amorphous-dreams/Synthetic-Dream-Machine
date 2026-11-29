@@ -91,7 +91,7 @@ describe("a shore remove retracts to absent, and raises a kāpae only over a low
     const s = await stand(false);
     const refused = await answerShore(s.projector, { op: "remove", uris: [URI] });
     expect(refused).toMatchObject({ ok: false, refusal: "remove-names-its-bag" });
-    expect(String(refused["why"])).toContain(`--bag ${OWN}`);
+    expect(String(refused["why"])).toContain(`bag=${OWN}`);
     expect(s.asked).toEqual([]);
     expect((await s.stores.own.get(URI))?.tiddler.text).toBe("own copy");
   });

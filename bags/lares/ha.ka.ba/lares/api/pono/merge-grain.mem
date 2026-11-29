@@ -1,0 +1,79 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/api/pono/merge-grain`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable         = true
+hydrate           = true
+l-space           = "stable"
+pattern-integrity = true
+role              = "merge-grain — the form in which a field's concurrent writes merge: a register by default, finer only where five gates hold, declared by TW5's own field modules"
+source-file       = "packages/lararium-mesh/src/field-form.ts"
+tags              = ["api/pono/meme"]
+title             = "lar:///ha.ka.ba/lares/api/pono/merge-grain"
+type              = "text/memetic-wikitext+tiddlywiki"
+uri-path          = "ha.ka.ba/lares/api/pono/merge-grain"
+```
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+<<~ ahu slot=`#/head`>>
+
+! Merge Grain ~ how fine a field's concurrent writes merge
+
+Every field of a record rests in the CRDT as the value `$tw.Tiddler` holds in memory, in the ''form'' TW5's own field module declares (`field-form.ts`), and merges in that form. A field no module types merges ''whole'': one register per field, the last writer wins at that field, and two writers that set it to different values leave a conflict the parallel-drafts reader surfaces (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/automerge-doc-store#/contract`>>). A form MAY merge finer than whole where the five gates below hold, and it MUST stay whole where any gate fails.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/five-gates`>>
+
+!! The five gates
+
+# ''Members carry acts.'' The value gathers members, each one written by its own act (an open, a close, a tag). A value that states one intent whole (a caption, a layout choice, a history) stays one register.
+# ''The engine already holds the CRDT.'' The finer merge rides a structure the store's engine merges natively (an Automerge list, an Automerge text). The house writes no merge function of its own.
+# ''Every island resolves alike.'' The merged value follows from the operations alone; no clock and no vessel decides. Any read-side normalisation (a member two writers both inserted collapses to its first place) runs in the one read door, on every vessel.
+# ''The loss names an act.'' Whole-field merging would drop something a person or a Lares did, not merely an opinion a later value replaced.
+# ''Declared by TW5.'' The form reads off a declaration: TW5's own `tiddlerfield` module for the field (what its `parse` answers), or TW5's own `isDraft` for a draft's text; never a value's shape and never a house table. A plugin that registers a list-parsing field module brings its field into members by TW5's own affordance. A finer form surfaces no parallel draft where it merges, since nothing loses.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/grains`>>
+
+!! The forms ~ one gradient
+
+Operator, 2026-11-28: Automerge already holds the merges, so use them; an unmergeable conflict becomes a set of `draft.of` tiddlers and the system proceeds (fail gracefully on a gradient). Nothing on the gradient blocks.
+
+* ''register'' (every field no module types): an immutable scalar; concurrent values surface as parallel drafts, the live value proceeds.
+* ''instant'' (`created`, `modified`: `parseDate`): an Automerge timestamp; a TW5 string and a `Date` of one instant compare unmoved. Clocks pace and annotate, never decide.
+* ''members'' (`tags` and `list` on every title: `parseStringArray`): an Automerge list, and a write at the writer's base edits it in place (the longest common run stays, every other member deletes or inserts), so each vessel's inserts and deletes all land. The read door reads the list through TW5's own invariant, `parse(stringify(x))`, so a member twice inserted reads once, at its first place. A close concurrent with a move of the same member leaves the member open: an add wins.
+* ''characters'' (a draft's `text`, TW5's `isDraft`): edited at character grain (operator, 2026-11-27: only a draft's text takes per-character edits); it assigns whole until its landing writes `updateText`.
+
+''The base law.'' Members (and characters) diff only against the record as at the writer's base (the doc store runs a based write through `changeAt`). A write with no base on a standing field steps one down the gradient: it assigns the field whole, as a register, so the engine keeps a concurrent value as a conflict and the parallel-drafts reader surfaces it, never a silent delete of a member the writer never saw.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/table`>>
+
+!! The derivation
+
+`formsOfModules($tw.Tiddler.fieldModules)` reads the forms off a booted engine; where no engine runs, `BOOT_FIELD_FORMS` stands in, pinned to the live registry by `field-form-agreement.test.ts`. `tags` on every title passed the five gates (each tag lands by its own act; an Automerge list; the read collapses alike on every island and the order feeds one carrier hash; a whole-field merge dropped a concurrent tag; declared by TW5's `tags` module), and every list field joins with it. The form rides as a list, never a map-keyed set: a tag spelled `__proto__` stands as a value, and TW5 holds tags in order.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/rulings`>>
+
+!! Rulings
+
+# Operator, 2026-11-28: the face story's last-writer-wins on its whole list read as "early design overconstraining us"; land the finer merge alongside a pono pattern-integrity that defines when a field may go past single-field compares. This meme answers it; the face story's `list` stood as the first members row.
+# Operator, 2026-11-28 (research/tw5-field-forms-crdt-bindings): Automerge already holds the affordances for these merges, so use them; an unmergeable conflict becomes `draft.of` tiddlers and the system proceeds. The hand table burned: every field takes the form TW5's own field module declares.
+
+<<~/ahu>>
+
+<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/automerge-doc-store`>>
+<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/research/storylist-projects-as-shared-record`>>
+<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/research/tw5-field-forms-crdt-bindings`>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;VHEtsr-zm7H53eaZ-_5hg9FZQ8TyCUkACjZknYdB2TY`>>
+
+<<^ code=`&#x0004;` to=`?`>>
