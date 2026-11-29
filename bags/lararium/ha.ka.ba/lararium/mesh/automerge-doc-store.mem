@@ -26,7 +26,7 @@ Two doors hold the crossing. `stored-record.ts` wraps on the way in (`storedReco
 
 !! Field grain
 
-A write merges a record field by field at its base. A field whose value did not move takes no assignment, and Automerge writes no operation for a scalar set to an equal value. Two writers that set one field to different values leave a multi-value conflict that `parallel-drafts.ts` surfaces as attributed drafts; two writers that set different fields both land.
+A write merges a record field by field at its base. A field whose value did not move takes no assignment, and Automerge writes no operation for a scalar set to an equal value. Two writers that set one field to different values leave a multi-value conflict that `parallel-drafts.ts` surfaces as attributed drafts; two writers that set different fields both land. Each field rests and merges in the form TW5's own field module declares (`field-form.ts`, <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/merge-grain`>>): an instant (`created`, `modified`) rests as a timestamp; a MEMBERS field (`tags`, `list`) rests as a list, and a write at the writer's base edits it in place, member by member, so two writers' inserts and deletes both land; a write with no base on a standing members field assigns it whole, so a concurrent value surfaces as a parallel draft.
 
 !! A removal no reader can keep refuses by name
 
@@ -42,6 +42,6 @@ A write merges a record field by field at its base. A field whose value did not 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jrz78ZTZJ1KIxYUP4gDppiWw9i4a0Zv77Ib_RpDkEKs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;49FZ6uW1cGY4afe_bb27evmpGZJJHPa9FgKoa8ta3Y4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

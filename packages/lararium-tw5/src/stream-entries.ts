@@ -23,7 +23,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/afford/engine.msg.lands
  */
-import { parseTitleList } from "@lararium/mesh/carrier-form";
+import { parseTitleList } from "@lararium/mesh/field-form";
 
 /** Where every stream's records stand: the stream class of the memory stage. */
 export const STREAM_STAGE = "lar:///ha.ka.ba/kahua/memory/stream/";

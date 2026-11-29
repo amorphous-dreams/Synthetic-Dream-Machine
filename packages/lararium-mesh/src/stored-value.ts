@@ -16,14 +16,17 @@
  * This module imports no Automerge: the wiki's packed plugin modules read through it, and they run
  * where no CRDT engine loads. The write door alone imports the scalar's class.
  *
- * Field grain stays whole. Two writers that set one field to different values still leave a multi-value
- * conflict on that field (`parallel-drafts.ts` surfaces both); two writers that set different fields
- * both land.
+ * Each field rests in the form TW5's own field module declares (`field-form.ts`): a register by default, where
+ * two writers that set one field to different values leave a multi-value conflict (`parallel-drafts.ts` surfaces
+ * both) and two writers that set different fields both land; an instant as a timestamp; a MEMBERS field (`tags`,
+ * `list`) as a list, where two writers that each add a member both land and this door reads a member both
+ * inserted once.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/stored-value
  */
 
 import type { LarTiddlerRecord } from "./tiddler-store.js";
+import { readValue } from "./field-form.js";
 
 /** Automerge marks its immutable scalar with a registered symbol, so the mark reads the same across
  *  every loaded copy of the library (`instanceof` would not). */
@@ -175,7 +178,11 @@ export function storedDeleted(record: StoredLarRecord | null | undefined): boole
 export function plainRecord(record: StoredLarRecord): LarTiddlerRecord {
   const raw = record as unknown as Record<string, Record<string, unknown>>;
   const meta = ownEntry(raw, "meta");
-  const tiddler = Object.freeze(plainValue(ownEntry(raw, "tiddler") ?? {}) as LarTiddlerRecord["tiddler"]);
+  const fields = plainValue(ownEntry(raw, "tiddler") ?? {}) as Record<string, unknown>;
+  // THE VM FORM (`field-form.ts`): an instant reads as a `Date`, a members field as TW5's list invariant holds it (a member
+  // two writers both inserted reads once, at its first place), the values `$tw.Tiddler` holds.
+  for (const key of Object.keys(fields)) fields[key] = readValue(key, fields[key]);
+  const tiddler = Object.freeze(fields as LarTiddlerRecord["tiddler"]);
   return Object.freeze(meta !== undefined
     ? { tiddler, meta: Object.freeze(plainValue(meta) as NonNullable<LarTiddlerRecord["meta"]>) }
     : { tiddler });

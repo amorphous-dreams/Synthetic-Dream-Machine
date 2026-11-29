@@ -73,7 +73,7 @@ describe("MOVE carries an ordinary tombstone to the chosen holder", () => {
       const heads = [canonBag, workingBag, otherBag].map((bag) => r.stores.get(bag)!.headsNow());
       await expect(r.run(workingBag, otherBag)).rejects.toMatchObject({
         name: "TombstoneTargetHoldsNothingRefusal",
-        message: expect.stringContaining("this bag does not hold the title; to hide it for everyone who composes this bag above its holders, ask for a shadow (--shadow)"),
+        message: expect.stringContaining("this bag does not hold the title; to hide it for everyone who composes this bag above its holders, ask for a shadow (shadow=true)"),
       });
       expect([canonBag, workingBag, otherBag].map((bag) => r.stores.get(bag)!.headsNow())).toEqual(heads);
     } finally { await r.repo.shutdown(); }
