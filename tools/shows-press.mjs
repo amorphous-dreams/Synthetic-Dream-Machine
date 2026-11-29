@@ -297,7 +297,7 @@ export async function standVessel() {
   execFileSync(process.execPath, [join(SHORE, "tools/test-scratch-marker.mjs"), root], { stdio: "pipe" });
   execFileSync(process.execPath, [join(SHORE, "tools/seed-test-custody.mjs"), root], { stdio: "pipe" });
   let port = await freePort();
-  const found = spawnSync(process.execPath, ["--import", WARD_ROUTE, CLI_BIN, "vessel", "found", "--hearth", "--name", "shows-press", "--root", root, "--skip-build", "--json"], {
+  const found = spawnSync(process.execPath, ["--import", WARD_ROUTE, CLI_BIN, "vessel", "found", "hearth=true", "name=shows-press", `root=${root}`, "skip-build=true", "json=true"], {
     cwd: SHORE, env: isolatedEnv(process.env, root, port, "hand"), encoding: "utf8",
   });
   if (found.status !== 0) throw new Error(`the founding refused (exit ${found.status}):\n${(found.stdout ?? "").slice(-400)}\n${(found.stderr ?? "").slice(-800)}`);
@@ -353,7 +353,7 @@ export async function standVessel() {
 export function cliPress(envOf, posture, cwd) {
   return (sigil, fill = {}) => new Promise((ok) => {
     const extra = Object.entries(fill).map(([k, v]) => `${k}=${v}`);
-    const child = spawn(process.execPath, ["--import", WARD_ROUTE, CLI_BIN, "-", ...extra, "--json"], { cwd, env: envOf(posture), stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn(process.execPath, ["--import", WARD_ROUTE, CLI_BIN, "-", ...extra, "json=true"], { cwd, env: envOf(posture), stdio: ["pipe", "pipe", "pipe"] });
     let stdout = "", stderr = "", timedOut = false;
     const timer = setTimeout(() => { timedOut = true; child.kill("SIGKILL"); }, PRESS_BOUND_MS);
     child.stdout.on("data", (d) => { stdout += String(d); });
