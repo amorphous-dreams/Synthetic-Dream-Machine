@@ -71,9 +71,8 @@ Operator, 2026-11-28: Automerge already holds the merges, so use them; an unmerg
 <<~/ahu>>
 
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/automerge-doc-store`>>
-<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/research/storylist-projects-as-shared-record`>>
-<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/research/tw5-field-forms-crdt-bindings`>>
+The rulings above rest on two working-layer reads the checkout does not carry: kahua/memory/research/storylist-projects-as-shared-record and kahua/memory/research/tw5-field-forms-crdt-bindings (read them through `lares get`).
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;VHEtsr-zm7H53eaZ-_5hg9FZQ8TyCUkACjZknYdB2TY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kXefIbYOSybpw6bjO2xGBYzRT5EEgCSgdV8WsFRegoE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

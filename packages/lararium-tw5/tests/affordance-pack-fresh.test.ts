@@ -86,7 +86,7 @@ describe.skipIf(wikiSkip)(`W3 · the tracked pack equals a fresh bake of canon${
       expect(text).toBeDefined();
       expect(carrier!.bcc).toBe(bccOf(text!));
     }
-  });
+  }, 60_000);   // reads the pack and every wave carrier's canon text: a loaded floor slot runs it past the 5 s default
 
   test("RED: the floor still matches canon: the pack's routes equal `routesOf` over canon's carriers, the rule the live stack reads by", async () => {
     const pack = JSON.parse(readFileSync(PACK_PATH, "utf8")) as { routes: Record<string, Record<string, string>> };
