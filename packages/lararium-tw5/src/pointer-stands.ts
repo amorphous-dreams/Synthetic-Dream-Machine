@@ -22,7 +22,11 @@ import type { Pointer } from "./stream-entries.js";
 const ORIGIN_BAG = "$origin-bag";
 
 /** A record's hash: `sha256-` and the digest over its fields as strings, the residency stamp left out (the record door's `hash`). */
-export const recordHashOf = (fields: Readonly<Record<string, string>>): string => `sha256-${sha256HexBytesSync(canonicalJsonBytes(fields))}`;
+/** The record base, as the record door names it (`recordBase`, modules/call.ts): every field digested, the residency stamp left out. */
+export const recordHashOf = (fields: Readonly<Record<string, string>>): string => {
+  const { ["$origin-bag"]: _bag, ...own } = fields;
+  return `sha256-${sha256HexBytesSync(canonicalJsonBytes(own))}`;
+};
 
 export { pointerOf, type Pointer } from "./stream-entries.js";
 

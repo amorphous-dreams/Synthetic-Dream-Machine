@@ -172,7 +172,7 @@ export function settledOf(candidates: readonly StreamEntry[], all: readonly Stre
  *
  *   open       no entry names the clue in `re`, and its `about` still stands at the pinned hash
  *   contacted  some entry names it in `re`; that entry's note carries the result
- *   moot       no entry names it, and its `about` moved (the title hashes otherwise) or no longer stands
+ *   moot       no entry names it, and its `about` title hashes otherwise, or stands nowhere
  *
  * A contact outranks a moved pin: once tested, the clue's answer stands in the history whatever its pointer did since. The pin
  * check rides `stands` (`pointer-stands` reads it off a wiki), so this leaf stays pure over what a caller hands it; no clock decides.
