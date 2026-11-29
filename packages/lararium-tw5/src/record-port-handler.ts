@@ -8,6 +8,7 @@ import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import { type CapTier } from "@lararium/mesh/cap-tier";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
+import { fieldStringsOf } from "@lararium/mesh/carrier-form";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import type { LarTiddlerChange } from "@lararium/mesh/tiddler-store";
 import type { IslandCap } from "./island-caps.js";
@@ -107,19 +108,8 @@ function affordanceNodes(block: Block, root: RecordingNode): Map<string, { node:
   return offered;
 }
 
-function fieldsOf(record: LarTiddlerRecord): Record<string, string> {
-  const fields: Record<string, string> = {};
-  for (const [key, value] of Object.entries(record.tiddler)) {
-    if (value === undefined || value === null) continue;
-    if (value instanceof Date) fields[key] = value.toISOString();
-    else if (Array.isArray(value)) fields[key] = value.map(item => {
-      const word = String(item);
-      return /\s/.test(word) ? `[[${word}]]` : word;
-    }).join(" ");
-    else fields[key] = String(value);
-  }
-  return fields;
-}
+/** A record's fields as TW5's own strings (`getFieldStrings`, engine-free): an instant as `YYYYMMDDHHMMSSmmm`, never ISO. */
+const fieldsOf = (record: LarTiddlerRecord): Record<string, string> => fieldStringsOf(record.tiddler);
 
 function visible(title: string, port: OpenPort): boolean {
   return !localFilter(title) && !(port.open.localFilter ?? []).some(prefix => title.startsWith(prefix));

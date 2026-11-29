@@ -116,7 +116,8 @@ import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-cano
 import { wikiSlotKindOf, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { type ChangeOrigin, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
-import { fieldStringsOf, parseTitleList, stringifyList } from "@lararium/mesh/carrier-form";
+import { fieldStringsOf } from "@lararium/mesh/carrier-form";
+import { parseTitleList, stringifyList } from "@lararium/mesh/field-form";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { consequence, familyOf, isFragmentTitle, retractsOf, rootAddressOf, tombstonesOf, type Consequence, type DeleteMode, type FamilyPosition, type FamilyView } from "@lararium/mesh/family";
 import { anchorBagOf, readBagStore, readContainer, writeBagStore, type MemeVerbOptions } from "./meme-verbs.js";
@@ -1538,7 +1539,7 @@ async function putBaseOf(raw: string | null, title: string, writesText: boolean,
  * moved record fails to match answers `conflict`), bounded, and a round that never settles answers `conflict`.
  */
 async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Record<string, unknown>> {
-  // TiddlyWiki's own list reading, engine-free (`carrier-form`), so a bag's seat composes no engine to parse a tag list.
+  // TiddlyWiki's own list reading, engine-free (`field-form`), so a bag's seat composes no engine to parse a tag list.
   const listOf = (raw: unknown): string[] => Array.isArray(raw) ? raw.map(String) : typeof raw === "string" ? [...(parseTitleList(raw) ?? [])] : [];
   const append = typeof args["append"] === "string" ? args["append"] : null;
   // A REPLACE NAMES ONE SPAN AND ITS NEW WORDS (`with` may read empty: the span leaves). It rides as a text put of the

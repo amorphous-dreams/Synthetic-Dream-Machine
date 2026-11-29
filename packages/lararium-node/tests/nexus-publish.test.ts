@@ -189,7 +189,7 @@ describe("runNexusPublishPlugins — immutable offering boundary (H3, F2-3)", ()
 
     const unnamed = direct(runNexusPublishPlugins)({ source, storageDir: larDataDir() });
     await expect(unnamed).rejects.toBeInstanceOf(NexusPublishError);
-    await expect(unnamed).rejects.toThrow(/--face N/);
+    await expect(unnamed).rejects.toThrow(/face=N/);
     const named = await direct(runNexusPublishPlugins)({ source, storageDir: larDataDir(), handleIndex: 1 });
     expect(named.blobCount).toBe(1);
   });

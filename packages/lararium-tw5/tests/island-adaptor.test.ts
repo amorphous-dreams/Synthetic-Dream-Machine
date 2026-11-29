@@ -57,6 +57,8 @@ class FakeTW5Engine {
         "[prefix[$:/status/]then{lar:///ha.ka.ba/lararium/config/current-wiki-temp}]",
         "[prefix[$:/boot/]then{lar:///ha.ka.ba/lararium/config/current-wiki-temp}]",
         "[prefix[$:/HistoryList]then{lar:///ha.ka.ba/lararium/config/current-wiki-temp}]",
+        "[match[$:/StoryList]then{lar:///ha.ka.ba/lararium/config/current-wiki-temp}]",
+        "[match[$:/layout]then{lar:///ha.ka.ba/lararium/config/current-wiki-temp}]",
         "[match[$:/isEncrypted]then{lar:///ha.ka.ba/lararium/config/current-wiki-temp}]",
         "[status[pending]plugin-type[import]then{lar:///ha.ka.ba/lararium/config/current-wiki-temp}]",
         "[lar-kind[]match[personal]then{lar:///ha.ka.ba/lararium/config/current-wiki-personal}]",
@@ -445,12 +447,27 @@ describe("IslandAdaptor — outbound saveTiddler", () => {
     expect(bags).toContain(wikiSlotUri("test-wiki", "temp"));
   });
 
-  test("$:/StoryList → cascade routes to the per-wiki personal layer", async () => {
+  // The LOCAL layout's story rests in the island's own temp layer; the FACE layout's story rides the personal layer
+  // (lar:///story.layouts.two/each-river-its-titles).
+  test("$:/StoryList → cascade routes to the per-wiki temp layer", async () => {
     const bags: string[] = [];
     const orig = store.put.bind(store);
     store.put = async (rec, origin, options) => { bags.push(options?.bag ?? ""); return orig(rec, origin, options); };
 
     const done = adaptor.saveTiddler({ fields: { title: "$:/StoryList" } });
+    await adaptor.boundary();
+    await done;
+
+    expect(bags).toContain(wikiSlotUri("test-wiki", "temp"));
+    expect(bags).not.toContain(wikiSlotUri("test-wiki", "personal"));
+  });
+
+  test("$:/lares/story/face → cascade routes to the per-wiki personal layer", async () => {
+    const bags: string[] = [];
+    const orig = store.put.bind(store);
+    store.put = async (rec, origin, options) => { bags.push(options?.bag ?? ""); return orig(rec, origin, options); };
+
+    const done = adaptor.saveTiddler({ fields: { title: "$:/lares/story/face" } });
     await adaptor.boundary();
     await done;
 

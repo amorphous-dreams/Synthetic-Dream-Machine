@@ -92,6 +92,10 @@
       "import": "./dist/carrier-form.js",
       "types": "./dist/carrier-form.d.ts"
     },
+    "./field-form": {
+      "import": "./dist/field-form.js",
+      "types": "./dist/field-form.d.ts"
+    },
     "./meme-merge": {
       "import": "./dist/meme-merge.js",
       "types": "./dist/meme-merge.d.ts"
