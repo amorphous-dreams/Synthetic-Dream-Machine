@@ -26,6 +26,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/node/genesis-island#/the-floor-rides-releases
  */
+import { rootAddressOf } from "./family.js";
 import { floorRowOf, floorSlugs, openFloorSnapshot, readFloorManifest } from "./floor-manifest.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 
@@ -59,10 +60,7 @@ export interface FloorDriftPorts {
 }
 
 /** The carrier a title belongs to: its family, the part before the slot fragment. */
-export const carrierOf = (title: string): string => {
-  const at = title.indexOf("#");
-  return at === -1 ? title : title.slice(0, at);
-};
+export const carrierOf = (title: string): string => rootAddressOf(title);
 
 /** A row's tiddler fields as one canonical string: keys sorted at every depth, so field order never reads as drift. */
 function canonical(value: unknown): string {

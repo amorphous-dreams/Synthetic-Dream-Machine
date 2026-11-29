@@ -1110,6 +1110,21 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(await del({ ...A, title: "Other" }, ctx())).toMatchObject({ decision: "absent", tombstoned: [] });
   });
 
+  test("tiddler-delete: a Draft-of wrapper over a slot address leaves whole and plain — its inner # names no slot of the canon family; CONTROL: the slot itself still leaves by the cut", async () => {
+    const r = await rig();
+    await placeMeme({ uri: MEME, text: memeText(["a"]) }, wikiMemeSink(r.engine.wiki));
+    const slotFields = r.engine.wiki.getTiddler(`${MEME}#/a`)!.fields;
+    const DRAFT = `Draft of '${MEME}#/a' by disk`;
+    r.engine.wiki.addTiddler({ ...slotFields, title: DRAFT, "draft.of": `${MEME}#/a`, "draft.title": `${MEME}#/a`, "$origin-bag": DAEMON });
+    const del = makeTiddlerDeleteReactor(r.opts);
+    const out = await del({ ...A, title: DRAFT }, ctx());
+    expect(out).toMatchObject({ decision: "removed", mode: "plain", retracted: [DRAFT], consequence: { position: "plain", family: null } });
+    expect(r.engine.wiki.tiddlerExists(DRAFT)).toBe(false);
+    expect(r.engine.wiki.tiddlerExists(`${MEME}#/a`)).toBe(true);
+    expect(r.engine.wiki.getTiddlerText(MEME)).toContain("kahea");
+    expect(await del({ ...A, title: `${MEME}#/a` }, ctx())).toMatchObject({ decision: "removed", mode: "cut", parent: MEME });
+  });
+
   // ── tiddler-rename ──
   /** Stamp wiki records as resting in a layer, as the shore stamps each record it lands. */
   const rest = (wiki: { getTiddler(title: string): { fields: Record<string, unknown> } | undefined; addTiddler(fields: Record<string, unknown>): void }, bag: string, titles: readonly string[]): void => {

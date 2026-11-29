@@ -118,7 +118,7 @@ import { type ChangeOrigin, type LarTiddlerStore } from "@lararium/mesh/tiddler-
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { fieldStringsOf, parseTitleList, stringifyList } from "@lararium/mesh/carrier-form";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
-import { consequence, familyOf, retractsOf, rootAddressOf, tombstonesOf, type Consequence, type DeleteMode, type FamilyPosition, type FamilyView } from "@lararium/mesh/family";
+import { consequence, familyOf, isFragmentTitle, retractsOf, rootAddressOf, tombstonesOf, type Consequence, type DeleteMode, type FamilyPosition, type FamilyView } from "@lararium/mesh/family";
 import { anchorBagOf, readBagStore, readContainer, writeBagStore, type MemeVerbOptions } from "./meme-verbs.js";
 import { composeMemberCarrier, CUT_NOT_OMITTED_CODE, dropKaheaCalls, familyReadingIn, framesCarrier, isMemeRoot, joinedParagraph, placeMeme, readMeme, removeMeme, renameFamilyInWiki, slotAppendTarget, wikiFamilyView, wikiMemeSink, stageMemeTitle, STAGE_PATH_SHAPE_CODE, STAGE_MEME_PREFIX, type MemeSink } from "./place-meme.js";
 import { READ_PAGE_BYTES, byteLength, cardBase, memeBase, readBase, grainOf, hasLine, memeGradient, pageOfSlot, param, partialSpanOf, slotHasLines, tagTokens, type CarrierSlot, type GrainEcho, type ReadGrain } from "./read-gradient.js";
@@ -1035,7 +1035,7 @@ async function memeAnswer(
 ): Promise<Record<string, unknown>> {
   const slotArg = optionalStringArg(args, "slot");
   const root = rootAddressOf(named);
-  const pointed = named !== root && named.includes("#") ? named.slice(root.length) : null;
+  const pointed = named !== root && isFragmentTitle(named) ? named.slice(root.length) : null;
   const slot = slotArg ? (slotArg.startsWith("#") ? slotArg : `#/${slotArg.replace(/^\/+/, "")}`) : pointed;
   const rootHeld = await sink.read(root);
   const fieldsOf = (record: Record<string, unknown>): Record<string, string> => {
@@ -1099,7 +1099,7 @@ async function bagGet(
   const titles = await sink.titles();
   const placeIn = (t: string): { position: TiddlerPosition; family?: string | null } => {
     const root = rootAddressOf(t);
-    const position: TiddlerPosition = titles.some((x) => x.startsWith(`${t}#`)) ? "root" : t.includes("#") && root !== t ? "slot" : "plain";
+    const position: TiddlerPosition = titles.some((x) => x.startsWith(`${t}#`)) ? "root" : isFragmentTitle(t) && root !== t ? "slot" : "plain";
     return { position, ...(position === "slot" ? { family: root } : {}) };
   };
   if (flagOn(args["meme"])) return memeAnswer(engine, sink, from, title, args, asked, opts.resolveByCid, placeIn);
@@ -1637,13 +1637,13 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     // A FIRST RECORD FOUNDS ITS FAMILY where it names the carrier type, or where its text frames a whole carrier and it names
     // no type at all (the carrier's own head mark says what it holds).
     const framed = append === null && typeof next["text"] === "string" && framesCarrier(next["text"]);
-    const founds = !standing && next["$fragment-parent"] === undefined && !title.includes("#") && (next["type"] === CARRIER_TYPE || (next["type"] === undefined && framed));
+    const founds = !standing && next["$fragment-parent"] === undefined && !isFragmentTitle(title) && (next["type"] === CARRIER_TYPE || (next["type"] === undefined && framed));
     const carriage = structural.filter((name) => name !== "text");
     if (member && carriage.length > 0) {
       throw new VerbRefusal("family-carriage-derives", `family-carriage-derives: "${title}" stands as a meme ${place.position} and this put moves ${carriage.map((n) => `\`${n}\``).join(", ")}; a family's \`type\` and \`$\` carriage fields derive from its text at each split, and no put sets them. Put the text alone (\`lares put title="${title}" ${seat.where} text=…\`) and the split re-mints them; a field or tag patch lands in the same put. Nothing moved.`);
     }
     // A FRAGMENT ADDRESS UNDER A STANDING ROOT NAMES A SLOT: one the family does not hold joins through its parent's text alone.
-    const strays = !standing && !founds && title.includes("#") && isMemeRoot(rootAddressOf(title), await seat.sink.read(rootAddressOf(title)));
+    const strays = !standing && !founds && isFragmentTitle(title) && isMemeRoot(rootAddressOf(title), await seat.sink.read(rootAddressOf(title)));
     if (!standing && !founds && (next["type"] === CARRIER_TYPE || next["$fragment-parent"] !== undefined || strays)) {
       const parent = typeof next["$fragment-parent"] === "string" ? next["$fragment-parent"] : rootAddressOf(title);
       throw new VerbRefusal("family-joins-by-text", `family-joins-by-text: "${title}" would land as a slot no parent text calls; a slot joins its family through its parent's text, and a fragment address founds no meme. Write the slot's \`<<~ ahu slot=…>>\` block into the parent's text (\`lares put title="${parent}" ${seat.where} text=…\`) and the split lands the slot. Nothing moved.`);
