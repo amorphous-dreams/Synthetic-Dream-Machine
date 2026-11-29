@@ -166,6 +166,8 @@ export function repoItems(repo: string, d: Declared = declared(repo), textOf: Te
         const o = owned(projectScout(d.seed, seed, s), SCOUT_MARKER);
         return item("repo", s, path, { ...o, ...(seed ? {} : { unreachable: `${d.seed} absent; the scout would carry nothing` }) });
       }
+      // A file the house owns whole: its bytes are `render`, and a file lacking `marker` is another hand's.
+      case "file-owned": return item("repo", s, path, owned(str(s, "render"), str(s, "marker")));
       default: throw new Error(`${CARRIER}: repo item ${s.id} names an unknown kind ${s.kind}`);
     }
   });

@@ -1,5 +1,5 @@
 /**
- * `lares rite kukulu | keep | begin | land | receipts` — the rite door.
+ * `lares rite kukulu | keep | tend | begin | land | receipts` — the rite door.
  *
  *   kukulu     (kūkulu) on the HOST: the one verb that raises the house again around its hearth. Fast-forwards the checkout
  *              where it stands clean and behind, has the host shim make the image and read where the house stands, spends
@@ -11,6 +11,8 @@
  *              (`workspace=<name> [into=<path>]`, `../rite-keep-host.ts`); `if-due=true` keeps only where the house moved since
  *              the bundle its remote-tracking branch holds (or a keep still waits for its push or landing), and with no
  *              `workspace=` reads the configured keep workspace (`../keep-config.ts`): the one call `down` makes
+ *   tend       on the HOST: align every harness seat in one dry-by-default pass over `home tend` and `repo tend` (`./rite-tend.ts`);
+ *              `yes=true` writes, `json=true` answers one envelope
  *   keep-cut   IN THE VESSEL: the keep's vessel half: lay the house's authored memory, cut as a cleartext house bundle, into the
  *              bound workspace, spending a return of the keep lei strung for that workspace (`../rite-keep.ts`); it holds each
  *              cold wiki the house lists in turn before the cut, then hands the pins back
@@ -46,6 +48,7 @@ import { riteKeepHost, workspaceFromPairs, type GitAnswer, type KeepHostPorts } 
 import type { ShoreFlushReading } from "../shore-core.js";
 import { envValue, IN_CONTAINER_ENV, surfaceEnvPath } from "../surface-env.js";
 import { configuredKeepWorkspace } from "../keep-config.js";
+import { riteTend } from "./rite-tend.js";
 import { houseExport, bundleRefusal, LIVE_BUNDLE_DOORS } from "./house-bundle.js";
 import { runVerb } from "../verb-call.js";
 import { summaryOutput } from "../verb-result.js";
@@ -59,7 +62,7 @@ export interface RitePlan { readonly verb: RiteVerb; readonly args: Record<strin
 
 /** The host sub-verb's two spellings. */
 /** Every verb the rite door answers (`kūkulu` reads as `kukulu`; `hoala`, hoʻāla, the host shim walks itself). */
-export const RITE_VERBS = ["hoala", "kukulu", "keep", "keep-cut", "begin", "offer", "land", "receipts"] as const;
+export const RITE_VERBS = ["hoala", "kukulu", "keep", "keep-cut", "tend", "begin", "offer", "land", "receipts"] as const;
 
 /** hoʻāla stands and wakes containers, so the host shim walks it (`tools/lares-container.sh rite hoala`); no CLI row answers it. */
 const HOALA_IN_THE_SHIM = "hoala runs in the host shim, which stands and wakes the keeper and the vessel: run `lares rite hoala` on the host with LAR_ROOT unset (the shim answers it), and it plans no single row";
@@ -116,7 +119,7 @@ export function ritePlan(args: ParsedArgs): RitePlan {
     if (tessera === undefined) throw new RiteUsage("land names its tessera: tessera=<id> (a head= or image= must match what the half began at)");
     return { verb: "rite-land", args: { tessera, ...(head === undefined ? {} : { head }), ...image, ...face } };
   }
-  throw new RiteUsage(isKukulu(act) ? "kukulu runs on the host and plans no single row" : act === "hoala" ? HOALA_IN_THE_SHIM : act === "keep" || act === "keep-cut" ? `${act} runs several rows and plans no single one` : `name a sub-verb: ${RITE_VERBS.join(", ")}`);
+  throw new RiteUsage(isKukulu(act) ? "kukulu runs on the host and plans no single row" : act === "hoala" ? HOALA_IN_THE_SHIM : act === "keep" || act === "keep-cut" || act === "tend" ? `${act} runs several rows and plans no single one` : `name a sub-verb: ${RITE_VERBS.join(", ")}`);
 }
 
 /** What a `rite keep` line names, or a `RiteUsage` naming what it lacks. */
@@ -722,6 +725,7 @@ export async function cmdRite(args: ParsedArgs): Promise<number> {
   const sub = args.positional[0];
   if (sub === "keep") return runKeepHost(args);
   if (sub === "keep-cut") return runKeepCut(args);
+  if (sub === "tend") return riteTend(args);
   let plan: RitePlan;
   try { plan = ritePlan(args); }
   catch (err) {
