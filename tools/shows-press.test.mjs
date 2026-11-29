@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
-import { censusLines, envelopeOf, isolatedEnv, mentions, planRows, pressAll, refusalOf, verdictOf } from "./shows-press.mjs";
+import { postureOf, censusLines, envelopeOf, isolatedEnv, mentions, planRows, pressAll, refusalOf, verdictOf } from "./shows-press.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const DIST = join(ROOT, "packages/lararium-tw5/dist");
@@ -108,7 +108,7 @@ test("the plan reads each row's sigil through rowsOf, holds by the rows' own tes
   assert.match(by["lar:///test.no.record"].unread, /no carrier record/);
 });
 
-test("--as hand presses the rows a hand's gate held, and still holds the custody door", () => {
+test("a hand posture (the runner carries no seat mark) presses the rows a hand's gate held, and still holds the custody door", () => {
   const plan = planRows(PACK, LIB, { posture: "hand" });
   const by = Object.fromEntries(plan.map((c) => [c.address, c]));
   assert.equal(by["lar:///test.hand.acts"].rows[0].held, undefined);
@@ -172,9 +172,11 @@ test("the readers: refusal codes, the last envelope, whole-word mentions, the is
   assert.ok(mentions("a stale expected answers conflict", "conflict"));
   assert.ok(!mentions("an unconflicted read", "conflict"));
   assert.ok(!mentions("a param-unknown-ish word", "param-unknown"));
-  const env = isolatedEnv({ LAR_BAGS: "/checkout/bags", LAR_GENESIS: "/g", CODEX_SANDBOX: "1", PATH: "/bin" }, "/tmp/r", 4100, "seat");
-  assert.deepEqual(env, { PATH: "/bin", LAR_ROOT: "/tmp/r", LAR_PORT: "4100", CLAUDECODE: "1" });
-  assert.equal(isolatedEnv({ CLAUDECODE: "1" }, "/tmp/r", 1, "hand").CLAUDECODE, undefined);
+  const env = isolatedEnv({ LAR_BAGS: "/checkout/bags", LAR_GENESIS: "/g", CODEX_SANDBOX: "1", PATH: "/bin" }, "/tmp/r", 4100);
+  assert.deepEqual(env, { PATH: "/bin", LAR_ROOT: "/tmp/r", LAR_PORT: "4100", LAR_SAME_ORIGIN: "true", CODEX_SANDBOX: "1" });
+  assert.equal(isolatedEnv({ CLAUDECODE: "1" }, "/tmp/r", 1).CLAUDECODE, "1");
+  assert.equal(postureOf({ CLAUDECODE: "1" }), "seat");
+  assert.equal(postureOf({ PATH: "/bin" }), "hand");
 });
 
 test("--plan reads the baked pack, stands no vessel, and prints one line per carrier and a totals line", () => {

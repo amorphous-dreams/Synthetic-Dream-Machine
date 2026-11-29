@@ -24,7 +24,8 @@
  *   hand         the carrier's `#/gate` holds a carrier-wide gate (a gate row named after no arg) reading `who/hand`; or the
  *                example binds an arg whose row reads `gate/hand`, or whose same-named gate row reads `who/hand` (the oracle's
  *                `coins`, `fresh`). The press stands as a seat (the harness mark, `CLAUDECODE=1`), so a hand act would only
- *                answer `asks`; `--as hand` presses those rows too, as the operator's hand on the scratch vessel.
+ *                answer `asks`. The posture reads the runner's own environment and never sets it: a seat's run carries its mark through
+*                and holds these rows; the operator's own terminal carries no mark and presses them. No flag strips a mark.
  *   custody      a carrier-wide gate named for a live custody door (`CUSTODY_GATES`) or holding a key a scratch vessel's
  *                test route never seats (`CUSTODY_KEYS`: a face root, a cold route, a quorum's seats, the keep key).
  *   placeholder  the row binds a `<placeholder>` value (`base/<hash>`): it teaches a shape, and no press can fill it.
@@ -43,10 +44,9 @@
  * place of the terminal's y/N (the carriers' own `#/gate` testimony), said on the row's line.
  *
  * Usage:
- *   node tools/shows-press.mjs [--plan] [--only <address substring>] [--as seat|hand] [--keep]
+ *   node tools/shows-press.mjs [--plan] [--only <address substring>] [--keep]
  *     --plan   read the pack and print the census with every pressable row as `would-press`; stands no vessel
  *     --only   press only the carriers whose bare address holds the substring
- *     --as     the posture each press carries: `seat` (default, the harness mark) or `hand` (no mark)
  *     --keep   leave the scratch root on disk after the run, and print where
  * Exit: 0 no red · 1 any red row, or a write into the tracked tree · 2 no built shore, or no vessel would stand.
  *
@@ -262,14 +262,15 @@ export function censusLines(plan, results) {
 // ── the real vessel: one scratch root, founded, stood and unlocked as tests/harness/instance.ts stands one ──────────────
 
 /** The environment every child of a press run reads: the scratch root and port, and no canon source pointing at the checkout. */
-export function isolatedEnv(base, root, port, posture = "hand") {
-  const env = { ...base, LAR_ROOT: root, LAR_PORT: String(port) };
+export function isolatedEnv(base, root, port) {
+  const env = { ...base, LAR_ROOT: root, LAR_PORT: String(port), LAR_SAME_ORIGIN: "true" };
   delete env.LAR_BAGS;
   delete env.LAR_GENESIS;
-  for (const m of SEAT_MARKS) delete env[m];
-  if (posture === "seat") env.CLAUDECODE = "1";
   return env;
 }
+
+/** The runner's own posture: a seat's mark in its environment reads `seat`; none reads `hand`. Read, never set. */
+export const postureOf = (env) => (SEAT_MARKS.some((m) => env[m]) ? "seat" : "hand");
 
 const freePort = () => new Promise((ok, bad) => {
   const s = createServer();
@@ -338,7 +339,7 @@ export async function standVessel() {
     root,
     cwd,
     get port() { return port; },
-    env: (posture) => isolatedEnv(process.env, root, port, posture),
+    env: () => isolatedEnv(process.env, root, port),
     alive: () => child !== null && child.exitCode === null && child.signalCode === null,
     restand: async () => { if (child) await stopChild(child); await stand(); await unlock(); },
     stop: async ({ keep = false } = {}) => {
@@ -376,8 +377,7 @@ async function main(argv) {
   const opt = (name) => { const i = argv.indexOf(name); return i < 0 ? null : argv[i + 1] ?? null; };
   const planOnly = argv.includes("--plan");
   const keep = argv.includes("--keep");
-  const posture = opt("--as") ?? "seat";
-  if (posture !== "seat" && posture !== "hand") { console.error(`[${TOOL}] --as takes seat or hand (got ${posture})`); return 2; }
+  const posture = postureOf(process.env);
   if (!existsSync(PACK)) { console.error(`[${TOOL}] no baked pack at ${PACK}\n  cure: pnpm --filter @lararium/tw5 build`); return 2; }
   const pack = JSON.parse(readFileSync(PACK, "utf8"));
   const plan = planRows(pack, await loadLib(), { only: opt("--only"), posture });
