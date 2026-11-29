@@ -24933,7 +24933,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.vessel.stops"
     },
     "lar:///engine.wave.steers": {
-      "bcc": "ni:///sha-256;1C35laOCV_He3jptJ98apGOBjS20mjdlSNCEb9PWHqk",
+      "bcc": "ni:///sha-256;OzuTrrQbxLsbOJIqEbVk8tRVLTMGNH29mZpCToigmvs",
       "calls": {
         "mcp": [
           "act lar:///engine.wave.steers(stream=\"lares-alpha#00001\", to=\"github.com/owner/repo@develop\", control=\"hold\")",
@@ -24971,8 +24971,7 @@
           ],
           "#/edges": [
             "  lar:///ha.ka.ba/lares/api/pono/affordance",
-            "  lar:///ha.ka.ba/lares/afford/engine.msg.lands",
-            "  lar:///ha.ka.ba/kahua/memory/reference/pattern-integrities"
+            "  lar:///ha.ka.ba/lares/afford/engine.msg.lands"
           ],
           "#/gate": [
             "  write: the entry rides the msg door's put law: the Kahu predicate, then the face's write cap on the bag the cascade lands in"
@@ -25056,7 +25055,6 @@
             "Law:",
             "  lar:///ha.ka.ba/lares/api/pono/affordance",
             "  lar:///ha.ka.ba/lares/afford/engine.msg.lands",
-            "  lar:///ha.ka.ba/kahua/memory/reference/pattern-integrities",
             "",
             "Read deeper (one slot: append #/takes, #/refuses, …):",
             "  lares get title=lar:///ha.ka.ba/lares/afford/engine.wave.steers recipe=lares aperture=measure"
@@ -25068,8 +25066,7 @@
           ],
           "#/edges": [
             "  lar:///ha.ka.ba/lares/api/pono/affordance",
-            "  lar:///ha.ka.ba/lares/afford/engine.msg.lands",
-            "  lar:///ha.ka.ba/kahua/memory/reference/pattern-integrities"
+            "  lar:///ha.ka.ba/lares/afford/engine.msg.lands"
           ],
           "#/gate": [
             "  write: the entry rides the msg door's put law: the Kahu predicate, then the face's write cap on the bag the cascade lands in"
@@ -25153,7 +25150,6 @@
             "Law:",
             "  lar:///ha.ka.ba/lares/api/pono/affordance",
             "  lar:///ha.ka.ba/lares/afford/engine.msg.lands",
-            "  lar:///ha.ka.ba/kahua/memory/reference/pattern-integrities",
             "",
             "Read deeper (one slot: append #/takes, #/refuses, …):",
             "  $tw.lares.afford.whole(\"ha.ka.ba/lares/afford/engine.wave.steers\")"
@@ -25180,8 +25176,7 @@
           ],
           "#/edges": [
             "  lar:///ha.ka.ba/lares/api/pono/affordance",
-            "  lar:///ha.ka.ba/lares/afford/engine.msg.lands",
-            "  lar:///ha.ka.ba/kahua/memory/reference/pattern-integrities"
+            "  lar:///ha.ka.ba/lares/afford/engine.msg.lands"
           ],
           "#/gate": [
             "  write: the entry rides the msg door's put law: the Kahu predicate, then the face's write cap on the bag the cascade lands in"
@@ -25265,7 +25260,6 @@
             "Law:",
             "  lar:///ha.ka.ba/lares/api/pono/affordance",
             "  lar:///ha.ka.ba/lares/afford/engine.msg.lands",
-            "  lar:///ha.ka.ba/kahua/memory/reference/pattern-integrities",
             "",
             "Read deeper (one slot: append #/takes, #/refuses, …):",
             "  [[lar:///ha.ka.ba/lares/afford/engine.wave.steers]]"
@@ -86949,7 +86943,7 @@
       ]
     }
   },
-  "hash": "sha256-7afdee2bc11a91c1de260869ed23d40860b13ccd36f9d9058145549230eadfe4",
+  "hash": "sha256-61fd3b532e77779843c3dd0ac2a1911779a3625d214933d9727435d5269d91d2",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -88128,7 +88122,7 @@
     "lar:///ha.ka.ba/lares/afford/engine.vessel.stops#/takes": "!! takes ~ cut\n\n```memetic-wikitext\n<<has entity=`arg` name=`cut` params=`kind/switch ~ past the grace, deliver the holder one further signal`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.wave.steers": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/engine.wave.steers#/answers": "!! answers ~ landed\n\n```memetic-wikitext\n<<has entity=`band` name=`landed` params=`exit/0 fields/[[title stream prev root decision bag layer hash]] ~ the control's entry landed through the msg door; the wave loop's verdict answers it`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.wave.steers#/edges": "!! edges ~ affordance · engine.msg.lands · pattern-integrities\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/afford/engine.msg.lands`>>\n<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/reference/pattern-integrities`>>",
+    "lar:///ha.ka.ba/lares/afford/engine.wave.steers#/edges": "!! edges ~ affordance · engine.msg.lands\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/afford/engine.msg.lands`>>\nThe working-layer reference that names the steering's pattern integrities (lar:///ha.ka.ba/kahua/memory/reference/pattern-integrities) stays prose here: canon links no working note.",
     "lar:///ha.ka.ba/lares/afford/engine.wave.steers#/gate": "!! gate ~ write\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`write` params=`who/seat-or-hand ocap/write-on-the-landing-bag ~ the entry rides the msg door's put law: the Kahu predicate, then the face's write cap on the bag the cascade lands in`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.wave.steers#/head": "! engine.wave.steers ~ one control word lands as an entry to a repository branch, and the wave loop answers it\n\nEvery control of the landing waves rides this one act, for every peer alike (PeersAtTheControls): a human by glass press or CLI, an AI by MCP or CLI. The act lands one stream entry through the msg door (`engine.msg.lands`), addressed to the repository branch the waves land on (`to=<host>/<owner>/<repo>@<branch>`), its note `control <word> [<branch>]` and its `about` the head's branch where the word names one. The wave loop (`tools/wave.mjs`, the git nalu of `@lararium/mesh/git-nalu`) reads the branch's inbox, hands each control to the nalu and answers the entry with a verdict naming it in `re`, so an answered control leaves the inbox and its result rides the verdict's note.\n\nThe words: `hold` and `resume` pause and resume the waves; `take` crests a wave now; `finish` re-admits a held head now, before its ref moves; `alone` reruns one head by itself (green lands it, red bounces it to its owner); `bounce` sends one head back to its owner; `raise` raises the house now; `hold-raise` keeps raises waiting (a green crest's raise rests owed) and `release-raise` lets the owed one run. The address stays a candidate until the operator reads the landing's list.",
     "lar:///ha.ka.ba/lares/afford/engine.wave.steers#/refuses": "!! refuses ~ wave-control-unknown · wave-control-branch · wave-address\n\n```memetic-wikitext\n<<has entity=`refusal` name=`wave-control-unknown` params=`cure/[[engine.wave.steers stream/<pet>#<n> to/<host>/<owner>/<repo>@<branch> control/hold]] ~ control names one of the nine words`>>\n<<has entity=`refusal` name=`wave-control-branch` params=`cure/[[engine.wave.steers stream/<pet>#<n> to/<host>/<owner>/<repo>@<branch> control/finish branch/<branch>]] ~ finish, alone and bounce name the head's branch`>>\n<<has entity=`refusal` name=`wave-address` params=`cure/[[engine.wave.steers stream/<pet>#<n> to/<host>/<owner>/<repo>@<branch> control/hold]] ~ to names a repository branch`>>\n```",
