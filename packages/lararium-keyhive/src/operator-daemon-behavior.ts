@@ -317,7 +317,7 @@ const NAMED_WIKI_ENGINE_COLD_MS = 10 * 60_000;
 const lightAFace = (verb: string): VerbReactor => async () => {
   throw new VerbRefusal("waking-floor",
     `[daemon] ${verb}: this vessel stands at the WAKING FLOOR and holds no face — ` +
-    "light one with `lares persona new 0 --name '<label>'`, then stand the vessel again.",
+    "light one with `lares persona new 0 name='<label>'`, then stand the vessel again.",
   );
 };
 
@@ -989,7 +989,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   // bag delegates to, and the stem of the face's plane names.
   const faceGroup = (): string => {
     const id = daemonAuth.personaGroupId;
-    if (!id) throw new Error("[daemon] this vessel stands at the waking floor and holds no face — light one with `lares persona new 0 --name '<label>'` before any persona-scoped act.");
+    if (!id) throw new Error("[daemon] this vessel stands at the waking floor and holds no face — light one with `lares persona new 0 name='<label>'` before any persona-scoped act.");
     return id;
   };
 
@@ -1643,7 +1643,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             if (!ownEdge) {
               throw new Error(
                 "[daemon] face-join: this vessel carries no device edge of its own, so it can name no root to " +
-                "verify a joinee against — light a face with `lares persona new 0 --name '<label>'`.",
+                "verify a joinee against — light a face with `lares persona new 0 name='<label>'`.",
               );
             }
             const summons = args["summons"] as FaceJoinSummons | undefined;
@@ -2070,7 +2070,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // residency via post. No live-layer swap (oracle/recipe sync; islands reconcile).
         registry.register("bag-compact", makeCompactBagReactor({ repo: ctx.repo, catalog, post: ctx.post }));
         registry.register("rotate-recipe", makeRotateRecipeReactor({ repo: ctx.repo, catalog, post: ctx.post }));
-        // The declare act (`lares bag declare --tier`) writes meta.mem alone; this verb re-stamps the standing catalog row at once,
+        // The declare act (`lares bag declare tier=`) writes meta.mem alone; this verb re-stamps the standing catalog row at once,
         // so a bag re-declared public -> private leaves the floor catalog without waiting for the next registration.
         // No tier reader standing reads every bag as undeclared, so a re-stamp fails toward the face, never toward F.
         registry.register("restamp-bag-tier", makeRestampBagTierReactor({ catalog, bagTier: bagTier ?? (() => null) }));
@@ -2502,7 +2502,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
               if (intentRegistry && !intentRegistry.has("intent-view"))
                 intentRegistry.register("intent-view", makeIntentViewReactor(ctx.tw5, intentsBag, async () => (await door.describe()).pane));
               // `kahua-propose` — THE PAGE'S HAND TOWARD A LIFT: this device's atom signs one `kahua-lift` batch over the drafts
-              // the daemon top holds, digests only, on this plane; the operator's `lares kahua lift --proposal` binds each body.
+              // the daemon top holds, digests only, on this plane; the operator's `lares kahua lift proposal=` binds each body.
               if (intentRegistry && !intentRegistry.has("kahua-propose"))
                 intentRegistry.register("kahua-propose", async (args) => {
                   const nonce = Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");

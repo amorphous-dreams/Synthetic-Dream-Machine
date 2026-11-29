@@ -162,7 +162,7 @@ export class PrekeySecretAbsent extends Error {
 export class SealedUnderLostDocument extends Error {
   override readonly name = "SealedUnderLostDocument";
   constructor(readonly bag: string, cause?: unknown) {
-    super(`content of ${bag} sealed under the Document this recard replaced stays unreadable to this face (Key not found): the stand that holds that Document's Archive never kept it; it shares it anew (\`lares bag share <bag> --read <this face>\` there)`, { cause });
+    super(`content of ${bag} sealed under the Document this recard replaced stays unreadable to this face (Key not found): the stand that holds that Document's Archive never kept it; it shares it anew (\`lares bag share <bag> read=<this face>\` there)`, { cause });
   }
 }
 
@@ -176,7 +176,7 @@ export class SealedUnderLostDocument extends Error {
 export class ContentKeyNotHeld extends Error {
   override readonly name = "ContentKeyNotHeld";
   constructor(readonly bag: string, cause?: unknown) {
-    super(`this face cannot read content of ${bag} for now (Key not found): its key may still arrive by sync (\`lares vessel roster\` reads who spoke last), or its prekey secret went missing, and then the stand that holds it shares it anew (\`lares bag share <bag> --read <this face>\` there)`, { cause });
+    super(`this face cannot read content of ${bag} for now (Key not found): its key may still arrive by sync (\`lares vessel roster\` reads who spoke last), or its prekey secret went missing, and then the stand that holds it shares it anew (\`lares bag share <bag> read=<this face>\` there)`, { cause });
   }
 }
 

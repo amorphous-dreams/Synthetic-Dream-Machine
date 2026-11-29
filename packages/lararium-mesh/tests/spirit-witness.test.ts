@@ -161,7 +161,7 @@ describe("receipts: one line per reading, one tally", () => {
     expect(ws.map((w) => w.kind)).toEqual(["stands", "tells", "elsewhere", "unread"]);
     expect(W.witnessLine(ws[0]!)).toMatch(/^stands r1 · cold-reader#2 · personas 2 \(Lorekeeper, Council\) · ↺ 1\/1$/);
     expect(W.witnessLine(ws[1]!)).toContain("no-aim → #/exchange-protocol");
-    expect(W.witnessLine(ws[2]!)).toContain("lares spirit residue other-arm --witness");
+    expect(W.witnessLine(ws[2]!)).toContain("lares spirit residue other-arm witness=true");
     expect(W.witnessLine(ws[3]!)).toBe("unread t.jsonl · the file reads no JSON event; read it: ls -l t.jsonl");
     const t = W.witnessTally("cold-reader", ws);
     expect(t).toMatchObject({ read: 4, stands: 1, tells: 1, elsewhere: 1, unread: 1, codes: { "no-aim": 1 } });

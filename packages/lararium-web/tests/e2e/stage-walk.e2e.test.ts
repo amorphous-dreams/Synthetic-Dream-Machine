@@ -176,7 +176,7 @@ const PROPOSE_BODY = [
 /**
  * Distinct proposal intent ids read from the face's intents plane: `lares intent show json=true` answers the plane's
  * pane rows (`{ rows: [{ id, verb, status, … }] }`). The page's `kahua-propose` verb writes each proposal as an intent of
- * the canon's own verb, `KAHUA_PROPOSE_VERB` (`kahua-lift`), the one `lares kahua lift --proposal` binds. A bare `lares intent` names no act and refuses its usage, so a read
+ * the canon's own verb, `KAHUA_PROPOSE_VERB` (`kahua-lift`), the one `lares kahua lift proposal=` binds. A bare `lares intent` names no act and refuses its usage, so a read
  * that refuses throws with the CLI's own words rather than reading as "no proposal yet".
  */
 const proposalIds = async (hearth: Hearth): Promise<string[]> => {

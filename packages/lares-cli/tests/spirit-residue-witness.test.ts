@@ -84,7 +84,7 @@ beforeEach(() => { h.store.clear(); scratch = mkdtempSync(join(tmpdir(), "residu
 afterEach(() => { h.calls.length = 0; rmSync(scratch, { recursive: true, force: true }); });
 
 describe("the command table names the witness", () => {
-  test("residue accepts --witness and --transcripts", () => {
+  test("residue takes witness= and transcripts=", () => {
     const row = COMMANDS.find((c) => c.name === "spirit")!;
     expect(doorTakes(row!.name)).toEqual(expect.arrayContaining(["witness", "transcripts"]));
   });
@@ -139,7 +139,7 @@ describe("--transcripts reads hand-backs from disk", () => {
     expect(r.exit).toBe(0);
     expect(data(r).lines).toEqual([
       expect.stringMatching(/^stands a-agent\.jsonl · cold-reader#2 /),
-      expect.stringMatching(/^elsewhere b-agent\.jsonl · files as other-arm#1; .*lares spirit residue other-arm --witness$/),
+      expect.stringMatching(/^elsewhere b-agent\.jsonl · files as other-arm#1; .*lares spirit residue other-arm witness=true$/),
     ]);
   });
   test("an unreadable path, a file of no JSON and a stream with no text each read as a named unread line; exit 0", async () => {

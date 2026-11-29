@@ -59,7 +59,7 @@ export async function cmdRecall(args: ParsedArgs): Promise<number> {
   // unfiltered.
   const searchOnly: string[] = [...presentFilters, ...(args.flags["pair"] ? ["pair"] : [])];
   if (searchOnly.length && (!query || imago)) {
-    console.error(`lares sense recall: ${searchOnly.map((k) => `${k}=`).join(" ")} ${searchOnly.length === 1 ? "narrows" : "narrow"} only the search, which needs a query — usage: lares sense recall <keywords...> ${searchOnly.map((k) => `--${k}${k === "pair" ? "" : " <v>"}`).join(" ")}`);
+    console.error(`lares sense recall: ${searchOnly.map((k) => `${k}=`).join(" ")} ${searchOnly.length === 1 ? "narrows" : "narrow"} only the search, which needs a query — usage: lares sense recall <keywords...> ${searchOnly.map((k) => `${k}=${k === "pair" ? "true" : "<v>"}`).join(" ")}`);
     return 2;
   }
 

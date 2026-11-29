@@ -67,7 +67,7 @@ if (!process.exitCode) console.log("  ok (place) — @daemon stands, and nothing
 ' "$TB"
 
 echo "founding-witness: a face refuses on a place with no seed charter"
-if LAR_ROOT="$TB" node "$REPO/packages/lares-cli/bin/lares.mjs" persona new 0 --name founding-witness >"$TB/refused.log" 2>&1; then
+if LAR_ROOT="$TB" node "$REPO/packages/lares-cli/bin/lares.mjs" persona new 0 name=founding-witness >"$TB/refused.log" 2>&1; then
   echo "  MISMATCH: a face founded on a place with no seed charter — a face binds its hearth"; exit 1
 fi
 grep -q "no seed charter stands here" "$TB/refused.log" || { echo "  MISMATCH: the refusal names no seed charter:"; tail -5 "$TB/refused.log" | sed 's/^/    /'; exit 1; }

@@ -300,8 +300,8 @@ export function floorAdoptLines(r: FloorAdoptOutcome & { readonly alerted?: read
 
 /** The human lines of `floor adopt commit=true | revert=true`. */
 export function floorSettleLines(act: "commit" | "revert", r: FloorLocalAct & { readonly prior?: FloorPin }): string[] {
-  if (!r.ok) return [`floor adopt --${act} → REFUSED ${r.refusal}: ${r.detail}`];
-  if (!r.moved) return [`floor adopt --${act} → HELD: the local floor ${r.pin.manifest} already stands committed; nothing lands`];
+  if (!r.ok) return [`floor adopt ${act}=true → REFUSED ${r.refusal}: ${r.detail}`];
+  if (!r.moved) return [`floor adopt ${act}=true → HELD: the local floor ${r.pin.manifest} already stands committed; nothing lands`];
   return act === "commit"
     ? [`floor adopt commit=true → COMMITTED local floor ${r.pin.manifest}`]
     : [`floor adopt revert=true → PINNED ${r.pin.manifest} back (a forward row; the reverted floor ${r.prior?.manifest ?? "?"} stays in the CAS)`, "  next:     the next boot mounts it"];

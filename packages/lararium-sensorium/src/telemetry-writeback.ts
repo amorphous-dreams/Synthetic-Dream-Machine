@@ -4,7 +4,7 @@
  * PLACEHOLDER SHIM (operator ruling 2026-10-31, Train Q, row Q6 — the one ruled exception to the
  * no-shims law). The harvester burn retired the turn reader this projection ran over each drawer and
  * the Python drawer writer it projected through, so the surface keeps its export shape for its callers
- * (the daemon `lar-telemetry` verb, `lares sense pour --writeback` and the re-pave's bearing leg) and
+ * (the daemon `lar-telemetry` verb, `lares sense pour writeback=true` and the re-pave's bearing leg) and
  * writes nothing: {@link writebackWing} reports zero drawers and {@link stampKapaeSalience} stamps
  * none. The sensorium arc returns the real projection; that arc waits on the founded-Lararium proof,
  * and a road row tracks this shim until it retires.
