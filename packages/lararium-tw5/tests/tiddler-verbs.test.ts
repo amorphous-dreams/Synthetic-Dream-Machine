@@ -2251,7 +2251,7 @@ describe.skipIf(wikiSkip)(`a carrier's own act keeps the door's guards${skipNote
 
   test("RED: an act refuses a meme family's record (act-family-write, cure the put door) and a verb tiddler (tiddler-withheld); nothing lands", async () => {
     const family = await actRig(`<$action-setfield $tiddler="lar:///t/act-family#/a" text="slot body"/>`);
-    await expect(family.act({ ...A, act: "acts/probe" }, ctx())).rejects.toThrow(/act-family-write: .*cure: <<~ put title=`lar:\/\/\/t\/act-family#\/a`/);
+    await expect(family.act({ ...A, act: "acts/probe" }, ctx())).rejects.toThrow(/act-family-write: .*cure: <<~ lares put=`lar:\/\/\/t\/act-family#\/a`/);
     expect(family.engine.wiki.getTiddler("lar:///t/act-family#/a")).toBeUndefined();
     const verb = await actRig(`<$action-setfield $tiddler="lar:///lararium.local.vm/verb/minted" verb="custody-clear" lares-dispatch="1"/>`);
     await expect(verb.act({ ...A, act: "acts/probe" }, ctx())).rejects.toMatchObject({ reason: "tiddler-withheld" });
@@ -2474,7 +2474,7 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     await expect(r.call("get", { titel: "Note 04" })).rejects.toMatchObject({ reason: "param-unknown" });
     await expect(r.call("get", { title: "Note 04", filter: "[all[]]" })).rejects.toMatchObject({ reason: "call-ambiguous" });
     await expect(r.call("get", { title: "Note 04", titel: "x" })).rejects.toMatchObject({ reason: "param-unknown" });
-    await expect(r.call("get", { title: "Note 04", titel: "x" })).rejects.toThrow(/the nearest: title.*cure: <<~ get title=`x`>>$/);
+    await expect(r.call("get", { title: "Note 04", titel: "x" })).rejects.toThrow(/the nearest: title.*cure: <<~ lares get=`x`>>$/);
     await expect(r.call("get", { title: "Note 04", recipe: "default", bag: "lares" })).rejects.toMatchObject({ reason: "one-of-doubled" });
     await expect(r.call("put", { text: "no title" })).rejects.toMatchObject({ reason: "param-needed" });
     await expect(r.call("fetch", { title: "Note 04" })).rejects.toMatchObject({ reason: "call-unrouted" });
@@ -2526,31 +2526,31 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
   test("RED: a sigil goes in: the call sigil reads through the engine's own macro-call parser and answers what the call answers", async () => {
     const r = await callRig();
     const called = await r.call("get", { title: "Note 04" });
-    for (const sigil of ["<<~ get title=`Note 04`>>", `<<~get title="Note 04">>`, `<<~ "lares get" title=[[Note 04]] recipe=default>>`, `<<~ "lar:///engine.record.reads" title=\`Note 04\`>>`]) {
+    for (const sigil of ["<<~ lares get=`Note 04`>>", `<<~lares get="Note 04">>`, `<<~ lares act="lares get" title=[[Note 04]] recipe=default>>`, `<<~ lares act=\`lar:///engine.record.reads\` title=\`Note 04\`>>`]) {
       const read = await r.sigil(sigil);
       expect(read, sigil).toMatchObject({ recipe: "default", title: "Note 04", carrier: called["carrier"] });
       expect(read["tiddler"], sigil).toEqual(called["tiddler"]);
     }
     // A value holding a tick rides the triple tick; one holding a substitution mark rides the triple quote; a bare word, a switch.
-    expect(await r.sigil("<<~ put title=```Odd `one` here``` text=`x` create>>")).toMatchObject({ decision: "put", created: true });
-    expect(await r.sigil('<<~ put title=`Greeting` text="""$(who)$ greets""" create>>')).toMatchObject({ decision: "put", created: true });
+    expect(await r.sigil("<<~ lares put=```Odd `one` here``` text=`x` create>>")).toMatchObject({ decision: "put", created: true });
+    expect(await r.sigil('<<~ lares put=`Greeting` text="""$(who)$ greets""" create>>')).toMatchObject({ decision: "put", created: true });
     await r.landed();
     expect(r.engine.wiki.getTiddler("Odd `one` here")?.fields["text"]).toBe("x");
     expect(r.engine.wiki.getTiddler("Greeting")?.fields["text"]).toBe("$(who)$ greets");
     // The console reads a whole sigil too, through the same parser.
     const utils = (r.engine.$tw as unknown as { utils: { parseMacroInvocationAsTransclusion: MacroCallParse } }).utils;
     const face = callFaceOf(r.engine.wiki as never, () => callDoorOf(r.table, ctx()), utils.parseMacroInvocationAsTransclusion.bind(utils));
-    expect(await face("<<~ get title=`Note 04`>>")).toMatchObject({ title: "Note 04", carrier: { carrier: READS_SEAT } });
+    expect(await face("<<~ lares get=`Note 04`>>")).toMatchObject({ title: "Note 04", carrier: { carrier: READS_SEAT } });
     // A sigil the parser reads no call in refuses by name, and nothing runs.
-    await expect(r.sigil("<<~ get title=`Note 04`")).rejects.toMatchObject({ reason: "sigil-malformed" });
-    await expect(r.sigil("<<~ get title={{Note 04}}>>")).rejects.toThrow(/cure: <<~ get title=`\{\{Note 04\}\}`>>/);
+    await expect(r.sigil("<<~ lares get=`Note 04`")).rejects.toMatchObject({ reason: "sigil-malformed" });
+    await expect(r.sigil("<<~ lares get={{Note 04}}>>")).rejects.toThrow(/cure: <<~ lares get=`\{\{Note 04\}\}`>>/);
   });
 
   test("REACH: a refusal from call carries a cure sigil, and feeding that sigil back to call lands the cure", async () => {
     const r = await callRig();
     const live = ((await makeTiddlerGetReactor(r.opts)({ ...A, title: "Note 04" }, ctx()))["tiddler"] as { hash: string }).hash;
     const cure = await cureOf(r.call("put", { title: "Note 04", txt: "mended", base: live }));
-    expect(cure).toBe(`<<~ put title=\`Note 04\` base=\`${live}\` text=\`mended\`>>`);
+    expect(cure).toBe(`<<~ lares put=\`Note 04\` base=\`${live}\` text=\`mended\`>>`);
     expect(await r.sigil(cure)).toMatchObject({ decision: "put" });
     await r.landed();
     expect(r.engine.wiki.getTiddler("Note 04")?.fields["text"]).toBe("mended");
@@ -2600,7 +2600,7 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     expect(await r.call("get", { filter: "[tag[memory]limit[2]]" })).toMatchObject({ titles: ["Note 01", "Note 02"], carrier: { bag: "pack" } });
     expect(await r.cli("get", { title: "Note 04" })).toMatchObject({ title: "Note 04", carrier: { bag: "pack" } });
     // A cure still names a runnable call, read off the pack's #/takes.
-    await expect(r.call("get", { title: "Note 04", titel: "x" })).rejects.toThrow(/the nearest: title.*cure: <<~ get title=`x`>>$/);
+    await expect(r.call("get", { title: "Note 04", titel: "x" })).rejects.toThrow(/the nearest: title.*cure: <<~ lares get=`x`>>$/);
   });
 
   test("CONTROL: a carrier the stack seats re-spells its address and wins over the pack; the pack fills only the slot the stack leaves silent", { timeout: 60_000 }, async () => {
@@ -2672,8 +2672,8 @@ describe.skipIf(wikiSkip)(`a terminal's call: words turn by their row's kind, an
     await expect(r.cli("put", { title: "Fresh flag", text: "x", create: "yes" })).rejects.toMatchObject({ reason: "param-malformed" });
     await expect(r.cli("get", { title: "Note 04", "max-bytes": "ten" })).rejects.toMatchObject({ reason: "param-malformed" });
     const cure = await cureOf(r.cli("put", { title: "Note 04", fields: "{not json" }));
-    expect(cure).toMatch(/^<<~ put .*fields=`<fields>`.*>>$/);
-    expect(cure).toContain("title=`Note 04`");
+    expect(cure).toMatch(/^<<~ lares put=.*fields=`<fields>`.*>>$/);
+    expect(cure).toContain("put=`Note 04`");
     await r.landed();
     expect(r.engine.wiki.tiddlerExists("Fresh flag")).toBe(false);
   });
@@ -2798,7 +2798,7 @@ describe.skipIf(wikiSkip)(`the two dials: mu reads the seed's carries against th
       const out = await r.call("get", { title: MEME, mu, aperture: "measure" });
       expect(out, mu).toMatchObject({ grain: { applied: "skinny" }, mu: { carry: "?0", axis: "conflict" } });
       const next = String((out["mu"] as { next?: string }).next);
-      expect(next.startsWith("<<~ get title=`lar:///t/x`"), next).toBe(true);
+      expect(next.startsWith("<<~ lares get=`lar:///t/x`"), next).toBe(true);
       expect(next, mu).toContain("mu=`sword`");
       expect(await r.sigil(next), mu).toMatchObject({ grain: { applied: "skinny" }, mu: { carry: "!0", axis: "single" } });
     }
@@ -2811,7 +2811,7 @@ describe.skipIf(wikiSkip)(`the two dials: mu reads the seed's carries against th
     const r = await muRig();
     for (const mu of ["_", "_0", "pentacle", "*!", "signal-jam"]) {
       const cure = await cureOf(r.call("get", { title: MEME, mu }));
-      expect(cure.startsWith("<<~ get title=`lar:///t/x`"), cure).toBe(true);
+      expect(cure.startsWith("<<~ lares get=`lar:///t/x`"), cure).toBe(true);
       expect(await r.sigil(cure), mu).toMatchObject({ title: MEME });
     }
     await expect(r.call("get", { title: MEME, mu: "_0" })).rejects.toMatchObject({ reason: "mu-cell-empty" });
