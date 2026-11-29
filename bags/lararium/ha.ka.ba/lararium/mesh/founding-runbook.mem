@@ -15,7 +15,6 @@ type       = "text/memetic-wikitext+tiddlywiki"
 uri-path   = "ha.ka.ba/lararium/mesh/founding-runbook"
 ```
 
-
 <<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
 
 ! Founding Runbook ~ one household walk
@@ -592,6 +591,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NorZCoo2VnqnCCX1uBol6pr7GPT0cjACnDKiekPtTFU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;5a4BgULSzIJqfF0IcUs_EXp89z0-zuhmAOMjiIxJxoo`>>
 
 <<^ code=`&#x0004;` to=`?`>>
