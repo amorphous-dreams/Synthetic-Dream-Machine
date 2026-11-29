@@ -363,6 +363,6 @@ MOVES disk-shore n shore-remove-door*
 MOVES cli-door-table c ask-budget* standing-report*
 # the comms-ux doors (comms-ux-enacts landings 9–17): the keyword head, the bare door, the msg and watch carriers, the shore votum
 MOVES cli-door-table c commands/bare* keywords* summoned-stream*
-MOVES verb-dispatch t msg-verbs* stream-entries* modules/watch* filters/stream*
+MOVES verb-dispatch t msg-verbs* stream-entries* modules/watch* filters/stream* stream-frontier* stream-view* stream-glass* stream-inbox*
 MOVES island-vessel-boot t host-globals-now*
 MOVES disk-shore m shore-votum*

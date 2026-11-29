@@ -1,0 +1,35 @@
+title: lar:///ha.ka.ba/lararium/tw5/stream/view
+tags: $:/tags/ViewTemplate
+list-after: $:/core/ui/ViewTemplate/title
+type: text/vnd.tiddlywiki
+caption: a stream · walked from each head along `prev`
+
+<!-- the stream (comms-ux-enacts landing 18): a stream's root record renders its log, walked from each head back along
+     `prev` ([lares.chain[]]), so the order reads the edges and never a clock or a `modified` sort. Each entry shows its
+     note, its `about` pointer, its `re` edges as links, its set panel fields, and its text as wikitext, so persona spans
+     stay inline and searchable. A forked stream walks each head; the shared past shows under each. -->
+\whitespace trim
+\procedure entry(t)
+\whitespace trim
+<div class="lar-stream-entry">
+<p class="lar-stream-note"><$link to=<<t>>><$text text={{{ [<t>get[note]] }}}/></$link></p>
+<$list filter="[<t>get[about]]" variable="about"><p class="lar-stream-about">about&#32;<$link to=<<about>>/></p></$list>
+<$list filter="[<t>get[re]enlist-input[]limit[1]]" variable="_"><p class="lar-stream-re">re<$list filter="[<t>get[re]enlist-input[]]" variable="re">&#32;<$link to=<<re>>/></$list></p></$list>
+<$list filter="[<t>get[to]]" variable="to"><p class="lar-stream-to">to&#32;<code><$text text=<<to>>/></code></p></$list>
+<$list filter="[<t>has[mode]] [<t>has[mood]] [<t>has[mu]] [<t>has[stance]] [<t>has[aperture]] [<t>has[drift-ward]] +[limit[1]]" variable="_">
+<p class="lar-stream-panel"><code>set<$list filter="mode mood mu stance aperture drift-ward" variable="key"><$list filter="[<t>get<key>]" variable="value">&#32;<$text text=<<key>>/>=&#96;<$text text=<<value>>/>&#96;</$list></$list></code></p>
+</$list>
+<$list filter="[<t>get[text]!is[blank]]" variable="_"><div class="lar-stream-text"><$transclude $tiddler=<<t>> $mode="block"/></div></$list>
+</div>
+\end
+
+<$list filter="[<currentTiddler>prefix[lar:///ha.ka.ba/kahua/memory/stream/]has[stream]!has[note]]" variable="_">
+<div class="lar-stream">
+<$let stream={{{ [<currentTiddler>get[stream]] }}}>
+<$list filter="[lares.heads<stream>]" variable="head" counter="n" emptyMessage="<p class='lar-stream-empty'>this stream holds no entry yet</p>">
+<$list filter="[<n-first>!match[yes]]" variable="_"><p class="lar-stream-fork">fork: another head</p></$list>
+<$list filter="[<head>lares.chain[]]" variable="t"><$transclude $variable="entry" t=<<t>>/></$list>
+</$list>
+</$let>
+</div>
+</$list>
