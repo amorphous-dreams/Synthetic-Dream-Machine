@@ -600,7 +600,12 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         const sigil = subject.trimStart().startsWith("<<");
         answered(await reactor({ ...(sigil ? { sigil: subject } : { verb: subject }), params, surface: "tw5" }, { daemon: ctx.composite, invocation, cap }));
       } catch (error) {
-        refused(isVerbRefusal(error) ? error.reason : "call-unavailable");
+        // A REFUSAL CARRIES ITS CURE ACROSS: the glass offers it as the card's next press (comms-ux 12).
+        const cure = (error as { cure?: unknown })?.cure;
+        const detail = (error as { detail?: unknown })?.detail;
+        if (!isVerbRefusal(error)) { refused("call-unavailable"); return; }
+        if (faceHolds(port)) ctx.post(mkPortAnswer({ portId: msg.portId, askId: msg.askId, status: "refused", reason: error.reason,
+          ...(typeof detail === "string" ? { detail } : {}), ...(typeof cure === "string" && cure !== "" ? { cure } : {}) }));
       }
     } else if (msg.kind === "cas") {
       const cid = msg.subject ?? "";

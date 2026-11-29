@@ -135,7 +135,8 @@ describe.skipIf(wikiSkip)(`the record port's call ask: the glass speaks the one 
       expect(await ask({ subject: "echo-word", args: { word: "by its spelling" } })).toMatchObject({ status: "answered", result: { echoed: "by its spelling" } });
       expect(await ask({ subject: `<<~ lares act=\`${ECHO}\` word=\`by sigil\`>>` })).toMatchObject({ status: "answered", result: { echoed: "by sigil" } });
       expect(ran).toEqual([{ word: "hi" }, { word: "by its spelling" }, { word: "by sigil" }]);
-      expect(await ask({ subject: ECHO, args: {} })).toMatchObject({ status: "refused", reason: "param-needed" });
+      // A refusal carries its words and its cure across the port: the glass offers the cure as the card's next press (comms-ux 12).
+      expect(await ask({ subject: ECHO, args: {} })).toMatchObject({ status: "refused", reason: "param-needed", detail: expect.stringContaining("needs"), cure: expect.stringMatching(/^<<~ .*word=`<word>`.*>>$/) });
       expect(ran).toHaveLength(3);
     } finally { await r.close(); }
   });

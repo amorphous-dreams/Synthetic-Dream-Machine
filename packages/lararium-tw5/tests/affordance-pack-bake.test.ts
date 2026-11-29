@@ -106,6 +106,21 @@ describe.skipIf(wikiSkip)(`the affordance bake over the fixture carrier${skipNot
     for (const label of ["head", "shows", "takes", "gate", "refuses", "answers", "skins", "edges"]) expect(html).toContain(`▸ ${label}`);
   });
 
+  test("RED 7b: a press's result card offers the next press: a refusal's cure, and a preview's land at the base it read (comms-ux 12)", async () => {
+    const engine = await bootTestWiki();
+    engine.ingestCarrier(FIXTURE_TITLE, oracleFixtureCarrier());
+    const rows = engine.wiki.filterTiddlers(`[[${FIXTURE_TITLE}]afford[rows],[#/shows],[tw5]]`);
+    expect(rows.length).toBeGreaterThan(1);
+    const resultOf = (row: string): string => `$:/state/lares/call/${FIXTURE_TITLE}/${String((JSON.parse(row) as { name: string }).name)}`;
+    engine.wiki.addTiddler({ title: resultOf(rows[0]!), band: "void", refused: "param-needed", text: "needs asking", cure: "<<~ lares act=`library.oracle.speaks` asking=`<asking>`>>" });
+    engine.wiki.addTiddler({ title: resultOf(rows[1]!), band: "answered", text: "would land", answer: JSON.stringify({ dry: "diff", needs: { base: "sha256-abc123" } }) });
+    const html = engine.wiki.renderTiddler("text/html", "lar:///ha.ka.ba/lararium/tw5/afford/view", { variables: { currentTiddler: FIXTURE_TITLE } });
+    expect(html).toContain("▶ cure");
+    expect(html).toContain("asking=`&lt;asking&gt;`");
+    expect(html).toContain("▶ land at this base");
+    expect(html).toContain("sha256-abc123");
+  });
+
   test("RED 9: a `door/part` skin routes its spelling and gathers no door entry; its own whole still bakes", async () => {
     const text = oracleFixtureCarrier().replace("spells/[[lares oracle cast]]", "spells/[[lares oracle cast]] door/part");
     const pack = await bakeAffordancePack([text]);

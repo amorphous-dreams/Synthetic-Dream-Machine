@@ -54,6 +54,14 @@ describe.skipIf(wikiSkip)(`<$action-call> lands the door's answer as a tiddler${
     expect(field("$:/temp/kukulu", "refused")).toBe("hand-act-only");
   });
 
+  test("a refusal that names a cure lands it in `cure`, the call a view offers as the next press", async () => {
+    lares().call = () => Promise.reject(Object.assign(new Error("param-needed: needs title"), { reason: "param-needed", cure: "<<~ lares get=`<title>`>>" }));
+    fire(`<$action-call $word="get" $result="$:/temp/cured"/>`);
+    await settled();
+    expect(field("$:/temp/cured", "band")).toBe("void");
+    expect(field("$:/temp/cured", "cure")).toBe("<<~ lares get=`<title>`>>");
+  });
+
   test("the ~lares sigil renders a button for one act key, prose for emote, and refuses two act keys", () => {
     const html = (text: string): string => renderWikitext(e, text);
     expect(html("<<~ lares get=`Room 4`>>")).toContain("lar-lares-call");
