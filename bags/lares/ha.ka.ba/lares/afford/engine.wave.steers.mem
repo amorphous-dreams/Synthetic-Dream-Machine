@@ -103,14 +103,14 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/edges`>>
 
-!! edges ~ affordance · engine.msg.lands · pattern-integrities
+!! edges ~ affordance · engine.msg.lands
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/afford/engine.msg.lands`>>
-<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/reference/pattern-integrities`>>
+The working-layer reference that names the steering's pattern integrities (lar:///ha.ka.ba/kahua/memory/reference/pattern-integrities) stays prose here: canon links no working note.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1C35laOCV_He3jptJ98apGOBjS20mjdlSNCEb9PWHqk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;OzuTrrQbxLsbOJIqEbVk8tRVLTMGNH29mZpCToigmvs`>>
 
 <<^ code=`&#x0004;` to=`?`>>
