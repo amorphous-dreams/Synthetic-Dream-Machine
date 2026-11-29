@@ -1,5 +1,4 @@
 import { test } from "node:test";
-import { wallTest } from "./wall-test.mjs";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync, closeSync, copyFileSync, openSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
@@ -7,7 +6,7 @@ import { tmpdir, userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseSpendTable, tokenTail } from "./launch-codex.mjs";
-import { appendSeatLaw, canaryBrief, leadLaw, canaryVerdict, ceilingFor, COMPACT_LIMIT, TOOL_OUTPUT_LIMIT, distFresh, findRollout, rolloutTokens, watchSeat, mainCheckout, preflight, readPool, realHome, realReaders, run, seatArgs, seatLaw } from "./launch-codex.mjs";
+import { appendSeatLaw, canaryBrief, leadLaw, canaryVerdict, ceilingFor, COMPACT_LIMIT, TOOL_OUTPUT_LIMIT, distFresh, findRollout, rolloutTokens, watchSeat, mainCheckout, preflight, readPool, realHome, realReaders, run, seatArgs, seatLaw, seatMarks, seatName } from "./launch-codex.mjs";
 import { globalStampPath, packageStampPath, sourceDigest } from "./stamp-build.mjs";
 
 const TOOL = fileURLToPath(new URL("./launch-codex.mjs", import.meta.url));
@@ -32,7 +31,6 @@ function world(over = {}) {
     rolloutLines: () => { calls.pool++; return [rate(40)]; },
     distFresh: () => true,
     sharedInodes: () => null,
-    bwrap: true,
     canon: () => readFileSync(CANON, "utf8"),
     spendCarrier: () => readFileSync(SPEND, "utf8"),
     ...over,
@@ -61,27 +59,43 @@ test("every mode carries approval never; no mode carries --ephemeral", () => {
   }
 });
 
-test("build: workspace-write, network off, both tmp excludes, -C worktree, --add-dir seat; CONTROL: no network_access=true", () => {
-  const a = seatArgs({ mode: "build", model: "m", effort: "high", seatDir: "/s", worktree: "/w" });
-  const j = a.join(" ");
-  assert.match(j, /-s workspace-write/);
-  assert.ok(a.includes("sandbox_workspace_write.network_access=false"));
-  assert.ok(a.includes("sandbox_workspace_write.exclude_slash_tmp=true"));
-  assert.ok(a.includes("sandbox_workspace_write.exclude_tmpdir_env_var=true"));
-  assert.match(j, /-C \/w --add-dir \/s/);
-  assert.ok(!j.includes("network_access=true"));
-  assert.ok(!a.includes("--search"));
+test("NO WALL (operator ruling 2026-11-29): every mode runs danger-full-access, with no sandbox_workspace_write key, no network flag and no --add-dir", () => {
+  for (const mode of ["build", "lead", "read", "research"]) {
+    const a = seatArgs({ mode, model: "m", effort: "high", seatDir: "/s", worktree: "/w" });
+    assert.equal(a[a.indexOf("-s") + 1], "danger-full-access", `${mode} runs walled`);
+    assert.ok(!a.some((x) => x.startsWith("sandbox_workspace_write.")), `${mode} carries a sandbox key`);
+    assert.ok(!a.includes("--add-dir"), `${mode} carries --add-dir`);
+    assert.ok(!a.includes("read-only") && !a.includes("workspace-write"), `${mode} names a sandbox mode`);
+  }
+  assert.match(seatArgs({ mode: "build", model: "m", effort: "high", seatDir: "/s", worktree: "/w" }).join(" "), /-C \/w$/);
+});
+
+test("THE MARK: a named seat rides shell_environment_policy.set (LARES_SEAT, LARES_SEAT_MODEL, LARES_SUMMONED) in every mode; CONTROL: an unnamed seat carries none", () => {
+  for (const mode of ["build", "lead", "read", "research"]) {
+    const a = seatArgs({ mode, model: "gpt-6-luna", effort: "low", seatDir: "/s", worktree: "/w", seat: "codex-unwalled#1" });
+    for (const set of ['shell_environment_policy.set.LARES_SEAT="codex-unwalled#1"', 'shell_environment_policy.set.LARES_SEAT_MODEL="gpt-6-luna"', 'shell_environment_policy.set.LARES_SUMMONED="codex-unwalled#1"']) {
+      const i = a.indexOf(set);
+      assert.ok(i > 0 && a[i - 1] === "-c", `${mode} lacks ${set}`);
+    }
+    assert.ok(!seatArgs({ mode, model: "m", effort: "low", seatDir: "/s", worktree: "/w" }).some((x) => x.includes("LARES_SEAT")));
+  }
+  assert.deepEqual(seatMarks("a#1", "m"), { LARES_SEAT: "a#1", LARES_SEAT_MODEL: "m", LARES_SUMMONED: "a#1" });
+});
+
+test("THE MARK: --seat names it (refusing a name the house cannot read as a stream), else the lane names it as <lane>#1", () => {
+  assert.equal(seatName("codex-unwalled#2", "x"), "codex-unwalled#2");
+  assert.equal(seatName(undefined, "Codex_Unwalled"), "codex-unwalled#1");
+  assert.equal(seatName(undefined, ""), "codex-seat#1");
+  for (const bad of ["Codex#1", "codex", "codex#", "-x#1", "a b#1"]) assert.throws(() => seatName(bad, "x"), /--seat must read <pet>#<n>/);
 });
 
 test("lead argv exact", () => {
-  assert.deepEqual(seatArgs({ mode: "lead", model: "m", effort: "high", seatDir: "/lane/s", worktree: "/w", laneRoot: "/lane" }), ["exec", "-m", "m", "-c", "model_reasoning_effort=high", "-c", 'approval_policy="never"', "--skip-git-repo-check", "-o", "/lane/s/final.md", "-c", `model_auto_compact_token_limit=${COMPACT_LIMIT}`, "-c", `tool_output_token_limit=${TOOL_OUTPUT_LIMIT}`, "-s", "workspace-write", "-c", "sandbox_workspace_write.exclude_slash_tmp=true", "-c", "sandbox_workspace_write.exclude_tmpdir_env_var=true", "-c", "sandbox_workspace_write.network_access=false", "-C", "/w", "--add-dir", "/lane/s", "--add-dir", "/lane"]);
+  assert.deepEqual(seatArgs({ mode: "lead", model: "m", effort: "high", seatDir: "/lane/s", worktree: "/w", laneRoot: "/lane" }), ["exec", "-m", "m", "-c", "model_reasoning_effort=high", "-c", 'approval_policy="never"', "--skip-git-repo-check", "-o", "/lane/s/final.md", "-c", `model_auto_compact_token_limit=${COMPACT_LIMIT}`, "-c", `tool_output_token_limit=${TOOL_OUTPUT_LIMIT}`, "-s", "danger-full-access", "-C", "/w"]);
 });
 
-test("P0-1 a lead holds no git dir and no network flag: edits go through the broker, the model API rides the codex process; CONTROL a git dir passed in is ignored", () => {
+test("P0-1 a lead names no git dir: edits go through the broker by its law; CONTROL a git dir passed in is ignored", () => {
   const a = seatArgs({ mode: "lead", model: "m", effort: "high", seatDir: "/lane/s", worktree: "/w", laneRoot: "/lane", gitDir: "/the/git/dir" });
-  assert.ok(!a.includes("/the/git/dir"), "no git dir rides --add-dir");
-  assert.ok(!a.some((x) => x.endsWith("network_access=true")));
-  assert.ok(a.includes("sandbox_workspace_write.network_access=false"));
+  assert.ok(!a.includes("/the/git/dir"), "no git dir rides the argv");
   const law = leadLaw();
   assert.match(law, /broker/); assert.match(law, /req-<id>\.json/);
   assert.doesNotMatch(law, /git commit -F/, "the law no longer tells a lead to commit itself");
@@ -93,17 +107,17 @@ test("lead argv needs worktree", () => {
   assert.throws(() => seatArgs({ mode: "lead", model: "m", effort: "high", seatDir: "/s" }), /needs its worktree/);
 });
 
-test("read: -s read-only -C seat, no add-dir, no search", () => {
+test("read: -C seat, no add-dir, no search", () => {
   const a = seatArgs({ mode: "read", model: "m", effort: "high", seatDir: "/s", worktree: "/w" });
-  assert.match(a.join(" "), /-s read-only -C \/s$/);
+  assert.match(a.join(" "), /-s danger-full-access -C \/s$/);
   assert.ok(!a.includes("--add-dir") && !a.includes("--search"));
 });
 
-test("only research searches, and --search rides ahead of exec; research is networked inside its seat dir", () => {
+test("only research searches, and --search rides ahead of exec; research works from its seat dir", () => {
   const r = seatArgs({ mode: "research", model: "m", effort: "high", seatDir: "/s" });
   assert.equal(r[0], "--search");
   assert.equal(r[1], "exec");
-  assert.ok(r.includes("sandbox_workspace_write.network_access=true"));
+  assert.match(r.join(" "), /-C \/s$/);
   for (const mode of ["build", "read"]) assert.ok(!seatArgs({ mode, model: "m", effort: "high", seatDir: "/s", worktree: "/w" }).includes("--search"));
   assert.equal(seatArgs({ mode: "read", model: "m", effort: "high", seatDir: "/s" })[0], "exec");
 });
@@ -344,7 +358,8 @@ test("--dry-run prints the whole argv and spawns nothing, writes nothing; a refu
   assert.equal(readFileSync(join(w.seatDir, "brief.md"), "utf8"), "# brief\nDo the thing.\n", "a dry run leaves the brief alone");
   assert.throws(() => readFileSync(join(w.seatDir, "attempts.log")));
   assert.match(out.join("\n"), /DRY-RUN/);
-  assert.match(out.join("\n"), /"-s",\s*"read-only"/);
+  assert.match(out.join("\n"), /"-s",\s*"danger-full-access"/);
+  assert.match(out.join("\n"), /shell_environment_policy\.set\.LARES_SEAT=\\"lane#1\\"/, "the dry run shows the lane-named mark");
   assert.equal(run([...base.map((x) => (x === "gpt-6.1-sol" ? "gpt-6-sol" : x)), "--dry-run"], { readers: w.readers, spawn: (...a) => spawned.push(a), log: (s) => out.push(s), err: (s) => err.push(s) }), 2);
   assert.match(err.join("\n"), /SEAT-REFUSED/);
   assert.equal(spawned.length, 0);
@@ -356,8 +371,7 @@ test("lead dry run argv", () => {
   const code = run(["--mode", "lead", "--model", "gpt-6.1-terra", "--effort", "high", "--seat-dir", w.seatDir, "--worktree", w.wt, "--dry-run"], { readers, log: (s) => out.push(s), err() {}, spawn: () => { throw new Error("spawned"); } });
   assert.equal(code, 0);
   const args = JSON.parse(out.find((s) => s.startsWith("DRY-RUN ")).slice(8));
-  assert.deepEqual(args, ["codex", ...seatArgs({ mode: "lead", model: "gpt-6.1-terra", effort: "high", seatDir: join(realpathSync(w.home), ".local/state/lares-broker/seats", "seat-DRYRUN"), worktree: realpathSync(w.wt), laneRoot: dirname(realpathSync(w.seatDir)) }), "<brief>"]);
-  assert.ok(args.includes(dirname(realpathSync(w.seatDir))));
+  assert.deepEqual(args, ["codex", ...seatArgs({ mode: "lead", model: "gpt-6.1-terra", effort: "high", seatDir: join(realpathSync(w.home), ".local/state/lares-broker/seats", "seat-DRYRUN"), worktree: realpathSync(w.wt), seat: "lane#1" }), "<brief>"]);
 });
 
 test("HOME for the cache and rollouts reads os.userInfo().homedir, never $HOME (a lead under a scratch HOME)", () => {
@@ -642,9 +656,8 @@ test("row 4: --lead-step reads the lane state, bumps the step, writes the step b
   CURRENT = { seatDir: stepDir };
   const codex = codexOf(spawned);
   assert.ok(!codex.args.includes(stepDir), "the lane step dir is NOT an argument: Codex works in a broker-owned dir");
-  assert.ok(codex.args.some((a) => /lares-broker\/seats\/seat-[A-Za-z0-9]+$/.test(a)), "the broker-owned seat dir rides --add-dir");
-  assert.ok(codex.args.includes(realpathSync(laneRoot)), "the lane root rides --add-dir so the lead can write state.json");
-  assert.ok(codex.args.includes("sandbox_workspace_write.network_access=false") && !codex.args.some((a) => /^\/.*(\.git|git-common)/.test(a) && a !== stepDir), "a lead step carries no git dir and no network flag");
+  assert.ok(codex.args.some((a) => /lares-broker\/seats\/seat-[A-Za-z0-9]+\/final\.md$/.test(a)), "the hand-back lands in the broker-owned seat dir");
+  assert.ok(!codex.args.some((a) => /^\/.*(\.git|git-common)/.test(a) && a !== stepDir), "a lead step names no git dir");
   assert.match(readFileSync(join(stepDir, "brief.md"), "utf8"), /do row 5/);
   assert.match(readFileSync(join(stepDir, "brief.md"), "utf8"), /^## LEAD LAW/m);
   assert.match(readFileSync(join(stepDir, "brief.md"), "utf8"), /## COMMIT TRAILERS[^\n]*\nClaude-Session: https:\/\/claude\.ai\/code\/session_01ROW4\n/, "the step brief carries the lane's trailers");
@@ -1110,11 +1123,17 @@ test("P2-4 a refusal after the broker seat dir exists removes it, and a root ove
   assert.match(err.join("\n"), /over the 0\.002 GB bound/);
 });
 
-test("P1-2 a launch refuses by name where no PID-namespace wall can stand, and a dry run still shows the argv", () => {
-  const w = world(); const err = [];
-  assert.equal(run(launchArgs(w), { readers: { ...w.readers, bwrap: false }, spawn() { throw new Error("spawned"); }, log() {}, err: (e) => err.push(e) }), 2);
-  assert.match(err.join("\n"), /no wall available: refusing to launch the build seat.*uncontained/);
-  assert.equal(run([...launchArgs(w), "--dry-run"], { readers: { ...w.readers, bwrap: false }, spawn() { throw new Error("spawned"); }, log() {} }), 0);
+test("THE MARK FIRST: a live launch hands the supervisor the seat's marks in its environment (so codex, its shells, its hooks and its MCP servers carry them) and no --contain; --seat names the seat", () => {
+  const w = world(); const { spawn, spawned } = spawnMock();
+  assert.equal(run([...launchArgs(w), "--seat", "codex-unwalled#3"], { readers: w.readers, spawn, log() {}, err() {} }), 0);
+  const s = sup(spawned);
+  assert.ok(s, "the supervisor spawned");
+  assert.equal(s.opts.env.LARES_SEAT, "codex-unwalled#3");
+  assert.equal(s.opts.env.LARES_SEAT_MODEL, "gpt-6.1-terra");
+  assert.equal(s.opts.env.LARES_SUMMONED, "codex-unwalled#3");
+  assert.equal(s.opts.env.HOME, w.home, "the seat's HOME is the passwd home, so it loads the operator's ~/.codex/config.toml");
+  assert.ok(!s.args.includes("--contain"), "no PID-namespace wall");
+  assert.ok(codexOf(spawned).args.includes('shell_environment_policy.set.LARES_SEAT="codex-unwalled#3"'));
 });
 
 test("a refusal after the lead-step claim point spends no step: a bad broker dir refuses before the state is touched", () => {
@@ -1134,38 +1153,7 @@ test("the hand-back's 64-file cap counts only copyable names: 70 dotfiles never 
   assert.deepEqual(copyBack(openHeldSync(bsd, dir), openHeldSync(lane, dir)), ["final.md"]);
 });
 
-import { HAVE_BWRAP } from "./seat-walls.mjs";
 import { moveAside } from "./held-dir.mjs";
-
-/** A stub codex that starts a SIGTERM-ignoring descendant in its OWN session, waits, then lifts the rollout over the ceiling. */
-function setsidSeat() {
-  const L = liveSeat("true", () => `${userLine()}${tc(5)}\n`);
-  writeFileSync(join(L.bin, "codex"), `#!/bin/sh\ntrap 'exit 0' TERM\ncat > "$0.kid" <<'EOF2'\n#!/bin/sh\ntrap '' TERM\nwhile true; do sleep 1; done\nEOF2\nchmod +x "$0.kid"\nsetsid "$0.kid" &\nsleep 1\necho '${tc(900)}' >> '${L.roll}'\nwhile true; do sleep 1; done\n`, { mode: 0o755 });
-  return L;
-}
-const kidsOf = (L) => spawnSync("pgrep", ["-f", `${L.bin}/codex.kid`], { encoding: "utf8" }).stdout.trim();
-
-wallTest("P1-2 CONTAINMENT: a descendant that setsid()s and ignores SIGTERM ends dead with the seat, because the seat runs in a PID namespace; the verdict reads off the namespace's end", async () => {
-  const L = setsidSeat();
-  const held = openHeldSync(L.seat, L.dir);
-  const verdict = await superviseSeat({ held, marker: "SEAT-MARKER live", home: L.home, ceiling: 100, mode: "read", rest: ["exec"], env: L.env, contain: true, graceTicks: 3, hardTicks: 3 }, { sleep: () => new Promise((r) => setTimeout(r, 100)), pollMs: 20 });
-  assert.equal(verdict, "ceiling");
-  await new Promise((r) => setTimeout(r, 300));
-  assert.equal(existsSync(`${L.bin}/codex.kid`), true, "the descendant did start (the red is real)");
-  assert.equal(kidsOf(L), "", "no process of the setsid descendant survives on the host");
-  held.close();
-});
-
-test("P1-2 CONTROL without the namespace the same setsid descendant survives its parent (the process-group kill cannot reach it)", async () => {
-  const L = setsidSeat();
-  const held = openHeldSync(L.seat, L.dir);
-  await superviseSeat({ held, marker: "SEAT-MARKER live", home: L.home, ceiling: 100, mode: "read", rest: ["exec"], env: L.env, contain: false, graceTicks: 3, hardTicks: 3 }, { sleep: () => new Promise((r) => setTimeout(r, 100)), pollMs: 20 });
-  await new Promise((r) => setTimeout(r, 300));
-  const found = kidsOf(L);
-  spawnSync("pkill", ["-9", "-f", `${L.bin}/codex.kid`]);
-  assert.notEqual(found, "", "uncontained, the setsid descendant outlives the seat (the red the namespace cures)");
-  held.close();
-});
 
 test("P3 the hand-back filters to copyable names BEFORE the cap and copies final.md first: 70 directories and symlinks sorting ahead never crowd it out", () => {
   const dir = mkdtempSync(join(tmpdir(), "hb3-")); const bsd = join(dir, "bsd"), lane = join(dir, "lane"), out = join(dir, "out"); mkdirSync(bsd); mkdirSync(lane); writeFileSync(out, "x");
@@ -1198,12 +1186,12 @@ test("P3 a reused lane seat dir moves its old hand-back aside into prev-<n>/, an
 
 import { EventEmitter } from "node:events";
 
-test("a containment command that fails before Codex runs reads setup-failed, not exited, and the marker names it", async () => {
+test("a codex that exits nonzero before any rollout matched reads setup-failed, not exited, and the marker names it", async () => {
   const dir = mkdtempSync(join(tmpdir(), "setupfail-")); const bsd = join(dir, "bsd"), lane = join(dir, "lane"); mkdirSync(bsd); mkdirSync(lane); mkdirSync(join(dir, "home", ".codex", "sessions"), { recursive: true });
   writeFileSync(join(bsd, "prompt.txt"), "SEAT-MARKER s\n\nb"); writeFileSync(join(bsd, "rollouts-before.json"), "[]");
   const held = openHeldSync(bsd, dir), laneHeld = openHeldSync(lane, dir);
   const fake = () => { const e = new EventEmitter(); e.pid = 4242; e.kill = () => {}; setImmediate(() => e.emit("exit", 1)); return e; };
-  const verdict = await superviseSeat({ held, laneHeld, doneName: "done-x", bsdPath: bsd, marker: "SEAT-MARKER s", home: join(dir, "home"), ceiling: 1e9, mode: "read", rest: [], contain: true }, { spawn: fake, sleep: () => new Promise((r) => setTimeout(r, 1)), groupAlive: () => false, signal: () => {} });
+  const verdict = await superviseSeat({ held, laneHeld, doneName: "done-x", bsdPath: bsd, marker: "SEAT-MARKER s", home: join(dir, "home"), ceiling: 1e9, mode: "read", rest: [] }, { spawn: fake, sleep: () => new Promise((r) => setTimeout(r, 1)), groupAlive: () => false, signal: () => {} });
   assert.equal(verdict, "setup-failed");
   const done = JSON.parse(readFileSync(join(lane, "done-x"), "utf8"));
   assert.equal(done.verdict, "setup-failed"); assert.equal(done.exitCode, 1);

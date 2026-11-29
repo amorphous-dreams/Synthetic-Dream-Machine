@@ -88,7 +88,7 @@ test("RED door plan: merge, build, the re-renders and commit-build each stop the
   for (const tier of ["small", "whole"]) {
     const steps = plan({ tier, door: true, touched: [] });
     const head = steps.slice(0, 8).map((s) => s.name);
-    assert.deepEqual(head, ["merge-develop", "build", "cli-verbs", "heleuma", "affordance-pack", "redeclare-unbaked", "commit-build", "witnesses-fast"], tier);
+    assert.deepEqual(head, ["merge-develop", "build", "cli-verbs", "heleuma", "affordance-pack", "genesis-bake", "commit-build", "witnesses-fast"], tier);
     assert.equal(steps[0].check, "merge", "the door MERGES develop; the bench gate only checks it");
     assert.ok(steps.slice(0, 7).every((s) => s.stop), `${tier}: a red prefix step must stop the gate`);
   }

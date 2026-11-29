@@ -61,7 +61,7 @@ beforeAll(async () => {
 let out: string[];
 let root: string;
 /** The operator's own house and the harness's seat marks: none may leak in, so each test names the ones it stands. */
-const ENV_KEYS = ["HOME", "LARES_PULAMA", "LAR_PULAMA_SOCKET", "CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED"] as const;
+const ENV_KEYS = ["HOME", "LARES_PULAMA", "LAR_PULAMA_SOCKET", "CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "LARES_SEAT"] as const;
 let priorEnv: Record<string, string | undefined> = {};
 beforeEach(() => {
   prompts = 0; frames.length = 0; out = []; landings.length = 0; landed = { granted: 0, lifted: 0, pending: 0 };

@@ -206,6 +206,8 @@ export async function bakeAffordancePack(texts: readonly string[]): Promise<Affo
         throw new Error(`affordance-slot-unknown: ${title} holds ${slot}, outside the closed slot set (${AFFORD_SLOTS.join(" · ")}); rename the slot or name it in lar:///ha.ka.ba/lares/api/pono/affordance and AFFORD_SLOTS together`);
       }
     }
+    // ONE KEYSPACE: an arg named for a key the one act sigil spends (`act`, `emote`, get, put, delete, rename) rides the nested
+    // form, its home inside act= (`renderCall`, course/sigil-calls-nest), so it bakes as any other arg.
     // The root, each slot, and every shared slot a slot calls by `kahea`, read in place by the call as the stack would read them.
     for (const held of [title, ...children]) for (const called of kaheaTitles(keep(held) ?? "")) keep(called);
     const role = String((engine.wiki.getTiddler(title) as { fields?: Record<string, unknown> } | undefined)?.fields?.["role"] ?? "");

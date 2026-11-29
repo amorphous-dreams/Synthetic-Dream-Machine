@@ -11,7 +11,7 @@ import { describe, expect, test } from "vitest";
 import { bakeAffordancePack, briefOf, canonTexts, canonicalJson } from "../scripts/build-affordance-pack.js";
 import { affordFaceOf } from "../src/modules/afford-face.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
-import { FIXTURE_ADDRESS, FIXTURE_LIMIT, FIXTURE_TITLE, oracleFixtureCarrier } from "./fixtures/affordance-oracle.js";
+import { FIXTURE_ADDRESS, FIXTURE_BODY, FIXTURE_LIMIT, FIXTURE_TITLE, oracleFixtureCarrier } from "./fixtures/affordance-oracle.js";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
@@ -76,6 +76,15 @@ describe.skipIf(wikiSkip)(`the affordance bake over the fixture carrier${skipNot
     const moved = await bakeAffordancePack([oracleFixtureCarrier().replace("who cast", "who threw")]);
     expect(JSON.parse(a).hash).not.toBe(moved.hash);
     expect(moved.carriers[FIXTURE_ADDRESS]!.bcc).not.toBe(JSON.parse(a).carriers[FIXTURE_ADDRESS].bcc);
+  });
+
+  test("ONE KEYSPACE: an arg named for a key the one act sigil spends bakes as any other arg, its home the nested act", async () => {
+    for (const key of ["act", "emote", "get", "put", "delete", "rename", "filter"]) {
+      const body = FIXTURE_BODY.replace("name=`caster`", `name=\`${key}\``);
+      expect(body, key).not.toBe(FIXTURE_BODY);
+      const pack = await bakeAffordancePack([oracleFixtureCarrier(body)]);
+      expect(pack.carriers[FIXTURE_ADDRESS]!.takes["cli"], key).toContain(key);
+    }
   });
 
   test("RED 5: no carrier, an empty pack (a door falls to its legacy help, never a throw)", async () => {

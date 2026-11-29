@@ -371,7 +371,7 @@ test("sh: RED reset under an AI seat refuses hand-act-only by name before the te
     await writeFile(join(dir, "docker"), "#!/bin/sh\nexit 0\n");
     await chmod(join(dir, "docker"), 0o755);
     const env = { PATH: `${dir}:${process.env.PATH}`, HOME: dir, LARES_HOUSE: house, LARES_WORKSPACE: workspace };
-    for (const mark of [{ CLAUDECODE: "1" }, { CODEX_SANDBOX: "seatbelt" }]) {
+    for (const mark of [{ CLAUDECODE: "1" }, { CODEX_SANDBOX: "seatbelt" }, { LARES_SEAT: "codex-unwalled#1" }]) {
       const r = spawnSync("script", ["-qec", `sh '${SH}' reset`, "/dev/null"], { env: { ...env, ...mark }, input: "re-found\n", encoding: "utf8" });
       assert.equal(r.status, 2, r.stdout);
       assert.match(r.stdout, /reset refused hand-act-only/);
@@ -598,7 +598,7 @@ for (const [name, shim] of shims) {
   });
 
   test(`${name}: a harness mark crosses into the vessel by name, so an AI shell's CLI asks as a seat (#231); an unmarked shell carries none`, async () => {
-    const marks = { CLAUDECODE: "1", CODEX_SANDBOX: "seatbelt", CODEX_SANDBOX_NETWORK_DISABLED: "1" };
+    const marks = { CLAUDECODE: "1", CODEX_SANDBOX: "seatbelt", CODEX_SANDBOX_NETWORK_DISABLED: "1", LARES_SEAT: "codex-unwalled#1" };
     const r = await run(shim, ["vessel", "read"], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid", ...marks } });
     assert.equal(r.status, 0, r.stderr);
     const exec = r.calls.split("\n").find((l) => / exec /.test(l) && / vessel read$/.test(l));

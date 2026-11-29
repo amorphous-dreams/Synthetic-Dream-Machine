@@ -31,7 +31,7 @@ import { claimStore } from "../src/owned-store.js";
 import { harnessOnBranch, peerPidsIn, statOf, type PeerKind, type ProcReader } from "../src/uds-peer.js";
 import { STORE_DOOR_HAND_CODES, STORE_DOOR_HAND_ONLY_ACTS } from "../src/store-door-verbs.js";
 
-const HARNESS_MARKS = ["CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED"] as const;
+const HARNESS_MARKS = ["CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "LARES_SEAT"] as const;
 
 const face = (name: string): SessionFace => ({
   personaGroup: `group-${name}`, proofSubject: `proof-${name}`, admitRef: `admit-${name}`, causalRevision: `revision-${name}`,
@@ -95,7 +95,7 @@ function runClient(socketPath: string, lines: unknown[], harness: boolean): Prom
   const env: NodeJS.ProcessEnv = { ...process.env };
   for (const m of HARNESS_MARKS) delete env[m];
   if (harness) env["CLAUDECODE"] = "1";
-  const script = `env -u CLAUDECODE -u CODEX_SANDBOX -u CODEX_SANDBOX_NETWORK_DISABLED "$0" -e "$1" "$2" "$3"; true`;
+  const script = `env -u CLAUDECODE -u CODEX_SANDBOX -u CODEX_SANDBOX_NETWORK_DISABLED -u LARES_SEAT "$0" -e "$1" "$2" "$3"; true`;
   return new Promise((resolve, reject) => {
     const child = spawn("sh", ["-c", script, process.execPath, CLIENT, socketPath, JSON.stringify(lines)], { env, stdio: ["ignore", "pipe", "pipe"] });
     let out = ""; let err = "";

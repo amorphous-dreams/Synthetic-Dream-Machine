@@ -31,6 +31,14 @@ describe("a command reads its own hand", () => {
     expect(ownPeerKind({ CODEX_SANDBOX: "seatbelt" }, 300, TERMINAL)).toBe("ai");
   });
 
+  test("RED: the launcher's seat mark (LARES_SEAT on an unwalled Codex seat) reads ai in the command's own environment and on its chain; CONTROL: an empty one reads as before", () => {
+    expect(ownPeerKind({ LARES_SEAT: "codex-unwalled#1" }, 300, TERMINAL)).toBe("ai");
+    const SEATED = procs({ 300: ["node", 200, {}], 200: ["bash", 150, { LARES_SEAT: "codex-unwalled#1" }], 150: ["node", 100, {}], 100: ["zsh", 1, {}], 1: ["init", 0, {}] });
+    expect(ownPeerKind({}, 300, SEATED)).toBe("ai");
+    expect(branchKind(300, 0, SEATED)).toBe("ai");
+    expect(ownPeerKind({ LARES_SEAT: "" }, 300, TERMINAL)).toBe("hand");
+  });
+
   test("RED: a harness on the parent chain reads ai, the mark stripped (`env -u CLAUDECODE`) or the shell renamed", () => {
     expect(ownPeerKind({}, 300, HARNESS)).toBe("ai");
     expect(ownPeerKind({}, 300, RENAMED)).toBe("ai");

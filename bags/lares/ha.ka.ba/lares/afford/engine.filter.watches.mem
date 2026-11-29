@@ -31,7 +31,7 @@ A watch reads, lists and dies like any record: `lares get filter='[prefix[$:/sta
 
 ```memetic-wikitext
 <<has entity=`example` name=`hold-a-line` params=`filter/[tag[memory]] recipe/default ~ one has line per change until you stop it`>>
-<<has entity=`example` name=`until-it-lands` params=`filter/[tag[memory]] until/[[[[Room 4]]is[tiddler]]] ~ the watch ends once Room 4 stands`>>
+<<has entity=`example` name=`until-it-lands` params=`filter/[tag[memory]] until/[[[[Room 4]is[tiddler]]]] ~ the watch ends once Room 4 stands`>>
 <<has entity=`example` name=`continue-a-watch` params=`id/<id> as-of/<as-of> filter/[tag[memory]] ~ a stale cursor answers at once; a fresh one holds`>>
 <<has entity=`example` name=`list-the-watches` params=`filter/[prefix[$:/state/lares/watch/]] ~ every live watch, read through the filter door`>>
 <<has entity=`example` name=`drop-a-watch` params=`id/<id> mu/00 ~ the watch and its record leave`>>
@@ -148,6 +148,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4XHHrOwa_7MFSuedbKnb6PqOzbQFhm7QO8NWIcW5dzE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NzOJu0XQrTq5SA27Wp3-3HRB-JTlBdb8O9KH_jTESLI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

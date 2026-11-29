@@ -8,7 +8,7 @@ import {
   seatsOf, sigilQuote, spellArg, tokenize, usageOf, unfoldRead, type HasRow, type NeutralCall,
 } from "../src/affordance-rows.js";
 import { affordView, carrierOf, carrierRootsIn, carrierViewOfText, routeOfCall, routesOf, seatTitleOf } from "../src/affordance-read.js";
-import { callOfSigil, type MacroCallParse } from "../src/modules/call.js";
+import { callOfSigil, evaluatorOf, type CallEvaluator, type EvaluatorWiki, type MacroCallParse } from "../src/modules/call.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
@@ -395,5 +395,126 @@ describe.skipIf(wikiSkip)(`the call sigil: rendered by renderCall, read back by 
     expect(() => callOfSigil("<<~ get title=`x`>>", parse)).toThrow(/sigil-malformed: .*heads its call with `get`.*cure: <<~ lares get=`x`>>/);
     expect(() => callOfSigil("<<~ lar:///library.oracle.speaks asking=`x`>>", parse)).toThrow(/cure: <<~ lares act=`lar:\/\/\/library\.oracle\.speaks` asking=`x`>>/);
     expect(() => callOfSigil("<<~ \"oracle cast\">>", parse)).toThrow(/cure: <<~ lares act=`oracle cast`>>/);
+  });
+
+  test("ONE KEY, ONE VALUE: a key named twice refuses sigil-malformed by name, its cure the call with the first value", () => {
+    expect(() => callOfSigil("<<~ lares act=`engine.floor.pins` act=`status`>>", parse)).toThrow(/sigil-malformed: .*names act= twice.*cure: <<~ lares act=<<~ lar engine\.floor\.pins act=`status`>> >>/);
+    expect(() => callOfSigil("<<~ lares get=`a` aperture=`arc` aperture=`pulse`>>", parse)).toThrow(/sigil-malformed: .*names aperture= twice.*cure: <<~ lares get=`a` aperture=`arc`>>/);
+    expect(() => callOfSigil("<<~ lares get=`a` fresh fresh>>", parse)).toThrow(/sigil-malformed: .*names fresh= twice/);
+  });
+
+  // ── A CALL HOLDS A CALL (course/sigil-calls-nest): the door's call rides inside act=, its params in their own keyspace ──
+  const WATCHES = { word: "engine.filter.watches", params: { filter: "[tag[memory]]" } };
+
+  test("RED: the canonical nested act reads the door and its own params: <<~ lares act=<<~ lar <door> …>> >>", () => {
+    expect(callOfSigil("<<~ lares act=<<~ lar engine.filter.watches filter=`[tag[memory]]`>> >>", parse)).toEqual(WATCHES);
+    expect(callOfSigil("<<~ lares act=<<~lar engine.filter.watches filter=`[tag[memory]]`>> >>", parse)).toEqual(WATCHES);
+  });
+
+  test("RED: the colon form rejoins its scheme into lar:///<door>, the local form", () => {
+    const local = { word: "lar:///engine.filter.watches", params: { filter: "[tag[memory]]" } };
+    expect(callOfSigil("<<~ lares act=<<~ lar://engine.filter.watches filter=`[tag[memory]]`>> >>", parse)).toEqual(local);
+    expect(callOfSigil("<<~ lares act=<<~ lar:///engine.filter.watches filter=`[tag[memory]]`>> >>", parse)).toEqual(local);
+  });
+
+  test("RED: a bare inner TiddlyWiki call reads as the door it names", () => {
+    expect(callOfSigil("<<~ lares act=<<engine.filter.watches filter=`[tag[memory]]`>> >>", parse)).toEqual(WATCHES);
+  });
+
+  test("RED: a door arg named for a sigil key rides inside the nested act, beside the outer keys", () => {
+    expect(callOfSigil("<<~ lares act=<<~ lar engine.floor.pins act=`status`>> >>", parse)).toEqual({ word: "engine.floor.pins", params: { act: "status" } });
+    expect(callOfSigil("<<~ lares act=<<~ lar engine.floor.pins act=`status`>>>>", parse)).toEqual({ word: "engine.floor.pins", params: { act: "status" } });
+    // emote narrates at the outer level; any other outer key joins the door's params, a switch inside reads true.
+    expect(callOfSigil("<<~ lares emote=`leans in` act=<<~ lar engine.filter.watches until=`lands` fresh>> aperture=`arc`>>", parse))
+      .toEqual({ word: "engine.filter.watches", params: { until: "lands", fresh: true, aperture: "arc" } });
+    expect(callOfSigil("<<~ lares act=<<~ lar \"oracle cast\" asking=`which road?`>> >>", parse)).toEqual({ word: "oracle cast", params: { asking: "which road?" } });
+  });
+
+  test("RED: an inner call that is no door call, or a key named twice at a level or across both, refuses sigil-malformed", () => {
+    expect(() => callOfSigil("<<~ lares act=<<~ get title=`x`>> >>", parse)).toThrow(/sigil-malformed: .*the sigil <<~ get …>> in act=.*cure: <<~ lares act=<<~ lar <door> …>> >>/);
+    expect(() => callOfSigil("<<~ lares act=<<~set lares=`aim`>> >>", parse)).toThrow(/sigil-malformed: .*the sigil <<~set …>> in act=/);
+    expect(() => callOfSigil("<<~ lares act=<<~ lar filter=`x`>> >>", parse)).toThrow(/sigil-malformed: .*a ~lar call naming no door/);
+    expect(() => callOfSigil("<<~ lares act=<<~ lar engine.filter.watches until=`a` until=`b`>> >>", parse)).toThrow(/sigil-malformed: .*names until= twice inside its nested act/);
+    expect(() => callOfSigil("<<~ lares act=<<~ lar engine.filter.watches until=`a`>> until=`b`>>", parse)).toThrow(/sigil-malformed: .*names until= both beside act= and inside it/);
+    expect(() => callOfSigil("<<~ lares get=`a` act=<<~ lar engine.filter.watches>> >>", parse)).toThrow(/sigil-malformed: .*2 act keys/);
+    // A broken inner call fails the whole sigil, in the parser's own measure.
+    expect(() => callOfSigil("<<~ lares act=<<~ lar engine.filter.watches filter=`x`>>", parse)).toThrow(/sigil-malformed: TiddlyWiki's macro-call parser/);
+    // A call value on any other key still reads as a value typed for a render.
+    expect(() => callOfSigil("<<~ lares act=`watch` filter=<<x>> >>", parse)).toThrow(/sigil-malformed: .*filter \(macro\)/);
+  });
+
+  // ── ANY TW5 CALL NESTS (the superset ruling): another call in act=, and every value TiddlyWiki types for a render, evaluate ──
+  describe("the evaluator seam: a call is a superset of TiddlyWiki's own, so what TiddlyWiki evaluates evaluates here", () => {
+    let ev: CallEvaluator;
+    beforeAll(() => {
+      engine.wiki.addTiddler({ title: "Room 4", text: "the fourth room" });
+      engine.wiki.addTiddler({ title: "$:/test/calls-nest/macros", tags: "$:/tags/Macro", text: "\\procedure ~doorof() engine.filter.watches\n\\procedure watchdoor() engine.filter.watches\n\\define shout(w) $w$!\n\\procedure echo(w) $(w)$!\n\\procedure nothing()\n" });
+      ev = evaluatorOf(engine.wiki as unknown as EvaluatorWiki, (engine.$tw as unknown as { fakeDocument: { createElement(tag: string): unknown } }).fakeDocument);
+    });
+
+    test("RED: act= carries any other call: a sigil or a TiddlyWiki procedure evaluates, and its text names the door", () => {
+      expect(callOfSigil("<<~ lares act=<<~doorof>> >>", parse, ev)).toEqual({ word: "engine.filter.watches", params: {} });
+      expect(callOfSigil("<<~ lares act=<<watchdoor>> >>", parse, ev)).toEqual({ word: "engine.filter.watches", params: {} });
+      expect(callOfSigil("<<~ lares act=<<shout who>> >>", parse, ev)).toEqual({ word: "who!", params: {} });
+      // A \procedure yields its raw body, as TiddlyWiki's macro-valued attribute does (no wikification, no $(w)$ fill).
+      expect(callOfSigil("<<~ lares act=<<echo who>> >>", parse, ev)).toEqual({ word: "$(w)$!", params: {} });
+      // The structural read stands beside it: a door call and a bare door address (no such variable) read as before.
+      expect(callOfSigil("<<~ lares act=<<~ lar engine.filter.watches filter=`[tag[memory]]`>> >>", parse, ev)).toEqual(WATCHES);
+      expect(callOfSigil("<<~ lares act=<<engine.filter.watches filter=`[tag[memory]]`>> >>", parse, ev)).toEqual(WATCHES);
+      // A call evaluating to nothing reads as a missing act, as TiddlyWiki reads it: the status door opens.
+      expect(callOfSigil("<<~ lares act=<<nothing>> >>", parse, ev)).toEqual({ word: "lar:///lares.lararium.status", params: {} });
+    });
+
+    test("RED: act= holding another call refuses naming the missing evaluator where none rides", () => {
+      expect(() => callOfSigil("<<~ lares act=<<~doorof>> >>", parse)).toThrow(/sigil-malformed: .*the sigil <<~doorof …>> in act=.*no evaluator stands here/);
+    });
+
+    test("RED: outside act=, a macro call, a filter, a text reference and a substituted string evaluate as TiddlyWiki evaluates them", () => {
+      expect(callOfSigil("<<~ lares get=<<shout Room>> >>", parse, ev)).toEqual({ word: "get", params: { title: "Room!" } });
+      expect(callOfSigil("<<~ lares get=<<now YYYY>> >>", parse, ev).params["title"]).toMatch(/^\d{4}$/);
+      expect(callOfSigil("<<~ lares get={{{ [[Room 4]] }}}>>", parse, ev)).toEqual({ word: "get", params: { title: "Room 4" } });
+      expect(callOfSigil("<<~ lares get={{{ [[Room 4]] [[Room 5]] }}}>>", parse, ev).params["title"]).toBe("Room 4");
+      expect(callOfSigil("<<~ lares put=`Room 9` text={{Room 4}}>>", parse, ev)).toEqual({ word: "put", params: { title: "Room 9", text: "the fourth room" } });
+      expect(callOfSigil("<<~ lares get=`${ [[Room 4]addsuffix[ B]] }$`>>", parse, ev)).toEqual({ word: "get", params: { title: "Room 4 B" } });
+      // CONTROL: a plain tick with nothing to substitute reads as written.
+      expect(callOfSigil("<<~ lares get=`plain words` fresh>>", parse, ev)).toEqual({ word: "get", params: { title: "plain words", fresh: true } });
+    });
+
+    test("RED: a value evaluating to nothing reads as missing, the key left out", () => {
+      expect(callOfSigil("<<~ lares get=`Room 4` aperture={{{ [[no such]get[text]] }}} note=<<nothing>> >>", parse, ev)).toEqual({ word: "get", params: { title: "Room 4" } });
+      expect(callOfSigil("<<~ lares act=`watch` filter={{No Such}}>>", parse, ev)).toEqual({ word: "watch", params: {} });
+    });
+
+    test("RED: the same typed values refuse naming the evaluator where none rides (a rig that passes only parse)", () => {
+      expect(() => callOfSigil("<<~ lares get={{Room 4}}>>", parse)).toThrow(/sigil-malformed: .*get \(indirect\).*no evaluator stands here.*cure: <<~ lares get=`\{\{Room 4\}\}`>>/);
+      expect(() => callOfSigil("<<~ lares get={{{ [[Room 4]] }}}>>", parse)).toThrow(/get \(filtered\).*no evaluator stands here/);
+      expect(() => callOfSigil("<<~ lares get=<<shout x>> >>", parse)).toThrow(/get \(macro\).*no evaluator stands here/);
+    });
+  });
+
+  test("RED: renderCall nests on a colliding key or one the carrier never declares, and parse of render returns the call", () => {
+    const pins: NeutralCall = { address: "lar:///engine.floor.pins", args: [["act", "status"]] };
+    const nested = renderCall("sigil", "engine.floor.pins", pins);
+    expect(nested).toBe("<<~ lares act=<<~ lar engine.floor.pins act=`status`>> >>");
+    expect(callOfSigil(nested, parse)).toEqual({ word: "engine.floor.pins", params: { act: "status" } });
+    for (const key of ["act", "emote", "get", "put", "delete", "rename"]) {
+      const sigil = renderCall("sigil", "oracle cast", { address: "", args: [[key, "v"], ["fresh", true]] });
+      expect(sigil, key).toBe(`<<~ lares act=<<~ lar "oracle cast" ${key}=\`v\` fresh>> >>`);
+      expect(callOfSigil(sigil, parse), key).toEqual({ word: "oracle cast", params: { [key]: "v", fresh: true } });
+    }
+    // The door names its bare address where the call carries one; an address beyond the bare root rides a string literal.
+    const watch: NeutralCall = { address: "lar:///engine.filter.watches", args: [["filter", "[tag[x]]"], ["until", "lands"]] };
+    expect(renderCall("sigil", "watch", watch, undefined, undefined, new Set(["filter"]))).toBe("<<~ lares act=<<~ lar engine.filter.watches filter=`[tag[x]]` until=`lands`>> >>");
+    expect(renderCall("sigil", "lar:///ha.ka.ba/lares/afford/x.y.z", { address: "", args: [["act", "a"]] })).toBe('<<~ lares act=<<~ lar "lar:///ha.ka.ba/lares/afford/x.y.z" act=`a`>> >>');
+    // CONTROL: where nothing collides and every key stands declared, the flat shorthand holds.
+    expect(renderCall("sigil", "watch", watch, undefined, undefined, new Set(["filter", "until"]))).toBe("<<~ lares act=`watch` filter=`[tag[x]]` until=`lands`>>");
+    expect(renderCall("sigil", "watch", watch)).toBe("<<~ lares act=`watch` filter=`[tag[x]]` until=`lands`>>");
+  });
+
+  test("filter beside act= rides as the word's plain arg, through render and parse alike", () => {
+    const sigil = renderCall("sigil", "watch", { address: "", args: [["filter", "[tag[x]]"]] });
+    expect(sigil).toBe("<<~ lares act=`watch` filter=`[tag[x]]`>>");
+    expect(callOfSigil(sigil, parse)).toEqual({ word: "watch", params: { filter: "[tag[x]]" } });
+    expect(() => callOfSigil("<<~ lares get=`A` put=`B`>>", parse)).toThrow(/sigil-malformed: .*2 act keys/);
   });
 });

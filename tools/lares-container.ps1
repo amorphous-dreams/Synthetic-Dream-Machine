@@ -737,7 +737,7 @@ function IsHarnessName([string]$n) {
   return ($b -eq 'claude') -or $b.StartsWith('codex')
 }
 function HostChainKind {
-  if ($env:CLAUDECODE -eq '1' -or $env:CODEX_SANDBOX -or $env:CODEX_SANDBOX_NETWORK_DISABLED) { return 'ai' }
+  if ($env:CLAUDECODE -eq '1' -or $env:CODEX_SANDBOX -or $env:CODEX_SANDBOX_NETWORK_DISABLED -or $env:LARES_SEAT) { return 'ai' }
   if (Test-Path '/proc/self/stat') {
     $at = $PID; $n = 0
     while ($at -gt 0) {
@@ -745,7 +745,7 @@ function HostChainKind {
       $n++
       try { $stat = [IO.File]::ReadAllText("/proc/$at/stat") } catch { return 'unknown' }
       $envs = @(); try { $envs = [IO.File]::ReadAllText("/proc/$at/environ") -split "`0" } catch { }
-      foreach ($e in $envs) { if ($e -ceq 'CLAUDECODE=1' -or $e -cmatch '^CODEX_SANDBOX(_NETWORK_DISABLED)?=.+') { return 'ai' } }
+      foreach ($e in $envs) { if ($e -ceq 'CLAUDECODE=1' -or $e -cmatch '^(CODEX_SANDBOX(_NETWORK_DISABLED)?|LARES_SEAT)=.+') { return 'ai' } }
       $open = $stat.IndexOf('('); $close = $stat.LastIndexOf(')')
       if ($open -lt 0 -or $close -lt $open) { return 'unknown' }
       if (IsHarnessName $stat.Substring($open + 1, $close - $open - 1)) { return 'ai' }
@@ -776,7 +776,7 @@ if ((HostChainKind) -ne 'hand') { $env:CLAUDECODE = '1' }
 
 $PassEnv = @()
 # LARES_SUMMONED crosses too (comms-ux-enacts landing 17): a summoned process's own stream, its `lares msg` default. A name, never a grant.
-foreach ($name in @('NO_COLOR', 'TERM', 'COLORTERM', 'LARES_DEBUG', 'CLAUDECODE', 'CODEX_SANDBOX', 'CODEX_SANDBOX_NETWORK_DISABLED', 'LARES_SUMMONED')) {
+foreach ($name in @('NO_COLOR', 'TERM', 'COLORTERM', 'LARES_DEBUG', 'CLAUDECODE', 'CODEX_SANDBOX', 'CODEX_SANDBOX_NETWORK_DISABLED', 'LARES_SEAT', 'LARES_SUMMONED')) {
   if (Test-Path "env:$name") { $PassEnv += @('-e', $name) }
 }
 
