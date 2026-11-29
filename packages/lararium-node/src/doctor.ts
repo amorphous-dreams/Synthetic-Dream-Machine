@@ -9,7 +9,7 @@ import { readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { sweepDocs, type DoctorReport } from "@lararium/mesh/doctor-sweep";
 import { makeChildProcessDocLoadProbe } from "./doc-load-probe.js";
-import { vesselHomeDirs } from "./vessel-homes.js";
+import { storeLayout, vesselHomeDirs } from "./vessel-homes.js";
 
 const SHARD_RE = /^[0-9A-Za-z]{2}$/;
 
@@ -20,10 +20,10 @@ const SHARD_RE = /^[0-9A-Za-z]{2}$/;
  * carry no 2-char shard name and drop out.
  */
 export function enumerateStoreDocs(storageDir: string): string[] {
-  // A store that rests by fate lists its two durable homes (`vessel-homes`); a store with neither home rests flat.
+  // A store that rests by fate lists its two durable homes; any other store lists flat (`storeLayout`).
+  if (storeLayout(storageDir) !== "fate") return enumerateFlatDocs(storageDir);
   const homes = vesselHomeDirs(storageDir);
-  if (existsSync(homes.custody) || existsSync(homes.replica)) return [...enumerateFlatDocs(homes.custody), ...enumerateFlatDocs(homes.replica)];
-  return enumerateFlatDocs(storageDir);
+  return [...enumerateFlatDocs(homes.custody), ...enumerateFlatDocs(homes.replica)];
 }
 
 function enumerateFlatDocs(storageDir: string): string[] {
