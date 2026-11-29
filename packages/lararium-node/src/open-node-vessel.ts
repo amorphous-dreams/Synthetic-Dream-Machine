@@ -1391,8 +1391,8 @@ async function prepareNodeBootOn(
   // `provenPlanes` stands, below). Each record files under its OWN face while that face stands lit, and under none while it
   // stands shut, so it neither loads nor rests clear until the lift and the floor never reads it (`selvesRecordBagOf`).
   let carriedSelves: () => readonly string[] = () => [];
-  // THE SEAL LAYER NARROWS TO CUSTODY (fate-storage; Road A burned 2026-11-28): the secret home and the control home seal
-  // under the vessel's held key, and nothing else seals. A face's bag, a device slot, a sibling's plane and a selves record
+  // THE SEAL LAYER NARROWS TO CUSTODY (fate-storage; Road A burned 2026-11-28): the secret home seals under the
+  // vessel's held key, and nothing else seals. A face's bag, a device slot, a sibling's plane and a selves record
   // rest clear, each in the home its fate names.
   const sealedBagOf = (documentId: string): SealedBag | null => secretHomes.bagOf(documentId);
   // THE HOMES BY FATE (fate-storage): custody holds what something names and no mirror holds (the held homes, a face's

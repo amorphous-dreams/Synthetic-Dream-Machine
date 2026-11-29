@@ -9,14 +9,11 @@ import { Repo, type Chunk, type StorageAdapterInterface, type StorageKey } from 
 import { utf8Bytes } from "../src/crypto.js";
 import { SealedDocumentStore } from "../src/sealed-doc-store.js";
 import { mintHeldRestKey, type HeldRestKey } from "../src/held-rest-key.js";
-import {
-  bindSecretHomeRest, decodeSecretHomeAddress, encodeSecretHomeAddress, enrollSecretHome, mintSecretHomeAddress, openSecretHome,
-  secretHomeRestOf, type SecretHomeRest,
-} from "../src/secret-home.js";
+import { bindSecretHomeRest, decodeSecretHomeAddress, encodeSecretHomeAddress, enrollSecretHome, mintSecretHomeAddress, openSecretHome, secretHomeRestOf, type SecretHomeRest } from "../src/secret-home.js";
 import { SECRET_HOME_ID } from "../src/lar-uris.js";
 import { storedRecord } from "../src/stored-record.js";
 import { attachMessageChannelSync, makeIslandRepo } from "../src/island-repo.js";
-import { islandSecretHome, vesselHeldHomes, enrollBesideSecretHome, releaseBesideSecretHome } from "../src/secret-home.js";
+import { islandSecretHome } from "../src/secret-home.js";
 
 const WORD = "the-group-secret-seal-rides-here";
 const MAGIC = [0x85, 0x6f, 0x4a, 0x83];
@@ -175,49 +172,4 @@ describe("the vessel's secret home rests sealed from its first byte", () => {
     } finally { detach(); port1.close(); port2.close(); await island.shutdown(); await vessel.shutdown(); }
   });
 
-  it("ONE KEY BESIDE THE HOME: the secret home alone answers the vessel's key; a document filed beside it answers the floor's key and waits held until it stands", async () => {
-    const inner = memoryAdapter();
-    const homes = vesselHeldHomes();
-    const refuse = async () => ({ refusal: "signer-unavailable" }) as never;
-    const store = new SealedDocumentStore({ inner, bagOf: (id) => homes.bagOf(id), sessionFace: () => null, sessionOf: () => null, seal: refuse, open: refuse, refuseClearOverSealed: true });
-    const repo = new Repo({ storage: store, network: [] });
-    bindSecretHomeRest(repo, homes.rest((id) => store.holdsSealed(id)));
-    const home = await enrollSecretHome(repo, mintSecretHomeAddress());
-    const beside = mintSecretHomeAddress().documentId;
-    const TABS = "lar:///ha.ka.ba/bags/tabs";
-    // The secret home's key stands, and a document beside it reads none of it: no floor key stands, so it maps held.
-    expect(enrollBesideSecretHome(repo, beside, TABS)).toBe(false);
-    expect(homes.bagOf(beside)).toEqual({ bagId: TABS, face: null, locked: true });
-    expect([...homes.ids()].sort()).toEqual([home.handle.documentId, beside].sort());
-    // The secret home's own bag never re-enrolls beside itself.
-    expect(enrollBesideSecretHome(repo, mintSecretHomeAddress().documentId, SECRET_HOME_ID)).toBe(false);
-    await repo.shutdown();
-    expect(restsClear(inner, home.handle.documentId)).toBe(false);
-  });
-
-  it("THE LIFT RELEASES A FLOOR DOCUMENT: one enrolled beside the home leaves the held homes; the secret home never does", async () => {
-    const inner = memoryAdapter();
-    const homes = vesselHeldHomes();
-    const refuse = async () => ({ refusal: "signer-unavailable" }) as never;
-    const store = new SealedDocumentStore({ inner, bagOf: (id) => homes.bagOf(id), sessionFace: () => null, sessionOf: () => null, seal: refuse, open: refuse, refuseClearOverSealed: true });
-    const repo = new Repo({ storage: store, network: [] });
-    let moves = 0;
-    bindSecretHomeRest(repo, homes.rest((id) => store.holdsSealed(id), () => { moves++; }));
-    expect(homes.floorKey()).toBeNull();
-    const home = await enrollSecretHome(repo, mintSecretHomeAddress());
-    // The secret home's key stands and the floor's does not: a face's secret home never keys a floor document.
-    expect(homes.floorKey()).toBeNull();
-    const canon = mintSecretHomeAddress().documentId;
-    enrollBesideSecretHome(repo, canon, "lar:///ha.ka.ba/bags/tabs");
-    expect(homes.has(canon)).toBe(true);
-    const before = moves;
-    expect(releaseBesideSecretHome(repo, canon)).toBe(true);
-    expect(homes.has(canon)).toBe(false);
-    expect(homes.bagOf(canon)).toBeNull();
-    expect(moves).toBe(before + 1);
-    expect(releaseBesideSecretHome(repo, canon), "a replay releases nothing").toBe(false);
-    expect(releaseBesideSecretHome(repo, home.handle.documentId)).toBe(false);
-    expect(homes.has(home.handle.documentId)).toBe(true);
-    await repo.shutdown();
-  });
 });

@@ -24,12 +24,12 @@ The homes-by-fate landing (<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/research
 | <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/vessel-fate-storage`>> `lararium-node/src/vessel-fate-storage.ts` | 22 | stands the router over two durable homes and a memory transit | open-node-vessel, owned-store | `owned-store` names every document it opens replica unless the held homes file it; it stands no transit traffic (no peers). |
 | `lararium-node/src/open-node-vessel.ts` (touched, unsharded) | 6,157 | `sealedBagOf` answers the held homes alone; `vesselFate` stands under `holdBackStorage` and `restedOnSave`; `mapMoved` settles transit; `nameDocument` and `solicited` name for replica | — | A transit save tells no rest (`transits`). The per-face machinery (below) still compiles and now never fires. |
 | `lararium-browser/src/open-browser-vessel.ts` (touched, unsharded) | 2,939 | the same router over `<idbName>:custody` and `<idbName>:replica` | — | The old `<idbName>:repo` database stays where it stood, unread. |
-| `lararium-mesh/src/secret-home.ts` (touched) | 335 | files only the control home beside the secret home (Road B cut) | both vessels, owned-store | The floor's rest key still stands on the rest as the floor registry's grant and the verb gate's word; it seals nothing. |
+| `lararium-mesh/src/secret-home.ts` (touched) | 335 | files nothing beside the secret home (Road B cut; control-burn took the control home) | both vessels, owned-store | The floor's rest key still stands on the rest as the floor registry's grant and the verb gate's word; it seals nothing. |
 
 !!! What closes, what stays open
 
 ''Closes.''
-* Fate follows the mirror on both vessels: custody (secret home, control home, a face's persona planes and selves record), replica (what a bag, a device filing, the federatable shelf or a local caller names), transit (the rest, and every sync state).
+* Fate follows the mirror on both vessels: custody (the secret home, a face's persona planes and selves record), replica (what a bag, a device filing, the federatable shelf or a local caller names), transit (the rest, and every sync state).
 * Road A (the per-face bag map in the seal) and Road B (floor filings beside the secret home) stand cut at the roots; `namesClear`, the `save-unnamed` queue's feeder, no longer stands on either vessel.
 
 ''Stays open (the per-face burn, next landing).'' Each still compiles and fires for no document, since no bag but the held homes maps:
@@ -42,6 +42,6 @@ The homes-by-fate landing (<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/research
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QD71oXkIe5f6_3HNE7cSWlG9aKsZFKzPvmjrPP0Vli0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wumx_hG5WAvW8nL7gzxdGxwuhxP9LgUOwl8-QLZtDXk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

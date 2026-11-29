@@ -890,8 +890,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // for (seated once the bootstrap stands, below). A record files under its own face while that face's lift stands, under
   // none otherwise, so it rides the fleet sync to this vessel and rests sealed, never clear, and the floor never reads it.
   let carriedSelves: () => readonly string[] = () => [];
-  // THE SEAL LAYER NARROWS TO CUSTODY (the node's one law; Road A burned 2026-11-28): the secret home and the control home
-  // seal under the vessel's held key, and nothing else seals.
+  // THE SEAL LAYER NARROWS TO CUSTODY (the node's one law; Road A burned 2026-11-28): the secret home seals under
+  // the vessel's held key, and nothing else seals.
   const sealedBagOf = (documentId: string): SealedBag | null => secretHomes.bagOf(documentId);
   // THE HOMES BY FATE (fate-storage, the node's one router): custody holds the held homes and each carried face's selves
   // record, replica what a bag, a device filing, the shelf or a local caller names, transit the rest in this tab's memory.

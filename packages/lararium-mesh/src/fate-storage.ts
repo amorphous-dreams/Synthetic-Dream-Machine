@@ -3,7 +3,7 @@
  *
  * FATE FOLLOWS THE MIRROR, NEVER A BAG'S KIND (lar:///ha.ka.ba/lararium/mesh/fate-storage). `replica`: a resting layer with
  * a mirror holds the document, so the checkout and the projection trees can pour it back. `custody`: something names it and
- * no mirror holds it (the secret home, the control home): nothing rebuilds it, so it rests apart and backs up with the
+ * no mirror holds it (the secret home, a face's persona planes and selves record): nothing rebuilds it, so it rests apart and backs up with the
  * identity. `transit`: nothing names it yet (an unsolicited peer push, a save that outran its naming); it waits in a home of
  * its own and moves home once a name arrives.
  *

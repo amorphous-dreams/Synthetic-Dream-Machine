@@ -1184,7 +1184,6 @@
   "tests/device-admit-reads-the-resolved-island.test.ts": 0.1,
   "tests/device-admit-replay-edge.test.ts": 1.6,
   "tests/device-admit-sync-url.test.ts": 0,
-  "tests/device-daemon-docs-sealed.test.ts": 34.1,
   "tests/device-removal-real-custody.test.ts": 2.5,
   "tests/dial-presentation-joinee.test.ts": 10.5,
   "tests/dial-presentation.test.ts": 0.1,

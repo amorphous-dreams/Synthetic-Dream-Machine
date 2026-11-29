@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/fate-storage"
 role          = "code-meme: one storage adapter over three homes, each document resting where its fate names"
 source-file   = "packages/lararium-mesh/src/fate-storage.ts"
-source-sha256 = "sha256:73fd61285fc6818a7634ff814c2be6b94549dbd1113d60f57397d0bbcb60d86a"
+source-sha256 = "sha256:ca9c25c6b01fca71455098315b17c645257b2ee574bafe7a824151773fb5869e"
 title         = "lar:///ha.ka.ba/lararium/mesh/fate-storage"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/fate-storage"
@@ -23,7 +23,7 @@ uri-path      = "ha.ka.ba/lararium/mesh/fate-storage"
 
 |!home |!holds |!where it rests (node) |!where it rests (browser) |!rebuilds from |
 |replica |a document a resting layer with a mirror holds; the store's own id |`hearth/vessel/replica/` |`lares:replica:<key>` |the checkout's `bags/` and the projection trees |
-|custody |a document something names and no mirror holds (the secret home, the control home), sealed under the vessel's held key |`hearth/vessel/custody/` |`lares:custody:<key>` |nothing: it backs up with `hearth/identity/` |
+|custody |a document something names and no mirror holds: the secret home, sealed under the vessel's held key; each face's persona planes and selves record, clear |`hearth/vessel/custody/` |`lares:custody:<key>` |nothing: it backs up with `hearth/identity/` |
 |transit |a document nothing names yet (an unsolicited push, a save that outran its naming); every document's sync state |this process's memory |this tab's memory |the peer that pushed it; the next sync |
 
 A mirror that owes words reads ''replica owed''. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/fate-storage-dam`>>) carries what the split saw.
@@ -51,7 +51,7 @@ A mirror that owes words reads ''replica owed''. The DAM checklist (<<~ loulou u
 * ''Kūkulu'' touches neither home.
 * ''Narrow rebuild:'' `lares shore flush` to owed-zero for every replica document, then `rm -rf hearth/vessel/replica/` (the operator's hand), then the boot pours the checkout's `bags/` and the projection trees back. The rebuild reads its own precondition (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/fate-storage-rebuild`>>) and refuses, naming its cure, while any mirror owes.
 * ''Backup'' = `hearth/identity/` + `hearth/vessel/custody/`.
-* ''No migration code.'' The old pile (`hearth/vessel/<xx>/…` beside the new homes) moves by the operator's hand once, inside the step-4 rite: custody ids come from `identity/`; everything else stays with the old pile and rebuilds.
+* ''No migration code in the vessel.'' The old pile (`hearth/vessel/<xx>/…` beside the new homes) moves once by hand through `tools/hearth-homes-move.mjs` (dry by default): with the vessel down after a graceful `tools/lares-container.sh down` and before `lares rite kukulu`, it moves each document sealed inline under the held key (the secret home; its id rests only inside the sealed `identity/secret-home.json`, so the script reads the store's format mark, never the row) and each id named by `ids=` into `custody/`. Everything else stays in the old pile, never poured into `replica/` (its Road A seals open nowhere now), until `prune=true` removes it once the new vessel stands and `lares shore` reads empty.
 
 <<~/ahu>>
 
@@ -63,6 +63,6 @@ A mirror that owes words reads ''replica owed''. The DAM checklist (<<~ loulou u
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zICEVnaZHqnM8yAAv5EA2uGm5Yei2V1zstcIrp9XcZs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;IBP14HcGVvRMpquoJji_tVYz_M65QaPGoDnIiliicwg`>>
 
 <<^ code=`&#x0004;` to=`?`>>
