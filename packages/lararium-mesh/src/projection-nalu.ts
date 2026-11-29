@@ -67,14 +67,23 @@ type TimerHandle = ReturnType<typeof setTimeout>;
  * no backoff, no dead-letter: a dropped intermediate frame is correct, not a loss. `rev` is a
  * monotone frame counter so a SINK can drop a stale frame that overtakes a newer one.
  *
- * This is the DOM projection's gate, extracted from its open-coded timer/dirty/rev. The trigger
- * here is `periodic` (a coalesce window); the trigger taxonomy's other shapes grow on demand.
+ * The DOM projection's gate, extracted from its open-coded timer/dirty/rev. The trigger here runs
+ * `periodic` (a coalesce window); the trigger taxonomy's other shapes grow on demand.
+ *
+ * SELF-CLOCK (opt-in by return type): an `onFlush` that returns a promise holds the crest in flight
+ * until it settles (the git instance's crest awaits its votum answer). Marks during the flight set
+ * dirty and arm nothing; the settle arms one window for them, so one crest flies at a time and the
+ * next reads the newest source. A rejection reaches `onError`. A `void` flush keeps the timer-only
+ * behavior unchanged.
  */
 export interface CoalesceGateOptions {
   /** the coalesce window (ms): a burst of marks within it collapses to one flush. */
   readonly windowMs: number;
-  /** the crest — snapshot the live SOURCE and deliver it to the SINK. `rev` is monotone. */
-  readonly onFlush: (rev: number) => void;
+  /** the crest — snapshot the live SOURCE and deliver it to the SINK. `rev` runs monotone. A
+   *  returned promise holds the crest in flight until it settles (the self-clock above). */
+  readonly onFlush: (rev: number) => void | PromiseLike<unknown>;
+  /** a held crest that rejected, with its rev. Default: `console.error`. */
+  readonly onError?: (error: unknown, rev: number) => void;
   /** timer shore (deterministic tests); defaults to setTimeout / clearTimeout. */
   readonly setTimer?: (fn: () => void, ms: number) => TimerHandle;
   readonly clearTimer?: (h: TimerHandle) => void;
@@ -85,14 +94,18 @@ export class CoalesceGate implements ProjectionGate {
   private dirty = false;
   private rev = 0;
   private timer: TimerHandle | null = null;
+  /** a crest whose promise has yet to settle: marks wait for it. */
+  private inflight = false;
   private readonly windowMs: number;
-  private readonly onFlush: (rev: number) => void;
+  private readonly onFlush: (rev: number) => void | PromiseLike<unknown>;
+  private readonly onError: (error: unknown, rev: number) => void;
   private readonly setTimer: (fn: () => void, ms: number) => TimerHandle;
   private readonly clearTimer: (h: TimerHandle) => void;
 
   constructor(opts: CoalesceGateOptions) {
     this.windowMs = opts.windowMs;
     this.onFlush = opts.onFlush;
+    this.onError = opts.onError ?? ((error, rev) => console.error("[CoalesceGate] crest failed", rev, error));
     // PACING: the coalescing window groups marks into a projection flush.
     this.setTimer = opts.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
     this.clearTimer = opts.clearTimer ?? ((h) => clearTimeout(h));
@@ -101,6 +114,7 @@ export class CoalesceGate implements ProjectionGate {
   /** The SOURCE moved — coalesce: a burst of marks arms a single deferred flush. */
   mark(): void {
     this.dirty = true;
+    if (this.inflight) return; // the flight's settle arms the window for this mark
     if (this.timer === null) this.timer = this.setTimer(() => this.fire(), this.windowMs);
   }
 
@@ -113,7 +127,16 @@ export class CoalesceGate implements ProjectionGate {
     this.timer = null;
     if (!this.dirty) return;
     this.dirty = false;
-    this.onFlush(++this.rev);
+    const rev = ++this.rev;
+    const crest = this.onFlush(rev);
+    if (crest === undefined || typeof (crest as PromiseLike<unknown>).then !== "function") return;
+    this.inflight = true;
+    void Promise.resolve(crest)
+      .catch((error: unknown) => this.onError(error, rev))
+      .finally(() => {
+        this.inflight = false;
+        if (this.dirty && this.timer === null) this.timer = this.setTimer(() => this.fire(), this.windowMs);
+      });
   }
 
   /** Stop the gate — clears any armed flush; no final frame (teardown). */

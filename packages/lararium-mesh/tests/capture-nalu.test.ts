@@ -6,7 +6,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import { CaptureNalu } from "../src/index.js";
+import { CaptureNalu, FlushRefusal } from "../src/index.js";
 import type { CaptureRecord, CaptureSinks, FlushGate } from "../src/index.js";
 
 const GATE: FlushGate = {
@@ -130,5 +130,101 @@ describe("setGate — the servo's efferent step (the breathing threshold)", () =
     nalu.setGate({ ...GATE, depth: 2 }); // the servo lowers the threshold
     expect(await nalu.tick(60)).toBe(2); // 2 >= depth 2 → crests now
     expect(drained[0]).toHaveLength(2);
+  });
+});
+
+/** The git instance's shape: a head keyed by its branch, retried when the branch's ref moves. */
+interface Head { readonly branch: string }
+
+function refHarness(opts: { refuse: (batch: readonly Head[]) => readonly Head[] | "all" | null; maxRetries?: number }) {
+  const refs = new Map<string, string>();
+  const filed: Head[][] = [];
+  const bounced: Head[] = [];
+  const nalu = new CaptureNalu<Head>(
+    {
+      flush: async (batch) => {
+        const refused = opts.refuse(batch);
+        if (refused === "all") throw new Error("red wave");
+        if (refused && refused.length) {
+          filed.push(batch.filter((h) => !refused.includes(h)));
+          throw new FlushRefusal(refused);
+        }
+        filed.push([...batch]);
+        return batch.length;
+      },
+      onDeadLetter: (heads) => bounced.push(...heads),
+      retryKey: (head) => refs.get(head.branch) ?? "",
+    },
+    { ...GATE, depth: 1, maxDepth: 8, maxRetries: opts.maxRetries ?? 2 },
+  );
+  return { nalu, refs, filed, bounced };
+}
+
+describe("retryKey — the causal retry (the Drain law: a refusal never re-arms itself)", () => {
+  test("a refused head rests held, new heads flow past it, and its ref moving re-admits it ahead", async () => {
+    const a = { branch: "a" }, b = { branch: "b" };
+    let red = true;
+    const h = refHarness({ refuse: (batch) => (red && batch.includes(a) ? "all" : null) });
+    h.refs.set("a", "a1");
+    h.nalu.enqueue(a);
+    await expect(h.nalu.tick(0)).rejects.toThrow("red wave");
+    expect(h.nalu.stats().held).toBe(1);
+    expect(h.nalu.depth()).toBe(0);
+    // no clock re-arms it: ticks far past any backoff find nothing to flush
+    expect(await h.nalu.tick(1e9)).toBe(0);
+    // a new head flows past the held one
+    h.nalu.enqueue(b);
+    expect(await h.nalu.tick(1e9 + 1)).toBe(1);
+    expect(h.filed).toEqual([[b]]);
+    // the owner pushes a fix: the ref moves and the held head rides the next wave
+    red = false;
+    h.refs.set("a", "a2");
+    expect(await h.nalu.tick(1e9 + 2)).toBe(1);
+    expect(h.filed).toEqual([[b], [a]]);
+    expect(h.nalu.stats().held).toBe(0);
+  });
+
+  test("refusals count per item; past maxRetries the head dead-letters (a bounce)", async () => {
+    const a = { branch: "a" };
+    const h = refHarness({ refuse: () => "all", maxRetries: 1 });
+    h.refs.set("a", "a1");
+    h.nalu.enqueue(a);
+    await expect(h.nalu.tick(0)).rejects.toThrow();
+    h.refs.set("a", "a2");
+    await expect(h.nalu.tick(1)).rejects.toThrow();
+    expect(h.bounced).toEqual([a]);
+    expect(h.nalu.stats().held).toBe(0);
+    expect(h.nalu.depth()).toBe(0);
+  });
+
+  test("a FlushRefusal settles the rest as filed and holds only the refused heads", async () => {
+    const a = { branch: "a" }, b = { branch: "b" }, c = { branch: "c" };
+    const h = refHarness({ refuse: (batch) => (batch.includes(b) ? [b] : null) });
+    for (const x of [a, b, c]) { h.refs.set(x.branch, "1"); h.nalu.enqueue(x); }
+    await expect(h.nalu.tick(0)).rejects.toBeInstanceOf(FlushRefusal);
+    expect(h.filed).toEqual([[a, c]]);
+    expect(h.nalu.stats().held).toBe(1);
+    expect(h.nalu.depth()).toBe(0);
+  });
+});
+
+describe("FlushRefusal on the clock path (no retryKey)", () => {
+  test("only the refused records re-queue with backoff; the rest count as filed", async () => {
+    const drained: CaptureRecord[][] = [];
+    let first = true;
+    const nalu = new CaptureNalu({
+      flush: async (batch) => {
+        if (first) { first = false; drained.push(batch.slice(1)); throw new FlushRefusal([batch[0]!]); }
+        drained.push([...batch]);
+        return batch.length;
+      },
+      rng: () => 1,
+    }, GATE);
+    for (let i = 0; i < 3; i++) nalu.enqueue(rec(i));
+    await expect(nalu.tick(0)).rejects.toBeInstanceOf(FlushRefusal);
+    expect(nalu.depth()).toBe(1);
+    expect(await nalu.tick(50)).toBe(0); // in backoff (until 100)
+    expect(await nalu.tick(2100)).toBe(1); // max-wait since the partial settle (at 0) crests the lone record
+    expect(drained).toEqual([[rec(1), rec(2)], [rec(0)]]);
   });
 });

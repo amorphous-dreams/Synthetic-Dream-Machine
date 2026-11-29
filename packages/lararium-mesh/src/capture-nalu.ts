@@ -79,19 +79,42 @@ export const PONO_FLUSH_GATE: FlushGate = {
  * from an IndexedDB write or a relay-send. CaptureNalu never knows which substrate filed
  * the batch (role = capability ≠ platform).
  */
-export type CaptureFlush = (batch: readonly CaptureRecord[]) => Promise<number>;
+export type CaptureFlush<T = CaptureRecord> = (batch: readonly T[]) => Promise<number>;
+
+/**
+ * A flush that filed part of its batch and refuses the rest throws this, naming the refused items:
+ * the engine settles the others as filed and retries or dead-letters only these. A plain throw still
+ * refuses the whole batch. (The git instance's bench votum answers per head: a red wave that a lone
+ * rerun clears for some heads lands those and refuses the rest.)
+ */
+export class FlushRefusal<T = CaptureRecord> extends Error {
+  constructor(readonly items: readonly T[], message = `flush refused ${items.length} item(s)`) {
+    super(message);
+    this.name = "FlushRefusal";
+  }
+}
 
 /** The substrate edges CaptureNalu injects — the flush verb + the durable reserve/quarantine. */
-export interface CaptureSinks {
-  readonly flush: CaptureFlush;
+export interface CaptureSinks<T = CaptureRecord> {
+  readonly flush: CaptureFlush<T>;
   /** spill overflow past maxDepth to the durable reserve (WAL). Default: surfaced drop. */
-  readonly onOverflow?: (records: readonly CaptureRecord[]) => void;
+  readonly onOverflow?: (records: readonly T[]) => void;
   /** quarantine a batch that exceeded maxRetries (durable, never lost). Default: surfaced count. */
-  readonly onDeadLetter?: (records: readonly CaptureRecord[]) => void;
+  readonly onDeadLetter?: (records: readonly T[]) => void;
   /** refill the hot pool from the reserve after a drain (RRP <- reserve). Default: none. */
-  readonly refill?: (room: number) => readonly CaptureRecord[];
+  readonly refill?: (room: number) => readonly T[];
   /** jitter source for backoff; default Math.random. */
   readonly rng?: () => number;
+  /**
+   * OPT-IN causal retry in place of the backoff clock (the Drain law, lararium-tw5 drain.ts: a
+   * failed write keeps its title owed and never re-arms itself; the next request lets it try again).
+   * A refused item rests HELD aside under the key this reads at refusal; new arrivals flow past it,
+   * and it rejoins the hot pool, ahead of them, on the first tick where its key reads different
+   * (the git instance keys a head by its branch's current ref, so a pushed fix re-admits it). Each
+   * refusal counts toward maxRetries per item; past it the item dead-letters (a bounce). No timer
+   * decides a retry: clocks pace, counts decide. Absent → the exponential full-jitter backoff.
+   */
+  readonly retryKey?: (item: T) => string;
 }
 
 /** Surfaced counters — never silent (CS drop-honesty · hydrology spillway-with-destination). */
@@ -100,6 +123,8 @@ export interface CaptureStats {
   readonly failures: number;
   readonly spilled: number;
   readonly deadLettered: number;
+  /** items resting held under {@link CaptureSinks.retryKey}, awaiting their key's move. */
+  readonly held: number;
 }
 
 /**
@@ -107,9 +132,13 @@ export interface CaptureStats {
  * all producers). `enqueue` is non-blocking and bounded; `tick` runs on each server tick
  * and flushes only when the gate crests and no backoff/flush is in flight.
  */
-export class CaptureNalu implements ProjectionGate {
+export class CaptureNalu<T = CaptureRecord> implements ProjectionGate {
   readonly family: GateFamily = "accumulate";
-  private queue: CaptureRecord[] = [];
+  private queue: T[] = [];
+  /** retryKey mode: refused items set aside, each with the key it read at refusal. */
+  private held: Array<{ readonly item: T; readonly key: string }> = [];
+  /** retryKey mode: refusals counted per item (counts decide the dead-letter). */
+  private readonly attempts = new Map<T, number>();
   private lastFlushMs: number;
   private flushing = false;
   private failures = 0;
@@ -118,7 +147,7 @@ export class CaptureNalu implements ProjectionGate {
   private deadLettered = 0;
 
   constructor(
-    private readonly sinks: CaptureSinks,
+    private readonly sinks: CaptureSinks<T>,
     private gate: FlushGate = PONO_FLUSH_GATE,
     nowMs = 0,
   ) {
@@ -134,7 +163,7 @@ export class CaptureNalu implements ProjectionGate {
 
   /** A producer enqueues a born-annotated record. Bounded: past maxDepth it spills to the
    *  reserve (never grows the hot pool unbounded — the four-domain ceiling). */
-  enqueue(record: CaptureRecord): void {
+  enqueue(record: T): void {
     if (this.queue.length >= this.gate.maxDepth) {
       this.spill([record]);
       return;
@@ -152,6 +181,7 @@ export class CaptureNalu implements ProjectionGate {
       failures: this.failures,
       spilled: this.spilled,
       deadLettered: this.deadLettered,
+      held: this.held.length,
     };
   }
 
@@ -164,44 +194,101 @@ export class CaptureNalu implements ProjectionGate {
   /**
    * The crest — call on each server tick. Snapshots-then-clears the hot pool BEFORE the
    * async flush (closing hydrology's tipping-bucket blind window: mid-drain arrivals ride
-   * the next wave). On success, refills the hot pool from the reserve. On failure, either
-   * re-queues with exponential full-jitter backoff (transient) or, past maxRetries,
-   * dead-letters the batch to durable quarantine (poison — never head-of-line-blocks the
-   * single writer). Returns the count filed (0 if no flush ran); re-throws on failure.
+   * the next wave). On success, refills the hot pool from the reserve. On failure (the whole
+   * batch, or the {@link FlushRefusal} subset while the rest settle as filed): with a
+   * retryKey, the refused items rest held until their key moves; without one, they re-queue
+   * with exponential full-jitter backoff (transient) or, past maxRetries, dead-letter to
+   * durable quarantine (poison — never head-of-line-blocks the single writer). Returns the
+   * count filed (0 if no flush ran); re-throws on failure.
    */
   async tick(nowMs: number): Promise<number> {
+    this.readmitMoved();
     if (!this.shouldFlush(nowMs)) return 0;
     const batch = this.queue;
     this.queue = [];
     this.flushing = true;
     try {
       const filed = await this.sinks.flush(batch);
-      this.failures = 0;
-      this.lastFlushMs = nowMs;
-      this.refillFromReserve();
+      this.settle(batch, nowMs);
       return filed;
     } catch (err) {
-      this.failures++;
-      if (this.failures > this.gate.maxRetries) {
-        // poison (or sustained-down) batch: quarantine durably so it can't block the writer
-        if (this.sinks.onDeadLetter) this.sinks.onDeadLetter(batch);
-        else this.deadLettered += batch.length;
-        this.failures = 0;
-      } else {
-        // re-queue ahead of new arrivals (FIFO — first-flush ordering) + bounded + backoff
-        this.queue = batch.concat(this.queue);
-        this.clampToReserve();
-        const cap = Math.min(this.gate.backoffBaseMs * 2 ** (this.failures - 1), this.gate.backoffMaxMs);
-        this.backoffUntilMs = nowMs + (this.sinks.rng ?? Math.random)() * cap; // AWS full jitter
-      }
+      const refused = err instanceof FlushRefusal ? (err.items as readonly T[]) : batch;
+      // a partial refusal: the rest filed, so they settle (a run that files anything resets the failure run)
+      const rest = refused === batch ? [] : batch.filter((item) => !refused.includes(item));
+      if (rest.length) this.settle(rest, nowMs);
+      if (this.sinks.retryKey) this.holdUntilMoved(refused, this.sinks.retryKey);
+      else this.backoff(refused, nowMs);
       throw err;
     } finally {
       this.flushing = false;
     }
   }
 
+  /** The filed items leave: the failure run resets, the reserve refills the room they freed. */
+  private settle(filed: readonly T[], nowMs: number): void {
+    this.failures = 0;
+    this.lastFlushMs = nowMs;
+    for (const item of filed) this.attempts.delete(item);
+    this.refillFromReserve();
+  }
+
+  /** The clock path (no retryKey): re-queue ahead with backoff, or dead-letter past maxRetries. */
+  private backoff(refused: readonly T[], nowMs: number): void {
+    this.failures++;
+    if (this.failures > this.gate.maxRetries) {
+      // poison (or sustained-down) batch: quarantine durably so it can't block the writer
+      this.deadLetter(refused);
+      this.failures = 0;
+    } else {
+      // re-queue ahead of new arrivals (FIFO — first-flush ordering) + bounded + backoff
+      this.queue = refused.concat(this.queue);
+      this.clampToReserve();
+      const cap = Math.min(this.gate.backoffBaseMs * 2 ** (this.failures - 1), this.gate.backoffMaxMs);
+      this.backoffUntilMs = nowMs + (this.sinks.rng ?? Math.random)() * cap; // AWS full jitter
+    }
+  }
+
+  /** The causal path: each refused item counts one refusal; past maxRetries it dead-letters, else
+   *  it rests held under the key it reads now and never re-arms itself. */
+  private holdUntilMoved(refused: readonly T[], keyOf: (item: T) => string): void {
+    const dead: T[] = [];
+    for (const item of refused) {
+      const n = (this.attempts.get(item) ?? 0) + 1;
+      if (n > this.gate.maxRetries) {
+        this.attempts.delete(item);
+        dead.push(item);
+        continue;
+      }
+      this.attempts.set(item, n);
+      this.held.push({ item, key: keyOf(item) });
+    }
+    if (dead.length) this.deadLetter(dead);
+  }
+
+  /** Held items whose key moved rejoin the hot pool ahead of new arrivals (their first-flush order). */
+  private readmitMoved(): void {
+    const keyOf = this.sinks.retryKey;
+    if (!keyOf || this.held.length === 0) return;
+    const moved: T[] = [];
+    const still: Array<{ readonly item: T; readonly key: string }> = [];
+    for (const h of this.held) {
+      if (keyOf(h.item) !== h.key) moved.push(h.item);
+      else still.push(h);
+    }
+    if (moved.length === 0) return;
+    this.held = still;
+    this.queue = moved.concat(this.queue);
+    this.clampToReserve();
+  }
+
+  /** Quarantine durably, or count a surfaced drop where no quarantine stands. */
+  private deadLetter(records: readonly T[]): void {
+    if (this.sinks.onDeadLetter) this.sinks.onDeadLetter(records);
+    else this.deadLettered += records.length;
+  }
+
   /** Spill records to the durable reserve, or a surfaced drop-counter if no reserve. */
-  private spill(records: readonly CaptureRecord[]): void {
+  private spill(records: readonly T[]): void {
     if (this.sinks.onOverflow) this.sinks.onOverflow(records);
     else this.spilled += records.length;
   }
