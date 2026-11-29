@@ -65,7 +65,7 @@ const SOH_CODE_PARAM_RE = new RegExp(`^<<\\^[^>\\n]*?\\bcode=\\s*\`&#x(${frameHe
 import { parseTaploFields } from "./toml-ast.js";
 import { CARRIER_TYPE, CARRIER_TYPES, isCarrierType } from "@lararium/mesh/carrier-type";
 import { HANDLE_ONLY_FIELDS } from "@lararium/mesh/content-handle";
-import { parseTitleList, TITLE_LIST_FIELDS } from "@lararium/mesh/carrier-form";
+import { formOf, parseTitleList } from "@lararium/mesh/field-form";
 
 import { getGrammar, resetGrammar } from "./grammar-cache.js";
 export type { GrammarRules } from "./meme-ast/types.js";
@@ -880,16 +880,16 @@ function sameFieldValue(a: TiddlerFields[string] | undefined, b: TiddlerFields[s
 }
 
 /**
- * ONE FORM FOR A TITLE LIST. The store holds `tags` as TiddlyWiki's title-list string (`a [[b c]]`), the engine as an
- * array; the projector recomposes from the one and the meme door from the other. Both read here, so the field lands as
+ * ONE FORM FOR A TITLE LIST. A members field (`field-form.ts`: `tags`, `list`) may arrive as TiddlyWiki's title-list
+ * string (`a [[b c]]`) or as the engine's array; the projector recomposes from the one and the meme door from the other. Both read here, so the field lands as
  * the array before it renders, and the carrier writes it as one TOML array (one string per title, `[[…]]` never written):
  * the form every committed carrier holds, and the one a title holding a space survives whole in.
  */
 function listFieldsAsArrays(fields: TiddlerFields): TiddlerFields {
   let out: TiddlerFields | undefined;
-  for (const k of TITLE_LIST_FIELDS) {
+  for (const k of Object.keys(fields)) {
     const v = fields[k];
-    if (typeof v !== "string") continue;
+    if (typeof v !== "string" || formOf(fields, k) !== "members") continue;
     out ??= { ...fields };
     out[k] = [...(parseTitleList(v) ?? [])];
   }

@@ -1,7 +1,7 @@
 /**
  * move-promotes-the-layer — A TITLE-LESS MOVE PROMOTES THE WHOLE WORKING LAYER INTO CANON (walk W3, ruled by Lares
  * 2026-10-29 from W27: "a write lands on a working layer, and canon takes it by promotion", and the `load-into-canon`
- * refusal, which names exactly `MOVE --from wikis/<slug>/working --to bags/<slug>` with no title).
+ * refusal, which names exactly `MOVE from=wikis/<slug>/working to=bags/<slug>` with no title).
  *
  * A titled MOVE carries one family (the root and its component slots, by the one family law). A seed that LOADs a holding onto a wiki's working
  * layer cannot name what landed: the island's answer rides bounded past the outcome cap, and a memetic carrier's
@@ -88,7 +88,7 @@ describe("a title-less MOVE promotes the whole working layer", () => {
 
   test("L3 — a layer MOVE onto its own bag refuses by name; an empty layer answers zero", async () => {
     const r = await rig();
-    await expect(r.run({ "to-bag": workingBag })).rejects.toThrow(/--from and --to both name .*a move needs two bags/);
+    await expect(r.run({ "to-bag": workingBag })).rejects.toThrow(/from= and to= both name .*a move needs two bags/);
     expect(await r.holds(workingBag)).toEqual(FAMILIES);
     const empty = await rig([]);
     expect(await empty.run({})).toMatchObject({ moved: 0 });

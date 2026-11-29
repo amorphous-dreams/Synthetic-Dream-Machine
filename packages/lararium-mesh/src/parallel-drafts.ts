@@ -42,7 +42,6 @@
 import { getConflicts } from "@automerge/automerge";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { ownEntry, plainValue } from "./stored-value.js";
-import { mergesAsRegister } from "./face-story.js";
 
 /** What a doc store raises when a change leaves concurrent values standing on a record. */
 export interface ParallelDraftsChange {
@@ -93,11 +92,11 @@ function actorOf(opId: string): string {
 }
 
 /** A plain copy of a conflict value: Automerge hands back live proxies for maps and lists, and an
- *  immutable scalar as its wrapper. The JSON round trip detaches the proxies; the one read door
- *  (`stored-value.ts`) unwraps every scalar. */
+ *  immutable scalar as its wrapper. The one read door (`stored-value.ts`) copies every map and list fresh and
+ *  unwraps every scalar; a timestamp stays the `Date` TW5 holds (a JSON round trip would leave its ISO form). */
 function plain(value: unknown): unknown {
   if (value === null || typeof value !== "object") return value;
-  return plainValue(JSON.parse(JSON.stringify(plainValue(value))) as unknown);
+  return plainValue(value);
 }
 
 function same(a: unknown, b: unknown): boolean {
@@ -111,9 +110,6 @@ function same(a: unknown, b: unknown): boolean {
  */
 export function readParallelDrafts(tiddlers: unknown, title: string): LarTiddlerRecord[] {
   if (!tiddlers || typeof tiddlers !== "object") return [];
-  // THE FACE STORY MERGES AS A QUIET REGISTER: the live river stands as the CRDT merged it, and a losing river names no edit
-  // worth keeping (`face-story.ts`).
-  if (mergesAsRegister(title)) return [];
   const map = tiddlers as Record<string, { tiddler?: Record<string, unknown>; meta?: Record<string, unknown> } | undefined>;
   // THE KEY DOOR: a title the map does not hold as its own answers nothing, never an inherited `constructor`.
   const record = ownEntry(map, title);
