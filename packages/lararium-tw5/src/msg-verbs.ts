@@ -35,7 +35,7 @@
  */
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { parseTitleList, stringifyList } from "@lararium/mesh/carrier-form";
+import { parseTitleList, stringifyList } from "@lararium/mesh/field-form";
 import type { VerbContext, VerbReactor } from "./verb-dispatcher.js";
 import { makeTiddlerDeleteReactor, makeTiddlerPutReactor, readerViewOf, type ReaderViewWiki, type TiddlerVerbOptions } from "./tiddler-verbs.js";
 import { CallRefusal, cureCall, type CallSeat } from "./modules/call.js";

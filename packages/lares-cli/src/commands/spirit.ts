@@ -97,7 +97,7 @@ import { STACK_SLOT, capHolder, capLine, maskCardOf, profilesOf, sealedOf, spiri
 import { FOLD_OPERATOR, UNFOLD_RANKS, faceBound, narrowerRank, spiritCardOf, unfoldCall, unfoldRank, type UnfoldRank } from "@lararium/mesh/spirit-unfold";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import { ASH_READY, STREAM_STAGE, entryOf, settledOf, type StreamEntry } from "@lararium/tw5/stream-entries";
-import { parseTitleList } from "@lararium/mesh/carrier-form";
+import { parseTitleList } from "@lararium/mesh/field-form";
 import { stampCarrier } from "@lararium/memetic-frame";
 import { COMPACTION_DISPLAY, COMPACTION_WORD } from "../spirit-words.js";
 import { closeEdge, hostLaunch, landMandate, mandateWake, summonInstance, summonedStream, type Launch, type StreamLanding, type SummonCtx } from "./spirit-summon.js";

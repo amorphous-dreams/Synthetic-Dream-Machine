@@ -28,7 +28,7 @@ vi.mock("../src/verb-call.js", async () => {
   // same carrier put twice answers `noop`, and the meme lens answers the carrier with its canonical hash.
   const { rootMetaFields } = await import("@lararium/tw5/root-meta");
   const { entryOf, headsOf, streamRootOf } = await import("@lararium/tw5/stream-entries");
-  const { stringifyList } = await import("@lararium/mesh/carrier-form");
+  const { stringifyList } = await import("@lararium/mesh/field-form");
   const { createHash } = await import("node:crypto");
   const canonical = (text: string): string => `sha256:${createHash("sha256").update(text).digest("hex")}`;
   const answer = (verb: string, args: Record<string, unknown>): Record<string, unknown> => {

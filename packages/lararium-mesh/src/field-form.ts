@@ -1,0 +1,130 @@
+/**
+ * field-form — THE FORM EACH TIDDLER FIELD RESTS IN, read off TiddlyWiki's own field modules (research
+ * lar:///ha.ka.ba/kahua/memory/research/tw5-field-forms-crdt-bindings; pono lar:///ha.ka.ba/lares/api/pono/merge-grain).
+ *
+ * ONE PATTERN, "rest in the VM's form": every field rests in the CRDT as the value `$tw.Tiddler` holds in memory, typed by
+ * TW5's own field module, and every road converts to that form at one door and away from it at one door. TW5 5.4.1
+ * registers five `tiddlerfield` modules (`boot/boot.js`), and their `parse` names four forms:
+ *   - INSTANT     `created`, `modified`: `parseDate` holds a `Date`;
+ *   - MEMBERS     `tags`, `list`: `parseStringArray` holds a `string[]`;
+ *   - CHARACTERS  the `text` of a record holding `draft.of` (`tiddler.isDraft()`): the one form no module carries;
+ *   - REGISTER    every other field (`color`'s module parses nothing): a string, last writer wins at the field.
+ * The form reads off a DECLARATION (a field module's `parse`, probed by what it answers), never off a value's shape, so a
+ * plugin that registers a list-parsing field module brings its field into members by TW5's own affordance
+ * (`formsOfModules`). Where no engine runs, `BOOT_FIELD_FORMS` stands in for the live registry, and the agreement test
+ * (`lararium-tw5/tests/field-form-agreement.test.ts`) pins it to a booted `$tw.Tiddler.fieldModules`.
+ *
+ * This module also holds the engine-free port of the boot field modules' parse and stringify (`parseDate`,
+ * `stringifyDate`, `parseTitleList`, `stringifyList`), which `carrier-form.ts` reads for the carrier bytes. It imports
+ * nothing: the read door, the wiki's packed modules and every node door load it where no engine runs.
+ */
+
+/** The four forms a field rests in. */
+export type FieldForm = "register" | "instant" | "members" | "characters";
+
+/** A `tiddlerfield` module as TW5 registers it: its `parse` names the form. */
+export interface FieldModule { readonly parse?: (value: unknown) => unknown }
+
+/** The boot field modules' forms, ported: the stand-in for `$tw.Tiddler.fieldModules` where no engine runs. */
+export const BOOT_FIELD_FORMS: Readonly<Record<string, FieldForm>> = Object.freeze({
+  created: "instant",
+  modified: "instant",
+  tags: "members",
+  list: "members",
+});
+
+const isDate = (value: unknown): value is Date => Object.prototype.toString.call(value) === "[object Date]";
+
+/**
+ * The form a field module declares, read off what its `parse` answers: a list string parsing to an array declares members,
+ * a TW5 date string parsing to a valid `Date` declares an instant, and anything else (or no parse) a register. The probe
+ * reads across realms (a VM's own `Date` and `Array`).
+ */
+export function formOfModule(module: FieldModule | undefined): FieldForm {
+  const parse = module?.parse;
+  if (typeof parse !== "function") return "register";
+  if (Array.isArray(parse("a [[b c]]"))) return "members";
+  const d = parse("20261128000000000");
+  return isDate(d) && !Number.isNaN(d.getTime()) ? "instant" : "register";
+}
+
+/** Every non-register form a registry declares (`$tw.Tiddler.fieldModules`), by field name. */
+export function formsOfModules(modules: Readonly<Record<string, FieldModule>>): Record<string, FieldForm> {
+  const out: Record<string, FieldForm> = {};
+  for (const name of Object.keys(modules)) {
+    const form = formOfModule(modules[name]);
+    if (form !== "register") out[name] = form;
+  }
+  return out;
+}
+
+/**
+ * The form `name` rests in on a record holding `fields`: the draft's `text` takes characters (`tiddler.isDraft()`: the record
+ * holds `draft.of`), every other field the form its module declares, a register where none does.
+ */
+export function formOf(fields: { readonly [field: string]: unknown } | null | undefined, name: string, forms: Readonly<Record<string, FieldForm>> = BOOT_FIELD_FORMS): FieldForm {
+  if (name === "text" && fields != null && Object.prototype.hasOwnProperty.call(fields, "draft.of")) return "characters";
+  return Object.prototype.hasOwnProperty.call(forms, name) ? forms[name]! : "register";
+}
+
+// ── THE PORT OF THE BOOT FIELD MODULES ───────────────────────────────────────────────────────────────────────────────
+
+const pad = (value: number, length = 2): string => String(value).padStart(length, "0");
+
+/** `$tw.utils.parseDate`: a UTC `YYYYMMDDHHMMSSmmm` string (or a Date) to a Date; anything else to null. */
+export function parseDate(value: unknown): Date | null {
+  if (typeof value === "string") {
+    let negative = 1;
+    let v = value;
+    if (v.charAt(0) === "-") { negative = -1; v = v.slice(1); }
+    const year = parseInt(v.slice(0, 4), 10) * negative;
+    const d = new Date(Date.UTC(year, parseInt(v.slice(4, 6), 10) - 1, parseInt(v.slice(6, 8), 10), parseInt(v.slice(8, 10) || "00", 10), parseInt(v.slice(10, 12) || "00", 10), parseInt(v.slice(12, 14) || "00", 10), parseInt(v.slice(14, 17) || "000", 10)));
+    d.setUTCFullYear(year);
+    return d;
+  }
+  return isDate(value) ? value : null;
+}
+
+/** `$tw.utils.stringifyDate`. */
+export function stringifyDate(d: Date): string {
+  return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}${pad(d.getUTCMilliseconds(), 3)}`;
+}
+
+/**
+ * `$tw.utils.parseStringArray` (duplicates dropped): a bracketed list string to an array; an array stays; anything else
+ * null. The carrier's meta render (`@lararium/tw5` deserializer) reads a members field through it too, so a record's `tags`
+ * writes one TOML array whether it arrives as a string or an array.
+ */
+export function parseTitleList(value: unknown): readonly string[] | null {
+  if (typeof value === "string") {
+    const memberRegExp = /(?:^|[^\S\xA0])(?:\[\[(.*?)\]\])(?=[^\S\xA0]|$)|([\S\xA0]+)/mg;
+    const results: string[] = [];
+    const names = new Set<string>();
+    for (let match = memberRegExp.exec(value); match; match = memberRegExp.exec(value)) {
+      const item = match[1] || match[2];
+      if (item !== undefined && !names.has(item)) { results.push(item); names.add(item); }
+    }
+    return results;
+  }
+  return Array.isArray(value) ? (value as readonly string[]) : null;
+}
+
+/** `$tw.utils.stringifyList`. */
+export function stringifyList(value: readonly unknown[]): string {
+  return value.map((v) => { const entry = typeof v === "string" ? v : v ? String(v) : ""; return /[^\S\xA0]/m.test(entry) ? `[[${entry}]]` : entry; }).join(" ");
+}
+
+/** The field module's own parse, as `new $tw.Tiddler` runs it on a field's input: TW5's string, an array or a `Date`. */
+export function moduleParse(name: string, raw: unknown): unknown {
+  const form = BOOT_FIELD_FORMS[name];
+  return form === "instant" ? parseDate(raw) : form === "members" ? parseTitleList(raw) : raw;
+}
+
+/** `Tiddler.getFieldString` over one value held in the VM's form: the disk and wire form; a shore only stringifies. */
+export function fieldString(name: string, value: unknown): string {
+  if (value === undefined || value === null) return "";
+  const form = BOOT_FIELD_FORMS[name];
+  if (form === "instant" && isDate(value)) return stringifyDate(value);
+  if (form === "members" && Array.isArray(value)) return stringifyList(value);
+  return String(value);
+}

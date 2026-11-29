@@ -39,7 +39,7 @@ import { headsEqual } from "./wiki-recipe.js";
 import { plainField, plainRecord, plainValue, storedDeleted, type StoredLarRecord, ownEntry, hasOwnEntry, isPrototypeKey } from "./stored-value.js";
 import { storedRecord, storedValue, PROTOTYPE_KEY_CODE } from "./stored-record.js";
 import { mergeGrainOf, spliceMembers, type MemberList } from "./merge-grain.js";
-import { parseTitleList } from "./carrier-form.js";
+import { parseTitleList } from "./field-form.js";
 import { VerbRefusal } from "./verb-refusal.js";
 import { changeUnderActor, type WireIdentity } from "./wire-identity.js";
 
