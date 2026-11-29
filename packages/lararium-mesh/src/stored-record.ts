@@ -14,9 +14,9 @@
 import { ImmutableString } from "@automerge/automerge";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { mutableLarRecord } from "./base-doc.js";
-import { isPlainMap, isPrototypeKey, isWrappedString, type StoredLarRecord, type WrappedLarRecord } from "./stored-value.js";
+import { isPlainMap, isPrototypeKey, isWrappedString, plainValue, type StoredLarRecord, type WrappedLarRecord } from "./stored-value.js";
 import { assertStorableTitle } from "./title-law.js";
-import { formOf, vmValue } from "./field-form.js";
+import { formOf, spliceMembers, vmValue, type MemberList } from "./field-form.js";
 import { VerbRefusal } from "./verb-refusal.js";
 
 /** The code a `__proto__` key refuses under, wherever it arrives: a field key here, a doc's bytes at the shore. */
@@ -49,18 +49,44 @@ export function storedValue(value: unknown): unknown {
   return value;
 }
 
+/** A field in the form `$tw.Tiddler` holds it (`field-form.ts`), whatever form the hand sent; a wrapped scalar unwraps first. */
+function vmField(fields: Record<string, unknown>, key: string, raw: unknown): unknown {
+  const form = formOf(fields, key);
+  return form === "instant" || form === "members" ? vmValue(key, isWrappedString(raw) ? raw.val : raw) : raw;
+}
+
 /**
  * A record's fields as a document rests them: each field in the form `$tw.Tiddler` holds it (`field-form.ts`), so an instant
- * rests as a timestamp whether the hand sent TW5's string, a `Date` or (the ISO cut) an ISO string.
+ * rests as a timestamp whether the hand sent TW5's string, a `Date` or (the ISO cut) an ISO string, and a members field
+ * (`tags`, `list`) rests as an Automerge list from its first write, whether the hand sent TW5's list string or an array.
  */
 export function storedFields(fields: Record<string, unknown>): unknown {
   const out: Record<string, unknown> = {};
   for (const [key, raw] of Object.entries(fields)) {
     if (isPrototypeKey(key)) return storedValue(fields);   // the one `__proto__` refusal below names it
     if (raw === undefined) continue;
-    out[key] = formOf(fields, key) === "instant" ? vmValue(key, isWrappedString(raw) ? raw.val : raw) : raw;
+    out[key] = vmField(fields, key, raw);
   }
   return storedValue(out);
+}
+
+/**
+ * THE ONE WRITE OF A MOVED FIELD into a record standing in a change (`target`, the record's field map), by the field's form
+ * (`field-form.ts`): an instant and a register assign; a MEMBERS field edits its stored list in place (`spliceMembers`), so
+ * a concurrent writer's members stand beside these. The splice diffs only against the list AS AT THE WRITER'S BASE, so it
+ * runs only where the writer named a base (`based`; the doc store runs the change at that base). A write with no base on a
+ * standing members field steps one down the gradient: it assigns the field whole, as a register, so the engine keeps any
+ * concurrent value as a conflict op and the parallel-drafts reader surfaces it, never a silent delete of a member the
+ * writer never saw. (CHARACTERS, a draft's text, assigns whole here too until its landing writes `updateText`.)
+ */
+export function writeField(target: Record<string, unknown>, fields: Record<string, unknown>, key: string, raw: unknown, based: boolean): void {
+  const next = vmField(fields, key, raw);
+  const stored = target[key];
+  if (based && formOf(fields, key) === "members" && Array.isArray(next) && Array.isArray(stored)) {
+    spliceMembers(stored as unknown as MemberList, next.map(String), plainValue, storedValue);
+    return;
+  }
+  target[key] = storedValue(Array.isArray(next) ? [...next] : next);
 }
 
 /** A record as a document rests it. Assign the result into a document's `tiddlers` map. */

@@ -157,16 +157,59 @@ export function vmValue(name: string, raw: unknown): unknown {
   return raw;
 }
 
-/** A field's value as TW5's `isEqual` compares it: an instant by its time, a members field by its list, anything else as is. */
+/**
+ * A field's value as TW5's `isEqual` compares it: an instant by its time, a members field by its list as the read door
+ * reads it (a doubled member once), anything else as is.
+ */
 export function compareValue(name: string, raw: unknown): unknown {
-  const vm = vmValue(name, raw);
+  const vm = readValue(name, vmValue(name, raw));
   return isDate(vm) ? vm.getTime() : vm;
 }
 
 /**
  * A stored field as the read door hands it on, in the VM's form: an instant reads as a `Date` (a timestamp passes through; a
- * string an older write rested parses).
+ * string an older write rested parses); a members field reads through TW5's own list invariant, `parse(stringify(x))`, so a
+ * member two islands both inserted stands once, at its first place, on every island alike (a string an older write rested
+ * reads as its members).
  */
 export function readValue(name: string, stored: unknown): unknown {
-  return BOOT_FIELD_FORMS[name] === "instant" ? vmValue(name, stored) : stored;
+  const form = BOOT_FIELD_FORMS[name];
+  if (form === "instant") return vmValue(name, stored);
+  if (form === "members" && (Array.isArray(stored) || typeof stored === "string")) {
+    return [...(parseTitleList(Array.isArray(stored) ? stringifyList(stored) : stored) ?? [])];
+  }
+  return stored;
+}
+
+// ── THE MEMBERS FORM'S WRITE OP ──────────────────────────────────────────────────────────────────────────────────────
+
+/** A list as an Automerge change proxy offers it (and a plain array, for a test). */
+export interface MemberList {
+  readonly length: number;
+  readonly [index: number]: unknown;
+  insertAt(index: number, ...values: unknown[]): unknown;
+  deleteAt(index: number, count?: number): unknown;
+}
+
+/**
+ * Edit `list` in place until it reads `next`: the longest common subsequence stays put, every other stored member deletes
+ * and every new one inserts at its place. `read` unwraps a stored member, `wrap` stores a new one. Concurrent edits from
+ * another island merge member by member: its inserts and this one's both stand. The diff runs against the list AS THE
+ * WRITER SAW IT (the doc store hands it the record at the writer's base, `changeAt`); a write with no base never diffs, it
+ * assigns whole (`stored-record.ts` `writeField`).
+ */
+export function spliceMembers(list: MemberList, next: readonly string[], read: (stored: unknown) => unknown, wrap: (member: string) => unknown): void {
+  const cur: string[] = [];
+  for (let i = 0; i < list.length; i++) cur.push(String(read(list[i])));
+  const n = cur.length, m = next.length;
+  const lcs: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) {
+    lcs[i]![j] = cur[i] === next[j] ? lcs[i + 1]![j + 1]! + 1 : Math.max(lcs[i + 1]![j]!, lcs[i]![j + 1]!);
+  }
+  let i = 0, j = 0, at = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && cur[i] === next[j]) { i++; j++; at++; }
+    else if (j < m && (i === n || lcs[i]![j + 1]! >= lcs[i + 1]![j]!)) { list.insertAt(at, wrap(next[j]!)); j++; at++; }
+    else { list.deleteAt(at, 1); i++; }
+  }
 }

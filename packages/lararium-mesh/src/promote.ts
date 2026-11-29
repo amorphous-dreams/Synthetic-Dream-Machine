@@ -5,13 +5,15 @@
 import { canonicalJsonBytes, sha256HexBytesSync } from "./crypto.js";
 import { PROMOTE_WARD_DOMAIN } from "./domains.js";
 import { verifyEd25519 } from "./ed25519-door.js";
+import { parseTitleList } from "./field-form.js";
 
 export type PromoteClass = "module-type" | "executable-type" | "startup-action" | "raw-markup" | "module-gate" | "plugin" | "wasm";
 export interface Promotable { title: string; text: string; fields: Readonly<Record<string, string>> }
 const EXECUTABLE_TYPES = new Set(["application/javascript", "text/javascript", "application/x-javascript", "application/ecmascript", "text/ecmascript", "module"]);
 const normalizedMimeType = (value: string): string => value.split(";", 1)[0]!.trim().toLowerCase();
 const MODULE_COMPONENT = "lar:///ha.ka.ba/lararium/tw5/tw5-module";
-const stringList = (value: string): string[] => Array.from(value.matchAll(/\[\[([^\]]*)\]\]|([^\s]+)/g), m => m[1] ?? m[2]!);
+/** A members field as TW5's own field module reads it (`field-form.ts`): the store hands `tags` on as a list, a carrier as a string. */
+const stringList = (value: unknown): string[] => [...(parseTitleList(value) ?? [])].map(String);
 
 export function promoteClass(item: Promotable): PromoteClass[] {
   const f = item.fields, tags = stringList(f["tags"] ?? ""), stack = stringList(f["stack"] ?? "");

@@ -34,12 +34,10 @@ import type { MemeProjection } from "./meme-provider.js";
 import { MemeProvider } from "./meme-provider.js";
 import type { LarDoc } from "./base-doc.js";
 import { parallelDraftTitle, readParallelDrafts, readsParallelDrafts, type ParallelDraftsChange } from "./parallel-drafts.js";
-import { mergesAsRegister } from "./face-story.js";
 import { headsEqual } from "./wiki-recipe.js";
 import { plainField, plainRecord, plainValue, storedDeleted, type StoredLarRecord, ownEntry, hasOwnEntry, isPrototypeKey } from "./stored-value.js";
-import { storedRecord, storedValue, PROTOTYPE_KEY_CODE } from "./stored-record.js";
-import { mergeGrainOf, spliceMembers, type MemberList } from "./merge-grain.js";
-import { compareValue, formOf, parseTitleList, vmValue } from "./field-form.js";
+import { storedRecord, storedValue, writeField, PROTOTYPE_KEY_CODE } from "./stored-record.js";
+import { compareValue } from "./field-form.js";
 import { VerbRefusal } from "./verb-refusal.js";
 import { changeUnderActor, type WireIdentity } from "./wire-identity.js";
 
@@ -99,11 +97,12 @@ function _sameValue(name: string | undefined, stored: unknown, next: unknown): b
 /**
  * Merge a record into the doc's copy field by field. A field whose value did not move is left
  * unassigned: an assignment supersedes every concurrent op on that key, so re-sending the live value
- * would erase a concurrent value this writer never saw. Every assigned string rests as an immutable
- * scalar (`stored-value.ts`). A MEMBERS-grain list (`merge-grain.ts`) takes no assignment at all: it
- * edits in place, member by member.
+ * would erase a concurrent value this writer never saw. Each moved field writes by its form
+ * (`stored-record.ts` `writeField`, `field-form.ts`): every string rests as an immutable scalar, an
+ * instant as a timestamp, and a MEMBERS field (`tags`, `list`) edits its list in place, member by
+ * member, where the writer named a base (`based`), and assigns whole where it named none.
  */
-function _mergeRecord(target: MutableLarTiddlerRecord, record: LarTiddlerRecord): void {
+function _mergeRecord(target: MutableLarTiddlerRecord, record: LarTiddlerRecord, based: boolean): void {
   const nextMeta = record.meta ?? {};
   // A `__proto__` KEY REFUSES BY NAME, before the merge touches the document: a parsed
   // record's own `__proto__` field or meta key would reach the change proxy, where automerge 3.5.0 throws a
@@ -121,13 +120,7 @@ function _mergeRecord(target: MutableLarTiddlerRecord, record: LarTiddlerRecord)
   }
   for (const [key, raw] of Object.entries(record.tiddler)) {
     if (hasOwnEntry(t, key) && _sameValue(key, t[key], raw)) continue;
-    // MEMBERS grain (`merge-grain.ts`): edit the stored list in place, so a concurrent writer's members stand beside these.
-    // TW5 and the doors hand a list as its string (`[[Note 03]] Handover`); the members rest as a list either way.
-    const members = mergeGrainOf(String(record.tiddler.title), key) === "members" ? parseTitleList(raw) : null;
-    const stored = hasOwnEntry(t, key) ? t[key] : undefined;
-    if (members !== null && Array.isArray(stored)) { spliceMembers(stored as unknown as MemberList, members.map(String), plainValue, storedValue); continue; }
-    // INSTANT form (`field-form.ts`): a stamp rests as an Automerge timestamp, whatever form the hand sent.
-    t[key] = storedValue(members !== null ? [...members] : formOf(record.tiddler, key) === "instant" ? vmValue(key, raw) : raw);
+    writeField(t, record.tiddler, key, raw, based);
   }
 
   if (!target.meta) target.meta = {};
@@ -140,17 +133,6 @@ function _mergeRecord(target: MutableLarTiddlerRecord, record: LarTiddlerRecord)
   const deleted = nextMeta.deleted === true;
   if (m.deleted !== deleted) m.deleted = deleted;
   if (Object.keys(m).length === 0) delete target.meta;
-}
-
-/** A created record's MEMBERS-grain fields (`merge-grain.ts`) rest as lists from their first write, whatever form the hand sent. */
-function _membersForm(fields: LarTiddlerRecord["tiddler"]): LarTiddlerRecord["tiddler"] {
-  const title = String(fields.title);
-  let out: Record<string, unknown> | null = null;
-  for (const [key, raw] of Object.entries(fields)) {
-    const members = mergeGrainOf(title, key) === "members" ? parseTitleList(raw) : null;
-    if (members !== null && !Array.isArray(raw)) (out ??= { ...fields })[key] = [...members];
-  }
-  return (out ?? fields) as LarTiddlerRecord["tiddler"];
 }
 
 /** A stored record as every reader past this shore holds it: frozen, every value unwrapped. */
@@ -590,11 +572,11 @@ export class AutomergeDocStore implements LarTiddlerStore {
       for (const record of moved) {
         const title = record.tiddler.title;
         const existing = ownEntry(tiddlers, title);
-        if (existing) _mergeRecord(existing, record);
+        if (existing) _mergeRecord(existing, record, requestedBase !== undefined);
         else {
           // A based create states its liveness, so a concurrent delete of the title reads as a conflict.
           const meta = based ? { ...(record.meta ?? {}), deleted: record.meta?.deleted === true } : record.meta;
-          tiddlers[title] = storedRecord({ tiddler: _membersForm(record.tiddler), ...(meta !== undefined ? { meta } : {}) }) as unknown as MutableLarTiddlerRecord;
+          tiddlers[title] = storedRecord({ tiddler: record.tiddler, ...(meta !== undefined ? { meta } : {}) }) as unknown as MutableLarTiddlerRecord;
         }
       }
       for (const title of movedTombstones) _markDeleted(tiddlers, title, bare);
@@ -655,7 +637,8 @@ export class AutomergeDocStore implements LarTiddlerStore {
    * `lar-conflict-removed` names the fields the hand removed; none of them reads live.
    */
   private async _surfaceRemoval(title: string, record: LarTiddlerRecord, fields: readonly string[], origin: ChangeOrigin, madeAt: readonly string[] | undefined): Promise<void> {
-    if (this._draftListeners.size === 0 || mergesAsRegister(title)) return;
+    // Every form surfaces here, members too: a removed key drops a concurrent writer's splice into it, so the loss names an act.
+    if (this._draftListeners.size === 0) return;
     const by = origin.kind === "tw-local" ? origin.instanceId : origin.kind;
     const modifier = (record.tiddler as Record<string, unknown>)["modifier"];
     const who = typeof modifier === "string" && modifier !== "" ? modifier : by;

@@ -6,7 +6,18 @@
  * Research: lar:///ha.ka.ba/kahua/memory/research/tw5-field-forms-crdt-bindings
  */
 import { describe, test, expect } from "vitest";
-import { BOOT_FIELD_FORMS, fieldString, formOf, formOfModule, formsOfModules, moduleParse, parseTitleList, stringifyList } from "../src/field-form.js";
+import { BOOT_FIELD_FORMS, fieldString, formOf, formOfModule, formsOfModules, moduleParse, parseTitleList, readValue, spliceMembers, stringifyList, type MemberList } from "../src/field-form.js";
+
+/** A plain array that records the ops a change proxy would take. */
+function recorded(start: string[]): { list: MemberList & string[]; ops: string[] } {
+  const ops: string[] = [];
+  const list = [...start] as unknown as MemberList & string[];
+  Object.assign(list, {
+    insertAt(i: number, ...v: unknown[]) { ops.push(`+${i}:${v.join(",")}`); (list as string[]).splice(i, 0, ...(v as string[])); },
+    deleteAt(i: number, c = 1) { ops.push(`-${i}`); (list as string[]).splice(i, c); },
+  });
+  return { list, ops };
+}
 
 describe("field-form", () => {
   test("RED: the boot fields take their module's form; every other field rides a register", () => {
@@ -44,5 +55,22 @@ describe("field-form", () => {
     expect(fieldString("tags", ["a b", "c d", "e"])).toBe("[[a b]] c d e");
     expect(stringifyList(["x y"])).toBe("[[x y]]");
     expect(fieldString("caption", "plain")).toBe("plain");
+  });
+
+  test("the members write op: spliceMembers reaches the next value and keeps the common run untouched", () => {
+    const { list, ops } = recorded(["A", "B", "C"]);
+    spliceMembers(list, ["X", "A", "C", "Y"], (v) => v, (m) => m);
+    expect([...list]).toEqual(["X", "A", "C", "Y"]);
+    expect(ops).toEqual(["+0:X", "-2", "+3:Y"]);   // A and C never move
+    const moved = recorded(["A", "B"]);
+    spliceMembers(moved.list, ["B", "A"], (v) => v, (m) => m);
+    expect([...moved.list]).toEqual(["B", "A"]);
+  });
+
+  test("the members read: TW5's own list invariant, parse(stringify(x)), keeps each member at its first place", () => {
+    expect(readValue("tags", ["X", "A", "X", "B", "A"])).toEqual(["X", "A", "B"]);
+    expect(readValue("list", ["a b", "c", "a b"])).toEqual(["a b", "c"]);
+    expect(readValue("tags", "[[a b]] c")).toEqual(["a b", "c"]);       // a string an older write rested
+    expect(readValue("caption", ["kept", "kept"])).toEqual(["kept", "kept"]);   // a register reads as it rests
   });
 });
