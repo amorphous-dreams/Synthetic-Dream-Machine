@@ -276,6 +276,16 @@ function stringLiteralOf(value: string): string | null {
 }
 
 /**
+ * A door's address as the positional of a nested call: bare where TiddlyWiki reads it as one word (no space, quote, tick, `=`,
+ * `:` or `/`), else a string literal, since a positional takes no tick and a colon there reads as a legacy `name:value`.
+ */
+export function positionalQuote(value: string): string {
+  if (/^[^\s>"'`=:/]+$/.test(value)) return value;
+  if (!value.includes('"')) return `"${value}"`;
+  return stringLiteralOf(value) ?? `"${value}"`;
+}
+
+/**
  * THE TRIPLE-QUOTE SUBSTITUTION LAW. A value rides the house's one spelling, the tick (`` `…` ``; the triple tick where it holds a
  * tick and neither leads nor trails with one). But TiddlyWiki SUBSTITUTES a ticked value where it runs it (a glass button's
  * `$(name)$` and `${ filter }$` turn into their values), so a value holding either mark rides the triple quote (`"""…"""`), a
@@ -293,11 +303,11 @@ export function sigilQuote(value: string): string {
 }
 
 /**
- * ONE KEYSPACE (the sigil-key law): the keys the one act sigil spends on its own fold, never a carrier's. `act=` names the word,
- * get, put, delete and rename name the act with their title, and `emote=` narrates; any of them beside `act=` reads as a second
- * act key or a stage direction, never as a param. So no carrier's `#/takes` may name an arg by one of them: the bake refuses it
- * (`affordance-arg-reserved`), the cure a name by the arg's meaning (`step`, `act-cid`). `filter` stays free: beside `act=` it
- * rides as a plain arg.
+ * ONE KEYSPACE (the sigil-key law): the keys the one act sigil spends on its own fold. `act=` names the word, get, put, delete
+ * and rename name the act with their title, and `emote=` narrates; any of them beside a flat `act=` reads as a second act key or
+ * a stage direction, never as a param. A carrier arg named by one of them rides the NESTED form (course/sigil-calls-nest):
+ * ``<<~ lares act=<<~ lar engine.floor.pins act=`status`>> >>``, the door's params in the inner call's own keyspace, so
+ * `renderCall` writes that form wherever an arg collides. `filter` stays free: beside a flat `act=` it rides as a plain arg.
  */
 export const SIGIL_RESERVED_KEYS: readonly string[] = Object.freeze(["act", "emote", "get", "put", "delete", "rename"]);
 
@@ -305,9 +315,18 @@ export const SIGIL_RESERVED_KEYS: readonly string[] = Object.freeze(["act", "emo
 const TITLED_ACTS: ReadonlySet<string> = new Set(["get", "put", "delete", "rename"]);
 
 /** One neutral call rendered runnable on one surface, given that surface's spelling (`lares oracle cast`, `oracle_cast`, …). */
-export function renderCall(surface: RenderSurface, spells: string, call: NeutralCall, skin?: HasRow, seats?: ReadonlyMap<string, Seat>): string {
+export function renderCall(surface: RenderSurface, spells: string, call: NeutralCall, skin?: HasRow, seats?: ReadonlyMap<string, Seat>, declared?: ReadonlySet<string>): string {
   switch (surface) {
     case "sigil": {
+      // A CALL HOLDS A CALL (course/sigil-calls-nest): where an arg shares a key the sigil spends (`SIGIL_RESERVED_KEYS`), or
+      // rides undeclared by the carrier's `#/takes` (`declared`, where the caller knows them), the door's call rides INSIDE
+      // `act=`: ``<<~ lares act=<<~ lar <door> …>> >>``, its params in their own keyspace. The door names the bare address
+      // where the call carries one, else the word.
+      if (call.args.some(([k]) => SIGIL_RESERVED_KEYS.includes(k) || (declared !== undefined && !declared.has(k)))) {
+        const door = bareAddressOf(call.address) ?? bareAddressOf(spells.trim()) ?? (spells.trim() || call.address);
+        const inner = call.args.map(([k, v]) => (v === true ? ` ${k}` : ` ${k}=${sigilQuote(v)}`)).join("");
+        return `<<~ lares act=<<~ lar ${positionalQuote(door)}${inner}>> >>`;
+      }
       // THE ONE CALL AS A SIGIL rides the one act sigil, `~lares` (comms-ux 12): get, put, delete and rename carry their title as
       // the act key's value; a get with a filter and no title rides `filter=`; every other word (a spelling, an address) rides
       // `act=`. Each other param keeps its neutral name in the house's value grammar; a bare switch rides as a bare word.

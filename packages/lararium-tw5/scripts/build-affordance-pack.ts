@@ -54,7 +54,7 @@ import { fileURLToPath } from "node:url";
 import { bccOf, headUriOf } from "@lararium/memetic-frame";
 import { bootTestWiki } from "../tests/test-wiki.js";
 import { TW5_CORE_SCRIPT_FILENAME } from "../src/generated-tw5-version.js";
-import { AFFORDANCE_TAG, AFFORD_SLOTS, AFFORD_SURFACES, SIGIL_RESERVED_KEYS, addressOfTitle, bareAddressOf, kaheaTitles, type AffordSurface } from "../src/affordance-rows.js";
+import { AFFORDANCE_TAG, AFFORD_SLOTS, AFFORD_SURFACES, addressOfTitle, bareAddressOf, kaheaTitles, type AffordSurface } from "../src/affordance-rows.js";
 import { routesOf, rowsOf, skinRows, takesRows, type TextOf } from "../src/affordance-read.js";
 import { KIND_RE, ORACLE_SHELF_PREFIX } from "@lararium/mesh/oracle-cast";
 import { kaheaTarget } from "@lararium/mesh/oracle-loop";
@@ -206,13 +206,8 @@ export async function bakeAffordancePack(texts: readonly string[]): Promise<Affo
         throw new Error(`affordance-slot-unknown: ${title} holds ${slot}, outside the closed slot set (${AFFORD_SLOTS.join(" · ")}); rename the slot or name it in lar:///ha.ka.ba/lares/api/pono/affordance and AFFORD_SLOTS together`);
       }
     }
-    // ONE KEYSPACE: an arg named for a key the one act sigil spends (`act`, `emote`, get, put, delete, rename) could never ride a
-    // call beside `act=`, so it refuses the bake by name, the cure a name by the arg's meaning.
-    const reserved = takesRows(textOf, title).filter((r) => SIGIL_RESERVED_KEYS.includes(r.name));
-    if (reserved.length > 0) {
-      const names = reserved.map((r) => r.name).join(", ");
-      throw new Error(`affordance-arg-reserved: ${title} takes an arg named ${names}, a key the one act sigil spends (${SIGIL_RESERVED_KEYS.join(" ")}), so <<~ lares act=\`${address.replace(/^lar:\/\/\//, "")}\`>> could never carry it; rename the arg by its meaning (step, act-cid) in #/takes and its handler, then run lares meme check`);
-    }
+    // ONE KEYSPACE: an arg named for a key the one act sigil spends (`act`, `emote`, get, put, delete, rename) rides the nested
+    // form, its home inside act= (`renderCall`, course/sigil-calls-nest), so it bakes as any other arg.
     // The root, each slot, and every shared slot a slot calls by `kahea`, read in place by the call as the stack would read them.
     for (const held of [title, ...children]) for (const called of kaheaTitles(keep(held) ?? "")) keep(called);
     const role = String((engine.wiki.getTiddler(title) as { fields?: Record<string, unknown> } | undefined)?.fields?.["role"] ?? "");

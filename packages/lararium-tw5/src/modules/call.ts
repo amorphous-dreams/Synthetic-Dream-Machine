@@ -183,6 +183,8 @@ export interface MacroCallAttribute {
   readonly rawValue?: string;
   readonly isPositional?: boolean;
   readonly assignmentOperator?: string;
+  /** A `((name))` value: TiddlyWiki types it `macro` too, and it carries no door call. */
+  readonly isMVV?: boolean;
   readonly start?: number;
   readonly end?: number;
 }
@@ -197,15 +199,77 @@ export interface MacroCallNode {
 /** TiddlyWiki's own macro-call parser, `$tw.utils.parseMacroInvocationAsTransclusion`: the one reader a call sigil meets. */
 export type MacroCallParse = (source: string, pos: number) => MacroCallNode | null;
 
+/** The one spelling a nested act takes: the cure every refusal of an inner call names. */
+export const NESTED_ACT_CURE = "<<~ lares act=<<~ lar <door> …>> >>";
+
+/** One level's key: a positional reads as its own word (a switch), a named param as its name. */
+const keyOf = (a: MacroCallAttribute): string => (a.isPositional ? String(a.value ?? "") : a.name);
+
+/** The value one attribute carries as written: a switch `true`, a string its value, a ticked one its `rawValue` (a call substitutes nothing). */
+const valueOf = (a: MacroCallAttribute): unknown => (a.isPositional ? true : a.type === "substituted" ? a.rawValue ?? "" : String(a.value ?? ""));
+
+/** The key one level names twice, or undefined. */
+const twiceIn = (attrs: readonly MacroCallAttribute[]): string | undefined => attrs.map(keyOf).find((key, i, keys) => keys.indexOf(key) !== i);
+
+/**
+ * THE SCHEME REJOINED: TiddlyWiki's legacy `name:value` rule reads `lar://x.y.z` and `lar:///x.y.z` as a param `lar` holding
+ * `//x.y.z` or `///x.y.z`; the reader joins either back into the local form, `lar:///x.y.z`.
+ */
+const larStitched = (value: string): string => (value.startsWith("///") ? `lar:${value}` : `lar:/${value}`);
+
+/**
+ * A CALL HOLDS A CALL (course/sigil-calls-nest): the door call an `act=` value carries, read off TiddlyWiki's own parse of it.
+ * Canonical ``<<~ lar <door> …>>``: the sigil `~`, positional `lar` (the scheme spoken), then the door's address, then the
+ * door's own params in their own keyspace. ``<<~lar <door> …>>`` reads alike. The colon form (``<<~ lar://<door> …>>``,
+ * ``<<~ lar:///<door> …>>``) reads as TiddlyWiki's legacy param `lar`, rejoined into `lar:///<door>` only where it leads. A
+ * bare TiddlyWiki call (``<<<door> …>>``) names its door as its variable. Any other inner sigil refuses `sigil-malformed`,
+ * naming the canonical form as its cure.
+ */
+function nestedDoorOf(node: MacroCallNode, source: string): { word: string; attrs: MacroCallAttribute[] } {
+  const head = String(node.attributes["$variable"]?.value ?? "");
+  const attrs = node.orderedAttributes.filter((a) => a.name !== "$variable");
+  const refuse = (why: string): never => { throw new CallRefusal("sigil-malformed", `${source} carries ${why} in act=; a nested act rides <<~ lar <door> …>>`, NESTED_ACT_CURE); };
+  const addressed = (): string => {
+    const door = attrs.shift();
+    if (door === undefined || !door.isPositional || door.type !== "string" || String(door.value ?? "") === "") return refuse(`a ~lar call naming no door`);
+    return String(door.value);
+  };
+  if (head === "~" || head === "~lar") {
+    if (head === "~") {
+      const lead = attrs[0];
+      if (lead !== undefined && !lead.isPositional && lead.name === "lar" && lead.assignmentOperator === ":" && String(lead.value ?? "").startsWith("//")) {
+        attrs.shift();
+        return { word: larStitched(String(lead.value)), attrs };
+      }
+      if (lead === undefined || !lead.isPositional || lead.type !== "string" || String(lead.value ?? "") !== "lar") {
+        return refuse(`the sigil <<~ ${lead === undefined ? "" : keyOf(lead)} …>>`);
+      }
+      attrs.shift();
+    }
+    return { word: addressed(), attrs };
+  }
+  if (head.startsWith("~lar:")) return { word: larStitched(head.slice("~lar:".length)), attrs };
+  if (head.startsWith("~")) return refuse(`the sigil <<${head} …>>`);
+  if (head === "") return refuse("a call naming no door");
+  return { word: head, attrs };
+}
+
 /**
  * A SIGIL GOES IN (comms-ux-enacts landing 5): ``<<~ lares get=`Room 4`>>`` read by TiddlyWiki's own macro-call parser inside the
  * VM, never a second parser beside it. ONE HEAD CALLS: `~lares` (`<<~ lares …>>` and `<<~lares …>>` read alike), its act key
  * naming the verb (`laresActOf`); the seven verb heads (`<<~ get …>>` and kin, an address or a spelling as the head) retired
  * with comms-ux 12, so any other head refuses `sigil-malformed`, its cure the same call under `~lares`. Each named param keeps
  * the value the parser hands, a ticked one its `rawValue` as written (a call substitutes nothing), the triple tick and every
- * string literal included; a bare word past the head reads as a switch. A value the parser types for a render (a filter, a text reference, a
- * macro call) refuses `sigil-malformed`, its cure the same call with that value written as text; a source the parser reads no
- * call in, or reads past before its end, refuses `sigil-malformed` in the parser's own measure.
+ * string literal included; a bare word past the head reads as a switch.
+ *
+ * A CALL HOLDS A CALL (course/sigil-calls-nest): `act=` may carry the door's call itself, ``<<~ lares act=<<~ lar
+ * engine.filter.watches filter=`[tag[memory]]`>> >>``, read structurally (`nestedDoorOf`): the inner call names the word, and its
+ * params ride in their own keyspace (`act`, `filter`, any name), so a door arg that shares a key with the sigil has a home. Each
+ * level names each key once; a key named at both levels refuses, as does any other act key beside a nested act.
+ *
+ * Every other value the parser types for a render (a filter, a text reference, a macro call outside `act=`) refuses
+ * `sigil-malformed`, its cure the same call with that value written as text; a source the parser reads no call in, or reads past
+ * before its end, refuses `sigil-malformed` in the parser's own measure.
  */
 export function callOfSigil(sigil: string, parse: MacroCallParse | undefined): { word: string; params: Record<string, unknown> } {
   const source = sigil.trim();
@@ -225,36 +289,60 @@ export function callOfSigil(sigil: string, parse: MacroCallParse | undefined): {
     else if (lead !== undefined && lead.isPositional && lead.type === "string") word = String(lead.value ?? "");
     else throw new CallRefusal("sigil-malformed", `${source} names no verb: the head reads \`${head}\`, and no word follows it`, "<<~ lares get=`<title>`>>");
   }
-  const params: Record<string, unknown> = {};
-  const typed: string[] = [];
-  // ONE KEY, ONE VALUE: a key the call names twice refuses by name, never the last value silently overwriting the first.
-  const twice = rest.map((a) => (a.isPositional ? String(a.value ?? "") : a.name)).find((key, i, keys) => keys.indexOf(key) !== i);
+  // THE NESTED ACT: `act=` carrying a whole call, read before any other value, so a malformed inner call refuses by its own name.
+  const nestedAt = word === "lares" ? rest.find((a) => a.name === "act" && !a.isPositional && a.type === "macro" && a.isMVV !== true) : undefined;
+  const nested = nestedAt !== undefined ? nestedDoorOf(nestedAt.value as MacroCallNode, source) : undefined;
+  // ONE KEY, ONE VALUE: a key the call names twice refuses by name, never the last value silently overwriting the first. Where
+  // the twice-named key is `act`, the cure nests the second value inside the first: the door's own `act` arg has a home there.
+  const twice = twiceIn(rest);
   if (twice !== undefined) {
     const kept: Record<string, unknown> = {};
-    for (const a of rest) {
-      const key = a.isPositional ? String(a.value ?? "") : a.name;
-      if (!(key in kept)) kept[key] = a.isPositional ? true : a.type === "substituted" ? a.rawValue ?? "" : String(a.value ?? "");
+    for (const a of rest) if (!(keyOf(a) in kept)) kept[keyOf(a)] = a === nestedAt ? nested!.word : valueOf(a);
+    if (twice === "act" && word === "lares") {
+      const second = rest.filter((a) => keyOf(a) === "act")[1]!;
+      const { act: first, ...others } = kept;
+      throw new CallRefusal("sigil-malformed", `${source} names act= twice; the door's own act rides inside a nested call`, cureCall(String(first), { ...others, act: valueOf(second) }));
     }
     const lead = word === "lares" ? (() => { try { return laresActOf(kept, source); } catch { return { word, params: kept }; } })() : { word, params: kept };
-    throw new CallRefusal("sigil-malformed", `${source} names ${twice}= twice; one call names each key once (a carrier whose arg shares an act key's name renames that arg)`, cureCall(lead.word, lead.params));
+    throw new CallRefusal("sigil-malformed", `${source} names ${twice}= twice; one call names each key once`, cureCall(lead.word, lead.params));
   }
-  for (const a of rest) {
-    if (a.isPositional) { params[String(a.value ?? "")] = true; continue; }
-    if (a.type === "string") { params[a.name] = String(a.value ?? ""); continue; }
-    if (a.type === "substituted") { params[a.name] = a.rawValue ?? ""; continue; }
+  const read = readLevel(rest, source, nestedAt);
+  if (nested !== undefined) read.params["act"] = nested.word;
+  const inner = nested !== undefined ? readLevel(nested.attrs, source) : undefined;
+  const typed = [...read.typed, ...(inner?.typed ?? [])];
+  if (typed.length > 0) {
+    const cure = word === "lares" ? laresActOf(read.params, source) : { word, params: read.params };
+    throw new CallRefusal("sigil-malformed", `${source} carries a value the parser types for a render: ${typed.join(", ")}; a call reads its values as written`, cureCall(cure.word, { ...cure.params, ...(inner?.params ?? {}) }));
+  }
+  if (word !== "lares") {
+    throw new CallRefusal("sigil-malformed", `${source} heads its call with \`${word}\`; every act rides the one act sigil ~lares`, cureCall(word, read.params));
+  }
+  const outer = laresActOf(read.params, source);
+  if (inner === undefined) return outer;
+  const innerTwice = twiceIn(nested!.attrs);
+  if (innerTwice !== undefined) {
+    throw new CallRefusal("sigil-malformed", `${source} names ${innerTwice}= twice inside its nested act; one call names each key once`, cureCall(outer.word, { ...outer.params, ...inner.params }));
+  }
+  const both = Object.keys(inner.params).find((key) => key in outer.params);
+  if (both !== undefined) {
+    throw new CallRefusal("sigil-malformed", `${source} names ${both}= both beside act= and inside it; one call names each key once, the door's params inside`, cureCall(outer.word, { ...outer.params, ...inner.params }));
+  }
+  return { word: outer.word, params: { ...outer.params, ...inner.params } };
+}
+
+/** One level's params as written, and the values the parser typed for a render (`skip`, the nested act, read apart). */
+function readLevel(attrs: readonly MacroCallAttribute[], source: string, skip?: MacroCallAttribute): { params: Record<string, unknown>; typed: string[] } {
+  const params: Record<string, unknown> = {};
+  const typed: string[] = [];
+  for (const a of attrs) {
+    if (a === skip) continue;
+    if (a.isPositional || a.type === "string" || a.type === "substituted") { params[keyOf(a)] = valueOf(a); continue; }
     // A VALUE TYPED FOR A RENDER: the cure writes its source text as the value.
     const raw = a.start !== undefined && a.end !== undefined ? source.slice(a.start, a.end).trim() : "";
     params[a.name] = raw.slice(raw.indexOf("=") + 1).trim();
     typed.push(`${a.name} (${a.type})`);
   }
-  if (typed.length > 0) {
-    const cure = word === "lares" ? laresActOf(params, source) : { word, params };
-    throw new CallRefusal("sigil-malformed", `${source} carries a value the parser types for a render: ${typed.join(", ")}; a call reads its values as written`, cureCall(cure.word, cure.params));
-  }
-  if (word !== "lares") {
-    throw new CallRefusal("sigil-malformed", `${source} heads its call with \`${word}\`; every act rides the one act sigil ~lares`, cureCall(word, params));
-  }
-  return laresActOf(params, source);
+  return { params, typed };
 }
 
 /** The act keys `~lares` carries (comms-ux 12): one per call. */

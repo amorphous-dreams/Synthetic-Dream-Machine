@@ -398,9 +398,68 @@ describe.skipIf(wikiSkip)(`the call sigil: rendered by renderCall, read back by 
   });
 
   test("ONE KEY, ONE VALUE: a key named twice refuses sigil-malformed by name, its cure the call with the first value", () => {
-    expect(() => callOfSigil("<<~ lares act=`engine.floor.pins` act=`status`>>", parse)).toThrow(/sigil-malformed: .*names act= twice.*cure: <<~ lares act=`engine\.floor\.pins`>>/);
+    expect(() => callOfSigil("<<~ lares act=`engine.floor.pins` act=`status`>>", parse)).toThrow(/sigil-malformed: .*names act= twice.*cure: <<~ lares act=<<~ lar engine\.floor\.pins act=`status`>> >>/);
     expect(() => callOfSigil("<<~ lares get=`a` aperture=`arc` aperture=`pulse`>>", parse)).toThrow(/sigil-malformed: .*names aperture= twice.*cure: <<~ lares get=`a` aperture=`arc`>>/);
     expect(() => callOfSigil("<<~ lares get=`a` fresh fresh>>", parse)).toThrow(/sigil-malformed: .*names fresh= twice/);
+  });
+
+  // ── A CALL HOLDS A CALL (course/sigil-calls-nest): the door's call rides inside act=, its params in their own keyspace ──
+  const WATCHES = { word: "engine.filter.watches", params: { filter: "[tag[memory]]" } };
+
+  test("RED: the canonical nested act reads the door and its own params: <<~ lares act=<<~ lar <door> …>> >>", () => {
+    expect(callOfSigil("<<~ lares act=<<~ lar engine.filter.watches filter=`[tag[memory]]`>> >>", parse)).toEqual(WATCHES);
+    expect(callOfSigil("<<~ lares act=<<~lar engine.filter.watches filter=`[tag[memory]]`>> >>", parse)).toEqual(WATCHES);
+  });
+
+  test("RED: the colon form rejoins its scheme into lar:///<door>, the local form", () => {
+    const local = { word: "lar:///engine.filter.watches", params: { filter: "[tag[memory]]" } };
+    expect(callOfSigil("<<~ lares act=<<~ lar://engine.filter.watches filter=`[tag[memory]]`>> >>", parse)).toEqual(local);
+    expect(callOfSigil("<<~ lares act=<<~ lar:///engine.filter.watches filter=`[tag[memory]]`>> >>", parse)).toEqual(local);
+  });
+
+  test("RED: a bare inner TiddlyWiki call reads as the door it names", () => {
+    expect(callOfSigil("<<~ lares act=<<engine.filter.watches filter=`[tag[memory]]`>> >>", parse)).toEqual(WATCHES);
+  });
+
+  test("RED: a door arg named for a sigil key rides inside the nested act, beside the outer keys", () => {
+    expect(callOfSigil("<<~ lares act=<<~ lar engine.floor.pins act=`status`>> >>", parse)).toEqual({ word: "engine.floor.pins", params: { act: "status" } });
+    expect(callOfSigil("<<~ lares act=<<~ lar engine.floor.pins act=`status`>>>>", parse)).toEqual({ word: "engine.floor.pins", params: { act: "status" } });
+    // emote narrates at the outer level; any other outer key joins the door's params, a switch inside reads true.
+    expect(callOfSigil("<<~ lares emote=`leans in` act=<<~ lar engine.filter.watches until=`lands` fresh>> aperture=`arc`>>", parse))
+      .toEqual({ word: "engine.filter.watches", params: { until: "lands", fresh: true, aperture: "arc" } });
+    expect(callOfSigil("<<~ lares act=<<~ lar \"oracle cast\" asking=`which road?`>> >>", parse)).toEqual({ word: "oracle cast", params: { asking: "which road?" } });
+  });
+
+  test("RED: an inner call that is no door call, or a key named twice at a level or across both, refuses sigil-malformed", () => {
+    expect(() => callOfSigil("<<~ lares act=<<~ get title=`x`>> >>", parse)).toThrow(/sigil-malformed: .*the sigil <<~ get …>> in act=.*cure: <<~ lares act=<<~ lar <door> …>> >>/);
+    expect(() => callOfSigil("<<~ lares act=<<~set lares=`aim`>> >>", parse)).toThrow(/sigil-malformed: .*the sigil <<~set …>> in act=/);
+    expect(() => callOfSigil("<<~ lares act=<<~ lar filter=`x`>> >>", parse)).toThrow(/sigil-malformed: .*a ~lar call naming no door/);
+    expect(() => callOfSigil("<<~ lares act=<<~ lar engine.filter.watches until=`a` until=`b`>> >>", parse)).toThrow(/sigil-malformed: .*names until= twice inside its nested act/);
+    expect(() => callOfSigil("<<~ lares act=<<~ lar engine.filter.watches until=`a`>> until=`b`>>", parse)).toThrow(/sigil-malformed: .*names until= both beside act= and inside it/);
+    expect(() => callOfSigil("<<~ lares get=`a` act=<<~ lar engine.filter.watches>> >>", parse)).toThrow(/sigil-malformed: .*2 act keys/);
+    // A broken inner call fails the whole sigil, in the parser's own measure.
+    expect(() => callOfSigil("<<~ lares act=<<~ lar engine.filter.watches filter=`x`>>", parse)).toThrow(/sigil-malformed: TiddlyWiki's macro-call parser/);
+    // A call value on any other key still reads as a value typed for a render.
+    expect(() => callOfSigil("<<~ lares act=`watch` filter=<<x>> >>", parse)).toThrow(/sigil-malformed: .*filter \(macro\)/);
+  });
+
+  test("RED: renderCall nests on a colliding key or one the carrier never declares, and parse of render returns the call", () => {
+    const pins: NeutralCall = { address: "lar:///engine.floor.pins", args: [["act", "status"]] };
+    const nested = renderCall("sigil", "engine.floor.pins", pins);
+    expect(nested).toBe("<<~ lares act=<<~ lar engine.floor.pins act=`status`>> >>");
+    expect(callOfSigil(nested, parse)).toEqual({ word: "engine.floor.pins", params: { act: "status" } });
+    for (const key of ["act", "emote", "get", "put", "delete", "rename"]) {
+      const sigil = renderCall("sigil", "oracle cast", { address: "", args: [[key, "v"], ["fresh", true]] });
+      expect(sigil, key).toBe(`<<~ lares act=<<~ lar "oracle cast" ${key}=\`v\` fresh>> >>`);
+      expect(callOfSigil(sigil, parse), key).toEqual({ word: "oracle cast", params: { [key]: "v", fresh: true } });
+    }
+    // The door names its bare address where the call carries one; an address beyond the bare root rides a string literal.
+    const watch: NeutralCall = { address: "lar:///engine.filter.watches", args: [["filter", "[tag[x]]"], ["until", "lands"]] };
+    expect(renderCall("sigil", "watch", watch, undefined, undefined, new Set(["filter"]))).toBe("<<~ lares act=<<~ lar engine.filter.watches filter=`[tag[x]]` until=`lands`>> >>");
+    expect(renderCall("sigil", "lar:///ha.ka.ba/lares/afford/x.y.z", { address: "", args: [["act", "a"]] })).toBe('<<~ lares act=<<~ lar "lar:///ha.ka.ba/lares/afford/x.y.z" act=`a`>> >>');
+    // CONTROL: where nothing collides and every key stands declared, the flat shorthand holds.
+    expect(renderCall("sigil", "watch", watch, undefined, undefined, new Set(["filter", "until"]))).toBe("<<~ lares act=`watch` filter=`[tag[x]]` until=`lands`>>");
+    expect(renderCall("sigil", "watch", watch)).toBe("<<~ lares act=`watch` filter=`[tag[x]]` until=`lands`>>");
   });
 
   test("filter beside act= rides as the word's plain arg, through render and parse alike", () => {
