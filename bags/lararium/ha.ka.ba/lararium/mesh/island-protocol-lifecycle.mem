@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/island-protocol-lifecycle`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-lifecycle"
+role          = "code-meme: names the island's ready, ea, breath, fault, event and teardown envelopes and builds the manifest"
+source-file   = "packages/lararium-mesh/src/island-protocol/lifecycle.ts"
+source-sha256 = "sha256:7953ec5e4c1ac01266b6d2b1a17ca6209c75c117509f0fc5241b6eec29c6eae5"
+title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-lifecycle"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-lifecycle"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+The envelopes an island sends to breathe (`ready`, `ea`, `breath`, `fault`, `event`) and the pair that cools it (`hooanu`, `teardown`), each with its factory, plus `mkManifest`, the courier packet. `isTeardownFault` reads the one fault that answers a teardown. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/island-protocol/lifecycle.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/island-protocol-lifecycle"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ilMsWKjnSxfMGsdFxWOUIqNelD_o5KNu6es_lPDBuas`>>
+
+<<^ code=`&#x0004;` to=`?`>>

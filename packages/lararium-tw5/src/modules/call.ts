@@ -24,7 +24,7 @@ module-type: startup
  * whole stack, working layers included; no fence guards a carrier. A CARRIER DESCRIBES; IT NEVER GRANTS (DAM law 1): the
  * reactor's own door checks the ocap, the base and the hand. `base` stands as the one guard name.
  *
- * A SIGIL GOES IN, A SIGIL COMES OUT (landing 5): a whole call sigil (``<<~ get title=`Room 4`>>``) reads through TiddlyWiki's own
+ * A SIGIL GOES IN, A SIGIL COMES OUT (landing 5): a whole call sigil (``<<~ lares get=`Room 4`>>``) reads through TiddlyWiki's own
  * macro-call parser in the VM (`callOfSigil`), and every cure renders as a call sigil a reader runs as written (`cureCall`), the
  * triple quote carrying any value that holds a substitution mark (`sigilQuote` in `affordance-rows`).
  *
@@ -198,11 +198,12 @@ export interface MacroCallNode {
 export type MacroCallParse = (source: string, pos: number) => MacroCallNode | null;
 
 /**
- * A SIGIL GOES IN (comms-ux-enacts landing 5): ``<<~ get title=`Room 4`>>`` read by TiddlyWiki's own macro-call parser inside the
- * VM, never a second parser beside it. The head names the verb (`<<~ get …>>` and `<<~get …>>` read alike; a word the parser
- * would split, an address or a spelling with a space, rides a string literal); each named param keeps the value the parser
- * hands, a ticked one its `rawValue` as written (a call substitutes nothing), the triple tick and every string literal
- * included; a bare word past the verb reads as a switch. A value the parser types for a render (a filter, a text reference, a
+ * A SIGIL GOES IN (comms-ux-enacts landing 5): ``<<~ lares get=`Room 4`>>`` read by TiddlyWiki's own macro-call parser inside the
+ * VM, never a second parser beside it. ONE HEAD CALLS: `~lares` (`<<~ lares …>>` and `<<~lares …>>` read alike), its act key
+ * naming the verb (`laresActOf`); the seven verb heads (`<<~ get …>>` and kin, an address or a spelling as the head) retired
+ * with comms-ux 12, so any other head refuses `sigil-malformed`, its cure the same call under `~lares`. Each named param keeps
+ * the value the parser hands, a ticked one its `rawValue` as written (a call substitutes nothing), the triple tick and every
+ * string literal included; a bare word past the head reads as a switch. A value the parser types for a render (a filter, a text reference, a
  * macro call) refuses `sigil-malformed`, its cure the same call with that value written as text; a source the parser reads no
  * call in, or reads past before its end, refuses `sigil-malformed` in the parser's own measure.
  */
@@ -222,7 +223,7 @@ export function callOfSigil(sigil: string, parse: MacroCallParse | undefined): {
     // A SCHEME IS NO PARAM: an unquoted `lar:///x.y.z` reads to the parser as a param `lar` (the colon caveat); the head rejoins it.
     if (lead !== undefined && !lead.isPositional && lead.assignmentOperator === ":" && String(lead.value ?? "").startsWith("//")) word = `${lead.name}:${String(lead.value)}`;
     else if (lead !== undefined && lead.isPositional && lead.type === "string") word = String(lead.value ?? "");
-    else throw new CallRefusal("sigil-malformed", `${source} names no verb: the head reads \`${head}\`, and no word follows it`, `<<~ get title=\`<title>\`>>`);
+    else throw new CallRefusal("sigil-malformed", `${source} names no verb: the head reads \`${head}\`, and no word follows it`, "<<~ lares get=`<title>`>>");
   }
   const params: Record<string, unknown> = {};
   const typed: string[] = [];
@@ -236,9 +237,13 @@ export function callOfSigil(sigil: string, parse: MacroCallParse | undefined): {
     typed.push(`${a.name} (${a.type})`);
   }
   if (typed.length > 0) {
-    throw new CallRefusal("sigil-malformed", `${source} carries a value the parser types for a render: ${typed.join(", ")}; a call reads its values as written`, cureCall(word, params));
+    const cure = word === "lares" ? laresActOf(params, source) : { word, params };
+    throw new CallRefusal("sigil-malformed", `${source} carries a value the parser types for a render: ${typed.join(", ")}; a call reads its values as written`, cureCall(cure.word, cure.params));
   }
-  return word === "lares" ? laresActOf(params, source) : { word, params };
+  if (word !== "lares") {
+    throw new CallRefusal("sigil-malformed", `${source} heads its call with \`${word}\`; every act rides the one act sigil ~lares`, cureCall(word, params));
+  }
+  return laresActOf(params, source);
 }
 
 /** The act keys `~lares` carries (comms-ux 12): one per call. */
@@ -255,8 +260,15 @@ export const LARES_STATUS_DOOR = "lar:///lares.lararium.status";
 export function laresActOf(given: Readonly<Record<string, unknown>>, source = "<<~ lares …>>"): { word: string; params: Record<string, unknown> } {
   const params: Record<string, unknown> = { ...given };
   delete params["emote"];
-  const keys = LARES_ACT_KEYS.filter((key) => typeof params[key] === "string" && params[key] !== "");
-  if (keys.length > 1) throw new CallRefusal("sigil-malformed", `${source} carries ${keys.length} act keys (${keys.join(", ")}); one call carries one`, cureCall("lares", { [keys[0]!]: params[keys[0]!] }));
+  // `filter=` beside `get=` shapes that get (it rides the get door either way); alone it names the act.
+  const keys = LARES_ACT_KEYS.filter((key) => typeof params[key] === "string" && params[key] !== "" && !(key === "filter" && typeof params["get"] === "string" && params["get"] !== ""));
+  if (keys.length > 1) {
+    // The cure keeps the first act key and every shaping key, the others dropped.
+    const first: Record<string, unknown> = { ...params };
+    for (const other of keys.slice(1)) delete first[other];
+    const cure = laresActOf(first, source);
+    throw new CallRefusal("sigil-malformed", `${source} carries ${keys.length} act keys (${keys.join(", ")}); one call carries one`, cureCall(cure.word, cure.params));
+  }
   if (keys.length === 0) return { word: LARES_STATUS_DOOR, params };
   const key = keys[0]!;
   const value = String(params[key]);
@@ -333,9 +345,10 @@ export function cliValuesOf(address: string, word: string, params: Readonly<Reco
  * or that its skin row `omits/`, takes no value there). Defaults fill first (a `one-of` member's default only where no member
  * rides); then `needs/` holds. Answers the params in neutral names, defaults filled.
  */
-export function bindCall(reader: CallReader, address: string, carrier: string, word: string, params: Readonly<Record<string, unknown>>, surface: AffordSurface = "console"): Record<string, unknown> {
+export function bindCall(reader: CallReader, address: string, carrier: string, word: string, params: Readonly<Record<string, unknown>>, surface: AffordSurface = "console", now?: () => string): Record<string, unknown> {
   const omitted = skinOmits(skinRow(skinRows(reader.textOf, carrier), surface));
-  const rows = takesRows(reader.textOf, carrier).filter((r) => argOnSurface(r, surface, omitted));
+  const all = takesRows(reader.textOf, carrier);
+  const rows = all.filter((r) => argOnSurface(r, surface, omitted));
   const names = new Set(rows.map((r) => r.name));
   for (const key of Object.keys(params)) {
     if (names.has(key)) continue;
@@ -352,6 +365,13 @@ export function bindCall(reader: CallReader, address: string, carrier: string, w
     const choice = groupOf(row, "one-of");
     if (choice !== null && choice.some((m) => present(m) || params[m] !== undefined)) continue;
     bound[row.name] = fallback;
+  }
+  // THE TIME OF THE ACT (the call host's clock seam): a `takes/time needs/always` arg the caller leaves unnamed reads the
+  // host's `now` once, on any surface, as testimony of when the act happened; the core reads no clock and the time decides nothing.
+  if (now !== undefined) {
+    for (const row of all) {
+      if (row.params["takes"] === "time" && row.params["needs"] === "always" && !present(row.name) && params[row.name] === undefined) bound[row.name] = now();
+    }
   }
   const seen = new Set<string>();
   for (const row of rows) {
@@ -450,9 +470,9 @@ function takesCells(reader: CallReader, carrier: string): HasRow[] {
 }
 
 /** RESOLVE AND BIND: the whole plan, read over the live stack; a `mu` param meets the carrier's cells. */
-export function planCall(reader: CallReader, word: string, params: Readonly<Record<string, unknown>> = {}, surface: AffordSurface = "console"): CallPlan {
+export function planCall(reader: CallReader, word: string, params: Readonly<Record<string, unknown>> = {}, surface: AffordSurface = "console", now?: () => string): CallPlan {
   const { address, carrier } = resolveCall(reader, word, params);
-  const bound = bindCall(reader, address, carrier, word, params, surface);
+  const bound = bindCall(reader, address, carrier, word, params, surface, now);
   const mu = bound["mu"] === undefined ? undefined : muOfCall(reader, carrier, word, bound);
   const aperture = bound["aperture"] === undefined ? undefined : apertureOfCall(word, bound);
   const handler = handlerOf(reader, carrier, surface);
@@ -693,7 +713,7 @@ export const isCallSigil = (word: string): boolean => word.trimStart().startsWit
 
 /**
  * The face `$tw.lares.call` publishes over one wiki, dispatching through `door` where the host seats one. The leading word may
- * stand as a whole call sigil (``$tw.lares.call("<<~ get title=`Room 4`>>")``), read through `parse`, the engine's own parser;
+ * stand as a whole call sigil (``$tw.lares.call("<<~ lares get=`Room 4`>>")``), read through `parse`, the engine's own parser;
  * params given beside it fill what the sigil leaves out.
  */
 export function callFaceOf(wiki: ReaderWiki, door: () => LaresCallDoor | undefined, parse?: MacroCallParse): (word: string, params?: Record<string, unknown>) => Promise<Record<string, unknown>> {

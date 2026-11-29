@@ -42,6 +42,7 @@
 import { getConflicts } from "@automerge/automerge";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { ownEntry, plainValue } from "./stored-value.js";
+import { mergesAsRegister } from "./face-story.js";
 
 /** What a doc store raises when a change leaves concurrent values standing on a record. */
 export interface ParallelDraftsChange {
@@ -110,6 +111,9 @@ function same(a: unknown, b: unknown): boolean {
  */
 export function readParallelDrafts(tiddlers: unknown, title: string): LarTiddlerRecord[] {
   if (!tiddlers || typeof tiddlers !== "object") return [];
+  // THE FACE STORY MERGES AS A QUIET REGISTER: the live river stands as the CRDT merged it, and a losing river names no edit
+  // worth keeping (`face-story.ts`).
+  if (mergesAsRegister(title)) return [];
   const map = tiddlers as Record<string, { tiddler?: Record<string, unknown>; meta?: Record<string, unknown> } | undefined>;
   // THE KEY DOOR: a title the map does not hold as its own answers nothing, never an inherited `constructor`.
   const record = ownEntry(map, title);

@@ -11,6 +11,7 @@ module-type: filteroperator
  *   [lares.heads[lares-alpha#00003]]   one stream's heads; two read a fork
  *   [lares.inbox[lares-alpha#00003]]   entries addressed to that instance or its entity that no entry of its stream names in `re`
  *   [lares.inbox[lares-alpha]]         entries addressed to the entity or any instance, unseen by every instance's stream
+ *   [<head>lares.chain[]]              that head, then each entry its `prev` names, back to the stream's first (landing 18)
  *
  * Each reads its input titles (the whole wiki where the operator opens a run) as the candidates, and the whole wiki it runs on
  * as the graph, so a narrowed input (`[prefix[…]lares.heads[]]`) still reads every `prev` and `re` that names a candidate. At
@@ -24,7 +25,7 @@ module-type: filteroperator
  * Meme: lar:///ha.ka.ba/lares/afford/engine.msg.lands
  */
 import type { TW5FilterOperator, TW5FilterSource, TW5Wiki } from "../types/tiddlywiki.js";
-import { entryOf, headsOf, inboxOf, type StreamEntry } from "../stream-entries.js";
+import { chainOf, entryOf, headsOf, inboxOf, type StreamEntry } from "../stream-entries.js";
 
 type Fields = Readonly<Record<string, unknown>>;
 
@@ -67,4 +68,14 @@ function inbox(source: TW5FilterSource, operator: TW5FilterOperator, options: { 
   return answered(operator, titles, me === "" ? [] : inboxOf(entries, graphOf(options.wiki), me));
 }
 
-export { heads as "lares.heads", inbox as "lares.inbox" };
+function chain(source: TW5FilterSource, _operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
+  const prevOf = (title: string): string | null => {
+    const prev = options.wiki.getTiddler(title)?.fields["prev"];
+    return typeof prev === "string" && prev.trim() !== "" && options.wiki.getTiddler(prev.trim()) !== undefined ? prev.trim() : null;
+  };
+  const out: string[] = [];
+  source((_tiddler, title) => { if (options.wiki.getTiddler(title) !== undefined) out.push(...chainOf(title, prevOf)); });
+  return out;
+}
+
+export { heads as "lares.heads", inbox as "lares.inbox", chain as "lares.chain" };

@@ -8,7 +8,7 @@
 import { describe, expect, test } from "vitest";
 import { CARRIER_TYPE } from "../src/carrier-type.js";
 import {
-  consequence, componentsBeneath, familyOf, memeOrphanAlertTitle, orphanFamilies, orphansUnder, tombstonesOf,
+  consequence, componentsBeneath, familyOf, memeOrphanAlertTitle, orphanFamilies, orphansUnder, rootAddressOf, tombstonesOf,
   type FamilyFields, type FamilyReference, type FamilyView,
 } from "../src/family.js";
 
@@ -287,5 +287,26 @@ describe("caps versus family — where a cap alone cannot decide", () => {
     const c = consequence(layered({ readOnly: true }), { kind: "delete", title: `${R}#/c` });
     expect(c.refusals).toContainEqual({ title: `${R}#/c`, code: "read-only-seat" });
     expect(c.family).toBe(R);
+  });
+});
+
+describe("a title that wraps an address reads whole — its inner # names no fragment of its own", () => {
+  const SLOT = `${R}#/a`;
+  const DRAFT = `Draft of '${SLOT}' by disk`;
+
+  test("rootAddressOf splits a slot address at its fragment mark and reads a Draft-of wrapper whole", () => {
+    expect(rootAddressOf(SLOT)).toBe(R);
+    expect(rootAddressOf(`${R}#/a/deep`)).toBe(R);
+    expect(rootAddressOf(DRAFT)).toBe(DRAFT);
+    expect(rootAddressOf(`Draft 2 of '${SLOT}'`)).toBe(`Draft 2 of '${SLOT}'`);
+    expect(rootAddressOf("Plain Note #3")).toBe("Plain Note #3");
+  });
+
+  test("a draft carrying its base's carriage fields stands plain, apart from the family, and joins no closure", () => {
+    const records = { ...fixture(), [DRAFT]: slot(R, { "$slot": "#/a", "draft.of": SLOT, "draft.title": SLOT }) };
+    const view = viewOf(records, { childrenOf: (parent) => Object.keys(records).filter((t) => records[t]!["$fragment-parent"] === parent) });
+    expect(familyOf(view, DRAFT)).toMatchObject({ position: "plain", parent: null, root: null, members: [DRAFT] });
+    expect(familyOf(view, R).members).not.toContain(DRAFT);
+    expect(familyOf(view, SLOT)).toMatchObject({ position: "slot", root: R, parent: R });
   });
 });

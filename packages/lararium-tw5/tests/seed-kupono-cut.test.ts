@@ -133,7 +133,7 @@ const firingsRideSet = (text: string): string[] => {
 const entityTicks = (text: string): string[] =>
   text.split("\n").flatMap((l, i) => (l.startsWith("\\procedure") && /&#96;<<[\w-]+>>&#96;/.test(l) ? [`${i + 1}: &#96;<<param>>&#96; in a procedure body · ${l.slice(0, 60)}`] : []));
 
-/** A standalone `~mu` call names a tool the seed's own Mu rows define (a carry rides `~carry`). */
+/** A standalone `~mu` call names a tool the seed's own Mu rows define (a carry's name included: one `~mu` summons a tool or a combination). */
 const muCallsNameTools = (text: string): string[] => {
   const tools = new Set([...text.matchAll(/<<~ mu name=`([^`]+)` params=`/g)].map((m) => m[1]!));
   tools.add(/\\procedure ~mu\(name:([A-Za-z]+)/.exec(text)?.[1] ?? "");

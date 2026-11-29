@@ -10,7 +10,7 @@ type: text/vnd.tiddlywiki
      lar:///ha.ka.ba/kahua/memory/research/glass-action-buttons).
 
      ACT KEYS: get= put= delete= rename= filter= act= — one per call (two refuse). The value of get, put, delete and
-     rename names the title (unless title= names it); filter= rides the get door as its filter; act= names the verb
+     rename names the title (unless title= names it); filter= rides the get door as its filter (beside get= it shapes that get); act= names the verb
      word, skin spelling or address itself (`act=lar:///lares.lararium.status`, `act=rite kukulu`). The call renders a
      button; pressing it runs the one door through <$action-call> (the CLI's `lares get title=…` and the seat's call
      run the same door), and the answer lands at $:/state/lares/call/<request-id>. Shaping keys ride beside: title
@@ -24,7 +24,7 @@ type: text/vnd.tiddlywiki
 
 \procedure ~lares(emote:"" act:"" get:"" put:"" delete:"" rename:"" filter:"" title:"" text:"" to:"" mu:"" aperture:"" recipe:"" face:"" slot:"" base:"" after:"")
 \whitespace trim
-<$let keys={{{ [<get>!is[blank]then[get]] [<put>!is[blank]then[put]] [<delete>!is[blank]then[delete]] [<rename>!is[blank]then[rename]] [<filter>!is[blank]then[filter]] [<act>!is[blank]then[act]] +[join[ ]] }}} n={{{ [enlist<keys>count[]] }}} key={{{ [enlist<keys>first[]] }}}>
+<$let keys={{{ [<get>!is[blank]then[get]] [<put>!is[blank]then[put]] [<delete>!is[blank]then[delete]] [<rename>!is[blank]then[rename]] [<get>is[blank]then<filter>!is[blank]then[filter]] [<act>!is[blank]then[act]] +[join[ ]] }}} n={{{ [enlist<keys>count[]] }}} key={{{ [enlist<keys>first[]] }}}>
 <$list filter="[<emote>!is[blank]]" variable="_"><span class="lar-lares"><$text text=<<emote>>/></span></$list>
 <$list filter="[<n>compare:number:gt[1]]" variable="_"><span class="lar-lares lar-lares-refused">two act keys refuse: <$text text=<<keys>>/></span></$list>
 <$list filter="[<n>match[1]]" variable="_">

@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-ledger-slot`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-ledger-slot"
+role          = "code-meme: names the month's ash ledger, folds a line into it, and strips a slot's frame"
+source-file   = "packages/lararium-mesh/src/spirit-shrine/ledger-slot.ts"
+source-sha256 = "sha256:f414987d18181c7d6f08b08fedb18a2f4fa694cd70de804ff81b659c5c283133"
+title         = "lar:///ha.ka.ba/lararium/mesh/spirit-shrine-ledger-slot"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/spirit-shrine-ledger-slot"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+The module names the month's ash ledger, folds a line into it, and strips a slot's frame. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/spirit-shrine/ledger-slot.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-ledger-slot"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rW7E5x_c29LSx1A2ReEzivTrk_RSEQisOqrErOxjM3s`>>
+
+<<^ code=`&#x0004;` to=`?`>>

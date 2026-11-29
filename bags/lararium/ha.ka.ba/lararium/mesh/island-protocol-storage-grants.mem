@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/island-protocol-storage-grants`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-storage-grants"
+role          = "code-meme: names the island's storage config and the grants a vessel hands it"
+source-file   = "packages/lararium-mesh/src/island-protocol/storage-grants.ts"
+source-sha256 = "sha256:92c2a549cac83597618bc4c1d30f35cef551c3089cee82e0c679243b176f25f3"
+title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-storage-grants"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-storage-grants"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+`IslandStorageConfig` names the three stores an island's Repo may stand on; `IslandGrants` lists every capability a vessel hands an island at manifest. Nothing here resolves a url; the island does that on its side. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/island-protocol/storage-grants.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/island-protocol-storage-grants"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KkNZ3t5jJ5hgeaL3cgnbcEQ8b2Jjij2gnQZbMXLM88Y`>>
+
+<<^ code=`&#x0004;` to=`?`>>

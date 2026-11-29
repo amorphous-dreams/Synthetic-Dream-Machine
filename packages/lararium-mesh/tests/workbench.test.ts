@@ -36,7 +36,7 @@ const REALM = "a".repeat(64);
 const OTHER = "b".repeat(64);
 const blank = (): LarDoc => ({ tiddlers: {} }) as LarDoc;
 /** The personal set as the TW5 operator spells it (`isPersonalTitle`): handed in, as the vessel hands it. */
-const isPersonal = (t: string): boolean => t === "$:/StoryList" || t === "$:/palette" || t.startsWith("$:/state/folded/") || t.startsWith("$:/state/tab-");
+const isPersonal = (t: string): boolean => t === "$:/lares/story/face" || t === "$:/lares/history/face" || t === "$:/palette" || t.startsWith("$:/state/folded/") || t.startsWith("$:/state/tab-");
 
 describe("W1 — the workbench address never moves", () => {
   test("the realm id and the slug alone derive it, a sibling of the realm's vouch board", () => {

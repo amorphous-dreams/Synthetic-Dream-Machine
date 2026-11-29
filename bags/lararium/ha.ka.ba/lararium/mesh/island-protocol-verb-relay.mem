@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/island-protocol-verb-relay`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-verb-relay"
+role          = "code-meme: names the verb delegation round trip and the wiki-scope verb place and result"
+source-file   = "packages/lararium-mesh/src/island-protocol/verb-relay.ts"
+source-sha256 = "sha256:9a21c8051f4935eb5a0188df4462cd6583d9024ddb653922cebd66eb0154f46d"
+title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-verb-relay"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-verb-relay"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+The delegation round trip (`DaemonMsg_DelegateVerb`, `DaemonMsg_VerbResult`) and the wiki-island pair (`WikiMsg_PlaceVerb`, `WikiMsg_VerbResult`), each with its factory. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/island-protocol/verb-relay.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/island-protocol-verb-relay"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;amq1GpJWCFxN_WrnPQkIzmvw66KvAfgyJ6GUkrXcLKs`>>
+
+<<^ code=`&#x0004;` to=`?`>>

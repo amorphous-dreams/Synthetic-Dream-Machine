@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/island-protocol-cas-wire`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-cas-wire"
+role          = "code-meme: names the fetch door and the receipt and rest asks"
+source-file   = "packages/lararium-mesh/src/island-protocol/cas-wire.ts"
+source-sha256 = "sha256:3e93ba9817def50a86d8556a943b642d48b38b8ac9e6da2c081370e09371ed91"
+title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-cas-wire"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-cas-wire"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+The fetch door (`cas:want`, `cas:block`) and the receipt and rest asks (`receipt:request`, `receipt:issued`, `rest:ask`, `rest:answer`) with `REST_ASK_REFUSALS`. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/island-protocol/cas-wire.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/island-protocol-cas-wire"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CDWWeD88gmd2xOiZPv8G31DEmRL-ApNGbpCGiOjP82Y`>>
+
+<<^ code=`&#x0004;` to=`?`>>

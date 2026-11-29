@@ -20,7 +20,7 @@ import { RecordingDocument, RecordingNode, cameraContainer, cameraDocument, fire
 import { toBlocks, toLabelHtml, toText, type Block } from "./recording-serialisers.js";
 import { mountCamera } from "./tw5-camera.js";
 import { registerActionReactors, makeTw5Deserializer } from "./action-handler.js";
-import { VerbTable, makeCallReactor, type VerbContext } from "./verb-dispatcher.js";
+import { VerbTable, makeCallReactor, callHostNow, type VerbContext } from "./verb-dispatcher.js";
 import { callReaderOf, type MacroCallParse } from "./modules/call.js";
 import { checkFilter, pageFilterAnswer, type FilterRow } from "./filter-page.js";
 import { filtersText, houseFilterWikiOf } from "./house-filters.js";
@@ -596,11 +596,17 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         const reactor = makeCallReactor(verbTable(ctx, msg.portId), {
           readerOf: () => callReaderOf($tw.wiki),
           parse: $tw.utils?.parseMacroInvocationAsTransclusion?.bind($tw.utils),
+          now: callHostNow,
         });
         const sigil = subject.trimStart().startsWith("<<");
         answered(await reactor({ ...(sigil ? { sigil: subject } : { verb: subject }), params, surface: "tw5" }, { daemon: ctx.composite, invocation, cap }));
       } catch (error) {
-        refused(isVerbRefusal(error) ? error.reason : "call-unavailable");
+        // A REFUSAL CARRIES ITS CURE ACROSS: the glass offers it as the card's next press (comms-ux 12).
+        const cure = (error as { cure?: unknown })?.cure;
+        const detail = (error as { detail?: unknown })?.detail;
+        if (!isVerbRefusal(error)) { refused("call-unavailable"); return; }
+        if (faceHolds(port)) ctx.post(mkPortAnswer({ portId: msg.portId, askId: msg.askId, status: "refused", reason: error.reason,
+          ...(typeof detail === "string" ? { detail } : {}), ...(typeof cure === "string" && cure !== "" ? { cure } : {}) }));
       }
     } else if (msg.kind === "cas") {
       const cid = msg.subject ?? "";

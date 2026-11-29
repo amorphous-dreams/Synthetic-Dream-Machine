@@ -650,7 +650,8 @@ export function runSovereignKernel(
               tick("seed-drain");
               await seedDrained(tw5, () => tick());
               // THE STORY OPENS AT THE ISLAND'S FIRST WHOLE SNAPSHOT, never inside engine boot: the wiki's own landing has landed
-              // by now, and a personal `$:/StoryList` the seed carried stays (`default-story.ts`). A composition with no layer for the
+              // by now, and a `$:/StoryList` the island's temp layer already holds stays (`default-story.ts`; the face layout's river
+              // reads its own personal titles, `@lararium/mesh/face-story`). A composition with no layer for the
               // story keeps it in the engine alone, so the island owes no save it cannot make (`island-story.ts`).
               openIslandStory(tw5, adaptor);
 

@@ -129,7 +129,7 @@ const HELD_CALL_WORDS: ReadonlySet<string> = new Set(["watch", "lar:///engine.fi
 
 /**
  * TRUE FOR AN ASK THAT HOLDS (a watch, a waiting events read), whose caller leaving withdraws it. A `call` holds where it names
- * the watch (its word, its address, or a sigil that leads with `watch`); `events` holds where it asks `wait`. Every other ask
+ * the watch (its word, its address, or a `~lares` sigil whose `act=` names either); `events` holds where it asks `wait`. Every other ask
  * (every write) answers false, so a hang-up never aborts its signal.
  */
 export function heldAsk(verb: string, args: Readonly<Record<string, unknown>> | undefined): boolean {
@@ -140,5 +140,6 @@ export function heldAsk(verb: string, args: Readonly<Record<string, unknown>> | 
   const word = typeof a["verb"] === "string" ? a["verb"].trim() : "";
   if (HELD_CALL_WORDS.has(word)) return true;
   const sigil = typeof a["sigil"] === "string" ? a["sigil"] : word.startsWith("<<") ? word : "";
-  return /^<<~?\s*watch(?:\s|>)/.test(sigil.trim());
+  const act = /^<<~\s*lares\s(?:[^>]*\s)?act=(?:`+|"+|'|\[\[)([^`"'\]]+)/.exec(sigil.trim());
+  return act !== null && HELD_CALL_WORDS.has(act[1]!.trim());
 }

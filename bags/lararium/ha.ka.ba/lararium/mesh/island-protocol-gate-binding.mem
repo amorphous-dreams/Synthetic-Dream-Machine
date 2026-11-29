@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/island-protocol-gate-binding`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-gate-binding"
+role          = "code-meme: names peer class, the binding resolve, the gate verb and the binding gate's verdict"
+source-file   = "packages/lararium-mesh/src/island-protocol/gate-binding.ts"
+source-sha256 = "sha256:947711e4d523611cb66145ae817765ccf5ec71cc74ab7c92df0ee64d38f0a894"
+title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-gate-binding"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-gate-binding"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+`PeerClass` sorts an admitted socket; the resolve-binding pair mints or reuses the personal and draft documents; the gate-verb pair clears a face row; `IslandMsg_GateClear` and `IslandMsg_GateRefused` carry the binding gate's verdict. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/island-protocol/gate-binding.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/island-protocol-gate-binding"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Tgh5JnXO55LJAMwIOn-bKzCI38AoHONDbOEAENnZ5vU`>>
+
+<<^ code=`&#x0004;` to=`?`>>

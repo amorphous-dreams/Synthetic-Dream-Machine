@@ -1,0 +1,61 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-dam`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "working checklist: the spirit shrine's pure core split into tiddler-sized modules, and what each one showed"
+title     = "lar:///ha.ka.ba/lararium/mesh/spirit-shrine-dam"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lararium/mesh/spirit-shrine-dam"
+```
+
+<<~ ahu slot=`#/checklist`>>
+
+!! DAM checklist
+
+The split moved `packages/lararium-mesh/src/spirit-shrine.ts` (766 lines: one class and about 130 small pure exports) into modules under `packages/lararium-mesh/src/spirit-shrine/`, each wrapped by a heleuma code-meme; the file stays as a barrel and every importer and the package export carry unchanged. The move changed no behaviour and fixed nothing. Line counts name the files as the cut left them. The "pono?" column records what the split SAW; it prescribes no change.
+
+|!module (code-meme) |!lines |!does, holds, carries |!callers |!pono? (seen) |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-barrel`>> `spirit-shrine.ts` | 35 | re-exports every module's names behind the one header | the spirit door (lares-cli `commands/spirit.ts`), about 8 importers, the package export `./spirit-shrine` | Barrel: `export *` per module, so every export keeps its name and address; no module-private name leaks (none needed export). |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-words`>> `spirit-shrine/words.ts` | 72 | holds the spirit door's words, defaults, caps, budgets and addresses | every module, importers by barrel | Hand-set numbers: `OM_CAP_CHARS` 9000, `RESIDUE_CAP_CHARS` 60_000, `RECORD_BUDGET_BYTES` 6144, `TRUE_UP_EVERY` 25, `PRESENCE_CAP` 16, `CAS_ROUNDS` 4; each rests as a bare constant with its own comment. The carry word rides as an ASCII/display pair (`COMPACTION_WORD`, `COMPACTION_DISPLAY`). |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-digests`>> `spirit-shrine/digests.ts` | 42 | names carries and residues by address; hashes; reads secret shapes under the strict reading | record, budgets, om-card, carry-residue, offers-echoes-mandate | `escapeRe` stays module-private beside `residueOf`. `secretCount` and `redactedText` each run the redaction once; a caller wanting both runs it twice. The digest rides the house's sync sha256, never `node:crypto`. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-ledger-slot`>> `spirit-shrine/ledger-slot.ts` | 25 | names the month's ash ledger, folds a line into it, and strips a slot's frame | budgets, stanzas-slot-write, the spirit door | The month reads off `toISOString().slice(0, 7)` of the caller's `now`; the module reads no clock. `slotBody` trims a frame by regex on the first and last lines. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-refusal`>> `spirit-shrine/refusal.ts` | 24 | holds the refusal the door raises by code and the refusals that name a missing or doubled record | every module that refuses, the spirit door | One `SpiritRefusal` class: `code`, a message naming the cure command, and an `exit` defaulting to 4 (`handRefusal` raises 5, `spiritUnknown` 3). The cure rides inside each message string. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-record`>> `spirit-shrine/record.ts` | 50 | shapes a familiar's record from what the doors answer; mints its id; names a slot's writer field | budgets, crossings, presence-lease, burn-card, the spirit door | `countField` admits one to seven digits and falls back on anything else. `spiritRecordOf` reads many side fields by string key; a misspelled key reads absent. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-crossings`>> `spirit-shrine/crossings.ts` | 43 | reads the crossing marks; refuses a write on a crossed instance; writes the mark | the spirit door, presence-lease, offers-echoes-mandate | `CROSSING_CAP` 64 drops a mark by later seq, never by age. The ISO stamp annotates and the door-minted `seq` orders. `SideWrite` types the patch/unset pair several modules share. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-shrine-source`>> `spirit-shrine/shrine-source.ts` | 45 | holds the starter shrine's slots and writes the starter text and the shrine source | the spirit door's first-wake path | `SHRINE_SLOTS` lists each slot beside its one-line prompt; `starterText` and `shrineSource` render wikitext by string assembly, with `slotBlock` module-private. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-om-card`>> `spirit-shrine/om-card.ts` | 67 | reads carries as testimony; chooses the carry rows; writes the OM card under the wake cap | the spirit door, burn-card | `omText` stands as the longest function here; it assembles the card from optional parts under `OM_CAP_CHARS`. `attentionTitles` reads titles off a regex over the body. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-presence-lease`>> `spirit-shrine/presence-lease.ts` | 49 | joins an instance to the card's presence; claims the wake epoch lease | the spirit door | Presence caps at `PRESENCE_CAP`; the lease epoch counts up by one per claim and the stamp annotates. A lease reads through `leaseOf` in `record`. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-title-slug`>> `spirit-shrine/title-slug.ts` | 23 | turns a title into a pet-name slug; asks whether an entry names a title | the spirit door | `SLUG_CHARS` 62 bounds the slug; `namesTitleIn` weighs fields and entry lines by regex (`named by|renames?|alias`), a loose match. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-budgets`>> `spirit-shrine/budgets.ts` | 57 | holds the waking caps, the advisory weight and the strict guard on a slot write | the spirit door | `measure` feeds `advisoryLine` and `budgetRefusal`; `guardWords` refuses a secret-shaped line and an over-budget body. `slotMissing` rests here beside the caps since it reads `measure`. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-stanzas-slot-write`>> `spirit-shrine/stanzas-slot-write.ts` | 59 | writes and reads the conflict stanza; folds a line out by content; shapes a slot write's body | the spirit door | The stanza frame rides two module-private strings (`STANZA_HEAD`, `STANZA_END`). `pickLine` matches a line by its digest, so a changed line refuses the fold. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-carry-residue`>> `spirit-shrine/carry-residue.ts` | 37 | shapes the carry and the residue: instances line, fields, depth, hash, cut | the spirit door, burn-card | `residueCut` cuts at `RESIDUE_CAP_CHARS` and reports `cut`; `carryDepth` counts the parent chain up by one. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-burn-card`>> `spirit-shrine/burn-card.ts` | 72 | shapes the otakiage burn and the card-backed spirit's record | the spirit door | `CARD_HELD_FIELDS` lists the fields a card holds; `cardField` maps a slot to a field or null. `cardRecordOf` reads the card's fields and the side record in one pass. |
+| <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-offers-echoes-mandate`>> `spirit-shrine/offers-echoes-mandate.ts` | 138 | holds the ʻālana circle: reads and writes the offering, joins and checks the echo, writes the mandate lines | the spirit door | The largest module (about 138 lines) holds three nouns: offering, echo, mandate; `ECHO_CAP` 64. `echoLine` and `ECHO_FACE` stay module-private. |
+
+!!! The cut ~ what it closes, what stays open
+
+''Closes.''
+* The 766-line file carries no class and no function body; the barrel holds a header and fifteen re-export lines.
+* Each module carries one noun of the door: words, digests, ledger, refusal, record, crossing, shrine source, card, presence, slug, budgets, stanza, carry, burn and card-backed record, circle.
+
+''Stays open.''
+* `slotMissing` rests in `budgets` since it reads `measure`; the refusal module holds the other refusals. Putting it in `refusal` would close an import cycle (`refusal` and `budgets`).
+* Several modules read side fields through string keys; no shared key table stands.
+* The module sources (`lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-…`) ship in no carrier yet, as the disk projector's windows stand.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/registration`>>
+
+!! Heleuma registration
+
+`packages/lararium-tw5/scripts/sync-heleuma.ts` reads every mesh `.mem` whose `source-file` names a module (`nodeSourceAnchors` walks `meshMemesRoot` by that field), so these anchors stand registered with no change to the script: the window check and the `source-sha256` check against the file's bytes. Drift warns and never blocks; `build:heleuma:commit` restamps.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;IqJ3mIhs_qJtuIne3w-ohKoB9QE8U5fOgVLVQAUaE8A`>>
+
+<<^ code=`&#x0004;` to=`?`>>
