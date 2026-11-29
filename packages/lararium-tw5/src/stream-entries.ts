@@ -35,8 +35,10 @@ export const NOTE_MAX = 72;
 const SEGMENT = "[a-z0-9]+(?:-[a-z0-9]+)*";
 const STREAM_NAME = new RegExp(`^(${SEGMENT})#([a-z0-9]+)$`);
 const ENTITY_NAME = new RegExp(`^${SEGMENT}$`);
-/** A repository branch, `<host>/<owner>/<repo>@<branch>` (a Go module path with an @ ref): the address heads land at (git-nalu). */
-const REPO_ADDRESS = /^[a-z0-9.-]+(?::[0-9]+)?(?:\/[A-Za-z0-9._-]+){2,}@[A-Za-z0-9._\/-]+$/;
+/** A repository's branch, named industry-style (a Go module@version): `<host>/<owner>/<repo>@<branch>`, the branch a wave lands
+ *  on. The host carries a dot and may carry a port; the path carries two segments or more (a group's subgroup); the branch may
+ *  carry slashes (`spirit/x`). */
+const REPO_BRANCH = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::[0-9]+)?(?:\/[A-Za-z0-9._-]+){2,}@[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*$/;
 
 /** A stream's name read: its entity (the pet name) and its instance. Null where the name reads no `pet#n`. */
 export function readStream(raw: string): { readonly pet: string; readonly n: string } | null {
@@ -44,10 +46,10 @@ export function readStream(raw: string): { readonly pet: string; readonly n: str
   return match === null ? null : { pet: match[1]!, n: match[2]! };
 }
 
-/** True where a `to` names a repository branch (`github.com/owner/repo@develop`): no stream writes as it. */
-export const isRepoAddress = (raw: string): boolean => REPO_ADDRESS.test(raw);
+/** True where a `to` names a repository's branch (`github.com/<owner>/<repo>@develop`): no stream writes as it (git-nalu). */
+export const isRepoAddress = (raw: string): boolean => REPO_BRANCH.test(raw);
 
-/** True where a `to` names an entity (`lares-alpha`), one instance (`lares-alpha#00003`) or a repository branch. */
+/** True where a `to` names an entity (`lares-alpha`), one instance (`lares-alpha#00003`) or a repository's branch. */
 export const isAddress = (raw: string): boolean => ENTITY_NAME.test(raw) || STREAM_NAME.test(raw) || isRepoAddress(raw);
 
 /** The entity a stream or an address names: the pet name before any `#`. */

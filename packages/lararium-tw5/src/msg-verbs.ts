@@ -203,7 +203,7 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   }
   const to = textArg(args, "to");
   if (to !== null && !isAddress(to)) {
-    throw new CallRefusal("to-malformed", `"${to}" reads no address: to names an entity (lares-alpha), one instance (lares-alpha#00003) or a repository branch (github.com/owner/repo@develop)`, cureCall("msg", { stream, to: "<pet>", note }));
+    throw new CallRefusal("to-malformed", `"${to}" reads no address: to names an entity (lares-alpha), one instance (lares-alpha#00003) or a repository's branch (github.com/<owner>/<repo>@<branch>)`, cureCall("msg", { stream, to: "<pet>", note }));
   }
   const about = lineOf(args, "about", "about");
   const re = listArg(args["re"]);

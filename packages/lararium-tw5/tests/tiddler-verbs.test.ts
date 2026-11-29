@@ -3160,11 +3160,14 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
     await expect(r.msg({ note: "who writes this" })).rejects.toMatchObject({ reason: "param-needed" });
     await expect(r.msg({ stream: "Skein 1", note: "a name with no instance" })).rejects.toMatchObject({ reason: "stream-malformed" });
     await expect(r.msg({ stream: "skein#1", to: "Lares Alpha", note: "to nowhere" })).rejects.toMatchObject({ reason: "to-malformed" });
+    await expect(r.msg({ stream: "skein#1", to: "github.com/o/r", note: "a repo with no branch" })).rejects.toThrow(/an entity .* one instance .* a repository's branch/);
     expect(await r.titles(`[prefix[${STREAM_STAGE}]]`)).toEqual([]);
     // The door itself, reached with no carrier binding, names the stream it needs.
     await expect(makeMsgReactor(r.opts)({ ...A, note: "who writes this" }, ctx())).rejects.toMatchObject({ reason: "stream-unnamed" });
     // CONTROL: exactly 72 characters lands.
     expect(await r.msg({ stream: "skein#1", note: "a".repeat(72) })).toMatchObject({ decision: "put" });
+    // A wave addresses the branch it lands on, industry-style.
+    expect(await r.msg({ stream: "skein#1", to: "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop", note: "wave: spirit/x" })).toMatchObject({ decision: "put" });
   });
 
   test("RED: a stream showing two heads refuses stream-forked and names each head as a call; naming prev lands", async () => {

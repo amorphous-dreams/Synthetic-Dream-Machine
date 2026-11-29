@@ -63,7 +63,7 @@ Every write rides the put law: the root and the entry land through `engine.recor
 <<has entity=`cell` name=`_!` params=`mu/precision ~ the dry diff: the summary and the entry's fields as they would land, landing nothing`>>
 <<has entity=`arg` name=`stream` params=`takes/stream needs/required ~ the stream the msg writes as, <pet>#<n>: the summoned instance's name, which a summoned process's skins fill from its summons (LARES_SUMMONED) where the call names none`>>
 <<has entity=`arg` name=`note` params=`takes/words ~ one line, 72 characters or fewer; a landing needs it`>>
-<<has entity=`arg` name=`to` params=`takes/address ~ an entity or one instance; none lands a thought on the caller's own stream`>>
+<<has entity=`arg` name=`to` params=`takes/address ~ an entity, one instance, or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream`>>
 <<has entity=`arg` name=`re` params=`takes/list ~ the entries it answers or braids, any stream, as TiddlyWiki writes a list`>>
 <<has entity=`arg` name=`about` params=`takes/pointer ~ a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists`>>
 <<has entity=`arg` name=`slug` params=`takes/words ~ the title's slug; absent, the note's first words`>>
@@ -180,6 +180,6 @@ The intent door's `prev` keeps its own meaning, a chain head for a co-sign; this
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;O_E6YiLRIASPFKiWh_EssxEIbyqjpxcqu9og03w2BHA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;OdC7OEeoDcOEC0fyJN6YtUHyayCM_B3t6W4bF0FKelE`>>
 
 <<^ code=`&#x0004;` to=`?`>>
