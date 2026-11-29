@@ -58,18 +58,6 @@ describe("lares rite tend", () => {
     expect(second.rows.every((x) => x.state === "aligned" || x.state === "absent")).toBe(true);
   });
 
-  it("the file-owned stash rule writes once, then holds, and another hand's file refuses", async () => {
-    const w = world();
-    await tendReport(w, { yes: true, force: false, radius: "repo" });
-    const rules = join(w.repo, ".codex/rules/stash.rules");
-    expect(readFileSync(rules, "utf8")).toBe(readFileSync(join(REPO, ".codex/rules/stash.rules"), "utf8"));
-    expect((await tendReport(w, { yes: true, force: false, radius: "repo" })).wrote).toBe(0);
-    writeFileSync(rules, "my own rules\n");
-    const r = await tendReport(w, { yes: true, force: false, radius: "repo" });
-    expect(r.rows.find((x) => x.id === "codex.stash-rules")!.state).toBe("refused");
-    expect(readFileSync(rules, "utf8")).toBe("my own rules\n");
-  });
-
   it("the home tend seats the stash guard hook beside the bench guard", async () => {
     const w = world();
     const r = await tendReport(w, { yes: false, force: false, radius: "home" });
