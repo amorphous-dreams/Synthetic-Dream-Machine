@@ -97,7 +97,7 @@ describe("field-form", () => {
 
   test("spliceItems compares items whole by their key; the stamp set names TW5's modification and creation fields", () => {
     const { list, ops } = recorded(['{"t":"A"}', '{"t":"B"}']);
-    spliceItems(list, [{ t: "A" }, { t: "C" }], (v) => JSON.stringify(v), (v) => v, (v) => JSON.stringify(v));
+    spliceItems(list, [{ t: "A" }, { t: "C" }], (v) => (typeof v === "string" ? v : JSON.stringify(v)), (v) => v, (v) => JSON.stringify(v));
     expect([...list]).toEqual(['{"t":"A"}', '{"t":"C"}']);
     expect(ops).toEqual(['+1:{"t":"C"}', "-2"]);
     expect([...STAMP_FIELDS].sort()).toEqual(["created", "creator", "modified", "modifier"]);

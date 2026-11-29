@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/automerge-doc-store-fold"
 role          = "code-meme: folds a losing container into the winner where two vessels created one members or structure field at once"
 source-file   = "packages/lararium-mesh/src/automerge-doc-store/fold.ts"
-source-sha256 = "sha256:a27454b79d033290a1012f9a96006f66d3fe08c9d61e3fed3c937a3a49fdeb56"
+source-sha256 = "sha256:b6ad4fcadced2b64d6e907825e6925887427084fdfbe1aa8cd04442c782a9c41"
 title         = "lar:///ha.ka.ba/lararium/mesh/automerge-doc-store-fold"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/automerge-doc-store-fold"
@@ -17,7 +17,7 @@ uri-path      = "ha.ka.ba/lararium/mesh/automerge-doc-store-fold"
 
 <<~ ahu slot=`#/purpose`>>
 
-`foldsOwed` names the fields whose losing containers hold items the winner lacks; `foldInto` splices them into the winner inside the store's own change (a list by its items, a map by its keys). The fold is idempotent by intent: a fold already made owes nothing. A losing container stays standing as a conflict op, and the next write of that key at a base that saw it assigns the key whole (`stored-record.ts` `writeField`), so a removed item never returns. The parallel-drafts reader raises no draft for a folded field (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/automerge-doc-store#/contract`>>). DAM seen: the fold runs inside the store's change listener and changes the document from a read event; a sealed or read-only handle folds nothing and says so with one console line.
+`foldsOwed` names the fields whose losing containers hold items the winner lacks, but only where the field stood absent from the record at the base of every container's write (a concurrent first create; `absentAtBase` finds each container's change by its op id and views the document at that change's dependencies). Where the field stood before both writes, two whole assignments are the gradient's register conflict and surface as parallel drafts. `foldInto` splices the missing items into the winner inside the store's own change (a list by its items, a map by its keys). The fold is idempotent by intent: a fold already made owes nothing. A losing container stays standing as a conflict op, and the next write of that key at a base that saw it assigns the key whole (`stored-record.ts` `writeField`), so a removed item never returns. DAM seen: the fold runs inside the store's change listener and changes the document from a read event; `absentAtBase` decodes the document's changes, so it runs only for a field already in container conflict; a sealed or read-only handle folds nothing and says so with one console line.
 
 <<~/ahu>>
 
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/automerge-doc-store-fold"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5DXt9RPt_v2kUMU1b5iYuCWPz4x-PgaqQ-MLRGqDfrE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jxfw2F4c1N2Hbe3lYxCLL4IivwcLpaK-6VTXII0bNMk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

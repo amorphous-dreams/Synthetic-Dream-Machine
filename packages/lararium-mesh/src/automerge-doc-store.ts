@@ -275,7 +275,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
     for (const [title, only] of wanted) {
       const fields = ownEntry(ownEntry(this.handle.doc()?.tiddlers, title) as { tiddler?: Record<string, unknown> } | undefined, "tiddler") as Record<string, unknown> | undefined;
       if (!fields) continue;
-      const owed = foldsOwed(fields, only ?? undefined);
+      const owed = foldsOwed(this.handle.doc(), title, fields, only ?? undefined);
       if (owed.length === 0) continue;
       this._folding = true;
       try {

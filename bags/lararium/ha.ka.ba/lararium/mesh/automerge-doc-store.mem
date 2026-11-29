@@ -11,7 +11,7 @@ source-file   = "packages/lararium-mesh/src/automerge-doc-store.ts"
 title         = "lar:///ha.ka.ba/lararium/mesh/automerge-doc-store"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/automerge-doc-store"
-source-sha256 = "sha256:63d58f6151ce9c37bda96742fbc626909874e10b4462b5310648825482eeb0bd"
+source-sha256 = "sha256:725afd0f53e2d0d5f7547d3450a85823f552d1c9b1952ca6b382087d9b9e8729"
 ```
 
 <<~ ahu slot=`#/contract`>>
@@ -32,7 +32,7 @@ A write merges a record field by field at its base. A field whose value did not 
 
 ''Stamps alone surface nothing.'' A conflict whose every field falls in the stamp set (`modified`, `modifier`, `created`, `creator`) raises no parallel draft (`parallel-drafts.ts`): two vessels that edit different fields of one tiddler both write `modified`, and that clash loses no act. A conflict touching any other field surfaces as before, stamps riding along.
 
-''The container fold.'' Two vessels that each create a members field at once (a first tag) leave two list containers on one key. The form names the intent, so the store folds the losing container's members into the winner in its own change (`automerge-doc-store/fold.ts`, <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/automerge-doc-store-fold`>>), idempotent by intent, and the parallel-drafts reader raises no draft for it. The store's record merge and content compare live in `automerge-doc-store/merge.ts` (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/automerge-doc-store-merge`>>).
+''The container fold.'' Two vessels that each create a members field at once (a first tag) leave two list containers on one key. The form names the intent, so the store folds the losing container's members into the winner in its own change (only where the field stood absent before both writes) (`automerge-doc-store/fold.ts`, <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/automerge-doc-store-fold`>>), idempotent by intent, and the parallel-drafts reader raises no draft for it. The store's record merge and content compare live in `automerge-doc-store/merge.ts` (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/automerge-doc-store-merge`>>).
 
 !! A removal no reader can keep refuses by name
 
@@ -48,6 +48,6 @@ A write merges a record field by field at its base. A field whose value did not 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;oDcIPlXd9JeFUO7_yM8a-eq_pH8Sf4gNcAKgUPqrDU8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;uVqfEtiMi_UPPCnTvO02n1_4smN2rCIRBY7MXVDwlZg`>>
 
 <<^ code=`&#x0004;` to=`?`>>
