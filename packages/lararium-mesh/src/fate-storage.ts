@@ -51,6 +51,8 @@ export interface FateStorage extends StorageAdapterInterface {
   transitDocuments(): string[];
   /** Does `documentId`'s content wait in transit now? A save that landed there rested nowhere durable. */
   transits(documentId: string): boolean;
+  /** Close every home once: a save that arrives after lands nowhere. */
+  close(): Promise<void>;
 }
 
 const SYNC_STATE = "sync-state";

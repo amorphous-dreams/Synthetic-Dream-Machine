@@ -17,10 +17,11 @@
  * A vector that wants the store held the way a direct CLI act holds it uses `direct-store.ts` instead: that
  * path claims the store's name as well.
  */
+import { existsSync, readdirSync } from "node:fs";
 import { Repo, type RepoConfig, type StorageAdapterInterface } from "@automerge/automerge-repo";
 import { SealedDocumentStore } from "@lararium/mesh/sealed-doc-store";
 import { bindSecretHomeRest, vesselHeldHomes } from "@lararium/mesh/secret-home";
-import { fateStorage, memoryStorage } from "@lararium/mesh/fate-storage";
+import { fateStorage, memoryStorage, type FateStorage } from "@lararium/mesh/fate-storage";
 import { DurableNodeFSStorageAdapter } from "../src/durable-storage-adapter.js";
 import { vesselHomeDirs } from "../src/vessel-homes.js";
 
@@ -41,10 +42,14 @@ export function restingRepo(storageDir: string, config: Omit<RepoConfig, "storag
   const held = opts.heldHomes ? vesselHeldHomes() : null;
   // The store rests by fate as a vessel's does (`vessel-fate-storage`): a held home in custody, every other document in
   // replica, sync state in this process's memory. So a store door opened over the same dir later reads what this Repo wrote.
+  // A store that already rests flat (a daemon worker's `daemon/` or `daemon-owned/`, read offline) opens flat, as it rests.
   const dirs = vesselHomeDirs(storageDir);
-  const custody = new DurableNodeFSStorageAdapter(dirs.custody), replica = new DurableNodeFSStorageAdapter(dirs.replica);
-  const storage = fateStorage({ homes: { custody, replica, transit: memoryStorage() }, fateOf: (id) => (held?.bagOf(id) ? "custody" : "replica") });
-  const lateCount = { get lateWrites(): number { return custody.lateWrites + replica.lateWrites; } };
+  const restsFlat = !existsSync(dirs.custody) && !existsSync(dirs.replica)
+    && (() => { try { return readdirSync(storageDir).some((n) => /^[0-9A-Za-z]{2}$/.test(n)); } catch { return false; } })();
+  const custody = new DurableNodeFSStorageAdapter(restsFlat ? storageDir : dirs.custody), replica = new DurableNodeFSStorageAdapter(dirs.replica);
+  const storage: DurableNodeFSStorageAdapter | FateStorage = restsFlat ? custody
+    : fateStorage({ homes: { custody, replica, transit: memoryStorage() }, fateOf: (id) => (held?.bagOf(id) ? "custody" : "replica") });
+  const lateCount = { get lateWrites(): number { return custody.lateWrites + (restsFlat ? 0 : replica.lateWrites); } };
   const refuse = async () => ({ refusal: "signer-unavailable" }) as never;
   const sealed = held ? new SealedDocumentStore({ inner: storage, bagOf: (id) => held.bagOf(id), sessionFace: () => null, sessionOf: () => null, seal: refuse, open: refuse, refuseClearOverSealed: true }) : null;
   const repo = new Repo({ ...config, storage: (sealed ?? storage) as StorageAdapterInterface }) as RestingRepo;

@@ -1396,7 +1396,15 @@ async function prepareNodeBootOn(
   // THE SEAL LAYER NARROWS TO CUSTODY (fate-storage; Road A burned 2026-11-28): the secret home seals under the
   // vessel's held key, and nothing else seals. A face's bag, a device slot, a sibling's plane and a selves record
   // rest clear, each in the home its fate names.
-  const sealedBagOf = (documentId: string): SealedBag | null => secretHomes.bagOf(documentId);
+  // THE FACE CELL SPEAKS AS IT MOVES: each read names the lit face and the documents the map names for its bags, once per
+  // change (the face cell lights at its own place on a sovereign node; `none` at the floor). It reports; it seals nothing.
+  let sealedMapNamed = "";
+  const sealedBagOf = (documentId: string): SealedBag | null => {
+    const face = sealedCells.face();
+    const named = face === null ? "none" : `${face.slice(0, 16)}… ${sealedCells.bags().map((b) => `${b}=${sealedMap.docOf(b)?.slice(0, 8) ?? "?"}`).join(" ")}`;
+    if (named !== sealedMapNamed) { sealedMapNamed = named; console.log(`[sealed-rest] the map names: ${named}`); }
+    return secretHomes.bagOf(documentId);
+  };
   // THE HOMES BY FATE (fate-storage): custody holds what something names and no mirror holds (the held homes, a face's
   // persona planes and selves record); replica what a bag the vessel knows, a device filing, the federatable shelf or a local
   // caller names; transit the rest, in this process's memory, until a name arrives (the "unknown means wait" law).

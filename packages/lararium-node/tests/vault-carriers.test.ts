@@ -112,6 +112,8 @@ const SOWN: Record<string, string> = {
   [`identity/faces/${FCID}/vessel-face-tag-g${"7a".repeat(32)}.bin`]: "x",
   [`identity/faces/${FCID}/vessel-face-tag-ask-${"7b".repeat(32)}.bin`]: "x",
   "identity/switch-acts.json":                 "[]",
+  "identity/mailbox.json":                     "{}",
+  "identity/swarm-records.json":               "{}",
   "identity/.persona-enroll-pending.json":      "{}",
   "identity/.persona-grant-pending.json":       "{}",
   "identity/.persona-admissions.json":          "{}",
