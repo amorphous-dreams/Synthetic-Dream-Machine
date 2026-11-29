@@ -32,7 +32,7 @@
  * Or via:   tsx scripts/build-genesis-island.ts [--release] [--genesis <dir>]
  */
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync }              from "fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmSync } from "fs";
 import { join, basename, resolve }                                          from "path";
 
 import { repoRoot } from "@lararium/mesh/node";
@@ -175,6 +175,19 @@ async function collectPlugins(attestations: Map<string, PluginBuildAttestation>)
   return entries;
 }
 
+/** Remove every content-addressed member of `casDir` outside `named` (a 64-hex file name alone; nothing else is touched). */
+function pruneGenesisCas(casDir: string, named: readonly string[]): string[] {
+  if (!existsSync(casDir)) return [];
+  const keep = new Set(named);
+  const gone: string[] = [];
+  for (const name of readdirSync(casDir).sort()) {
+    if (!/^[0-9a-f]{64}$/.test(name) || keep.has(name)) continue;
+    rmSync(join(casDir, name), { force: true });
+    gone.push(name);
+  }
+  return gone;
+}
+
 // ---------------------------------------------------------------------------
 // Main — assemble inputs, call mesh builder, write outputs
 // ---------------------------------------------------------------------------
@@ -310,6 +323,13 @@ async function main(): Promise<void> {
   writeFileSync(join(genesisDir, "seed.json"), genesisSeedFileBytes(artifact.seed));
   const casDir   = join(genesisDir, "cas");
   const casWrote = writeCasEntriesFs(artifact.casEntries, casDir);
+  // THE BAKE OWNS genesis/ WHOLE (genesis follows the tree, no hand between): every CAS member the new seed stops naming leaves
+  // with the bake, so the floor door's commit-build carries the superseded blob's removal beside the new one, and the retired
+  // declaration (`unbaked.json`, the "next labelled re-bake" a hand owed) leaves too.
+  const pruned = pruneGenesisCas(casDir, [...artifact.casEntries.map((e) => e.cid), ...Object.values(artifact.seed.blobs).map((b) => b.sha256)]);
+  if (pruned.length > 0) console.log(`[genesis] ✓ genesis/cas  ${pruned.length} superseded blob(s) pruned: ${pruned.map((c) => c.slice(0, 12)).join(", ")}`);
+  const unbaked = join(genesisDir, "unbaked.json");
+  if (existsSync(unbaked)) { rmSync(unbaked); console.log("[genesis] ✓ genesis/unbaked.json retired: the floor door bakes genesis as a build write"); }
 
   console.log(`[genesis] ✓ floor (${release ? "cut" : "carried"})  ${floor.manifestCid}  ${Object.keys(floor.snapshots).sort().map((slug) => `${slug}=${floor.snapshots[slug]!.cid} (${floor.rows[slug]} rows)`).join("  ")}`);
   console.log(`[genesis] ✓ genesis/cas  ${artifact.casEntries.length} blob file(s) by CID (${casWrote} newly written)`);

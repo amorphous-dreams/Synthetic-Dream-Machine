@@ -28,16 +28,15 @@
  * `adopt` (3d, follow-lei S2) reads the seed the genesis dir offers (its CID, the receipt, and its floor manifest, the genesis
  * witness) and asks the vessel to adopt that seed's plugins over the pin's base as a LOCAL FLOOR: bare it previews and moves nothing
  * (`floor-adopt`, open to a seat); `apply=true` lands it, and `commit=true` / `revert=true` settle a staged one, each the hand's act
- * (`floor-adopt-apply`, `floor-needs-hand`). The engine never adopts here, and the founding record never moves.
+ * (`floor-adopt-apply`, `floor-needs-hand`). The engine never adopts here, and the founding record never moves. A standing node
+ * vessel follows the seed its image offers by itself at that image's boot (`@lararium/node` `seed-follow`), once per seed; this door
+ * stays the hand's for any other moment, and whatever it moves stands past that seed's follow.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-vessel-pin
  */
 import { ratchetWords, ratchetsDiffer, type GenesisDigests, type RatchetDifference } from "@lararium/mesh/genesis-compare";
 import { type FloorAcceptOutcome, type FloorStatus, type FloorAdoptOutcome, type FloorLocalAct, type FloorPin } from "@lararium/mesh/floor-pin";
 import { type FloorDrift } from "@lararium/mesh/floor-drift";
-import { GENESIS_FLOOR_TIDDLER } from "@lararium/mesh/floor-manifest";
-import { type GenesisSeed } from "@lararium/mesh/genesis-doc";
-import { ownEntry } from "@lararium/mesh/stored-value";
 import { FloorRefused, FLOOR_GRAINS, floorCardFor, floorRowLine, readFloorDrifts, rowInGrain, type FloorCard, type FloorDriftRow, type FloorGrain, type FloorLagInput } from "@lararium/node";
 import { emit, exitFor } from "../render.js";
 import { storeVerb, storeFailure } from "../store-door.js";
@@ -46,9 +45,7 @@ import { readVerbOutcome } from "../verb-result.js";
 import { vesselDid } from "../env.js";
 import { readHouseLag } from "./lay.js";
 import type { ParsedArgs } from "../parse-args.js";
-import { HouseRootUnnamed, genesisSeedCid, resolveGenesis } from "@lararium/node";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { HouseRootUnnamed, resolveGenesis, seedFloorOf } from "@lararium/node";
 import { repoRoot } from "@lararium/mesh/node";
 import { existsSync } from "node:fs";
 import { larBootstrapPath, larGenesisDir } from "../env.js";
@@ -268,18 +265,8 @@ export async function readFloorStatus(common: Record<string, unknown>, doors: Fl
   return { ...s, drifts: rows, card: { title: card.title, decision: put.decision, state: card.fields["floor-state"] ?? "level", ...("why" in put && put.why ? { why: put.why } : {}) } };
 }
 
-/** The seed a genesis dir offers, as the adopt asks for it: its CID (the receipt) and its floor manifest (the genesis witness). */
-export function seedFloorOf(genesisDir: string): { readonly seedCid: string; readonly seedFloor: string } | { readonly why: string } {
-  let bytes: Buffer;
-  try { bytes = readFileSync(join(genesisDir, "seed.json")); } catch { return { why: `no seed.json reads at ${genesisDir}` }; }
-  let seed: Partial<GenesisSeed> | null;
-  try { seed = JSON.parse(bytes.toString("utf8")) as Partial<GenesisSeed> | null; } catch { return { why: `the seed at ${genesisDir} reads as no JSON` }; }
-  // The seed stands as plain data (genesis-doc builds it so): its floor row reads as an own entry, never through the prototype.
-  const row = ownEntry(seed?.tiddlers, GENESIS_FLOOR_TIDDLER) as { readonly tiddler?: { readonly cid?: unknown } } | undefined;
-  const floor = row?.tiddler?.cid;
-  if (typeof floor !== "string" || !/^[0-9a-f]{64}$/.test(floor)) return { why: `the seed at ${genesisDir} names no floor (${GENESIS_FLOOR_TIDDLER})` };
-  return { seedCid: genesisSeedCid(new Uint8Array(bytes)), seedFloor: floor };
-}
+/** The seed a genesis dir offers, as the adopt asks for it: the node's one reader, which the vessel's boot follows too (`seed-follow`). */
+export { seedFloorOf };
 
 /** The human lines of `floor adopt`: the preview or the landing, the local floor's base, receipt and prior, and the restart. */
 export function floorAdoptLines(r: FloorAdoptOutcome & { readonly alerted?: readonly string[] }): string[] {

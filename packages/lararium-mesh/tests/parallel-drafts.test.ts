@@ -15,6 +15,10 @@ import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import type { ChangeOrigin, LarTiddlerRecord } from "../src/tiddler-store.js";
 import { draftsOffLive, type ParallelDraftsChange } from "../src/parallel-drafts.js";
 
+/** Equal as TW5 reads a field: an instant (L2: a `Date`) by its time, anything else by identity. */
+const sameValue = (a: unknown, b: unknown): boolean =>
+  a instanceof Date && b instanceof Date ? a.getTime() === b.getTime() : a === b;
+
 const TITLE = "lar:///t/story";
 const origin: ChangeOrigin = { kind: "tw-local", instanceId: "test" };
 
@@ -132,11 +136,11 @@ describe("★ a concurrent edit surfaces as attributed parallel drafts ★", () 
     expect(kept.map((d) => d.tiddler.text)).toContain(live.text === "from Alice" ? "from Bob" : "from Alice");
     for (const d of kept) {
       const fields = String(d.tiddler["lar-conflict-fields"]).split(" ");
-      expect(fields.some((f) => d.tiddler[f] !== live[f])).toBe(true);
+      expect(fields.some((f) => !sameValue(d.tiddler[f], live[f]))).toBe(true);
     }
     const dropped = heard.at(-1)!.drafts.filter((d) => !kept.includes(d));
     for (const d of dropped) {
-      for (const f of String(d.tiddler["lar-conflict-fields"]).split(" ")) expect(d.tiddler[f]).toBe(live[f]);
+      for (const f of String(d.tiddler["lar-conflict-fields"]).split(" ")) expect(sameValue(d.tiddler[f], live[f]), f).toBe(true);
     }
 
     // The unsubscribe the projection holds silences its draft hearing too.
