@@ -127,20 +127,42 @@ export interface FamilyReading {
   readonly edges: readonly FamilyEdge[];
 }
 
-/** The address a slot title composes onto: the title up to its fragment mark. */
-export function rootAddressOf(title: string): string {
+/**
+ * THE FRAGMENT MARK a title composes on: the index of the `#` that ends an address, or -1. An address carries no
+ * whitespace, so a title whose text before its first `#` holds any (TW5's `Draft of '<root>#/slot' by disk`, any
+ * title that quotes or wraps an address) carries no fragment of its own: the `#` belongs to the address it wraps,
+ * and the title reads whole.
+ */
+export function fragmentMarkOf(title: string): number {
   const at = title.indexOf("#");
+  return at < 0 || /\s/.test(title.slice(0, at)) ? -1 : at;
+}
+
+/** Whether a title composes a fragment onto an address (`<root>#/a/b`), read by `fragmentMarkOf`. */
+export function isFragmentTitle(title: string): boolean {
+  return fragmentMarkOf(title) >= 0;
+}
+
+/** The address a slot title composes onto: the title up to its fragment mark; a title with none reads whole. */
+export function rootAddressOf(title: string): string {
+  const at = fragmentMarkOf(title);
   return at < 0 ? title : title.slice(0, at);
 }
 
+/**
+ * A DRAFT STANDS APART FROM ITS BASE'S FAMILY. A record carrying `draft.of` (the field the house reads as the draft
+ * switch, lar-kind) may copy its base's carriage (`$fragment-parent`, `$slot`), and that copy names the base's edge,
+ * never its own: the draft joins no family and leaves as one plain record.
+ */
 function parentOf(fields: FamilyFields | undefined): string | null {
+  if (fields?.["draft.of"] !== undefined) return null;
   const parent = fields?.[FRAGMENT_PARENT_FIELD];
   return typeof parent === "string" && parent.length > 0 ? parent : null;
 }
 
-/** THE ROOT LAW over fields alone: the carrier type, no fragment in the title, no parent edge. */
+/** THE ROOT LAW over fields alone: the carrier type, no fragment in the title, no parent edge, and no draft (a draft stands apart). */
 export function isFamilyRoot(title: string, fields: FamilyFields | undefined): boolean {
-  return fields?.["type"] === CARRIER_TYPE && !title.includes("#") && parentOf(fields) === null;
+  return fields?.["type"] === CARRIER_TYPE && !isFragmentTitle(title) && parentOf(fields) === null && fields["draft.of"] === undefined;
 }
 
 const MAX_HOPS = 64;
@@ -170,7 +192,8 @@ function kaheaOf(view: FamilyView, title: string, fields: FamilyFields): string[
 }
 
 function edgeChildrenOf(view: FamilyView, parent: string): string[] {
-  if (view.childrenOf) return [...view.childrenOf(parent)];
+  // An index of `$fragment-parent` names a draft that copied its base's edge; the draft stands apart (`parentOf`).
+  if (view.childrenOf) return view.childrenOf(parent).filter((child) => view.read(child)?.["draft.of"] === undefined);
   const prefix = `${rootAddressOf(parent)}#`;
   const out: string[] = [];
   for (const title of view.titles()) {
@@ -250,7 +273,7 @@ export function orphansUnder(view: FamilyView, root: string): string[] {
 export function orphanFamilies(view: FamilyView): Map<string, string[]> {
   const out = new Map<string, string[]>();
   for (const title of view.titles()) {
-    if (!title.includes("#")) continue;
+    if (!isFragmentTitle(title)) continue;
     const fields = view.read(title);
     if (fields === undefined || parentOf(fields) === null) continue;
     const up = climb(view, title, fields);
@@ -272,6 +295,8 @@ export function familyOf(view: FamilyView, title: string, opts: { readonly field
   const plain = (stands: boolean): FamilyReading =>
     ({ title, stands, position: "plain", field, root: null, rootStands: false, parent: null, orphan: false, members: stands ? [title] : [], edges: [] });
   if (fields === undefined) return plain(false);
+  // A draft stands apart from its base's family: one plain record, whatever carriage or calls it copied.
+  if (fields["draft.of"] !== undefined) return plain(true);
 
   const up = climb(view, title, fields);
   if (up.parent !== null) {
@@ -284,7 +309,7 @@ export function familyOf(view: FamilyView, title: string, opts: { readonly field
   }
 
   // No parent edge. A fragment title a standing member calls reads as a slot by reference.
-  if (title.includes("#")) {
+  if (isFragmentTitle(title)) {
     const base = rootAddressOf(title);
     if (view.read(base) !== undefined && parentOf(view.read(base)) === null) {
       const family = closure(view, base);
