@@ -39,7 +39,7 @@ import { headsEqual } from "./wiki-recipe.js";
 import { plainField, plainRecord, plainValue, storedDeleted, type StoredLarRecord, ownEntry, hasOwnEntry, isPrototypeKey } from "./stored-value.js";
 import { storedRecord, storedValue, PROTOTYPE_KEY_CODE } from "./stored-record.js";
 import { mergeGrainOf, spliceMembers, type MemberList } from "./merge-grain.js";
-import { parseTitleList } from "./field-form.js";
+import { compareValue, formOf, parseTitleList, vmValue } from "./field-form.js";
 import { VerbRefusal } from "./verb-refusal.js";
 import { changeUnderActor, type WireIdentity } from "./wire-identity.js";
 
@@ -65,16 +65,21 @@ function _canonicalJson(value: unknown): string {
       : v);
 }
 
-/** A hand's value as content compares it: a Date reads as its ISO form, an immutable scalar as its string. */
-function _contentOf(value: unknown): unknown {
-  return value instanceof Date ? value.toISOString() : plainValue(value);
+/**
+ * A value as content compares it, in the VM's form (`field-form.ts`, TW5's `isEqual`): an instant by its time whether it
+ * arrives as TW5's string or a `Date`, a members field by its list, an immutable scalar as its string. `name` names the
+ * record field (undefined for a `meta` key, compared as it stands).
+ */
+function _contentOf(name: string | undefined, value: unknown): unknown {
+  const plain = plainValue(value);
+  return name === undefined ? plain : compareValue(name, plain);
 }
 
 function _contentValue(record: StoredLarRecord): unknown {
   const raw = record as { tiddler: Record<string, unknown>; meta?: { deleted?: unknown } };
   const tiddler = Object.fromEntries(Object.entries(raw.tiddler)
     .filter(([key]) => key !== "$origin-bag")
-    .map(([key, value]) => [key, _contentOf(value)]));
+    .map(([key, value]) => [key, _contentOf(key, value)]));
   return { tiddler, deleted: raw.meta?.deleted === true };
 }
 
@@ -83,9 +88,9 @@ function _contentEquals(cur: StoredLarRecord, rec: LarTiddlerRecord): boolean {
 }
 
 /** Same value in the doc's medium: the stored side unwraps first, a list or map compares by its JSON form. */
-function _sameValue(stored: unknown, next: unknown): boolean {
-  const current = _contentOf(stored);
-  const wanted = _contentOf(next);
+function _sameValue(name: string | undefined, stored: unknown, next: unknown): boolean {
+  const current = _contentOf(name, stored);
+  const wanted = _contentOf(name, next);
   if (current === wanted) return true;
   if (current === null || wanted === null || typeof current !== "object" || typeof wanted !== "object") return false;
   return _canonicalJson(current) === _canonicalJson(wanted);
@@ -115,20 +120,21 @@ function _mergeRecord(target: MutableLarTiddlerRecord, record: LarTiddlerRecord)
     if (key !== "$origin-bag" && !hasOwnEntry(record.tiddler, key)) delete t[key];
   }
   for (const [key, raw] of Object.entries(record.tiddler)) {
-    if (hasOwnEntry(t, key) && _sameValue(t[key], raw)) continue;
+    if (hasOwnEntry(t, key) && _sameValue(key, t[key], raw)) continue;
     // MEMBERS grain (`merge-grain.ts`): edit the stored list in place, so a concurrent writer's members stand beside these.
     // TW5 and the doors hand a list as its string (`[[Note 03]] Handover`); the members rest as a list either way.
     const members = mergeGrainOf(String(record.tiddler.title), key) === "members" ? parseTitleList(raw) : null;
     const stored = hasOwnEntry(t, key) ? t[key] : undefined;
     if (members !== null && Array.isArray(stored)) { spliceMembers(stored as unknown as MemberList, members.map(String), plainValue, storedValue); continue; }
-    t[key] = storedValue(members !== null ? [...members] : raw);
+    // INSTANT form (`field-form.ts`): a stamp rests as an Automerge timestamp, whatever form the hand sent.
+    t[key] = storedValue(members !== null ? [...members] : formOf(record.tiddler, key) === "instant" ? vmValue(key, raw) : raw);
   }
 
   if (!target.meta) target.meta = {};
   const m = target.meta;
   for (const [key, value] of Object.entries(nextMeta)) {
     if (key === "deleted" || value === undefined) continue;
-    if (hasOwnEntry(m, key) && _sameValue(m[key], value)) continue;
+    if (hasOwnEntry(m, key) && _sameValue(undefined, m[key], value)) continue;
     m[key] = storedValue(value);
   }
   const deleted = nextMeta.deleted === true;
@@ -574,7 +580,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
       const base = ownEntry(current, title) as { tiddler: Record<string, unknown> } | undefined;
       const now = ownEntry(docNow?.tiddlers, title) as { tiddler?: Record<string, unknown> } | undefined;
       if (!base || !now?.tiddler || storedDeleted(ownEntry(docNow?.tiddlers, title))) continue;
-      const met = fields.filter((field) => hasOwnEntry(now.tiddler, field) && !_sameValue(ownEntry(now.tiddler, field), ownEntry(base.tiddler, field)));
+      const met = fields.filter((field) => hasOwnEntry(now.tiddler, field) && !_sameValue(field, ownEntry(now.tiddler, field), ownEntry(base.tiddler, field)));
       if (met.length === 0) continue;
       surfaced.set(title, new Set(met));
       await this._surfaceRemoval(title, record, met, origin, requestedBase);

@@ -26,6 +26,7 @@
 
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { mergeGrainOf, uniqueMembers } from "./merge-grain.js";
+import { formOf, readValue } from "./field-form.js";
 
 /** Automerge marks its immutable scalar with a registered symbol, so the mark reads the same across
  *  every loaded copy of the library (`instanceof` would not). */
@@ -185,6 +186,8 @@ export function plainRecord(record: StoredLarRecord): LarTiddlerRecord {
       if (Array.isArray(value) && mergeGrainOf(title, key) === "members") fields[key] = uniqueMembers(value);
     }
   }
+  // THE VM FORM (`field-form.ts`): an instant reads as a `Date`, the value `$tw.Tiddler` holds.
+  for (const key of Object.keys(fields)) if (formOf(fields, key) === "instant") fields[key] = readValue(key, fields[key]);
   const tiddler = Object.freeze(fields as LarTiddlerRecord["tiddler"]);
   return Object.freeze(meta !== undefined
     ? { tiddler, meta: Object.freeze(plainValue(meta) as NonNullable<LarTiddlerRecord["meta"]>) }

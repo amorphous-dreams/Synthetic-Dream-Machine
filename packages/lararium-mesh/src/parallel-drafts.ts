@@ -93,11 +93,11 @@ function actorOf(opId: string): string {
 }
 
 /** A plain copy of a conflict value: Automerge hands back live proxies for maps and lists, and an
- *  immutable scalar as its wrapper. The JSON round trip detaches the proxies; the one read door
- *  (`stored-value.ts`) unwraps every scalar. */
+ *  immutable scalar as its wrapper. The one read door (`stored-value.ts`) copies every map and list fresh and
+ *  unwraps every scalar; a timestamp stays the `Date` TW5 holds (a JSON round trip would leave its ISO form). */
 function plain(value: unknown): unknown {
   if (value === null || typeof value !== "object") return value;
-  return plainValue(JSON.parse(JSON.stringify(plainValue(value))) as unknown);
+  return plainValue(value);
 }
 
 function same(a: unknown, b: unknown): boolean {

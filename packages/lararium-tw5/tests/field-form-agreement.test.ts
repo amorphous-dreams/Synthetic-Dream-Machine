@@ -8,8 +8,15 @@
 import { describe, expect, test, beforeAll } from "vitest";
 import { BOOT_FIELD_FORMS, fieldString, formOf, formsOfModules, moduleParse, type FieldModule } from "@lararium/mesh/field-form";
 
+import { createRequire } from "node:module";
+import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
+import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
+import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
+
+const meshRequire = createRequire(import.meta.resolve("@lararium/mesh"));
+const Repo = meshRequire("@automerge/automerge-repo").Repo as new (options: { network: unknown[] }) => RepoType;
 
 type Modules = Record<string, FieldModule & { name?: string; stringify?: (v: unknown) => string }>;
 type BootedTw = {
@@ -57,6 +64,19 @@ describe.skipIf(wikiSkip)(`the field forms derive from the booted engine's field
     const tiddler = new $tw.Tiddler(fields);
     for (const name of Object.keys(fields)) {
       expect(fieldString(name, moduleParse(name, (fields as Record<string, unknown>)[name])), name).toBe(tiddler.getFieldString(name));
+    }
+  });
+
+  test("RED: a door's Date and an island's TW5 string, rested in the store, wave into the VM as one valid Date", async () => {
+    const handle = new Repo({ network: [] }).create<LarDoc>(emptyLarDoc());
+    const store = new AutomergeDocStore(handle, "working");
+    const instant = new Date(Date.UTC(2026, 10, 28, 10, 0, 0, 7));
+    await store.put({ tiddler: { title: "By Door", modified: instant } }, { kind: "lares-verb", requestId: "door" });
+    await store.put({ tiddler: { title: "By Island", modified: "20261128100000007" } }, { kind: "tw-local", instanceId: "island" });
+    for (const title of ["By Door", "By Island"]) {
+      const tiddler = new $tw.Tiddler({ ...(await store.get(title))!.tiddler });
+      expect((tiddler.fields["modified"] as Date).getTime(), title).toBe(instant.getTime());
+      expect(tiddler.getFieldString("modified"), title).toBe("20261128100000007");
     }
   });
 });

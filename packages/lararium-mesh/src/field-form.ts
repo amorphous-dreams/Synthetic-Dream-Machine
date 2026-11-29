@@ -128,3 +128,45 @@ export function fieldString(name: string, value: unknown): string {
   if (form === "members" && Array.isArray(value)) return stringifyList(value);
   return String(value);
 }
+
+// ── THE VM FORM ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * THE ISO CUT (landing 2): before instants rested as timestamps, the write door rested a `Date` as its ISO string, and TW5's
+ * `parseDate` reads ISO as an Invalid Date. The scan of the vessel's readable bag docs counted no ISO stamp resting
+ * (2026-11-28, 63 docs, 8061 records); its sealed docs stayed unread, so the instant read still takes ISO here. The cut:
+ * this one clause burns once a re-found or a sealed-doc scan reads zero ISO stamps.
+ */
+const ISO_INSTANT = /^-?\d{4,6}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)$/;
+
+/**
+ * A field's value in the form `$tw.Tiddler` holds it in memory, whatever form the hand sent: an instant's TW5 string (or a
+ * Date) to a `Date`, a members field's list string (or array) to a `string[]`, anything else as sent. An instant that reads
+ * no valid date stays as sent, one step down the gradient (a register), never an Invalid Date.
+ */
+export function vmValue(name: string, raw: unknown): unknown {
+  const form = BOOT_FIELD_FORMS[name];
+  if (form === "instant") {
+    const d = typeof raw === "string" && ISO_INSTANT.test(raw) ? new Date(raw) : parseDate(raw);
+    return d !== null && !Number.isNaN(d.getTime()) ? d : raw;
+  }
+  if (form === "members") {
+    const members = parseTitleList(raw);
+    return members !== null ? members.map(String) : raw;
+  }
+  return raw;
+}
+
+/** A field's value as TW5's `isEqual` compares it: an instant by its time, a members field by its list, anything else as is. */
+export function compareValue(name: string, raw: unknown): unknown {
+  const vm = vmValue(name, raw);
+  return isDate(vm) ? vm.getTime() : vm;
+}
+
+/**
+ * A stored field as the read door hands it on, in the VM's form: an instant reads as a `Date` (a timestamp passes through; a
+ * string an older write rested parses).
+ */
+export function readValue(name: string, stored: unknown): unknown {
+  return BOOT_FIELD_FORMS[name] === "instant" ? vmValue(name, stored) : stored;
+}

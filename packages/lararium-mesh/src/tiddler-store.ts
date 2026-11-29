@@ -138,9 +138,8 @@ export function toLarTiddlerRecord(
   fields: TW5TiddlerInputFieldsWithTitle,
   meta?: LarTiddlerMeta,
 ): LarTiddlerRecord {
-  const { created: rawCreated, modified: rawModified, ...rest } = fields;
-  const created = rawCreated instanceof Date ? rawCreated.toISOString() : rawCreated;
-  const modified = rawModified instanceof Date ? rawModified.toISOString() : rawModified;
+  // A stamp crosses as the `Date` TW5 holds; the store's write door rests it as a timestamp (`field-form.ts`).
+  const { created, modified, ...rest } = fields;
   return {
     tiddler: {
       ...rest,
