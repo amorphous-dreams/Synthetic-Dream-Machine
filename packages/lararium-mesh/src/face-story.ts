@@ -13,9 +13,10 @@
  *                  writes the face story through the door opens tiddlers in every face-layout river. Switching in parks the
  *                  local river on the island; switching out returns it.
  *
- * THE MERGE: the house's last-writer-wins per field over the one `list` field (each field rests as an immutable scalar,
- * `stored-value.ts`); a story names an ordered set of open tiddlers, so two vessels that move it at once leave one whole river
- * live, and the losing river names no edit worth keeping: no parallel draft surfaces for a face story title (`mergesAsRegister`).
+ * THE MERGE: the story's `list` takes MEMBERS grain (`merge-grain.ts`, pono lar:///ha.ka.ba/lares/api/pono/merge-grain): each open
+ * and each close rides as an edit of an Automerge list, so two vessels that move the river at once both land, and the read door
+ * reads a member both opened once. The history stays one register (last writer wins at the field). Neither surfaces a parallel
+ * draft (`mergesAsRegister`): a member merge leaves no losing value, and a history names no edit worth keeping.
  *
  * Imports nothing: lar-kind (the cascade's personal set), the draft surfacing and the record port read this one spelling.
  */

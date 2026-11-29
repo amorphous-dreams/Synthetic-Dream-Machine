@@ -1,8 +1,8 @@
 /**
  * face-story — the FACE layout's story rides the face's CRDT across every vessel, a browser glass and a node page alike.
  *
- * An open on one vessel stands open on the other; two vessels that move the story at once merge by the house's last-writer-wins
- * per field over the one `list` field: the live river reads exactly one vessel's river, never an interleave, and no parallel
+ * An open on one vessel stands open on the other; two vessels that move the story at once merge member by member (the face
+ * story's `list` takes MEMBERS grain, `merge-grain.ts`): every open and every close lands, a member both opened reads once, and no parallel
  * draft surfaces for it. CONTROL: an ordinary title's concurrent values still surface as parallel drafts.
  */
 import { describe, test, expect } from "vitest";
@@ -45,23 +45,34 @@ describe("a browser glass and a node page share the face story", () => {
     expect((await page.get(FACE_STORY_TITLE))!.tiddler["list"]).toEqual(["Opened On The Glass", "Written By A Lares", "HelloThere"]);
   });
 
-  test("concurrent moves leave exactly one vessel's river live, unmixed, and surface no parallel draft", async () => {
+  test("RED: concurrent opens on two vessels both stand, each member once, and surface no parallel draft (members grain)", async () => {
     const { glass, page, hg, hp } = twoVessels();
     const heard: ParallelDraftsChange[] = [];
     glass.onParallelDrafts((change) => { heard.push(change); });
     await glass.put({ tiddler: { title: FACE_STORY_TITLE, list: ["HelloThere"] } }, browser);
     hp.merge(hg);
-    const fromGlass = ["Alpha", "Beta", "HelloThere"];
-    const fromPage = ["Gamma", "HelloThere", "Delta"];
-    await glass.put({ tiddler: { title: FACE_STORY_TITLE, list: fromGlass } }, browser);
-    await page.put({ tiddler: { title: FACE_STORY_TITLE, list: fromPage } }, node);
+    await glass.put({ tiddler: { title: FACE_STORY_TITLE, list: ["Alpha", "Both", "HelloThere"] } }, browser);
+    await page.put({ tiddler: { title: FACE_STORY_TITLE, list: ["Gamma", "Both", "HelloThere", "Delta"] } }, node);
     hg.merge(hp);
     hp.merge(hg);
-    const live = (await glass.get(FACE_STORY_TITLE))!.tiddler["list"];
-    expect([fromGlass, fromPage]).toContainEqual(live);
+    const live = (await glass.get(FACE_STORY_TITLE))!.tiddler["list"] as string[];
+    expect([...live].sort()).toEqual(["Alpha", "Both", "Delta", "Gamma", "HelloThere"]);   // every open stands; "Both" once
+    expect(live.indexOf("HelloThere")).toBeGreaterThan(live.indexOf("Alpha"));
+    expect(live.indexOf("HelloThere")).toBeGreaterThan(live.indexOf("Gamma"));
+    expect(live.indexOf("Delta")).toBeGreaterThan(live.indexOf("HelloThere"));
     expect((await page.get(FACE_STORY_TITLE))!.tiddler["list"]).toEqual(live);
     expect(glass.parallelDrafts(FACE_STORY_TITLE)).toEqual([]);
     expect(heard.filter((c) => c.title === FACE_STORY_TITLE)).toEqual([]);
+  });
+
+  test("RED: a close on one vessel and an open on the other both land", async () => {
+    const { glass, page, hg, hp } = twoVessels();
+    await glass.put({ tiddler: { title: FACE_STORY_TITLE, list: ["Keep", "Close"] } }, browser);
+    hp.merge(hg);
+    await glass.put({ tiddler: { title: FACE_STORY_TITLE, list: ["Keep"] } }, browser);
+    await page.put({ tiddler: { title: FACE_STORY_TITLE, list: ["Opened", "Keep", "Close"] } }, node);
+    hg.merge(hp);
+    expect((await glass.get(FACE_STORY_TITLE))!.tiddler["list"]).toEqual(["Opened", "Keep"]);
   });
 
   test("CONTROL: an ordinary title's concurrent values still surface as parallel drafts", async () => {

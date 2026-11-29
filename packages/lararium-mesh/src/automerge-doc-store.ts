@@ -38,6 +38,7 @@ import { mergesAsRegister } from "./face-story.js";
 import { headsEqual } from "./wiki-recipe.js";
 import { plainField, plainRecord, plainValue, storedDeleted, type StoredLarRecord, ownEntry, hasOwnEntry, isPrototypeKey } from "./stored-value.js";
 import { storedRecord, storedValue, PROTOTYPE_KEY_CODE } from "./stored-record.js";
+import { mergeGrainOf, spliceMembers, type MemberList } from "./merge-grain.js";
 import { VerbRefusal } from "./verb-refusal.js";
 import { changeUnderActor, type WireIdentity } from "./wire-identity.js";
 
@@ -93,7 +94,8 @@ function _sameValue(stored: unknown, next: unknown): boolean {
  * Merge a record into the doc's copy field by field. A field whose value did not move is left
  * unassigned: an assignment supersedes every concurrent op on that key, so re-sending the live value
  * would erase a concurrent value this writer never saw. Every assigned string rests as an immutable
- * scalar (`stored-value.ts`).
+ * scalar (`stored-value.ts`). A MEMBERS-grain list (`merge-grain.ts`) takes no assignment at all: it
+ * edits in place, member by member.
  */
 function _mergeRecord(target: MutableLarTiddlerRecord, record: LarTiddlerRecord): void {
   const nextMeta = record.meta ?? {};
@@ -113,6 +115,12 @@ function _mergeRecord(target: MutableLarTiddlerRecord, record: LarTiddlerRecord)
   }
   for (const [key, raw] of Object.entries(record.tiddler)) {
     if (hasOwnEntry(t, key) && _sameValue(t[key], raw)) continue;
+    // MEMBERS grain (`merge-grain.ts`): edit the stored list in place, so a concurrent writer's members stand beside these.
+    const stored = hasOwnEntry(t, key) ? t[key] : undefined;
+    if (Array.isArray(raw) && Array.isArray(stored) && mergeGrainOf(String(record.tiddler.title), key) === "members") {
+      spliceMembers(stored as unknown as MemberList, raw.map(String), plainValue, storedValue);
+      continue;
+    }
     t[key] = storedValue(raw);
   }
 

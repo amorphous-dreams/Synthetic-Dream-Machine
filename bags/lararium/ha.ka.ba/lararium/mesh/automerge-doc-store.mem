@@ -25,7 +25,7 @@ Two doors hold the crossing. `stored-record.ts` wraps on the way in (`storedReco
 
 !! Field grain
 
-A write merges a record field by field at its base. A field whose value did not move takes no assignment, and Automerge writes no operation for a scalar set to an equal value. Two writers that set one field to different values leave a multi-value conflict that `parallel-drafts.ts` surfaces as attributed drafts; two writers that set different fields both land.
+A write merges a record field by field at its base. A field whose value did not move takes no assignment, and Automerge writes no operation for a scalar set to an equal value. Two writers that set one field to different values leave a multi-value conflict that `parallel-drafts.ts` surfaces as attributed drafts; two writers that set different fields both land. A field declared finer in `merge-grain.ts` (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/merge-grain`>>) takes no assignment: a MEMBERS-grain list edits in place, member by member, so two writers' inserts and deletes both land.
 
 !! A removal no reader can keep refuses by name
 
@@ -41,6 +41,6 @@ A write merges a record field by field at its base. A field whose value did not 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nDflw8Laup1n2l_mE1WY2PlYp3YCdac1BPrvtqTws7I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;foIt9ZRQTJUGyPWcQ2We3iLpM0LPvmhQjf-xEPqnfl4`>>
 
 <<^ code=`&#x0004;` to=`?`>>
