@@ -4,7 +4,7 @@
  *
  *   admit  <group> [nexus=<aid>] [out=<partial>]    open the act and sign with the seats held here
  *   remove <group> [nexus=<aid>] [out=<partial>]    the same, taking the group back out
- *   cosign <partial> act=<cid> [nexus=<aid>] [out=<file>]
+ *   cosign <partial> act-cid=<cid> [nexus=<aid>] [out=<file>]
  *          add the seats held here to a carried act; a person names the act CID they read aloud first
  *   standing <group> [nexus=<aid>]                    the group's standing as of this vessel's last sync
  *
@@ -43,7 +43,7 @@ function emitAct(args: ParsedArgs, step: string, r: NexusCabalActResult, written
         if (written?.error) console.log(`  partial: ${written.error}`);
         console.log(JSON.stringify(r.act));
       }
-      console.log(`  read the act CID aloud; the next seat's vault runs \`lares nexus cabal cosign <partial> act=${r.actCid} out=<file>\``);
+      console.log(`  read the act CID aloud; the next seat's vault runs \`lares nexus cabal cosign <partial> act-cid=${r.actCid} out=<file>\``);
     },
   });
   return 0;   // a partial reads as progress; `standing` answers where the group stands
@@ -64,10 +64,10 @@ export async function cmdNexusCabal(args: ParsedArgs): Promise<number> {
   const out = args.options["out"];
   try {
     if (sub === "cosign") {
-      const path = args.positional[2], act = args.options["act"];
-      if (!path || !act) return usage(args, "cosign needs <partial> and act=<cid>, the act CID you read aloud");
+      const path = args.positional[2], act = args.options["act-cid"];
+      if (!path || !act) return usage(args, "cosign needs <partial> and act-cid=<cid>, the act CID you read aloud");
       if (out !== undefined) partialOutOrRefuse(refuse, out, path);
-      const { output } = await storeVerb("nexus-cabal-cosign", { partial: readPartial(path), act, ...nexus }, NexusCabalError);
+      const { output } = await storeVerb("nexus-cabal-cosign", { partial: readPartial(path), confirmActCid: act, ...nexus }, NexusCabalError);
       const r = output as unknown as NexusCabalActResult;
       return emitAct(args, "cosign", r, out !== undefined && !r.landed ? writePartialFile(out, r.act) : null);
     }

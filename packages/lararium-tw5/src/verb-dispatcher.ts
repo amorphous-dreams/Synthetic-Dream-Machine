@@ -45,7 +45,7 @@ import type { Hand } from "@lararium/mesh/session-contract";
 import { dispatchVerb, placeVerb, type VerbPlacement, copyEffectOutcome, removeVerb, isVisitResults, EFFECT_URI_PREFIX } from "./verb-vm.js";
 import type { TW5Engine } from "./tw5-vm.js";
 import { runLocalVerb, gateRoutedVerb, refuseSeatCanonRouted, RoutedCapDenied, makeCapVerify, routedAddressesWiki, routedWikiSlug } from "./verb-local-dispatch.js";
-import { callOfSigil, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
+import { type CallEvaluator, callOfSigil, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { dryDepthOf } from "./modules/mu.js";
 import { surfaceOf } from "./affordance-read.js";
 
@@ -316,6 +316,8 @@ async function runCarrierAct(table: VerbTable, plan: CallPlan, ctx: VerbContext)
 export interface CallSource {
   readerOf(ctx: VerbContext, params: Readonly<Record<string, unknown>>): CallReader | Promise<CallReader>;
   readonly parse?: MacroCallParse | undefined;
+  /** The evaluator a sigil's nested calls and typed values run through (`callOfSigil`); absent, such a sigil refuses naming it missing. */
+  readonly evaluator?: CallEvaluator | undefined;
   /** The machina's voice (landing 21): the renderer and floor Iris-Sprite's templates read through; absent, the plain words stand. */
   readonly voice?: CallVoice | undefined;
   /** The host's clock seam: the time a `takes/time needs/always` arg left unnamed reads, as testimony (bindCall). Absent, none stamps. */
@@ -355,7 +357,7 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
     let verb = typeof args["verb"] === "string" ? args["verb"].trim() : "";
     const sigil = typeof args["sigil"] === "string" ? args["sigil"] : (isCallSigil(verb) ? verb : "");
     if (sigil !== "") {
-      const read = callOfSigil(sigil, source.parse);
+      const read = callOfSigil(sigil, source.parse, source.evaluator);
       verb = read.word;
       params = { ...params, ...read.params };
     }

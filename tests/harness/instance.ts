@@ -148,7 +148,7 @@ function seedCustodyFor(env: Record<string, string>, args: readonly string[]): v
 }
 
 /** The marks an AI harness sets in its shells (`HARNESS_SEAT_MARKS` in the CLI). The staged CLI stands as the operator's hand, so a run under a harness reads as CI does. */
-const HARNESS_SEAT_MARK_NAMES = ["CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED"] as const;
+const HARNESS_SEAT_MARK_NAMES = ["CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "LARES_SEAT"] as const;
 const handEnv = (env: Record<string, string>): NodeJS.ProcessEnv => {
   const out: NodeJS.ProcessEnv = { ...process.env, ...env };
   for (const mark of HARNESS_SEAT_MARK_NAMES) delete out[mark];

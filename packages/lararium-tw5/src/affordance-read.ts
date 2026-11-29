@@ -147,8 +147,12 @@ export function rowsOf(textOf: TextOf, address: string, slot: string, surface: A
   // THE SAME CALL AS A SIGIL (landing 5): one runnable line every surface reads alike, beside the skin's own spelling, so a glass
   // button, a seat and a terminal hand `call` the same bytes. Its word is the console spelling where this carrier skins one.
   const word = spellsOf(textOf, address, "console");
+  // An own call whose arg the carrier's `#/takes` never declares rides the nested form, its door named by address.
+  const declared = new Set(parseHasRows(slotText(textOf, address, "#/takes")).filter((r) => r.entity === "arg").map((r) => r.name));
   const sigilOf = (call: NeutralCall): string =>
-    renderCall("sigil", call.address === own && word !== null && word !== "console" ? word : bareAddressOf(call.address) ?? call.address, call);
+    call.address === own
+      ? renderCall("sigil", word !== null && word !== "console" ? word : bareAddressOf(call.address) ?? call.address, call, undefined, undefined, declared)
+      : renderCall("sigil", bareAddressOf(call.address) ?? call.address, call);
   return rows.map((row) => {
     const out: Record<string, unknown> = { entity: row.entity, name: row.name, role: row.role, params: row.params, bare: row.bare };
     if (row.entity === "arg") {

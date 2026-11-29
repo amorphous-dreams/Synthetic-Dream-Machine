@@ -15,7 +15,7 @@ uri-path  = "ha.ka.ba/lararium/mesh/fate-storage-dam"
 
 !! DAM checklist
 
-The homes-by-fate landing (<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/research/vessel-homes-by-fate`>>, spirit fate-smith#1, 2026-11-28) stood one router under the seal layer on both vessels. The "pono?" column records what the landing SAW; it prescribes no change.
+The homes-by-fate landing (the research mandate vessel-homes-by-fate, spirit fate-smith#1, 2026-11-28) stood one router under the seal layer on both vessels. The "pono?" column records what the landing SAW; it prescribes no change.
 
 |!module (code-meme) |!lines |!does, holds, carries |!callers |!pono? (seen) |
 | <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/fate-storage`>> `lararium-mesh/src/fate-storage.ts` | 213 | routes every key on `key[0]` over custody, replica and transit; records fate at first save; moves a named transit document home once; `memoryStorage` | node vessel, owned-store (via `vessel-fate-storage`), browser vessel, tests F1-F7b | Held state: `placed`, `named` and `inTransit` live in the process alone; the directory answers across a restart. A custody document whose rest seals never moves raw (`onStranded`); `sealsInCustody` lets a clear custody document move. |
@@ -42,6 +42,6 @@ The homes-by-fate landing (<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/research
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HfCVykYesRVAGhxeMywR9v_BhVS_G9xetBx_4dUhvuc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0wqqfKRQRl68LJ44zVxtYnhYN6HqvIgxPdth--WCvlk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -59,7 +59,7 @@ describe("rotate-recipe names each previous canon by its document id and links t
       const fields = r.row(title)?.tiddler ?? {};
       expect(fields).not.toHaveProperty("rotation-gen");
       expect(fields).not.toHaveProperty("rotation");
-      expect(JSON.stringify(fields)).not.toMatch(/\/canon\/v\d/);
+      expect(JSON.stringify(fields)).not.toMatch(/\/canon\/v\d+(?![A-Za-z0-9])/); // a counter segment, never a document id that opens on "v<digit>"
     }
   });
 });

@@ -650,7 +650,7 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
     })),
     "nexus-cabal-cosign": (args) => answer("nexus-cabal-cosign", async () => ({
       ...(await runCabalCosign({
-        repo, sealHome, partial: args["partial"], confirmActCid: need("nexus-cabal-cosign", args, "act"), ...opt("aid", str(args["aid"])),
+        repo, sealHome, partial: args["partial"], confirmActCid: need("nexus-cabal-cosign", args, "confirmActCid"), ...opt("aid", str(args["aid"])),
       })),
     })),
     "nexus-cabal-standing": (args) => answer("nexus-cabal-standing", async () => ({

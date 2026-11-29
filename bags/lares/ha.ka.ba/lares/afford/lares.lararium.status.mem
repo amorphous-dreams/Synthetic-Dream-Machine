@@ -115,7 +115,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host door/part spells/[[lares]] grammar/call ~ the terminal; the bare line, its dials as keywords (lares mu=_0 aperture=arc)`>>
+<<has entity=`skin` name=`cli` params=`handler/host dry/walks door/part spells/[[lares]] grammar/call ~ the terminal; the bare line, its dials as keywords (lares mu=_0 aperture=arc), and a call door that reaches it runs the same read; it reads only, so every carry walks dry`>>
 ```
 
 <<~/ahu>>
@@ -131,6 +131,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QjDtdof0kAez8d0geoukxqrSuw8ZGoOAtTEWoH8HCnk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;DT8PnK_wQKH_2UvvHGq46sGGprr_TecXDBZT5z65_r0`>>
 
 <<^ code=`&#x0004;` to=`?`>>
