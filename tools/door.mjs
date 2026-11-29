@@ -17,7 +17,7 @@
  * lane's) inside it with `--inside`; the bench goes away after, green, red or stopped. Inside, in order:
  *   fetch       `git fetch origin develop`; develop's sha now names the base every later read compares against
  *   the plan    tools/bench-gate.mjs `plan({ door: true, tier, changed, whole })`: merge-develop, build, cli-verbs, heleuma,
- *               affordance-pack, redeclare-unbaked, commit-build (each stops the gate when red), witnesses-fast (it carries the
+ *               affordance-pack, genesis-bake, commit-build (each stops the gate when red), witnesses-fast (it carries the
  *               typecheck and the tests ratchet), then the tier's tests
  *   a test red  a TEST step (touched-/whole-/swift-/heavy-<pkg> vitest, tool-tests, pytest) that reads red reruns ONLY its failing
  *               files or cases alone, once (`rerunAlone`): green alone, the step reads green and the line records
@@ -35,8 +35,7 @@
  * Exit: 0 green (and landed, where asked) · 1 a red step, a moved develop, a failed push · 2 usage · 64/65 the floor's own.
  */
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PACKAGES, TIERS, checkOwes, plan, runGate, scratchEnv, touchedPackages, verdictOf } from "./bench-gate.mjs";
@@ -93,34 +92,10 @@ export function houseRoot(env = process.env) {
 }
 export const verdictPath = (house, rev) => join(house, "cache", "bench", `${rev}.json`);
 
-/**
- * Re-declares every genesis/unbaked.json row whose source bytes moved: the row's sha256 takes the tree's, byte-for-byte in place
- * (the file's own layout stands). A row naming a source the tree does not hold reads red (the parity witness owns that cure).
- */
-export function redeclareUnbaked(root, say = console.log, fs = { existsSync, readFileSync, writeFileSync }) {
-  const file = join(root, "genesis", "unbaked.json");
-  if (!fs.existsSync(file)) { say("redeclare-unbaked: no genesis/unbaked.json stands; nothing to re-declare"); return 0; }
-  let text = fs.readFileSync(file, "utf8");
-  let rows;
-  try { rows = JSON.parse(text).unbaked; } catch (e) { say(`redeclare-unbaked: genesis/unbaked.json reads as no JSON (${e.message})`); return 1; }
-  let moved = 0, red = 0;
-  for (const r of rows ?? []) {
-    const src = join(root, r.source);
-    if (!fs.existsSync(src)) { say(`redeclare-unbaked: ${r.source} stands no longer; drop its row (tools/genesis-parity-witness.sh names the cure)`); red++; continue; }
-    const now = createHash("sha256").update(fs.readFileSync(src)).digest("hex");
-    if (now === r.sha256) continue;
-    text = text.replace(`"sha256": "${r.sha256}"`, `"sha256": "${now}"`);
-    say(`redeclare-unbaked: ${r.source} ${r.sha256.slice(0, 12)} -> ${now.slice(0, 12)}`);
-    moved++;
-  }
-  if (moved) fs.writeFileSync(file, text);
-  else if (!red) say("redeclare-unbaked: every row names its source's bytes");
-  return red ? 1 : 0;
-}
-
 /** The paths the build itself writes (every landing re-bakes them, so every later head conflicts on them): the only conflicts the merge may resolve. */
 export const GENERATED = [
-  /^genesis\/unbaked\.json$/,
+  /^genesis\/cas\/[^/]+$/,
+  /^genesis\/seed\.json$/,
   /^packages\/lararium-tw5\/affordance-pack\.json$/,
   /^packages\/lararium-tw5\/plugins\/lares-lararium\.json$/,
   /^packages\/lararium-tw5\/plugins\/lares-memetic-wikitext\.json$/,
@@ -278,7 +253,7 @@ export function rerunAlone({ step, first, sh, cwd, envFor, say = console.log }) 
  * THE GATE, inside the bench: every git read and every step through `sh`, so a test hands it a fake. Answers
  * `{ code, line, landed, verdict, file }`; `code` reads 0 only where the gate read green and (where asked) develop took HEAD.
  */
-export function gate({ root, tier = "small", whole = [], land = false, sh = realSh, say = console.log, env = process.env, house = houseRoot(env), planFn = plan, owesFn = floorOwes, weights, write = (file, text) => { mkdirSync(join(file, ".."), { recursive: true }); writeFileSync(file, text); }, redeclare = (r) => redeclareUnbaked(r, say), clock } = {}) {
+export function gate({ root, tier = "small", whole = [], land = false, sh = realSh, say = console.log, env = process.env, house = houseRoot(env), planFn = plan, owesFn = floorOwes, weights, write = (file, text) => { mkdirSync(join(file, ".."), { recursive: true }); writeFileSync(file, text); }, clock } = {}) {
   const git = (args, extra = {}) => sh("git", args, { cwd: root, capture: true, ...extra });
   const out1 = (args) => git(args).stdout.trim();
   const fetched = git(["fetch", "-q", "origin", "develop"]);
@@ -321,7 +296,6 @@ export function gate({ root, tier = "small", whole = [], land = false, sh = real
       return 0;
     }
     if (s.check === "owes") return checkOwes(owed, say);
-    if (s.check === "unbaked") return redeclare(root);
     if (s.check === "commit") {
       const modified = out1(["diff", "--name-only", "HEAD"]).split("\n").filter(Boolean);
       const fresh = out1(["ls-files", "--others", "--exclude-standard"]).split("\n").filter((p) => p && !before.has(p));

@@ -283,49 +283,26 @@ await test("RED: a planted drift in the boot shadows reads red by its own name",
   });
 });
 
-await test("DECLARED: a row naming the drifted source at its exact sha reads green and prints the gap", async () => {
-  const why = "the frameless-body cure; the next labelled bake carries it";
+await test("RED: the retired declaration excuses nothing: a row naming the drifted source at its exact sha still reads DRIFT, and the file itself reads RETIRED", async () => {
   await withTree({
     [GRAMMAR_PATH]: MOVED_GRAMMAR,
-    "genesis/unbaked.json": declaration([{ source: GRAMMAR_PATH, sha256: sha(MOVED_GRAMMAR), why }]),
-  }, (run, out) => {
-    assert.equal(run.status, 0, out);
-    assert.match(out, new RegExp(`DECLARED\\s+${GRAMMAR_ID}`));
-    assert.ok(out.includes(why));
-    assert.ok(out.includes(sha(MOVED_GRAMMAR)) && out.includes(sha(GRAMMAR)), "both addresses still print");
-    assert.doesNotMatch(out, /\d RED:|DRIFT|STALE/);
-  });
-});
-
-await test("RED: a row naming an earlier sha never covers a source that moved again", async () => {
-  await withTree({
-    [GRAMMAR_PATH]: MOVED_GRAMMAR,
-    "genesis/unbaked.json": declaration([{ source: GRAMMAR_PATH, sha256: sha("an earlier bundle"), why: "an earlier gap" }]),
+    "genesis/unbaked.json": declaration([{ source: GRAMMAR_PATH, sha256: sha(MOVED_GRAMMAR), why: "the next labelled bake carries it" }]),
   }, (run, out) => {
     assert.equal(run.status, 1, out);
     assert.match(out, new RegExp(`DRIFT\\s+${GRAMMAR_ID}`));
-    assert.match(out, /STALE DECLARATION/);
+    assert.match(out, /RETIRED\s+genesis\/unbaked\.json stands/);
+    assert.match(out, /node tools\/floor-gate\.mjs <ref>/);
+    assert.doesNotMatch(out, /DECLARED/);
   });
 });
 
-await test("RED: a declaration standing over a genesis that carries the source reads stale", async () => {
+await test("RED: a declaration standing over a genesis that carries every source reads RETIRED alone", async () => {
   await withTree({
     "genesis/unbaked.json": declaration([{ source: GRAMMAR_PATH, sha256: sha(GRAMMAR), why: "a note a bake forgot to delete" }]),
   }, (run, out) => {
     assert.equal(run.status, 1, out);
-    assert.match(out, /STALE DECLARATION/);
+    assert.match(out, /RETIRED\s+genesis\/unbaked\.json/);
     assert.doesNotMatch(out, /DRIFT/);
-  });
-});
-
-await test("RED: a row with no reason reads as no declaration, and the drift stays red", async () => {
-  await withTree({
-    [GRAMMAR_PATH]: MOVED_GRAMMAR,
-    "genesis/unbaked.json": JSON.stringify({ format: "lararium-genesis-unbaked", unbaked: [{ source: GRAMMAR_PATH, sha256: sha(MOVED_GRAMMAR) }] }),
-  }, (run, out) => {
-    assert.equal(run.status, 1, out);
-    assert.match(out, /does not read as a declaration/);
-    assert.match(out, new RegExp(`DRIFT\\s+${GRAMMAR_ID}`));
   });
 });
 
@@ -343,10 +320,9 @@ await test("RED: a CAS member that fails its own name reads red", async () => {
   });
 });
 
-await test("RED: a superseded blob left in the CAS reads red, and a declaration never covers it", async () => {
+await test("RED: a superseded blob left in the CAS reads red", async () => {
   await withTree({
     [`genesis/cas/${sha("superseded")}`]: "superseded",
-    "genesis/unbaked.json": declaration([{ source: `genesis/cas/${sha("superseded")}`, sha256: sha("superseded"), why: "kept on purpose" }]),
   }, (run, out) => {
     assert.equal(run.status, 1, out);
     assert.match(out, new RegExp(`CAS\\s+genesis/cas/${sha("superseded")} stands and the seed names no such blob`));

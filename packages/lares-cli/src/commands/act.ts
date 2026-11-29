@@ -160,10 +160,23 @@ export function actArgsOf(args: ParsedArgs, verb: string | null, params: Readonl
 }
 
 /**
+ * THE DOORS A HOST SEATS FROM ABOVE: a door whose runner needs what `commands/` may not import (the bin's dispatcher, which the
+ * status door's views run through) seats here from the bin at load, so the call door finds it by address with no import cycle.
+ */
+const SEATED_DOORS = new Map<string, HostDoor>();
+
+/** Seat (or replace) the host door one address answers through; the bin seats the status door, a test its own. */
+export function seatHostDoor(address: string, door: HostDoor): void {
+  SEATED_DOORS.set(address, door);
+}
+
+/**
  * THE HOST DOOR FOR AN ADDRESS, or null where the terminal runs none: each residency act through `cmdAct`, the draft pull
- * through `cmdDraft` (its `uri` the tiddler pulled).
+ * through `cmdDraft` (its `uri` the tiddler pulled), and any door the bin seated (`seatHostDoor`: the status door).
  */
 export function actHostDoor(address: string): HostDoor | null {
+  const seated = SEATED_DOORS.get(address);
+  if (seated !== undefined) return seated;
   const verb = RESIDENCY_ACTS[address];
   if (verb !== undefined) return { dry: DRY_WALKS.has(verb), run: async (args, params, carry) => await cmdAct(actArgsOf(args, verb, params, carry)) };
   if (address === DRAFT_PULL) {

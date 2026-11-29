@@ -22,7 +22,7 @@ import { toBlocks, toLabelHtml, toText, type Block } from "./recording-serialise
 import { mountCamera } from "./tw5-camera.js";
 import { registerActionReactors, makeTw5Deserializer } from "./action-handler.js";
 import { VerbTable, makeCallReactor, callHostNow, type VerbContext } from "./verb-dispatcher.js";
-import { callReaderOf, type MacroCallParse } from "./modules/call.js";
+import { callReaderOf, evaluatorOf, type EvaluatorWiki, type MacroCallParse } from "./modules/call.js";
 import { checkFilter, pageFilterAnswer, type FilterRow } from "./filter-page.js";
 import { filtersText, houseFilterWikiOf } from "./house-filters.js";
 
@@ -586,6 +586,8 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         const reactor = makeCallReactor(verbTable(ctx, msg.portId), {
           readerOf: () => callReaderOf($tw.wiki),
           parse: $tw.utils?.parseMacroInvocationAsTransclusion?.bind($tw.utils),
+          // Evaluates in this port's own engine wiki (`ctx.tw5.$tw.wiki`): its tiddlers and global macros, a root widget, no actions.
+          evaluator: evaluatorOf($tw.wiki as unknown as EvaluatorWiki, ($tw as unknown as { fakeDocument?: { createElement(tag: string): unknown } }).fakeDocument),
           now: callHostNow,
         });
         const sigil = subject.trimStart().startsWith("<<");

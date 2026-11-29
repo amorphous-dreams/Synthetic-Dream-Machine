@@ -2,21 +2,31 @@
 /**
  * launch-codex — the Codex seat's one launcher (mixed-model-swarm#/the-launch, #/the-seat-law).
  *
- *   node tools/launch-codex.mjs --seat-dir <dir> --model <slug> --effort <level> --mode build|lead|read|research [--worktree <dir>] [--dry-run] [--canary]
+ *   node tools/launch-codex.mjs --seat-dir <dir> --model <slug> --effort <level> --mode build|lead|read|research [--worktree <dir>] [--seat <pet>#<n>] [--dry-run] [--canary]
  *   node tools/launch-codex.mjs --check-canary --seat-dir <dir>
  *
- * One walled `codex exec`, after a preflight. The brief is `<seat-dir>/brief.md`; the hand-back lands in `final.md`
+ * One unwalled, marked `codex exec`, after a preflight. The brief is `<seat-dir>/brief.md`; the hand-back lands in `final.md`
  * (`-o`), the log in `run.log`, each attempt in `attempts.log`. The canon seat law or the lead law rides
  * the brief in place, replacing an earlier law. The seat sees only brief.md from a broker copy of the seat
  * directory, so the brief carries its inputs. The done-<uuid> marker signals completion and arrives last.
  *
- *   build    workspace-write in the worktree, network off, both tmp excludes, `-C <worktree> --add-dir <seat-dir>`
- *   lead     workspace-write in a scratch worktree, network off, no git dir; seat and lane root dirs added (git acts go through the broker)
- *   read     `-s read-only -C <seat-dir>`
- *   research workspace-write in the seat dir alone, networked, the only mode with `--search`
+ *   build    `-C <worktree>`
+ *   lead     `-C <worktree>` (a scratch worktree; git acts still go through the broker, by the lead law)
+ *   read     `-C <seat-dir>`
+ *   research `-C <seat-dir>`, the only mode with `--search`
  *
- * EVERY mode carries `-c approval_policy="never"`, so a step past the wall fails by name instead of being reviewed out
- * of the sandbox; no mode carries `--ephemeral`, so each seat keeps the rollout the spend tally counts.
+ * NO WALL (operator ruling 2026-11-29, "Approve no sandbox"; lar:///ha.ka.ba/kahua/memory/course/codex-seats-reach-the-doors
+ * road 2): every mode runs `-s danger-full-access` with no PID namespace around it, so a seat reaches the house doors
+ * (`lares get`, `lares msg`, the lares MCP server its passwd home's `~/.codex/config.toml` names) as every other spirit
+ * does. Codex offers network control only inside its own sandbox (`sandbox_workspace_write.network_access`), so no
+ * mode carries a network flag: each seat holds the network the host gives it.
+ * THE SEAT MARK rides first: `LARES_SEAT=<pet>#<n>` (`--seat`; `<lane>#1` by default) and `LARES_SEAT_MODEL=<slug>` stand
+ * in the seat's own environment AND in Codex's `shell_environment_policy.set`, so every shell the seat spawns carries
+ * them; the house's AI-seat readers (uds-peer, the CLI's harnessSeatMarked, the shim's host chain) read LARES_SEAT as
+ * a seat, so a hand verb inside still refuses it. `LARES_SUMMONED` carries the same name, so a bare `lares msg` lands
+ * on the seat's own stream. Codex hooks (the bench guard's PreToolUse adapter) read the mark from the same environment.
+ * EVERY mode carries `-c approval_policy="never"`, so a step a hook refuses fails by name instead of waiting on a review;
+ * no mode carries `--ephemeral`, so each seat keeps the rollout the spend tally counts.
  * PREFLIGHT refuses (exit 2, `SEAT-REFUSED: …`): a seat dir outside `<scratch>/<lane>/`, a missing brief, a model absent
  * from Codex's models cache, `gpt-6-sol`, a Codex pool line unreadable twice (never read as zero), a reported reached
  * limit (`rate_limit_reached_type`, `spend_control_reached`), an exhausted window, a build or lead seat on the main
@@ -32,8 +42,9 @@
  * preflight passes, and the lead ceiling bounds the step.
  * `--dry-run` runs the preflight and prints the argument array, spawns nothing and writes nothing.
  *
- * The Codex cache, auth and rollouts live under the PASSWD home (`os.userInfo().homedir`), never `$HOME`: a lead runs
- * under a scratch HOME. Every reader injects, so a test stands nothing. The tool never writes `~/.codex`.
+ * The Codex config, cache, auth and rollouts live under the PASSWD home (`os.userInfo().homedir`), never `$HOME`: a lead
+ * may run under a scratch HOME, and the seat's own HOME names the passwd home. Every reader injects, so a test stands
+ * nothing. The tool never writes `~/.codex`.
  */
 import { execFileSync, spawn as nodeSpawn } from "node:child_process";
 import { appendFileSync, closeSync, existsSync, readSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, rmdirSync, statSync, writeFileSync } from "node:fs";
@@ -44,7 +55,6 @@ import { fileURLToPath } from "node:url";
 import { leadStepBrief, peekStep, writeState } from "./lane-state.mjs";
 import { heldBytes } from "./held-dir.mjs";
 import { brokerRootPath, checkGrantedRoots, checkBrokerRoot, checkBrokerRootSize, ensureBrokerRoot, newSeatDir } from "./broker-root.mjs";
-import { HAVE_BWRAP } from "./seat-walls.mjs";
 import { treeSharedInodes } from "./module-inodes.mjs";
 import { copyBack, heldOver, moveAside, removeHeldContents, mkdirHeld, openHeldSync, openLogHeld, readHeld, writeHeld } from "./held-dir.mjs";
 import { globalStampPath, packageStampPath, sourceDigest, workspacePackageDirs } from "./stamp-build.mjs";
@@ -242,22 +252,35 @@ export async function watchSeat({ seatDir, pid, ceiling, mode, tokens, advanced 
 
 export function realHome() { return userInfo().homedir; }
 
-/** The argument array after `codex` and before the brief. */
-export function seatArgs({ mode, model, effort, seatDir, worktree, laneRoot, compactLimit }) {
+/** A seat name the house reads as a stream: `<pet>#<n>`, lowercase letters and digits, the pet hyphen-joined (stream-entries' STREAM_NAME). */
+const SEAT_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*#[a-z0-9]+$/;
+
+/** The seat's name: the one `--seat` names (refusing one the house cannot read as a stream), else `<lane>#1`, the lane lowercased and hyphen-joined. */
+export function seatName(named, lane) {
+  if (named !== undefined) {
+    if (!SEAT_NAME.test(named)) throw refuse(`--seat must read <pet>#<n> (lowercase letters and digits, the pet hyphen-joined), got "${named}"`);
+    return named;
+  }
+  const pet = String(lane ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "codex-seat";
+  return `${pet}#1`;
+}
+
+/** The marks a seat carries, by name: the seat (`LARES_SEAT`, which the house's seat readers read), its model, and its stream (`LARES_SUMMONED`, a bare `lares msg`'s default). */
+export function seatMarks(seat, model) {
+  return { LARES_SEAT: seat, LARES_SEAT_MODEL: model, LARES_SUMMONED: seat };
+}
+
+/** The argument array after `codex` and before the brief. `seat` names the seat's mark, set on every shell the seat spawns. */
+export function seatArgs({ mode, model, effort, seatDir, worktree, compactLimit, seat }) {
   if (!MODES.includes(mode)) throw new Error(`mode must be build, lead, read or research (got "${mode}")`);
-  const common = ["exec", "-m", model, "-c", `model_reasoning_effort=${effort}`, "-c", 'approval_policy="never"', "--skip-git-repo-check", "-o", join(seatDir, "final.md"), "-c", `model_auto_compact_token_limit=${compactLimit ?? COMPACT_LIMIT}`, "-c", `tool_output_token_limit=${TOOL_OUTPUT_LIMIT}`];
-  const tmpWall = ["-c", "sandbox_workspace_write.exclude_slash_tmp=true", "-c", "sandbox_workspace_write.exclude_tmpdir_env_var=true"];
-  if (mode === "build") {
-    if (!worktree) throw new Error("a builder needs its worktree");
-    return [...common, "-s", "workspace-write", ...tmpWall, "-c", "sandbox_workspace_write.network_access=false", "-C", worktree, "--add-dir", seatDir];
+  const marks = seat ? Object.entries(seatMarks(seat, model)).flatMap(([k, v]) => ["-c", `shell_environment_policy.set.${k}=${JSON.stringify(v)}`]) : [];
+  const common = ["exec", "-m", model, "-c", `model_reasoning_effort=${effort}`, "-c", 'approval_policy="never"', "--skip-git-repo-check", "-o", join(seatDir, "final.md"), "-c", `model_auto_compact_token_limit=${compactLimit ?? COMPACT_LIMIT}`, "-c", `tool_output_token_limit=${TOOL_OUTPUT_LIMIT}`, ...marks, "-s", "danger-full-access"];
+  if (mode === "build" || mode === "lead") {
+    if (!worktree) throw new Error(`a ${mode === "lead" ? "lead" : "builder"} needs its worktree`);
+    return [...common, "-C", worktree];
   }
-  if (mode === "lead") {
-    if (!worktree) throw new Error("a lead needs its worktree");
-    // A lead edits its worktree and asks the broker for every git act, so it holds NO git dir and no network flag: the model API rides the codex process itself, outside the sandbox (a read seat works the same way).
-    return [...common, "-s", "workspace-write", ...tmpWall, "-c", "sandbox_workspace_write.network_access=false", "-C", worktree, "--add-dir", seatDir, ...(laneRoot ? ["--add-dir", laneRoot] : [])];
-  }
-  if (mode === "research") return ["--search", ...common, "-s", "workspace-write", ...tmpWall, "-c", "sandbox_workspace_write.network_access=true", "-C", seatDir];
-  return [...common, "-s", "read-only", "-C", seatDir];
+  if (mode === "research") return ["--search", ...common, "-C", seatDir];
+  return [...common, "-C", seatDir];
 }
 
 /** Canary verdict from one rollout's lines: compaction signals, function calls and final token reading. */
@@ -509,7 +532,7 @@ export function preflight({ mode, model, seatDir, worktree, briefless }, readers
 
 function parse(argv) {
   const o = { dryRun: false };
-  const keys = { "--mode": "mode", "--model": "model", "--effort": "effort", "--seat-dir": "seatDir", "--worktree": "worktree", "--ceiling": "ceiling", "--marker": "marker", "--held-fd": "heldFd", "--home": "home", "--blind-ticks": "blindTicks", "--lane-fd": "laneFd", "--done-name": "doneName", "--bsd-path": "bsdPath", "--contain": "contain", "--lane-root": "laneRoot" };
+  const keys = { "--mode": "mode", "--model": "model", "--effort": "effort", "--seat-dir": "seatDir", "--worktree": "worktree", "--ceiling": "ceiling", "--marker": "marker", "--held-fd": "heldFd", "--home": "home", "--blind-ticks": "blindTicks", "--lane-fd": "laneFd", "--done-name": "doneName", "--bsd-path": "bsdPath", "--lane-root": "laneRoot", "--seat": "seat" };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--dry-run") o.dryRun = true;
     else if (argv[i] === "--supervise") o.supervise = true;
@@ -587,9 +610,8 @@ async function superviseInner(o, deps, st) {
   const marker = o.marker, before = new Set(JSON.parse(readHeld(held, "rollouts-before.json"))), home = o.home ?? realHome();
   const prompt = readHeld(held, "prompt.txt");
   const logFd = openLogHeld(held, "run.log");
-  // Inside a PID namespace (bwrap --unshare-pid): when the namespace's init dies, EVERY descendant dies with it, setsid or not, so the child's exit reads as the whole seat's end.
-  const command = o.contain ? ["/usr/bin/bwrap", ["--unshare-pid", "--die-with-parent", "--dev-bind", "/", "/", "--proc", "/proc", "codex", ...(o.rest ?? []), prompt]] : ["codex", [...(o.rest ?? []), prompt]];
-  const child = (deps.spawn ?? nodeSpawn)(command[0], command[1], { cwd: held.at(), env: o.env ?? process.env, detached: true, stdio: ["ignore", logFd, logFd] });
+  // No PID namespace (operator ruling 2026-11-29): the seat's process group is its whole reach, and the exit SIGKILLs that group.
+  const child = (deps.spawn ?? nodeSpawn)("codex", [...(o.rest ?? []), prompt], { cwd: held.at(), env: o.env ?? process.env, detached: true, stdio: ["ignore", logFd, logFd] });
   st.pgid = child.pid;
   let exited = false;
   // The moment the child's exit lands, its process group gets SIGKILL (ESRCH is fine): a descendant that outlives its parent dies here, before the pgid could be reused.
@@ -620,8 +642,8 @@ async function superviseInner(o, deps, st) {
   for (let i = 0; i < (deps.groupPolls ?? 50) && groupAlive(child.pid); i++) { try { hit(child.pid, "SIGKILL"); } catch { /* gone */ } await new Promise((r) => setTimeout(r, deps.pollMs ?? 100)); }
   if (groupAlive(child.pid)) { st.verdict = "unstopped"; return; }
   if (verdict === "unstopped") verdict = "forced";
-  // A containment command that fails before Codex runs (no rollout ever matched, a nonzero exit) is a setup failure, never a finished seat.
-  if (o.contain && st.exitCode !== 0 && !tail && verdict === "exited") verdict = "setup-failed";
+  // A codex that exits nonzero before any rollout matched (a bad config, a missing binary) is a setup failure, never a finished seat.
+  if (st.exitCode !== 0 && !tail && verdict === "exited") verdict = "setup-failed";
   st.verdict = verdict;
   // The hand-back: Codex's own outputs sit in the broker-owned directory; they reach the lane's seat dir only now, through its held handle.
   if (o.laneHeld) { try { copyBack(held, o.laneHeld, st.copied); } catch (error) { st.handbackError = String(error?.message ?? error); } }
@@ -630,7 +652,7 @@ async function superviseInner(o, deps, st) {
 function superviseMain(o) {
   const held = heldOver(Number(o.heldFd));
   const laneHeld = o.laneFd ? heldOver(Number(o.laneFd)) : undefined;
-  return superviseSeat({ held, laneHeld, doneName: o.doneName, bsdPath: o.bsdPath, contain: o.contain === "bwrap", marker: o.marker, home: o.home, ceiling: o.ceiling, mode: o.mode, rest: o.rest, blindTicks: o.blindTicks ? Number(o.blindTicks) : undefined }).then((v) => (["unstopped", "error", "setup-failed", "supervisor-error", "size-ceiling"].includes(v) ? 1 : 0), () => 1);
+  return superviseSeat({ held, laneHeld, doneName: o.doneName, bsdPath: o.bsdPath, marker: o.marker, home: o.home, ceiling: o.ceiling, mode: o.mode, rest: o.rest, blindTicks: o.blindTicks ? Number(o.blindTicks) : undefined }).then((v) => (["unstopped", "error", "setup-failed", "supervisor-error", "size-ceiling"].includes(v) ? 1 : 0), () => 1);
 }
 
 /** The launcher over injected readers, spawn and writers; returns the exit code. */
@@ -685,15 +707,15 @@ export function run(argv, { readers, spawn = nodeSpawn, log = console.log, err =
     guard(() => checkBrokerRoot(root, { realHome: homeReal, guarded }));
     const laneRoot = o.mode === "lead" ? (stepPlan?.laneRoot ?? dirname(seatDir)) : undefined;
     guard(() => checkGrantedRoots(scratchReal, [laneRoot]));
+    // THE MARK FIRST: the seat's name rides its argv (every shell it spawns) and its environment (codex itself, its hooks, its MCP servers).
+    const seat = seatName(o.seat, basename(laneDir));
     log(pool);
     for (const line of warnings) err(`!!!!! ${line} !!!!!`);
-    if (o.dryRun) { log(`DRY-RUN ${JSON.stringify(["codex", ...seatArgs({ ...o, seatDir: join(root, "seats", "seat-DRYRUN"), worktree, laneRoot, compactLimit: o.canary ? 50_000 : undefined }), "<brief>"])}`); return 0; }
-    // A live seat runs inside a PID namespace or does not run: without the wall the launch refuses by name.
-    if (!(readers.bwrap ?? HAVE_BWRAP)) throw refuse(`no wall available: refusing to launch the ${o.mode} seat in ${seatDir} uncontained (a descendant that leaves the process group would outlive it)`);
+    if (o.dryRun) { log(`DRY-RUN ${JSON.stringify(["codex", ...seatArgs({ ...o, seatDir: join(root, "seats", "seat-DRYRUN"), worktree, seat, compactLimit: o.canary ? 50_000 : undefined }), "<brief>"])}`); return 0; }
     guard(() => ensureBrokerRoot(root, { realHome: homeReal, guarded }));
     guard(() => checkBrokerRootSize(root, readers.maxGb));
     const bsdPath = guard(() => newSeatDir(root));
-    const args = seatArgs({ ...o, seatDir: bsdPath, worktree, laneRoot, compactLimit: o.canary ? 50_000 : undefined });
+    const args = seatArgs({ ...o, seatDir: bsdPath, worktree, seat, compactLimit: o.canary ? 50_000 : undefined });
     const doneName = `done-${randomUUID()}`;
     let held, bsd, launched = false;
     try {
@@ -721,7 +743,7 @@ export function run(argv, { readers, spawn = nodeSpawn, log = console.log, err =
       const brief = appendSeatLaw(guard(() => readHeld(held, "brief.md")), law, o.mode === "lead" ? "LEAD LAW" : "SEAT LAW");
       guard(() => writeHeld(held, "brief.md", brief));
       guard(() => writeHeld(held, "attempts.log", `attempt model=${o.model} effort=${o.effort} mode=${o.mode}\n`, "a"));
-      const env = { ...process.env, HOME: readers.realHome, TMPDIR: join(bsdPath, ".tmp"), TMPPREFIX: join(bsdPath, ".tmp", "zsh") };
+      const env = { ...process.env, ...seatMarks(seat, o.model), HOME: readers.realHome, TMPDIR: join(bsdPath, ".tmp"), TMPPREFIX: join(bsdPath, ".tmp", "zsh") };
       const snapshot = JSON.stringify(listRollouts(readers.realHome));
       const marker = `SEAT-MARKER ${randomUUID()}`;
       const tooLarge = argvPromptRefusal(`${marker}\n\n${brief}`);
@@ -733,10 +755,10 @@ export function run(argv, { readers, spawn = nodeSpawn, log = console.log, err =
         guard(() => writeHeld(h, "brief.md", brief));
       }
       // The supervisor is the seat's parent and spawns codex itself (see superviseSeat); it inherits the broker-owned directory as fd 3 and the lane's seat directory as fd 4 for the hand-back.
-      const supervisor = spawn(process.execPath, [fileURLToPath(import.meta.url), "--supervise", "--held-fd", "3", "--lane-fd", "4", "--done-name", doneName, "--bsd-path", bsdPath, "--contain", "bwrap", "--ceiling", String(ceiling), "--mode", o.mode, "--marker", marker, "--home", readers.realHome, ...(o.blindTicks ? ["--blind-ticks", String(o.blindTicks)] : []), "--", ...args], { cwd: bsd.at(), env, detached: true, stdio: ["ignore", "ignore", "ignore", bsd.fd, held.fd] });
+      const supervisor = spawn(process.execPath, [fileURLToPath(import.meta.url), "--supervise", "--held-fd", "3", "--lane-fd", "4", "--done-name", doneName, "--bsd-path", bsdPath, "--ceiling", String(ceiling), "--mode", o.mode, "--marker", marker, "--home", readers.realHome, ...(o.blindTicks ? ["--blind-ticks", String(o.blindTicks)] : []), "--", ...args], { cwd: bsd.at(), env, detached: true, stdio: ["ignore", "ignore", "ignore", bsd.fd, held.fd] });
       supervisor.unref?.();
       launched = true;
-      log(`SEAT-LAUNCHED ${seatDir} (${o.model} ${o.effort} ${o.mode}) pid ${supervisor.pid}; completion marker: ${join(seatDir, doneName)} (written last, carries the verdict; hand-back: final.md)`);
+      log(`SEAT-LAUNCHED ${seatDir} as ${seat} (${o.model} ${o.effort} ${o.mode}) pid ${supervisor.pid}; completion marker: ${join(seatDir, doneName)} (written last, carries the verdict; hand-back: final.md)`);
       return 0;
     } finally {
       held?.close(); bsd?.close(); laneHeld?.close();

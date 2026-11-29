@@ -5,7 +5,7 @@
  * each test reads the widget's half alone: what it sends, and what it lands.
  */
 import { describe, test, expect, beforeAll, afterEach } from "vitest";
-import { bootTestWiki, renderWikitext, wikiSkip, skipNote } from "./test-wiki.js";
+import { bootTestWiki, renderWikitext, wikiSkip, skipNote, GLOBAL_IMPORT } from "./test-wiki.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import { laresActOf, LARES_STATUS_DOOR } from "../src/modules/call.js";
 
@@ -71,6 +71,62 @@ describe.skipIf(wikiSkip)(`<$action-call> lands the door's answer as a tiddler${
     expect(html("<<~ lares get=`a` filter=`[tag[b]]`>>")).not.toContain("two act keys refuse");   // filter beside get shapes the get
     expect(html("<<~ lares>>")).toContain("lar-lares-status");
   });
+
+  test("the ~lares sigil's act= carries filter= as the word's plain arg, its button sending both", async () => {
+    const html = renderWikitext(e, "<<~ lares act=`watch` filter=`[tag[x]]`>>");
+    expect(html).not.toContain("two act keys refuse");
+    expect(html).toContain("lar-lares-call");
+    expect(renderWikitext(e, "<<~ lares act=`watch` get=`a`>>")).toContain("two act keys refuse");
+  });
+});
+
+// ── A CALL HOLDS A CALL (course/sigil-calls-nest): the ~lares button sends its sigil's own source ─────────────────────
+interface PressWidget { parseTreeNode?: { type?: string }; children?: PressWidget[]; render(parent: unknown, next: unknown): void; invokeActions(by: unknown, event: unknown): boolean }
+interface PressTw { wiki: { parseText(type: string, text: string): unknown; makeWidget(parser: unknown, options: unknown): PressWidget }; fakeDocument: { createElement(tag: string): unknown }; rootWidget: unknown }
+
+describe.skipIf(wikiSkip)(`the ~lares button sends the sigil it stands for${skipNote}`, () => {
+  let e: TW5Engine;
+  let real: Face | undefined;
+  const lares = (): { call: Face | undefined } => ((e.$tw as unknown as { lares: { call: Face | undefined } }).lares);
+  beforeAll(async () => { e = await bootTestWiki(); real = lares().call; }, 60_000);
+  afterEach(() => { lares().call = real; });
+
+  /** Render one sigil as a wiki would, press its one button, and hand back each call the button sent. */
+  const press = (sigil: string): Array<{ word: string; params: Record<string, unknown> }> => {
+    const asked: Array<{ word: string; params: Record<string, unknown> }> = [];
+    lares().call = (word, params = {}) => { asked.push({ word, params }); return new Promise(() => {}); };
+    const $tw = e.$tw as unknown as PressTw;
+    const root = $tw.wiki.makeWidget($tw.wiki.parseText("text/vnd.tiddlywiki", GLOBAL_IMPORT + sigil), { document: $tw.fakeDocument, parentWidget: $tw.rootWidget });
+    root.render($tw.fakeDocument.createElement("div"), null);
+    const find = (w: PressWidget): PressWidget | undefined => (w.parseTreeNode?.type === "button" ? w : (w.children ?? []).map(find).find((f) => f !== undefined));
+    const button = find(root);
+    expect(button, `${sigil} renders a button`).toBeDefined();
+    button!.invokeActions(button, {});
+    return asked;
+  };
+
+  test("RED: a nested act renders a call button showing its door call, never the status door", () => {
+    const html = renderWikitext(e, "<<~ lares act=<<~ lar engine.floor.pins act=`status`>> >>");
+    expect(html).toContain("lar-lares-call");
+    expect(html).not.toContain("lar-lares-status");
+    expect(html).toMatch(/<code class="lar-lar">lar engine\.floor\.pins act=`status`<\/code>/);
+  });
+
+  test("RED: the ~lar sigil renders its door call in place, the address and its params", () => {
+    expect(renderWikitext(e, "<<~ lar engine.filter.watches filter=`[tag[x]]`>>")).toContain('<code class="lar-lar">lar engine.filter.watches filter=`[tag[x]]`</code>');
+  });
+
+  test("RED: pressing a nested act's button sends the sigil's source text whole", () => {
+    const sigil = "<<~ lares act=<<~ lar engine.floor.pins act=`status`>> >>";
+    expect(press(sigil).map((a) => a.word)).toEqual([sigil]);
+  });
+
+  test("RED: pressing a flat act's button sends every key it carries, those the procedure never declares among them", () => {
+    const sigil = "<<~ lares act=`msg` stream=`skein#1` note=`hi` until=`lands`>>";
+    expect(press(sigil).map((a) => a.word)).toEqual([sigil]);
+    // CONTROL: a get still rides its button.
+    expect(press("<<~ lares get=`Room 4`>>").map((a) => a.word)).toEqual(["<<~ lares get=`Room 4`>>"]);
+  });
 });
 
 describe("laresActOf folds ~lares the way its button does", () => {
@@ -87,5 +143,27 @@ describe("laresActOf folds ~lares the way its button does", () => {
     expect(laresActOf({ aperture: "measure" })).toEqual({ word: LARES_STATUS_DOOR, params: { aperture: "measure" } });
     expect(() => laresActOf({ get: "a", put: "b" })).toThrow(/2 act keys/);
     expect(laresActOf({ get: "a", filter: "[tag[b]]" })).toEqual({ word: "get", params: { title: "a", filter: "[tag[b]]" } });
+  });
+  test("beside act=, filter rides the named word as a plain arg; a reserved key beside act= still refuses", () => {
+    expect(laresActOf({ act: "watch", filter: "[tag[x]]" })).toEqual({ word: "watch", params: { filter: "[tag[x]]" } });
+    expect(laresActOf({ act: "lar:///engine.filter.watches", filter: "[tag[x]]", until: "lands" })).toEqual({ word: "lar:///engine.filter.watches", params: { filter: "[tag[x]]", until: "lands" } });
+    expect(() => laresActOf({ act: "watch", get: "a" })).toThrow(/2 act keys \(get, act\)/);
+    expect(() => laresActOf({ get: "A", put: "B" })).toThrow(/2 act keys \(get, put\)/);
+  });
+});
+
+// ── ANY TW5 CALL NESTS (course/sigil-calls-nest): the VM's own call face evaluates in $tw.wiki ─────────────────────────
+describe.skipIf(wikiSkip)(`$tw.lares.call evaluates the sigil's TiddlyWiki values in its own wiki${skipNote}`, () => {
+  let e: TW5Engine;
+  beforeAll(async () => { e = await bootTestWiki(); }, 60_000);
+  test("RED: a filter value and a nested TiddlyWiki procedure evaluate before the plan reads; the plan names the evaluated title and door", async () => {
+    e.wiki.addTiddler({ title: "Room 4", text: "the fourth room" });
+    e.wiki.addTiddler({ title: "$:/test/calls-nest/face", tags: "$:/tags/Macro", text: "\\procedure watchdoor() engine.filter.watches\n" });
+    const call = (e.$tw as unknown as { lares: { call: Face } }).lares.call;
+    // The plan may bind or refuse on its own terms (the carrier rows this rig seats); what it never does is refuse the sigil.
+    const outcome = (sigil: string): Promise<string> => call(sigil).then((a) => JSON.stringify(a), (f: unknown) => String((f as Error).message));
+    expect(await outcome("<<~ lares get={{{ [[Room 4]] }}}>>")).not.toMatch(/sigil-malformed|no evaluator/);
+    expect(await outcome("<<~ lares act=<<watchdoor>> >>")).not.toMatch(/sigil-malformed|no evaluator/);
+    expect(await outcome("<<~ lares act=<<watchdoor>> >>")).toContain("engine.filter.watches");
   });
 });
