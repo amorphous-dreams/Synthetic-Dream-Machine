@@ -58,11 +58,11 @@ export const offererOf = (hand: boolean, instance: string | null): string | null
 /** A re-offer over a standing mandate lands only from its own offerer or a hand; null where it lands. */
 export function offerHeld(pet: string, standing: SpiritOffering | null, offeredBy: string): SpiritRefusal | null {
   if (standing === null || offeredBy === "hand" || (standing.offeredBy !== "" && standing.offeredBy === offeredBy)) return null;
-  return new SpiritRefusal("spirit-offer-held", `spirit-offer-held: ${standing.uri} holds a mandate ${standing.offeredBy === "" ? "no offerer names" : `${standing.offeredBy} offered`} (seq ${standing.seq}), and an offering carries no authority to replace another's; nothing landed. The same offerer offers again, or a person's hand at the terminal does: \`lares spirit ah ${pet} --offer --file <mandate>\``, 4);
+  return new SpiritRefusal("spirit-offer-held", `spirit-offer-held: ${standing.uri} holds a mandate ${standing.offeredBy === "" ? "no offerer names" : `${standing.offeredBy} offered`} (seq ${standing.seq}), and an offering carries no authority to replace another's; nothing landed. The same offerer offers again, or a person's hand at the terminal does: \`lares spirit ah ${pet} offer=true file=<mandate>\``, 4);
 }
 /** A damaged shelf: the refusal every instance's write and echo meets until its offerer offers again. */
 export const offeringDamaged = (pet: string, offering: SpiritOffering): SpiritRefusal =>
-  new SpiritRefusal("spirit-offering-damaged", `spirit-offering-damaged: ${offering.uri} holds a mandate whose stored hash disagrees with its words (seq ${offering.seq}${offering.offeredBy === "" ? "" : `, offered by ${offering.offeredBy}`}), so the gate holds closed; nothing landed. Its offerer (or a hand) offers again: \`lares spirit ah ${pet} --offer --file <mandate>\`, then each instance wakes and echoes`, 4);
+  new SpiritRefusal("spirit-offering-damaged", `spirit-offering-damaged: ${offering.uri} holds a mandate whose stored hash disagrees with its words (seq ${offering.seq}${offering.offeredBy === "" ? "" : `, offered by ${offering.offeredBy}`}), so the gate holds closed; nothing landed. Its offerer (or a hand) offers again: \`lares spirit ah ${pet} offer=true file=<mandate>\`, then each instance wakes and echoes`, 4);
 /** The write an offering lands over the shelf's fields read: the words, their hash, the pointer, the slice, and the next door-minted seq. */
 export function offeringWrite(was: Readonly<Record<string, string>>, pet: string, words: string, lane: string, grant: string, offeredBy: string): { text: string; fields: Record<string, string>; hash: string; seq: number } {
   const hash = sha256HexSync(words);
@@ -108,7 +108,7 @@ export function echoTurned(pet: string, sideFields: Readonly<Record<string, stri
   if (instance === null || answered === null) return null;
   const echoed = echoesOf(sideFields["echoes"]).find((e) => e.instance === instance)?.face ?? null;
   if (echoed === null || echoed === answered) return null;
-  return new SpiritRefusal("spirit-face-turned", `spirit-face-turned: ${pet}#${instance} echoed its mandate under h${echoed}, and h${answered} answered; nothing landed. Name the face: \`lares spirit ${verb} ${pet} … --instance ${instance} --face ${echoed}\``, 4);
+  return new SpiritRefusal("spirit-face-turned", `spirit-face-turned: ${pet}#${instance} echoed its mandate under h${echoed}, and h${answered} answered; nothing landed. Name the face: \`lares spirit ${verb} ${pet} … instance=${instance} face=${echoed}\``, 4);
 }
 /** Does this instance's echo of this mandate stand? */
 export const echoStands = (sideFields: Readonly<Record<string, string>>, instance: string, hash: string): boolean =>
@@ -132,7 +132,7 @@ export function mandateLines(pet: string, offering: SpiritOffering, instance: st
   const words = offering.text.length <= cut ? offering.text : `${offering.text.slice(0, cut)}\n… the mandate cut at ${cut} chars; read it whole: lares get title=${shq(offering.uri)} recipe=default`;
   const ask = echoed
     ? `This instance's echo stands (${pet}#${instance}).`
-    : `Echo it before any slot write: lares spirit ah ${pet} --echo ${offering.hash} --instance ${instance ?? "<id>"}`;
-  if (offering.damaged) return `${ALANA_DISPLAY} · DAMAGED: ${offering.uri} (seq ${offering.seq}${offering.offeredBy === "" ? "" : `, offered by ${offering.offeredBy}`}) holds a hash its words disagree with, so no instance's write lands until its offerer offers again: lares spirit ah ${pet} --offer --file <mandate>`;
+    : `Echo it before any slot write: lares spirit ah ${pet} echo=${offering.hash} instance=${instance ?? "<id>"}`;
+  if (offering.damaged) return `${ALANA_DISPLAY} · DAMAGED: ${offering.uri} (seq ${offering.seq}${offering.offeredBy === "" ? "" : `, offered by ${offering.offeredBy}`}) holds a hash its words disagree with, so no instance's write lands until its offerer offers again: lares spirit ah ${pet} offer=true file=<mandate>`;
   return `${ALANA_DISPLAY} · the mandate offered ${pet} (seq ${offering.seq}, offered by ${offering.offeredBy || "no one named"}; a nudge, no authority) · hash ${offering.hash}\nlane: ${offering.lane || "(none named)"} · grant: ${offering.grant || "(none named)"}\n${words}\n${ask}`;
 }

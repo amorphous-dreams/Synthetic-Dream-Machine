@@ -41,7 +41,7 @@ export function testimonyLines(rec: Pick<SpiritRecord, "base">, carry: SpiritCar
 /** Fit the wake's sections under the cap: the fixed lines whole, then #/open, then the attention unfold, each cut where it runs over. */
 export function omText(rec: Pick<SpiritRecord, "pet" | "uri" | "has">, parts: { open: string | null; testimony?: readonly string[]; attention?: string | null; lead?: string | null }, cap = OM_CAP_CHARS): string {
   const head = `Lares spirit om · ${rec.pet} (${rec.uri}): the card a waking instance reads first, before any summary.`;
-  const doors = `Read a slot whole: lares get title=${rec.uri} recipe=default slot='#/<name>' aperture=arc · true one: lares spirit ah ${rec.pet} --slot '#/<name>' --file <path> (or --add <line>) · fold: lares spirit hum ${rec.pet}`;
+  const doors = `Read a slot whole: lares get title=${rec.uri} recipe=default slot='#/<name>' aperture=arc · true one: lares spirit ah ${rec.pet} slot='#/<name>' file=<path> (or add=<line>) · fold: lares spirit hum ${rec.pet}`;
   const fixed = [parts.lead ?? null, head, rec.has, ...(parts.testimony ?? [])].flatMap((l) => (l === null ? [] : [l])).join("\n");
   let room = cap - fixed.length - doors.length - 4;
   const fit = (text: string | null | undefined, what: string): string | null => {

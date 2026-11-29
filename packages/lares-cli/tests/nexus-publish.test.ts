@@ -73,7 +73,7 @@ describe("lares nexus publish — the operator's own collection, apart from the 
   test("★ `publish plugins` with no --source refuses through usage, never genesis ★", async () => {
     expect(await cmdNexus(args(["publish", "plugins"], { json: false }))).toBe(2);
     const said = [...errs, ...logs].join("\n");
-    expect(said).toMatch(/--source/);
+    expect(said).toMatch(/source=/);
   });
 
   test("★ `publish plugins --source <dir>` READS the local offering source and builds nothing ★", async () => {
@@ -86,7 +86,7 @@ describe("lares nexus publish — the operator's own collection, apart from the 
     expect(said).toMatch(/local offering source/i);
   });
 
-  test("L-d: `publish plugins --source <dir> --json` in READ mode emits STRUCTURED JSON, never human prose", async () => {
+  test("L-d: `publish plugins --source <dir> json=true` in READ mode emits STRUCTURED JSON, never human prose", async () => {
     const source = offeringSourceDir(root);
     const out: string[] = [];
     const write = vi.spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => { out.push(String(chunk)); return true; });
@@ -138,7 +138,7 @@ describe("lares nexus publish — the operator's own collection, apart from the 
     expect(await verifyPluginOffering(offering)).toEqual({ ok: true });
   });
 
-  test("★ `--apply --json` emits the structured success boundary, without human-only prose ★", async () => {
+  test("★ `--apply json=true` emits the structured success boundary, without human-only prose ★", async () => {
     // Founding itself needs the genesis seed (the engine CID etc.) regardless of this door's own
     // source — that dependency is `vessel found`'s, not `nexus publish`'s (H3: publish reads a local
     // `--source`, never genesis, but SOMETHING must still found the vessel this test applies into).
@@ -232,7 +232,7 @@ describe("lares nexus publish under a pūlama — the terms line and the land of
     w.mockRestore();
     const payloads = out.join("").trim().split("\n").map((l) => JSON.parse(l) as { ok: boolean; error?: { code?: string; message?: string } });
     expect(payloads.map((p) => p.error?.code)).toEqual(["usage", "usage"]);
-    expect(payloads[0]?.error?.message).toMatch(/one of --apply, --terms or --land/);
+    expect(payloads[0]?.error?.message).toMatch(/one of apply=true, terms=true or land=/);
     expect(payloads[1]?.error?.message).toMatch(/signed nothing \(face-locked\)/);
   });
 });

@@ -23,7 +23,7 @@ const slotBlock = (slot: string, body: string): string => `<<~ ahu slot=\`${slot
 export function starterText(pet: string): string {
   return [
     `Lares spirit om · ${pet}: no record answers this pet name yet, so this instance names and writes its own shrine.`,
-    `Answer each slot's prompt below, then land the shrine once: lares spirit ah ${pet} --new --file - (it refuses where a record already stands).`,
+    `Answer each slot's prompt below, then land the shrine once: lares spirit ah ${pet} new=true file=- (it refuses where a record already stands).`,
     "",
     ...SHRINE_SLOTS.map(([slot, prompt]) => slotBlock(slot, prompt)),
   ].join("\n\n");

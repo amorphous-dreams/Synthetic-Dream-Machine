@@ -11,17 +11,17 @@
  * about itself until it carried a declaration of its own.
  *
  * Verbs:
- *   pin <url> [--reason <text>]   — never evict this bag from RAM
+ *   pin <url> [reason=<text>]   — never evict this bag from RAM
  *   unpin <url>                   — remove the cooling exemption (bag rejoins the LRU sweep)
  *   stats                         — pinned / wela / anu residency snapshot
  *   register-cold <url>           — mark URL as known-but-not-loaded (the oracle entry alone)
  *   compact <url>                 — DXOS-style snapshot-restart; bounds history
- *   cas [--all] [--fetch <cid>] [--pin <cid>] [--release <cid>] [--sweep [--dry-run]]
+ *   cas [all=true] [fetch=<cid>] [pin=<cid>] [release=<cid>] [sweep=true [dry-run=true]]
  *                                 — the cid/ CAS tier: blobs · referenced · unreferenced · bytes; fetch · pin · release · sweep
  *   show                          — every bag: declared tier + home, and whether it sits where it belongs
  *   show <bag>                    — one bag's declaration, resolved on this vessel
- *   declare <bag> --tier --home   — write/amend the declaration (moves no bytes)
- *   home <bag> --to <home> --approve  — MOVE the bytes and re-anchor the declaration together
+ *   declare <bag> tier= home=   — write/amend the declaration (moves no bytes)
+ *   home <bag> to=<home> approve=true  — MOVE the bytes and re-anchor the declaration together
  *   repo <list|add|drop>          — the repo registry; bags name IDs, never paths
  */
 
@@ -58,7 +58,7 @@ export async function cmdBagCompact(args: ParsedArgs): Promise<number> {
     // UDS fast path, WS fallback (the lares↔lararium binding).
     r = await runVerb("bag-compact", { bagUrl }, did, { timeoutMs: 30_000 });
   } catch (err) {
-    // M3′: told apart by the error's own TYPE — a LOCAL WAIT ENDING (the write door `watch --apply`
+    // M3′: told apart by the error's own TYPE — a LOCAL WAIT ENDING (the write door `watch apply=true`
     // uses this verb through) is not an absent daemon.
     const f = verbFailure(err);
     console.error(`lares bag: ${f.message}`);
@@ -100,18 +100,17 @@ const SUBCOMMANDS: Readonly<Record<string, { handler: BagSubcommand }>> = {
 /** Every verb the bag door answers (`help` prints this table). */
 export const BAG_VERBS: readonly string[] = ["help", ...Object.keys(SUBCOMMANDS)];
 
-/** The door's lines, drawn from the carriers `lares bag --help` prints; `lares bag help` and a refusal print the same. */
+/** The door's lines, drawn from the carriers `lares help bag` prints; `lares bag help` and a refusal print the same. */
 function printBagHelp(out: (line: string) => void): void {
   for (const line of helpLines("bag")) out(line);
 }
 
 export async function cmdBag(args: ParsedArgs): Promise<number> {
   const verb = args.positional[0];
-  if (!verb || verb === "help" || args.flags["help"]) {
+  if (!verb || verb === "help") {
     printBagHelp((line) => console.log(line));
     return verb ? 0 : 2;
   }
-  // The dispatcher's one MOVED table answers `bag pin`, `bag list` and kin before this door runs.
   const entry = SUBCOMMANDS[verb];
   if (!entry) {
     console.error(`lares bag: unknown verb "${verb}"`);

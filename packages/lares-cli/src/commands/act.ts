@@ -1,7 +1,6 @@
 /**
- * The residency acts' HOST DOOR — the terminal runs it once the vessel's `call` binds the act by its address
- * (comms-ux-enacts landing 9: the three acts fold into one `act`). `lares act lar:///carriage.record.adds title=… from=… to=…`
- * (and `lares lar:///carriage.record.adds …`) rides the call door; the vessel resolves the address through the caller's stack,
+ * The residency acts' HOST DOOR — the terminal runs it once the vessel's `call` binds the act by its address.
+ * `lares lar:///carriage.record.adds title=… from=… to=…` rides the call door; the vessel resolves the address through the caller's stack,
  * binds the params against the carrier's live `#/takes`, and answers `handler/host` with the bound params, which this door runs:
  * it reads host files (a LOAD's carriers), asks y/N at a terminal (`yes=true` names the intent off one), and submits the act.
  * A `mu=pentacle` call reaches it because each residency carrier's cli row names `dry/walks`; the island previews and commits nothing.
@@ -14,26 +13,26 @@
  * (`positional: [VERB]`, options and flags):
  *
  *   REPACK
- *     --source <file>   the disk bundle (.json / .multids) whose pack the island collects
- *     --from <bag>      the bag holding the pack's members (their aside provenance)
- *     --out <file>      (optional) where the re-rendered bundle lands; defaults to --source
+ *     source=<file>   the disk bundle (.json / .multids) whose pack the island collects
+ *     from=<bag>      the bag holding the pack's members (their aside provenance)
+ *     out=<file>      (optional) where the re-rendered bundle lands; defaults to source=
  *
  *   ADD / COPY / MOVE
- *     --title <t>       tiddler title (Work-level identity)
- *     --from <bag>      source bag URI
- *     --to <bag>        destination bag URI
- *     --change-id <id>  (optional) explicit change-id; defaults to newChangeId()
+ *     title=<t>       tiddler title (Work-level identity)
+ *     from=<bag>      source bag URI
+ *     to=<bag>        destination bag URI
+ *     change-id=<id>  (optional) explicit change-id; defaults to newChangeId()
  *
  *   CLEAR / DROP
- *     --bag <bag>       target bag URI
+ *     bag=<bag>       target bag URI
  *
  *   LOAD
- *     --source-uri <u>  external content source (https://... etc.)
- *     --to <bag>        destination bag URI
- *     --change-id <id>  (optional) explicit change-id; defaults to newChangeId()
+ *     source-uri=<u>  external content source (https://... etc.)
+ *     to=<bag>        destination bag URI
+ *     change-id=<id>  (optional) explicit change-id; defaults to newChangeId()
  *
- * Common flags:
- *   --yes             skip confirmation prompt
+ * Common params:
+ *   yes=true        skip confirmation prompt
  *
  * Each invocation submits a verb-tiddler to the daemon vessel; the wiki island's
  * action-handler family executes the residency mutation wrapped in
@@ -64,7 +63,6 @@ import { verbFailure, refusalCode, refusalHint } from "../verb-call.js";
 import { emit, wantsJson, exitFor } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { cmdDraft } from "./draft.js";
-import { helpLines } from "../command-help.js";
 
 /**
  * A receipt's `done`/`error` reads exactly like `runVerb`'s own resolved result — build that shape
@@ -125,6 +123,9 @@ export const RESIDENCY_ACTS: Readonly<Record<string, string>> = Object.freeze({
   "lar:///carriage.bundle.repacks": "REPACK",
 });
 
+/** The line a residency act's words lead with: `lares` and the act's address (the verb itself where no address names it). */
+const said = (verb: string): string => `lares ${Object.keys(RESIDENCY_ACTS).find((a) => RESIDENCY_ACTS[a] === verb) ?? verb}`;
+
 /** The draft pull's address: the door pulls a lower-bag tiddler into a writable draft. */
 export const DRAFT_PULL = "lar:///carriage.draft.pulls";
 
@@ -178,9 +179,10 @@ export function actHostDoor(address: string): HostDoor | null {
   return null;
 }
 
-/** A refusal that names no usage of its own ends with the act's call shape, drawn from the carriers. */
+/** A refusal that names no usage of its own ends with the residency acts' call shape: each rides by its address. */
 function printUsage(): void {
-  for (const line of helpLines("act")) console.error(line);
+  console.error("usage: lares <address> name=value…  (lares help <address> reads one)");
+  for (const address of Object.keys(RESIDENCY_ACTS)) console.error(`  lares ${address}`);
 }
 
 /**
@@ -206,7 +208,7 @@ async function actRepack(args: ParsedArgs): Promise<number> {
   if (!source || !fromBag) { printUsage(); return 2; }
   // REPACK WRITES THE BUNDLE: it walks no dry path, so a preview asked of it refuses before anything reads or writes.
   if (args.flags["dry-run"] === true) {
-    emit(args, { ok: false, error: { code: "mu-cell-empty", message: "lar:///carriage.bundle.repacks walks no dry path; the plain call writes the bundle" }, human: () => console.error("lares act lar:///carriage.bundle.repacks: walks no dry path; the plain call writes the bundle") });
+    emit(args, { ok: false, error: { code: "mu-cell-empty", message: "lar:///carriage.bundle.repacks walks no dry path; the plain call writes the bundle" }, human: () => console.error("lares lar:///carriage.bundle.repacks: walks no dry path; the plain call writes the bundle") });
     return exitFor("usage");
   }
   const out = args.options["out"] ?? source;
@@ -217,7 +219,7 @@ async function actRepack(args: ParsedArgs): Promise<number> {
   const sited = fileToUriForSource(root, source, { bags: larBagsDir(), wikis: larWikisDir(), ...projectionsDirs() })(root, source);
   const uri = typeof sited === "string" ? sited : null;
   if (!uri || !uri.startsWith("lar:///")) {
-    emit(args, { ok: false, error: { code: "usage", message: `no address derivation for "${source}" (outside bags//wikis/, or rootless)` }, human: () => console.error(`lares act REPACK: no address derivation for "${source}"`) });
+    emit(args, { ok: false, error: { code: "usage", message: `no address derivation for "${source}" (outside bags//wikis/, or rootless)` }, human: () => console.error(`${said("REPACK")}: no address derivation for "${source}"`) });
     return exitFor("usage");
   }
   const packPath = uri.slice("lar:///".length) + extname(source);
@@ -225,7 +227,7 @@ async function actRepack(args: ParsedArgs): Promise<number> {
   let did: string;
   try { did = await vesselDid(); } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    emit(args, { ok: false, error: { code: "not-found", message: msg }, human: () => console.error(`lares act REPACK: ${msg}`) });
+    emit(args, { ok: false, error: { code: "not-found", message: msg }, human: () => console.error(`${said("REPACK")}: ${msg}`) });
     return exitFor("not-found");
   }
 
@@ -258,18 +260,18 @@ async function actRepack(args: ParsedArgs): Promise<number> {
       } else {
         if (receipt?.state === "abandoned") {
           const hint = refusalHint("request-abandoned", undefined)!;
-          emit(args, { ok: false, requestId: repackRequestId, error: { code: "request-abandoned", message: msg, hint }, human: () => { console.error(`lares act REPACK: request abandoned. Read it back: \`lares vessel request ${repackRequestId}\`.`); console.error(`  ${hint}`); } });
+          emit(args, { ok: false, requestId: repackRequestId, error: { code: "request-abandoned", message: msg, hint }, human: () => { console.error(`${said("REPACK")}: request abandoned. Read it back: \`lares vessel request ${repackRequestId}\`.`); console.error(`  ${hint}`); } });
           return exitFor("request-abandoned");
         }
         const hint = `this process stopped waiting after the daemon answered; a short read found no receipt yet for THIS attempt's own request id (${repackRequestId}) — check it with \`lares vessel request ${repackRequestId}\`. REPACK reads and carries no effect key — re-running it is always safe, since there is nothing it could re-land twice.`;
-        emit(args, { ok: false, requestId: repackRequestId, error: { code: "outcome-unknown", message: msg, hint }, human: () => { console.error(`lares act REPACK: outcome unknown. Read it back: \`lares vessel request ${repackRequestId}\`.`); console.error(`  ${hint}`); } });
+        emit(args, { ok: false, requestId: repackRequestId, error: { code: "outcome-unknown", message: msg, hint }, human: () => { console.error(`${said("REPACK")}: outcome unknown. Read it back: \`lares vessel request ${repackRequestId}\`.`); console.error(`  ${hint}`); } });
         return exitFor("outcome-unknown");
       }
     } else {
       // M3′: told apart by the error's own TYPE — a genuinely absent daemon is the ONE fault this
       // standing hint cures; anything else (a transport-level verb-error) keeps its own words.
       const f = verbFailure(err);
-      emit(args, { ok: false, error: { code: f.code, message: f.message, ...(f.hint !== undefined ? { hint: f.hint } : {}) }, human: () => { console.error(`lares act REPACK: ${f.message}`); if (f.hint !== undefined) console.error(`  ${f.hint}`); } });
+      emit(args, { ok: false, error: { code: f.code, message: f.message, ...(f.hint !== undefined ? { hint: f.hint } : {}) }, human: () => { console.error(`${said("REPACK")}: ${f.message}`); if (f.hint !== undefined) console.error(`  ${f.hint}`); } });
       return exitFor(f.code);
     }
   }
@@ -314,12 +316,12 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
   if (!verbRaw) { printUsage(); return 2; }
   if (verbRaw === "REPACK") return await actRepack(args);
   if (!isActionVerb(verbRaw)) {
-    console.error(`lares act: "${verbRaw}" names no ACTION verb`);
+    console.error(`lares: "${verbRaw}" names no residency act`);
     printUsage();
     return 2;
   }
   if (verbRaw === "INGEST") {
-    console.error("lares act INGEST: the ingest gesture carries hashes the act surface does not — use `lares ingest --source <dir> --to <bag>`");
+    console.error("lares: INGEST carries hashes no residency act carries — use `lares ingest source=<dir> to=<bag>`");
     return 2;
   }
   const verb = verbRaw;
@@ -330,7 +332,7 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
   // `changeId` is EVERY verb's own CHANGE nonce (H7/M10) — the identity of the logical change an
   // operator intends, told apart from `requestId` (a fresh dispatch attempt) below. ADD/COPY/MOVE
   // and LOAD already ride it on the wire as part of `actionArgs` (it names which Work moves where);
-  // CLEAR/DROP/CREATE have no such content to distinguish one change from the next, so `--change-id`
+  // CLEAR/DROP/CREATE have no such content to distinguish one change from the next, so `change-id=`
   // rides CLI-side only, folded into the effect key's own nonce — it never reaches the wire args
   // (no mesh change). `nonce` is that fold: `""` for a verb whose wire args already carry the
   // change's identity (a re-send of identical args IS a re-send of the identical change, so the
@@ -344,18 +346,18 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
     const fromBag  = args.options["from"];
     const toBag    = args.options["to"];
     changeId = args.options["change-id"] ?? newChangeId();
-    // A MOVE naming --from and --to and no --title promotes the WHOLE source layer (every live title) in one act.
+    // A MOVE naming from= and to= and no title= promotes the WHOLE source layer (every live title) in one act.
     const layerMove = verb === "MOVE" && !title && !!fromBag && !!toBag;
     if (!layerMove && (!title || !fromBag || (verb !== "MOVE" && !toBag))) {
-      console.error(verb === "MOVE" ? "lares act lar:///carriage.bag.moves: title=, from= and to= (or from= and to= alone to move the whole layer) required" : `lares act ${verb}: title=, from= and to= all required`);
+      console.error(verb === "MOVE" ? "lares lar:///carriage.bag.moves: title=, from= and to= (or from= and to= alone to move the whole layer) required" : `${said(verb)}: title=, from= and to= all required`);
       return 2;
     }
     if (layerMove && args.flags["shadow"]) {
-      console.error("lares act lar:///carriage.bag.moves: shadow=true names one tombstoned title; a layer move names none");
+      console.error("lares lar:///carriage.bag.moves: shadow=true names one tombstoned title; a layer move names none");
       return 2;
     }
     if (verb !== "MOVE" && args.flags["shadow"]) {
-      console.error(`lares act ${verb}: shadow=true rides a MOVE of a tombstone alone (lar:///carriage.bag.moves)`);
+      console.error(`${said(verb)}: shadow=true rides a MOVE of a tombstone alone (lar:///carriage.bag.moves)`);
       return 2;
     }
     if (verb === "MOVE" && !toBag && title) {
@@ -364,14 +366,14 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
         const where = await runVerb("where", { tiddler: title }, did);
         const holders = ((summaryOutput(where)?.["bags"] ?? []) as string[]);
         if (holders.includes(fromBag)) {
-          console.error("lares act lar:///carriage.bag.moves: title=, from= and to= all required");
+          console.error("lares lar:///carriage.bag.moves: title=, from= and to= all required");
           return 2;
         }
         console.log("bags holding the title:");
         for (const bag of holders.filter((candidate) => candidate !== fromBag)) console.log(bag);
         console.log("name the bag where the delete takes place with to=<bag>");
       } catch (err) {
-        console.error(`lares act MOVE: could not read the bags holding ${title}: ${err instanceof Error ? err.message : String(err)}`);
+        console.error(`${said("MOVE")}: could not read the bags holding ${title}: ${err instanceof Error ? err.message : String(err)}`);
         return 4;
       }
       return 2;
@@ -384,7 +386,7 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
   } else if (isBagVerb(verb)) {
     const bag = args.options["bag"];
     if (!bag) {
-      console.error(`lares act ${verb}: bag= required`);
+      console.error(`${said(verb)}: bag= required`);
       return 2;
     }
     changeId = args.options["change-id"] ?? newChangeId();
@@ -393,16 +395,16 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
   } else if (verb === "CREATE") {
     const bag = args.options["bag"];
     if (!bag) {
-      console.error(`lares act lar:///carriage.bag.creates: bag= required`);
+      console.error(`lares lar:///carriage.bag.creates: bag= required`);
       return 2;
     }
-    // `--plane <catalog|oracle>` names the target oracle plane: catalog = the private user/household
+    // `plane=<catalog|oracle>` names the target oracle plane: catalog = the private user/household
     // plane (default), oracle = the system/temple plane. The three-plane model's public plane
     // (crossroads) is not yet a live `act` target; it joins this set when the public plane wires in.
     // An unrecognized value errors rather than silently coercing to catalog (a typo would mis-place the bag).
     const planeOpt = args.options["plane"];
     if (planeOpt !== undefined && planeOpt !== "catalog" && planeOpt !== "oracle") {
-      console.error(`lares act lar:///carriage.bag.creates: plane= takes "catalog" or "oracle" (got "${planeOpt}")`);
+      console.error(`lares lar:///carriage.bag.creates: plane= takes "catalog" or "oracle" (got "${planeOpt}")`);
       return 2;
     }
     const plane = planeOpt === "oracle" ? "oracle" : "catalog";
@@ -419,7 +421,7 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
     const toBag     = args.options["to"];
     changeId = args.options["change-id"] ?? newChangeId();
     if (!sourceUri || !toBag) {
-      console.error(`lares act lar:///carriage.bag.loads: source-uri= and to= required`);
+      console.error(`lares lar:///carriage.bag.loads: source-uri= and to= required`);
       return 2;
     }
     actionArgs["source-uri"] = sourceUri;
@@ -457,7 +459,7 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
         .map((f) => { const r = readCarrierText(f); return { f, text: r.text, binary: r.binary }; })
         .filter(({ f, text }) => {
           if (text.trim().length === 0) {
-            console.error(`lares act LOAD: skipping empty file "${f}" — no content to land`);
+            console.error(`${said("LOAD")}: skipping empty file "${f}" — no content to land`);
             return false;
           }
           return true;
@@ -488,11 +490,11 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
     } catch {
       // Honesty at the gesture: a non-resolving local path probably means a
       // typo — the island will refuse a carrier-less LOAD loudly either way.
-      console.error(`lares act LOAD: "${sourceUri}" does not resolve locally — sending provenance-only LOAD (no carriers)`);
+      console.error(`${said("LOAD")}: "${sourceUri}" does not resolve locally — sending provenance-only LOAD (no carriers)`);
     }
   }
 
-  // --dry-run / preview: capture the projected effect, commit nothing. Rides the
+  // dry-run=true / preview: capture the projected effect, commit nothing. Rides the
   // raw args; the island reactor reads it and runs the verb through a capturing access.
   if (args.flags["dry-run"]) actionArgs["dry-run"] = true;
 
@@ -503,12 +505,12 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
     did = await vesselDid();
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    emit(args, { ok: false, error: { code: "not-found", message: msg }, human: () => console.error(`lares act: ${msg}`) });
+    emit(args, { ok: false, error: { code: "not-found", message: msg }, human: () => console.error(`${said(verb)}: ${msg}`) });
     return exitFor("not-found");
   }
 
-  // ── Confirm (HUMAN/TTY path only; agents carry --yes) ─────────────────
-  // An agent (JSON / off-TTY) cannot answer y/N — it MUST carry intent via --yes;
+  // ── Confirm (HUMAN/TTY path only; agents carry yes=true) ─────────────────
+  // An agent (JSON / off-TTY) cannot answer y/N — it MUST carry intent via yes=true;
   // refusing the prompt keeps the surface non-interactive for unattended actors.
   if (!args.flags["yes"] && !args.flags["dry-run"]) {
     if (wantsJson(args)) {
@@ -538,9 +540,9 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
   // subject names the bag the change lands in; re-issuing the SAME logical change
   // (same change-id + verb + target) collapses to one requestId, and the
   // dispatcher's outcome-keyed dedup then gives exactly-once EFFECT. A fresh
-  // change-id (the --change-id default) means a genuinely distinct change → runs.
+  // change-id (the change-id= default) means a genuinely distinct change → runs.
   const subject   = String(actionArgs["to-bag"] ?? actionArgs["bag"] ?? "");
-  // An explicit --in-wiki ask uses the active wiki. A slot act without that ask
+  // An explicit in-wiki=true ask uses the active wiki. A slot act without that ask
   // reaches the named wiki; other acts use the daemon's reach.
   // The daemon wiki stands on the daemon's own reach, never a wiki island, so its slots route nowhere.
   const slot = (bag: string): boolean => /^lar:\/\/\/ha\.ka\.ba\/wikis\/[^/]+\/(?:temp|draft|personal|working)$/.test(bag) && wikiSlugOfBag(bag) !== "daemon";
@@ -559,7 +561,7 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
   // D1 P2.5 iter 4 commit 4): `requestId` mints a FRESH nonce per attempt, so a retry after an
   // abandoned/unknown outcome actually dispatches again rather than reusing an id this
   // vessel may have already settled forever (the livelock H4 first named for LOAD applies equally
-  // to a reused `--change-id` on ADD/COPY/MOVE, or a reused `--bag` on CLEAR/DROP/CREATE — any
+  // to a reused `change-id=` on ADD/COPY/MOVE, or a reused `bag=` on CLEAR/DROP/CREATE — any
   // content-addressed id, reused across an identical retry a frozen vessel invites, could never
   // again win "run" once this vessel had recorded it abandoned). `effectKey` still rides every
   // attempt, so the daemon's own effect index answers a repeat attempt that DID land with the
@@ -603,21 +605,21 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
         const hint = refusalHint("request-abandoned", changeId)!;
         emit(args, {
           ok: false, requestId, error: { code: "request-abandoned", message: msg, hint },
-          human: () => { console.error(`lares act: request abandoned. Read it back: \`lares vessel request ${requestId}\`.`); console.error(`  ${hint}`); },
+          human: () => { console.error(`${said(verb)}: request abandoned. Read it back: \`lares vessel request ${requestId}\`.`); console.error(`  ${hint}`); },
           data: { changeId },
         });
         return exitFor("request-abandoned");
       } else {
         // THE HINT MUST NEVER PROMISE WHAT THE SPLIT ID DOES NOT DO (H4, E1),
-        // AND MUST NEVER CALL A FLAGLESS RE-RUN "SAFE" (M10) — a re-run that omits `--change-id`
+        // AND MUST NEVER CALL A FLAGLESS RE-RUN "SAFE" (M10) — a re-run that omits `change-id=`
         // mints a NEW change, which is exactly the double-run this hint exists to prevent. requestId
         // is a FRESH nonce every verb's own attempt alone owns — re-running never reads IT back
         // (a fresh attempt mints its own) — so the hint names the EXACT gesture that keeps this a
-        // retry rather than a new change: reuse `--change-id`.
+        // retry rather than a new change: reuse `change-id=`.
         const hint = `this process stopped waiting after ${timeoutMs}ms (budgeted for ${carrierCount} carrier(s)${verb === "LOAD" ? " — a LOAD budgets 10s + 400ms per carrier" : ""}) and a ${READBACK_MS}ms read found no receipt yet for THIS attempt's own request id (${requestId}) — check it with \`lares vessel request ${requestId}\`. Re-run with \`change-id=${changeId}\`: if this attempt landed, the effect index answers it without running twice; a re-run WITHOUT it is a NEW change. The outcome, once written, lives at ${OUTCOME_URI_PREFIX}${requestId}.`;
         emit(args, {
           ok: false, requestId, error: { code: "outcome-unknown", message: msg, hint },
-          human: () => { console.error(`lares act: outcome unknown. Read it back: \`lares vessel request ${requestId}\`.`); console.error(`  ${hint}`); },
+          human: () => { console.error(`${said(verb)}: outcome unknown. Read it back: \`lares vessel request ${requestId}\`.`); console.error(`  ${hint}`); },
           data: { changeId },
         });
         return exitFor("outcome-unknown");
@@ -628,7 +630,7 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
       const f = verbFailure(err);
       emit(args, {
         ok: false, error: { code: f.code, message: f.message, ...(f.hint !== undefined ? { hint: f.hint } : {}) },
-        human: () => { console.error(`lares act: ${f.message}`); if (f.hint !== undefined) console.error(`  ${f.hint}`); },
+        human: () => { console.error(`${said(verb)}: ${f.message}`); if (f.hint !== undefined) console.error(`  ${f.hint}`); },
         data: { changeId },
       });
       return exitFor(f.code);

@@ -1,5 +1,5 @@
 /**
- * receipt-cmd.test.ts — M14: `lares vessel request <requestId>` and `lares vessel request <requestId> --cancel`, the two
+ * receipt-cmd.test.ts — M14: `lares vessel request <requestId>` and `lares vessel request <requestId> cancel=true`, the two
  * doors every `outcome-unknown` / `request-abandoned` message tells an operator to walk through.
  * Before this, `cancelRequest` had no caller anywhere in the CLI and no door read a request id back.
  *
@@ -57,7 +57,7 @@ async function standStub(answer: unknown): Promise<string> {
 }
 
 function jsonArgs(positional: string[]): ReturnType<typeof parseArgs> {
-  return parseArgs(["receipt", ...positional, "--json"]);
+  return parseArgs(["receipt", ...positional, "json=true"]);
 }
 
 function captured(): { lines: string[]; restore: () => void } {
@@ -137,17 +137,17 @@ describe("lares vessel request <requestId> (M14)", () => {
     const payload = JSON.parse(cap.lines.join("")) as { ok: boolean; error: { code: string; hint?: string } };
     expect(payload.ok).toBe(false);
     expect(payload.error.code).toBe("daemon-unreachable");
-    expect(payload.error.hint).toMatch(/vessel stand --foreground/);
+    expect(payload.error.hint).toMatch(/vessel stand foreground=true/);
     expect(code).not.toBe(0);
   });
 });
 
-describe("lares vessel request <requestId> --cancel (M14 + M8 — the OPERATOR's own explicit withdrawal)", () => {
+describe("lares vessel request <requestId> cancel=true (M14 + M8 — the OPERATOR's own explicit withdrawal)", () => {
   /** Run the cancel door against a stub vessel that answers `answer`; the JSON it printed and its exit code. */
   async function cancelAgainst(answer: Record<string, unknown>): Promise<{ payload: { ok: boolean; data: Record<string, unknown>; error?: { code: string; message: string; hint?: string } }; code: number }> {
     await standStub(answer);
     const cap = captured();
-    const code = await cmdCancel(parseArgs(["cancel", String(answer["requestId"]), "--json"]));
+    const code = await cmdCancel(parseArgs(["cancel", String(answer["requestId"]), "json=true"]));
     cap.restore();
     return { payload: JSON.parse(cap.lines.join("")), code };
   }
@@ -220,16 +220,16 @@ describe("lares vessel request <requestId> --cancel (M14 + M8 — the OPERATOR's
   });
 
   test("usage: no requestId given → exit 2", async () => {
-    const code = await cmdCancel(parseArgs(["cancel", "--json"]));
+    const code = await cmdCancel(parseArgs(["cancel", "json=true"]));
     expect(code).toBe(2);
   });
 });
 
-describe("lares vessel request <requestId> [--cancel] — one door, the withdrawal only by the flag", () => {
+describe("lares vessel request <requestId> [cancel=true] — one door, the withdrawal only by the flag", () => {
   test("★ without --cancel the door READS: nothing is withdrawn ★", async () => {
     await standStub({ requestId: "req-r1", state: "committed" });
     const cap = captured();
-    const code = await cmdRequest(parseArgs(["request", "req-r1", "--json"]));
+    const code = await cmdRequest(parseArgs(["request", "req-r1", "json=true"]));
     cap.restore();
     const payload = JSON.parse(cap.lines.join("")) as { ok: boolean; data: Record<string, unknown> };
     expect(payload.ok).toBe(true);
@@ -240,14 +240,14 @@ describe("lares vessel request <requestId> [--cancel] — one door, the withdraw
   test("★ with --cancel the door withdraws, and reports the two receipts apart ★", async () => {
     await standStub({ requestId: "req-r2", state: "abandoned" });
     const cap = captured();
-    const code = await cmdRequest(parseArgs(["request", "req-r2", "--cancel", "--json"]));
+    const code = await cmdRequest(parseArgs(["request", "req-r2", "cancel=true", "json=true"]));
     cap.restore();
     expect(JSON.parse(cap.lines.join(""))).toEqual({ ok: true, requestId: "req-r2", data: { state: "abandoned", withdrawn: true } });
     expect(code).toBe(0);
   });
 
   test("a missing id refuses with usage (exit 2) on either spelling", async () => {
-    for (const argv of [["request", "--json"], ["request", "--cancel", "--json"]]) {
+    for (const argv of [["request", "json=true"], ["request", "cancel=true", "json=true"]]) {
       expect(await cmdRequest(parseArgs(argv))).toBe(2);
     }
   });

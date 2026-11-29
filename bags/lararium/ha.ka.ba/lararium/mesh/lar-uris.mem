@@ -4,13 +4,14 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-cacheable   = true
-l-space     = "lararium"
-role        = "invariant law: the lar: URI constants and builders. Names the STABLE l-space against the volatile VM scratch space, the three predicates and what each answers (NAMING never federation), the bag/wiki/cid segments, and the dispatch marker whose absence — not presence — is the safe reading."
-source-file = "packages/lararium-mesh/src/lar-uris.ts"
-title       = "lar:///ha.ka.ba/lararium/mesh/lar-uris"
-type        = "text/memetic-wikitext+tiddlywiki"
-uri-path    = "ha.ka.ba/lararium/mesh/lar-uris"
+cacheable     = true
+l-space       = "lararium"
+role          = "invariant law: the lar: URI constants and builders. Names the STABLE l-space against the volatile VM scratch space, the three predicates and what each answers (NAMING never federation), the bag/wiki/cid segments, and the dispatch marker whose absence — not presence — is the safe reading."
+source-file   = "packages/lararium-mesh/src/lar-uris.ts"
+title         = "lar:///ha.ka.ba/lararium/mesh/lar-uris"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/lar-uris"
+source-sha256 = "sha256:7c9a9cf9a45beabceadb0971c242bcfa477e76e4730ee8d969181a74aae6e518"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -63,6 +64,6 @@ machinery-written fields would admit anything the machinery could produce.
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/one-name-one-relation`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5Tl7IxqbGIWO2aMHsjPDoSVw9myR-EJPjvcjo-7VZA0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ew28603EbxzCxVgqcyIvWr_6lCrX80nixpKpjYDC7mM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

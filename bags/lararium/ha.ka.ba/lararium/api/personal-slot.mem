@@ -443,8 +443,8 @@ Open the wiki in the face layout; the face story syncs to your other devices bec
 '''' Two devices, different recipe, same PersonaGroup → write `$:/lares/story/face` on device A, device B sees nothing.
 '''' Two devices, same recipe, different PersonaGroup → no cross-talk.
 *** ''Multi-bag residency (+2, from residency-model reconciliation):''
-'''' ''Test 8 (multi-bag overlay):'' write `$:/lares/story/face` in `wikis/{slug}/personal`, then `lares act lar:///carriage.record.adds title=$:/lares/story/face from=wikis/{slug}/personal to=bags/{slug}`. Assert resolveAll returns both bags; resolveTopmost picks the personal layer per recipe priority; origin-bag field reads `wikis/{slug}/personal`; the `bags/{slug}` Manifestation remains visible to `lares wiki resolve $:/lares/story/face`.
-'''' ''Test 9 (transfer effect record):'' `lares act lar:///carriage.bag.moves title=MyNote from=wikis/{slug}/personal to=bags/{slug}` produces one `transfer` effect record pairing accession (`bags/{slug}`) + deaccession (`wikis/{slug}/personal`); the deaccession log persists in `wikis/{slug}/personal/log/residency/` after the tiddler leaves.
+'''' ''Test 8 (multi-bag overlay):'' write `$:/lares/story/face` in `wikis/{slug}/personal`, then `lares lar:///carriage.record.adds title=$:/lares/story/face from=wikis/{slug}/personal to=bags/{slug}`. Assert resolveAll returns both bags; resolveTopmost picks the personal layer per recipe priority; origin-bag field reads `wikis/{slug}/personal`; the `bags/{slug}` Manifestation remains visible to `lares wiki resolve $:/lares/story/face`.
+'''' ''Test 9 (transfer effect record):'' `lares lar:///carriage.bag.moves title=MyNote from=wikis/{slug}/personal to=bags/{slug}` produces one `transfer` effect record pairing accession (`bags/{slug}`) + deaccession (`wikis/{slug}/personal`); the deaccession log persists in `wikis/{slug}/personal/log/residency/` after the tiddler leaves.
 *** ''Eventual-consistency (S7.7):'' binding present, doc not-yet-decryptable → boot proceeds, mounts on sync.
 # Update memory-store.md personal-slot references.
 
@@ -505,6 +505,6 @@ register's lived surface — the living grammar in use before curation lifts it 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QkR7BwH7AZoajxqkUmJ_E5jeC1RkHlojMZ4HD-5SYvM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;IYBkojiAqjPFoldjIHc01FRcShrP0yMwh5nF5Lwg7GM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

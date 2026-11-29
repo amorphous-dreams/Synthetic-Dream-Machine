@@ -16,7 +16,7 @@ export const residueTitle = (key: string, hash: string): string => `${MEMORY_PRE
 export const shq = (word: string): string => `'${word.replace(/'/g, `'\\''`)}'`;
 /** The full sha256 hex of a text's UTF-8 bytes: a carry's and a handback's hash. */
 export const spiritHash = (text: string): string => sha256HexSync(text);
-/** A slot's digest: the first 16 hex of the sha256 of its body, the grain a whole-slot write names as `--base`. */
+/** A slot's digest: the first 16 hex of the sha256 of its body, the grain a whole-slot write names as `base=`. */
 export const slotDigest = (body: string): string => sha256HexSync(body).slice(0, 16);
 /** A text's UTF-8 byte length: the grain every budget measures in. */
 export const bytesOf = (text: string): number => utf8Bytes(text).length;

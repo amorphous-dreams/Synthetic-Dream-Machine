@@ -41,8 +41,8 @@ A terminal asks `Proceed? [y/N]` before it submits; `yes=true` names the intent 
 ```memetic-wikitext
 <<has entity=`arg` name=`bag` params=`takes/bag-uri needs/required ~ the bag the act targets`>>
 <<has entity=`arg` name=`change-id` params=`takes/id ~ the change's own identity, named once so a re-send reads as the same change; absent, the verb mints one`>>
-<<has entity=`arg` name=`in-wiki` params=`~ run the act in the active wiki's island`>>
-<<has entity=`arg` name=`yes` params=`~ the intent a call off a terminal names in place of the y/N a terminal asks`>>
+<<has entity=`arg` name=`in-wiki` params=`kind/switch ~ run the act in the active wiki's island`>>
+<<has entity=`arg` name=`yes` params=`kind/switch ~ the intent a call off a terminal names in place of the y/N a terminal asks`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 <<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry run: the island walks the act through a capturing access and names the effect it would land, committing nothing`>>
 ```
@@ -66,7 +66,7 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ usage · cap-denied · outcome-unknown
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[carriage.bag.drops bag/<bag>]] ~ --bag stands required`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[carriage.bag.drops bag/<bag>]] ~ bag= stands required`>>
 <<has entity=`refusal` name=`cap-denied` params=`~ the writer's cap on the bag falls short; nothing dropped`>>
 <<has entity=`refusal` name=`outcome-unknown` params=`~ this process stopped waiting after the vessel answered; a short read found no receipt for this attempt's request id; read it back with lares vessel request <id> before any re-run`>>
 ```
@@ -91,10 +91,10 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/skins/cli`>>
 
-!!! lares act lar:///carriage.bag.drops
+!!! lares lar:///carriage.bag.drops
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host dry/walks grammar/call spells/[[lares act lar:///carriage.bag.drops]] ~ the terminal; the act rides by its address through the call door, and the terminal runs the bound act (host files, y/N)`>>
+<<has entity=`skin` name=`cli` params=`handler/host dry/walks grammar/call spells/[[lares lar:///carriage.bag.drops]] ~ the terminal; the act rides by its address through the call door, and the terminal runs the bound act (host files, y/N)`>>
 ```
 
 <<~/ahu>>
@@ -110,6 +110,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mbTMKqyZshD7gSSt5z64_cKWhfwDvl0gNjMMH751J28`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Qeku-Yl8VHfcpk_7glh6QHWZQeRNnPJ6X3ujkI3mT5M`>>
 
 <<^ code=`&#x0004;` to=`?`>>

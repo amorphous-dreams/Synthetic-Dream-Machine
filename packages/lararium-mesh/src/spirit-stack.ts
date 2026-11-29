@@ -15,7 +15,7 @@
  * as a familiar only asks for the operator's attention; operator, 2026-11-25). Authority rides a lei, never a tag.
  *
  * THE SLOT. The stack reads and writes as the slot `#/has`, one cap per line (`<address> <value>`), so the door's own slot
- * verbs carry it: om reads it, `ah --add` strings one cap, `hum --fold` unstrings one.
+ * verbs carry it: om reads it, `ah add=` strings one cap, `hum fold=` unstrings one.
  *
  * A SEALED HOLD NAMES ITSELF AND NOTHING MORE: a field named in `sealed` never rides the stack, its slot body or its line, and
  * a stack write leaves the value home.

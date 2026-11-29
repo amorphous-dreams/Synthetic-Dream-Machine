@@ -24,7 +24,7 @@ export function budgetRefusal(rec: Pick<SpiritRecord, "pet" | "uri" | "slots"> &
   const was = bytesOf(oldBody);
   const now = bytesOf(newBody);
   if (now <= was) return null;
-  const fold = `\`lares spirit hum ${rec.pet} --fold '${slot}'\` lists its lines with their digests; \`--line <n> --expect <digest>\` moves one to the ash ledger`;
+  const fold = `\`lares spirit hum ${rec.pet} fold='${slot}'\` lists its lines with their digests; \`line=<n> expect=<digest>\` moves one to the ash ledger`;
   if (now > cap * factor) return new SpiritRefusal("spirit-slot-over-budget", `spirit-slot-over-budget: ${slot} would hold ${now} bytes, past its ${cap * factor}-byte waking cap (om prints it into the wake; it holds ${was}); nothing landed. Fold first: ${fold}, then true it again`);
   return null;
 }
@@ -49,7 +49,7 @@ export function guardWords(rec: Pick<SpiritRecord, "pet" | "uri" | "slots" | "bu
   const brought = body.split("\n").map((line, i) => ({ line, n: i + 1 })).filter(({ line }) => !standing.has(line));
   const shaped = brought.find(({ line }) => secretCount(line) > 0);
   if (shaped !== undefined) {
-    throw new SpiritRefusal("spirit-secret-shaped", `spirit-secret-shaped: line ${shaped.n} of the words for ${rec.uri}${slot} holds a secret-shaped string (${redactedText(shaped.line).slice(0, 120)}), so nothing landed; clear it, then true the slot again: \`lares spirit ah ${rec.pet} --slot '${slot}' --file <scrubbed path>\``, 4);
+    throw new SpiritRefusal("spirit-secret-shaped", `spirit-secret-shaped: line ${shaped.n} of the words for ${rec.uri}${slot} holds a secret-shaped string (${redactedText(shaped.line).slice(0, 120)}), so nothing landed; clear it, then true the slot again: \`lares spirit ah ${rec.pet} slot='${slot}' file=<scrubbed path>\``, 4);
   }
   if (!budget) return;
   const over = budgetRefusal(rec, slot, was, body, factor);

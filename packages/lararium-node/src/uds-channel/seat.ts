@@ -827,7 +827,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
           // THE ONE-SHOT LINE PRESENTS THE WORN FACE ALONE: a line whose `requestedBy` names a lit sibling would present as that
           // face and reach its own lane; a lit sibling acts through a session of its own, which the door binds under this life.
           if (opts.siblingFaceOf?.(inv.requestedBy) !== undefined) {
-            return fail("presenter-rides-a-session: this one-shot line names a lit sibling face as its presenter; the line presents the worn face alone, and a sibling acts on a session of its own (`--face N`)", "presenter-rides-a-session");
+            return fail("presenter-rides-a-session: this one-shot line names a lit sibling face as its presenter; the line presents the worn face alone, and a sibling acts on a session of its own (`face=N`)", "presenter-rides-a-session");
           }
           // A LIT FACE RECEIVES VISITS on the one-shot line too: the face it wears is the mount, and a visit admits on the
           // target's actor (`gateFor`) exactly as a session's does, its answer delivered through that actor's mailbox.

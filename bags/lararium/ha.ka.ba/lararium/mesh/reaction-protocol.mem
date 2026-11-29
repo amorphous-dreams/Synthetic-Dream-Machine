@@ -4,15 +4,16 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-cacheable   = true
-l-space     = "lararium"
-namespace   = "&#x0950; &#x0901;"
-role        = "invariant: within-island reaction dispatch substrate — ReactionGraph, ReactionBinding, ReactionHandler, extractReactionBindings; scope boundary = one TW5 wiki instance"
-source-file = "packages/lararium-mesh/src/reaction-graph.ts"
-tags        = ["api/pono/meme"]
-title       = "lar:///ha.ka.ba/lararium/mesh/reaction-protocol"
-type        = "text/memetic-wikitext+tiddlywiki"
-uri-path    = "ha.ka.ba/lararium/mesh/reaction-protocol"
+cacheable     = true
+l-space       = "lararium"
+namespace     = "&#x0950; &#x0901;"
+role          = "invariant: within-island reaction dispatch substrate — ReactionGraph, ReactionBinding, ReactionHandler, extractReactionBindings; scope boundary = one TW5 wiki instance"
+source-file   = "packages/lararium-mesh/src/reaction-graph.ts"
+tags          = ["api/pono/meme"]
+title         = "lar:///ha.ka.ba/lararium/mesh/reaction-protocol"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/reaction-protocol"
+source-sha256 = "sha256:0144153e7dc49ff0469e7efed936dc008234384d68aca79ea83b3be8741a41b7"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -165,6 +166,6 @@ appears in production paths.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1LYUn_VlGK8brc_tEIs6ZsjZ-lcDI_OE3PA9LNt75Co`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rvK2kdpYG8IUZGQCoPnveDw-dc6qtj_rEEyOwFl6vyg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

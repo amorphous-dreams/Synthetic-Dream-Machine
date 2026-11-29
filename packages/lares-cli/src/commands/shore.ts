@@ -1,13 +1,13 @@
 /**
  * lares shore — a person's answers at the disk shore.
  *
- *   lares shore [list] [--face N]                         what pends for a hand (a lit sibling's shore by its face)
- *   lares shore restore (<uri>… | --all --count <n>) [--bag <bagUri>] [--yes]
- *   lares shore remove  (<uri>… | --all --count <n>) [--bag <bagUri>] [--yes]
- *   lares shore settle  --bag <bagUri|slug> --pending
- *   lares shore lift-kahua --count <n>
+ *   lares shore [list] [face=N]                         what pends for a hand (a lit sibling's shore by its face)
+ *   lares shore restore (<uri>… | all=true count=<n>) [bag=<bagUri>] [yes=true]
+ *   lares shore remove  (<uri>… | all=true count=<n>) [bag=<bagUri>] [yes=true]
+ *   lares shore settle  bag=<bagUri|slug> pending=true
+ *   lares shore lift-kahua count=<n>
  *   lares shore flush
- *   lares shore log [--kind <k>] [--held] [--boot <id>]
+ *   lares shore log [kind=<k>] [held=true] [boot=<id>]
  *
  * The disk projector decides every file a hand moved by itself: the island's capture door lands its words in the records,
  * or stands them as parallel drafts ("Draft of 'X' by disk") where the records moved too, and nothing waits for a
@@ -17,7 +17,7 @@
  *     tombstones its records. `restore` writes the file back from the records; `remove` takes the carrier out
  *     of its own bag's layer and retracts it to absent. Only where a lower layer holds the title too does the
  *     removal raise a kāpae: the confirmation line names that layer, the person's y approves it (`kapae: true`),
- *     and `--yes` alone leaves the island refusing `remove-raises-kapae` by name. Each answer rides a person's hand:
+ *     and `yes=true` alone leaves the island refusing `remove-raises-kapae` by name. Each answer rides a person's hand:
  *     the vessel's socket refuses a seat's `restore` or `remove` (`shoreHandCode`, `@lararium/node`).
  *
  * THE SHORE NAMES WHAT IT LETS GO. Where a commit took a pending removal's file from its checkout, `list`, the `remove`
@@ -34,11 +34,11 @@
  * daemon island (the `shore` verb itself), each answering for the mirrors it holds (`askShore`). The list
  * reads both as one shore and names each row's island; an answer goes to the island that holds its state.
  *
- * `settle --pending` resumes a settle word that stalled: `lares ingest --apply` leaves the carriers still
+ * `settle pending=true` resumes a settle word that stalled: `lares ingest apply=true` leaves the carriers still
  * waiting as the bag's record under the house's run dir (`settlePendingPath`), and this act asks the word
  * again over them alone, then clears the record (settled whole) or rewrites it (still waiting).
  *
- * `lift-kahua --count <n>` lifts the kahua items a lay previewed and left pending (`seed-mirrors.ts`): it runs the lay's
+ * `lift-kahua count=<n>` lifts the kahua items a lay previewed and left pending (`seed-mirrors.ts`): it runs the lay's
  * mirror leg again, and lifts only where n equals the count the preview reads now; a wrong count refuses and lifts nothing.
  * `list` names each pending item (face, title, body digest) beside the shore's own rows.
  *
@@ -47,9 +47,9 @@
  * wrote, what it could not and why (`askShoreFlush`). It takes nothing and asks no confirmation. Exit: 0 every island wrote what
  * it owed · 4 a carrier stayed unwritten · 3 an island, or the vessel, could not answer.
  *
- * `--face N` names a LIT SIBLING's shore: every lit face projects under its own root through its own projector in the daemon
+ * `face=N` names a LIT SIBLING's shore: every lit face projects under its own root through its own projector in the daemon
  * island, so `list`, `restore` and `remove` read and answer that face's pending removals without wearing it. A face that
- * stands no projection refuses `face-unprojected`. `settle`, `flush` and `lift-kahua` read no face, so each refuses `--face`
+ * stands no projection refuses `face-unprojected`. `settle`, `flush` and `lift-kahua` read no face, so each refuses `face=`
  * as usage.
  */
 
@@ -69,10 +69,10 @@ import { otakiageLine, pendingReceipts, retirementLine, withRetiredBy, RETIREMEN
 /** The acts this door carries. */
 export const SHORE_ACTS = ["list", "restore", "remove", "settle", "lift-kahua", "flush", "log"] as const;
 export type ShoreAct = (typeof SHORE_ACTS)[number];
-/** The acts a lit sibling's shore answers by its face (`--face N`); the rest read the worn face, or no face at all. */
+/** The acts a lit sibling's shore answers by its face (`face=N`); the rest read the worn face, or no face at all. */
 const FACE_ACTS: ReadonlySet<ShoreAct> = new Set(["list", "restore", "remove"]);
 
-/** A refusal ends with the door's lines, drawn from the carriers (`lares shore --help` prints the same). */
+/** A refusal ends with the door's lines, drawn from the carriers (`lares help shore` prints the same). */
 function printUsage(): void {
   for (const line of helpLines("shore")) console.error(line);
 }
@@ -82,8 +82,8 @@ export function shoreArgs(act: ShoreAct, args: ParsedArgs): { readonly args: Rec
   const bag = args.options["bag"];
   const faceText = args.options["face"];
   if (faceText !== undefined) {
-    if (!/^(?:0|[1-9][0-9]*)$/.test(faceText)) return { usage: `--face names a handle index (a whole number from 0); "${faceText}" names none` };
-    if (!FACE_ACTS.has(act)) return { usage: `${act} takes no --face: only ${[...FACE_ACTS].join(", ")} reach a lit sibling's shore` };
+    if (!/^(?:0|[1-9][0-9]*)$/.test(faceText)) return { usage: `face= names a handle index (a whole number from 0); "${faceText}" names none` };
+    if (!FACE_ACTS.has(act)) return { usage: `${act} takes no face=: only ${[...FACE_ACTS].join(", ")} reach a lit sibling's shore` };
   }
   const withBag = { ...(bag ? { bag } : {}), ...(faceText !== undefined ? { face: Number(faceText) } : {}) };
   if (act === "list") return { args: { op: "list", ...withBag } };
@@ -91,21 +91,21 @@ export function shoreArgs(act: ShoreAct, args: ParsedArgs): { readonly args: Rec
   if (act === "log") return { args: { op: "log" } };
   if (act === "lift-kahua") {
     const countText = args.options["count"];
-    if (countText === undefined || !/^(?:0|[1-9][0-9]*)$/.test(countText)) return { usage: "lift-kahua names the count of pending kahua items `lares shore` lists: lares shore lift-kahua --count <n>" };
+    if (countText === undefined || !/^(?:0|[1-9][0-9]*)$/.test(countText)) return { usage: "lift-kahua names the count of pending kahua items `lares shore` lists: lares shore lift-kahua count=<n>" };
     return { args: { op: "lift-kahua", count: Number(countText) } };
   }
   if (act === "settle") {
-    if (!bag || !args.flags["pending"]) return { usage: "settle resumes a stalled settle word from its record: lares shore settle --bag <bagUri|slug> --pending" };
+    if (!bag || !args.flags["pending"]) return { usage: "settle resumes a stalled settle word from its record: lares shore settle bag=<bagUri|slug> pending=true" };
     return { args: { op: "settle", bag, pending: true } };
   }
   const uris = args.positional.slice(1);
   const all = Boolean(args.flags["all"]);
   const countText = args.options["count"];
   const count = countText !== undefined ? Number(countText) : undefined;
-  if (count !== undefined && (!Number.isInteger(count) || count < 0)) return { usage: `--count names a whole number of carriers; "${countText}" names none` };
-  if (all && uris.length > 0) return { usage: `${act} names carriers or --all, never both` };
-  if (!all && uris.length === 0) return { usage: `${act} names a carrier, or --all with --count: lares shore ${act} <uri>` };
-  if ((all || uris.length > 1) && count === undefined) return { usage: `${act} over more than one carrier names the count that stands pending: --count <n> (read it from \`lares shore\`)` };
+  if (count !== undefined && (!Number.isInteger(count) || count < 0)) return { usage: `count= names a whole number of carriers; "${countText}" names none` };
+  if (all && uris.length > 0) return { usage: `${act} names carriers or all=true, never both` };
+  if (!all && uris.length === 0) return { usage: `${act} names a carrier, or all=true with count=: lares shore ${act} <uri>` };
+  if ((all || uris.length > 1) && count === undefined) return { usage: `${act} over more than one carrier names the count that stands pending: count=<n> (read it from \`lares shore\`)` };
   return { args: { op: act, ...(all ? { all: true } : { uris }), ...(count !== undefined ? { count } : {}), ...withBag } };
 }
 
@@ -172,10 +172,10 @@ export async function cmdShore(args: ParsedArgs): Promise<number> {
     return runMirrors({ apply: true, liftKahua: String(shaped.args["count"]), json: wantsJson(args) }, LIVE_MIRROR_DOORS);
   }
 
-  // An act that writes asks first (a person at a TTY), or carries `--yes`.
+  // An act that writes asks first (a person at a TTY), or carries `yes=true`.
   if (act !== "list" && act !== "settle" && act !== "flush" && !args.flags["yes"]) {
     if (wantsJson(args)) {
-      emit(args, { ok: false, error: { code: "usage", message: "confirmation required", hint: "pass --yes for non-interactive (agent) invocation" }, human: () => { /* unreachable */ } });
+      emit(args, { ok: false, error: { code: "usage", message: "confirmation required", hint: "pass yes=true for non-interactive (agent) invocation" }, human: () => { /* unreachable */ } });
       return exitFor("usage");
     }
     // A REMOVE READS ITS ROWS FIRST, so the line names each kāpae a lower layer makes it raise; the person's y approves
@@ -258,12 +258,12 @@ export async function cmdShore(args: ParsedArgs): Promise<number> {
       data: { op: "list", pending: withRetiredBy(pending, receipts), pendingCount: pending.length, kahuaPending: kahua, kahuaPendingCount: kahua.length },
       human: () => {
         if (kahua.length > 0) {
-          console.log(`${kahua.length} kahua item(s) wait for a hand: a lay previewed them and nothing lifted on --yes alone`);
+          console.log(`${kahua.length} kahua item(s) wait for a hand: a lay previewed them and nothing lifted on yes=true alone`);
           for (const k of kahua) console.log(`  h${k.handleIndex}${k.petname ? ` ("${k.petname}")` : ""}  ${k.title}  sha256:${k.digest.slice(0, 16)}  ${k.state === "differs" ? "differs from the standing head" : "new"}`);
           // A lift rides its own face's wear: the count names what the daemon MOUNT's items come to, face by face.
           for (const handleIndex of [...new Set(kahua.map((k) => k.handleIndex))].sort((a, b) => a - b)) {
             const n = kahua.filter((k) => k.handleIndex === handleIndex).length;
-            console.log(`  lift h${handleIndex}'s under its own grant, wearing it (\`lares vault unlock --face ${handleIndex}\`): \`lares shore lift-kahua --count ${n}\``);
+            console.log(`  lift h${handleIndex}'s under its own grant, wearing it (\`lares vault unlock face=${handleIndex}\`): \`lares shore lift-kahua count=${n}\``);
           }
         }
         if (pending.length === 0) { if (kahua.length === 0) console.log("the disk shore holds nothing for a hand"); return; }
@@ -378,7 +378,7 @@ async function resumeSettle(args: ParsedArgs, bagNamed: string): Promise<number>
       console.log(`settled ${read.settledCount} · ${read.pendingCount} pending · ${read.stalledCount} stalled (${record.bag}, ${record.carriers.length} asked)${read.elsewhereCount > 0 ? `; ${read.elsewhereCount} project from a higher bag` : ""}`);
       if (read.stalled) {
         for (const uri of read.pendingUris) console.error(`  pending: ${uri}`);
-        console.error(`  ⚠ ${read.pendingCount} carrier(s) still wait; the record stands at ${read.recordPath ?? "(unwritten)"}: \`lares shore settle --bag ${record.bag} --pending\` asks again`);
+        console.error(`  ⚠ ${read.pendingCount} carrier(s) still wait; the record stands at ${read.recordPath ?? "(unwritten)"}: \`lares shore settle bag=${record.bag} pending=true\` asks again`);
       } else console.log("  the record clears: every carrier it named settled");
     },
   });
@@ -406,7 +406,7 @@ export function shorePendingLines(pending: ReadonlyArray<Record<string, unknown>
       const r = receiptOf(p, receipts);
       return r === undefined ? [row] : [row, `      ${retirementLine(r)}`];
     }),
-    "  answer: `lares shore restore <uri>` · `lares shore remove <uri>` · over all: `--all --count <n>` with the count one bag holds (and --bag where more than one bag stands pending)",
+    "  answer: `lares shore restore <uri>` · `lares shore remove <uri>` · over all: `all=true count=<n>` with the count one bag holds (and bag= where more than one bag stands pending)",
   ];
 }
 

@@ -437,7 +437,7 @@ export const SEALED_ACTS = Object.freeze({
   "persona.roots": act({}, async () => {
     const lines = await listPersonaRosterLines();
     // EACH ROOT NAMES ITS PERSONAGROUP where its face stands open (its anchors row reads); a shut face names none, so a rite
-    // reads a group off `persona list --json` and never off a projection.
+    // reads a group off `persona list json=true` and never off a projection.
     const groupOf = async (handleIndex: number): Promise<string | null> =>
       (await loadIdentityAnchors(handleIndex).catch(() => null))?.personaGroupId ?? null;
     return {
@@ -764,7 +764,7 @@ export async function runSealedAct(name: unknown, rawArgs: unknown, ctx: SealedA
   const row: ActRow = SEALED_ACTS[name];
   const args = readArgs(name, row.shape, rawArgs);
   // A RESTORED FACE that still stands provisional refuses every authority-changing act by one name, from any row.
-  // An act that resolves no face among several refuses by that name too: the command names one (`--face N`).
+  // An act that resolves no face among several refuses by that name too: the command names one (`face=N`).
   try { return await row.run(args as never, ctx); }
   catch (err) {
     if (err instanceof FaceProvisional) throw new SealedActRefused("face-provisional", err.message);
