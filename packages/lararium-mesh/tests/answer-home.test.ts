@@ -17,7 +17,7 @@ import {
 const outcome = (id: string) => concludeVerb({ requestId: id, verb: "where", status: "done", cause: "t", batchMode: "best-effort", results: {} });
 const origin = (id: string) => ({ kind: "lares-verb", requestId: id }) as const;
 
-// The burned names are spelled from their parts, so the tree's census (`git grep` for the old names) reads none here.
+// Each burned name spells from its parts, so the tree's census (`git grep` for the old names) reads none here.
 const burned = (...parts: string[]): string => parts.join("");
 
 describe("the vessel's control document burned", () => {

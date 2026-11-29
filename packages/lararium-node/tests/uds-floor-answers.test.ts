@@ -51,7 +51,7 @@ describe("a place that stands refused answers its floor", () => {
       expect(where["status"], JSON.stringify(where)).toBe("done");
       const carried = await send(seat.socketPath, { verb: "nexus-carry-take", args: { raw: "{}" }, requestedBy: "did:key:warden", requestId: "saltmere-carry" });
       expect(carried["status"], JSON.stringify(carried)).toBe("done");
-      // F2: a verb outside the floor refuses by the standing's name, and nothing is placed for it.
+      // F2: a verb outside the floor refuses by the standing's name, and the door places nothing for it.
       const write = await send(seat.socketPath, { verb: "memory-write", args: { text: "heron" }, requestedBy: "did:key:warden", requestId: "saltmere-write" });
       expect(write["status"]).toBe("error");
       expect(write["refusal"]).toEqual({ reason: PLACE_FACELESS });

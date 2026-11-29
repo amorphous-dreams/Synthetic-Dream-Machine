@@ -115,10 +115,11 @@ describe("uds-channel — carriers bypass the daemon doc (co-located routing)", 
       expect(placed).toHaveLength(1);
       expect((placed[0].args["carriers"] as Array<{ text: string }>)[0].text).toBe(CARRIER_BODY);
 
-      // daemon's doc carries the outcome/receipt — and NO summons.
+      // The answer store carries the outcome (memory alone); the daemon's doc carries no outcome and NO summons.
       const daemonTitles = Object.keys(daemonHandle.doc().tiddlers);
       expect(daemonTitles.some((t) => t.includes("/summons/"))).toBe(false);
-      expect(daemonTitles.some((t) => t.startsWith(OUTCOME_URI_PREFIX))).toBe(true);
+      expect(daemonTitles.some((t) => t.startsWith(OUTCOME_URI_PREFIX))).toBe(false);
+      expect((await answersFor(daemonHandle).listVisible()).some((t) => t.startsWith(OUTCOME_URI_PREFIX))).toBe(true);
 
       // The whole daemon doc — history included via the live doc — carries ZERO carrier content.
       expect(JSON.stringify(daemonHandle.doc())).not.toContain(CARRIER_BODY);

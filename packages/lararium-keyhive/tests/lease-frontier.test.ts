@@ -49,12 +49,12 @@ describe("the lease frontier's two verdicts", () => {
     expect((await readLeaseFrontier(null, GROUP, () => true)).kind).toBe("unavailable");
   });
 
-  test("CONTROL — the control layer absent reads UNAVAILABLE, never 0", async () => {
+  test("CONTROL — the state layer absent reads UNAVAILABLE, never 0", async () => {
     const composite = new CompositeStore();
     composite.addLayer({ bagId: "lar:///ha.ka.ba/bags/elsewhere", store: new MemoryTiddlerStore("x"), writable: true });
     const verdict = await readLeaseFrontier(composite, GROUP, () => true);
     expect(verdict.kind).toBe("unavailable");
-    expect(verdict).toMatchObject({ why: expect.stringContaining("control layer is absent") });
+    expect(verdict).toMatchObject({ why: expect.stringContaining("state layer is absent") });
   });
 
   test("CONTROL — a read that faults reads UNAVAILABLE, never 0", async () => {

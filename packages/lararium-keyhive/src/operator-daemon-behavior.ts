@@ -2046,7 +2046,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             // Each named wiki's engine composed over the shell that left: the next ask composes afresh.
             afterForget: async () => { await namedWikiEngines?.dropAll().catch(() => undefined); },
             // THE RECORD OF LEAVING'S HOME: the worn face's own daemon working slot, only where the composition holds it in a
-            // document (`ctx.handles`) and that document is the one the vessel state names for this face (`daemonRetiredHome`).
+            // document (`ctx.handles`) and that document matches the one the vessel state names for this face (`daemonRetiredHome`).
             retiredHome: () => daemonRetiredHome({
               wikiSlug: ctx.recipe.wikiSlug,
               hasBag: (bag) => ctx.composite.hasBag(bag),

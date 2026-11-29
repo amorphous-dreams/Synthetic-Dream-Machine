@@ -87,7 +87,7 @@ test("L2: a face's drop waits for a verb past its verify that still holds the fa
   opts.wireWorkerVerbs!(registry, a.ctx);
   const sibling = `0x${b.daemonAuth.atom.key}`;
   // The sibling's verb clears its verify, then reads the state layer (the realm's lease slots rest in the vessel's fixed-title
-  // state): hold that read until the drop has been asked.
+  // state): hold that read until the drop asks.
   const daemonStore = (a.ctx as any).vesselState.storeForBag(VESSEL_STATE_HOME);
   let release!: () => void, entered!: () => void;
   const gate = new Promise<void>((resolve) => { release = resolve; });

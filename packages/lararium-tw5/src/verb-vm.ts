@@ -225,7 +225,7 @@ export async function writeOutcome(
   const read = ridesAnswerRing(opts.invocation.action, opts.invocation.effectKey);
   const wrote = read && reportsChange(opts.touched);
   if (wrote) console.warn(`[verb-vm] read-verb-wrote: "${opts.invocation.action}" (request ${opts.invocation.requestId}) stands in the read set and its call changed ${Object.keys(opts.touched!).length} document(s); its verdict row lands after the fact. Take "${opts.invocation.action}" out of READ_VERBS (mesh call-touches) or end the write in its handler.`);
-  // THE LEDGER RIDES THE ANSWER STORE: its one layer is memory, never a layer any mirror reads. It holds the verdict
+  // THE LEDGER RIDES THE ANSWER STORE: its one layer rests in memory, never in a layer any mirror reads. It holds the verdict
   // alone, and a read that changed nothing leaves none.
   if (!read || wrote) await answers.put(row, origin);
 

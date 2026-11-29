@@ -2,7 +2,7 @@
   "//": "Per-package ceilings of the speech the system emits (tools/speech-ward-witness.mjs; lar:///ha.ka.ba/lares/api/mu/l-prime#/system-speech). `ceilings` holds the identity/predication copulas, `auxiliary` the likely-auxiliary forms (debt: stative predications the demotion hides), `silent` the packages that speak nothing. A ceiling only lowers, and a count below its ceiling reads red until the ceiling lowers to it; the end state reads every ceiling 0.",
   "ceilings": {
     "lararium-browser": 33,
-    "lararium-keyhive": 13,
+    "lararium-keyhive": 12,
     "lararium-memetic-frame": 1,
     "lararium-mesh": 105,
     "lararium-node": 132,

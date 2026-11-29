@@ -17,6 +17,8 @@ import { VESSEL_STATE_HOME } from "../src/vessel-state.js";
 
 const CONTROL = bagUri("control");
 
+const FACE_1 = "11111111-1111-4111-8111-111111111111";
+
 describe("the fixed-title families rest in the vessel's state", () => {
   test("RED: lease slots and device pointers title under the secret home", () => {
     expect(VESSEL_STATE_HOME).toBe(SECRET_HOME_ID);
@@ -29,11 +31,11 @@ describe("the fixed-title families rest in the vessel's state", () => {
   test("RED: a face's daemon canon named in the state survives a reload and reopens to the same name; the device table files it off the state", async () => {
     const repo = new Repo();
     const state = repo.create<LarDoc>(emptyLarDoc());
-    const first = await standFaceDaemonCanon({ repo, state, faceRelation: "face-1" });
+    const first = await standFaceDaemonCanon({ repo, state, faceRelation: FACE_1 });
     const reloaded = A.load<LarDoc>(A.save(state.doc()));
     const restartedRepo = new Repo();
     const restarted = restartedRepo.create<LarDoc>(reloaded);
-    const again = await standFaceDaemonCanon({ repo: restartedRepo, state: restarted, faceRelation: "face-1" });
+    const again = await standFaceDaemonCanon({ repo: restartedRepo, state: restarted, faceRelation: FACE_1 });
     expect(again.url).toBe(first.url);
     // CONTROL: the device table files the canon off the state, and the deny set names it beside the state's own document.
     const table = deviceDaemonDocs({ enrollFloor: () => {} });

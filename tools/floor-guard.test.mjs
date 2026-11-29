@@ -149,7 +149,7 @@ test('decide refuses a sub-agent paced verb naming the floor cure (floor-run ove
   const out = decide(SUB);
   assert.equal(out.refuse, true);
   assert.ok(out.reason.startsWith(REASON_HEAD));
-  assert.match(out.reason, /pono: .*FLOOR TICKET .*run: node tools\/floor-run\.mjs -- pnpm test · in: \/w/s);
+  assert.match(out.reason, /pono: .*join a wave .*lares msg .*node tools\/floor-run\.mjs -- pnpm test · in: \/w/s);
   assert.match(out.reason, /node tools\/floor-gate\.mjs <sha> land=true/);
   assert.match(out.reason, /your own eyes: .*typecheck.*node --test tools\/<file>\.test\.mjs.*vitest run/);
   assert.equal(decide(MAIN).refuse, false);

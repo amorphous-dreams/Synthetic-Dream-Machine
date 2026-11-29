@@ -63,7 +63,8 @@ export function placeFacelessRefusal(why: string = FACELESS_WHY): VesselUnavaila
  * READ THE VESSEL'S STANDING off the secret home's custody: null where the vessel's key stands (or stands on demand), the
  * refusal by name where it does not. A holder that stands its key on demand (`standKey`) opens the custody row first: a
  * custody that names no secret home holds no face (`place-faceless`), any other refusal kept the key shut
- * (`vessel-locked`). A Repo bound to no sealed rest is a suite's storage-less Repo (open) or a place that holds no face.
+ * (`vessel-locked`). A Repo bound to no sealed rest stands open where it rests nothing (a suite's storage-less Repo) and
+ * faceless where it rests bytes (a place that holds no face).
  */
 export async function vesselStandingOf(repo: Repo): Promise<VesselUnavailable | null> {
   const rest = secretHomeRestOf(repo);
@@ -106,7 +107,7 @@ export class AnswerTitleForeign extends Error {
  * A put lands an answer title and the oldest leaves once {@link ANSWER_STORE_RING} wait; a foreign title refuses
  * `answer-title-foreign` by name. A listing answers what the store holds now; a removal takes one answer out. `onAnswer`
  * hears each answer this store takes: the daemon island hands its answers to the vessel this way, since the island's
- * store and the vessel's are two memories in two realms. Nothing rests: no Repo holds it, and a restart begins empty.
+ * store and the vessel's hold two memories in two realms. Nothing rests: no Repo holds it, and a restart begins empty.
  */
 export function answerStore(onAnswer?: (record: LarTiddlerRecord, origin: ChangeOrigin) => void): CompositeStore {
   const answers = new Map<string, LarTiddlerRecord>();

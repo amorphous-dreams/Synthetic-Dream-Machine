@@ -127,7 +127,7 @@ export interface DaemonRetiredHomeIo {
 
 /**
  * THE FACE'S OWN DAEMON WORKING SLOT, as the home of the record of leaving: the daemon wiki's working layer, only where it rests
- * in a document AND that document is the one the vessel state names for the worn face (`daemon-slot/working/<group>`).
+ * in a document AND that document matches the one the vessel state names for the worn face (`daemon-slot/working/<group>`).
  * A layer held in memory alone (a floor that cannot seal), a slot the state names for no face, a state read that faults, or
  * a handle on another document (the floor's slot, under a face pinned and not yet seated) answers null, and the carry refuses.
  */

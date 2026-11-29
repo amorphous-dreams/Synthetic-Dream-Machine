@@ -861,7 +861,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       if (composite.defaultWritableBagId() !== slot) throw new NoWorkingLayerRefusal("Mounting the host working layer", "The daemon working layer stands without being the default writable; restart the vessel so it mounts as the default.");
       return;
     }
-    // A LOCKED (OR FACELESS) FLOOR FAILS CLOSED: the daemon working slot is a device document the vessel state names, and
+    // A LOCKED (OR FACELESS) FLOOR FAILS CLOSED: the daemon working slot rests in a device document the vessel state names, and
     // a vessel that stands refused reads none, so the host mounts no working layer and every host write refuses by name
     // until the unlocked composition stands.
     if (standing) { console.log(`[daemon] host working layer waits: ${standing.message}`); return; }
