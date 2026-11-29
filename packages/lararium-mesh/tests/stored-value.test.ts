@@ -51,7 +51,7 @@ describe("the two doors", () => {
 
     const plain = plainRecord(raw as never);
     expect(plain).toEqual({
-      tiddler: { title: TITLE, text: "body", tags: ["one", "two"], count: 3, flag: true, nested: { inner: "deep", list: ["x"] }, created: "2026-10-12T00:00:00.000Z" },
+      tiddler: { title: TITLE, text: "body", tags: ["one", "two"], count: 3, flag: true, nested: { inner: "deep", list: ["x"] }, created: new Date("2026-10-12T00:00:00.000Z") },
       meta: { changeId: "c-1", deleted: false },
     });
     expect(Object.isFrozen(plain) && Object.isFrozen(plain.tiddler)).toBe(true);
@@ -59,7 +59,7 @@ describe("the two doors", () => {
     expect(plainField(raw as never, "count")).toBe(3);
     expect(plainMeta(raw as never, "changeId")).toBe("c-1");
     expect(plainEntries(doc.tiddlers as never).map(([title]) => title)).toEqual([TITLE]);
-    expect(sameStoredRecord(raw as never, { ...record, tiddler: { ...record.tiddler, created: "2026-10-12T00:00:00.000Z" } })).toBe(true);
+    expect(sameStoredRecord(raw as never, { ...record, tiddler: { ...record.tiddler, created: "20261012000000000" } })).toBe(true);
     expect(sameStoredRecord(raw as never, { ...record, tiddler: { ...record.tiddler, text: "other" } })).toBe(false);
   });
 
@@ -132,7 +132,8 @@ describe("field grain holds over immutable values", () => {
     await a.put(record, origin);
     const heads = a.headsNow();
     await a.put(record, origin);
-    await a.put({ tiddler: { ...record.tiddler, modified: "2026-10-12T00:00:00.000Z" }, meta: { changeId: "c-1" } }, origin);
+    // The island's TW5 string of the same instant compares unmoved (the instant form, `field-form.ts`).
+    await a.put({ tiddler: { ...record.tiddler, modified: "20261012000000000" }, meta: { changeId: "c-1" } }, origin);
     expect(a.headsNow()).toEqual(heads);
     // CONTROL: a moved field does make a change.
     await a.put({ ...record, tiddler: { ...record.tiddler, text: "moved" } }, origin);

@@ -8,8 +8,11 @@ import { makeReceiptCapability } from "../src/receipt.js";
 import { wikiSkip, skipNote } from "./test-wiki.js";
 import { afterDispatch, ManualBoundary, openDraft, personalBag, remote, saveSequence, shoreRig, turns, typeInto, workingBag, type Rig } from "./wiki-shore-rig.js";
 import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
+import { FACE_STORY_TITLE } from "@lararium/mesh/face-story";
 
-const STORY = "$:/StoryList";
+// The face layout's story list rides the personal layer; TW5's own $:/StoryList rests local in temp
+// (lar:///story.layouts.two/each-river-its-titles).
+const STORY = FACE_STORY_TITLE;
 
 test("a durable acknowledgement refuses an unknown bag; an empty request needs no document", async () => {
   const posted: unknown[] = [];

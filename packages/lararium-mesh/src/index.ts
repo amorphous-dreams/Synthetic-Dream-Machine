@@ -166,6 +166,7 @@ export * from "./flow.js";
 export { bagStackFromRec } from "./bag-stack-from-rec.js";
 export * from "./composite-store.js";
 export * from "./carrier-form.js";
+export * from "./field-form.js";
 export * from "./override-base.js";
 export * from "./find-or-throw.js";
 export { stoodDocumentBytes, landStoodDocument, landBindingDocuments } from "./stood-document.js";
