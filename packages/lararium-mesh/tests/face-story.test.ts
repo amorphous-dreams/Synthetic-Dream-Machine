@@ -65,6 +65,18 @@ describe("a browser glass and a node page share the face story", () => {
     expect(heard.filter((c) => c.title === FACE_STORY_TITLE)).toEqual([]);
   });
 
+  test("RED: TW5's list string (the form the island and the doors send) merges as members too", async () => {
+    const { glass, page, hg, hp } = twoVessels();
+    await glass.put({ tiddler: { title: FACE_STORY_TITLE, list: "HelloThere" } }, browser);
+    hp.merge(hg);
+    await glass.put({ tiddler: { title: FACE_STORY_TITLE, list: "[[Note 03]] HelloThere" } }, browser);
+    await page.put({ tiddler: { title: FACE_STORY_TITLE, list: "HelloThere Handover" } }, node);
+    hg.merge(hp);
+    hp.merge(hg);
+    expect((await glass.get(FACE_STORY_TITLE))!.tiddler["list"]).toEqual(["Note 03", "HelloThere", "Handover"]);
+    expect((await page.get(FACE_STORY_TITLE))!.tiddler["list"]).toEqual(["Note 03", "HelloThere", "Handover"]);
+  });
+
   test("RED: a close on one vessel and an open on the other both land", async () => {
     const { glass, page, hg, hp } = twoVessels();
     await glass.put({ tiddler: { title: FACE_STORY_TITLE, list: ["Keep", "Close"] } }, browser);

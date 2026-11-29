@@ -39,6 +39,7 @@ import { headsEqual } from "./wiki-recipe.js";
 import { plainField, plainRecord, plainValue, storedDeleted, type StoredLarRecord, ownEntry, hasOwnEntry, isPrototypeKey } from "./stored-value.js";
 import { storedRecord, storedValue, PROTOTYPE_KEY_CODE } from "./stored-record.js";
 import { mergeGrainOf, spliceMembers, type MemberList } from "./merge-grain.js";
+import { parseTitleList } from "./carrier-form.js";
 import { VerbRefusal } from "./verb-refusal.js";
 import { changeUnderActor, type WireIdentity } from "./wire-identity.js";
 
@@ -116,12 +117,11 @@ function _mergeRecord(target: MutableLarTiddlerRecord, record: LarTiddlerRecord)
   for (const [key, raw] of Object.entries(record.tiddler)) {
     if (hasOwnEntry(t, key) && _sameValue(t[key], raw)) continue;
     // MEMBERS grain (`merge-grain.ts`): edit the stored list in place, so a concurrent writer's members stand beside these.
+    // TW5 and the doors hand a list as its string (`[[Note 03]] Handover`); the members rest as a list either way.
+    const members = mergeGrainOf(String(record.tiddler.title), key) === "members" ? parseTitleList(raw) : null;
     const stored = hasOwnEntry(t, key) ? t[key] : undefined;
-    if (Array.isArray(raw) && Array.isArray(stored) && mergeGrainOf(String(record.tiddler.title), key) === "members") {
-      spliceMembers(stored as unknown as MemberList, raw.map(String), plainValue, storedValue);
-      continue;
-    }
-    t[key] = storedValue(raw);
+    if (members !== null && Array.isArray(stored)) { spliceMembers(stored as unknown as MemberList, members.map(String), plainValue, storedValue); continue; }
+    t[key] = storedValue(members !== null ? [...members] : raw);
   }
 
   if (!target.meta) target.meta = {};
@@ -134,6 +134,17 @@ function _mergeRecord(target: MutableLarTiddlerRecord, record: LarTiddlerRecord)
   const deleted = nextMeta.deleted === true;
   if (m.deleted !== deleted) m.deleted = deleted;
   if (Object.keys(m).length === 0) delete target.meta;
+}
+
+/** A created record's MEMBERS-grain fields (`merge-grain.ts`) rest as lists from their first write, whatever form the hand sent. */
+function _membersForm(fields: LarTiddlerRecord["tiddler"]): LarTiddlerRecord["tiddler"] {
+  const title = String(fields.title);
+  let out: Record<string, unknown> | null = null;
+  for (const [key, raw] of Object.entries(fields)) {
+    const members = mergeGrainOf(title, key) === "members" ? parseTitleList(raw) : null;
+    if (members !== null && !Array.isArray(raw)) (out ??= { ...fields })[key] = [...members];
+  }
+  return (out ?? fields) as LarTiddlerRecord["tiddler"];
 }
 
 /** A stored record as every reader past this shore holds it: frozen, every value unwrapped. */
@@ -577,7 +588,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
         else {
           // A based create states its liveness, so a concurrent delete of the title reads as a conflict.
           const meta = based ? { ...(record.meta ?? {}), deleted: record.meta?.deleted === true } : record.meta;
-          tiddlers[title] = storedRecord({ tiddler: record.tiddler, ...(meta !== undefined ? { meta } : {}) }) as unknown as MutableLarTiddlerRecord;
+          tiddlers[title] = storedRecord({ tiddler: _membersForm(record.tiddler), ...(meta !== undefined ? { meta } : {}) }) as unknown as MutableLarTiddlerRecord;
         }
       }
       for (const title of movedTombstones) _markDeleted(tiddlers, title, bare);
