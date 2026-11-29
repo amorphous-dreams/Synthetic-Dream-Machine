@@ -46,10 +46,12 @@ from sync but ''leaves `$:/StoryList` syncable'' because the open story
 river can represent operator intent worth carrying to their other devices.
 The house makes that a choice of layout (operator, 2026-11-28): the LOCAL
 layout (TW5's own page) keeps `$:/StoryList` and `$:/HistoryList` in the
-island's own temp layer, and the FACE layout binds its navigator to
-`$:/lares/story/face` and `$:/lares/history/face`, which ride this personal
-layer across the face's vessels. `$:/layout` rests local, so each vessel
-picks its mode.
+island's own temp layer, and the FACE layout wears the same page while one
+startup module carries the live river to and from `$:/lares/story/face` and
+`$:/lares/history/face`, which ride this personal layer across the face's
+vessels; switching in parks the local river on the island, switching out
+returns it. `$:/layout` rests local and never syncs, so each vessel picks
+its mode.
 
 The missing scope: ''the operator's authorised device vessel mesh'' — what
 Keyhive already names a `PersonaGroup`.
@@ -505,6 +507,6 @@ register's lived surface — the living grammar in use before curation lifts it 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;IYBkojiAqjPFoldjIHc01FRcShrP0yMwh5nF5Lwg7GM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;XdiKf8opqU7i97G-0Z1e7oOavolbCVOOMy3TRFBzQkA`>>
 
 <<^ code=`&#x0004;` to=`?`>>
