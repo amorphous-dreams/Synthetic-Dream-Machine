@@ -4,10 +4,12 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { GENERATED } from "./lane-pick.mjs";
-import { DoorRefusal, dueHeads, headOf, inbox, isGenerated, landedSinceCrest, nextWave, parseArgs, readHeld, takeLock, tick } from "./wave.mjs";
+import { DoorRefusal, addressOf, repoPath, dueHeads, headOf, inbox, isGenerated, landedSinceCrest, nextWave, parseArgs, readHeld, takeLock, tick } from "./wave.mjs";
 
 const BASE = "b".repeat(40), WAVE = "a".repeat(40);
 const GEN = GENERATED[0];
+const ADDR = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
+const AS = "lares-alpha#00001";
 const P = "lar:///ha.ka.ba/kahua/memory/stream/";
 
 /** A fake house door: an in-memory stream store answering msg landings and the inbox / prefix / title reads. */
@@ -28,7 +30,7 @@ function fakeHouse({ noInbox = false, refuse = false } = {}) {
       let m;
       if ((m = /^\[lares\.inbox\[(.+)\]\]$/.exec(f))) {
         if (noInbox) throw new DoorRefusal("unknown-operator lares.inbox");
-        const answered = new Set(entries.filter((e) => e.stream === `${m[1]}#1`).flatMap((e) => e.re.split(/\s+/)));
+        const answered = new Set(entries.filter((e) => e.stream === AS).flatMap((e) => e.re.split(/\s+/)));
         return { titles: entries.filter((e) => e.to === m[1] && !answered.has(e.title)).map((e) => e.title) };
       }
       if ((m = /^\[prefix\[(.+)\]field:to\[(.+)\]\]$/.exec(f))) return { titles: entries.filter((e) => e.title.startsWith(m[1]) && e.to === m[2]).map((e) => e.title) };
@@ -57,13 +59,13 @@ function fakeSh({ conflicts = {}, gate = { status: 0, stdout: `FLOOR GATE LANDED
 }
 
 const lock = () => join(mkdtempSync(join(tmpdir(), "wv-")), "wave.lock");
-const enqueue = (house, pet, branch, sha, to = "develop") => house.door.msg({ stream: pet, to, about: `${branch}@${sha}`, note: `wave: ${branch}` });
-const ctxOf = (house, f, over = {}) => ({ root: "/r", door: house.door, sh: f.sh, say: () => {}, lock: lock(), ...over });
+const enqueue = (house, pet, branch, sha, to = ADDR) => house.door.msg({ stream: pet, to, about: `${branch}@${sha}`, note: `wave: ${branch}` });
+const ctxOf = (house, f, over = {}) => ({ root: "/r", door: house.door, sh: f.sh, say: () => {}, lock: lock(), address: ADDR, ...over });
 const sha = (c) => c.repeat(40);
 
-test("parse: onto defaults to develop and names the stream; keys validate", () => {
-  assert.deepEqual(parseArgs([]), { onto: "develop", cadence: 0, crest: 5, root: "", stream: "develop#1", recipe: "default" });
-  assert.equal(parseArgs(["onto=main", "cadence=30", "crest=3"]).stream, "main#1");
+test("parse: onto defaults to develop, as to lares-alpha#00001; keys validate", () => {
+  assert.deepEqual(parseArgs([]), { onto: "develop", as: AS, cadence: 0, crest: 5, root: "", recipe: "default" });
+  assert.equal(parseArgs(["onto=main", "as=ka#2", "cadence=30", "crest=3"]).as, "ka#2");
   assert.throws(() => parseArgs(["--x"]), /unknown argument/);
   assert.throws(() => parseArgs(["crest=0"]), /crest/);
   assert.throws(() => parseArgs(["wave=/q"]), /unknown key/);
@@ -78,11 +80,11 @@ test("enqueue -> fold -> land entry: the head's entry is answered and the owner'
   assert.match(t.wave.line, /^wave 1: folded 2 · bounced none · LANDED aaaaaaaaa$/);
   assert.ok(f.calls.includes(`git checkout -q -B wave/1 ${BASE}`));
   assert.ok(f.calls.some((c) => /floor-gate\.mjs a{40} land=true$/.test(c)));
-  const land = house.entries.filter((e) => e.stream === "develop#1" && e.note.startsWith("LANDED"));
+  const land = house.entries.filter((e) => e.stream === AS && e.note.startsWith("LANDED"));
   assert.deepEqual(land.map((e) => e.to), ["lu#1", "ka#2"]);
   assert.equal(land[0].re, hA);
   assert.match(land[0].note, /^LANDED aaaaaaaaa wave 1: spirit\/a$/);
-  assert.deepEqual(house.door.get({ filter: "[lares.inbox[develop]]" }).titles, []);
+  assert.deepEqual(house.door.get({ filter: `[lares.inbox[${ADDR}]]` }).titles, []);
   assert.equal(tick(ctxOf(house, f)).ran, false);
 });
 
@@ -116,7 +118,7 @@ test("a held wave answers no head, addresses each folded owner, and spins no mor
   const held = house.entries.filter((e) => e.note.startsWith("held"));
   assert.deepEqual(held.map((e) => e.to), ["lu#1", "ka#2"]);
   assert.ok(held.every((e) => e.re === ""));
-  assert.equal(house.door.get({ filter: "[lares.inbox[develop]]" }).titles.length, 2);
+  assert.equal(house.door.get({ filter: `[lares.inbox[${ADDR}]]` }).titles.length, 2);
   assert.equal(tick(ctxOf(house, f)).ran, false);
   enqueue(house, "lu#1", "spirit/a", sha("9"));
   const t2 = tick(ctxOf(house, f));
@@ -154,7 +156,7 @@ test("the fallback reads field:to and drops answered entries where lares.inbox i
   const house = fakeHouse({ noInbox: true });
   const a = enqueue(house, "lu#1", "spirit/a", sha("1")).title;
   enqueue(house, "ka#2", "spirit/b", sha("2"));
-  const got = inbox(house.door, [{ stream: "develop#1", re: [a] }], "develop");
+  const got = inbox(house.door, [{ stream: AS, re: [a] }], ADDR);
   assert.deepEqual(got.map((e) => e.about), [`spirit/b@${sha("2")}`]);
 });
 
@@ -166,12 +168,24 @@ test("a door refusal stops the tick and names the refusal", () => {
   assert.match(said[0], /house door refused; this tick stops: read-refused/);
 });
 
-test("onto=main addresses main and answers from main#1", () => {
+test("another repo's address queues apart", () => {
   const house = fakeHouse();
-  enqueue(house, "lu#1", "spirit/a", sha("1"), "main");
-  const t = tick(ctxOf(house, fakeSh(), { onto: "main" }));
-  assert.ok(t.ran);
-  assert.ok(house.entries.some((e) => e.stream === "main#1"));
+  const other = "git.example.org/studio/ue6-game@main";
+  enqueue(house, "lu#1", "spirit/a", sha("1"), other);
+  enqueue(house, "ka#2", "spirit/b", sha("2"));
+  const t = tick(ctxOf(house, fakeSh(), { address: other }));
+  assert.deepEqual(t.wave.folded, ["spirit/a"]);
+  assert.equal(house.door.get({ filter: `[lares.inbox[${ADDR}]]` }).titles.length, 1);
+});
+
+test("repo address: ssh, https, .git, ssh://, port, and self-hosted hosts normalize to host/owner/repo@branch", () => {
+  const want = "github.com/amorphous-dreams/Synthetic-Dream-Machine";
+  for (const u of ["git@github.com:amorphous-dreams/Synthetic-Dream-Machine.git", "https://github.com/amorphous-dreams/Synthetic-Dream-Machine", "https://github.com/amorphous-dreams/Synthetic-Dream-Machine.git", "https://user@github.com/amorphous-dreams/Synthetic-Dream-Machine.git/", "ssh://git@github.com/amorphous-dreams/Synthetic-Dream-Machine.git", "ssh://git@github.com:22/amorphous-dreams/Synthetic-Dream-Machine.git"]) assert.equal(repoPath(u), want, u);
+  assert.equal(repoPath("git@git.example.org:studio/ue6-game.git"), "git.example.org/studio/ue6-game");
+  assert.equal(repoPath("https://git.example.org/group/sub/ue6-game.git"), "git.example.org/group/sub/ue6-game");
+  assert.equal(addressOf("git@github.com:a/b.git", "main"), "github.com/a/b@main");
+  assert.equal(addressOf("https://x.io/a/b"), "x.io/a/b@develop");
+  assert.throws(() => repoPath("nonsense"), /no host\/owner\/repo/);
 });
 
 test("helpers: headOf, nextWave, landedSinceCrest, dueHeads, readHeld, and the one-PID lock", () => {
