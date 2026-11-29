@@ -131,7 +131,8 @@ describe("kukulu reads the lag on every raise and lays the workbench with no que
     const f = fakes({ lag: { ...LAG, benches: [], benchLag: 0, holdings: [], lag: 0 } });
     const out = await riteKukulu({ ...f.ports, seedOffer: offer("f2"), floorCard: async () => ({ title: CARD }) } as RitePorts, {});
     const text = f.said.join("\n");
-    expect(text).toContain("the seed offer waits (the seed's floor moved)");
+    expect(text).toContain("the image offers a newer seed (the seed's floor moved); the new vessel follows it at its boot");
+    expect(text).not.toMatch(/seed offer waits|stands no floor/);
     expect(text).toContain(CARD);
     expect(text).toContain("`lares vessel floor status --grain seed`");
     expect(text).not.toMatch(/newer sealed floor/);
@@ -142,7 +143,7 @@ describe("kukulu reads the lag on every raise and lays the workbench with no que
     expect(bare.said.join("\n")).toContain("`lares vessel floor status --grain seed`");
     const same = fakes({ lag: { ...LAG, benches: [], benchLag: 0, holdings: [], lag: 0 } });
     await riteKukulu({ ...same.ports, seedOffer: offer("f1"), floorCard: async () => ({ title: CARD }) } as RitePorts, {});
-    expect(same.said.join("\n")).not.toMatch(/seed offer waits/);
+    expect(same.said.join("\n")).not.toMatch(/follows it at its boot/);
   });
 
   it("RED: level, and unread: each says so and lays nothing", async () => {

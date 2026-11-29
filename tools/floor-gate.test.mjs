@@ -1,16 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { VERDICT_KIND } from "./bench-gate.mjs";
-import { floorCommand, gate, houseRoot, parseArgs, redeclareUnbaked, verdictPath } from "./floor-gate.mjs";
+import { REGEN, VERDICT_KIND } from "./bench-gate.mjs";
+import { floorCommand, gate, houseRoot, parseArgs, verdictPath } from "./floor-gate.mjs";
 
 const BASE = "b".repeat(40), HEAD = "a".repeat(40), TREE = "c".repeat(40), MOVED = "d".repeat(40);
 const PLAN = [
   { name: "merge-develop", stop: true, check: "merge" },
   { name: "build", stop: true, cmd: "pnpm", args: ["build"], cwd: "." },
-  { name: "redeclare-unbaked", stop: true, check: "unbaked" },
+  { name: "genesis-bake", stop: true, cmd: "pnpm", args: ["--filter", "@lararium/node", "exec", "tsx", "scripts/build-genesis-island.ts"], cwd: "." },
   { name: "commit-build", stop: true, check: "commit" },
   { name: "witnesses-fast", cmd: "bash", args: ["tools/witness-all.sh", "--fast"], cwd: "." },
   { name: "touched-lares-cli", cmd: "npx", args: ["vitest", "run", "tests/x.test.ts"], cwd: "packages/lares-cli" },
@@ -46,7 +43,7 @@ function fakeRepo({ red = [], developAfter = BASE, pushStatus = 0, remote = HEAD
 
 const run = (repo, over = {}) => {
   const said = [], written = {};
-  const r = gate({ root: "/bench", sh: repo.sh, say: (l) => said.push(l), house: "/house", planFn: () => PLAN.map((s) => ({ ...s })), redeclare: () => 0, write: (f, t) => { written[f] = t; }, clock: (() => { let t = 0; return () => (t += 1000); })(), ...over });
+  const r = gate({ root: "/bench", sh: repo.sh, say: (l) => said.push(l), house: "/house", planFn: () => PLAN.map((s) => ({ ...s })), write: (f, t) => { written[f] = t; }, clock: (() => { let t = 0; return () => (t += 1000); })(), ...over });
   return { r, said, written };
 };
 
@@ -60,6 +57,7 @@ test("RED the step order: fetch, then every planned step in plan order, verdict 
     "git fetch -q origin develop",
     `git merge --no-edit ${BASE}`,
     "pnpm build",
+    "pnpm --filter @lararium/node exec tsx scripts/build-genesis-island.ts",
     "bash tools/witness-all.sh --fast",
     "npx vitest run tests/x.test.ts",
     "git fetch -q origin develop",
@@ -166,21 +164,29 @@ test("floorCommand: the door hands itself to floor-run's --ref bench, never re-i
   assert.deepEqual(words, ["/f/floor-run.mjs", "--ticket", "t9", "--ref", "spirit/x", "--", "node", "/f/floor-gate.mjs", "--inside", "tier=small", "whole=tests", "land=true"]);
 });
 
-test("redeclareUnbaked: a moved source takes its new sha in place; an unmoved row stays; a vanished source reads red", () => {
-  const root = mkdtempSync(join(tmpdir(), "floor-gate-"));
-  mkdirSync(join(root, "genesis"));
-  writeFileSync(join(root, "a.json"), "new bytes");
-  writeFileSync(join(root, "b.json"), "same");
-  const sameSha = "0967115f2813a3541eaef77de9d9d5773f1c0c04314b0bbfe4ff3b3b1c55b5d5";
-  const doc = `{\n  "format": "lararium-genesis-unbaked",\n  "unbaked": [\n    {\n      "source": "a.json",\n      "sha256": "${"0".repeat(64)}",\n      "why": "w"\n    },\n    {\n      "source": "b.json",\n      "sha256": "${sameSha}",\n      "why": "w"\n    }\n  ]\n}\n`;
-  writeFileSync(join(root, "genesis/unbaked.json"), doc);
-  assert.equal(redeclareUnbaked(root, () => {}), 0);
-  const after = readFileSync(join(root, "genesis/unbaked.json"), "utf8");
-  assert.ok(!after.includes("0".repeat(64)));
-  assert.ok(after.includes(sameSha));
-  assert.equal(after.length, doc.length, "the layout stands byte for byte but the one sha");
-  writeFileSync(join(root, "genesis/unbaked.json"), doc.replace("a.json", "gone.json"));
-  assert.equal(redeclareUnbaked(root, () => {}), 1);
+// GENESIS FOLLOWS THE SKINS (genesis-follows#1): a skin change the door lands without a bake reads red at the parity witness, so the
+// door bakes after the plugin pack and commits the bake with every other build write; no hand re-bake, no declaration.
+test("RED genesis-bake: the door bakes genesis after the plugin pack and before commit-build, stopping the gate when red", () => {
+  const names = REGEN.map((s) => s.name);
+  assert.ok(!names.includes("redeclare-unbaked"), "the declaration's re-stamp retired with the bake");
+  const bake = REGEN.find((s) => s.name === "genesis-bake");
+  assert.ok(bake, "the door carries the genesis bake");
+  assert.equal(bake.stop, true);
+  assert.deepEqual([bake.cmd, ...bake.args], ["pnpm", "--filter", "@lararium/node", "exec", "tsx", "scripts/build-genesis-island.ts"]);
+  assert.ok(names.indexOf("genesis-bake") > names.indexOf("affordance-pack") && names.indexOf("genesis-bake") < names.indexOf("commit-build"), names.join(", "));
+  const red = fakeRepo({ red: ["--filter @lararium/node exec tsx scripts/build-genesis-island.ts"] });
+  const { r } = run(red, { land: true });
+  assert.equal(r.code, 1);
+  assert.ok(!red.calls.some((c) => c.startsWith("git commit") || c.startsWith("git push")), "a red bake commits and pushes nothing");
+});
+
+test("RED genesis-bake: the seed and CAS the bake wrote ride commit-build, the superseded blob's removal staged by add -u", () => {
+  const repo = fakeRepo({ wrote: "genesis/seed.json\ngenesis/cas/" + "e".repeat(64) + "\ngenesis/unbaked.json\n" });
+  const { r, said } = run(repo);
+  assert.equal(r.code, 0, said.join("\n"));
+  assert.ok(repo.calls.includes("git add -u"));
+  const commit = repo.calls.find((c) => c.startsWith("git commit -q -m lar:///floor.gate.commits/build-writes"));
+  assert.ok(commit && commit.includes("genesis/seed.json") && commit.includes("genesis/unbaked.json"), commit);
 });
 
 test("houseRoot: LARES_HOUSE from the environment, a relative one names none", () => {

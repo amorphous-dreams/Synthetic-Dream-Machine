@@ -64,7 +64,9 @@ genesis floor), and it moves only at a `main` release (local-first: a founding w
 * ''The develop bake'' (`pnpm --filter @lararium/node build:genesis`, the default, and every staged bake a vessel runs)
 re-cuts the code and CARRIES the floor (`carryGenesisFloor`, `packages/lararium-node/src/genesis-floor.ts`): it reads the
 snapshots the checkout's tracked `genesis/` names, each checked against its CID, carries their bytes forward unchanged, and reads
-no carrier. A canon edit on develop therefore moves no genesis byte.
+no carrier. A canon edit on develop therefore moves no genesis byte. The floor door runs it as a BUILD WRITE (its
+`genesis-bake` step, after the plugin pack, before `commit-build`), so develop's genesis follows develop's skins with no hand
+between; the bake prunes every CAS member its seed stops naming. The old `genesis/unbaked.json` declaration retired with it.
 * ''The release bake'' (`pnpm --filter @lararium/node build:genesis-release`, the cut a `main` release makes before its image and
 release manifest, <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/harbor#/the-release-manifest`>>) re-cuts the floor from the
 checkout's tracked carriers as well (`cutGenesisFloor`), and lands in one labelled `GENESIS RE-BAKE` commit on the release.
@@ -75,9 +77,15 @@ offering, the manifest and the seed's floor witness, and leaves every snapshot a
 honest about the code its floor rides beside. Dropping the code fields would change the format rank 4h ruled, so the fields stay.
 
 ''What reads which.'' The genesis-parity witness reads each code blob against its source, so a plugin or engine edit reads
-DRIFT until a bake or a declaration, and reads the floor against its own coherence (manifest, offering, snapshot rows, the
+DRIFT until a bake (the floor door's, in every landing), and reads the floor against its own coherence (manifest, offering, snapshot rows, the
 seed's floor witness), never against the live tree, so a canon edit reads green. A Nexus moves a standing vessel's floor
 by its own release road (`lares nexus release --cut` from live canon, the accept, a reboot), apart from genesis.
+
+''The seed follows the image.'' A node vessel adopts the seed its image offers at the boot that image stands, before any mount
+reads the pin (`packages/lararium-node/src/seed-follow.ts`, `followSeedFloor` in `@lararium/mesh/floor-pin`): a local floor over
+the pin's base, an earlier staged one committed first, the engine held, the founding record unmoved. It follows each seed once
+(`seed-followed.json` beside the store), so whatever the operator moved by hand since (`lares vessel floor adopt --revert`, an
+accept) stands until a newer image offers a newer seed.
 
 <<~/ahu>>
 
@@ -156,6 +164,6 @@ than none, because every vessel downstream would carry the lie by hash.
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/api/residency-model`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/capability-provider`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;e8UkiPtnAeHgHVUE2iBb5ctlSXmHAy2blj7JFdJXyv0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;eNpPOiKM4xrbKBA74s3INZjzQtjdMFznJ_MeY75WTP8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

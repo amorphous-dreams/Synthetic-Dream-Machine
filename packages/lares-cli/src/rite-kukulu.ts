@@ -63,8 +63,9 @@
  * THE IMAGE COMES BEFORE THE RETURN. A build that fails spends no lei and leaves the vessel standing as it stood.
  *
  * THE SEED THE IMAGE OFFERS (D1). The host says the seed (offered) at the head beside the founding record (the stored
- * genesis island), ratchet by ratchet (`seedOffer`, `kukuluSeedLine`). The kūkulu moves no ratchet: the new vessel serves the
- * founding record it reloads, and the line only names what waits.
+ * genesis island), ratchet by ratchet (`seedOffer`, `kukuluSeedLine`). The rite itself moves no ratchet: the new vessel FOLLOWS the
+ * seed its image offers at its boot (`seed-follow`, genesis-follows#1), once per seed, a local floor over the pin's base before any
+ * mount reads it, so the raise serves the image's skins with no hand; the founding record never moves, and the engine stays held.
  */
 import { compareGenesisDigests, ratchetWords, ratchetsDiffer, type GenesisDigests, seedRatchetStances, seedStanceWords } from "@lararium/mesh/genesis-compare";
 
@@ -459,7 +460,7 @@ export async function lagAfterRaise(ports: RitePorts, out: { code: number; data:
   }
   const floor = floorMoved(seedWords);
   const card = floor && ports.floorCard ? await ports.floorCard().catch(() => null) : null;
-  if (floor) ports.say(`kūkulu: the seed offer waits (the seed's floor moved); the raise stands no floor${card ? `; the card ${card.title} names each drift` : ""}: \`lares vessel floor status --grain seed\``);
+  if (floor) ports.say(`kūkulu: the image offers a newer seed (the seed's floor moved); the new vessel follows it at its boot, once per seed, as a local floor over the pin's base, and the founding record never moves${card ? `; the card ${card.title} names each drift` : ""}: \`lares vessel floor status --grain seed\``);
   const read = await ports.houseLag().catch(() => null);
   if (read === null) {
     ports.say("kūkulu: the lag reads nowhere (the vessel answered no reading); `lares vessel lay --lag` reads it");
