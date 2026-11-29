@@ -530,6 +530,30 @@ export async function adoptFloorSeed(ports: FloorPinPorts, args: { readonly seed
   return { ...decision, applied: true, staged, remount };
 }
 
+/** What following a seed answers: whether a staged adoption of an earlier seed committed first, and the adopt's own outcome. */
+export interface FloorFollowOutcome { readonly committed: boolean; readonly adopt: FloorAdoptOutcome }
+
+/**
+ * THE SEED FOLLOWS THE IMAGE (genesis-follows#1, operator 2026-11-28: "seamless automation, the operator may step in at any time").
+ * A boot whose image offers a newer seed adopts it with no hand, before any mount reads the pin, so the raise that stood the image
+ * also serves its skins. A staged adoption of an EARLIER seed commits first: the house stood a whole raise on it, and a newer
+ * image supersedes it (its prior stays kept, so `lares vessel floor adopt revert=true` still lands it back). A staged adoption of
+ * THIS seed holds as it stands. The engine stays held and the founding record never moves, as the hand's adopt reads them.
+ * Whatever the operator moved by hand stands: the caller follows each seed once (`seed-follow`), so a revert is never re-adopted.
+ */
+export async function followSeedFloor(ports: FloorPinPorts, seed: { readonly seedCid: string; readonly seedFloor: string }): Promise<FloorFollowOutcome> {
+  const { pin } = floorPinOf(ports.home.doc(), ports.nexus, ports.genesisManifest);
+  if (pin.local?.state === "staged" && pin.local.receipt === seed.seedCid) {
+    return { committed: false, adopt: { ok: true, moved: false, pin, why: "the staged adoption of this seed already mounts", applied: false } };
+  }
+  let committed = false;
+  if (pin.local?.state === "staged") {
+    const out = commitLocalFloor(pin);
+    if (out.ok && out.moved) { ports.home.change((draft) => { writeFloorPin(draft, out.pin); }); committed = true; }
+  }
+  return { committed, adopt: await adoptFloorSeed(ports, { ...seed, apply: true }) };
+}
+
 /** `floor adopt --commit | --revert`: move the local floor by its own act, a forward row either way. A refusal lands nothing. */
 export async function settleLocalFloor(ports: Pick<FloorPinPorts, "home" | "nexus" | "genesisManifest">, act: "commit" | "revert"): Promise<FloorLocalAct & { readonly prior?: FloorPin }> {
   const { pin } = floorPinOf(ports.home.doc(), ports.nexus, ports.genesisManifest);

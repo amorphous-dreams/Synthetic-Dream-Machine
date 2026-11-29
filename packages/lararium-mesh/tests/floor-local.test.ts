@@ -12,7 +12,7 @@ import { FLOOR_MANIFEST_FORMAT, cutFloorSnapshot, floorManifestBytes, readFloorM
 import { signFloorOffering } from "../src/floor-offering.js";
 import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "../src/lar-uris.js";
 import {
-  FLOOR_PIN_KIND, adoptFloorSeed, commitLocalFloor, decideFloorAccept, decideFloorAdopt, floorCidToMount, floorPinBase, floorPinOf,
+  FLOOR_PIN_KIND, adoptFloorSeed, commitLocalFloor, followSeedFloor, decideFloorAccept, decideFloorAdopt, floorCidToMount, floorPinBase, floorPinOf,
   readFloorPin, revertLocalFloor, writeFloorPin, type FloorPin, type FloorPinPorts,
 } from "../src/floor-pin.js";
 import type { FloorReleaseStanding } from "../src/floor-release.js";
@@ -20,9 +20,9 @@ import type { FloorReleaseStanding } from "../src/floor-release.js";
 const NEXUS = "nexus-aid";
 const provenance = { source: "https://example.test", commit: "0".repeat(40), path: "p.json", licence: "MIT" };
 const blob = (label: string) => { const bytes = utf8Bytes(JSON.stringify({ label })); return { bytes, sha256: sha256HexBytesSync(bytes) }; };
-const G1 = blob("grammar-1"), G2 = blob("grammar-2");
+const G1 = blob("grammar-1"), G2 = blob("grammar-2"), G3 = blob("grammar-3");
 const offerOf = (b: { sha256: string }) => signFloorOffering({ seed: new Uint8Array(32).fill(5), blobs: [{ id: LARES_MEMETIC_WIKITEXT_PLUGIN_URI, version: "1", sha256: b.sha256, provenance }] });
-const OFFER1 = await offerOf(G1), OFFER2 = await offerOf(G2);
+const OFFER1 = await offerOf(G1), OFFER2 = await offerOf(G2), OFFER3 = await offerOf(G3);
 const ENGINE = "e".repeat(64);
 const SNAP_LARES = cutFloorSnapshot({ "lar:///t/lares": { tiddler: { title: "lar:///t/lares", text: "lares" } } });
 const SNAP_LARARIUM = cutFloorSnapshot({ "lar:///t/lararium": { tiddler: { title: "lar:///t/lararium", text: "lararium" } } });
@@ -32,13 +32,17 @@ const BASE = manifestOf({ format: FLOOR_MANIFEST_FORMAT, engine: ENGINE, plugins
 /** The seed's own floor: a newer offering, its own snapshots (never carried), the same engine. */
 const SEED = manifestOf({ format: FLOOR_MANIFEST_FORMAT, engine: ENGINE, plugins: OFFER2.cid, snapshots: { lares: "c".repeat(64), lararium: "d".repeat(64) } });
 const SEED_ENGINE_MOVED = manifestOf({ ...SEED.m, engine: "f".repeat(64) });
+/** A later image's seed: a third offering over the same engine. */
+const SEED_NEXT = manifestOf({ ...SEED.m, plugins: OFFER3.cid });
+const RECEIPT_NEXT = "6".repeat(64);
 const RECEIPT = "5".repeat(64);
 const genesisPin: FloorPin = { kind: FLOOR_PIN_KIND, nexus: NEXUS, release: null, manifest: BASE.cid };
 
 function memoryHome(doc: LarDoc = emptyLarDoc()) { return { changes: 0, doc: () => doc, change(fn: (d: LarDoc) => void) { this.changes += 1; fn(doc); } }; }
 function portsOver(home: ReturnType<typeof memoryHome>) {
   const cas = new Map<string, Uint8Array>([[BASE.cid, BASE.bytes], [SEED.cid, SEED.bytes], [SEED_ENGINE_MOVED.cid, SEED_ENGINE_MOVED.bytes],
-    [OFFER1.cid, OFFER1.bytes], [OFFER2.cid, OFFER2.bytes], [G1.sha256, G1.bytes], [G2.sha256, G2.bytes], [SNAP_LARES.cid, SNAP_LARES.bytes], [SNAP_LARARIUM.cid, SNAP_LARARIUM.bytes]]);
+    [OFFER1.cid, OFFER1.bytes], [OFFER2.cid, OFFER2.bytes], [G1.sha256, G1.bytes], [G2.sha256, G2.bytes],
+    [SEED_NEXT.cid, SEED_NEXT.bytes], [OFFER3.cid, OFFER3.bytes], [G3.sha256, G3.bytes], [SNAP_LARES.cid, SNAP_LARES.bytes], [SNAP_LARARIUM.cid, SNAP_LARARIUM.bytes]]);
   const staged: string[] = []; const alerts: string[] = [];
   const ports: FloorPinPorts = {
     home, nexus: NEXUS, genesisManifest: BASE.cid, requiredBlobIds: [LARES_MEMETIC_WIKITEXT_PLUGIN_URI],
@@ -168,6 +172,48 @@ describe("the cold read's answers (#577, S2)", () => {
     cas.delete(SNAP_LARARIUM.cid);
     const out = await adoptFloorSeed(ports, { seedCid: RECEIPT, seedFloor: SEED.cid, apply: true });
     expect(out).toMatchObject({ ok: false, refusal: "floor-bytes-absent" });
+    expect(home.changes).toBe(0);
+  });
+});
+
+describe("the seed follows the image (genesis-follows#1): a raise adopts with no hand", () => {
+  test("RED: a boot whose image offers a newer seed adopts it over the pin's base, applied, with no hand", async () => {
+    const home = memoryHome();
+    const { ports } = portsOver(home);
+    const out = await followSeedFloor(ports, { seedCid: RECEIPT, seedFloor: SEED.cid });
+    expect(out).toMatchObject({ committed: false, adopt: { ok: true, moved: true, applied: true } });
+    const pin = floorPinOf(home.doc(), NEXUS, BASE.cid).pin;
+    expect(pin.local).toMatchObject({ base: BASE.cid, receipt: RECEIPT, state: "staged" });
+  });
+
+  test("RED: a staged adoption of an earlier seed commits first, then the newer seed adopts over it, its prior kept for a revert", async () => {
+    const home = memoryHome();
+    const { ports } = portsOver(home);
+    await followSeedFloor(ports, { seedCid: RECEIPT, seedFloor: SEED.cid });
+    const first = floorPinOf(home.doc(), NEXUS, BASE.cid).pin;
+    const out = await followSeedFloor(ports, { seedCid: RECEIPT_NEXT, seedFloor: SEED_NEXT.cid });
+    expect(out).toMatchObject({ committed: true, adopt: { ok: true, moved: true, applied: true } });
+    const pin = floorPinOf(home.doc(), NEXUS, BASE.cid).pin;
+    expect(pin.local).toMatchObject({ base: BASE.cid, receipt: RECEIPT_NEXT, state: "staged" });
+    expect(pin.local?.prior).toMatchObject({ manifest: first.manifest, receipt: RECEIPT });
+    expect(revertLocalFloor(pin)).toMatchObject({ ok: true, moved: true, pin: { manifest: first.manifest } });
+  });
+
+  test("CONTROL: a staged adoption of this same seed holds: no commit, no second stage, nothing written", async () => {
+    const home = memoryHome();
+    const { ports } = portsOver(home);
+    await followSeedFloor(ports, { seedCid: RECEIPT, seedFloor: SEED.cid });
+    const before = home.changes;
+    const out = await followSeedFloor(ports, { seedCid: RECEIPT, seedFloor: SEED.cid });
+    expect(out).toMatchObject({ committed: false, adopt: { ok: true, moved: false } });
+    expect(home.changes).toBe(before);
+  });
+
+  test("CONTROL: a seed whose floor moves the engine holds the engine by name and writes nothing", async () => {
+    const home = memoryHome();
+    const { ports } = portsOver(home);
+    const out = await followSeedFloor(ports, { seedCid: RECEIPT, seedFloor: SEED_ENGINE_MOVED.cid });
+    expect(out).toMatchObject({ committed: false, adopt: { ok: false, refusal: "adopt-engine-held" } });
     expect(home.changes).toBe(0);
   });
 });

@@ -438,6 +438,8 @@ import { composeLararium, composeHerm, carriageStack, type MeshSelf } from "./no
 import { PLANE_LABELS } from "@lararium/mesh/plane-labels";
 import { shoreInbound } from "@lararium/mesh/prototype-key-shore-door";
 import { vesselMountFloorCid } from "@lararium/mesh/floor-pin";
+import { seedFollower } from "./seed-follow.js";
+import { FloorRefused, nodeFloorPorts } from "./commands/floor.js";
 
 /** The genesis dir when a caller sites none — resolves through the composable genesis cap
  *  (`LAR_GENESIS` → `<root>/config/config.json` → repo-relative `<corpus>/genesis`). Genesis stays
@@ -3233,6 +3235,17 @@ async function prepareNodeBootOn(
     }
     return handle;
   };
+  // THE SEED FOLLOWS THE IMAGE (genesis-follows#1, `seed-follow`): before any mount reads the pin, the vessel adopts the seed its
+  // image offers, once per seed, with no hand, so the raise that stood the image serves its skins. Whatever the operator moved by
+  // hand since that seed's follow stands; a state document that reads locked asks again at the next mount.
+  const followImageSeed = seedFollower({
+    storageDir, genesisDir: genesisDir ?? defaultGenesisDir(),
+    ports: async () => {
+      try { await readStateDoc(); }
+      catch (e) { throw new FloorRefused("floor-state-unread", `the vessel's state document reads unread: ${e instanceof Error ? e.message : String(e)}`); }
+      return nodeFloorPorts({ repo, sealHome, casDir: cidDir });
+    },
+  });
 
   const keel: VesselOrchestration<VesselIslandPool>["keel"] = {
     repo,
@@ -4492,7 +4505,7 @@ async function prepareNodeBootOn(
       readJoinedFaces,
       resolvePlugins: async () => resolveNodeIslandPluginCids({
         islandBlobs: assembly.islandHandle.doc()?.blobs,
-        floorCid: await vesselMountFloorCid({ state: readStateDoc, islandDoc: () => assembly.islandHandle.doc() }),
+        floorCid: await followImageSeed().then(() => vesselMountFloorCid({ state: readStateDoc, islandDoc: () => assembly.islandHandle.doc() })),
         onFloorFallback: logFloorFallback,
         recipe: { wikiSlug: "daemon" },
         lookup: nodeOfferingLookup(offerings.doc()),
@@ -5506,13 +5519,13 @@ async function prepareNodeBootOn(
       mountSilenceMs: 120_000,
       mountStallMs:   360_000,
       // THE FLOOR THE VESSEL ACCEPTED (`floor-pin`): each mount reads the pin afresh; no pin mounts genesis.
-      floorCid: () => vesselFloorCid({ state: readStateDoc, islandDoc: () => assembly.islandHandle.doc() }),
+      floorCid: () => followImageSeed().then(() => vesselFloorCid({ state: readStateDoc, islandDoc: () => assembly.islandHandle.doc() })),
       foundingRecord: () => assembly.islandHandle.doc(), // the floor shadow read: each mount reads its floor beside the founding record, serving unchanged
       resolvePluginCids: async (recipe) => resolveNodeIslandPluginCids({
         islandBlobs: assembly.islandHandle.doc()?.blobs,
         recipe,
         // THE FLIP (3c): the floor this mount stands on supplies its plugin set; the founding record's boot set serves only where none resolves.
-        floorCid: await vesselMountFloorCid({ state: readStateDoc, islandDoc: () => assembly.islandHandle.doc() }),
+        floorCid: await followImageSeed().then(() => vesselMountFloorCid({ state: readStateDoc, islandDoc: () => assembly.islandHandle.doc() })),
         onFloorFallback: logFloorFallback,
         lookup:      nodeOfferingLookup(publicationHandle?.doc()),
         readBytes:   (cid) => readCasBlobFromFs(cid, casDir),

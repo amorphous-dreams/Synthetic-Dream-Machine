@@ -189,6 +189,7 @@ export { openNodeVessel, openNodeHerm, standNodeFloor, seatedSovereignReaders } 
 export { openDaemonVm } from "./open-daemon-vm.js";
 export { runDoctor, formatDoctorReport, enumerateStoreDocs } from "./doctor.js";
 export { FLOOR_SHADOW_FILE, floorShadowFileStore, readFloorShadowFile, readFloorShadowFileTold, type FloorShadowRead } from "./floor-shadow-file.js";
+export { SEED_FOLLOW_FILE, seedFloorOf, readSeedFollowed, followImageSeed, seedFollower, seedFollowLine, type SeedFollowArgs, type SeedFollowState } from "./seed-follow.js";
 export { probeDocLoad, makeChildProcessDocLoadProbe, quarantineDoc, quarantineHolds, quarantineHoldOf, readQuarantineManifests, releaseQuarantinedDoc, QUARANTINE_RELEASE_ACT } from "./doc-load-probe.js";
 export type { QuarantineHold, QuarantineRelease, QuarantineReleaseAct } from "./doc-load-probe.js";
 export { precheckDocStore, docStorePath } from "./store-integrity.js";
