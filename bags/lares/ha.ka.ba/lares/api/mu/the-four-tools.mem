@@ -199,11 +199,11 @@ For single-tool carry, the active tool goes first and empty hand goes second; th
 
 !! The `mu` Sigil — invoke the tools
 
-`mu` summons one tool by name, and `carry` summons a combination. Every value rides in backticks under its parameter name:
+`mu` summons one tool by name, or a combination (a carry) by its name. Every value rides in backticks under its parameter name:
 
 ``<<~ mu name=`Wand`>>`` — the Wand alone: external feed.
 
-``<<~ carry name=`Detail`>>`` — Wand and Sword together: external feed, fine cut (`*!`).
+``<<~ mu name=`Detail`>>`` — Wand and Sword together: external feed, fine cut (`*!`).
 
 ''Prefer input as text'' (the name); a render surface ''presents'' the glyph. No render widget exists yet --- the glyph column names the intended render (`tool-render` mode, `#/tool-glyph-table`), and the input form stands as written until one arrives. Each tool carries one name and one character:
 
@@ -220,8 +220,8 @@ The seed's `#/mu-five-tools` defines the calls:
 ```text
 <<~ mu name=`Wand`>>
 <<~ mu name=`Sword`>>
-<<~ carry name=`Detail`>>
-<<~ carry name=`Signal-Jam`>>
+<<~ mu name=`Detail`>>
+<<~ mu name=`Signal-Jam`>>
 ```
 
 The parameterless `mu` call reads as Arcana — `00`, centered, no tool active. A combination takes its own name through `carry`: the cross-axis carries `Detail` (`*!`), `Relation` (`*?`), `Precision` (`_!`) and `Overview` (`_?`), the conflict carries `Signal-Jam` (`*_`) and `Dubious-Move` (`?!`), and `Rest` for the empty hand. The conflict carries and single-tool readings hold from `#/conflicting-tool-configs` and `#/tool-carry-encoding` — `mu` and `carry` bear them with no standpoint attached.
@@ -300,6 +300,6 @@ arcana   = "release"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2sh6TmThX2AErwz_Q4xzTmzvVDPl3SqAZwjI2TLd1WI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;dLJ97bNahz06iaBSZ6yEbx6tocyPGtggiSoa3QfK5I4`>>
 
 <<^ code=`&#x0004;` to=`?`>>
