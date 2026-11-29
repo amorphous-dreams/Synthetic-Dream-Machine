@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
-import { postureOf, censusLines, envelopeOf, isolatedEnv, mentions, planRows, pressAll, refusalOf, verdictOf } from "./shows-press.mjs";
+import { ABSENT_BAGS, SEED_RECORDS, WATCH_FILL, HELD_REASONS, postureOf, censusLines, envelopeOf, isolatedEnv, mentions, planRows, pressAll, refusalOf, verdictOf } from "./shows-press.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const DIST = join(ROOT, "packages/lararium-tw5/dist");
@@ -185,4 +185,44 @@ test("--plan reads the baked pack, stands no vessel, and prints one line per car
   assert.match(r.stdout, /plan only: the pack read, no vessel stood/);
   assert.match(r.stdout, /^ {2}lar:\/\/\/library\.oracle\.speaks +would-press \d+ /m);
   assert.match(r.stdout, /^\[shows-press\] totals: \d+ carrier\(s\) · \d+ example\(s\).* · would-press \d+ .* · red 0$/m);
+});
+
+test("write rows into canon hold as canon-reach, an absent bag holds as no-bag, and the watch rows fill a face or hold", () => {
+  const pack = {
+    carriers: { "lar:///test.record.puts": {}, "lar:///test.record.removes": {}, "lar:///test.filter.watches": {}, "lar:///test.record.reads": {} },
+    records: {
+      ...carrier("test.record.puts", { takes: [has("arg", "title", "takes/title"), has("arg", "recipe", "takes/words"), has("arg", "file", "takes/host-path")],
+        shows: [has("example", "a-new", "title/[[New Note]] recipe/default ~ lands in the default layer"), has("example", "a-whole", "title/lar:///ha.ka.ba/lares/docs/x recipe/lares file/x.mem ~ lands a whole carrier")] }),
+      ...carrier("test.record.removes", { takes: [has("arg", "title", "takes/title"), has("arg", "bag", "takes/words")],
+        shows: [has("example", "one-bag", "title/[[Old Note]] bag/notes ~ that bag's record leaves"), has("example", "plain", "title/[[Old Note]] ~ leaves")] }),
+      ...carrier("test.filter.watches", { takes: [has("arg", "filter", "takes/filter"), has("arg", "until", "takes/filter"), has("arg", "face", "takes/words"), has("arg", "hold", "takes/words"), has("arg", "id", "takes/words")],
+        shows: [has("example", "hold-a-line", "filter/[tag[memory]] recipe/default ~ one line per change"), has("example", "list", "filter/[prefix[$:/state/lares/watch/]] ~ every live watch")] }),
+    },
+  };
+  const by = (plan) => Object.fromEntries(plan.flatMap((c) => c.rows.map((r) => [`${c.address.split("/").pop()}#${r.name}`, r])));
+  const fill = by(planRows(pack, LIB));
+  assert.equal(fill["test.record.puts#a-new"].held, undefined);
+  assert.equal(fill["test.record.puts#a-whole"].held, "canon-reach");
+  assert.match(fill["test.record.puts#a-whole"].why, /recipe\/lares/);
+  assert.equal(fill["test.record.removes#one-bag"].held, "no-bag");
+  assert.match(fill["test.record.removes#one-bag"].why, /bag\/notes/);
+  assert.equal(fill["test.record.removes#plain"].held, undefined);
+  assert.deepEqual(fill["test.filter.watches#hold-a-line"].fill, WATCH_FILL);
+  assert.equal(fill["test.filter.watches#list"].held, undefined);
+  assert.equal(fill["test.filter.watches#list"].fill.face, undefined);
+  const held = by(planRows(pack, LIB, { watch: "hold" }));
+  assert.equal(held["test.filter.watches#hold-a-line"].held, "watch");
+  assert.equal(held["test.filter.watches#list"].held, undefined);
+  assert.ok(["canon-reach", "no-bag", "watch"].every((h) => HELD_REASONS.includes(h)));
+  assert.ok(ABSENT_BAGS.has("notes"));
+});
+
+test("the seed records name each example's title exactly and never reach canon", () => {
+  const byTitle = Object.fromEntries(SEED_RECORDS.map((r) => [r.title, r]));
+  for (const t of ["Room 4", "Room 5", "Sibling note", "Ledger", "Old Note", "lar:///ha.ka.ba/kahua/memory/x"]) assert.ok(byTitle[t], t);
+  assert.equal(byTitle["Room 4"].text, "by the window");
+  assert.equal(byTitle["Room 4"].tag, "memory");
+  assert.equal(byTitle["Room 5"].text, "[[Room 4]]");
+  assert.match(byTitle["lar:///ha.ka.ba/kahua/memory/x"].text, /slot=`#\/why`/);
+  assert.ok(SEED_RECORDS.every((r) => !r.title.startsWith("lar:///ha.ka.ba/lares/")));
 });
