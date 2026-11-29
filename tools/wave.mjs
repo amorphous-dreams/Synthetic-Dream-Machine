@@ -14,7 +14,10 @@
  *                                                     checkout's origin at develop
  *                  $:/config/lares/wave/cadence       seconds between ticks, and a wave's longest wait (default 60)
  *                  $:/config/lares/wave/crest-k       landed waves per crest (default 3)
- *                  $:/config/lares/wave/raise-window  the raise window (read for L5's raise; the raise itself rests held until then)
+ *                  $:/config/lares/wave/raise-window  `HH:MM-HH:MM`, host local time (it may wrap midnight); none names
+ *                                                     every hour. Outside it a green crest's raise rests owed (raise-held),
+ *                                                     and the first tick inside it runs the owed raise
+ *                  $:/config/lares/wave/last-good     the revision whose raise last napped (the loop writes it)
  *                  $:/config/lares/wave/hold          yes holds every wave, no lets them run (default no)
  *   HEADS        a spirit lands `lares msg stream=<pet>#<n> to=<host>/<owner>/<repo>@<branch> about=<branch>@<sha> note=…`;
  *                the loop reads `[lares.inbox[<address>]]` (entries no entry of any stream names in re), FALLBACK the
@@ -24,7 +27,13 @@
  *                what moved. `hold`/`resume` also write the hold preference, so the state rests readable in the house.
  *   VERDICTS     land on the runner's stream (`as=`, default lares-alpha#00001): re= every entry the head's branch carried,
  *                to= its owner, about=<branch>@<sha>; a crest or raise verdict lands as a thought on the runner's stream.
- * Raises rest held (a green crest writes `raise-held`) until L5 wires the pūlama's raise.
+ *   THE RAISE    one kūkulu per green crest, from the open house (HandOffWhileLit: no stop before it): `lares rite kukulu` on the
+ *                host with LAR_ROOT unset. Then THE NAP READ ("did the spirit nap?", TheSpiritNaps): the bare `lares` answers,
+ *                and the vessel's container reads calm (CPU under LARES_NAP_CPU percent, 5 by default; memory drifting under 5%)
+ *                over NAP_CALM samples in a row within NAP_ROUNDS reads; the pace between reads spaces them and never decides.
+ *                A nap that holds writes the raised revision to last-good. A nap that fails restands the last good image
+ *                (`lares rite kukulu rollback=<last-good>`, or `rollback=true`, the image that ran before, where none rests) and
+ *                the raise reads failed: its verdict entry, `raise-failed … ALERT`, names the nap's fault and the restand.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
@@ -39,6 +48,9 @@ export const USAGE = "usage: node tools/wave.mjs [as=<pet>#<n>] [root=<checkout>
 const STREAM_PREFIX = "lar:///ha.ka.ba/kahua/memory/stream/";
 export const PREF = "$:/config/lares/wave/";
 export const DEFAULTS = Object.freeze({ cadence: 60, crestK: 3, raiseWindow: "", hold: false });
+export const NAP_CALM = 5;
+export const NAP_ROUNDS = 12;
+export const NAP_PACE_MS = 10_000;
 
 /** `host/owner/repo` from a git remote url: ssh `git@host:owner/repo.git`, `ssh://git@host[:port]/owner/repo`, `https://host/owner/repo(.git)`, a self-hosted host alike. */
 export function repoPath(url) {
@@ -62,6 +74,12 @@ const clip = (text, n = 72) => (text.length <= n ? text : `${text.slice(0, n - 1
 export function realSh(cmd, args, { cwd, env, capture = true } = {}) {
   const r = spawnSync(cmd, args, { cwd, env: env ?? process.env, encoding: "utf8", maxBuffer: 1 << 28, stdio: capture ? ["ignore", "pipe", "pipe"] : "inherit" });
   return { status: r.status ?? 1, stdout: r.stdout ?? "", stderr: r.stderr ?? (r.error ? String(r.error.message) : "") };
+}
+
+/** Spawn the lares CLI with `args`: a LARES_BIN naming a .js/.mjs runs under this node. */
+export function laresRun(sh, args, { env = process.env, cwd } = {}) {
+  const bin = env.LARES_BIN || "lares";
+  return /\.m?js$/.test(bin) ? sh(process.execPath, [bin, ...args], { env, cwd }) : sh(bin, args, { env, cwd });
 }
 
 /** The house door refused: the tick stops and names it. */
@@ -138,6 +156,85 @@ export function readPrefs(door, fallbackAddress) {
     crestK: num("crest-k", DEFAULTS.crestK, 1),
     raiseWindow: prefText(door, "raise-window") ?? DEFAULTS.raiseWindow,
     hold: /^(yes|true|on)$/i.test(prefText(door, "hold") ?? ""),
+    lastGood: prefText(door, "last-good") ?? "",
+  };
+}
+
+/** True where `at` (a Date, host local time) falls inside the window `HH:MM-HH:MM` (wrapping midnight where the end comes
+ *  first); an empty window reads every hour; a malformed one throws naming its shape. */
+export function inWindow(window, at = new Date()) {
+  const w = String(window ?? "").trim();
+  if (w === "") return true;
+  const m = /^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/.exec(w);
+  if (!m) throw new Error(`raise-window ${w} reads no HH:MM-HH:MM`);
+  const [from, to] = [Number(m[1]) * 60 + Number(m[2]), Number(m[3]) * 60 + Number(m[4])];
+  const now = at.getHours() * 60 + at.getMinutes();
+  return from <= to ? now >= from && now < to : now >= from || now < to;
+}
+
+/** One `docker stats` reading's CPU percent and memory bytes, or null where the line reads neither. */
+export function parseStat(line) {
+  const m = /^\s*([\d.]+)%\s+([\d.]+)\s*([KMGT]?i?B)/.exec(String(line));
+  if (!m) return null;
+  const unit = { B: 1, KiB: 1024, MiB: 1024 ** 2, GiB: 1024 ** 3, TiB: 1024 ** 4, KB: 1e3, MB: 1e6, GB: 1e9, TB: 1e12 }[m[3]] ?? 1;
+  return { cpu: Number(m[1]), mem: Number(m[2]) * unit };
+}
+
+/** THE NAP, pure over the readings: the last `calm` readings each under `cpuMax` percent, their memory within `drift` of the
+ *  first of them. Answers `{ ok, why }`. */
+export function napVerdict(readings, { calm = NAP_CALM, cpuMax = 5, drift = 0.05 } = {}) {
+  if (readings.length < calm) return { ok: false, why: `${readings.length} reading(s), fewer than ${calm}` };
+  const tail = readings.slice(-calm);
+  const hot = tail.find((r) => r.cpu >= cpuMax);
+  if (hot) return { ok: false, why: `CPU reads ${hot.cpu}% (the nap wants under ${cpuMax}%)` };
+  const base = tail[0].mem || 1;
+  const climb = Math.max(...tail.map((r) => Math.abs(r.mem - tail[0].mem))) / base;
+  if (climb >= drift) return { ok: false, why: `memory drifts ${(climb * 100).toFixed(1)}% across the calm readings` };
+  return { ok: true, why: `${calm} calm readings in a row` };
+}
+
+/** The real nap read: the bare `lares` answers, then the vessel's container reads calm in NAP_CALM readings in a row within
+ *  NAP_ROUNDS reads. `sh` and `sleep` ride injected (tests). */
+export async function readNap({ sh = realSh, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), env = process.env, rounds = NAP_ROUNDS, paceMs = NAP_PACE_MS } = {}) {
+  const cpuMax = Number(env.LARES_NAP_CPU) > 0 ? Number(env.LARES_NAP_CPU) : 5;
+  const bare = laresRun(sh, [], { env });
+  if (bare.status !== 0) return { ok: false, why: `the bare lares exits ${bare.status}: ${(bare.stderr || bare.stdout).trim().split("\n")[0] ?? ""}` };
+  const id = sh("docker", ["ps", "-q", "--filter", "label=com.docker.compose.service=lares", "--filter", "status=running"], { env }).stdout.trim().split("\n")[0];
+  if (!id) return { ok: false, why: "no running vessel container reads (docker ps names none for the lares service)" };
+  const readings = [];
+  let last = { ok: false, why: "no reading" };
+  for (let i = 0; i < rounds; i++) {
+    const r = parseStat(sh("docker", ["stats", "--no-stream", "--format", "{{.CPUPerc}} {{.MemUsage}}", id], { env }).stdout);
+    if (r) readings.push(r);
+    last = napVerdict(readings, { cpuMax });
+    if (last.ok) return last;
+    if (i < rounds - 1) await sleep(paceMs);
+  }
+  return { ok: false, why: `no nap within ${rounds} readings: ${last.why}` };
+}
+
+/**
+ * THE RAISE DOOR: one kūkulu from the open house, then the nap read. A nap that holds writes last-good; a nap that fails
+ * restands the last good image and throws the alert, which the nalu writes as a raise-failed verdict.
+ */
+export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = readNap, env = process.env, say = console.log }) {
+  const hostEnv = () => { const e = { ...env }; delete e.LAR_ROOT; return e; };
+  const kukulu = (words = []) => laresRun(sh, ["rite", "kukulu", ...words], { env: hostEnv(), cwd: root });
+  return async () => {
+    const lastGood = readPrefs(door, "").lastGood;
+    const raised = kukulu();
+    const tail = (r) => (r.stderr || r.stdout).trim().split("\n").at(-1) ?? "";
+    if (raised.status !== 0) throw new Error(`the kūkulu exits ${raised.status}: ${tail(raised)}`);
+    const read = await nap();
+    if (read.ok) {
+      const rev = sh("git", ["rev-parse", `origin/${branch}`], { cwd: root }).stdout.trim();
+      if (rev) door.put({ title: `${PREF}last-good`, text: rev });
+      say(`the spirit napped: ${read.why}`);
+      return;
+    }
+    const back = kukulu([lastGood ? `rollback=${lastGood.slice(0, 12)}` : "rollback=true"]);
+    const stood = back.status === 0 ? `restood ${lastGood ? lastGood.slice(0, 12) : "the image that ran before"}` : `the restand exits ${back.status}: ${tail(back)}`;
+    throw new Error(`ALERT the spirit did not nap (${read.why}); ${stood}`);
   };
 }
 
@@ -162,7 +259,7 @@ export function controlOf(e) {
 }
 
 /** The doors one repository's nalu runs on: vota through the bench hand, verdicts as entries through the msg door. */
-export function doorsFor({ door, as, root, answer = benchAnswer, say = console.log }) {
+export function doorsFor({ door, as, root, answer = benchAnswer, raise, say = console.log }) {
   return {
     offer: async (votum) => answer(votum, { cwd: root }),
     verdict: (v) => {
@@ -171,19 +268,18 @@ export function doorsFor({ door, as, root, answer = benchAnswer, say = console.l
       door.msg({ stream: as, note, ...(h ? { to: h.owner, re: h.entries.join(" "), about: `${h.branch}@${h.sha}` } : {}) });
       say(note);
     },
-    raise: async () => { throw new Error("the pūlama raise rides L5; raises rest held"); },
+    raise: raise ?? (async () => { throw new Error("no raise door wired"); }),
   };
 }
 
 /** The loop's state: one nalu per tended address, built on first sight. */
-export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer = benchAnswer, say = console.log, now = () => performance.now() }) {
+export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer = benchAnswer, raiserFor = (branch) => makeRaiser({ door, root, branch, say }), say = console.log, now = () => performance.now(), clock = () => new Date() }) {
   const nalus = new Map();
   const naluFor = async (address, prefs) => {
     let n = nalus.get(address);
     if (!n) {
       const { repo, branch } = splitAddress(address);
-      n = new GitNalu({ repo, branch, crestK: prefs.crestK, gate: { depth: 5, maxWaitMs: prefs.cadence * 1000, maxDepth: 8, maxRetries: 2, backoffBaseMs: 0, backoffMaxMs: 0 }, doors: doorsFor({ door, as, root, answer, say }) });
-      await n.control("hold-raise"); // the raise rests held until L5 wires the pūlama
+      n = new GitNalu({ repo, branch, crestK: prefs.crestK, gate: { depth: 5, maxWaitMs: prefs.cadence * 1000, maxDepth: 8, maxRetries: 2, backoffBaseMs: 0, backoffMaxMs: 0 }, doors: doorsFor({ door, as, root, answer, raise: raiserFor(branch), say }) });
       nalus.set(address, n);
     }
     return n;
@@ -218,6 +314,11 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
           say(`${address} ${c.word}: ${line}`);
         }
         await n.control(hold ? "hold" : "resume");
+        // THE RAISE WINDOW paces the raise: outside it a green crest's raise rests owed; inside it the owed raise runs. The hour
+        // read here paces, never decides what lands (no global now).
+        let open = true;
+        try { open = inWindow(prefs.raiseWindow, clock()); } catch (err) { say(`wave: ${err.message}; the raise rests held (cure: $:/config/lares/wave/raise-window HH:MM-HH:MM)`); open = false; }
+        if (open !== !n.holds().raises) await n.control(open ? "release-raise" : "hold-raise");
         const landed = await n.tick(now());
         out.push({ address, landed, stats: n.stats() });
       }

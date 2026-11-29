@@ -14,7 +14,8 @@
  *                  moved"; the crest reads the newest target lazily and offers a whole-tier votum. One
  *                  crest flies at a time; a red crest writes an alert entry and gets fixed forward.
  *   raise@arc      {@link KeyedReconcileGate} keyed by repo: one raise per green crest in flight, a crest
- *                  that greens during a raise runs one more. (raise window + nap read: L5.)
+ *                  that greens during a raise runs one more. The raise door (tools/wave.mjs) raises from the open house
+ *                  inside the raise window, reads the nap after, and restands the last good image where the nap fails.
  *
  * THE RESERVE = THE INBOX: an entry no verdict names in `re` stays in the inbox, so a head the hot pool
  * spills simply leaves this engine's memory and the next ingest reads it again. No second WAL file.
