@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
  * bench-run — the familiar's ONE way to run a heavy command on this box (mandate/floor-gate-1; research/test-floor-proposal
- * §1, §3): admitted by measured headroom, metered by the bytes C: loses, stopped past its budget, and receipted in the floor's
- * ledger when it carries a ticket. No count of runs stands: the disk's write churn (it crashed the host twice) sets the only
- * limit, and the floor reads it each time a run asks.
+ * §1, §3): admitted by measured headroom, metered by the bytes C: loses, and stopped past its budget. Its verdict line rides
+ * stderr; the landing waves' verdicts ride house entries (tools/wave.mjs), so no ticket ledger stands. No count of runs
+ * stands: the disk's write churn (it crashed the host twice) sets the only limit, and the floor reads it each time a run asks.
  *
- *   node tools/bench-run.mjs [--ticket <id>] [--holder <name>] [--budget-gb <n>] [--ref <ref>] -- <command…>
+ *   node tools/bench-run.mjs [--holder <name>] [--budget-gb <n>] [--ref <ref>] -- <command…>
  *
  *   THE DOOR   outside the floor it re-enters itself through `tools/battery.sh` (the door serialises the admission read, never
  *              the runs), so no metered run ever runs unlocked; an unopenable door exits 64 and runs nothing. Each admitted
@@ -21,8 +21,6 @@
  *              frozen install COPIED from the pnpm store, the grammar wasm, the TW5 vendor), the command run inside it, and the
  *              worktree removed after, green, red or stopped. Measured 2026-11-27 on a built bench: node_modules 1.25G, the
  *              whole tree 1.71G; so a `--ref` run's default budget reads 4G plus a 2G bench.
- *   THE DEDUPE with `--ticket`, it asks the wiki's `floor-queue[skip]` first: a ticket whose sha a GREEN verdict already
- *              covers DROPs unrun (exit 0). While the doors stand dark it says so and runs.
  *   THE METER  C: free (`statfs /mnt/c`, the VHD's own growth on the host, which `df /` never shows) at take and at done:
  *              `c-drop`. Beside other runs the drop shares their writes too. `wrote` reports the run's own filesystem output
  *              blocks (`/usr/bin/time -f %O`), a report and never a decision.
@@ -31,8 +29,6 @@
  *              disk floor (`LARES_DISK_MIN_C_GB`, 35 by default, the one disk-guard reads). BYTES DECIDE; the sampler's interval
  *              only paces the reads, and the grace before a SIGKILL only paces the stop (memory: no global now, clocks pace and
  *              annotate, never decide).
- *   THE RECEIPT with `--ticket`, `TAKE` before the run and `DONE <GREEN|RED|STOPPED> wrote= c-drop= run=<pid> · <line>` after,
- *              through the doors (`tools/floor-ledger.mjs`), else the mirror under `~/.lares-scratch/.floor/`.
  *
  * Exit: the command's own code · 65 STOPPED past the budget or the floor · 64 the door refused · 2 usage.
  */
@@ -42,7 +38,9 @@ import { cpus, loadavg, tmpdir, userInfo } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { floorDir, heldRun, HERE } from './floor-lock.mjs';
-import { append, ask, doneLine, dropLine, gb, takeLine } from './floor-ledger.mjs';
+
+/** Bytes as gigabytes, two places; `?` where no reading stands. */
+export const gb = (bytes) => (Number.isFinite(bytes) ? (bytes / 1024 ** 3).toFixed(2) : '?');
 import { readLimits } from './disk-guard.mjs';
 
 const SELF = fileURLToPath(import.meta.url);
@@ -174,13 +172,12 @@ export function stopVerdict({ free0, freeNow, budgetBytes, floorBytes }) {
 export function parseArgs(argv) {
   const at = argv.indexOf('--');
   if (at < 0 || at === argv.length - 1) throw new Error('name the command after --');
-  const opts = { ticket: '', holder: userInfo().username, budgetGb: 0, ref: '', command: argv.slice(at + 1) };
+  const opts = { holder: userInfo().username, budgetGb: 0, ref: '', command: argv.slice(at + 1) };
   const head = argv.slice(0, at);
   for (let i = 0; i < head.length; i += 2) {
     const [k, v] = [head[i], head[i + 1]];
     if (v === undefined) throw new Error(`${k} wants a value`);
-    if (k === '--ticket') opts.ticket = v;
-    else if (k === '--holder') opts.holder = v;
+    if (k === '--holder') opts.holder = v;
     else if (k === '--ref') opts.ref = v;
     else if (k === '--budget-gb') { const n = Number(v); if (!(n > 0)) throw new Error(`--budget-gb wants a positive number; got "${v}"`); opts.budgetGb = n; }
     else throw new Error(`unknown argument ${k}`);
@@ -230,7 +227,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     try { await admitAt(raw.slice(1)); process.exit(0); } catch (error) { console.error(`bench-run: ${error.message}`); process.exit(2); }
   }
   let opts;
-  try { opts = parseArgs(raw); } catch (error) { console.error(`bench-run: ${error.message}\nusage: bench-run.mjs [--ticket <id>] [--holder <name>] [--budget-gb <n>] [--ref <ref>] -- <command…>`); process.exit(2); }
+  try { opts = parseArgs(raw); } catch (error) { console.error(`bench-run: ${error.message}\nusage: bench-run.mjs [--holder <name>] [--budget-gb <n>] [--ref <ref>] -- <command…>`); process.exit(2); }
   let dir;
   try { dir = floorDir(); } catch (error) { console.error(`bench-run: REFUSED, the floor lock reads nowhere (${error.message})`); process.exit(64); }
   const run = heldRun({ dir });
@@ -240,20 +237,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     process.exit(r.status ?? 1);
   }
   const line = opts.command.join(' ');
-  if (opts.ticket) {
-    const skip = ask('skip');
-    if (skip === null) console.error('bench-run: the doors stand dark; the sha dedupe skipped, the receipt lands in the mirror');
-    else if (skip.includes(opts.ticket)) {
-      append([dropLine(opts.ticket, 'a GREEN verdict already covers this sha')]);
-      console.log(`bench-run: ${opts.ticket} DROPPED unrun: a GREEN verdict already covers its sha`);
-      process.exit(0);
-    }
-  }
   const budgetBytes = opts.budgetGb * GB;
   const floorBytes = readLimits().minC * GB;
   const bench = opts.ref ? join(dir, `bench-${run.key}-${process.pid}`) : '';
   const command = opts.ref ? benchCommand(ROOT, bench, opts.ref, opts.command) : opts.command;
-  if (opts.ticket) append([takeLine(opts.ticket, opts.holder, cFree(), run.key)]);
   let r;
   try {
     r = await meteredRun(command, { budgetBytes, floorBytes, extraBudget: () => othersOf(dir, run.key).reduce((n, o) => n + o.budgetBytes, 0) });
@@ -262,6 +249,5 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const why = r.stopped ? `${r.stopped}: stopped past ${r.stopped === 'budget' ? `the ${opts.budgetGb}G budget` : 'the C: floor'}` : `exit ${r.code}`;
   const at = opts.ref ? ` · bench at ${opts.ref}` : '';
   console.error(`floor: ${verdict} run=${run.key} wrote=${gb(r.wroteBytes)}G c-drop=${gb(r.cDropBytes)}G · ${why} · ${line}${at}${r.free0 === null ? ' (no C: here: unmetered)' : ''}`);
-  if (opts.ticket) append([doneLine(opts.ticket, verdict, r.wroteBytes, r.cDropBytes, `${why} · ${line}${at}`, run.key)]);
   process.exit(r.stopped ? STOPPED_EXIT : r.code);
 }

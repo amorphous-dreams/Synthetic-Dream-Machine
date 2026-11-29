@@ -40,7 +40,12 @@ import { tmpdir } from "node:os";
 import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gitAt } from "./cold-read-owed.mjs";
-import { laresCommand } from "./floor-ledger.mjs";
+
+/** The lares CLI as a spawn: `[command, lead args]`; a LARES_BIN naming a .js/.mjs runs under this node. */
+export function laresCommand(env = process.env) {
+  const bin = env.LARES_BIN || "lares";
+  return /\.(m?js)$/.test(bin) ? [process.execPath, [bin]] : [bin, []];
+}
 
 const HERE = fileURLToPath(import.meta.url);
 export const ROOT = resolve(dirname(HERE), "..");
