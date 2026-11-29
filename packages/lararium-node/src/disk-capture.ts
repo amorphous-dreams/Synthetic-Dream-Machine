@@ -65,6 +65,15 @@ export interface DiskCaptureDeps {
   readonly retired?: (bagId: string) => boolean | Promise<boolean>;
   /** One line per capture: no silent act. */
   readonly notice?: (line: string) => void;
+  /**
+   * THE BAG'S OWN RECORDS, for household canon at its source (`MovedFile.canon`): the record a bag holds under a title (null
+   * where it holds none), and one act that writes the records a canon file says into that bag and removes the family records
+   * the file no longer says. Absent, a canon file's words take the ordinary road.
+   */
+  readonly bag?: {
+    get(bagId: string, title: string): Promise<Fields | null>;
+    land(bagId: string, puts: readonly Fields[], removes: readonly string[]): Promise<void>;
+  };
 }
 
 /** The one draft the disk keeps beside a title: its writer names the disk, and a later edit of the file updates it in place. */
@@ -129,6 +138,8 @@ async function captureNow(deps: DiskCaptureDeps, moved: MovedFile): Promise<Capt
   const raw = carrier.binary || pointerBodyAt(path, carrier);
   const landed = raw ? null : ext === ".mem" ? deps.land(uri, carrier.body) : deps.landNative(uri, ext, carrier.body, carrier.meta);
   if (landed === null || "why" in landed) {
+    // A canon file the grade cannot read stays as the checkout holds it: no raw draft, and nothing writes over it.
+    if (moved.canon === true && deps.bag !== undefined) return refused(`household canon at ${path} holds ${landed === null ? "a binary body" : `words the ingest grade refuses (${landed.why})`}; the file stays as the checkout holds it`);
     const fields: Record<string, unknown> = { title: uri, text: carrier.body, type: carrier.binary || ext === ".mem" ? mediaTypeFromExt(ext, carrier.binary) : declaredType(carrier.meta) ?? mediaTypeFromExt(ext, false) };
     const drafts = await standDrafts(deps, [fields], [], "*");
     deps.notice?.(`[capture] ${uri} (${path}) in ${bagId}: ${landed === null ? "a binary body" : `words the ingest grade refuses (${landed.why})`} stand raw as ${drafts.join(", ")}`);
@@ -138,6 +149,29 @@ async function captureNow(deps: DiskCaptureDeps, moved: MovedFile): Promise<Capt
   const said = new Set(records.map((r) => r.title));
   // A FAMILY RECORD THE FILE OMITS never deletes through a capture: it stands as a removal draft beside its record.
   const omitted = deps.wiki.titles().filter((title) => (title === uri || title.startsWith(`${uri}#`)) && !said.has(title) && !title.startsWith("Draft of "));
+
+  // HOUSEHOLD CANON AT ITS SOURCE: the checkout holds the bag's newest words (the household reads live canon), so they land
+  // in the bag's own records whatever moved beside them, and the family records the file no longer says leave the bag. No
+  // draft stands: a draft the records then wrote over would put older words back over the checkout.
+  if (moved.canon === true && deps.bag !== undefined) {
+    const bag = deps.bag;
+    const puts: Fields[] = [];
+    for (const r of records) {
+      const now = await bag.get(bagId, r.title);
+      if (now !== null && movedFields(r, now).length === 0) continue;
+      const next: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(now ?? {})) if (BOOKKEEPING.has(k) && k !== "$origin-bag") next[k] = v;
+      Object.assign(next, r);
+      delete next["$origin-bag"];
+      puts.push(next);
+    }
+    const removes: string[] = [];
+    for (const title of omitted) if (await bag.get(bagId, title) !== null) removes.push(title);
+    if (puts.length === 0 && removes.length === 0) return { kind: "landed", wrote: 0 };
+    await bag.land(bagId, puts, removes);
+    deps.notice?.(`[capture] ${uri} (${path}) in ${bagId}: household canon, ${puts.length} record(s) took the checkout's words${removes.length > 0 ? ` and ${removes.length} the file no longer says left the bag` : ""}`);
+    return { kind: "landed", wrote: puts.length + removes.length };
+  }
 
   // ONLY THE DISK MOVED: the records stand exactly as the base left them, so the words land in the bag, merged at field grain.
   const recordsUnmoved = moved.behind !== true && moved.records !== null && moved.base !== null && digestsEqual(moved.records, moved.base.records);
