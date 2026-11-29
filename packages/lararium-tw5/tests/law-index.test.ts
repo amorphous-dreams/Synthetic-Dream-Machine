@@ -109,7 +109,7 @@ describe("the house's function text, with no wiki booted", () => {
   test("a lares. operator outside the house set refuses by name; a house name and a title naming lares. pass", () => {
     expect(() => refuseUnknownHouseOperators("[lares.nope[]]")).toThrow(/house-filter-unknown/);
     expect(() => refuseUnknownHouseOperators("[tag[a]] +[lares.lawx[]]")).toThrow(/house-filter-unknown/);
-    for (const ok of ["[lares.heads[]]", "[lares.inbox[skein#1]]", "[lares.law[]]", "[lares.law.pins[]]", "[lares.course[open]]", "[lares.stage[state]!regexp[#]]", "[[lar:///ha.ka.ba/lares.x]]", "[prefix[lar:///ha.ka.ba/lares/api]]"]) expect(() => refuseUnknownHouseOperators(ok)).not.toThrow();
+    for (const ok of ["[lares.heads[]]", "[lares.inbox[skein#1]]", "[lares.clues[open],[skein#1]]", "[lares.law[]]", "[lares.law.pins[]]", "[lares.course[open]]", "[lares.stage[state]!regexp[#]]", "[[lar:///ha.ka.ba/lares.x]]", "[prefix[lar:///ha.ka.ba/lares/api]]"]) expect(() => refuseUnknownHouseOperators(ok)).not.toThrow();
   });
 });
 

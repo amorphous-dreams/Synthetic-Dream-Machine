@@ -30,7 +30,7 @@ export const HOUSE_FUNCTION_STEM = "lares.";
  * The house's filter operator MODULES (`filters/stream`): operators in their own right, which TiddlyWiki reads before any
  * function of the same name. A layer re-seats one by seating a module tiddler at its title.
  */
-export const HOUSE_OPERATOR_NAMES: readonly string[] = ["lares.heads", "lares.inbox"];
+export const HOUSE_OPERATOR_NAMES: readonly string[] = ["lares.heads", "lares.inbox", "lares.clues"];
 
 /** The house's function names, in the carrier's order. */
 export const HOUSE_FUNCTION_NAMES: readonly string[] = ["lares.law.pins", "lares.law", "lares.road", "lares.course.citers", "lares.course.text-uncited", "lares.course.uncited", "lares.course.standing", "lares.course", "lares.waves", "lares.attractors", "lares.stage", "lares.broken", "lares.unreached"];

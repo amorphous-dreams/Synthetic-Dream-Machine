@@ -5,8 +5,9 @@
  * Meme: lar:///ha.ka.ba/lares/afford/engine.msg.lands
  */
 import { describe, test, expect } from "vitest";
-import { ASH_READY, NOTE_MAX, STREAM_STAGE, addressedTo, entryOf, entryTitleOf, headsOf, inboxOf, isAddress, noteFault, readStream, settledOf, slugOf, streamRootOf, type StreamEntry } from "../src/stream-entries.js";
+import { ASH_READY, CLUE_STATES, NOTE_MAX, STREAM_STAGE, addressedTo, clueOf, clueStateOf, cluesOf, contactsOf, entryOf, entryTitleOf, headsOf, inboxOf, isAddress, noteFault, pointerOf, readStream, settledOf, slugOf, streamRootOf, type Pointer, type StreamEntry } from "../src/stream-entries.js";
 import { birthHashOf } from "../src/msg-verbs.js";
+import { bareHashOf, pointerStands, recordHashOf } from "../src/pointer-stands.js";
 
 const entry = (title: string, stream: string, more: Partial<Omit<StreamEntry, "title" | "stream">> = {}): StreamEntry =>
   ({ title, stream, prev: more.prev ?? null, re: more.re ?? [], to: more.to ?? null });
@@ -117,5 +118,61 @@ describe("hum's fold: the settled entries (landing 17)", () => {
     const all = [asked, next, answer, read, sent, after];
     expect(settledOf(all, all, "skein#1")).toEqual(["a", "n", "r"]);
     expect(ASH_READY).toBe("ash-ready");
+  });
+});
+
+describe("the clue view: open, contacted, moot (comms-ux-enacts, the clue view)", () => {
+  const fields = (stream: string, more: Record<string, string> = {}): Record<string, string> => ({ stream, note: "n", ...more });
+
+  test("a clue carries a stream entry's drift-ward beside its about; an entry missing either reads as no clue", () => {
+    const clue = clueOf("c", fields("skein#1", { about: "lar:///ha.ka.ba/x@sha256-ab", "drift-ward": "the floor never ran it" }));
+    expect(clue).toMatchObject({ about: "lar:///ha.ka.ba/x@sha256-ab", ward: "the floor never ran it", entry: { title: "c", stream: "skein#1" } });
+    expect(clueOf("c", fields("skein#1", { about: "lar:///ha.ka.ba/x@sha256-ab" }))).toBeNull();
+    expect(clueOf("c", fields("skein#1", { "drift-ward": "w" }))).toBeNull();
+    expect(clueOf("root", { stream: "skein#1", about: "x", "drift-ward": "w" })).toBeNull();
+    expect(CLUE_STATES).toEqual(["open", "contacted", "moot"]);
+  });
+
+  test("a pointer splits on its last @ whose tail holds no slash; a session form's authority keeps its own @", () => {
+    expect(pointerOf("lar:///ha.ka.ba/x@sha256-ab")).toEqual({ title: "lar:///ha.ka.ba/x", hash: "sha256-ab" });
+    expect(pointerOf("lar:///ha.ka.ba/x")).toEqual({ title: "lar:///ha.ka.ba/x", hash: null });
+    expect(pointerOf("lar://mara:operator@crossroads/a.b.c")).toEqual({ title: "lar://mara:operator@crossroads/a.b.c", hash: null });
+    expect(pointerOf("lar:///x@")).toEqual({ title: "lar:///x@", hash: null });
+    expect(bareHashOf("skinny:sha256-ab")).toBe("sha256-ab");
+    expect(bareHashOf("partial:#/a:sha256:cd")).toBe("sha256:cd");
+    expect(bareHashOf("partial:p2:sha256:cd")).toBe("sha256:cd");
+  });
+
+  test("RED: open while no entry names it and its pin stands; contacted once an entry names it in re; moot once the pin moves, never by a clock", () => {
+    const c1 = clueOf("c1", fields("skein#1", { about: "T@h1", "drift-ward": "w1" }))!;
+    const c2 = clueOf("c2", fields("skein#1", { prev: "c1", about: "T@h0", "drift-ward": "w2" }))!;
+    const c3 = clueOf("c3", fields("tern#1", { about: "U@h9", "drift-ward": "w3" }))!;
+    const reply = entry("r", "lares-alpha#3", { re: ["c1"] });
+    const all = [c1.entry, c2.entry, c3.entry, reply];
+    const stands = (p: Pointer): boolean => (p.title === "T" && p.hash === "h1") || (p.title === "U" && p.hash === "h9");
+    const clues = [c1, c2, c3];
+    expect(cluesOf(clues, all, "open", stands)).toEqual(["c3"]);
+    expect(cluesOf(clues, all, "contacted", stands)).toEqual(["c1"]);
+    expect(cluesOf(clues, all, "moot", stands)).toEqual(["c2"]);
+    expect(contactsOf(c1, all)).toEqual(["r"]);
+    // A contact outranks a moved pin: the result stands in the history whatever the pointer did since.
+    expect(clueStateOf(c1, all, () => false)).toBe("contacted");
+    // A narrowing: a stream (an entity reads every instance), an about title (its pin left off).
+    expect(cluesOf(clues, all, "open", () => true, { stream: "skein#1" })).toEqual(["c2"]);
+    expect(cluesOf(clues, all, "open", () => true, { stream: "tern" })).toEqual(["c3"]);
+    expect(cluesOf(clues, all, "open", () => true, { about: "T@whatever" })).toEqual(["c2"]);
+    // CONTROL: with no reply, c1 reads open.
+    expect(cluesOf(clues, all.slice(0, 3), "open", stands)).toEqual(["c1", "c3"]);
+  });
+
+  test("RED: a pin holds while its title stands and hashes as named; a moved field or a missing title reads it moved", () => {
+    const record = { title: "T", text: "body", tags: "a" };
+    const wiki = { getTiddler: (title: string) => (title === "T" ? { fields: { ...record, "$origin-bag": "lar:///bag/x" } } : undefined) };
+    const hash = recordHashOf(record);
+    expect(pointerStands(wiki, { title: "T", hash })).toBe(true);
+    expect(pointerStands(wiki, { title: "T", hash: `skinny:${hash}` })).toBe(true);
+    expect(pointerStands(wiki, { title: "T", hash: recordHashOf({ ...record, text: "older" }) })).toBe(false);
+    expect(pointerStands(wiki, { title: "T", hash: null })).toBe(true);
+    expect(pointerStands(wiki, { title: "gone", hash: null })).toBe(false);
   });
 });

@@ -96,7 +96,7 @@ import { transcriptHandbacks, unreadWitness, witnessLine, witnessOf, witnessTall
 import { STACK_SLOT, capHolder, capLine, maskCardOf, profilesOf, sealedOf, spiritOf, stackBody, stackLine, stackOf, stackWrite } from "@lararium/mesh/spirit-stack";
 import { FOLD_OPERATOR, UNFOLD_RANKS, faceBound, narrowerRank, spiritCardOf, unfoldCall, unfoldRank, type UnfoldRank } from "@lararium/mesh/spirit-unfold";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
-import { ASH_READY, STREAM_STAGE, entryOf, settledOf, type StreamEntry } from "@lararium/tw5/stream-entries";
+import { ASH_READY, STREAM_STAGE, entryOf, readStream, settledOf, type StreamEntry } from "@lararium/tw5/stream-entries";
 import { parseTitleList } from "@lararium/mesh/carrier-form";
 import { stampCarrier } from "@lararium/memetic-frame";
 import { COMPACTION_DISPLAY, COMPACTION_WORD } from "../spirit-words.js";
@@ -785,6 +785,8 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   testimony.push(`Slot digests (a whole-slot ah names its slot's as --base; --add needs none): ${Object.entries(digests).map(([k, v]) => `${k}=${v}`).join(" ")}`);
   const advisory = advisoryLine(rec);
   if (advisory !== null) testimony.push(advisory);
+  const clues = await openCluesLine(args, summoned !== null && readStream(summoned.mandate.tag) !== null ? summoned.mandate.tag : pet);
+  if (clues !== null) testimony.push(clues);
   // THE WAKE READS THE SHRINE AS A FOLDED CARRIER, whole under the cap: the testimony and the doors ride past its release, so the
   // whole text parses as one canonical carrier. A hand naming its aperture reads past the cap.
   // The face each handed command carries rides inside the room the cap leaves.
@@ -928,6 +930,28 @@ async function burnToAshes(args: ParsedArgs, label: string, lines: readonly stri
     if (!["put", "noop"].includes(String(named["decision"] ?? ""))) throw refused(String(named["decision"] ?? ""));
   }
   return ledger;
+}
+
+/** The most open clues the wake names by title; the rest ride the count. */
+const WAKE_CLUES = 3;
+
+/**
+ * THE WAKE'S ONE CLUE LINE: the open clues on the waking stream (a summoned instance's own; else every instance's of the pet),
+ * read through the clue view (`[lares.clues[open],[<stream>]]`, the msg carrier's #/head), never a ledger. A vessel that reads
+ * no such operator, or a refusal, leaves the line out: the wake never stops for its bookkeeping.
+ */
+async function openCluesLine(args: ParsedArgs, stream: string): Promise<string | null> {
+  try {
+    const listed = await tryDoor(args, { verb: "wiki-filter", args: { recipe: RECIPE, filter: `[lares.clues[open],[${stream}]]`, fields: ["title", "about", "drift-ward"] } });
+    if (!listed.ok) return null;
+    const rows = rowsOf(listed.output).filter((row) => typeof row.fields["drift-ward"] === "string" && typeof row.fields["about"] === "string");
+    if (rows.length === 0) return null;
+    const named = rows.slice(0, WAKE_CLUES).map((row) => `[[${row.title}]] · ${String(row.fields["drift-ward"]).slice(0, 120)}`).join("; ");
+    const more = rows.length > WAKE_CLUES ? `; ${rows.length - WAKE_CLUES} more: lares msg stream=${shq(stream.includes("#") ? stream : `${stream}#<n>`)} mu='?0'` : "";
+    return `Open clues on ${stream} (${rows.length}; each names the joint that breaks first on outside contact, and a msg naming it in re carries the contact's result): ${named}${more}`;
+  } catch {
+    return null;
+  }
 }
 
 /** The fields a stream entry's listing reads in one filter call per page: the log graph's edges, its note, its tags. */
