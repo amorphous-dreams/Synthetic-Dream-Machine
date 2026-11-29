@@ -53,6 +53,15 @@ function absentAtBase(doc: unknown, title: string, key: string, opId: string): b
   return false;
 }
 
+/**
+ * Does `key`'s conflict fold by intent: every concurrent op wrote a container on a base where the field stood absent (a
+ * concurrent first create)? Read by `parallel-drafts` too, so a fold and a draft never both claim one conflict.
+ */
+export function foldsByIntent(doc: unknown, title: string, fields: Fields, key: string): boolean {
+  const opIds = Object.keys((getConflicts(fields as never, key as never) as Record<string, unknown> | undefined) ?? {});
+  return opIds.length > 1 && opIds.every((opId) => absentAtBase(doc, title, key, opId));
+}
+
 /** The items a container offers a fold: a list's items by their canonical JSON, a map's keys. */
 function itemsOf(container: unknown): Array<[string, unknown]> {
   const plain = plainValue(container);
@@ -72,8 +81,7 @@ export function foldsOwed(doc: unknown, title: string, fields: Fields, only?: Re
     if (form !== "members" && form !== "structure") continue;
     const containers = containersOn(fields, key);
     if (containers === undefined) continue;
-    const opIds = Object.keys(getConflicts(fields as never, key as never) as Record<string, unknown>);
-    if (!opIds.every((opId) => absentAtBase(doc, title, key, opId))) continue;
+    if (!foldsByIntent(doc, title, fields, key)) continue;
     const winner = new Set(itemsOf(fields[key]).map(([id]) => id));
     if (containers.some((c) => itemsOf(c).some(([id]) => !winner.has(id)))) owed.push(key);
   }

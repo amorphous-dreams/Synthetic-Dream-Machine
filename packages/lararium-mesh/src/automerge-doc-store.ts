@@ -244,7 +244,8 @@ export class AutomergeDocStore implements LarTiddlerStore {
   get documentId(): string { return this.handle.documentId; }
 
   parallelDrafts(title: string): LarTiddlerRecord[] {
-    return readParallelDrafts(this.handle.doc()?.tiddlers, title);
+    const doc = this.handle.doc();
+    return readParallelDrafts(doc?.tiddlers, title, doc);
   }
 
   /** Listen for a change that leaves concurrent values on a record. Returns the unsubscribe. */
