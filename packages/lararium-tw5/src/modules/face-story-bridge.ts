@@ -7,13 +7,13 @@ module-type: startup
  * face-story-bridge — under the face layout, TW5's own story titles and the face's stand as one river (the two-layout model,
  * lar:///ha.ka.ba/kahua/memory/research/storylist-projects-as-shared-record).
  *
- * TW5's core names `$:/StoryList` and `$:/HistoryList` directly in a dozen places the face layout's navigator never reaches:
- * the keyboard shortcuts (new tiddler, journal, image, advanced search, control panel) each wrap their own navigator, and the
- * drafts bar and page controls read the list by title. Rather than shadow each core tiddler (drift at every TW5 release), this
- * module carries the two pairs together while `$:/layout` names the face layout: a change to the face's title (a sibling vessel's
- * open, riding the CRDT) lands on TW5's, and a change to TW5's (any core act on this vessel) lands on the face's. A batch that
- * moves both reads the face's as the incoming truth. Equal values write nothing, so the carry never loops. Under the local layout
- * the module carries nothing. It runs on every island alike, browser and node: the same carry on every vessel.
+ * The face layout wears TW5's own page template whole, so its river, and every core act that names `$:/StoryList` and
+ * `$:/HistoryList` directly (the new-tiddler, journal, image, search and control-panel shortcuts, the drafts bar, the page
+ * controls), keep reading TW5's own titles: no core tiddler shadowed, no drift at a TW5 release. This module alone makes the
+ * river the face's: while `$:/layout` names the face layout, a change to the face's title (a sibling vessel's open, riding the
+ * CRDT) lands on TW5's, and a change to TW5's (any act on this vessel) lands on the face's. A batch that moves both reads the
+ * face's as the incoming truth. Equal values write nothing, so the carry never loops. Under the local layout the module carries
+ * nothing. It runs on every island alike, browser and node: the same carry on every vessel.
  *
  * THE PARK (operator, 2026-11-28: "maybe swapping layout stores a storyline snapshot somewhere, so switching back becomes pono"):
  * `$:/StoryList` stands as the one live river, and the layout switch swaps which river it holds. Into the face layout, the local

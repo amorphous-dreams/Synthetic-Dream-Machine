@@ -7,9 +7,11 @@
  *
  *   LOCAL layout   TW5's own page template. Its navigator binds `$:/StoryList` and `$:/HistoryList`, which rest in the island's
  *                  own temp layer on whatever vessel holds it (browser glass, node page, kinds to come): no mirror, no CRDT.
- *   FACE layout    the house page template (`lar:///ha.ka.ba/lararium/tw5/layout/face`). Its navigator binds the titles below,
+ *   FACE layout    `lar:///ha.ka.ba/lararium/tw5/layout/face`, TW5's own page template transcluded whole: its river still reads
+ *                  `$:/StoryList`, and the face-story-bridge startup carries that live river to and from the titles below,
  *                  which rest in the face's personal layer and ride its CRDT across every vessel of the face: a Lares that
- *                  writes the face story through the door opens tiddlers in every face-layout river.
+ *                  writes the face story through the door opens tiddlers in every face-layout river. Switching in parks the
+ *                  local river on the island; switching out returns it.
  *
  * THE MERGE: the house's last-writer-wins per field over the one `list` field (each field rests as an immutable scalar,
  * `stored-value.ts`); a story names an ordered set of open tiddlers, so two vessels that move it at once leave one whole river

@@ -1126,20 +1126,26 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
   });
 
   /**
-   * THE OPERATOR'S DEMO (face-story): a Lares writes the FACE layout's story through the door, and a page wearing the face layout
-   * opens what it names. CONTROL: TW5's own `$:/StoryList` (the LOCAL layout's) moves nothing in the face river, and the local
-   * layout's river never shows the face story.
+   * THE OPERATOR'S DEMO (face-story): a Lares writes the face's story through the door, and a page wearing the face layout opens
+   * what it names: the face layout wears TW5's own page, and the bridge carries the face's river into `$:/StoryList`. Switching
+   * back to the local layout returns the island's parked river, and the face's story never reaches it.
    */
-  test("tiddler-put: a Lares writes $:/lares/story/face through the door and the face layout's river opens it; CONTROL: the local layout's $:/StoryList stays apart", async () => {
+  test("tiddler-put: a Lares writes $:/lares/story/face through the door and the face layout's river opens it; switching back returns the local river", async () => {
     const r = await rig();
+    const wiki = r.engine.wiki as unknown as { renderTiddler(type: string, title: string): string; addTiddler(f: Record<string, unknown>): void };
+    const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 10));
+    wiki.addTiddler({ title: "$:/StoryList", list: "Other" });
+    wiki.addTiddler({ title: "$:/layout", text: "lar:///ha.ka.ba/lararium/tw5/layout/face" });
+    await tick();
     const put = makeTiddlerPutReactor(r.opts);
     expect(await put({ ...A, title: "$:/lares/story/face", fields: { list: "[[Note 03]] Handover" } }, ctx())).toMatchObject({ decision: "put" });
-    r.engine.wiki.addTiddler({ title: "$:/StoryList", list: "Other" });
-    const wiki = r.engine.wiki as unknown as { renderTiddler(type: string, title: string): string };
+    await tick();
     const face = wiki.renderTiddler("text/html", "lar:///ha.ka.ba/lararium/tw5/layout/face");
     expect(face).toContain('data-tiddler-title="Note 03"');
     expect(face).toContain('data-tiddler-title="Handover"');
     expect(face).not.toContain('data-tiddler-title="Other"');
+    wiki.addTiddler({ title: "$:/layout", text: "$:/core/ui/PageTemplate" });
+    await tick();
     const local = wiki.renderTiddler("text/html", "$:/core/ui/PageTemplate");
     expect(local).toContain('data-tiddler-title="Other"');
     expect(local).not.toContain('data-tiddler-title="Note 03"');
