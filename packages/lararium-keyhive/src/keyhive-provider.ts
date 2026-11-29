@@ -46,7 +46,7 @@ import type {
  * own work to the console: document ids, digests, signature bytes. Around an act a person asked for,
  * those lines bury the one answer. The package offers no way to take the translator without the
  * dispatcher, so the hook installs only where this name asks for it: `LAR_KEYHIVE_TRACE=1` (or `true`)
- * in the environment of the process that stands the provider. The CLI's `--keyhive-trace` flag sets it
+ * in the environment of the process that stands the provider. The CLI's `keyhive-trace=true` param sets it
  * for its own process and for a vessel it stands.
  *
  * With the hook unset a Rust panic still surfaces as a thrown wasm error; it names no Rust source line.
@@ -162,7 +162,7 @@ export class PrekeySecretAbsent extends Error {
 export class SealedUnderLostDocument extends Error {
   override readonly name = "SealedUnderLostDocument";
   constructor(readonly bag: string, cause?: unknown) {
-    super(`content of ${bag} sealed under the Document this recard replaced stays unreadable to this face (Key not found): the stand that holds that Document's Archive never kept it; it shares it anew (\`lares bag share <bag> --read <this face>\` there)`, { cause });
+    super(`content of ${bag} sealed under the Document this recard replaced stays unreadable to this face (Key not found): the stand that holds that Document's Archive never kept it; it shares it anew (\`lares bag share <bag> read=<this face>\` there)`, { cause });
   }
 }
 
@@ -176,7 +176,7 @@ export class SealedUnderLostDocument extends Error {
 export class ContentKeyNotHeld extends Error {
   override readonly name = "ContentKeyNotHeld";
   constructor(readonly bag: string, cause?: unknown) {
-    super(`this face cannot read content of ${bag} for now (Key not found): its key may still arrive by sync (\`lares vessel roster\` reads who spoke last), or its prekey secret went missing, and then the stand that holds it shares it anew (\`lares bag share <bag> --read <this face>\` there)`, { cause });
+    super(`this face cannot read content of ${bag} for now (Key not found): its key may still arrive by sync (\`lares vessel roster\` reads who spoke last), or its prekey secret went missing, and then the stand that holds it shares it anew (\`lares bag share <bag> read=<this face>\` there)`, { cause });
   }
 }
 
@@ -383,7 +383,7 @@ export class KeyhiveProvider implements CapabilityProvider {
     }
   }
 
-  /** Mark this stand a RECARD (`lares vault recard --face N`): each bag it reminted from here on names its lost Document. */
+  /** Mark this stand a RECARD (`lares vault recard face=N`): each bag it reminted from here on names its lost Document. */
   markRecard(): void { this.recarding = true; }
 
   /** The Archive of this stand WITH its card's prekey inside: mints the stand's card first when none stands yet. */

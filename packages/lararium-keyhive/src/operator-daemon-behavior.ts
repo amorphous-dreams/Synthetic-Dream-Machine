@@ -317,7 +317,7 @@ const NAMED_WIKI_ENGINE_COLD_MS = 10 * 60_000;
 const lightAFace = (verb: string): VerbReactor => async () => {
   throw new VerbRefusal("waking-floor",
     `[daemon] ${verb}: this vessel stands at the WAKING FLOOR and holds no face — ` +
-    "light one with `lares persona new 0 --name '<label>'`, then stand the vessel again.",
+    "light one with `lares persona new 0 name='<label>'`, then stand the vessel again.",
   );
 };
 
@@ -453,7 +453,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         await joined.keyhive.contactCard();
         try { await registerOwn(); }
         catch (again) {
-          if (again instanceof PrekeySecretAbsent) throw new FaceRecardRefused("still-refuses", `face ${handle} held no prekey secret even after its card; read \`lares vault status --verbose\` and keep the face dark`);
+          if (again instanceof PrekeySecretAbsent) throw new FaceRecardRefused("still-refuses", `face ${handle} held no prekey secret even after its card; read \`lares vault status verbose=true\` and keep the face dark`);
           throw again;
         }
         recard = { stale: true, reminted: recard?.reminted ?? [], ...(recard?.held ? { held: recard.held } : {}), commit: recard?.commit ?? (async () => {}) };
@@ -890,7 +890,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
    * working slot (`deviceSlot`). A projected daemon surface edits: TW5 writes each `Draft of …` to the draft slot and its
    * story list to the personal slot through the recipe's own routing (`current-wiki-draft`, `current-wiki-personal`). With
    * neither mounted, every such write refused `unrouted-save`, and a control event that wrote one never settled, so the
-   * frame's save click after it fell as `control-event-pending` (e2e stage-walk S6). A floor whose rest key does not stand
+   * frame's save click after it fell as `control-event-pending` (e2e stage-walk S6). (The story list here means the FACE layout's
+   * `$:/lares/story/face`; TW5's own `$:/StoryList` rests in the island's temp layer, `@lararium/mesh/face-story`.) A floor whose rest key does not stand
    * holds each in this island's memory alone, as it holds its working layer.
    */
   const attachDaemonEditSlots = async (ctx: IslandContext): Promise<void> => {
@@ -989,7 +990,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   // bag delegates to, and the stem of the face's plane names.
   const faceGroup = (): string => {
     const id = daemonAuth.personaGroupId;
-    if (!id) throw new Error("[daemon] this vessel stands at the waking floor and holds no face — light one with `lares persona new 0 --name '<label>'` before any persona-scoped act.");
+    if (!id) throw new Error("[daemon] this vessel stands at the waking floor and holds no face — light one with `lares persona new 0 name='<label>'` before any persona-scoped act.");
     return id;
   };
 
@@ -1279,7 +1280,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       registry.register("resolve",    makeResolveReactor(ctx.composite));
       registry.register("unbound-docs", async () => ({ verb: "unbound-docs", unbound: await unboundMints(ctx.composite) }));
       // Residency ACTION verbs (ADD/COPY/MOVE/CLEAR/DROP/LOAD) — verify-then-delegate
-      // gated, the `lares act` front door. The daemon reaches a deep target bag by
+      // gated, the `lares lar:///carriage.*` front door. The daemon reaches a deep target bag by
       // ACCESS (ephemeral mount, released after — no standing system-bag mount; the
       // edit/action split, wiki-layer-ontology#write-law).
       // A new bag is born WITH its cap: register its Keyhive Document + hand the
@@ -1469,7 +1470,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // verb word, a skin spelling or an address through the live stack's routes, binds the params against the live `#/takes`,
       // and runs the registered verb under the caller's own context; every answer names the carrier that shaped it.
       for (const [address, seat] of Object.entries({ ...TIDDLER_CALL_SEATS, ...ORACLE_CALL_SEATS, ...MSG_CALL_SEATS })) registry.answer(address, seat);
-      registry.register("call", makeCallReactor(registry, tiddlerCallSource(engineOpts)), { summary: "One call shape: `verb` names a verb word (`get`, `put`, `delete`, `rename`), any skin spelling or an affordance address, and `params` its named params; `sigil` may stand for both, a whole call sigil (``<<~ get title=`Room 4`>>``) read by the engine's own macro-call parser (a malformed one refuses `sigil-malformed`). The carriers read over the reader view of the recipe the params name (`recipe`, else `default`): the verb resolves through the routes that stack's carriers spell, the params bind against the carrier's live `#/takes` (defaults filled, the container defaulting through `#/takes/container`; an unknown param refuses `param-unknown` naming the nearest), and the registered verb answers under the caller's own context; a carrier whose door the host runs answers `handler/host` with its bound params, and an address no reactor answers refuses `affordance-unhandled`. Every cure renders as a call sigil, runnable as written. Every answer's has line names `carrier/ bag/ base/`.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
+      registry.register("call", makeCallReactor(registry, tiddlerCallSource(engineOpts)), { summary: "One call shape: `verb` names a verb word (`get`, `put`, `delete`, `rename`), any skin spelling or an affordance address, and `params` its named params; `sigil` may stand for both, a whole call sigil (``<<~ lares get=`Room 4`>>``) read by the engine's own macro-call parser (a malformed one refuses `sigil-malformed`). The carriers read over the reader view of the recipe the params name (`recipe`, else `default`): the verb resolves through the routes that stack's carriers spell, the params bind against the carrier's live `#/takes` (defaults filled, the container defaulting through `#/takes/container`; an unknown param refuses `param-unknown` naming the nearest), and the registered verb answers under the caller's own context; a carrier whose door the host runs answers `handler/host` with its bound params, and an address no reactor answers refuses `affordance-unhandled`. Every cure renders as a call sigil, runnable as written. Every answer's has line names `carrier/ bag/ base/`.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
 
       // switcher-state — the daemon UX widget's IN path: main pushes the live
       // activation state and this writes the LOCAL, volatile $:/temp/lares/switcher
@@ -1643,7 +1644,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             if (!ownEdge) {
               throw new Error(
                 "[daemon] face-join: this vessel carries no device edge of its own, so it can name no root to " +
-                "verify a joinee against — light a face with `lares persona new 0 --name '<label>'`.",
+                "verify a joinee against — light a face with `lares persona new 0 name='<label>'`.",
               );
             }
             const summons = args["summons"] as FaceJoinSummons | undefined;
@@ -2070,7 +2071,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // residency via post. No live-layer swap (oracle/recipe sync; islands reconcile).
         registry.register("bag-compact", makeCompactBagReactor({ repo: ctx.repo, catalog, post: ctx.post }));
         registry.register("rotate-recipe", makeRotateRecipeReactor({ repo: ctx.repo, catalog, post: ctx.post }));
-        // The declare act (`lares bag declare --tier`) writes meta.mem alone; this verb re-stamps the standing catalog row at once,
+        // The declare act (`lares bag declare tier=`) writes meta.mem alone; this verb re-stamps the standing catalog row at once,
         // so a bag re-declared public -> private leaves the floor catalog without waiting for the next registration.
         // No tier reader standing reads every bag as undeclared, so a re-stamp fails toward the face, never toward F.
         registry.register("restamp-bag-tier", makeRestampBagTierReactor({ catalog, bagTier: bagTier ?? (() => null) }));
@@ -2088,7 +2089,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
        * for the roster); a seat that can hand nothing answers the cure by name.
        */
       const ownerCure = (slug: string, owner: { readonly handleIndex: number }) =>
-        ({ cure: `wear the realm's owner face (\`lares vault unlock --face ${owner.handleIndex}\`, then \`lares wear ${owner.handleIndex}\`) and land the share again (\`lares wiki share ${slug}\`)` });
+        ({ cure: `wear the realm's owner face (\`lares vault unlock face=${owner.handleIndex}\`, then \`lares wear ${owner.handleIndex}\`) and land the share again (\`lares wiki share ${slug}\`)` });
       /** The realm owner's own seat under the session of the ask, which must wear that owner face; null where it does not. */
       const ownerUnderSession = async (owner: { readonly group: string }, context: Parameters<typeof sessionOf>[1] & { readonly asker?: Hand }) => {
         // A landing signs only under a hand: any other asker leaves the cure to the person (the socket refuses a seat first).
@@ -2502,7 +2503,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
               if (intentRegistry && !intentRegistry.has("intent-view"))
                 intentRegistry.register("intent-view", makeIntentViewReactor(ctx.tw5, intentsBag, async () => (await door.describe()).pane));
               // `kahua-propose` — THE PAGE'S HAND TOWARD A LIFT: this device's atom signs one `kahua-lift` batch over the drafts
-              // the daemon top holds, digests only, on this plane; the operator's `lares kahua lift --proposal` binds each body.
+              // the daemon top holds, digests only, on this plane; the operator's `lares kahua lift proposal=` binds each body.
               if (intentRegistry && !intentRegistry.has("kahua-propose"))
                 intentRegistry.register("kahua-propose", async (args) => {
                   const nonce = Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");

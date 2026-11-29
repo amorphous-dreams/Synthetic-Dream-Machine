@@ -96,7 +96,7 @@ export function makeRealmFeedReactor(opts: CabalRealmVerbOptions): VerbReactor {
   return async (args, context) => {
     const realm  = realmArg(args, "realm-feed");
     const writer = typeof args["writer"] === "string" ? (args["writer"] as string).trim().toLowerCase() : "";
-    if (!writer) throw new Error("realm-feed: `writer` is required — a realm is fed by a named face, never anonymously");
+    if (!writer) throw new Error("realm-feed: name `writer`, the face that feeds the realm; a named face feeds it, never an anonymous one");
     if (context?.local !== true) throw new VerbRefusal("realm-feed-not-local", "realm-feed-not-local: a synced summons presents no face here, so it feeds no realm");
     // THE WRITER RIDES THE BOND: the presenter's atom and the writer's leaf both signed it for this realm.
     const bond = context.presenter === undefined ? { ok: false as const, reason: "bond-not-presenter" as const }

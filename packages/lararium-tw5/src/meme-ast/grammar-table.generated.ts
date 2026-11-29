@@ -12,7 +12,6 @@ export const GENERATED_SIGILS: SigilRule[] = [
   { name: "ahu", kind: "child-slot", openPattern: "<<~[^>]*\\bahu\\s+slot=`(#\\/[\\wāēīōūʻ-]+(?:\\/[\\wāēīōūʻ-]+)*)`(?:\\s+to=`([^`]*)`)?\\s*>>", closePattern: "<<~\\/ahu\\s*>>", flow: "block" },
   { name: "aka", kind: "edge-sugar", pattern: "<<~\\s*aka\\s+([\\w-]+\\s+)?(?:uri|slot)=`([^`]*)`\\s*>>", defaultFamily: "observe" },
   { name: "branch", kind: "concurrency", pattern: "<<~\\s*branch\\s+to=`([^`]*)`\\s*>>", aliasFor: "lele" },
-  { name: "carry", kind: "relation", pattern: "<<~\\s*carry\\s+name=`([\\w.-]+)`(?:\\s+params=`([^`]*)`)?\\s*>>" },
   { name: "confidence", kind: "metadata", pattern: "<<~\\s*confidence\\b([\\s\\S]*?)>>" },
   { name: "config", kind: "relation", pattern: "<<~\\s*config\\s+name=`([\\w.-]+)`(?:\\s+params=`([^`]*)`)?\\s*>>" },
   { name: "const", kind: "pragma-alias", openPattern: "<<~\\s*const\\s+name=`([\\w-]+)`\\s+value=`([^`]*)`(?:\\s+sigil=`[^`]*`)?\\s*>>", closePattern: "<<~\\/const\\s*>>", pragmaPattern: "<<~!\\s*const\\s+name=`([\\w-]+)`\\s+value=`([^`]*)`(?:\\s+sigil=`[^`]*`)?\\s*>>", aliasFor: "waiho" },
@@ -51,7 +50,7 @@ export const GENERATED_SIGILS: SigilRule[] = [
   { name: "kue", kind: "metadata", pattern: "<<~\\s*kue(?=[\\s>])(?:(?=(?:```(?:(?!```)[\\s\\S])*```|`[^`]*`|[^`>]|>(?!>))*?\\svoice=`([^`]*)`)|)(?:(?=(?:```(?:(?!```)[\\s\\S])*```|`[^`]*`|[^`>]|>(?!>))*?\\skey=`([^`]*)`)|)(?:```(?:(?!```)[\\s\\S])*```|`[^`]*`|[^`>]|>(?!>))*>>" },
   { name: "kukali", kind: "leaf", pattern: "<<~\\s*kukali(?:\\s+trigger=`([^`]*)`)?\\s*>>" },
   { name: "kumu", kind: "pragma", openPattern: "<<~!?\\s*kumu\\s+name=`(~?[\\w-]+)`(?:\\s+params=`([^`]*)`)?(?:\\s+([^>]*?))?\\s*>>", closePattern: "<<~\\/kumu\\s*>>" },
-  { name: "lares", kind: "frame", pattern: "<<~\\s*lares\\s+emote=`([^`]*)`\\s*>>" },
+  { name: "lares", kind: "frame", pattern: "<<~\\s*lares(?:\\s+(?:act|get|put|delete|rename|filter|title|text|to|mu|aperture|recipe|face|slot|base|after)=`[^`]*`)*(?:\\s+emote=`([^`]*)`)?(?:\\s+(?:act|get|put|delete|rename|filter|title|text|to|mu|aperture|recipe|face|slot|base|after)=`[^`]*`)*\\s*>>" },
   { name: "law", kind: "edge-alias", pattern: "<<~\\s*law\\s+uri=`([^`]*)`\\s*>>", aliasFor: "kanawai", weave: { tongue: "en" } },
   { name: "lele", kind: "concurrency", pattern: "<<~\\s*lele\\s+to=`([^`]*)`\\s*>>" },
   { name: "let", kind: "pragma-alias", openPattern: "<<~\\s*let\\s+name=`([\\w-]+)`\\s+value=`([^`]*)`(?:\\s+sigil=`[^`]*`)?\\s*>>", closePattern: "<<~\\/let\\s*>>", aliasFor: "waiho" },
@@ -146,7 +145,7 @@ export const GENERATED_ALIAS_MAP: Record<string, string> = {
 };
 
 /** every sigil name that is NOT an alias (canonical sigils only). */
-export const GENERATED_CANONICAL_NAMES: string[] = ["ahu","aka","carry","confidence","config","dispatcher","flows","frame-eot","frame-etx","frame-soh","frame-soh2","frame-stx","function","hana","has","heihei","helu","hoike","holo","hoolele","hui","huli","integrity","kahawai","kahea","kanawai","kapu","kau","kue","kukali","kumu","lares","lele","loops","loulou","meme","moolelo","moves","mu","mukuwai","operator","oracle","papalohe","persona","pono","pranala","pranala-header","puka","saksi","scale","season","set","shrine","stage","stance","status","syad","talk-story","tick","toml","type","typos","ui","wai","waiho","ward","wehe","widget"];
+export const GENERATED_CANONICAL_NAMES: string[] = ["ahu","aka","confidence","config","dispatcher","flows","frame-eot","frame-etx","frame-soh","frame-soh2","frame-stx","function","hana","has","heihei","helu","hoike","holo","hoolele","hui","huli","integrity","kahawai","kahea","kanawai","kapu","kau","kue","kukali","kumu","lares","lele","loops","loulou","meme","moolelo","moves","mu","mukuwai","operator","oracle","papalohe","persona","pono","pranala","pranala-header","puka","saksi","scale","season","set","shrine","stage","stance","status","syad","talk-story","tick","toml","type","typos","ui","wai","waiho","ward","wehe","widget"];
 
 /**
  * CANONICAL x TONGUE -> PRIMARY MIRROR: the one name a tongue weaves a canonical sigil

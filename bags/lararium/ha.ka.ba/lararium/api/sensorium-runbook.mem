@@ -8,7 +8,7 @@ cacheable  = true
 hydrate    = true
 l-space    = "lararium"
 namespace  = "&#x2695;"
-role       = "the TENDING rite — the sensorium's operational lifecycle, sibling to the founding rite and deliberately NOT it. Stand up · feed · read · survive catastrophe · tear down and re-sweep · know the ceiling · hand it to a stranger. The founding's cardinal sin loses a KEY; this rite's loses a BASELINE. Carries the measure-first law (one clean before/after boundary per re-pour), six catastrophe drills each with a detector, and the honest-limits section that names what a reading CANNOT claim. The two surfaces SLICE DIFFERENTLY and neither is a subset of the other: `lares sense` holds one wide door over one sensorium, while the MCP roster spans several CLI doors at once (vault_* · wiki · kapae answer at `lares vault`/`wiki`/`edge`). Alignment means naming the slicing rather than widening one to match — and a name shared is not a motion shared, so a door and its tool agree on what they WRITE. The movement runs as `lares sense pour --all`; the destroying step stays the operator's own hand. Carries the SITING LAW (#/the-planes): one named house root (`LAR_ROOT`), and a sensorium stands at `<root>/sensoriums/<name>` (`larSensoriumsHome()` / `house_root.sensoriums_home()`, one string in both tongues); an unnamed root refuses, so a scratch root isolates a rehearsal whole. The teardown preflight names the one reach that stays INTENDED: the operator's own hand."
+role       = "the TENDING rite — the sensorium's operational lifecycle, sibling to the founding rite and deliberately NOT it. Stand up · feed · read · survive catastrophe · tear down and re-sweep · know the ceiling · hand it to a stranger. The founding's cardinal sin loses a KEY; this rite's loses a BASELINE. Carries the measure-first law (one clean before/after boundary per re-pour), six catastrophe drills each with a detector, and the honest-limits section that names what a reading CANNOT claim. The two surfaces SLICE DIFFERENTLY and neither is a subset of the other: `lares sense` holds one wide door over one sensorium, while the MCP roster spans several CLI doors at once (vault_* · wiki · kapae answer at `lares vault`/`wiki`/`edge`). Alignment means naming the slicing rather than widening one to match — and a name shared is not a motion shared, so a door and its tool agree on what they WRITE. The movement runs as `lares sense pour all=true`; the destroying step stays the operator's own hand. Carries the SITING LAW (#/the-planes): one named house root (`LAR_ROOT`), and a sensorium stands at `<root>/sensoriums/<name>` (`larSensoriumsHome()` / `house_root.sensoriums_home()`, one string in both tongues); an unnamed root refuses, so a scratch root isolates a rehearsal whole. The teardown preflight names the one reach that stays INTENDED: the operator's own hand."
 status-why = "the tending rite; its verb surface stands verified against the live roster"
 tags       = ["api/pono/li-ki-integrities", "api/pono/sensorium-machina", "lararium/mesh/founding-runbook", "api/pono/causal-islands", "api/lararium/living-grammar-palace", "kind/rite"]
 title      = "lar:///ha.ka.ba/lararium/api/sensorium-runbook"
@@ -29,7 +29,7 @@ uri-path   = "ha.ka.ba/lararium/api/sensorium-runbook"
 
 ''The intake seam now carries a bounded trial.'' Frozen-source custody, scoped receipts, typed-content and semantic-view frontiers, and owned model-backed Content and li witnesses have landed; live host collection and reconciled coverage still await witnesses at <<~ loulou uri=`lar:///ha.ka.ba/lararium/api/mempalace-integration#/provisional-roadmap`>>. A green `pour` or an empty source scan cannot certify complete capture, and the movement below remains a proposed rite rather than a deployed drain guarantee.
 
-The one-operator alpha trial at #/alpha-trial precedes any `pour --all`. Its bounded frozen evidence now travels as an explicit repository test fixture. The frozen Claude parent/child pair has landed `/state` intake, typed-content, owned MiniLM Content and full-constituency li receipts over 1,717 matched occurrences. The complete Liliʻuokalani digital witness has its own book ledger, 40 exact typed spans and 38 selected literary occurrences matched across owned Content and li. Both remain disposable trials; neither claims complete native history, live reconciliation or a founded memory Sensorium. The operator has now authorized backfill of all discoverable existing AI–operator conversations plus capture of new live conversations into both the owned Memory Sensorium and the independently mined guest MemPalace comparator. Each backfill batch still needs its own inventory horizon, receipts and explicit gaps; this authorization does not turn a bounded trial into a full-history witness.
+The one-operator alpha trial at #/alpha-trial precedes any `pour all=true`. Its bounded frozen evidence now travels as an explicit repository test fixture. The frozen Claude parent/child pair has landed `/state` intake, typed-content, owned MiniLM Content and full-constituency li receipts over 1,717 matched occurrences. The complete Liliʻuokalani digital witness has its own book ledger, 40 exact typed spans and 38 selected literary occurrences matched across owned Content and li. Both remain disposable trials; neither claims complete native history, live reconciliation or a founded memory Sensorium. The operator has now authorized backfill of all discoverable existing AI–operator conversations plus capture of new live conversations into both the owned Memory Sensorium and the independently mined guest MemPalace comparator. Each backfill batch still needs its own inventory horizon, receipts and explicit gaps; this authorization does not turn a bounded trial into a full-history witness.
 
 ''Two rites stand, and they never merge.'' The founding rite consecrates: irreversible, once, governed by
 quorum and custody and succession. This rite tends: repeatable, operational, governed by measurement and
@@ -206,7 +206,7 @@ information than a number would; a gauge that returned 0.0 against an unfed plan
 !! Ⓒ Read it ~ what a figure claims, and over what
 
 ''Every reading names a plane and a grain, or it names nothing.'' The read instruments answer through ONE
-verb on both surfaces: `lares sense analyze --lens <lens>`, and the MCP `analyze` tool with `lens`. The lens
+verb on both surfaces: `lares sense analyze lens=<lens>`, and the MCP `analyze` tool with `lens`. The lens
 chooses the instrument and each keeps its own daemon verb, so nothing merges; every answer names the lens it
 applied, and a missing or unknown lens refuses with the list. Bare `lares sense analyze` lists them.
 
@@ -225,7 +225,7 @@ applied, and a missing or unknown lens refuses with the list. Bare `lares sense 
   only as well as its thinnest plane is fed.
 * ''SIGNAL'' — lenses `lead` (who leads whom, the R transfer-entropy reference) · `forecast` (does a regime
   shift approach) · `mismatch` (do `couple` and `lead` agree). These read a signal matrix the caller hands in
-  (`--signal`, the tool's `rows`) and touch no plane; their figure claims only what that matrix holds.
+  (`signal=`, the tool's `rows`) and touch no plane; their figure claims only what that matrix holds.
 * ''SELF'' — lens `square` extends the lobes to a reconciled self, restricts back, and coheres iff the
   round-trip equals the identity. A round-trip that fails names a real incoherence rather than a bug.
 * ''LINEAGE'' — `worldline` (the fork-DAG: parent → spirit spawn → handback).
@@ -332,7 +332,7 @@ Run every check before the first deletion:
   baseline the new pour gets compared against. It costs kilobytes.
 # ''The operator's hand named the store.'' `lares sense teardown`, `purge` and `rederive.py` reach into
   `<root>/sensoriums` ''on purpose'' — a dev-time re-pour wants exactly that, and no guard belongs on
-  the operator's hand. `teardown --confirm` and `purge` read that hand at a real terminal, and an AI
+  the operator's hand. `teardown confirm=true` and `purge` read that hand at a real terminal, and an AI
   harness on the command's branch refuses `hand-act-only` (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/session-contract#/the-hands`>>):
   a seat names the command, never runs it. The structural protection covers the machine's rites, never the operator's own hand, so the reading
   the operator must not lose stands at #catastrophe ⑥: capture the machine took once and cannot take again.
@@ -340,7 +340,7 @@ Run every check before the first deletion:
 !!! The movement
 
 ''THE MOVEMENT RUNS AS ONE COMMAND, and the steps that land
-nothing are the reason it is one.'' `lares sense pour --all` walks the sequence below; the steps stand
+nothing are the reason it is one.'' `lares sense pour all=true` walks the sequence below; the steps stand
 here because a reader tending a sensorium by hand needs to know what each one buys, and because a step
 skipped silently is what the single door exists to prevent.
 
@@ -495,6 +495,6 @@ reports whether they carry a flow between them.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;S4l8onfygwIKUSFQYn2H2RFxiZJNJDtJQ7KTnkNzE_I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;omSG3wI8mHAwU59fMJaaz8S-pVsr-ERowB9xt_lRbLo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

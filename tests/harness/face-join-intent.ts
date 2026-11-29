@@ -16,7 +16,7 @@ const lastJson = (stdout: string): Record<string, unknown> => {
 
 /** Issue the request through `lares intent issue` on the vessel `lar`; `summons` omitted means that vessel's own card and edge. */
 export async function requestFaceJoin(lar: LarInstance, summons?: Record<string, unknown>): Promise<string> {
-  const out = await lar.cli(["intent", "issue", "face-join", ...(summons ? ["--args", JSON.stringify({ summons })] : [])]);
+  const out = await lar.cli(["intent", "issue", "face-join", ...(summons ? [`args=${JSON.stringify({ summons })}`] : [])]);
   const id = out.stdout.trim().split("\n").pop() ?? "";
   if (out.code !== 0 || !/^[0-9a-f]{64}$/.test(id)) throw new Error(`the face-join request refused (${out.code}): ${out.stderr.slice(-400)} ${out.stdout.slice(-200)}`);
   return id;
@@ -27,7 +27,7 @@ export async function faceJoinOutcome(lar: LarInstance, id: string, boundMs = 90
   const deadline = Date.now() + boundMs;
   let last = "no read yet";
   while (Date.now() < deadline) {
-    const shown = await lar.cli(["intent", "show", "--json"]);
+    const shown = await lar.cli(["intent", "show", "json=true"]);
     if (shown.code === 0) {
       const body = lastJson(shown.stdout);
       const won = (body["outcomes"] as Array<{ cause: string; winner: boolean; result: Record<string, unknown> }> | undefined)?.find((o) => o.cause === id && o.winner);

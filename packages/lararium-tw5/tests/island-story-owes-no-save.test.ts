@@ -1,7 +1,7 @@
 /**
  * island-story-owes-no-save — the island's own default story never leaves a save owed where no layer can take it.
  *
- * The worker island opens its default story after its bridge stands (`island-story.ts`). A composition with no personal layer (a faceless
+ * The worker island opens its default story after its bridge stands (`island-story.ts`). A composition with no layer for it (a faceless
  * floor, a session surface, a pure local boot) once took that write as a hand: the save refused, raised an unrouted-save alert for a write
  * no person made, stayed owed, and the island's teardown named `$:/StoryList` unsaved, so the vessel read the teardown as faulted
  * (CI on 407f3251d: surface-mount-real-island's `acked: false`, two-phase-boot T5 at the faceless herm floor).
@@ -21,7 +21,7 @@ import type { ChangeOrigin, LarTiddlerRecord, LarWriteOptions } from "@lararium/
 
 const POINTER_PERSONAL = "lar:///ha.ka.ba/lararium/config/current-wiki-personal";
 const POINTER_TEMP     = "lar:///ha.ka.ba/lararium/config/current-wiki-temp";
-const PERSONAL         = "lar:///ha.ka.ba/wikis/test/personal";
+const TEMP             = "lar:///ha.ka.ba/wikis/test/temp";
 
 class RecordingStore extends MemoryTiddlerStore {
   readonly puts: Array<{ title: string; bag: string | undefined }> = [];
@@ -67,13 +67,14 @@ describe.skipIf(wikiSkip)(`the island's default story at a composition with no l
   });
 });
 
-describe.skipIf(wikiSkip)(`CONTROL: the island's default story at a composition with a personal layer${skipNote}`, () => {
-  test("the story saves to the personal layer through the bridge", async () => {
-    const island = await standIsland({ [POINTER_PERSONAL]: PERSONAL });
+// The LOCAL layout's story rests in the island's own temp layer (face-story), so a composition that mounts one saves it there.
+describe.skipIf(wikiSkip)(`CONTROL: the island's default story at a composition with a temp layer${skipNote}`, () => {
+  test("the story saves to the island's temp layer through the bridge", async () => {
+    const island = await standIsland({ [POINTER_TEMP]: TEMP });
     expect(island.adaptor.routesSave(STORY_LIST_TITLE)).toBe(true);
     openIslandStory(island.engine, island.adaptor);
     await island.settle();
-    expect(island.store.puts.find((p) => p.title === STORY_LIST_TITLE)?.bag).toBe(PERSONAL);
+    expect(island.store.puts.find((p) => p.title === STORY_LIST_TITLE)?.bag).toBe(TEMP);
     expect(await island.adaptor.stop()).toEqual([]);
   }, 120_000);
 

@@ -4,13 +4,14 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-cacheable   = true
-l-space     = "lararium"
-role        = "self-documentation: TODO describe repo-root.ts"
-source-file = "packages/lararium-mesh/src/repo-root.ts"
-title       = "lar:///ha.ka.ba/lararium/mesh/repo-root"
-type        = "text/memetic-wikitext+tiddlywiki"
-uri-path    = "ha.ka.ba/lararium/mesh/repo-root"
+cacheable     = true
+l-space       = "lararium"
+role          = "self-documentation: TODO describe repo-root.ts"
+source-file   = "packages/lararium-mesh/src/repo-root.ts"
+title         = "lar:///ha.ka.ba/lararium/mesh/repo-root"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/repo-root"
+source-sha256 = "sha256:83b314be5a15c6db45f83ef5898a4e549e877c2d49ece1265e462ed43b83cfc8"
 ```
 
 <<~ ahu slot=`#/contract`>>
@@ -19,6 +20,6 @@ TODO: describe the load-bearing surface this file owns.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;cxpOi5F5VKkJbwyG87g2DKBtmWxFv9GaqZNXA5Qwr-U`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Udv0_HUL7mvGjUNhRNqCLTZtpEIcEMm1DB7x4gYKIrU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

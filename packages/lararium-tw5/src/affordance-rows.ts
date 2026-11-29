@@ -9,7 +9,7 @@
  *
  *   <<has entity=`arg` name=`asking` params=`takes/words needs/seat ~ the query, named before the throw`>>
  *
- * This module reads those rows and derives what every skin spells by RULE (Loom #/slots): cli `--kebab-case`, mcp `snake_case`,
+ * This module reads those rows and derives what every skin spells by RULE (Loom #/slots): cli `kebab-case=value`, mcp `snake_case`,
  * tw5 a widget attribute, console an object key. A skin row names only the exceptions (`maps/asking:query`). An example and a
  * cure ride as NEUTRAL CALLS (an address and bound args) and each skin renders its own runnable line from one row.
  *
@@ -174,15 +174,15 @@ export function skinOmits(skin: HasRow | undefined): Set<string> {
 
 /** An argument's spelling on one surface: the skin's exception where it names one, the rule otherwise. */
 /**
- * A CLI SKIN ROW READING `grammar/call` speaks the call shape (comms-ux-enacts landing 8): its params ride `name=value`, a flag
- * `name=true`, and no position; every other cli row keeps its door's `--flag` table until that door flips.
+ * A CLI SKIN ROW READING `grammar/call` speaks the call shape (comms-ux-enacts landing 8): its params ride `name=value`, a switch
+ * `name=true`, and no position. Every other cli row speaks the same params beside the positional words its seats lead with.
  */
 export const callGrammar = (skin?: HasRow): boolean => skin?.params["grammar"] === "call";
 
 export function spellArg(surface: AffordSurface, name: string, skin?: HasRow): string {
   const own = skinMaps(skin).get(name) ?? name;
   switch (surface) {
-    case "cli": return callGrammar(skin) ? kebab(own) : `--${kebab(own)}`;
+    case "cli": return kebab(own);
     case "mcp": return snake(own);
     case "tw5": return kebab(own);
     case "console": return own;
@@ -217,9 +217,17 @@ export function exampleCall(row: HasRow, address: string): NeutralCall {
   return { address, args };
 }
 
-/** A cli value as a shell word: a `<placeholder>` and a plain word stand bare; anything else rides single-quoted. */
-const shellQuote = (v: string): string =>
+/**
+ * A cli value as a shell word: a `<placeholder>` and a plain word stand bare;
+ * anything else rides single-quoted.
+ */
+const shellWord = (v: string): string =>
   /^<[^\s<>]+>$/.test(v) || /^[A-Za-z0-9_./:,=@+-]+$/.test(v) ? v : `'${v.replace(/'/g, "'\\''")}'`;
+/** A `name=value` word quotes its value alone (`asking='which road first?'`), so the name stays readable as the key. */
+const shellQuote = (v: string): string => {
+  const m = /^([a-z][a-z0-9-]*)=([\s\S]*)$/.exec(v);
+  return m ? `${m[1]}=${shellWord(m[2]!)}` : shellWord(v);
+};
 
 /**
  * A positional arg's seat on the cli: the door reads its word by place, never by flag (`lares law pin <uri>`, `lares ddate
@@ -235,6 +243,9 @@ export function seatOf(row: HasRow): Seat | null {
   return row.entity === "arg" && Number.isInteger(n) && n > 0 ? { seat: n, as: row.params["as"] ?? `<${row.name}>`, lead: row.params["lead"] ?? "" } : null;
 }
 
+/** True where an arg row states `kind/switch` (it takes `true` or `false` alone); every other arg takes a value. */
+export const switchOf = (row: HasRow): boolean => row.entity === "arg" && row.params["kind"] === "switch";
+
 /** The seats of every positional arg among a slot's rows, by neutral name. */
 export function seatsOf(rows: readonly HasRow[]): Map<string, Seat> {
   const out = new Map<string, Seat>();
@@ -247,7 +258,7 @@ const literal = (v: string): string => (/^-?\d+$/.test(v) ? v : JSON.stringify(v
 
 /**
  * The surfaces a neutral call renders on: every skin's own, and the `sigil` (comms-ux-enacts landing 5), the bracketed call every
- * surface reads alike (``<<~ get title=`Room 4`>>``). The sigil skins no door and routes no spelling: it renders the call in the
+ * surface reads alike (``<<~ lares get=`Room 4`>>``). The sigil skins no door and routes no spelling: it renders the call in the
  * house's one value grammar, and `call` reads it back through TiddlyWiki's own macro-call parser in the VM.
  */
 export type RenderSurface = AffordSurface | "sigil";
@@ -281,22 +292,23 @@ export function sigilQuote(value: string): string {
   return stringLiteralOf(value) ?? `\`\`\`${value}\`\`\``;
 }
 
-/** The sigil's head word: a word the parser reads as one positional stands bare; any other (an address, a spelling with a space) rides a string literal. */
-function sigilWord(word: string): string {
-  if (/^[^\s>"'`=:/]+$/.test(word)) return word;
-  if (!word.includes('"')) return `"${word}"`;
-  return stringLiteralOf(word) ?? `"""${word}"""`;
-}
+/** The act keys whose value names the title (`<<~ lares get=`Room 4`>>`). */
+const TITLED_ACTS: ReadonlySet<string> = new Set(["get", "put", "delete", "rename"]);
 
 /** One neutral call rendered runnable on one surface, given that surface's spelling (`lares oracle cast`, `oracle_cast`, …). */
 export function renderCall(surface: RenderSurface, spells: string, call: NeutralCall, skin?: HasRow, seats?: ReadonlyMap<string, Seat>): string {
   switch (surface) {
     case "sigil": {
-      // THE ONE CALL AS A SIGIL: the verb word (the console spelling where one stands, the bare address otherwise), each param by
-      // its neutral name in the house's value grammar, a bare switch as a bare word (a positional reads back as the switch).
-      const word = spells.trim() || call.address.replace(/^lar:\/\/\//, "");
-      const args = call.args.map(([k, v]) => (v === true ? ` ${k}` : ` ${k}=${sigilQuote(v)}`)).join("");
-      return `<<~ ${sigilWord(word)}${args}>>`;
+      // THE ONE CALL AS A SIGIL rides the one act sigil, `~lares` (comms-ux 12): get, put, delete and rename carry their title as
+      // the act key's value; a get with a filter and no title rides `filter=`; every other word (a spelling, an address) rides
+      // `act=`. Each other param keeps its neutral name in the house's value grammar; a bare switch rides as a bare word.
+      const word = spells.trim() || call.address;
+      const titled = TITLED_ACTS.has(word) ? call.args.find(([k, v]) => k === "title" && v !== true && v !== "") : undefined;
+      const filtered = word === "get" && titled === undefined ? call.args.find(([k, v]) => k === "filter" && v !== true && v !== "") : undefined;
+      const lead = titled ?? filtered;
+      const head = titled !== undefined ? `${word}=${sigilQuote(String(titled[1]))}` : filtered !== undefined ? `filter=${sigilQuote(String(filtered[1]))}` : `act=${sigilQuote(word)}`;
+      const args = call.args.filter((a) => a !== lead).map(([k, v]) => (v === true ? ` ${k}` : ` ${k}=${sigilQuote(v)}`)).join("");
+      return `<<~ lares ${head}${args}>>`;
     }
     case "cli": {
       if (callGrammar(skin)) return [spells, ...call.args.map(([k, v]) => shellQuote(`${spellArg(surface, k, skin)}=${v === true ? "true" : v}`))].join(" ");
@@ -304,8 +316,8 @@ export function renderCall(surface: RenderSurface, spells: string, call: Neutral
         .filter(([k]) => seats?.has(k))
         .sort((a, b) => seats!.get(a[0])!.seat - seats!.get(b[0])!.seat)
         .map(([k, v]) => shellQuote(`${seats!.get(k)!.lead}${v === true ? "" : v}`));
-      const flags = call.args.filter(([k]) => !seats?.has(k)).map(([k, v]) => [spellArg(surface, k, skin), v] as const);
-      return [spells, ...seated, ...flags.map(([k, v]) => (v === true ? k : `${k} ${shellQuote(v)}`))].join(" ");
+      const params = call.args.filter(([k]) => !seats?.has(k)).map(([k, v]) => shellQuote(`${spellArg(surface, k, skin)}=${v === true ? "true" : v}`));
+      return [spells, ...seated, ...params].join(" ");
     }
     case "mcp": {
       const named = call.args.map(([k, v]) => [spellArg(surface, k, skin), v] as const);
@@ -351,10 +363,9 @@ export function usageOf(surface: AffordSurface, spells: string, takes: readonly 
       const own = surface === "cli" && !called ? seatOf(r) : null;
       if (own !== null) return own.as;
       const flag = spellArg(surface, r.name, skin);
-      const value = r.params["takes"];
-      if (called) return `${flag}=<${value ?? "true"}>`;
-      if (surface === "cli") return value ? `${flag} <${value}>` : flag;
-      return value ? `${flag}=<${value}>` : flag;
+      // THE ROW STATES ITS KIND: a switch spells `<true>` on the cli and stands bare elsewhere; a value spells its `takes/` shape.
+      if (switchOf(r)) return surface === "cli" ? `${flag}=<true>` : flag;
+      return `${flag}=<${r.params["takes"] ?? "value"}>`;
     };
     const choice = oneOf(row);
     if (choice !== null) {

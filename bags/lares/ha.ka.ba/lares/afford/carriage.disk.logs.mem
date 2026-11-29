@@ -17,7 +17,7 @@ uri-path  = "ha.ka.ba/lares/afford/carriage.disk.logs"
 
 ! carriage.disk.logs ~ the shore's own log: counts by kind, then each record
 
-`log` reads the vessel's log as records, one per distinct event: the counts by kind first, then each record. `--kind` names one kind, `--held` the unacknowledged, and `--boot <id>` one boot's ring. With no vessel answering, the verb reads the flat `run/vessel-live.log` and its ash. It writes nothing and asks no hand.
+`log` reads the vessel's log as records, one per distinct event: the counts by kind first, then each record. `kind=` names one kind, `held=true` the unacknowledged, and `boot=<id>` one boot's ring. With no vessel answering, the verb reads the flat `run/vessel-live.log` and its ash. It writes nothing and asks no hand.
 
 <<~/ahu>>
 
@@ -39,7 +39,7 @@ uri-path  = "ha.ka.ba/lares/afford/carriage.disk.logs"
 
 ```memetic-wikitext
 <<has entity=`arg` name=`kind` params=`takes/kind ~ one kind of record`>>
-<<has entity=`arg` name=`held` params=`~ the unacknowledged records`>>
+<<has entity=`arg` name=`held` params=`kind/switch ~ the unacknowledged records`>>
 <<has entity=`arg` name=`boot` params=`takes/boot-id ~ one boot's ring`>>
 ```
 
@@ -91,6 +91,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;IRvnFtzB_bZ65Xlge4wzFldH70MUqdInRw6VeBINiNU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1Eloisokkg2GFjUQzxz2VDFpoQtq_1TvT_8iJ1gzXEw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

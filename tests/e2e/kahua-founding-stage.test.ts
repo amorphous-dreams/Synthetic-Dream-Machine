@@ -4,7 +4,7 @@
  *
  * LEAD RUNS: found, boot, unlock, restart, and write both kahua layers of a staged vessel.
  * SECURITY CLASS (signed founding acts). The walk, through the test door (scratch marker, test custody, `vessel found
- * --hearth --skip-build`, boot, unlock):
+ * hearth=true skip-build=true`, boot, unlock):
  *   RED      the unlocked hearth reads its stage: `lares kahua get` answers an empty stage (an unpinned face refuses
  *            `kahua-unpinned`), and the boot names the stage it adopted at the face's derived address.
  *            A mint on the founding device answers the pin already standing (`minted: false`); the boot adopts, never pins.
@@ -42,7 +42,7 @@ describe.skipIf(!stagedTarget || !built)("the founding pins the face's kahua sta
       root,
       tag: "kahua-found",
       found: async (cli, root) => {
-        const found = await cli(["vessel", "found", "--hearth", "--name", "kahua-found", "--root", root, "--skip-build", "--json"]);
+        const found = await cli(["vessel", "found", "hearth=true", "name=kahua-found", `root=${root}`, "skip-build=true", "json=true"]);
         if (found.code !== 0) throw new Error(`founding failed (${found.code}):\n${said(found)}`);
         group = String(((found.json?.["data"] ?? {}) as { personaGroupId?: string }).personaGroupId ?? "");
         if (!group) throw new Error(`the founding named no PersonaGroup:\n${said(found)}`);
@@ -86,7 +86,7 @@ describe.skipIf(!stagedTarget || !built)("the founding pins the face's kahua sta
     const source = join(hearth!.root, "stage-row.mem");
     const uri = "lar:///ha.ka.ba/kahua/memory/kahua-founding-stage-row";
     writeFileSync(source, `<<^ code=\`&#x0001;\` from=\`?\` to=\`${uri}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "${uri.slice("lar:///".length)}"\n\`\`\`\n\n! A stage meme\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`);
-    const put = await hearth!.cli(["put", `title=${uri}`, "recipe=default", `file=${source}`, "--json"]);
+    const put = await hearth!.cli(["put", `title=${uri}`, "recipe=default", `file=${source}`, "json=true"]);
     expect(put.json?.["ok"], said(put)).toBe(true);
     // LIVENESS: both event waits fail on a stalled projector; the journal names the completed mirror roots.
     await expectEntry(hearth!, { kind: "bag-projected", match: (event) => {
@@ -94,10 +94,10 @@ describe.skipIf(!stagedTarget || !built)("the founding pins the face's kahua sta
       return data["bagId"] === "lar:///ha.ka.ba/wikis/daemon/working" && data["path"] === daemonWikiDir(hearth!.root);
     } }, { budgetMs: 60_000 });
     // A lift names a STAGED row: the body lands in the face's local canon (bags/daemon-<F>) first, and the lift names its digest.
-    const staged = await hearth!.cli(["kahua", "stage", "rites/founding-stage-row", "--text", "the stage stands"]);
+    const staged = await hearth!.cli(["kahua", "stage", "rites/founding-stage-row", "text=the stage stands"]);
     expect(staged.code, said(staged)).toBe(0);
     const digest = (JSON.parse(staged.stdout.trim().split("\n").pop() ?? "{}") as { digest: string }).digest;
-    const lift = await hearth!.cli(["kahua", "lift", "rites/founding-stage-row", "--digest", digest, "--taint", "none", "--sources", JSON.stringify([{ title: uri, revision: "r1" }])]);
+    const lift = await hearth!.cli(["kahua", "lift", "rites/founding-stage-row", `digest=${digest}`, "taint=none", `sources=${JSON.stringify([{ title: uri, revision: "r1" }])}`]);
     expect(lift.code, said(lift)).toBe(0);
     await expectEntry(hearth!, { kind: "bag-projected", match: (event) => {
       const data = event.data as Record<string, unknown>;

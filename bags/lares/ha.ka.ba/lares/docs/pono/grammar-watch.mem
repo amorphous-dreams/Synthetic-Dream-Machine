@@ -107,7 +107,7 @@ The cut has landed as one lane, merged once. The seed, the law memes, the tiddle
 ''The retired surface.'' One row carries every name the cut retired, each under the slot that says how it stood (`sigil`, `key`, `word`, `phrase`), and the seed gate (`seed-kupono-cut`) reads its retired names from this row and keeps no list of its own. A name the operator rules pono again leaves the row, and the gate follows.
 
 ```memetic-wikitext
-<<has entity=`kupono-cut` name=`retired` params=`sigil/frame sigil/aperture sigil/ooda-ha sigil/drift-ward key/hud word/hud phrase/two-grips`>>
+<<has entity=`kupono-cut` name=`retired` params=`sigil/frame sigil/aperture sigil/ooda-ha sigil/drift-ward key/hud word/hud phrase/two-grips sigil/carry`>>
 ```
 
 ''Measured ground'' (wave-1 probes through the real plugin): a backtick positional keeps its backticks, and a space splits it; entities decode alike inside ticks and quotes; `${copula}` stays inert; a citation holding a tick takes a double-backtick span, padded where its content starts or ends with a tick. The seam test's blanking pattern spared its examples only because the arrow's `>` stopped the match, so the test strips each call's own wrapper once the arrow leaves.
@@ -124,6 +124,6 @@ The cut has landed as one lane, merged once. The seed, the law memes, the tiddle
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3JHapTSqNZASpu7w3x9yUNs7lLji_-YmeB6mwbFUOXw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gg38F9WmoSUpJqbsVFNxalpwbynz2FksT7ecoQCBmSo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

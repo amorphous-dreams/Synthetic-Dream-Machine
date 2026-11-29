@@ -330,7 +330,7 @@ export function decideFloorAdopt(args: { readonly pin: FloorPin; readonly base: 
     return { ok: false, refusal: "adopt-engine-held", detail: `the seed's floor names engine ${seed.manifest.engine}, the base ${base.engine}; the engine stays behind its own cadence threshold, so a re-found takes it today` };
   }
   if (pin.local?.state === "staged") {
-    return { ok: false, refusal: "adopt-uncommitted", detail: `the adoption of seed ${pin.local.receipt} stands staged; commit it at par (\`lares vessel floor adopt --commit\`) or revert it (\`lares vessel floor adopt --revert\`) first` };
+    return { ok: false, refusal: "adopt-uncommitted", detail: `the adoption of seed ${pin.local.receipt} stands staged; commit it at par (\`lares vessel floor adopt commit=true\`) or revert it (\`lares vessel floor adopt revert=true\`) first` };
   }
   const manifest: FloorManifest = { format: base.format, engine: base.engine, plugins: seed.manifest.plugins, snapshots: base.snapshots };
   const manifestBytes = floorManifestBytes(manifest);
@@ -536,7 +536,7 @@ export interface FloorFollowOutcome { readonly committed: boolean; readonly adop
  * THE SEED FOLLOWS THE IMAGE (genesis-follows#1, operator 2026-11-28: "seamless automation, the operator may step in at any time").
  * A boot whose image offers a newer seed adopts it with no hand, before any mount reads the pin, so the raise that stood the image
  * also serves its skins. A staged adoption of an EARLIER seed commits first: the house stood a whole raise on it, and a newer
- * image supersedes it (its prior stays kept, so `lares vessel floor adopt --revert` still lands it back). A staged adoption of
+ * image supersedes it (its prior stays kept, so `lares vessel floor adopt revert=true` still lands it back). A staged adoption of
  * THIS seed holds as it stands. The engine stays held and the founding record never moves, as the hand's adopt reads them.
  * Whatever the operator moved by hand stands: the caller follows each seed once (`seed-follow`), so a revert is never re-adopted.
  */

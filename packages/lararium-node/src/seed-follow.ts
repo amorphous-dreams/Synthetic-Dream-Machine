@@ -8,7 +8,7 @@
  * pin's base, an earlier staged one committed first, the engine held). No hand step sits between a landing and the served skins.
  *
  * THE HAND STAYS FREE. The vessel follows each seed ONCE: the seed it followed rests in `seed-followed.json` beside the store, and a
- * boot over that same seed moves nothing, whatever the operator did since (`lares vessel floor adopt --revert`, `--commit`, an
+ * boot over that same seed moves nothing, whatever the operator did since (`lares vessel floor adopt revert=true`, `commit=true`, an
  * accept, or an adopt by hand all stand). A newer image's seed follows again. A throw (no charter, an unread store) marks nothing
  * and the next boot reads afresh; a control home that reads locked asks again at the next mount, once the vessel opens.
  */
@@ -60,7 +60,7 @@ export function seedFollowLine(seedCid: string, out: FloorFollowOutcome): string
   const first = out.committed ? "the earlier staged local floor committed first; " : "";
   if (!a.ok) return `${head} holds: ${a.refusal}: ${a.detail}${out.committed ? " (the earlier staged local floor committed)" : ""}`;
   if (!a.moved) return `${head}: ${a.why}; nothing moves`;
-  return `${head} adopted over the pin's base: local floor ${short(a.pin.manifest)} staged, and every mount from here serves it (${first}the founding record never moves; your hand: \`lares vessel floor adopt --revert\` lands the prior back, \`--commit\` settles it)`;
+  return `${head} adopted over the pin's base: local floor ${short(a.pin.manifest)} staged, and every mount from here serves it (${first}the founding record never moves; your hand: \`lares vessel floor adopt revert=true\` lands the prior back, \`--commit\` settles it)`;
 }
 
 export interface SeedFollowArgs {

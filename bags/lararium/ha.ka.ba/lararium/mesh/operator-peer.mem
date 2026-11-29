@@ -131,7 +131,7 @@ before side effects. No round-trip to a server gates local intent.
 
 ''OP-CR5 — One surface renders for human AND machine.''
 The command surface emits to whoever reads it. On a TTY it renders prose; off a TTY
-(or under `--json`) it emits a deterministic structured payload — the same
+(or under `json=true`) it emits a deterministic structured payload — the same
 command/receipt record shaped as data, carrying its correlatable `requestId` and an
 `ok | error` status. One core, two projections; the command surface never forks by
 audience. (The MCP tool projection exposes the same verbs as schema-typed Tools over
@@ -170,7 +170,7 @@ outcome. Exactly-once ''effect'' rides the change-hash, never exactly-once deliv
 
 ''OP-AP4 — Eventual work returns a handle, observed by convergence.''
 No verb blocks on a synchronous return. The actor writes intent, receives the
-content-address handle, and observes the receipt fact converge in its own replica.
+content-address handle, and observes the outcome converge in its own replica.
 Polling reads the local replica for merge arrival — convergence-observation, never
 server-state polling. (Mirrors MCP Tasks: `taskId` + receipt fetch, requestor-driven;
 status notifications accelerate but never become load-bearing.)
@@ -250,6 +250,6 @@ carrier's verdict.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;BST199gcsY2wfdakB-qvQ60pf1AyNU0Nf8eJFIZoILk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nME4McLdMJaXbCdf1SIMZtEdXuaMxf92XQ_7X8LIbAk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

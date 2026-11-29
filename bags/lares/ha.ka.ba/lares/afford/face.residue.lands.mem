@@ -17,7 +17,7 @@ uri-path  = "ha.ka.ba/lares/afford/face.residue.lands"
 
 ! face.residue.lands ~ residue ~ a handback keyed idempotently
 
-`lares spirit residue <pet>` lands a report (`--file <path|->` or `--text <words>`) as residue under the pet's own name, keyed by `--key <session:agent>` so the same report lands once. `--witness` reads every landed handback (and `--transcripts <dir|file>`) for the frame and the Personas: one receipt line each, one tally, exit 0.
+`lares spirit residue <pet>` lands a report (`file=<path|->` or `text=<words>`) as residue under the pet's own name, keyed by `key=<session:agent>` so the same report lands once. `witness=true` reads every landed handback (and `transcripts=<dir|file>`) for the frame and the Personas: one receipt line each, one tally, exit 0.
 
 
 The witness reads each hand-back for the seed's frame and Personas: one receipt line per reading and one tally, exit 0 on every reading, a dropped frame named as a tell with the seed slot that re-stands it (`no-aim → #/exchange-protocol`).
@@ -46,7 +46,7 @@ The witness reads each hand-back for the seed's frame and Personas: one receipt 
 <<has entity=`arg` name=`file` params=`takes/host-path ~ the report from a host file, or - for stdin`>>
 <<has entity=`arg` name=`text` params=`takes/words ~ the report as words`>>
 <<has entity=`arg` name=`key` params=`takes/key ~ the idempotency key, session:agent`>>
-<<has entity=`arg` name=`witness` params=`~ read the landed handbacks instead of landing one`>>
+<<has entity=`arg` name=`witness` params=`kind/switch ~ read the landed handbacks instead of landing one`>>
 <<has entity=`arg` name=`transcripts` params=`takes/host-path ~ beside witness, a transcript dir or file to read too`>>
 ```
 
@@ -113,6 +113,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;FB4o-nNJKQGXdhk7_wZu4JEAYGybLA06ur_xHHV-dFY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nERN1FjrSQ9CEGmJ_S3LZx6dLT2GwH4A7BukJf4kNNs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

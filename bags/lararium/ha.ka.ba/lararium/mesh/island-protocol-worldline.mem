@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/island-protocol-worldline`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-worldline"
+role          = "code-meme: names the worldline compare and trajectory reads the daemon VM answers"
+source-file   = "packages/lararium-mesh/src/island-protocol/worldline.ts"
+source-sha256 = "sha256:6f810671efc07197e8be0e00e8a60d693e15b28e69c7522750100ea057400798"
+title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-worldline"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-worldline"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+Two request and result pairs the daemon VM answers: the ITC causal verdict between two handles, and a handle's worldline-ordered trajectory with an optional null baseline. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/island-protocol/worldline.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/island-protocol-worldline"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2gQsrQje691q9m-6A6WvgcMzSCNDfCCzBpNwnpzPVtA`>>
+
+<<^ code=`&#x0004;` to=`?`>>

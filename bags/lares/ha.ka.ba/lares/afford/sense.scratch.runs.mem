@@ -17,7 +17,7 @@ uri-path  = "ha.ka.ba/lares/afford/sense.scratch.runs"
 
 ! sense.scratch.runs ~ the docker-run-rm of memory: ephemeral by default
 
-`lares sensorium run <path> [<analysis…>]` opens a scratch mempalace under `<cache>/scratch/sensoriums/<id>/`, ingests the path, runs the analysis the trailing words name, and dissolves the instance on exit, on success or error alike; `--keep` retains it, and `--name` labels it. The deep ingest (bands, structure, form) stands documented and unbuilt.
+`lares sensorium run <path> [<analysis…>]` opens a scratch mempalace under `<cache>/scratch/sensoriums/<id>/`, ingests the path, runs the analysis the trailing words name, and dissolves the instance on exit, on success or error alike; `keep=true` retains it, and `name=` labels it. The deep ingest (bands, structure, form) stands documented and unbuilt.
 
 <<~/ahu>>
 
@@ -39,7 +39,7 @@ uri-path  = "ha.ka.ba/lares/afford/sense.scratch.runs"
 ```memetic-wikitext
 <<has entity=`arg` name=`path` params=`takes/host-path needs/required seat/1 as/<path> ~ the path to ingest`>>
 <<has entity=`arg` name=`analysis` params=`takes/words seat/2 as/<analysis…> ~ the analysis the trailing words name`>>
-<<has entity=`arg` name=`keep` params=`~ retain the sensorium instead of dissolving it`>>
+<<has entity=`arg` name=`keep` params=`kind/switch ~ retain the sensorium instead of dissolving it`>>
 <<has entity=`arg` name=`name` params=`takes/name ~ a label for the sensorium`>>
 ```
 
@@ -102,6 +102,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nSh-cT8YjePpMjetbRyars616rcrtQKX8GXNMehuzJM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;r4v6sHgFNiGQaQsAqlpmPBfv8lFZxg-reB-pza-3vlY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

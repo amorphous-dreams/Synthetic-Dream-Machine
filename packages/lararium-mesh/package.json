@@ -80,6 +80,10 @@
       "import": "./dist/family.js",
       "types": "./dist/family.d.ts"
     },
+    "./face-story": {
+      "import": "./dist/face-story.js",
+      "types": "./dist/face-story.d.ts"
+    },
     "./carrier-type": {
       "import": "./dist/carrier-type.js",
       "types": "./dist/carrier-type.d.ts"

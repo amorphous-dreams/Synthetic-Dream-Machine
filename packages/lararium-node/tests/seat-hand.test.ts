@@ -21,10 +21,17 @@
  *   SH9 — both doors resolve the target (the one-shot line against the mount, a session against the face it wears), then
  *         admit a visit on its target's actor (`gateFor`); main hands the door the visit verbs and the faces' pet names
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { crossFaceTargetAtDoor, faceRefOrdinal, namedFaceOf, seatFaceRefusal, seatKindOf, seatRefusalClass } from "../src/seat-hand.js";
+
+/** The verb door's whole source: the barrel and every module under `src/uds-channel/`. */
+const doorSource = (): string => {
+  const dir = join(import.meta.dirname, "..", "src", "uds-channel");
+  return [join(import.meta.dirname, "..", "src", "uds-channel.ts"), ...readdirSync(dir).filter((f) => f.endsWith(".ts")).sort().map((f) => join(dir, f))]
+    .map((path) => readFileSync(path, "utf8")).join("\n");
+};
 
 describe("the AI seat acts inside the lent set", () => {
   test("SH1 — a seat-kind request naming another face refuses; the worn face or none passes", () => {
@@ -52,7 +59,7 @@ describe("the AI seat acts inside the lent set", () => {
   });
 
   test("SH4 — the channel reads the mark at both doors, and main hands it the worn face", () => {
-    const src = readFileSync(join(import.meta.dirname, "..", "src", "uds-channel.ts"), "utf8");
+    const src = doorSource();
     // The one-shot door reads the seat off the line (else off the peer), books the asker it read off that same seat (`cli` only
     // where the peer reads a hand, none where it reads nothing), then reads the named face.
     expect(src).toMatch(/const seat = seatKindOf\(parsed\) \?\? \(peer === "ai" \? "ai" : null\);\n(?:\s*\/\/[^\n]*\n)*\s+if \(sessionRequestId === undefined\) \{\n\s+if \(seat !== null\) inv\.asker = "seat";\n[\s\S]{0,400}?\} else inv\.asker = "cli";\n\s+\}\n\s+const named = namedFaceOf\(inv\.args\);/);
@@ -83,7 +90,7 @@ describe("the AI seat acts inside the lent set", () => {
   });
 
   test("SH6 — both doors read the lent set, and main hands it the faces the holder names open", () => {
-    const src = readFileSync(join(import.meta.dirname, "..", "src", "uds-channel.ts"), "utf8");
+    const src = doorSource();
     expect(src).toMatch(/readonly lentOrdinals\?: \(\) => Promise<readonly number\[\]>/);
     // The session door reads the set at the opening; the one-shot reads it once, and its chore check rides the same read.
     expect(src.match(/seatFaceRefusal\(\{[^\n]*lent: await lentOf\(\) \}\)/g)).toHaveLength(1);
@@ -128,7 +135,7 @@ describe("a lit face receives visits: the door resolves a read's target", () => 
   });
 
   test("SH9 — both doors resolve the target, then a visit admits on its target's actor; main hands the door the visit verbs and pet names", () => {
-    const src = readFileSync(join(import.meta.dirname, "..", "src", "uds-channel.ts"), "utf8");
+    const src = doorSource();
     // The session's pass reads the face worn as the session's own (Sol H1); the one-shot line's as the mount, and its visit takes
     // the same gate a session's does.
     expect(src).toMatch(/resolveTarget\(frame\["verb"\], frame\["args"\] as Record<string, unknown>, state\.supply\.ordinal\)/);

@@ -4,15 +4,16 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-cacheable   = true
-hydrate     = true
-l-space     = "lararium"
-role        = "Genesis & the two planes: immutable seed-derived CAS inventory + a living oracle-floor pointer-doc. The oracle-floor is soft-coupled to, and never authorizes, the immutable CID plane."
-source-file = "packages/lararium-mesh/src/genesis-doc.ts"
-tags        = ["mesh/alignment-plan", "mesh/dreamnet-architecture"]
-title       = "lar:///ha.ka.ba/lararium/mesh/genesis-doc"
-type        = "text/memetic-wikitext+tiddlywiki"
-uri-path    = "ha.ka.ba/lararium/mesh/genesis-doc"
+cacheable     = true
+hydrate       = true
+l-space       = "lararium"
+role          = "Genesis & the two planes: immutable seed-derived CAS inventory + a living oracle-floor pointer-doc. The oracle-floor is soft-coupled to, and never authorizes, the immutable CID plane."
+source-file   = "packages/lararium-mesh/src/genesis-doc.ts"
+tags          = ["mesh/alignment-plan", "mesh/dreamnet-architecture"]
+title         = "lar:///ha.ka.ba/lararium/mesh/genesis-doc"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/genesis-doc"
+source-sha256 = "sha256:9c0b37cb475fa9b82e0a1e64a33c6906b6b08c5c7553bbb523a8b33759fcd921"
 ```
 
 <<~ aka uri=`lar:///ha.ka.ba/lararium/mesh/dreamnet-architecture`>>
@@ -196,6 +197,6 @@ Worse for a shelter brief: an implementation hash ''mandates a monoculture'', an
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;EQ6vHuSaIQg4Y1FvHp8frW3aDyS0rl5qqn1RGRKibBc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;vyP5Xr9yeLFcRu7nWXMwxh0dw7t0zXeh-x2vJyOxKJw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

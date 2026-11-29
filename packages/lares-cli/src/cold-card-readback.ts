@@ -2,7 +2,7 @@
  * cold-card-readback — PRINT EACH COLD-KEY CARD ONCE, AND READ IT BACK BEFORE A CHARTER MOVES.
  *
  * One printer serves every act that commits a chair's next key to a card: the seal rite's seat and roll, and the
- * Stable founding act (`lares vessel found --hearth`). A card a person mis-copies would freeze the chair at its
+ * Stable founding act (`lares vessel found hearth=true`). A card a person mis-copies would freeze the chair at its
  * next roll, so the printer asks each one back on the terminal and the act writes nothing until every card reads
  * true. A harness can explicitly seat a read-back stand-in in this CLI process; then the JSON answer carries each
  * card's code. With no seat the answer carries the digest and the confirm phrase alone.
@@ -91,7 +91,7 @@ export async function readBack(args: ParsedArgs, cards: readonly ColdCard[], gen
     // A LIVE CARD PRINTS ON THE TERMINAL ALONE: never into a JSON answer, a redirected stream or a log.
     if (!standIn && (json || !canPromptSecret())) {
       throw new CardReadBackRefused(json
-        ? "the rite prints each chair's cold-key card on the terminal and asks it back there; run it without --json. Nothing was written."
+        ? "the rite prints each chair's cold-key card on the terminal and asks it back there; run it without json=true. Nothing was written."
         : "the rite prints each chair's cold-key card and asks it back on a terminal; run it on one. Nothing was written.");
     }
     const say = (line: string): void => { process.stdout.write(`${line}\n`); };

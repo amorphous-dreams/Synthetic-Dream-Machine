@@ -4,14 +4,15 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-cacheable   = true
-hydrate     = true
-l-space     = "lararium"
-role        = "The Vessel — one clean composable web3-protocol design: a vessel composes from sovereign protocol participations named by its KEEL (VesselKeel); openVesselCore owns the sequence, the keel supplies the substrate atoms; role rides as a capability bundle, never a platform. `recipe` names the pinned wiki's composition and nothing else."
-source-file = "packages/lararium-mesh/src/open-vessel-core.ts"
-title       = "lar:///ha.ka.ba/lararium/mesh/open-vessel"
-type        = "text/memetic-wikitext+tiddlywiki"
-uri-path    = "ha.ka.ba/lararium/mesh/open-vessel"
+cacheable     = true
+hydrate       = true
+l-space       = "lararium"
+role          = "The Vessel — one clean composable web3-protocol design: a vessel composes from sovereign protocol participations named by its KEEL (VesselKeel); openVesselCore owns the sequence, the keel supplies the substrate atoms; role rides as a capability bundle, never a platform. `recipe` names the pinned wiki's composition and nothing else."
+source-file   = "packages/lararium-mesh/src/open-vessel-core.ts"
+title         = "lar:///ha.ka.ba/lararium/mesh/open-vessel"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/open-vessel"
+source-sha256 = "sha256:ba4159f558380543ac14b6a33e7d5549f3754cc2ff5d7d8ac9f7334ca062e87b"
 ```
 
 ! The Vessel — One Composable Web3 Design
@@ -163,6 +164,6 @@ argument. What stays open sits one level out: a live-daemon exercise of the full
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/lar-vessel`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;OcUROi0p6WbNrNHWTNIZ8nzfd3BNyAwSlJ8PsXIgHLM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YVhQ3mAXXBLmbGh9vfR67mxAzfYEyEUoZLnPrpnvOgg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

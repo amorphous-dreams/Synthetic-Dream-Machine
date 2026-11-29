@@ -1,0 +1,19 @@
+title: lar:///ha.ka.ba/lararium/tw5/stream/frontier
+tags: $:/tags/SideBar
+caption: frontier
+list-after: $:/core/ui/SideBar/Open
+type: text/vnd.tiddlywiki
+
+<!-- the frontier (comms-ux-enacts landing 18): one has line per head from [lares.heads[]], each opening its stream. A
+     stream that forked shows each head on its own line; the next writer names the fork. No clock and no `modified` sort
+     orders it: the heads read by stream, then title (stream-entries headsOf). -->
+\whitespace trim
+<div class="lar-stream-frontier">
+<$list filter="[lares.heads[]]" variable="head" emptyMessage="<p class='lar-stream-empty'>no stream stands yet; &#96;lares msg note=…&#96; opens one</p>">
+<$let stream={{{ [<head>get[stream]] }}} root={{{ [<head>get[stream]split[#]join[-]addprefix[lar:///ha.ka.ba/kahua/memory/stream/]] }}} forked={{{ [lares.heads<stream>count[]compare:number:gt[1]then[ fork]] }}}>
+<p class={{{ [[lar-stream-head]addsuffix<forked>] }}}>
+<code>&lt;&lt;~ has name=&#96;<$link to=<<root>>><$text text=<<stream>>/></$link>&#96; params=&#96;head/<$link to=<<head>>><$text text={{{ [<head>get[note]] }}}/></$link>&#96;&gt;&gt;</code>
+</p>
+</$let>
+</$list>
+</div>

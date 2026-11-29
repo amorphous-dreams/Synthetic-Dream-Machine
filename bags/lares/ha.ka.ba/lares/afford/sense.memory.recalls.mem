@@ -25,20 +25,21 @@ The address stands ''candidate'' until the operator reads the landing's list. Th
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ query · k · wing · imago · list · agent · surface · speaker · channel · function · pair · lens · sensorium
+!! takes ~ query · k · limit · wing · imago · list · agent · surface · speaker · channel · function · pair · lens · sensorium
 
 ```memetic-wikitext
 <<has entity=`arg` name=`query` params=`takes/words needs/required seat/1 as/<query…> ~ the query`>>
 <<has entity=`arg` name=`k` params=`takes/count ~ how many turns answer`>>
+<<has entity=`arg` name=`limit` params=`takes/count skins/cli ~ the same cap as k, read where k names none`>>
 <<has entity=`arg` name=`wing` params=`takes/word ~ the wing`>>
 <<has entity=`arg` name=`imago` params=`takes/word ~ fetch one turn verbatim`>>
-<<has entity=`arg` name=`list` params=`~ report the taxonomy`>>
+<<has entity=`arg` name=`list` params=`kind/switch ~ report the taxonomy`>>
 <<has entity=`arg` name=`agent` params=`takes/word ~ narrow by agent`>>
 <<has entity=`arg` name=`surface` params=`takes/word ~ the transcript surface (claude, codex, copilot; all with bulk)`>>
 <<has entity=`arg` name=`speaker` params=`takes/word ~ one speaker stratum (operator, agent, harness)`>>
 <<has entity=`arg` name=`channel` params=`takes/word ~ one channel stratum (speech, thought, tool)`>>
 <<has entity=`arg` name=`function` params=`takes/word ~ one function stratum (steering, surface, ...)`>>
-<<has entity=`arg` name=`pair` params=`~ answer each block beside its turn's siblings`>>
+<<has entity=`arg` name=`pair` params=`kind/switch ~ answer each block beside its turn's siblings`>>
 <<has entity=`arg` name=`lens` params=`takes/word skins/mcp ~ the plane or instrument`>>
 <<has entity=`arg` name=`sensorium` params=`takes/word skins/mcp ~ the sensorium by name; absent, memory (the terminal names it before the verb: lares sense <sensorium> <verb>)`>>
 ```
@@ -92,6 +93,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;49scetetjyp8EbugKpdN0CpeMUH3aEJ1QSsPdDXJyIM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ODOSWr1hV22N6VBS50SwANdmYZg8uRBtolFS22nfRSw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

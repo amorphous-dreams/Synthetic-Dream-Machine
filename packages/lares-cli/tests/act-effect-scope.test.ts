@@ -22,9 +22,8 @@
  * (G2, `uds-channel.ts`'s `readOutcomeFor`/awaited-outcome answer) — into both the JSON `data`
  * and a distinct human line, *before* G2 lands (fed directly here, since `runVerb` is mocked).
  *
- * `receipt-fact-torn` (G2's own refusal name) maps to exit 6 through `refusalCode` — proven here at
- * the live-dispatch (`result.refusal`) boundary, mirroring how the OTHER refusal names are proven in
- * `act-load-effect-split.test.ts`.
+ * A refusal name `refusalCode` never learned (the retired `interrupted`, `retention-gap`, `receipt-fact-torn`: no
+ * receipt rests on the vessel, so none answers them) falls to `verb-error`, proven at the live-dispatch boundary.
  *
  * The LIVE (synchronous) refusal branch carries the SAME hint text as the
  * read-back branches, for the SAME code — both call the one shared `refusalHint` helper in
@@ -69,7 +68,7 @@ vi.mock("../src/env.js", async (orig) => ({
 }));
 
 import { cmdAct } from "../src/commands/act.js";
-import { parseArgs } from "../src/parse-args.js";
+import { splitCall, type ParsedArgs } from "../src/parse-args.js";
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -89,14 +88,24 @@ function bundleUnderBags(): string {
   return bundle;
 }
 
-function act(...argv: string[]): ReturnType<typeof parseArgs> {
-  return parseArgs(["act", ...argv, "--yes", "--json"]);
+/**
+ * The runner's own parsed shape (`positional: [VERB]`, options and flags), as the call door hands it once it binds the act's
+ * params: `act` heads a call line, so `parseArgs` keeps its params as written and the runner never reads them raw.
+ */
+function act(verb: string, ...params: string[]): ParsedArgs {
+  const options: Record<string, string> = {};
+  const flags: Record<string, boolean> = { yes: true, json: true };
+  for (const [key, value] of Object.entries(splitCall(params).params)) {
+    if (value === "true" || value === "false") flags[key] = value === "true";
+    else options[key] = value;
+  }
+  return { command: "act", positional: [verb], options, flags };
 }
 
 describe("H7/M10 — CLEAR/DROP/CREATE fold --change-id into the effectKey nonce", () => {
   test("★ CLEAR: the SAME --change-id across two attempts keeps the SAME effectKey — the RETRY ★", async () => {
-    expect(await cmdAct(act("CLEAR", "--bag", "lar:///test/catalog", "--change-id", "cid-fixed"))).toBe(0);
-    expect(await cmdAct(act("CLEAR", "--bag", "lar:///test/catalog", "--change-id", "cid-fixed"))).toBe(0);
+    expect(await cmdAct(act("CLEAR", "bag=lar:///test/catalog", "change-id=cid-fixed"))).toBe(0);
+    expect(await cmdAct(act("CLEAR", "bag=lar:///test/catalog", "change-id=cid-fixed"))).toBe(0);
     expect(h.calls).toHaveLength(2);
     const [a, b] = h.calls;
     expect(a!.opts["effectKey"]).toBeDefined();
@@ -107,8 +116,8 @@ describe("H7/M10 — CLEAR/DROP/CREATE fold --change-id into the effectKey nonce
   });
 
   test("★ CLEAR: a DIFFERENT --change-id mints a DIFFERENT effectKey, even though the wire args read identical — a GENUINE new change ★", async () => {
-    expect(await cmdAct(act("CLEAR", "--bag", "lar:///test/catalog", "--change-id", "cid-one"))).toBe(0);
-    expect(await cmdAct(act("CLEAR", "--bag", "lar:///test/catalog", "--change-id", "cid-two"))).toBe(0);
+    expect(await cmdAct(act("CLEAR", "bag=lar:///test/catalog", "change-id=cid-one"))).toBe(0);
+    expect(await cmdAct(act("CLEAR", "bag=lar:///test/catalog", "change-id=cid-two"))).toBe(0);
     expect(h.calls).toHaveLength(2);
     const [a, b] = h.calls;
     expect(a!.args).toEqual(b!.args); // identical wire args
@@ -118,8 +127,8 @@ describe("H7/M10 — CLEAR/DROP/CREATE fold --change-id into the effectKey nonce
 
 
   test("CONTROL: with NO --change-id, each attempt mints its OWN default — two flagless CLEARs read as TWO distinct changes", async () => {
-    expect(await cmdAct(act("CLEAR", "--bag", "lar:///test/catalog"))).toBe(0);
-    expect(await cmdAct(act("CLEAR", "--bag", "lar:///test/catalog"))).toBe(0);
+    expect(await cmdAct(act("CLEAR", "bag=lar:///test/catalog"))).toBe(0);
+    expect(await cmdAct(act("CLEAR", "bag=lar:///test/catalog"))).toBe(0);
     const [a, b] = h.calls;
     expect(a!.opts["effectKey"]).not.toBe(b!.opts["effectKey"]);
   });
@@ -129,7 +138,7 @@ describe("H7 — REPACK carries NO effectKey at all", () => {
   test("★ the options passed to runVerb for REPACK hold a requestId and no effectKey property ★", async () => {
     const bundle = bundleUnderBags();
     h.reply = { status: "done", requestId: "r", results: { summary: { ok: true, output: { text: "[]", count: 0 } } } };
-    await cmdAct(act("REPACK", "--source", bundle, "--from", "lar:///sdm"));
+    await cmdAct(act("REPACK", `source=${bundle}`, "from=lar:///sdm"));
     expect(h.calls).toHaveLength(1);
     const opts = h.calls[0]!.opts;
     expect(opts["requestId"]).toBeDefined();
@@ -137,14 +146,14 @@ describe("H7 — REPACK carries NO effectKey at all", () => {
   });
 });
 
-describe("M10 — the outcome-unknown/abandoned/retention-gap hints name the exact --change-id gesture", () => {
+describe("M10 — the outcome-unknown/abandoned hints name the exact --change-id gesture", () => {
   test("an abandoned refusal's hint names THIS attempt's own --change-id, never a bare 'safe to re-run'", async () => {
     // The READ-BACK path (`LocalWaitExpired` → `queryReceipt`).
     h.throwLWE = true;
     h.receipt = { requestId: "r", state: "abandoned" };
     const cap: string[] = [];
     const spy = vi.spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => { cap.push(String(chunk)); return true; });
-    const code = await cmdAct(act("CLEAR", "--bag", "lar:///test/catalog", "--change-id", "cid-abandon"));
+    const code = await cmdAct(act("CLEAR", "bag=lar:///test/catalog", "change-id=cid-abandon"));
     spy.mockRestore();
     expect(code).toBe(6);
     const payload = JSON.parse(cap.join("")) as { error: { code: string; hint: string } };
@@ -154,54 +163,12 @@ describe("M10 — the outcome-unknown/abandoned/retention-gap hints name the exa
   });
 });
 
-describe("a read-back that finds the request interrupted names the code and the --change-id cure", () => {
-  test("★ an interrupted read-back exits 6 as request-interrupted with the change id in its hint ★", async () => {
-    h.throwLWE = true;
-    h.receipt = { requestId: "r", state: "interrupted" };
-    const cap: string[] = [];
-    const spy = vi.spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => { cap.push(String(chunk)); return true; });
-    const code = await cmdAct(act("CLEAR", "--bag", "lar:///test/catalog", "--change-id", "cid-interrupted"));
-    spy.mockRestore();
-    expect(code).toBe(6);
-    const payload = JSON.parse(cap.join("")) as { error: { code: string; hint: string } };
-    expect(payload.error.code).toBe("request-interrupted");
-    expect(payload.error.hint).toContain("change-id=cid-interrupted");
-  });
-
-  test("a live `interrupted` refusal reads the same code and hint", async () => {
-    h.reply = { status: "error", requestId: "r", errorMessage: "stopped", refusal: { reason: "interrupted" } };
-    const cap: string[] = [];
-    const spy = vi.spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => { cap.push(String(chunk)); return true; });
-    const code = await cmdAct(act("CLEAR", "--bag", "lar:///test/catalog", "--change-id", "cid-live-int"));
-    spy.mockRestore();
-    expect(code).toBe(6);
-    const payload = JSON.parse(cap.join("")) as { error: { code: string; hint: string } };
-    expect(payload.error.code).toBe("request-interrupted");
-    expect(payload.error.hint).toContain("cid-live-int");
-  });
-});
-
 describe("the SYNCHRONOUS (live) refusal carries the SAME hint as the read-back", () => {
-  test("★ a live retention-gap refusal carries the hint on both error.hint and the human line ★", async () => {
-    // The connection never drops here — the refusal rides straight back as `result.refusal`,
-    // never through `LocalWaitExpired`/`queryReceipt`. Mirrors probe-h7b.sh's live E2.
-    h.reply = { status: "error", requestId: "r", errorMessage: "evicted", refusal: { reason: "retention-gap" } };
-    const cap: string[] = [];
-    const spy = vi.spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => { cap.push(String(chunk)); return true; });
-    const code = await cmdAct(act("CLEAR", "--bag", "lar:///test/catalog", "--change-id", "cid-evicted"));
-    spy.mockRestore();
-    expect(code).toBe(6);
-    const payload = JSON.parse(cap.join("")) as { error: { code: string; hint: string } };
-    expect(payload.error.code).toBe("retention-gap");
-    expect(payload.error.hint).toContain("evicted");
-    expect(payload.error.hint).toContain("change-id=");
-  });
-
   test("a live request-abandoned refusal's hint names THIS attempt's own --change-id", async () => {
     h.reply = { status: "error", requestId: "r", errorMessage: "refused", refusal: { reason: "abandoned" } };
     const cap: string[] = [];
     const spy = vi.spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => { cap.push(String(chunk)); return true; });
-    const code = await cmdAct(act("CLEAR", "--bag", "lar:///test/catalog", "--change-id", "cid-live-abandon"));
+    const code = await cmdAct(act("CLEAR", "bag=lar:///test/catalog", "change-id=cid-live-abandon"));
     spy.mockRestore();
     expect(code).toBe(6);
     const payload = JSON.parse(cap.join("")) as { error: { code: string; hint: string } };
@@ -209,35 +176,23 @@ describe("the SYNCHRONOUS (live) refusal carries the SAME hint as the read-back"
     expect(payload.error.hint).toContain("cid-live-abandon");
   });
 
-  test("a live receipt-fact-torn refusal carries its own hint (never a bare code with no cure)", async () => {
-    h.reply = { status: "error", requestId: "r", errorMessage: "torn", refusal: { reason: "receipt-fact-torn" } };
-    const cap: string[] = [];
-    const spy = vi.spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => { cap.push(String(chunk)); return true; });
-    const code = await cmdAct(act("CLEAR", "--bag", "lar:///test/catalog"));
-    spy.mockRestore();
-    expect(code).toBe(6);
-    const payload = JSON.parse(cap.join("")) as { error: { code: string; hint: string } };
-    expect(payload.error.code).toBe("receipt-fact-torn");
-    expect(payload.error.hint).toContain("fresh request");
-  });
-
   test("a live bag-retired refusal reads its own code, exit 2 and the CREATE cure", async () => {
     h.reply = { status: "error", requestId: "r", errorMessage: "bag-retired: CLEAR of x refused", refusal: { reason: "bag-retired" } };
     const cap: string[] = [];
     const spy = vi.spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => { cap.push(String(chunk)); return true; });
-    const code = await cmdAct(act("CLEAR", "--bag", "lar:///test/catalog"));
+    const code = await cmdAct(act("CLEAR", "bag=lar:///test/catalog"));
     spy.mockRestore();
     expect(code).toBe(2);
     const payload = JSON.parse(cap.join("")) as { error: { code: string; hint: string } };
     expect(payload.error.code).toBe("bag-retired");
-    expect(payload.error.hint).toContain("lares act lar:///carriage.bag.creates bag=");
+    expect(payload.error.hint).toContain("lares lar:///carriage.bag.creates bag=");
   });
 
   test("MUTATION: a verb-error refusal carries no hint field — the shared helper never invents one", async () => {
     h.reply = { status: "error", requestId: "r", errorMessage: "boom" };
     const cap: string[] = [];
     const spy = vi.spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => { cap.push(String(chunk)); return true; });
-    const code = await cmdAct(act("CLEAR", "--bag", "lar:///test/catalog"));
+    const code = await cmdAct(act("CLEAR", "bag=lar:///test/catalog"));
     spy.mockRestore();
     expect(code).toBe(4);
     const payload = JSON.parse(cap.join("")) as { error: { code: string; hint?: string } };
@@ -251,7 +206,7 @@ describe("`effectOf` surfaces (fed directly — a stand-in for G2's wire field, 
     h.reply = { status: "done", requestId: "r-retry", results: { summary: { ok: true, output: { landed: 1 } } }, effectOf: "r-prior" };
     const cap: string[] = [];
     const spy = vi.spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => { cap.push(String(chunk)); return true; });
-    const code = await cmdAct(act("CLEAR", "--bag", "lar:///test/catalog", "--change-id", "cid-fixed"));
+    const code = await cmdAct(act("CLEAR", "bag=lar:///test/catalog", "change-id=cid-fixed"));
     spy.mockRestore();
     expect(code).toBe(0);
     const payload = JSON.parse(cap.join("")) as { ok: boolean; data: { effectOf?: string; verb: string } };
@@ -263,28 +218,29 @@ describe("`effectOf` surfaces (fed directly — a stand-in for G2's wire field, 
     h.reply = { status: "done", requestId: "r", results: { summary: { ok: true, output: { landed: 1 } } } };
     const cap: string[] = [];
     const spy = vi.spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => { cap.push(String(chunk)); return true; });
-    await cmdAct(act("CLEAR", "--bag", "lar:///test/catalog"));
+    await cmdAct(act("CLEAR", "bag=lar:///test/catalog"));
     spy.mockRestore();
     const payload = JSON.parse(cap.join("")) as { data: { effectOf?: string } };
     expect(Object.prototype.hasOwnProperty.call(payload.data, "effectOf")).toBe(false);
   });
 });
 
-describe("`receipt-fact-torn` (G2's refusal name) maps to exit 6, never verb-error", () => {
-  test("★ a live refusal naming receipt-fact-torn reads its own code ★", async () => {
-    h.reply = { status: "error", requestId: "r", errorMessage: "torn", refusal: { reason: "receipt-fact-torn" } };
-    const cap: string[] = [];
-    const spy = vi.spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => { cap.push(String(chunk)); return true; });
-    const code = await cmdAct(act("CLEAR", "--bag", "lar:///test/catalog"));
-    spy.mockRestore();
-    expect(code).toBe(6);
-    const payload = JSON.parse(cap.join("")) as { error: { code: string } };
-    expect(payload.error.code).toBe("receipt-fact-torn");
+describe("a retired refusal name (no receipt rests on the vessel) falls to verb-error, never a code of its own", () => {
+  test("★ interrupted, retention-gap and receipt-fact-torn each read verb-error, exit 4 ★", async () => {
+    for (const reason of ["interrupted", "retention-gap", "receipt-fact-torn"]) {
+      h.reply = { status: "error", requestId: "r", errorMessage: reason, refusal: { reason } };
+      const cap: string[] = [];
+      const spy = vi.spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => { cap.push(String(chunk)); return true; });
+      const code = await cmdAct(act("CLEAR", "bag=lar:///test/catalog"));
+      spy.mockRestore();
+      expect(code).toBe(4);
+      expect((JSON.parse(cap.join("")) as { error: { code: string } }).error.code).toBe("verb-error");
+    }
   });
 
   test("MUTATION: an unrecognized refusal reason still falls to verb-error (exit 4) — the default never silently widens", async () => {
     h.reply = { status: "error", requestId: "r", errorMessage: "???", refusal: { reason: "some-future-reason" } };
-    const code = await cmdAct(act("CLEAR", "--bag", "lar:///test/catalog"));
+    const code = await cmdAct(act("CLEAR", "bag=lar:///test/catalog"));
     expect(code).toBe(4);
   });
 });

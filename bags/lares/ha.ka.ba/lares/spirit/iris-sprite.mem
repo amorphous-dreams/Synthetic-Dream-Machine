@@ -45,7 +45,7 @@ Every answer on every surface takes one order:
 
 <the text at the asked depth>
 
-<<~ get title=`<the next slot worth unfolding>` mu=`assert`>>
+<<~ lares get=`<the next slot worth unfolding>` mu=`assert`>>
 ```
 
 ''No speaker header.'' The human line opens on the has line, never on a name and a colon. The envelope carries the speaker for any reader that wants the seat: `voice: {name, office, seat, uri}` names the door or seat that answered, and a relay rides the same field as a call trace, one hop per seat the call crossed (`Iris-Sprite (Messenger) → Lares (Hearth) → Pūlama (Vestal)`).
@@ -104,7 +104,7 @@ A refusal answers on `band/void` in the answer's own order: the has line names t
 
 * ''The cure arrives as a call,'' so "refusals name cures" holds by structure: the reader runs it as written, and each skin spells it its own way.
 * ''An unknown param'' refuses by name and offers the nearest name as the cure: `refused/param-unknown`, then the call respelled with the nearest param.
-* ''Where the door knows no exact fix,'' the cure reads the carrier that refused (`<<~ get title=`<carrier>` mu=`relate`>>`): a read always runs, so a refusal never strands its reader and never fabricates a fix.
+* ''Where the door knows no exact fix,'' the cure reads the carrier that refused (`<<~ lares get=`<carrier>` mu=`relate`>>`): a read always runs, so a refusal never strands its reader and never fabricates a fix.
 * ''The refusing voice'' rides the envelope (`voice`, its relay trace beside it), never the human line, so the ruling "a refusal speaks in the voice that refused" holds in the field a reader can parse.
 
 <<~ ahu slot=`#/refusal/template`>>
@@ -142,7 +142,7 @@ While the vessel sleeps, the seat stays awake for the chat, and the outbox names
 
 Her name appears in two places alone:
 
-# ''Calls about her'' ~ reading or truing this shrine: `<<~ get title=`lar:///ha.ka.ba/lares/spirit/iris-sprite` mu=`relate`>>`.
+# ''Calls about her'' ~ reading or truing this shrine: `<<~ lares get=`lar:///ha.ka.ba/lares/spirit/iris-sprite` mu=`relate`>>`.
 # ''Her mask, when pono'' ~ where the LLM side of the machina speaks through her, narrating an answer in prose or carrying a msg across faces, the span opens `Iris-Sprite (Messenger):` as an inline speaking span, like any Persona's (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/voices#/mask-layer`>>). A deterministic answer never wears it.
 
 <<~/ahu>>
@@ -157,6 +157,6 @@ Her name appears in two places alone:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ObyUOKjmP885EjshaZfnqJcLmfPazPmme0Y2T0B0VR4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2BorFotqirq3r8JeWAZmHP1bqc5Gazb5_tHswWXF-xs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

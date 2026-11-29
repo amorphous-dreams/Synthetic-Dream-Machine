@@ -1,63 +1,173 @@
 #!/usr/bin/env node
 /**
- * floor-guard — a Claude Code PreToolUse(Bash) hook: a TASKED SPIRIT never runs a build, a test or an image build; it hands
- * the command back and the familiar runs it on the floor (operator, 2026-11-25, after the second WSL VHD crash: "only
- * familiar-class spirit instances may run tests"). mandate/floor-gate-1; research/test-floor-proposal §1b.
+ * floor-guard — a Claude Code PreToolUse(Bash) hook: A SPIRIT CHECKS ITS OWN WORK, AND THE FLOOR PACES THE CHURN. A tasked
+ * spirit runs the checks that write little (operator, 2026-11-28: "Spirits checking their own work. APPROVED"); the runs that
+ * churn the host's virtual disk (the cause of both WSL VHD crashes, 2026-11-25) still go through the floor, and their refusal
+ * names that cure. mandate/floor-gate-1; research/test-floor-proposal §1b.
+ *
+ * ── WHAT A SPIRIT RUNS ITSELF (each writes little or nothing) ───────────────────────────────────
+ *   typecheck      `tsc --noEmit …` (no build, no `--incremental` but `false`, no watch), through `npx`/`pnpm exec` too, and
+ *                  one package's `typecheck` / `typecheck:tests` script (`pnpm --filter <pkg> typecheck`, `pnpm -C <dir> …`,
+ *                  or bare inside a package): every package config sets `--noEmit` and none sets `incremental`, so tsc
+ *                  writes no byte; `tools/typecheck-witness.sh` and `tools/typecheck-tests-witness.sh` walk the packages
+ *                  ONE AT A TIME the same way.
+ *   syntax         `node --check <file>`: reads one file.
+ *   tool tests     `node --test tools/<file>.test.mjs …` over named files: a tool test writes its fixtures under the OS temp
+ *                  dir; the VESSEL ones (`tools/vessel-tests.json`) stand real houses and stay paced.
+ *   unit tests     one package's vitest over named files (`npx vitest run <a.test.ts …>` inside the package, `pnpm exec vitest
+ *                  run …`, `pnpm --filter <pkg> test -- <files>`), at most MAX_FILES, never e2e, coverage or watch: the run
+ *                  writes vitest's small cache and each worker's scratch house (tools/vitest-scratch-house.mjs).
+ *   reads          `--list`, `--help`, `--version`, `--lock-path`, `provision-worktree.mjs --source-only`, and
+ *                  `tree-clean-witness.sh --plan`/`--control`.
+ * ── WHAT THE FLOOR PACES (refused here with the cure: `node tools/floor-run.mjs -- <command>`, or the landing door
+ *    `node tools/floor-gate.mjs <sha> land=true`) ──────────────────────────────────────────────────
+ *   builds (`pnpm build`, `tsc` that emits, `vite`), installs (`pnpm install`, `npm ci`), whole-package or recursive suites
+ *   (`pnpm test`, `vitest run` with no files, `pnpm -r typecheck`), e2e and playwright, `node --test` with no file or a VESSEL
+ *   file, provisioning a whole worktree, the battery, the bench gate, `witness-all.sh`, image builds and kūkulu.
  *
  * ── WHO IT REFUSES ──────────────────────────────────────────────────────────────────────────────
  * Claude Code's hook input carries `agent_id` ONLY when the hook fires inside a sub-agent (an Agent-tool worker); the main
  * thread never carries it, even in an `--agent` session (read off the installed harness, 2.1.332: "Use this field (not
  * agent_type) to distinguish subagent calls from main-thread calls"). So a call carrying a non-empty `agent_id` stands a
- * tasked spirit's, and a heavy verb in it refuses; a main-thread call (the familiar) passes. A seat the harness never wraps
- * (a Codex seat, a hand-typed shell, a headless `claude -p` lane) meets the TOOL WALL instead: the heavy tools refuse to run
- * outside a held run on the floor (`tools/floor-lock.mjs`), so this hook stays the early, polite wall and never the only one.
+ * tasked spirit's, and a paced verb in it refuses; a main-thread call (the familiar) passes. A seat the harness never wraps
+ * (a Codex seat, a hand-typed shell, a headless `claude -p` lane) meets the TOOL WALL instead: the heaviest tools refuse to
+ * run outside a held run on the floor (`tools/floor-lock.mjs`), so this hook stays the early, polite wall and never the only one.
  *
  * ── HOW IT READS A COMMAND ──────────────────────────────────────────────────────────────────────
  * stash-guard's quote-aware lexer: every word, `bash -c`, `eval`, `$( )`, backticks, heredocs fed to a shell. EVERY word
  * position that RUNS a program opens a check: the lead word, the program a wrapper runs (`xargs pnpm test`, `sudo docker
  * build`, `timeout 600 node --test`, `flock <file> pnpm build`) and the program `find -exec` runs; a word elsewhere
- * (`git log --grep vitest`, `cat node_modules/.bin/tsc`) names data and passes. A quoted string stays one word (`rg 'pnpm test'`, a commit message, pass). Read verbs pass: `--list`,
- * `--help`, `--version`, `--lock-path`, `provision-worktree.mjs --source-only`.
+ * (`git log --grep vitest`, `cat node_modules/.bin/tsc`) names data and passes. A quoted string stays one word (`rg 'pnpm
+ * test'`, a commit message, pass). A `cd <dir>` earlier in the line moves the directory a bare `pnpm typecheck` reads: at a
+ * workspace root (a `pnpm-workspace.yaml` stands there) it runs every package, so it paces.
  *
  * ── WHICH WAY IT FAILS ──────────────────────────────────────────────────────────────────────────
  * For a sub-agent, toward refusal: a command the lexer cannot read refuses where its raw text names a heavy program, and so
  * does a fault inside the guard. For the main thread it always passes: the familiar's floor never jams on the guard.
  * Exit 2 hands the one stderr reason (with its cure) back to the model; exit 0 lets the call run.
  */
-import { basename } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
+import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { lex, commandsOf, Unreadable } from './stash-guard.mjs';
 
+const HERE = dirname(fileURLToPath(import.meta.url));
 const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh']);
 const READ_FLAGS = new Set(['--list', '--help', '-h', '--version', '-v', '-V', '--lock-path']);
 /** pnpm options that take the next word as their value. */
 const PNPM_VALUED = new Set(['--filter', '-F', '-C', '--dir', '--workspace-concurrency', '--reporter', '--loglevel', '--filter-prod']);
 const HEAVY_SCRIPT = /^(build|test|typecheck|vitest|tsc|playwright|e2e)([:._-].*)?$/;
+const TYPECHECK_SCRIPT = /^typecheck(:tests)?$/;
 const HEAVY_BIN = new Set(['vitest', 'tsc', 'playwright', 'vite', 'tsx']);
 const HEAVY_TOOLS_MJS = new Set(['provision-worktree.mjs', 'bench-gate.mjs', 'floor-gate.mjs', 'battery-legs.mjs', 'floor-run.mjs']);
-const HEAVY_TOOLS_SH = new Set(['battery.sh', 'witness-all.sh', 'typecheck-witness.sh', 'typecheck-tests-witness.sh', 'tree-clean-witness.sh', 'browser-ci.sh']);
+const HEAVY_TOOLS_SH = new Set(['battery.sh', 'witness-all.sh', 'tree-clean-witness.sh', 'browser-ci.sh']);
 /** A raw command naming any of these, when the lexer cannot read it, refuses for a sub-agent. */
 const HEAVY_RAW = /\b(pnpm|npm|npx|vitest|tsc|playwright|docker|kukulu|provision-worktree|bench-gate|floor-gate|battery|witness-all|floor-run)\b|node\s+--test/;
 
-export const REASON_HEAD = 'floor-guard: refused — a tasked spirit never runs builds, tests or image builds; only the familiar holds the floor, each run admitted by measured headroom (operator, 2026-11-25)';
+/** The most test files one spirit's vitest run names; past it the run reads as a suite and paces. */
+export const MAX_FILES = 10;
+/** The tool tests that stand real houses (the bench gate's roster, read as data). */
+export const VESSEL = (() => {
+  try { return new Set(JSON.parse(readFileSync(join(HERE, 'vessel-tests.json'), 'utf8')).vessel.map((v) => v.file)); } catch { return new Set(); }
+})();
+
+export const REASON_HEAD = 'floor-guard: paced — this run churns the disk past what a spirit runs alone, so the floor paces it (operator, 2026-11-25; a spirit checks its own work with the light runs, 2026-11-28)';
+const OWN_EYES = 'your own eyes: `pnpm --filter <pkg> typecheck` (or `tsc --noEmit -p <tsconfig>`), `node --check <file>`, `node --test tools/<file>.test.mjs`, `npx vitest run <tests/a.test.ts …>` inside one package (named files, at most ' + MAX_FILES + ')';
 
 const name = (w) => basename(String(w).replace(/^\\/, ''));
 const rest = (cmd, k) => cmd.slice(k + 1);
 const hasRead = (words) => words.some((w) => READ_FLAGS.has(w));
+const expandHome = (p) => (p === '~' ? homedir() : p.startsWith('~/') ? join(homedir(), p.slice(2)) : p);
+const atWorkspaceRoot = (dir) => { try { return existsSync(join(dir, 'pnpm-workspace.yaml')); } catch { return false; } };
 
-function pnpmHeavy(words) {
-  let j = 0;
-  while (j < words.length && words[j].startsWith('-')) { j += PNPM_VALUED.has(words[j]) ? 2 : 1; }
+/** A `tsc` argument list that writes nothing: `--noEmit`, no build mode, no watch, no incremental but `false`. */
+export function tscLight(args) {
+  if (!args.some((w) => w === '--noEmit' || w === '--noEmit=true')) return false;
+  for (let i = 0; i < args.length; i++) {
+    const w = args[i];
+    if (w === '-b' || w === '--build' || w === '-w' || w === '--watch' || w === '--composite' || w === '--composite=true') return false;
+    if (w === '--incremental' && args[i + 1] !== 'false') return false;
+    if (w === '--incremental=true') return false;
+  }
+  return true;
+}
+
+const TEST_FILE = /^[^*?{}[\]]+\.(test|spec)\.[cm]?[jt]sx?$/;
+const VITEST_VALUED = new Set(['--config', '-c', '--root', '-r', '--dir', '--reporter', '--outputFile', '-t', '--testNamePattern', '--project',
+  '--environment', '--pool', '--maxWorkers', '--minWorkers', '--testTimeout', '--hookTimeout', '--retry', '--bail', '--mode', '--exclude', '--shard']);
+const VITEST_REFUSED = /^(--watch|-w|--ui|--coverage(\..*)?|--browser(\..*)?)(=.*)?$/;
+
+/** A vitest argument list one spirit runs itself: run mode, 1..MAX_FILES named test files, no e2e, coverage, watch or UI.
+ *  `runMode` stands true where a package `test` script (`vitest run`) already names the mode. */
+export function vitestLight(args, runMode = false) {
+  const files = [];
+  for (let i = 0; i < args.length; i++) {
+    const w = args[i];
+    if (w === '--') continue;
+    if (VITEST_REFUSED.test(w)) return false;
+    if (w === '--run') { runMode = true; continue; }
+    if (w.startsWith('-')) {
+      const flag = w.split('=')[0];
+      const value = w.includes('=') ? w.slice(w.indexOf('=') + 1) : VITEST_VALUED.has(flag) ? args[++i] : undefined;
+      if ((flag === '--config' || flag === '-c') && /e2e|live/.test(String(value))) return false;
+      continue;
+    }
+    if (!runMode && files.length === 0 && w === 'run') { runMode = true; continue; }
+    files.push(w);
+  }
+  if (!runMode || files.length === 0 || files.length > MAX_FILES) return false;
+  return files.every((f) => TEST_FILE.test(f) && !/(^|\/)e2e\//.test(f));
+}
+
+/** A `node --test` argument list one spirit runs itself: named `tools/<file>.test.mjs` files, none on the VESSEL roster. */
+const NODE_VALUED = new Set(['--test-name-pattern', '--test-skip-pattern', '--test-reporter', '--test-reporter-destination', '--test-concurrency',
+  '--test-timeout', '--import', '--require', '-r', '--loader', '--experimental-loader']);
+export function nodeTestLight(args) {
+  const files = [];
+  for (let i = 0; i < args.length; i++) {
+    const w = args[i];
+    if (w.startsWith('-')) { if (!w.includes('=') && NODE_VALUED.has(w)) i++; continue; }
+    files.push(w);
+  }
+  return files.length > 0 && files.every((f) => /(^|\/)tools\/[^/*?{}[\]]+\.test\.mjs$/.test(f) && !VESSEL.has(basename(f)));
+}
+
+function pnpmHeavy(words, ctx) {
+  let j = 0; let filters = 0; let broad = false; let dir = null;
+  while (j < words.length && words[j].startsWith('-')) {
+    const w = words[j];
+    if (w === '-r' || w === '--recursive') broad = true;
+    if (w === '--filter' || w === '-F' || w === '--filter-prod') { filters++; if (/[*]|\.\.\./.test(String(words[j + 1]))) broad = true; }
+    if (w.startsWith('--filter=')) { filters++; if (/[*]|\.\.\./.test(w)) broad = true; }
+    if (w === '-C' || w === '--dir') dir = words[j + 1];
+    j += PNPM_VALUED.has(w) ? 2 : 1;
+  }
   const sub = words[j];
-  if (sub === undefined) return words.some((w) => w === '-r' || w === '--recursive') ? 'pnpm -r' : null;
+  if (sub === undefined) return broad ? 'pnpm -r' : null;
   if (READ_FLAGS.has(sub)) return null;
-  if (/^(install|i|add|update|up|rebuild|dlx|ci)$/.test(sub) || HEAVY_SCRIPT.test(sub) || HEAVY_BIN.has(sub) || sub === 't') return `pnpm ${sub}`;
+  if (/^(install|i|add|update|up|rebuild|dlx|ci)$/.test(sub)) return `pnpm ${sub}`;
+  // One package: one filter, a `-C <dir>`, or a cwd short of the workspace root (where a script runs every package).
+  const cwd = dir ? resolve(ctx.cwd, expandHome(dir)) : ctx.cwd;
+  const onePackage = !broad && filters <= 1 && (filters === 1 || !atWorkspaceRoot(cwd));
+  let script = sub; let args = words.slice(j + 1); let exec = false;
   if (/^(run|run-script|exec|x)$/.test(sub)) {
+    exec = sub === 'exec' || sub === 'x';
     let m = j + 1;
     while (m < words.length && words[m].startsWith('-')) m += PNPM_VALUED.has(words[m]) ? 2 : 1;
-    const target = words[m];
-    if (target !== undefined && (HEAVY_SCRIPT.test(target) || HEAVY_BIN.has(name(target)))) return `pnpm ${sub} ${target}`;
+    script = words[m];
+    if (script === undefined) return null;
+    args = words.slice(m + 1);
   }
+  const bin = name(script);
+  if (exec || HEAVY_BIN.has(bin)) {
+    if (bin === 'tsc') return onePackage && tscLight(args) ? null : `pnpm ${sub} tsc`;
+    if (bin === 'vitest') return onePackage && vitestLight(args) ? null : `pnpm ${sub} vitest`;
+    return HEAVY_BIN.has(bin) ? `pnpm ${sub} ${bin}` : null;
+  }
+  if (TYPECHECK_SCRIPT.test(script)) return onePackage ? null : `pnpm ${script} (every package)`;
+  if (script === 'test' || script === 't') return onePackage && vitestLight(args, true) ? null : `pnpm ${script} (a whole suite)`;
+  if (HEAVY_SCRIPT.test(script)) return `pnpm ${sub === script ? '' : `${sub} `}${script}`;
   return null;
 }
 
@@ -73,9 +183,10 @@ function npmHeavy(words) {
 }
 
 function nodeHeavy(words) {
+  if (words.some((w) => w === '--test' || w.startsWith('--test='))) return nodeTestLight(words.filter((w) => w !== '--test')) ? null : 'node --test';
+  if (words.some((w) => w === '--check' || w === '-c')) return null; // a syntax check reads its file and runs none of it
   for (let j = 0; j < words.length; j++) {
     const w = words[j];
-    if (w === '--test' || w.startsWith('--test=')) return 'node --test';
     if (w === '-e' || w === '--eval' || w === '-p' || w === '--print') return null;
     if (w.startsWith('-')) continue;
     const script = name(w);
@@ -98,6 +209,7 @@ function dockerHeavy(words) {
 
 function scriptHeavy(path, args) {
   const script = name(path);
+  if (script === 'tree-clean-witness.sh' && (args[0] === '--plan' || args[0] === '--control')) return null;
   if (HEAVY_TOOLS_SH.has(script) && !hasRead(args)) return script;
   if (script === 'lares-container.sh' && (args[0] === 'build' || args[0] === 'rebuild')) return `lares-container.sh ${args[0]}`;
   return null;
@@ -111,15 +223,24 @@ function laresHeavy(words) {
   return null;
 }
 
-/** The heavy verb `cmd[k]` opens, or null. */
-function heavyAt(cmd, k) {
+/** The paced verb `cmd[k]` opens, or null. */
+function heavyAt(cmd, k, ctx) {
   const n = name(cmd[k]);
   const after = rest(cmd, k);
-  if (n === 'pnpm') return pnpmHeavy(after);
+  if (n === 'pnpm') return pnpmHeavy(after, ctx);
   if (n === 'npm') return npmHeavy(after);
-  if (n === 'npx' || n === 'pnpx') { const bin = after.find((w) => !w.startsWith('-')); return bin && HEAVY_BIN.has(name(bin)) && !hasRead(after) ? `npx ${name(bin)}` : null; }
-  if ((n === 'vitest' || n === 'playwright') && !hasRead(after)) return n;
-  if (n === 'tsc' && !hasRead(after)) return 'tsc';
+  if (n === 'npx' || n === 'pnpx') {
+    const at = after.findIndex((w) => !w.startsWith('-'));
+    const bin = at < 0 ? null : name(after[at]);
+    if (!bin || !HEAVY_BIN.has(bin) || hasRead(after)) return null;
+    const args = after.slice(at + 1);
+    if (bin === 'tsc') return tscLight(args) ? null : 'npx tsc';
+    if (bin === 'vitest') return vitestLight(args) ? null : 'npx vitest';
+    return `npx ${bin}`;
+  }
+  if (n === 'vitest') return hasRead(after) || vitestLight(after) ? null : 'vitest';
+  if (n === 'playwright' && !hasRead(after)) return n;
+  if (n === 'tsc') return hasRead(after) || tscLight(after) ? null : 'tsc';
   if (n === 'node' || n === 'nodejs') return nodeHeavy(after);
   if (n === 'docker') return dockerHeavy(after);
   if (n === 'lares' || n === 'lares.mjs' || n === 'lares.js') return laresHeavy(after);
@@ -152,34 +273,36 @@ export function commandPositions(cmd) {
   return marks;
 }
 
-/** The first heavy verb the command, read as a shell script, reaches; null where none. */
-export function heavyVerb(src, depth = 0) {
+/** The first paced verb the command, read as a shell script from `cwd`, reaches; null where none. */
+export function heavyVerb(src, cwd = process.cwd(), depth = 0) {
   if (depth > 8) return HEAVY_RAW.test(src) ? 'unreadable' : null;
   let lexed;
   try { lexed = lex(src); } catch (e) { if (e instanceof Unreadable) return HEAVY_RAW.test(src) ? 'unreadable' : null; throw e; }
   const { words, scripts, heredocs } = lexed;
-  for (const s of scripts) { const v = heavyVerb(s, depth + 1); if (v) return v; }
+  const ctx = { cwd };
+  for (const s of scripts) { const v = heavyVerb(s, cwd, depth + 1); if (v) return v; }
   for (const cmd of commandsOf(words)) {
+    if (cmd[0] === 'cd' && cmd.length === 2) { ctx.cwd = resolve(ctx.cwd, expandHome(cmd[1])); continue; }
     const positions = commandPositions(cmd);
     for (let k = 0; k < cmd.length; k++) {
       if (!positions.has(k)) continue;
-      const v = heavyAt(cmd, k);
+      const v = heavyAt(cmd, k, ctx);
       if (v) return v;
       const n = name(cmd[k]);
       if (SHELLS.has(n)) {
         for (let m = k + 1; m < cmd.length; m++) {
-          if (/^-[a-zA-Z]*c[a-zA-Z]*$/.test(cmd[m]) && m + 1 < cmd.length) { const inner = heavyVerb(cmd[m + 1], depth + 1); if (inner) return inner; break; }
+          if (/^-[a-zA-Z]*c[a-zA-Z]*$/.test(cmd[m]) && m + 1 < cmd.length) { const inner = heavyVerb(cmd[m + 1], ctx.cwd, depth + 1); if (inner) return inner; break; }
           if (!cmd[m].startsWith('-')) break;
         }
       }
-      if (n === 'eval') { const inner = heavyVerb(cmd.slice(k + 1).join(' '), depth + 1); if (inner) return inner; }
+      if (n === 'eval') { const inner = heavyVerb(cmd.slice(k + 1).join(' '), ctx.cwd, depth + 1); if (inner) return inner; }
     }
   }
   for (const h of heredocs) {
     let start = 0;
     words.slice(0, h.owner).forEach((w, i) => { if (w === ';') start = i + 1; });
     const owner = words.slice(start, h.owner);
-    if (owner.some((w) => SHELLS.has(name(w)) || w === 'eval' || w === 'source' || w === '.')) { const inner = heavyVerb(h.body, depth + 1); if (inner) return inner; }
+    if (owner.some((w) => SHELLS.has(name(w)) || w === 'eval' || w === 'source' || w === '.')) { const inner = heavyVerb(h.body, ctx.cwd, depth + 1); if (inner) return inner; }
   }
   return null;
 }
@@ -190,13 +313,13 @@ export const isSubAgent = (input) => typeof input?.agent_id === 'string' && inpu
 export function reasonFor(verb, input) {
   const cwd = input?.cwd || process.cwd();
   const command = String(input?.tool_input?.command ?? '').replace(/\s+/g, ' ').trim();
-  return `${REASON_HEAD}: ${verb}.\npono: commit and push your lane, then hand back a floor ticket: FLOOR TICKET <lane> <branch> <sha> · run: ${command} · in: ${cwd}`;
+  return `${REASON_HEAD}: ${verb}.\n${OWN_EYES}.\npono: commit and push your lane, then hand back a floor ticket: FLOOR TICKET <lane> <branch> <sha> · run: node tools/floor-run.mjs -- ${command} · in: ${cwd} (a landing: node tools/floor-gate.mjs <sha> land=true)`;
 }
 
 export function decide(input) {
   const command = input?.tool_input?.command;
   if (typeof command !== 'string' || !isSubAgent(input)) return { refuse: false };
-  const verb = heavyVerb(command);
+  const verb = heavyVerb(command, input?.cwd || process.cwd());
   return verb ? { refuse: true, verb, reason: reasonFor(verb, input) } : { refuse: false };
 }
 
@@ -214,7 +337,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     } catch {
       // A fault fails closed only for a sub-agent whose raw input names a heavy program; the main thread always passes.
       const sub = input ? isSubAgent(input) : /"agent_id"\s*:\s*"[^"]+"/.test(raw);
-      if (sub && HEAVY_RAW.test(raw)) { process.stderr.write(`${REASON_HEAD}: unreadable.\npono: hand the command back as a floor ticket\n`); process.exit(2); }
+      if (sub && HEAVY_RAW.test(raw)) { process.stderr.write(`${REASON_HEAD}: unreadable.\npono: hand the command back as a floor ticket: node tools/floor-run.mjs -- <command>\n`); process.exit(2); }
       process.exit(0);
     }
   });

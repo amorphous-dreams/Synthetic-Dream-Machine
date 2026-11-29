@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-barrel`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-barrel"
+role          = "code-meme: re-exports the spirit door's pure core from its modules"
+source-file   = "packages/lararium-mesh/src/spirit-shrine.ts"
+source-sha256 = "sha256:792e3e0e1b12af2c2b74c86c3679e960cc54ca373b95566fd1ae6001e0bc0203"
+title         = "lar:///ha.ka.ba/lararium/mesh/spirit-shrine-barrel"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/spirit-shrine-barrel"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+The barrel carries the header that names the spirit door's pure core and re-exports every name from `packages/lararium-mesh/src/spirit-shrine/`, so no importer and no package export moves. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/spirit-shrine-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/spirit-shrine.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-barrel"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ih65ruiOqu0TlXgarJ6OUBlBOsTxnoOwXDg_51NukUU`>>
+
+<<^ code=`&#x0004;` to=`?`>>

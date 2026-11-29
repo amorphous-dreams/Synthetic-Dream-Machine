@@ -51,7 +51,7 @@ describe("the raise follows the image's seed with no hand", () => {
     expect(readSeedFollowed(h.storageDir)).toBe(seed.seedCid);
     expect(JSON.parse(readFileSync(join(h.storageDir, SEED_FOLLOW_FILE), "utf8"))).toEqual({ seed: seed.seedCid });
     expect(r.lines.join("\n")).toMatch(/\[seed follow\] the image's seed .* adopted over the pin's base: local floor .* staged/);
-    expect(r.lines.join("\n")).toContain("lares vessel floor adopt --revert");
+    expect(r.lines.join("\n")).toContain("lares vessel floor adopt revert=true");
   });
 
   test("RED: the operator's hand stands: a boot over the seed already followed moves nothing (a revert is never re-adopted)", async () => {

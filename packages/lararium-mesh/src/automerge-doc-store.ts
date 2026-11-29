@@ -34,6 +34,7 @@ import type { MemeProjection } from "./meme-provider.js";
 import { MemeProvider } from "./meme-provider.js";
 import type { LarDoc } from "./base-doc.js";
 import { parallelDraftTitle, readParallelDrafts, readsParallelDrafts, type ParallelDraftsChange } from "./parallel-drafts.js";
+import { mergesAsRegister } from "./face-story.js";
 import { headsEqual } from "./wiki-recipe.js";
 import { plainField, plainRecord, plainValue, storedDeleted, type StoredLarRecord, ownEntry, hasOwnEntry, isPrototypeKey } from "./stored-value.js";
 import { storedRecord, storedValue, PROTOTYPE_KEY_CODE } from "./stored-record.js";
@@ -629,7 +630,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
    * `lar-conflict-removed` names the fields the hand removed; none of them reads live.
    */
   private async _surfaceRemoval(title: string, record: LarTiddlerRecord, fields: readonly string[], origin: ChangeOrigin, madeAt: readonly string[] | undefined): Promise<void> {
-    if (this._draftListeners.size === 0) return;
+    if (this._draftListeners.size === 0 || mergesAsRegister(title)) return;
     const by = origin.kind === "tw-local" ? origin.instanceId : origin.kind;
     const modifier = (record.tiddler as Record<string, unknown>)["modifier"];
     const who = typeof modifier === "string" && modifier !== "" ? modifier : by;

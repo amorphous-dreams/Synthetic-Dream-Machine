@@ -1,0 +1,34 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/island-protocol-view-wire`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-view-wire"
+role          = "code-meme: names the scoped document view's catalog, content and settle exchange"
+source-file   = "packages/lararium-mesh/src/island-protocol/view-wire.ts"
+source-sha256 = "sha256:59c1b0aab9dd4ff1d4ad31cc5289ab4603126da504d67cb5d83e856145bc65ee"
+title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-view-wire"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-view-wire"
+```
+
+<<~ ahu slot=`#/purpose`>>
+
+A session island asks its scoped document view for a catalog name, for content by cid, and for settle before teardown; the vessel answers each on the same `requestId`. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-dam`>>) carries its observations.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/source`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/island-protocol/view-wire.ts` family=`code` role=`has`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/mesh/source/island-protocol-view-wire"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9tqSkm6RLvYf-sYkOj-05GCdCXMe3G7x5Dtsr9YE7d0`>>
+
+<<^ code=`&#x0004;` to=`?`>>

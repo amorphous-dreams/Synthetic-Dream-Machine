@@ -508,6 +508,7 @@ export * from "./floor-pin.js";
 export * from "./floor-shadow.js";
 export * from "./canon-offer.js";
 export * from "./family.js";
+export * from "./face-story.js";
 export * from "./lineage-rank.js";
 export * from "./admission-price.js";
 export * from "./vouch-dag.js";

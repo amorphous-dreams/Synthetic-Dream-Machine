@@ -12,8 +12,11 @@
  * `$:/tags/lares/Landing`) and falls back to stock's GettingStarted; a wiki that authors its own `$:/DefaultTiddlers`
  * overrides the shadow as TW5 always lets it.
  *
- * A story that already landed (the worker's personal `$:/StoryList`, carried across devices) stays: `keepLanded` names that.
+ * A story that already landed (the `$:/StoryList` the island's temp layer holds) stays: `keepLanded` names that. This opens the
+ * LOCAL layout's story; the FACE layout's river reads `$:/lares/story/face` from the personal layer (`@lararium/mesh/face-story`).
  */
+import { FACE_LAYOUT_TITLE, FACE_STORY_TITLE } from "@lararium/mesh/face-story";
+
 export const DEFAULT_TIDDLERS_TITLE = "$:/DefaultTiddlers";
 export const STORY_LIST_TITLE = "$:/StoryList";
 /** The tag a wiki's own landing record wears; the house plugin's `$:/DefaultTiddlers` shadow reads it. */
@@ -33,7 +36,11 @@ interface StoryEngine { wiki: StoryWiki; hooks: { invokeHook(name: string, value
 export function openDefaultStory(tw: StoryEngine, options: { keepLanded?: boolean } = {}): string[] | null {
   const wiki = tw.wiki;
   if (options.keepLanded && wiki.tiddlerExists(STORY_LIST_TITLE)) return null;
-  const story = tw.hooks.invokeHook("th-opening-default-tiddlers-list", wiki.filterTiddlers(wiki.getTiddlerText(DEFAULT_TIDDLERS_TITLE) ?? ""));
+  // UNDER THE FACE LAYOUT THE FACE'S STORY OPENS: a vessel's first snapshot reads the river its siblings already hold, so a boot
+  // never broadcasts the defaults over it (face-story-bridge carries the two titles together after).
+  const face = wiki.getTiddlerText("$:/layout") === FACE_LAYOUT_TITLE && wiki.tiddlerExists(FACE_STORY_TITLE);
+  const story = face ? wiki.filterTiddlers(`[list[${FACE_STORY_TITLE}]]`)
+    : tw.hooks.invokeHook("th-opening-default-tiddlers-list", wiki.filterTiddlers(wiki.getTiddlerText(DEFAULT_TIDDLERS_TITLE) ?? ""));
   wiki.addTiddler({ title: STORY_LIST_TITLE, text: "", list: story, ...wiki.getModificationFields() });
   if (story[0]) wiki.addToHistory?.(story[0]);
   return story;
