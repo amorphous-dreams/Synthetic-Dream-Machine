@@ -511,7 +511,8 @@ export function wikisFileToUri(instanceRoot: string, filePath: string): string |
  *     family's root carries those slots home;
  *   - `tempFile`: the atomic writer's temp (`fs-atomic.ts`: `<path>.<pid>.<uuid>.tmp`, or `<path>.<pid>.tmp` for a sync write);
  *   - `viewState`: a personal layer's view state at any depth, by TiddlyWiki's flattened file name (`$:/` reads `$__`, each
- *     later `/` reads `_`): the navigator's story and history (`$:/StoryList`, `$:/HistoryList`), the palette, the fold and tab
+ *     later `/` reads `_`): the navigator's story and history (`$:/StoryList`, `$:/HistoryList`, and the face layout's
+ *     `$:/lares/story/face`, `$:/lares/history/face`), the palette, the fold and tab
  *     states (`isPersonalTitle`, lar-kind). It stays with the face that set it: the personal layer's own document carries it
  *     across devices, so no lay reads it back, no export carries it and no pool's history takes it.
  */
@@ -521,7 +522,7 @@ export const HOUSE_IGNORED = {
   tempFile: /\.\d+(?:\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?\.tmp$/,
   viewState: {
     /** Whole file names, each with any extension (`$__StoryList.tid`, a `.json` with its `.meta`). */
-    names: ["$__StoryList", "$__HistoryList", "$__palette"] as readonly string[],
+    names: ["$__StoryList", "$__HistoryList", "$__palette", "$__lares_story_face", "$__lares_history_face"] as readonly string[],
     /** File-name prefixes: one file per folded tiddler or tab set. */
     prefixes: ["$__state_folded_", "$__state_tab-"] as readonly string[],
   },

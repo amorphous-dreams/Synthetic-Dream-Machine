@@ -12,7 +12,8 @@
  * `$:/tags/lares/Landing`) and falls back to stock's GettingStarted; a wiki that authors its own `$:/DefaultTiddlers`
  * overrides the shadow as TW5 always lets it.
  *
- * A story that already landed (the worker's personal `$:/StoryList`, carried across devices) stays: `keepLanded` names that.
+ * A story that already landed (the `$:/StoryList` the island's temp layer holds) stays: `keepLanded` names that. This opens the
+ * LOCAL layout's story; the FACE layout's river reads `$:/lares/story/face` from the personal layer (`@lararium/mesh/face-story`).
  */
 export const DEFAULT_TIDDLERS_TITLE = "$:/DefaultTiddlers";
 export const STORY_LIST_TITLE = "$:/StoryList";

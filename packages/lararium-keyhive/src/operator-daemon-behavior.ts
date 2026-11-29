@@ -890,7 +890,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
    * working slot (`deviceSlot`). A projected daemon surface edits: TW5 writes each `Draft of …` to the draft slot and its
    * story list to the personal slot through the recipe's own routing (`current-wiki-draft`, `current-wiki-personal`). With
    * neither mounted, every such write refused `unrouted-save`, and a control event that wrote one never settled, so the
-   * frame's save click after it fell as `control-event-pending` (e2e stage-walk S6). A floor whose rest key does not stand
+   * frame's save click after it fell as `control-event-pending` (e2e stage-walk S6). (The story list here means the FACE layout's
+   * `$:/lares/story/face`; TW5's own `$:/StoryList` rests in the island's temp layer, `@lararium/mesh/face-story`.) A floor whose rest key does not stand
    * holds each in this island's memory alone, as it holds its working layer.
    */
   const attachDaemonEditSlots = async (ctx: IslandContext): Promise<void> => {

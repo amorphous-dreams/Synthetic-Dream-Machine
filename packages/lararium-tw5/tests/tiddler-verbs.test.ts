@@ -1125,6 +1125,26 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(await del({ ...A, title: `${MEME}#/a` }, ctx())).toMatchObject({ decision: "removed", mode: "cut", parent: MEME });
   });
 
+  /**
+   * THE OPERATOR'S DEMO (face-story): a Lares writes the FACE layout's story through the door, and a page wearing the face layout
+   * opens what it names. CONTROL: TW5's own `$:/StoryList` (the LOCAL layout's) moves nothing in the face river, and the local
+   * layout's river never shows the face story.
+   */
+  test("tiddler-put: a Lares writes $:/lares/story/face through the door and the face layout's river opens it; CONTROL: the local layout's $:/StoryList stays apart", async () => {
+    const r = await rig();
+    const put = makeTiddlerPutReactor(r.opts);
+    expect(await put({ ...A, title: "$:/lares/story/face", fields: { list: "[[Note 03]] Handover" } }, ctx())).toMatchObject({ decision: "put" });
+    r.engine.wiki.addTiddler({ title: "$:/StoryList", list: "Other" });
+    const wiki = r.engine.wiki as unknown as { renderTiddler(type: string, title: string): string };
+    const face = wiki.renderTiddler("text/html", "lar:///ha.ka.ba/lararium/tw5/layout/face");
+    expect(face).toContain('data-tiddler-title="Note 03"');
+    expect(face).toContain('data-tiddler-title="Handover"');
+    expect(face).not.toContain('data-tiddler-title="Other"');
+    const local = wiki.renderTiddler("text/html", "$:/core/ui/PageTemplate");
+    expect(local).toContain('data-tiddler-title="Other"');
+    expect(local).not.toContain('data-tiddler-title="Note 03"');
+  });
+
   // ── tiddler-rename ──
   /** Stamp wiki records as resting in a layer, as the shore stamps each record it lands. */
   const rest = (wiki: { getTiddler(title: string): { fields: Record<string, unknown> } | undefined; addTiddler(fields: Record<string, unknown>): void }, bag: string, titles: readonly string[]): void => {
