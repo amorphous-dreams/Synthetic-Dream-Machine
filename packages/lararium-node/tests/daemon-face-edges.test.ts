@@ -11,7 +11,8 @@ import { afterEach, expect, test, vi } from "vitest";
 import * as ed from "@noble/ed25519";
 import { KeyhiveProvider } from "@lararium/keyhive";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
-import { BAG_IDS, DAEMON_BAG_ID, CONTROL_HOME_ID } from "@lararium/mesh/lar-uris";
+import { BAG_IDS, DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
+import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
 import { hex } from "@lararium/mesh/crypto";
 import { kahuRealmGroup, type KahuCabalBoardReader } from "@lararium/mesh/kahu-canon-reach";
 import { openKahuCabalAct, signKahuCabalAct } from "@lararium/mesh/kahu-cabal-admission";
@@ -85,9 +86,9 @@ test("L2: a face's drop waits for a verb past its verify that still holds the fa
   const registry = new VerbTable();
   opts.wireWorkerVerbs!(registry, a.ctx);
   const sibling = `0x${b.daemonAuth.atom.key}`;
-  // The sibling's verb clears its verify, then reads the control layer (the realm's lease slots rest in the vessel's control
-  // document): hold that read until the drop has been asked.
-  const daemonStore = (a.ctx as any).control.storeForBag(CONTROL_HOME_ID);
+  // The sibling's verb clears its verify, then reads the state layer (the realm's lease slots rest in the vessel's fixed-title
+  // state): hold that read until the drop has been asked.
+  const daemonStore = (a.ctx as any).vesselState.storeForBag(VESSEL_STATE_HOME);
   let release!: () => void, entered!: () => void;
   const gate = new Promise<void>((resolve) => { release = resolve; });
   const reading = new Promise<void>((resolve) => { entered = resolve; });

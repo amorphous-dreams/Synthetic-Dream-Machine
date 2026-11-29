@@ -139,7 +139,7 @@ describe("the kahua disk witnesses", () => {
     await projector.flush(WORKING, "Plain Note");
     const kahua = walk(join(state, "faces", "Heron", "wikis", "daemon"));
     expect(kahua).toContain("Plain Note.tid");
-    expect(kahua).toContain("ha.ka.ba/bags/control/outcomes/req-0001.mem");
+    expect(kahua).toContain("ha.ka.ba/vessel/answers/outcomes/req-0001.mem");
     expect(kahua).toContain("ha.ka.ba/bags/daemon/flows/couple.mem");
   });
 

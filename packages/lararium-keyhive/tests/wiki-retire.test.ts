@@ -635,21 +635,21 @@ describe("R13 (#433 cold read) — the home is the face's own slot, every retire
   const FACE_SLOT = "automerge:face-own-working";
   const store = { get: async () => null, put: async () => {} };
   const io = (over: Partial<Parameters<typeof daemonRetiredHome>[0]> = {}): Parameters<typeof daemonRetiredHome>[0] => ({
-    wikiSlug: "daemon", hasBag: () => true, store: () => store as never, handleUrl: () => FACE_SLOT, controlUrl: async () => FACE_SLOT, ...over,
+    wikiSlug: "daemon", hasBag: () => true, store: () => store as never, handleUrl: () => FACE_SLOT, stateSlotUrl: async () => FACE_SLOT, ...over,
   });
 
   test("a seated face's control-named slot answers its own store", async () => {
     expect(await daemonRetiredHome(io())).toMatchObject({ bag: BAG });
   });
 
-  test("a layer held in memory alone, no layer, another wiki, a slot the control names for no face, or a handle on another document answers none", async () => {
+  test("a layer held in memory alone, no layer, another wiki, a slot the vessel state names for no face, or a handle on another document answers none", async () => {
     expect(await daemonRetiredHome(io({ handleUrl: () => undefined }))).toBeNull();          // a floor that cannot seal: memory alone
     expect(await daemonRetiredHome(io({ hasBag: () => false }))).toBeNull();
     expect(await daemonRetiredHome(io({ store: () => null }))).toBeNull();
     expect(await daemonRetiredHome(io({ wikiSlug: "elyncia-referee" }))).toBeNull();
-    expect(await daemonRetiredHome(io({ controlUrl: async () => null }))).toBeNull();      // the control names no slot for this face
+    expect(await daemonRetiredHome(io({ stateSlotUrl: async () => null }))).toBeNull();      // the vessel state names no slot for this face
     expect(await daemonRetiredHome(io({ handleUrl: () => "automerge:floor-working" }))).toBeNull();   // pinned, not yet seated: the floor's slot
-    expect(await daemonRetiredHome(io({ controlUrl: async () => { throw new Error("control-home-unavailable"); } }))).toBeNull();
+    expect(await daemonRetiredHome(io({ stateSlotUrl: async () => { throw new Error("secret-home-unavailable"); } }))).toBeNull();
   });
 
   test("an effect record landing between the carry and the erase stays where it rests, and the answer names it", async () => {

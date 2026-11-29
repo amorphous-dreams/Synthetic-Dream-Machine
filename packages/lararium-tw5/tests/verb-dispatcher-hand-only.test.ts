@@ -8,8 +8,8 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
 
-import { answerRingOf } from "@lararium/mesh/control-home";
-import { memoryControlStore } from "./control-store-fixture.js";
+import { answerRingOf } from "@lararium/mesh/answer-home";
+import { memoryAnswerStore } from "./answer-store-fixture.js";
 import { describe, test, expect } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
@@ -110,13 +110,13 @@ describe("hand-only verbs", () => {
   async function stand() {
     const tw5 = new FakeTW5Engine() as unknown as TW5Engine;
     const daemon = makeDaemon();
-    const control = memoryControlStore();
+    const control = memoryAnswerStore();
     const book = makeLocalAskBook();
     const routed: string[] = [];
     const registry = new VerbTable();
     registry.handOnly(HAND_ONLY);
     const dispatcher = new VerbDispatcher({
-      daemonVm: tw5, daemon, control, registry,
+      daemonVm: tw5, daemon, answers: control, registry,
       routeFn: async (inv) => { routed.push(inv.action); return { routed: true }; },
       localOf: (inv) => book.has(inv), surfaceOf: (inv) => book.isSurface(inv),
     });
@@ -170,7 +170,7 @@ describe("hand-only verbs", () => {
     const tw5 = new FakeTW5Engine() as unknown as TW5Engine;
     const registry = new VerbTable();
     registry.handOnly(HAND_ONLY);
-    const dispatcher = new VerbDispatcher({ daemonVm: tw5, daemon: makeDaemon(), control: memoryControlStore(), registry, routeFn: async () => ({}), localOf: () => true, surfaceOf: () => false });
+    const dispatcher = new VerbDispatcher({ daemonVm: tw5, daemon: makeDaemon(), answers: memoryAnswerStore(), registry, routeFn: async () => ({}), localOf: () => true, surfaceOf: () => false });
     const inv = { requestId: "s1", action: "promote-commit", args: { digest: "d" }, requestedBy: "me" } as never;
     await expect(dispatcher.clearRouted(inv, { local: true, presenter: "me" })).resolves.toBeUndefined();
     await expect(dispatcher.clearRouted(inv)).rejects.toMatchObject({ reason: "promote-needs-hand" });
@@ -182,12 +182,12 @@ describe("the daemon island's hand-only table carries the swarm verbs", () => {
   async function standIsland() {
     const tw5 = new FakeTW5Engine() as unknown as TW5Engine;
     const daemon = makeDaemon();
-    const control = memoryControlStore();
+    const control = memoryAnswerStore();
     const book = makeLocalAskBook();
     const routed: string[] = [];
     const registry = new VerbTable();
     registry.handOnly(DAEMON_HAND_ONLY_CODES);
-    const dispatcher = new VerbDispatcher({ daemonVm: tw5, daemon, control, registry, routeFn: async (inv) => { routed.push(inv.action); return { routed: true }; }, localOf: (inv) => book.has(inv), surfaceOf: (inv) => book.isSurface(inv) });
+    const dispatcher = new VerbDispatcher({ daemonVm: tw5, daemon, answers: control, registry, routeFn: async (inv) => { routed.push(inv.action); return { routed: true }; }, localOf: (inv) => book.has(inv), surfaceOf: (inv) => book.isSurface(inv) });
     dispatcher.start();
     const place = async (requestId: string, verb: string, origin: "surface" | "channel" | "content") => {
       const inv = { requestId, action: verb, args: { value: 1 }, requestedBy: "me" };

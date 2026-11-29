@@ -17,8 +17,8 @@ import { createServer } from "node:http";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { OUTCOME_URI_PREFIX, WARD_AUDIT_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
-import { VESSEL_LOCKED } from "@lararium/mesh/control-home";
+import { OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
+import { VESSEL_LOCKED } from "@lararium/mesh/answer-home";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { direct } from "./direct-store.js";
 import { TEST_CUSTODY, TEST_SLOT } from "./found-route.js";
@@ -55,18 +55,14 @@ describe("a locked floor reaches for no sealed document", () => {
     await withLarRoot(root, () => herm!.daemon.workerEa);
     await new Promise((r) => setTimeout(r, 500));
 
-    // THE STRUCTURED PROBE: the floor's control handle names the control document's own id over a private Repo, and the
-    // vessel's Repo holds no handle for that id, so nothing at the floor found, synced or loaded it.
-    const controlId = herm.daemon.controlHandle.documentId;
-    expect(controlId, "the floor's stand-in names the founded control document").toMatch(/\w{20,}/);
-    expect(Object.keys(herm.repo.handles), "the floor's Repo holds a handle for the sealed control document").not.toContain(controlId);
+    // THE STRUCTURED PROBE: the floor stands refused by name (the vessel's key shut), and nothing at the floor found, synced
+    // or loaded a sealed document.
+    expect(herm.daemon.standing?.refusal).toBe(VESSEL_LOCKED);
     expect(said.filter((line) => /SealedDocumentRefusal|session-absent/.test(line))).toEqual([]);
-    // The floor's control store answers a verb answer from its memory alone (none waits here) and refuses every control
-    // record by the stand-in's name: no control record reads off a locked floor.
-    expect(await herm.daemon.control.get(`${OUTCOME_URI_PREFIX}floor`)).toBeNull();
-    await expect(herm.daemon.control.get(`${WARD_AUDIT_URI_PREFIX}floor`)).rejects.toMatchObject({ refusal: VESSEL_LOCKED });
+    // The floor's answer store answers from its memory alone (none waits here).
+    expect(await herm.daemon.answers.get(`${OUTCOME_URI_PREFIX}floor`)).toBeNull();
 
-    // F2 — THE UNLOCK RECOMPOSES: the floor stands down, the key opens, and the sovereign composition reads its control document.
+    // F2 — THE UNLOCK RECOMPOSES: the floor stands down, the key opens, and the sovereign composition stands open.
     await withLarRoot(root, () => herm!.teardown());
     herm = null;
     const unlocked = await withLarRoot(root, async () => {
@@ -79,8 +75,7 @@ describe("a locked floor reaches for no sealed document", () => {
     const vessel = await withLarRoot(root, () => openNodeVessel({ hostId: "locked-floor", wikiId: "locked-floor", storageDir, genesisDir, wss: new EventEmitter() as never }));
     leaving.push(async () => { await withLarRoot(root, () => vessel.teardown()); });
     await withLarRoot(root, () => vessel.daemon.workerEa);
-    expect(await vessel.daemon.control.get(`${OUTCOME_URI_PREFIX}floor`)).toBeNull();
-    // The probe above read the REAL control document's id: the unlocked composition stands that very document.
-    expect(vessel.daemon.controlHandle.documentId).toBe(controlId);
+    expect(await vessel.daemon.answers.get(`${OUTCOME_URI_PREFIX}floor`)).toBeNull();
+    expect(vessel.daemon.standing, "the unlocked composition stands open").toBeNull();
   }, 240_000);
 });

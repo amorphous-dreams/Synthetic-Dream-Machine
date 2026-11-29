@@ -60,6 +60,7 @@ import {
 import { readCarriedNexuses, type BoardOpener } from "./nexus-carriage.js";
 import { larSealHome } from "./vessel-paths.js";
 import { leaseLineageOfNexus } from "./lease-charter.js";
+import { openVesselSecretHome } from "./secret-home-store.js";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { loadVesselVerifyingKey } from "./node-vessel-identity.js";
 import { faceStands } from "./commands/init.js";
@@ -789,11 +790,13 @@ async function composeHermStanding(ctx: BootContext & ComposedAs, sovereign: Sov
     await placeCarriedNexuses({ sealHome, ownVesselKey: selfKey, open: openRaiseBoard }),
   );
   const raiseNexus = (await raiseReadings())[0]?.aid ?? null;
+  // The lease slots rest in the vessel's fixed-title state (its secret home); a herm whose state does not open reads none.
+  const raiseState = raiseNexus ? await openVesselSecretHome(herm.repo).then((home) => home.handle, () => null) : null;
   const raiseDoor = standRaiseDoor({
     vesselId:   selfKey,
     nexus:      raiseNexus ?? "",
     floor:      standing,
-    leaseEpoch: () => (raiseNexus ? leaseEpochOnBoard(herm.daemon.controlHandle, raiseNexus, leaseLineageOfNexus(sealHome, raiseNexus)) : null),
+    leaseEpoch: () => (raiseNexus ? leaseEpochOnBoard(raiseState, raiseNexus, leaseLineageOfNexus(sealHome, raiseNexus)) : null),
     readings:   raiseReadings,
     verify:     verifyNymSignature,
     nonce:      () => randomBytes(32).toString("hex"),
@@ -841,8 +844,8 @@ async function composeHermStanding(ctx: BootContext & ComposedAs, sovereign: Sov
   console.log(`[herm] phase → daemon-ea`);
   publishStanding(storageDir, standing, faceLit);
   front.attach(makeUdsSeat({
-    controlHandle: herm.daemon.controlHandle,
-    control:      herm.daemon.control,
+    standing:     herm.daemon.standing,
+    answers:      herm.daemon.answers,
     // A veil floor (its rest key stands) also answers the wiki-minting and composing verbs, as the veil.
     floorVerbs:   floorVerbsFor(herm.floorKey === "stands"),
     placeVerb:    (o) => herm.daemon.placeVerb(o),
@@ -990,9 +993,9 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
   // answers: a marker that outlives what it names repeats the fault this vessel already met.
   publishStanding(storageDir, standing, faceLit);
   front.attach(makeUdsSeat({
-    controlHandle: result.daemon.controlHandle,
-    control:      result.daemon.control,
-    // One reading on every composition: where no control document stands and the floor's rest key does, the veil's four verbs pass.
+    standing:     result.daemon.standing,
+    answers:      result.daemon.answers,
+    // One reading on every composition: where the vessel stands refused and the floor's rest key stands, the veil's four verbs pass.
     floorVerbs:   floorVerbsFor(result.floorKey === "stands"),
     placeVerb:    (o) => result.daemon.placeVerb(o),
     retireAsk:    (requestId) => result.daemon.retireAsk(requestId),

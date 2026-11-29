@@ -35,7 +35,7 @@ import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
  *  on `ctx.oracleUrl`; `catalogUrl` stands the (lazy, never-dialed-here) facePlane accessor). */
 const fakeCtx = () => ({
   composite: {} as never,
-  control:   {} as never,
+  answers:   {} as never,
   repo:      {} as never,
   catalogUrl: "automerge:fakeCatalog",
   oracleUrl:  "automerge:fakeOracle",

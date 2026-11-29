@@ -5,8 +5,8 @@
  * a seat writes into two wikis, and each outcome carries the mark beside the bag and layer its put named. A synced verb tiddler
  * (content) carries none.
  */
-import { memoryControlStore } from "./control-store-fixture.js";
-import { answerRingOf } from "@lararium/mesh/control-home";
+import { memoryAnswerStore } from "./answer-store-fixture.js";
+import { answerRingOf } from "@lararium/mesh/answer-home";
 import { describe, test, expect } from "vitest";
 import { Repo } from "./wiki-shore-rig.js";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
@@ -92,12 +92,12 @@ type Book = ReturnType<typeof makeLocalAskBook>;
 
 async function stand(register: (registry: VerbTable) => void) {
   const tw5 = new FakeTW5Engine() as unknown as TW5Engine;
-  const control = memoryControlStore();
+  const control = memoryAnswerStore();
   const book = makeLocalAskBook() as Book;
   const registry = new VerbTable();
   register(registry);
   const dispatcher = new VerbDispatcher({
-    daemonVm: tw5, daemon: makeDaemon(), control, registry,
+    daemonVm: tw5, daemon: makeDaemon(), answers: control, registry,
     localOf: (inv) => book.has(inv), surfaceOf: (inv) => book.isSurface(inv), choreOf: (inv) => book.choreOf(inv),
   });
   dispatcher.start();

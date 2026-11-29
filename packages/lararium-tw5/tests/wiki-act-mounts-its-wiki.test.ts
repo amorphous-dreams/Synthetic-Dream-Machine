@@ -8,8 +8,8 @@
  * refuses triggers no mount (control: no wiki-switch recorded); a mount that cannot stand refuses by the name
  * `wiki-mount-refused: <cause>`; a daemon-slug or non-slot act asks no mount.
  */
-import { answerRingOf } from "@lararium/mesh/control-home";
-import { memoryControlStore } from "./control-store-fixture.js";
+import { answerRingOf } from "@lararium/mesh/answer-home";
+import { memoryAnswerStore } from "./answer-store-fixture.js";
 import { describe, test, expect } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
@@ -53,7 +53,7 @@ const outcomeOf = async (daemon: CompositeStore, id: string): Promise<Record<str
 const WORKING = "lar:///ha.ka.ba/wikis/orchard/working";
 function stand(opts: { textOnly?: boolean; switchAnswer?: Record<string, unknown> | Error; fence?: boolean; deny?: string } = {}) {
   const daemon = makeDaemon();
-  const control = memoryControlStore();
+  const control = memoryAnswerStore();
   const routed: string[] = [];
   let mounted = false;
   // The working slot's cap mints at the first mount, as resolveBinding does.
@@ -67,7 +67,7 @@ function stand(opts: { textOnly?: boolean; switchAnswer?: Record<string, unknown
     if (context.presenter !== "did:key:mounted") throw Object.assign(new Error(`${verb}: fenced`), { reason: "content-mounted-only" });
   } });
   const dispatcher = new VerbDispatcher({
-    daemonVm: new FakeWiki() as unknown as TW5Engine, daemon, control, registry, verifier, localOf: () => true,
+    daemonVm: new FakeWiki() as unknown as TW5Engine, daemon, answers: control, registry, verifier, localOf: () => true,
     routeFn: async (inv) => {
       routed.push(inv.action);
       if (inv.action === "wiki-switch") {

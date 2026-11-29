@@ -69,7 +69,7 @@ def test_a_family_put_the_gate_refuses_raises_its_refusal_by_name(daemon):
 def test_a_family_put_on_a_locked_vessel_names_the_unlock(daemon):
     # A LOCKED VESSEL FAILS CLOSED and the seat refuses by name: the tool error leads with `vessel-locked` and
     # names the one act that opens it.
-    daemon.error = {"errorMessage": "control-home-unavailable: vessel-locked: the vessel's key stays shut",
+    daemon.error = {"errorMessage": "vessel-locked: the vessel's key stays shut",
                     "refusal": {"reason": "vessel-locked"}}
     with pytest.raises(uds.LaresVerbError, match=r"^vessel-locked: run `?lares vault unlock`?") as caught:
         _tools()["put"](title=_URI, text="the body", recipe="default")
@@ -171,7 +171,7 @@ def test_a_refused_write_reaches_the_caller_naming_its_reason(daemon):
 def test_every_refusal_family_reaches_the_caller_by_name(daemon, monkeypatch):
     # The vessel's own refusal (`vessel-locked`), a seat act's pre-wire refusal (`no-container`), a shaping this seat never
     # routes, and an absent daemon: each answers isError AND carries its own words.
-    daemon.error = {"errorMessage": "control-home-unavailable: vessel-locked: the vessel's key stays shut",
+    daemon.error = {"errorMessage": "vessel-locked: the vessel's key stays shut",
                     "refusal": {"reason": "vessel-locked"}}
     locked = _seat_call("get", {"title": _URI, "recipe": "default", "aperture": "arc"})
     assert locked.is_error and "vessel-locked" in _said(locked) and "lares vault unlock" in _said(locked)

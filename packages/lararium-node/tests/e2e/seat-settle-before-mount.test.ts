@@ -109,8 +109,8 @@ describe("the boot's own seat-duties ask, placed before the host working layer m
     expect(seatDutiesOutcomes(vessel.repo)).toEqual([title]);
     await withLarRoot(root, () => vessel.daemon.mountHostWorkingLayer());
     expect(await report.first).toMatch(/^\[edge-seats\] (settled on a fold: 1 raise\(s\) owed|1 raise\(s\) stay owed: the key shore did not run \(.+\))/);
-    // PLACEMENT: the outcome ledger rests in the vessel's control document (`daemon.control`), never in a wiki layer.
-    expect(await vessel.daemon.control.get(title)).not.toBeNull();
+    // PLACEMENT: the outcome ledger waits in the vessel's answer store (`daemon.answers`), never in a wiki layer.
+    expect(await vessel.daemon.answers.get(title)).not.toBeNull();
     expect(await vessel.daemon.composite.get(title), "an outcome reached a wiki layer").toBeNull();
   }, 180_000);
 

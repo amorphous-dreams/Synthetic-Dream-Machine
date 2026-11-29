@@ -8,7 +8,6 @@
 import type { ChoreReceiptMark } from "@lararium/mesh/chore-ask";
 import { faceScopedId } from "@lararium/mesh/face-scoped-id";
 import type { SessionReceipt } from "@lararium/mesh/session-receipt";
-import type { DurabilityReceipt } from "@lararium/mesh/durability-receipt";
 import { engineFallBody, engineTerminatedRefusal, type EngineFall } from "../engine-watch.js";
 import type { AskBook } from "./ask-book.js";
 import type { OutcomeReads } from "./outcome-reads.js";
@@ -34,8 +33,6 @@ export function makeDoorReceipts(a: {
   readonly book: AskBook;
   /** The vessel life that answers (`StoreClaim.life`). */
   readonly ownerEpoch: string;
-  /** A durability receipt over the control document's heads, flushed first. */
-  readonly settleDurably: () => Promise<DurabilityReceipt>;
   readonly log: (line: string) => void;
 }): DoorReceipts {
   const { reads, book, ownerEpoch } = a;
@@ -84,11 +81,10 @@ export function makeDoorReceipts(a: {
       const entry = book.get(scoped);
       const state = outcome !== null ? outcome["status"] as "done" | "error"
         : entry === undefined || entry.state === "landed" ? "unknown" : entry.state === "running" ? "pending" : entry.state;
-      const durable = state === "done" || state === "error" ? await a.settleDurably() : undefined;
       const action = entry?.action ?? (typeof ours?.["verb"] === "string" ? ours["verb"] : "unknown");
       return { requestId, action, face, state,
         ...(outcome !== null && { outcome: { ...outcome, requestId } }),
-        position: { ownerEpoch, ...(durable && { durable }) } };
+        position: { ownerEpoch } };
     },
   };
 }

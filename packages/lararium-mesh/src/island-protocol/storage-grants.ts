@@ -79,12 +79,9 @@ export interface IslandGrants {
    *  to the daemon island of a vessel that crosses to its own hearth. The daemon wiki's working slot mounts it. Absent/null:
    *  the slot stays this device's own. */
   hearthWorkingUrl?: string | null;
-  /** The vessel's CONTROL document (`control-home`), granted to the daemon island alone: an access grant, never a recipe
-   *  slot. The island's control store stands over it; absent on every wiki island. */
-  controlUrl?:  string | null;
-  /** The control document's refusal while the vessel cannot read it (`vessel-locked`: the key stays shut; `control-home-unnamed`:
-   *  the place holds no face). The island resolves nothing then: its control store refuses every read and write by this name. */
-  controlRefusal?: "vessel-locked" | "control-home-unnamed" | "control-home-unavailable";
+  /** THE DAEMON ISLAND ANSWERS VERBS (`answer-home`): its answer store stands in its memory and hands each answer to the
+   *  vessel's. Granted to the daemon island alone; absent on every wiki island. */
+  answers?: true;
   /** THE FLOOR'S REST KEY as the vessel holds it for this composition (`floor-registry`): `stands` where the vessel derived
    *  it, else the refusal the floor's registry answers (`vessel-locked`: the key stays shut; `floor-unkeyed`: the place
    *  derives none, a herm). Granted to the daemon island alone; absent reads as `floor-unkeyed` (fail closed). */

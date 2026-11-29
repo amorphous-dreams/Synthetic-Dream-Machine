@@ -1,48 +1,89 @@
 /**
- * floor-answer-store — the floor's answer channel holds a verb's answer in memory alone and refuses every control fact by
- * the stand-in's name; the island's answer crosses to the vessel as one message the vessel's door reads whole.
+ * answer-home — a verb's answers wait in the vessel's memory and nowhere else: the answer store holds verdict rows and
+ * effect rows, bounded and refusing every foreign title by name; the answer ring holds the whole bodies; no document, no
+ * bag and no control document stands behind either, and the vessel's standing reads off the secret home's custody.
  */
 import { describe, expect, test } from "vitest";
+import { Repo } from "@automerge/automerge-repo";
+import * as mesh from "../src/index.js";
+import * as larUris from "../src/lar-uris.js";
 import {
-  ControlHomeUnavailable, floorAnswerStore, isIslandToVesselMsg, mkDaemonFloorAnswer, concludeVerb,
-  CONTROL_HOME_UNNAMED, FLOOR_ANSWER_RING, OUTCOME_URI_PREFIX, WARD_AUDIT_URI_PREFIX, SUMMONS_URI_PREFIX,
+  answerStore, isIslandToVesselMsg, mkDaemonFloorAnswer, concludeVerb, AnswerTitleForeign, vesselStandingOf,
+  ANSWER_HOME_ID, ANSWER_STORE_RING, OUTCOME_URI_PREFIX, EFFECT_URI_PREFIX, PLACE_FACELESS, VESSEL_LOCKED,
   ANSWER_RING_BYTES, ANSWER_RING_COUNT, answerRingOf, makeAnswerRing, ridesAnswerRing, releasedBodyOf, verdictRowOf, READ_VERBS,
+  bindSecretHomeRest, vesselHeldHomes, SecretHomeUnavailable,
 } from "../src/index.js";
 
-const refusal = () => new ControlHomeUnavailable("no face here", CONTROL_HOME_UNNAMED);
 const outcome = (id: string) => concludeVerb({ requestId: id, verb: "where", status: "done", cause: "t", batchMode: "best-effort", results: {} });
+const origin = (id: string) => ({ kind: "lares-verb", requestId: id }) as const;
 
-describe("the floor's answer store", () => {
-  test("an outcome rests in memory and reads back; a receipt fact, a summons and a listing refuse by name", async () => {
+// The burned names are spelled from their parts, so the tree's census (`git grep` for the old names) reads none here.
+const burned = (...parts: string[]): string => parts.join("");
+
+describe("the vessel's control document burned", () => {
+  test("RED: no home of that name stands: no id, no export, no bag title", () => {
+    expect(burned("CONTROL", "_HOME_ID") in larUris).toBe(false);
+    for (const gone of [burned("stand", "ControlHome"), burned("control", "StoreOf"), burned("name", "ControlHome"), burned("control", "HomeUrlOf"),
+      burned("read", "ControlHome"), burned("control", "HomeRefusal"), burned("floor", "AnswerStore"), burned("freshBase", "ControlDoc"),
+      burned("CONTROL", "_HOME_UNNAMED"), burned("Control", "HomeUnavailable")]) {
+      expect(gone in mesh, gone).toBe(false);
+    }
+    expect(OUTCOME_URI_PREFIX.startsWith(`${ANSWER_HOME_ID}/`)).toBe(true);
+    expect(EFFECT_URI_PREFIX.startsWith(`${ANSWER_HOME_ID}/`)).toBe(true);
+    expect(OUTCOME_URI_PREFIX).not.toContain("/bags/");
+  });
+});
+
+describe("the answer store every realm holds", () => {
+  test("RED: a verdict row and an effect row read back from memory; a foreign title refuses by name; a listing names what it holds", async () => {
     const heard: string[] = [];
-    const store = floorAnswerStore(refusal(), (record) => heard.push(String(record.tiddler.title)));
+    const store = answerStore((record) => heard.push(String(record.tiddler.title)));
     const seen: string[] = [];
     store.subscribe((change) => seen.push(change.title));
-    await store.put(outcome("a"), { kind: "lares-verb", requestId: "a" });
+    await store.put(verdictRowOf(outcome("a")), origin("a"));
+    await store.put({ tiddler: { title: `${EFFECT_URI_PREFIX}e1`, "effect-key": "e1", "request-id": "a" } }, origin("a"));
     expect((await store.get(`${OUTCOME_URI_PREFIX}a`))?.tiddler["status"]).toBe("done");
-    expect(heard).toEqual([`${OUTCOME_URI_PREFIX}a`]);
+    expect((await store.get(`${EFFECT_URI_PREFIX}e1`))?.tiddler["request-id"]).toBe("a");
+    expect(heard).toEqual([`${OUTCOME_URI_PREFIX}a`, `${EFFECT_URI_PREFIX}e1`]);
     expect(seen).toContain(`${OUTCOME_URI_PREFIX}a`);
-    await expect(store.put({ tiddler: { title: `${WARD_AUDIT_URI_PREFIX}a` } }, { kind: "lares-verb", requestId: "a" })).rejects.toMatchObject({ refusal: CONTROL_HOME_UNNAMED });
-    await expect(store.put({ tiddler: { title: `${SUMMONS_URI_PREFIX}a` } }, { kind: "lares-verb", requestId: "a" })).rejects.toMatchObject({ refusal: CONTROL_HOME_UNNAMED });
-    await expect(store.get(`${WARD_AUDIT_URI_PREFIX}a`)).rejects.toMatchObject({ refusal: CONTROL_HOME_UNNAMED });
-    await expect(store.listVisible()).rejects.toMatchObject({ refusal: CONTROL_HOME_UNNAMED });
+    expect((await store.listVisible()).sort()).toEqual([`${EFFECT_URI_PREFIX}e1`, `${OUTCOME_URI_PREFIX}a`]);
+    await expect(store.put({ tiddler: { title: "lar:///ha.ka.ba/kahua/memory/not-an-answer/a" } }, origin("a"))).rejects.toBeInstanceOf(AnswerTitleForeign);
+    await expect(store.get("lar:///ha.ka.ba/kahua/memory/not-an-answer/a")).rejects.toMatchObject({ refusal: "answer-title-foreign" });
+    await store.remove(`${EFFECT_URI_PREFIX}e1`, origin("a"));
+    expect(await store.get(`${EFFECT_URI_PREFIX}e1`)).toBeNull();
   });
 
-  test("the oldest answer leaves once the ring fills", async () => {
-    const store = floorAnswerStore(refusal());
-    for (let i = 0; i <= FLOOR_ANSWER_RING; i++) await store.put(outcome(`r${i}`), { kind: "lares-verb", requestId: `r${i}` });
+  test("RED: the oldest answer leaves once the ring fills, and a fresh store (a restart) holds none", async () => {
+    const store = answerStore();
+    for (let i = 0; i <= ANSWER_STORE_RING; i++) await store.put(outcome(`r${i}`), origin(`r${i}`));
     expect(await store.get(`${OUTCOME_URI_PREFIX}r0`)).toBeNull();
-    expect(await store.get(`${OUTCOME_URI_PREFIX}r${FLOOR_ANSWER_RING}`)).not.toBeNull();
+    expect(await store.get(`${OUTCOME_URI_PREFIX}r${ANSWER_STORE_RING}`)).not.toBeNull();
+    expect(await answerStore().get(`${OUTCOME_URI_PREFIX}r${ANSWER_STORE_RING}`)).toBeNull();
   });
 
-  test("the island's floor answer reads whole at the vessel's door; a malformed one vanishes", () => {
+  test("the island's answer reads whole at the vessel's door; a malformed one vanishes", () => {
     expect(isIslandToVesselMsg(mkDaemonFloorAnswer({ tiddler: { title: `${OUTCOME_URI_PREFIX}a` } }))).toBe(true);
     expect(isIslandToVesselMsg({ type: "daemon:floor-answer" })).toBe(false);
     expect(isIslandToVesselMsg({ type: "daemon:floor-answer", record: { tiddler: {} } })).toBe(false);
   });
 });
 
-// ── the answer ring: the floor's memory generalised to every vessel (plan/outcome-ledger-diet, step 2) ──────────────
+describe("the vessel's standing reads off the secret home's custody", () => {
+  test("RED: a suite's storage-less Repo stands open; a held key stands open; a shut key stands locked; no secret home stands faceless", async () => {
+    expect(await vesselStandingOf(new Repo({ network: [] }))).toBeNull();
+    const shut = new Repo({ network: [] });
+    bindSecretHomeRest(shut, vesselHeldHomes().rest(async () => true, undefined, async () => false));
+    expect((await vesselStandingOf(shut))?.refusal).toBe(VESSEL_LOCKED);
+    const faceless = new Repo({ network: [] });
+    bindSecretHomeRest(faceless, vesselHeldHomes().rest(async () => true, undefined, async () => { throw new SecretHomeUnavailable("this vessel's custody names no secret home"); }));
+    expect((await vesselStandingOf(faceless))?.refusal).toBe(PLACE_FACELESS);
+    const open = new Repo({ network: [] });
+    bindSecretHomeRest(open, vesselHeldHomes().rest(async () => true, undefined, async () => true));
+    expect(await vesselStandingOf(open)).toBeNull();
+  });
+});
+
+// ── the answer ring: the whole bodies every vessel holds (plan/outcome-ledger-diet, step 2) ──────────────
 describe("the answer ring every vessel runs", () => {
   const whole = (id: string, body = "x") => concludeVerb({ requestId: id, verb: "LOAD", status: "done", cause: "t", batchMode: "best-effort",
     results: { summary: { ok: true, output: { body } } }, inputDigest: `sha256:${id}` });
@@ -72,10 +113,10 @@ describe("the answer ring every vessel runs", () => {
     expect(lone.get("next")).not.toBeNull();
   });
 
-  test("RED: a control store carries one ring; a put under one id replaces, a subscriber hears each answer, and clear lets all go as a restart does", () => {
-    const control = {};
-    const ring = answerRingOf(control);
-    expect(answerRingOf(control), "one ring per store").toBe(ring);
+  test("RED: an answer store carries one ring; a put under one id replaces, a subscriber hears each answer, and clear lets all go as a restart does", () => {
+    const answers = {};
+    const ring = answerRingOf(answers);
+    expect(answerRingOf(answers), "one ring per store").toBe(ring);
     expect(answerRingOf({}), "another store, another ring").not.toBe(ring);
     const heard: string[] = [];
     const stop = ring.subscribe((id) => heard.push(id));
@@ -84,7 +125,7 @@ describe("the answer ring every vessel runs", () => {
     expect(ring.size).toBe(1);
     expect(String(ring.get("a")?.tiddler["results"])).toContain("second");
     // A record under no outcome title never enters: the ring holds answers alone.
-    ring.put({ tiddler: { title: `${WARD_AUDIT_URI_PREFIX}a` } });
+    ring.put({ tiddler: { title: `${EFFECT_URI_PREFIX}a` } });
     expect(ring.size).toBe(1);
     stop();
     ring.put(whole("b"));

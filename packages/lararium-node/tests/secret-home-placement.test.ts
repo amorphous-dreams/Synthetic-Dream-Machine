@@ -20,7 +20,7 @@ import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { groupSecretSealTitle } from "@lararium/mesh/persona-group-secret";
 import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
-import { controlHomeUrlOf, controlHomeRefusal, standControlHome, CONTROL_HOME_UNNAMED } from "@lararium/mesh/control-home";
+import { vesselStandingOf, PLACE_FACELESS } from "@lararium/mesh/answer-home";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { plainRecord } from "@lararium/mesh/stored-value";
 import { type HeldRestKey } from "@lararium/mesh/held-rest-key";
@@ -166,39 +166,28 @@ describe("the vessel's secret home, by placement", () => {
     });
   }, 180_000);
 
-  test("RED (Gaia Thursday): a place founding (a herm, no face) mints no secret home and no control document; its custody row names none, and a control act refuses `control-home-unnamed`", async () => {
+  test("RED (Gaia Thursday): a place founding (a herm, no face) mints no secret home; its custody row names none, and the vessel stands `place-faceless`", async () => {
     const { root, genesisDir } = scratchRoot();
     await inScratchRoot(root, async () => {
       await foundDirect({ storageDir: larDataDir(), genesisDir });
       expect(await readSecretHomeAddress()).toBeNull();
       expect(existsSync(join(larIdentityDir(), SECRET_HOME_FILE))).toBe(false);
-      const daemonUrl = packedBootstrap()[DAEMON_BAG_ID]!.text;
-      const refused = await ownedStore(larDataDir(), async (repo) => {
-        const daemon = await repo.find<LarDoc>(daemonUrl as AutomergeUrl);
-        expect(controlHomeUrlOf(daemon.doc())).toBeNull();
-        return standControlHome(repo, daemon).catch((e: unknown) => e);
-      });
-      expect(refused).toMatchObject({ name: "ControlHomeUnavailable", refusal: CONTROL_HOME_UNNAMED });
+      const standing = await ownedStore(larDataDir(), async (repo) => vesselStandingOf(repo));
+      expect(standing).toMatchObject({ name: "VesselUnavailable", refusal: PLACE_FACELESS });
     });
   }, 180_000);
 
-  test("CONTROL (hearth founding): the face's founding mints the secret home and the control document together; the custody row and the daemon document name the same control document", async () => {
+  test("CONTROL (hearth founding): the face's founding mints the secret home alone, and the vessel stands open over it", async () => {
     const { root, genesisDir } = scratchRoot();
     await inScratchRoot(root, async () => {
       await foundDirect({ storageDir: larDataDir(), genesisDir });
       await seatSeedCharter();
       await foundFace({ storageDir: larDataDir(), genesisDir });
       const address = await readSecretHomeAddress();
-      expect(address?.controlId).toBeDefined();
-      const daemonUrl = packedBootstrap()[DAEMON_BAG_ID]!.text;
-      const named = await ownedStore(larDataDir(), async (repo) => {
-        const daemon = await repo.find<LarDoc>(daemonUrl as AutomergeUrl);
-        const control = await standControlHome(repo, daemon);
-        return { pointer: controlHomeUrlOf(daemon.doc()), control: control.documentId, refused: controlHomeRefusal(control) };
-      });
-      expect(named.pointer).toBe(`automerge:${address!.controlId}`);
-      expect(named.control).toBe(address!.controlId);
-      expect(named.refused).toBeNull();
+      expect(address?.documentId).toBeDefined();
+      expect(Object.keys(address ?? {}).sort()).toEqual(["documentId", "key"]);
+      const standing = await ownedStore(larDataDir(), async (repo) => vesselStandingOf(repo));
+      expect(standing).toBeNull();
     });
   }, 180_000);
 

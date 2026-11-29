@@ -1,5 +1,4 @@
 import { describe, expect, test, vi } from "vitest";
-import { controlStoreOf } from "@lararium/mesh/control-home";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -16,6 +15,7 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import type { SessionFace } from "@lararium/mesh/session-contract";
 import { makeUdsSeat, serveUdsFront, type UdsSessionDoor } from "../src/uds-channel.js";
 import { claimStore } from "../src/owned-store.js";
+import { answersFor, landAnswer } from "./answer-fixture.js";
 
 /** The fixture door's mint: a signer the seat can drop, holding no key. */
 const fixtureMint = async () => ({ ok: true as const, signer: { dropped: false, drop() { (this as { dropped: boolean }).dropped = true; } } });
@@ -85,7 +85,7 @@ describe("face bound session receipts", () => {
     let releaseHold: (() => void) | undefined;
     const holdStarted = new Promise<void>((resolve) => { releaseHold = resolve; });
     let held: { requestId: string; verb: string; requestedBy: string; face?: string } | undefined;
-    const seat = () => makeUdsSeat({ controlHandle: daemonHandle, control: controlStoreOf(daemonHandle), claim, repo, sessions: door,
+    const seat = () => makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo, sessions: door,
       placeVerb: (o) => {
         placed.push(o);
         if (o.verb === "hold") { held = o; releaseHold?.(); return; }
@@ -95,7 +95,7 @@ describe("face bound session receipts", () => {
           ...(o.face !== undefined && { face: o.face }),
           cause: "test-worker", batchMode: "best-effort",
           results: { summary: { ok: true, output: { args: o.args, ...(prior && { prior }) } } } });
-        daemonHandle.change((doc) => { doc.tiddlers[outcome.tiddler.title] = outcome as unknown as LarDoc["tiddlers"][string]; });
+        landAnswer(daemonHandle, outcome);
       } });
     let front = serveUdsFront({ claim });
     front.attach(seat());
