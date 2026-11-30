@@ -30,7 +30,8 @@
  * PREFLIGHT refuses (exit 2, `SEAT-REFUSED: …`): a seat dir outside `<scratch>/<lane>/`, a missing brief, a model absent
  * from Codex's models cache, `gpt-6-sol`, a Codex pool line unreadable twice (never read as zero), a reported reached
  * limit (`rate_limit_reached_type`, `spend_control_reached`), an exhausted window, a build or lead seat on the main
- * checkout, a lead worktree outside scratch, a build seat over a stale dist, or a prompt too large to ride argv.
+ * checkout, a lead worktree outside scratch, or a prompt too large to ride argv (a build seat over a stale dist launches with a
+ * warning: it builds its own worktree through the floor first).
  * THE POOL reads every window Codex reports, each named by its length (5h, 7d) with its own reset; an absent window
  * reads absent. Floors (10% for build, lead or research, 0% for read) and used lines (90%, seat-harness#/the-spend-guard)
  * WARN, never refuse (operator ruling 2026-11-28): a window at or past either line prints a loud `WARNING:` line naming
@@ -525,7 +526,9 @@ export function preflight({ mode, model, seatDir, worktree, briefless }, readers
     // The wall never rests on how the tree was installed: a module file sharing an inode with another tree refuses by name.
     const shared = readers.sharedInodes(worktree);
     if (shared) throw refuse(`the ${role} worktree's ${shared}`);
-    if (mode === "build" && !readers.distFresh(worktree)) throw refuse(`the worktree's dist is stale (or unreadable): the lead runs 'pnpm build' in ${worktree} before launching a build seat`);
+    // A STALE DIST LAUNCHES: the seat law lets a build seat build its own worktree through the floor (bench-run), so a stale dist
+    // reads as the seat's first step, named in the warnings, never a refusal that parks the work on the lead.
+    if (mode === "build" && !readers.distFresh(worktree)) warnings.push(`the worktree's dist reads stale: the seat builds it first through the floor (node <checkout>/tools/bench-run.mjs --holder <seat> -- bash -c 'cd ${worktree} && pnpm build')`);
   }
   return { pool: pool.summary, warnings };
 }
