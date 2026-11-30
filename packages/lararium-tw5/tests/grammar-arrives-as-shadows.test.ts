@@ -46,6 +46,26 @@ describe.skipIf(wikiSkip)(`the grammar's own tiddlers${skipNote}`, () => {
     expect(e.$tw.wiki.getTiddler(title)?.fields.text).toBe("yes");
   });
 
+  test("swarm functions list ranked work, cures, and arm records", () => {
+    e.setTiddler({ title: "swarm-test-later", tags: ["work/ready"], rank: "2" });
+    e.setTiddler({ title: "swarm-test-cure", tags: ["work/ready", "work/cure"], rank: "1" });
+    e.setTiddler({ title: "lar:///ha.ka.ba/kahua/memory/swarm/arm/test", text: "present" });
+    const read = (name: string) => renderWikitext(e, `{{{ [function[${name}]join[,]] }}}`).replace(/<[^>]*>/g, "");
+    expect(read("swarm.ready")).toBe("swarm-test-cure,swarm-test-later");
+    expect(read("swarm.cures")).toBe("swarm-test-cure");
+    expect(read("swarm.arms")).toBe("lar:///ha.ka.ba/kahua/memory/swarm/arm/test");
+  });
+
+  test("swarm binding names the first closed gate and its reading", () => {
+    const prefix = "lar:///ha.ka.ba/kahua/memory/swarm/gate/";
+    for (const gate of ["floor", "pool", "door", "debt"]) e.setTiddler({ title: prefix + gate, open: "yes", reading: "clear" });
+    const read = () => renderWikitext(e, "{{{ [function[swarm.binding]] }}}").replace(/<[^>]*>/g, "");
+    expect(read()).toBe("open");
+    e.setTiddler({ title: prefix + "door", open: "no", reading: "four queued" });
+    e.setTiddler({ title: prefix + "pool", open: "no", reading: "51% used" });
+    expect(read()).toBe(`${prefix}pool: 51% used`);
+  });
+
   test("CONTROL — the grammar rides as shadows, and the plain store holds none of it", () => {
     // If this ever reports a non-zero count, the grammar stopped being plugin-borne and the law
     // below tests nothing — the control fails first, and says which half moved.
