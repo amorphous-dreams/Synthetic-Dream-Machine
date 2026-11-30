@@ -20,6 +20,7 @@ describe("genesis floor seed", () => {
     const withFloor = buildGenesisDoc({ ...inputs, floor });
     expect([withFloor.engineCid, withFloor.grammarCid, withFloor.pluginsCid]).toEqual([without.engineCid, without.grammarCid, without.pluginsCid]);
     expect(() => verifyGenesisArtifact(withFloor)).not.toThrow();
+    expect(() => verifyGenesisArtifact({ ...withFloor, engineCid: "wrong" })).toThrow(/engineCid mismatch/);
     expect(withFloor.seed.blobs).toMatchObject({ "floor-manifest": { kind: "floor", mimeType: "application/vnd.lararium.floor-manifest+json" }, "floor-lares": { kind: "floor", mimeType: "application/vnd.lararium.floor-snapshot" }, "floor-lararium": { kind: "floor", mimeType: "application/vnd.lararium.floor-snapshot" }, "floor-sdm": { kind: "floor", mimeType: "application/vnd.lararium.floor-snapshot" } });
     expect((withFloor.seed.tiddlers[GENESIS_FLOOR_TIDDLER] as any).tiddler).toMatchObject({ title: GENESIS_FLOOR_TIDDLER, text: "", cid: floorManifestCid(manifest) });
     // The seed carries metadata alone: a floor row's bytes ride the CAS plane, never seed.json.

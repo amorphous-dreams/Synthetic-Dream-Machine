@@ -134,7 +134,7 @@ export function genesisProtectSet(genesisDir?: string, storedIsland?: LarDoc | n
 }
 
 // ---------------------------------------------------------------------------
-// Region content-CIDs (G-D2 two ratchets; G-D3 engineCid = the hearth true-name).
+// Region content-CIDs (engine, grammar, and plugin witnesses).
 // ---------------------------------------------------------------------------
 
 export function readGenesisEngineCid(genesisDir?: string): string | undefined {
@@ -149,7 +149,7 @@ export function readGenesisGrammarCid(genesisDir?: string): string | undefined {
   return readGenesisCasManifest(genesisDir)?.grammarCid;
 }
 
-/** The engine content-CID (slow ratchet) — the hearth's stable true-name (G-D3). */
+/** The engine content-CID (slow ratchet). */
 export function GENESIS_ENGINE_CID(genesisDir?: string): string | undefined {
   return readGenesisEngineCid(genesisDir);
 }

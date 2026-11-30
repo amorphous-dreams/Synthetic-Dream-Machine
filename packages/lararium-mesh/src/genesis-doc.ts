@@ -220,8 +220,7 @@ export interface GenesisInputs {
  * bytes: the deterministic Automerge verification witness (never a shipped boot file).
  * sha256: hex hash of the final bytes (forward integrity over the finished doc).
  * cid: CIDv1 raw-sha256 of the final bytes (forward integrity).
- * engineCid: content-CID of the engine region (TW5 core + version) — the hearth
- *   TRUE-NAME (G-D3) and the SLOW ratchet. A pure function of inputs, never of doc bytes.
+ * engineCid: content-CID of the engine region (TW5 core digest), the SLOW ratchet. A pure function of inputs, never of doc bytes.
  * grammarCid: content-CID of the grammar region — the REQUIRED memetic-wikitext grammar ALONE.
  *   kāhuli's FAST ratchet: an overturn the mesh takes together, leaving engineCid stable.
  * pluginsCid: content-CID of the plugins region (sorted plugin id/version/sha256) — THIS operator's
@@ -356,7 +355,7 @@ export function genesisCasManifestFromSeed(seed: GenesisSeed): GenesisCasManifes
 }
 
 // ---------------------------------------------------------------------------
-// Region content-CIDs (G-D2: one doc, two ratchets; G-D3: engineCid = true-name)
+// Region content-CIDs (G-D2: one doc, two ratchets; engineCid names engine bytes)
 // ---------------------------------------------------------------------------
 
 /** The two genesis witness tiddlers — one per ratchet region, both in the oracle plane. */
@@ -487,12 +486,12 @@ export function oracleGenesisDocUrl(): AutomergeUrl {
 }
 
 /**
- * engineCid — content-CID of the engine region, and the hearth's true-name. A pure function of the
+ * engineCid — content-CID of the engine region. A pure function of the
  * core BLOB's sha256; deterministic, no doc bytes. A plugin change must NEVER perturb it.
  *
  * THE VERSION LABEL RIDES NOWHERE NEAR THIS PREIMAGE, deliberately. Folding a version string in beside
  * the digest makes a pure RE-TAG — identical bytes, `5.5.0-prerelease` renamed `5.5.0` — mint a fresh
- * true-name, which manufactures a schism out of an editorial act. The sha256 already binds every byte
+ * engine CID from an editorial act. The sha256 already binds every byte
  * the label could describe; the label adds a false difference and no true one. So the function takes
  * the digest alone: a label it cannot receive is a label it cannot fold. `coreVersion` rides the
  * blob DESCRIPTOR for a human to read, where a wrong label misleads nobody's identity.
@@ -536,7 +535,7 @@ export function computePluginsCid(plugins: readonly RegionEntry[]): string {
 /**
  * THE GRAMMAR REGION — kāhuli's fast ratchet, folded over the memetic-wikitext grammar ALONE.
  *
- * kāhuli overturns exactly two tiers: ENGINE (the core's true-name, the slow ratchet) and GRAMMAR (the
+ * kāhuli overturns exactly two tiers: ENGINE (the core CID, the slow ratchet) and GRAMMAR (the
  * parser every carrier is read through). The grammar is REQUIRED — every lararium reads through it — so it
  * earns its own epoch, held apart from whatever plugins an operator happens to offer. Folding the two
  * together let one operator's extra plugin overturn EVERYBODY's grammar: the same false schism the region
@@ -748,7 +747,7 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
     };
   }
 
-  // Region content-CID witnesses — THREE rhythms, never one bucket: the engine's true-name (slow), the
+  // Region content-CID witnesses — THREE rhythms, never one bucket: the engine CID (slow), the
   // required grammar's epoch (kāhuli's fast ratchet), and this operator's own plugin collection.
   const engineCid  = computeEngineCid(coreSha);
   const grammarCid = computeGrammarCid(inputs.plugins);
@@ -890,7 +889,7 @@ export function verifyGenesisArtifact(
   const recomputedEngineCid = computeEngineCid(core.sha256);
   if (recomputedEngineCid !== storedEngineCid || recomputedEngineCid !== artifact.engineCid) {
     throw new Error(
-      `[genesis] verify FAILED: engineCid (hearth true-name) mismatch — ` +
+      `[genesis] verify FAILED: engineCid mismatch — ` +
       `recomputed=${recomputedEngineCid} stored=${storedEngineCid} artifact=${artifact.engineCid}`,
     );
   }
