@@ -1,0 +1,96 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = false
+l-space   = "adjacent"
+role      = "the forge: stateless instance arms and the herm's process world"
+status    = "draft"
+title     = "lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/docs/pono/spirit-circle/forge"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! The forge ~ stateless arms, a herm that remembers
+
+The forge starts and releases instance arms for the ʻĀlana Circle. The herm wiki holds the process world; daemon faces hold work and memory; git holds pushed heads. Each world links to the others without copying their records.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/stateless-arms`>>
+
+!! Stateless arms
+
+An instance runs one train of thought in its own process group. Its work doc, progress, questions, hand-back, stream entries and pushed branch carry durable work outside that process. A lost arm can lose unpushed edits and the span since its last save point; the spirit and its mandate persist in the house. The herm records the arm and its process group so peers can read its state after the hand restarts.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/the-vota`>>
+
+!! The vota ~ one hand, one answer
+
+The herm's host hand answers `bench`, `forge-seat`, `forge-release` and `breath`. A `forge-seat { bench, work, model, seat }` word carries class `single-effect` and the work doc's hash at summon as its nonce. Repeating the same word names the same votum, which answers once. Distinct words may name the same bench, so word identity alone never supplies bench exclusion.
+
+The hand spawns a detached process group and records its pgid in the answer after spawn reports it. `forge-release` ends the arm's whole process group and answers the release; a peer or hand chooses release, never a quiet-breath count. The existing `bench` road keeps its own behavior.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/the-drain`>>
+
+!! The drain ~ exclusion by bench
+
+A forge nalu beside the git nalu drains forge vota through one actor, serializing work by bench. Before a summon, that reader checks whether a live arm holds the resolved worktree path; a held bench answers `held` with its arm and spawns nothing. A summon without a worktree holds no bench. The git nalu continues to call the hand directly for `bench` vota.
+
+The process-group leader's `/proc/<pgid>/environ` carries the arm's seat marker. A responding group with a matching marker identifies the answered arm; a missing group or mismatched marker reads `gone`. This check supplies liveness after restart, never exclusion or a reservation. On a host without `/proc`, the hand names the liveness gap instead of guessing.
+
+The drain still needs a durable account of a spawn when its actor dies before recording the answer, and a source and ordering rule for multiple pending vota on one bench. Until those joints stand, replay must not claim to prevent an orphan or a second spawn.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/breath`>>
+
+!! Breath ~ progress without a clock
+
+The hand finds the Codex rollout by the seat marker and compares byte counts across looks. Advancing bytes read `live`; unchanged bytes on an answering group read `quiet`; a group that fails the liveness check reads `gone`. Before the rollout appears, breath reads `starting`. The arm record carries `breath-bytes` and `breath-look`, a count of looks. A cadence may pace looks, but neither age nor mtime decides. Stream entries mark milestones, never breath. Quiet never kills; a peer who reads the arm record may request release.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/resume`>>
+
+!! Resume from a save point
+
+Each instance lands progress on the relevant wiki and, for a tasked seat, pushes its branch. A successor reads the work doc and branch before acting. When the harness retains the session, the forge queues `codex exec resume <session>` with a line naming the moved save point, carrying the same session's context forward. See <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle#/save-points`>>.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/what-burns`>>
+
+!! What burns
+
+Once the forge takes their work, the launcher's supervisor process, pid and done-marker files, bench-claim files, child-then-supervisor stop dance and `/tmp/wave.lock` retire. The herm records the wave's hold. The launcher's preflight remains a pure function the hand calls; the floor gate keeps its writer, and the seat law continues to bind each seat. Burn follows the working replacement, never a promise alone.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/reconsider`>>
+
+!! Reconsider
+
+Containers may replace process groups as the supervisor when disk-I/O pressure or isolation needs outgrow them. A container per bench could supply group cleanup and resource limits; that trade waits for those needs to appear.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! Edges
+
+* <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>> holds the circle, its save points and placement.
+* <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/hearing`>> carries notices to the next instance or resumed session.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;IBEZINQFRGM3dod_2Q5QXcri26Uw_IkOGwJEaowtnyo`>>
+<<^ code=`&#x0004;` to=`?`>>
