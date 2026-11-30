@@ -9,7 +9,7 @@
  * on that mount, and the result returns only once the layer stands as the composite's default writable.
  *
  *   R3a  RED: the composed vessel returns with the daemon working layer mounted as the composite's default writable, and the
- *        settle the boot owes reports by name with no caller mount; the outcome reads through the control document.
+ *        settle the boot owes reports by name with no caller mount; the answer store holds the outcome.
  *   R3b  RED (static): no boot caller mounts the host working layer (main.ts's lararium and herm branches): one owner, the
  *        composer.
  *   R3c  CONTROL: a caller's mount over a composed vessel stands idempotent (the layer stays the default writable), and a
@@ -23,9 +23,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { DocHandle, Repo } from "@automerge/automerge-repo";
 import { OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
-import { plainField } from "@lararium/mesh/stored-value";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { holdLarRoot, withLarRoot } from "../../../../tests/harness/with-lar-root.js";
 import { direct } from "../direct-store.js";
@@ -60,23 +58,14 @@ async function compose(owesRaise: boolean): Promise<{ root: string; vessel: Node
   return { root, vessel };
 }
 
-type Doc = { tiddlers?: Record<string, unknown> };
-const handlesOf = (repo: Repo): DocHandle<Doc>[] => Object.values((repo as unknown as { handles: Record<string, DocHandle<Doc>> }).handles);
-function seatDutiesOutcomes(repo: Repo): string[] {
-  const found: string[] = [];
-  for (const handle of handlesOf(repo)) {
-    let doc: Doc | undefined;
-    try { doc = handle.doc(); } catch { continue; }
-    for (const [title, raw] of Object.entries(doc?.tiddlers ?? {})) {
-      if (!title.startsWith(OUTCOME_URI_PREFIX)) continue;
-      const status = plainField(raw as never, "status");
-      if (plainField(raw as never, "verb") === "seat-duties" && (status === "done" || status === "error")) found.push(title);
-    }
-  }
-  return found;
+/** Read terminal seat-duties rows from the vessel's answer store. */
+async function seatDutiesOutcomes(vessel: NodeVesselResult): Promise<string[]> {
+  const answers = vessel.daemon.answers;
+  const titles = (await answers.listVisible()).filter((title) => title.startsWith(OUTCOME_URI_PREFIX));
+  const rows = await Promise.all(titles.map(async (title) => ({ title, row: await answers.get(title) })));
+  return rows.filter(({ row }) => row?.tiddler.verb === "seat-duties" && (row.tiddler.status === "done" || row.tiddler.status === "error")).map(({ title }) => title);
 }
 
-/** The settler's own report lines, and a promise of the first. */
 function edgeSeatsLines(): { lines: string[]; first: Promise<string> } {
   const lines: string[] = [];
   let said: (line: string) => void = () => {};
@@ -98,7 +87,7 @@ describe("red 3: the composer mounts the host working layer before any internal 
     expect(vessel.daemon.composite.hasBag(WORKING), "the vessel returned with no host working layer").toBe(true);
     expect(vessel.daemon.composite.defaultWritableBagId()).toBe(WORKING);
     expect(await report.first).toMatch(/^\[edge-seats\] (settled on a fold: 1 raise\(s\) owed|1 raise\(s\) stay owed: the key shore did not run \(.+\))/);
-    const [title] = seatDutiesOutcomes(vessel.repo);
+    const [title] = await seatDutiesOutcomes(vessel);
     expect(title, "the settle reported with no seat-duties outcome").toBeDefined();
     // PLACEMENT: the outcome ledger waits in the vessel's answer store (`daemon.answers`), never in a wiki layer.
     expect(await vessel.daemon.answers.get(title!)).not.toBeNull();
@@ -117,7 +106,7 @@ describe("red 3: the composer mounts the host working layer before any internal 
     await withLarRoot(root, () => vessel.daemon.workerEa);
     await withLarRoot(root, () => vessel.daemon.mountHostWorkingLayer());
     expect(vessel.daemon.composite.defaultWritableBagId()).toBe(WORKING);
-    expect(seatDutiesOutcomes(vessel.repo)).toEqual([]);
+    expect(await seatDutiesOutcomes(vessel)).toEqual([]);
     expect(report.lines).toEqual([]);
   }, 180_000);
 });

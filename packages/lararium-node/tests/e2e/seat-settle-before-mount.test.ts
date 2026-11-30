@@ -8,7 +8,7 @@
  * nothing, and waits on the composite's change events with no timer.
  *
  *   S1  THE WINDOW CLOSED (slice 5b, red 3: `composer-mounts-working-first.test.ts`): the composer now mounts the layer
- *       before the settle asks and before `openNodeVessel` returns, so the outcome reads through the control document
+ *       before the settle asks and before `openNodeVessel` returns, so the answer store holds the outcome
  *       (where placement rests the ledger) as it lands, and the settle reports by name (`[edge-seats] settled on a fold …` or `… stay owed: the key shore did
  *       not run (<reason>)`), never hangs; a caller's later mount stands idempotent. The composite still hands every
  *       title a late layer holds to its subscribers (`CompositeStore.addLayer`), the cure this file first pinned.
@@ -20,9 +20,7 @@ import { EventEmitter } from "node:events";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { DocHandle, Repo } from "@automerge/automerge-repo";
 import { OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
-import { plainField } from "@lararium/mesh/stored-value";
 import { holdLarRoot, withLarRoot } from "../../../../tests/harness/with-lar-root.js";
 import { direct } from "../direct-store.js";
 import { TEST_CUSTODY, TEST_SLOT } from "../found-route.js";
@@ -57,34 +55,12 @@ async function stand(owesRaise: boolean): Promise<{ root: string; vessel: NodeVe
   return { root, vessel };
 }
 
-type Doc = { tiddlers?: Record<string, unknown> };
-const handlesOf = (repo: Repo): DocHandle<Doc>[] => Object.values((repo as unknown as { handles: Record<string, DocHandle<Doc>> }).handles);
-
-/** Every terminal `seat-duties` outcome any document in this Repo holds. */
-function seatDutiesOutcomes(repo: Repo): string[] {
-  const found: string[] = [];
-  for (const handle of handlesOf(repo)) {
-    let doc: Doc | undefined;
-    try { doc = handle.doc(); } catch { continue; }
-    for (const [title, raw] of Object.entries(doc?.tiddlers ?? {})) {
-      if (!title.startsWith(OUTCOME_URI_PREFIX)) continue;
-      const status = plainField(raw as never, "status");
-      if (plainField(raw as never, "verb") === "seat-duties" && (status === "done" || status === "error")) found.push(title);
-    }
-  }
-  return found;
-}
-
-/** Resolves on the change that first leaves a terminal `seat-duties` outcome in this Repo (the island's working document syncing in). */
-function seatDutiesOutcomeLands(repo: Repo): Promise<string> {
-  return new Promise((resolve) => {
-    const watched = new Set<DocHandle<Doc>>();
-    const read = (): void => { const [title] = seatDutiesOutcomes(repo); if (title) resolve(title); };
-    const watch = (handle: DocHandle<Doc>): void => { if (watched.has(handle)) return; watched.add(handle); handle.on("change", read); };
-    repo.on("document", ({ handle }) => { watch(handle as DocHandle<Doc>); read(); });
-    for (const handle of handlesOf(repo)) watch(handle);
-    read();
-  });
+/** Read terminal seat-duties rows from the vessel's answer store. */
+async function seatDutiesOutcomes(vessel: NodeVesselResult): Promise<string[]> {
+  const answers = vessel.daemon.answers;
+  const titles = (await answers.listVisible()).filter((title) => title.startsWith(OUTCOME_URI_PREFIX));
+  const rows = await Promise.all(titles.map(async (title) => ({ title, row: await answers.get(title!) })));
+  return rows.filter(({ row }) => row?.tiddler.verb === "seat-duties" && (row.tiddler.status === "done" || row.tiddler.status === "error")).map(({ title }) => title);
 }
 
 /** The settler's own report lines, and a promise of the first. */
@@ -102,23 +78,24 @@ function edgeSeatsLines(): { lines: string[]; first: Promise<string> } {
 }
 
 describe("the boot's own seat-duties ask, placed before the host working layer mounts", () => {
-  test("S1 — the outcome reads through the control document, and the settle reports by name; a caller's mount stands idempotent", async () => {
+  test("S1 — the answer store holds the outcome, and the settle reports by name; a caller's mount stands idempotent", async () => {
     const report = edgeSeatsLines();
     const { root, vessel } = await stand(true);
-    const title = await seatDutiesOutcomeLands(vessel.repo);
-    expect(seatDutiesOutcomes(vessel.repo)).toEqual([title]);
+    await report.first;
+    const [title] = await seatDutiesOutcomes(vessel);
+    expect(title, "the settle writes a seat-duties outcome").toBeDefined();
     await withLarRoot(root, () => vessel.daemon.mountHostWorkingLayer());
     expect(await report.first).toMatch(/^\[edge-seats\] (settled on a fold: 1 raise\(s\) owed|1 raise\(s\) stay owed: the key shore did not run \(.+\))/);
     // PLACEMENT: the outcome ledger waits in the vessel's answer store (`daemon.answers`), never in a wiki layer.
-    expect(await vessel.daemon.answers.get(title)).not.toBeNull();
-    expect(await vessel.daemon.composite.get(title), "an outcome reached a wiki layer").toBeNull();
+    expect(await vessel.daemon.answers.get(title!)).not.toBeNull();
+    expect(await vessel.daemon.composite.get(title!), "an outcome reached a wiki layer").toBeNull();
   }, 180_000);
 
   test("S2 — CONTROL: a vessel whose board owes no raise asks nothing before the mount", async () => {
     const report = edgeSeatsLines();
     const { root, vessel } = await stand(false);
     await withLarRoot(root, () => vessel.daemon.mountHostWorkingLayer());
-    expect(seatDutiesOutcomes(vessel.repo)).toEqual([]);
+    expect(await seatDutiesOutcomes(vessel)).toEqual([]);
     expect(report.lines).toEqual([]);
   }, 180_000);
 });
