@@ -13,7 +13,7 @@
  */
 
 import type { GrammarRules, SigilRule } from "./types.js";
-import { fencedSpans, maskedExecAll } from "@lararium/memetic-frame";
+import { fencedSpans, inMaskInterior, maskedExecAll, type MaskSpan } from "@lararium/memetic-frame";
 import { GENERATED_SIGILS } from "./grammar-table.generated.js";
 import { SIGIL_TRAILING_TEXT_CODE } from "./diagnostics.js";
 import type { ParseFailure } from "./types.js";
@@ -125,9 +125,50 @@ export function buildScansFromGrammar(sigils: SigilRule[]): SigilScan[] {
   // partial-rung the bootstrap carries, now in grammar-mode too: an unmatched sharktooth grades `missing`
   // in the FULL-grammar in-VM parse, not only bootstrap). The attribute run is ATTR_RUN, so a `>>` a
   // ticked value carries rides as content and the call ends at its own `>>`, as `sigilOpenEnd` reads it.
-  scans.push({ sigilName: "(generic)", generic: true, regex: new RegExp(`<<~\\s*(\\\\?[A-Za-z][\\w-]*)(${ATTR_RUN}?)\\s*>>`, "g"), eventType: "leaf" });
+  scans.push({ sigilName: "(generic)", generic: true, regex: new RegExp(GENERIC_SOURCE, "g"), eventType: "leaf" });
   // Control scans must win at identical positions even in grammar-hydrated mode
   return scans.sort((a, b) => (a.sigilName.startsWith("control-") ? 0 : 1) - (b.sigilName.startsWith("control-") ? 0 : 1));
+}
+
+// The prefix reader accepts only two unquantified literal characters and rejects
+// top-level alternatives; every uncertain pattern disables the shortcut.
+function requiredPrefix(source: string): string | null {
+  let depth = 0;
+  let inClass = false;
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i]!;
+    if (ch === "\\") { i++; continue; }
+    if (ch === "[" && !inClass) { inClass = true; continue; }
+    if (ch === "]" && inClass) { inClass = false; continue; }
+    if (inClass) continue;
+    if (ch === "(") depth++;
+    else if (ch === ")") depth--;
+    else if (ch === "|" && depth === 0) return null;
+  }
+  if (source.length < 2 || /[\\^$.*+?()[\]{}|]/.test(source.slice(0, 2))) return null;
+  if (source[2] === "?" || source[2] === "*" || source[2] === "{") return null;
+  return source.slice(0, 2);
+}
+
+const GENERIC_SOURCE = `<<~\\s*(\\\\?[A-Za-z][\\w-]*)(${ATTR_RUN}?)\\s*>>`;
+
+type ScanTable = { openers: string[] | null; scans?: SigilScan[] };
+const scanTables = new WeakMap<SigilRule[], ScanTable>();
+
+function tableFor(sigils: SigilRule[]): ScanTable {
+  let table = scanTables.get(sigils);
+  if (table) return table;
+  const sources = [...BOOTSTRAP_SCANS.map((scan) => scan.regex.source), GENERIC_SOURCE];
+  for (const s of sigils) {
+    for (const pattern of [s.openPattern, s.closePattern, s.pragmaPattern, s.blockPattern, s.inlinePattern]) {
+      if (pattern) sources.push(pattern);
+    }
+    if (s.pattern && !s.openPattern && !s.blockPattern && !s.inlinePattern) sources.push(s.pattern);
+  }
+  const prefixes = sources.map(requiredPrefix);
+  table = { openers: prefixes.some((prefix) => prefix === null) ? null : [...new Set(prefixes as string[])] };
+  scanTables.set(sigils, table);
+  return table;
 }
 
 // ---------------------------------------------------------------------------
@@ -135,12 +176,33 @@ export function buildScansFromGrammar(sigils: SigilRule[]): SigilScan[] {
 // ---------------------------------------------------------------------------
 
 export function collectEvents(text: string, grammar?: GrammarRules): ParseEvent[] {
-  // The control-* frame scans (BOOTSTRAP_SCANS) ride ahead unconditionally — hand-written, never
-  // tiddler-derived (see the comment above BOOTSTRAP_SCANS). Every other sigil comes from the live
-  // GrammarRules when one loaded, else from GENERATED_SIGILS — the tiddler-derived table — rather
-  // than a second hand-kept list that could drift from the tiddlers unnoticed.
-  const scans = [...BOOTSTRAP_SCANS, ...buildScansFromGrammar(grammar ? grammar.sigils : GENERATED_SIGILS)];
+  const sigils = grammar ? grammar.sigils : GENERATED_SIGILS;
+  const table = tableFor(sigils);
+  if (table.openers && !table.openers.some((opener) => text.includes(opener))) return [];
+  table.scans ??= [...BOOTSTRAP_SCANS, ...buildScansFromGrammar(sigils)];
+  return scanEvents(text, table.scans);
+}
 
+/** Fresh scan tables supply a reference path for scanner parity tests. */
+export function collectEventsUncached(text: string, grammar?: GrammarRules): ParseEvent[] {
+  return scanEvents(text, [...BOOTSTRAP_SCANS, ...buildScansFromGrammar(grammar ? grammar.sigils : GENERATED_SIGILS)]);
+}
+
+// Keep the shared fence-mask traversal while reusing each compiled global scan.
+function* scanUnmasked(text: string, rx: RegExp, mask: readonly MaskSpan[]): Generator<RegExpExecArray> {
+  rx.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = rx.exec(text)) !== null) {
+    if (!inMaskInterior(mask, match.index)) {
+      yield match;
+      if (rx.lastIndex === match.index) rx.lastIndex++;
+    } else {
+      rx.lastIndex = match.index + 1;
+    }
+  }
+}
+
+function scanEvents(text: string, scans: SigilScan[]): ParseEvent[] {
   // ── A FENCED SIGIL TEACHES; IT DECLARES AND FIRES NOTHING ──────────────────────────────────────
   // Every scan below reads through the quoted-code mask, computed ONCE for the carrier. A grammar
   // spec shows the sigils it names, and an unmasked scan compiles the lesson: measured over the 718
@@ -189,9 +251,9 @@ export function collectEvents(text: string, grammar?: GrammarRules): ParseEvent[
   const events: ParseEvent[] = [];
 
   for (const scan of scans) {
-    const rx       = new RegExp(scan.regex.source, scan.regex.flags.includes("s") ? "gs" : "g");
+    const rx       = scan.regex;
     const emitName = scan.canonicalName ?? scan.sigilName;
-    for (const m of maskedExecAll(text, rx, mask, true)) {
+    for (const m of scanUnmasked(text, rx, mask)) {
       const pos = m.index!;
       if (seen.has(pos)) continue;
       if (inHanaBody(pos)) continue;
