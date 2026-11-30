@@ -7,8 +7,7 @@
  *
  * WHERE IT RUNS: `lares home tend` seats it for every Claude session (the reality tunnel's `claude.bench-guard-hook` row runs
  * packages/lares-cli/.claude-plugin/hooks/lares-bench-guard-hook.mjs, which hands each Bash call to the guard of the
- * checkout the session works in); the checkout's own .claude/settings.json names it through tools/floor-guard.mjs, which
- * passes the call along.
+ * checkout the session works in); `lares rite tend` seats the Codex and Copilot rows the same way.
  *
  * ── WHAT A SPIRIT RUNS ITSELF (each writes little or nothing) ───────────────────────────────────
  *   typecheck      `tsc --noEmit …` (no build, no `--incremental` but `false`, no watch), through `npx`/`pnpm exec` too, and
