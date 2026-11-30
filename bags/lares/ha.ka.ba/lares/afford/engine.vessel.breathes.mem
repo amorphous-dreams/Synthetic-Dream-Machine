@@ -1,0 +1,83 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/afford/engine.vessel.breathes`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+l-space   = "stable"
+role      = "read each island's own boot breath, beside the vessel's main thread"
+tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.vessel.breathes", "candidate"]
+title     = "lar:///ha.ka.ba/lares/afford/engine.vessel.breathes"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/afford/engine.vessel.breathes"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! engine.vessel.breathes ~ each island's own boot breath
+
+`lares vessel breath` reads each mounting island's latest boot breath (state, phase, progress, the process's CPU work) from the records the islands write under the run dir, in a process apart from the vessel, so it answers while the vessel holds a long load. `json=false` asks the prose lines.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/shows`>>
+
+!! shows ~ breath
+
+```memetic-wikitext
+<<has entity=`example` name=`breath` params=`~ read the islands' boot breath`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gate`>>
+
+!! gate ~ local
+
+Testimony: the door checks; this slot grants nothing.
+
+```memetic-wikitext
+<<has entity=`gate` name=`local` params=`who/seat-or-hand ~ runs on this host's own run dir; this handler checks no ocap`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ breath
+
+```memetic-wikitext
+<<has entity=`band` name=`breath` params=`exit/0 ~ the breath records, asking the vessel nothing`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins`>>
+
+!! skins ~ cli
+
+<<~ ahu slot=`#/skins/cli`>>
+
+!!! lares vessel breath
+
+```memetic-wikitext
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares vessel breath]] ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance · vessel-door
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/cli/vessel-door`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FXmeypAqhyZJhgHNXljvv6lRyH5jC0tCtZFzw_gxoSE`>>
+
+<<^ code=`&#x0004;` to=`?`>>

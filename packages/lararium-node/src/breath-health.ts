@@ -1,9 +1,9 @@
 /**
  * breath-health — the vessel's healthcheck reads its own readiness, then its own breath, never a fixed clock alone.
  *
- * Compose's `up --wait` reads Docker's health, and Docker's health once read `/api/health` alone: a boot still loading after the
+ * Compose's `up --wait` reads Docker's health, and a check on `/api/health` alone leaves this gap: a boot still loading after the
  * healthcheck's start period and retries (about 195 s) read `unhealthy`, and compose's wait refused a vessel that only worked
- * (measured 2026-11-27). The check now asks, in order:
+ * (measured 2026-11-27). The check asks, in order:
  *
  *   `/api/health` answers 200                         → healthy (the vessel stands ready)
  *   any island's breath names a fault                 → unhealthy, the fault's words on stderr
@@ -12,7 +12,7 @@
  *
  * Each check keeps its read beside the records (`<breath dir>/.health-last.json`), so the next check judges movement against
  * it. Docker's interval paces the checks and judges nothing; the islands' state, phase, progress and the process's CPU work
- * decide. "healthy" now reads: the vessel answers, or it still works.
+ * decide. "healthy" reads: the vessel answers, or it still works.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
