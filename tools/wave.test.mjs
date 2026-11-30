@@ -23,7 +23,7 @@ function fakeHouse({ noInbox = false, refuse = false, prefs = {} } = {}) {
       entries.push({ title, stream: p.stream, to: p.to ?? "", re: p.re ?? "", about: p.about ?? "", note: p.note });
       return { title };
     },
-    put(p) { records.set(p.title, p.text); return { title: p.title }; },
+    put(p) { records.set(p.title, p.append === undefined ? p.text : `${records.get(p.title) ?? ""}${p.append}`); return { title: p.title }; },
     get(p) {
       if (refuse) throw new DoorRefusal("read-refused");
       if (p.title?.startsWith(PREF)) {
@@ -115,7 +115,11 @@ test("the verdict door names every entry the head's branch carried, to its owner
   const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: () => {} });
   doors.verdict({ kind: "landed", repo: "r", branch: "develop", head: { branch: "spirit/a", sha: "abc", owner: "lu#1", entry: "e2", entries: ["e1", "e2"] }, note: "landed" });
   doors.verdict({ kind: "crest-green", repo: "r", branch: "develop", note: "green" });
-  assert.deepEqual(house.entries.map((e) => [e.note, e.to, e.re, e.about]), [["landed spirit/a: landed", "lu#1", "e1 e2", "spirit/a@abc"], ["crest-green develop: green", "", "", ""]]);
+  doors.verdict({ kind: "crest-red", repo: "r", branch: "develop", note: "red alone: tests/a.test.ts: AssertionError: expected 1" });
+  assert.deepEqual(house.entries.map((e) => [e.note, e.to, e.re, e.about]), [["landed spirit/a: landed", "lu#1", "e1 e2", "spirit/a@abc"], ["crest-green develop: green", "", "", ""], ["crest-red develop: red alone: tests/a.test.ts: AssertionError: expected 1", "", "", ""]]);
+  assert.match(house.records.get("lar:///ha.ka.ba/kahua/memory/state/course"), /Crest reds[\s\S]*tests\/a\.test\.ts: AssertionError: expected 1/);
+  doors.verdict({ kind: "crest-red", repo: "r", branch: "develop", note: "FLOOR GATE HOLDS: not landed, the gate refused (test-a, test-b) · red alone: test-a: AssertionError: first; test-b: Error: second" });
+  assert.match(house.records.get("lar:///ha.ka.ba/kahua/memory/state/course"), /\* test-a: AssertionError: first\n\* test-b: Error: second/);
 });
 
 test("the raise window: outside it the loop holds the raise, inside it releases the owed one", async () => {

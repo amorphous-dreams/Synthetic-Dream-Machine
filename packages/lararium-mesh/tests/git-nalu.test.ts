@@ -141,13 +141,14 @@ describe("crest and raise", () => {
     expect(vota).toEqual(["small", "small", "whole"]); // the k-th landed wave crests
   });
 
-  test("a red crest writes an alert entry and raises nothing", async () => {
+  test("a red crest reports and raises the repo", async () => {
     const h = harness({ answer: (v) => (v.tier === "whole" ? { green: false, note: "sweep red" } : { green: true }) });
     h.nalu.ingest([h.entry("a#1", "spirit/a@a1")]);
     await h.nalu.tick(0);
     await settle(); await settle();
-    expect(h.kinds()).toEqual(["landed:spirit/a@a1", "crest-red"]);
-    expect(h.raised).toEqual([]);
+    await h.nalu.raisesIdle();
+    expect(h.kinds()).toEqual(["landed:spirit/a@a1", "crest-red", "raised"]);
+    expect(h.raised).toEqual(["github.com/o/r"]);
   });
 
   test("a failed raise writes raise-failed and the next green crest raises again", async () => {
