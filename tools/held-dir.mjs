@@ -105,7 +105,7 @@ import { readdirSync, renameSync, rmSync, unlinkSync } from "node:fs";
 
 const COPY_CAP = 8 * 1024 * 1024;
 const COPY_COUNT = 64;
-const LANE_OWNS = new Set(["brief.md", "prompt.txt", "marker.txt", "rollouts-before.json", "attempts.log"]);
+const LANE_OWNS = new Set(["brief.md", "brief.tid", "prompt.txt", "marker.txt", "rollouts-before.json", "attempts.log"]);
 
 /**
  * The hand-back: copies the regular top-level files a seat left in its broker-owned directory into the lane's seat directory
@@ -117,7 +117,7 @@ export function copyBack(from, to, copied = []) {
   const names = readdirSync(from.at()).filter((n) => {
     if (LANE_OWNS.has(n) || n.startsWith(".")) return false;
     try { const st = lstatSync(from.at(n)); return st.isFile() && st.nlink === 1; } catch { return false; }
-  }).sort((a, b) => (a === "final.md" ? -1 : b === "final.md" ? 1 : a < b ? -1 : 1)).slice(0, COPY_COUNT);
+  }).sort((a, b) => (["final.txt", "final.md"].includes(a) ? -1 : ["final.txt", "final.md"].includes(b) ? 1 : a < b ? -1 : 1)).slice(0, COPY_COUNT);
   for (const name of names) {
     const src = from.at(name);
     const st = lstatSync(src);
@@ -133,7 +133,7 @@ export function copyBack(from, to, copied = []) {
   return copied;
 }
 
-const STALE = /^(final\.md|ceiling\.md|out\.md|done-.*)$/;
+const STALE = /^(final\.md|final\.txt|final\.tid|ceiling\.md|ceiling\.txt|out\.md|done-.*)$/;
 
 /** Moves a previous run's hand-back (final.md, ceiling.md, out.md, done-*) into prev-<n>/ inside the held directory; returns the names moved. */
 export function moveAside(held) {

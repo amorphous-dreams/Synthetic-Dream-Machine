@@ -275,7 +275,7 @@ export function seatMarks(seat, model) {
 export function seatArgs({ mode, model, effort, seatDir, worktree, compactLimit, seat }) {
   if (!MODES.includes(mode)) throw new Error(`mode must be build, lead, read or research (got "${mode}")`);
   const marks = seat ? Object.entries(seatMarks(seat, model)).flatMap(([k, v]) => ["-c", `shell_environment_policy.set.${k}=${JSON.stringify(v)}`]) : [];
-  const common = ["exec", "-m", model, "-c", `model_reasoning_effort=${effort}`, "-c", 'approval_policy="never"', "--skip-git-repo-check", "-o", join(seatDir, "final.md"), "-c", `model_auto_compact_token_limit=${compactLimit ?? COMPACT_LIMIT}`, "-c", `tool_output_token_limit=${TOOL_OUTPUT_LIMIT}`, ...marks, "-s", "danger-full-access"];
+  const common = ["exec", "-m", model, "-c", `model_reasoning_effort=${effort}`, "-c", 'approval_policy="never"', "--skip-git-repo-check", "-o", join(seatDir, "final.txt"), "-c", `model_auto_compact_token_limit=${compactLimit ?? COMPACT_LIMIT}`, "-c", `tool_output_token_limit=${TOOL_OUTPUT_LIMIT}`, ...marks, "-s", "danger-full-access"];
   if (mode === "build" || mode === "lead") {
     if (!worktree) throw new Error(`a ${mode === "lead" ? "lead" : "builder"} needs its worktree`);
     return [...common, "-C", worktree];
@@ -498,7 +498,7 @@ export function preflight({ mode, model, seatDir, worktree, briefless }, readers
   const rel = there.startsWith(`${scratch}/`) ? there.slice(scratch.length + 1).split("/") : [];
   if (rel.length < 2) throw refuse(`seat dir must sit under ${scratch}/<lane>/ (the spend tally reads the lane from it): ${seatDir}`);
   try { checkGrantedRoots(scratch, [there]); } catch (e) { throw refuse(e.message); }
-  if (!briefless && !existsSync(join(seatDir, "brief.md"))) throw refuse(`no ${join(seatDir, "brief.md")}`);
+  if (!briefless && !existsSync(join(seatDir, "brief.tid")) && !existsSync(join(seatDir, "brief.md"))) throw refuse(`no ${join(seatDir, "brief.md")}`);
   if (!MODES.includes(mode)) throw refuse("mode must be build, lead, read or research");
   if (model === "gpt-6-sol") throw refuse("gpt-6-sol never launches; use gpt-6.1-sol");
   const cache = readers.modelsCache();
@@ -564,14 +564,16 @@ const houseDoor = (args) => JSON.parse(execFileSync("lares", args, { encoding: "
 const doorCall = (door, args) => { const result = door(args); if (!result?.ok) throw new Error(result?.error?.message ?? "house door refused"); return result; };
 
 function workHandback(o, deps) {
-  if (!o.work || !o.laneHeld || !o.doneName) return;
-  let final; try { final = readHeld(o.laneHeld, "final.md"); } catch { return; }
+  if (!o.laneHeld || !o.doneName) return;
+  let final; try { final = readHeld(o.laneHeld, "final.txt"); } catch { return; }
+  writeHeld(o.laneHeld, "final.tid", `title: ${o.work ?? "lar:///seat.handback.holds"}#/hand-back/${o.seat}\ntype: text/vnd.tiddlywiki\n\n${final}`);
+  if (!o.work) return;
   const yieldLine = [...final.matchAll(/<<~\s+set\s+lares=`yield`[^\n]*?>>/g)].at(-1)?.[0] ?? "";
   const question = /ooda-ha=`[^`]*\bopen\s+\d+φ/.test(yieldLine);
   const ward = yieldLine.match(/drift-ward=`([^`]*)`/)?.[1] ?? "held loop in work hand-back";
   const door = deps.door ?? houseDoor;
   const logFailure = (e) => { try { writeHeld(o.laneHeld, "run.log", `house hand-back: ${e.message}\n`, "a"); } catch { /* file copy remains */ } };
-  try { doorCall(door, ["put", `title=${o.work}`, "recipe=default", `append=\n\n!!! Hand-back (${o.seat})\n\n${final}\n`, ...(question ? ["tag-add=work/question"] : []), "json=true"]); } catch (e) { logFailure(e); }
+  try { doorCall(door, ["put", `title=${o.work}`, "recipe=default", `append=\n\n!!! Hand-back (${o.seat})\n\n${final}\n`, ...(question ? ["tag-add=work/question"] : []), "json=true"]); for (const name of ["brief.tid", "final.tid", "final.txt", "prompt.txt"]) rmSync(o.laneHeld.at(name), { force: true }); } catch (e) { logFailure(e); }
   if (question) try { doorCall(door, ["msg", `stream=${o.seat}`, "to=lares-alpha#00001", `about=${o.work}`, `note=${[...ward.replace(/\s+/g, " ").trim()].slice(0, 300).join("")}`, "json=true"]); } catch (e) { logFailure(e); }
 }
 
@@ -615,7 +617,7 @@ function finish(o, deps, st) {
   }
   // The completion marker is written LAST, so a wait on it never reads a stale or partial hand-back.
   if (o.laneHeld && o.doneName) {
-    const body = { verdict: st.verdict, exitCode: st.exitCode, copied: st.copied, finalMd: st.copied.includes("final.md"), handbackError: st.handbackError, error: st.error, kept: st.kept };
+    const body = { verdict: st.verdict, exitCode: st.exitCode, copied: st.copied, finalMd: st.copied.includes("final.txt") || st.copied.includes("final.md"), handbackError: st.handbackError, error: st.error, kept: st.kept };
     try { writeHeld(o.laneHeld, o.doneName, `${JSON.stringify(body)}\n`, "x"); workHandback(o, deps); } catch { /* the wait also watches the pid */ }
   }
 }
@@ -648,7 +650,7 @@ async function superviseInner(o, deps, st) {
       alive: () => !exited,
       kill: (sig) => { if (!exited) signal(-child.pid, sig); },
       sleep: deps.sleep ?? (() => new Promise((r) => setTimeout(r, 3000))),
-      note: (text) => writeHeld(held, "ceiling.md", text),
+      note: (text) => writeHeld(held, "ceiling.txt", text),
       over: () => { const bytes = heldBytes(held); return bytes > maxBytes ? `wrote ${bytes} bytes into its seat dir, over the ${maxBytes}-byte bound` : null; },
       tokens: () => { if (!tail) { const file = findRollout(home, { marker, before, seen }); if (file) tail = tokenTail(file); } return tail ? tail() : null; },
       advanced: () => Boolean(tail?.fresh),
@@ -761,7 +763,7 @@ export function run(argv, { readers, spawn = nodeSpawn, door = houseDoor, log = 
           try { mkdirSync(steps.at(basename(stepPlan.stepDir))); } catch (e) { throw refuse(`step ${stepPlan.n} is already claimed (${stepPlan.stepDir}): ${e.code ?? e.message}`); }
           held = guard(() => openHeldSync(steps.at(basename(stepPlan.stepDir)), stepPlan.laneRoot));
         } finally { steps.close(); }
-        guard(() => writeHeld(held, "brief.md", leadStepBrief(stepPlan.state, { laneRoot: stepPlan.laneRoot, stepDir: stepPlan.stepDir })));
+        workBrief = leadStepBrief(stepPlan.state, { laneRoot: stepPlan.laneRoot, stepDir: stepPlan.stepDir });
         guard(() => writeState(laneHeld, { ...stepPlan.state, step: stepPlan.n }));
       } else {
         if (o.autoSeatDir) { mkdirSync(dirname(seatDir), { recursive: true }); mkdirSync(seatDir); }
@@ -770,29 +772,32 @@ export function run(argv, { readers, spawn = nodeSpawn, door = houseDoor, log = 
       readers.afterHold?.();
       // An old hand-back moves aside through the held handle, so a wait never reads a stale result.
       guard(() => moveAside(held));
-      if (o.canary) guard(() => writeHeld(held, "brief.md", canaryBrief()));
-      if (o.work) guard(() => writeHeld(held, "brief.md", workBrief));
+      if (o.canary) workBrief = canaryBrief();
+      if (workBrief === undefined) {
+        try { workBrief = readHeld(held, "brief.tid").replace(/^[^\n]*\n[^\n]*\n\n/, ""); }
+        catch { workBrief = readHeld(held, "brief.md"); rmSync(held.at("brief.md")); }
+      }
       const law = o.mode === "lead" ? leadLaw() : seatLaw(readers.canon());
       guard(() => mkdirHeld(bsd, ".tmp"));
-      const brief = appendSeatLaw(guard(() => readHeld(held, "brief.md")), law, o.mode === "lead" ? "LEAD LAW" : "SEAT LAW");
-      guard(() => writeHeld(held, "brief.md", brief));
+      const brief = appendSeatLaw(workBrief, law, o.mode === "lead" ? "LEAD LAW" : "SEAT LAW");
+      const tid = `title: ${o.work ?? `lar:///seat.brief.holds/${seat}`}#/brief\ntype: text/vnd.tiddlywiki\n\n${brief}`;
       guard(() => writeHeld(held, "attempts.log", `attempt model=${o.model} effort=${o.effort} mode=${o.mode}\n`, "a"));
       const env = { ...process.env, ...seatMarks(seat, o.model), HOME: readers.realHome, TMPDIR: join(bsdPath, ".tmp"), TMPPREFIX: join(bsdPath, ".tmp", "zsh") };
       const snapshot = JSON.stringify(listRollouts(readers.realHome));
       const marker = `SEAT-MARKER ${randomUUID()}`;
-      const tooLarge = argvPromptRefusal(`${marker}\n\n${brief}`);
+      const tooLarge = argvPromptRefusal(`${marker}\n\n${brief}\nWrite every hand-back, question and progress line in memetic-wikitext (\`!!\` headings, \`*\` lists, \`''bold''\`, \`<<~ …>>\` sigils), never Markdown.`);
       if (tooLarge) throw tooLarge;
       for (const h of [held, bsd]) {
         guard(() => writeHeld(h, "rollouts-before.json", snapshot));
         guard(() => writeHeld(h, "marker.txt", `${marker}\n`));
-        guard(() => writeHeld(h, "prompt.txt", `${marker}\n\n${brief}`));
-        guard(() => writeHeld(h, "brief.md", brief));
+        guard(() => writeHeld(h, "prompt.txt", `${marker}\n\n${brief}\nWrite every hand-back, question and progress line in memetic-wikitext (\`!!\` headings, \`*\` lists, \`''bold''\`, \`<<~ …>>\` sigils), never Markdown.`));
+        guard(() => writeHeld(h, "brief.tid", tid));
       }
       // The supervisor is the seat's parent and spawns codex itself (see superviseSeat); it inherits the broker-owned directory as fd 3 and the lane's seat directory as fd 4 for the hand-back.
-      const supervisor = spawn(process.execPath, [fileURLToPath(import.meta.url), "--supervise", "--held-fd", "3", "--lane-fd", "4", "--done-name", doneName, "--bsd-path", bsdPath, "--ceiling", String(ceiling), "--mode", o.mode, "--marker", marker, "--home", readers.realHome, ...(o.work ? ["--work", o.work, "--seat", seat] : []), ...(o.blindTicks ? ["--blind-ticks", String(o.blindTicks)] : []), "--", ...args], { cwd: bsd.at(), env, detached: true, stdio: ["ignore", "ignore", "ignore", bsd.fd, held.fd] });
+      const supervisor = spawn(process.execPath, [fileURLToPath(import.meta.url), "--supervise", "--held-fd", "3", "--lane-fd", "4", "--done-name", doneName, "--bsd-path", bsdPath, "--ceiling", String(ceiling), "--mode", o.mode, "--marker", marker, "--home", readers.realHome, ...(o.work ? ["--work", o.work] : []), "--seat", seat, ...(o.blindTicks ? ["--blind-ticks", String(o.blindTicks)] : []), "--", ...args], { cwd: bsd.at(), env, detached: true, stdio: ["ignore", "ignore", "ignore", bsd.fd, held.fd] });
       supervisor.unref?.();
       launched = true;
-      log(`SEAT-LAUNCHED ${seatDir} as ${seat} (${o.model} ${o.effort} ${o.mode}) pid ${supervisor.pid}; completion marker: ${join(seatDir, doneName)} (written last, carries the verdict; hand-back: final.md)`);
+      log(`SEAT-LAUNCHED ${seatDir} as ${seat} (${o.model} ${o.effort} ${o.mode}) pid ${supervisor.pid}; completion marker: ${join(seatDir, doneName)} (written last, carries the verdict; hand-back: final.txt)`);
       return 0;
     } finally {
       held?.close(); bsd?.close(); laneHeld?.close();

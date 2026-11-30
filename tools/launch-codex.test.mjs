@@ -90,7 +90,7 @@ test("THE MARK: --seat names it (refusing a name the house cannot read as a stre
 });
 
 test("lead argv exact", () => {
-  assert.deepEqual(seatArgs({ mode: "lead", model: "m", effort: "high", seatDir: "/lane/s", worktree: "/w", laneRoot: "/lane" }), ["exec", "-m", "m", "-c", "model_reasoning_effort=high", "-c", 'approval_policy="never"', "--skip-git-repo-check", "-o", "/lane/s/final.md", "-c", `model_auto_compact_token_limit=${COMPACT_LIMIT}`, "-c", `tool_output_token_limit=${TOOL_OUTPUT_LIMIT}`, "-s", "danger-full-access", "-C", "/w"]);
+  assert.deepEqual(seatArgs({ mode: "lead", model: "m", effort: "high", seatDir: "/lane/s", worktree: "/w", laneRoot: "/lane" }), ["exec", "-m", "m", "-c", "model_reasoning_effort=high", "-c", 'approval_policy="never"', "--skip-git-repo-check", "-o", "/lane/s/final.txt", "-c", `model_auto_compact_token_limit=${COMPACT_LIMIT}`, "-c", `tool_output_token_limit=${TOOL_OUTPUT_LIMIT}`, "-s", "danger-full-access", "-C", "/w"]);
 });
 
 test("P0-1 a lead names no git dir: edits go through the broker by its law; CONTROL a git dir passed in is ignored", () => {
@@ -122,9 +122,9 @@ test("only research searches, and --search rides ahead of exec; research works f
   assert.equal(seatArgs({ mode: "read", model: "m", effort: "high", seatDir: "/s" })[0], "exec");
 });
 
-test("the seat's final.md rides -o, and an unknown mode refuses", () => {
+test("the seat's final.txt rides -o, and an unknown mode refuses", () => {
   const a = seatArgs({ mode: "read", model: "m", effort: "high", seatDir: "/s" });
-  assert.match(a.join(" "), /-o \/s\/final\.md/);
+  assert.match(a.join(" "), /-o \/s\/final\.txt/);
   assert.throws(() => seatArgs({ mode: "write", model: "m", effort: "high", seatDir: "/s" }), /mode must be/);
 });
 
@@ -319,14 +319,15 @@ test("run: a real launch appends the law once, logs the attempt, spawns codex wi
   const code = () => run(["--mode", "build", "--model", "gpt-6.1-terra", "--effort", "high", "--seat-dir", w.seatDir, "--worktree", w.wt], { readers: w.readers, spawn, log: (s) => out.push(s) });
   assert.equal(code(), 0);
   assert.equal(code(), 0);
-  const brief = readFileSync(join(w.seatDir, "brief.md"), "utf8");
+  const brief = readFileSync(join(w.seatDir, "brief.tid"), "utf8").split("\n\n").slice(1).join("\n\n");
+  assert.equal(existsSync(join(w.seatDir, "brief.md")), false);
   assert.equal(brief.match(/^## SEAT LAW/gm).length, 1);
   const calls = unwrap(spawned);
   assert.equal(calls.filter((x) => x.cmd === "codex").length, 2);
   assert.equal(calls[0].cmd, "codex");
   assert.equal(calls[0].opts.env.HOME, w.home);
   assert.match(calls[0].opts.env.TMPDIR, /lares-broker\/seats\/seat-[A-Za-z0-9]+\/\.tmp$/, "TMPDIR sits in the broker-owned dir");
-  assert.ok(calls[0].args.at(-1).endsWith(brief) && /^SEAT-MARKER [0-9a-f-]{36}\n\n/.test(calls[0].args.at(-1)), "the brief rides last, law included, behind the seat's own marker");
+  assert.ok(calls[0].args.at(-1).includes(brief) && calls[0].args.at(-1).endsWith("never Markdown.") && /^SEAT-MARKER [0-9a-f-]{36}\n\n/.test(calls[0].args.at(-1)), "the brief rides last, law included, behind the seat's own marker");
   assert.equal(readFileSync(join(w.seatDir, "attempts.log"), "utf8").trim().split("\n").length, 2);
   assert.match(out.join("\n"), /SEAT-LAUNCHED .*pid 4242.*done-[0-9a-f-]+/s);
   assert.doesNotMatch(out.join("\n"), /until \[/);
@@ -336,12 +337,12 @@ test("run: a real launch appends the law once, logs the attempt, spawns codex wi
   const args = ["--mode", "build", "--model", "gpt-6.1-terra", "--effort", "high", "--work", work, "--worktree", w.wt];
   assert.equal(run(args, { readers: w.readers, spawn, door, log: () => {} }), 0);
   const auto = join(w.home, ".lares-scratch", "work-seats", "test-work-1");
-  assert.match(readFileSync(join(auto, "brief.md"), "utf8"), /^house brief/);
+  assert.match(readFileSync(join(auto, "brief.tid"), "utf8"), /^title: lar:\/\/\/ha.ka.ba\/kahua\/memory\/work\/test-work#\/brief\ntype: text\/vnd.tiddlywiki\n\nhouse brief/);
   assert.deepEqual(callsToDoor[0], ["get", `title=${work}`, "recipe=default", "fields=brief", "json=true"]);
   assert.ok(spawned.at(-1).args.includes("--work"));
   assert.ok(spawned.at(-1).args.includes(work));
   assert.equal(run(args, { readers: w.readers, spawn, door, log: () => {} }), 0);
-  assert.ok(existsSync(join(w.home, ".lares-scratch", "work-seats", "test-work-2", "brief.md")));
+  assert.ok(existsSync(join(w.home, ".lares-scratch", "work-seats", "test-work-2", "brief.tid")));
   const errors = [];
   assert.equal(run(args, { readers: w.readers, spawn, door: () => ({ ok: true, data: { tiddler: { fields: {} } } }), log: () => {}, err: (s) => errors.push(s) }), 2);
   assert.match(errors.join(" "), /lares put.*fields=.*brief=/);
@@ -1311,21 +1312,27 @@ test("P2 EVERY exit path writes the FULL marker (verdict, exitCode, copied, fina
   }
   { // a held question reaches the record after the marker; a refusal leaves the files and verdict intact
     const S = bareSeat(); const calls = [];
-    writeFileSync(join(S.bsd, "final.md"), 'answer\n<<~ set lares=`yield` drift-ward=`ask the operator` ooda-ha=`closed 0↺ -> open 1φ◇:choice` from=`lar:///a.b.c` to=`?`>>');
+    writeFileSync(join(S.lane, "brief.tid"), "brief"); writeFileSync(join(S.lane, "prompt.txt"), "prompt");
+    writeFileSync(join(S.bsd, "final.txt"), 'answer\n<<~ set lares=`yield` drift-ward=`ask the operator` ooda-ha=`closed 0↺ -> open 1φ◇:choice` from=`lar:///a.b.c` to=`?`>>');
     const door = (args) => { assert.ok(existsSync(join(S.lane, "done-q"))); calls.push(args); if (args[0] === "put") throw new Error("door refused"); return { ok: true }; };
     const v = await superviseSeat({ held: S.held, laneHeld: S.laneHeld, doneName: "done-q", bsdPath: S.bsd, marker: "m", home: S.home, ceiling: 1e9, mode: "read", rest: [], work: "work-title", seat: "pet#1" }, { spawn: fakeChild(0), sleep: sleep1, groupAlive: () => false, signal: () => {}, door });
     assert.equal(v, "exited");
     assert.equal(calls[0][0], "put"); assert.ok(calls[0].includes("tag-add=work/question"));
     assert.deepEqual(calls[1], ["msg", "stream=pet#1", "to=lares-alpha#00001", "about=work-title", "note=ask the operator", "json=true"]);
     assert.match(readFileSync(join(S.lane, "run.log"), "utf8"), /door refused/);
-    assert.match(readFileSync(join(S.lane, "final.md"), "utf8"), /answer/);
+    assert.ok(existsSync(join(S.lane, "brief.tid"))); assert.ok(existsSync(join(S.lane, "prompt.txt"))); assert.ok(existsSync(join(S.lane, "final.txt")));
+    assert.match(readFileSync(join(S.lane, "final.tid"), "utf8"), /title: work-title#\/hand-back\/pet#1\ntype: text\/vnd.tiddlywiki\n\nanswer/);
   }
   { // a closed hand-back appends without a question tag or message
     const S = bareSeat(); const calls = [];
-    writeFileSync(join(S.bsd, "final.md"), 'done\n<<~ set lares=`yield` drift-ward=`check` ooda-ha=`closed 1↺` from=`lar:///a.b.c` to=`?`>>');
+    writeFileSync(join(S.lane, "brief.tid"), "brief"); writeFileSync(join(S.lane, "prompt.txt"), "prompt");
+    writeFileSync(join(S.bsd, "final.txt"), 'done\n<<~ set lares=`yield` drift-ward=`check` ooda-ha=`closed 1↺` from=`lar:///a.b.c` to=`?`>>');
     await superviseSeat({ held: S.held, laneHeld: S.laneHeld, doneName: "done-c", bsdPath: S.bsd, marker: "m", home: S.home, ceiling: 1e9, mode: "read", rest: [], work: "work-title", seat: "pet#1" }, { spawn: fakeChild(0), sleep: sleep1, groupAlive: () => false, signal: () => {}, door: (args) => { calls.push(args); return { ok: true }; } });
     assert.equal(calls.length, 1); assert.match(calls[0].find((a) => a.startsWith("append=")), /!!! Hand-back \(pet#1\)\n\ndone/);
     assert.ok(!calls[0].includes("tag-add=work/question"));
+    assert.equal(existsSync(join(S.lane, "final.txt")), false);
+    assert.equal(existsSync(join(S.lane, "final.tid")), false);
+    assert.equal(existsSync(join(S.lane, "brief.tid")), false); assert.equal(existsSync(join(S.lane, "prompt.txt")), false);
   }
 });
 

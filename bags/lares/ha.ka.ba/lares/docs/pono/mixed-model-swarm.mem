@@ -73,6 +73,7 @@ The crew lines that bind a running lane stand at <<~ loulou uri=`lar:///ha.ka.ba
 
 `tools/launch-codex.mjs` preflights each Codex seat and appends the bullets below to its brief, once, reading them from this section. It refuses a model missing from Codex's models cache, `gpt-6-sol`, a reported reached limit or an exhausted window, a pool line unreadable twice (never read as zero), a prompt past 120 KiB (it rides codex's argv, which Linux caps at 128 KiB per string), a seat directory outside `~/.lares-scratch/<lane>/`, a build seat on the main checkout, and a build seat over a stale dist. A window at or under its floor (10% for a build or research seat, 0% for a read seat, the operator letting readers spend the pool to its end for now; each reported window reads alone, `5h` and `7d`) prints a loud warning naming the window and still launches. It logs each attempt.
 
+* Write every hand-back, question and progress line in memetic-wikitext (`!!` headings, `*` lists, `''bold''`, `<<~ …>>` sigils), never Markdown.
 * The pattern: ''TheWorkLivesInTheHouse'' (lar:///ha.ka.ba/kahua/memory/reference/pattern-integrities). Your work doc names the work, its inputs and its hand-back slot; read it through the door (`lares get=<its title> aperture=arc`), and append your hand-back there.
 * Stay inside your work doc. You run unwalled and marked (`LARES_SEAT`): reach the house through its doors (`lares get`, `lares put`, `lares msg`, the lares MCP tools) and nothing else of the operator's; approval never escalates; only a research seat takes `--search`. Never read a credential file.
 * Everything you say to the house lands in your work doc's record on the daemon face's memory stage (`lar:///ha.ka.ba/kahua/memory/work/<slug>`), through `lares put`: your hand-back (appended under `!!! Hand-back (<your seat>)`), your progress lines, and every question you hold. A question you cannot answer from the house lands as `!!! Question (<your seat>)` in the work doc, tagged `work/question` (`tag-add`), and one `lares msg stream=<your seat> to=lares-alpha#00001 about=<work title> note=<the question, one line>`; then stop. The house answers in the work doc, and a fresh seat resumes from it.
@@ -309,6 +310,6 @@ Ruled by the operator, 2026-11-05: "Does it apply to all tasked spirits... all l
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;MXT2VypCp_z0SN-x-CbL2Jy97-Ko_5AVjE0_rEN97V8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;egsGzMOSAIcCq8wJ4c5Pnnl9Emywt4fU6GZdI0Gz_hc`>>
 
 <<^ code=`&#x0004;` to=`?`>>
