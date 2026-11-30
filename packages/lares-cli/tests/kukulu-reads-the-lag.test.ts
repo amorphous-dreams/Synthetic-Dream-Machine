@@ -333,13 +333,13 @@ describe("the vessel half: `vessel lay lag=true` and `vessel lay canon=true`", (
     const { cmdIngest } = await import("../src/commands/ingest.js");
     const dir = corpus(false);
     vi.mocked(cmdIngest).mockClear();
-    const err = console.error;
+    const write = process.stdout.write;
     const said: string[] = [];
-    console.error = (...a: unknown[]) => { said.push(a.map(String).join(" ")); };
+    process.stdout.write = ((chunk: unknown) => { said.push(String(chunk)); return true; }) as typeof process.stdout.write;
     try {
-      expect(await cmdLayCanon({ command: "vessel", positional: [], options: {}, flags: { canon: true } } as unknown as ParsedArgs, join(dir, "bags"), shoreOf([], []))).toBe(2);
-    } finally { console.error = err; }
-    expect(said.join("\n")).toMatch(/canon-source-shared: .* stands in no checkout/);
+      expect(await cmdLayCanon({ command: "vessel", positional: [], options: {}, flags: { canon: true, json: true } } as unknown as ParsedArgs, join(dir, "bags"), shoreOf([], []))).toBe(2);
+    } finally { process.stdout.write = write; }
+    expect(JSON.parse(said.join("")).error).toMatchObject({ code: "canon-source-shared", message: expect.stringMatching(/stands in no checkout/) });
     expect(cmdIngest).not.toHaveBeenCalled();
   });
 });
