@@ -32,6 +32,7 @@ import { spawn as nodeSpawn } from "node:child_process";
 import { closeSync, mkdirSync, openSync, statSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readPool, realReaders } from "./launch-codex.mjs";
 
 /** The one line a launch carries (the mesh core's `wakeLine` writes it). */
 export const WAKE_LINE = /^wake as ([a-z0-9][a-z0-9-]{0,62})#([A-Za-z0-9_-]{1,128}): lares spirit om ([a-z0-9][a-z0-9-]{0,62}) mandate=(lar:\/\/\/[^\s@]+)@([0-9a-f]{64})(?: face=(0|[1-9][0-9]{0,5}))?$/;
@@ -61,7 +62,21 @@ export function launchPlan({ cap, prompt, model = null, allowedTools = null }) {
   if (m === null || m[1] !== m[3]) throw new LaunchRefused("launch-prompt-malformed", "launch-prompt-malformed: a launch carries the one wake line alone (`wake as <pet>#<n>: lares spirit om <pet> mandate=<uri>@<hash>`); nothing started. Start an instance through its mandate: `lares spirit summon <pet>#<n> mandate=<uri>@<hash>`");
   if (model !== null && !MODEL_SLUG.test(model)) throw new LaunchRefused("launch-model-malformed", "launch-model-malformed: --model names a slug (letters, digits, `.`, `_`, `:`, `-`); nothing started. Name the model as the mandate does: --model <slug>");
   if (allowedTools !== null && !ALLOWED_TOOLS.test(allowedTools)) throw new LaunchRefused("launch-allowed-tools-malformed", "launch-allowed-tools-malformed: --allowed-tools names comma-joined tool rules (`Tool` or `Tool(spec)`, no blank line, no nested parenthesis); nothing started. Land the mandate again naming them: `lares spirit mandate <pet>#<n> file=<carrier> allowed-tools='Bash(lares:*)'`");
-  return { cap, bin: held.bin, argv: held.argv(prompt, model, allowedTools), instance: `${m[1]}#${m[2]}`, mandate: `${m[4]}@${m[5]}` };
+  return { cap, bin: held.bin, argv: held.argv(prompt, model, allowedTools), model, instance: `${m[1]}#${m[2]}`, mandate: `${m[4]}@${m[5]}` };
+}
+
+/** Read the existing Codex pool and model cache immediately before launch. */
+export function codexPreflight(model, readers) {
+  if (model !== null) {
+    let cache;
+    try { cache = JSON.parse(readers.modelsCache() ?? "null"); } catch { cache = null; }
+    if (!cache?.models?.some((entry) => entry.slug === model)) throw new LaunchRefused("codex-model-unknown", `codex-model-unknown: the cache names no model ${model}; nothing started. Refresh Codex's models cache or name a model it holds.`);
+  }
+  let pool;
+  try { pool = readPool(readers.rolloutLines()) ?? readPool(readers.rolloutLines()); } catch { pool = null; }
+  if (!pool) throw new LaunchRefused("codex-pool-unavailable", "codex-pool-unavailable: no readable pool record answered twice; nothing started. Wait for a recorded Codex pool reading.");
+  const low = pool.windows.find((window) => window.left <= window.floor);
+  if (pool.signal || low) throw new LaunchRefused("codex-pool-floor", `codex-pool-floor: ${pool.summary}; nothing started. Wait for the affected window to reset.`);
 }
 
 /**
@@ -71,6 +86,10 @@ export function launchPlan({ cap, prompt, model = null, allowedTools = null }) {
  * rides (its directory made where absent), else lands nowhere (the instance hands back through the house).
  */
 export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}) {
+  if (plan.cap === "codex-cli") {
+    try { codexPreflight(plan.model, deps.codexReaders ?? realReaders()); }
+    catch (error) { return Promise.reject(error); }
+  }
   const spawn = deps.spawn ?? nodeSpawn;
   const holdsDir = deps.holdsDir ?? ((dir) => { try { return statSync(dir).isDirectory(); } catch { return false; } });
   const openLog = deps.openLog ?? ((file) => { mkdirSync(dirname(file), { recursive: true }); return openSync(file, "a"); });
