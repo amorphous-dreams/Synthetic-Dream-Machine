@@ -20,6 +20,8 @@
  * widens in one place. A bare run naming none passes no permission flag. A value outside `ALLOWED_TOOLS` refuses
  * `launch-allowed-tools-malformed`. The cap passes no permission mode and skips no check.
  *
+ *   codex-cli    `codex exec [-m <slug>] -c approval_policy="never" --skip-git-repo-check -s danger-full-access <the one line>`,
+ *                detached, in `--cwd`, as claude-cli runs
  *   claude-cli   `claude -p <the one line> [--allowedTools <rules>] [--model <slug>]`, detached, in `--cwd` (default: the
  *                caller's; a directory the host holds none of refuses `launch-workdir-absent`), its stream appended to `--log`
  *
@@ -42,6 +44,9 @@ export const ALLOWED_TOOLS = /^[A-Za-z][A-Za-z0-9_]{0,63}(?:\([^(),\n]{1,200}\))
 /** Each launch cap: the binary it starts and the argv it builds from the one line and the model. */
 export const LAUNCH_CAPS = {
   "claude-cli": { bin: "claude", argv: (prompt, model, allowedTools) => ["-p", prompt, ...(allowedTools ? ["--allowedTools", allowedTools] : []), ...(model ? ["--model", model] : [])] },
+  // A Codex seat wakes from the same one line: it runs unwalled (operator ruling 2026-11-29, no sandbox) and answers no
+  // approval ask, so a headless run never stalls; its reach rides the house's doors, never a tool list (Codex reads none).
+  "codex-cli": { bin: "codex", argv: (prompt, model) => ["exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", prompt] },
 };
 
 export class LaunchRefused extends Error {
