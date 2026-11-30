@@ -481,7 +481,6 @@
     "tests/uds-face-verb-socket-only.test.ts": 1,
     "tests/uds-front.test.ts": 1,
     "tests/uds-session-door.test.ts": 1,
-    "tests/uds-session-fault.test.ts": 1,
     "tests/uds-session-pipeline.test.ts": 1,
     "tests/uds-session-receipts.test.ts": 1,
     "tests/uds-session-socket.test.ts": 1,
