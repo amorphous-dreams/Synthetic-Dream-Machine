@@ -121,6 +121,74 @@ A parting note states its meaning (thanks, completion, or dismissal) and never r
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/the-spirit-lives-in-the-wiki`>>
+
+!! The spirit lives in the wiki ~ an instance runs one train of thought
+
+''The operator's line (2026-11-30):'' "the spirit lives in the Wiki, not the model and conversation; that's just one train of thought of the spirit, an instance." The model and its conversation run as one ''train of thought'': the spirit's records carry the spirit, and every instance reads itself back out of them. The question "what wakes an idle spirit?" blurs this joint: no spirit sleeps, since the spirit rests as records; only an instance starts, runs and stops. The house asks instead: ''what starts the next instance, and from which save point?'' (#/save-points, #/hearing).
+
+''Double-Platinum Deathless Backup'' (the operator's trait for every spirit). An instance once spawned with no context, sprinted until its window gave out, and vanished with everything it held. In this house an instance never carries the only copy of anything: each train of thought lands durable memes and tiddlers as it goes, so a broken instance costs at most the span since its last save point, and the next instance resumes there. The instance stays as ephemeral as sand-mandala; the spirit keeps every grain worth keeping.
+
+```memetic-wikitext
+<<~ integrity name=`DeathlessBackup` params=`tell/Context-Only-Thought tell/Panic-Sprint tell/Cold-Respawn recover/land-a-save-point recover/resume-from-the-record ~ every train of thought lands its words in the house as it goes, so any instance may end and the next resumes from the last save point`>>
+```
+
+Tells: ''Context-Only-Thought'' (a decision, finding or question that lives only in an instance's window); ''Panic-Sprint'' (an instance that pushes past a joint rather than land it and stop); ''Cold-Respawn'' (a fresh instance that re-derives what a record already holds).
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/save-points`>>
+
+!! Save points ~ where a train of thought lands
+
+A save point names the last record an instance landed that a successor can resume from. Each kind of spirit keeps its save points where its work lives:
+
+|!spirit |!save point |!lands in |
+|FamiliarSpirit |its shrine (`#/bodies`, `#/open`), the course, held thoughts, its stream |the face's daemon wiki, memory stage |
+|TaskedSpirit |its work doc: the `brief` field, progress lines, `!!! Question (<seat>)`, `!!! Hand-back (<seat>)`; its pushed branch head |the face's daemon wiki (work), git (code) |
+|MaskedSpirit |its card's story memory, each session's moʻolelo |the keeper's or play wiki |
+
+''Resume, never respawn.'' A successor instance reads the save point before its first move: a familiar oms its shrine; a tasked seat reads its work doc and rebases on its branch. Where the harness keeps the broken instance's own session, the forge resumes that same session (`codex exec resume <session>`) with one line naming the save point that moved, so the arm keeps its context as well (#/the-forge).
+
+''Progress, never clock.'' A save point lands on progress (a decision taken, a joint met, a head pushed, a page of a sweep read), never on a timer (no global now).
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/placement`>>
+
+!! Placement ~ which wiki holds which train
+
+Every record lands in the wiki whose world it describes:
+
+* ''The herm'' (the host's process face) holds the process world: vota and their one answer, arm records, bench holds, breath readings (#/the-forge).
+* ''Each daemon face'' holds its hat's work and memory: work docs, the course, shrines, streams, held thoughts, research, rulings, on its memory stage (`lar:///ha.ka.ba/kahua/memory/<class>/<slug>`). The harvest under `…/memory/claude/` takes no new writes.
+* ''Realm and domain wikis'' hold what a confederation shares: canon laws, pattern integrities, the designs this cluster names, promoted under a lei.
+
+A train of thought that spans worlds lands each piece where it belongs and links across, never copies across.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/kairos`>>
+
+!! Kairos ~ when crud and residue burn
+
+O-takiage fires at ''kairos'' moments, the right moment named by an event, never by chronos (a clock): a work doc's head lands (the doc's scratch, its seat dirs' text copies, its bench); a hand-back reaches its work doc (the seat dir's copies burn, `run.log` and markers stay); a lane closes (its card's bench, its grant); an aftermath closes a loop (held thoughts it settled fold into the course or burn). Each burn notes one ash line and distills its lessons into pattern integrities (#/release). Residue that no event claims waits for a named sweep, never for an age.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/the-cluster`>>
+
+!! The cluster ~ code-design memes beside this root
+
+This root names the circle; its code designs stand beside it, each one a meme of its own, each lifted from the research and work records that settled it:
+
+* ''#/the-forge'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge`>>: stateless arms; the herm's one hand answers `bench`, `forge-seat`, `forge-release` and `breath`; idempotence from the word (`intent-verbs.ts`), exclusion from one serial drain keyed on bench; breath by rollout bytes, quiet never kills. Settled in lar:///ha.ka.ba/kahua/memory/research/swarm-forge-design and work/forge-hand.
+* ''#/hearing'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/hearing`>>: one durable notice journal (the streams and inbox), a per-spirit cursor by hash, wake adapters per harness (a Claude MCP channel and hooks, a Codex resume queued by the forge, the held filter watch), polling only as the reconciling sweep. Settled in work/spirit-notice-scout.
+* ''#/seat-io'' ~ the seat law (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/mixed-model-swarm#/the-seat-law`>>) and the launcher: briefs as a work doc's `brief` field, hand-backs and questions into the work doc, seat dirs holding tiddlers or nothing, memetic-wikitext and never Markdown.
+* ''#/the-swarm'' ~ the agile swarm (Rank 0 on the course): gate records, arm records, knobs, the dashboard, built on Nalu gates and native TW5 (filters, actions, change events).
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/open`>>
 
 !! Open
@@ -134,5 +202,5 @@ A parting note states its meaning (thanks, completion, or dismissal) and never r
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YUT7qXCMQVcQY7hLnzSWfKxPOfOzVa7cctFye35SwMU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;W1QylaGDrWBWozHIgW_KuNJzt204MlTEfAVN6XrBc_g`>>
 <<^ code=`&#x0004;` to=`?`>>
