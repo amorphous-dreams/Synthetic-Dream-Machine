@@ -29,7 +29,7 @@ import { parseTitleList } from "@lararium/mesh/field-form";
 export const STREAM_STAGE = "lar:///ha.ka.ba/kahua/memory/stream/";
 
 /** The longest note an entry carries, in characters: one line, the role law. */
-export const NOTE_MAX = 72;
+export const NOTE_MAX = 300;
 
 /** One segment of a name: lowercase letters and digits, hyphen-joined (the stage path segment). */
 const SEGMENT = "[a-z0-9]+(?:-[a-z0-9]+)*";

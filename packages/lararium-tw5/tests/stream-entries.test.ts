@@ -38,10 +38,10 @@ describe("a stream's titles", () => {
     expect(birthHashOf({ ...birth, re: ["x"] })).not.toBe(birthHashOf(birth));
   });
 
-  test("a note holds one line of 72 characters or fewer, never blank", () => {
-    expect(NOTE_MAX).toBe(72);
-    expect(noteFault("a".repeat(72))).toBeNull();
-    expect(noteFault("a".repeat(73))).toBe("note-too-long");
+  test("a note holds one line of 300 characters or fewer, never blank", () => {
+    expect(NOTE_MAX).toBe(300);
+    expect(noteFault("a".repeat(300))).toBeNull();
+    expect(noteFault("a".repeat(301))).toBe("note-too-long");
     expect(noteFault("two\nlines")).toBe("note-one-line");
     expect(noteFault("  ")).toBe("note-needed");
   });

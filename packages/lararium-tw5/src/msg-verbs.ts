@@ -9,7 +9,7 @@
  *
  * ONE AFFORDANCE. A msg with no `to` lands on the caller's own stream (a thought, a note to self); with `to`, it addresses an
  * entity or one instance. A braid needs no verb: `re` takes several entries. A msg carries pointers, never prose briefs:
- * `about` names a title at its hash, `note` holds one line of 72 characters or fewer, and the entry's fields carry the writer's
+ * `about` names a title at its hash, `note` holds one line of 300 characters or fewer, and the entry's fields carry the writer's
  * `set` panel (`mode`, `mood`, `mu`, `stance`, `aperture`, `drift-ward`). The panel's tool-carry rides the `carry` param and
  * lands as the entry's `mu` field, since the call's own `mu` names the depth of the call (inbox, retract, dry).
  *
