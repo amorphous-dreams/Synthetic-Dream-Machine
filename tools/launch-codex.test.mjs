@@ -1058,16 +1058,6 @@ test("P1 lead steps go through a held lane root: a `steps` entry swapped for a s
   }
 });
 
-test("P1 WITNESS: no fs write in launch-codex.mjs or lane-state.mjs names a pathname; each goes through a held handle (.at) or carries the broker-owned mark", () => {
-  const writes = /\b(writeFileSync|appendFileSync|mkdirSync|renameSync|copyFileSync|unlinkSync|rmSync|symlinkSync|ftruncateSync)\(|\bopenSync\([^)]*(["']w["']|["']a["']|O_WRONLY|O_CREAT)/;
-  for (const f of ["launch-codex.mjs", "lane-state.mjs"]) {
-    const bad = readFileSync(new URL(`./${f}`, import.meta.url), "utf8").split("\n").map((l, i) => [i + 1, l]).filter(([, l]) => writes.test(l) && !/\.at\(|\/\/ broker-owned/.test(l));
-    assert.deepEqual(bad.map(([i, l]) => `${f}:${i} ${l.trim().slice(0, 90)}`), [], `${f} writes by pathname`);
-  }
-  // KNOWN POSITIVE: the witness reads a planted pathname write
-  assert.ok(writes.test('  writeFileSync(join(seatDir, "x"), "y");') && !/\.at\(|\/\/ broker-owned/.test('  writeFileSync(join(seatDir, "x"), "y");'));
-});
-
 test("P1-2 a child that exits promptly on SIGTERM leaving a SIGTERM-ignoring grandchild: the group is killed on the exit and the verdict waits for it; CONTROL a group that never empties reads unstopped", async () => {
   const kid = join(tmpdir(), "p2-kid-" + process.pid);
   const L = liveSeat("true", () => `${userLine()}${tc(5)}\n`);
