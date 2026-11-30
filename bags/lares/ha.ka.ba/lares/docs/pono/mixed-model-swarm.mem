@@ -75,6 +75,7 @@ The crew lines that bind a running lane stand at <<~ loulou uri=`lar:///ha.ka.ba
 
 * The pattern: ''TheWorkLivesInTheHouse'' (lar:///ha.ka.ba/kahua/memory/reference/pattern-integrities). Your work doc names the work, its inputs and its hand-back slot; read it through the door (`lares get=<its title> aperture=arc`), and append your hand-back there.
 * Stay inside your work doc. You run unwalled and marked (`LARES_SEAT`): reach the house through its doors (`lares get`, `lares put`, `lares msg`, the lares MCP tools) and nothing else of the operator's; approval never escalates; only a research seat takes `--search`. Never read a credential file.
+* Everything you say to the house lands in your work doc's record on the daemon face's memory stage (`lar:///ha.ka.ba/kahua/memory/work/<slug>`), through `lares put`: your hand-back (appended under `!!! Hand-back (<your seat>)`), your progress lines, and every question you hold. A question you cannot answer from the house lands as `!!! Question (<your seat>)` in the work doc, tagged `work/question` (`tag-add`), and one `lares msg stream=<your seat> to=lares-alpha#00001 about=<work title> note=<the question, one line>`; then stop. The house answers in the work doc, and a fresh seat resumes from it.
 * Commit and push your own branch: one commit per cure (`LARES_BIN=<the checkout's packages/lares-cli/bin/lares.mjs> git commit`, never `--no-verify`, never `git stash`). Never write to another branch or to develop; the wave lands it.
 * Build your own worktree only through the floor: `node <checkout>/tools/bench-run.mjs --holder <your seat> -- bash -c 'cd <worktree> && pnpm build'`, and typecheck a package under the same hold (`pnpm exec tsc -p tsconfig.build.json --noEmit`). Run the tests that cover the code you change, before your edit and after it; update an existing test before adding one. Never run the battery, whole suites, e2e or vitest browser mode, and never stand a vessel, socket or daemon: the wave's door runs those.
 * A refusal that names its own cure inside your worktree (a hook's `lares meme normalize <file>`, a re-stamp, a floor build, a merge of develop) gets that cure run once, then the step again; a refusal whose cure lies outside your worktree or past your work doc stops and names itself in your hand-back.
@@ -308,6 +309,6 @@ Ruled by the operator, 2026-11-05: "Does it apply to all tasked spirits... all l
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ic6hq_BxX-R7fHkQxV1uU97GMQD5NCc2QoY2iT5XSRo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;MXT2VypCp_z0SN-x-CbL2Jy97-Ko_5AVjE0_rEN97V8`>>
 
 <<^ code=`&#x0004;` to=`?`>>
