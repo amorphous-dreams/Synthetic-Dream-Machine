@@ -343,6 +343,28 @@ export const RITE_KUKULU = "kukulu";
 export const HAND_ACT = "lares rite kukulu";
 
 /**
+ * THE ROAD THAT WORKS, where the standing read stops the rite before anything spends. A vessel that still composes may never
+ * finish (a composition that waits on what never comes), and a vessel standing locked on another image than the head's waits on
+ * an unlock or an admission: the rite never routes around either, so its refusal names the act that clears it. Under a pūlama
+ * `lares rite hoala` lights, admits and raises; with none, a hand stops and raises (`lares down`, then `lares up`, whose unlock
+ * asks the route) or unlocks the vessel standing. Null for any other code.
+ */
+export function standingRoad(code: string, pulama: boolean): string | null {
+  const hoala = "`lares rite hoala` lights the faces, admits the image and raises the vessel under the pūlama";
+  if (code === "vessel-composing") {
+    return pulama
+      ? `A composition that never finishes clears by a stop and a raise: ${hoala}; then run \`${HAND_ACT}\` again`
+      : `A composition that never finishes clears by a stop and a raise: \`lares down\`, then \`lares up\` (its unlock asks the route on a terminal); then run \`${HAND_ACT}\` again`;
+  }
+  if (code === "vessel-locked") {
+    return pulama
+      ? `The vessel stands locked on another image than the head's: ${hoala}; then run \`${HAND_ACT}\` again`
+      : `The vessel stands locked on another image than the head's: \`lares vault unlock\` opens it (or \`lares down\`, then \`lares up\`); then run \`${HAND_ACT}\` again`;
+  }
+  return null;
+}
+
+/**
  * Where the fast-forward stands, from what git reads: the branch (`HEAD` when detached), its upstream (null where none),
  * how far HEAD stands ahead of and behind it, and whether a tracked file changed. `fast-forward` moves the branch;
  * `stand` builds what the checkout holds; `stop` names what it found.
@@ -843,7 +865,8 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
       readAfter = true;
       ports.say("kūkulu: the standing vessel stands locked at the floor, so its begun halves read nowhere yet; the restand opens it (its admit where owed), and the rite lands what it reads then");
     } else if (!read.ok) {
-      ports.say(`kūkulu: the standing vessel reads no begun halves (${read.message}); nothing spent, nothing moved`);
+      const road = standingRoad(read.code, pulama);
+      ports.say(`kūkulu: the standing vessel reads no begun halves (${read.message}); nothing spent, nothing moved${road === null ? "" : `. ${road}`}`);
       return { code: 1, data: { ...base, begun: false, stopped: "standing", refusal: read.code } };
     } else {
       const j = judge(read);

@@ -19,7 +19,7 @@ import { hostSeedOfferPort } from "../src/seed-offered.js";
 import { parseArgs } from "../src/parse-args.js";
 import { RiteUsage, abandonHandRefusal, hostRefill, leiReading, hostRowLine, ritePlan, rollbackOf, standingOf, standingRowLine, syncCheckout } from "../src/commands/rite.js";
 import { storeVerbRidesWorn } from "../src/store-door.js";
-import { ADMIT_REFUSED, KUKULU_LEI_RETURNS, LEI_UNREAD_REFUSAL, kukuluHand, kukuluSeedLine, priorImageRef, riteKukulu, syncPlan, type HandFacts, type RitePorts, type RiteVerbAnswer, type StandReading } from "../src/rite-kukulu.js";
+import { ADMIT_REFUSED, KUKULU_LEI_RETURNS, LEI_UNREAD_REFUSAL, kukuluHand, kukuluSeedLine, priorImageRef, riteKukulu, standingRoad, syncPlan, type HandFacts, type RitePorts, type RiteVerbAnswer, type StandReading } from "../src/rite-kukulu.js";
 import { decideRoute } from "../src/host-bridge.js";
 import { COMMAND_NAMES, COMMANDS, unknownParams } from "../src/bin/lares.js";
 
@@ -1105,7 +1105,15 @@ describe("kukulu-survives-a-ctrl-c", () => {
     const g = standingFakes(null);
     expect(await riteKukulu(g.ports, {})).toMatchObject({ code: 1, data: { begun: false, stopped: "standing", refusal: "vessel-locked" } });
     expect(g.calls).toEqual(["checkout", STAGE, STANDS]);
-    expect(g.said.join("\n")).toMatch(/reads no begun halves \(this vessel's key rests unopened\); nothing spent, nothing moved/);
+    expect(g.said.join("\n")).toMatch(/reads no begun halves \(this vessel's key rests unopened\); nothing spent, nothing moved\. The vessel stands locked on another image than the head's: /);
+  });
+
+  it("RED: a standing read that stops the rite names the road that works: a composition that never finishes and a vessel locked on another image each name their clearing act, under a pūlama and without one; CONTROL: any other code names none", () => {
+    expect(standingRoad("vessel-composing", true)).toMatch(/clears by a stop and a raise: `lares rite hoala` lights the faces, admits the image and raises the vessel under the pūlama; then run `lares rite kukulu` again/);
+    expect(standingRoad("vessel-composing", false)).toMatch(/`lares down`, then `lares up` \(its unlock asks the route on a terminal\); then run `lares rite kukulu` again/);
+    expect(standingRoad("vessel-locked", true)).toMatch(/locked on another image than the head's: `lares rite hoala`/);
+    expect(standingRoad("vessel-locked", false)).toMatch(/`lares vault unlock` opens it \(or `lares down`, then `lares up`\)/);
+    expect(standingRoad("daemon-unreachable", true)).toBeNull();
   });
 
   it("RED: the standing read always names a face, so a house with three faces open never reads FaceNotNamed: the operator's face where named, else face 0", () => {
