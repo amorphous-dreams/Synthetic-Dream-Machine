@@ -1,3 +1,5 @@
+> **Memory lives in the Lararium.** Each face's daemon-wiki memory stage holds it (`lar:///ha.ka.ba/kahua/memory/…`; Lares-Alpha's rests on h1, the engineer face, with Claude-seat memories under `kahua/memory/claude/<type>/<name>`, tagged `claude-memory`): read it through `lares get title=<lar:…>` (CLI) or the `lares` MCP server's `get`, write it through `lares put`. This file stands as the fallback surface only while the Lararium does not stand raised.
+
 @.claude/noosphere-boot
 
 ## Claude Adapter Surface
