@@ -1,0 +1,78 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/hearing`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = false
+l-space   = "adjacent"
+role      = "how a spirit's instances hear durable house notices"
+status    = "draft"
+title     = "lar:///ha.ka.ba/lares/docs/pono/spirit-circle/hearing"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/docs/pono/spirit-circle/hearing"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! Hearing ~ a journal and many wake roads
+
+The house keeps notices durably, then routes a small wake to the harness that can receive it. A wake points back to the house; it never replaces the record.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/no-sleeping-spirit`>>
+
+!! No sleeping spirit
+
+The spirit lives in wiki records; only an instance starts, runs and stops. Ask what starts the next instance, and from which save point. When a question receives its answer, the forge can queue the same Codex session for resume with the moved save point; a fresh instance reads the spirit's records before it acts.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/the-journal`>>
+
+!! The journal
+
+Streams and the inbox hold durable notice truth. An opt-in subscription names the addresses or filters a spirit follows; a per-spirit cursor carries the last entry hash read, never a time. The adapter sends a small envelope naming notices and their source, then the instance reads current state through the house doors and acknowledges its cursor after reading. On restart it replays unread entries; source revisions coalesce duplicate wakes. A delivery signal never substitutes for the journal.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/wake-adapters`>>
+
+!! Wake adapters
+
+* ''Claude Code:'' an MCP channel on the Lares server can push to an opted-in live session. Hooks can supply context at session, prompt, tool or stop boundaries for the next model request; a notification hook alone never injects context. Channel support carries the host's compatibility constraints. [[Claude hooks|https://code.claude.com/docs/en/hooks]] · [[Claude channels|https://code.claude.com/docs/en/channels]] · [[MCP channel notes|https://code.claude.com/docs/en/mcp#push-messages-with-channels]].
+* ''Codex:'' the forge queues `codex exec resume <session>` after the active turn ends, including when an answer lands for a seat's question. The same session retains its context and reads the moved save point. The CLI's `notify` runs an external program on turn completion; it does not inject a prompt. [[Codex CLI reference|https://developers.openai.com/codex/cli/reference]] · [[Codex notifications|https://developers.openai.com/codex/config-advanced#notifications]].
+* ''Clients without push:'' a held `engine.filter.watches` call waits for a filter change while the client already holds a request. It occupies that call and cannot wake an ended instance. MCP resource subscriptions and update notifications leave context inclusion to the host; the Lares server's tool surface does not itself promise a subscription. [[MCP resources|https://modelcontextprotocol.io/specification/2025-11-25/server/resources]].
+
+These adapters share the journal and cursor; harness delivery never decides what the spirit has read.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/where-notices-die`>>
+
+!! Where notices die
+
+`lares msg` writes a stream entry and `[lares.inbox[…]]` finds addressed unanswered entries, but neither act alone starts a reader. A wiki note likewise waits without a general outbound wake. A held filter watch reaches only an already active call. Internal document changes and nalu gates do not by themselves route a notice to a spirit; Iris relays tool-list changes, not general house messages. The wave's polling serves its git queue, not every spirit inbox. The missing joint connects relevant durable change to the registered harness session.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/reconcile`>>
+
+!! Reconcile
+
+Change events and journal progress drive delivery. Polling remains a sweep for missed wakes and reconnects, never the primary bus or a clock-based decision that a spirit needs waking. A cadence may pace the sweep; the cursor and source changes decide what remains unread.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! Edges
+
+* <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>> holds the spirit, its instances and save points.
+* <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge`>> carries process arms and queued resume.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;eZ3RIEO0z5-Jj2xo8sJpuVQo8Jv1nMztbnj2cgnG7OQ`>>
+<<^ code=`&#x0004;` to=`?`>>
