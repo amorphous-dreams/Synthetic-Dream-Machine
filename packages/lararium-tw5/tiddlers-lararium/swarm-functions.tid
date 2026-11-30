@@ -5,3 +5,4 @@ type: text/vnd.tiddlywiki
 \function swarm.ready() [tag[work/ready]sort[rank]]
 \function swarm.cures() [tag[work/ready]tag[work/cure]sort[rank]]
 \function swarm.arms() [prefix[lar:///ha.ka.ba/kahua/memory/swarm/arm/]]
+\function swarm.binding() [[lar:///ha.ka.ba/kahua/memory/swarm/gate/floor]] [[lar:///ha.ka.ba/kahua/memory/swarm/gate/pool]] [[lar:///ha.ka.ba/kahua/memory/swarm/gate/door]] [[lar:///ha.ka.ba/kahua/memory/swarm/gate/debt]] +[field:open[no]first[]] :map[<currentTiddler>addsuffix[: ]addsuffix{!!reading}] ~[[open]]

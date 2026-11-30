@@ -56,6 +56,16 @@ describe.skipIf(wikiSkip)(`the grammar's own tiddlers${skipNote}`, () => {
     expect(read("swarm.arms")).toBe("lar:///ha.ka.ba/kahua/memory/swarm/arm/test");
   });
 
+  test("swarm binding names the first closed gate and its reading", () => {
+    const prefix = "lar:///ha.ka.ba/kahua/memory/swarm/gate/";
+    for (const gate of ["floor", "pool", "door", "debt"]) e.setTiddler({ title: prefix + gate, open: "yes", reading: "clear" });
+    const read = () => renderWikitext(e, "{{{ [function[swarm.binding]] }}}").replace(/<[^>]*>/g, "");
+    expect(read()).toBe("open");
+    e.setTiddler({ title: prefix + "door", open: "no", reading: "four queued" });
+    e.setTiddler({ title: prefix + "pool", open: "no", reading: "51% used" });
+    expect(read()).toBe(`${prefix}pool: 51% used`);
+  });
+
   test("CONTROL — the grammar rides as shadows, and the plain store holds none of it", () => {
     // If this ever reports a non-zero count, the grammar stopped being plugin-borne and the law
     // below tests nothing — the control fails first, and says which half moved.
