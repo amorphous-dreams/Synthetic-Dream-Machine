@@ -3153,11 +3153,11 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
     expect(next["prev"]).toBe(title);
   });
 
-  test("RED: a note past 72 characters refuses with a cure, and nothing lands; a call naming no stream refuses stream-unnamed", async () => {
+  test("RED: a note past 300 characters refuses with a cure, and nothing lands; a call naming no stream refuses stream-unnamed", async () => {
     const r = await msgRig();
-    const long = "a".repeat(73);
+    const long = "a".repeat(301);
     await expect(r.msg({ stream: "skein#1", note: long })).rejects.toMatchObject({ reason: "note-too-long" });
-    expect(await cureOf(r.msg({ stream: "skein#1", note: long }))).toBe(`<<~ lares act=\`msg\` stream=\`skein#1\` note=\`${"a".repeat(72)}\`>>`);
+    expect(await cureOf(r.msg({ stream: "skein#1", note: long }))).toBe(`<<~ lares act=\`msg\` stream=\`skein#1\` note=\`${"a".repeat(300)}\`>>`);
     await expect(r.msg({ stream: "skein#1", note: "two\nlines" })).rejects.toMatchObject({ reason: "note-one-line" });
     await expect(r.msg({ stream: "skein#1" })).rejects.toMatchObject({ reason: "note-needed" });
     await expect(r.msg({ note: "who writes this" })).rejects.toMatchObject({ reason: "param-needed" });
