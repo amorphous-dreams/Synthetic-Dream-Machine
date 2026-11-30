@@ -299,10 +299,14 @@ describe("★ L9: a stage meme's title carries its stage path, never a clock or 
   });
 
   test.each([
-    ["", "empty"], ["L9", "uppercase"], ["a/b/c", "three segments overrun the uri's four path segments"],
+    ["", "empty"], ["L9", "uppercase"],
     ["../x", "dot segment"], ["a/", "empty segment"], ["-a", "leading hyphen"], ["a b", "space"], ["a#b", "fragment"],
   ])("a stage path that reads no path refuses by name: %j (%s)", (path) => {
     expect(() => stageMemeTitle(path)).toThrow(/^stage-path-shape: /);
+  });
+
+  test("a stage path reads as deep as its memory's place: three segments derive a title", () => {
+    expect(stageMemeTitle("claude/feedback/never-stash")).toBe(`${STAGE_MEME_PREFIX}claude/feedback/never-stash`);
   });
 
   test("★ a stage meme lands at its title ★", async () => {
@@ -314,7 +318,7 @@ describe("★ L9: a stage meme's title carries its stage path, never a clock or 
     expect(sink.store.get(uri)).toBeDefined();
   });
 
-  test.each(["L9", "a/b/c", "a/", "../x", "a_b"])("★ a stage meme at a malformed stage path refuses `stage-path-shape`, and nothing lands: %j ★", async (tail) => {
+  test.each(["L9", "a/", "../x", "a_b"])("★ a stage meme at a malformed stage path refuses `stage-path-shape`, and nothing lands: %j ★", async (tail) => {
     const sink = memorySink();
     const uri = `${STAGE_MEME_PREFIX}${tail}`;
     const r = await placeMeme({ uri, text: stageMeme(uri) }, sink);

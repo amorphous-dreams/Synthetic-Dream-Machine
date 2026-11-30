@@ -111,7 +111,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`family-carriage-derives` params=`~ a family's type and carriage fields derive from its text`>>
 <<has entity=`refusal` name=`family-joins-by-text` params=`~ a new slot joins through its parent's text`>>
 <<has entity=`refusal` name=`family-gate-refused` params=`~ the three-way gate reads the text as no one carrier`>>
-<<has entity=`refusal` name=`stage-path-shape` params=`~ a title under the memory stage reads one or two lowercase, hyphen-joined path segments`>>
+<<has entity=`refusal` name=`stage-path-shape` params=`~ a title under the memory stage reads one or more lowercase, hyphen-joined path segments (no depth cap)`>>
 <<has entity=`refusal` name=`tiddler-withheld` params=`~ the title stays home: temp, state, a control or secret home, cap/**`>>
 <<has entity=`refusal` name=`rendered-derives` params=`~ only the renderer writes a rendered tiddler; edit its source records`>>
 <<has entity=`refusal` name=`seat-canon-reach` params=`~ a seat reaches house canon through a recipe's copy-up and an offer (lar:///realm.offer.signs), never a canon bag`>>
@@ -181,6 +181,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2Nbd40N5uiJVGXC6dr2oJRhEueoSNrdHUMsZteDZAlo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yFpIcBKOea7CEmEV6CP5BYxCUo1AMrgT5fXENB_lY9M`>>
 
 <<^ code=`&#x0004;` to=`?`>>

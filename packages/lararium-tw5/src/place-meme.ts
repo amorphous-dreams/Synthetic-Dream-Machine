@@ -486,9 +486,10 @@ export const EMPTY_BODY_CODE = "empty-body";
  * `uri-path` carry the class and slug (a memory's class and slug, an event, a commit), never a clock or a
  * counter, so a re-pour of an exported projection after a re-found lands the same tiddlers.
  *
- * A stage path reads as one or two lowercase path segments, and the meme stands at `STAGE_MEME_PREFIX` + path
- * (`ha.ka.ba` + `kahua/memory` + at most two more keeps the uri's four path segments). The gate refuses by name
- * a title under the stage prefix whose path reads otherwise (`stage-path-shape`).
+ * A stage path reads as one or more lowercase, hyphen-joined path segments (a class, then as deep as the memory's own
+ * place wants: `feedback/never-stash`, `claude/feedback/never-stash`), and the meme stands at `STAGE_MEME_PREFIX` + path.
+ * The gate refuses by name a title under the stage prefix whose path reads otherwise (`stage-path-shape`). The stage
+ * holds no depth cap: the four-segment cap belongs to a chat exchange's session-form `lar:` URI, never to a stage title.
  */
 export const STAGE_MEME_PREFIX = "lar:///ha.ka.ba/kahua/memory/";
 export const STAGE_PATH_SHAPE_CODE = "stage-path-shape";
@@ -498,7 +499,6 @@ const STAGE_PATH_SEGMENT = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** Why a stage path reads no path, or null where it reads one. */
 function stagePathFault(path: string): string | null {
   const segments = path.split("/");
-  if (segments.length > 2) return `"${path}" holds ${segments.length} segments; a stage path holds one or two`;
   const bad = segments.find((seg) => !STAGE_PATH_SEGMENT.test(seg));
   return bad === undefined ? null : `"${path}" holds the segment "${bad}"; a segment reads lowercase letters and digits, hyphen-joined`;
 }
