@@ -4,9 +4,12 @@
  *
  * The guard (`tools/bench-guard.mjs`) reads Claude's PreToolUse shape: `{cwd, tool_input:{command}, agent_id}` and refuses only a
  * sub-agent's heavy call. Neither Codex nor Copilot marks a sub-agent in its hook input, so this adapter reads a TASKED SEAT off
- * the one place the house puts it: a call whose `cwd` stands under the passwd home's `.lares-scratch/` (a lane's bench and a
- * launched seat's directory) carries a synthetic `agent_id`; any other cwd (the familiar's own checkout) passes, as the
- * main thread does under Claude. The guard's own table decides the rest, and a call the adapter cannot read passes.
+ * the house's own marks. The seat mark decides first: the launcher (`tools/launch-codex.mjs`) sets `LARES_SEAT=<pet>#<n>` in the
+ * environment an unwalled Codex seat runs in, which the hook inherits from its host, so a marked call carries a synthetic
+ * `agent_id` whatever its cwd. Where no mark rides (a Copilot session, a seat the launcher never started), a call whose `cwd`
+ * stands under the passwd home's `.lares-scratch/` (a lane's bench and a launched seat's directory) reads as a seat; any other
+ * unmarked cwd (the familiar's own checkout) passes, as the main thread does under Claude. The guard's own table decides the
+ * rest, and a call the adapter cannot read passes.
  */
 import { spawnSync } from "node:child_process";
 import { userInfo } from "node:os";
@@ -22,12 +25,20 @@ export function inScratch(cwd, home = userInfo().homedir) {
   return (resolve(cwd) + sep).startsWith(scratch);
 }
 
-/** Claude's PreToolUse shape for one host call, or null where the call runs no shell command. `tool` and `command` come from the host's own fields. */
-export function claudeShape(host, tool, command, cwd) {
+/** The seat the launcher marked this process with (`LARES_SEAT`, non-empty), or null where none rides. */
+export function seatMark(env = process.env) {
+  const seat = (env.LARES_SEAT ?? "").trim();
+  return seat === "" ? null : seat;
+}
+
+/** Claude's PreToolUse shape for one host call, or null where the call runs no shell command. `tool` and `command` come from the host's own fields; `env` carries the seat mark. */
+export function claudeShape(host, tool, command, cwd, env = process.env) {
   if (typeof tool !== "string" || !SHELL_TOOLS.test(tool)) return null;
   const text = Array.isArray(command) ? command.join(" ") : command;
   if (typeof text !== "string" || text === "") return null;
-  return { cwd: cwd || process.cwd(), tool_name: "Bash", tool_input: { command: text }, ...(inScratch(cwd) ? { agent_id: `${host}-seat` } : {}) };
+  const seat = seatMark(env);
+  const tasked = seat !== null || inScratch(cwd);
+  return { cwd: cwd || process.cwd(), tool_name: "Bash", tool_input: { command: text }, ...(tasked ? { agent_id: seat ? `${host}-seat:${seat}` : `${host}-seat` } : {}) };
 }
 
 /** Runs the guard over a normalized call: `{ refused: false }` or `{ refused: true, reason }`. A guard that never ran passes. */
