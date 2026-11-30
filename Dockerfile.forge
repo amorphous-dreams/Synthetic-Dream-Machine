@@ -1,0 +1,7 @@
+# The forge extends the exact vessel image built by this compose project.
+FROM vessel
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends git openssh-client \
+    && npm install -g pnpm@11.28.5 @openai/codex \
+    && rm -rf /var/lib/apt/lists/*
+USER node

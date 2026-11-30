@@ -142,7 +142,7 @@ value_of() { # $1 = name
 }
 HOUSE=$(value_of LARES_HOUSE)
 case "$HOUSE" in /*) ;; *) die "LARES_HOUSE ($HOUSE) reads relative — name the host house root by an absolute path" ;; esac
-HOUSE_CLASSES="hearth sensoriums projections library config"
+HOUSE_CLASSES="hearth sensoriums projections library config forge"
 # THE PŪLAMA (road L47e): with LARES_PULAMA=1 the house's custody holder stands in its own container beside the vessel,
 # lit once by the operator's own hand (`pulama light`), and outlives every vessel restart. Its private state rests under
 # LARES_HOUSE/pulama/state on the host, so it keeps the operator's ownership, and mounts in the pūlama alone. Its socket
@@ -261,6 +261,7 @@ ensure_house() {
   for class in $HOUSE_CLASSES; do
     mkdir -p -- "$HOUSE/$class" || die "cannot make $HOUSE/$class — make it as the operator, then run again"
   done
+  mkdir -p -- "$HOUSE/forge/benches" || die "cannot make $HOUSE/forge/benches"
   # A host directory at pulama/socket mounts nowhere (the socket rides a named volume); the shim names it and never removes it.
   if [ -e "$HOUSE/pulama/socket" ]; then
     printf 'lares-container: %s mounts nowhere (the pūlama'"'"'s socket rides a named volume); remove it by hand: rm -r -- %s\n' "$HOUSE/pulama/socket" "$HOUSE/pulama/socket" >&2
@@ -915,11 +916,11 @@ up_with_workspaces() {
     for pair in $configured; do IFS=$old_ifs; [ -z "$pair" ] || workspace_bind "$pair"; IFS=';'; done
     IFS=$old_ifs
   fi
-  if [ -z "$files" ]; then compose up -d --wait lares; return $?; fi
+  if [ -z "$files" ]; then compose up -d --wait lares forge; return $?; fi
   ws_override=$(mktemp)
   printf 'services:\n  lares:\n    volumes:%s\n' "$files" > "$ws_override"
-  if [ -n "$ENV_ARGS" ]; then docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE_PATH" -f "$ws_override" up -d --wait lares; ws_rc=$?
-  else docker compose --env-file /dev/null -f "$COMPOSE_FILE_PATH" -f "$ws_override" up -d --wait lares; ws_rc=$?; fi
+  if [ -n "$ENV_ARGS" ]; then docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE_PATH" -f "$ws_override" up -d --wait lares forge; ws_rc=$?
+  else docker compose --env-file /dev/null -f "$COMPOSE_FILE_PATH" -f "$ws_override" up -d --wait lares forge; ws_rc=$?; fi
   rm -f "$ws_override"
   return "$ws_rc"
 }
@@ -1270,13 +1271,13 @@ EOF
     b_closure=""
     printf '%s\n' 'lares-container: no pūlama code closure reads from this tree (no host node, or no pūlama entry), so the image carries none and a pūlama beside it reads as moved' >&2
   fi
-  printf "services:\n  lares:\n    build:\n      context: '%s'\n      args:\n        GIT_REV: '%s'\n        PULAMA_CLOSURE: '%s'\n" "$b_ctx" "$b_rev" "$b_closure" > "$b_ov"
+  printf "services:\n  lares:\n    build:\n      context: '%s'\n      args:\n        GIT_REV: '%s'\n        PULAMA_CLOSURE: '%s'\n  forge:\n    build:\n      context: '%s'\n" "$b_ctx" "$b_rev" "$b_closure" "$b_ctx" > "$b_ov"
   GIT_REV=$b_rev; export GIT_REV
   tag_outgoing
   printf 'lares-container: building the vessel image (every package) from commit %s\n' "$b_short" >&2
   if [ -n "$ENV_ARGS" ]; then b_envf=$ENV_FILE; else b_envf=/dev/null; fi
   floor_take
-  if docker compose --env-file "$b_envf" -f "$COMPOSE_FILE_PATH" -f "$b_ov" build "$@" lares; then b_rc=0; else b_rc=$?; fi
+  if docker compose --env-file "$b_envf" -f "$COMPOSE_FILE_PATH" -f "$b_ov" build "$@" lares forge; then b_rc=0; else b_rc=$?; fi
   prune_build_cache
   floor_give
   rm -rf -- "$b_ctx" "$b_ov"
@@ -1358,13 +1359,13 @@ up_verb() {
     override=$(mktemp)
     printf 'services:\n  lares:\n    volumes:%s\n' "$files" > "$override"
     if [ -n "$ENV_ARGS" ]; then
-      docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE_PATH" -f "$override" up -d --wait lares
+      docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE_PATH" -f "$override" up -d --wait lares forge
     else
-      docker compose --env-file /dev/null -f "$COMPOSE_FILE_PATH" -f "$override" up -d --wait lares
+      docker compose --env-file /dev/null -f "$COMPOSE_FILE_PATH" -f "$override" up -d --wait lares forge
     fi
     up_rc=$?
   else
-    if compose up -d --wait lares; then up_rc=0; else up_rc=$?; fi
+    if compose up -d --wait lares forge; then up_rc=0; else up_rc=$?; fi
   fi
   if [ "$up_rc" -ne 0 ]; then printf '%s\n' 'lares-container: the vessel did not become ready — check tools/lares-container.sh logs; if it already runs, run up again' >&2; exit "$up_rc"; fi
   warn_image_revision
@@ -2670,7 +2671,7 @@ case "$verb" in
               admitted_image_or_name || die "vessel stand stops before a vessel starts: $IA_WHY (nothing started)"
               [ -z "$IA_STEPPED" ] || stand_pulama
             fi
-            compose up -d --wait lares; warn_image_revision; unlock_or_name
+            compose up -d --wait lares forge; warn_image_revision; unlock_or_name
           elif ! observe_standing || ! verdict_known; then die "the standing vessel answered no verdict"
           elif verdict_restand; then lift_vessel
           else printf '%s\n' "$observe_output"; fi
