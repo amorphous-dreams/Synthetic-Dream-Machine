@@ -73,15 +73,13 @@ The crew lines that bind a running lane stand at <<~ loulou uri=`lar:///ha.ka.ba
 
 `tools/launch-codex.mjs` preflights each Codex seat and appends the bullets below to its brief, once, reading them from this section. It refuses a model missing from Codex's models cache, `gpt-6-sol`, a reported reached limit or an exhausted window, a pool line unreadable twice (never read as zero), a prompt past 120 KiB (it rides codex's argv, which Linux caps at 128 KiB per string), a seat directory outside `~/.lares-scratch/<lane>/`, a build seat on the main checkout, and a build seat over a stale dist. A window at or under its floor (10% for a build or research seat, 0% for a read seat, the operator letting readers spend the pool to its end for now; each reported window reads alone, `5h` and `7d`) prints a loud warning naming the window and still launches. It logs each attempt.
 
-* A lane launches no Sol seat; the controller's one Sol read per train runs at the read floor of 0%.
-* Stay inside your brief. You run unwalled and marked (`LARES_SEAT`): reach the house through its doors (`lares get`, `lares msg`, the lares MCP tools) and nothing else of the operator's; approval never escalates; only a research seat takes `--search`. A hook refusal or a step past the brief stops and names itself in `out.md`.
+* The pattern: ''TheWorkLivesInTheHouse'' (lar:///ha.ka.ba/kahua/memory/reference/pattern-integrities). Your work doc names the work, its inputs and its hand-back slot; read it through the door (`lares get=<its title> aperture=arc`), and append your hand-back there.
+* Stay inside your work doc. You run unwalled and marked (`LARES_SEAT`): reach the house through its doors (`lares get`, `lares put`, `lares msg`, the lares MCP tools) and nothing else of the operator's; approval never escalates; only a research seat takes `--search`. Never read a credential file.
 * Commit and push your own branch: one commit per cure (`LARES_BIN=<the checkout's packages/lares-cli/bin/lares.mjs> git commit`, never `--no-verify`, never `git stash`). Never write to another branch or to develop; the wave lands it.
-* Build your own worktree only through the floor: `node <checkout>/tools/bench-run.mjs --holder <your seat> -- bash -c 'cd <your worktree> && pnpm build'` (it paces the disk and holds the run the tool wall reads). Run only the tests you wrote or touched (fixtures first: update the existing test before adding one), and typecheck the touched package through the same floor: `node <checkout>/tools/bench-run.mjs --holder <your seat> -- bash -c 'cd <your worktree>/packages/<pkg> && pnpm exec tsc -p tsconfig.build.json --noEmit'` (the bench guard paces tsc; a bare tsc refuses); never whole suites, never vitest browser mode, never stand a vessel, socket or daemon.
-* A "stale build" from the dist guard asks for that floor build, then the rerun. Or hand the head to the house: push your branch and land `lares msg stream=<your seat> to=github.com/amorphous-dreams/Synthetic-Dream-Machine@develop about=<branch>@<sha> note=<one line>`; the wave runs the door's small tier (build plus the head's touched tests), lands it green, and answers a red's first assertion on your stream. The wave keys a head on `<branch>@<sha>`: a red head re-enters only under a new sha (cure, or merge develop, then push and land the `lares msg` again).
-* A read seat writes no file: its final message carries the hand-back. Any other seat writes `out.md` and every note in the seat directory alone. `-o` names `final.md`; stdin closes (`< /dev/null`); `TMPDIR` and `TMPPREFIX` sit inside the seat directory.
-* Never run the battery; the familiar alone holds the floor's slots. Never read a credential file.
-* Launch without `--ephemeral`: each seat keeps its rollout, so the spend tally counts it.
-* A verdict read off a stale dist counts as unread: build through the floor first.
+* Build your own worktree only through the floor: `node <checkout>/tools/bench-run.mjs --holder <your seat> -- bash -c 'cd <worktree> && pnpm build'`, and typecheck a package under the same hold (`pnpm exec tsc -p tsconfig.build.json --noEmit`). Run the tests that cover the code you change, before your edit and after it; update an existing test before adding one. Never run the battery, whole suites, e2e or vitest browser mode, and never stand a vessel, socket or daemon: the wave's door runs those.
+* A refusal that names its own cure inside your worktree (a hook's `lares meme normalize <file>`, a re-stamp, a floor build, a merge of develop) gets that cure run once, then the step again; a refusal whose cure lies outside your worktree or past your work doc stops and names itself in your hand-back.
+* Hand your head to the house: push your branch and land `lares msg stream=<your seat> to=github.com/amorphous-dreams/Synthetic-Dream-Machine@develop about=<branch>@<sha> note=<one line>`. The wave runs the door's small tier, lands it green, and answers a red's first assertion on your stream; a red head re-enters only under a new sha.
+* A lane launches no Sol seat. Launch without `--ephemeral`, so the spend tally counts each rollout. Stdin closes (`< /dev/null`); `TMPDIR` and `TMPPREFIX` sit inside the seat directory.
 <<~/ahu>>
 
 <<~ ahu slot=`#/the-feature-unit`>>
@@ -310,6 +308,6 @@ Ruled by the operator, 2026-11-05: "Does it apply to all tasked spirits... all l
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;W_M3DTQpy8VX0CbICGJsTpqHX9PN0lbmMYB_B-imTc0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ic6hq_BxX-R7fHkQxV1uU97GMQD5NCc2QoY2iT5XSRo`>>
 
 <<^ code=`&#x0004;` to=`?`>>
