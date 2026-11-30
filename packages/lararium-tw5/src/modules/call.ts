@@ -71,7 +71,7 @@ import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { LaresCallDoor, LaresTw5Extension } from "../types/lares-globals.js";
 import type { TW5Instance } from "../types/tiddlywiki.js";
-import { AFFORDANCE_TAG, AFFORD_SURFACES, type AffordSurface, type HasRow, addressOfTitle, bareAddressOf, renderCall, skinOmits, skinRow } from "../affordance-rows.js";
+import { AFFORDANCE_TAG, AFFORD_SURFACES, type AffordSurface, type HasRow, addressOfTitle, bareAddressOf, renderCall, sigilQuote, skinOmits, skinRow } from "../affordance-rows.js";
 import { argOnSurface, carrierOf, routeOfCall, routesOf, seatHintRows, skinRows, takesRows, type AffordRoutes, type CarrierView, type TextOf } from "../affordance-read.js";
 import { param } from "../has-line.js";
 import { isDryCarry, isMuFault, lookupMu, muCellsOf, muWordsOf, readMu, type MuFault, type MuReading } from "./mu.js";
@@ -318,6 +318,98 @@ function nestedDoorOf(at: MacroCallAttribute, source: string, evaluator?: CallEv
   return { word: head, attrs };
 }
 
+/** One call carries ordered attributes; dispatch ignores their order, while rendering preserves it. */
+export interface CallNode {
+  readonly name: string;
+  readonly attrs: readonly (readonly [string, string | CallNode])[];
+}
+
+function treeOfLevels(name: string, outer: Record<string, unknown>, inner?: { word: string; params: Record<string, unknown> }): CallNode {
+  return { name, attrs: Object.entries(outer).map(([key, value]) => [key, key === "act" && inner !== undefined
+    ? { name: "lar", attrs: [["lar", inner.word], ...Object.entries(inner.params).map(([k, v]) => [k, String(v)] as const)] }
+    : String(value)] as const) };
+}
+
+/** Read a call tree through TiddlyWiki's parser. */
+export function callTreeFromSigil(sigil: string, parse: MacroCallParse | undefined, evaluator?: CallEvaluator): CallNode {
+  const source = sigil.trim();
+  if (parse === undefined) throw new CallRefusal("sigil-malformed", `no TiddlyWiki engine stands here to read ${source}`);
+  const node = parse(source, 0);
+  if (node === null || node.end !== source.length) throw new CallRefusal("sigil-malformed", `TiddlyWiki's parser cannot read one call in ${source}`);
+  const head = String(node.attributes["$variable"]?.value ?? "");
+  const rest = node.orderedAttributes.filter((a) => a.name !== "$variable");
+  let name = head.startsWith("~") ? head.slice(1) : head;
+  if (name === "") name = String(rest.shift()?.value ?? "");
+  let door: string | undefined;
+  if (name === "lar") {
+    const lead = rest.shift();
+    door = lead?.assignmentOperator === ":" && lead.name === "lar" ? larStitched(String(lead.value)) : String(lead?.value ?? "");
+  }
+  const nestedAt = name === "lares" ? rest.find((a) => a.name === "act" && !a.isPositional && a.type === "macro" && a.isMVV !== true) : undefined;
+  const nested = nestedAt === undefined ? undefined : nestedDoorOf(nestedAt, source, evaluator);
+  const outer = readLevel(rest, source, nestedAt, evaluator);
+  const inner = nested === undefined ? undefined : readLevel(nested.attrs, source, undefined, evaluator);
+  if (outer.typed.length || inner?.typed.length) throw new CallRefusal("sigil-malformed", `${source} carries a value needing an evaluator`);
+  const attrs: Array<readonly [string, string | CallNode]> = [];
+  if (door !== undefined) attrs.push(["lar", door]);
+  for (const a of rest) {
+    if (a === nestedAt && nested !== undefined && inner !== undefined) attrs.push(["act", treeOfLevels("lar", { lar: nested.word, ...inner.params })]);
+    else if (keyOf(a) in outer.params) attrs.push([keyOf(a), String(outer.params[keyOf(a)])]);
+  }
+  return { name, attrs };
+}
+
+/** Render each node with its own attributes. */
+export function callTreeToSigil(tree: CallNode): string {
+  const attrs = [...tree.attrs];
+  const door = tree.name === "lar" ? attrs.shift()?.[1] : undefined;
+  const lead = door === undefined ? "" : ` ${JSON.stringify(String(door))}`;
+  return `<<~ ${tree.name}${lead}${attrs.map(([key, value]) => ` ${key}=${typeof value === "string" ? sigilQuote(value) : callTreeToSigil(value)}`).join("")}>>`;
+}
+
+export type CallJsonValue = string | { readonly [key: string]: CallJsonValue };
+/** Carry a call's name as the tool and its attributes as arguments. */
+export function callTreeToJson(tree: CallNode): { name: string; args: Record<string, CallJsonValue> } {
+  const args: Record<string, CallJsonValue> = {};
+  for (const [key, value] of tree.attrs) {
+    if (typeof value === "string") args[key] = value;
+    else {
+      const nested = callTreeToJson(value);
+      args[key] = value.name === "lar" ? nested.args : { [nested.name]: "", ...nested.args };
+    }
+  }
+  return { name: tree.name, args };
+}
+
+/** Read a tool and its argument map into a call tree. */
+export function callTreeFromJson(name: string, args: Readonly<Record<string, CallJsonValue>>): CallNode {
+  return { name, attrs: Object.entries(args).map(([key, value]) => {
+    if (typeof value === "string") return [key, value] as const;
+    const entries = Object.entries(value);
+    const nestedName = entries[0]?.[0] ?? "";
+    return [key, nestedName === "lar" ? callTreeFromJson("lar", value) : callTreeFromJson(nestedName, Object.fromEntries(entries.slice(1)))] as const;
+  }) };
+}
+
+/** Render argv after the executable; nested calls occupy one sigil argument. */
+export function callTreeToArgv(tree: CallNode): string[] {
+  if (tree.attrs.some(([, value]) => typeof value !== "string")) return [callTreeToSigil(tree)];
+  return tree.attrs.map(([key, value], index) => tree.name === "lar" && index === 0 && key === "lar" ? String(value) : `${key}=${String(value)}`);
+}
+
+/** Read argv after the executable, using the wiki parser for a nested sigil. */
+export function callTreeFromArgv(argv: readonly string[], parse?: MacroCallParse): CallNode {
+  if (argv.length === 1 && argv[0]!.trimStart().startsWith("<<~")) return callTreeFromSigil(argv[0]!, parse);
+  const lar = argv[0]?.startsWith("lar:///") === true;
+  const attrs: Array<readonly [string, string]> = [];
+  for (const [index, arg] of argv.entries()) {
+    if (lar && index === 0) { attrs.push(["lar", arg]); continue; }
+    const at = arg.indexOf("=");
+    attrs.push(at < 0 ? [arg, "true"] : [arg.slice(0, at), arg.slice(at + 1)]);
+  }
+  return { name: lar ? "lar" : "lares", attrs };
+}
+
 /**
  * A SIGIL GOES IN (comms-ux-enacts landing 5): ``<<~ lares get=`Room 4`>>`` read by TiddlyWiki's own macro-call parser inside the
  * VM, never a second parser beside it. ONE HEAD CALLS: `~lares` (`<<~ lares …>>` and `<<~lares …>>` read alike), its act key
@@ -384,7 +476,11 @@ export function callOfSigil(sigil: string, parse: MacroCallParse | undefined, ev
   if (word !== "lares") {
     throw new CallRefusal("sigil-malformed", `${source} heads its call with \`${word}\`; every act rides the one act sigil ~lares`, cureCall(word, read.params));
   }
-  const outer = laresActOf(read.params, source);
+  const tree = callTreeFromSigil(source, parse, evaluator);
+  const outer = laresActOf(nested?.word === "" ? read.params : tree, source);
+  for (const key of Object.keys(outer.params)) {
+    if (read.params[key] === true) outer.params[key] = true;
+  }
   if (inner === undefined) return outer;
   const innerTwice = twiceIn(nested!.attrs);
   if (innerTwice !== undefined) {
@@ -436,8 +532,9 @@ export const LARES_STATUS_DOOR = "lar:///lares.lararium.status";
  * the status door; two refuse `sigil-malformed`. Beside `get=` or `act=`, `filter=` rides as a plain arg (a get's filter, or a
  * carrier's own `filter` arg: ``<<~ lares act=`watch` filter=`[tag[x]]`>>``); the reserved keys (`SIGIL_RESERVED_KEYS`) never do.
  */
-export function laresActOf(given: Readonly<Record<string, unknown>>, source = "<<~ lares …>>"): { word: string; params: Record<string, unknown> } {
-  const params: Record<string, unknown> = { ...given };
+export function laresActOf(given: Readonly<Record<string, unknown>> | CallNode, source = "<<~ lares …>>"): { word: string; params: Record<string, unknown> } {
+  const tree = "name" in given && "attrs" in given && Array.isArray(given.attrs) ? given as CallNode : undefined;
+  const params: Record<string, unknown> = tree === undefined ? { ...given } : Object.fromEntries(tree.attrs.map(([key, value]) => [key, typeof value === "string" ? value : value.attrs.find(([k]) => k === "lar")?.[1] ?? ""]));
   delete params["emote"];
   const named = (key: string): boolean => typeof params[key] === "string" && params[key] !== "";
   // `filter=` beside `get=` shapes that get, and beside `act=` rides the named word as its arg; alone it names the act.
