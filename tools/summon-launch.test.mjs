@@ -145,3 +145,11 @@ test("the refusals carry no copula", () => {
     try { make(); assert.fail("refuses"); } catch (e) { assert.doesNotMatch(e.message, /\b(is|are|was|were|be|been|being|am)\b/); }
   }
 });
+
+test("codex-cli: a Codex seat wakes from the same one line, unwalled and answering no approval ask, the line last", () => {
+  const plan = launchPlan({ cap: "codex-cli", prompt: LINE, model: "gpt-6.1-terra" });
+  assert.equal(plan.bin, "codex");
+  assert.deepEqual(plan.argv, ["exec", "-m", "gpt-6.1-terra", "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", LINE]);
+  assert.equal(plan.argv.at(-1), LINE);
+  assert.deepEqual(launchPlan({ cap: "codex-cli", prompt: LINE }).argv.slice(0, 2), ["exec", "-c"]);
+});
