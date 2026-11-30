@@ -766,8 +766,17 @@ export function run(argv, { readers, spawn = nodeSpawn, door = houseDoor, log = 
         workBrief = leadStepBrief(stepPlan.state, { laneRoot: stepPlan.laneRoot, stepDir: stepPlan.stepDir });
         guard(() => writeState(laneHeld, { ...stepPlan.state, step: stepPlan.n }));
       } else {
-        if (o.autoSeatDir) { mkdirSync(dirname(seatDir), { recursive: true }); mkdirSync(seatDir); }
-        held = guard(() => openHeldSync(seatDir, laneDir));
+        if (o.autoSeatDir) {
+          const scratch = guard(() => openHeldSync(scratchReal, scratchReal));
+          try {
+            guard(() => mkdirHeld(scratch, "work-seats"));
+            const parent = guard(() => openHeldSync(scratch.at("work-seats"), scratchReal));
+            try {
+              guard(() => mkdirSync(parent.at(basename(seatDir))));
+              held = guard(() => openHeldSync(parent.at(basename(seatDir)), scratchReal));
+            } finally { parent.close(); }
+          } finally { scratch.close(); }
+        } else held = guard(() => openHeldSync(seatDir, laneDir));
       }
       readers.afterHold?.();
       // An old hand-back moves aside through the held handle, so a wait never reads a stale result.
