@@ -157,17 +157,18 @@ describe("disk gate progress vectors against the timed gate", () => {
   test("K: 1,000 marks during one held reconcile produce one more start; one mark is the control", async () => {
     const first = deferred();
     const second = deferred();
+    const started = [deferred(), deferred()];
     let starts = 0;
     const gate = new KeyedReconcileGate<string>({
-      reconcile: () => { starts++; return starts === 1 ? first.promise : second.promise; },
+      reconcile: () => { started[starts]!.resolve(); starts++; return starts === 1 ? first.promise : second.promise; },
       yieldFn: async () => {},
     });
     gate.mark("root");
-    await tick();
+    await started[0]!.promise;
     for (let i = 0; i < 1000; i++) gate.mark("root");
     expect(starts).toBe(1);
     first.resolve();
-    await tick();
+    await started[1]!.promise;
     expect(starts).toBe(2);
     second.resolve();
     await gate.idle();
@@ -181,34 +182,35 @@ describe("disk gate progress vectors against the timed gate", () => {
 
   test("L: a mark before, during and after each completion gives 3 starts; stopped marks go idle", async () => {
     const runs = [deferred(), deferred(), deferred()];
+    const started = [deferred(), deferred(), deferred()];
     let starts = 0;
     const gate = new KeyedReconcileGate<string>({
-      reconcile: () => runs[starts++]!.promise,
+      reconcile: () => { started[starts]!.resolve(); return runs[starts++]!.promise; },
       yieldFn: async () => {},
     });
     gate.mark("root");
-    await tick();
+    await started[0]!.promise;
     for (let i = 0; i < 2; i++) {
       gate.mark("root");
       runs[i]!.resolve();
-      await tick();
+      await started[i + 1]!.promise;
     }
     runs[2]!.resolve();
-    await tick();
     expect(starts).toBe(3);
     await gate.idle();
 
     const controlRuns = [deferred(), deferred()];
+    const controlStarted = [deferred(), deferred()];
     let controlStarts = 0;
     const control = new KeyedReconcileGate<string>({
-      reconcile: () => controlRuns[controlStarts++]!.promise,
+      reconcile: () => { controlStarted[controlStarts]!.resolve(); return controlRuns[controlStarts++]!.promise; },
       yieldFn: async () => {},
     });
     control.mark("root");
-    await tick();
+    await controlStarted[0]!.promise;
     control.mark("root");
     controlRuns[0]!.resolve();
-    await tick();
+    await controlStarted[1]!.promise;
     controlRuns[1]!.resolve();
     await control.idle();
     expect(controlStarts).toBe(2);
