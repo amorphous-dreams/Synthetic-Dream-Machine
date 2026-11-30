@@ -609,6 +609,9 @@ describe("the vessel that stands locked lands later", () => {
     const out = await riteKukulu(f.ports, {});
     expect(out).toEqual({ code: 0, data: { rite: "kukulu", branch: "main", head: HEAD, tesserae: [{ face: "h0", tessera: TESSERA }], begun: true, landed: false, awaits: "unlock" } });
     expect(f.said.join("\n")).toMatch(new RegExp(`lares vault unlock[\\s\\S]*lares rite land tessera=${TESSERA} head=${HEAD} image=${IMAGE} face=0`));
+    const unadmitted = fakes({ reading: LIT, land: { ok: false, code: "vessel-locked", message: "this vessel's key rests unopened" } });
+    await riteKukulu(unadmitted.ports, {});
+    expect(unadmitted.said.join("\n")).toMatch(/lares rite hoala[\s\S]*lares rite land/);
   });
 
   it("RED F4: after a tag move the locked vessel's owed landing names the begun half's head and image, never the image that runs (which refuses `rite-land-differs`), and says the tag moved", async () => {
