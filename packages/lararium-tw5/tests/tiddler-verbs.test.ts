@@ -1,3 +1,5 @@
+import { projectionWithheld } from "@lararium/mesh/projection-filter";
+import { offerWithheldTitle } from "@lararium/mesh/canon-offer";
 /**
  * TIDDLER VERBS — `wiki-filter` · `tiddler-get` · `wiki-render` · `tiddler-put` · `tiddler-delete` · `wiki-status`,
  * the tiddler door on the anchor (`recipe: "default"`, the worn face's daemon wiki), through the island's own engine.
@@ -284,6 +286,18 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(await titles("[[Handover]transcludes[]]")).toEqual(["Note 01"]);
     expect(await titles("[[Note 01]backtranscludes[]]")).toEqual(["Handover"]);
     expect(await titles("[[Other]backlinks[]]")).toEqual([]);
+  });
+
+  test("live state round-trips through the door and stays out of projection and bags", async () => {
+    const r = await rig();
+    const title = "$:/state/lares/x";
+    expect(await makeTiddlerPutReactor(r.opts)({ ...A, title, text: "open" }, ctx())).toMatchObject({ decision: "put" });
+    const got = await makeTiddlerGetReactor(r.opts)({ ...A, title }, ctx());
+    expect(got["tiddler"]).toMatchObject({ fields: { text: "open" } });
+    expect(projectionWithheld(title)).toBe(true);
+    expect(offerWithheldTitle(title)).toBe(true);
+    expect(await r.composite.storeForBag(DAEMON)!.get(title)).toBeNull();
+    await expect(makeTiddlerPutReactor(r.opts)({ bag: "daemon", title, text: "leak" }, ctx())).rejects.toMatchObject({ reason: "tiddler-withheld" });
   });
 
   test("a withheld title never answers a filter, a get or a render: the temp namespace stays home", async () => {

@@ -128,7 +128,7 @@ import { carrierOf } from "./affordance-read.js";
 import { AFFORDANCE_TAG, bareAddressOf } from "./affordance-rows.js";
 import { readCarrierShape } from "./carrier-shape.js";
 import type { TiddlerFields } from "./deserializer.js";
-import { alertNamedTitles, isHouseAlert, isOpenAlert, redactedAlertFields, staysHome, withheldFromReads } from "./stay-home.js";
+import { alertNamedTitles, isHouseAlert, isOpenAlert, redactedAlertFields, staysHome, withheldFromDoor, doorWithheldReason, withheldFromReads } from "./stay-home.js";
 import { filtersText, functionPragmasOf, houseNamesOf, houseWidgetOf, refuseUnknownHouseOperators, registeredHouseOperatorsOf } from "./house-filters.js";
 import { pageFilterAnswer, filterCursor, checkFilter, lineLensOf, matchingLines, WIKI_FILTER_ROWS, WIKI_FILTER_BYTES, WIKI_ANSWER_BYTES_MAX, type FilterRow, type FilterWiki } from "./filter-page.js";
 import { optionalStringArg, stringArg } from "./handler-args.js";
@@ -336,7 +336,7 @@ function anchorOf(opts: TiddlerVerbOptions, args: Readonly<Record<string, unknow
 
 
 function refuseWithheld(title: string, verb: string, read = false): void {
-  if (read ? withheldFromReads(title) : staysHome(title)) throw new VerbRefusal("tiddler-withheld", `tiddler-withheld: "${title}" stays home (a temp, state, volatile-VM, control, secret or cap/** title); ${verb} neither reads nor writes it.`);
+  if (read ? withheldFromReads(title) : withheldFromDoor(title)) throw new VerbRefusal("tiddler-withheld", doorWithheldReason(title, verb));
 }
 
 /**
@@ -1932,10 +1932,11 @@ async function dryPut(opts: TiddlerVerbOptions, seat: PutSeat, title: string, ar
 function tiddlerPut(opts: TiddlerVerbOptions): VerbReactor {
   return async (args, ctx) => {
     // THE CONTAINER FIRST, then the title: a call that names no container refuses before anything reads.
-    readContainer(args, "tiddler-put");
+    const container = readContainer(args, "tiddler-put");
     const title = stringArg(args, "title");
     if (!title) throw new Error("tiddler-put: args.title is required");
     refuseWithheld(title, "tiddler-put");
+    if (container.bag !== null && staysHome(title)) throw new VerbRefusal("tiddler-withheld", `tiddler-withheld: "${title}" stays in the live engine; put it with recipe=default instead of a bag.`);
     refuseEffectLedgerWrite(title, "tiddler-put");
     const seat = await putSeatOf(opts, args, ctx);
     const dry = dryOf(args);
@@ -2535,6 +2536,7 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
   const title = stringArg(args, "title");
   if (!title) throw new Error("tiddler-delete: args.title is required");
   refuseWithheld(title, "tiddler-delete");
+  if (staysHome(title)) throw new VerbRefusal("tiddler-withheld", `tiddler-withheld: "${title}" stays in the live engine; delete it with recipe=default instead of a bag.`);
   refuseEffectLedgerWrite(title, "tiddler-delete");
   const mode = optionalStringArg(args, "mode");
   const seat = await bagSeat(opts, container, "tiddler delete", ctx);
