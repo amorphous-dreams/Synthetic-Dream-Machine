@@ -1,7 +1,6 @@
 /**
- * stay-home — THE ONE PREDICATE for a title no door reads or writes: the temp and state namespaces, the control and secret homes,
- * `cap/**` (`offerWithheldTitle`), the device-local filter (`localFilter`), and the volatile VM plane, the daemon's own scratch and
- * verb trail (`lar:///lararium.local.vm/…`). The tiddler door's gate and reader view and the internal meme reads all read it.
+ * Projection and federation keep volatile titles home; the door separately opens live UI state.
+ * Temp, custody, secrets, the device-local filter and the volatile VM plane remain withheld.
  *
  * Runs daemon-side (a plain module, never a plugin tiddler).
  *
@@ -13,8 +12,19 @@ import { offerWithheldTitle } from "@lararium/mesh/canon-offer";
 import { redactSecretShapes } from "@lararium/mesh/secret-shapes";
 import { localFilter } from "./record-port-projection.js";
 
-/** True for a title that stays home: it answers no read and takes no write at any door. */
+/** True for a title excluded from projection, offers and federation. */
 export const staysHome = (title: string): boolean => offerWithheldTitle(title) || localFilter(title) || isVolatileVmUri(title);
+
+/** The door opens live UI state while keeping sensitive and device-local records withheld. */
+export const withheldFromDoor = (title: string): boolean => {
+  const liveUi = ["$:/state", "$:/status"].some((prefix) => title === prefix || title.startsWith(`${prefix}/`)) ||
+    title.startsWith("$:/StoryList") || title.startsWith("$:/HistoryList");
+  return staysHome(title) && !liveUi;
+};
+
+export const doorWithheldReason = (title: string, verb: string): string =>
+  `tiddler-withheld: "${title}" stays behind the door: temp may quote private bodies (use a readable record or an open alert); answer and secret homes and cap/** carry custody (use an authorized public record); swarm rows belong to custody (use the swarm commands); the device-local filter and volatile VM plane belong to this device (use the local interface). ${verb} cannot cross that boundary.`;
+
 
 /**
  * THE HOUSE'S ALERTS READ, NAMED, KIND BY KIND: a title under `$:/temp/lares/alert/` carries what the house raises for whoever
@@ -89,8 +99,7 @@ export const isOpenAlert = (title: string): boolean => { const k = alertKind(tit
 /**
  * A WATCH STANDS AS A TIDDLER (lar:///engine.filter.watches): `$:/state/lares/watch/<id>` holds its filter, its caller's view
  * (face, recipe) and its last digest, written by the watch book alone (`modules/watch.ts`). The read door opens the prefix, so
- * `[prefix[$:/state/lares/watch/]]` lists every live watch to every face of the house; every write still stays home, and a watch dies
- * by its own call (`lares watch id=<id> mu=unask`), never by a put or a delete.
+ * `[prefix[$:/state/lares/watch/]]` lists every live watch to every face of the house; live state also takes door writes.
  */
 export const WATCH_RECORD_PREFIX = "$:/state/lares/watch/";
 
@@ -98,8 +107,8 @@ export const WATCH_RECORD_PREFIX = "$:/state/lares/watch/";
 export const isWatchRecord = (title: string): boolean =>
   title.startsWith(WATCH_RECORD_PREFIX) && /^[a-z0-9][a-z0-9-]{0,63}$/.test(title.slice(WATCH_RECORD_PREFIX.length));
 
-/** True for a title no READ answers: what stays home, the open alert kinds and the watch records aside. Writes still read `staysHome` whole. */
-export const withheldFromReads = (title: string): boolean => staysHome(title) && !isOpenAlert(title) && !isWatchRecord(title);
+/** True for a title no READ answers: what stays home, the open alert kinds and the watch records aside. Writes read the door predicate. */
+export const withheldFromReads = (title: string): boolean => withheldFromDoor(title) && !isOpenAlert(title);
 
 /** The record titles an open alert names: its reader must read the bag of each, or the alert reads absent. */
 export function alertNamedTitles(title: string, fields: Readonly<Record<string, unknown>>): string[] {

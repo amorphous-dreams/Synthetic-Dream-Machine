@@ -49,7 +49,7 @@
  */
 
 import { wearOf } from "@lararium/mesh/repo-wear";
-import { staysHome } from "./stay-home.js";
+import { withheldFromDoor, doorWithheldReason } from "./stay-home.js";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { NoWorkingLayerRefusal, type CompositeStore } from "@lararium/mesh/composite-store";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
@@ -501,12 +501,12 @@ async function resolveRead(
 }
 
 /**
- * A TITLE THAT STAYS HOME answers no read at any door (the tiddler door's own law, `staysHome`): the temp and state namespaces,
+ * THE DOOR WITHHOLDS temp and the protected homes:
  * the control and secret homes, `cap/**`, the volatile VM plane. The internal reads refuse it by the same name.
  */
 function refuseStayHome(title: string, verb: string): void {
-  if (staysHome(title)) {
-    throw new VerbRefusal("tiddler-withheld", `tiddler-withheld: "${title}" stays home (a temp, state, volatile-VM, control, secret or cap/** title); ${verb} reads none of it.`);
+  if (withheldFromDoor(title)) {
+    throw new VerbRefusal("tiddler-withheld", doorWithheldReason(title, verb));
   }
 }
 

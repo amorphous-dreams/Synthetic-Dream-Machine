@@ -106,14 +106,14 @@ describe.skipIf(wikiSkip)(`a watch stands as a tiddler the wiki's change event m
     expect(r.book.entry(String(out["id"]))).toBeUndefined();
   });
 
-  test("RED: a watch lists through the filter door like any record, and unask drops it; CONTROL: the put door takes no write to it", async () => {
+  test("RED: a watch lists through the filter door like any record, and unask drops it; the put door can update live state", async () => {
     const r = await rig();
     const first = await r.watch({ ...A, filter: "[tag[memory]]", hold: 1_000 }, ctxOf());
     const id = String(first["id"]);
     const title = `${WATCH_PREFIX}${id}`;
     const listed = await makeWikiFilterReactor(r.opts)({ ...A, filter: `[prefix[${WATCH_PREFIX}]]` }, ctxOf());
     expect(listed["titles"]).toEqual([title]);
-    await expect(makeTiddlerPutReactor(r.opts)({ ...A, title, text: "x" }, ctxOf(async () => ({ ok: true })))).rejects.toThrow(/tiddler-withheld/);
+    await expect(makeTiddlerPutReactor(r.opts)({ ...A, title, text: "x" }, ctxOf(async () => ({ ok: true })))).resolves.toMatchObject({ decision: "put" });
     expect(await r.watch({ ...A, id, unask: true }, ctxOf())).toMatchObject({ band: "removed", id });
     expect(r.wiki.getTiddler(title)).toBeUndefined();
     expect((await makeWikiFilterReactor(r.opts)({ ...A, filter: `[prefix[${WATCH_PREFIX}]]` }, ctxOf()))["titles"]).toEqual([]);
