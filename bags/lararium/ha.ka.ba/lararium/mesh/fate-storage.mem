@@ -51,7 +51,7 @@ A mirror that owes words reads ''replica owed''. The DAM checklist (<<~ loulou u
 * ''Kūkulu'' touches neither home.
 * ''Narrow rebuild:'' `lares shore flush` to owed-zero for every replica document, then `rm -rf hearth/vessel/replica/` (the operator's hand), then the boot pours the checkout's `bags/` and the projection trees back. The rebuild reads its own precondition (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/fate-storage-rebuild`>>) and refuses, naming its cure, while any mirror owes.
 * ''Backup'' = `hearth/identity/` + `hearth/vessel/custody/`.
-* ''No migration code in the vessel.'' The old pile (`hearth/vessel/<xx>/…` beside the new homes) moves once by hand through `tools/hearth-homes-move.mjs` (dry by default): with the vessel down after a graceful `tools/lares-container.sh down` and before `lares rite kukulu`, it moves each document sealed inline under the held key (the secret home; its id rests only inside the sealed `identity/secret-home.json`, so the script reads the store's format mark, never the row) and each id named by `ids=` into `custody/`. Everything else stays in the old pile, never poured into `replica/` (its Road A seals open nowhere now), until `prune=true` removes it once the new vessel stands and `lares shore` reads empty.
+* ''No migration code in the vessel.'' A house standing on an older layout re-founds fresh at a new root and swaps by rename (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/founding-runbook#/carry-across-refound`>>); its records pour back from the checkout's `bags/` and the projection trees, and no tool moves an old pile by hand.
 
 <<~/ahu>>
 
@@ -63,6 +63,6 @@ A mirror that owes words reads ''replica owed''. The DAM checklist (<<~ loulou u
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;IBP14HcGVvRMpquoJji_tVYz_M65QaPGoDnIiliicwg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6FvqBqbz-AchtWbImhGFB_5c3P7fQiFSbrSQB9e5IYI`>>
 
 <<^ code=`&#x0004;` to=`?`>>
