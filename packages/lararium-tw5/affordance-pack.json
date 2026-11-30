@@ -8362,7 +8362,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.herm.stands"
     },
     "lar:///carriage.holding.lays": {
-      "bcc": "ni:///sha-256;ZKX9UcDM6zcgeoiBiW5IuVsvFuAcYJNtbH8wMLp0v54",
+      "bcc": "ni:///sha-256;2oVM6ZJfSnXQCNkR5wJam4OBN0kHPwpbaqdVtY3YFrY",
       "calls": {
         "cli": [
           "lares vessel lay",
@@ -8374,6 +8374,7 @@
       "kinds": {
         "cli": {
           "apply": "switch",
+          "canon": "switch",
           "change-id": "id",
           "dry-run": "switch",
           "in-wiki": "switch",
@@ -8381,12 +8382,12 @@
           "lift-kahua": "index",
           "shadow": "switch",
           "tag-blobs": "switch",
-          "verbose": "switch",
-          "workbench": "switch"
+          "verbose": "switch"
         }
       },
       "params": {
         "apply": "land the lay; preview bare",
+        "canon": "lay a household's canon at the checkout's head; tombstone what the head switch carried off",
         "change_id": "passed to the act and ingest beneath",
         "dry_run": "passed to the act and ingest beneath",
         "in_wiki": "passed to the act beneath",
@@ -8394,8 +8395,7 @@
         "lift_kahua": "lift kahua items for this face",
         "shadow": "passed to the act and ingest beneath",
         "tag_blobs": "passed to the ingest beneath",
-        "verbose": "print every line",
-        "workbench": "walk the checkout's workbench folders alone"
+        "verbose": "print every line"
       },
       "renders": {
         "cli": {
@@ -8412,7 +8412,7 @@
           ],
           "#/head": [
             "  each bags/* holding, laid back into its doc by kind",
-            "  `lares vessel lay` walks every holding under the canon source and lays it into its doc, kind-routed and diff-gated, by the act CREATE and the ingest it runs (so it passes `change-id=`, `dry-run=true`, `in-wiki=true`, `shadow=true` and `tag-blobs=true` through to them). Bare it previews; `apply=true` lands, asking at a terminal, `yes=true` with none (an apply with neither refuses `usage`). `lag=true` reads how far canon lags the source and the floor's drift, writing nothing; `workbench=true` walks the workbench folders alone; `lift-kahua=<N>` lifts kahua items; `verbose=true` prints each line."
+            "  `lares vessel lay` walks every holding under the canon source and lays it into its doc, kind-routed and diff-gated, by the act CREATE and the ingest it runs (so it passes `change-id=`, `dry-run=true`, `in-wiki=true`, `shadow=true` and `tag-blobs=true` through to them). Bare it previews; `apply=true` lands, asking at a terminal, `yes=true` with none (an apply with neither refuses `usage`). `lag=true` reads how far canon lags the source and the floor's drift, writing nothing; `canon=true` lays a household's canon at the checkout's head and tombstones what the head switch carried off (the kūkulu's own lay; between raises the vessel's checkout watch lands each disk edit); `lift-kahua=<N>` lifts kahua items; `verbose=true` prints each line."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -8431,7 +8431,7 @@
           "#/takes": [
             "  apply  land the lay; preview bare",
             "  lag  read canon's lag and the floor drift, writing nothing",
-            "  workbench  walk the checkout's workbench folders alone",
+            "  canon  lay a household's canon at the checkout's head; tombstone what the head switch carried off",
             "  lift-kahua <index>  lift kahua items for this face",
             "  verbose  print every line",
             "  change-id <id>  passed to the act and ingest beneath",
@@ -8444,12 +8444,12 @@
             "lares vessel lay — lay every bags holding back into its doc, diff-gated"
           ],
           "whole": [
-            "usage: lares vessel lay [apply=<true>] [lag=<true>] [workbench=<true>] [lift-kahua=<index>] [verbose=<true>] [change-id=<id>] [dry-run=<true>] [in-wiki=<true>] [shadow=<true>] [tag-blobs=<true>]",
+            "usage: lares vessel lay [apply=<true>] [lag=<true>] [canon=<true>] [lift-kahua=<index>] [verbose=<true>] [change-id=<id>] [dry-run=<true>] [in-wiki=<true>] [shadow=<true>] [tag-blobs=<true>]",
             "",
             "lares vessel lay — lay every bags holding back into its doc, diff-gated",
             "",
             "  each bags/* holding, laid back into its doc by kind",
-            "  `lares vessel lay` walks every holding under the canon source and lays it into its doc, kind-routed and diff-gated, by the act CREATE and the ingest it runs (so it passes `change-id=`, `dry-run=true`, `in-wiki=true`, `shadow=true` and `tag-blobs=true` through to them). Bare it previews; `apply=true` lands, asking at a terminal, `yes=true` with none (an apply with neither refuses `usage`). `lag=true` reads how far canon lags the source and the floor's drift, writing nothing; `workbench=true` walks the workbench folders alone; `lift-kahua=<N>` lifts kahua items; `verbose=true` prints each line.",
+            "  `lares vessel lay` walks every holding under the canon source and lays it into its doc, kind-routed and diff-gated, by the act CREATE and the ingest it runs (so it passes `change-id=`, `dry-run=true`, `in-wiki=true`, `shadow=true` and `tag-blobs=true` through to them). Bare it previews; `apply=true` lands, asking at a terminal, `yes=true` with none (an apply with neither refuses `usage`). `lag=true` reads how far canon lags the source and the floor's drift, writing nothing; `canon=true` lays a household's canon at the checkout's head and tombstones what the head switch carried off (the kūkulu's own lay; between raises the vessel's checkout watch lands each disk edit); `lift-kahua=<N>` lifts kahua items; `verbose=true` prints each line.",
             "",
             "Examples:",
             "  lares vessel lay    # preview the lay",
@@ -8459,7 +8459,7 @@
             "Flags:",
             "  apply  land the lay; preview bare",
             "  lag  read canon's lag and the floor drift, writing nothing",
-            "  workbench  walk the checkout's workbench folders alone",
+            "  canon  lay a household's canon at the checkout's head; tombstone what the head switch carried off",
             "  lift-kahua <index>  lift kahua items for this face",
             "  verbose  print every line",
             "  change-id <id>  passed to the act and ingest beneath",
@@ -8505,7 +8505,7 @@
           ],
           "#/head": [
             "  each bags/* holding, laid back into its doc by kind",
-            "  `lares vessel lay` walks every holding under the canon source and lays it into its doc, kind-routed and diff-gated, by the act CREATE and the ingest it runs (so it passes `change-id=`, `dry-run=true`, `in-wiki=true`, `shadow=true` and `tag-blobs=true` through to them). Bare it previews; `apply=true` lands, asking at a terminal, `yes=true` with none (an apply with neither refuses `usage`). `lag=true` reads how far canon lags the source and the floor's drift, writing nothing; `workbench=true` walks the workbench folders alone; `lift-kahua=<N>` lifts kahua items; `verbose=true` prints each line."
+            "  `lares vessel lay` walks every holding under the canon source and lays it into its doc, kind-routed and diff-gated, by the act CREATE and the ingest it runs (so it passes `change-id=`, `dry-run=true`, `in-wiki=true`, `shadow=true` and `tag-blobs=true` through to them). Bare it previews; `apply=true` lands, asking at a terminal, `yes=true` with none (an apply with neither refuses `usage`). `lag=true` reads how far canon lags the source and the floor's drift, writing nothing; `canon=true` lays a household's canon at the checkout's head and tombstones what the head switch carried off (the kūkulu's own lay; between raises the vessel's checkout watch lands each disk edit); `lift-kahua=<N>` lifts kahua items; `verbose=true` prints each line."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -8524,7 +8524,7 @@
           "#/takes": [
             "  apply  land the lay; preview bare",
             "  lag  read canon's lag and the floor drift, writing nothing",
-            "  workbench  walk the checkout's workbench folders alone",
+            "  canon  lay a household's canon at the checkout's head; tombstone what the head switch carried off",
             "  lift-kahua <index>  lift kahua items for this face",
             "  verbose  print every line",
             "  change-id <id>  passed to the act and ingest beneath",
@@ -8537,12 +8537,12 @@
             " — lay every bags holding back into its doc, diff-gated"
           ],
           "whole": [
-            "carriage.holding.lays([apply], [lag], [workbench], [lift-kahua=<index>], [verbose], [change-id=<id>], [dry-run], [in-wiki], [shadow], [tag-blobs])",
+            "carriage.holding.lays([apply], [lag], [canon], [lift-kahua=<index>], [verbose], [change-id=<id>], [dry-run], [in-wiki], [shadow], [tag-blobs])",
             "",
             " — lay every bags holding back into its doc, diff-gated",
             "",
             "  each bags/* holding, laid back into its doc by kind",
-            "  `lares vessel lay` walks every holding under the canon source and lays it into its doc, kind-routed and diff-gated, by the act CREATE and the ingest it runs (so it passes `change-id=`, `dry-run=true`, `in-wiki=true`, `shadow=true` and `tag-blobs=true` through to them). Bare it previews; `apply=true` lands, asking at a terminal, `yes=true` with none (an apply with neither refuses `usage`). `lag=true` reads how far canon lags the source and the floor's drift, writing nothing; `workbench=true` walks the workbench folders alone; `lift-kahua=<N>` lifts kahua items; `verbose=true` prints each line.",
+            "  `lares vessel lay` walks every holding under the canon source and lays it into its doc, kind-routed and diff-gated, by the act CREATE and the ingest it runs (so it passes `change-id=`, `dry-run=true`, `in-wiki=true`, `shadow=true` and `tag-blobs=true` through to them). Bare it previews; `apply=true` lands, asking at a terminal, `yes=true` with none (an apply with neither refuses `usage`). `lag=true` reads how far canon lags the source and the floor's drift, writing nothing; `canon=true` lays a household's canon at the checkout's head and tombstones what the head switch carried off (the kūkulu's own lay; between raises the vessel's checkout watch lands each disk edit); `lift-kahua=<N>` lifts kahua items; `verbose=true` prints each line.",
             "",
             "Examples:",
             "  $tw.lares.call(\"carriage.holding.lays\", {})    # preview the lay",
@@ -8552,7 +8552,7 @@
             "Arguments:",
             "  apply  land the lay; preview bare",
             "  lag  read canon's lag and the floor drift, writing nothing",
-            "  workbench  walk the checkout's workbench folders alone",
+            "  canon  lay a household's canon at the checkout's head; tombstone what the head switch carried off",
             "  lift-kahua <index>  lift kahua items for this face",
             "  verbose  print every line",
             "  change-id <id>  passed to the act and ingest beneath",
@@ -8590,7 +8590,7 @@
           ],
           "whole": [
             "Lay every bags holding back into its doc, diff-gated",
-            "`lares vessel lay` walks every holding under the canon source and lays it into its doc, kind-routed and diff-gated, by the act CREATE and the ingest it runs (so it passes `change-id=`, `dry-run=true`, `in-wiki=true`, `shadow=true` and `tag-blobs=true` through to them). Bare it previews; `apply=true` lands, asking at a terminal, `yes=true` with none (an apply with neither refuses `usage`). `lag=true` reads how far canon lags the source and the floor's drift, writing nothing; `workbench=true` walks the workbench folders alone; `lift-kahua=<N>` lifts kahua items; `verbose=true` prints each line.",
+            "`lares vessel lay` walks every holding under the canon source and lays it into its doc, kind-routed and diff-gated, by the act CREATE and the ingest it runs (so it passes `change-id=`, `dry-run=true`, `in-wiki=true`, `shadow=true` and `tag-blobs=true` through to them). Bare it previews; `apply=true` lands, asking at a terminal, `yes=true` with none (an apply with neither refuses `usage`). `lag=true` reads how far canon lags the source and the floor's drift, writing nothing; `canon=true` lays a household's canon at the checkout's head and tombstones what the head switch carried off (the kūkulu's own lay; between raises the vessel's checkout watch lands each disk edit); `lift-kahua=<N>` lifts kahua items; `verbose=true` prints each line.",
             "Gate (the carrier's testimony; the door checks): write: the act CREATE and ingest gates beneath check the face's caps.",
             "Refuses: usage · house-canon-unseated.",
             "Answers band: laid · lag.",
@@ -8612,7 +8612,7 @@
           ],
           "#/head": [
             "  each bags/* holding, laid back into its doc by kind",
-            "  `lares vessel lay` walks every holding under the canon source and lays it into its doc, kind-routed and diff-gated, by the act CREATE and the ingest it runs (so it passes `change-id=`, `dry-run=true`, `in-wiki=true`, `shadow=true` and `tag-blobs=true` through to them). Bare it previews; `apply=true` lands, asking at a terminal, `yes=true` with none (an apply with neither refuses `usage`). `lag=true` reads how far canon lags the source and the floor's drift, writing nothing; `workbench=true` walks the workbench folders alone; `lift-kahua=<N>` lifts kahua items; `verbose=true` prints each line."
+            "  `lares vessel lay` walks every holding under the canon source and lays it into its doc, kind-routed and diff-gated, by the act CREATE and the ingest it runs (so it passes `change-id=`, `dry-run=true`, `in-wiki=true`, `shadow=true` and `tag-blobs=true` through to them). Bare it previews; `apply=true` lands, asking at a terminal, `yes=true` with none (an apply with neither refuses `usage`). `lag=true` reads how far canon lags the source and the floor's drift, writing nothing; `canon=true` lays a household's canon at the checkout's head and tombstones what the head switch carried off (the kūkulu's own lay; between raises the vessel's checkout watch lands each disk edit); `lift-kahua=<N>` lifts kahua items; `verbose=true` prints each line."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -8631,7 +8631,7 @@
           "#/takes": [
             "  apply  land the lay; preview bare",
             "  lag  read canon's lag and the floor drift, writing nothing",
-            "  workbench  walk the checkout's workbench folders alone",
+            "  canon  lay a household's canon at the checkout's head; tombstone what the head switch carried off",
             "  lift-kahua <index>  lift kahua items for this face",
             "  verbose  print every line",
             "  change-id <id>  passed to the act and ingest beneath",
@@ -8644,12 +8644,12 @@
             " — lay every bags holding back into its doc, diff-gated"
           ],
           "whole": [
-            "carriage.holding.lays([apply], [lag], [workbench], [lift-kahua=<index>], [verbose], [change-id=<id>], [dry-run], [in-wiki], [shadow], [tag-blobs])",
+            "carriage.holding.lays([apply], [lag], [canon], [lift-kahua=<index>], [verbose], [change-id=<id>], [dry-run], [in-wiki], [shadow], [tag-blobs])",
             "",
             " — lay every bags holding back into its doc, diff-gated",
             "",
             "  each bags/* holding, laid back into its doc by kind",
-            "  `lares vessel lay` walks every holding under the canon source and lays it into its doc, kind-routed and diff-gated, by the act CREATE and the ingest it runs (so it passes `change-id=`, `dry-run=true`, `in-wiki=true`, `shadow=true` and `tag-blobs=true` through to them). Bare it previews; `apply=true` lands, asking at a terminal, `yes=true` with none (an apply with neither refuses `usage`). `lag=true` reads how far canon lags the source and the floor's drift, writing nothing; `workbench=true` walks the workbench folders alone; `lift-kahua=<N>` lifts kahua items; `verbose=true` prints each line.",
+            "  `lares vessel lay` walks every holding under the canon source and lays it into its doc, kind-routed and diff-gated, by the act CREATE and the ingest it runs (so it passes `change-id=`, `dry-run=true`, `in-wiki=true`, `shadow=true` and `tag-blobs=true` through to them). Bare it previews; `apply=true` lands, asking at a terminal, `yes=true` with none (an apply with neither refuses `usage`). `lag=true` reads how far canon lags the source and the floor's drift, writing nothing; `canon=true` lays a household's canon at the checkout's head and tombstones what the head switch carried off (the kūkulu's own lay; between raises the vessel's checkout watch lands each disk edit); `lift-kahua=<N>` lifts kahua items; `verbose=true` prints each line.",
             "",
             "Examples:",
             "  <$/>    # preview the lay",
@@ -8659,7 +8659,7 @@
             "Arguments:",
             "  apply  land the lay; preview bare",
             "  lag  read canon's lag and the floor drift, writing nothing",
-            "  workbench  walk the checkout's workbench folders alone",
+            "  canon  lay a household's canon at the checkout's head; tombstone what the head switch carried off",
             "  lift-kahua <index>  lift kahua items for this face",
             "  verbose  print every line",
             "  change-id <id>  passed to the act and ingest beneath",
@@ -8697,7 +8697,7 @@
         "cli": [
           "apply",
           "lag",
-          "workbench",
+          "canon",
           "lift-kahua",
           "verbose",
           "change-id",
@@ -14809,7 +14809,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.home.verifies"
     },
     "lar:///engine.house.raises": {
-      "bcc": "ni:///sha-256;seGH1speeOXqjUMFIKUufY1mLZvYGe54-jsWlPVE34k",
+      "bcc": "ni:///sha-256;WbnUcmypxUd7ei2JnlL6InCoO6NoUiPr_CFGI_QezhQ",
       "calls": {
         "cli": [
           "lares rite kukulu",
@@ -14854,7 +14854,6 @@
             "  kukulu-checkout-stops  the checkout stands unclean or diverged",
             "  kukulu-ran-image-unread  the image that ran before reads nowhere",
             "  kukulu-pulama-unread  the pūlama's state reads nowhere",
-            "  kukulu-workbench-lay-interrupted  the workbench lay stopped midway",
             "  rite-land-differs  the landing names another head or image than the begun half"
           ],
           "#/shows": [
@@ -14899,7 +14898,6 @@
             "  kukulu-checkout-stops  the checkout stands unclean or diverged",
             "  kukulu-ran-image-unread  the image that ran before reads nowhere",
             "  kukulu-pulama-unread  the pūlama's state reads nowhere",
-            "  kukulu-workbench-lay-interrupted  the workbench lay stopped midway",
             "  rite-land-differs  the landing names another head or image than the begun half",
             "",
             "Answers:",
@@ -14941,7 +14939,6 @@
             "  kukulu-checkout-stops  the checkout stands unclean or diverged",
             "  kukulu-ran-image-unread  the image that ran before reads nowhere",
             "  kukulu-pulama-unread  the pūlama's state reads nowhere",
-            "  kukulu-workbench-lay-interrupted  the workbench lay stopped midway",
             "  rite-land-differs  the landing names another head or image than the begun half"
           ],
           "#/shows": [
@@ -14986,7 +14983,6 @@
             "  kukulu-checkout-stops  the checkout stands unclean or diverged",
             "  kukulu-ran-image-unread  the image that ran before reads nowhere",
             "  kukulu-pulama-unread  the pūlama's state reads nowhere",
-            "  kukulu-workbench-lay-interrupted  the workbench lay stopped midway",
             "  rite-land-differs  the landing names another head or image than the begun half",
             "",
             "Answers:",
@@ -15012,7 +15008,7 @@
             "Raise the house again around its hearth on the host: kūkulu",
             "`lares rite kukulu` (also spelled kūkulu) runs on the host, with LAR_ROOT unset, where `~/.lares/lares-surface.env` and `tools/lares-container.sh` stand. It fast-forwards the checkout where it stands clean and behind, has the host shim make the image and read where the house stands, spends each face's kukulu lei where one stands (no prompt), then the shim's restand (the pūlama's light and admit on this terminal only where the day owes them), then lands the rite. `branch=` names the lei's line, `face=` one face. `rollback=` stands the image that ran before, `rollback=<rev>` an older revision's, with no checkout move. A rite that stops names where.",
             "Gate (the carrier's testimony; the door checks): hand: runs the host shim on this terminal; spends each face's strung kukulu lei, which carries the grant.",
-            "Refuses: usage · rite-needs-the-container-house · kukulu-checkout-stops · kukulu-ran-image-unread · kukulu-pulama-unread · kukulu-workbench-lay-interrupted · rite-land-differs.",
+            "Refuses: usage · rite-needs-the-container-house · kukulu-checkout-stops · kukulu-ran-image-unread · kukulu-pulama-unread · rite-land-differs.",
             "Answers band: stands · stopped.",
             "Mirrors: lares rite kukulu (affordance engine.house.raises).",
             "Examples, cures, every band: tiddler_get(title=\"lar:///ha.ka.ba/lares/afford/engine.house.raises\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
@@ -15042,7 +15038,6 @@
             "  kukulu-checkout-stops  the checkout stands unclean or diverged",
             "  kukulu-ran-image-unread  the image that ran before reads nowhere",
             "  kukulu-pulama-unread  the pūlama's state reads nowhere",
-            "  kukulu-workbench-lay-interrupted  the workbench lay stopped midway",
             "  rite-land-differs  the landing names another head or image than the begun half"
           ],
           "#/shows": [
@@ -15087,7 +15082,6 @@
             "  kukulu-checkout-stops  the checkout stands unclean or diverged",
             "  kukulu-ran-image-unread  the image that ran before reads nowhere",
             "  kukulu-pulama-unread  the pūlama's state reads nowhere",
-            "  kukulu-workbench-lay-interrupted  the workbench lay stopped midway",
             "  rite-land-differs  the landing names another head or image than the begun half",
             "",
             "Answers:",
@@ -23554,6 +23548,203 @@
         "cli": []
       },
       "title": "lar:///ha.ka.ba/lares/afford/engine.unbound.lists"
+    },
+    "lar:///engine.vessel.breathes": {
+      "bcc": "ni:///sha-256;FXmeypAqhyZJhgHNXljvv6lRyH5jC0tCtZFzw_gxoSE",
+      "calls": {
+        "cli": [
+          "lares vessel breath"
+        ]
+      },
+      "kinds": {
+        "cli": {}
+      },
+      "params": {},
+      "renders": {
+        "cli": {
+          "#/answers": [
+            "  breath (exit 0)  the breath records, asking the vessel nothing"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/cli/vessel-door"
+          ],
+          "#/gate": [
+            "  local: runs on this host's own run dir; this handler checks no ocap"
+          ],
+          "#/head": [
+            "  each island's own boot breath",
+            "  `lares vessel breath` reads each mounting island's latest boot breath (state, phase, progress, the process's CPU work) from the records the islands write under the run dir, in a process apart from the vessel, so it answers while the vessel holds a long load. `json=false` asks the prose lines."
+          ],
+          "#/loop": [],
+          "#/refuses": [],
+          "#/shows": [
+            "  lares vessel breath    # read the islands' boot breath"
+          ],
+          "#/skins": [
+            "  cli: lares vessel breath"
+          ],
+          "#/takes": [],
+          "line": [
+            "lares vessel breath — read each island's own boot breath, beside the vessel's main thread"
+          ],
+          "whole": [
+            "usage: lares vessel breath",
+            "",
+            "lares vessel breath — read each island's own boot breath, beside the vessel's main thread",
+            "",
+            "  each island's own boot breath",
+            "  `lares vessel breath` reads each mounting island's latest boot breath (state, phase, progress, the process's CPU work) from the records the islands write under the run dir, in a process apart from the vessel, so it answers while the vessel holds a long load. `json=false` asks the prose lines.",
+            "",
+            "Examples:",
+            "  lares vessel breath    # read the islands' boot breath",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  local: runs on this host's own run dir; this handler checks no ocap",
+            "",
+            "Answers:",
+            "  breath (exit 0)  the breath records, asking the vessel nothing",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares vessel breath",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/cli/vessel-door",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  lares get title=lar:///ha.ka.ba/lares/afford/engine.vessel.breathes recipe=lares aperture=measure"
+          ]
+        },
+        "console": {
+          "#/answers": [
+            "  breath (exit 0)  the breath records, asking the vessel nothing"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/cli/vessel-door"
+          ],
+          "#/gate": [
+            "  local: runs on this host's own run dir; this handler checks no ocap"
+          ],
+          "#/head": [
+            "  each island's own boot breath",
+            "  `lares vessel breath` reads each mounting island's latest boot breath (state, phase, progress, the process's CPU work) from the records the islands write under the run dir, in a process apart from the vessel, so it answers while the vessel holds a long load. `json=false` asks the prose lines."
+          ],
+          "#/loop": [],
+          "#/refuses": [],
+          "#/shows": [
+            "  $tw.lares.call(\"engine.vessel.breathes\", {})    # read the islands' boot breath"
+          ],
+          "#/skins": [
+            "  cli: lares vessel breath"
+          ],
+          "#/takes": [],
+          "line": [
+            " — read each island's own boot breath, beside the vessel's main thread"
+          ],
+          "whole": [
+            "engine.vessel.breathes()",
+            "",
+            " — read each island's own boot breath, beside the vessel's main thread",
+            "",
+            "  each island's own boot breath",
+            "  `lares vessel breath` reads each mounting island's latest boot breath (state, phase, progress, the process's CPU work) from the records the islands write under the run dir, in a process apart from the vessel, so it answers while the vessel holds a long load. `json=false` asks the prose lines.",
+            "",
+            "Examples:",
+            "  $tw.lares.call(\"engine.vessel.breathes\", {})    # read the islands' boot breath",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  local: runs on this host's own run dir; this handler checks no ocap",
+            "",
+            "Answers:",
+            "  breath (exit 0)  the breath records, asking the vessel nothing",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares vessel breath",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/cli/vessel-door",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  $tw.lares.afford.whole(\"ha.ka.ba/lares/afford/engine.vessel.breathes\")"
+          ]
+        },
+        "mcp": {
+          "line": [
+            "Read each island's own boot breath, beside the vessel's main thread"
+          ],
+          "whole": [
+            "Read each island's own boot breath, beside the vessel's main thread",
+            "`lares vessel breath` reads each mounting island's latest boot breath (state, phase, progress, the process's CPU work) from the records the islands write under the run dir, in a process apart from the vessel, so it answers while the vessel holds a long load. `json=false` asks the prose lines.",
+            "Gate (the carrier's testimony; the door checks): local: runs on this host's own run dir; this handler checks no ocap.",
+            "Answers band: breath.",
+            "Mirrors: lares vessel breath (affordance engine.vessel.breathes).",
+            "Examples, cures, every band: tiddler_get(title=\"lar:///ha.ka.ba/lares/afford/engine.vessel.breathes\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
+          ]
+        },
+        "tw5": {
+          "#/answers": [
+            "  breath (exit 0)  the breath records, asking the vessel nothing"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/cli/vessel-door"
+          ],
+          "#/gate": [
+            "  local: runs on this host's own run dir; this handler checks no ocap"
+          ],
+          "#/head": [
+            "  each island's own boot breath",
+            "  `lares vessel breath` reads each mounting island's latest boot breath (state, phase, progress, the process's CPU work) from the records the islands write under the run dir, in a process apart from the vessel, so it answers while the vessel holds a long load. `json=false` asks the prose lines."
+          ],
+          "#/loop": [],
+          "#/refuses": [],
+          "#/shows": [
+            "  <$/>    # read the islands' boot breath"
+          ],
+          "#/skins": [
+            "  cli: lares vessel breath"
+          ],
+          "#/takes": [],
+          "line": [
+            " — read each island's own boot breath, beside the vessel's main thread"
+          ],
+          "whole": [
+            "engine.vessel.breathes()",
+            "",
+            " — read each island's own boot breath, beside the vessel's main thread",
+            "",
+            "  each island's own boot breath",
+            "  `lares vessel breath` reads each mounting island's latest boot breath (state, phase, progress, the process's CPU work) from the records the islands write under the run dir, in a process apart from the vessel, so it answers while the vessel holds a long load. `json=false` asks the prose lines.",
+            "",
+            "Examples:",
+            "  <$/>    # read the islands' boot breath",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  local: runs on this host's own run dir; this handler checks no ocap",
+            "",
+            "Answers:",
+            "  breath (exit 0)  the breath records, asking the vessel nothing",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares vessel breath",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/cli/vessel-door",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  [[lar:///ha.ka.ba/lares/afford/engine.vessel.breathes]]"
+          ]
+        }
+      },
+      "role": "read each island's own boot breath, beside the vessel's main thread",
+      "takes": {
+        "cli": []
+      },
+      "title": "lar:///ha.ka.ba/lares/afford/engine.vessel.breathes"
     },
     "lar:///engine.vessel.composes": {
       "bcc": "ni:///sha-256;IP7SvnRB-lr5hK201kpE5QaIxHcZr5Q5FwJQTdSEDY8",
@@ -86719,6 +86910,7 @@
     },
     "vessel": {
       "addresses": [
+        "lar:///engine.vessel.breathes",
         "lar:///engine.census.counts",
         "lar:///engine.floor.pins",
         "lar:///engine.vessel.founds",
@@ -86734,7 +86926,7 @@
         "lar:///engine.vessel.stops",
         "lar:///engine.unbound.lists"
       ],
-      "brief": "census · floor · found · fresher · lay · read · release · request · rite · roster · rotate · stand · stop · unbound",
+      "brief": "breath · census · floor · found · fresher · lay · read · release · request · rite · roster · rotate · stand · stop · unbound",
       "help": [
         "  lares vessel fresher  name working copies that shadow fresher canon in one bag",
         "  lares vessel lay  lay every bags holding back into its doc, diff-gated",
@@ -86744,6 +86936,7 @@
         "  lares vessel request  read a verb request's receipt, or cancel it before it runs",
         "  lares vessel rotate  rotate the place's online signer by its founding card",
         "  lares vessel unbound  list minted documents no binding names; remove nothing",
+        "  lares vessel breath  read each island's own boot breath, beside the vessel's main thread",
         "  lares vessel rite  run a pet-named vessel rite: founding, refresh or rebuild",
         "  lares vessel found  mint the vessel identity, persona root and bootstrap, idempotent",
         "  lares vessel read  inspect the vessel and start nothing, fallen or standing",
@@ -86943,7 +87136,7 @@
       ]
     }
   },
-  "hash": "sha256-61fd3b532e77779843c3dd0ac2a1911779a3625d214933d9727435d5269d91d2",
+  "hash": "sha256-70be6d1a862091c3f94eebc87879294febbf6c85e007cf556235b41626ee98be",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -87020,6 +87213,7 @@
       "  lares vessel rotate  rotate the place's online signer by its founding card",
       "  lares events  read the vessel journal from a cursor, optionally waiting on the next",
       "  lares vessel unbound  list minted documents no binding names; remove nothing",
+      "  lares vessel breath  read each island's own boot breath, beside the vessel's main thread",
       "  lares vessel rite  run a pet-named vessel rite: founding, refresh or rebuild",
       "  lares vessel found  mint the vessel identity, persona root and bootstrap, idempotent",
       "  lares vessel read  inspect the vessel and start nothing, fallen or standing",
@@ -87554,13 +87748,13 @@
     "lar:///ha.ka.ba/lares/afford/carriage.holding.lays#/answers": "!! answers ~ laid · lag\n\n```memetic-wikitext\n<<has entity=`band` name=`laid` params=`exit/0 ~ each holding laid, skipped or floored, named`>>\n<<has entity=`band` name=`lag` params=`exit/0 fields/[[holdings benches lag floorDrift]] ~ canon's lag and the floor drift`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.holding.lays#/edges": "!! edges ~ affordance · vessel-door\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/cli/vessel-door`>>",
     "lar:///ha.ka.ba/lares/afford/carriage.holding.lays#/gate": "!! gate ~ write\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`write` params=`who/seat-or-hand ~ the act CREATE and ingest gates beneath check the face's caps`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/carriage.holding.lays#/head": "! carriage.holding.lays ~ each bags/* holding, laid back into its doc by kind\n\n`lares vessel lay` walks every holding under the canon source and lays it into its doc, kind-routed and diff-gated, by the act CREATE and the ingest it runs (so it passes `change-id=`, `dry-run=true`, `in-wiki=true`, `shadow=true` and `tag-blobs=true` through to them). Bare it previews; `apply=true` lands, asking at a terminal, `yes=true` with none (an apply with neither refuses `usage`). `lag=true` reads how far canon lags the source and the floor's drift, writing nothing; `workbench=true` walks the workbench folders alone; `lift-kahua=<N>` lifts kahua items; `verbose=true` prints each line.",
+    "lar:///ha.ka.ba/lares/afford/carriage.holding.lays#/head": "! carriage.holding.lays ~ each bags/* holding, laid back into its doc by kind\n\n`lares vessel lay` walks every holding under the canon source and lays it into its doc, kind-routed and diff-gated, by the act CREATE and the ingest it runs (so it passes `change-id=`, `dry-run=true`, `in-wiki=true`, `shadow=true` and `tag-blobs=true` through to them). Bare it previews; `apply=true` lands, asking at a terminal, `yes=true` with none (an apply with neither refuses `usage`). `lag=true` reads how far canon lags the source and the floor's drift, writing nothing; `canon=true` lays a household's canon at the checkout's head and tombstones what the head switch carried off (the kūkulu's own lay; between raises the vessel's checkout watch lands each disk edit); `lift-kahua=<N>` lifts kahua items; `verbose=true` prints each line.",
     "lar:///ha.ka.ba/lares/afford/carriage.holding.lays#/refuses": "!! refuses ~ usage · house-canon-unseated\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[carriage.holding.lays apply/true]] ~ an apply with no terminal needs the operator's relayed approval: yes=true`>>\n<<has entity=`refusal` name=`house-canon-unseated` params=`~ the holding landed after the vessel booted; re-stand to seat it`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.holding.lays#/shows": "!! shows ~ preview · apply · lag\n\n```memetic-wikitext\n<<has entity=`example` name=`preview` params=`~ preview the lay`>>\n<<has entity=`example` name=`apply` params=`apply/true ~ land it`>>\n<<has entity=`example` name=`lag` params=`lag/true ~ read the lag`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.holding.lays#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/carriage.holding.lays#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/carriage.holding.lays#/skins/cli": "!!! lares vessel lay\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares vessel lay]] ~ the terminal`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/carriage.holding.lays#/takes": "!! takes ~ apply · lag · workbench · lift-kahua · verbose · change-id · dry-run · in-wiki · shadow · tag-blobs\n\n```memetic-wikitext\n<<has entity=`arg` name=`apply` params=`kind/switch ~ land the lay; preview bare`>>\n<<has entity=`arg` name=`lag` params=`kind/switch ~ read canon's lag and the floor drift, writing nothing`>>\n<<has entity=`arg` name=`workbench` params=`kind/switch ~ walk the checkout's workbench folders alone`>>\n<<has entity=`arg` name=`lift-kahua` params=`takes/index ~ lift kahua items for this face`>>\n<<has entity=`arg` name=`verbose` params=`kind/switch ~ print every line`>>\n<<has entity=`arg` name=`change-id` params=`takes/id ~ passed to the act and ingest beneath`>>\n<<has entity=`arg` name=`dry-run` params=`kind/switch ~ passed to the act and ingest beneath`>>\n<<has entity=`arg` name=`in-wiki` params=`kind/switch ~ passed to the act beneath`>>\n<<has entity=`arg` name=`shadow` params=`kind/switch ~ passed to the act and ingest beneath`>>\n<<has entity=`arg` name=`tag-blobs` params=`kind/switch ~ passed to the ingest beneath`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/carriage.holding.lays#/takes": "!! takes ~ apply · lag · canon · lift-kahua · verbose · change-id · dry-run · in-wiki · shadow · tag-blobs\n\n```memetic-wikitext\n<<has entity=`arg` name=`apply` params=`kind/switch ~ land the lay; preview bare`>>\n<<has entity=`arg` name=`lag` params=`kind/switch ~ read canon's lag and the floor drift, writing nothing`>>\n<<has entity=`arg` name=`canon` params=`kind/switch ~ lay a household's canon at the checkout's head; tombstone what the head switch carried off`>>\n<<has entity=`arg` name=`lift-kahua` params=`takes/index ~ lift kahua items for this face`>>\n<<has entity=`arg` name=`verbose` params=`kind/switch ~ print every line`>>\n<<has entity=`arg` name=`change-id` params=`takes/id ~ passed to the act and ingest beneath`>>\n<<has entity=`arg` name=`dry-run` params=`kind/switch ~ passed to the act and ingest beneath`>>\n<<has entity=`arg` name=`in-wiki` params=`kind/switch ~ passed to the act beneath`>>\n<<has entity=`arg` name=`shadow` params=`kind/switch ~ passed to the act and ingest beneath`>>\n<<has entity=`arg` name=`tag-blobs` params=`kind/switch ~ passed to the ingest beneath`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.house.cuts": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/carriage.house.cuts#/answers": "!! answers ~ cut · standing\n\n```memetic-wikitext\n<<has entity=`band` name=`cut` params=`exit/0 fields/[[kept dest bundleId faces n tessera omissions face]] ~ the bundle rests and a return spent; the land line names the tessera`>>\n<<has entity=`band` name=`standing` params=`exit/0 ~ the destination already holds the bundle; nothing spent`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.house.cuts#/edges": "!! edges ~ affordance · seat-harness\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/seat-harness`>>",
@@ -87778,7 +87972,7 @@
     "lar:///ha.ka.ba/lares/afford/engine.house.raises#/edges": "!! edges ~ affordance · seat-harness\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/seat-harness`>>",
     "lar:///ha.ka.ba/lares/afford/engine.house.raises#/gate": "!! gate ~ hand\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`hand` params=`who/hand ~ runs the host shim on this terminal; spends each face's strung kukulu lei, which carries the grant`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.house.raises#/head": "! engine.house.raises ~ kukulu ~ kūkulu, the one verb that raises the house\n\n`lares rite kukulu` (also spelled kūkulu) runs on the host, with LAR_ROOT unset, where `~/.lares/lares-surface.env` and `tools/lares-container.sh` stand. It fast-forwards the checkout where it stands clean and behind, has the host shim make the image and read where the house stands, spends each face's kukulu lei where one stands (no prompt), then the shim's restand (the pūlama's light and admit on this terminal only where the day owes them), then lands the rite. `branch=` names the lei's line, `face=` one face. `rollback=` stands the image that ran before, `rollback=<rev>` an older revision's, with no checkout move. A rite that stops names where.",
-    "lar:///ha.ka.ba/lares/afford/engine.house.raises#/refuses": "!! refuses ~ usage · rite-needs-the-container-house · kukulu-checkout-stops · kukulu-ran-image-unread · kukulu-pulama-unread · kukulu-workbench-lay-interrupted · rite-land-differs\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[engine.house.raises]] ~ a malformed face= or rollback=`>>\n<<has entity=`refusal` name=`rite-needs-the-container-house` params=`~ run it on the host with LAR_ROOT unset, where the shim and the surface env stand`>>\n<<has entity=`refusal` name=`kukulu-checkout-stops` params=`~ the checkout stands unclean or diverged`>>\n<<has entity=`refusal` name=`kukulu-ran-image-unread` params=`~ the image that ran before reads nowhere`>>\n<<has entity=`refusal` name=`kukulu-pulama-unread` params=`~ the pūlama's state reads nowhere`>>\n<<has entity=`refusal` name=`kukulu-workbench-lay-interrupted` params=`~ the workbench lay stopped midway`>>\n<<has entity=`refusal` name=`rite-land-differs` params=`~ the landing names another head or image than the begun half`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.house.raises#/refuses": "!! refuses ~ usage · rite-needs-the-container-house · kukulu-checkout-stops · kukulu-ran-image-unread · kukulu-pulama-unread · rite-land-differs\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[engine.house.raises]] ~ a malformed face= or rollback=`>>\n<<has entity=`refusal` name=`rite-needs-the-container-house` params=`~ run it on the host with LAR_ROOT unset, where the shim and the surface env stand`>>\n<<has entity=`refusal` name=`kukulu-checkout-stops` params=`~ the checkout stands unclean or diverged`>>\n<<has entity=`refusal` name=`kukulu-ran-image-unread` params=`~ the image that ran before reads nowhere`>>\n<<has entity=`refusal` name=`kukulu-pulama-unread` params=`~ the pūlama's state reads nowhere`>>\n<<has entity=`refusal` name=`rite-land-differs` params=`~ the landing names another head or image than the begun half`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.house.raises#/shows": "!! shows ~ raise · rollback\n\n```memetic-wikitext\n<<has entity=`example` name=`raise` params=`~ raise the house forward`>>\n<<has entity=`example` name=`rollback` params=`rollback/<rev> ~ stand an older revision's image`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.house.raises#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/engine.house.raises#/skins/$postamble": "\n\n",
@@ -88067,6 +88261,15 @@
     "lar:///ha.ka.ba/lares/afford/engine.unbound.lists#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/engine.unbound.lists#/skins/cli": "!!! lares vessel unbound\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares vessel unbound]] ~ the terminal`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.unbound.lists#/takes": "!! takes ~ none",
+    "lar:///ha.ka.ba/lares/afford/engine.vessel.breathes": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
+    "lar:///ha.ka.ba/lares/afford/engine.vessel.breathes#/answers": "!! answers ~ breath\n\n```memetic-wikitext\n<<has entity=`band` name=`breath` params=`exit/0 ~ the breath records, asking the vessel nothing`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.vessel.breathes#/edges": "!! edges ~ affordance · vessel-door\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/cli/vessel-door`>>",
+    "lar:///ha.ka.ba/lares/afford/engine.vessel.breathes#/gate": "!! gate ~ local\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`local` params=`who/seat-or-hand ~ runs on this host's own run dir; this handler checks no ocap`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.vessel.breathes#/head": "! engine.vessel.breathes ~ each island's own boot breath\n\n`lares vessel breath` reads each mounting island's latest boot breath (state, phase, progress, the process's CPU work) from the records the islands write under the run dir, in a process apart from the vessel, so it answers while the vessel holds a long load. `json=false` asks the prose lines.",
+    "lar:///ha.ka.ba/lares/afford/engine.vessel.breathes#/shows": "!! shows ~ breath\n\n```memetic-wikitext\n<<has entity=`example` name=`breath` params=`~ read the islands' boot breath`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.vessel.breathes#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
+    "lar:///ha.ka.ba/lares/afford/engine.vessel.breathes#/skins/$postamble": "\n\n",
+    "lar:///ha.ka.ba/lares/afford/engine.vessel.breathes#/skins/cli": "!!! lares vessel breath\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares vessel breath]] ~ the terminal`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.vessel.composes": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/engine.vessel.composes#/answers": "!! answers ~ ran · halted\n\n```memetic-wikitext\n<<has entity=`band` name=`ran` params=`exit/0 ~ the rite ran whole`>>\n<<has entity=`band` name=`halted` params=`exit/1 ~ halted at the step that refused, its exit carried`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.vessel.composes#/edges": "!! edges ~ affordance · vessel-door\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/cli/vessel-door`>>",
@@ -90702,6 +90905,7 @@
       "vault status": "lar:///face.custody.reads",
       "vault unbind": "lar:///face.route.unbinds",
       "vault unlock": "lar:///face.custody.unlocks",
+      "vessel breath": "lar:///engine.vessel.breathes",
       "vessel census": "lar:///engine.census.counts",
       "vessel floor": "lar:///engine.floor.pins",
       "vessel found": "lar:///engine.vessel.founds",
@@ -90815,6 +91019,7 @@
       "engine.signer.rotates": "lar:///engine.signer.rotates",
       "engine.status.follows": "lar:///engine.status.follows",
       "engine.unbound.lists": "lar:///engine.unbound.lists",
+      "engine.vessel.breathes": "lar:///engine.vessel.breathes",
       "engine.vessel.composes": "lar:///engine.vessel.composes",
       "engine.vessel.founds": "lar:///engine.vessel.founds",
       "engine.vessel.reads": "lar:///engine.vessel.reads",
