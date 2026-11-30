@@ -258,9 +258,10 @@ test("a pool line unreadable twice names itself and never reads zero; once-unrea
   assert.equal(n, 2);
 });
 
-test("a stale dist refuses a build seat alone; read and research seats never ask", () => {
+test("a stale dist launches a build seat with a warning naming its floor build; read and research seats never ask", () => {
   const w = world({ distFresh: () => false });
-  refuses(w, {}, /dist is stale.*pnpm build/s);
+  const r = preflight(ask(w, {}), w.readers);
+  assert.ok(r.warnings.some((x) => /dist reads stale.*bench-run.*pnpm build/s.test(x)), r.warnings.join("\n"));
   assert.ok(preflight(ask(w, { mode: "read" }), w.readers));
   assert.ok(preflight(ask(w, { mode: "research" }), w.readers));
 });
