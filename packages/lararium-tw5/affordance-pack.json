@@ -72502,12 +72502,12 @@
       "title": "lar:///ha.ka.ba/lares/afford/render.sidebar.lays"
     },
     "lar:///rite.tend.aligns": {
-      "bcc": "ni:///sha-256;gYoUHa7F6XubcApQORi5pG-U6KqkD_RpBq3hmyV90y4",
+      "bcc": "ni:///sha-256;7jqpDJJ0Ox3MKu3c2faDOgjz-Ay8h257lVQJhLqLH_g",
       "calls": {
         "cli": [
-          "lares rite tend tend=true",
+          "lares rite tend",
           "lares rite tend yes=true",
-          "lares rite tend tend=true"
+          "lares rite tend"
         ]
       },
       "kinds": {
@@ -72547,12 +72547,12 @@
           "#/loop": [],
           "#/refuses": [
             "  usage  root names no directory, or radius names neither repo nor home",
-            "    cure: lares rite tend tend=true",
+            "    cure: lares rite tend",
             "  rite-tend-refused  a row holds bytes the house does not own; the cure names the force=true line",
             "  rite-tend-unreachable  a host a row needs stands unreachable; the cure names the host to fix"
           ],
           "#/shows": [
-            "  lares rite tend tend=true    # read every row, grouped by host, and write nothing",
+            "  lares rite tend    # read every row, grouped by host, and write nothing",
             "  lares rite tend yes=true    # write every row that differs"
           ],
           "#/skins": [
@@ -72577,7 +72577,7 @@
             "  `lares rite tend` composes the two tends through their one row engine (lar:///ha.ka.ba/lares/cli/reality-tunnel), the repo items then the home items, each radius keeping its own ledger. It reads by default: every row prints with its state (aligned, would write, refused), grouped by host (claude, codex, copilot, git). `yes=true` writes the rows that differ, and a second run writes nothing and says so. `json=true` answers one envelope listing every row. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds rows to write or a row refuses, 4 when a host stands unreachable. `undo` stays `lares repo undo` and `lares home undo`.",
             "",
             "Examples:",
-            "  lares rite tend tend=true    # read every row, grouped by host, and write nothing",
+            "  lares rite tend    # read every row, grouped by host, and write nothing",
             "  lares rite tend yes=true    # write every row that differs",
             "",
             "Flags:",
@@ -72592,7 +72592,7 @@
             "",
             "Refuses (each with its cure):",
             "  usage  root names no directory, or radius names neither repo nor home",
-            "    cure: lares rite tend tend=true",
+            "    cure: lares rite tend",
             "  rite-tend-refused  a row holds bytes the house does not own; the cure names the force=true line",
             "  rite-tend-unreachable  a host a row needs stands unreachable; the cure names the host to fix",
             "",
@@ -72632,12 +72632,12 @@
           "#/loop": [],
           "#/refuses": [
             "  usage  root names no directory, or radius names neither repo nor home",
-            "    cure: $tw.lares.call(\"rite.tend.aligns\", {\"tend\": true})",
+            "    cure: $tw.lares.call(\"rite.tend.aligns\", {})",
             "  rite-tend-refused  a row holds bytes the house does not own; the cure names the force=true line",
             "  rite-tend-unreachable  a host a row needs stands unreachable; the cure names the host to fix"
           ],
           "#/shows": [
-            "  $tw.lares.call(\"rite.tend.aligns\", {\"tend\": true})    # read every row, grouped by host, and write nothing",
+            "  $tw.lares.call(\"rite.tend.aligns\", {})    # read every row, grouped by host, and write nothing",
             "  $tw.lares.call(\"rite.tend.aligns\", {\"yes\": true})    # write every row that differs"
           ],
           "#/skins": [
@@ -72662,7 +72662,7 @@
             "  `lares rite tend` composes the two tends through their one row engine (lar:///ha.ka.ba/lares/cli/reality-tunnel), the repo items then the home items, each radius keeping its own ledger. It reads by default: every row prints with its state (aligned, would write, refused), grouped by host (claude, codex, copilot, git). `yes=true` writes the rows that differ, and a second run writes nothing and says so. `json=true` answers one envelope listing every row. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds rows to write or a row refuses, 4 when a host stands unreachable. `undo` stays `lares repo undo` and `lares home undo`.",
             "",
             "Examples:",
-            "  $tw.lares.call(\"rite.tend.aligns\", {\"tend\": true})    # read every row, grouped by host, and write nothing",
+            "  $tw.lares.call(\"rite.tend.aligns\", {})    # read every row, grouped by host, and write nothing",
             "  $tw.lares.call(\"rite.tend.aligns\", {\"yes\": true})    # write every row that differs",
             "",
             "Arguments:",
@@ -72677,7 +72677,7 @@
             "",
             "Refuses (each with its cure):",
             "  usage  root names no directory, or radius names neither repo nor home",
-            "    cure: $tw.lares.call(\"rite.tend.aligns\", {\"tend\": true})",
+            "    cure: $tw.lares.call(\"rite.tend.aligns\", {})",
             "  rite-tend-refused  a row holds bytes the house does not own; the cure names the force=true line",
             "  rite-tend-unreachable  a host a row needs stands unreachable; the cure names the host to fix",
             "",
@@ -72731,12 +72731,12 @@
           "#/loop": [],
           "#/refuses": [
             "  usage  root names no directory, or radius names neither repo nor home",
-            "    cure: <$ tend=\"yes\"/>",
+            "    cure: <$/>",
             "  rite-tend-refused  a row holds bytes the house does not own; the cure names the force=true line",
             "  rite-tend-unreachable  a host a row needs stands unreachable; the cure names the host to fix"
           ],
           "#/shows": [
-            "  <$ tend=\"yes\"/>    # read every row, grouped by host, and write nothing",
+            "  <$/>    # read every row, grouped by host, and write nothing",
             "  <$ yes=\"yes\"/>    # write every row that differs"
           ],
           "#/skins": [
@@ -72761,7 +72761,7 @@
             "  `lares rite tend` composes the two tends through their one row engine (lar:///ha.ka.ba/lares/cli/reality-tunnel), the repo items then the home items, each radius keeping its own ledger. It reads by default: every row prints with its state (aligned, would write, refused), grouped by host (claude, codex, copilot, git). `yes=true` writes the rows that differ, and a second run writes nothing and says so. `json=true` answers one envelope listing every row. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds rows to write or a row refuses, 4 when a host stands unreachable. `undo` stays `lares repo undo` and `lares home undo`.",
             "",
             "Examples:",
-            "  <$ tend=\"yes\"/>    # read every row, grouped by host, and write nothing",
+            "  <$/>    # read every row, grouped by host, and write nothing",
             "  <$ yes=\"yes\"/>    # write every row that differs",
             "",
             "Arguments:",
@@ -72776,7 +72776,7 @@
             "",
             "Refuses (each with its cure):",
             "  usage  root names no directory, or radius names neither repo nor home",
-            "    cure: <$ tend=\"yes\"/>",
+            "    cure: <$/>",
             "  rite-tend-refused  a row holds bytes the house does not own; the cure names the force=true line",
             "  rite-tend-unreachable  a host a row needs stands unreachable; the cure names the host to fix",
             "",
@@ -87136,7 +87136,7 @@
       ]
     }
   },
-  "hash": "sha256-af8ad0a3e56b6c0439af4149523f10c459dabc6eb444406ca8d52180ef43fdbb",
+  "hash": "sha256-311db9bf0ef9e18d5920634b88e1c2b08edbcdc8b3faabe5950236ac71e05cb0",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -90119,8 +90119,8 @@
     "lar:///ha.ka.ba/lares/afford/rite.tend.aligns#/edges": "!! edges ~ affordance · reality-tunnel\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/cli/reality-tunnel`>>",
     "lar:///ha.ka.ba/lares/afford/rite.tend.aligns#/gate": "!! gate ~ hand\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`hand` params=`who/hand ~ writes the operator's homes and the checkout's seat from the host; yes=true stands for the consent a terminal asks`>>\n```",
     "lar:///ha.ka.ba/lares/afford/rite.tend.aligns#/head": "! rite.tend.aligns ~ tend ~ one host-side pass over `home tend` and `repo tend`\n\n`lares rite tend` composes the two tends through their one row engine (lar:///ha.ka.ba/lares/cli/reality-tunnel), the repo items then the home items, each radius keeping its own ledger. It reads by default: every row prints with its state (aligned, would write, refused), grouped by host (claude, codex, copilot, git). `yes=true` writes the rows that differ, and a second run writes nothing and says so. `json=true` answers one envelope listing every row. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds rows to write or a row refuses, 4 when a host stands unreachable. `undo` stays `lares repo undo` and `lares home undo`.",
-    "lar:///ha.ka.ba/lares/afford/rite.tend.aligns#/refuses": "!! refuses ~ usage · rite-tend-refused · rite-tend-unreachable\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[rite.tend.aligns tend]] ~ root names no directory, or radius names neither repo nor home`>>\n<<has entity=`refusal` name=`rite-tend-refused` params=`~ a row holds bytes the house does not own; the cure names the force=true line`>>\n<<has entity=`refusal` name=`rite-tend-unreachable` params=`~ a host a row needs stands unreachable; the cure names the host to fix`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/rite.tend.aligns#/shows": "!! shows ~ tend · write\n\n```memetic-wikitext\n<<has entity=`example` name=`tend` params=`tend ~ read every row, grouped by host, and write nothing`>>\n<<has entity=`example` name=`write` params=`yes/true ~ write every row that differs`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/rite.tend.aligns#/refuses": "!! refuses ~ usage · rite-tend-refused · rite-tend-unreachable\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[rite.tend.aligns]] ~ root names no directory, or radius names neither repo nor home`>>\n<<has entity=`refusal` name=`rite-tend-refused` params=`~ a row holds bytes the house does not own; the cure names the force=true line`>>\n<<has entity=`refusal` name=`rite-tend-unreachable` params=`~ a host a row needs stands unreachable; the cure names the host to fix`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/rite.tend.aligns#/shows": "!! shows ~ tend · write\n\n```memetic-wikitext\n<<has entity=`example` name=`tend` params=`~ read every row, grouped by host, and write nothing`>>\n<<has entity=`example` name=`write` params=`yes/true ~ write every row that differs`>>\n```",
     "lar:///ha.ka.ba/lares/afford/rite.tend.aligns#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/rite.tend.aligns#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/rite.tend.aligns#/skins/cli": "!!! lares rite tend\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares rite tend]] ~ the terminal`>>\n```",

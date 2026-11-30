@@ -26,7 +26,7 @@ uri-path  = "ha.ka.ba/lares/afford/rite.tend.aligns"
 !! shows ~ tend · write
 
 ```memetic-wikitext
-<<has entity=`example` name=`tend` params=`tend ~ read every row, grouped by host, and write nothing`>>
+<<has entity=`example` name=`tend` params=`~ read every row, grouped by host, and write nothing`>>
 <<has entity=`example` name=`write` params=`yes/true ~ write every row that differs`>>
 ```
 
@@ -63,7 +63,7 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ usage · rite-tend-refused · rite-tend-unreachable
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[rite.tend.aligns tend]] ~ root names no directory, or radius names neither repo nor home`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[rite.tend.aligns]] ~ root names no directory, or radius names neither repo nor home`>>
 <<has entity=`refusal` name=`rite-tend-refused` params=`~ a row holds bytes the house does not own; the cure names the force=true line`>>
 <<has entity=`refusal` name=`rite-tend-unreachable` params=`~ a host a row needs stands unreachable; the cure names the host to fix`>>
 ```
@@ -107,6 +107,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gYoUHa7F6XubcApQORi5pG-U6KqkD_RpBq3hmyV90y4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7jqpDJJ0Ox3MKu3c2faDOgjz-Ay8h257lVQJhLqLH_g`>>
 
 <<^ code=`&#x0004;` to=`?`>>
