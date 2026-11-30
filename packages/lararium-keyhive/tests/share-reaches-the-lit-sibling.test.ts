@@ -7,7 +7,7 @@
  * (walked, 0dd4659ff). The behaviour of the carry and the lift lives in `share-apply.test.ts` (SA4, SA5); the walked hearth
  * proves the door. This reads the composition (static: the wiring lives in one function body):
  *
- *   W1 RED  the verb names NO catalog document for a lit sibling, hands the landing a carry over the control document,
+ *   W1 RED  the verb names NO catalog document for a lit sibling, hands the landing a carry over the vessel state,
  *           and the worn face's stand lifts what carried
  *   W2 RED  a lit sibling's hive hands the worn hive the cap events it delegated to it, at the sibling's light
  *   W3 RED  a landed share closes every named wiki's engine, so the next ask composes over the seat the landing left
@@ -22,7 +22,7 @@ describe("the share landing reaches a lit sibling", () => {
     const verb = island.slice(island.indexOf('registry.register("share-apply"'), island.indexOf("workbench: async (row, owner, members)"));
     expect(verb, "a sibling's half never rides a document find").toMatch(/litByIndex\.set\(entry\.handleIndex, \{ group: entry\.personaGroupId, catalogUrl: null \}\)/);
     expect(verb).not.toMatch(/faceCatalogDocUrl/);
-    expect(verb).toMatch(/carry: shareCarryOver\(control\)/);
+    expect(verb).toMatch(/carry: shareCarryOver\(state\)/);
     const stand = island.slice(island.indexOf("THE WEAR LIFTS WHAT CARRIED"), island.indexOf('registry.register("share-apply"'));
     expect(stand, "the worn face's stand lifts the carried rows into its own half").toMatch(/liftCarriedShares\(\{ group,/);
   });
