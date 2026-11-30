@@ -1,15 +1,6 @@
 [submodule "mempalace"]
 	path = mempalace
 	url = git@github.com:amorphous-dreams/mempalace.git
-[submodule "kowloon"]
-	path = kowloon
-	url = git@github.com:amorphous-dreams/kowloon.git
-[submodule "kowloon-frontend"]
-	path = kowloon-frontend
-	url = git@github.com:amorphous-dreams/kowloon-frontend.git
-[submodule "kowloon-client"]
-	path = kowloon-client
-	url = git@github.com:amorphous-dreams/kowloon-client.git
 # ⚠ LOAD-BEARING BEYOND ITS SIZE. The sha256 of this submodule's built core blob IS `hearthTrueName`,
 # and that value rides inside the signed preimage of every device-delegation edge. Moving this pointer
 # after a founding re-binds every vessel that ever joined — each edge names a hearth true-name that no
@@ -22,23 +13,3 @@
 [submodule "VSCode-TW5-Syntax"]
 	path = VSCode-TW5-Syntax
 	url = git@github.com:joshuafontany/VSCode-TW5-Syntax.git
-[submodule "automerge-repo"]
-	path = automerge-repo
-	url = git@github.com:amorphous-dreams/automerge-repo.git
-	branch = subductionjs
-[submodule "keyhive"]
-	path = keyhive
-	url = git@github.com:amorphous-dreams/keyhive.git
-	branch = main
-[submodule "subduction"]
-	path = subduction
-	url = git@github.com:amorphous-dreams/subduction.git
-	branch = main
-[submodule "onomancy"]
-	path = onomancy
-	url = git@github.com:amorphous-dreams/onomancy.git
-	branch = main
-[submodule "folkjs"]
-	path = folkjs
-	url = git@github.com:amorphous-dreams/folkjs.git
-	branch = main
