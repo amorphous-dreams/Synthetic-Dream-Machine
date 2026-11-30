@@ -349,7 +349,7 @@ export const HAND_ACT = "lares rite kukulu";
  * `lares rite hoala` lights, admits and raises; with none, a hand stops and raises (`lares down`, then `lares up`, whose unlock
  * asks the route) or unlocks the vessel standing. Null for any other code.
  */
-export function standingRoad(code: string, pulama: boolean): string | null {
+export function standingRoad(code: string, pulama: boolean, unadmitted = false): string | null {
   const hoala = "`lares rite hoala` lights the faces, admits the image and raises the vessel under the pūlama";
   if (code === "vessel-composing") {
     return pulama
@@ -357,6 +357,7 @@ export function standingRoad(code: string, pulama: boolean): string | null {
       : `A composition that never finishes clears by a stop and a raise: \`lares down\`, then \`lares up\` (its unlock asks the route on a terminal); then run \`${HAND_ACT}\` again`;
   }
   if (code === "vessel-locked") {
+    if (pulama && unadmitted) return `The pūlama has not admitted the image: ${hoala}`;
     return pulama
       ? `The vessel stands locked on another image than the head's: ${hoala}; then run \`${HAND_ACT}\` again`
       : `The vessel stands locked on another image than the head's: \`lares vault unlock\` opens it (or \`lares down\`, then \`lares up\`); then run \`${HAND_ACT}\` again`;
@@ -800,7 +801,9 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
       // the stage and the raise) lands nothing; the half stays red (landed-absent) and the rite reports it unlanded below.
       if (landed.code === "rite-land-differs") { differs.push(f.face); continue; }
       if (landed.code === "vessel-locked") {
-        ports.say(`kūkulu: the new vessel stands locked, so the host halves wait. Open it with \`lares vault unlock\`, then land the rite: ${landCallOf(faces)}`);
+        const road = standingRoad(landed.code, pulama, r.admitted === false);
+        const open = pulama && r.admitted === false ? road : "Open it with `lares vault unlock`";
+        ports.say(`kūkulu: the new vessel stands locked, so the host halves wait. ${open}, then land the rite: ${landCallOf(faces)}`);
         return { code: 0, data: { ...data, begun: true, landed: false, awaits: "unlock" } };
       }
       ports.say(`kūkulu: the landing of ${f.face} refused: ${landed.message}`);
