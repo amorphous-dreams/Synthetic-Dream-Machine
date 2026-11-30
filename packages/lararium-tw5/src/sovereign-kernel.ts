@@ -178,6 +178,8 @@ export function runSovereignKernel(
   let _answers: CompositeStore | null = null;
   let _vesselState: CompositeStore | null = null;
   let _ctx:       IslandContext | null  = null;
+  /** The signals a behavior's door met before its context stood: each waits here and reaches the behavior once the context stands. */
+  const _earlySignals: Array<{ type: string } & Record<string, unknown>> = [];
   let _lazyUnsub: (() => void) | null   = null;
   let _bridgeUnsub: (() => void) | null = null;   // the outbound bridge (Road B) — one listener, cancelled at teardown
   let _adaptor: import("./island-adaptor.js").IslandAdaptor | null = null;
@@ -220,8 +222,11 @@ export function runSovereignKernel(
       return;
     }
 
-    // Delegate to behavior — daemon handles daemon:place-verb, daemon:verb-result, etc.
-    if (_ctx && behavior && behavior.onSignal(raw.type, raw, _ctx)) return;
+    // Delegate to behavior — daemon handles daemon:place-verb, daemon:verb-result, etc. A signal that arrives while the island
+    // still mounts waits for the context (a face's late bags reach a recomposed island mid-boot), so no ask goes unanswered.
+    if (!behavior) return;
+    if (!_ctx) { _earlySignals.push(raw as { type: string } & Record<string, unknown>); return; }
+    behavior.onSignal(raw.type, raw, _ctx);
   });
 
   // Inversion of control: signal the vessel that this worker's message handler
@@ -667,6 +672,8 @@ export function runSovereignKernel(
               // splice runs through the guarded nalu rail, so a rehydrated body never echoes back to the CRDT
               // (content-resolution.mem #tw5-shore). The boot above already refused an island with no CAS resolver.
               _lazyUnsub = installLazyResolver(tw5, resolveByCid);
+              // THE SIGNALS THAT MET THE MOUNT reach the behavior now, in arrival order, before its writable stand.
+              for (const early of _earlySignals.splice(0)) behavior.onSignal(early.type, early, _ctx!);
               return await behavior.onWritable?.(_ctx!) ?? { state: "standing" };
               }, async () => {
                 const unsub = _bridgeUnsub;
