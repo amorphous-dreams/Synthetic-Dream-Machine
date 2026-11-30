@@ -236,7 +236,12 @@ export function unlockFaceLines(a: CustodyDoorAnswer): string {
   const readings = Array.isArray(a["faceReadings"]) ? (a["faceReadings"] as Array<{ face?: unknown; reading?: unknown }>) : [];
   if (readings.length > 0) {
     const opened = readings.filter((r) => r.reading === "opened").map((r) => `h${String(r.face)}`);
-    const shut = readings.filter((r) => r.reading !== "opened").map((r) => `h${String(r.face)}`);
+    // EACH SHUT FACE NAMES ITS OWN READING (`no-slot-opens`, `index-mismatch`, `attempts-spent`, …), so the walk reads why a
+    // face that took the same passphrase on its own route stayed shut, never a bare list of faces.
+    const shut = readings.filter((r) => r.reading !== "opened").map((r) => {
+      const why = typeof r.reading === "string" ? r.reading.replace(/^stayed-shut:?/, "") : "";
+      return `h${String(r.face)}${why !== "" ? ` (${why})` : ""}`;
+    });
     parts.push(opened.length > 0 ? `opened ${opened.join(", ")}` : "opened no face");
     if (shut.length > 0) parts.push(`${shut.join(", ")} did not open under this route — run \`lares vault unlock face=N\` for each`);
     if (typeof a["wears"] === "number") parts.push(`the vessel wears h${String(a["wears"])}${opened.length > 1 ? " (`lares wear N` wears another face standing open)" : ""}`);

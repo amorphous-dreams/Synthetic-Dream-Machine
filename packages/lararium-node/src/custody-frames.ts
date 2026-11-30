@@ -588,7 +588,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     if (at === null || !at.unlocked) {
       return refuse("face-not-open", at === null
         ? `no face h${face} stands on this vessel`
-        : `face h${face} stands shut: open it under its own route (\`lares vault unlock all=true\`), then wear it`);
+        : `face h${face} stands shut: open it under its own route (\`lares vault unlock face=${face}\`), which wears it`);
     }
     const before = mountedFaceOrdinal();
     // A wear that names the face already worn names it by choice: the mount reads as named, and a lock of that face never slides it on as an opening's mount slides.
