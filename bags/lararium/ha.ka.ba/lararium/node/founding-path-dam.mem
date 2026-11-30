@@ -1,0 +1,70 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/node/founding-path-dam`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "working checklist for founding path shards"
+title     = "lar:///ha.ka.ba/lararium/node/founding-path-dam"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lararium/node/founding-path-dam"
+```
+
+<<~ ahu slot=`#/checklist`>>
+
+!! Founding path DAM checklist
+
+These ranges name the source at `e262312f1`; each later cut must reread its boundaries. Whole-file ranges mark the scout's broad regions, not a promise to move every line together. Paths start at the repository root.
+
+|!Shard |!Source regions |!Role |
+| custody-door | `packages/lares-cli/src/custody-door.ts:1-100`; `packages/lararium-node/src/custody-frames.ts:78-1159` | Carries framed custody requests, readiness and bounded answers. |
+| face-unlock | `packages/lararium-node/src/custody-holder.ts:618-691`; `packages/lararium-node/src/custody-frames.ts:435-555` | Opens each face under its route and returns each reading. |
+| face-turn | `packages/lararium-node/src/custody-frames.ts:558-625`; `packages/lares-cli/src/commands/wear.ts:1-161` | Coordinates selection, refusal, rollback and recomposition. |
+| checkout-capture | `packages/lararium-node/src/disk-capture.ts:1-275`; `packages/lararium-node/src/disk-projector/capture.ts:1-189` | Compares and lands checkout words using field-aware agreement. |
+| shore-flush | `packages/lararium-node/src/shore-verb.ts:140-320`; `packages/lararium-node/src/disk-projector/start.ts:121-129` | Drains or reports owed projection work across a bounded shutdown. |
+| projection-siting | `packages/lararium-node/src/disk-projector/siting.ts:1-109`; `packages/lararium-node/src/bag-paths.ts:398-509,600-709` | Sites carriers and recovery drafts under confinement and ownership checks. |
+| founding-lay | `packages/lares-cli/src/commands/found.ts:1-222`; `packages/lares-cli/src/commands/lay.ts:1-459`; `packages/lararium-node/src/ingest-scan.ts:167-205` | Routes founding and restored holdings through the ingest gate. |
+| lei-strings | `packages/lares-cli/src/commands/lei.ts:1-369`; `packages/lares-cli/src/keep-at-unlock.ts:1-85`; `packages/lares-cli/src/commands/rite.ts:1-747` | Strings and reports the keep after the vessel can answer. |
+| house-shim | `tools/lares-container.sh:1-2845` | Resolves house-bound configuration and dispatches lifecycle acts. |
+
+!!! Heleuma DAM tags
+
+The custody-door tag names the first transport landing; the other tags propose homes and require a fresh seam read before a cut.
+
+```text
+heleuma="ha" module-ref="lar:///ha.ka.ba/lares/cli/source/custody-door" role="code-meme: carries custody frames and readiness" source-file="packages/lares-cli/src/custody-door-frame.ts"
+heleuma="ha" module-ref="lar:///ha.ka.ba/lararium/node/source/face-unlock" role="code-meme: opens and reports face custody" source-file="packages/lararium-node/src/face-unlock.ts"
+heleuma="ha" module-ref="lar:///ha.ka.ba/lararium/node/source/face-turn" role="code-meme: turns and restores the worn face" source-file="packages/lararium-node/src/face-turn.ts"
+heleuma="ha" module-ref="lar:///ha.ka.ba/lararium/node/source/checkout-capture" role="code-meme: captures checkout words" source-file="packages/lararium-node/src/checkout-capture.ts"
+heleuma="ha" module-ref="lar:///ha.ka.ba/lararium/node/source/shore-flush" role="code-meme: flushes and reports shore debt" source-file="packages/lararium-node/src/shore-flush.ts"
+heleuma="ha" module-ref="lar:///ha.ka.ba/lararium/node/source/projection-siting" role="code-meme: sites projected carriers" source-file="packages/lararium-node/src/projection-siting.ts"
+heleuma="ha" module-ref="lar:///ha.ka.ba/lararium/node/source/founding-lay" role="code-meme: lays founding holdings" source-file="packages/lararium-node/src/founding-lay.ts"
+heleuma="ha" module-ref="lar:///ha.ka.ba/lares/cli/source/lei-strings" role="code-meme: strings and reports keep lei" source-file="packages/lares-cli/src/lei-strings.ts"
+heleuma="ha" module-ref="lar:///ha.ka.ba/lares/tools/source/house-shim" role="code-meme: resolves and routes the house" source-file="tools/house-shim.sh"
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/mu`>>
+
+!! Mu ~ five tools at the cut
+
+* 🜁 Sword follows existing boundaries and checks each moved export.
+* 🜄 Cup traces callers across CLI, node and projection shores before each cut.
+* 🜂 Wand gives each shard a named code-meme and a readable role.
+* 🜃 Pentacle keeps closure state and broad source ranges visible until a seam read resolves them.
+* 🜍 Arcana lets the source seams decide the eventual shard count.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/order`>>
+
+!! Landing order
+
+The custody transport lands first. Next, inspect face-turn, face-unlock and shore-flush in that order; shared closure state may change their boundaries. Each landing retains its old exports and carries its own focused witnesses.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GLlcVof1KZBDPlUvDN-06JxFL8ariD869G7HDIOKLd8`>>
+<<^ code=`&#x0004;` to=`?`>>
