@@ -75,13 +75,13 @@ The crew lines that bind a running lane stand at <<~ loulou uri=`lar:///ha.ka.ba
 
 * A lane launches no Sol seat; the controller's one Sol read per train runs at the read floor of 0%.
 * Stay inside your brief. You run unwalled and marked (`LARES_SEAT`): reach the house through its doors (`lares get`, `lares msg`, the lares MCP tools) and nothing else of the operator's; approval never escalates; only a research seat takes `--search`. A hook refusal or a step past the brief stops and names itself in `out.md`.
-* Never commit and never run a git write. The lead commits each red, then each fix.
-* Never build (`pnpm build`), never run vitest browser mode, never stand a vessel, socket or daemon. Typecheck (`tsc -p … --noEmit`) and run single test files that open no socket; mark any test that needs a socket "lead runs".
-* A "stale build" from the dist guard stops the run; name it, and the lead builds.
+* Commit and push your own branch: one commit per cure (`LARES_BIN=<the checkout's packages/lares-cli/bin/lares.mjs> git commit`, never `--no-verify`, never `git stash`). Never write to another branch or to develop; the wave lands it.
+* Build your own worktree only through the floor: `node <checkout>/tools/bench-run.mjs --holder <your seat> -- bash -c 'cd <your worktree> && pnpm build'` (it paces the disk and holds the run the tool wall reads). Run only the tests you wrote or touched (fixtures first: update the existing test before adding one), plus `tsc -p … --noEmit` on touched packages; never whole suites, never vitest browser mode, never stand a vessel, socket or daemon.
+* A "stale build" from the dist guard asks for that floor build, then the rerun. Or hand the head to the house: push your branch and land `lares msg stream=<your seat> to=github.com/amorphous-dreams/Synthetic-Dream-Machine@develop about=<branch>@<sha> note=<one line>`; the wave runs the door's small tier (build plus the head's touched tests), lands it green, and answers a red's first assertion on your stream.
 * A read seat writes no file: its final message carries the hand-back. Any other seat writes `out.md` and every note in the seat directory alone. `-o` names `final.md`; stdin closes (`< /dev/null`); `TMPDIR` and `TMPPREFIX` sit inside the seat directory.
 * Never run the battery; the familiar alone holds the floor's slots. Never read a credential file.
 * Launch without `--ephemeral`: each seat keeps its rollout, so the spend tally counts it.
-* The lead runs `pnpm build` in its worktree after every span merge and before each build seat; a verdict read off a stale dist counts as unread.
+* A verdict read off a stale dist counts as unread: build through the floor first.
 <<~/ahu>>
 
 <<~ ahu slot=`#/the-feature-unit`>>
@@ -310,6 +310,6 @@ Ruled by the operator, 2026-11-05: "Does it apply to all tasked spirits... all l
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QgPQPTKG9sXoz-gkmymbFgtwuisP_Mqs7sAyJXmwBnA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8IeawuAArYiFGI5n6YCC3TLQ9kPUsxChDa0uwipnEhM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

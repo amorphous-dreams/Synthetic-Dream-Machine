@@ -301,7 +301,8 @@ test("the dist question is the guard's closure question: CONTROL a per-package s
 test("the seat law comes from canon, and a brief gains it exactly once across two launches", () => {
   const law = seatLaw(readFileSync(CANON, "utf8"));
   assert.match(law, /^## SEAT LAW/);
-  assert.match(law, /Never commit and never run a git write/);
+  assert.match(law, /Commit and push your own branch/);
+  assert.match(law, /Build your own worktree only through the floor/);
   assert.match(law, /Never run the battery/);
   const once = appendSeatLaw("# brief\nwork\n", law);
   assert.equal(once.match(/^## SEAT LAW/gm).length, 1);
