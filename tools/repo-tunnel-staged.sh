@@ -13,7 +13,8 @@ set -uo pipefail
 REPO="$(git rev-parse --show-toplevel)" || exit 1
 cd "$REPO" || exit 1
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-LARES="${LARES_BIN:-$HERE/packages/lares-cli/dist/src/bin/lares.js}"
+GATE="repo-tunnel-staged"
+source "$HERE/tools/staged-lares.sh"
 CARRIER="bags/lares/ha.ka.ba/lares/cli/reality-tunnel.mem"
 # The seat's own paths, read from the staged carrier: the carrier, its seed, and every checkout item's file.
 # A commit that stages none of them leaves the seat as the last commit held it, so it needs no reading.
@@ -32,14 +33,11 @@ if [ -z "$touched" ]; then
   echo "[repo-tunnel-staged] the commit stages none of the seat's paths — the seat stands as committed"
   exit 0
 fi
-if [ ! -f "$LARES" ]; then
-  echo "[repo-tunnel-staged] REFUSED — no built CLI at $LARES to read the staged seat" >&2
-  echo "  build it (pnpm build, or tools/provision-worktree.mjs for a lane) and commit again." >&2
-  exit 1
-fi
+resolve_staged_lares || exit 1
 # `root=` hands the CLI the committing repository: the CLI may live in another checkout (`LARES_BIN`), and absent a root it
 # keeps the checkout it lives in. The refusal names the tree the CLI read, so a wrong tree shows itself.
-if ! out="$(node "$LARES" repo read staged=true root="$REPO" json=true)"; then
+if ! out="$(node "$LARES" repo read staged=true root="$REPO" json=true 2>&1)"; then
+  echo "[repo-tunnel-staged] CLI at $LARES returned:" >&2
   echo "[repo-tunnel-staged] REFUSED — the staged checkout stands off its declared reality tunnel:" >&2
   printf '%s\n' "$out" | REPO="$REPO" node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{try{const d=JSON.parse(s).data;for(const r of d.rows)if(r.state!=="aligned"&&r.state!=="absent")console.error(`  ${r.state} ${r.id}: ${r.detail}`);console.error(`  read the staged seat of ${d.root ?? `${process.env.REPO} (the CLI named no root)`}`)}catch{console.error(s)}})'
   echo "  run lares repo tend root=\"$REPO\", stage what it wrote, and commit again." >&2

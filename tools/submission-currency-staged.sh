@@ -36,7 +36,8 @@ set -uo pipefail
 REPO="$(git rev-parse --show-toplevel)" || exit 1
 cd "$REPO" || exit 1
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-LARES="${LARES_BIN:-$HERE/packages/lares-cli/dist/src/bin/lares.js}"
+GATE="submission-currency-staged"
+source "$HERE/tools/staged-lares.sh"
 SHELF="bags/lares/ha.ka.ba/lares/api/pono/submissions"
 
 mapfile -d '' STAGED < <(git diff --cached --name-only --diff-filter=ACMR -z)
@@ -72,11 +73,7 @@ done
 
 [ "${#INVOLVED_MD[@]}" -eq 0 ] && exit 0
 
-if [ ! -f "$LARES" ]; then
-  echo "[submission-currency-staged] REFUSED — a submission source/pair staged and no built CLI at $LARES" >&2
-  echo "  build it (pnpm --filter @lares/cli build), or commit with --no-verify to skip the check." >&2
-  exit 1
-fi
+resolve_staged_lares || exit 1
 
 SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/submission-currency-staged-XXXXXX")" || exit 1
 trap 'rm -rf "$SCRATCH"' EXIT
@@ -131,6 +128,10 @@ if [ "$CODE" -eq 0 ]; then
   exit 0
 fi
 
+if ! printf '%s\n' "$OUT" | grep -Eq '^  [A-Za-z0-9_.-]+: '; then
+  printf '[submission-currency-staged] REFUSED — CLI check failed at %s:\n%s\n' "$LARES" "$OUT" >&2
+  exit 1
+fi
 echo "[submission-currency-staged] REFUSED — a submission pair drifted from its source:" >&2
 printf '%s\n' "$OUT" | grep -E '^  [A-Za-z0-9_.-]+: ' | while IFS= read -r line; do
   echo "  $line" >&2
