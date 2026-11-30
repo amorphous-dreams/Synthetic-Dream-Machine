@@ -1080,6 +1080,16 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(await sealedNow()).toBe(true);
   });
 
+  test("tiddler-delete: a filter previews titles and yes removes each", async () => {
+    const r = await rig();
+    const del = makeTiddlerDeleteReactor(r.opts);
+    const filter = "[title[Other]]";
+    expect(await del({ ...A, filter }, ctx())).toMatchObject({ titles: ["Other"], count: 1, dry: true });
+    expect(r.engine.wiki.tiddlerExists("Other")).toBe(true);
+    expect(await del({ ...A, filter, yes: true }, ctx())).toMatchObject({ titles: ["Other"], count: 1 });
+    expect(r.engine.wiki.tiddlerExists("Other")).toBe(false);
+  });
+
   test("tiddler-delete: a meme root answers its consequence and refuses without the family flag; a slot leaves by the explicit cut of its parent; a plain tiddler leaves plainly with its consequence named; a stale base moves nothing", async () => {
     const r = await rig();
     await placeMeme({ uri: MEME, text: memeText(["a"]) }, wikiMemeSink(r.engine.wiki));
