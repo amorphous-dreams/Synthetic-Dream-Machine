@@ -330,6 +330,21 @@ test("run: a real launch appends the law once, logs the attempt, spawns codex wi
   assert.equal(readFileSync(join(w.seatDir, "attempts.log"), "utf8").trim().split("\n").length, 2);
   assert.match(out.join("\n"), /SEAT-LAUNCHED .*pid 4242.*done-[0-9a-f-]+/s);
   assert.doesNotMatch(out.join("\n"), /until \[/);
+  const callsToDoor = [];
+  const door = (args) => { callsToDoor.push(args); return { ok: true, data: { tiddler: { fields: { brief: "house brief" } } } }; };
+  const work = "lar:///ha.ka.ba/kahua/memory/work/test-work";
+  const args = ["--mode", "build", "--model", "gpt-6.1-terra", "--effort", "high", "--work", work, "--worktree", w.wt];
+  assert.equal(run(args, { readers: w.readers, spawn, door, log: () => {} }), 0);
+  const auto = join(w.home, ".lares-scratch", "work-seats", "test-work-1");
+  assert.match(readFileSync(join(auto, "brief.md"), "utf8"), /^house brief/);
+  assert.deepEqual(callsToDoor[0], ["get", `title=${work}`, "recipe=default", "fields=brief", "json=true"]);
+  assert.ok(spawned.at(-1).args.includes("--work"));
+  assert.ok(spawned.at(-1).args.includes(work));
+  assert.equal(run(args, { readers: w.readers, spawn, door, log: () => {} }), 0);
+  assert.ok(existsSync(join(w.home, ".lares-scratch", "work-seats", "test-work-2", "brief.md")));
+  const errors = [];
+  assert.equal(run(args, { readers: w.readers, spawn, door: () => ({ ok: true, data: { tiddler: { fields: {} } } }), log: () => {}, err: (s) => errors.push(s) }), 2);
+  assert.match(errors.join(" "), /lares put.*fields=.*brief=/);
 });
 
 test("lead law launch twice", () => {
@@ -1293,6 +1308,24 @@ test("P2 EVERY exit path writes the FULL marker (verdict, exitCode, copied, fina
     const d = doneOf(S, "done-c");
     assert.equal(v, "exited"); assert.deepEqual(Object.keys(d).sort(), keys); assert.equal(d.finalMd, true); assert.equal(d.exitCode, 0);
     assert.equal(existsSync(S.bsd), false);
+  }
+  { // a held question reaches the record after the marker; a refusal leaves the files and verdict intact
+    const S = bareSeat(); const calls = [];
+    writeFileSync(join(S.bsd, "final.md"), 'answer\n<<~ set lares=`yield` drift-ward=`ask the operator` ooda-ha=`closed 0↺ -> open 1φ◇:choice` from=`lar:///a.b.c` to=`?`>>');
+    const door = (args) => { assert.ok(existsSync(join(S.lane, "done-q"))); calls.push(args); if (args[0] === "put") throw new Error("door refused"); return { ok: true }; };
+    const v = await superviseSeat({ held: S.held, laneHeld: S.laneHeld, doneName: "done-q", bsdPath: S.bsd, marker: "m", home: S.home, ceiling: 1e9, mode: "read", rest: [], work: "work-title", seat: "pet#1" }, { spawn: fakeChild(0), sleep: sleep1, groupAlive: () => false, signal: () => {}, door });
+    assert.equal(v, "exited");
+    assert.equal(calls[0][0], "put"); assert.ok(calls[0].includes("tag-add=work/question"));
+    assert.deepEqual(calls[1], ["msg", "stream=pet#1", "to=lares-alpha#00001", "about=work-title", "note=ask the operator", "json=true"]);
+    assert.match(readFileSync(join(S.lane, "run.log"), "utf8"), /door refused/);
+    assert.match(readFileSync(join(S.lane, "final.md"), "utf8"), /answer/);
+  }
+  { // a closed hand-back appends without a question tag or message
+    const S = bareSeat(); const calls = [];
+    writeFileSync(join(S.bsd, "final.md"), 'done\n<<~ set lares=`yield` drift-ward=`check` ooda-ha=`closed 1↺` from=`lar:///a.b.c` to=`?`>>');
+    await superviseSeat({ held: S.held, laneHeld: S.laneHeld, doneName: "done-c", bsdPath: S.bsd, marker: "m", home: S.home, ceiling: 1e9, mode: "read", rest: [], work: "work-title", seat: "pet#1" }, { spawn: fakeChild(0), sleep: sleep1, groupAlive: () => false, signal: () => {}, door: (args) => { calls.push(args); return { ok: true }; } });
+    assert.equal(calls.length, 1); assert.match(calls[0].find((a) => a.startsWith("append=")), /!!! Hand-back \(pet#1\)\n\ndone/);
+    assert.ok(!calls[0].includes("tag-add=work/question"));
   }
 });
 
