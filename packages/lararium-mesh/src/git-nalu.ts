@@ -13,8 +13,8 @@
  *   crest@measure  COALESCE ({@link CoalesceGate}, promise crest): each landed wave marks "the target
  *                  moved"; the crest reads the newest target lazily and offers a whole-tier votum. One
  *                  crest flies at a time; a red crest writes an alert entry and gets fixed forward.
- *   raise@arc      {@link KeyedReconcileGate} keyed by repo: one raise per green crest in flight, a crest
- *                  that greens during a raise runs one more. The raise door (tools/wave.mjs) raises from the open house
+ *   raise@arc      {@link KeyedReconcileGate} keyed by repo: one raise per crest in flight, a crest
+ *                  that lands during a raise runs one more. The raise door (tools/wave.mjs) raises from the open house
  *                  inside the raise window, reads the nap after, and restands the last good image where the nap fails.
  *
  * THE RESERVE = THE INBOX: an entry no verdict names in `re` stays in the inbox, so a head the hot pool
@@ -338,26 +338,29 @@ export class GitNalu {
     return landed.length;
   }
 
-  /** The crest: the whole sweep over the target as it stands now; green marks a raise for the repo. */
+  /** The crest: the whole sweep over the target as it stands now; every verdict marks a raise for the repo. */
   private async sweep(): Promise<void> {
     const answer = await this.doors.offer({ repo: this.repo, branch: this.branch, tier: "whole", heads: [] });
-    if (answer.green) {
-      this.doors.verdict({ kind: "crest-green", repo: this.repo, branch: this.branch, note: answer.note ?? "the crest reads green" });
+    try {
+      if (answer.green) {
+        this.doors.verdict({ kind: "crest-green", repo: this.repo, branch: this.branch, note: answer.note ?? "the crest reads green" });
+      } else {
+        this.doors.verdict({ kind: "crest-red", repo: this.repo, branch: this.branch, note: answer.note ?? "the crest reads red: fix forward" });
+      }
+    } finally {
       this.raises.mark(this.repo);
-    } else {
-      this.doors.verdict({ kind: "crest-red", repo: this.repo, branch: this.branch, note: answer.note ?? "the crest reads red: fix forward" });
     }
   }
 
   private async raise(repo: string): Promise<void> {
     if (this.raiseHeld) {
       this.raiseOwed = true;
-      this.doors.verdict({ kind: "raise-held", repo, branch: this.branch, note: "a green crest owes a raise; raises hold (release-raise runs it)" });
+      this.doors.verdict({ kind: "raise-held", repo, branch: this.branch, note: "a crest owes a raise; raises hold (release-raise runs it)" });
       return;
     }
     try {
       await this.doors.raise(repo);
-      this.doors.verdict({ kind: "raised", repo, branch: this.branch, note: "raised from the green crest" });
+      this.doors.verdict({ kind: "raised", repo, branch: this.branch, note: "raised from the crest" });
     } catch (error) {
       this.doors.verdict({ kind: "raise-failed", repo, branch: this.branch, note: `the raise failed: ${error instanceof Error ? error.message : String(error)}` });
     }

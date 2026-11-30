@@ -15,7 +15,7 @@
  *                  $:/config/lares/wave/cadence       seconds between ticks, and a wave's longest wait (default 60)
  *                  $:/config/lares/wave/crest-k       landed waves per crest (default 3)
  *                  $:/config/lares/wave/raise-window  `HH:MM-HH:MM`, host local time (it may wrap midnight); none names
- *                                                     every hour. Outside it a green crest's raise rests owed (raise-held),
+ *                                                     every hour. Outside it a crest's raise rests owed (raise-held),
  *                                                     and the first tick inside it runs the owed raise
  *                  $:/config/lares/wave/last-good     the revision whose raise last napped (the loop writes it)
  *                  $:/config/lares/wave/hold          yes holds every wave, no lets them run (default no)
@@ -27,7 +27,7 @@
  *                what moved. `hold`/`resume` also write the hold preference, so the state rests readable in the house.
  *   VERDICTS     land on the runner's stream (`as=`, default lares-alpha#00001): re= every entry the head's branch carried,
  *                to= its owner, about=<branch>@<sha>; a crest or raise verdict lands as a thought on the runner's stream.
- *   THE RAISE    one kūkulu per green crest, from the open house (HandOffWhileLit: no stop before it): `lares rite kukulu` on the
+ *   THE RAISE    one kūkulu per crest, from the open house (HandOffWhileLit: no stop before it): `lares rite kukulu` on the
  *                host with LAR_ROOT unset. Then THE NAP READ ("did the spirit nap?", TheSpiritNaps): the bare `lares` answers,
  *                and the vessel's container reads calm (CPU under LARES_NAP_CPU percent, 5 by default; memory drifting under 5%)
  *                over NAP_CALM samples in a row within NAP_ROUNDS reads; the pace between reads spaces them and never decides.
@@ -264,8 +264,16 @@ export function doorsFor({ door, as, root, answer = benchAnswer, raise, say = co
     offer: async (votum) => answer(votum, { cwd: root }),
     verdict: (v) => {
       const h = v.head;
-      const note = clip(`${v.kind} ${h ? h.branch : v.branch}: ${v.note}`);
+      const line = `${v.kind} ${h ? h.branch : v.branch}: ${v.note}`;
+      const note = v.kind.startsWith("crest-") ? line : clip(line);
       door.msg({ stream: as, note, ...(h ? { to: h.owner, re: h.entries.join(" "), about: `${h.branch}@${h.sha}` } : {}) });
+      if (v.kind === "crest-red") {
+        const alone = /(?:^| · )red alone: (.*)/.exec(v.note)?.[1];
+        const steps = /gate refused \(([^)]*)\)/.exec(v.note)?.[1]?.split(", ").filter(Boolean) ?? [];
+        const assertions = alone?.split("; ") ?? [];
+        const rows = steps.length ? steps.map((step) => assertions.find((a) => a.startsWith(`${step}: `)) ?? step) : assertions.length ? assertions : [v.note];
+        door.put({ title: "lar:///ha.ka.ba/kahua/memory/state/course", append: `\n!! Crest reds\n${rows.map((row) => `* ${row}`).join("\n")}\n` });
+      }
       say(note);
     },
     raise: raise ?? (async () => { throw new Error("no raise door wired"); }),
@@ -314,7 +322,7 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
           say(`${address} ${c.word}: ${line}`);
         }
         await n.control(hold ? "hold" : "resume");
-        // THE RAISE WINDOW paces the raise: outside it a green crest's raise rests owed; inside it the owed raise runs. The hour
+        // THE RAISE WINDOW paces the raise: outside it a crest's raise rests owed; inside it the owed raise runs. The hour
         // read here paces, never decides what lands (no global now).
         let open = true;
         try { open = inWindow(prefs.raiseWindow, clock()); } catch (err) { say(`wave: ${err.message}; the raise rests held (cure: $:/config/lares/wave/raise-window HH:MM-HH:MM)`); open = false; }
