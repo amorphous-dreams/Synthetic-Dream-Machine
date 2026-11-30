@@ -36,6 +36,16 @@ describe.skipIf(wikiSkip)(`the grammar's own tiddlers${skipNote}`, () => {
   let e: TW5Engine;
   beforeAll(async () => { e = await bootTestWiki(); }, 60_000);
 
+  test("swarm knob defaults arrive as shadows and a face can override them", () => {
+    const defaults = { "pool-line": "50%", "arms-ceiling": "5", "debt-ratio": "2/3", doors: "2", hold: "no" };
+    for (const [name, value] of Object.entries(defaults)) {
+      expect(e.$tw.wiki.getTiddler(`$:/config/lares/swarm/${name}`)?.fields.text).toBe(value);
+    }
+    const title = "$:/config/lares/swarm/hold";
+    e.setTiddler({ title, text: "yes" });
+    expect(e.$tw.wiki.getTiddler(title)?.fields.text).toBe("yes");
+  });
+
   test("CONTROL — the grammar rides as shadows, and the plain store holds none of it", () => {
     // If this ever reports a non-zero count, the grammar stopped being plugin-borne and the law
     // below tests nothing — the control fails first, and says which half moved.
