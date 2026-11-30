@@ -169,15 +169,15 @@ test('RED: the hook process exits 2 for a sub-agent heavy verb, 0 for the main t
   assert.equal(run('{ not json, pnpm test').status, 0);
 });
 
-test('RED: the bench guard reaches every session: the home hook script stands, and the checkout\'s own hook path runs it', async () => {
+test('the bench guard reaches every session: the home hook script stands, and every script the checkout\'s own hooks name stands', async () => {
   const { existsSync, readFileSync } = await import('node:fs');
   const at = (rel) => fileURLToPath(new URL(`../${rel}`, import.meta.url));
   // THE HOME ROW's seating rides packages/lares-cli/tests/reality-tunnel.test.ts (the hook script path it names); here the script stands.
   assert.ok(existsSync(at('packages/lares-cli/.claude-plugin/hooks/lares-bench-guard-hook.mjs')));
-  // THE CHECKOUT'S OWN ENTRY stands beside stash-guard; every script it names stands.
+  // THE HOME ROWS seat the bench and stash guards (`lares rite tend`), so the checkout's own settings may name none; every
+  // script they do name stands.
   const settings = JSON.parse(readFileSync(at('.claude/settings.json'), 'utf8'));
-  const commands = settings.hooks.PreToolUse.filter((h) => h.matcher === 'Bash').flatMap((h) => h.hooks.map((x) => x.command));
-  assert.ok(commands.some((c) => c.includes('tools/stash-guard.mjs')));
+  const commands = (settings.hooks?.PreToolUse ?? []).filter((h) => h.matcher === 'Bash').flatMap((h) => h.hooks.map((x) => x.command));
   for (const c of commands) { const script = /tools\/[\w.-]+\.mjs/.exec(c)?.[0]; assert.ok(script && existsSync(at(script)), c); }
 });
 
