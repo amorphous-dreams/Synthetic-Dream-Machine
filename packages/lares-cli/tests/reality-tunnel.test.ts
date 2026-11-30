@@ -16,7 +16,7 @@ import { radiusLock } from "../src/reality-tunnel/lock.js";
 import { briefLine, cmdTunnelDoor, externalLines, indexReader, itemsFor, liftedLines } from "../src/commands/tunnel-door.js";
 import { parseArgs } from "../src/parse-args.js";
 import {
-  claudeHook, headLine, jsonFloor, tomlHookForeign, jsonForeign, jsonIncludes, jsonListForeign, jsonSet, namesSeed, seedless, tomlHook, tomlMcpServer,
+  claudeHook, headLine, headPointer, jsonFloor, tomlHookForeign, jsonForeign, jsonIncludes, jsonListForeign, jsonSet, namesSeed, seedless, tomlHook, tomlMcpServer,
   tomlTableKey, tomlTableUnset, tomlTopFloor,
 } from "../src/reality-tunnel/kinds.js";
 import { CARRIER, declared, homeItems, repoItems } from "../src/reality-tunnel/catalog.js";
@@ -86,6 +86,44 @@ describe("pointer lines and prose", () => {
   });
   it("a file whose pointer was all it carried, frontmatter and all, lifts whole", () => {
     expect(seedless()("---\npaths: ['**']\n---\n\n-> [noosphere-boot.mem](x)\n")).toBeNull();
+  });
+});
+
+describe("the memory pointer heads its files", () => {
+  const PTR = "> **Memory lives in the Lararium.** points at the stages.";
+  const IMP = "@.claude/noosphere-boot";
+  it("a head-import row names the pointer first and the import second; a lower copy moves up, and a second pass moves no byte", () => {
+    const t = headLine(IMP, IMP + "\n", PTR);
+    expect(t(null)).toBe(`${PTR}\n\n${IMP}\n`);
+    const got = t(`${IMP}\n\n## Mine\n${PTR}\n- rule\n`)!;
+    expect(got).toBe(`${PTR}\n\n${IMP}\n\n## Mine\n- rule\n`);
+    expect(t(got)).toBe(got);
+  });
+  it("a head-pointer keeps every other line beneath the pointer, moves a lower copy up, and a second pass moves no byte", () => {
+    const t = headPointer(PTR);
+    expect(t(null)).toBe(PTR + "\n");
+    const mine = "> **WAKE** first\n- one\n";
+    const got = t(mine)!;
+    expect(got).toBe(`${PTR}\n\n${mine}`);
+    expect(t(got)).toBe(got);
+    expect(t(`${mine}${PTR}\n`)).toBe(`${PTR}\n\n${mine.replace(/\n$/, "")}\n`);
+  });
+  it("the home row seats MEMORY.md under the project slug of the main clone, and reads absent where the project holds no memory folder", async () => {
+    const root = clone();
+    const native = mkdtempSync(join(dir, "home-"));
+    mkdirSync(join(native, ".claude"), { recursive: true });
+    const items = () => homeItems({ repo: root, homes: { native, windows: mkdtempSync(join(dir, "win-")) }, mcp: MCP, claudeCli: false });
+    const l = ledger();
+    const id = "claude.memory-pointer";
+    expect(read(items(), l).find((r) => r.id === id)!.state).toBe("absent");
+    const slug = realpathSync(root).replace(/[^A-Za-z0-9-]/g, "-");
+    const file = join(native, ".claude/projects", slug, "memory/MEMORY.md");
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, "> **WAKE** first\n- one\n");
+    await tend(items(), l);
+    const pointer = String(declared(REPO).home.find((s) => s.id === id)!["line"]);
+    expect(readFileSync(file, "utf8")).toBe(`${pointer}\n\n> **WAKE** first\n- one\n`);
+    expect((await tend(items(), l)).wrote).toEqual([]);
   });
 });
 
@@ -251,7 +289,9 @@ describe("the repo radius", () => {
     expect(exitOf(read(items, l))).toBe(EXIT.aligned);
     expect((await tend(repoItems(root), l)).wrote).toEqual([]);
     expect(readlinkSync(join(root, ".claude/noosphere-boot"))).toBe(`../${declared(REPO).seed}`);
-    expect(readFileSync(join(root, "CLAUDE.md"), "utf8").split("\n")[0]).toBe("@.claude/noosphere-boot");
+    const head = readFileSync(join(root, "CLAUDE.md"), "utf8").split("\n");
+    expect(head.slice(0, 3)).toEqual([String(declared(REPO).repo.find((s) => s.id === "claude.seed-import")!["pointer"]), "", "@.claude/noosphere-boot"]);
+    expect(head[0]).toMatch(/^> \*\*Memory lives in the Lararium\.\*\*/);
     expect(readFileSync(join(root, ".claude/agents/Explore.md"), "utf8")).toContain("disallowedTools: Agent, Edit, Write");
   });
 

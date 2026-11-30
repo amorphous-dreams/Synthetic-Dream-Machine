@@ -11,7 +11,7 @@ import { dirname, join, relative } from "node:path";
 import { parse as parseToml } from "smol-toml";
 import type { External, Item, Radius } from "./engine.js";
 import {
-  claudeHook, claudeStatusLine, claudeStatusLineTaking, copilotHook, headLine, jsonFloor, jsonForeign, jsonHooksOwned, jsonIncludes, jsonIncludesTaking, jsonListForeign, jsonSet, owned, seedless, statusLineForeign, strays,
+  claudeHook, claudeStatusLine, claudeStatusLineTaking, copilotHook, headLine, headPointer, jsonFloor, jsonForeign, jsonHooksOwned, jsonIncludes, jsonIncludesTaking, jsonListForeign, jsonSet, owned, seedless, statusLineForeign, strays,
   tomlHook, tomlHookForeign, tomlHooksOwned, tomlMcpServer, tomlShapeForeign, tomlTableForeign, tomlTableKey, tomlTableUnset, tomlTopFloor,
 } from "./kinds.js";
 import { homesOf, type Homes } from "./homes.js";
@@ -157,7 +157,7 @@ export function repoItems(repo: string, d: Declared = declared(repo), textOf: Te
         return item("repo", s, join(common, "config"), { external: gitConfig(repo, str(s, "key"), str(s, "value")) });
       }
       case "seed-link": return item("repo", s, path, { link: relative(dirname(path), seedAbs) });
-      case "head-import": return item("repo", s, path, { transform: headLine(str(s, "line"), str(s, "render")) });
+      case "head-import": return item("repo", s, path, { transform: headLine(str(s, "line"), str(s, "render"), s["pointer"] as string | undefined) });
       case "seedless": return item("repo", s, path, { transform: seedless(s["render"] as string | undefined, s["line"] as string | undefined) });
       case "toml-top-floor": return item("repo", s, path, { transform: tomlTopFloor(str(s, "key"), Number(s["floor"])), foreign: tomlShapeForeign(str(s, "key"), "number") });
       case "json-includes": return item("repo", s, path, includes(s));
@@ -251,12 +251,15 @@ export function homeItems(ctx: HomeContext, d: Declared = declared(ctx.repo)): I
       const id = h.name === "home" ? s.id : `${s.id}@${h.name}`;
       const roots = Array.isArray(s["roots"]) ? (s["roots"] as string[]) : [""];
       for (const root of roots) {
-        const path = join(h.dir, root, s.file);
+        // `{project}` reads Claude's project slug for the main clone: every character outside letters, digits and `-` turned to `-`.
+        const file = s.file.replace("{project}", clone.replace(/[^A-Za-z0-9-]/g, "-"));
+        const path = join(h.dir, root, file);
         const base = { ...s, id: roots.length > 1 ? `${id}:${root}` : id };
         const dir = hostDir[s.host];
         const absent = root
           ? (existsSync(join(h.dir, root)) ? null : `${join(h.dir, root)} absent; this variant stands unset here`)
-          : dir && !existsSync(join(h.dir, dir)) ? `${join(h.dir, dir)} absent; ${s.host} stands unset in this home` : null;
+          : dir && !existsSync(join(h.dir, dir)) ? `${join(h.dir, dir)} absent; ${s.host} stands unset in this home`
+          : s.kind === "head-pointer" && !existsSync(dirname(path)) ? `${dirname(path)} absent; this project holds no memory folder here` : null;
         const script = join(clone, str(s, "script")).replace(/\\/g, "/");
         const tool = join(clone, str(s, "script") || str(s, "tool")).replace(/\\/g, "/");
         const needsScript = (s["script"] !== undefined || s["tool"] !== undefined) && !existsSync(tool) ? `${tool} absent in the main clone` : null;
@@ -351,6 +354,7 @@ function homeItem(
     case "toml-hooks-owned": return base(tomlHooksOwned(straysOf(s, d)));
     case "toml-table-key": return base({ transform: tomlTableKey(str(s, "table"), str(s, "key"), s["value"] as string), foreign: tomlTableForeign(str(s, "table")) });
     case "toml-table-unset": return base({ transform: tomlTableUnset(str(s, "table"), str(s, "key")), foreign: tomlTableForeign(str(s, "table")) });
+    case "head-pointer": return base({ transform: headPointer(str(s, "line")) });
     case "seedless": return base({ transform: seedless(undefined, s["line"] as string | undefined) });
     case "seed-rule": {
       const link = join(clone, ".claude", "noosphere-boot");

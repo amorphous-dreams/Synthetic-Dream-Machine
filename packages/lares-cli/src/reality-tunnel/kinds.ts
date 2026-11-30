@@ -288,13 +288,38 @@ export const tomlHooksOwned = (stray: Strays) => {
 export const namesSeed = (line: string): boolean =>
   line.includes("[noosphere-boot.mem](") || /^\s*@\S*noosphere-boot\S*\s*$/.test(line) || /^\s*\S*noosphere-boot\.mem\s*$/.test(line);
 
-/** A file headed by `line`, with every other pointer line lifted; an absent file takes `render`. */
-export const headLine = (line: string, render: string): Transform => (cur) => {
-  if (cur === null) return render;
+/** The mark every memory-pointer line opens with: a copy of the pointer found lower in a file moves to the top. */
+const POINTER_MARK = "> **Memory lives in the Lararium.**";
+
+/**
+ * A file headed by `line`, with every other seed pointer lifted; an absent file takes `render`. A row that names a
+ * `pointer` heads the file with that line first, a blank line, then `line`; every pointer copy lower in the file lifts.
+ */
+export const headLine = (line: string, render: string, pointer?: string): Transform => (cur) => {
+  if (pointer === undefined) {
+    if (cur === null) return render;
+    const lines = cur.split("\n");
+    if (lines[0] === line && !lines.slice(1).some(namesSeed)) return cur;
+    const body = lines.filter((l) => !namesSeed(l)).join("\n").replace(/^\n+/, "");
+    return `${line}\n\n${body}`;
+  }
+  if (cur === null) return `${pointer}\n\n${render}`;
   const lines = cur.split("\n");
-  if (lines[0] === line && !lines.slice(1).some(namesSeed)) return cur;
-  const body = lines.filter((l) => !namesSeed(l)).join("\n").replace(/^\n+/, "");
-  return `${line}\n\n${body}`;
+  if (lines[0] === pointer && lines[1] === "" && lines[2] === line && !lines.slice(3).some((l) => namesSeed(l) || l.startsWith(POINTER_MARK))) return cur;
+  const body = lines.filter((l) => !namesSeed(l) && !l.startsWith(POINTER_MARK)).join("\n").replace(/^\n+/, "");
+  return `${pointer}\n\n${line}\n\n${body}`;
+};
+
+/**
+ * A file whose first line reads `line`, every other line standing in its place beneath. A copy lower in the file moves to
+ * the top rather than doubling; an absent file takes the line alone.
+ */
+export const headPointer = (line: string): Transform => (cur) => {
+  if (cur === null) return `${line}\n`;
+  const lines = cur.split("\n");
+  if (lines[0] === line && !lines.slice(1).some((l) => l.startsWith(POINTER_MARK))) return cur;
+  const body = lines.filter((l) => !l.startsWith(POINTER_MARK)).join("\n").replace(/^\n+/, "");
+  return body === "" ? `${line}\n` : `${line}\n\n${body}`;
 };
 
 /**
