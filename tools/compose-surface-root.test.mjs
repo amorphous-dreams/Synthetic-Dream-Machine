@@ -268,3 +268,15 @@ test("CONTROL: an image that leaves the mount point to the engine reads red", ()
   const refusals = readPulamaSocketMount(readFileSync(COMPOSE, "utf8"), planted);
   assert.ok(refusals.some((r) => /does not pre-create/.test(r)), JSON.stringify(refusals));
 });
+
+
+test("the forge shares the vessel door and carries its benches, checkout and household mounts", () => {
+  const text = readFileSync(COMPOSE, "utf8");
+  const service = (name) => text.split(`\n  ${name}:\n`)[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
+  const vessel = service("lares"), forge = service("forge");
+  for (const block of [vessel, forge]) assert.match(block, /source: lares-door\s+target: \/tmp/);
+  assert.match(forge, /\/forge\/benches\s+target: \/forge\/benches/);
+  assert.match(forge, /target: \/checkout\s+read_only: true/);
+  for (const target of ["/home/forge/.codex", "/home/forge/.gitconfig", "/home/forge/.ssh", "/ssh-agent"]) assert.ok(forge.includes(`target: ${target}`), target);
+  for (const option of ["init: true", "mem_limit:", "cpus:", "pids_limit:", "vessel: service:lares"]) assert.ok(forge.includes(option), option);
+});
