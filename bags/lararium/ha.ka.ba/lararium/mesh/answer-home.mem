@@ -32,7 +32,7 @@ No control document stands in the vessel. Each family stands in the home that ow
 | durable mailbox | one sealed custody row, `mailbox.json` | control-rest (`ee14facb9`) | A park lands by read-decide-write under the holder. |
 | the swarm's records (lei, returns, tessera halves, the lane board) | one sealed custody row, `swarm-records.json` | control-rest (`5d05bf0cc`) | Racing claims land one, under the holder. |
 | floor pin, lease slots, device daemon pointers, share rows | the vessel's fixed-title state, its secret home (`vessel-state`) | control-rest (`62ac4ab92`, `2b7d243e5`) | Rows rewritten in place: bounded by what the vessel holds. The raise door's lease epoch (`main.ts`) still read the old document after that move; it reads the secret home now. |
-| ward audits, realm-feed receipts | burned | control-rest (`c78815cfd`) | The face-wiki alert keyed by its standoff carries the dedup. |
+| ward audits, realm-feed receipts | burned | control-rest (`c78815cfd`) | The face-wiki alert keys the dedup by its conflict. |
 | outcomes (verdict rows) and the effect index | the answer store, memory alone (this module) | control-burn#1 | A restart forgets them: a retry across a restart runs fresh, and a caller whose wait ended reads `unknown`. The verdict-row bound burned with them: the store's own count holds. |
 | the answer ring | this module | control-burn#1 | Unchanged in shape; it moved home. |
 | the vessel's locked/faceless signal | `vesselStandingOf`, read off the secret home's custody | control-burn#1 | The stand-in handle burned; daemon VM, verb door and floor read one `standing` value. A node's `standKey` now rethrows `SecretHomeUnavailable` so a faceless place reads `place-faceless`. |
@@ -56,6 +56,6 @@ No control document stands in the vessel. Each family stands in the home that ow
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;KiE4DmpZiDb11EZgTjhUtQ7qw3zJ1saOS3LsbKfqHCE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7wa8rkITFgSI4yXSHIUkKnTULiCiefCm_HBfM9kHGI4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

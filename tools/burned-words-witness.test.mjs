@@ -32,7 +32,7 @@ export function burnedLines(path, text) {
 
 test("CONTROL: the hunt catches each spelling and passes the words that replaced them", () => {
   assert.deepEqual(burnedLines("a.ts", "// the Confluence gate\nconst ok = 1;\n// a stand-off\n// STANDOFF strata"), ["a.ts:1", "a.ts:3", "a.ts:4"]);
-  assert.deepEqual(burnedLines("a.ts", "// the three-way gate\n// a conflict at the shore\n// span strata"), []);
+  assert.deepEqual(burnedLines("a.ts", "// the three-way gate\n// conflicts at the shore\n// span strata"), []);
 });
 
 test("no tracked source, script or .mem carries a burned word", () => {

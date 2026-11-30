@@ -230,8 +230,8 @@ export function makeListWikisReactor(catalog: CatalogAccessor, sysPlane?: Catalo
 // ── ward-alert — the disk ward's signal surfaces in the daemon VM ────────────
 //
 // The face wiki keeps a keyed alert in its invariant store. The process remembers active
-// standoffs only while it lives; no unread CRDT record needs to survive it.
-const activeWardStandoffs = new WeakMap<CompositeStore, Set<string>>();
+// conflicts only while it lives; no unread CRDT record needs to survive it.
+const activeWardConflicts = new WeakMap<CompositeStore, Set<string>>();
 
 /** Register as "ward-alert". `post` = ctx.post (DaemonMsg_WikiAlert rides it). */
 export function makeWardAlertReactor(
@@ -276,8 +276,8 @@ export async function fileWardRefusal(
     // and a resolution clears exactly its own. No audit row rests anywhere: the keyed alert carries the dedup.
     const key = typeof args["key"] === "string" && /^[0-9a-f]{8,64}$/.test(args["key"]) ? args["key"] : null;
     const slug = readHomeWikiSlug(await composite.get(HOME_WIKI_TITLE));
-    let active = activeWardStandoffs.get(composite);
-    if (!active) { active = new Set(); activeWardStandoffs.set(composite, active); }
+    let active = activeWardConflicts.get(composite);
+    if (!active) { active = new Set(); activeWardConflicts.set(composite, active); }
     const activeKey = key && slug ? `${slug}/${key}` : null;
     if (key !== null && args["resolved"] === true) {
       if (activeKey) active.delete(activeKey);
