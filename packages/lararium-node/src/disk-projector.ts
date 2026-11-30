@@ -283,7 +283,7 @@ export class LarDiskProjector {
   }
 
   stop(): Promise<void> {
-    return wiring.stop(core(this));
+    return wiring.stop(core(this)).then(() => undefined);
   }
 
   /** The per-root reconcile (`reconcile.ts`). An instance method, so every internal call reaches an instance's own. */

@@ -121,9 +121,30 @@ export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> 
   return async () => { wiki.removeEventListener?.("change", handler); for (const unsub of ownUnsubs) unsub(); await core.ownScan; await core.stop(); };
 }
 
-export async function stop(core: ProjectorCore): Promise<void> {
+/** How long a stop waits on the one reconcile still running before it names that root and goes on. */
+export const STOP_RECONCILE_BOUND_MS = 10_000;
+
+/**
+ * THE STOP TAKES NO NEW WORK, THEN WAITS A BOUNDED WHILE. The gate's settle drops every queued root and admits no mark, so
+ * only the reconcile already running holds the stop; a reconcile that never resolves (a seal or a store standing down beneath
+ * it) held a face turn's recompose forever. Past `boundMs` the stop names that root and goes on: its record rests in the
+ * store, and the next start marks every root of each mirror again, so the mirror catches up there. Answers the roots still
+ * running when the bound ended (empty where the gate settled in time).
+ */
+export async function stop(core: ProjectorCore, boundMs: number = STOP_RECONCILE_BOUND_MS, warn: (line: string) => void = console.warn): Promise<string[]> {
   core.stopping = true;
   wakeWaiters(core);
-  await core.gate?.settle();
+  const gate = core.gate;
+  let left: string[] = [];
+  if (gate) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const bound = new Promise<false>((resolve) => { timer = setTimeout(() => resolve(false), boundMs); });
+    const settled = await Promise.race([gate.settle().then(() => true as const), bound]).finally(() => { if (timer) clearTimeout(timer); });
+    if (!settled) {
+      left = gate.pending();
+      warn(`[projector] stop: ${left.length} reconcile(s) still ran after ${boundMs}ms (${left.slice(0, 3).join(", ")}${left.length > 3 ? ", …" : ""}); the stop goes on, each record rests in the store, and the next start projects it`);
+    }
+  }
   core.writing.clear();
+  return left;
 }
