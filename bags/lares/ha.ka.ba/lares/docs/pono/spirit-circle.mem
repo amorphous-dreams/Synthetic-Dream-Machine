@@ -176,6 +176,30 @@ O-takiage fires at ''kairos'' moments, the right moment named by an event, never
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/one-circle`>>
+
+!! One circle ~ the summon road and the swarm, collapsed
+
+Two models grew side by side: the house's own summon road (`lares spirit mandate` · `summon` · `om` · `handback` · `otakiage`, lanes and edges on the memory stage, one wake line through `tools/summon-launch.mjs`) and the swarm a familiar ran around it (work docs, a seat law, a host launcher with brief files and seat dirs, the wave, the forge). They collapse into one circle. ''The golden rule both kept: what can live in the wiki MUST live in the wiki;'' the host keeps only the gate that starts a process.
+
+|!seam |!the one circle keeps |!from |!burns |
+|the work |the work doc on the face's memory stage: its `#/the-work` slot pins as the ''mandate'' (hash-pinned, `mandate-moved` on change); hand-backs, questions and progress append beneath it, so the tail grows while the pin holds |both |a mandate copied apart from its doc |
+|the name |pet = the work's slug; each pass an instance `<pet>#<n>`; the card at `lar:///ha.ka.ba/lares/spirit/<pet>` keeps what every instance learned |summon road |seats named by their pass alone |
+|the wake |ONE line: `wake as <pet>#<n>: lares spirit om <pet> mandate=<uri>@<hash>`; om renders the seed, the card, the mandate and the doc's unanswered questions |summon road |brief fields, brief files, an appended seat law |
+|the law |the seat law stays canon (mixed-model-swarm#/the-seat-law), rendered by om, never pasted |swarm |its fetters (Mu'd) |
+|exclusion |a lane on the coordinator's ledger, claimed by compare-and-set; the lanes ceiling serves as the arms ceiling |summon road |bench locks, arm files, /proc reservations |
+|idempotence |the summons edge (`summons/<id16>`): a second summons answers `standing` |summon road |forge-seat vota and their drain |
+|hearing |the stream the summon forks; a question lands as `!!! Question (<seat>)` in the doc plus one msg on the summoner's stream; the summoner's ear wakes on it |both |questions living only in a host file |
+|resume |the next instance oms the same card and doc (#/save-points); where the harness keeps the session, the cap resumes it |both |cold respawns |
+|the return |`lares spirit handback`: the record lands, the edge closes, the lane frees, a msg joins the summoner's stream |summon road |final.md as the record |
+|code |the instance commits and pushes its own branch and hands the head to the wave; the wave lands it green and raises the house |swarm |direct pushes racing the wave |
+|the place |the launch cap (`claude-cli`, `codex-cli`) runs inside the forge container; breath reads into the edge record (rollout bytes, quiet never kills) |swarm |a host supervisor, pid files, /tmp locks, done markers |
+|the end |`lares spirit otakiage` at kairos: the doc's held scratch, the bench, the lane, one ash line |summon road |scratch residue waiting on an age |
+
+''One summon, read whole:'' a hand or a coordinator writes the work doc → `lares spirit mandate <pet>#<n>` pins its `#/the-work` → `lares spirit summon <pet>#<n> mandate=<uri>@<hash> --cap codex-cli` claims a lane, lands the edge, forks the stream, starts the instance in the forge with the one line → the instance oms, works, lands save points in its doc, pushes its head to the wave → `lares spirit handback` closes the edge → at kairos, `otakiage`.
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/the-cluster`>>
 
 !! The cluster ~ code-design memes beside this root
@@ -202,5 +226,5 @@ This root names the circle; its code designs stand beside it, each one a meme of
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;W1QylaGDrWBWozHIgW_KuNJzt204MlTEfAVN6XrBc_g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7AOfquigpnqhHY45JeV56w39QAlRvUE0L_ubmd4E0Cs`>>
 <<^ code=`&#x0004;` to=`?`>>
