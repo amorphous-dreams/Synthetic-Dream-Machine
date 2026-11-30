@@ -25,6 +25,8 @@
  *       the realm's `.git`; a second heal changes nothing
  *   S1  stage/ joins the watched planes (RULED floor 4 (b)), and the wake names every stage edit made on disk since the last
  *       sitting, each title with its pool commit or "uncommitted"
+ *   W2g THE COOKIE LEAVES THE TREE AS IT STOOD: an empty dot-folder, so a checkout's `git status` reads clean during the window
+ *       and after a killed life; the arm clears each cookie an earlier life left past its window
  *   C   control: the house's ignore list already keeps a pool's `.git/` out of every scan
  */
 import { describe, test, expect, beforeAll, beforeEach, afterEach, vi } from "vitest";
@@ -206,6 +208,36 @@ describe("W2c — dead inotify degrades to a named state, never a poll loop", ()
     await host.down("down");
     expect(order).toEqual(["catch-up", "catch-up", "seam"]);
     expect(interval).not.toHaveBeenCalled();
+  });
+});
+
+describe("W2g — the cookie leaves a checkout's tree as it stood", () => {
+  test("during the window and after a killed life alike, `git status` in the watched tree reads clean; a live backend echoes the cookie", async () => {
+    initPool();
+    put("bags/lares/a.tid", tid("a")); git("add", "-A"); git("commit", "-q", "-m", "the checkout");
+    const bags = join(pool, "bags");
+    // A backend that never echoes: the window stays open while git reads the tree.
+    const silent = Object.assign(new EventEmitter(), { close() {} }) as unknown as import("node:fs").FSWatcher;
+    const probe = wc.cookieSelfTest(bags, silent, 300);
+    await settle(50);
+    expect(git("status", "--porcelain")).toBe("");
+    expect(await probe).toBe(false);
+    expect(git("status", "--porcelain")).toBe("");
+    const real = (await import("node:fs")).watch(bags, { recursive: true });
+    try {
+      const live = await wc.cookieSelfTest(bags, real);
+      if (live) expect(git("status", "--porcelain")).toBe("");   // a backend with no inotify names itself in W2c
+    } finally { real.close(); }
+  });
+  test("the arm clears every cookie an earlier life left past its window (a file or a folder), and keeps one still inside its window", () => {
+    const old = Date.now() - 60_000;
+    put(`bags/${wc.COOKIE_PREFIX}7-${old}`, "cookie");
+    mkdirSync(join(pool, "bags", `${wc.COOKIE_PREFIX}8-${old}`));
+    const fresh = `${wc.COOKIE_PREFIX}9-${Date.now()}`;
+    mkdirSync(join(pool, "bags", fresh));
+    expect(wc.clearStaleCookies(join(pool, "bags"))).toBe(2);
+    expect(existsSync(join(pool, "bags", `${wc.COOKIE_PREFIX}7-${old}`))).toBe(false);
+    expect(existsSync(join(pool, "bags", fresh))).toBe(true);
   });
 });
 

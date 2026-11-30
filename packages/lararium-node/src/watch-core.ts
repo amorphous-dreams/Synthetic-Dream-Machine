@@ -31,7 +31,7 @@
  * Meme: lar:///ha.ka.ba/kahua/memory/project/face-pools
  */
 
-import { watch as fsWatch, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, type FSWatcher, type WatchListener } from "node:fs";
+import { watch as fsWatch, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, type FSWatcher, type WatchListener } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { isAbsolute, join, sep } from "node:path";
 import { FACE_PLANES, facePlaneOf, facePlaneSiteDir, POOL_EXCLUDE_OPEN, REALM_EXCLUDE_LINES, WORKSPACE_EXCLUDE_LINES, TEMP_LAYER_DIR, houseExcludeLines, houseIgnored, siteFileToTitle, withExcludeBlock } from "./bag-paths.js";
@@ -111,13 +111,17 @@ export function isWatchNoise(rel: string): boolean {
 
 /** The window a live backend echoes our own cookie write within. */
 export const COOKIE_WINDOW_MS = 2_000;
+/** Every cookie's name opens with this; the arm clears one an earlier life left past its window. */
+export const COOKIE_PREFIX = ".lares-watch-cookie-";
 
 /**
- * THE COOKIE (Watchman's discipline): write a dotfile under `dir` and await the watcher's own event for it. A live backend
- * echoes it; a dead one (WSL2 `/mnt`, an unsupported filesystem) never does. The cookie leaves at once either way.
+ * THE COOKIE (Watchman's discipline): make an empty dot-folder under `dir` and await the watcher's own event for it. A live
+ * backend echoes it; a dead one (WSL2 `/mnt`, an unsupported filesystem) never does. The cookie leaves at once either way.
+ * AN EMPTY FOLDER LEAVES THE TREE AS IT STOOD: git tracks files alone, so a checkout's `git status` reads clean during the
+ * window and after a killed life alike, where a cookie FILE read as an untracked path in the tracked tree.
  */
 export function cookieSelfTest(dir: string, watcher: FSWatcher, windowMs: number = COOKIE_WINDOW_MS): Promise<boolean> {
-  const cookieName = `.lares-watch-cookie-${process.pid}-${Date.now()}`;
+  const cookieName = `${COOKIE_PREFIX}${process.pid}-${Date.now()}`;
   const cookiePath = join(dir, cookieName);
   return new Promise<boolean>((resolve) => {
     let settled = false;
@@ -126,15 +130,33 @@ export function cookieSelfTest(dir: string, watcher: FSWatcher, windowMs: number
       settled = true;
       watcher.off("change", onChange);
       clearTimeout(timeout);
-      try { rmSync(cookiePath, { force: true }); } catch { /* best effort */ }
+      try { rmSync(cookiePath, { recursive: true, force: true }); } catch { /* best effort; clearStaleCookies takes it at the next arm */ }
       resolve(live);
     };
     const onChange = (_e: string, fn: string | Buffer | null): void => { if (fn && fn.toString().includes(cookieName)) finish(true); };
     watcher.on("change", onChange);
     // LIVENESS: a dead backend never echoes the cookie; the window ends the one test, and nothing repeats it.
     const timeout = setTimeout(() => finish(false), windowMs);
-    try { writeFileSync(cookiePath, "cookie"); } catch { finish(false); }
+    try { mkdirSync(cookiePath); } catch { finish(false); }
   });
+}
+
+/**
+ * THE ARM CLEARS WHAT AN EARLIER LIFE LEFT: a vessel killed inside a cookie's window leaves that cookie at the watched root (a
+ * file, from the lives before the empty folder, or a folder). Each one past its window leaves here; a cookie still inside its
+ * window belongs to a live test and stays. Answers how many left.
+ */
+export function clearStaleCookies(dir: string, now: number = Date.now(), windowMs: number = COOKIE_WINDOW_MS): number {
+  let names: string[];
+  try { names = readdirSync(dir); } catch { return 0; }
+  let cleared = 0;
+  for (const name of names) {
+    if (!name.startsWith(COOKIE_PREFIX)) continue;
+    const at = Number(name.slice(name.lastIndexOf("-") + 1));
+    if (Number.isFinite(at) && now - at < windowMs) continue;
+    try { rmSync(join(dir, name), { recursive: true, force: true }); cleared++; } catch { /* stays for the next arm */ }
+  }
+  return cleared;
 }
 
 // ── the pool's git history ─────────────────────────────────────────────────────────────────────────────────────
@@ -526,6 +548,8 @@ function armSeat(o: SeatOptions): FacePoolWatch {
     let live = false;
     try {
       mkdirSync(o.root, { recursive: true });
+      const stale = clearStaleCookies(o.root);
+      if (stale > 0) log(`cleared ${stale} watch cookie(s) an earlier life left under ${o.root}`);
       watcher = (o.watch ?? ((d, w, l) => fsWatch(d, w, l)))(o.root, { recursive: true }, onEvent);
       watcher.on("error", (e) => { if (now() !== "down") { state = "inotify-dead"; log(`inotify-dead: the watch over ${o.root} failed (${e.message}); no poll stands, and the seam reads the whole pool once`); } });
       live = await (o.cookie ?? cookieSelfTest)(o.root, watcher);
