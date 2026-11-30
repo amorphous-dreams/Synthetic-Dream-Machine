@@ -283,7 +283,7 @@ export class KeyedCoalesceGate<K> implements ProjectionGate {
 
 export interface KeyedReconcileGateOptions<K> {
   /** Reconcile the live source for `key` against the sink, reading the state that stands when it runs. */
-  readonly reconcile: (key: K) => void | Promise<void>;
+  readonly reconcile: (key: K, signal: AbortSignal) => void | Promise<void>;
   /** The host-task yield between reconciles; defaults to `yieldToHost`. */
   readonly yieldFn?: () => Promise<void>;
   /** A reconcile that threw (with its key), or a host yield that rejected (no key). Default: `console.error`. */
@@ -318,7 +318,7 @@ interface ReconcileRecord {
 export class KeyedReconcileGate<K> {
   private readonly records = new Map<K, ReconcileRecord>();
   private readonly queue: K[] = [];
-  private readonly reconcile: (key: K) => void | Promise<void>;
+  private readonly reconcile: (key: K, signal: AbortSignal) => void | Promise<void>;
   private readonly yieldFn: () => Promise<void>;
   private readonly onError: (error: unknown, key: K | undefined) => void;
   /** True from the moment a drain is scheduled until it finds the queue empty. */
@@ -328,6 +328,11 @@ export class KeyedReconcileGate<K> {
   private stopped = false;
   private idleWaiters: Array<() => void> = [];
   private settleWaiters: Array<() => void> = [];
+  /** Told at `settle()`: each running reconcile receives its signal, and the drain stops awaiting one that never ends by it. */
+  private readonly cancel = new AbortController();
+  private readonly cancelled = new Promise<void>((resolve) => this.cancel.signal.addEventListener("abort", () => resolve(), { once: true }));
+  /** Keys whose running reconcile the cancellation told and the drain left behind (it had not ended by the signal). */
+  private abandoned: K[] = [];
 
   constructor(options: KeyedReconcileGateOptions<K>) {
     this.reconcile = options.reconcile;
@@ -361,16 +366,22 @@ export class KeyedReconcileGate<K> {
     return [...this.records.keys()];
   }
 
-  /** Stop admission, drop queued observations, and wait for the running reconcile to complete. */
-  settle(): Promise<void> {
+  /**
+   * Stop admission, drop queued observations, and tell the running reconcile to end (its `signal` aborts). The wait rests on
+   * that telling and on no timer: a reconcile that ends by the signal ends the wait; one that never observes it (the joint:
+   * it sits at an await the signal cannot reach) is left behind and named in the answer, its work still unwinding unobserved.
+   * Answers the keys left behind (empty where every reconcile ended itself).
+   */
+  settle(): Promise<K[]> {
     this.stopped = true;
+    this.cancel.abort();
     this.queue.length = 0;
     for (const [key, record] of this.records) {
       if (record.running) record.dirty = false;
       else this.records.delete(key);
     }
-    if (!this.reconciling) return Promise.resolve();
-    return new Promise((resolve) => this.settleWaiters.push(resolve));
+    if (!this.reconciling) return Promise.resolve([]);
+    return new Promise((resolve) => this.settleWaiters.push(() => resolve(this.abandoned)));
   }
 
   private report(error: unknown, key: K | undefined): void {
@@ -388,7 +399,16 @@ export class KeyedReconcileGate<K> {
         record.running = true;
         this.reconciling = true;
         try {
-          await this.reconcile(key);
+          const run = Promise.resolve().then(() => this.reconcile(key, this.cancel.signal));
+          let ended = false;
+          run.then(() => { ended = true; }, () => { ended = true; });
+          await Promise.race([run, this.cancelled]);
+          // Told: a reconcile that observes the signal gets one host turn to end by it; a clock decides nothing here.
+          if (!ended) await Promise.race([run.catch(() => undefined), yieldToHost()]);
+          if (!ended) {
+            this.abandoned.push(key);
+            run.catch((error) => this.report(error, key));
+          }
         } catch (error) {
           this.report(error, key);
         }

@@ -229,15 +229,15 @@ describe("W2g — the cookie leaves a checkout's tree as it stood", () => {
       if (live) expect(git("status", "--porcelain")).toBe("");   // a backend with no inotify names itself in W2c
     } finally { real.close(); }
   });
-  test("the arm clears every cookie an earlier life left past its window (a file or a folder), and keeps one still inside its window", () => {
+  test("the arm clears every cookie another life left (a file or a folder, whatever its age), and keeps one carrying this life's nonce", () => {
     const old = Date.now() - 60_000;
-    put(`bags/${wc.COOKIE_PREFIX}7-${old}`, "cookie");
-    mkdirSync(join(pool, "bags", `${wc.COOKIE_PREFIX}8-${old}`));
-    const fresh = `${wc.COOKIE_PREFIX}9-${Date.now()}`;
-    mkdirSync(join(pool, "bags", fresh));
+    put(`bags/${wc.COOKIE_PREFIX}aaaa1111-${old}`, "cookie");
+    mkdirSync(join(pool, "bags", `${wc.COOKIE_PREFIX}bbbb2222-${Date.now()}`));   // another life's, a fresh stamp: the name decides, no age
+    const own = `${wc.COOKIE_PREFIX}${wc.COOKIE_BOOT_NONCE}-1`;
+    mkdirSync(join(pool, "bags", own));
     expect(wc.clearStaleCookies(join(pool, "bags"))).toBe(2);
-    expect(existsSync(join(pool, "bags", `${wc.COOKIE_PREFIX}7-${old}`))).toBe(false);
-    expect(existsSync(join(pool, "bags", fresh))).toBe(true);
+    expect(existsSync(join(pool, "bags", `${wc.COOKIE_PREFIX}aaaa1111-${old}`))).toBe(false);
+    expect(existsSync(join(pool, "bags", own))).toBe(true);
   });
 });
 

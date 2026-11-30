@@ -81,10 +81,19 @@ describe("the shore's flush", () => {
     const waiting = stand([HANGS], async (uri) => { await held; return renders(uri); });
     const owed = await shoreFlush(waiting, 100);
     expect(owed.drained).toBe(false);
-    expect(owed.unwritten).toEqual([{ state: "pending", uri: HANGS, bagId: BAG, why: "the queue still owed it when the 100ms wait ended" }]);
+    expect(owed.unwritten).toEqual([{ state: "pending", uri: HANGS, bagId: BAG, why: expect.stringMatching(/^the queue made no progress across the last 100ms \(waited \d+ms\) and still owed it$/) }]);
     release();
     await waiting.idle();
     await waiting.stop();
+  });
+
+  test("S1b — a queue that keeps advancing outlasts one window: the wait ends on drained, never on the clock", async () => {
+    const uris = [LANDS, RETRIES, FAILS].map((u) => `${u}-adv`);
+    const projector = stand(uris, async (uri) => { await new Promise((r) => setTimeout(r, 80)); return renders(uri); });
+    const flushed = await shoreFlush(projector, 100);
+    expect(flushed.drained).toBe(true);
+    expect(flushed.unwrittenCount).toBe(0);
+    await projector.stop();
   });
 
   test("S2 — the flush rides the shore verb as its own op", async () => {

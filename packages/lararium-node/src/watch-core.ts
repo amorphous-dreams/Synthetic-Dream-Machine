@@ -33,6 +33,7 @@
 
 import { watch as fsWatch, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, type FSWatcher, type WatchListener } from "node:fs";
 import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { isAbsolute, join, sep } from "node:path";
 import { FACE_PLANES, facePlaneOf, facePlaneSiteDir, POOL_EXCLUDE_OPEN, REALM_EXCLUDE_LINES, WORKSPACE_EXCLUDE_LINES, TEMP_LAYER_DIR, houseExcludeLines, houseIgnored, siteFileToTitle, withExcludeBlock } from "./bag-paths.js";
 import { ensurePoolTree, poolTreeLine } from "./pool-tree.js";
@@ -111,8 +112,11 @@ export function isWatchNoise(rel: string): boolean {
 
 /** The window a live backend echoes our own cookie write within. */
 export const COOKIE_WINDOW_MS = 2_000;
-/** Every cookie's name opens with this; the arm clears one an earlier life left past its window. */
+/** Every cookie's name opens with this; the arm clears one an earlier life left. */
 export const COOKIE_PREFIX = ".lares-watch-cookie-";
+/** This life's identity, random at module load: each cookie this process makes carries it, so the arm tells its own from an earlier life's by name and never by age. */
+export const COOKIE_BOOT_NONCE = randomBytes(8).toString("hex");
+let cookieSeq = 0;
 
 /**
  * THE COOKIE (Watchman's discipline): make an empty dot-folder under `dir` and await the watcher's own event for it. A live
@@ -121,7 +125,7 @@ export const COOKIE_PREFIX = ".lares-watch-cookie-";
  * window and after a killed life alike, where a cookie FILE read as an untracked path in the tracked tree.
  */
 export function cookieSelfTest(dir: string, watcher: FSWatcher, windowMs: number = COOKIE_WINDOW_MS): Promise<boolean> {
-  const cookieName = `${COOKIE_PREFIX}${process.pid}-${Date.now()}`;
+  const cookieName = `${COOKIE_PREFIX}${COOKIE_BOOT_NONCE}-${++cookieSeq}`;
   const cookiePath = join(dir, cookieName);
   return new Promise<boolean>((resolve) => {
     let settled = false;
@@ -143,17 +147,17 @@ export function cookieSelfTest(dir: string, watcher: FSWatcher, windowMs: number
 
 /**
  * THE ARM CLEARS WHAT AN EARLIER LIFE LEFT: a vessel killed inside a cookie's window leaves that cookie at the watched root (a
- * file, from the lives before the empty folder, or a folder). Each one past its window leaves here; a cookie still inside its
- * window belongs to a live test and stays. Answers how many left.
+ * file, from the lives before the empty folder, or a folder). Each cookie names the life that made it (`COOKIE_BOOT_NONCE`):
+ * one carrying another life's nonce leaves here, and one carrying this life's nonce belongs to a live test and stays. No clock
+ * reads the name; a clock an attacker moves cannot save or condemn a cookie. Answers how many left.
  */
-export function clearStaleCookies(dir: string, now: number = Date.now(), windowMs: number = COOKIE_WINDOW_MS): number {
+export function clearStaleCookies(dir: string, nonce: string = COOKIE_BOOT_NONCE): number {
   let names: string[];
   try { names = readdirSync(dir); } catch { return 0; }
   let cleared = 0;
   for (const name of names) {
     if (!name.startsWith(COOKIE_PREFIX)) continue;
-    const at = Number(name.slice(name.lastIndexOf("-") + 1));
-    if (Number.isFinite(at) && now - at < windowMs) continue;
+    if (name.startsWith(`${COOKIE_PREFIX}${nonce}-`)) continue;
     try { rmSync(join(dir, name), { recursive: true, force: true }); cleared++; } catch { /* stays for the next arm */ }
   }
   return cleared;

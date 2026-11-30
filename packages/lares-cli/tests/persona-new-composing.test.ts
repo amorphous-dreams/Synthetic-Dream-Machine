@@ -86,4 +86,14 @@ describe("a vessel that recomposes", () => {
     expect(await vesselStanding(undefined, 150)).toEqual({ reading: "silent" });
     await vi.waitFor(() => expect(closedByCaller).toBeGreaterThan(0));
   });
+
+  test("a breath that keeps moving holds the wait open past each window, and one that stands still reads silent", async () => {
+    await listen(() => { /* accepts and answers nothing */ });
+    const rec = (progress: number) => [{ wikiUri: "lar:///a.b.c", state: "mounting", phase: "load", progress, cpuUsec: 0 }] as never;
+    let reads = 0;
+    const moving = () => rec(reads++ < 3 ? reads : 3);   // baseline + two windows move; the third window reads the same progress
+    expect(await vesselStanding(undefined, 60, moving)).toEqual({ reading: "silent" });
+    expect(reads).toBeGreaterThanOrEqual(4);
+    expect(await vesselStanding(undefined, 60, () => null)).toEqual({ reading: "silent" });
+  });
 });

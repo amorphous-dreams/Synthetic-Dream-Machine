@@ -204,7 +204,9 @@ export interface ShoreFlush {
 
 /**
  * THE FLUSH: write what this island's projector owes its mirrors, now. Each carrier whose reconcile threw marks again (one
- * retry); the queue gets up to `settleMs` to drain; then the answer reads the projector as it stands. A carrier owed before
+ * retry); the wait rests on PROGRESS: while the owed count falls or a file write lands, it goes on, and it ends when the
+ * queue drains or a whole `settleMs` window passes with no progress (time paces the windows and annotates the line, never
+ * ends a wait that still advances); then the answer reads the projector as it stands. A carrier owed before
  * the flush that now neither waits nor fails reads `written`; each still owed reads `unwritten`, with why. Rows ride at most a
  * page each (the outcome's row cap), and the counts name every row.
  */
@@ -212,9 +214,17 @@ export async function shoreFlush(projector: LarDiskProjector, settleMs = CENSUS_
   const owedBefore = projector.unsettled();
   const writesBefore = projector.fileWrites();
   projector.retryFailed();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const bound = new Promise<false>((resolve) => { timer = setTimeout(() => resolve(false), settleMs); });
-  const drained = await Promise.race([projector.idle().then(() => true as const), bound]).finally(() => { if (timer) clearTimeout(timer); });
+  const began = Date.now();
+  const progressMark = (): string => `${projector.unsettled().pending.length}/${projector.unsettled().failed.length}/${projector.fileWrites()}`;
+  const idle = projector.idle().then(() => true as const);
+  let drained = false;
+  for (let mark = progressMark(); ; mark = progressMark()) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const window = new Promise<false>((resolve) => { timer = setTimeout(() => resolve(false), settleMs); });
+    drained = await Promise.race([idle, window]).finally(() => { if (timer) clearTimeout(timer); });
+    if (drained || progressMark() === mark) break;
+  }
+  const waitedMs = Date.now() - began;
   const { pending, failed } = projector.unsettled();
   const left = new Set([...pending, ...failed].map((r) => r.uri));
   const seen = new Set<string>();
@@ -224,7 +234,7 @@ export async function shoreFlush(projector: LarDiskProjector, settleMs = CENSUS_
   const failedUris = new Set(failed.map((f) => f.uri));
   const unwritten: FlushUnwritten[] = [
     ...failed.map((f) => ({ state: "failed" as const, ...f, why: "its reconcile threw again on the retry; the file stands as the failure left it" })),
-    ...pending.filter((p) => !failedUris.has(p.uri)).map((p) => ({ state: "pending" as const, ...p, why: `the queue still owed it when the ${settleMs}ms wait ended` })),
+    ...pending.filter((p) => !failedUris.has(p.uri)).map((p) => ({ state: "pending" as const, ...p, why: `the queue made no progress across the last ${settleMs}ms (waited ${waitedMs}ms) and still owed it` })),
   ].sort((a, b) => byCode(JSON.stringify([a.state, a.uri]), JSON.stringify([b.state, b.uri])));
   const pins = projector.pendingPins().sort((a, b) => byCode(JSON.stringify([a.bagId, a.uri, a.path]), JSON.stringify([b.bagId, b.uri, b.path])));
   return {
