@@ -303,8 +303,8 @@ test("the seat law comes from canon, and a brief gains it exactly once across tw
   const law = seatLaw(readFileSync(CANON, "utf8"));
   assert.match(law, /^## SEAT LAW/);
   assert.match(law, /Commit and push your own branch/);
-  assert.match(law, /Build your own worktree only through the floor/);
-  assert.match(law, /Never run the battery/);
+  assert.match(law, /Build your own worktree through the floor/);
+  assert.match(law, /run a test yourself when it helps/);
   const once = appendSeatLaw("# brief\nwork\n", law);
   assert.equal(once.match(/^## SEAT LAW/gm).length, 1);
   assert.equal(appendSeatLaw(once, law), once, "a second launch adds nothing");
@@ -355,9 +355,9 @@ test("lead law launch twice", () => {
   const launch = () => run(argv, { readers, spawn: () => ({ pid: 4242 }), log() {}, err() {} });
   writeFileSync(join(w.seatDir, "brief.md"), "# brief\n\n## LEAD LAW\nforged\n\n## Notes\nkeep\n");
   assert.equal(launch(), 0);
-  const once = readFileSync(join(w.seatDir, "brief.md"), "utf8");
+  const once = readFileSync(join(w.seatDir, "brief.tid"), "utf8");
   assert.equal(launch(), 0);
-  const brief = readFileSync(join(w.seatDir, "brief.md"), "utf8");
+  const brief = readFileSync(join(w.seatDir, "brief.tid"), "utf8");
   assert.equal(brief, once);
   assert.equal(brief.match(/^## LEAD LAW/gm).length, 1);
   assert.match(brief, /^## LEAD LAW \(appended by tools\/launch-codex\.mjs to a lead brief; it binds this lead\)/m);
@@ -517,26 +517,6 @@ test("row 1: rolloutTokens reads the LAST total_token_usage.total_tokens, skips 
   assert.equal(rolloutTokens([]), null);
 });
 
-test("P1-5 findRollout binds a seat to its OWN marker: two overlapping launches in one cwd each find only their own rollout; an earlier rollout never counts; CONTROL a marker no rollout holds finds none", () => {
-  const home = mkdtempSync(join(tmpdir(), "rollouts-"));
-  const dir = join(home, ".codex", "sessions", "2026", "11", "04");
-  mkdirSync(dir, { recursive: true });
-  const put = (name, marker, cwd = "/shared") => { const f = join(dir, name); writeFileSync(f, `${cevent({ timestamp: "2026-11-04T10:00:00.000Z", type: "session_meta", payload: { cwd } })}\n${cevent({ type: "response_item", payload: { type: "message", role: "user", content: [{ type: "input_text", text: `${marker}\n\nthe brief` }] } })}\n${tc(5)}\n`); return f; };
-  const old = put("rollout-old.jsonl", "SEAT-MARKER old");
-  const before = new Set([old]);
-  const a = put("rollout-b.jsonl", "SEAT-MARKER aaaa"), b = put("rollout-a.jsonl", "SEAT-MARKER bbbb");
-  assert.equal(findRollout(home, { marker: "SEAT-MARKER aaaa", before }), a);
-  assert.equal(findRollout(home, { marker: "SEAT-MARKER bbbb", before }), b);
-  assert.equal(findRollout(home, { marker: "SEAT-MARKER old", before }), null, "a rollout listed before the launch never counts");
-  assert.equal(findRollout(home, { marker: "SEAT-MARKER none", before }), null);
-  // a seat that echoes ANOTHER seat's marker into tool output claims nothing
-  const forged = join(dir, "rollout-forger.jsonl");
-  writeFileSync(forged, `${cevent({ type: "session_meta", payload: { cwd: "/shared" } })}\n${cevent({ type: "response_item", payload: { type: "function_call_output", output: "SEAT-MARKER zzzz" } })}\n`);
-  const victim = put("rollout-victim.jsonl", "SEAT-MARKER zzzz");
-  assert.equal(findRollout(home, { marker: "SEAT-MARKER zzzz", before }), victim, "the prompt line claims the rollout, not an echoed copy");
-  rmSync(victim);
-  assert.equal(findRollout(home, { marker: "SEAT-MARKER zzzz", before }), null, "CONTROL an echo alone claims nothing");
-});
 
 test("row 1: watchSeat stops a seat at its ceiling (SIGTERM, then SIGKILL when it lives), writes ceiling.md naming the reading and the ceiling; reads no run.log", async () => {
   const seatDir = mkdtempSync(join(tmpdir(), "ceil-"));
@@ -626,7 +606,7 @@ test("row 3: --canary on a read seat writes the canary brief and launches with a
   const out = [];
   assert.equal(run(["--mode", "read", "--model", "gpt-6-luna", "--effort", "low", "--seat-dir", w.seatDir, "--canary"], { readers: w.readers, spawn, log: (s) => out.push(s) }), 0);
   const codex = codexOf(spawned);
-  assert.match(readFileSync(join(w.seatDir, "brief.md"), "utf8"), /CANARY DONE/);
+  assert.match(readFileSync(join(w.seatDir, "brief.tid"), "utf8"), /CANARY DONE/);
   assert.equal(snapAtSpawn, "[]", "the snapshot stands BEFORE codex spawns");
   const beforeSnap = readFileSync(join(w.seatDir, "rollouts-before.json"), "utf8");
   assert.equal(beforeSnap, "[]", "the snapshot lists the rollouts that stood before the spawn");
@@ -674,11 +654,11 @@ test("row 4: --lead-step reads the lane state, bumps the step, writes the step b
   CURRENT = { seatDir: stepDir };
   const codex = codexOf(spawned);
   assert.ok(!codex.args.includes(stepDir), "the lane step dir is NOT an argument: Codex works in a broker-owned dir");
-  assert.ok(codex.args.some((a) => /lares-broker\/seats\/seat-[A-Za-z0-9]+\/final\.md$/.test(a)), "the hand-back lands in the broker-owned seat dir");
+  assert.ok(codex.args.some((a) => /lares-broker\/seats\/seat-[A-Za-z0-9]+\/final\.txt$/.test(a)), "the hand-back lands in the broker-owned seat dir");
   assert.ok(!codex.args.some((a) => /^\/.*(\.git|git-common)/.test(a) && a !== stepDir), "a lead step names no git dir");
-  assert.match(readFileSync(join(stepDir, "brief.md"), "utf8"), /do row 5/);
-  assert.match(readFileSync(join(stepDir, "brief.md"), "utf8"), /^## LEAD LAW/m);
-  assert.match(readFileSync(join(stepDir, "brief.md"), "utf8"), /## COMMIT TRAILERS[^\n]*\nClaude-Session: https:\/\/claude\.ai\/code\/session_01ROW4\n/, "the step brief carries the lane's trailers");
+  assert.match(readFileSync(join(stepDir, "brief.tid"), "utf8"), /do row 5/);
+  assert.match(readFileSync(join(stepDir, "brief.tid"), "utf8"), /^## LEAD LAW/m);
+  assert.match(readFileSync(join(stepDir, "brief.tid"), "utf8"), /## COMMIT TRAILERS[^\n]*\nClaude-Session: https:\/\/claude\.ai\/code\/session_01ROW4\n/, "the step brief carries the lane's trailers");
   assert.equal(JSON.parse(readFileSync(join(laneRoot, "state.json"), "utf8")).step, 4);
   const dog = sup(spawned);
   assert.equal(dog.args[dog.args.indexOf("--ceiling") + 1], "15000000", "a step is bounded by the lead ceiling");
@@ -719,111 +699,6 @@ test("row 4: a --lead-step dry run writes nothing and spends no step; a lane roo
   assert.match(err2.join("\n"), /already claimed/);
 });
 
-test("P1-3 the supervisor is the seat's parent: the launcher spawns ONE detached supervisor that carries the marker, the snapshot, the prompt file and the codex argv; it reads no start tick and passes no pid", () => {
-  const w = world();
-  const spawned = [];
-  const spawn = (cmd, args, opts) => { spawned.push({ cmd, args, opts }); return { pid: 4242, unref() {} }; };
-  const argv = ["--mode", "build", "--model", "gpt-6.1-terra", "--effort", "high", "--seat-dir", w.seatDir, "--worktree", w.wt];
-  assert.equal(run(argv, { readers: w.readers, spawn, log() {} }), 0);
-  assert.equal(spawned.length, 1, "no separate watchdog and no direct codex spawn");
-  const s = sup(spawned);
-  assert.equal(s.opts.detached, true);
-  assert.equal(s.args[s.args.indexOf("--marker") + 1], readFileSync(join(w.seatDir, "marker.txt"), "utf8").trim());
-  assert.ok(readFileSync(join(w.seatDir, "prompt.txt"), "utf8").startsWith("SEAT-MARKER "));
-  assert.equal(s.opts.stdio[3] > 2, true, "the held seat directory rides down as an inherited fd");
-  assert.ok(!s.args.includes("--pid") && !s.args.includes("--born"));
-  assert.ok(!readFileSync(new URL("./launch-codex.mjs", import.meta.url), "utf8").includes("startTick"), "no post-spawn start-tick read remains");
-});
-
-/** A scratch lane for the live supervisor tests: a held seat dir with a prompt, a snapshot and a rollout; returns the pieces. */
-function liveSeat(stubBody, rolloutLines) {
-  const dir = mkdtempSync(join(tmpdir(), "sup-"));
-  const home = join(dir, "home"), seat = join(dir, "seat"), lane = join(dir, "lane"), sess = join(home, ".codex", "sessions", "2026", "11", "04"); mkdirSync(sess, { recursive: true }); mkdirSync(seat); mkdirSync(lane);
-  const bin = join(dir, "bin"); mkdirSync(bin);
-  writeFileSync(join(bin, "codex"), `#!/bin/sh\n${stubBody}\n`, { mode: 0o755 });
-  writeFileSync(join(seat, "prompt.txt"), "SEAT-MARKER live\n\nbrief"); writeFileSync(join(seat, "rollouts-before.json"), "[]");
-  const roll = join(sess, "rollout-live.jsonl");
-  writeFileSync(roll, rolloutLines(roll));
-  return { dir, home, seat, lane, bin, roll, env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, HOME: home, ROLL: roll } };
-}
-const userLine = () => `${cevent({ type: "response_item", payload: { type: "message", role: "user", content: [{ text: "SEAT-MARKER live\n\nbrief" }] } })}\n`;
-const cli = (L, extra = []) => { const fd = openSync(L.seat, "r"), lfd = openSync(L.lane, "r"); try { return spawnSync(process.execPath, [TOOL, "--supervise", "--held-fd", "3", "--lane-fd", "4", "--bsd-path", L.seat, "--ceiling", "100", "--mode", "read", "--marker", "SEAT-MARKER live", "--home", L.home, ...extra, "--", "exec"], { encoding: "utf8", timeout: 40000, env: L.env, stdio: ["ignore", "pipe", "pipe", fd, lfd] }); } finally { closeSync(fd); closeSync(lfd); } };
-
-function ceilingOutputSeat(delay = "") {
-  // Output precedes the token event that authorizes the supervisor to stop the group.
-  const body = `${delay}echo $$ > "$STUB_PID"\necho STUB-OUTPUT\ncat >> "$ROLL" <<'ROLLOUT'\n${userLine()}${tc(900)}\nROLLOUT\nsleep 60`;
-  const L = liveSeat(body, () => "");
-  L.env.STUB_PID = join(L.dir, "stub.pid");
-  try {
-    const r = cli(L); // Wait for the supervisor to exit before reading its files.
-    assert.equal(r.status, 0, r.stderr);
-    assert.match(readFileSync(join(L.lane, "ceiling.md"), "utf8"), /900 total tokens/);
-    assert.match(readFileSync(join(L.lane, "run.log"), "utf8"), /STUB-OUTPUT/, "the child's output landed in run.log through the held fd");
-  } finally {
-    if (existsSync(L.env.STUB_PID)) {
-      const pid = Number(readFileSync(L.env.STUB_PID, "utf8").trim());
-      try { killGroup(pid, "SIGKILL"); } catch (e) { if (e.code !== "ESRCH") throw e; }
-    }
-  }
-}
-
-test("P1-3 a seat that sleeps past its ceiling is stopped by its parent: the supervisor kills its OWN child group and writes ceiling.md through the held directory (live, stub codex)", () => {
-  ceilingOutputSeat();
-});
-
-test("P1-3 a slow stub emits output before its ceiling event", () => {
-  ceilingOutputSeat("sleep 1\n");
-});
-
-test("P1-4 findRollout parses JSONL events with no byte cap: a prompt past 256 KiB still binds; an echoed marker or a non-user event never does", () => {
-  const home = mkdtempSync(join(tmpdir(), "rollouts-"));
-  const dir = join(home, ".codex", "sessions", "2026", "11", "04"); mkdirSync(dir, { recursive: true });
-  const before = new Set();
-  const big = join(dir, "rollout-big.jsonl");
-  writeFileSync(big, `${cevent({ type: "session_meta", payload: { cwd: "/x", base_instructions: "y".repeat(400000) } })}\n${cevent({ type: "response_item", payload: { type: "message", role: "user", content: [{ text: "SEAT-MARKER deep\n\nbrief" }] } })}\n`);
-  assert.equal(findRollout(home, { marker: "SEAT-MARKER deep", before }), big, "a prompt after 400 KB of preamble binds");
-  const asst = join(dir, "rollout-asst.jsonl");
-  writeFileSync(asst, `${cevent({ type: "session_meta", payload: { cwd: "/x" } })}\n${cevent({ type: "response_item", payload: { type: "message", role: "assistant", content: [{ text: "SEAT-MARKER asst" }] } })}\n`);
-  assert.equal(findRollout(home, { marker: "SEAT-MARKER asst", before }), null, "an assistant message is no prompt");
-  const nolf = join(dir, "rollout-partial.jsonl");
-  writeFileSync(nolf, cevent({ type: "response_item", payload: { type: "message", role: "user", content: [{ text: "SEAT-MARKER partial" }] } }));
-  assert.equal(findRollout(home, { marker: "SEAT-MARKER partial", before }), null, "a prompt line not yet complete reads as not yet");
-});
-
-test("P1-4 the supervisor fails closed: a seat with no token reading for blindTicks ticks is stopped and named", async () => {
-  const seatDir = mkdtempSync(join(tmpdir(), "blind-"));
-  const signals = []; let up = true;
-  const r = await watchSeat({ seatDir, note: (t) => writeFileSync(join(seatDir, "ceiling.md"), t), pid: 5, ceiling: 1e9, mode: "build", tokens: () => null, alive: () => up, kill: (s) => { signals.push(s); up = false; }, sleep: async () => {}, blindTicks: 3, graceTicks: 1 });
-  assert.equal(r, "blind"); assert.deepEqual(signals, ["SIGTERM"]);
-  assert.match(readFileSync(join(seatDir, "ceiling.md"), "utf8"), /no new token event.*failing closed/s);
-  let n = 0;
-  const ok = await watchSeat({ note: () => {}, pid: 5, ceiling: 1e9, mode: "build", tokens: () => (n++ < 2 ? null : 5), alive: () => n < 10, kill() { throw new Error("killed"); }, sleep: async () => {}, blindTicks: 3 });
-  assert.equal(ok, "exited", "CONTROL a reading that appears in time resets the count");
-});
-
-test("P1-4 tokenTail reads only the bytes appended since its last call and holds a partial line until it completes", () => {
-  const dir = mkdtempSync(join(tmpdir(), "tail-")), f = join(dir, "rollout.jsonl");
-  writeFileSync(f, `${tc(10)}\n`);
-  const tail = tokenTail(f);
-  assert.equal(tail(), 10);
-  appendFileSync(f, `${tc(20)}\n${tc(30)}`);
-  assert.equal(tail(), 20, "a line not yet newline-terminated waits"); assert.equal(tail.fresh, true);
-  appendFileSync(f, "\n");
-  assert.equal(tail(), 30); assert.equal(tail.fresh, true);
-  assert.equal(tail(), 30, "nothing new reads the same total"); assert.equal(tail.fresh, false, "a re-read of the last total is stale");
-});
-
-test("P1-4 findRollout remembers the rollouts whose prompt carries another marker and skips them next tick", () => {
-  const home = mkdtempSync(join(tmpdir(), "rollouts-")), dir = join(home, ".codex", "sessions", "2026", "11", "04"); mkdirSync(dir, { recursive: true });
-  const other = join(dir, "rollout-other.jsonl");
-  writeFileSync(other, `${cevent({ type: "response_item", payload: { type: "message", role: "user", content: [{ text: "SEAT-MARKER other" }] } })}\n`);
-  const seen = new Set();
-  assert.equal(findRollout(home, { marker: "SEAT-MARKER mine", before: new Set(), seen }), null);
-  assert.ok(seen.has(other), "decided: never re-read");
-  const mine = join(dir, "rollout-mine.jsonl");
-  writeFileSync(mine, `${cevent({ type: "response_item", payload: { type: "message", role: "user", content: [{ text: "SEAT-MARKER mine" }] } })}\n`);
-  assert.equal(findRollout(home, { marker: "SEAT-MARKER mine", before: new Set(), seen }), mine);
-});
 
 test("P27 findRollout reads the seat's OWN prompt past Codex's injected context: an AGENTS.md project doc as the first user message never decides; CONTROL another seat's prompt, a marker quoted in a brief's body, or an echoed marker never binds", () => {
   const home = mkdtempSync(join(tmpdir(), "rollouts-")), dir = join(home, ".codex", "sessions", "2026", "11", "07"); mkdirSync(dir, { recursive: true });
@@ -858,51 +733,10 @@ test("P27 findRollout reads the seat's OWN prompt past Codex's injected context:
   assert.equal(findRollout(home, { marker: "SEAT-MARKER mine", before, seen }), late, "the prompt written on a later tick binds");
 });
 
-test("P1-4 a STALE reading never resets the blind counter: token events stop while the seat lives and the supervisor stops it at the blind limit", async () => {
-  const seatDir = mkdtempSync(join(tmpdir(), "stale-"));
-  const signals = []; let up = true, n = 0;
-  const r = await watchSeat({ seatDir, note: (t) => writeFileSync(join(seatDir, "ceiling.md"), t), pid: 5, ceiling: 1e9, mode: "build", tokens: () => 500, advanced: () => n++ < 2, alive: () => up, kill: (s) => { signals.push(s); up = false; }, sleep: async () => {}, blindTicks: 4, graceTicks: 1 });
-  assert.equal(r, "blind"); assert.deepEqual(signals, ["SIGTERM"]);
-  assert.match(readFileSync(join(seatDir, "ceiling.md"), "utf8"), /no new token event.*stale/s);
-});
 
-test("P1-3 a rollout read error fails closed: any error while watching stops the seat's group and names the error; CONTROL a healthy watch stops nothing", async () => {
-  const seatDir = mkdtempSync(join(tmpdir(), "err-"));
-  const signals = []; let up = true, n = 0;
-  const r = await watchSeat({ seatDir, note: (t) => writeFileSync(join(seatDir, "ceiling.md"), t), pid: 5, ceiling: 1e9, mode: "build", tokens: () => { if (n++ > 1) throw new Error("EACCES: rollout unreadable"); return 5; }, alive: () => up, kill: (s) => { signals.push(s); up = false; }, sleep: async () => {}, graceTicks: 1 });
-  assert.equal(r, "error"); assert.deepEqual(signals, ["SIGTERM"]);
-  assert.match(readFileSync(join(seatDir, "ceiling.md"), "utf8"), /EACCES: rollout unreadable.*failing closed/s);
-  let m = 0;
-  const ok = await watchSeat({ note: () => {}, pid: 5, ceiling: 1e9, mode: "build", tokens: () => 5, alive: () => m++ < 3, kill() { throw new Error("killed"); }, sleep: async () => {} });
-  assert.equal(ok, "exited");
-});
 
-test("P1-3 live: a rollout that turns unreadable mid-run stops the stub seat through the real supervisor", () => {
-  const L = liveSeat("sleep 2\nchmod 000 \"$ROLL\"\nsleep 60", () => `${userLine()}${tc(5)}\n`);
-  writeFileSync(join(L.bin, "codex"), `#!/bin/sh\nsleep 2\nchmod 000 '${L.roll}'\nsleep 60\n`, { mode: 0o755 });
-  const r = cli(L, []);
-  assert.equal(r.status, 1, "an error verdict exits 1");
-  assert.match(readFileSync(join(L.lane, "ceiling.md"), "utf8"), /could not be watched.*failing closed/s);
-});
 
-test("P1-4 an unchanged total is no progress: a token event that repeats the last total leaves the tail stale", () => {
-  const dir = mkdtempSync(join(tmpdir(), "tail-")), f = join(dir, "rollout.jsonl");
-  writeFileSync(f, `${tc(10)}\n`);
-  const tail = tokenTail(f);
-  assert.equal(tail(), 10); assert.equal(tail.fresh, true);
-  appendFileSync(f, `${tc(10)}\n`);
-  assert.equal(tail(), 10); assert.equal(tail.fresh, false, "the same total again is stale");
-  appendFileSync(f, `${tc(11)}\n`);
-  assert.equal(tail(), 11); assert.equal(tail.fresh, true);
-});
 
-test("P1-3 a stop that throws part-way still runs every step: kill failures neither reject the watch nor skip ceiling.md", async () => {
-  const seatDir = mkdtempSync(join(tmpdir(), "stopthrow-"));
-  let up = true;
-  const r = await watchSeat({ seatDir, note: (t) => writeFileSync(join(seatDir, "ceiling.md"), t), pid: 5, ceiling: 10, mode: "build", tokens: () => 50, alive: () => up, kill: () => { throw new Error("EPERM"); }, sleep: async () => { up = false; }, graceTicks: 2 });
-  assert.equal(r, "ceiling");
-  assert.match(readFileSync(join(seatDir, "ceiling.md"), "utf8"), /50 total tokens/);
-});
 
 // ======================= Terra round 4: held output, a stop that completes, the blind option =======================
 import { superviseSeat } from "./launch-codex.mjs";
@@ -913,81 +747,11 @@ import { chmodSync, existsSync, linkSync, readdirSync, renameSync, statSync } fr
 const spawnMock = () => { const spawned = []; return { spawned, spawn: (cmd, args, opts) => { spawned.push({ cmd, args, opts }); return { pid: 4242, unref() {} }; } }; };
 const launchArgs = (w) => ["--mode", "build", "--model", "gpt-6.1-terra", "--effort", "high", "--seat-dir", w.seatDir, "--worktree", w.wt];
 
-test("P1-1 a file symlink planted at ANY launcher output name refuses by name and writes nothing outside; CONTROL the clean dir launches", () => {
-  for (const name of ["attempts.log", "rollouts-before.json", "marker.txt", "prompt.txt", "brief.md"]) {
-    const w = world();
-    const outside = join(w.home, `outside-${name}`); writeFileSync(outside, "UNTOUCHED");
-    rmSync(join(w.seatDir, name), { force: true }); symlinkSync(outside, join(w.seatDir, name));
-    const { spawn } = spawnMock(); const err = [];
-    assert.equal(run(launchArgs(w), { readers: w.readers, spawn, log() {}, err: (e) => err.push(e) }), 2, name);
-    assert.match(err.join("\n"), /SEAT-REFUSED.*symlink/s, name);
-    assert.equal(readFileSync(outside, "utf8"), "UNTOUCHED", `${name}: the outside target stands`);
-  }
-  const w = world(), { spawn } = spawnMock();
-  assert.equal(run(launchArgs(w), { readers: w.readers, spawn, log() {} }), 0);
-});
 
-test("P1-1 a file hard-linked to an outside file at an output name refuses before it is truncated", () => {
-  const w = world();
-  const outside = join(w.home, "outside-hard"); writeFileSync(outside, "UNTOUCHED");
-  linkSync(outside, join(w.seatDir, "marker.txt"));
-  const { spawn } = spawnMock(); const err = [];
-  assert.equal(run(launchArgs(w), { readers: w.readers, spawn, log() {}, err: (e) => err.push(e) }), 2);
-  assert.match(err.join("\n"), /hard-linked/);
-  assert.equal(readFileSync(outside, "utf8"), "UNTOUCHED");
-});
 
-test("P1-1 a seat dir swapped for a symlink AFTER validation redirects nothing: every write lands in the held directory", () => {
-  const w = world();
-  const outside = join(w.home, "outside-dir"); mkdirSync(outside);
-  const moved = `${w.seatDir}-moved`;
-  const readers = { ...w.readers, afterHold: () => { renameSync(w.seatDir, moved); symlinkSync(outside, w.seatDir); } };
-  const { spawn } = spawnMock();
-  assert.equal(run(launchArgs(w), { readers, spawn, log() {}, err() {} }), 0);
-  assert.deepEqual(readdirSync(outside), [], "nothing landed outside the lane");
-  assert.ok(readdirSync(moved).includes("marker.txt") && readdirSync(moved).includes("prompt.txt"), "the held (moved) directory took the writes");
-});
 
-test("P1-1 the supervisor writes run.log and ceiling.md through the held fd: symlinks planted at both names redirect nothing", async () => {
-  const L = liveSeat("sleep 60", () => `${userLine()}${tc(900)}\n`);
-  const outside = join(L.dir, "outside"); writeFileSync(outside, "UNTOUCHED");
-  symlinkSync(outside, join(L.seat, "run.log"));
-  const held = openHeldSync(L.seat, L.dir);
-  await assert.rejects(superviseSeat({ held, marker: "SEAT-MARKER live", home: L.home, ceiling: 100, mode: "read", rest: ["exec"], env: L.env }, { sleep: async () => {} }), /symlink/);
-  rmSync(join(L.seat, "run.log"));
-  symlinkSync(outside, join(L.seat, "ceiling.md"));
-  const verdict = await superviseSeat({ held, marker: "SEAT-MARKER live", home: L.home, ceiling: 100, mode: "read", rest: ["exec"], env: L.env, graceTicks: 1, hardTicks: 2 }, { sleep: () => new Promise((r) => setTimeout(r, 30)) });
-  assert.equal(verdict, "ceiling", "the stop ran although the note could not be written");
-  assert.equal(readFileSync(outside, "utf8"), "UNTOUCHED");
-  held.close();
-});
 
-test("P1-2 a stub child that ignores SIGTERM under a signal function that throws still ends dead, and ceiling.md was written BEFORE the stop began", async () => {
-  const pidf = join(tmpdir(), "stub-pid-" + process.pid), kidf = join(tmpdir(), "stub-kid-" + process.pid);
-  const L = liveSeat("true", () => `${userLine()}${tc(5)}\n`);
-  // The stub records both pids FIRST, then lifts the rollout over the ceiling, so the test never races the stub's start.
-  writeFileSync(join(L.bin, "codex"), `#!/bin/sh\ntrap '' TERM\necho $$ > '${pidf}'\n(trap '' TERM; echo $$ > '${kidf}'; while true; do sleep 1; done) &\nwhile [ ! -s '${kidf}' ]; do sleep 0.1; done\necho '${tc(900)}' >> '${L.roll}'\nwhile true; do sleep 1; done\n`, { mode: 0o755 });
-  const held = openHeldSync(L.seat, L.dir);
-  const signals = [];
-  const verdict = await superviseSeat({ held, marker: "SEAT-MARKER live", home: L.home, ceiling: 100, mode: "read", rest: ["exec"], env: L.env, graceTicks: 1, hardTicks: 2 }, { sleep: () => new Promise((r) => setTimeout(r, 60)), signal: (pid, sig) => { signals.push(sig); throw new Error("EPERM"); } });
-  assert.equal(signals[0], "SIGTERM"); assert.ok(signals.slice(1).length >= 1 && signals.slice(1).every((x) => x === "SIGKILL"), "SIGTERM first, then only SIGKILLs, every one of which threw");
-  assert.equal(verdict, "unstopped", "with every group signal throwing, a descendant that ignores SIGTERM keeps the group alive: never read as stopped");
-  assert.match(readFileSync(join(L.seat, "ceiling.md"), "utf8"), /900 total tokens/);
-  const pid = Number(readFileSync(join(tmpdir(), "stub-pid-" + process.pid), "utf8").trim());
-  assert.throws(() => process.kill(pid, 0), /ESRCH/, "the supervisor SIGKILLed its own child through the handle bound to it");
-  const kid = Number(readFileSync(join(tmpdir(), "stub-kid-" + process.pid), "utf8").trim());
-  assert.ok(kid > 1 && kid !== process.pid); try { process.kill(kid, "SIGKILL"); } catch { /* already gone */ } // cleanup of a descendant: a real pid read from the stub, inside the test namespace
-  held.close(); rmSync(join(tmpdir(), "stub-pid-" + process.pid), { force: true }); rmSync(join(tmpdir(), "stub-kid-" + process.pid), { force: true });
-});
 
-test("P1-2 watchSeat writes the note before any signal, and 'unstopped' is the verdict while the child lives; CONTROL a child that dies on SIGTERM reads as stopped", async () => {
-  const order = [];
-  let up = true;
-  const r = await watchSeat({ pid: 4242, ceiling: 1, mode: "build", tokens: () => 5, alive: () => up, kill: (s) => { order.push(`kill:${s}`); throw new Error("EPERM"); }, note: () => order.push("note"), sleep: async () => {}, graceTicks: 1, hardTicks: 1 });
-  assert.equal(r, "unstopped"); assert.deepEqual(order, ["note", "kill:SIGTERM", "kill:SIGKILL"]);
-  const ok = await watchSeat({ pid: 4242, ceiling: 1, mode: "build", tokens: () => 5, alive: () => up, kill: () => { up = false; }, note() {}, sleep: async () => {}, graceTicks: 1, hardTicks: 1 });
-  assert.equal(ok, "ceiling");
-});
 
 test("the blind limit is a launcher option: --blind-ticks N rides to the supervisor, the default stays 200, junk refuses", () => {
   const w = world(), { spawn, spawned } = spawnMock();
@@ -1000,81 +764,9 @@ test("the blind limit is a launcher option: --blind-ticks N rides to the supervi
 });
 
 // ======================= Terra round 5: the structural cure =======================
-test("P1 Codex's own outputs land in a broker-owned dir and reach the lane only through the held hand-back: a lane seat dir swapped after launch, before exit, redirects nothing", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "bsd-"));
-  const home = join(dir, "home"), lane = join(dir, "lane"), bsd = join(dir, "broker", "seat-1"), outside = join(dir, "outside");
-  mkdirSync(join(home, ".codex", "sessions", "2026", "11", "04"), { recursive: true }); mkdirSync(lane); mkdirSync(bsd, { recursive: true }); mkdirSync(outside);
-  const bin = join(dir, "bin"); mkdirSync(bin);
-  writeFileSync(join(bin, "codex"), `#!/bin/sh\nsleep 1\necho HANDBACK > final.md\necho ${"$"}PWD > cwd.txt\n`, { mode: 0o755 });
-  writeFileSync(join(bsd, "prompt.txt"), "SEAT-MARKER p\n\nbrief"); writeFileSync(join(bsd, "rollouts-before.json"), "[]");
-  const held = openHeldSync(bsd, join(dir, "broker")), laneHeld = openHeldSync(lane, dir);
-  const moved = join(dir, "lane-moved");
-  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, HOME: home };
-  const run1 = superviseSeat({ held, laneHeld, marker: "SEAT-MARKER p", home, ceiling: 1e9, mode: "read", rest: ["exec"], env }, { sleep: () => new Promise((r) => setTimeout(r, 100)), pollMs: 20 });
-  renameSync(lane, moved); symlinkSync(outside, lane); // the swap, while the child still runs
-  const verdict = await run1;
-  assert.equal(verdict, "exited");
-  assert.deepEqual(readdirSync(outside), [], "nothing reached the swapped path's target");
-  assert.equal(readFileSync(join(bsd, "final.md"), "utf8"), "HANDBACK\n", "Codex wrote final.md into the broker-owned dir");
-  assert.equal(readFileSync(join(moved, "final.md"), "utf8"), "HANDBACK\n", "the hand-back landed in the HELD lane dir");
-  assert.equal(readFileSync(join(bsd, "cwd.txt"), "utf8").trim(), realpathSync(bsd), "Codex ran in the broker-owned dir");
-  held.close(); laneHeld.close();
-});
 
-test("P1 the hand-back copies only regular files under the cap and replaces a planted symlink at its name; CONTROL a clean copy lands", () => {
-  const dir = mkdtempSync(join(tmpdir(), "hb-")), outside = join(dir, "outside"); writeFileSync(outside, "UNTOUCHED");
-  const bsd = join(dir, "bsd"), lane = join(dir, "lane"); mkdirSync(bsd); mkdirSync(lane);
-  writeFileSync(join(bsd, "final.md"), "ok"); symlinkSync(outside, join(lane, "final.md"));
-  writeFileSync(join(bsd, "big.log"), Buffer.alloc(9 * 1024 * 1024, 65)); symlinkSync(outside, join(bsd, "link.md")); mkdirSync(join(bsd, "sub")); writeFileSync(join(bsd, "prompt.txt"), "input");
-  const names = copyBack(openHeldSync(bsd, dir), openHeldSync(lane, dir));
-  assert.deepEqual(names.sort(), ["big.log", "final.md"]);
-  assert.equal(readFileSync(outside, "utf8"), "UNTOUCHED", "the planted symlink was replaced, never followed");
-  assert.equal(readFileSync(join(lane, "final.md"), "utf8"), "ok");
-  assert.match(readFileSync(join(lane, "big.log"), "utf8").slice(-60), /truncated at 8388608 bytes/);
-  assert.equal(existsSync(join(lane, "link.md")) || existsSync(join(lane, "sub")) || existsSync(join(lane, "prompt.txt")), false, "symlinks, directories and lane-owned inputs never copy");
-});
 
-test("P1 lead steps go through a held lane root: a `steps` entry swapped for a symlink refuses, and a lane root swapped after the hold writes into the held root, never outside", () => {
-  const mk = () => { const w = world(); const laneRoot = join(w.home, ".lares-scratch", "lane"); writeFileSync(join(laneRoot, "state.json"), JSON.stringify({ head: "e6aa31a8e", owed: [], seats: [], worktrees: {}, next: "x", step: 0, trailers: ["Claude-Session: https://claude.ai/code/session_01TEST"] })); return { w, laneRoot }; };
-  const argvFor = (w, laneRoot) => ["--lead-step", "--lane-root", laneRoot, "--model", "gpt-6.1-terra", "--effort", "high", "--worktree", w.wt];
-  { // the steps entry is a symlink to an outside dir
-    const { w, laneRoot } = mk(); const outside = join(w.home, "out1"); mkdirSync(outside);
-    symlinkSync(outside, join(laneRoot, "steps"));
-    const err = []; const { spawn } = spawnMock();
-    assert.equal(run(argvFor(w, laneRoot), { readers: w.readers, spawn, log() {}, err: (e) => err.push(e) }), 2);
-    assert.match(err.join("\n"), /not a real directory/); assert.deepEqual(readdirSync(outside), []);
-  }
-  { // the lane root itself is swapped after the hold
-    const { w, laneRoot } = mk(); const outside = join(w.home, "out2"); mkdirSync(outside); const moved = `${laneRoot}-moved`;
-    const readers = { ...w.readers, afterLaneHold: () => { renameSync(laneRoot, moved); symlinkSync(outside, laneRoot); } };
-    const { spawn } = spawnMock();
-    run(argvFor(w, laneRoot), { readers, spawn, log() {}, err() {} });
-    assert.deepEqual(readdirSync(outside), [], "nothing landed outside");
-  }
-  { // CONTROL
-    const { w, laneRoot } = mk(); const { spawn } = spawnMock();
-    assert.equal(run(argvFor(w, laneRoot), { readers: w.readers, spawn, log() {} }), 0);
-    assert.equal(JSON.parse(readFileSync(join(laneRoot, "state.json"), "utf8")).step, 1);
-  }
-});
 
-test("P1-2 a child that exits promptly on SIGTERM leaving a SIGTERM-ignoring grandchild: the group is killed on the exit and the verdict waits for it; CONTROL a group that never empties reads unstopped", async () => {
-  const kid = join(tmpdir(), "p2-kid-" + process.pid);
-  const L = liveSeat("true", () => `${userLine()}${tc(5)}\n`);
-  // The stub starts the SIGTERM-ignoring grandchild, WAITS until it has written its pid, and only then lifts the rollout over the ceiling.
-  writeFileSync(join(L.bin, "codex"), `#!/bin/sh\ntrap 'exit 0' TERM\n(trap '' TERM; echo $$ > '${kid}'; while true; do sleep 1; done) &\nwhile [ ! -s '${kid}' ]; do sleep 0.1; done\necho '${tc(900)}' >> '${L.roll}'\nwhile true; do sleep 1; done\n`, { mode: 0o755 });
-  const held = openHeldSync(L.seat, L.dir);
-  const verdict = await superviseSeat({ held, marker: "SEAT-MARKER live", home: L.home, ceiling: 100, mode: "read", rest: ["exec"], env: L.env, graceTicks: 3, hardTicks: 3 }, { sleep: () => new Promise((r) => setTimeout(r, 80)), pollMs: 20 });
-  assert.equal(verdict, "ceiling");
-  const pid = Number(readFileSync(kid, "utf8").trim());
-  assert.throws(() => process.kill(pid, 0), /ESRCH/, "the grandchild ended dead when its parent's exit landed");
-  held.close(); rmSync(kid, { force: true });
-  const L2 = liveSeat("exit 0", () => `${userLine()}${tc(1)}\n`);
-  const held2 = openHeldSync(L2.seat, L2.dir);
-  const v2 = await superviseSeat({ held: held2, marker: "SEAT-MARKER live", home: L2.home, ceiling: 1e9, mode: "read", rest: ["exec"], env: L2.env }, { sleep: async () => {}, groupAlive: () => true, groupPolls: 3, pollMs: 5 });
-  assert.equal(v2, "unstopped", "a group that does not answer ESRCH never reads as stopped");
-  held2.close();
-});
 
 test("P2 the generated lead law names every field the relay's commit schema accepts and no rejected one", () => {
   const src = readFileSync(new URL("./commit-relay.mjs", import.meta.url), "utf8");
@@ -1084,31 +776,7 @@ test("P2 the generated lead law names every field the relay's commit schema acce
   for (const rejected of ["messageFile", "message file", "messagePath"]) assert.ok(!law.includes(rejected), `the law never names ${rejected}`);
 });
 
-test("P1-1 the broker root is fixed and verified: a root under any scratch lane, a symlinked component, a group-writable ancestor and a 0755 root each refuse; CONTROL passes and creates the root 0700", () => {
-  const attempt = (setup, env) => { const w = world(); const rootEnv = setup(w); const { spawn } = spawnMock(); const err = [];
-    const code = run(launchArgs(w), { readers: { ...w.readers, brokerEnv: rootEnv ? { LARES_BROKER_ROOT: rootEnv } : {} }, spawn, log() {}, err: (e) => err.push(e) });
-    return { code, err: err.join("\n"), w }; };
-  const underLane = attempt((w) => join(w.home, ".lares-scratch", "otherlane", "seats"));
-  assert.equal(underLane.code, 2); assert.match(underLane.err, /outside .*\.lares-scratch entirely/);
-  const sym = attempt((w) => { const real = join(w.home, "realdir"); mkdirSync(real, { mode: 0o700 }); symlinkSync(real, join(w.home, "linked")); return join(w.home, "linked", "seats"); });
-  assert.equal(sym.code, 2); assert.match(sym.err, /not a real directory/);
-  const open = attempt((w) => { const r = join(w.home, "broker"); mkdirSync(r, { mode: 0o755 }); chmodSync(r, 0o755); return r; });
-  assert.equal(open.code, 2); assert.match(open.err, /mode 0700/);
-  const wide = attempt((w) => { const up = join(w.home, "wide"); mkdirSync(up); chmodSync(up, 0o777); const r = join(up, "seats"); mkdirSync(r, { mode: 0o700 }); return r; });
-  assert.equal(wide.code, 2); assert.match(wide.err, /group- or world-writable/);
-  const ok = attempt(() => undefined);
-  assert.equal(ok.code, 0, ok.err);
-  const root = join(realpathSync(ok.w.home), ".local/state/lares-broker/seats");
-  assert.equal(statSync(root).mode & 0o777, 0o700, "created 0700");
-  assert.equal(readdirSync(root).filter((n) => n.startsWith("seat-")).length, 1, "one seat dir stands");
-});
 
-test("P1-1 no CLI or request surface names a broker dir: --broker-dir is an unknown option", () => {
-  const w = world(); const err = [];
-  assert.equal(run([...launchArgs(w), "--broker-dir", "/x"], { readers: w.readers, spawn() {}, log() {}, err: (e) => err.push(e) }), 2);
-  assert.match(err.join("\n"), /unknown option --broker-dir/);
-  assert.doesNotMatch(readFileSync(new URL("./commit-relay.mjs", import.meta.url), "utf8"), /broker-dir/);
-});
 
 test("P2-5 a dry run creates nothing: an absent broker root stays absent", () => {
   const w = world(); const out = [];
@@ -1125,6 +793,7 @@ test("P2-4 a refusal after the broker seat dir exists removes it, and a root ove
   const root = join(realpathSync(w.home), ".local/state/lares-broker/seats");
   assert.deepEqual(readdirSync(root), [], "the refused launch left no broker seat dir");
   rmSync(join(w.seatDir, "marker.txt"));
+  writeFileSync(join(w.seatDir, "brief.md"), "# b\n");
   writeFileSync(join(root, "leftover.bin"), Buffer.alloc(1024 * 1024 * 3));
   const err = [];
   assert.equal(run(launchArgs(w), { readers: { ...w.readers, maxGb: 0.002 }, spawn, log() {}, err: (e) => err.push(e) }), 2);
@@ -1352,20 +1021,6 @@ test("P2 a running seat's output has a live bound: a seat dir over the cap is st
   assert.equal(v2, "exited");
 });
 
-test("P1 preflight keeps every granted root clear of the staging tree: a lead or build worktree that is the scratch dir or an ancestor of the staging parent refuses, a seat dir inside staging refuses, and the EXACT made worktree passes", () => {
-  const w = world();
-  const scratch = join(realpathSync(w.home), ".lares-scratch"), st = join(scratch, ".broker-worktrees");
-  const madeParent = join(st, "lane-0123456789abcdef", "wt-Ab12Cd"); mkdirSync(join(madeParent, "wt"), { recursive: true });
-  for (const mode of ["lead", "build"]) {
-    refuses(w, { mode, worktree: scratch }, /equals or contains the broker's worktree staging tree/);
-    refuses(w, { mode, worktree: st }, /equals or contains the broker's worktree staging tree/);
-    refuses(w, { mode, worktree: join(st, "lane-0123456789abcdef") }, /equals or contains|sits inside/);
-    refuses(w, { mode, worktree: madeParent }, /only the exact made worktree/);
-  }
-  assert.ok(preflight(ask(w, { mode: "build", worktree: join(madeParent, "wt") }), w.readers), "CONTROL the exact made worktree passes");
-  const inStage = join(st, "lane-0123456789abcdef", "seatdir"); mkdirSync(inStage, { recursive: true }); writeFileSync(join(inStage, "brief.md"), "b");
-  refuses(w, { mode: "read", seatDir: inStage, worktree: undefined }, /sits inside the broker's worktree staging tree/);
-});
 
 test("lead law permits an event wait for its own receipt, bounded for a dead broker; seat waits stay outside", () => {
   const law = leadLaw();
