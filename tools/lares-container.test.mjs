@@ -2229,6 +2229,14 @@ test(`${name}: pulama-follows-the-house: the env file's LARES_PULAMA=1 names its
   assert.equal(named.status, 0, named.stderr);
   assert.match(named.calls, /pulama/);
 });
+test(`${name}: pulama-line-once: a LARES_HOUSE naming another house says the pūlama line at the verb that stands its vessel alone; CONTROL every other shim line (a read, a persona verb) carries no such line`, { skip }, async () => {
+  const read = await run(shim, ["vessel", "read"], { envFile: PULAMA_ENV, env: { LARES_HOUSE: "@HOUSE@-next", FAKE_RUNNING_ID: "cid" } });
+  assert.doesNotMatch(read.stderr, /names the pūlama of/);
+  const persona = await run(shim, ["persona", "list"], { envFile: PULAMA_ENV, env: { LARES_HOUSE: "@HOUSE@-next", FAKE_RUNNING_ID: "cid" } });
+  assert.doesNotMatch(persona.stderr, /names the pūlama of/);
+  const up = await run(shim, ["up"], { envFile: PULAMA_ENV, env: { LARES_HOUSE: "@HOUSE@-next", FAKE_IMAGE_ID: "sha256:abc123" } });
+  assert.equal((up.stderr.match(/names the pūlama of/g) ?? []).length, 1, up.stderr);
+});
 test(`${name}: kukulu-offer-path: pulama mode hands the vessel the offer file's path inside the config bind`, { skip }, async () => {
     const r = await run(shim, ["up"], { envFile: PULAMA_ENV, env: { FAKE_IMAGE_ID: "sha256:abc123", ...ADMITTED_ABC } });
     assert.equal(r.status, 0, r.stderr);

@@ -152,13 +152,17 @@ HOUSE_CLASSES="hearth sensoriums projections library config"
 #
 # THE PŪLAMA BELONGS TO ITS HOUSE. The env file's LARES_PULAMA=1 names the pūlama of the env file's own house; a
 # LARES_HOUSE in the environment naming another house (a new house founding beside the standing one) stands that vessel
-# holding its own custody, and the line says so. LARES_PULAMA in the environment speaks for whichever house stands.
+# holding its own custody, and the line says so once, at the verb that stands or raises that vessel (`up`, `rebuild`,
+# `vessel stand`, a `pulama` verb), never on every shim line. LARES_PULAMA in the environment speaks for whichever house stands.
 PULAMA_MODE=""
 pulama_word=$(value_of LARES_PULAMA)
 if [ -z "${LARES_PULAMA:-}" ] && [ "$pulama_word" = 1 ] && [ -f "$ENV_FILE" ]; then
   file_house=$(sed -n "s/^[[:space:]]*LARES_HOUSE=//p" "$ENV_FILE" | tail -n 1)
   if [ -n "$file_house" ] && [ "$file_house" != "$HOUSE" ]; then
-    printf 'lares-container: LARES_PULAMA=1 in %s names the pūlama of %s; this house (%s) holds its own custody\n' "$ENV_FILE" "$file_house" "$HOUSE" >&2
+    case "${1:-} ${2:-}" in
+      "up "*|"rebuild "*|"vessel stand"|"pulama "*)
+        printf 'lares-container: LARES_PULAMA=1 in %s names the pūlama of %s; this house (%s) holds its own custody\n' "$ENV_FILE" "$file_house" "$HOUSE" >&2 ;;
+    esac
     pulama_word=""
   fi
 fi

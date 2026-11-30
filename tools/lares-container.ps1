@@ -66,13 +66,15 @@ $HouseClasses = @('hearth', 'sensoriums', 'projections', 'library', 'config')
 # the vessel share and no host path reaches: the shim never makes, reads or clears a socket on the host.
 # THE PŪLAMA BELONGS TO ITS HOUSE. The env file's LARES_PULAMA=1 names the pūlama of the env file's own house; a
 # LARES_HOUSE in the environment naming another house (a new house founding beside the standing one) stands that vessel
-# holding its own custody, and the line says so. LARES_PULAMA in the environment speaks for whichever house stands.
+# holding its own custody, and the line says so once, at the verb that stands or raises that vessel (`up`, `rebuild`,
+# `vessel stand`, a `pulama` verb), never on every shim line. LARES_PULAMA in the environment speaks for whichever house stands.
 $PulamaMode = (ValueOf 'LARES_PULAMA') -eq '1'
 if ($PulamaMode -and -not [Environment]::GetEnvironmentVariable('LARES_PULAMA') -and (Test-Path $EnvFile)) {
   $fileHouseLine = Select-String -Path $EnvFile -Pattern '^\s*LARES_HOUSE=(.*)$' | Select-Object -Last 1
   $fileHouse = if ($fileHouseLine) { $fileHouseLine.Matches[0].Groups[1].Value } else { '' }
   if ($fileHouse -and $fileHouse -ne $House) {
-    [Console]::Error.WriteLine("lares-container: LARES_PULAMA=1 in $EnvFile names the pūlama of $fileHouse; this house ($House) holds its own custody")
+    $standsVessel = ([string]$args[0]) -in @('up', 'rebuild', 'pulama') -or (([string]$args[0]) -eq 'vessel' -and ([string]$args[1]) -eq 'stand')
+    if ($standsVessel) { [Console]::Error.WriteLine("lares-container: LARES_PULAMA=1 in $EnvFile names the pūlama of $fileHouse; this house ($House) holds its own custody") }
     $PulamaMode = $false
   }
 }
