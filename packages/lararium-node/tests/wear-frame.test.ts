@@ -71,13 +71,25 @@ describe("RED wear: the session's choice among the faces standing open, with no 
   });
 
   test("wear-refuses-a-face-not-open: the mount stays and nothing recomposes", async () => {
-    const v = await vessel([FIXTURE_PASSPHRASE, SECOND]);
-    await v.send({ op: "unlock", credentials: cred(FIXTURE_PASSPHRASE), all: true });
+    let flushes = 0;
+    const v = await vessel([FIXTURE_PASSPHRASE, SECOND], undefined, undefined, async () => { flushes++; throw new Error("a shut face must not reach the shore"); });
+    await v.send({ op: "unlock", credentials: cred(FIXTURE_PASSPHRASE), all: true, face: 0 });
     v.composed.length = 0;
-    expect(await v.send({ op: "wear", face: 1 })).toMatchObject({ op: "wear", status: "error", refusal: { reason: "face-not-open" } });
+    expect(await v.send({ op: "wear", face: 1 })).toMatchObject({ op: "wear", status: "error", errorMessage: expect.stringContaining("lares vault unlock face=1"), refusal: { reason: "face-not-open" } });
     expect(await v.send({ op: "wear", face: 7 })).toMatchObject({ op: "wear", status: "error", refusal: { reason: "face-not-open" } });
     expect(mountedFaceOrdinal()).toBe(0);
     expect(v.composed).toEqual([]);
+    expect(flushes).toBe(0);
+  });
+
+  test("one route opens three independent face trees with all=true and wears the named face", async () => {
+    const v = await vessel([FIXTURE_PASSPHRASE, FIXTURE_PASSPHRASE, FIXTURE_PASSPHRASE]);
+    const answer = await v.send({ op: "unlock", credentials: cred(FIXTURE_PASSPHRASE), all: true, face: 0 });
+    expect(answer).toMatchObject({ held: true, wears: 0, faceReadings: [
+      { face: 0, reading: "opened" }, { face: 1, reading: "opened" }, { face: 2, reading: "opened" },
+    ] });
+    expect((await v.holder.faceStanding({ ordinal: 1 }))?.unlocked).toBe(true);
+    expect((await v.holder.faceStanding({ ordinal: 2 }))?.unlocked).toBe(true);
   });
 
   test("wear-rolls-the-mount-back-when-the-composition-refuses, and keeps the node key", async () => {
