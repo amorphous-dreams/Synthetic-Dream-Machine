@@ -46,6 +46,16 @@ describe.skipIf(wikiSkip)(`the grammar's own tiddlers${skipNote}`, () => {
     expect(e.$tw.wiki.getTiddler(title)?.fields.text).toBe("yes");
   });
 
+  test("swarm functions list ranked work, cures, and arm records", () => {
+    e.setTiddler({ title: "swarm-test-later", tags: ["work/ready"], rank: "2" });
+    e.setTiddler({ title: "swarm-test-cure", tags: ["work/ready", "work/cure"], rank: "1" });
+    e.setTiddler({ title: "lar:///ha.ka.ba/kahua/memory/swarm/arm/test", text: "present" });
+    const read = (name: string) => renderWikitext(e, `{{{ [function[${name}]join[,]] }}}`).replace(/<[^>]*>/g, "");
+    expect(read("swarm.ready")).toBe("swarm-test-cure,swarm-test-later");
+    expect(read("swarm.cures")).toBe("swarm-test-cure");
+    expect(read("swarm.arms")).toBe("lar:///ha.ka.ba/kahua/memory/swarm/arm/test");
+  });
+
   test("CONTROL — the grammar rides as shadows, and the plain store holds none of it", () => {
     // If this ever reports a non-zero count, the grammar stopped being plugin-borne and the law
     // below tests nothing — the control fails first, and says which half moved.

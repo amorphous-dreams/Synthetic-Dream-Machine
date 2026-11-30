@@ -1,0 +1,7 @@
+title: $:/lares/swarm/functions
+tags: $:/tags/Global
+type: text/vnd.tiddlywiki
+
+\function swarm.ready() [tag[work/ready]sort[rank]]
+\function swarm.cures() [tag[work/ready]tag[work/cure]sort[rank]]
+\function swarm.arms() [prefix[lar:///ha.ka.ba/kahua/memory/swarm/arm/]]
