@@ -38,6 +38,7 @@ import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { isOversizedBody, mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle";
 import { parallelDraftTitle } from "@lararium/mesh/parallel-drafts";
+import { structureText } from "@lararium/mesh/field-form";
 import { carrierCasFlagged, declaredType } from "./ingest-scan.js";
 import type { MovedFile, CaptureOutcome } from "./disk-projector/entries.js";
 
@@ -106,10 +107,16 @@ function fieldValue(v: unknown): string {
   return v === undefined || v === null ? "" : String(v);
 }
 
+/** A field's words as two sides compare them: a structure text (a JSON or dictionary type) in its one canonical render. */
+function comparedValue(fields: Fields | undefined, k: string): string {
+  const v = fields?.[k];
+  return fieldValue(k === "text" ? structureText(fields, v) : v);
+}
+
 /** The fields two records disagree on, bookkeeping aside. */
 export function movedFields(a: Fields | undefined, b: Fields | undefined): string[] {
   const keys = new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})]);
-  return [...keys].filter((k) => !BOOKKEEPING.has(k) && k !== "title" && fieldValue(a?.[k]) !== fieldValue(b?.[k])).sort();
+  return [...keys].filter((k) => !BOOKKEEPING.has(k) && k !== "title" && comparedValue(a, k) !== comparedValue(b, k)).sort();
 }
 
 /** The capture door over an island's wiki (`LarDiskProjectorOptions.capture`). */
