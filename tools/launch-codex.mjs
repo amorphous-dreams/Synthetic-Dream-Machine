@@ -30,8 +30,8 @@
  * PREFLIGHT refuses (exit 2, `SEAT-REFUSED: …`): a seat dir outside `<scratch>/<lane>/`, a missing brief, a model absent
  * from Codex's models cache, `gpt-6-sol`, a Codex pool line unreadable twice (never read as zero), a reported reached
  * limit (`rate_limit_reached_type`, `spend_control_reached`), an exhausted window, a build or lead seat on the main
- * checkout, a lead worktree outside scratch, or a prompt too large to ride argv (a build seat over a stale dist launches with a
- * warning: it builds its own worktree through the floor first).
+ * checkout, a lead worktree outside scratch, or a prompt too large to ride argv. A build bench gets provisioned and built
+ * through the floor before its seat wakes.
  * THE POOL reads every window Codex reports, each named by its length (5h, 7d) with its own reset; an absent window
  * reads absent. Floors (10% for build, lead or research, 0% for read) and used lines (90%, seat-harness#/the-spend-guard)
  * WARN, never refuse (operator ruling 2026-11-28): a window at or past either line prints a loud `WARNING:` line naming
@@ -405,6 +405,11 @@ export function readPool(lines, mode = "build", table = null) {
 export function distFresh(repo) {
   const digest = (dir) => sourceDigest(dir);
   const read = (p) => { try { return readFileSync(p, "utf8").trim(); } catch { return null; } };
+  const packages = workspacePackageDirs(repo);
+  const needsDist = packages.filter((d) => {
+    try { return Boolean(JSON.parse(readFileSync(join(repo, "packages", d, "package.json"), "utf8")).scripts?.build); } catch { return false; }
+  });
+  if (needsDist.some((d) => !existsSync(join(repo, "packages", d, "dist")))) return false;
   if (read(globalStampPath(repo)) === digest(join(repo, "packages"))) return true;
   const built = workspacePackageDirs(repo).filter((d) => existsSync(join(repo, "packages", d, "dist")));
   return built.length > 0 && built.every((d) => read(packageStampPath(repo, d)) === digest(join(repo, "packages", d)));
@@ -480,6 +485,8 @@ export function realReaders(home = realHome(), repo = REPO) {
     realHome: home, repo: mainCheckout(repo),
     modelsCache: () => { try { return readFileSync(join(home, ".codex", "models_cache.json"), "utf8"); } catch { return null; } },
     rolloutLines: () => { try { return newestRolloutLines(home); } catch (error) { if (error.refused) throw error; return null; } },
+    modulesPresent: (wt) => existsSync(join(wt, "node_modules")),
+    floor: (args, cwd) => execFileSync(process.execPath, [join(REPO, "tools/bench-run.mjs"), ...args], { cwd, stdio: "inherit" }),
     distFresh: (wt) => { try { return distFresh(wt); } catch { return false; } },
     sharedInodes: (wt) => { try { return treeSharedInodes(wt); } catch (error) { return `module farms unreadable: ${error.message}`; } },
     canon: () => readFileSync(join(repo, CANON), "utf8"),
@@ -526,11 +533,23 @@ export function preflight({ mode, model, seatDir, worktree, briefless }, readers
     // The wall never rests on how the tree was installed: a module file sharing an inode with another tree refuses by name.
     const shared = readers.sharedInodes(worktree);
     if (shared) throw refuse(`the ${role} worktree's ${shared}`);
-    // A STALE DIST LAUNCHES: the seat law lets a build seat build its own worktree through the floor (bench-run), so a stale dist
-    // reads as the seat's first step, named in the warnings, never a refusal that parks the work on the lead.
-    if (mode === "build" && !readers.distFresh(worktree)) warnings.push(`the worktree's dist reads stale: the seat builds it first through the floor (node <checkout>/tools/bench-run.mjs --holder <seat> -- bash -c 'cd ${worktree} && pnpm build')`);
   }
   return { pool: pool.summary, warnings };
+}
+
+/** Prepare a build bench before waking its seat. Both heavy steps use the floor. */
+export function prepareBench({ mode, worktree, seat }, readers) {
+  if (mode !== "build") return;
+  if (!readers.modulesPresent(worktree)) {
+    readers.floor(["--holder", seat, "--", "node", join(REPO, "tools/provision-worktree.mjs"), "--existing", worktree], worktree);
+    if (!readers.modulesPresent(worktree)) throw new Error("provision completed but node_modules remains missing");
+    const shared = readers.sharedInodes?.(worktree);
+    if (shared) throw new Error(`the builder worktree's ${shared}`);
+  }
+  if (!readers.distFresh(worktree)) {
+    readers.floor(["--holder", seat, "--", "pnpm", "build"], worktree);
+    if (!readers.distFresh(worktree)) throw new Error("build completed but dist still reads stale or missing");
+  }
 }
 
 function parse(argv) {
@@ -746,6 +765,7 @@ export function run(argv, { readers, spawn = nodeSpawn, door = houseDoor, log = 
     log(pool);
     for (const line of warnings) err(`!!!!! ${line} !!!!!`);
     if (o.dryRun) { log(`DRY-RUN ${JSON.stringify(["codex", ...seatArgs({ ...o, seatDir: join(root, "seats", "seat-DRYRUN"), worktree, seat, compactLimit: o.canary ? 50_000 : undefined }), "<brief>"])}`); return 0; }
+    guard(() => prepareBench({ mode: o.mode, worktree, seat }, readers));
     guard(() => ensureBrokerRoot(root, { realHome: homeReal, guarded }));
     guard(() => checkBrokerRootSize(root, readers.maxGb));
     const bsdPath = guard(() => newSeatDir(root));
