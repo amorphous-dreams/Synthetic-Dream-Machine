@@ -97,6 +97,16 @@ describe("kukulu-walks-the-whole-restand", () => {
     expect(f.said.join("\n")).toMatch(new RegExp(`picks up from where the house stands; the lei's return stays spent[\\s\\S]*lares rite land tessera=${TESSERA} head=${HEAD} image=${IMAGE} face=0`));
   });
 
+  it("accepts a failed shim exit when the requested image runs and the vessel answers, but not an unread or different image", async () => {
+    for (const [image, ok] of [[IMAGE, true], ["sha256:other", false], [null, false]] as const) {
+      const f = fakes({ raise: 2 });
+      f.ports.ranImage = async () => image;
+      f.ports.standing = async () => ({ ok: true, begins: [], pending: [], offer: null });
+      const out = await riteKukulu(f.ports, {});
+      expect(out.code).toBe(ok ? 0 : 1);
+    }
+  });
+
   it("RED: no kukulu lei on the line runs the restand with no rite (no offer, no landing); CONTROL: any other begin refusal raises nothing", async () => {
     const f = fakes({ begin: ABSENT });
     const out = await riteKukulu(f.ports, {});

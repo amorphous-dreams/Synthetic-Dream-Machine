@@ -892,12 +892,23 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
       }
     }
   }
+  // A shim can fail after the new vessel has already come up. Both its exact image and its answering door must agree.
+  const raiseReady = async (code: number): Promise<boolean> => {
+    if (code === 0) return true;
+    if (code === INTERRUPTED || !ports.ranImage || !ports.standing || !r.image) return false;
+    const running = await ports.ranImage().catch(() => null);
+    if (running !== r.image) return false;
+    const answer = await afterStand(() => ports.standing!(branch, opts.face));
+    if (!answer.ok) return false;
+    ports.say(`kūkulu: the shim answered ${code}, but the requested image runs and the vessel answers; the rite continues`);
+    return true;
+  };
   // A QUIET DAY: the vessel already runs the image under a pūlama that owes no light; nothing to raise, nothing to spend. A debt
   // matched at this head lands after the top-up: the vessel runs the image of the head it began at.
   if (r.current && !light) {
     ports.say(resume.length > 0 ? resumeLine(resume) : debtUnread ? "kūkulu: no begin spends a return while the debt reads unread; the raise stands the new vessel, and the rite reads the debt there" : readAfter ? `kūkulu: the vessel already runs the image of ${short}; the restand opens it` : `kūkulu: the vessel already runs the image of ${short}; no rite spends a return`);
     const code = await ports.raise(head);
-    if (code !== 0) return { code: 1, data: { ...base, begun: false, quiet: true, stopped: "raise", ...(code === INTERRUPTED ? { interrupted: true } : {}) } };
+    if (!(await raiseReady(code))) return { code: 1, data: { ...base, begun: false, quiet: true, stopped: "raise", ...(code === INTERRUPTED ? { interrupted: true } : {}) } };
     await readRan();
     if (readAfter) return landWhatStands({ ...base, begun: false, quiet: true });
     if (resume.length === 0) return kept({ code: 0, data: { ...base, begun: false, quiet: true } });
@@ -1008,7 +1019,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
   }
   if (restandStops(r)) ports.say(STOP_FLUSHES_LINE);
   const raised = await ports.raise(head, keeperMove ? { to: keeperMove.to } : undefined);
-  if (raised !== 0) {
+  if (!(await raiseReady(raised))) {
     // A CTRL+C at a prompt the restand asks (the light, the admit) ends the shim by the signal: the begun halves and
     // the offer rest where they stood, and the next run reads them and resumes.
     if (raised === INTERRUPTED) {
