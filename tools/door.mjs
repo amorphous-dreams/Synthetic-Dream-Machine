@@ -330,7 +330,7 @@ export function gate({ root, tier = "small", whole = [], land = false, sh = real
   // THE VERDICT names the committed HEAD; a step that moved the tracked tree after the commit voids it.
   const rev = out1(["rev-parse", "HEAD"]), tree = out1(["rev-parse", "HEAD^{tree}"]);
   const moved = out1(["status", "--porcelain", "--untracked-files=no"]) !== "";
-  const read = moved ? { ...r, code: 1, line: `BENCH GATE REFUSES: the tracked tree moved under the gate · ${r.secs} s` } : r;
+  const read = moved ? { ...r, code: 1, line: r.code !== 0 ? `${r.line} · tracked tree moved under the gate` : `BENCH GATE REFUSES: the tracked tree moved under the gate · ${r.secs} s` } : r;
   if (moved) say(read.line);
   let verdict = null, file = "";
   try { verdict = verdictOf(read, { rev, tree }); } catch (e) { say(`door: no verdict: ${e.message}`); }
