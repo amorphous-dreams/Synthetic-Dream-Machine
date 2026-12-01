@@ -4,7 +4,7 @@
  * A lei grants one rite (`push` · `kukulu` · `keep`) at one branch under one reach. Each sub-verb plans one row of the store door and the
  * args it carries (`leiPlan`); the row runs in the vessel, where the hand-only gate, the ward and the co-sign stand:
  *
- *   show       `swarm-show`          reads the board; with `rite= branch= [head=]` it also reads one rite's standing lei (`data.lei`);
+ *   show       `swarm-show`          reads lei lines; `rite= branch= [head=]` selects one line (`data.lei`);
  *                                    naming no face with several faces open, it reads every open face's line (`data.faces`)
  *   kui        `swarm-lei-kui`       strings a lei: wide by default (`returns=<n>`), or `reach=head head=<h>` to pin one head;
  *                                    with no `after=` it follows the line's own tip (the first on an empty line);
@@ -120,7 +120,8 @@ export function leiPlan(args: ParsedArgs): LeiPlan {
     if (rite === "keep") throw new LeiUsage(`a ${rite} lei names one face, so it strings with no all=true`);
   }
   if (sub === "show") {
-    // The board reads with no line named; one rite's line reads by rite and branch, and a head rides along to ask after one head.
+    out["leiOnly"] = true;
+    // One rite's line reads by rite and branch, and a head rides along to ask after one head.
     if ([rite, branch, head].some((x) => x !== undefined)) {
       if (rite === undefined || branch === undefined) throw new LeiUsage("show reads one rite's line by rite= and branch= together (head= asks after one head)");
       Object.assign(out, { rite, branch, ...(head !== undefined ? { head } : {}) });
@@ -347,7 +348,7 @@ export async function cmdLei(args: ParsedArgs): Promise<number> {
       return await perFace(args, line, every.map((t) => ({ face: t["face"] as number, run: run({ verb: "swarm-lei-kui", args: t }, route) })));
     }
     // ONE LINE NAMING NO FACE with several faces open reads every open face's line.
-    if (plan.verb === "swarm-show" && plan.args["rite"] !== undefined && plan.args["face"] === undefined) {
+    if (plan.verb === "swarm-show" && plan.args["face"] === undefined) {
       const open = [...(await houseFaces()).open].sort((x, y) => x - y);
       if (open.length > 1) return await perFace(args, line, open.map((face) => ({ face, run: run({ verb: "swarm-show", args: { ...plan.args, face } }) })));
     }
