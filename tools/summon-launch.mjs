@@ -29,7 +29,7 @@
  * `--dry-run` prints the argv and spawns nothing. Every reader injects (`deps.spawn`), so a test starts no model.
  */
 import { spawn as nodeSpawn } from "node:child_process";
-import { closeSync, mkdirSync, openSync, statSync } from "node:fs";
+import { closeSync, mkdirSync, openSync, realpathSync, statSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readPool, realReaders } from "./launch-codex.mjs";
@@ -102,7 +102,7 @@ export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}
   return new Promise((resolve, reject) => {
     let child;
     const done = () => { if (typeof out === "number") closeSync(out); };
-    try { child = spawn(plan.bin, plan.argv, { cwd, detached: true, stdio: ["ignore", out, out], env: { ...process.env, LARES_SUMMONED: plan.instance } }); }
+    try { child = spawn(plan.bin, plan.argv, { cwd, detached: true, stdio: ["ignore", out, out], env: { ...process.env, LARES_SUMMONED: plan.instance, LARES_SEAT: plan.instance, LARES_SEAT_BENCH: realpathSync(cwd) } }); }
     catch (error) { done(); reject(new LaunchRefused("launch-cap-absent", `launch-cap-absent: \`${plan.bin}\` started nothing on this host (${String(error?.message ?? error)}). Check the binary: \`command -v ${plan.bin}\``)); return; }
     child.once("error", (error) => { done(); reject(new LaunchRefused("launch-cap-absent", `launch-cap-absent: \`${plan.bin}\` started nothing on this host (${String(error?.message ?? error)}). Check the binary: \`command -v ${plan.bin}\``)); });
     child.once("spawn", () => { done(); child.unref?.(); resolve({ pid: child.pid ?? null }); });

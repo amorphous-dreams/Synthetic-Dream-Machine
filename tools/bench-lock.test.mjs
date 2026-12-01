@@ -263,3 +263,12 @@ test('RED: a floor case run NESTED under a held floor finishes: a parent holds a
   assert.match(out, /^# cancelled 0$/m, out);
   } finally { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* gone */ } }
 });
+
+test('a held floor refuses a marked seat outside its real bench', () => {
+  const bench = dir();
+  const said = [];
+  const options = { env: { LARES_SEAT: 'mu#2', LARES_SEAT_BENCH: bench }, held: () => true, exit: (code) => code, say: (s) => said.push(s), cwd: () => tmpdir() };
+  assert.equal(requireFloor('bench-gate.mjs', [], options), FLOOR_EXIT);
+  assert.match(said.join('\n'), /mu#2/);
+  assert.equal(requireFloor('bench-gate.mjs', [], { ...options, cwd: () => bench }), true);
+});

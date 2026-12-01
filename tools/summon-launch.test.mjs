@@ -37,6 +37,8 @@ test("claude-cli starts `claude -p <the one line> --model <slug>`, detached, and
   assert.equal(calls[0].opts.detached, true);
   assert.equal(calls[0].opts.cwd, "/tmp");
   assert.equal(calls[0].opts.env.LARES_SUMMONED, "cold-reader#00002");
+  assert.equal(calls[0].opts.env.LARES_SEAT, "cold-reader#00002");
+  assert.equal(calls[0].opts.env.LARES_SEAT_BENCH, "/tmp");
   assert.equal(calls[0].child.unrefed, true);
   assert.deepEqual(out, { ok: true, cap: "claude-cli", pid: 4242, argv: ["claude", "-p", LINE, "--model", "claude-fable-5-2"] });
 });

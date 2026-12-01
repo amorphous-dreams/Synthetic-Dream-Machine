@@ -274,7 +274,7 @@ export function seatMarks(seat, model) {
 /** The argument array after `codex` and before the brief. `seat` names the seat's mark, set on every shell the seat spawns. */
 export function seatArgs({ mode, model, effort, seatDir, worktree, compactLimit, seat }) {
   if (!MODES.includes(mode)) throw new Error(`mode must be build, lead, read or research (got "${mode}")`);
-  const marks = seat ? Object.entries(seatMarks(seat, model)).flatMap(([k, v]) => ["-c", `shell_environment_policy.set.${k}=${JSON.stringify(v)}`]) : [];
+  const marks = seat ? Object.entries({ ...seatMarks(seat, model), ...((mode === "build" || mode === "lead") && worktree ? { LARES_SEAT_BENCH: worktree } : {}) }).flatMap(([k, v]) => ["-c", `shell_environment_policy.set.${k}=${JSON.stringify(v)}`]) : [];
   const common = ["exec", "-m", model, "-c", `model_reasoning_effort=${effort}`, "-c", 'approval_policy="never"', "--skip-git-repo-check", "-o", join(seatDir, "final.txt"), "-c", `model_auto_compact_token_limit=${compactLimit ?? COMPACT_LIMIT}`, "-c", `tool_output_token_limit=${TOOL_OUTPUT_LIMIT}`, ...marks, "-s", "danger-full-access"];
   if (mode === "build" || mode === "lead") {
     if (!worktree) throw new Error(`a ${mode === "lead" ? "lead" : "builder"} needs its worktree`);
@@ -811,7 +811,7 @@ export function run(argv, { readers, spawn = nodeSpawn, door = houseDoor, log = 
       const brief = appendSeatLaw(workBrief, law, o.mode === "lead" ? "LEAD LAW" : "SEAT LAW");
       const tid = `title: ${o.work ?? `lar:///seat.brief.holds/${seat}`}#/brief\ntype: text/vnd.tiddlywiki\n\n${brief}`;
       guard(() => writeHeld(held, "attempts.log", `attempt model=${o.model} effort=${o.effort} mode=${o.mode}\n`, "a"));
-      const env = { ...process.env, ...seatMarks(seat, o.model), HOME: readers.realHome, TMPDIR: join(bsdPath, ".tmp"), TMPPREFIX: join(bsdPath, ".tmp", "zsh") };
+      const env = { ...process.env, ...seatMarks(seat, o.model), ...(worktree ? { LARES_SEAT_BENCH: worktree } : {}), HOME: readers.realHome, TMPDIR: join(bsdPath, ".tmp"), TMPPREFIX: join(bsdPath, ".tmp", "zsh") };
       const snapshot = JSON.stringify(listRollouts(readers.realHome));
       const marker = `SEAT-MARKER ${randomUUID()}`;
       const tooLarge = argvPromptRefusal(`${marker}\n\n${brief}\nWrite every hand-back, question and progress line in memetic-wikitext (\`!!\` headings, \`*\` lists, \`''bold''\`, \`<<~ …>>\` sigils), never Markdown.`);

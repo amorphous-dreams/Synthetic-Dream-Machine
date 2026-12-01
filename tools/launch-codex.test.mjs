@@ -1154,3 +1154,8 @@ test("RULED 5 CONTROL no ruling row: the defaults stand, and the shipped table e
   assert.deepEqual(t.rulings.map((r) => [r.date, r.window]), [["2026-11-05", null]]);
   assert.equal(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "launch-codex.mjs"), "utf8").includes("LARES_CODEX_BURN"), false);
 });
+
+test('a builder carries its bench binding into Codex shell policy', () => {
+  const args = seatArgs({ mode: 'build', model: 'm', effort: 'low', seatDir: '/s', worktree: '/w', seat: 'mu#2' });
+  assert.ok(args.includes('shell_environment_policy.set.LARES_SEAT_BENCH="/w"'));
+});

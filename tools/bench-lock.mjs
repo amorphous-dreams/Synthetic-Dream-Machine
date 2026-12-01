@@ -27,7 +27,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync, readlinkSync, realpathSync, statSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const HERE = dirname(fileURLToPath(import.meta.url));
@@ -158,9 +158,14 @@ export function floorRefusal(tool, argv = []) {
 }
 
 /** The wall a heavy tool's CLI entry calls first: exits 64 with the cure where the floor stands unheld by this process. */
-export function requireFloor(tool, argv = [], { env = process.env, held = ({ dir }) => heldRun({ dir }) !== null, exit = (code) => process.exit(code), say = (s) => console.error(s) } = {}) {
+export function requireFloor(tool, argv = [], { env = process.env, held = ({ dir }) => heldRun({ dir }) !== null, exit = (code) => process.exit(code), say = (s) => console.error(s), cwd = () => process.cwd() } = {}) {
   let dir;
   try { dir = floorDir(env); } catch (error) { say(`floor: refused — the floor lock reads nowhere (${error.message})`); return exit(FLOOR_EXIT); }
+  if (env.LARES_SEAT) {
+    let inside = false;
+    try { const rel = relative(realpathSync(env.LARES_SEAT_BENCH), realpathSync(cwd())); inside = rel === '' || (rel !== '..' && !rel.startsWith('../') && !isAbsolute(rel)); } catch { /* missing bench or cwd refuses */ }
+    if (!inside) { say(`floor: refused — ${env.LARES_SEAT} enters from its own bench ${env.LARES_SEAT_BENCH || '<bench unavailable>'}; cd there and run node tools/bench-run.mjs --holder '${env.LARES_SEAT}' -- <command>`); return exit(FLOOR_EXIT); }
+  }
   if (held({ dir })) return true;
   say(floorRefusal(tool, argv));
   return exit(FLOOR_EXIT);

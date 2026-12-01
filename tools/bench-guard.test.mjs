@@ -146,7 +146,7 @@ test('RED: the harness marks a sub-agent by agent_id alone; agent_type without a
 });
 
 test('decide refuses a sub-agent paced verb naming the floor cure (bench-run over the command, door for a landing) and the light runs; the familiar passes', () => {
-  const out = decide(SUB);
+  const out = decide(SUB, {});
   assert.equal(out.refuse, true);
   assert.ok(out.reason.startsWith(REASON_HEAD));
   assert.match(out.reason, /pono: .*join a wave .*lares msg .*node tools\/bench-run\.mjs -- pnpm test · in: \/w/s);
@@ -199,4 +199,16 @@ test('the home hook hands a call to the checkout\'s bench guard, and passes wher
   assert.match(r.stderr, /stub saw pnpm build/);
   const passes = spawnSync(process.execPath, [hook], { input: JSON.stringify({ tool_input: { command: 'pnpm build' }, cwd: elsewhere }), encoding: 'utf8', env });
   assert.equal(passes.status, 0);
+});
+
+test('a marked seat enters its own bench through its held floor, while outside benches and raises refuse', () => {
+  const env = { LARES_SEAT: 'mu#2', LARES_SEAT_BENCH: WS };
+  const check = (command, cwd = WS, marks = env) => decide({ ...SUB, cwd, tool_input: { command } }, marks);
+  assert.equal(check('node tools/bench-run.mjs --holder mu#2 -- pnpm build').refuse, false);
+  assert.equal(check('node tools/bench-run.mjs --holder mu#2 -- pnpm build', PKG).refuse, false);
+  for (const command of ['pnpm build', 'node tools/bench-run.mjs -- pnpm build', 'node tools/bench-run.mjs --holder other -- pnpm build', 'node tools/bench-run.mjs --holder mu#2 --ref abc -- pnpm build', 'node tools/bench-run.mjs --holder mu#2 -- docker build .', 'node tools/bench-run.mjs --holder mu#2 -- lares rite kukulu', 'node tools/bench-run.mjs --holder mu#2 -- node tools/door.mjs abc land=true']) assert.equal(check(command).refuse, true, command);
+  assert.equal(check('node tools/bench-run.mjs --holder mu#2 -- pnpm build', tmpdir()).refuse, true);
+  assert.equal(check('node tools/bench-run.mjs --holder mu#2 -- pnpm build', WS, { LARES_SEAT: 'mu#2' }).refuse, true);
+  assert.match(check('pnpm build').reason, /--holder 'mu#2'/);
+  assert.ok(check('pnpm build').reason.includes(WS));
 });

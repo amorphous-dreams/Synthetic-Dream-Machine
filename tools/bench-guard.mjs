@@ -50,8 +50,8 @@
  * does a fault inside the guard. For the main thread it always passes: the familiar's floor never jams on the guard.
  * Exit 2 hands the one stderr reason (with its cure) back to the model; exit 0 lets the call run.
  */
-import { existsSync, readFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { basename, dirname, join, resolve, relative, isAbsolute } from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { lex, commandsOf, Unreadable } from './stash-guard.mjs';
@@ -278,53 +278,73 @@ export function commandPositions(cmd) {
 }
 
 /** The first paced verb the command, read as a shell script from `cwd`, reaches; null where none. */
-export function heavyVerb(src, cwd = process.cwd(), depth = 0) {
+export function heavyVerb(src, cwd = process.cwd(), depth = 0, env = {}) {
   if (depth > 8) return HEAVY_RAW.test(src) ? 'unreadable' : null;
   let lexed;
   try { lexed = lex(src); } catch (e) { if (e instanceof Unreadable) return HEAVY_RAW.test(src) ? 'unreadable' : null; throw e; }
   const { words, scripts, heredocs } = lexed;
   const ctx = { cwd };
-  for (const s of scripts) { const v = heavyVerb(s, cwd, depth + 1); if (v) return v; }
+  for (const s of scripts) { const v = heavyVerb(s, cwd, depth + 1, env); if (v) return v; }
   for (const cmd of commandsOf(words)) {
     if (cmd[0] === 'cd' && cmd.length === 2) { ctx.cwd = resolve(ctx.cwd, expandHome(cmd[1])); continue; }
     const positions = commandPositions(cmd);
     for (let k = 0; k < cmd.length; k++) {
       if (!positions.has(k)) continue;
+      // Only the runner's literal, bounded invocation enters the floor. Its payload stays visible to the raise check.
+      if ((name(cmd[k]) === 'node' || name(cmd[k]) === 'nodejs') && name(cmd[k + 1] || '') === 'bench-run.mjs' && env.LARES_SEAT && env.LARES_SEAT_BENCH) {
+        const args = cmd.slice(k + 2);
+        const at = args.indexOf('--');
+        const head = args.slice(0, at);
+        const held = at >= 0 && head.length === 2 && head[0] === '--holder' && head[1] === env.LARES_SEAT;
+        if (held && withinBench(ctx.cwd, env.LARES_SEAT_BENCH)) {
+          const payload = args.slice(at + 1);
+          const unsafe = payload.some((w) => /(?:\b(?:kukulu|docker|podman)\b|lares-container\.sh|door\.mjs|land=true)/.test(w));
+          if (!unsafe && payload.length) continue;
+        }
+      }
       const v = heavyAt(cmd, k, ctx);
       if (v) return v;
       const n = name(cmd[k]);
       if (SHELLS.has(n)) {
         for (let m = k + 1; m < cmd.length; m++) {
-          if (/^-[a-zA-Z]*c[a-zA-Z]*$/.test(cmd[m]) && m + 1 < cmd.length) { const inner = heavyVerb(cmd[m + 1], ctx.cwd, depth + 1); if (inner) return inner; break; }
+          if (/^-[a-zA-Z]*c[a-zA-Z]*$/.test(cmd[m]) && m + 1 < cmd.length) { const inner = heavyVerb(cmd[m + 1], ctx.cwd, depth + 1, env); if (inner) return inner; break; }
           if (!cmd[m].startsWith('-')) break;
         }
       }
-      if (n === 'eval') { const inner = heavyVerb(cmd.slice(k + 1).join(' '), ctx.cwd, depth + 1); if (inner) return inner; }
+      if (n === 'eval') { const inner = heavyVerb(cmd.slice(k + 1).join(' '), ctx.cwd, depth + 1, env); if (inner) return inner; }
     }
   }
   for (const h of heredocs) {
     let start = 0;
     words.slice(0, h.owner).forEach((w, i) => { if (w === ';') start = i + 1; });
     const owner = words.slice(start, h.owner);
-    if (owner.some((w) => SHELLS.has(name(w)) || w === 'eval' || w === 'source' || w === '.')) { const inner = heavyVerb(h.body, ctx.cwd, depth + 1); if (inner) return inner; }
+    if (owner.some((w) => SHELLS.has(name(w)) || w === 'eval' || w === 'source' || w === '.')) { const inner = heavyVerb(h.body, ctx.cwd, depth + 1, env); if (inner) return inner; }
   }
   return null;
+}
+
+export function withinBench(cwd, bench) {
+  try {
+    const rel = relative(realpathSync(bench), realpathSync(cwd));
+    return rel === '' || (!rel.startsWith('..' + '/') && rel !== '..' && !isAbsolute(rel));
+  } catch { return false; }
 }
 
 /** True where the hook fired inside a sub-agent: the harness sets `agent_id` there alone. */
 export const isSubAgent = (input) => typeof input?.agent_id === 'string' && input.agent_id !== '';
 
-export function reasonFor(verb, input) {
+export function reasonFor(verb, input, env = process.env) {
   const cwd = input?.cwd || process.cwd();
   const command = String(input?.tool_input?.command ?? '').replace(/\s+/g, ' ').trim();
+  if (env.LARES_SEAT) return `${REASON_HEAD}: ${verb}.\nA seat enters the floor only from inside its own bench (${env.LARES_SEAT_BENCH || '<bench unavailable>'}), with its own holder; raises still refuse.\npono: cd '${String(env.LARES_SEAT_BENCH || '<bench unavailable>').replaceAll("'", "'\\''")}' && node tools/bench-run.mjs --holder '${String(env.LARES_SEAT).replaceAll("'", "'\\''")}' -- ${command}`;
   return `${REASON_HEAD}: ${verb}.\n${OWN_EYES}.\npono: commit and push your branch, then join a wave (lares msg 'stream=<pet>#<n>' 'to=<host>/<owner>/<repo>@<branch>' 'about=<branch>@<sha>' 'note=wave: <branch>' recipe=default); a heavy run through the door: node tools/bench-run.mjs -- ${command} · in: ${cwd} (a wave's door: node tools/door.mjs <sha> land=true)`;
 }
 
-export function decide(input) {
+export function decide(input, env = process.env) {
   const command = input?.tool_input?.command;
   if (typeof command !== 'string' || !isSubAgent(input)) return { refuse: false };
-  const verb = heavyVerb(command, input?.cwd || process.cwd());
-  return verb ? { refuse: true, verb, reason: reasonFor(verb, input) } : { refuse: false };
+  const verb = heavyVerb(command, input?.cwd || process.cwd(), 0, env);
+  return verb ? { refuse: true, verb, reason: reasonFor(verb, input, env) } : { refuse: false };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
