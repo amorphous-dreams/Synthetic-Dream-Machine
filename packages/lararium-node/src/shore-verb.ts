@@ -137,7 +137,7 @@ function shoreCounts(projector: LarDiskProjector, bag: string | null): { pending
 const uriList = (v: unknown): string[] | null =>
   Array.isArray(v) && v.every((u) => typeof u === "string" && u !== "") ? (v as string[]) : null;
 
-/** How long a census's first page waits for the projector's queue to drain before it names what still waits. */
+/** Polling interval used by shore flush. */
 export const CENSUS_SETTLE_MS = 5_000;
 
 /** One carrier the projector has not settled, as the census names it: its state, its title and its bag. */
@@ -148,20 +148,24 @@ export interface CensusUntracked { readonly path: string; readonly bagId: string
 
 /**
  * THE CENSUS: what this island's projector has not settled, a page at a time. The first page (no `after`) waits up
- * to `settleMs` for the queue to drain, so a routine stop reads clean; a page past it reads the state that stands.
+ * for the queue to drain, or until the caller cancels; a page past it reads the state that stands.
  * `drained` says whether the wait saw the queue drain. Rows order by state, then title, code unit by code unit.
  */
 export async function shoreCensus(
-  projector: LarDiskProjector, after: string | null = null, settleMs = CENSUS_SETTLE_MS,
+  projector: LarDiskProjector, after: string | null = null, signal?: AbortSignal,
 ): Promise<{
   carriers: CensusCarrier[]; carrierCount: number; drained: boolean; next: string | null;
   untracked?: readonly CensusUntracked[]; untrackedUnread?: ReadonlyArray<{ readonly root: string; readonly why: string }>;
 }> {
   let drained = true;
   if (after === null) {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const bound = new Promise<false>((resolve) => { timer = setTimeout(() => resolve(false), settleMs); });
-    drained = await Promise.race([projector.idle().then(() => true as const), bound]).finally(() => { if (timer) clearTimeout(timer); });
+    if (signal?.aborted) drained = false;
+    else if (!signal) await projector.idle();
+    else {
+      let cancel!: () => void;
+      const aborted = new Promise<false>((resolve) => { cancel = () => resolve(false); signal.addEventListener("abort", cancel, { once: true }); });
+      drained = await Promise.race([projector.idle().then(() => true as const), aborted]).finally(() => signal.removeEventListener("abort", cancel));
+    }
   }
   const { pending, failed } = projector.unsettled();
   const failedUris = new Set(failed.map((f) => f.uri));
@@ -475,7 +479,7 @@ export async function answerShoreSeats(seats: ShoreSeats, args: Readonly<Record<
  * Answer one shore act against one projector. A refusal comes back as `{ ok: false, refusal, why }` under
  * a stable name; an act that ran comes back `{ ok: true, ... }`.
  */
-export async function answerShore(projector: LarDiskProjector, args: Readonly<Record<string, unknown>>, asker?: Hand): Promise<Record<string, unknown>> {
+export async function answerShore(projector: LarDiskProjector, args: Readonly<Record<string, unknown>>, asker?: Hand, signal?: AbortSignal): Promise<Record<string, unknown>> {
   const op = text(args["op"]) ?? "list";
   const bag = text(args["bag"]);
   if (op === "list") {
@@ -568,7 +572,7 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
   if (op === "census") {
     const after = args["after"] === undefined ? null : text(args["after"]);
     if (args["after"] !== undefined && after === null) return { ok: false, op, refusal: "shore-answer-incomplete", why: "census names the page behind by the cursor the page before answered (`after`), or none for the first page" };
-    return { ok: true, op, ...(await shoreCensus(projector, after)) };
+    return { ok: true, op, ...(await shoreCensus(projector, after, signal)) };
   }
   if (op === "flush") return { ok: true, op, ...(await shoreFlush(projector)) };
   if (op === "base") {

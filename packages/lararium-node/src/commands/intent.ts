@@ -165,7 +165,7 @@ function bootstrapPersonaUrlOf(group: string): string | null {
  * plane's projection, this vessel's face atom and the fleet's standing and frontier. A co-sign gate reads its device count here, so a
  * one-device face acts on its unlock alone even where its intents plane cannot load.
  */
-export async function loadFaceFold(repo: Repo, catalogUrl: string | undefined, selector: { index?: number | undefined } | { group: string }) {
+export async function loadFaceFold(repo: Repo, catalogUrl: string | undefined, selector: { index?: number | undefined } | { group: string }, opts?: { readonly foundingBootstrap?: boolean }) {
   const held = await listAnchoredPersonas();
   let named: number | undefined;
   if ("group" in selector) {
@@ -181,8 +181,8 @@ export async function loadFaceFold(repo: Repo, catalogUrl: string | undefined, s
   const group = anchors.personaGroupId;
   const anchor = await loadFaceAnchorOfGroup(group);
   if (!anchor) throw new IntentRefused("face-anchor-absent");
-  if (!catalogUrl) throw new IntentRefused("catalog-absent");
-  const catalog = makeCatalogAccessor(repo, catalogUrl);
+  if (!catalogUrl && !opts?.foundingBootstrap) throw new IntentRefused("catalog-absent");
+  const catalog = catalogUrl ? makeCatalogAccessor(repo, catalogUrl) : null;
   const faceSource = await fleetFaceChainForVessel(repo, groupRoot(anchors), anchor);
   if (!faceSource) throw new IntentRefused("face-lineage-unreadable");
   // THE LOADED FACE HANDS BACK LIVE READERS, never what stood when the load returned: the chain reads the KEL board's replica at
@@ -194,7 +194,7 @@ export async function loadFaceFold(repo: Repo, catalogUrl: string | undefined, s
   // catalog, sealed, which a door with no vessel standing never opens. The persona plane reads off the lit catalog's row
   // where one stands, else off the bootstrap the founding wrote; either way its records verify against the face's KEL
   // lineage, so a url that holds no signed log projects nothing. The intents plane reads off the face's signed plane act.
-  const personaUrl = (await catalog.urlOf(personaBagIdFor(group)).catch(() => null)) ?? bootstrapPersonaUrlOf(group);
+  const personaUrl = (await catalog?.urlOf(personaBagIdFor(group)).catch(() => null)) ?? bootstrapPersonaUrlOf(group);
   const persona = personaUrl ? await findOrThrow(repo, personaUrl, "the face's persona plane").catch(() => null) : null;
   const projection = face.project(faceRecordsOf([persona?.doc()], group), group);
   if (!projection.founded || projection.fork) throw new IntentRefused("face-log-unreadable");
@@ -248,7 +248,7 @@ export async function loadFacePlane(fold: FaceFold) {
   if (!bag) throw new IntentRefused("intent-plane-name-absent");
   // THE FACE'S PROOF ANSWERS WHAT THE PLANE ROW ANSWERED (sealed-store#/owed, U1): the intents plane reads off the face's signed plane
   // act, and a catalog row, where the lit catalog holds one, must agree with it.
-  const rowUrl = await fold.catalog.urlOf(bag).catch(() => null);
+  const rowUrl = await fold.catalog?.urlOf(bag).catch(() => null) ?? null;
   const planeUrl = fold.projection.planes["intents"] ?? null;
   if (!planeUrl) throw new IntentRefused("intent-plane-unregistered");
   if (rowUrl !== null && rowUrl !== planeUrl) throw new IntentRefused("intent-plane-unproved: the catalog entry lacks the face's signed plane act");
