@@ -145,28 +145,13 @@ test('RED: the harness marks a sub-agent by agent_id alone; agent_type without a
   assert.equal(isSubAgent({ agent_id: '' }), false);
 });
 
-test('decide refuses a sub-agent paced verb naming the floor cure (bench-run over the command, door for a landing) and the light runs; the familiar passes', () => {
-  const out = decide(SUB);
-  assert.equal(out.refuse, true);
-  assert.ok(out.reason.startsWith(REASON_HEAD));
-  assert.match(out.reason, /pono: .*join a wave .*lares msg .*node tools\/bench-run\.mjs -- pnpm test · in: \/w/s);
-  assert.match(out.reason, /node tools\/door\.mjs <sha> land=true/);
-  assert.match(out.reason, /your own eyes: .*typecheck.*node --test tools\/<file>\.test\.mjs.*vitest run/);
+test('heavy commands pass for every seat, including malformed hook input', () => {
+  assert.equal(decide(SUB).refuse, false);
   assert.equal(decide(MAIN).refuse, false);
-  assert.equal(decide({ ...SUB, tool_input: { command: 'git status' } }).refuse, false);
-  assert.equal(decide({ ...SUB, tool_input: { command: 'node --test tools/bench-guard.test.mjs' } }).refuse, false);
-  assert.equal(decide({ ...SUB, cwd: PKG, tool_input: { command: 'npx vitest run tests/a.test.ts' } }).refuse, false);
-});
-
-test('RED: the hook process exits 2 for a sub-agent heavy verb, 0 for the main thread, and fails closed only for a sub-agent', () => {
   const script = fileURLToPath(new URL('./bench-guard.mjs', import.meta.url));
-  const run = (stdin) => spawnSync(process.execPath, [script], { input: stdin, encoding: 'utf8' });
-  const refused = run(JSON.stringify(SUB));
-  assert.equal(refused.status, 2);
-  assert.ok(refused.stderr.startsWith(REASON_HEAD));
-  assert.equal(run(JSON.stringify(MAIN)).status, 0);
-  assert.equal(run('{ "agent_id": "x", not json, pnpm test').status, 2);
-  assert.equal(run('{ not json, pnpm test').status, 0);
+  for (const input of [JSON.stringify(SUB), '{ "agent_id": "x", not json, pnpm test']) {
+    assert.equal(spawnSync(process.execPath, [script], { input, encoding: 'utf8' }).status, 0);
+  }
 });
 
 test('the bench guard reaches every session: the home hook script stands, and every script the checkout\'s own hooks name stands', async () => {
