@@ -42,7 +42,6 @@ import { carrierMarkPattern, headSigil, maskedExec, matchCarrierHead, readFrame,
 import { CARRIER_TYPE, isCarrierType } from "@lararium/mesh/carrier-type";
 import { repoRoot } from "@lararium/mesh/node";
 import { SpiritRefusal, fieldsAndHashOf, secretCount, shq, titlesOf } from "@lararium/mesh/spirit-shrine";
-import { spiritOf } from "@lararium/mesh/spirit-stack";
 import {
   LANE_ROUNDS, MANDATE_AFFORDANCES, MANDATE_FIELDS, MANDATE_SEED, MANDATE_TAG, SUMMONS_TAG, edgeRead, launchReach, edgeWrite, instanceTagOf, laneClaim, laneRelease, laneUnsettled, lanesHeld, lanesOf, lanesWrite,
   launchHolds, mandateDescription, mandateFaceTurned, mandateFound, mandateNames, mandateRead, mandateWakeLines, mandateWrite, recordRefOf, refLine, summonsGranted,
@@ -75,6 +74,8 @@ export interface SummonCtx {
   readonly soft: (verb: string, verbArgs: Record<string, unknown>) => Promise<DoorAnswer>;
   /** The stream this session writes as, where a summons started it (`LARES_SUMMONED`); null otherwise. A suite names its own. */
   readonly summoned: () => string | null;
+  /** Read the same spirit record the wake door resolves. */
+  readonly spiritExists: (label: string, pet: string) => Promise<boolean>;
 }
 
 /** What a stream write answers: the stream, the entry that landed (null: none), its `re`, and why where nothing landed. */
@@ -295,7 +296,7 @@ export async function landMandate(args: ParsedArgs, ctx: SummonCtx): Promise<num
   }
   // THE FACE THE MANDATE ECHOES: the face that answers this door (the worn face, or the one `face=N` names), read off the
   // spirit's own record, which also tells the offerer whether a card stands for the instance to wake on.
-  const card = Object.keys((await fieldsAt(ctx, "mandate", spiritOf(tag.pet))).fields).length > 0;
+  const card = await ctx.spiritExists("mandate", tag.pet);
   const face = ctx.face();
   const covered: Partial<Record<MandateField, string>> = {
     pet: tag.pet, instance: tag.instance, offerer: parent === null ? "hand" : parent.tag,
@@ -320,7 +321,7 @@ export async function landMandate(args: ParsedArgs, ctx: SummonCtx): Promise<num
   const next = coordinator ? `grants ${covered.lanes || "0"} lanes; each child names parent=${ref}` : `the house starts it by: ${summon}`;
   emit(args, {
     ok: true, data: { instance: tag.tag, uri: w.uri, hash: w.hash, ref, offerer: covered.offerer, face, card, decision: stands ? "standing" : "put", family: framed, summon, next },
-    human: () => console.log(`mandate ${stands ? "stands" : "landed"}${framed ? " as a carrier family" : ""}: ${ref}\n  ${tag.tag}, offered by ${covered.offerer}${face === null ? "" : `, face h${face}`}\n  ${next}${card ? "" : `\n  no record stands at ${spiritOf(tag.pet)} under this face, so the instance wakes on a card or a starter where one answers`}`),
+    human: () => console.log(`mandate ${stands ? "stands" : "landed"}${framed ? " as a carrier family" : ""}: ${ref}; ${tag.tag}, offered by ${covered.offerer}${face === null ? "" : `, face h${face}`}; ${next}${card ? "" : `; no spirit record answers ${tag.pet} under this face`}`),
   });
   return 0;
 }
