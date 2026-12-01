@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-floor-answer"
 role          = "code-meme: names the floor answer and the wiki alert the daemon island sends up"
 source-file   = "packages/lararium-mesh/src/island-protocol/floor-answer.ts"
-source-sha256 = "sha256:b55596ae91beaaf884af73c1826a342124fb393e61ddc347ef5224f1d479ee92"
+source-sha256 = "sha256:94f25b03e34dffb9d144699b4fab11facc3a9c00a0b23072cbd331fd928b5c2b"
 title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-floor-answer"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-floor-answer"
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-floor-answer"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mKoEEQ_vu5BkajKsnTOe5jnYXwQ311kUiVE3jBq9Y7g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;i_cfSAs1PFU-g2n9KJ7ABiO6yRWw8O3sqqX3yNK7BmA`>>
 
 <<^ code=`&#x0004;` to=`?`>>
