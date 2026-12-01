@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/vessel-homes"
 role          = "code-meme: names the node vessel's two durable homes and the shard dir a document rests in"
 source-file   = "packages/lararium-node/src/vessel-homes.ts"
-source-sha256 = "sha256:c81e6e13dcb81c26b1518548baae1ffddab31a0ee5ad04b8ff1390b4c9335084"
+source-sha256 = "sha256:af56b5c776aece73c051c4c2839a074dad4e0cd8a4ff77f0fa899ce2b90ade50"
 title         = "lar:///ha.ka.ba/lararium/mesh/vessel-homes"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/vessel-homes"
@@ -29,6 +29,6 @@ The module names `<storageDir>/custody/` and `<storageDir>/replica/`, and answer
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;rRhoJD6RxpIJlM_COe4ClxO_1XI5iNlrFawolRA3uNU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CqHqv6Xg9axkq_FwSApSecbu084QOiDCc647Il3To2k`>>
 
 <<^ code=`&#x0004;` to=`?`>>
