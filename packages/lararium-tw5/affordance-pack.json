@@ -55469,6 +55469,213 @@
       },
       "title": "lar:///ha.ka.ba/lares/afford/library.shelf.lists"
     },
+    "lar:///library.shelf.tends": {
+      "bcc": "ni:///sha-256;AaAZMr2BwQR6xKDJjwtcprfHVu7YOWq24GYFrmgHiBw",
+      "calls": {
+        "cli": [
+          "lares library tend"
+        ]
+      },
+      "kinds": {
+        "cli": {}
+      },
+      "params": {},
+      "renders": {
+        "cli": {
+          "#/answers": [
+            "  tended (exit 0)  each reading copy and its result"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance"
+          ],
+          "#/gate": [
+            "  local: runs Git on the host against its configured house workspace"
+          ],
+          "#/head": [
+            "  tend the reading copies",
+            "  `lares library tend` clones each absent reading copy at its recorded pin under `<house>/workspaces/library/<name>`. Later tends fetch and fast-forward its tracked branch. Dirty worktrees, different origins and divergent histories refuse; the acquired CID shelf stays separate. The full `lares rite tend yes=true` includes this step; its dry read contacts no remote."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  error  Git or the checkout refused; read the named mirror and cure before tending again"
+          ],
+          "#/shows": [
+            "  lares library tend    # clone pinned reading copies or fast-forward their branches"
+          ],
+          "#/skins": [
+            "  cli: lares library tend"
+          ],
+          "#/takes": [],
+          "line": [
+            "lares library tend — tend the library realm's Git reading copies"
+          ],
+          "whole": [
+            "usage: lares library tend",
+            "",
+            "lares library tend — tend the library realm's Git reading copies",
+            "",
+            "  tend the reading copies",
+            "  `lares library tend` clones each absent reading copy at its recorded pin under `<house>/workspaces/library/<name>`. Later tends fetch and fast-forward its tracked branch. Dirty worktrees, different origins and divergent histories refuse; the acquired CID shelf stays separate. The full `lares rite tend yes=true` includes this step; its dry read contacts no remote.",
+            "",
+            "Examples:",
+            "  lares library tend    # clone pinned reading copies or fast-forward their branches",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  local: runs Git on the host against its configured house workspace",
+            "",
+            "Refuses (each with its cure):",
+            "  error  Git or the checkout refused; read the named mirror and cure before tending again",
+            "",
+            "Answers:",
+            "  tended (exit 0)  each reading copy and its result",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares library tend",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  lares get title=lar:///ha.ka.ba/lares/afford/library.shelf.tends recipe=lares aperture=measure"
+          ]
+        },
+        "console": {
+          "#/answers": [
+            "  tended (exit 0)  each reading copy and its result"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance"
+          ],
+          "#/gate": [
+            "  local: runs Git on the host against its configured house workspace"
+          ],
+          "#/head": [
+            "  tend the reading copies",
+            "  `lares library tend` clones each absent reading copy at its recorded pin under `<house>/workspaces/library/<name>`. Later tends fetch and fast-forward its tracked branch. Dirty worktrees, different origins and divergent histories refuse; the acquired CID shelf stays separate. The full `lares rite tend yes=true` includes this step; its dry read contacts no remote."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  error  Git or the checkout refused; read the named mirror and cure before tending again"
+          ],
+          "#/shows": [
+            "  $tw.lares.call(\"library.shelf.tends\", {})    # clone pinned reading copies or fast-forward their branches"
+          ],
+          "#/skins": [
+            "  cli: lares library tend"
+          ],
+          "#/takes": [],
+          "line": [
+            " — tend the library realm's Git reading copies"
+          ],
+          "whole": [
+            "library.shelf.tends()",
+            "",
+            " — tend the library realm's Git reading copies",
+            "",
+            "  tend the reading copies",
+            "  `lares library tend` clones each absent reading copy at its recorded pin under `<house>/workspaces/library/<name>`. Later tends fetch and fast-forward its tracked branch. Dirty worktrees, different origins and divergent histories refuse; the acquired CID shelf stays separate. The full `lares rite tend yes=true` includes this step; its dry read contacts no remote.",
+            "",
+            "Examples:",
+            "  $tw.lares.call(\"library.shelf.tends\", {})    # clone pinned reading copies or fast-forward their branches",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  local: runs Git on the host against its configured house workspace",
+            "",
+            "Refuses (each with its cure):",
+            "  error  Git or the checkout refused; read the named mirror and cure before tending again",
+            "",
+            "Answers:",
+            "  tended (exit 0)  each reading copy and its result",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares library tend",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  $tw.lares.afford.whole(\"ha.ka.ba/lares/afford/library.shelf.tends\")"
+          ]
+        },
+        "mcp": {
+          "line": [
+            "Tend the library realm's Git reading copies"
+          ],
+          "whole": [
+            "Tend the library realm's Git reading copies",
+            "`lares library tend` clones each absent reading copy at its recorded pin under `<house>/workspaces/library/<name>`. Later tends fetch and fast-forward its tracked branch. Dirty worktrees, different origins and divergent histories refuse; the acquired CID shelf stays separate. The full `lares rite tend yes=true` includes this step; its dry read contacts no remote.",
+            "Gate (the carrier's testimony; the door checks): local: runs Git on the host against its configured house workspace.",
+            "Refuses: error.",
+            "Answers band: tended.",
+            "Mirrors: lares library tend (affordance library.shelf.tends).",
+            "Examples, cures, every band: tiddler_get(title=\"lar:///ha.ka.ba/lares/afford/library.shelf.tends\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
+          ]
+        },
+        "tw5": {
+          "#/answers": [
+            "  tended (exit 0)  each reading copy and its result"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance"
+          ],
+          "#/gate": [
+            "  local: runs Git on the host against its configured house workspace"
+          ],
+          "#/head": [
+            "  tend the reading copies",
+            "  `lares library tend` clones each absent reading copy at its recorded pin under `<house>/workspaces/library/<name>`. Later tends fetch and fast-forward its tracked branch. Dirty worktrees, different origins and divergent histories refuse; the acquired CID shelf stays separate. The full `lares rite tend yes=true` includes this step; its dry read contacts no remote."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  error  Git or the checkout refused; read the named mirror and cure before tending again"
+          ],
+          "#/shows": [
+            "  <$/>    # clone pinned reading copies or fast-forward their branches"
+          ],
+          "#/skins": [
+            "  cli: lares library tend"
+          ],
+          "#/takes": [],
+          "line": [
+            " — tend the library realm's Git reading copies"
+          ],
+          "whole": [
+            "library.shelf.tends()",
+            "",
+            " — tend the library realm's Git reading copies",
+            "",
+            "  tend the reading copies",
+            "  `lares library tend` clones each absent reading copy at its recorded pin under `<house>/workspaces/library/<name>`. Later tends fetch and fast-forward its tracked branch. Dirty worktrees, different origins and divergent histories refuse; the acquired CID shelf stays separate. The full `lares rite tend yes=true` includes this step; its dry read contacts no remote.",
+            "",
+            "Examples:",
+            "  <$/>    # clone pinned reading copies or fast-forward their branches",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  local: runs Git on the host against its configured house workspace",
+            "",
+            "Refuses (each with its cure):",
+            "  error  Git or the checkout refused; read the named mirror and cure before tending again",
+            "",
+            "Answers:",
+            "  tended (exit 0)  each reading copy and its result",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares library tend",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  [[lar:///ha.ka.ba/lares/afford/library.shelf.tends]]"
+          ]
+        }
+      },
+      "role": "tend the library realm's Git reading copies",
+      "takes": {
+        "cli": []
+      },
+      "title": "lar:///ha.ka.ba/lares/afford/library.shelf.tends"
+    },
     "lar:///oracle.calendar.dates": {
       "bcc": "ni:///sha-256;LAy81cYIHGu7Bj3dzM2LmA16tIsP7zdWWWyr413Fr0U",
       "calls": {
@@ -72502,7 +72709,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/render.sidebar.lays"
     },
     "lar:///rite.tend.aligns": {
-      "bcc": "ni:///sha-256;7jqpDJJ0Ox3MKu3c2faDOgjz-Ay8h257lVQJhLqLH_g",
+      "bcc": "ni:///sha-256;jW3JzDgqABlkLban75EkqIh9z5KoIN9H61cZ6anEFQ0",
       "calls": {
         "cli": [
           "lares rite tend",
@@ -72522,7 +72729,7 @@
       "params": {
         "familiar": "the familiar whose hooks the home tend seats",
         "force": "take bytes the house does not own, the ledger keeping the old ones",
-        "radius": "repo or home alone; absent, both",
+        "radius": "repo or home alone; absent, both and the library step",
         "root": "the checkout the repo items keep",
         "yes": "write the rows that differ; absent, the read writes nothing"
       },
@@ -72541,8 +72748,8 @@
             "  hand: writes the operator's homes and the checkout's seat from the host; yes=true stands for the consent a terminal asks"
           ],
           "#/head": [
-            "  tend ~ one host-side pass over `home tend` and `repo tend`",
-            "  `lares rite tend` composes the two tends through their one row engine (lar:///ha.ka.ba/lares/cli/reality-tunnel), the repo items then the home items, each radius keeping its own ledger. It reads by default: every row prints with its state (aligned, would write, refused), grouped by host (claude, codex, copilot, git). `yes=true` writes the rows that differ, and a second run writes nothing and says so. `json=true` answers one envelope listing every row. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds rows to write or a row refuses, 4 when a host stands unreachable. `undo` stays `lares repo undo` and `lares home undo`."
+            "  tend ~ one host-side pass over `home tend`, `repo tend` and `library tend`",
+            "  `lares rite tend` composes the home and repo tends through their one row engine (lar:///ha.ka.ba/lares/cli/reality-tunnel), the repo items then the home items, each radius keeping its own ledger, and tends the library realm's Git reading copies as a separate step. A dry read checks those copies locally without contacting a remote; `yes=true` fetches their branches. It reads by default: every row prints with its state (aligned, would write, refused), grouped by host (claude, codex, copilot, git). `yes=true` writes the rows that differ, and a second run writes nothing and says so. `json=true` answers one envelope listing every row. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds rows to write or a row refuses, 4 when a host stands unreachable. `undo` stays `lares repo undo` and `lares home undo`."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -72561,7 +72768,7 @@
           "#/takes": [
             "  yes  write the rows that differ; absent, the read writes nothing",
             "  force  take bytes the house does not own, the ledger keeping the old ones",
-            "  radius <name>  repo or home alone; absent, both",
+            "  radius <name>  repo or home alone; absent, both and the library step",
             "  familiar <name>  the familiar whose hooks the home tend seats",
             "  root <path>  the checkout the repo items keep"
           ],
@@ -72573,8 +72780,8 @@
             "",
             "lares rite tend — align every harness seat in one pass: the operator's homes and the checkout's seat",
             "",
-            "  tend ~ one host-side pass over `home tend` and `repo tend`",
-            "  `lares rite tend` composes the two tends through their one row engine (lar:///ha.ka.ba/lares/cli/reality-tunnel), the repo items then the home items, each radius keeping its own ledger. It reads by default: every row prints with its state (aligned, would write, refused), grouped by host (claude, codex, copilot, git). `yes=true` writes the rows that differ, and a second run writes nothing and says so. `json=true` answers one envelope listing every row. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds rows to write or a row refuses, 4 when a host stands unreachable. `undo` stays `lares repo undo` and `lares home undo`.",
+            "  tend ~ one host-side pass over `home tend`, `repo tend` and `library tend`",
+            "  `lares rite tend` composes the home and repo tends through their one row engine (lar:///ha.ka.ba/lares/cli/reality-tunnel), the repo items then the home items, each radius keeping its own ledger, and tends the library realm's Git reading copies as a separate step. A dry read checks those copies locally without contacting a remote; `yes=true` fetches their branches. It reads by default: every row prints with its state (aligned, would write, refused), grouped by host (claude, codex, copilot, git). `yes=true` writes the rows that differ, and a second run writes nothing and says so. `json=true` answers one envelope listing every row. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds rows to write or a row refuses, 4 when a host stands unreachable. `undo` stays `lares repo undo` and `lares home undo`.",
             "",
             "Examples:",
             "  lares rite tend    # read every row, grouped by host, and write nothing",
@@ -72583,7 +72790,7 @@
             "Flags:",
             "  yes  write the rows that differ; absent, the read writes nothing",
             "  force  take bytes the house does not own, the ledger keeping the old ones",
-            "  radius <name>  repo or home alone; absent, both",
+            "  radius <name>  repo or home alone; absent, both and the library step",
             "  familiar <name>  the familiar whose hooks the home tend seats",
             "  root <path>  the checkout the repo items keep",
             "",
@@ -72626,8 +72833,8 @@
             "  hand: writes the operator's homes and the checkout's seat from the host; yes=true stands for the consent a terminal asks"
           ],
           "#/head": [
-            "  tend ~ one host-side pass over `home tend` and `repo tend`",
-            "  `lares rite tend` composes the two tends through their one row engine (lar:///ha.ka.ba/lares/cli/reality-tunnel), the repo items then the home items, each radius keeping its own ledger. It reads by default: every row prints with its state (aligned, would write, refused), grouped by host (claude, codex, copilot, git). `yes=true` writes the rows that differ, and a second run writes nothing and says so. `json=true` answers one envelope listing every row. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds rows to write or a row refuses, 4 when a host stands unreachable. `undo` stays `lares repo undo` and `lares home undo`."
+            "  tend ~ one host-side pass over `home tend`, `repo tend` and `library tend`",
+            "  `lares rite tend` composes the home and repo tends through their one row engine (lar:///ha.ka.ba/lares/cli/reality-tunnel), the repo items then the home items, each radius keeping its own ledger, and tends the library realm's Git reading copies as a separate step. A dry read checks those copies locally without contacting a remote; `yes=true` fetches their branches. It reads by default: every row prints with its state (aligned, would write, refused), grouped by host (claude, codex, copilot, git). `yes=true` writes the rows that differ, and a second run writes nothing and says so. `json=true` answers one envelope listing every row. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds rows to write or a row refuses, 4 when a host stands unreachable. `undo` stays `lares repo undo` and `lares home undo`."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -72646,7 +72853,7 @@
           "#/takes": [
             "  yes  write the rows that differ; absent, the read writes nothing",
             "  force  take bytes the house does not own, the ledger keeping the old ones",
-            "  radius <name>  repo or home alone; absent, both",
+            "  radius <name>  repo or home alone; absent, both and the library step",
             "  familiar <name>  the familiar whose hooks the home tend seats",
             "  root <path>  the checkout the repo items keep"
           ],
@@ -72658,8 +72865,8 @@
             "",
             " — align every harness seat in one pass: the operator's homes and the checkout's seat",
             "",
-            "  tend ~ one host-side pass over `home tend` and `repo tend`",
-            "  `lares rite tend` composes the two tends through their one row engine (lar:///ha.ka.ba/lares/cli/reality-tunnel), the repo items then the home items, each radius keeping its own ledger. It reads by default: every row prints with its state (aligned, would write, refused), grouped by host (claude, codex, copilot, git). `yes=true` writes the rows that differ, and a second run writes nothing and says so. `json=true` answers one envelope listing every row. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds rows to write or a row refuses, 4 when a host stands unreachable. `undo` stays `lares repo undo` and `lares home undo`.",
+            "  tend ~ one host-side pass over `home tend`, `repo tend` and `library tend`",
+            "  `lares rite tend` composes the home and repo tends through their one row engine (lar:///ha.ka.ba/lares/cli/reality-tunnel), the repo items then the home items, each radius keeping its own ledger, and tends the library realm's Git reading copies as a separate step. A dry read checks those copies locally without contacting a remote; `yes=true` fetches their branches. It reads by default: every row prints with its state (aligned, would write, refused), grouped by host (claude, codex, copilot, git). `yes=true` writes the rows that differ, and a second run writes nothing and says so. `json=true` answers one envelope listing every row. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds rows to write or a row refuses, 4 when a host stands unreachable. `undo` stays `lares repo undo` and `lares home undo`.",
             "",
             "Examples:",
             "  $tw.lares.call(\"rite.tend.aligns\", {})    # read every row, grouped by host, and write nothing",
@@ -72668,7 +72875,7 @@
             "Arguments:",
             "  yes  write the rows that differ; absent, the read writes nothing",
             "  force  take bytes the house does not own, the ledger keeping the old ones",
-            "  radius <name>  repo or home alone; absent, both",
+            "  radius <name>  repo or home alone; absent, both and the library step",
             "  familiar <name>  the familiar whose hooks the home tend seats",
             "  root <path>  the checkout the repo items keep",
             "",
@@ -72703,7 +72910,7 @@
           ],
           "whole": [
             "Align every harness seat in one pass: the operator's homes and the checkout's seat",
-            "`lares rite tend` composes the two tends through their one row engine (lar:///ha.ka.ba/lares/cli/reality-tunnel), the repo items then the home items, each radius keeping its own ledger. It reads by default: every row prints with its state (aligned, would write, refused), grouped by host (claude, codex, copilot, git). `yes=true` writes the rows that differ, and a second run writes nothing and says so. `json=true` answers one envelope listing every row. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds rows to write or a row refuses, 4 when a host stands unreachable. `undo` stays `lares repo undo` and `lares home undo`.",
+            "`lares rite tend` composes the home and repo tends through their one row engine (lar:///ha.ka.ba/lares/cli/reality-tunnel), the repo items then the home items, each radius keeping its own ledger, and tends the library realm's Git reading copies as a separate step. A dry read checks those copies locally without contacting a remote; `yes=true` fetches their branches. It reads by default: every row prints with its state (aligned, would write, refused), grouped by host (claude, codex, copilot, git). `yes=true` writes the rows that differ, and a second run writes nothing and says so. `json=true` answers one envelope listing every row. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds rows to write or a row refuses, 4 when a host stands unreachable. `undo` stays `lares repo undo` and `lares home undo`.",
             "Gate (the carrier's testimony; the door checks): hand: writes the operator's homes and the checkout's seat from the host; yes=true stands for the consent a terminal asks.",
             "Refuses: usage · rite-tend-refused · rite-tend-unreachable.",
             "Answers band: aligned · wrote · pending.",
@@ -72725,8 +72932,8 @@
             "  hand: writes the operator's homes and the checkout's seat from the host; yes=true stands for the consent a terminal asks"
           ],
           "#/head": [
-            "  tend ~ one host-side pass over `home tend` and `repo tend`",
-            "  `lares rite tend` composes the two tends through their one row engine (lar:///ha.ka.ba/lares/cli/reality-tunnel), the repo items then the home items, each radius keeping its own ledger. It reads by default: every row prints with its state (aligned, would write, refused), grouped by host (claude, codex, copilot, git). `yes=true` writes the rows that differ, and a second run writes nothing and says so. `json=true` answers one envelope listing every row. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds rows to write or a row refuses, 4 when a host stands unreachable. `undo` stays `lares repo undo` and `lares home undo`."
+            "  tend ~ one host-side pass over `home tend`, `repo tend` and `library tend`",
+            "  `lares rite tend` composes the home and repo tends through their one row engine (lar:///ha.ka.ba/lares/cli/reality-tunnel), the repo items then the home items, each radius keeping its own ledger, and tends the library realm's Git reading copies as a separate step. A dry read checks those copies locally without contacting a remote; `yes=true` fetches their branches. It reads by default: every row prints with its state (aligned, would write, refused), grouped by host (claude, codex, copilot, git). `yes=true` writes the rows that differ, and a second run writes nothing and says so. `json=true` answers one envelope listing every row. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds rows to write or a row refuses, 4 when a host stands unreachable. `undo` stays `lares repo undo` and `lares home undo`."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -72745,7 +72952,7 @@
           "#/takes": [
             "  yes  write the rows that differ; absent, the read writes nothing",
             "  force  take bytes the house does not own, the ledger keeping the old ones",
-            "  radius <name>  repo or home alone; absent, both",
+            "  radius <name>  repo or home alone; absent, both and the library step",
             "  familiar <name>  the familiar whose hooks the home tend seats",
             "  root <path>  the checkout the repo items keep"
           ],
@@ -72757,8 +72964,8 @@
             "",
             " — align every harness seat in one pass: the operator's homes and the checkout's seat",
             "",
-            "  tend ~ one host-side pass over `home tend` and `repo tend`",
-            "  `lares rite tend` composes the two tends through their one row engine (lar:///ha.ka.ba/lares/cli/reality-tunnel), the repo items then the home items, each radius keeping its own ledger. It reads by default: every row prints with its state (aligned, would write, refused), grouped by host (claude, codex, copilot, git). `yes=true` writes the rows that differ, and a second run writes nothing and says so. `json=true` answers one envelope listing every row. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds rows to write or a row refuses, 4 when a host stands unreachable. `undo` stays `lares repo undo` and `lares home undo`.",
+            "  tend ~ one host-side pass over `home tend`, `repo tend` and `library tend`",
+            "  `lares rite tend` composes the home and repo tends through their one row engine (lar:///ha.ka.ba/lares/cli/reality-tunnel), the repo items then the home items, each radius keeping its own ledger, and tends the library realm's Git reading copies as a separate step. A dry read checks those copies locally without contacting a remote; `yes=true` fetches their branches. It reads by default: every row prints with its state (aligned, would write, refused), grouped by host (claude, codex, copilot, git). `yes=true` writes the rows that differ, and a second run writes nothing and says so. `json=true` answers one envelope listing every row. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds rows to write or a row refuses, 4 when a host stands unreachable. `undo` stays `lares repo undo` and `lares home undo`.",
             "",
             "Examples:",
             "  <$/>    # read every row, grouped by host, and write nothing",
@@ -72767,7 +72974,7 @@
             "Arguments:",
             "  yes  write the rows that differ; absent, the read writes nothing",
             "  force  take bytes the house does not own, the ledger keeping the old ones",
-            "  radius <name>  repo or home alone; absent, both",
+            "  radius <name>  repo or home alone; absent, both and the library step",
             "  familiar <name>  the familiar whose hooks the home tend seats",
             "  root <path>  the checkout the repo items keep",
             "",
@@ -86070,9 +86277,10 @@
         "lar:///library.shelf.lists",
         "lar:///library.collection.resolves",
         "lar:///library.collection.shows",
+        "lar:///library.shelf.tends",
         "lar:///library.body.verifies"
       ],
-      "brief": "acquire · index · list · path · show · verify",
+      "brief": "acquire · index · list · path · show · tend · verify",
       "help": [
         "  lares library acquire  take a body onto the shelf, moving it by default, keep=true to copy",
         "  lares library verify  re-digest each body's bytes against the directory naming it",
@@ -86080,6 +86288,7 @@
         "  lares library show  show one collection's bodies with their anchors and origins",
         "  lares library index  write a collection's tracked index, the part that travels",
         "  lares library list  list the acquired shelf's collections and what each holds",
+        "  lares library tend  tend the library realm's Git reading copies",
         "",
         "Read one: lares help library <verb>"
       ]
@@ -87136,7 +87345,7 @@
       ]
     }
   },
-  "hash": "sha256-202b15e4a775040796de976c1a1a1cc2f13537f1d344608386dbe90bf09c2325",
+  "hash": "sha256-d4d82e05d0247b002e59ed63e4de75bb5d0e9b175507310667e6fb17e73f0264",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -87324,6 +87533,7 @@
       "  lares library index  write a collection's tracked index, the part that travels",
       "  lares oracle cast  consult an oracle shelf at your own fork; the cast lands an OODA-HA meme",
       "  lares library list  list the acquired shelf's collections and what each holds",
+      "  lares library tend  tend the library realm's Git reading copies",
       "  lares ddate  read the Discordian date from the house's own calendar; no vessel",
       "  lares nexus un_kapae  mint a quorum-signed lift answering the ban heads it read",
       "  lares nexus kapae  raise a quorum-signed kāpae ban on a nym, or fold the board",
@@ -89471,6 +89681,17 @@
     "lar:///ha.ka.ba/lares/afford/library.shelf.lists#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/library.shelf.lists#/skins/cli": "!!! lares library list\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares library list]] ~ the terminal`>>\n```",
     "lar:///ha.ka.ba/lares/afford/library.shelf.lists#/takes": "!! takes ~ none",
+    "lar:///ha.ka.ba/lares/afford/library.shelf.tends": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
+    "lar:///ha.ka.ba/lares/afford/library.shelf.tends#/answers": "!! answers ~ tended\n\n```memetic-wikitext\n<<has entity=`band` name=`tended` params=`exit/0 fields/[[rows]] ~ each reading copy and its result`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/library.shelf.tends#/edges": "!! edges ~ affordance\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>",
+    "lar:///ha.ka.ba/lares/afford/library.shelf.tends#/gate": "!! gate ~ local\n\n```memetic-wikitext\n<<has entity=`gate` name=`local` params=`who/seat-or-hand ~ runs Git on the host against its configured house workspace`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/library.shelf.tends#/head": "! library.shelf.tends ~ tend the reading copies\n\n`lares library tend` clones each absent reading copy at its recorded pin under `<house>/workspaces/library/<name>`. Later tends fetch and fast-forward its tracked branch. Dirty worktrees, different origins and divergent histories refuse; the acquired CID shelf stays separate. The full `lares rite tend yes=true` includes this step; its dry read contacts no remote.",
+    "lar:///ha.ka.ba/lares/afford/library.shelf.tends#/refuses": "!! refuses ~ error\n\n```memetic-wikitext\n<<has entity=`refusal` name=`error` params=`~ Git or the checkout refused; read the named mirror and cure before tending again`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/library.shelf.tends#/shows": "!! shows ~ tend\n\n```memetic-wikitext\n<<has entity=`example` name=`tend` params=`~ clone pinned reading copies or fast-forward their branches`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/library.shelf.tends#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
+    "lar:///ha.ka.ba/lares/afford/library.shelf.tends#/skins/$postamble": "\n\n",
+    "lar:///ha.ka.ba/lares/afford/library.shelf.tends#/skins/cli": "!!! lares library tend\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares library tend]] ~ the terminal`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/library.shelf.tends#/takes": "!! takes ~ none",
     "lar:///ha.ka.ba/lares/afford/oracle.calendar.dates": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/oracle.calendar.dates#/answers": "!! answers ~ line · envelope\n\n```memetic-wikitext\n<<has entity=`band` name=`line` params=`exit/0 ~ the bare line, prose first like ddate(1): the default answer on a terminal or a pipe`>>\n<<has entity=`band` name=`envelope` params=`exit/0 fields/[[text entropy gregorian yold tibs season dayOfSeason weekday holyday]] ~ the body the seat returns and json=true prints; entropy names the door a %. drew from, else null`>>\n```",
     "lar:///ha.ka.ba/lares/afford/oracle.calendar.dates#/edges": "!! edges ~ affordance · oracle · core\n\nThe calendar core stands at `@lararium/mesh/ddate` and its chance at `@lararium/mesh/entropy-door`, the one source `%.` draws from.\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/oracle`>>",
@@ -90118,13 +90339,13 @@
     "lar:///ha.ka.ba/lares/afford/rite.tend.aligns#/answers": "!! answers ~ aligned · wrote · pending\n\n```memetic-wikitext\n<<has entity=`band` name=`aligned` params=`exit/0 fields/[[rite mode wrote rows exit]] ~ every row holds`>>\n<<has entity=`band` name=`wrote` params=`exit/3 fields/[[rite mode wrote rows exit]] ~ this run wrote`>>\n<<has entity=`band` name=`pending` params=`exit/1 fields/[[rite mode wrote rows exit]] ~ a dry read finds rows to write`>>\n```",
     "lar:///ha.ka.ba/lares/afford/rite.tend.aligns#/edges": "!! edges ~ affordance · reality-tunnel\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/cli/reality-tunnel`>>",
     "lar:///ha.ka.ba/lares/afford/rite.tend.aligns#/gate": "!! gate ~ hand\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`hand` params=`who/hand ~ writes the operator's homes and the checkout's seat from the host; yes=true stands for the consent a terminal asks`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/rite.tend.aligns#/head": "! rite.tend.aligns ~ tend ~ one host-side pass over `home tend` and `repo tend`\n\n`lares rite tend` composes the two tends through their one row engine (lar:///ha.ka.ba/lares/cli/reality-tunnel), the repo items then the home items, each radius keeping its own ledger. It reads by default: every row prints with its state (aligned, would write, refused), grouped by host (claude, codex, copilot, git). `yes=true` writes the rows that differ, and a second run writes nothing and says so. `json=true` answers one envelope listing every row. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds rows to write or a row refuses, 4 when a host stands unreachable. `undo` stays `lares repo undo` and `lares home undo`.",
+    "lar:///ha.ka.ba/lares/afford/rite.tend.aligns#/head": "! rite.tend.aligns ~ tend ~ one host-side pass over `home tend`, `repo tend` and `library tend`\n\n`lares rite tend` composes the home and repo tends through their one row engine (lar:///ha.ka.ba/lares/cli/reality-tunnel), the repo items then the home items, each radius keeping its own ledger, and tends the library realm's Git reading copies as a separate step. A dry read checks those copies locally without contacting a remote; `yes=true` fetches their branches. It reads by default: every row prints with its state (aligned, would write, refused), grouped by host (claude, codex, copilot, git). `yes=true` writes the rows that differ, and a second run writes nothing and says so. `json=true` answers one envelope listing every row. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds rows to write or a row refuses, 4 when a host stands unreachable. `undo` stays `lares repo undo` and `lares home undo`.",
     "lar:///ha.ka.ba/lares/afford/rite.tend.aligns#/refuses": "!! refuses ~ usage · rite-tend-refused · rite-tend-unreachable\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[rite.tend.aligns]] ~ root names no directory, or radius names neither repo nor home`>>\n<<has entity=`refusal` name=`rite-tend-refused` params=`~ a row holds bytes the house does not own; the cure names the force=true line`>>\n<<has entity=`refusal` name=`rite-tend-unreachable` params=`~ a host a row needs stands unreachable; the cure names the host to fix`>>\n```",
     "lar:///ha.ka.ba/lares/afford/rite.tend.aligns#/shows": "!! shows ~ tend · write\n\n```memetic-wikitext\n<<has entity=`example` name=`tend` params=`~ read every row, grouped by host, and write nothing`>>\n<<has entity=`example` name=`write` params=`yes/true ~ write every row that differs`>>\n```",
     "lar:///ha.ka.ba/lares/afford/rite.tend.aligns#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/rite.tend.aligns#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/rite.tend.aligns#/skins/cli": "!!! lares rite tend\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares rite tend]] ~ the terminal`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/rite.tend.aligns#/takes": "!! takes ~ yes · force · radius · familiar · root\n\n```memetic-wikitext\n<<has entity=`arg` name=`yes` params=`kind/switch ~ write the rows that differ; absent, the read writes nothing`>>\n<<has entity=`arg` name=`force` params=`kind/switch ~ take bytes the house does not own, the ledger keeping the old ones`>>\n<<has entity=`arg` name=`radius` params=`takes/name ~ repo or home alone; absent, both`>>\n<<has entity=`arg` name=`familiar` params=`takes/name ~ the familiar whose hooks the home tend seats`>>\n<<has entity=`arg` name=`root` params=`takes/path ~ the checkout the repo items keep`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/rite.tend.aligns#/takes": "!! takes ~ yes · force · radius · familiar · root\n\n```memetic-wikitext\n<<has entity=`arg` name=`yes` params=`kind/switch ~ write the rows that differ; absent, the read writes nothing`>>\n<<has entity=`arg` name=`force` params=`kind/switch ~ take bytes the house does not own, the ledger keeping the old ones`>>\n<<has entity=`arg` name=`radius` params=`takes/name ~ repo or home alone; absent, both and the library step`>>\n<<has entity=`arg` name=`familiar` params=`takes/name ~ the familiar whose hooks the home tend seats`>>\n<<has entity=`arg` name=`root` params=`takes/path ~ the checkout the repo items keep`>>\n```",
     "lar:///ha.ka.ba/lares/afford/sense.capture.pauses": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/sense.capture.pauses#/answers": "!! answers ~ paused\n\n```memetic-wikitext\n<<has entity=`band` name=`paused` params=`exit/0 fields/[[wasPaused hooksPaused marker since reason]] ~ the marker stands; a capture hook steps aside until resumed`>>\n```",
     "lar:///ha.ka.ba/lares/afford/sense.capture.pauses#/edges": "!! edges ~ affordance\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>",
@@ -90756,6 +90977,7 @@
       "library list": "lar:///library.shelf.lists",
       "library path": "lar:///library.collection.resolves",
       "library show": "lar:///library.collection.shows",
+      "library tend": "lar:///library.shelf.tends",
       "library verify": "lar:///library.body.verifies",
       "mcp aho": "lar:///engine.seat.holds",
       "meme check": "lar:///engine.meme.checks",
@@ -91130,6 +91352,7 @@
       "library.index.writes": "lar:///library.index.writes",
       "library.oracle.speaks": "lar:///library.oracle.speaks",
       "library.shelf.lists": "lar:///library.shelf.lists",
+      "library.shelf.tends": "lar:///library.shelf.tends",
       "msg": "lar:///engine.msg.lands",
       "oracle-cast": "lar:///library.oracle.speaks",
       "oracle.calendar.dates": "lar:///oracle.calendar.dates",

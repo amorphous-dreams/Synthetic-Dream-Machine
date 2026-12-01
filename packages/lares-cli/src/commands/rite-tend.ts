@@ -22,11 +22,12 @@ import { resolveHomes, type Homes } from "../reality-tunnel/homes.js";
 import { hostLocker, radiusLock } from "../reality-tunnel/lock.js";
 import { emit } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
+import { libraryWorkspace, tendMirrors, type MirrorRow } from "./library-tend.js";
 
 export type TendState = "aligned" | "would-write" | "wrote" | "refused" | "unreachable" | "absent";
 
 export interface TendRow {
-  readonly radius: "home" | "repo";
+  readonly radius: "home" | "repo" | "library";
   readonly id: string;
   readonly host: string;
   readonly path: string;
@@ -48,13 +49,14 @@ export interface TendPorts {
   readonly familiar?: string | null;
   /** The lares MCP spawn the seat rows carry; absent resolves it from the checkout (a suite names a fixed one). */
   readonly mcp?: LaresMcpCommand | null;
+  readonly library?: (yes: boolean) => MirrorRow[];
 }
 
 /** What the line narrows or forces. */
 export interface TendOpts { readonly yes: boolean; readonly force: boolean; readonly radius: "both" | "home" | "repo" }
 
 export const livePorts = (repo: string): TendPorts =>
-  ({ repo, homes: resolveHomes({ persist: true }), homeLedger: homeLedgerDir(), repoLedger: repoLedgerDir(repo) });
+  ({ repo, homes: resolveHomes({ persist: true }), homeLedger: homeLedgerDir(), repoLedger: repoLedgerDir(repo), library: (yes) => tendMirrors(libraryWorkspace(), undefined, yes) });
 
 const stateOf = (r: Row): TendState => r.state === "drift" ? "would-write" : r.state === "foreign" ? "refused" : r.state;
 
@@ -102,6 +104,18 @@ export async function tendReport(ports: TendPorts, o: TendOpts): Promise<TendRep
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i]!;
       if (row.radius === radius && row.state === "aligned" && (wroteIds.has(row.id) || res.wrote.includes(row.path))) rows[i] = { ...row, state: "wrote" };
+    }
+  }
+  if (o.radius === "both" && ports.library !== undefined) {
+    try {
+      for (const row of ports.library(yes)) {
+        const cure = row.state === "unreachable" ? `resolve ${row.detail}, then run: lares library tend` : undefined;
+        rows.push({ radius: "library", id: row.name, host: "library", path: row.path, state: row.state, detail: row.detail, ...(cure === undefined ? {} : { cure }) });
+        if (row.state === "wrote") wrote++;
+      }
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err);
+      rows.push({ radius: "library", id: "library", host: "library", path: "", state: "unreachable", detail, cure: detail });
     }
   }
   const refused = rows.filter((r) => r.state === "refused"), unreachable = rows.filter((r) => r.state === "unreachable");

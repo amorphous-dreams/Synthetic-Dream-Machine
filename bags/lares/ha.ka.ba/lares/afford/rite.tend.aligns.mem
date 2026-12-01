@@ -15,9 +15,9 @@ uri-path  = "ha.ka.ba/lares/afford/rite.tend.aligns"
 
 <<~ ahu slot=`#/head`>>
 
-! rite.tend.aligns ~ tend ~ one host-side pass over `home tend` and `repo tend`
+! rite.tend.aligns ~ tend ~ one host-side pass over `home tend`, `repo tend` and `library tend`
 
-`lares rite tend` composes the two tends through their one row engine (lar:///ha.ka.ba/lares/cli/reality-tunnel), the repo items then the home items, each radius keeping its own ledger. It reads by default: every row prints with its state (aligned, would write, refused), grouped by host (claude, codex, copilot, git). `yes=true` writes the rows that differ, and a second run writes nothing and says so. `json=true` answers one envelope listing every row. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds rows to write or a row refuses, 4 when a host stands unreachable. `undo` stays `lares repo undo` and `lares home undo`.
+`lares rite tend` composes the home and repo tends through their one row engine (lar:///ha.ka.ba/lares/cli/reality-tunnel), the repo items then the home items, each radius keeping its own ledger, and tends the library realm's Git reading copies as a separate step. A dry read checks those copies locally without contacting a remote; `yes=true` fetches their branches. It reads by default: every row prints with its state (aligned, would write, refused), grouped by host (claude, codex, copilot, git). `yes=true` writes the rows that differ, and a second run writes nothing and says so. `json=true` answers one envelope listing every row. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds rows to write or a row refuses, 4 when a host stands unreachable. `undo` stays `lares repo undo` and `lares home undo`.
 
 <<~/ahu>>
 
@@ -39,7 +39,7 @@ uri-path  = "ha.ka.ba/lares/afford/rite.tend.aligns"
 ```memetic-wikitext
 <<has entity=`arg` name=`yes` params=`kind/switch ~ write the rows that differ; absent, the read writes nothing`>>
 <<has entity=`arg` name=`force` params=`kind/switch ~ take bytes the house does not own, the ledger keeping the old ones`>>
-<<has entity=`arg` name=`radius` params=`takes/name ~ repo or home alone; absent, both`>>
+<<has entity=`arg` name=`radius` params=`takes/name ~ repo or home alone; absent, both and the library step`>>
 <<has entity=`arg` name=`familiar` params=`takes/name ~ the familiar whose hooks the home tend seats`>>
 <<has entity=`arg` name=`root` params=`takes/path ~ the checkout the repo items keep`>>
 ```
@@ -107,6 +107,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7jqpDJJ0Ox3MKu3c2faDOgjz-Ay8h257lVQJhLqLH_g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jW3JzDgqABlkLban75EkqIh9z5KoIN9H61cZ6anEFQ0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -74,6 +74,8 @@ describe("decideRoute — every branch", () => {
     for (const argv of [["home", "read"], ["home", "tend"], ["repo", "tend"], ["help"], ["mempalace", "status"], ["mcp", "aho", "--", "surface"]]) {
       expect(decideRoute(input(argv)), argv.join(" ")).toBe("local");
     }
+    expect(decideRoute(input(["library", "tend"]))).toBe("local");
+    expect(decideRoute(input(["library", "list"]))).toBe("forward");
   });
 
   it("global and per-command help stays local, and so does bare `lares`; a dash-led line stays local, where the CLI refuses it", () => {

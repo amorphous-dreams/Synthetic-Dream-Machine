@@ -159,6 +159,7 @@ export function decideRoute(input: RouteInput): Route {
     if (!input.commands.includes(name)) return "local";
     if (HOST_COMMANDS.has(name)) return "local";
     if (name === "meme" && memeLocal(args)) return "local";
+    if (name === "library" && args.positional[0] === "tend") return "local";
     // kūkulu calls the shim, so it runs where the shim stands; its rows forward into the vessel. keep's host half runs git in
     // the operator's workspace clone the same way, and reaches its vessel half (`rite keep-cut`) as a row.
     if (name === "rite" && (args.positional[0] === "kukulu" || args.positional[0] === "kūkulu" || args.positional[0] === "keep" || args.positional[0] === "tend")) return "local";

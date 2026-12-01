@@ -38,6 +38,7 @@ import { emit, exitFor, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { tableCovers } from "../verb-table.js";
+import { libraryWorkspace, tendMirrors } from "./library-tend.js";
 
 class LibraryUsageError extends Error {}
 
@@ -46,7 +47,7 @@ function usage(args: ParsedArgs, typed?: string): number {
 }
 
 /** Every verb the library door answers. */
-export const LIBRARY_VERBS = ["list", "show", "acquire", "verify", "index", "path"] as const;
+export const LIBRARY_VERBS = ["list", "show", "acquire", "verify", "index", "path", "tend"] as const;
 
 export async function cmdLibrary(args: ParsedArgs): Promise<number> {
   const verb = args.positional[0];
@@ -59,6 +60,7 @@ export async function cmdLibrary(args: ParsedArgs): Promise<number> {
       case "verify":  return libraryVerify(args);
       case "index":   return libraryIndex(args);
       case "path":    return libraryPath(args);
+      case "tend":    return libraryTend(args);
       default:        tableCovers(v); return usage(args, verb);
     }
   } catch (err) {
@@ -67,6 +69,17 @@ export async function cmdLibrary(args: ParsedArgs): Promise<number> {
     emit(args, { ok: false, error: { code, message: msg }, human: () => console.error(`lares library ${verb ?? ""}: ${msg}`) });
     return exitFor(code);
   }
+}
+
+function libraryTend(args: ParsedArgs): number {
+  const rows = tendMirrors(libraryWorkspace(), undefined, true);
+  const failed = rows.find((row) => row.state === "unreachable");
+  emit(args, {
+    ok: failed === undefined, data: { rows },
+    ...(failed === undefined ? {} : { error: { code: "error", message: `${failed.name}: ${failed.detail}` } }),
+    human: () => { for (const row of rows) console.log(`${row.name}: ${row.state} · ${row.detail}`); },
+  });
+  return failed === undefined ? 0 : exitFor("error");
 }
 
 function collectionArg(args: ParsedArgs, verb: string): string {

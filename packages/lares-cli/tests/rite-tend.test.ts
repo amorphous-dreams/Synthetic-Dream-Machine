@@ -45,6 +45,16 @@ describe("lares rite tend", () => {
     expect(JSON.stringify((await tendReport(w, { yes: false, force: false, radius: "both" })).rows)).toBe(JSON.stringify(r.rows));
   });
 
+  it("includes the library step in the full rite and keeps a dry rite dry", async () => {
+    const library = vi.fn((yes: boolean) => [{ name: "reader", path: "/library/reader", state: yes ? "wrote" as const : "would-write" as const, detail: "clone" }]);
+    const w = { ...world(), library };
+    const report = await tendReport(w, { yes: false, force: false, radius: "both" });
+    expect(library).toHaveBeenCalledWith(false);
+    expect(report.rows.find((row) => row.radius === "library")?.state).toBe("would-write");
+    await tendReport(w, { yes: false, force: false, radius: "repo" });
+    expect(library).toHaveBeenCalledTimes(1);
+  });
+
   it("yes writes both radii (exit 3) and a second yes writes nothing (exit 0)", async () => {
     const w = world();
     const first = await tendReport(w, { yes: true, force: false, radius: "both" });

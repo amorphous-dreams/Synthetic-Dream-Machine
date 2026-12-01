@@ -1,0 +1,96 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/afford/library.shelf.tends`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+l-space   = "stable"
+role      = "tend the library realm's Git reading copies"
+tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///library.shelf.tends", "candidate"]
+title     = "lar:///ha.ka.ba/lares/afford/library.shelf.tends"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/afford/library.shelf.tends"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! library.shelf.tends ~ tend the reading copies
+
+`lares library tend` clones each absent reading copy at its recorded pin under `<house>/workspaces/library/<name>`. Later tends fetch and fast-forward its tracked branch. Dirty worktrees, different origins and divergent histories refuse; the acquired CID shelf stays separate. The full `lares rite tend yes=true` includes this step; its dry read contacts no remote.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/shows`>>
+
+!! shows ~ tend
+
+```memetic-wikitext
+<<has entity=`example` name=`tend` params=`~ clone pinned reading copies or fast-forward their branches`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/takes`>>
+
+!! takes ~ none
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gate`>>
+
+!! gate ~ local
+
+```memetic-wikitext
+<<has entity=`gate` name=`local` params=`who/seat-or-hand ~ runs Git on the host against its configured house workspace`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ error
+
+```memetic-wikitext
+<<has entity=`refusal` name=`error` params=`~ Git or the checkout refused; read the named mirror and cure before tending again`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ tended
+
+```memetic-wikitext
+<<has entity=`band` name=`tended` params=`exit/0 fields/[[rows]] ~ each reading copy and its result`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins`>>
+
+!! skins ~ cli
+
+<<~ ahu slot=`#/skins/cli`>>
+
+!!! lares library tend
+
+```memetic-wikitext
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares library tend]] ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;AaAZMr2BwQR6xKDJjwtcprfHVu7YOWq24GYFrmgHiBw`>>
+
+<<^ code=`&#x0004;` to=`?`>>
