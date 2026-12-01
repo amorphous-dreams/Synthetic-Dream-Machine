@@ -68,6 +68,13 @@ describe("intent issue", () => {
     const atom = await signer(1), verbs = faceIntentVerbs();
     expect(verbs.classOfVerb("ddate")).toEqual({ class: "idempotent", bars: { format: "%." } });
     expect(verbs.classOfVerb("oracle-cast")).toEqual({ class: "idempotent", fixes: ["at", "coins"] });
+    expect(verbs.classOfVerb("engine-bless")).toEqual({ class: "idempotent", fixes: ["cid", "parent"] });
+    const blessing = { group: "face", signer: atom, verb: "engine-bless", nonce: "", audience: { mode: "pinned" as const, atom: atom.key }, verbs };
+    await expect(buildIntent({ ...blessing, args: { cid: "engine" } })).rejects.toThrow("args-unfixed");
+    await expect(buildIntent({ ...blessing, args: { parent: "charter" } })).rejects.toThrow("args-unfixed");
+    const firstBlessing = await buildIntent({ ...blessing, args: { cid: "engine", parent: "charter" } });
+    const repeatBlessing = await buildIntent({ ...blessing, args: { cid: "engine", parent: "charter" } });
+    expect(intentId(firstBlessing.body as never)).toBe(intentId(repeatBlessing.body as never));
     for (const verb of ["promote", "retire", "unlock", "kui"]) expect(verbs.classOfVerb(verb)).toBeNull();
     const base = { group: "face", signer: atom, verb: "oracle-cast", nonce: "", audience: { mode: "pinned" as const, atom: atom.key }, verbs };
     await expect(buildIntent({ ...base, args: { at: "2026-11-21" } })).rejects.toThrow("args-unfixed");

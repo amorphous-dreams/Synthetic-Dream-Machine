@@ -46,6 +46,7 @@ export function faceIntentVerbs(): IntentVerbRegistry {
   // The calendar's one draw of chance, its `%.` exclamation, bars from a votum (a literal `%%.` bars too: the word stays plain).
   registry.declareIntentVerb("ddate", { class: "idempotent", bars: { format: "%." } });
   registry.declareIntentVerb("oracle-cast", { class: "idempotent", fixes: ["at", "coins"] });
+  registry.declareIntentVerb("engine-bless", { class: "idempotent", fixes: ["cid", "parent"] });
   // CUSTODY FACE AGAINST FACE (comms-ux-enacts landing 13): a write the island shore routes into a layer another face holds rides
   // as a votum to that face, and the holder's own actor drains it through its own door verb. Each carries its base, so a second
   // answer meets the first one's landing and converges (a noop, or a conflict that lands nothing). The drain pays one only on the
