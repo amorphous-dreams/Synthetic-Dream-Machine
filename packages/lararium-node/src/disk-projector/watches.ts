@@ -44,10 +44,11 @@ export function releaseWatch(core: ProjectorCore, uri: string, watch: ReconcileW
 }
 
 /** Reconcile one carrier and tell every watch that stood when it started how it ended (the last run counts). */
-export async function reconcileWatched(core: ProjectorCore, rootUri: string): Promise<void> {
+export async function reconcileWatched(core: ProjectorCore, rootUri: string, signal?: AbortSignal): Promise<void> {
   const watching = [...(core.reconcileWatches.get(rootUri) ?? [])];
   try {
-    await core.reconcile(rootUri);
+    await core.reconcile(rootUri, signal);
+    if (signal?.aborted) return;
     core.failedRoots.delete(rootUri);
     for (const watch of watching) { watch.ran = true; watch.threw = false; }
   } catch (error) {

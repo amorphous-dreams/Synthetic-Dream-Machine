@@ -10,12 +10,33 @@ import { describe, expect, test } from "vitest";
 import { KeyedReconcileGate } from "@lararium/mesh/projection-nalu";
 import { stop } from "../src/disk-projector/start.js";
 import type { ProjectorCore } from "../src/disk-projector/core.js";
+import { reconcileCarrier } from "../src/disk-projector/reconcile.js";
 
 const coreWith = (gate: KeyedReconcileGate<string>): ProjectorCore => ({
   stopping: false, gate, writing: new Set(["lar:///x"]), settleInboxes: new Set(), settleWakes: new Set(),
 }) as unknown as ProjectorCore;
 
 describe("the projector's stop ends the wait by cancellation, never by a clock", () => {
+  test("a cancelled carrier reconcile does not write after a held bag read returns", async () => {
+    let release!: () => void;
+    let entered!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    const reading = new Promise<void>((resolve) => { entered = resolve; });
+    const writes: string[] = [];
+    const core = {
+      _tw5: { $tw: { wiki: { getTiddler: () => ({ fields: { "$origin-bag": "winner" } }) } } },
+      mirrors: [{ bagId: "winner" }, { bagId: "other" }], recordFileFn: () => {},
+      bagStore: () => ({ get: async () => { entered(); await held; return null; } }),
+      topRecordFn: async () => null, flush: async () => { writes.push("flush"); },
+    } as unknown as ProjectorCore;
+    const abort = new AbortController();
+    const running = reconcileCarrier(core, "lar:///test.root.moves", abort.signal);
+    await reading;
+    abort.abort();
+    release();
+    await running;
+    expect(writes).toEqual([]);
+  });
   test("B1/B2: a reconcile that never resolves: the stop cancels, names the root, and admits no later mark", async () => {
     const ran: string[] = [];
     const gate = new KeyedReconcileGate<string>({ reconcile: (root) => { ran.push(root); return new Promise<void>(() => {}); }, yieldFn: async () => {} });
