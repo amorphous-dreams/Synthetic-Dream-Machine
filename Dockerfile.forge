@@ -4,5 +4,5 @@ USER root
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git openssh-client \
     && npm install -g pnpm@11.28.5 @openai/codex @anthropic-ai/claude-code \
     && rm -rf /var/lib/apt/lists/*
-COPY --chown=node:node tools/summon-launch.mjs tools/forge-launch.mjs tools/launch-codex.mjs tools/lane-state.mjs tools/held-dir.mjs tools/broker-root.mjs tools/module-inodes.mjs tools/stamp-build.mjs /app/tools/
+COPY --chown=node:node tools/summon-launch.mjs tools/forge-launch.mjs tools/forge-reap.mjs tools/launch-codex.mjs tools/lane-state.mjs tools/held-dir.mjs tools/broker-root.mjs tools/module-inodes.mjs tools/stamp-build.mjs /app/tools/
 USER node
