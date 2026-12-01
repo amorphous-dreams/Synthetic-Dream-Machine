@@ -207,10 +207,11 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
     throw new CallRefusal("to-malformed", `"${to}" reads no address: to names an entity (lares-alpha), one instance (lares-alpha#00003) or a repository's branch (github.com/<owner>/<repo>@<branch>)`, cureCall("msg", { stream, to: "<pet>", note }));
   }
   const about = lineOf(args, "about", "about");
-  const mode = lineOf(args, "mode", "mode");
-  if (mode !== null && !(SCENT_MODES as readonly string[]).includes(mode)) {
-    throw new VerbRefusal("msg-mode-unknown", `msg-mode-unknown: unknown mode "${mode}"; modes: ${SCENT_MODES.join(" · ")}`);
+  const scent = lineOf(args, "scent", "scent");
+  if (scent !== null && !(SCENT_MODES as readonly string[]).includes(scent)) {
+    throw new VerbRefusal("msg-scent-unknown", `msg-scent-unknown: unknown scent "${scent}"; scents: ${SCENT_MODES.join(" · ")}`);
   }
+  const supersedes = listArg(args["supersedes"]);
   const topic = lineOf(args, "topic", "topic");
   if (topic !== null && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(topic)) {
     throw new VerbRefusal("msg-topic-malformed", `msg-topic-malformed: "${topic}" reads no lowercase hyphen-joined topic slug`);
@@ -237,6 +238,8 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   if (to !== null) fields["to"] = to;
   if (about !== null) fields["about"] = about;
   if (topic !== null) fields["topic"] = topic;
+  if (scent !== null) fields["scent"] = scent;
+  if (supersedes.length > 0) fields["supersedes"] = stringifyList(supersedes);
   for (const [arg, field] of PANEL) { const value = lineOf(args, arg, field); if (value !== null) fields[field] = value; }
   const root = streamRootOf(stream);
   const founds = view.getTiddler(root) === undefined;

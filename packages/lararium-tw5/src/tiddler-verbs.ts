@@ -395,7 +395,11 @@ function readerView(wiki: EngineWiki, visible: Visible, house?: { text: string; 
   view.getTiddler = (title) => {
     const tiddler = wiki.getTiddler(title);
     if (!tiddler || !visible(title, tiddler)) return undefined;
-    return isHouseAlert(title) ? redactedAlert(tiddler) : tiddler;
+    const clean = isHouseAlert(title) ? redactedAlert(tiddler) : tiddler;
+    const strength = ((view as unknown as Record<string, unknown>)["laresScentStrength"] as Map<string, string> | undefined)?.get(title);
+    if (strength === undefined) return clean;
+    const Make = (clean as unknown as { constructor: new (...fields: unknown[]) => EngineTiddler }).constructor;
+    return new Make(clean.fields, { strength });
   };
   view.tiddlerExists = (title) => wiki.tiddlerExists(title) && shown(title);
   view.each = (callback) => wiki.each((tiddler, title) => { if (visible(title, tiddler)) callback(isHouseAlert(title) ? redactedAlert(tiddler) : tiddler, title); });
@@ -668,12 +672,14 @@ export const makeWikiFilterReactor = everyWiki("wiki-filter", false, (opts: Tidd
     // A record that holds no text (a pointer) carries no lines; a withheld title never reaches a row.
     // THE DEPTH (`mu`, landing 6): `card` hands each row its has line (`*?`, a page of has lines); `whole` adds the record's text,
     // or beside `match` its matching lines (`*!`, a page whose rows carry their lines). Both read the same view the filter ran on.
-    const rowOf = names === null && !collapse && lens === null && depth === null ? undefined : (title: string): FilterRow => {
+    const scentStrength = (view as unknown as Record<string, unknown>)["laresScentStrength"] as Map<string, string> | undefined;
+    const rowOf = names === null && !collapse && lens === null && depth === null && !scentStrength ? undefined : (title: string): FilterRow => {
       const tiddler = view.getTiddler(title);
       const record = tiddler ? readRecord(tiddler) : null;
       const held = record?.fields ?? {};
       const fields: Record<string, string> = {};
       for (const name of names ?? []) if (typeof held[name] === "string") fields[name] = held[name]!;
+      if (scentStrength?.has(title)) fields["strength"] = scentStrength.get(title)!;
       if (depth === "whole" && lens === null && typeof held["text"] === "string") fields["text"] = held["text"];
       const lines = lens !== null && typeof held["text"] === "string" ? matchingLines(held["text"], lens) : {};
       const has = depth !== null && record !== null
