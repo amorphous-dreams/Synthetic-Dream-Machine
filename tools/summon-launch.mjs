@@ -87,7 +87,7 @@ export function codexPreflight(model, readers) {
  */
 export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}) {
   if (plan.cap === "codex-cli") {
-    try { codexPreflight(plan.model, deps.codexReaders ?? realReaders()); }
+    try { codexPreflight(plan.model, deps.codexReaders ?? realReaders(process.env.LARES_FORGE_HOME)); }
     catch (error) { return Promise.reject(error); }
   }
   const spawn = deps.spawn ?? nodeSpawn;

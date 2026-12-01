@@ -285,6 +285,7 @@ services:
     pids_limit: ${LARES_FORGE_PIDS:-512}
     environment:
       HOME: /home/forge
+      LARES_FORGE_HOME: /home/forge
       LAR_ROOT: /lar
       SSH_AUTH_SOCK: /ssh-agent
     volumes:
@@ -299,6 +300,9 @@ services:
         source: ${HOME}/.codex
         target: /home/forge/.codex
       - type: bind
+        source: ${HOME}/.claude
+        target: /home/forge/.claude
+      - type: bind
         source: ${HOME}/.gitconfig
         target: /home/forge/.gitconfig
         read_only: true
@@ -312,8 +316,8 @@ services:
       - type: volume
         source: lares-door
         target: /tmp
-    entrypoint: ["sleep"]
-    command: ["infinity"]
+    entrypoint: ["node", "/app/tools/forge-launch.mjs"]
+    command: []
 
   # THE PŪLAMA (road L47e; lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama): the house's custody holder in
   # its own container. It opens custody from the hearth, answers vessels over a socket mounted in it and the vessel alone,

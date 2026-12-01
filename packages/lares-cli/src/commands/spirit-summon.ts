@@ -34,13 +34,10 @@
  * The pure core (shapes, hashes, refusals) stands in `@lararium/mesh/spirit-summons`; the host process gate stands in
  * `tools/summon-launch.mjs`. This door keeps the door calls, the hand read and the launch seam.
  */
-import { execFile } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { stdin } from "node:process";
 import { carrierMarkPattern, headSigil, maskedExec, matchCarrierHead, readFrame, rootMetaFence, stampCarrier } from "@lararium/memetic-frame";
 import { CARRIER_TYPE, isCarrierType } from "@lararium/mesh/carrier-type";
-import { repoRoot } from "@lararium/mesh/node";
 import { SpiritRefusal, fieldsAndHashOf, secretCount, shq, titlesOf } from "@lararium/mesh/spirit-shrine";
 import { spiritOf } from "@lararium/mesh/spirit-stack";
 import {
@@ -87,25 +84,20 @@ export interface StreamLanding {
 }
 
 const RECIPE = "default";
-const TOOL = join(repoRoot, "tools", "summon-launch.mjs");
-
-/** The host launch cap: `node tools/summon-launch.mjs`, which starts the process detached and answers one JSON line. */
-export const hostLaunch: Launch = (ask) => new Promise((resolve) => {
-  if (!existsSync(TOOL)) {
-    resolve({ ok: false, code: "launch-cap-absent", message: `launch-cap-absent: this install holds no host launch tool (${TOOL}); nothing started. Run the summon from a checkout that holds it` });
-    return;
-  }
-  execFile(process.execPath, [TOOL, "--cap", ask.cap, "--prompt", ask.prompt, ...(ask.model === null ? [] : ["--model", ask.model]), ...(ask.allowedTools === null ? [] : ["--allowed-tools", ask.allowedTools]), "--cwd", ask.cwd, ...(ask.log === null ? [] : ["--log", ask.log])], { timeout: 30_000 }, (error, stdout) => {
-    const line = String(stdout ?? "").trim().split("\n").pop() ?? "";
-    try {
-      const out = JSON.parse(line) as { ok?: boolean; pid?: number | null; code?: string; message?: string };
-      if (out.ok === true) { resolve({ ok: true, pid: typeof out.pid === "number" ? out.pid : null }); return; }
-      resolve({ ok: false, code: String(out.code ?? "launch-cap-failed"), message: String(out.message ?? "the launch tool refused") });
-    } catch {
-      resolve({ ok: false, code: "launch-cap-failed", message: `launch-cap-failed: the host launch tool answered no receipt${error ? ` (${error.message.split("\n")[0]})` : ""}; whether a process started stands unknown. Read the host: \`pgrep -af 'lares spirit om'\`` });
+/** The compose forge owns the launch. A lost receipt leaves the lane held: the arm may have started. */
+export const forgeLaunch = (send: typeof fetch = fetch): Launch => async (ask) => {
+  try {
+    const response = await send("http://forge:4789/launch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(ask), signal: AbortSignal.timeout(30_000) });
+    const out: unknown = await response.json();
+    if (typeof out === "object" && out !== null && "ok" in out) {
+      if (out.ok === true && "pid" in out && (typeof out.pid === "number" || out.pid === null)) return { ok: true, pid: out.pid };
+      if (out.ok === false && "code" in out && typeof out.code === "string" && "message" in out && typeof out.message === "string" && out.code !== "launch-cap-failed") return { ok: false, code: out.code, message: out.message };
     }
-  });
-});
+  } catch { /* A request may have reached the forge even when its answer did not return. */ }
+  return { ok: false, code: "launch-cap-failed", message: "launch-cap-failed: the forge answered no usable receipt; whether a process started stands unknown. Read the forge before retrying." };
+};
+
+export const hostLaunch: Launch = forgeLaunch();
 
 function tagOf(args: ParsedArgs, verb: string): InstanceTag {
   const tag = instanceTagOf(args.positional[1]);
