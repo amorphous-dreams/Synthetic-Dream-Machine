@@ -196,7 +196,7 @@ Two models grew side by side: the house's own summon road (`lares spirit mandate
 |the place |the launch cap (`claude-cli`, `codex-cli`) runs inside the forge container; breath reads into the edge record (rollout bytes, quiet never kills) |swarm |a host supervisor, pid files, /tmp locks, done markers |
 |the end |`lares spirit otakiage` at kairos: the doc's held scratch, the bench, the lane, one ash line |summon road |scratch residue waiting on an age |
 
-''One summon, read whole:'' a hand or a coordinator writes the work doc → `lares spirit mandate <pet>#<n>` pins its `#/the-work` → `lares spirit summon <pet>#<n> mandate=<uri>@<hash> --cap codex-cli` claims a lane, lands the edge, forks the stream, starts the instance in the forge with the one line → the instance oms, works, lands save points in its doc, pushes its head to the wave → `lares spirit handback` closes the edge → at kairos, `otakiage`.
+''One summon, read whole:'' a hand or a coordinator writes the work doc → `lares spirit mandate <pet>#<n>` pins its `#/the-work` → `lares spirit summon <pet>#<n> mandate=<uri>@<hash> cap=codex-cli` claims a lane, lands the edge, forks the stream, starts the instance in the forge with the one line → the instance oms, works, lands save points in its doc, pushes its head to the wave → `lares spirit handback` closes the edge → at kairos, `otakiage`.
 
 <<~/ahu>>
 
@@ -226,5 +226,5 @@ This root names the circle; its code designs stand beside it, each one a meme of
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7AOfquigpnqhHY45JeV56w39QAlRvUE0L_ubmd4E0Cs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ivA3ZqY9fGWhxnOsYfPsiYf4mKSmGfuHg02Tyi65ytw`>>
 <<^ code=`&#x0004;` to=`?`>>
