@@ -1,5 +1,6 @@
-import { test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync, closeSync, copyFileSync, openSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir, userInfo } from "node:os";
@@ -768,6 +769,67 @@ test("P27 findRollout reads the seat's OWN prompt past Codex's injected context:
 import { superviseSeat } from "./launch-codex.mjs";
 import { copyBack } from "./held-dir.mjs";
 import { heldOver, openHeldSync } from "./held-dir.mjs";
+
+// A unique argv marker lets the suite witness leaks without touching unrelated processes.
+const stubMarker = `SEAT-MARKER lares-supervisor-stub-${randomUUID()}`;
+after(async () => {
+  const marked = () => readdirSync("/proc").filter((name) => /^\d+$/.test(name)).filter((pid) => {
+    try { return readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0").includes(stubMarker); }
+    catch (error) { if (error.code === "ENOENT" || error.code === "ESRCH") return false; throw error; }
+  });
+  let survivors = marked();
+  for (let i = 0; survivors.length && i < 50; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    survivors = marked();
+  }
+  assert.deepEqual(survivors, [], "no process carrying this suite's stub marker survives");
+});
+
+test("a TERM-ignoring stub reaches SIGKILL even when group signals throw", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "sup-"));
+  const home = join(dir, "home"), seat = join(dir, "seat"), bin = join(dir, "bin");
+  const sessions = join(home, ".codex", "sessions", "2026", "11", "04");
+  const pidFile = join(dir, "stub.pid"), kidFile = join(dir, "kid.pid");
+  let held;
+  t.after(() => {
+    const pids = [pidFile, kidFile].flatMap((file) => {
+      try { const pid = Number(readFileSync(file, "utf8").trim()); return Number.isInteger(pid) && pid > 1 ? [pid] : []; }
+      catch (error) { if (error.code === "ENOENT") return []; throw error; }
+    });
+    // The stub owns a detached process group; kill its remaining sleep children too.
+    if (pids.length && pids.some((pid) => { try { process.kill(pid, 0); return true; } catch (error) { if (error.code === "ESRCH") return false; throw error; } })) {
+      try { process.kill(-pids[0], "SIGKILL"); } catch (error) { if (error.code !== "ESRCH") throw error; }
+    }
+    for (const pid of pids) { try { process.kill(pid, "SIGKILL"); } catch (error) { if (error.code !== "ESRCH") throw error; } }
+    held?.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  mkdirSync(sessions, { recursive: true }); mkdirSync(seat); mkdirSync(bin);
+  const roll = join(sessions, "rollout-live.jsonl");
+  const user = cevent({ type: "response_item", payload: { type: "message", role: "user", content: [{ text: stubMarker }] } });
+  writeFileSync(roll, `${user}\n${tc(5)}\n`);
+  writeFileSync(join(seat, "prompt.txt"), stubMarker);
+  writeFileSync(join(seat, "rollouts-before.json"), "[]");
+  writeFileSync(join(bin, "codex"), `#!/bin/sh
+trap '' TERM
+echo $$ > "$STUB_PID"
+sh -c 'trap "" TERM; echo ready > "$STUB_READY"; while :; do sleep 1; done' "$STUB_MARKER" &
+echo $! > "$STUB_KID"
+while [ ! -s "$STUB_READY" ]; do sleep 0.01; done
+echo '${tc(900)}' >> "$ROLL"
+while :; do sleep 1; done
+`, { mode: 0o755 });
+  held = openHeldSync(seat, dir);
+  const signals = [];
+  const verdict = await superviseSeat({ held, marker: stubMarker, home, ceiling: 100, mode: "read", rest: ["exec"], env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, STUB_PID: pidFile, STUB_KID: kidFile, STUB_READY: join(dir, "ready"), STUB_MARKER: stubMarker, ROLL: roll }, graceTicks: 1, hardTicks: 2 }, { sleep: () => new Promise((resolve) => setTimeout(resolve, 60)), signal: (_pid, sig) => { signals.push(sig); throw new Error("EPERM"); }, groupPolls: 2, pollMs: 20 });
+  assert.equal(signals[0], "SIGTERM");
+  assert.ok(signals.slice(1).length >= 1 && signals.slice(1).every((sig) => sig === "SIGKILL"));
+  assert.equal(verdict, "unstopped");
+  assert.match(readFileSync(join(seat, "ceiling.txt"), "utf8"), /900 total tokens/);
+  const pid = Number(readFileSync(pidFile, "utf8").trim());
+  assert.throws(() => process.kill(pid, 0), { code: "ESRCH" }, "the supervisor killed its own child through its handle");
+  assert.ok(Number(readFileSync(kidFile, "utf8").trim()) > 1);
+});
 import { chmodSync, existsSync, linkSync, readdirSync, renameSync, statSync } from "node:fs";
 
 const spawnMock = () => { const spawned = []; return { spawned, spawn: (cmd, args, opts) => { spawned.push({ cmd, args, opts }); return { pid: 4242, unref() {} }; } }; };
