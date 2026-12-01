@@ -36,6 +36,11 @@ function quote(value: unknown): string {
 }
 
 function renderWatch(out: Record<string, unknown>, band: WatchBand): void {
+  const rendered = Array.isArray(out["rendered"]) ? out["rendered"] : [];
+  if (band === "changed" && rendered.length > 0) {
+    for (const text of rendered) if (typeof text === "string") console.log(text);
+    return;
+  }
   const rows = Array.isArray(out["rows"]) ? out["rows"] : [];
   if (band === "changed" && rows.length > 0) {
     for (const row of rows) {

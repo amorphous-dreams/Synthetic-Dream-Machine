@@ -754,6 +754,9 @@ export const makeFilterWatchReactor = everyWiki("filter-watch", false, (opts: Ti
       const page = pageFilterAnswer(entry.titles, { limit: WIKI_FILTER_ROWS });
       const names = namesArg(args["fields"]);
       const previous = new Set(entry.answeredTitles);
+      const entered = band === "changed" ? entry.titles.filter((title) => !previous.has(title)) : [];
+      const render = Object.hasOwn(args, "render") ? (typeof args["render"] === "string" && args["render"] !== "" ? args["render"] : "$:/lares/templates/ear-arrival") : null;
+      const rendered = render === null ? undefined : entered.map((title) => lasting.view.renderText("text/plain", "text/vnd.tiddlywiki", '<$tiddler tiddler=<<ear-title>>><$transclude $tiddler=<<ear-template>> $mode="block"/></$tiddler>', { variables: { "ear-title": title, "ear-template": render } }));
       const rows = band === "changed" && names !== null ? entry.titles.filter((title) => !previous.has(title)).map((title) => {
         const record = entry.view.getTiddler(title);
         const held = record ? readRecord(record as EngineTiddler).fields : {};
@@ -767,6 +770,7 @@ export const makeFilterWatchReactor = everyWiki("filter-watch", false, (opts: Ti
         recipe: anchor.recipe, id, title: entry.title, filter, band, asOf: entry.digest,
         ...(band === "removed" ? {} : { titles: page.titles, total: page.total }),
         ...(rows !== undefined ? { rows } : {}),
+        ...(rendered !== undefined ? { rendered } : {}),
         ...(until !== undefined ? { until } : {}),
       };
     };

@@ -12435,7 +12435,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.filter.pages"
     },
     "lar:///engine.filter.watches": {
-      "bcc": "ni:///sha-256;NzOJu0XQrTq5SA27Wp3-3HRB-JTlBdb8O9KH_jTESLI",
+      "bcc": "ni:///sha-256;foZ5qUTqQSNskMRNYrOiClwHt9dknO2u_q2dGQ6v7Dg",
       "calls": {
         "cli": [
           "lares watch filter='[tag[memory]]' recipe=default",
@@ -12483,37 +12483,45 @@
         "cli": {
           "as-of": "digest",
           "face": "handle",
+          "fields": "text",
           "hold": "count",
           "id": "watch-id",
           "mu": "carry",
           "recipe": "slug",
+          "render": "text",
           "until": "filter"
         },
         "console": {
           "as-of": "digest",
           "face": "handle",
+          "fields": "text",
           "filter": "filter",
           "hold": "count",
           "id": "watch-id",
           "mu": "carry",
           "recipe": "slug",
+          "render": "text",
           "until": "filter"
         },
         "mcp": {
           "as_of": "digest",
+          "fields": "text",
           "filter": "filter",
           "hold": "count",
           "id": "watch-id",
           "recipe": "slug",
+          "render": "text",
           "until": "filter"
         }
       },
       "params": {
         "as_of": "the digest a prior answer named; a stale one answers at once",
+        "fields": "comma-separated fields carried by newly entered rows",
         "filter": "a TiddlyWiki filter, run by the wiki's own engine over the caller's view; every bind names it",
         "hold": "milliseconds one call holds before it answers unchanged, 1000 to 110000; 25000 by default",
         "id": "the watch a prior answer named; absent, the call starts one",
         "recipe": "the wiki whose engine runs the watch; default names the worn face's daemon wiki",
+        "render": "render each newly entered row through this template as plain text; an empty value selects $:/lares/templates/ear-arrival",
         "until": "the watch ends once this filter answers any title"
       },
       "renders": {
@@ -12577,6 +12585,8 @@
             "  until <filter>  the watch ends once this filter answers any title",
             "  id <watch-id>  the watch a prior answer named; absent, the call starts one",
             "  as-of <digest>  the digest a prior answer named; a stale one answers at once",
+            "  fields <text>  comma-separated fields carried by newly entered rows",
+            "  render <text>  render each newly entered row through this template as plain text; an empty value selects $:/lares/templates/ear-arrival",
             "  hold <count>  milliseconds one call holds before it answers unchanged, 1000 to 110000; 25000 by default",
             "  recipe <slug>  the wiki whose engine runs the watch; default names the worn face's daemon wiki",
             "  face <handle>  the lit face this call wears, by handle or pet name",
@@ -12586,7 +12596,7 @@
             "lares watch — watch a TiddlyWiki filter over the reader's view; the watch stands as a tiddler the wiki's own change event moves"
           ],
           "whole": [
-            "usage: lares watch [filter=<filter>] [until=<filter>] [id=<watch-id>] [as-of=<digest>] [hold=<count>] recipe=<slug> [face=<handle>] [mu=<carry>]",
+            "usage: lares watch [filter=<filter>] [until=<filter>] [id=<watch-id>] [as-of=<digest>] [fields=<text>] [render=<text>] [hold=<count>] recipe=<slug> [face=<handle>] [mu=<carry>]",
             "",
             "lares watch — watch a TiddlyWiki filter over the reader's view; the watch stands as a tiddler the wiki's own change event moves",
             "",
@@ -12609,6 +12619,8 @@
             "  until <filter>  the watch ends once this filter answers any title",
             "  id <watch-id>  the watch a prior answer named; absent, the call starts one",
             "  as-of <digest>  the digest a prior answer named; a stale one answers at once",
+            "  fields <text>  comma-separated fields carried by newly entered rows",
+            "  render <text>  render each newly entered row through this template as plain text; an empty value selects $:/lares/templates/ear-arrival",
             "  hold <count>  milliseconds one call holds before it answers unchanged, 1000 to 110000; 25000 by default",
             "  recipe <slug>  the wiki whose engine runs the watch; default names the worn face's daemon wiki",
             "  face <handle>  the lit face this call wears, by handle or pet name",
@@ -12716,6 +12728,8 @@
             "  until <filter>  the watch ends once this filter answers any title",
             "  id <watch-id>  the watch a prior answer named; absent, the call starts one",
             "  as-of <digest>  the digest a prior answer named; a stale one answers at once",
+            "  fields <text>  comma-separated fields carried by newly entered rows",
+            "  render <text>  render each newly entered row through this template as plain text; an empty value selects $:/lares/templates/ear-arrival",
             "  hold <count>  milliseconds one call holds before it answers unchanged, 1000 to 110000; 25000 by default",
             "  recipe <slug>  the wiki whose engine runs the watch; default names the worn face's daemon wiki",
             "  face <handle>  the lit face this call wears, by handle or pet name",
@@ -12725,7 +12739,7 @@
             "watch — watch a TiddlyWiki filter over the reader's view; the watch stands as a tiddler the wiki's own change event moves"
           ],
           "whole": [
-            "watch([filter=<filter>], [until=<filter>], [id=<watch-id>], [as-of=<digest>], [hold=<count>], recipe=<slug>, [face=<handle>], [mu=<carry>])",
+            "watch([filter=<filter>], [until=<filter>], [id=<watch-id>], [as-of=<digest>], [fields=<text>], [render=<text>], [hold=<count>], recipe=<slug>, [face=<handle>], [mu=<carry>])",
             "",
             "watch — watch a TiddlyWiki filter over the reader's view; the watch stands as a tiddler the wiki's own change event moves",
             "",
@@ -12748,6 +12762,8 @@
             "  until <filter>  the watch ends once this filter answers any title",
             "  id <watch-id>  the watch a prior answer named; absent, the call starts one",
             "  as-of <digest>  the digest a prior answer named; a stale one answers at once",
+            "  fields <text>  comma-separated fields carried by newly entered rows",
+            "  render <text>  render each newly entered row through this template as plain text; an empty value selects $:/lares/templates/ear-arrival",
             "  hold <count>  milliseconds one call holds before it answers unchanged, 1000 to 110000; 25000 by default",
             "  recipe <slug>  the wiki whose engine runs the watch; default names the worn face's daemon wiki",
             "  face <handle>  the lit face this call wears, by handle or pet name",
@@ -12866,6 +12882,8 @@
             "  until <filter>  the watch ends once this filter answers any title",
             "  id <watch-id>  the watch a prior answer named; absent, the call starts one",
             "  as-of <digest>  the digest a prior answer named; a stale one answers at once",
+            "  fields <text>  comma-separated fields carried by newly entered rows",
+            "  render <text>  render each newly entered row through this template as plain text; an empty value selects $:/lares/templates/ear-arrival",
             "  hold <count>  milliseconds one call holds before it answers unchanged, 1000 to 110000; 25000 by default",
             "  recipe <slug>  the wiki whose engine runs the watch; default names the worn face's daemon wiki",
             "  face <handle>  the lit face this call wears, by handle or pet name"
@@ -12874,7 +12892,7 @@
             " — watch a TiddlyWiki filter over the reader's view; the watch stands as a tiddler the wiki's own change event moves"
           ],
           "whole": [
-            "engine.filter.watches([filter=<filter>], [until=<filter>], [id=<watch-id>], [as-of=<digest>], [hold=<count>], recipe=<slug>, [face=<handle>])",
+            "engine.filter.watches([filter=<filter>], [until=<filter>], [id=<watch-id>], [as-of=<digest>], [fields=<text>], [render=<text>], [hold=<count>], recipe=<slug>, [face=<handle>])",
             "",
             " — watch a TiddlyWiki filter over the reader's view; the watch stands as a tiddler the wiki's own change event moves",
             "",
@@ -12894,6 +12912,8 @@
             "  until <filter>  the watch ends once this filter answers any title",
             "  id <watch-id>  the watch a prior answer named; absent, the call starts one",
             "  as-of <digest>  the digest a prior answer named; a stale one answers at once",
+            "  fields <text>  comma-separated fields carried by newly entered rows",
+            "  render <text>  render each newly entered row through this template as plain text; an empty value selects $:/lares/templates/ear-arrival",
             "  hold <count>  milliseconds one call holds before it answers unchanged, 1000 to 110000; 25000 by default",
             "  recipe <slug>  the wiki whose engine runs the watch; default names the worn face's daemon wiki",
             "  face <handle>  the lit face this call wears, by handle or pet name",
@@ -12945,6 +12965,8 @@
           "until",
           "id",
           "as-of",
+          "fields",
+          "render",
           "hold",
           "recipe",
           "face",
@@ -12955,6 +12977,8 @@
           "until",
           "id",
           "as-of",
+          "fields",
+          "render",
           "hold",
           "recipe",
           "face",
@@ -12965,6 +12989,8 @@
           "until",
           "id",
           "as_of",
+          "fields",
+          "render",
           "hold",
           "recipe"
         ]
@@ -86968,7 +86994,7 @@
       ],
       "brief": "watch a TiddlyWiki filter over the reader's view; the watch stands as a tiddler the wiki's own change event moves",
       "help": [
-        "usage: lares watch [filter=<filter>] [until=<filter>] [id=<watch-id>] [as-of=<digest>] [hold=<count>] recipe=<slug> [face=<handle>] [mu=<carry>]",
+        "usage: lares watch [filter=<filter>] [until=<filter>] [id=<watch-id>] [as-of=<digest>] [fields=<text>] [render=<text>] [hold=<count>] recipe=<slug> [face=<handle>] [mu=<carry>]",
         "",
         "lares watch — watch a TiddlyWiki filter over the reader's view; the watch stands as a tiddler the wiki's own change event moves",
         "",
@@ -86991,6 +87017,8 @@
         "  until <filter>  the watch ends once this filter answers any title",
         "  id <watch-id>  the watch a prior answer named; absent, the call starts one",
         "  as-of <digest>  the digest a prior answer named; a stale one answers at once",
+        "  fields <text>  comma-separated fields carried by newly entered rows",
+        "  render <text>  render each newly entered row through this template as plain text; an empty value selects $:/lares/templates/ear-arrival",
         "  hold <count>  milliseconds one call holds before it answers unchanged, 1000 to 110000; 25000 by default",
         "  recipe <slug>  the wiki whose engine runs the watch; default names the worn face's daemon wiki",
         "  face <handle>  the lit face this call wears, by handle or pet name",
@@ -87136,7 +87164,7 @@
       ]
     }
   },
-  "hash": "sha256-12e58c84e14dea60ea5b930136420fe07a28e77c672c6059c4f8473d3e588d1d",
+  "hash": "sha256-3a62e31f320742f9fa3f4047037c670cfcceb369221166b7cba17963adcbeeb1",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -87900,7 +87928,7 @@
     "lar:///ha.ka.ba/lares/afford/engine.filter.watches#/skins/cli": "!!! lares watch\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`spells/[[lares watch]] grammar/call ~ the terminal holds the line: held calls in a loop on one session, one has line per change`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.filter.watches#/skins/console": "!!! watch\n\n```memetic-wikitext\n<<has entity=`skin` name=`console` params=`spells/watch ~ the one call; one held call, its answer the band and the cursor`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.filter.watches#/skins/mcp": "!!! act lar:///engine.filter.watches\n\n```memetic-wikitext\n<<has entity=`skin` name=`mcp` params=`spells/[[act lar:///engine.filter.watches]] omits/face ~ the seat holds it on a session of its face, its wait above the hold; the vessel answers at the first change, or unchanged when the hold runs out, with the cursor to continue`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.filter.watches#/takes": "!! takes ~ filter · until · id · as-of · hold · recipe · face · mu\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>\n\n```memetic-wikitext\n<<has entity=`cell` name=`*0` params=`mu/wand implied/true ~ a watch reads a filter, many already`>>\n<<has entity=`cell` name=`00` params=`mu/rest ~ the caller withdraws its own watch: the one id names leaves with its record`>>\n<<has entity=`arg` name=`filter` params=`takes/filter seat/1 as/<filter> ~ a TiddlyWiki filter, run by the wiki's own engine over the caller's view; every bind names it`>>\n<<has entity=`arg` name=`until` params=`takes/filter ~ the watch ends once this filter answers any title`>>\n<<has entity=`arg` name=`id` params=`takes/watch-id ~ the watch a prior answer named; absent, the call starts one`>>\n<<has entity=`arg` name=`as-of` params=`takes/digest ~ the digest a prior answer named; a stale one answers at once`>>\n<<has entity=`arg` name=`hold` params=`takes/count ~ milliseconds one call holds before it answers unchanged, 1000 to 110000; 25000 by default`>>\n<<has entity=`arg` name=`recipe` params=`takes/slug needs/required default/default ~ the wiki whose engine runs the watch; default names the worn face's daemon wiki`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.filter.watches#/takes": "!! takes ~ filter · until · id · as-of · hold · recipe · face · mu\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>\n\n```memetic-wikitext\n<<has entity=`cell` name=`*0` params=`mu/wand implied/true ~ a watch reads a filter, many already`>>\n<<has entity=`cell` name=`00` params=`mu/rest ~ the caller withdraws its own watch: the one id names leaves with its record`>>\n<<has entity=`arg` name=`filter` params=`takes/filter seat/1 as/<filter> ~ a TiddlyWiki filter, run by the wiki's own engine over the caller's view; every bind names it`>>\n<<has entity=`arg` name=`until` params=`takes/filter ~ the watch ends once this filter answers any title`>>\n<<has entity=`arg` name=`id` params=`takes/watch-id ~ the watch a prior answer named; absent, the call starts one`>>\n<<has entity=`arg` name=`as-of` params=`takes/digest ~ the digest a prior answer named; a stale one answers at once`>>\n<<has entity=`arg` name=`fields` params=`takes/text ~ comma-separated fields carried by newly entered rows`>>\n<<has entity=`arg` name=`render` params=`takes/text ~ render each newly entered row through this template as plain text; an empty value selects $:/lares/templates/ear-arrival`>>\n<<has entity=`arg` name=`hold` params=`takes/count ~ milliseconds one call holds before it answers unchanged, 1000 to 110000; 25000 by default`>>\n<<has entity=`arg` name=`recipe` params=`takes/slug needs/required default/default ~ the wiki whose engine runs the watch; default names the worn face's daemon wiki`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.floor.pins": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/engine.floor.pins#/answers": "!! answers ~ status · accepted\n\n```memetic-wikitext\n<<has entity=`band` name=`status` params=`exit/0 ~ the pin, the founding record, the seed and the drift`>>\n<<has entity=`band` name=`accepted` params=`exit/0 ~ the pin moved; each live wiki raises reboot-pending`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.floor.pins#/edges": "!! edges ~ affordance · vessel-door\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/cli/vessel-door`>>",

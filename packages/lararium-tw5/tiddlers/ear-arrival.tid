@@ -1,0 +1,7 @@
+title: $:/lares/templates/ear-arrival
+type: text/vnd.tiddlywiki
+
+╭─ 🐚 heard · {{!!stream}}
+│  {{!!note}}
+│  about: {{!!about}}
+╰─ {{!!title}}
