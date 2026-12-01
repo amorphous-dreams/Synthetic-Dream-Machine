@@ -1,7 +1,7 @@
 # The forge extends the exact vessel image built by this compose project.
 FROM vessel
 USER root
-RUN apt-get update && apt-get install -y --no-install-recommends git openssh-client \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git openssh-client \
     && npm install -g pnpm@11.28.5 @openai/codex @anthropic-ai/claude-code \
     && rm -rf /var/lib/apt/lists/*
 COPY --chown=node:node tools/summon-launch.mjs tools/forge-launch.mjs tools/launch-codex.mjs tools/lane-state.mjs tools/held-dir.mjs tools/broker-root.mjs tools/module-inodes.mjs tools/stamp-build.mjs /app/tools/
