@@ -265,7 +265,8 @@ export function doorsFor({ door, as, root, answer = benchAnswer, raise, say = co
     verdict: (v) => {
       const h = v.head;
       const line = `${v.kind} ${h ? h.branch : v.branch}: ${v.note}`;
-      const note = v.kind.startsWith("crest-") ? line : clip(line);
+      // The door holds a note to 300 characters; a crest note keeps its whole red list up to that cap.
+      const note = v.kind.startsWith("crest-") ? clip(line, 300) : clip(line);
       door.msg({ stream: as, note, ...(h ? { to: h.owner, re: h.entries.join(" "), about: `${h.branch}@${h.sha}` } : {}) });
       if (v.kind === "crest-red") {
         const alone = /(?:^| · )red alone: (.*)/.exec(v.note)?.[1];
