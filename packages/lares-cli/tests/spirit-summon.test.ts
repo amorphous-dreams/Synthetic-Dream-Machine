@@ -355,14 +355,15 @@ describe("custody: a seat starts a process only under a written grant", () => {
 });
 
 describe("mandate lands the carrier under its own hash", () => {
-  test("a hand's mandate lands at mandate/<id16> with its fields, and prints the summon line", async () => {
+  test("a coordinator mandate names its lanes and the parent each child carries", async () => {
     h.face = 1;
     const r = await run(argv(["mandate", "lares-alpha#00001"], { text: "Coordinate the arms.", grants: "summons", lanes: "3", model: "claude-fable-5-2" }));
     expect(r.exit).toBe(0);
-    const d = data(r) as { uri: string; hash: string; ref: string; summon: string };
+    const d = data(r) as { uri: string; hash: string; ref: string; summon: string | null; next: string };
     expect(d.uri).toBe(`${M}mandate/${d.hash.slice(0, 16)}`);
     expect(fieldsOf(d.uri)).toMatchObject({ pet: "lares-alpha", instance: "00001", offerer: "hand", face: "1", grants: "summons", lanes: "3", model: "claude-fable-5-2", "mandate-hash": d.hash, tags: "mandate", text: "Coordinate the arms." });
-    expect(d.summon).toBe(`lares spirit summon 'lares-alpha#00001' mandate=${d.ref} face=1`);
+    expect(d.summon).toBeNull();
+    expect(d.next).toContain(`parent=${d.ref}`);
   });
   test("an arm's mandate under --parent reads its offerer off the coordinator's, and the round trip summons", async () => {
     const c = coordinator();

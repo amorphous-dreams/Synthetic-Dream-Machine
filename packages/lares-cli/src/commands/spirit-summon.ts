@@ -307,10 +307,12 @@ export async function landMandate(args: ParsedArgs, ctx: SummonCtx): Promise<num
   const w = framed ? await foundMandate(ctx, covered, text) : await writeMandate(ctx, covered, text);
   const stands = w.stands;
   const ref = refLine(w.uri, w.hash);
-  const summon = `lares spirit summon ${shq(tag.tag)} mandate=${ref}${face === null ? "" : ` face=${face}`}`;
+  const coordinator = (covered.grants ?? "").split(/\s+/).includes("summons");
+  const summon = coordinator ? null : `lares spirit summon ${shq(tag.tag)} mandate=${ref}${face === null ? "" : ` face=${face}`}`;
+  const next = coordinator ? `grants ${covered.lanes || "0"} lanes; each child names parent=${ref}` : `the house starts it by: ${summon}`;
   emit(args, {
-    ok: true, data: { instance: tag.tag, uri: w.uri, hash: w.hash, ref, offerer: covered.offerer, face, card, decision: stands ? "standing" : "put", family: framed, summon },
-    human: () => console.log(`mandate ${stands ? "stands" : "landed"}${framed ? " as a carrier family" : ""}: ${ref}\n  ${tag.tag}, offered by ${covered.offerer}${face === null ? "" : `, face h${face}`}\n  the house starts it by: ${summon}${card ? "" : `\n  no record stands at ${spiritOf(tag.pet)} under this face, so the instance wakes on a card or a starter where one answers`}`),
+    ok: true, data: { instance: tag.tag, uri: w.uri, hash: w.hash, ref, offerer: covered.offerer, face, card, decision: stands ? "standing" : "put", family: framed, summon, next },
+    human: () => console.log(`mandate ${stands ? "stands" : "landed"}${framed ? " as a carrier family" : ""}: ${ref}\n  ${tag.tag}, offered by ${covered.offerer}${face === null ? "" : `, face h${face}`}\n  ${next}${card ? "" : `\n  no record stands at ${spiritOf(tag.pet)} under this face, so the instance wakes on a card or a starter where one answers`}`),
   });
   return 0;
 }
