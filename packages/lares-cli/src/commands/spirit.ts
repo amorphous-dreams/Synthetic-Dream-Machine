@@ -501,6 +501,7 @@ interface Ctx { readonly now: () => Date; readonly hand: HandRead; readonly laun
 const summonCtx = (args: ParsedArgs, ctx: Ctx): SummonCtx => ({
   door: (label, verb, verbArgs) => door(args, label, verb, verbArgs), face: () => answeredFace, hand: () => handHolds(ctx), now: ctx.now, launch: ctx.launch,
   soft: (verb, verbArgs) => tryDoor(args, { verb, args: verbArgs }), summoned: ctx.summoned,
+  spiritExists: async (label, pet) => (await resolveRecord(args, label, pet, true)) !== null,
 });
 
 /** One hand-back as the edge door reads it: who hands back, the record that stands, and the mandate the line named (null: none). */
