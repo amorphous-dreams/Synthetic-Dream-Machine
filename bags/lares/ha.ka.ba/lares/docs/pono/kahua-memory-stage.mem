@@ -20,6 +20,16 @@ written           = "2026-11-01"
 
 <<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
 
+<<~ ahu slot=`#/transition`>>
+
+!! Transition ~ founding and engine
+
+''The approved law'' (operator, 2026-11-30): a hearth's true name binds its founding inception record; the hearth signs blessed engine digests, each blessing naming its parent in a KERI-shaped moʻokūʻauhau, and `boundEpoch` marks deliberate breaks. An engine move within that lineage leaves the founding name whole.
+
+''Standing code:'' `hearthTrueName` already binds the seed-charter Nexus AID, the founding's own inception (the device edges never reach the engine); the engine gate stands as the genesis verify's one stored engine CID, and the blessed-engine lineage awaits `work/mookuauhau`. Read contrary implementation claims below as earlier model or measurement, not as the standing code.
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/entry`>>
 
 ! Kahua ~ the fleet's working-memory stage
@@ -307,7 +317,7 @@ Each call names the fork and the house lean as a lean only; the operator rules e
 # ''Whether the AI seat lifts or only proposes.'' RULED: the AI seat proposes; the operator's hand lifts, through `lares kahua lift` under the operator's grant (operator, 2026-11-01). A narrow schema-conformant self-lift class stays open for a later ruling.
 # ''A face's founding device lost.'' The face's founding act mints the stage, so no face founded from 2026-11-01 on stands without its stage pinned and no later mint stands at all. Losing the founding device reads as a RECOVERY act, never a kahua-only one; any re-pin belongs with the recovery design (the recovery-contact and layered-recovery rulings). Owed there; no door stands.
 # ''Re-mount on the recovery path.'' A stage pinned after a device boots mounts at that device's next boot, since the island holds no persona-log reader of its own. The founding act mints the stage before the first `up`, so only a recovery path meets this.
-# ''A returning browser on a re-baked genesis.'' RULED for the next lane: the browser re-pins by the person's own act, paired with W26 slice 5 (the accept act); it never refuses forever and never silently follows the hearth. It waits on a genesis pin the browser holds: today its `hearthTrueName` names the Nexus AID, not the engine CID, so nothing a browser holds names its seed. Tonight the page reads SELF-CONSISTENCY alone: the seed its hearth serves against the hearth's own arrival descriptor (`genesis-mismatch`, `arrival-descriptor-missing` on the hearth's own origin).
+# ''A returning browser on a re-baked genesis.'' RULED for the next lane: the browser re-pins by the person's own act, paired with W26 slice 5 (the accept act); it never refuses forever and never silently follows the hearth. It waits on a genesis pin the browser holds: today its `hearthTrueName` holds the built TW5 core SHA-256; the re-found moves that binding to the founding inception record. Tonight the page reads SELF-CONSISTENCY alone: the seed its hearth serves against the hearth's own arrival descriptor (`genesis-mismatch`, `arrival-descriptor-missing` on the hearth's own origin).
 # ''Restore against burn.'' RULED (operator, 2026-11-02: //"Approve both"//): a face's private names (its persona planes, its kahua stage, its `daemon-<F>` and `kahua-<F>` folders) key off the FACE, derived from its address secret, never the seat group, so a restore keeps them and a burn stays a new face; a revoke-only cold recovery seat takes its own design lane. Built in the lane right after this one: `kahuaStageDocUrl` and the folder tag re-derive from the face there. Until then a bundle restore re-mints the group (`restoreFaceBundle`), and a strict known-red pins the gap.
 # ''The lift capability tension.'' Closes for the daemon and kahua wikis with the ward, which binds the kahua lift (#/the-hearth-lane); held open for a user's own wiki: `open 1φ◇:lift.capability-tension`, with no enforcement planned there.
 # ''Proposal taint.'' A proposal lifts once (a second lift citing it refuses `proposal-spent`); its taint list still rides the proposing device's own word, noted.
@@ -372,6 +382,6 @@ Two research spirits read in parallel: Naʻau-Scout through neuroscience, Manaʻ
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tAmcQ1gamUbUPqMT224Aa4mb5SlzXDCApxOTeEG3Vjc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;RlqOEgoHuPwkKy_5DYxvg9rEnTbF2fXNYfH_p1K7xyc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

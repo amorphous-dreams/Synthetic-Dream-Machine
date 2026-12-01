@@ -32,6 +32,16 @@ the formal register (`sigil-*.tid`) as lexicographers, and nothing ratifies a li
 grammar enforces itself — through register collapse detection, the ABILITY_LADDER, and each
 vessel's own founding ceremony. No living authority tells a vessel what to do. The treaty does.
 
+<<~ ahu slot=`#/transition`>>
+
+!! Transition ~ founding and engine
+
+''The approved law'' (operator, 2026-11-30): a hearth's true name binds its founding inception record; the hearth signs blessed engine digests, each blessing naming its parent in a KERI-shaped moʻokūʻauhau, and `boundEpoch` marks deliberate breaks. An engine move within that lineage leaves the founding name whole.
+
+''Standing code:'' `hearthTrueName` already binds the seed-charter Nexus AID, the founding's own inception (the device edges never reach the engine); the engine gate stands as the genesis verify's one stored engine CID, and the blessed-engine lineage awaits `work/mookuauhau`. Read contrary implementation claims below as earlier model or measurement, not as the standing code.
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/contract`>>
 
 !! The Treaty Model
@@ -699,6 +709,6 @@ keys, never a membership list — and needs no subsequent runtime authority tran
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;K_JJicK-fisSMdw42F7VbRQ_J0FDuObsB4cLOOYavTo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3KCL3hP-JqbOeQFznrtLF79aRyizTaIEJqrFo6QKqbo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

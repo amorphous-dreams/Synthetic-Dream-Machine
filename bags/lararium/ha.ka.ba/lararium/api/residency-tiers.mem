@@ -18,6 +18,16 @@ uri-path   = "ha.ka.ba/lararium/api/residency-tiers"
 
 <<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
 
+<<~ ahu slot=`#/transition`>>
+
+!! Transition ~ founding and engine
+
+''The approved law'' (operator, 2026-11-30): a hearth's true name binds its founding inception record; the hearth signs blessed engine digests, each blessing naming its parent in a KERI-shaped moʻokūʻauhau, and `boundEpoch` marks deliberate breaks. An engine move within that lineage leaves the founding name whole.
+
+''Standing code:'' `hearthTrueName` already binds the seed-charter Nexus AID, the founding's own inception (the device edges never reach the engine); the engine gate stands as the genesis verify's one stored engine CID, and the blessed-engine lineage awaits `work/mookuauhau`. Read contrary implementation claims below as earlier model or measurement, not as the standing code.
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/core-claim`>>
 
 ! Residency Tiers — One Island-Owned Thermal Model
@@ -182,6 +192,6 @@ through #third-tier-gate, and only after the research that meme charges.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;IrGOQ6HaRLD_QUYzQehq8ZWuQVz-kEUejq9se3YH45E`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pd79QTB1xohepeL36Oz6s9pSiu2S9A214x448JW9IRk`>>
 
 <<^ code=`&#x0004;` to=`?`>>
