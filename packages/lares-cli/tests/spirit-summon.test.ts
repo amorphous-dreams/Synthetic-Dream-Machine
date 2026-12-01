@@ -170,7 +170,7 @@ describe("the command table names the summons verbs", () => {
   test("mandate, summon and handback stand among the spirit door's verbs, their options accepted", () => {
     const row = COMMANDS.find((c) => c.name === "spirit")!;
     expect(row.verbs).toEqual(expect.arrayContaining(["mandate", "summon", "handback"]));
-    expect(doorTakes(row!.name)).toEqual(expect.arrayContaining(["allowed-tools", "cap", "caps", "grants", "handback", "lanes", "links", "log", "mandate", "model", "parent", "paths", "reads", "record", "workdir"]));
+    expect(doorTakes(row!.name)).toEqual(expect.arrayContaining(["allowed-tools", "branch", "cap", "caps", "grants", "handback", "lanes", "links", "log", "mandate", "model", "parent", "paths", "reads", "record", "workdir"]));
   });
 });
 
@@ -185,6 +185,13 @@ describe("summon reads, verifies and starts", () => {
     // The ask carries the wake line, the model, the reach the house hands the guest, the workdir and the log: nothing else rides.
     expect(Object.keys(cap.asks[0]!).sort()).toEqual(["allowedTools", "cap", "cwd", "log", "model", "prompt"]);
     expect(data(r)).toMatchObject({ decision: "launched", instance: "cold-reader#00002", hash: m.hash, pid: 4242, offerer: "lares-alpha#00001" });
+  });
+  test("the branch in the hashed mandate reaches the forge launch", async () => {
+    const m = arm(null, "00002", { branch: "spirit/example" });
+    const cap = stub();
+    const r = await run(argv(["summon", "cold-reader#00002"], { mandate: m.ref }), { launch: cap.launch });
+    expect(r.exit).toBe(0);
+    expect(cap.asks[0]?.branch).toBe("spirit/example");
   });
   test("the mandate reads through the tiddler door on the default recipe before anything starts", async () => {
     const m = arm(coordinator());
