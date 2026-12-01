@@ -11,7 +11,7 @@ source-file   = "packages/lararium-node/src/uds-channel.ts"
 title         = "lar:///ha.ka.ba/lararium/mesh/receipt-ledger"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/receipt-ledger"
-source-sha256 = "sha256:ea4b3b7da42a7336fce76c9b7447fe98015bf7c2ecda10035d594991c417ce68"
+source-sha256 = "sha256:63b57fcbb2a3a4175789590b20b591d72985804a9138a09ba862e8705c19aa94"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -185,6 +185,6 @@ A herm carries sealed frames between keys it proved, reads none of them, and hol
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GiqowkfoHSPa-SeFOcS49TDFHH9WSLVkcPPmQkClaxk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;w4BRWDtofwez34SBT58Ic-A_AEzy7WThD_93Iui47mg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/disk-projector-orphans"
 role          = "code-meme: projects orphan slot records into the orphan folder"
 source-file   = "packages/lararium-node/src/disk-projector/orphans.ts"
-source-sha256 = "sha256:fe5417fda344b8dcf301323b9b61b5eccd90dca1fca733601f5df44d6dc17518"
+source-sha256 = "sha256:e157e9bc280e392170fb78760fb96cd087155d99b1208ecdc6a2f23dbdbfd9b4"
 title         = "lar:///ha.ka.ba/lararium/mesh/disk-projector-orphans"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-orphans"
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-orphans"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZYsP3VsdVGX5DCp-dqFLg1RM-1UsthVJ0Tt1XbpkYMk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NR6uCPH3wYYITXGJTgtqi1hl0Mo3IUaCZsjJ_es-TSU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

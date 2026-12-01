@@ -35,6 +35,7 @@
  * `tools/summon-launch.mjs`. This door keeps the door calls, the hand read and the launch seam.
  */
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { stdin } from "node:process";
 import { carrierMarkPattern, headSigil, maskedExec, matchCarrierHead, readFrame, rootMetaFence, stampCarrier } from "@lararium/memetic-frame";
 import { CARRIER_TYPE, isCarrierType } from "@lararium/mesh/carrier-type";
@@ -55,7 +56,7 @@ import type { ParsedArgs } from "../parse-args.js";
 import type { EdgeAsk, EdgeClosed } from "./spirit.js";
 
 /** What a launch asks of the host: the cap, the one line, the model, the reach the instance holds (the guest's, or as its mandate shaped it; null: no permission flag), where the process stands, and where its stream lands (null: nowhere). */
-export interface LaunchAsk { readonly cap: string; readonly prompt: string; readonly model: string | null; readonly allowedTools: string | null; readonly cwd: string; readonly log: string | null }
+export interface LaunchAsk { readonly cap: string; readonly prompt: string; readonly model: string | null; readonly allowedTools: string | null; readonly cwd: string; readonly log: string | null; readonly place?: string }
 export type LaunchAnswer = { readonly ok: true; readonly pid: number | null } | { readonly ok: false; readonly code: string; readonly message: string };
 /** The launch seam: the host tool by default; a suite names a stub, so no test starts a model. */
 export type Launch = (ask: LaunchAsk) => Promise<LaunchAnswer>;
@@ -88,7 +89,8 @@ const RECIPE = "default";
 /** The compose forge owns the launch. A lost receipt leaves the lane held: the arm may have started. */
 export const forgeLaunch = (send: typeof fetch = fetch): Launch => async (ask) => {
   try {
-    const response = await send("http://forge:4789/launch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(ask), signal: AbortSignal.timeout(30_000) });
+    const { place = "http://forge:4789", ...launchAsk } = ask;
+    const response = await send(`${place}/launch`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(launchAsk), signal: AbortSignal.timeout(30_000) });
     const out: unknown = await response.json();
     if (typeof out === "object" && out !== null && "ok" in out) {
       if (out.ok === true && "pid" in out && (typeof out.pid === "number" || out.pid === null)) return { ok: true, pid: out.pid };
@@ -298,12 +300,20 @@ export async function landMandate(args: ParsedArgs, ctx: SummonCtx): Promise<num
     "allowed-tools": wordOf(args.options["allowed-tools"]) ?? "", workdir: wordOf(args.options["workdir"]) ?? "", log: wordOf(args.options["log"]) ?? "",
     reads: args.options["reads"] ?? "", links: args.options["links"] ?? "", paths: args.options["paths"] ?? "", caps: args.options["caps"] ?? "",
     grants: args.options["grants"] ?? "", lanes: lanes ?? "", "handback-shape": args.options["handback"] ?? "",
+    craft: args.options["craft"] ?? "", repo: args.options["repo"] ?? "", for: args.options["for"] ?? "",
   };
   // A CARRIER'S OWN META NAMES AFFORDANCES TOO: each stands where no flag names the same one.
   const framed = framesCarrier(text);
   if (framed) for (const [name, value] of Object.entries(carrierAffordances(text)) as Array<[MandateField, string]>) if ((covered[name] ?? "").trim() === "") covered[name] = value;
+  covered.craft = (covered.craft ?? "").trim() || "node";
+  // An omitted target follows the selected forge; do not stamp the caller's platform as the forge's.
+  covered.for = (covered.for ?? "").trim() || "on";
+  if (!(covered.repo ?? "").trim()) {
+    try { covered.repo = execFileSync("git", ["remote", "get-url", "origin"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 3000 }).trim(); }
+    catch { throw new DoorUsage("repo= names this mandate's repository; no origin answered in this checkout, so name repo=<repository>"); }
+  }
   // The guard reads the words and every affordance a hand or seat typed; the hashes the house minted stay out of its read.
-  const shapes = secretCount([text, covered.model, covered["launch-cap"], covered["allowed-tools"], covered.workdir, covered.log, covered.reads, covered.links, covered.paths, covered.caps, covered.grants, covered["handback-shape"]].join("\n"));
+  const shapes = secretCount([text, covered.model, covered["launch-cap"], covered["allowed-tools"], covered.workdir, covered.log, covered.reads, covered.links, covered.paths, covered.caps, covered.grants, covered["handback-shape"], covered.craft, covered.repo, covered.for].join("\n"));
   if (shapes > 0) throw new SpiritRefusal("spirit-secret-shaped", `spirit-secret-shaped: the mandate holds ${shapes} secret-shaped string(s), so nothing landed; clear them, then land it again: \`lares spirit mandate ${shq(tag.tag)} file=<scrubbed carrier>\``, 4);
   const w = framed ? await foundMandate(ctx, covered, text) : await writeMandate(ctx, covered, text);
   const stands = w.stands;
@@ -380,6 +390,41 @@ async function edgeNotes(ctx: SummonCtx, label: string, uri: string, fields: Rec
   }
 }
 
+const FORGE_PREFIX = "$:/config/lares/forge/";
+
+/** Walk every bounded filter page; a stalled cursor must never masquerade as a complete registry. */
+async function filterTitles(ctx: SummonCtx, filter: string): Promise<string[]> {
+  const titles: string[] = [];
+  const seen = new Set<string>();
+  let after: string | undefined;
+  for (;;) {
+    const page = await ctx.door("summon", "wiki-filter", { recipe: RECIPE, filter, ...(after ? { after } : {}) });
+    titles.push(...titlesOf(page));
+    const next = page["next"];
+    if (typeof next !== "string" || !next) return titles;
+    if (seen.has(next)) throw new SpiritRefusal("forge-filter-stalled", "forge-filter-stalled: the registry or terms cursor repeated; retry after the wiki settles.", 4);
+    seen.add(next);
+    after = next;
+  }
+}
+
+/** Find the first forge that offers the craft and launch cap and whose filter includes the mandate. */
+async function selectForge(ctx: SummonCtx, mandate: SpiritMandate): Promise<string> {
+  const record = await fieldsAt(ctx, "summon", mandate.uri);
+  const craft = record.fields["craft"]?.trim() || "node";
+  const titles = (await filterTitles(ctx, `[all[shadows+tiddlers]prefix[${FORGE_PREFIX}]]`)).sort();
+  for (const title of titles) {
+    const { fields } = await fieldsAt(ctx, "summon", title);
+    const words = (value: string | undefined): string[] => (value ?? "").split(/\s+/).filter(Boolean);
+    if (!words(fields["capabilities"]).includes(craft) || !words(fields["launch-caps"]).includes(mandate.launchCap)) continue;
+    const terms = fields["terms"]?.trim();
+    const place = fields["place"]?.trim();
+    if (!terms || !place) continue;
+    if ((await filterTitles(ctx, terms)).includes(mandate.uri)) return place;
+  }
+  throw new SpiritRefusal("forge-craft-unmatched", `forge-craft-unmatched: no forge welcomes craft ${craft} and launch cap ${mandate.launchCap}; standing forges: ${titles.length ? titles.join(", ") : "none"}. Read their capabilities and terms, then land a matching mandate.`, 4);
+}
+
 /** `lares spirit summon <pet>#<n> mandate=<uri>[@<hash>]`: read, verify, hold custody and lanes, land the edge, start the instance. */
 export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<number> {
   const tag = tagOf(args, "summon");
@@ -408,6 +453,7 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
     });
     return 0;
   }
+  const place = await selectForge(ctx, mandate);
   // THE LANE CLAIMS AHEAD OF THE EDGE AND THE LAUNCH, atomically: two summonses racing for one lane leave one holding it.
   if (coordinator !== null) await claimLane(ctx, coordinator, edge.uri, line);
   // THE EDGE LANDS AHEAD OF THE LAUNCH, so a process never stands that the house holds no record of.
@@ -424,7 +470,7 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   const cwd = mandate.workdir ?? process.cwd();
   // THE GUEST'S REACH, or the mandate's shaping of it; the edge records what the instance launched holding (a receipt, never a gate).
   const reach = launchReach(mandate);
-  const started = await ctx.launch({ cap: mandate.launchCap, prompt, model: mandate.model, allowedTools: reach, cwd, log: mandate.log });
+  const started = await ctx.launch({ cap: mandate.launchCap, prompt, model: mandate.model, allowedTools: reach, cwd, log: mandate.log, place });
   if (!started.ok) {
     // A LAUNCH THAT STARTED NOTHING FREES ITS LANE; one whose receipt never came (`launch-cap-failed`) keeps it, since a process may stand.
     if (coordinator !== null && started.code !== "launch-cap-failed") await releaseLane(ctx, "summon", coordinator, edge.uri);

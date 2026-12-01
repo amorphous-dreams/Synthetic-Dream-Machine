@@ -43413,7 +43413,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.lei.unstrings"
     },
     "lar:///face.mandate.lands": {
-      "bcc": "ni:///sha-256;LaTqC6hNeOxdqggBJzEZm1GFJpDBgL4lD2dj0njpHvA",
+      "bcc": "ni:///sha-256;fziFrvlGuSPP_jNd6UvIBeWCTq4BznU6nEOsVzSiRa8",
       "calls": {
         "cli": [
           "lares spirit mandate 'ferry-read#1' file=mandate.md cap=claude",
@@ -43425,8 +43425,10 @@
           "allowed-tools": "list",
           "cap": "cap",
           "caps": "list",
+          "craft": "words",
           "face": "handle",
           "file": "host-path",
+          "for": "words",
           "grants": "list",
           "handback": "shape",
           "lanes": "count",
@@ -43436,6 +43438,7 @@
           "parent": "ref",
           "paths": "list",
           "reads": "list",
+          "repo": "words",
           "text": "words",
           "workdir": "host-path"
         }
@@ -43444,8 +43447,10 @@
         "allowed_tools": "the tools the launch allows",
         "cap": "the launch cap",
         "caps": "the caps it holds",
+        "craft": "the craft the forge must offer, default node",
         "face": "the lit face this call wears, by handle or pet name",
         "file": "the mandate from a host file, or - for stdin",
+        "for": "the target platform, default on the selected forge",
         "grants": "the grants it carries",
         "handback": "the hand-back shape it owes",
         "lanes": "the arm-lane ceiling",
@@ -43456,6 +43461,7 @@
         "paths": "the paths it reaches",
         "pet": "the instance tag, <pet>#<n>",
         "reads": "what the instance reads",
+        "repo": "the repository, default the checkout origin",
         "text": "the mandate as words",
         "workdir": "the launch's working directory"
       },
@@ -43473,7 +43479,7 @@
           ],
           "#/head": [
             "  mandate ~ the carrier the house starts an arm under",
-            "  `lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line."
+            "  `lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape), `craft=` (defaults to node), `repo=` (defaults to the checkout origin), and `for=` (defaults to the forge platform). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -43512,18 +43518,21 @@
             "  caps <list>  the caps it holds",
             "  grants <list>  the grants it carries",
             "  handback <shape>  the hand-back shape it owes",
+            "  craft <words>  the craft the forge must offer, default node",
+            "  repo <words>  the repository, default the checkout origin",
+            "  for <words>  the target platform, default on the selected forge",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             "lares spirit mandate — land a summoned instance's mandate keyed by its own hash"
           ],
           "whole": [
-            "usage: lares spirit mandate <pet> [file=<host-path>] [text=<words>] [parent=<ref>] [lanes=<count>] [model=<model>] [cap=<cap>] [allowed-tools=<list>] [workdir=<host-path>] [log=<host-path>] [reads=<list>] [links=<list>] [paths=<list>] [caps=<list>] [grants=<list>] [handback=<shape>] [face=<handle>]",
+            "usage: lares spirit mandate <pet> [file=<host-path>] [text=<words>] [parent=<ref>] [lanes=<count>] [model=<model>] [cap=<cap>] [allowed-tools=<list>] [workdir=<host-path>] [log=<host-path>] [reads=<list>] [links=<list>] [paths=<list>] [caps=<list>] [grants=<list>] [handback=<shape>] [craft=<words>] [repo=<words>] [for=<words>] [face=<handle>]",
             "",
             "lares spirit mandate — land a summoned instance's mandate keyed by its own hash",
             "",
             "  mandate ~ the carrier the house starts an arm under",
-            "  `lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line.",
+            "  `lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape), `craft=` (defaults to node), `repo=` (defaults to the checkout origin), and `for=` (defaults to the forge platform). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line.",
             "",
             "Examples:",
             "  lares spirit mandate 'ferry-read#1' file=mandate.md cap=claude    # land the mandate and print the summon line",
@@ -43545,6 +43554,9 @@
             "  caps <list>  the caps it holds",
             "  grants <list>  the grants it carries",
             "  handback <shape>  the hand-back shape it owes",
+            "  craft <words>  the craft the forge must offer, default node",
+            "  repo <words>  the repository, default the checkout origin",
+            "  for <words>  the target platform, default on the selected forge",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -43590,7 +43602,7 @@
           ],
           "#/head": [
             "  mandate ~ the carrier the house starts an arm under",
-            "  `lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line."
+            "  `lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape), `craft=` (defaults to node), `repo=` (defaults to the checkout origin), and `for=` (defaults to the forge platform). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -43629,18 +43641,21 @@
             "  caps <list>  the caps it holds",
             "  grants <list>  the grants it carries",
             "  handback <shape>  the hand-back shape it owes",
+            "  craft <words>  the craft the forge must offer, default node",
+            "  repo <words>  the repository, default the checkout origin",
+            "  for <words>  the target platform, default on the selected forge",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             " — land a summoned instance's mandate keyed by its own hash"
           ],
           "whole": [
-            "face.mandate.lands(pet=<instance-tag>, [file=<host-path>], [text=<words>], [parent=<ref>], [lanes=<count>], [model=<model>], [cap=<cap>], [allowed-tools=<list>], [workdir=<host-path>], [log=<host-path>], [reads=<list>], [links=<list>], [paths=<list>], [caps=<list>], [grants=<list>], [handback=<shape>], [face=<handle>])",
+            "face.mandate.lands(pet=<instance-tag>, [file=<host-path>], [text=<words>], [parent=<ref>], [lanes=<count>], [model=<model>], [cap=<cap>], [allowed-tools=<list>], [workdir=<host-path>], [log=<host-path>], [reads=<list>], [links=<list>], [paths=<list>], [caps=<list>], [grants=<list>], [handback=<shape>], [craft=<words>], [repo=<words>], [for=<words>], [face=<handle>])",
             "",
             " — land a summoned instance's mandate keyed by its own hash",
             "",
             "  mandate ~ the carrier the house starts an arm under",
-            "  `lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line.",
+            "  `lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape), `craft=` (defaults to node), `repo=` (defaults to the checkout origin), and `for=` (defaults to the forge platform). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line.",
             "",
             "Examples:",
             "  $tw.lares.call(\"face.mandate.lands\", {\"pet\": \"ferry-read#1\", \"file\": \"mandate.md\", \"cap\": \"claude\"})    # land the mandate and print the summon line",
@@ -43662,6 +43677,9 @@
             "  caps <list>  the caps it holds",
             "  grants <list>  the grants it carries",
             "  handback <shape>  the hand-back shape it owes",
+            "  craft <words>  the craft the forge must offer, default node",
+            "  repo <words>  the repository, default the checkout origin",
+            "  for <words>  the target platform, default on the selected forge",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -43700,7 +43718,7 @@
           ],
           "whole": [
             "Land a summoned instance's mandate keyed by its own hash",
-            "`lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line.",
+            "`lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape), `craft=` (defaults to node), `repo=` (defaults to the checkout origin), and `for=` (defaults to the forge platform). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line.",
             "Gate (the carrier's testimony; the door checks): seat: a seat names its coordinator's mandate; the tiddler door gates the put.",
             "Refuses: usage · spirit-secret-shaped · mandate-malformed · mandate-model-malformed · mandate-allowed-tools-malformed · mandate-path-malformed · launch-cap-unknown · mandate-unknown · mandate-moved · spirit-write-refused.",
             "Answers band: landed.",
@@ -43721,7 +43739,7 @@
           ],
           "#/head": [
             "  mandate ~ the carrier the house starts an arm under",
-            "  `lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line."
+            "  `lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape), `craft=` (defaults to node), `repo=` (defaults to the checkout origin), and `for=` (defaults to the forge platform). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -43760,18 +43778,21 @@
             "  caps <list>  the caps it holds",
             "  grants <list>  the grants it carries",
             "  handback <shape>  the hand-back shape it owes",
+            "  craft <words>  the craft the forge must offer, default node",
+            "  repo <words>  the repository, default the checkout origin",
+            "  for <words>  the target platform, default on the selected forge",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             " — land a summoned instance's mandate keyed by its own hash"
           ],
           "whole": [
-            "face.mandate.lands(pet=<instance-tag>, [file=<host-path>], [text=<words>], [parent=<ref>], [lanes=<count>], [model=<model>], [cap=<cap>], [allowed-tools=<list>], [workdir=<host-path>], [log=<host-path>], [reads=<list>], [links=<list>], [paths=<list>], [caps=<list>], [grants=<list>], [handback=<shape>], [face=<handle>])",
+            "face.mandate.lands(pet=<instance-tag>, [file=<host-path>], [text=<words>], [parent=<ref>], [lanes=<count>], [model=<model>], [cap=<cap>], [allowed-tools=<list>], [workdir=<host-path>], [log=<host-path>], [reads=<list>], [links=<list>], [paths=<list>], [caps=<list>], [grants=<list>], [handback=<shape>], [craft=<words>], [repo=<words>], [for=<words>], [face=<handle>])",
             "",
             " — land a summoned instance's mandate keyed by its own hash",
             "",
             "  mandate ~ the carrier the house starts an arm under",
-            "  `lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line.",
+            "  `lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape), `craft=` (defaults to node), `repo=` (defaults to the checkout origin), and `for=` (defaults to the forge platform). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line.",
             "",
             "Examples:",
             "  <$ pet=\"ferry-read#1\" file=\"mandate.md\" cap=\"claude\"/>    # land the mandate and print the summon line",
@@ -43793,6 +43814,9 @@
             "  caps <list>  the caps it holds",
             "  grants <list>  the grants it carries",
             "  handback <shape>  the hand-back shape it owes",
+            "  craft <words>  the craft the forge must offer, default node",
+            "  repo <words>  the repository, default the checkout origin",
+            "  for <words>  the target platform, default on the selected forge",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -43844,6 +43868,9 @@
           "caps",
           "grants",
           "handback",
+          "craft",
+          "repo",
+          "for",
           "face"
         ]
       },
@@ -87136,7 +87163,7 @@
       ]
     }
   },
-  "hash": "sha256-12e58c84e14dea60ea5b930136420fe07a28e77c672c6059c4f8473d3e588d1d",
+  "hash": "sha256-1a11454f64df65bd9a2c1c587e95c502e13e1d9b76e87a9ca36af0e948907625",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -89035,13 +89062,13 @@
     "lar:///ha.ka.ba/lares/afford/face.mandate.lands#/answers": "!! answers ~ landed\n\n```memetic-wikitext\n<<has entity=`band` name=`landed` params=`exit/0 fields/[[instance uri hash ref offerer face card decision family summon]] ~ decision reads put or standing; summon names the line that starts the arm`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.mandate.lands#/edges": "!! edges ~ affordance · spirit-circle\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>>",
     "lar:///ha.ka.ba/lares/afford/face.mandate.lands#/gate": "!! gate ~ seat\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`seat` params=`who/seat-or-hand ocap/write-on-the-daemon-wiki ~ a seat names its coordinator's mandate; the tiddler door gates the put`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/face.mandate.lands#/head": "! face.mandate.lands ~ mandate ~ the carrier the house starts an arm under\n\n`lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line.",
+    "lar:///ha.ka.ba/lares/afford/face.mandate.lands#/head": "! face.mandate.lands ~ mandate ~ the carrier the house starts an arm under\n\n`lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape), `craft=` (defaults to node), `repo=` (defaults to the checkout origin), and `for=` (defaults to the forge platform). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line.",
     "lar:///ha.ka.ba/lares/afford/face.mandate.lands#/refuses": "!! refuses ~ usage · spirit-secret-shaped · mandate-malformed · mandate-model-malformed · mandate-allowed-tools-malformed · mandate-path-malformed · launch-cap-unknown · mandate-unknown · mandate-moved · spirit-write-refused\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[face.mandate.lands pet/ferry-read#1 file/mandate.md]] ~ no tag, no words, two sources, a malformed lanes or parent, or a seat with no parent`>>\n<<has entity=`refusal` name=`spirit-secret-shaped` params=`~ the words or an affordance hold secret-shaped strings`>>\n<<has entity=`refusal` name=`mandate-malformed` params=`~ the mandate reads malformed`>>\n<<has entity=`refusal` name=`mandate-model-malformed` params=`~ the model names no model`>>\n<<has entity=`refusal` name=`mandate-allowed-tools-malformed` params=`~ the allowed tools read malformed`>>\n<<has entity=`refusal` name=`mandate-path-malformed` params=`~ a path reads malformed`>>\n<<has entity=`refusal` name=`launch-cap-unknown` params=`~ the launch cap names no cap the house knows`>>\n<<has entity=`refusal` name=`mandate-unknown` params=`~ the parent names no mandate`>>\n<<has entity=`refusal` name=`mandate-moved` params=`~ the parent reads another hash`>>\n<<has entity=`refusal` name=`spirit-write-refused` params=`~ the tiddler door answered no put`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.mandate.lands#/shows": "!! shows ~ land\n\n```memetic-wikitext\n<<has entity=`example` name=`land` params=`pet/ferry-read#1 file/mandate.md cap/claude ~ land the mandate and print the summon line`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.mandate.lands#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/face.mandate.lands#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/face.mandate.lands#/skins/cli": "!!! lares spirit mandate\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit mandate]] ~ the terminal`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/face.mandate.lands#/takes": "!! takes ~ face · pet · file · text · parent · lanes · model · cap · allowed-tools · workdir · log · reads · links · paths · caps · grants · handback\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`pet` params=`takes/instance-tag needs/required seat/1 as/<pet> ~ the instance tag, <pet>#<n>`>>\n<<has entity=`arg` name=`file` params=`takes/host-path ~ the mandate from a host file, or - for stdin`>>\n<<has entity=`arg` name=`text` params=`takes/words ~ the mandate as words`>>\n<<has entity=`arg` name=`parent` params=`takes/ref ~ the coordinator's mandate, <uri>@<hash>`>>\n<<has entity=`arg` name=`lanes` params=`takes/count ~ the arm-lane ceiling`>>\n<<has entity=`arg` name=`model` params=`takes/model ~ the model the launch names`>>\n<<has entity=`arg` name=`cap` params=`takes/cap ~ the launch cap`>>\n<<has entity=`arg` name=`allowed-tools` params=`takes/list ~ the tools the launch allows`>>\n<<has entity=`arg` name=`workdir` params=`takes/host-path ~ the launch's working directory`>>\n<<has entity=`arg` name=`log` params=`takes/host-path ~ an absolute file the instance's stream lands in`>>\n<<has entity=`arg` name=`reads` params=`takes/list ~ what the instance reads`>>\n<<has entity=`arg` name=`links` params=`takes/list ~ the links it follows`>>\n<<has entity=`arg` name=`paths` params=`takes/list ~ the paths it reaches`>>\n<<has entity=`arg` name=`caps` params=`takes/list ~ the caps it holds`>>\n<<has entity=`arg` name=`grants` params=`takes/list ~ the grants it carries`>>\n<<has entity=`arg` name=`handback` params=`takes/shape ~ the hand-back shape it owes`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.mandate.lands#/takes": "!! takes ~ face · pet · file · text · parent · lanes · model · cap · allowed-tools · workdir · log · reads · links · paths · caps · grants · handback · craft · repo · for\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`pet` params=`takes/instance-tag needs/required seat/1 as/<pet> ~ the instance tag, <pet>#<n>`>>\n<<has entity=`arg` name=`file` params=`takes/host-path ~ the mandate from a host file, or - for stdin`>>\n<<has entity=`arg` name=`text` params=`takes/words ~ the mandate as words`>>\n<<has entity=`arg` name=`parent` params=`takes/ref ~ the coordinator's mandate, <uri>@<hash>`>>\n<<has entity=`arg` name=`lanes` params=`takes/count ~ the arm-lane ceiling`>>\n<<has entity=`arg` name=`model` params=`takes/model ~ the model the launch names`>>\n<<has entity=`arg` name=`cap` params=`takes/cap ~ the launch cap`>>\n<<has entity=`arg` name=`allowed-tools` params=`takes/list ~ the tools the launch allows`>>\n<<has entity=`arg` name=`workdir` params=`takes/host-path ~ the launch's working directory`>>\n<<has entity=`arg` name=`log` params=`takes/host-path ~ an absolute file the instance's stream lands in`>>\n<<has entity=`arg` name=`reads` params=`takes/list ~ what the instance reads`>>\n<<has entity=`arg` name=`links` params=`takes/list ~ the links it follows`>>\n<<has entity=`arg` name=`paths` params=`takes/list ~ the paths it reaches`>>\n<<has entity=`arg` name=`caps` params=`takes/list ~ the caps it holds`>>\n<<has entity=`arg` name=`grants` params=`takes/list ~ the grants it carries`>>\n<<has entity=`arg` name=`handback` params=`takes/shape ~ the hand-back shape it owes`>>\n<<has entity=`arg` name=`craft` params=`takes/words ~ the craft the forge must offer, default node`>>\n<<has entity=`arg` name=`repo` params=`takes/words ~ the repository, default the checkout origin`>>\n<<has entity=`arg` name=`for` params=`takes/words ~ the target platform, default on the selected forge`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.mount.wears": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/face.mount.wears#/answers": "!! answers ~ worn · refused\n\n```memetic-wikitext\n<<has entity=`band` name=`worn` params=`exit/0 fields/[[face standing already shore shares sharesWait sharesUnhanded]] ~ the vessel stands composed on the face; shore and shares name what the turn flushed and lifted`>>\n<<has entity=`band` name=`refused` params=`exit/1 ~ the vessel refused by name; the vessel's own refusal reason rides as the code`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.mount.wears#/edges": "!! edges ~ affordance · persona-policy\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/persona-policy`>>",

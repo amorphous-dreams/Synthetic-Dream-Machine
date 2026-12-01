@@ -80,6 +80,13 @@ vi.mock("../src/verb-call.js", async () => {
       const graph = [...h.store].map(([t, r]) => entryOf(t, r.fields)).filter((e): e is NonNullable<typeof e> => e !== null);
       return { ...faced, titles: headsOf(graph, graph, stream) };
     }
+    if (verb === "wiki-filter" && args["filter"] === "[all[shadows+tiddlers]prefix[$:/config/lares/forge/]]") {
+      return { ...faced, titles: [...h.store.keys()].filter((t) => t.startsWith("$:/config/lares/forge/")) };
+    }
+    if (verb === "wiki-filter" && args["filter"] === "[tag[mandate]]") {
+      return { ...faced, titles: [...h.store].filter(([t, r]) => (r.fields["tags"] ?? "").split(/\s+/).includes("mandate") || h.carriers.has(t)).map(([t]) => t) };
+    }
+    if (verb === "wiki-filter" && args["filter"] === "[tag[refused]]") return { ...faced, titles: [] };
     if (verb === "wiki-filter") {
       // The two filters the summons door sends: a tag, one field's value, and (for open lanes) no hand-back.
       const m = /^\[tag\[([^\]]+)\]field:([a-z-]+)\[([^\]]+)\](!has\[handback\])?\]$/.exec(String(args["filter"]));
@@ -163,7 +170,10 @@ test("mandate finds a familiar through the spirit resolver", async () => {
   expect(data(result)["card"]).toBe(true);
 });
 
-beforeEach(() => { h.store.clear(); h.carriers.clear(); h.face = null; h.racer = null; h.msgs = 0; h.msgRefuse = null; });
+beforeEach(() => {
+  h.store.clear(); h.carriers.clear(); h.face = null; h.racer = null; h.msgs = 0; h.msgRefuse = null;
+  h.store.set("$:/config/lares/forge/node", { fields: { capabilities: "node", "launch-caps": "claude-cli codex-cli", place: "http://forge:4789", terms: "[tag[mandate]]" }, rev: 1 });
+});
 afterEach(() => { h.calls.length = 0; });
 
 describe("the command table names the summons verbs", () => {
@@ -171,6 +181,35 @@ describe("the command table names the summons verbs", () => {
     const row = COMMANDS.find((c) => c.name === "spirit")!;
     expect(row.verbs).toEqual(expect.arrayContaining(["mandate", "summon", "handback"]));
     expect(doorTakes(row!.name)).toEqual(expect.arrayContaining(["allowed-tools", "cap", "caps", "grants", "handback", "lanes", "links", "log", "mandate", "model", "parent", "paths", "reads", "record", "workdir"]));
+  });
+});
+
+describe("forge selection", () => {
+  test("the selected forge place reaches the launch", async () => {
+    h.store.get("$:/config/lares/forge/node")!.fields.place = "http://node-forge:4789";
+    const m = arm(null);
+    const cap = stub();
+    const r = await run(argv(["summon", "cold-reader#00002"], { mandate: m.ref }), { launch: cap.launch });
+    expect(r.exit).toBe(0);
+    expect(cap.asks[0]).toMatchObject({ place: "http://node-forge:4789" });
+  });
+  test("an unmatched craft refuses before the edge or launch", async () => {
+    const m = arm(null, "00002", { craft: "qt" });
+    const cap = stub();
+    const r = await run(argv(["summon", "cold-reader#00002"], { mandate: m.ref }), { launch: cap.launch });
+    expect(error(r).code).toBe("forge-craft-unmatched");
+    expect(error(r).message).toContain("qt");
+    expect(error(r).message).toContain("node");
+    expect(cap.asks).toHaveLength(0);
+    expect(fieldsOf(summonsOf(m.hash))).toBeNull();
+  });
+  test("a forge must welcome the mandate as well as carry the craft", async () => {
+    h.store.get("$:/config/lares/forge/node")!.fields.terms = "[tag[refused]]";
+    const m = arm(null);
+    const cap = stub();
+    const r = await run(argv(["summon", "cold-reader#00002"], { mandate: m.ref }), { launch: cap.launch });
+    expect(error(r).code).toBe("forge-craft-unmatched");
+    expect(cap.asks).toHaveLength(0);
   });
 });
 
@@ -182,8 +221,8 @@ describe("summon reads, verifies and starts", () => {
     expect(r.exit).toBe(0);
     expect(cap.asks).toHaveLength(1);
     expect(cap.asks[0]).toMatchObject({ cap: "claude-cli", model: "claude-fable-5-2", prompt: `wake as cold-reader#00002: lares spirit om cold-reader mandate=${m.uri}@${m.hash}` });
-    // The ask carries the wake line, the model, the reach the house hands the guest, the workdir and the log: nothing else rides.
-    expect(Object.keys(cap.asks[0]!).sort()).toEqual(["allowedTools", "cap", "cwd", "log", "model", "prompt"]);
+    // The ask carries the wake line, the model, the reach the house hands the guest, the workdir, the log and the selected forge place.
+    expect(Object.keys(cap.asks[0]!).sort()).toEqual(["allowedTools", "cap", "cwd", "log", "model", "place", "prompt"]);
     expect(data(r)).toMatchObject({ decision: "launched", instance: "cold-reader#00002", hash: m.hash, pid: 4242, offerer: "lares-alpha#00001" });
   });
   test("the mandate reads through the tiddler door on the default recipe before anything starts", async () => {
@@ -363,6 +402,24 @@ describe("custody: a seat starts a process only under a written grant", () => {
 });
 
 describe("mandate lands the carrier under its own hash", () => {
+  test("the default craft and target follow the forge, and the repository names the checkout", async () => {
+    const result = data(await run(argv(["mandate", "cold-reader#00002"], { text: WORDS })));
+    const fields = fieldsOf(result["uri"] as string)!;
+    expect(fields.craft).toBe("node");
+    expect(fields.for).toBe("on");
+    expect(fields.repo).toBeTruthy();
+  });
+  test("craft, repository and platform ride the mandate and its hash", async () => {
+    const first = data(await run(argv(["mandate", "cold-reader#00002"], {
+      text: WORDS, craft: "node", repo: "github.com/example/project", for: "linux-amd64",
+    })));
+    const fields = fieldsOf(first["uri"] as string)!;
+    expect(fields).toMatchObject({ craft: "node", repo: "github.com/example/project", for: "linux-amd64" });
+    const second = data(await run(argv(["mandate", "cold-reader#00002"], {
+      text: WORDS, craft: "node", repo: "github.com/example/other", for: "linux-amd64",
+    })));
+    expect(second["hash"]).not.toBe(first["hash"]);
+  });
   test("a coordinator mandate names its lanes and the parent each child carries", async () => {
     h.face = 1;
     const r = await run(argv(["mandate", "lares-alpha#00001"], { text: "Coordinate the arms.", grants: "summons", lanes: "3", model: "claude-fable-5-2" }));
@@ -392,7 +449,7 @@ describe("mandate lands the carrier under its own hash", () => {
     const r = await run(argv(["mandate", "cold-reader#00002"], { text: WORDS }), { hand: SEAT });
     expect(error(r).code).toBe("usage");
     expect(error(r).message).toContain("parent=");
-    expect([...h.store.keys()]).toEqual([]);
+    expect([...h.store.keys()].filter((t) => !t.startsWith("$:/config/lares/forge/"))).toEqual([]);
   });
 });
 
@@ -648,7 +705,7 @@ describe("a carrier mandate founds its family, and every reader verifies it by t
     const r = await run(argv(["mandate", "cold-reader#00002"], { file: file(MEM.replace("<<^ code=`&#x0003;`>>", "")) }));
     expect(error(r).code).toBe("usage");
     expect(error(r).message).toContain("text=<words>");
-    expect([...h.store.keys()]).toEqual([]);
+    expect([...h.store.keys()].filter((t) => !t.startsWith("$:/config/lares/forge/"))).toEqual([]);
   });
   test("CONTROL: --text still lands as one record, its fields beside its words, hashed over both", async () => {
     const r = await run(argv(["mandate", "cold-reader#00002"], { text: WORDS }));
