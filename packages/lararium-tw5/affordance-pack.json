@@ -42273,7 +42273,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.lei.lands"
     },
     "lar:///face.lei.reads": {
-      "bcc": "ni:///sha-256;YPgSxeXF3MhcCSjZalR7HWAsIr0rcdcoBxDuWhFhJlQ",
+      "bcc": "ni:///sha-256;syem3p4Qhl-aDXSkz-JQU4JSFbMkgfcQvq5b-Na6q0o",
       "calls": {
         "cli": [
           "lares lei show",
@@ -42308,7 +42308,7 @@
           ],
           "#/head": [
             "  show ~ swarm-show",
-            "  `lares lei show` reads the board. `rite=<rite> branch=<name>` together read one rite's standing lei (`data.lei`), and `head=` asks after one head. Naming no face with several faces open, it reads every open face's line (`data.faces`)."
+            "  `lares lei show` reads the lei lines (`data.leis`), including their returns and tips. `rite=<rite> branch=<name>` together select one line (`data.lei`), and `head=` asks after one head. Naming no face with several faces open, it reads every open face's lines (`data.faces`)."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -42336,7 +42336,7 @@
             "lares lei show — read the lei board, or one rite's standing lei at a branch",
             "",
             "  show ~ swarm-show",
-            "  `lares lei show` reads the board. `rite=<rite> branch=<name>` together read one rite's standing lei (`data.lei`), and `head=` asks after one head. Naming no face with several faces open, it reads every open face's line (`data.faces`).",
+            "  `lares lei show` reads the lei lines (`data.leis`), including their returns and tips. `rite=<rite> branch=<name>` together select one line (`data.lei`), and `head=` asks after one head. Naming no face with several faces open, it reads every open face's lines (`data.faces`).",
             "",
             "Examples:",
             "  lares lei show    # read the board",
@@ -42381,7 +42381,7 @@
           ],
           "#/head": [
             "  show ~ swarm-show",
-            "  `lares lei show` reads the board. `rite=<rite> branch=<name>` together read one rite's standing lei (`data.lei`), and `head=` asks after one head. Naming no face with several faces open, it reads every open face's line (`data.faces`)."
+            "  `lares lei show` reads the lei lines (`data.leis`), including their returns and tips. `rite=<rite> branch=<name>` together select one line (`data.lei`), and `head=` asks after one head. Naming no face with several faces open, it reads every open face's lines (`data.faces`)."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -42409,7 +42409,7 @@
             " — read the lei board, or one rite's standing lei at a branch",
             "",
             "  show ~ swarm-show",
-            "  `lares lei show` reads the board. `rite=<rite> branch=<name>` together read one rite's standing lei (`data.lei`), and `head=` asks after one head. Naming no face with several faces open, it reads every open face's line (`data.faces`).",
+            "  `lares lei show` reads the lei lines (`data.leis`), including their returns and tips. `rite=<rite> branch=<name>` together select one line (`data.lei`), and `head=` asks after one head. Naming no face with several faces open, it reads every open face's lines (`data.faces`).",
             "",
             "Examples:",
             "  $tw.lares.call(\"face.lei.reads\", {})    # read the board",
@@ -42447,7 +42447,7 @@
           ],
           "whole": [
             "Read the lei board, or one rite's standing lei at a branch",
-            "`lares lei show` reads the board. `rite=<rite> branch=<name>` together read one rite's standing lei (`data.lei`), and `head=` asks after one head. Naming no face with several faces open, it reads every open face's line (`data.faces`).",
+            "`lares lei show` reads the lei lines (`data.leis`), including their returns and tips. `rite=<rite> branch=<name>` together select one line (`data.lei`), and `head=` asks after one head. Naming no face with several faces open, it reads every open face's lines (`data.faces`).",
             "Gate (the carrier's testimony; the door checks): seat: a read through the store door.",
             "Refuses: usage.",
             "Answers band: board.",
@@ -42468,7 +42468,7 @@
           ],
           "#/head": [
             "  show ~ swarm-show",
-            "  `lares lei show` reads the board. `rite=<rite> branch=<name>` together read one rite's standing lei (`data.lei`), and `head=` asks after one head. Naming no face with several faces open, it reads every open face's line (`data.faces`)."
+            "  `lares lei show` reads the lei lines (`data.leis`), including their returns and tips. `rite=<rite> branch=<name>` together select one line (`data.lei`), and `head=` asks after one head. Naming no face with several faces open, it reads every open face's lines (`data.faces`)."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -42496,7 +42496,7 @@
             " — read the lei board, or one rite's standing lei at a branch",
             "",
             "  show ~ swarm-show",
-            "  `lares lei show` reads the board. `rite=<rite> branch=<name>` together read one rite's standing lei (`data.lei`), and `head=` asks after one head. Naming no face with several faces open, it reads every open face's line (`data.faces`).",
+            "  `lares lei show` reads the lei lines (`data.leis`), including their returns and tips. `rite=<rite> branch=<name>` together select one line (`data.lei`), and `head=` asks after one head. Naming no face with several faces open, it reads every open face's lines (`data.faces`).",
             "",
             "Examples:",
             "  <$/>    # read the board",
@@ -87178,7 +87178,7 @@
       ]
     }
   },
-  "hash": "sha256-ed77d12466baa77361a925a2e3f920768c0867bfa85fe333674a175661595c69",
+  "hash": "sha256-de9ab58bff2a6ce0af5462989e0c3347be2e744822682bdffb54cd7c1fd0bb8e",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -89033,7 +89033,7 @@
     "lar:///ha.ka.ba/lares/afford/face.lei.reads#/answers": "!! answers ~ board\n\n```memetic-wikitext\n<<has entity=`band` name=`board` params=`exit/0 fields/[[lei faces]] ~ the board, a line's standing lei, or every open face's line`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.lei.reads#/edges": "!! edges ~ affordance · seat-harness\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/seat-harness`>>",
     "lar:///ha.ka.ba/lares/afford/face.lei.reads#/gate": "!! gate ~ seat\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ a read through the store door`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/face.lei.reads#/head": "! face.lei.reads ~ show ~ swarm-show\n\n`lares lei show` reads the board. `rite=<rite> branch=<name>` together read one rite's standing lei (`data.lei`), and `head=` asks after one head. Naming no face with several faces open, it reads every open face's line (`data.faces`).",
+    "lar:///ha.ka.ba/lares/afford/face.lei.reads#/head": "! face.lei.reads ~ show ~ swarm-show\n\n`lares lei show` reads the lei lines (`data.leis`), including their returns and tips. `rite=<rite> branch=<name>` together select one line (`data.lei`), and `head=` asks after one head. Naming no face with several faces open, it reads every open face's lines (`data.faces`).",
     "lar:///ha.ka.ba/lares/afford/face.lei.reads#/refuses": "!! refuses ~ usage\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`~ a missing rite, branch or lei, a stray flag, or a malformed count`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.lei.reads#/shows": "!! shows ~ board · line\n\n```memetic-wikitext\n<<has entity=`example` name=`board` params=`~ read the board`>>\n<<has entity=`example` name=`line` params=`rite/kukulu branch/main ~ read one rite's line`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.lei.reads#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",

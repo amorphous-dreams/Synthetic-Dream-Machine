@@ -84,6 +84,14 @@ const rest = async (s: { wiki: SwarmWikiPort; root: { key: string; sign(b: Uint8
 };
 
 describe("the hand issues a lei", () => {
+  test("lei-only show lists each line with returns and tip, without the share board", async () => {
+    const s = await stand();
+    await swarmCommand({ action: "lei-kui", rite: "push", branch: "feature/x", returns: 3, after: null }, s.deps);
+    const cid = swarmActCid(latestLei(s.rows)!);
+    expect(await swarmCommand({ action: "show", leiOnly: true }, s.deps)).toEqual({ leis: [{ rite: "push", branch: "feature/x", lei: { standing: true, reach: "wide", returnsLeft: 3, returns: 3, after: cid } }] });
+    expect(await swarmCommand({ action: "show", leiOnly: true, rite: "push", branch: "feature/x" }, s.deps)).toEqual({ lei: { standing: true, reach: "wide", returnsLeft: 3, returns: 3, after: cid } });
+    expect(await swarmCommand({ action: "show" }, s.deps)).toHaveProperty("shares");
+  });
   test("RED: lei-kui lands a hand-signed lei that reads for its branch and head; CONTROL: a later issue, naming the lei it follows, replaces it", async () => {
     const s = await stand();
     const out = await swarmCommand({ action: "lei-kui", rite: "push", reach: "head", branch: "feature/x", head: HEAD, after: null }, s.deps);

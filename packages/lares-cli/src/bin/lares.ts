@@ -569,6 +569,8 @@ export async function dispatch(rawArgv: readonly string[]): Promise<number> {
     console.error(`lares: unknown command "${args.command}".  Run \`lares help\` for the list.`);
     return 2;
   }
+  // A bare noun opens the same carrier-backed account as `lares help <door>`; argument-taking doors keep their own behavior.
+  if (cmd.verbs !== null && argv.length === 1) return helpFor([cmd.name]);
   // A param the line's carrier takes nowhere refuses BY NAME, before anything runs — never after the act, which would report a
   // refusal for work already done.
   const stray = unknownParams(cmd, args);

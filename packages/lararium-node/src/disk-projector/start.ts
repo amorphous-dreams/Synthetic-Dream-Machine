@@ -47,7 +47,7 @@ export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> 
   // destination-add mark one root. Reconcile reads settled VM state, so the last owner is visible;
   // a mark during that read sets dirty and causes one more read when it completes.
   const gate = new KeyedReconcileGate<string>({
-    reconcile: (rootUri) => reconcileWatched(core, rootUri),
+    reconcile: (rootUri, signal) => reconcileWatched(core, rootUri, signal),
   });
   core.gate = gate;
   // NO FORM CUT. Every changed title reaches the gate — a `lar:` URI, `My Notes`, `$:/config/Foo`

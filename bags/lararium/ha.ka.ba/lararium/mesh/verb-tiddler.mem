@@ -11,7 +11,7 @@ source-file   = "packages/lararium-mesh/src/verb-tiddler.ts"
 title         = "lar:///ha.ka.ba/lararium/mesh/verb-tiddler"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/verb-tiddler"
-source-sha256 = "sha256:baca1716f275882806383800476643666a35d09afe185b4df674f785447a674b"
+source-sha256 = "sha256:8194af0300987b4f757a26a135c679d8d063450c604f3687c20f772a0a3cfcb6"
 ```
 
 <<~ ahu slot=`#/contract`>>
@@ -81,6 +81,6 @@ Audit/ledger note: durable residency audit lives at `@<bag>/ledger/residency/<ev
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;UUuGcXd1VmZesgariumNpjdGegU1Ix36IVkibeHlu-M`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;oaaRZSe6FPasBcVzsrzPVO_R5-IsLhCW9Nfg6bSJRH4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

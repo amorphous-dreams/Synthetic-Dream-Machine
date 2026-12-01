@@ -72,9 +72,9 @@ describe("red heads — held until the ref moves (the Drain law), bounced past t
   test("the herm names one red head: the rest land, the red one rests held and re-rides on a pushed fix", async () => {
     let fixed = false;
     const h = harness({ answer: (v) => (v.tier === "whole" || fixed ? { green: true } : { green: false, red: ["spirit/b"], note: "b reads red" }) });
-    h.nalu.ingest([h.entry("a#1", "spirit/a@a1"), h.entry("b#1", "spirit/b@b1")]);
+    h.nalu.ingest([h.entry("b#1", "spirit/b@b1")]);
     expect(await h.nalu.tick(0)).toBe(0);
-    expect(h.kinds().slice(0, 2)).toEqual(["landed:spirit/a@a1", "red:spirit/b@b1"]);
+    expect(h.kinds().slice(0, 1)).toEqual(["red:spirit/b@b1"]);
     expect(h.nalu.stats().held).toBe(1);
     expect(await h.nalu.tick(1e9)).toBe(0); // no clock re-arms it
     fixed = true;
@@ -82,6 +82,31 @@ describe("red heads — held until the ref moves (the Drain law), bounced past t
     expect(await h.nalu.tick(1e9 + 1)).toBe(1);
     expect(h.kinds()).toContain("landed:spirit/b@b2");
     expect(h.nalu.stats().held).toBe(0);
+  });
+
+  test("a red batch splits through the gate and bounces only the isolated bad head", async () => {
+    const h = harness({ answer: (v) => v.tier === "whole" || !v.heads.some((x) => x.branch === "spirit/c")
+      ? { green: true }
+      : { green: false, note: v.heads.length === 1 ? "c assertion failed" : "batch failed" } });
+    h.nalu.ingest(["a", "b", "c", "d"].map((x) => h.entry(`${x}#1`, `spirit/${x}@${x}1`)));
+    expect(await h.nalu.tick(0)).toBe(3);
+    expect(h.vota.filter((v) => v.tier === "small").map((v) => v.heads.map((x) => x.branch))).toEqual([
+      ["spirit/a", "spirit/b", "spirit/c", "spirit/d"], ["spirit/a", "spirit/b"],
+      ["spirit/c", "spirit/d"], ["spirit/c"], ["spirit/d"],
+    ]);
+    expect(h.verdicts.filter((v) => v.head).map((v) => [v.kind, v.head!.branch, v.note])).toEqual([
+      ["landed", "spirit/a", "landed on develop"], ["landed", "spirit/b", "landed on develop"],
+      ["bounced", "spirit/c", "c assertion failed"], ["landed", "spirit/d", "landed on develop"],
+    ]);
+    expect(h.nalu.stats()).toMatchObject({ held: 0, live: 0 });
+  });
+
+  test("a moved target retains the existing refusal retry instead of splitting", async () => {
+    const h = harness({ answer: () => ({ green: false, note: "FLOOR GATE NOT LANDED: develop moved from abc to def under the gate" }) });
+    h.nalu.ingest([h.entry("a#1", "spirit/a@a1"), h.entry("b#1", "spirit/b@b1")]);
+    expect(await h.nalu.tick(0)).toBe(0);
+    expect(h.vota).toHaveLength(1);
+    expect(h.nalu.stats().held).toBe(2);
   });
 
   test("a head that reads red past maxRetries bounces with an entry to its owner", async () => {
@@ -181,8 +206,10 @@ describe("the controls — one word each, any peer (house.wave.steers)", () => {
   test("finish re-admits a held head before its ref moves; bounce sends one back; a head no wave holds refuses with its cure", async () => {
     let red = true;
     const h = harness({ answer: (v) => (v.tier === "whole" || !red ? { green: true } : { green: false }) });
-    h.nalu.ingest([h.entry("a#1", "spirit/a@a1"), h.entry("b#1", "spirit/b@b1")]);
+    h.nalu.ingest([h.entry("a#1", "spirit/a@a1")]);
     await h.nalu.tick(0);
+    h.nalu.ingest([h.entry("b#1", "spirit/b@b1")]);
+    await h.nalu.tick(1);
     expect(h.nalu.stats().held).toBe(2);
     red = false;
     expect(await h.nalu.control("finish", { branch: "spirit/a" })).toBe("spirit/a rejoins the next wave");
@@ -194,12 +221,16 @@ describe("the controls — one word each, any peer (house.wave.steers)", () => {
   });
 
   test("alone reruns one head by itself: green lands it, red bounces it", async () => {
-    const h = harness({ answer: (v) => (v.tier === "whole" ? { green: true } : { green: v.heads.length === 1 && v.heads[0]!.branch === "spirit/a" }) });
-    h.nalu.ingest([h.entry("a#1", "spirit/a@a1"), h.entry("b#1", "spirit/b@b1")]);
-    await h.nalu.tick(0); // the pair reads red together
+    let alone = false;
+    const h = harness({ answer: (v) => (v.tier === "whole" ? { green: true } : { green: alone && v.heads[0]!.branch === "spirit/a" }) });
+    h.nalu.ingest([h.entry("a#1", "spirit/a@a1")]);
+    await h.nalu.tick(0);
+    h.nalu.ingest([h.entry("b#1", "spirit/b@b1")]);
+    await h.nalu.tick(1); // each head rests held
+    alone = true;
     expect(await h.nalu.control("alone", { branch: "spirit/a" })).toBe("spirit/a landed alone");
     expect(await h.nalu.control("alone", { branch: "spirit/b" })).toBe("spirit/b red alone: bounced");
-    expect(h.vota.filter((v) => v.tier === "small").map((v) => v.heads.map((x) => x.branch))).toEqual([["spirit/a", "spirit/b"], ["spirit/a"], ["spirit/b"]]);
+    expect(h.vota.filter((v) => v.tier === "small").map((v) => v.heads.map((x) => x.branch))).toEqual([["spirit/a"], ["spirit/b"], ["spirit/a"], ["spirit/b"]]);
     expect(h.nalu.stats()).toMatchObject({ held: 0, live: 0 });
   });
 

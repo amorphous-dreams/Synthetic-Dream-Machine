@@ -42,8 +42,33 @@ export function composeCommands(text) {
  * Each `volumes:` list in the file, as the text it holds, with the line its key stands on. A service that lists its own
  * volumes replaces the anchor's list whole (a YAML merge never concatenates a sequence), so every vessel list reads alone.
  */
+/** The list items a compose text anchors (`- &name` and the indented lines under it), as name -> item lines with the
+ *  anchor mark dropped, so an alias (`- *name`) reads as the bind it stands for. */
+export function composeVolumeAnchors(text) {
+  const anchors = new Map();
+  const lines = text.split("\n");
+  lines.forEach((line, i) => {
+    const m = /^(\s*)- &([\w-]+)\s*$/.exec(line);
+    if (!m) return;
+    const indent = m[1].length;
+    const item = [];
+    for (let j = i + 1; j < lines.length; j++) {
+      const next = lines[j];
+      if (next.trim() !== "" && /^\s*/.exec(next)[0].length <= indent) break;
+      item.push(next);
+    }
+    anchors.set(m[2], item);
+  });
+  return anchors;
+}
+
 export function composeVolumeLists(text) {
   const out = [];
+  const anchors = composeVolumeAnchors(text);
+  const expand = (line) => {
+    const a = /^(\s*)- \*([\w-]+)\s*$/.exec(line);
+    return a && anchors.has(a[2]) ? [`${a[1]}-`, ...anchors.get(a[2])] : [line];
+  };
   const lines = text.split("\n");
   lines.forEach((line, i) => {
     const m = /^(\s*)volumes:\s*$/.exec(line);
@@ -53,7 +78,7 @@ export function composeVolumeLists(text) {
     for (let j = i + 1; j < lines.length; j++) {
       const next = lines[j];
       if (next.trim() !== "" && !next.trim().startsWith("#") && /^\s*/.exec(next)[0].length <= indent) break;
-      body.push(next);
+      body.push(...expand(next));
     }
     out.push({ line: i + 1, body: body.join("\n") });
   });
@@ -110,7 +135,10 @@ test("CONTROL: a service whose own volume list drops a class reads red, though t
   const text = readFileSync(COMPOSE, "utf8");
   const at = text.indexOf("\n  lares:\n");
   assert.ok(at > 0, "the lares service stands in the compose file");
-  const planted = text.slice(0, at) + text.slice(at).replace(/\/library\n(\s*)target: \/lar\/library/, "/elsewhere\n$1target: /lar/library");
+  // The house binds ride anchors (`&house-library`); the service lists `- *house-library`. Dropping that alias from the
+  // lares service's own list plants the fault while the anchor still stands.
+  const planted = text.slice(0, at) + text.slice(at).replace(/\n\s*- \*house-library\n/, "\n");
+  assert.notEqual(planted, text, "the plant changed the lares service's own volume list");
   const { refusals } = readComposeRoots(planted);
   assert.ok(refusals.some((r) => /library class/.test(r)), JSON.stringify(refusals));
 });

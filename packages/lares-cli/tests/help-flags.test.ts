@@ -16,6 +16,21 @@ async function run(argv: string[]): Promise<{ code: number; out: string; err: st
 afterEach(() => vi.restoreAllMocks());
 
 describe("help flags", () => {
+  test("a bare sub-verb door renders exactly its help, across the command table", async () => {
+    for (const c of COMMANDS.filter((command) => command.verbs !== null)) {
+      const help = await run(["help", c.name]);
+      const bare = await run([c.name]);
+      expect(bare, c.name).toEqual(help);
+    }
+  });
+
+  test("a sub-verb or parameter still reaches validation", async () => {
+    const unknownVerb = await run(["library", "not-a-verb"]);
+    expect(unknownVerb.code).toBe(2);
+    const unknownParam = await run(["library", "not-a-param=value"]);
+    expect(unknownParam.code).toBe(2);
+    expect(unknownParam.err).toContain("unknown param not-a-param=");
+  });
   test("★ `help` prints the door list and exits 0; a dash spelling refuses, naming `lares help` ★", async () => {
     const base = await run(["help"]);
     expect(base.code).toBe(0);

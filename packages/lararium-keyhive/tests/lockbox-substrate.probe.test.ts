@@ -34,6 +34,8 @@ describe("wrap-document probes", () => {
     await f.addMember(await idOf(b), KH.MemberedId.document(doc), read, []);
     const r = await f.tryEncrypt(doc, cid(10), [], enc("the key"));
     const ct = r.encryptedContent().toBytes();
+    // The probe reads outcomes by log; its one precondition stands asserted: the wrap produced ciphertext to open.
+    expect(ct.length).toBeGreaterThan(0);
     console.log("W1 events during wrap:", events["1"]!.slice(n0).map((e) => e.variant), "ct bytes", ct.length, "updateOp", !!r.updateOp());
     console.log("shipped a:", await ship(f, a), "b:", await ship(f, b), "x:", await ship(f, x));
     console.log("a:", await opens(a, doc, ct), "| b:", await opens(b, doc, ct), "| x:", await opens(x, doc, ct), "| f:", await opens(f, doc, ct));

@@ -33,12 +33,12 @@ export async function reconcileNow(core: ProjectorCore, rootUri: string): Promis
  * when the destination lands — the unlink can never be the final word for a
  * carrier a bag still holds.
  */
-export async function reconcile(core: ProjectorCore, rootUri: string): Promise<void> {
-  await reconcileCarrier(core, rootUri);
-  await reconcileOrphans(core, rootUri);
+export async function reconcile(core: ProjectorCore, rootUri: string, signal?: AbortSignal): Promise<void> {
+  await reconcileCarrier(core, rootUri, signal);
+  if (!signal?.aborted) await reconcileOrphans(core, rootUri, signal);
 }
 
-export async function reconcileCarrier(core: ProjectorCore, rootUri: string): Promise<void> {
+export async function reconcileCarrier(core: ProjectorCore, rootUri: string, signal?: AbortSignal): Promise<void> {
   // Pack-member projection-suppress — the loop-stopper. A member whose title
   // rides in a pack's aside provenance lives inside its pack file (`foo.json`)
   // and MUST NOT self-project: a per-member file explodes the pack into N files,
@@ -48,7 +48,7 @@ export async function reconcileCarrier(core: ProjectorCore, rootUri: string): Pr
   // marks it stale-on-disk, and only a deliberate REPACK re-renders it. The guard
   // rides FIRST so it also holds the gone-branch (a vanished member never owns a
   // file to unlink — its home is the pack).
-  if (isPackMember(core, rootUri)) return;
+  if (signal?.aborted || isPackMember(core, rootUri)) return;
   const tiddler = core._tw5?.$tw.wiki.getTiddler?.(rootUri);
   const fields = tiddler?.fields as Record<string, string | string[] | undefined> | undefined;
   // The host's provenance stamp (nalu-engine) names the mirror; `bag` is the author's field.
@@ -57,7 +57,8 @@ export async function reconcileCarrier(core: ProjectorCore, rootUri: string): Pr
     && core.mirrors.some((m) => m.bagId === origin) ? origin : undefined;
   // THE SHADOWED OWN RECORDS: each ordinary mirror whose bag holds a live record of this root the view does not show
   // from that bag projects that record, rendered off its own fields.
-  const shadowed = await shadowedOwnRecords(core, rootUri, winner);
+  const shadowed = await shadowedOwnRecords(core, rootUri, winner, signal);
+  if (signal?.aborted) return;
   const keep = new Set<string>(shadowed);
   if (winner !== undefined) keep.add(winner);
   if (!tiddler) {
@@ -71,7 +72,7 @@ export async function reconcileCarrier(core: ProjectorCore, rootUri: string): Pr
     // tombstoned beneath another bag's row) settles its file as a dropped carrier's, since no flush of this root sweeps it.
     else await _scheduleUnlinkByTitle(core, rootUri, keep);
   }
-  for (const bagId of shadowed) await core.flush(bagId, rootUri, true);
+  for (const bagId of shadowed) { if (signal?.aborted) return; await core.flush(bagId, rootUri, true); }
 }
 
 /**
@@ -102,17 +103,20 @@ export function ownRecordMirrors(core: ProjectorCore): BagMirrorConfig[] {
  * tombstone tops the composition (a deliberate deletion shadows by intent), and none for a pack member: a member
  * lives inside its pack file, read off the bag's own provenance aside, since the view may not hold it yet.
  */
-export async function shadowedOwnRecords(core: ProjectorCore, rootUri: string, winner: string | undefined): Promise<string[]> {
+export async function shadowedOwnRecords(core: ProjectorCore, rootUri: string, winner: string | undefined, signal?: AbortSignal): Promise<string[]> {
   const mirrors = ownRecordMirrors(core);
   if (mirrors.length === 0) return [];
   if ((await core.topRecordFn?.(rootUri))?.meta?.deleted) return [];
   const out: string[] = [];
   for (const mirror of mirrors) {
+    if (signal?.aborted) return out;
     if (mirror.bagId === winner || out.includes(mirror.bagId)) continue;
     const store = core.bagStore!(mirror.bagId)!;
     const record = await store.get(rootUri);
+    if (signal?.aborted) return out;
     if (!record || record.meta?.deleted) continue;
     const provenance = await store.get(ORIGINAL_TIDDLER_PATHS);
+    if (signal?.aborted) return out;
     const provText = provenance && !provenance.meta?.deleted ? provenance.tiddler["text"] : undefined;
     if (typeof provText === "string" && packOfMember(parseProvenance(provText), rootUri) !== undefined) continue;
     out.push(mirror.bagId);

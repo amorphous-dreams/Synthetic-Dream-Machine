@@ -78,7 +78,8 @@ export function pruneEmptyDirs(dir: string, top: string): void {
  * A FILE HERE LEAVES ONLY WHERE ITS BYTES STAND AS THE PROJECTOR LEFT THEM: the base pinned at its path
  * vouches for it. A file a hand edited or added stays, as every unlink in this projector reads first.
  */
-export async function reconcileOrphans(core: ProjectorCore, rootUri: string): Promise<void> {
+export async function reconcileOrphans(core: ProjectorCore, rootUri: string, signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) return;
   const wiki = core._tw5?.$tw.wiki as unknown as OrphanWiki | undefined;
   if (!wiki || typeof wiki.allTitles !== "function" || typeof wiki.addTiddler !== "function" || rootUri.includes("#")) return;
   const stem = carrierBaseRelPath(rootUri);
@@ -98,11 +99,14 @@ export async function reconcileOrphans(core: ProjectorCore, rootUri: string): Pr
   surfaceOrphanAlert(wiki as never, rootUri, orphans);
 
   for (const [mirror, folder] of folders) {
+    if (signal?.aborted) return;
     const wanted = new Map<string, { body: string; key: string }>();
     for (const title of orphans) {
+      if (signal?.aborted) return;
       const tiddler = wiki.getTiddler(title);
       if (!tiddler || tiddler.fields["$origin-bag"] !== mirror.bagId) continue;
       if (await neverOnDisk(core, mirror, title, tiddler.fields)) continue;
+      if (signal?.aborted) return;
       const strings = tiddler.getFieldStrings?.() ?? Object.fromEntries(Object.entries(tiddler.fields).map(([k, v]) => [k, String(v)]));
       const file = orphanRecordFile(strings);
       const rel = `${stem}${ORPHAN_FOLDER_SUFFIX}/${orphanRelPath(rootUri, title)}`;
@@ -116,6 +120,7 @@ export async function reconcileOrphans(core: ProjectorCore, rootUri: string): Pr
       wanted.set(gate.path, { body: file.body, key: `lar:///${rel}` });
     }
     for (const [path, { body, key }] of wanted) {
+      if (signal?.aborted) return;
       const hash = carrierHash(body);
       if (safeReadEquals(path, body)) { pin(core, mirror.bagId, key, path, hash); continue; }
       // A file a hand left at this path stays: the base alone vouches for bytes the projector may replace.
@@ -134,6 +139,7 @@ export async function reconcileOrphans(core: ProjectorCore, rootUri: string): Pr
     }
     if (!existsSync(folder)) continue;
     for (const path of orphanFilesIn(folder)) {
+      if (signal?.aborted) return;
       if (wanted.has(path)) continue;
       const rel = relativePath(resolvePath(mirror.mirrorRoot), path).split("\\").join("/");
       const key = `lar:///${rel.replace(/\.[^/.]+$/, "")}`;
