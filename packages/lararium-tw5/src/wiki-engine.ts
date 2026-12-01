@@ -146,8 +146,8 @@ export interface WikiEngines {
 /** The engines of every named wiki the face reaches, each composed on its first ask and closed when cold (`idleMs`). */
 export function wikiEngines(
   sourceOf: (slug: string, need: { readonly mint: boolean }) => Promise<WikiEngineSource | null>,
-  /** `seatOf` reads the face's write slot kind as it stands now: an engine composed over another seat closes and composes afresh on
-   *  the ask that finds the seat moved, so a seat or share change never leaves a write landing through the old slot. */
+  /** `seatOf` reads the face's write slot kind as it stands: an engine composed over another seat closes and composes afresh on
+   *  the ask that finds the seat moved, so every write lands through the slot that stands. */
   opts: { readonly idleMs?: number; readonly seatOf?: (slug: string) => Promise<"working" | "personal" | null> } = {},
 ): WikiEngines {
   const minting = new Set<string>();
