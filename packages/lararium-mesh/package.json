@@ -9,8 +9,8 @@
       "types": "./dist/index.d.ts"
     },
     "./island-breath-verdict": {
-      "import": "./dist/island-breath-verdict.js",
-      "types": "./dist/island-breath-verdict.d.ts"
+      "import": "./dist/island-breath-verdict-door.js",
+      "types": "./dist/island-breath-verdict-door.d.ts"
     },
     "./agile-digest": {
       "import": "./dist/agile-digest.js",
@@ -777,8 +777,8 @@
       "types": "./dist/intent-verbs.d.ts"
     },
     "./shore-votum": {
-      "import": "./dist/shore-votum.js",
-      "types": "./dist/shore-votum.d.ts"
+      "import": "./dist/shore-votum-door.js",
+      "types": "./dist/shore-votum-door.d.ts"
     },
     "./intent-view": {
       "import": "./dist/intent-view.js",
@@ -1221,12 +1221,12 @@
       "types": "./dist/compacting-storage.d.ts"
     },
     "./fate-storage": {
-      "import": "./dist/fate-storage.js",
-      "types": "./dist/fate-storage.d.ts"
+      "import": "./dist/fate-storage-door.js",
+      "types": "./dist/fate-storage-door.d.ts"
     },
     "./replica-rebuild": {
-      "import": "./dist/replica-rebuild.js",
-      "types": "./dist/replica-rebuild.d.ts"
+      "import": "./dist/replica-rebuild-door.js",
+      "types": "./dist/replica-rebuild-door.d.ts"
     },
     "./sealed-rest": {
       "import": "./dist/sealed-rest.js",
