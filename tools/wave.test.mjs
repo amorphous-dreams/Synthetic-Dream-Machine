@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DoorRefusal, PREF, addressOf, controlOf, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, napVerdict, parseArgs, parseStat, readNap, readPrefs, repoPath, splitAddress, takeLock } from "./wave.mjs";
+import { DoorRefusal, PREF, addressOf, controlOf, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, parseArgs, parseStat, readNap, readPrefs, repoPath, splitAddress, takeLock } from "./wave.mjs";
 
 const ADDR = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
 const AS = "lares-alpha#00001";
@@ -146,33 +146,30 @@ test("inWindow: a plain window, one wrapping midnight, the empty window, and a m
   assert.throws(() => inWindow("night"), /HH:MM-HH:MM/);
 });
 
-test("the nap: docker stats lines parse; five calm readings nap; a hot or climbing tail does not", () => {
+test("the nap reads the raised vessel's readiness; CPU and memory only annotate", async () => {
   assert.deepEqual(parseStat("0.42% 512MiB / 7.6GiB"), { cpu: 0.42, mem: 512 * 1024 ** 2 });
-  assert.equal(parseStat("--"), null);
-  const calm = (n, cpu = 1, mem = 100) => Array.from({ length: n }, () => ({ cpu, mem }));
-  assert.equal(napVerdict(calm(5)).ok, true);
-  assert.match(napVerdict(calm(4)).why, /fewer than 5/);
-  assert.match(napVerdict([...calm(4), { cpu: 40, mem: 100 }]).why, /CPU reads 40%/);
-  assert.match(napVerdict([...calm(4), { cpu: 1, mem: 120 }]).why, /memory drifts/);
-  assert.equal(napVerdict([{ cpu: 90, mem: 100 }, ...calm(5)]).ok, true); // a boot's heat before the calm tail reads no fault
-});
-
-test("readNap: the bare lares answers, then the vessel reads calm within its rounds; the pace only spaces the reads", async () => {
-  let reads = 0;
+  const rev = "e".repeat(40);
+  let status = "ready", boot = "boot-1", image = rev, stat = "99% 1GiB / 8GiB", healthStatus = 0, inspections = 0, change = false;
   const sh = (cmd, args) => {
-    if (cmd === "docker" && args[0] === "ps") return { status: 0, stdout: "abc123\n", stderr: "" };
-    if (cmd === "docker") return { status: 0, stdout: `${reads++ < 2 ? 80 : 1}% 100MiB / 8GiB\n`, stderr: "" };
-    return { status: 0, stdout: "the hearth stands", stderr: "" };
+    if (cmd === "lares") return { status: 0, stdout: "house", stderr: "" };
+    if (args[0] === "ps") return { status: 0, stdout: "abc123\n", stderr: "" };
+    if (args[0] === "inspect") return { status: 0, stdout: `true|${change && inspections++ ? "boot-2" : boot}|${image}\n`, stderr: "" };
+    if (args[0] === "exec") return { status: healthStatus, stdout: JSON.stringify({ ok: status === "ready", status }), stderr: "" };
+    return { status: 0, stdout: stat, stderr: "" };
   };
-  const slept = [];
-  const env = { LARES_BIN: "lares" };
-  assert.deepEqual(await readNap({ sh, env, sleep: async (ms) => { slept.push(ms); }, paceMs: 3 }), { ok: true, why: "5 calm readings in a row" });
-  assert.equal(slept.length, 6);
-  reads = 0;
-  const hot = (cmd, args) => (cmd === "docker" && args[0] === "stats" ? { status: 0, stdout: "50% 1GiB / 8GiB", stderr: "" } : sh(cmd, args));
-  assert.match((await readNap({ sh: hot, env, sleep: async () => {}, rounds: 6 })).why, /no nap within 6 readings: CPU reads 50%/);
-  const dark = (cmd, args) => (cmd === "lares" ? { status: 1, stdout: "", stderr: "the house stands dark" } : sh(cmd, args));
-  assert.match((await readNap({ sh: dark, env, sleep: async () => {} })).why, /bare lares exits 1: the house stands dark/);
+  const read = () => readNap({ sh, env: { LARES_BIN: "lares" }, revision: rev });
+  assert.match((await read()).why, /vessel ready.*99%/);
+  status = "starting";
+  assert.match((await read()).why, /readiness reads starting/);
+  status = "ready"; image = "old";
+  assert.match((await read()).why, /revision does not match/);
+  image = rev; change = true; inspections = 0;
+  assert.match((await read()).why, /boot changed/);
+  change = false; healthStatus = 1;
+  assert.equal((await read()).ok, false);
+  healthStatus = 0; stat = "--";
+  assert.match((await read()).why, /resource reading unavailable/);
+  assert.match((await readNap({ sh: () => ({ status: 1, stdout: "", stderr: "dark" }), env: { LARES_BIN: "lares" }, revision: rev })).why, /bare lares exits 1: dark/);
 });
 
 test("the raise door: a kūkulu that naps writes last-good; a missed nap throws the alert and rolls nothing back", async () => {
@@ -190,11 +187,11 @@ test("the raise door: a kūkulu that naps writes last-good; a missed nap throws 
   assert.deepEqual(calls, ["lares rite kukulu", "git rev-parse origin/develop"]);
   calls.length = 0;
   await assert.rejects(makeRaiser({ door: house.door, root: "/r", sh, env, nap: async () => ({ ok: false, why: "CPU reads 60%" }), say: () => {} })(), /ALERT the spirit did not nap \(CPU reads 60%\); the raised image stands, last-good stays eeeeeeeeeeee/);
-  assert.deepEqual(calls, ["lares rite kukulu"], "a missed nap rolls nothing back");
+  assert.deepEqual(calls, ["lares rite kukulu", "git rev-parse origin/develop"], "a missed nap rolls nothing back");
   const none = fakeHouse();
   calls.length = 0;
   await assert.rejects(makeRaiser({ door: none.door, root: "/r", sh, env, nap: async () => ({ ok: false, why: "x" }), say: () => {} })(), /last-good stays unset/);
-  assert.deepEqual(calls, ["lares rite kukulu"]);
+  assert.deepEqual(calls, ["lares rite kukulu", "git rev-parse origin/develop"]);
   const failing = (cmd, args, o) => (cmd === "lares" ? { status: 1, stdout: "", stderr: "kukulu-checkout-stops" } : sh(cmd, args, o));
   await assert.rejects(makeRaiser({ door: none.door, root: "/r", sh: failing, env, nap: async () => ({ ok: true }), say: () => {} })(), /the kūkulu exits 1: kukulu-checkout-stops/);
 });
