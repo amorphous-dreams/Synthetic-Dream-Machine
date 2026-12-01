@@ -38,7 +38,7 @@ export const SUMMONS_TAG = SUMMONS_WORD;
 /** The grant a coordinator's mandate carries before a seat starts a process under it. */
 export const SUMMONS_GRANT = "summons" as const;
 /** The launch caps the house names; the host tool holds the same table. */
-export const LAUNCH_CAPS = ["claude-cli"] as const;
+export const LAUNCH_CAPS = ["claude-cli", "codex-cli"] as const;
 export type LaunchCap = (typeof LAUNCH_CAPS)[number];
 export const DEFAULT_LAUNCH_CAP: LaunchCap = "claude-cli";
 /** A model's slug as a launch cap takes it: it leads with a letter or digit, so it never reads as a flag. */
