@@ -886,7 +886,7 @@ verb=$1; shift
 # clears the hearth. The checkout and LARES_WORKSPACE bind like any directory (founding road rank 4j: the checkout counts as
 # the cabal's working surface). A name binds once.
 workspace_names=" "
-workspace_bind() { # $1 = name=dir; appends one bind to $files
+workspace_bind() { # $1 = name=dir; appends one bind to $workspace_files
   pair=$1
   case "$pair" in *=*) ;; *) die "--workspace wants <name>=<dir>, and \"$pair\" names no '='" ;; esac
   name=${pair%%=*}; wdir=${pair#*=}
@@ -900,7 +900,7 @@ workspace_bind() { # $1 = name=dir; appends one bind to $files
 "*) die "--workspace refuses a path that holds a newline" ;; esac
   yaml_dir=$(printf '%s' "$real" | sed -e "s/'/''/g" -e 's/\$/$$/g')
   workspace_names="$workspace_names$name "
-  files="$files
+  workspace_files="$workspace_files
       - type: bind
         source: '$yaml_dir'
         target: /lar/workspaces/$name"
@@ -909,16 +909,16 @@ workspace_bind() { # $1 = name=dir; appends one bind to $files
 # THE RESTART KEEPS THE WORKSPACES: compose recreates a container whose configuration moved, so a restart's `up` carries every
 # LARES_WORKSPACES bind, as the operator's `up` did. A workspace named by `--workspace` alone rides that one `up`.
 up_with_workspaces() {
-  files=""; workspace_names=" "
+  workspace_files=""; workspace_names=" "
   configured=$(value_of LARES_WORKSPACES)
   if [ -n "$configured" ]; then
     old_ifs=$IFS; IFS=';'
     for pair in $configured; do IFS=$old_ifs; [ -z "$pair" ] || workspace_bind "$pair"; IFS=';'; done
     IFS=$old_ifs
   fi
-  if [ -z "$files" ]; then compose up -d --wait lares forge; return $?; fi
+  if [ -z "$workspace_files" ]; then compose up -d --wait lares forge; return $?; fi
   ws_override=$(mktemp)
-  printf 'services:\n  lares:\n    volumes:%s\n' "$files" > "$ws_override"
+  printf 'services:\n  lares:\n    volumes:%s\n  forge:\n    volumes:%s\n' "$workspace_files" "$workspace_files" > "$ws_override"
   if [ -n "$ENV_ARGS" ]; then docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE_PATH" -f "$ws_override" up -d --wait lares forge; ws_rc=$?
   else docker compose --env-file /dev/null -f "$COMPOSE_FILE_PATH" -f "$ws_override" up -d --wait lares forge; ws_rc=$?; fi
   rm -f "$ws_override"
@@ -1307,7 +1307,7 @@ build_host() { # $1 = the checkout's top, $2 = the revision the image carries
 REBUILDING=""
 up_verb() {
   ensure_house
-  override=""; n=0; files=""
+  override=""; n=0; files=""; workspace_files=""; workspace_names=" "
   trap '[ -z "$override" ] || rm -f "$override"' EXIT
   while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -1355,9 +1355,10 @@ up_verb() {
       [ -z "$IA_STEPPED" ] || stand_pulama
     fi
   fi
-  if [ -n "$files" ]; then
+  if [ -n "$files$workspace_files" ]; then
     override=$(mktemp)
-    printf 'services:\n  lares:\n    volumes:%s\n' "$files" > "$override"
+    printf 'services:\n  lares:\n    volumes:%s%s\n' "$files" "$workspace_files" > "$override"
+    if [ -n "$workspace_files" ]; then printf '  forge:\n    volumes:%s\n' "$workspace_files" >> "$override"; fi
     if [ -n "$ENV_ARGS" ]; then
       docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE_PATH" -f "$override" up -d --wait lares forge
     else

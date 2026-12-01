@@ -157,22 +157,28 @@ x-vessel: &vessel
       GIT_REV: ${GIT_REV:-unknown}
   user: "${LARES_UID:-1000}:${LARES_GID:-1000}"
   volumes:
-    - type: bind
+    - &house-hearth
+      type: bind
       source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/hearth
       target: /lar/hearth
-    - type: bind
+    - &house-sensoriums
+      type: bind
       source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/sensoriums
       target: /lar/sensoriums
-    - type: bind
+    - &house-projections
+      type: bind
       source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/projections
       target: /lar/projections
-    - type: bind
+    - &house-library
+      type: bind
       source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/library
       target: /lar/library
-    - type: bind
+    - &house-config
+      type: bind
       source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/config
       target: /lar/config
-    - type: bind
+    - &house-workspace
+      type: bind
       source: ${LARES_WORKSPACE:?set LARES_WORKSPACE to the workspace on the host}
       target: /workspace
   # The explicit roots. The image bakes the same; they are restated so a reader of THIS file sees the contract.
@@ -227,24 +233,12 @@ services:
       - type: volume
         source: lares-door
         target: /tmp
-      - type: bind
-        source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/hearth
-        target: /lar/hearth
-      - type: bind
-        source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/sensoriums
-        target: /lar/sensoriums
-      - type: bind
-        source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/projections
-        target: /lar/projections
-      - type: bind
-        source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/library
-        target: /lar/library
-      - type: bind
-        source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/config
-        target: /lar/config
-      - type: bind
-        source: ${LARES_WORKSPACE:?set LARES_WORKSPACE to the workspace on the host}
-        target: /workspace
+      - *house-hearth
+      - *house-sensoriums
+      - *house-projections
+      - *house-library
+      - *house-config
+      - *house-workspace
       # The pūlama's socket directory: one named volume, mounted in the vessel and the pūlama alone and bound to no host
       # path, so no host process reaches the socket without Docker. On a house that never enabled the pūlama it stands
       # empty and the vessel never dials it.
@@ -289,6 +283,12 @@ services:
       LAR_ROOT: /lar
       SSH_AUTH_SOCK: /ssh-agent
     volumes:
+      - *house-hearth
+      - *house-sensoriums
+      - *house-projections
+      - *house-library
+      - *house-config
+      - *house-workspace
       - type: bind
         source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/forge/benches
         target: /forge/benches

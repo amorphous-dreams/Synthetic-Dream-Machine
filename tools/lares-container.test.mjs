@@ -1422,6 +1422,19 @@ for (const [name, shim] of shims) {
     } finally { await rm(dir, { recursive: true, force: true }); await rm(other, { recursive: true, force: true }); }
   });
 
+  test(`${name}: the forge shares workspace binds while capture stays on the vessel`, { skip: name !== "sh" }, async () => {
+    const dir = await mkdtemp(join(tmpdir(), "shared-ws-"));
+    try {
+      const r = await run(shim, ["up", "--capture", dir, "--workspace", `notes=${dir}`], { env: MOUNTS });
+      assert.equal(r.status, 0, r.stderr);
+      const [vessel, forge] = r.calls.split("  forge:\n    volumes:");
+      assert.match(vessel, /target: \/capture\/1/);
+      assert.match(vessel, /target: \/lar\/workspaces\/notes/);
+      assert.match(forge, /target: \/lar\/workspaces\/notes/);
+      assert.doesNotMatch(forge, /target: \/capture\/1/);
+    } finally { await rm(dir, { recursive: true, force: true }); }
+  });
+
   test(`${name}: a restart keeps every LARES_WORKSPACES bind`, async () => {
     const dir = await mkdtemp(join(tmpdir(), "ws-restart-"));
     try {
@@ -1431,6 +1444,7 @@ for (const [name, shim] of shims) {
       assert.equal(r.status, 0, r.stderr);
       assert.match(r.calls, /restart lares[\s\S]*up -d --wait lares/);
       assert.match(r.calls, /target: \/lar\/workspaces\/field-notes/);
+      if (name === "sh") assert.match(r.calls, /  forge:\n    volumes:[\s\S]*target: \/lar\/workspaces\/field-notes/);
     } finally { await rm(dir, { recursive: true, force: true }); }
   });
 
