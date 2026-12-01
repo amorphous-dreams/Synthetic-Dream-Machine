@@ -13,12 +13,12 @@ const CID = "c".repeat(64), HEAD = "a".repeat(40);
 const plan = (...line: string[]) => leiPlan(parseArgs(["lei", ...line]));
 
 describe("lares lei plans one store row per sub-verb", () => {
-  it("show: a rite, a branch and a head ask after one rite's lei; with none it reads the board alone", () => {
-    expect(plan("show", "rite=push", "branch=feature/x", `head=${HEAD}`)).toEqual({ verb: "swarm-show", args: { rite: "push", branch: "feature/x", head: HEAD } });
-    expect(plan("show")).toEqual({ verb: "swarm-show", args: {} });
+  it("show: asks for lei lines, with optional rite, branch and head", () => {
+    expect(plan("show", "rite=push", "branch=feature/x", `head=${HEAD}`)).toEqual({ verb: "swarm-show", args: { leiOnly: true, rite: "push", branch: "feature/x", head: HEAD } });
+    expect(plan("show")).toEqual({ verb: "swarm-show", args: { leiOnly: true } });
     // A wide lei names no head, so its line reads by rite and branch alone.
-    expect(plan("show", "rite=kukulu", "branch=main")).toEqual({ verb: "swarm-show", args: { rite: "kukulu", branch: "main" } });
-    expect(plan("show", "rite=kukulu", "branch=main", `head=${HEAD}`, "face=1")).toEqual({ verb: "swarm-show", args: { rite: "kukulu", branch: "main", head: HEAD, face: 1 } });
+    expect(plan("show", "rite=kukulu", "branch=main")).toEqual({ verb: "swarm-show", args: { leiOnly: true, rite: "kukulu", branch: "main" } });
+    expect(plan("show", "rite=kukulu", "branch=main", `head=${HEAD}`, "face=1")).toEqual({ verb: "swarm-show", args: { leiOnly: true, rite: "kukulu", branch: "main", head: HEAD, face: 1 } });
   });
 
   it("kui: wide by default with its returns, and `after` null for the first on the line; the head reach pins the head it names", () => {

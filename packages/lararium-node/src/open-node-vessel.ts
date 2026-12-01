@@ -231,6 +231,8 @@ import {
   readGenesisCasManifest, genesisProtectSet, genesisCasDir,
 } from "./genesis-artifact.js";
 import { foundingRecordLine, readFoundingRecordTruths } from "./genesis-truths.js";
+import { engineBlessingLine } from "./engine-blessing.js";
+import { computeEngineCid } from "@lararium/mesh/genesis-doc";
 import { bootFacePlanes, bootDaemonUrl }               from "./boot-face-planes.js";
 import { canonSourceStandsInCheckout, seatHouseCanonFromCheckout, standKahuCanon, kahuHandAtWire, kahuProtectedHolder, kahuStandingBook, protectedDocsOver, watchKahuStanding, type KahuCanonDocs } from "./kahu-realm.js";
 import { dialRelationOf, seatDialPeer, unseatDialPeer, type DialRelation, type DialSeatMaps } from "./dial-relation.js";
@@ -3284,6 +3286,18 @@ async function prepareNodeBootOn(
       if (!coreHash) throw new Error(`[openNodeVessel] TW5 core blob missing sha256; re-run build:genesis`);
       // Both truths, one line: the founding record beside the seed (offered) on disk, ratchet by ratchet (D1). Reads only.
       console.log(foundingRecordLine(readFoundingRecordTruths({ record: islandHandle.doc()!, genesisDir })));
+      const engineCid = computeEngineCid(coreHash);
+      let lastBlessing: string | null = null;
+      const reportBlessing = async () => {
+        let line: string | null;
+        try { line = await engineBlessingLine(repo, catalogHandle.url, ownNexusAid(), engineCid); }
+        catch (error) { line = `[engine-bless] running ${engineCid}; lineage unread here (${error instanceof Error ? error.message : String(error)})`; }
+        if (line && line !== lastBlessing) { lastBlessing = line; console.log(line); }
+      };
+      await reportBlessing();
+      // The floor may boot locked. Re-read after a face opens, without holding that open or the boot on the report.
+      const stopBlessingWatch = watchCustodyOpened(() => { void reportBlessing().catch(() => {}); });
+      stood.push({ what: "the engine blessing watch", down: () => { stopBlessingWatch(); } });
 
       // Populate the fs CAS — every island worker pulls engine + plugin bytes by CID from
       // this local CID plane, off the sync port. The genesis CRDT now carries METADATA only;
