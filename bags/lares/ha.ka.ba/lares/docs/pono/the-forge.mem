@@ -23,11 +23,13 @@ uri-path  = "ha.ka.ba/lares/docs/pono/the-forge"
 
 ''Status: draft.'' The operator approved the forge as a pattern integrity and the full Docker forge (2026-11-30, "we run the house on kuleana and hospitality"), Mu'd the axis to craft (2026-12-01), and asked for this meme after the five-aperture talk. The design records: `lar:///ha.ka.ba/kahua/memory/research/forge-spaces` (the shape and its prior-art moʻolelo), `lar:///ha.ka.ba/kahua/memory/research/swarm-forge-design`, `lar:///ha.ka.ba/kahua/memory/research/wanderjahr` (the horizon).
 
-''In one sentence.'' A spirit asks for a craft; a forge that holds it says yes on its own terms; the spirit works at a bench cut from a shared mirror while wearing its home house's door, and hands back into a book the host stamps.
+''In one sentence.'' A spirit asks for a craft; a forge that holds it says yes on its own terms; the spirit works at a bench cut from a shared mirror while wearing its home house's door, hands back into a book the host stamps, and leaves the bench clean.
 
-<<~/ahu>>
+''The words at the door.'' ''Craft'': an advertised ability (and, by happy rhyme, a vessel: the smithy builds the vessels spirits sail in). ''Forge'': a craft's place and toolchain. ''Bench'': a checkout a spirit works. The wider industry's "forge" (SourceForge, ForgeFed) names a project-hosting service, a different thing; this meme never means that one.
 
-<<~ ahu slot=`#/as-it-stands`>>
+<<~/ahu>
+
+<<~ ahu slot=`#/head/as-it-stands`>>
 
 !! As it stands (POSIWID, 2026-12-01)
 
@@ -39,7 +41,7 @@ The purpose of a system reads in what it does. Today the forge does a third of t
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/one-forge-per-craft`>>
+<<~ ahu slot=`#/head/one-forge-per-craft`>>
 
 !! One forge per craft
 
@@ -52,7 +54,7 @@ Each forge SHALL build `FROM` its craft's base plus the house's arm layer (lares
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/the-bench`>>
+<<~ ahu slot=`#/head/the-bench`>>
 
 !! The bench ~ a worktree off one mirror
 
@@ -60,20 +62,24 @@ Each forge SHALL build `FROM` its craft's base plus the house's arm layer (lares
 * ''Linked worktrees, not reference clones'' (decided in talk story, 2026-12-01; the operator may overturn): house lanes give one branch one bench, matching git's own exclusivity, and the mirror's prune policy stays in the house's hands; a reference clone borrowing the operator's checkout breaks the day that checkout prunes.
 * ''Shared git state carries rules before cleanup:'' a fetch policy that never overwrites a live bench branch; object retention before any mirror GC; a bench a crashed seat left behind gets reaped and pruned so its branch frees.
 * ''Ready before wake:'' the launcher provisions and builds a bench before the spirit wakes (`seat-bench-ready`), and a code change to a `.ts` with a code-meme commits its restamped stamps.
+* ''A fresh mirror cuts a fresh bench:'' Vulcan-Sprite fetches a repo's mirror when a landing moves its trunk (a kairos trigger), never on a timer, and a new bench always cuts from the freshly fetched head; a bench born behind its trunk meets its merge conflict at the gate.
+* ''Leave the bench clean:'' a hand-back releases the bench; the reaper removes it and frees its branch.
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/the-route`>>
+<<~ ahu slot=`#/head/the-route`>>
 
 !! The route ~ requirements, consent, authority
 
-* ''Route requirements, not repositories.'' A mandate names `repo=` and `craft=`, the craft in two halves: ''on'' (where the work runs) and ''for'' (what it produces for), so a Linux forge can build for Windows. The craft binds hard; locality and warm caches weigh as preferences; ''an unmatched craft stays visibly unmatched'', never quietly placed.
-* ''Two-sided welcome.'' A forge states its own ''terms'' (what it welcomes, prefers, declines); a match needs both yeses. Hospitality, not placement by force.
-* ''A craft label grants nothing.'' The forge registry (`$:/config/lares/forge/<craft>`: image, bench volume, launch caps, place, terms) advertises; authority to use a place and its door rides apart, and credential hospitality SHALL be granted again, on purpose, for every new place.
+* ''Route requirements, not repositories.'' A mandate names `repo=` and `craft=`. The craft binds hard; locality and warm caches weigh as preferences; ''an unmatched craft stays visibly unmatched'', never quietly placed. A craft MAY split into ''on'' (where the work runs) and ''for'' (what it produces for), so a Linux forge can build for Windows; `for` defaults to `on`, and the split surfaces only where a mandate names it.
+* ''The registry keys by capability set.'' A forge record lists the capabilities it holds (node 24, pnpm, git; Qt 6, CMake, Lua…); "the node craft" rides as a friendly name over that set, so two forges with overlapping sets can both answer.
+* ''Two-sided welcome.'' A forge states its own ''terms'' (what it welcomes, prefers, declines); a match needs both yeses. ''The terms record answers, never a model:'' the match runs as plain code over needs and terms, so no token-burning gatekeeper stands at any door.
+* ''A craft label grants nothing.'' The forge registry (`$:/config/lares/forge/<craft>`: capabilities, image, bench volume, launch caps, place, terms) advertises; authority to use a place and its door rides apart, and credential hospitality SHALL be granted again, on purpose, for every new place.
+* ''The forge card.'' The glass renders a card per forge (its craft, terms, warm benches, the spirits that worked there), derived from the registry and live state, never the source of either.
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/the-door-travels`>>
+<<~ ahu slot=`#/head/the-door-travels`>>
 
 !! The door travels with the spirit
 
@@ -81,7 +87,17 @@ Every forge wears the house the same way. On this host, the house binds; on a re
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/vulcan-sprite`>>
+<<~ ahu slot=`#/head/refusals-name-relations`>>
+
+!! Every forge refusal names the broken relation
+
+The forge grew on 2026-12-01 by failing honestly, and each failure named a missing ''relation'', never a missing feature: no launch cap for Codex; no TLS roots, so the forge could not trust the network; anonymous volumes, so the forge stood on an empty hearth; an arm that woke unable to reach its home door. "workspace routing discovery failed" named nothing, and an hour went to a wrong theory.
+
+A forge refusal SHALL name the relation that broke (trust, ground, door, craft, bench, terms) and the runnable cure, as the house's law of refusals already asks. The forge's own readiness probe checks each relation in turn (CA roots answer, the hearth binds read the live house, the door answers, the launch caps run) and names the first that fails.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/head/vulcan-sprite`>>
 
 !! Vulcan-Sprite tends the fire, with no tokens
 
@@ -91,10 +107,11 @@ The Forge-Tender's hands SHALL live in code, never in a model's attention:
 * ''Measures disk by kind:'' image layers, volumes, caches, git objects and the host VHD each counted apart; stopping a forge frees compute, not disk.
 * ''Names the hand act:'' when host slack grows past a threshold, one record for the operator: compact the VHD at a quiet moment.
 * ''Stands a craft's forge only while its work runs;'' the image stays.
+* ''Counts the operator's attention as a cost:'' every hand act the forge asks for (a compaction, an unlock, a credential grant) lands as one named record, so the price of hospitality stays visible; the familiar's spent hours on benches, stamps and sweeps read as the Forge-Tender's to-do list.
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/the-craft-book`>>
+<<~ ahu slot=`#/head/the-craft-book`>>
 
 !! The craft book ~ the horizon (Wanderjahr)
 
@@ -103,13 +120,18 @@ A summoned spirit travels like a guild journeyman: it presents its mandate and i
 * The host's lineage key signs; stamps order causally, never by clock.
 * The first cross-house act may look like this: Freyja's Lararium offering a guest forge on her terms.
 
+''The guest's side.'' Hospitality runs both ways: our spirits will stand as guests at other houses' forges. A guest spirit asks for work under the host's terms and nothing past them, reaches for no credential the host did not grant, keeps its home door for its own records only, and leaves a borrowed bench cleaner than it found it, owing nothing. A guest's kapu, after the journeyman's code.
+
+''At the widest grain'' the forge reads as the house extended to another place, for a while, for a purpose: a hearth lent out, whichever side lends it.
+
 <<~/ahu>>
 
-<<~ ahu slot=`#/seams`>>
+<<~ ahu slot=`#/head/seams`>>
 
 !! Seams, in order
 
-# `craft=` (on/for) and `repo=` on `lares spirit mandate`; the summon reads them (`craft=node` defaults).
+# The forge readiness probe: each relation checked in turn (trust, ground, door, launch caps), the first failure named with its cure.
+# `craft=` and `repo=` on `lares spirit mandate`; the summon reads them (`craft=node` defaults, `for` defaults to `on`).
 # Bare mirrors in the library realm; forge-benches cuts linked worktrees from a mirror.
 # The forge registry record per craft, with its terms.
 # Vulcan-Sprite's tending in code: reaping, disk by kind, the compaction hand act.
@@ -118,7 +140,7 @@ A summoned spirit travels like a guild journeyman: it presents its mandate and i
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/open`>>
+<<~ ahu slot=`#/head/open`>>
 
 !! Held open
 
@@ -128,5 +150,5 @@ A summoned spirit travels like a guild journeyman: it presents its mandate and i
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;dACKGe1UvVZ8ihj0W5ZeX-csRylVqczcLP_rFeosU2I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;OFajFFrCMQj-s9a-89IEc5hP5Bwi1evMkuf4-wdiO2w`>>
 <<^ code=`&#x0004;` to=`?`>>
