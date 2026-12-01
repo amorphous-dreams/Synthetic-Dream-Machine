@@ -174,7 +174,7 @@ test("readNap: the bare lares answers, then the vessel reads calm within its rou
   assert.match((await readNap({ sh: dark, env, sleep: async () => {} })).why, /bare lares exits 1: the house stands dark/);
 });
 
-test("the raise door: a kūkulu that naps writes last-good; a failed nap restands the last good image and throws the alert", async () => {
+test("the raise door: a kūkulu that naps writes last-good; a missed nap throws the alert and rolls nothing back", async () => {
   const house = fakeHouse({ prefs: { "last-good": "f".repeat(40) } });
   const calls = [];
   const sh = (cmd, args, o = {}) => {
@@ -188,12 +188,12 @@ test("the raise door: a kūkulu that naps writes last-good; a failed nap restand
   assert.equal(house.records.get(`${PREF}last-good`), "e".repeat(40));
   assert.deepEqual(calls, ["lares rite kukulu", "git rev-parse origin/develop"]);
   calls.length = 0;
-  await assert.rejects(makeRaiser({ door: house.door, root: "/r", sh, env, nap: async () => ({ ok: false, why: "CPU reads 60%" }), say: () => {} })(), /ALERT the spirit did not nap \(CPU reads 60%\); restood eeeeeeeeeeee/);
-  assert.deepEqual(calls, ["lares rite kukulu", `lares rite kukulu rollback=${"e".repeat(12)}`]);
+  await assert.rejects(makeRaiser({ door: house.door, root: "/r", sh, env, nap: async () => ({ ok: false, why: "CPU reads 60%" }), say: () => {} })(), /ALERT the spirit did not nap \(CPU reads 60%\); the raised image stands, last-good stays eeeeeeeeeeee/);
+  assert.deepEqual(calls, ["lares rite kukulu"], "a missed nap rolls nothing back");
   const none = fakeHouse();
   calls.length = 0;
-  await assert.rejects(makeRaiser({ door: none.door, root: "/r", sh, env, nap: async () => ({ ok: false, why: "x" }), say: () => {} })(), /restood the image that ran before/);
-  assert.deepEqual(calls.at(-1), "lares rite kukulu rollback=true");
+  await assert.rejects(makeRaiser({ door: none.door, root: "/r", sh, env, nap: async () => ({ ok: false, why: "x" }), say: () => {} })(), /last-good stays unset/);
+  assert.deepEqual(calls, ["lares rite kukulu"]);
   const failing = (cmd, args, o) => (cmd === "lares" ? { status: 1, stdout: "", stderr: "kukulu-checkout-stops" } : sh(cmd, args, o));
   await assert.rejects(makeRaiser({ door: none.door, root: "/r", sh: failing, env, nap: async () => ({ ok: true }), say: () => {} })(), /the kūkulu exits 1: kukulu-checkout-stops/);
 });

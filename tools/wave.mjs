@@ -31,7 +31,7 @@
  *                host with LAR_ROOT unset. Then THE NAP READ ("did the spirit nap?", TheSpiritNaps): the bare `lares` answers,
  *                and the vessel's container reads calm (CPU under LARES_NAP_CPU percent, 5 by default; memory drifting under 5%)
  *                over NAP_CALM samples in a row within NAP_ROUNDS reads; the pace between reads spaces them and never decides.
- *                A nap that holds writes the raised revision to last-good. A nap that fails restands the last good image
+ *                A nap that holds writes the raised revision to last-good. A nap that fails throws the alert and rolls nothing back
  *                (`lares rite kukulu rollback=<last-good>`, or `rollback=true`, the image that ran before, where none rests) and
  *                the raise reads failed: its verdict entry, `raise-failed … ALERT`, names the nap's fault and the restand.
  */
@@ -215,7 +215,7 @@ export async function readNap({ sh = realSh, sleep = (ms) => new Promise((r) => 
 
 /**
  * THE RAISE DOOR: one kūkulu from the open house, then the nap read. A nap that holds writes last-good; a nap that fails
- * restands the last good image and throws the alert, which the nalu writes as a raise-failed verdict.
+ * throws the alert, which the nalu writes as a raise-failed verdict; the raised image stands (no rollback).
  */
 export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = readNap, env = process.env, say = console.log }) {
   const hostEnv = () => { const e = { ...env }; delete e.LAR_ROOT; return e; };
@@ -232,9 +232,9 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
       say(`the spirit napped: ${read.why}`);
       return;
     }
-    const back = kukulu([lastGood ? `rollback=${lastGood.slice(0, 12)}` : "rollback=true"]);
-    const stood = back.status === 0 ? `restood ${lastGood ? lastGood.slice(0, 12) : "the image that ran before"}` : `the restand exits ${back.status}: ${tail(back)}`;
-    throw new Error(`ALERT the spirit did not nap (${read.why}); ${stood}`);
+    // A missed nap reports and never rolls back (operator, 2026-11-30: the crest reports, never blocks): a vessel still busy
+    // after its boot reads hot through its first readings, and a rollback to a stale last-good undoes landed raises.
+    throw new Error(`ALERT the spirit did not nap (${read.why}); the raised image stands, last-good stays ${lastGood ? lastGood.slice(0, 12) : "unset"}`);
   };
 }
 
