@@ -87,7 +87,7 @@ export async function beginChecked(wiki: SwarmWikiPort, checked: SwarmReturnable
  * Land a rite: the vessel that stands after rests the host half, naming the begun half by its cid and the head and image THAT
  * HALF names (operator ruling 2026-11-25), never the caller's: a caller that names another head, or another image where the half
  * names one, refuses `rite-land-differs` and rests nothing, so no seat lands a wrong head first and blocks the true landing. The
- * answer reads `par`; conferre reads any off-par host half red. A landing writes once.
+ * answer reads `par`; conferre reads any off-par host half red. A matching repeat returns the verified host receipt.
  */
 export async function landRite(wiki: SwarmWikiPort, at: { readonly tessera: string; readonly head?: string; readonly image?: string }, trust: SwarmTrust, group: string, vessel: SwarmSignerPort):
   Promise<{ tessera: string; rite: SwarmLeiRite; begun: string; landed: string; par: boolean }> {
@@ -105,7 +105,16 @@ export async function landRite(wiki: SwarmWikiPort, at: { readonly tessera: stri
   ];
   if (differs.length > 0) throw new SwarmRefused("rite-land-differs", `the landing of tessera ${at.tessera} names ${differs.join(" and ")}; a landing rests what its begun half names, so name none: lares rite land tessera=${at.tessera}`);
   const act = await signSwarmAct({ act: "rite-landed", group, rite: begun.rite, tessera: at.tessera, begun: guest.cid, head: begun.head, ...(begun.image === undefined ? {} : { image: begun.image }) }, vessel);
-  if (!(await wiki.writeNew(swarmTesseraTitle(at.tessera, "host"), JSON.stringify(act)))) throw new SwarmRefused("rite-already-landed", `a host half already rests for tessera ${at.tessera}`);
+  const hostTitle = swarmTesseraTitle(at.tessera, "host");
+  if (!(await wiki.writeNew(hostTitle, JSON.stringify(act)))) {
+    const host = verifySwarmRecord(await wiki.read(hostTitle), hostTitle, trust, group);
+    if (host.ok && host.act.body.act === "rite-landed" && host.act.body.tessera === at.tessera &&
+        host.act.body.begun === guest.cid && host.act.body.rite === begun.rite && host.act.body.head === begun.head &&
+        host.act.body.image === begun.image) {
+      return { tessera: at.tessera, rite: begun.rite, begun: guest.cid, landed: host.cid, par: true };
+    }
+    throw new SwarmRefused("rite-already-landed", `a host half already rests for tessera ${at.tessera}`);
+  }
   return { tessera: at.tessera, rite: begun.rite, begun: guest.cid, landed: swarmActCid(act), par: true };
 }
 

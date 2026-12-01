@@ -68,7 +68,7 @@ describe("rite-refuses-without-lei", () => {
 });
 
 describe("rite-landed-names-begun", () => {
-  test("RED: the host half names the begun half by its cid and rests as the vessel's record; a landing with no begun half, a second landing and a lander that holds no vessel role each refuse; CONTROL: conferre reads the pair par", async () => {
+  test("RED: the host half names the begun half by its cid and rests as the vessel's record; a landing with no begun half and a lander that holds no vessel role refuse; a second matching landing returns the original receipt; CONTROL: conferre reads the pair par", async () => {
     const f = await fixture();
     await f.kui("kukulu", { reach: "wide", returns: 2 });
     await expect(f.land("9".repeat(64))).rejects.toMatchObject({ code: "rite-begun-absent" });
@@ -79,7 +79,8 @@ describe("rite-landed-names-begun", () => {
     expect(landed).toMatchObject({ tessera: begun.tessera, rite: "kukulu", begun: begun.begun, par: true });
     const host = await readSwarmRecord(f.wiki, swarmTesseraTitle(begun.tessera, "host"), f.trust, GROUP);
     expect(host).toMatchObject({ ok: true, cid: landed.landed, act: { signer: f.vessel.key, body: { act: "rite-landed", rite: "kukulu", tessera: begun.tessera, begun: begun.begun, head: HEAD } } });
-    await expect(f.land(begun.tessera)).rejects.toMatchObject({ code: "rite-already-landed" });
+    expect(await f.land(begun.tessera)).toEqual(landed);
+    await expect(f.land(begun.tessera, HEAD2)).rejects.toMatchObject({ code: "rite-land-differs" });
     expect(await conferre(f.wiki, f.trust, GROUP)).toEqual({ par: [{ tessera: begun.tessera, rite: "kukulu", begun: begun.begun, landed: landed.landed, branch: BRANCH, head: HEAD, par: true }], red: [], abandoned: [] });
   });
 });
