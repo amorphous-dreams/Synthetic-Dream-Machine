@@ -32,6 +32,19 @@ function scripted(answers: readonly SubmitResult[]): { ask: WatchAsk; calls: Arr
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe("lares watch holds its calls in a loop", () => {
+  test("renders arrivals and bands as single memetic lines in text form", async () => {
+    const out: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((line: unknown) => { out.push(String(line)); });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const asker = scripted([
+      answer({ band: "changed", id: "w1", asOf: "d1", total: 2, rows: [{ title: "lar:///message.one.arrives", fields: { stream: "forge#3", about: "work/forge", note: "hello\nsecond line" } }] }),
+      answer({ band: "changed", id: "w1", asOf: "d2", total: 2, rows: [] }),
+      answer({ band: "ended", id: "w1" }),
+    ]);
+    const textArgs: ParsedArgs = { ...args, flags: { json: false } };
+    expect(await watchLine(textArgs, plan({ filter: "[tag[memory]]", fields: "note,stream,about" }), asker)).toBe(0);
+    expect(out).toEqual(["<<~ heard title=`lar:///message.one.arrives` from=`forge#3` about=`work/forge` note=`hello`>>", "<<~ ear band=`changed` total=`2`>>", "<<~ ear band=`ended`>>"]);
+  });
   test("RED: watch reads as a call head beside get, put, delete and rename", () => {
     expect(isCallWord("watch")).toBe(true);
   });

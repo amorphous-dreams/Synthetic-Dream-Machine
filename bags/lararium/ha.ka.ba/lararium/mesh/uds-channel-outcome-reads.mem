@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/uds-channel-outcome-reads"
 role          = "code-meme: reads the answer ring and a write's verdict row, and waits for an outcome to land on either"
 source-file   = "packages/lararium-node/src/uds-channel/outcome-reads.ts"
-source-sha256 = "sha256:774bc6f1a1526320185de4d2d243b33d59ba53496b4d18c8bd4b744a0b4ce51b"
+source-sha256 = "sha256:aa691967fd596d4b6280349fe78ad379f0a01ec7b522410f4c18a376f858fad7"
 title         = "lar:///ha.ka.ba/lararium/mesh/uds-channel-outcome-reads"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/uds-channel-outcome-reads"
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/uds-channel-outcome-reads"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;MJT1ULZmumclyouxbp9zVvGMCuBYk2qeTmzNh_pWxIs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pR0bkivKdf0tubUgwdpAMpmX96uGAkH0pXTcXiYi9Os`>>
 
 <<^ code=`&#x0004;` to=`?`>>

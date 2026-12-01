@@ -54,7 +54,7 @@ async function rig() {
 describe.skipIf(wikiSkip)(`a watch stands as a tiddler the wiki's change event moves${skipNote}`, () => {
   test("RED: a write the filter answers wakes the held call once, and the watch's record names its filter, face and digest", async () => {
     const r = await rig();
-    const held = r.watch({ ...A, filter: "[tag[memory]]", hold: 5_000 }, ctxOf());
+    const held = r.watch({ ...A, filter: "[tag[memory]]", fields: "text", hold: 5_000 }, ctxOf());
     await settle();
     r.wiki.addTiddler({ title: "Note 07", tags: "memory", text: "a new note" });
     const out = await held;
@@ -63,6 +63,7 @@ describe.skipIf(wikiSkip)(`a watch stands as a tiddler the wiki's change event m
     const record = r.wiki.getTiddler(`${WATCH_PREFIX}${id}`);
     expect(record?.fields).toMatchObject({ filter: "[tag[memory]]", recipe: "default", face: "did:witness", digest: out["asOf"], count: "8" });
     expect(out["titles"]).toContain("Note 07");
+    expect(out["rows"]).toEqual([{ title: "Note 07", fields: { text: "a new note" } }]);
     expect(String(out["has"])).toContain("band/changed");
   });
 
@@ -90,9 +91,10 @@ describe.skipIf(wikiSkip)(`a watch stands as a tiddler the wiki's change event m
     await settle();
     const id = String(first["id"]);
     expect(r.wiki.getTiddler(`${WATCH_PREFIX}${id}`)?.fields["digest"]).not.toBe(first["asOf"]);
-    const out = await r.watch({ ...A, filter: "[tag[memory]]", id, asOf: first["asOf"], hold: 110_000 }, ctxOf());
+    const out = await r.watch({ ...A, filter: "[tag[memory]]", fields: "text", id, asOf: first["asOf"], hold: 110_000 }, ctxOf());
     expect(out).toMatchObject({ band: "changed", id });
     expect(out["titles"]).toContain("Note 08");
+    expect(out["rows"]).toEqual([{ title: "Note 08", fields: { text: "landed between calls" } }]);
   });
 
   test("RED: until ends the watch and drops its record", async () => {
