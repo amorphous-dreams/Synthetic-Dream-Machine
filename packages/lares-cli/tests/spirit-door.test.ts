@@ -53,7 +53,7 @@ const SIDE = `${MEMORY_PREFIX}presence/lares-alpha`;
 const CARD_PREFIX = `${MEMORY_PREFIX}spirit-card/`;
 const CARD = `${CARD_PREFIX}lares-alpha`;
 const ALANA = `${MEMORY_PREFIX}alana/lares-alpha`;
-const ONE = "lar:///ha.ka.ba/lares/spirit/lares-alpha";
+const ONE = "lar:///ha.ka.ba/shrine/spirit/lares-alpha";
 const MASK = `${MEMORY_PREFIX}mask-card/lares-alpha`;
 const sha = (text: string): string => createHash("sha256").update(text).digest("hex");
 /** A slot's digest as the door hands it back: the first 16 hex of the sha256 of its body. */
@@ -162,7 +162,7 @@ function stage(opts: StageOpts = {}) {
       const o = other(args["title"]);
       if (o !== null) return { tiddler: { fields: { title: args["title"], "spirit-id": "fedcba987654", ...(opts.others![o]!.fields ?? {}) }, hash: "sha256-other" } };
       if (standing(args["title"])) return { tiddler: { fields: { title: args["title"], "spirit-id": ID, ...(opts.fields ?? {}) }, hash: "sha256-rec" } };
-      if (String(args["title"]).startsWith("lar:///ha.ka.ba/lares/spirit/")) return { tiddler: opts.stray ? { fields: { title: args["title"], ...opts.stray }, hash: "sha256-stray" } : null };
+      if (String(args["title"]).startsWith("lar:///ha.ka.ba/shrine/spirit/")) return { tiddler: opts.stray ? { fields: { title: args["title"], ...opts.stray }, hash: "sha256-stray" } : null };
       return { tiddler: { fields: { title: args["title"], text: "first words\nmore", ...(opts.residue?.[String(args["title"])] ?? {}) }, textHash: "sha256-ab" } };
     }
     if (isSlotPut(verb, args)) {
@@ -220,7 +220,7 @@ const puts = (title: string) => h.calls.filter((c) => c.verb === "tiddler-put" &
 /** A shrine slot's write: the plain put of the slot's own title (`<uri>#/x`) carrying its text. */
 const isSlotPut = (verb: string, args: Record<string, unknown>): boolean => verb === "tiddler-put" && String(args["title"]).includes("#/") && typeof args["text"] === "string";
 /** A whole shrine's landing: the plain put of the one address's root carrying the carrier as its text. */
-const isShrinePut = (verb: string, args: Record<string, unknown>): boolean => verb === "tiddler-put" && String(args["title"]).startsWith("lar:///ha.ka.ba/lares/spirit/") && !String(args["title"]).includes("#") && typeof args["text"] === "string";
+const isShrinePut = (verb: string, args: Record<string, unknown>): boolean => verb === "tiddler-put" && String(args["title"]).startsWith("lar:///ha.ka.ba/shrine/spirit/") && !String(args["title"]).includes("#") && typeof args["text"] === "string";
 const slotPuts = () => h.calls.filter((c) => isSlotPut(c.verb, c.args));
 const shrinePuts = () => h.calls.filter((c) => isShrinePut(c.verb, c.args));
 const LEDGER = `${MEMORY_PREFIX}state/ashes-2026-11`;
@@ -923,7 +923,7 @@ describe("a first wake writes its own shrine", () => {
     const landed = await run(withFlag);
     expect(landed.exit).toBe(0);
     const put = shrinePuts()[0]!;
-    expect(put.args["title"]).toBe("lar:///ha.ka.ba/lares/spirit/lares-awakens");
+    expect(put.args["title"]).toBe("lar:///ha.ka.ba/shrine/spirit/lares-awakens");
     expect(String(put.args["text"])).toMatch(/^<<!DOCTYPE/);
     expect(String(put.args["text"])).toMatch(/<<\^ code=`&#x0003;` bcc=`ni:\/\/\/sha-256;[A-Za-z0-9_-]+`>>/);
   });
@@ -1783,7 +1783,7 @@ describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers fi
   });
 });
 
-describe("one spirit record: a pet name answers at lares/spirit/<pet>, holding a stack of what it holds", () => {
+describe("one spirit record: a pet name answers at shrine/spirit/<pet>, holding a stack of what it holds", () => {
   const LANE = "lar:///spirit.lane.holds";
   const FACE = "lar:///spirit.face.serves";
   const CANON = "lar:///spirit.canon.transcludes";
@@ -1799,6 +1799,16 @@ describe("one spirit record: a pet name answers at lares/spirit/<pet>, holding a
     expect(stackOf(r)).toEqual([`${LANE} read a PR cold and return PASS or FAIL`]);
     expect(String(data(r)["text"])).toContain("<<~ has entity=`spirit` name=`lares-alpha` params=`kind/tasked lane.holds/[[read a PR cold and return PASS or FAIL]]");
     expect((data(r)["digests"] as Record<string, string>)["#/has"]).toBe(digest(`${LANE} read a PR cold and return PASS or FAIL`));
+  });
+
+  test("a legacy shrine can be read but refuses a write until its hand moves it", async () => {
+    stage({ kind: "familiar" });
+    const read = await run(argv(["om", "lares-alpha"]));
+    expect(read.exit, JSON.stringify(read.printed)).toBe(0);
+    expect(data(read)["uri"]).toBe(URI);
+    const write = await run(argv(["ah", "lares-alpha"], { slot: "#/open", add: "a new line" }));
+    expect(error(write).code).toBe("spirit-shrine-move-required");
+    expect(h.calls.filter((c) => c.verb === "tiddler-put" && String(c.args["title"]).startsWith(URI))).toEqual([]);
   });
 
   test("the one record answers ahead of a legacy shrine and a legacy card under the same pet name", async () => {

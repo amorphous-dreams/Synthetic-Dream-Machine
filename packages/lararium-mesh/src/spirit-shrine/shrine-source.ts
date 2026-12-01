@@ -29,7 +29,7 @@ export function starterText(pet: string): string {
   ].join("\n\n");
 }
 /**
- * A shrine's carrier source at the one address (`lares/spirit/<pet>`), before the house normalize and the block check: a whole carrier given stands
+ * A shrine's carrier source at the one address (`shrine/spirit/<pet>`), before the house normalize and the block check: a whole carrier given stands
  * as given, else the slot blocks wrap in the house frame under the carrier type the caller names.
  */
 export function shrineSource(pet: string, words: string, carrierType: string): string {

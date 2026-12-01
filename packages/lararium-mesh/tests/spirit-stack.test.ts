@@ -13,8 +13,8 @@ const FACE = "lar:///spirit.face.serves";
 const CANON = "lar:///spirit.canon.transcludes";
 
 describe("the one address", () => {
-  test("a pet name answers at lares/spirit/<pet>, a three-segment path under the stable root", () => {
-    expect(ONE).toBe("lar:///ha.ka.ba/lares/spirit/cold-reader");
+  test("a pet name answers at shrine/spirit/<pet>, a three-segment path under the stable root", () => {
+    expect(ONE).toBe("lar:///ha.ka.ba/shrine/spirit/cold-reader");
     expect(K.seatedCap(ONE)).toBeNull();
   });
   test("every cap the house names reads as a three-term address", () => {

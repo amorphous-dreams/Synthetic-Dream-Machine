@@ -17,7 +17,7 @@ module-type: filteroperator
  * its `has` line and the command that reads the record. So one render serves a shrine, a card, a handback record and any
  * message one stream of thought sends another.
  *
- * `spirit-fold` folds a pet's shrine (the one record `lares/spirit/<pet>`, else `familiar/<pet>` or `spirit/<pet>`) at the rank
+ * `spirit-fold` folds a pet's shrine (the one record `shrine/spirit/<pet>`, else `familiar/<pet>` or `spirit/<pet>`) at the rank
  * its operand names, naming the pet's field-shaped record (the one address, `spirit-card/<pet>` or `mask-card/<pet>`) and its
  * render command in the lead where one stands; a pet holding a card and no shrine answers the
  * card as a carrier, its render command beneath the transclusion.

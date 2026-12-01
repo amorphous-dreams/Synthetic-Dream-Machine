@@ -2,7 +2,7 @@
  * spirit-unfold — the pure core of a tasked spirit's progressive unfold: an aperture names a rank, a rank names the slots that
  * read unfolded, and every folded slot names the one command that unfolds it.
  *
- * A spirit reads AS A FOLDED CARRIER: its shrine (the one record `lares/spirit/<pet>`, else `familiar/<pet>` or `spirit/<pet>`) in the carrier's own grammar, as the file
+ * A spirit reads AS A FOLDED CARRIER: its shrine (the one record `shrine/spirit/<pet>`, else `familiar/<pet>` or `spirit/<pet>`) in the carrier's own grammar, as the file
  * rests on disk (the declaration, the head, the meta, each slot's `ahu` pair), with a folded slot's body standing as its `has`
  * line and the command that fetches it. The grain widens with the aperture scale:
  *
