@@ -14,6 +14,7 @@ import { type LarDoc } from "@lararium/mesh/base-doc";
 import { faceDoors } from "../src/face-doors.js";
 import { admitShoreVotum, faceShoreVow, makeFaceIntentDoor, requestFaceJoin, witnessedStandings } from "../src/face-intent-door.js";
 import { taggedAdmission } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
+import { kairosActEffect } from "../src/kairos-act.js";
 
 const signer = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
 const plane = () => {
@@ -72,6 +73,29 @@ const faceOf = async () => {
 };
 
 describe("face intent door stalls and gates", () => {
+  test("kairos-act drains twice with one call and one answer record", async () => {
+    const f = await faceOf(), shared = plane(), verbs = faceIntentVerbs();
+    const records = new Map<string, unknown>();
+    const run = vi.fn(async (verb: string, args: Record<string, unknown>) => {
+      if (verb === "call") return { answer: "done" };
+      records.set(args.title as string, JSON.parse(args.text as string));
+      return { decision: "put" };
+    });
+    const door = makeFaceIntentDoor({ group: f.group, plane: shared.handle, personaRecords: () => f.log,
+      kelChain: () => [f.inception], verbs, log: () => {}, atom: f.h1, standing: () => "stands",
+      effects: new Map([["kairos-act", kairosActEffect(run)]]) });
+    const digest = "a".repeat(16);
+    const intent = await buildIntent({ group: f.group, signer: f.joinee, verb: "kairos-act",
+      args: { trigger: "landed", act: "lar:///engine.record.puts", args: { title: "work" } }, nonce: digest,
+      audience: { mode: "pinned", atom: f.h1.key }, verbs });
+    shared.handle.change((d) => writeIntentEntry(d, intent));
+    await door.heed(); await door.heed();
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(run.mock.calls[0]?.[0]).toBe("call");
+    expect(run.mock.calls[1]?.[0]).toBe("tiddler-put");
+    expect(records.size).toBe(1);
+    expect(records.get("kairos/landed/aaaaaaaaaaaa")).toMatchObject({ digest, act: "lar:///engine.record.puts", answer: { answer: "done" } });
+  });
   test("the place seed and face B cannot issue A's face-join intent; A's atom can", async () => {
     const f = await faceOf(), verbs = faceIntentVerbs();
     const effect = vi.fn(async () => ({ recordCid: "grant" }));

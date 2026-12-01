@@ -228,7 +228,8 @@ import { announceSeatRoll } from "./seat-duty-executor.js";
 import { verifyFaceGrantRecord } from "./face-grant-record.js";
 import { makeFaceSeat, makeGroupDocListener, watchFaceSeatFleet, type GroupDocHandle } from "./face-seat.js";
 import { runFaceJoinOperation } from "./face-join-operation.js";
-import { admitShoreVotum, faceShoreVow, makeFaceIntentDoor, type FaceVowSeat } from "./face-intent-door.js";
+import { admitShoreVotum, faceShoreVow, makeFaceIntentDoor, type FaceVowSeat, type FaceIntentDoorPorts } from "./face-intent-door.js";
+import { kairosActEffect } from "./kairos-act.js";
 import { SHORE_VOTUM_VERBS } from "@lararium/mesh/shore-votum";
 import { faceDoors } from "./face-doors.js";
 import { readSiblingFacePlanes, recheckSiblingPlanes } from "@lararium/mesh/sibling-plane-mount";
@@ -620,11 +621,21 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     const standings = intentDoorStandings({ repo: ctx.repo, fleetRoot: face.fleetRoot, ownKey: face.ownKey, board: fleetBoard, ledger: face.ledger,
       lineage: () => readFace(chainNow() ?? undefined)?.lineage ?? null, lineageDocs: [face.kelBoard], ...(face.restLedger ? { restLedger: face.restLedger } : {}) });
     const key = bareKey(face.atom.key);
+    const runAsFace = async (verb: string, args: Record<string, unknown>, id: string): Promise<unknown> => {
+      const table = intentRegistry, verifier = intentVerifier;
+      if (!table?.get(verb) || !verifier) throw new Error(`intent effect ${verb}: daemon handler or verifier absent`);
+      const invocation: Verb = { requestId: id, title: `lar:///lararium.local.vm/verbs/intent-${id}`, action: verb, args,
+        targets: [], batchMode: "atomic", status: "pending", requestedBy: face.atom.key, requestedAt: "" };
+      const run = runLocalVerb(invocation, { daemon: ctx.composite, registry: table, verifier, presenterOf: () => face.atom.key, localOf: () => true });
+      return face.hold ? face.hold(run) : run;
+    };
+    const effects = new Map<string, NonNullable<FaceIntentDoorPorts["effects"]> extends ReadonlyMap<string, infer F> ? F : never>(face.effects ?? []);
+    effects.set("kairos-act", kairosActEffect(runAsFace));
     return makeFaceIntentDoor({
       group: face.group, atom: face.atom, plane: face.plane, personaRecords: () => faceRecordsOf([face.personaPlane.doc()], face.group),
       kelChain: () => chainNow(), anchor: face.anchor,
       standing: standings.standing, acquisition: standings.acquisition,
-      verbs: faceIntentVerbs(), ...(face.effects ? { effects: face.effects } : {}),
+      verbs: faceIntentVerbs(), effects,
       // The face gate stands while its door does and its hive stands here; its close or the island's stop ends it.
       admitTurn: () => (intentDoors.open(key) && providers.has(key) ? { done: () => {} } : null),
       acting: () => face.acting,

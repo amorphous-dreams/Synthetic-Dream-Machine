@@ -31,6 +31,7 @@ export function intentVerbRegistry(): IntentVerbRegistry {
 export function faceIntentVerbs(): IntentVerbRegistry {
   const registry = intentVerbRegistry();
   for (const [verb, classification] of [["face-join", "single-effect"]] as const) registry.declareIntentVerb(verb, classification);
+  registry.declareIntentVerb("kairos-act", { class: "single-effect", fixes: ["trigger", "act", "args"] });
   // Carrier-group MOVE follows the residency action's whole-group law; a replay
   // after its first receipt finds no source group to move and cannot move twice.
   registry.declareIntentVerb("MOVE", "idempotent");
