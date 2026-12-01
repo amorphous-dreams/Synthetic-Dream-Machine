@@ -18,6 +18,7 @@ export interface SurfaceRig {
   readonly projections: string;
   readonly config: string;
   readonly tree: SyncedTree;
+  readonly pending: string[];
   readonly launched: string[][];
   /** The binaries standing on the scratch PATH (`code` by default) and the PATH string the shell carries. */
   readonly path: { stands: string[]; shell: string };
@@ -38,6 +39,7 @@ export function openSurfaceRig(): SurfaceRig {
   mkdirSync(config, { recursive: true });
   const tree = new SyncedTree(syncedTreeDir(join(scratch.root, "hearth", "checkpoints", "projection")));
   const launched: string[][] = [];
+  const pending: string[] = [];
   const path = { stands: ["code"], shell: "/usr/bin" };
   let face: SurfaceFace = { index: 0, petname: "Heron Lantern" };
   let cwd = scratch.root;
@@ -54,6 +56,7 @@ export function openSurfaceRig(): SurfaceRig {
     projections: () => projections,
     config: () => config,
     tree: () => tree,
+    pending: async () => pending,
     cwd: () => cwd,
     launch: (argv) => { launched.push([...argv]); return 0; },
     basePath: (file) => resolve(file),
@@ -62,7 +65,7 @@ export function openSurfaceRig(): SurfaceRig {
     workspace: (name) => { const dir = join(scratch.root, "workspaces", name); try { return statSync(dir).isDirectory() ? dir : null; } catch { return null; } },
   };
   return {
-    scratch, projections, config, tree, launched, path, doors,
+    scratch, projections, config, tree, pending, launched, path, doors,
     wear: (f) => { face = f; },
     at: (dir) => { cwd = dir; },
     said: () => out.join("\n"),
