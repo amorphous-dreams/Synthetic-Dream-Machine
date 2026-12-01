@@ -16,7 +16,7 @@
  */
 import { readSwarmBoard, readSwarmBoardAct, signSwarmCap, signSwarmShare, swarmBoardActCid, swarmCapHead, type SignedSwarmBoardAct, type SwarmBoardFace } from "./swarm-board.js";
 import {
-  SwarmRefused, readLei, readLeiChain, swarmLeiReturnedPrefix, swarmLeiUnstrungTitle, signSwarmAct, swarmActCid, swarmCapRefusal, swarmLeiHead, swarmLeiRecordTitle, swarmShareRefusal, swarmShareTitle,
+  SwarmRefused, readLei, readLeiChain, SWARM_URI_PREFIX, swarmLeiTitle, swarmLeiReturnedPrefix, swarmLeiUnstrungTitle, signSwarmAct, swarmActCid, swarmCapRefusal, swarmLeiHead, swarmLeiRecordTitle, swarmShareRefusal, swarmShareTitle,
   verifySwarmRecord, type SignedSwarmAct, type SwarmSignerPort, type SwarmTrust, type SwarmLeiReach, type SwarmLeiTerms, type SwarmWikiPort,
 } from "./swarm-tiddlers.js";
 import { canonicalJsonBytes } from "./crypto.js";
@@ -34,7 +34,7 @@ export const LEI_RETURNS_ASK_ABOVE = 12;
 
 export type SwarmRequest =
   /** `rite` and `branch` ask after one rite's line; `head` beside them asks after one head. A branch with no rite refuses. */
-  | { readonly action: "show"; readonly rite?: SwarmLeiRite; readonly branch?: string; readonly head?: string }
+  | { readonly action: "show"; readonly rite?: SwarmLeiRite; readonly branch?: string; readonly head?: string; readonly leiOnly?: boolean }
   /** `supersede`: the hand starts an unavailable or braked line again, citing its dangling heads; on a line that folds clear it refuses. */
   | { readonly action: "cap-set"; readonly value: unknown; readonly supersede?: boolean }
   | { readonly action: "share-set"; readonly lane: string; readonly value: unknown; readonly supersede?: boolean }
@@ -130,7 +130,25 @@ export async function swarmCommand(req: SwarmRequest, deps: SwarmDoorDeps): Prom
   const lineWitness = async (rite: SwarmLeiRite) => (leiRiteCosigns(rite) ? witness() : WARD_GATE_DECIDED);
   const reading = async () => readSwarmBoard(await deps.board.records(), { ...deps.face, ward: await witness() });
   if (req.action === "show") {
-    const r = await reading();
+    if (req.leiOnly && req.branch === undefined) {
+      const prefix = `${SWARM_URI_PREFIX}lei/`;
+      const lines = new Map<string, { rite: SwarmLeiRite; branch: string }>();
+      for (const title of await wiki.list(prefix)) {
+        const parts = title.slice(prefix.length).split("/");
+        if (parts.length !== 3 || !isSwarmLeiRite(parts[0])) continue;
+        try {
+          const branch = decodeURIComponent(parts[1]!);
+          if (`${swarmLeiTitle(parts[0], branch)}/${parts[2]}` !== title) continue;
+          lines.set(`${parts[0]}/${parts[1]}`, { rite: parts[0], branch });
+        } catch { /* malformed title carries no line */ }
+      }
+      const leis = [];
+      for (const line of [...lines.values()].sort((a, b) => `${a.rite}/${a.branch}`.localeCompare(`${b.rite}/${b.branch}`))) {
+        const result = await swarmCommand({ action: "show", ...line, leiOnly: true }, deps);
+        leis.push({ ...line, lei: result["lei"] });
+      }
+      return { leis };
+    }
     if (req.branch !== undefined && !isSwarmLeiRite(req.rite)) throw new SwarmRefused("swarm-lei-malformed", "a lei names its rite (push, kukulu or keep): show reads one rite's lei");
     // A line reads by rite and branch; a head rides along only to ask after one head (a wide lei names none).
     const at = req.branch !== undefined ? { rite: req.rite as SwarmLeiRite, branch: req.branch, ...(req.head !== undefined ? { head: req.head } : {}) } : undefined;
@@ -142,6 +160,8 @@ export async function swarmCommand(req: SwarmRequest, deps: SwarmDoorDeps): Prom
     // `returns`: the tip lei's wide count, so a spent line names how many its refill strings (the tip stays the line's last lei).
     const tipBody = chain && chain.tips.length === 1 ? chain.tips[0]!.body : undefined;
     const tipReturns = tipBody && tipBody.reach === "wide" ? tipBody.returns : undefined;
+    if (req.leiOnly && lei) return { lei: { ...(lei.ok ? { standing: true, reach: lei.reach, returnsLeft: lei.returnsLeft, ...(lei.head !== undefined ? { head: lei.head } : {}) } : { standing: false, refusal: lei.refusal }), after: follows ?? null, ...(tipReturns !== undefined ? { returns: tipReturns } : {}), ...(forks ? { forks } : {}) } };
+    const r = await reading();
     return {
       cap: r.cap, ok: r.ok, ...(r.refusal ? { refusal: r.refusal } : {}), ...(r.capBraked ? { braked: { cap: "refused-tip" as const } } : {}), shares: Object.fromEntries([...r.shares].sort(([a], [b]) => a.localeCompare(b))), refused: r.refused.length,
       ...(r.unavailable.cap || r.unavailable.shares.size > 0 ? { unavailable: {

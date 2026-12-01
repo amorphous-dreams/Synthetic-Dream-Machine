@@ -57,7 +57,7 @@ export async function runSwarmVerb(opts: {
   }
   const str = (key: string): string => (typeof opts.args[key] === "string" ? opts.args[key] as string : "");
   const request: SwarmRequest = handRecord ? { action: "lei-land", record: opts.args["signed"] }
-    : opts.action === "show" ? { action: "show", ...(str("branch") ? { rite: opts.args["rite"] as SwarmLeiRite, branch: str("branch"), ...(str("head") ? { head: str("head") } : {}) } : {}) }
+    : opts.action === "show" ? { action: "show", ...(opts.args["leiOnly"] === true ? { leiOnly: true } : {}), ...(str("branch") ? { rite: opts.args["rite"] as SwarmLeiRite, branch: str("branch"), ...(str("head") ? { head: str("head") } : {}) } : {}) }
     : opts.action === "cap-set" ? { action: "cap-set", value: opts.args["value"], ...(opts.args["supersede"] === true ? { supersede: true } : {}) }
     : opts.action === "share-set" ? { action: "share-set", lane: str("lane"), value: opts.args["value"], ...(opts.args["supersede"] === true ? { supersede: true } : {}) }
     // An unstring names its lei by cid; the hand signs the record and no co-sign waits.

@@ -40,6 +40,13 @@ describe("RED the census over a vessel locked since it booted", () => {
     expect(said.err.join("\n")).not.toMatch(/vessel locked: run/);
   });
 
+  test("L1b the no-write reading needs no shore census", async () => {
+    const lines = locked({ held: [], everOpened: false });
+    const shore = vi.fn(async () => { throw new Error("shore must not be asked"); });
+    expect(await readCensus({ ...lines, shore })).toMatchObject({ clean: true, lockedSinceBoot: true });
+    expect(shore).not.toHaveBeenCalled();
+  });
+
   test("L2 never opened but a save stands held: the census lists it by document and count, exit 3", async () => {
     const lines = locked({ held: [{ refusal: "save-unbooked", documentId: "doc-a", saves: 3, bagId: null }], everOpened: false });
     const reading = await readCensus(lines);

@@ -250,10 +250,10 @@ describe("lares lei terms prints the pūlama's terms, one line", () => {
       { face: 0, lei: { standing: false, refusal: "absent", after: null } }, { face: 1, lei: lineAt(TIP) }] });
     out.length = 0; seam.open = [0]; seam.calls = [];
     expect(await cmdLei(parseArgs(["lei", "show", "rite=kukulu", "branch=main", "json=true"]))).toBe(0);
-    expect(seam.calls.filter(([v]) => v === "swarm-show")).toEqual([["swarm-show", { rite: "kukulu", branch: "main" }]]);
+    expect(seam.calls.filter(([v]) => v === "swarm-show")).toEqual([["swarm-show", { leiOnly: true, rite: "kukulu", branch: "main" }]]);
     out.length = 0; seam.open = [0, 1]; seam.calls = [];
     expect(await cmdLei(parseArgs(["lei", "show", "rite=kukulu", "branch=main", "face=1", "json=true"]))).toBe(0);
-    expect(seam.calls).toEqual([["swarm-show", { rite: "kukulu", branch: "main", face: 1 }]]);
+    expect(seam.calls).toEqual([["swarm-show", { leiOnly: true, rite: "kukulu", branch: "main", face: 1 }]]);
   });
 
   // The lei door flipped to its carriers (comms landings 10 + 23): the door's index names each verb, each carrier its lines.
