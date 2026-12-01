@@ -14,6 +14,18 @@ type       = "text/memetic-wikitext+tiddlywiki"
 uri-path   = "ha.ka.ba/wsl2/new-hearth"
 ```
 
+<<~ ahu slot=`#/transition`>>
+
+!! Transition ~ founding and engine
+
+''The approved law'' (operator, 2026-11-30): a hearth's true name binds its founding inception record; the hearth signs blessed engine digests, each blessing naming its parent in a KERI-shaped moʻokūʻauhau, and `boundEpoch` marks deliberate breaks. An engine move within that lineage leaves the founding name whole.
+
+''Standing code until the next alpha re-found:'' `hearthTrueName` still holds the built TW5 core's SHA-256; the founding-bound name and blessed-engine lineage await `work/mookuauhau`. Read contrary implementation claims below as earlier model or measurement, not as the standing code.
+
+''Engine road:'' `amorphous-dreams/TiddlyWiki5` carries the fork; SDM pins its submodule at `ea94ca840` until the re-found moves it. `lares library tend` keeps reading copies under `$LAR_ROOT/library/` and `lares rite tend` includes it; `bench-run` → `provision-worktree` supplies every bench.
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/entry`>>
 
 ! Install a new hearth on WSL
@@ -79,7 +91,7 @@ git switch develop                                     # or the release branch y
 git submodule update --init TiddlyWiki5 mempalace
 ```
 
-The image and the host build need exactly those two submodules: `TiddlyWiki5` builds the engine and `mempalace` carries the sensorium's Python root. The others (`keyhive`, `subduction`, `automerge-repo`, `kowloon*`, `onomancy`, `folkjs`, `VSCode-TW5-Syntax`) serve development of their own trees; `git submodule update --init --recursive` fetches them all when you want them. Never run `git submodule update --remote` on `TiddlyWiki5`: its pointer names the engine whose hash every hearth binds.
+The image and the host build need exactly those two submodules: `TiddlyWiki5` builds the engine and `mempalace` carries the sensorium's Python root. The others (`keyhive`, `subduction`, `automerge-repo`, `kowloon*`, `onomancy`, `folkjs`, `VSCode-TW5-Syntax`) serve development of their own trees; `git submodule update --init --recursive` fetches them all when you want them. Never run `git submodule update --remote` on `TiddlyWiki5`: its pointer selects the engine build; standing code binds that core hash into each hearth name until the re-found.
 
 <<~/ahu>>
 
@@ -263,6 +275,6 @@ In the session, `/mcp` lists `lares` connected, and the session opens on the boo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;OpSpaD7VWvxtfVc7ixDRrWPJXNG7NTmjsrCvkxcIr9A`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;S20RZ6DZO1ex6CeHFqKOpYEgWPuI0uD0hPjQou0h1e8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

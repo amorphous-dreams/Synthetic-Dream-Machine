@@ -15,6 +15,18 @@ type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/tw5/engine-watch"
 ```
 
+<<~ ahu slot=`#/transition`>>
+
+!! Transition ~ founding and engine
+
+''The approved law'' (operator, 2026-11-30): a hearth's true name binds its founding inception record; the hearth signs blessed engine digests, each blessing naming its parent in a KERI-shaped moʻokūʻauhau, and `boundEpoch` marks deliberate breaks. An engine move within that lineage leaves the founding name whole.
+
+''Standing code until the next alpha re-found:'' `hearthTrueName` still holds the built TW5 core's SHA-256; the founding-bound name and blessed-engine lineage await `work/mookuauhau`. Read contrary implementation claims below as earlier model or measurement, not as the standing code.
+
+''Engine road:'' `amorphous-dreams/TiddlyWiki5` carries the fork; SDM pins its submodule at `ea94ca840` until the re-found moves it. `lares library tend` keeps reading copies under `$LAR_ROOT/library/` and `lares rite tend` includes it; `bench-run` → `provision-worktree` supplies every bench.
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/change-classes`>>
 
 !! The two change classes
@@ -127,6 +139,6 @@ each island adopts the roll in; kāhuli is the mesh-scale act that offers it.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XrD0moUCKfqqzwngTNhRTFPtEFLdogBv19_NQnWuviQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yQjYYjo7qvnbJ8XWDGEAUI39F4UVpw2xsxYVd8oT-gg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

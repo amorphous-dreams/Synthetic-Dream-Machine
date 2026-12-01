@@ -16,6 +16,16 @@ uri-path  = "ha.ka.ba/lararium/mesh/epoch-binding-surfaces"
 
 <<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
 
+<<~ ahu slot=`#/transition`>>
+
+!! Transition ~ founding and engine
+
+''The approved law'' (operator, 2026-11-30): a hearth's true name binds its founding inception record; the hearth signs blessed engine digests, each blessing naming its parent in a KERI-shaped moʻokūʻauhau, and `boundEpoch` marks deliberate breaks. An engine move within that lineage leaves the founding name whole.
+
+''Standing code until the next alpha re-found:'' `hearthTrueName` still holds the built TW5 core's SHA-256; the founding-bound name and blessed-engine lineage await `work/mookuauhau`. Read contrary implementation claims below as earlier model or measurement, not as the standing code.
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/head`>>
 
 ! Epoch Binding Surfaces ~ what a dependency bump actually costs
@@ -242,6 +252,6 @@ count as acts, never upgrades''.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;b0BX8NISubsGqTfy-rdOlFbnLabcBUEKq9iLduEGViM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LA37ji7BK9EQ2gY801QkFauoV47OHAfsM_3pYKdjank`>>
 
 <<^ code=`&#x0004;` to=`?`>>

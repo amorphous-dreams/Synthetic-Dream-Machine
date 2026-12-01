@@ -18,6 +18,16 @@ uri-path   = "ha.ka.ba/lares/api/pono/lararium-identity"
 
 <<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
 
+<<~ ahu slot=`#/transition`>>
+
+!! Transition ~ founding and engine
+
+''The approved law'' (operator, 2026-11-30): a hearth's true name binds its founding inception record; the hearth signs blessed engine digests, each blessing naming its parent in a KERI-shaped moʻokūʻauhau, and `boundEpoch` marks deliberate breaks. An engine move within that lineage leaves the founding name whole.
+
+''Standing code until the next alpha re-found:'' `hearthTrueName` still holds the built TW5 core's SHA-256; the founding-bound name and blessed-engine lineage await `work/mookuauhau`. Read contrary implementation claims below as earlier model or measurement, not as the standing code.
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/head`>>
 
 ! Lararium Identity ~ the vessel key, the bond, and the encrypt-from-start keying
@@ -568,6 +578,6 @@ The scouts, syntheses and owed work behind these rulings: <<~ loulou uri=`lar://
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5naUeE0RC7h6Ov_eFpKqVFHQxgyDrxWvk6nh-Dc_0iU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;sOnFjDX4BM-7RX9iA7uE-Vf_7tGAu7_zgtr8MAaCArs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

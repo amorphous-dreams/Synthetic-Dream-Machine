@@ -13,6 +13,16 @@ uri-path  = "ha.ka.ba/lares/docs/federation"
 written   = "2026-06-21"
 ```
 
+<<~ ahu slot=`#/transition`>>
+
+!! Transition ~ founding and engine
+
+''The approved law'' (operator, 2026-11-30): a hearth's true name binds its founding inception record; the hearth signs blessed engine digests, each blessing naming its parent in a KERI-shaped moʻokūʻauhau, and `boundEpoch` marks deliberate breaks. An engine move within that lineage leaves the founding name whole.
+
+''Standing code until the next alpha re-found:'' `hearthTrueName` still holds the built TW5 core's SHA-256; the founding-bound name and blessed-engine lineage await `work/mookuauhau`. Read contrary implementation claims below as earlier model or measurement, not as the standing code.
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/what-travels`>>
 
 ! Federating a Vessel
@@ -145,6 +155,6 @@ A QA vessel on native Windows 11 (PowerShell, not WSL) stands up through the sam
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;8LiVzAPJQdPWCxlnCxVqsg7srfVceDws9o3gyCJDK8o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;baetVUZuFBlPEqiP9ga8tjWQ6_l_GHtDEeoZwPSZpKk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

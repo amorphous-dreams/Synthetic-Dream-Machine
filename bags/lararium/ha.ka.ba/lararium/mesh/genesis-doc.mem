@@ -28,6 +28,16 @@ The vessel stands on ''two orthogonal planes, soft-coupled at the `@oracle`'' �
 
 The shipped genesis ''never'' takes the form of an Automerge binary carrying bytes. Its complete immutable production bundle comprises plain-data `genesis/seed.json` plus exact CAS blobs at `genesis/cas/<cid>`. The seed deterministically materializes the first `@oracle` doc and strictly derives the logical CAS inventory; the `@oracle` carries metadata and pointers, never bytes or an independent byte allowlist.
 
+<<~ ahu slot=`#/transition`>>
+
+!! Transition ~ founding and engine
+
+''The approved law'' (operator, 2026-11-30): a hearth's true name binds its founding inception record; the hearth signs blessed engine digests, each blessing naming its parent in a KERI-shaped moʻokūʻauhau, and `boundEpoch` marks deliberate breaks. An engine move within that lineage leaves the founding name whole.
+
+''Standing code until the next alpha re-found:'' `hearthTrueName` still holds the built TW5 core's SHA-256; the founding-bound name and blessed-engine lineage await `work/mookuauhau`. Read contrary implementation claims below as earlier model or measurement, not as the standing code.
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/two-planes`>>
 
 !! The two planes
@@ -197,6 +207,6 @@ Worse for a shelter brief: an implementation hash ''mandates a monoculture'', an
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;vyP5Xr9yeLFcRu7nWXMwxh0dw7t0zXeh-x2vJyOxKJw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;eMXGKz-AAcSsdiIdgdyUEaZeVbgkfPIvta4uC42C8nI`>>
 
 <<^ code=`&#x0004;` to=`?`>>
