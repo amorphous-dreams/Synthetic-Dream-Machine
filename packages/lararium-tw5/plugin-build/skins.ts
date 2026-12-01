@@ -100,6 +100,8 @@ export const LARARIUM_MODULES: readonly string[] = Object.freeze([
   "filters/afford", "modules/afford-face", "modules/call", "filters/stream", "modules/watch", "modules/face-story-bridge",
   "macros/ddate", "macros/spirit-unfold",
   "widgets/action-oracle-cast", "widgets/action-meme-place", "widgets/action-call",
+  // The house handlers load with the Relink offering.
+  "relink/relink-sigil", "relink/relink-memetic",
 ].map((rest) => `${TW5}${rest}`));
 
 const GRAMMAR_SET = new Set(GRAMMAR_MODULES);
