@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import { deepStrictEqual, equal } from "node:assert";
-import { answer } from "./forge-launch.mjs";
+import { answer, handler } from "./forge-launch.mjs";
+
+test("the forge answers its own health probe without launching", () => {
+  let status, body;
+  handler({ method: "GET", url: "/health" }, { writeHead: (s) => { status = s; }, end: (s) => { body = JSON.parse(s); } });
+  equal(status, 200);
+  deepStrictEqual(body, { ok: true });
+});
 
 const ask = { cap: "claude-cli", prompt: "wake line", cwd: "/forge/benches/a", model: "model", allowedTools: "Bash", log: null };
 test("the forge carries every launch field as an argument, and returns the cap receipt", async () => {
