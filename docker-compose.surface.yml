@@ -130,8 +130,7 @@
 # LAR_ENGINE=host leaves restart authority with the host shim. The standing vessel's CLI door is
 #   docker compose -f docker-compose.surface.yml exec lares node packages/lares-cli/bin/lares.mjs <verb…>
 # so the CLI shares the daemon's /tmp (the UDS rendezvous), uid and environment. The UDS lives in the
-# container's own tmpfs /tmp: never bind it to the host, never share it between two containers, never put it
-# on a Windows share (its claim hard-links a staging socket, which a 9P/SMB filesystem may refuse).
+# vessel and forge share its Docker volume at /tmp; it never binds a host path or a Windows share.
 #
 # FOUNDING is an offline act on the store:
 #   docker compose -f docker-compose.surface.yml --profile offline run --rm offline vessel found --skip-build --root /lar --genesis /app/genesis
@@ -186,7 +185,8 @@ x-vessel: &vessel
     LAR_GENESIS: /app/genesis
     LAR_PORT: "4321"
     LAR_ENGINE: host
-  # The UDS rendezvous (/tmp/lares-<uid>/…) stays INSIDE this container, and so do the house's cache class (the
+  # Offline and herm services keep private rendezvous directories; the standing vessel overrides /tmp with the forge door volume.
+  # The house's cache class stays inside its container (the
   # container's own filesystem: model bytes outlive a restart, and a recreate fetches them again) and its run class.
   tmpfs:
     - /tmp:mode=1777
@@ -198,6 +198,8 @@ services:
   # The standing vessel. Unprofiled: `docker compose up` stands it.
   lares:
     <<: *vessel
+    tmpfs:
+      - /lar/run:mode=1777
     environment:
       <<: *roots
       LAR_PUBLIC_URL: ${LAR_PUBLIC_URL:-http://localhost:${LARES_PORT:-4321}}
@@ -222,6 +224,9 @@ services:
       LARES_KEEP_WORKSPACE: ${LARES_KEEP_WORKSPACE:-}
       LARES_WORKSPACES: ${LARES_WORKSPACES:-}
     volumes:
+      - type: volume
+        source: lares-door
+        target: /tmp
       - type: bind
         source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/hearth
         target: /lar/hearth
@@ -264,6 +269,51 @@ services:
       timeout: 5s
       retries: 5
       start_period: 120s
+
+  # One forge holds the benches and, in the next landing, the hand and its arms.
+  forge:
+    image: ${LARES_FORGE_IMAGE:-lares-forge:local}
+    build:
+      context: .
+      dockerfile: Dockerfile.forge
+      additional_contexts:
+        vessel: service:lares
+    user: "${LARES_UID:-1000}:${LARES_GID:-1000}"
+    init: true
+    mem_limit: ${LARES_FORGE_MEMORY:-8g}
+    cpus: ${LARES_FORGE_CPUS:-4}
+    pids_limit: ${LARES_FORGE_PIDS:-512}
+    environment:
+      HOME: /home/forge
+      LAR_ROOT: /lar
+      SSH_AUTH_SOCK: /ssh-agent
+    volumes:
+      - type: bind
+        source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/forge/benches
+        target: /forge/benches
+      - type: bind
+        source: ${LARES_FORGE_CHECKOUT:-.}
+        target: /checkout
+        read_only: true
+      - type: bind
+        source: ${HOME}/.codex
+        target: /home/forge/.codex
+      - type: bind
+        source: ${HOME}/.gitconfig
+        target: /home/forge/.gitconfig
+        read_only: true
+      - type: bind
+        source: ${HOME}/.ssh
+        target: /home/forge/.ssh
+        read_only: true
+      - type: bind
+        source: ${SSH_AUTH_SOCK:-/tmp/lares-ssh-agent.sock}
+        target: /ssh-agent
+      - type: volume
+        source: lares-door
+        target: /tmp
+    entrypoint: ["sleep"]
+    command: ["infinity"]
 
   # THE PŪLAMA (road L47e; lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama): the house's custody holder in
   # its own container. It opens custody from the hearth, answers vessels over a socket mounted in it and the vessel alone,
@@ -654,6 +704,7 @@ volumes:
   # The zone the records check renders and the resolver serves: derived, rewritten whole by every check.
   household-zone:
   # The pūlama's socket directory, shared by the vessel and the pūlama and by no host path (the pūlama's block above).
+  lares-door:
   lares-pulama-socket:
   # The pūlama's device directory: a hoʻāla lei's device key, mounted in the pūlama alone and by no host path.
   lares-pulama-device:

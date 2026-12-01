@@ -733,3 +733,9 @@ export * from "./spirit-witness.js";
 
 // A boot step names what it awaits and its measured span: the subpath lends what the barrel lends from its module.
 export * from "./boot-wait.js";
+
+// These doors keep each public subpath aligned with the barrel.
+export * from "./island-breath-verdict-door.js";
+export * from "./shore-votum-door.js";
+export * from "./fate-storage-door.js";
+export * from "./replica-rebuild-door.js";

@@ -59,7 +59,7 @@ function ValueOf([string]$name) {
 }
 $House = ValueOf 'LARES_HOUSE'
 if (-not [System.IO.Path]::IsPathRooted($House)) { Die "LARES_HOUSE ($House) reads relative — name the host house root by an absolute path" }
-$HouseClasses = @('hearth', 'sensoriums', 'projections', 'library', 'config')
+$HouseClasses = @('hearth', 'sensoriums', 'projections', 'library', 'config', 'forge')
 # THE PŪLAMA (road L47e): with LARES_PULAMA=1 the house's custody holder stands in its own container beside the vessel,
 # lit once by the operator's own hand (`pulama light`), outliving every vessel restart. Its private state rests under
 # LARES_HOUSE/pulama/state, so it keeps the operator's ownership. Its socket rests in a named Docker volume the pūlama and
@@ -94,6 +94,7 @@ foreach ($class in $HouseClasses) {
 # Make the five bound classes as the operator, so the engine never makes one owned by root.
 function EnsureHouse {
   foreach ($class in $HouseClasses) { New-Item -ItemType Directory -Force -Path (Join-Path $House $class) | Out-Null }
+  New-Item -ItemType Directory -Force -Path (Join-Path $House 'forge/benches') | Out-Null
   # A host directory at pulama/socket mounts nowhere (the socket rides a named volume); the shim names it and never removes it.
   $staleSocket = Join-Path $House 'pulama/socket'
   if (Test-Path -LiteralPath $staleSocket) { [Console]::Error.WriteLine("lares-container: $staleSocket mounts nowhere (the pūlama's socket rides a named volume); remove it by hand: Remove-Item -Recurse -LiteralPath $staleSocket") }
@@ -411,10 +412,10 @@ function LiftVessel([string[]]$output) {
     $wsOverride = [IO.Path]::GetTempFileName()
     try {
       Set-Content -Path $wsOverride -Value ("services:`n  lares:`n    volumes:`n" + ($wsBinds -join "`n")) -Encoding utf8
-      & docker compose @Base -f $wsOverride up -d --wait lares
+      & docker compose @Base -f $wsOverride up -d --wait lares forge
     } finally { Remove-Item -Force $wsOverride -ErrorAction SilentlyContinue }
   } else {
-    & docker compose @Base up -d --wait lares
+    & docker compose @Base up -d --wait lares forge
   }
   if ($LASTEXITCODE -ne 0) { [Console]::Error.WriteLine('lares-container: the vessel did not answer healthy after its restart'); exit $LASTEXITCODE }
   WarnImageRevision
@@ -1137,12 +1138,12 @@ function BuildImage([string]$at, [string[]]$more) {
     }
     if ($closure -cmatch '^sha256:[0-9a-f]{64}$') { [Console]::Error.WriteLine("lares-container: the pūlama's code closure reads $($closure.Substring(0, 19))") }
     else { $closure = ''; [Console]::Error.WriteLine('lares-container: no pūlama code closure reads from this tree (no host node, or no pūlama entry), so the image carries none and a pūlama beside it reads as moved') }
-    Set-Content -Path $ov -Value "services:`n  lares:`n    build:`n      context: '$ctx'`n      args:`n        GIT_REV: '$rev'`n        PULAMA_CLOSURE: '$closure'" -Encoding utf8
+    Set-Content -Path $ov -Value "services:`n  lares:`n    build:`n      context: '$ctx'`n      args:`n        GIT_REV: '$rev'`n        PULAMA_CLOSURE: '$closure'`n  forge:`n    build:`n      context: '$ctx'" -Encoding utf8
     $env:GIT_REV = $rev; $script:GitRev = $rev
     TagOutgoing
     [Console]::Error.WriteLine("lares-container: building the vessel image (every package) from commit $short")
     # The build's own lines ride stderr, so stdout carries a reading alone.
-    & docker compose @Base -f $ov build @more lares 2>&1 | ForEach-Object { [Console]::Error.WriteLine("$_") }
+    & docker compose @Base -f $ov build @more lares forge 2>&1 | ForEach-Object { [Console]::Error.WriteLine("$_") }
     $rc = $LASTEXITCODE
   } finally {
     Remove-Item -Recurse -Force $ctx, $ov, $tar -ErrorAction SilentlyContinue
@@ -1206,11 +1207,11 @@ function UpVerb([string[]]$upArgs) {
     $override = [IO.Path]::GetTempFileName()
     try {
       Set-Content -Path $override -Value ("services:`n  lares:`n    volumes:`n" + ($binds -join "`n")) -Encoding utf8
-      & docker compose @Base -f $override up -d --wait lares
+      & docker compose @Base -f $override up -d --wait lares forge
       if ($LASTEXITCODE -ne 0) { [Console]::Error.WriteLine('lares-container: the vessel did not become ready — check tools/lares-container.sh logs; if it already runs, run up again'); exit $LASTEXITCODE }
     } finally { Remove-Item -Force $override -ErrorAction SilentlyContinue }
   } else {
-    & docker compose @Base up -d --wait lares
+    & docker compose @Base up -d --wait lares forge
     if ($LASTEXITCODE -ne 0) { [Console]::Error.WriteLine('lares-container: the vessel did not become ready — check tools/lares-container.sh logs; if it already runs, run up again'); exit $LASTEXITCODE }
   }
   WarnImageRevision
@@ -1900,7 +1901,7 @@ switch ($verb) {
     $sub = if ($rest.Count -gt 0) { $rest[0] } else { '' }
     if ($sub -eq 'stand' -and -not $observing -and $rest.Count -eq 1) {
       # The no-argument acting stand belongs to the host: it stands, restarts on a `restand` verdict, or prints the standing.
-      if (-not (HasRunningVessel)) { EnsureHouse; StandPulama; Compose @('up', '-d', '--wait', 'lares'); WarnImageRevision; UnlockOrName }
+      if (-not (HasRunningVessel)) { EnsureHouse; StandPulama; Compose @('up', '-d', '--wait', 'lares', 'forge'); WarnImageRevision; UnlockOrName }
       else {
         $answer = ObserveStanding
         if ($script:ObserveFailed -or (VerdictAct $answer) -eq '') { Die 'the standing vessel answered no verdict' }
