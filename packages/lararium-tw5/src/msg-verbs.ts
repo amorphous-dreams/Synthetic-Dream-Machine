@@ -53,6 +53,7 @@ export const WAVE_STEERS_ADDRESS = "lar:///engine.wave.steers";
 /** The words the wave loop takes; finish, alone and bounce name a head's branch. Mirrors `GIT_CONTROLS` in @lararium/mesh/git-nalu. */
 export const WAVE_CONTROLS: readonly string[] = ["hold", "resume", "take", "finish", "alone", "bounce", "raise", "hold-raise", "release-raise"];
 const WAVE_HEAD_CONTROLS: readonly string[] = ["finish", "alone", "bounce"];
+const SCENT_MODES = ["recruit", "alarm", "trail", "gather", "prime", "gift"] as const;
 
 /** The panel fields an entry carries, as the call names them and as the entry's fields hold them. */
 const PANEL: ReadonlyArray<readonly [arg: string, field: string]> = [
@@ -206,6 +207,14 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
     throw new CallRefusal("to-malformed", `"${to}" reads no address: to names an entity (lares-alpha), one instance (lares-alpha#00003) or a repository's branch (github.com/<owner>/<repo>@<branch>)`, cureCall("msg", { stream, to: "<pet>", note }));
   }
   const about = lineOf(args, "about", "about");
+  const mode = lineOf(args, "mode", "mode");
+  if (mode !== null && !(SCENT_MODES as readonly string[]).includes(mode)) {
+    throw new VerbRefusal("msg-mode-unknown", `msg-mode-unknown: unknown mode "${mode}"; modes: ${SCENT_MODES.join(" · ")}`);
+  }
+  const topic = lineOf(args, "topic", "topic");
+  if (topic !== null && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(topic)) {
+    throw new VerbRefusal("msg-topic-malformed", `msg-topic-malformed: "${topic}" reads no lowercase hyphen-joined topic slug`);
+  }
   const re = listArg(args["re"]);
   const { recipe, view } = await readerViewOf(opts, args, ctx, "msg");
   const entries = entriesIn(view);
@@ -227,6 +236,7 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   if (re.length > 0) fields["re"] = stringifyList(re);
   if (to !== null) fields["to"] = to;
   if (about !== null) fields["about"] = about;
+  if (topic !== null) fields["topic"] = topic;
   for (const [arg, field] of PANEL) { const value = lineOf(args, arg, field); if (value !== null) fields[field] = value; }
   const root = streamRootOf(stream);
   const founds = view.getTiddler(root) === undefined;

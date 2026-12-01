@@ -3143,15 +3143,16 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
     const mandate = await r.msg({ stream: "lares-alpha#3", note: "the batched head, 14 15 16a" });
     const back = await r.msg({
       stream: "skein#1", to: "lares-alpha#3", re: mandate["title"], about: "lar:///ha.ka.ba/kahua/memory/x@sha256-ab", note: "built; floor ticket inside",
-      carry: "*!", mode: "draft", mood: "patient", stance: "philosopher satirist", aperture: "16/arc", "drift-ward": "the floor never ran it",
+      carry: "*!", mode: "trail", topic: "floor-work", mood: "patient", stance: "philosopher satirist", aperture: "16/arc", "drift-ward": "the floor never ran it",
     });
     expect(back).toMatchObject({ decision: "put", stream: "skein#1", prev: null });
     expect(r.fieldsOf(String(back["title"]))).toMatchObject({
       stream: "skein#1", to: "lares-alpha#3", re: String(mandate["title"]), about: "lar:///ha.ka.ba/kahua/memory/x@sha256-ab", note: "built; floor ticket inside",
-      mu: "*!", mode: "draft", mood: "patient", stance: "philosopher satirist", aperture: "16/arc", "drift-ward": "the floor never ran it",
+      mu: "*!", mode: "trail", topic: "floor-work", mood: "patient", stance: "philosopher satirist", aperture: "16/arc", "drift-ward": "the floor never ran it",
     });
     // CONTROL: the reply lands on the writer's stream alone; the addressee's entry keeps its own.
     expect(r.fieldsOf(String(mandate["title"]))?.["stream"]).toBe("lares-alpha#3");
+    await expect(r.msg({ stream: "skein#1", note: "wrong mode", mode: "draft" })).rejects.toThrow(/draft.*recruit.*alarm.*trail.*gather.*prime.*gift/);
   });
 
   test("RED: an entry's title survives an edit of its note: the birth hash never recomputes, and the next msg still follows it", async () => {
