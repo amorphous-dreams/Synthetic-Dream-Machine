@@ -55,6 +55,7 @@ export async function answer(ask, launch = run, provision = provisionBench) {
 
 export function handler(req, res) {
   const reply = (status, value) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(value)); };
+  if (req.method === "GET" && req.url === "/health") { reply(200, { ok: true }); return; }
   if (req.method !== "POST" || req.url !== "/launch") { reply(404, { error: "not found" }); return; }
   let body = "";
   req.setEncoding("utf8");
