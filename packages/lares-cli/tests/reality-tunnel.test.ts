@@ -330,6 +330,13 @@ describe("the repo radius seats the seal merge driver in the clone's shared git 
     expect(rows.map((s) => [s["key"], s["value"]])).toEqual([["merge.mem-seal.name", NAME], ["merge.mem-seal.driver", DRIVER]]);
   });
 
+  it("seats the generated merge driver through repo tend", async () => {
+    const root = clone();
+    await tend(repoItems(root), ledger());
+    expect(git(root, "config", "--local", "--get", "merge.generated.driver")).toBe("true");
+    expect(git(root, "config", "--local", "--get", "merge.generated.name")).toBe("keep one generated output until the gate rebuilds");
+  });
+
   it("a scratch clone reads drift unset; tend sets both keys; a second tend changes nothing", async () => {
     const root = clone();
     const l = ledger();

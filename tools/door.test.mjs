@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { REGEN, VERDICT_KIND } from "./bench-gate.mjs";
@@ -346,4 +347,33 @@ test("rerunKind: the plan's test steps rerun; build, typecheck, re-bake, witness
   assert.equal(rerunKind({ name: "tool-tests", cmd: "node", args: ["--test", "tools/a.test.mjs"] }), "node");
   assert.equal(rerunKind({ name: "pytest", cmd: "python3", args: ["-m", "pytest", "-q"] }), "pytest");
   for (const s of [{ name: "build", cmd: "pnpm", args: ["build"] }, { name: "witnesses-fast", cmd: "bash", args: ["tools/witness-all.sh", "--fast"] }, { name: "affordance-pack", cmd: "npx", args: ["tsx", "x.ts"] }, { name: "carrier-pins", cmd: "node", args: ["tools/rite-walk.mjs", "--bind"] }, { name: "commit-build", check: "commit" }]) assert.equal(rerunKind(s), "", s.name);
+});
+
+test("a failed merge keeps its name in the verdict even when conflicts dirty the tree", () => {
+  const repo = fakeRepo({ conflicts: "packages/lares-cli/src/x.ts\n", dirtyAfter: true });
+  const { r, written } = run(repo);
+  const doc = JSON.parse(written[verdictPath("/house", HEAD)]);
+  assert.match(doc.line, /merge-develop \(exit 1\)/);
+  assert.match(doc.line, /tracked tree moved/);
+  assert.equal(r.code, 1);
+});
+
+test("generated attributes route real conflicts through the configured driver; source conflicts remain", () => {
+  const dir = mkdtempSync(join(tmpdir(), "generated-merge-"));
+  const git = (...args) => execFileSync("git", args, { cwd: dir, stdio: "pipe" });
+  try {
+    git("init", "-q"); git("config", "user.name", "test"); git("config", "user.email", "test@example.test");
+    git("config", "merge.generated.driver", "true");
+    writeFileSync(join(dir, ".gitattributes"), readFileSync(new URL("../.gitattributes", import.meta.url)));
+    const path = "packages/lararium-tw5/affordance-pack.json";
+    mkdirSync(join(dir, "packages/lararium-tw5"), { recursive: true });
+    writeFileSync(join(dir, path), "base\n"); writeFileSync(join(dir, "source.txt"), "base\n");
+    git("add", "."); git("commit", "-qm", "base"); git("checkout", "-qb", "other");
+    writeFileSync(join(dir, path), "other\n"); writeFileSync(join(dir, "source.txt"), "other\n");
+    git("commit", "-qam", "other"); git("checkout", "-q", "-");
+    writeFileSync(join(dir, path), "ours\n"); writeFileSync(join(dir, "source.txt"), "ours\n"); git("commit", "-qam", "ours");
+    assert.throws(() => git("merge", "other"));
+    assert.equal(readFileSync(join(dir, path), "utf8"), "ours\n");
+    assert.equal(git("diff", "--name-only", "--diff-filter=U").toString().trim(), "source.txt");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

@@ -152,6 +152,24 @@ value = "node tools/mem-merge-driver.mjs %O %A %B %P %L"
 what = "a `.mem` conflict on its seal alone re-seals with no hand step (lar:///ha.ka.ba/lares/api/pono/working-procedures#/the-seal-merge)"
 
 [[repo]]
+id = "git.generated-merge-name"
+host = "git"
+kind = "git-config"
+file = ".git/config"
+key = "merge.generated.name"
+value = "keep one generated output until the gate rebuilds"
+what = "git names the generated output merge driver"
+
+[[repo]]
+id = "git.generated-merge"
+host = "git"
+kind = "git-config"
+file = ".git/config"
+key = "merge.generated.driver"
+value = "true"
+what = "keep the current output on conflict; the landing gate rebuilds it before testing"
+
+[[repo]]
 id = "git.hooks-path"
 host = "git"
 kind = "git-config"
@@ -551,6 +569,6 @@ A fire that wakes into the house returns through `lares spirit handback <pet>[#<
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ai9ZBIpOfSGZ9-qVJsKE-4Gl6hBoqedVcmzY-0Nmudw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;08G7Lp4qX3SldezgufBRqLiSnjWe4wFffhJdVWklJF8`>>
 
 <<^ code=`&#x0004;` to=`?`>>
