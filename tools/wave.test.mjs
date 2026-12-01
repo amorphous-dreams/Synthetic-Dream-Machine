@@ -2,10 +2,11 @@
 // The git nalu itself rides its own suite (packages/lararium-mesh/tests/git-nalu.test.ts); a recording fake stands in for it here.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DoorRefusal, PREF, addressOf, controlOf, doorsFor, inWindow, inbox, makeLoop, makeRaiser, parseArgs, parseStat, readNap, readPrefs, repoPath, splitAddress, takeLock } from "./wave.mjs";
+import { DoorRefusal, PREF, addressOf, controlOf, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, parseArgs, parseStat, readNap, readPrefs, repoPath, splitAddress, takeLock } from "./wave.mjs";
 
 const ADDR = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
 const AS = "lares-alpha#00001";
@@ -69,7 +70,7 @@ const steer = (house, pet, word, branch = "") => house.door.msg({ stream: pet, t
 const loopOf = (house, log, over = {}) => makeLoop({ door: house.door, as: AS, root: "/r", GitNalu: fakeNaluClass(log), raiserFor: () => async () => {}, say: () => {}, now: () => 7, ...over });
 
 test("parse: as defaults to lares-alpha#00001; keys validate", () => {
-  assert.deepEqual(parseArgs([]), { as: AS, root: "", recipe: "default", once: false });
+  assert.deepEqual(parseArgs([]), { as: AS, root: "", recipe: "default", once: false, restart: false });
   assert.equal(parseArgs(["once=true", "as=skein#1"]).as, "skein#1");
   assert.throws(() => parseArgs(["onto=main"]), /unknown key onto=/);
 });
@@ -224,11 +225,58 @@ test("repo address: ssh, https, .git, ssh://, port, and self-hosted hosts normal
   assert.throws(() => repoPath("nonsense"), /no host\/owner\/repo/);
 });
 
-test("the one-PID lock: a live holder refuses a second taker; release frees it", () => {
+test("the lock excludes contenders, records its holder, and frees on release", async () => {
   const file = join(mkdtempSync(join(tmpdir(), "wv-")), "wave.lock");
-  const release = takeLock(file);
-  assert.ok(release);
-  assert.equal(takeLock(file, 1), null); // pid 1 stands alive
-  release();
-  assert.ok(takeLock(file, process.pid));
+  const release = await takeLock(file, { as: "first#1" });
+  const held = JSON.parse(readFileSync(file, "utf8"));
+  assert.equal(held.pid, process.pid);
+  assert.equal(held.as, "first#1");
+  assert.ok(held.boot);
+  await assert.rejects(takeLock(file, { as: "second#1" }), /first#1.*restart=true/);
+  await release();
+  const next = await takeLock(file, { as: "second#1" });
+  await next();
+});
+
+test("restart signals a live holder and waits for its lock to leave", async () => {
+  const file = join(mkdtempSync(join(tmpdir(), "wv-")), "wave.lock");
+  const source = `import { takeLock } from ${JSON.stringify(new URL("./wave.mjs", import.meta.url).href)};
+    const release = await takeLock(process.argv[1], { as: "old#1" });
+    process.on("SIGTERM", async () => { await release(); process.exit(0); });
+    console.log("ready");`;
+  const child = spawn(process.execPath, ["--input-type=module", "-e", source, file], { stdio: ["ignore", "pipe", "inherit"] });
+  try {
+    await new Promise((resolve, reject) => { child.stdout.once("data", resolve); child.once("error", reject); });
+    const exit = new Promise((resolve) => child.once("exit", resolve));
+    const release = await takeLock(file, { as: "new#1", restart: true });
+    await exit;
+    assert.equal(JSON.parse(readFileSync(file, "utf8")).as, "new#1");
+    await release();
+  } finally { child.kill("SIGKILL"); }
+});
+
+test("stale metadata from another boot never blocks a free kernel lock", async () => {
+  const file = join(mkdtempSync(join(tmpdir(), "wv-")), "wave.lock");
+  writeFileSync(file, JSON.stringify({ pid: process.pid, boot: "old-boot", as: "stale#1" }));
+  const release = await takeLock(file, { as: "fresh#1" });
+  assert.equal(JSON.parse(readFileSync(file, "utf8")).as, "fresh#1");
+  await release();
+});
+
+test("shutdown forwards SIGTERM to the running bench process group", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "wv-child-"));
+  const hand = join(dir, "hand.mjs");
+  const ready = join(dir, "ready");
+  const stopped = join(dir, "stopped");
+  writeFileSync(hand, `import { writeFileSync } from "node:fs";
+process.on("SIGTERM", () => { writeFileSync(${JSON.stringify(stopped)}, "yes"); process.exit(0); });
+writeFileSync(${JSON.stringify(ready)}, "yes");
+setInterval(() => {}, 1000);`);
+  const controller = new AbortController();
+  const answer = interruptibleAnswer({}, { cwd: dir, signal: controller.signal, hand });
+  const { existsSync } = await import("node:fs");
+  while (!existsSync(ready)) await new Promise((resolve) => setTimeout(resolve, 10));
+  controller.abort();
+  await assert.rejects(answer, /wave stopped/);
+  assert.equal(readFileSync(stopped, "utf8"), "yes");
 });

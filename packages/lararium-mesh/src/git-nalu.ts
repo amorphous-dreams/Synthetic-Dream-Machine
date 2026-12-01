@@ -324,18 +324,38 @@ export class GitNalu {
     this.unanswered.delete(h.branch);
   }
 
-  /** The wave SINK: one small-tier votum; landed heads leave, red heads refuse by name. */
+  /** The wave SINK: split red batches through the same gate; a moved target keeps the causal retry. */
   private async wave(batch: readonly GitHead[]): Promise<number> {
-    const answer = await this.doors.offer({ repo: this.repo, branch: this.branch, tier: "small", heads: batch.map((h) => this.votumHead(h)) });
-    const redBranches = answer.green ? new Set<string>() : new Set(answer.red ?? batch.map((h) => h.branch));
-    const refused = batch.filter((h) => redBranches.has(h.branch));
-    const landed = batch.filter((h) => !redBranches.has(h.branch));
-    this.landedOne(landed, answer);
-    for (const h of refused) {
-      this.headVerdict("red", h, answer.note ?? "the wave read red: push a fix to re-ride");
-    }
-    if (refused.length) throw new FlushRefusal(refused, answer.note ?? "the wave read red");
-    return landed.length;
+    const retry: GitHead[] = [];
+    let count = 0;
+    const gate = async (heads: readonly GitHead[], isolated: boolean): Promise<void> => {
+      const answer = await this.doors.offer({ repo: this.repo, branch: this.branch, tier: "small", heads: heads.map((h) => this.votumHead(h)) });
+      const redBranches = answer.green ? new Set<string>() : new Set(answer.red ?? heads.map((h) => h.branch));
+      const refused = heads.filter((h) => redBranches.has(h.branch));
+      const landed = heads.filter((h) => !redBranches.has(h.branch));
+      this.landedOne(landed, answer);
+      count += landed.length;
+      if (!refused.length) return;
+      // The landing door identifies a target that moved under its gate in this line.
+      const moved = /develop moved from .+ to .+ under the gate/.test(answer.note ?? "");
+      if (moved || (!isolated && heads.length === 1)) {
+        for (const h of refused) {
+          this.headVerdict("red", h, answer.note ?? "the wave read red: push a fix to re-ride");
+          retry.push(h);
+        }
+      } else if (refused.length === 1 && heads.length === 1) {
+        this.bounceOne(refused[0]!, answer.note ?? "red alone: bounced to its owner");
+      } else if (refused.length === 1) {
+        await gate(refused, true);
+      } else {
+        const middle = Math.floor(refused.length / 2);
+        await gate(refused.slice(0, middle), true);
+        await gate(refused.slice(middle), true);
+      }
+    };
+    await gate(batch, false);
+    if (retry.length) throw new FlushRefusal(retry, "the wave read red");
+    return count;
   }
 
   /** The crest: the whole sweep over the target as it stands now; every verdict marks a raise for the repo. */

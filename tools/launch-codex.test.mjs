@@ -6,7 +6,7 @@ import { tmpdir, userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseSpendTable, tokenTail } from "./launch-codex.mjs";
-import { appendSeatLaw, canaryBrief, leadLaw, canaryVerdict, ceilingFor, COMPACT_LIMIT, TOOL_OUTPUT_LIMIT, distFresh, findRollout, rolloutTokens, watchSeat, mainCheckout, preflight, readPool, realHome, realReaders, run, seatArgs, seatLaw, seatMarks, seatName } from "./launch-codex.mjs";
+import { appendSeatLaw, canaryBrief, leadLaw, canaryVerdict, ceilingFor, COMPACT_LIMIT, TOOL_OUTPUT_LIMIT, distFresh, findRollout, rolloutTokens, watchSeat, mainCheckout, preflight, prepareBench, readPool, realHome, realReaders, run, seatArgs, seatLaw, seatMarks, seatName } from "./launch-codex.mjs";
 import { globalStampPath, packageStampPath, sourceDigest } from "./stamp-build.mjs";
 
 const TOOL = fileURLToPath(new URL("./launch-codex.mjs", import.meta.url));
@@ -30,6 +30,7 @@ function world(over = {}) {
     modelsCache: () => CACHE,
     rolloutLines: () => { calls.pool++; return [rate(40)]; },
     distFresh: () => true,
+    modulesPresent: () => true,
     sharedInodes: () => null,
     canon: () => readFileSync(CANON, "utf8"),
     spendCarrier: () => readFileSync(SPEND, "utf8"),
@@ -258,12 +259,34 @@ test("a pool line unreadable twice names itself and never reads zero; once-unrea
   assert.equal(n, 2);
 });
 
-test("a stale dist launches a build seat with a warning naming its floor build; read and research seats never ask", () => {
-  const w = world({ distFresh: () => false });
-  const r = preflight(ask(w, {}), w.readers);
-  assert.ok(r.warnings.some((x) => /dist reads stale.*bench-run.*pnpm build/s.test(x)), r.warnings.join("\n"));
-  assert.ok(preflight(ask(w, { mode: "read" }), w.readers));
-  assert.ok(preflight(ask(w, { mode: "research" }), w.readers));
+test("bench preparation provisions missing modules, builds stale output once, and stops on failure", () => {
+  const calls = []; let modules = false, fresh = false;
+  const readers = { modulesPresent: () => modules, distFresh: () => fresh,
+    floor: (args, cwd) => { calls.push([args, cwd]); if (args.includes("--existing")) modules = true; else fresh = true; } };
+  prepareBench({ mode: "build", worktree: "/bench with space", seat: "pet#1" }, readers);
+  assert.deepEqual(calls, [
+    [["--holder", "pet#1", "--", "node", join(dirname(TOOL), "provision-worktree.mjs"), "--existing", "/bench with space"], "/bench with space"],
+    [["--holder", "pet#1", "--", "pnpm", "build"], "/bench with space"],
+  ]);
+  prepareBench({ mode: "build", worktree: "/bench with space", seat: "pet#1" }, readers);
+  assert.equal(calls.length, 2);
+  prepareBench({ mode: "read", seat: "pet#1" }, { modulesPresent: () => { throw Error("read checked bench"); } });
+  assert.throws(() => prepareBench({ mode: "build", worktree: "/bench", seat: "pet#1" }, { modulesPresent: () => false, floor: () => { throw Error("floor refused"); } }), /floor refused/);
+  assert.throws(() => prepareBench({ mode: "build", worktree: "/bench", seat: "pet#1" }, { modulesPresent: () => true, distFresh: () => false, floor: () => {} }), /still.*stale/i);
+});
+
+test("launch prepares before spawning, refuses a failed floor, and dry-run never prepares", () => {
+  const w = world(); let spawned = 0, floor = 0, modules = false;
+  const readers = { ...w.readers, modulesPresent: () => modules, floor: () => { floor++; throw new Error("floor refused"); } };
+  const args = ["--mode", "build", "--model", "gpt-6.1-terra", "--effort", "high", "--seat-dir", w.seatDir, "--worktree", w.wt];
+  const errors = [];
+  const opts = { readers, spawn: () => { spawned++; return { pid: 4242 }; }, log() {}, err: (s) => errors.push(s) };
+  assert.equal(run([...args, "--dry-run"], opts), 0);
+  assert.equal(floor, 0);
+  assert.equal(run(args, opts), 2);
+  assert.equal(floor, 1);
+  assert.equal(spawned, 0);
+  assert.match(errors.join(" "), /floor refused/);
 });
 
 test("RED: a lead or build worktree whose node_modules shares an inode with another tree refuses by name; CONTROL a copied file passes; read seats never ask", () => {
@@ -287,7 +310,7 @@ test("the dist question is the guard's closure question: CONTROL a per-package s
   const repo = mkdtempSync(join(tmpdir(), "dist-repo-"));
   const pkg = join(repo, "packages", "a");
   mkdirSync(join(pkg, "src"), { recursive: true }); mkdirSync(join(pkg, "dist"));
-  writeFileSync(join(pkg, "package.json"), '{"name":"@x/a"}'); writeFileSync(join(pkg, "src", "i.ts"), "export const a = 1;\n");
+  writeFileSync(join(pkg, "package.json"), '{"name":"@x/a","scripts":{"build":"tsc"}}'); writeFileSync(join(pkg, "src", "i.ts"), "export const a = 1;\n");
   mkdirSync(join(repo, "node_modules", ".lares-build", "pkg"), { recursive: true });
   assert.equal(distFresh(repo), false, "no stamp at all reads stale");
   writeFileSync(packageStampPath(repo, "a"), sourceDigest(pkg));
@@ -297,14 +320,17 @@ test("the dist question is the guard's closure question: CONTROL a per-package s
   assert.equal(distFresh(repo), false, "an edit after the stamp reads stale");
   writeFileSync(globalStampPath(repo), sourceDigest(join(repo, "packages")));
   assert.equal(distFresh(repo), true, "a fresh global stamp covers all");
+  rmSync(join(pkg, "dist"), { recursive: true });
+  assert.equal(distFresh(repo), false, "missing dist defeats a fresh stamp");
 });
 
 test("the seat law comes from canon, and a brief gains it exactly once across two launches", () => {
   const law = seatLaw(readFileSync(CANON, "utf8"));
   assert.match(law, /^## SEAT LAW/);
   assert.match(law, /Commit and push your own branch/);
-  assert.match(law, /Build your own worktree through the floor/);
-  assert.match(law, /run a test yourself when it helps/);
+  assert.match(law, /bench stands provisioned and built/);
+  assert.match(law, /LARES_BIN/);
+  assert.match(law, /Run focused tests directly/);
   const once = appendSeatLaw("# brief\nwork\n", law);
   assert.equal(once.match(/^## SEAT LAW/gm).length, 1);
   assert.equal(appendSeatLaw(once, law), once, "a second launch adds nothing");

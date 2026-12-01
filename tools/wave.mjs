@@ -34,16 +34,16 @@
  *                (`lares rite kukulu rollback=<last-good>`, or `rollback=true`, the image that ran before, where none rests) and
  *                the raise reads failed: its verdict entry, `raise-failed … ALERT`, names the nap's fault and the restand.
  */
-import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { mkdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { answer as benchAnswer } from "./bench-hand.mjs";
+import { answer as benchAnswer, SELF as BENCH_HAND } from "./bench-hand.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
 const ROOT = join(dirname(SELF), "..");
-export const USAGE = "usage: node tools/wave.mjs [as=<pet>#<n>] [root=<checkout>] [recipe=default] [once=true]";
+export const USAGE = "usage: node tools/wave.mjs [as=<pet>#<n>] [root=<checkout>] [recipe=default] [once=true] [restart=true]";
 const STREAM_PREFIX = "lar:///ha.ka.ba/kahua/memory/stream/";
 export const PREF = "$:/config/lares/wave/";
 export const DEFAULTS = Object.freeze({ cadence: 60, crestK: 3, raiseWindow: "", hold: false });
@@ -97,29 +97,66 @@ export function larCli({ env = process.env, sh = realSh, recipe = "default" } = 
 
 /** Reads the words: `{ as, root, recipe, once }`. Throws a usage fault by name. */
 export function parseArgs(argv) {
-  const out = { as: "lares-alpha#00001", root: "", recipe: "default", once: false };
+  const out = { as: "lares-alpha#00001", root: "", recipe: "default", once: false, restart: false };
   for (const a of argv) {
     const m = /^([a-z]+)=(.*)$/.exec(a);
     if (!m) throw new Error(`unknown argument ${a}`);
     const [, k, v] = m;
     if (k === "root" || k === "as" || k === "recipe") out[k] = v;
-    else if (k === "once") out.once = v === "true";
-    else throw new Error(`unknown key ${k}= (takes as=, root=, recipe=, once=)`);
+    else if (k === "once" || k === "restart") out[k] = v === "true";
+    else throw new Error(`unknown key ${k}= (takes as=, root=, recipe=, once=, restart=)`);
   }
   return out;
 }
 
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; } };
+export const bootId = () => readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim();
 
-/** Takes the wave lock (a host PID file); answers a release function, or null where a live PID holds it. */
-export function takeLock(file, pid = process.pid) {
+/** flock holds the inode until its stdin closes, even if this process dies. Never unlink the inode. */
+export async function takeLock(file, { as = "lares-alpha#00001", restart = false, signal, boot = bootId() } = {}) {
   mkdirSync(dirname(file), { recursive: true });
-  if (existsSync(file)) {
-    const held = Number(readFileSync(file, "utf8").trim());
-    if (held && held !== pid && alive(held)) return null;
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 100)); // pace reads, never decide liveness
+  let signalled = "";
+  while (!signal?.aborted) {
+    const holder = JSON.stringify({ pid: process.pid, boot, as });
+    const child = spawn("flock", ["-n", file, "sh", "-c", 'printf "%s\\n" "$1" > "$2"; printf "ready\\n"; cat >/dev/null', "wave-lock", holder, file], { stdio: ["pipe", "pipe", "pipe"] });
+    const acquired = await new Promise((resolve, reject) => {
+      child.once("error", reject);
+      child.stdout.once("data", () => resolve(true));
+      child.once("exit", () => resolve(false));
+    });
+    if (acquired) return async () => { child.stdin.end(); await new Promise((resolve) => child.once("close", resolve)); };
+    let held;
+    try { held = JSON.parse(readFileSync(file, "utf8")); } catch { await pause(); continue; }
+    const live = Number.isInteger(held.pid) && held.pid > 1 && held.boot === boot && alive(held.pid);
+    if (!live) { await pause(); continue; }
+    if (!restart) throw new Error(`a wave loop runs already: ${held.as} (pid ${held.pid}, boot ${held.boot}); restart: node tools/wave.mjs as=${as} restart=true`);
+    const identity = `${held.boot}:${held.pid}`;
+    if (identity !== signalled) {
+      try { process.kill(held.pid, "SIGTERM"); } catch (e) { if (e.code !== "ESRCH") throw e; }
+      signalled = identity;
+    }
+    await pause();
   }
-  writeFileSync(file, `${pid}\n`);
-  return () => { try { if (Number(readFileSync(file, "utf8").trim()) === pid) unlinkSync(file); } catch { /* gone already */ } };
+  return null;
+}
+
+/** Run the blocking bench hand in its own process group, so shutdown reaches its door and descendants. */
+export function interruptibleAnswer(votum, { cwd, signal, hand = BENCH_HAND }) {
+  if (signal.aborted) return Promise.reject(new Error("wave stopped"));
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [hand, JSON.stringify(votum)], { cwd, detached: true, stdio: ["ignore", "pipe", "inherit"] });
+    let out = "";
+    child.stdout.setEncoding("utf8"); child.stdout.on("data", (s) => { out += s; });
+    const stop = () => { try { process.kill(-child.pid, "SIGTERM"); } catch (e) { if (e.code !== "ESRCH") throw e; } };
+    signal.addEventListener("abort", stop, { once: true });
+    child.once("error", reject);
+    child.once("close", (code) => {
+      signal.removeEventListener("abort", stop);
+      if (signal.aborted) return reject(new Error("wave stopped"));
+      try { if (code !== 0) throw new Error(`bench hand exited ${code}`); resolve(JSON.parse(out)); } catch (e) { reject(e); }
+    });
+  });
 }
 
 const words = (list) => (list ?? "").match(/\[\[[^\]]*\]\]|\S+/g)?.map((t) => t.replace(/^\[\[|\]\]$/g, "")).filter(Boolean) ?? [];
@@ -339,20 +376,34 @@ if (process.argv[1] === SELF) {
   let fallback;
   try { if (url.status !== 0) throw new Error(`git remote get-url origin: ${url.stderr.trim()}`); fallback = addressOf(url.stdout, "develop"); } catch (e) { console.error(`wave: ${e.message}`); process.exit(2); }
   const lockFile = join(process.env.LAR_ROOT ? join(process.env.LAR_ROOT, "run") : tmpdir(), "wave.lock");
-  const release = takeLock(lockFile);
-  if (!release) { console.error(`wave: a wave loop runs already (the lock ${lockFile} names a live PID)`); process.exit(1); }
-  const { GitNalu } = await import(pathToFileURL(join(root, "packages/lararium-mesh/dist/git-nalu.js")).href);
-  const door = larCli({ recipe: opts.recipe });
-  const loop = makeLoop({ door, as: opts.as, root, GitNalu });
-  let stop = false;
-  process.on("SIGINT", () => { stop = true; });
-  process.on("SIGTERM", () => { stop = true; });
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  process.on("SIGINT", stop); process.on("SIGTERM", stop);
+  let release;
   try {
-    do {
-      await loop.tick(fallback);
-      if (opts.once) break;
-      const prefs = readPrefs(door, fallback);
-      await new Promise((r) => setTimeout(r, prefs.cadence * 1000));
-    } while (!stop);
-  } finally { release(); }
+    release = await takeLock(lockFile, { as: opts.as, restart: opts.restart, signal: controller.signal });
+    if (!release) process.exitCode = 0;
+    else {
+      const { GitNalu } = await import(pathToFileURL(join(root, "packages/lararium-mesh/dist/git-nalu.js")).href);
+      const door = larCli({ recipe: opts.recipe });
+      const answer = (votum, { cwd }) => interruptibleAnswer(votum, { cwd, signal: controller.signal });
+      const loop = makeLoop({ door, as: opts.as, root, GitNalu, answer });
+      while (!controller.signal.aborted) {
+        await loop.tick(fallback);
+        if (opts.once || controller.signal.aborted) break;
+        const prefs = readPrefs(door, fallback);
+        await new Promise((resolve) => {
+          const timer = setTimeout(done, prefs.cadence * 1000);
+          function done() { clearTimeout(timer); controller.signal.removeEventListener("abort", done); resolve(); }
+          controller.signal.addEventListener("abort", done, { once: true });
+          if (controller.signal.aborted) done();
+        });
+      }
+    }
+  } catch (e) {
+    if (!controller.signal.aborted) { console.error(`wave: ${e.message}`); process.exitCode = 1; }
+  } finally {
+    if (release) await release();
+    process.off("SIGINT", stop); process.off("SIGTERM", stop);
+  }
 }

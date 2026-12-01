@@ -1,7 +1,7 @@
 /**
  * THE SHORE'S CENSUS — what the disk projector has not settled, named by title before a stop.
  *
- *   C1  a carrier whose reconcile threw reads `failed`, and one the queue still owes after the bounded wait reads
+ *   C1  a carrier whose reconcile threw reads `failed`, and one the queue still owes when the caller cancels reads
  *       `pending`; each names its bag.                                     control: a projector that drained reads clean
  *   C2  a carrier that throws and then lands leaves the failed set: the latest reconcile counts.
  *   C3  the census rides the shore verb as its own act; a malformed cursor refuses by name.
@@ -9,7 +9,7 @@
  *       and a committed one read none, a mirror under the projections root (a face pool) reads none, and a checkout
  *       git cannot read lands in `untrackedUnread`, never clean.
  */
-import { describe, test, expect, afterEach } from "vitest";
+import { describe, test, expect, afterEach, vi } from "vitest";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -56,7 +56,11 @@ describe("the shore's census", () => {
       if (uri === HANGS) await held;
       return renders(uri);
     });
-    const census = await shoreCensus(projector, null, 200);
+    await vi.waitFor(() => expect(projector.unsettled().failed).toHaveLength(1));
+    const cancel = new AbortController();
+    const waiting = shoreCensus(projector, null, cancel.signal);
+    cancel.abort();
+    const census = await waiting;
     expect(census.drained).toBe(false);
     expect(census.carriers).toEqual([
       { state: "failed", uri: FAILS, bagId: BAG },
@@ -71,7 +75,7 @@ describe("the shore's census", () => {
 
   test("C1 CONTROL — a projector that drained reads clean", async () => {
     const projector = stand([OK], renders);
-    const census = await shoreCensus(projector, null, 2_000);
+    const census = await shoreCensus(projector);
     expect(census).toEqual({ carriers: [], carrierCount: 0, drained: true, next: null });
     await projector.stop();
   });
@@ -106,25 +110,25 @@ describe("the shore's census", () => {
     writeFileSync(join(root, "held-out.txt"), "ignored on purpose\n");
     git("add", ".gitignore"); git("commit", "-q", "-m", "lar:///probe.ignores.held-out/commit");
     await projector.idle();
-    const census = await shoreCensus(projector, null, 2_000);
+    const census = await shoreCensus(projector);
     const file = join(root, "ha.ka.ba", "probe", `census-lands${MEME_EXT}`);
     expect(census.untracked).toEqual([{ path: file, bagId: BAG }]);
     expect(census.untrackedUnread).toBeUndefined();
     expect(await answerShore(projector, { op: "census" })).toMatchObject({ ok: true, untracked: [{ path: file, bagId: BAG }] });
     git("add", "-A"); git("commit", "-q", "-m", "lar:///probe.keeps.the-carrier/commit");
-    expect((await shoreCensus(projector, null, 2_000)).untracked).toBeUndefined();
+    expect((await shoreCensus(projector)).untracked).toBeUndefined();
     await projector.stop();
     // A mirror under the projections root: the house commits its own pool, so nothing reads owed.
     const pool = stand([OK], renders, (at) => checkoutTracking(() => at));
     git("init", "-q");
     await pool.idle();
-    expect((await shoreCensus(pool, null, 2_000)).untracked).toBeUndefined();
+    expect((await shoreCensus(pool)).untracked).toBeUndefined();
     await pool.stop();
     // A checkout git cannot read never reads clean.
     const blind = stand([OK], renders, () => checkoutTracking(() => null, () => ({ code: 1, stdout: "", stderr: "spawnSync git ENOENT" })));
     git("init", "-q");
     await blind.idle();
-    const unread = await shoreCensus(blind, null, 2_000);
+    const unread = await shoreCensus(blind);
     expect(unread.untracked).toBeUndefined();
     expect(unread.untrackedUnread).toEqual([{ root: expect.stringContaining("lar-shore-census-"), why: expect.stringMatching(/git cannot run in this runtime/) }]);
     await blind.stop();

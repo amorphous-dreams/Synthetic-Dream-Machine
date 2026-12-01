@@ -287,8 +287,8 @@ export class LarDiskProjector {
   }
 
   /** The per-root reconcile (`reconcile.ts`). An instance method, so every internal call reaches an instance's own. */
-  protected reconcile(rootUri: string): Promise<void> {
-    return reconciling.reconcile(core(this), rootUri);
+  protected reconcile(rootUri: string, signal?: AbortSignal): Promise<void> {
+    return reconciling.reconcile(core(this), rootUri, signal);
   }
 
   /** Unlink a carrier the records dropped from each mirror whose bag holds it no more (`dropped.ts`). */
