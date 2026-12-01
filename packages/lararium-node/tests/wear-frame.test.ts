@@ -7,7 +7,8 @@ import { EventEmitter } from "node:events";
 import type { Socket } from "node:net";
 import { afterEach, describe, expect, test } from "vitest";
 import type { SlotSpec } from "@lararium/mesh/keyslot-door";
-import { custodyFrameHandler } from "../src/custody-frames.js";
+import { custodyFrameHandler, faceTurn as reexportedFaceTurn } from "../src/custody-frames.js";
+import { faceTurn } from "../src/face-turn.js";
 import { personaGroupDigest } from "../src/persona-group-file.js";
 import type { CustodyHolder } from "../src/custody-holder.js";
 import { mountedFaceOrdinal, setMountedFace, sovereignStands } from "../src/node-vessel-identity.js";
@@ -58,6 +59,8 @@ async function vessel(faceRoutes: readonly string[], refuseWearing?: number, ctl
 }
 
 describe("RED wear: the session's choice among the faces standing open, with no route", () => {
+  test("custody-frames re-exports the face turn", () => { expect(reexportedFaceTurn).toBe(faceTurn); });
+
   test("wear-recomposes-sovereign-with-no-ward-credential, and wear-sets-the-mount-before-the-recompose", async () => {
     const v = await vessel([FIXTURE_PASSPHRASE, SECOND]);
     await v.send({ op: "unlock", credentials: [...cred(FIXTURE_PASSPHRASE), ...cred(SECOND)], all: true });
