@@ -43,17 +43,19 @@ import { COMPACTION_DISPLAY, COMPACTION_WORD } from "../src/spirit-words.js";
 import { COMMANDS, doorTakes } from "../src/bin/lares.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
+import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { MemoryTiddlerStore, makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiRenderReactor } from "@lararium/tw5";
 import { bootTestWiki, skipNote, wikiSkip } from "../../lararium-tw5/tests/test-wiki.js";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import type { ParsedArgs } from "../src/parse-args.js";
 
-const URI = `${MEMORY_PREFIX}familiar/lares-alpha`;
+const LEGACY = `${MEMORY_PREFIX}familiar/lares-alpha`;
+const URI = "lar:///ha.ka.ba/shrine/spirit/lares-alpha";
 const SIDE = `${MEMORY_PREFIX}presence/lares-alpha`;
 const CARD_PREFIX = `${MEMORY_PREFIX}spirit-card/`;
 const CARD = `${CARD_PREFIX}lares-alpha`;
 const ALANA = `${MEMORY_PREFIX}alana/lares-alpha`;
-const ONE = "lar:///ha.ka.ba/shrine/spirit/lares-alpha";
+const ONE = URI;
 const MASK = `${MEMORY_PREFIX}mask-card/lares-alpha`;
 const sha = (text: string): string => createHash("sha256").update(text).digest("hex");
 /** A slot's digest as the door hands it back: the first 16 hex of the sha256 of its body. */
@@ -76,7 +78,7 @@ const slots = (over: Record<string, number> = {}, extra: readonly string[] = [])
 const framed = (slot: string, body: string) => `<<~ ahu slot=\`${slot}\`>>\n\n${body}\n\n<<~/ahu>>\n`;
 
 interface StageOpts {
-  kind?: "familiar" | "spirit" | "both" | "none"; slotBytes?: Record<string, number>; instances?: string; open?: string; patch?: string; put?: string;
+  kind?: "current" | "familiar" | "spirit" | "both" | "none"; slotBytes?: Record<string, number>; instances?: string; open?: string; patch?: string; put?: string;
   titles?: string[]; ledgerStands?: boolean; fields?: Record<string, string>; residue?: Record<string, Record<string, string>>;
   backlinks?: Record<string, string[]>; slotTexts?: Record<string, string>; rows?: Array<{ title: string; fields: Record<string, string> }>;
   /** Other familiars whose records stand, by pet name, each with its fields and its #/entry. */
@@ -110,9 +112,9 @@ interface StageOpts {
 
 /** A stage holding one familiar record (or two, or none); its slots hold these words, its fields these, every write answers by its verb. */
 function stage(opts: StageOpts = {}) {
-  const kind = opts.kind ?? "familiar";
-  const own = (title: unknown): boolean => kind === "both" ? [URI, `${MEMORY_PREFIX}spirit/lares-alpha`].includes(String(title))
-    : kind === "none" ? false : title === `${MEMORY_PREFIX}${kind}/lares-alpha`;
+  const kind = opts.kind ?? "current";
+  const own = (title: unknown): boolean => kind === "both" ? [LEGACY, `${MEMORY_PREFIX}spirit/lares-alpha`].includes(String(title))
+    : kind === "none" ? false : title === (kind === "current" ? URI : `${MEMORY_PREFIX}${kind}/lares-alpha`);
   const other = (title: unknown): string | null => {
     const t = String(title);
     const pet = t.startsWith(`${MEMORY_PREFIX}familiar/`) ? t.slice(`${MEMORY_PREFIX}familiar/`.length) : null;
@@ -120,6 +122,7 @@ function stage(opts: StageOpts = {}) {
   };
   const standing = (title: unknown): boolean => own(title) || other(title) !== null;
   let conflicts = opts.conflicts ?? 0;
+  const fields = { "spirit-id": ID, ...(opts.fields ?? {}) };
   let patchConflicts = opts.patchConflicts ?? 0;
   let ledgerRefuse = opts.ledgerRefuse ?? 0;
   // The card's live canonical hash: its fields render into the carrier's meta, so a field put on the card moves it, as a slot patch does.
@@ -161,7 +164,7 @@ function stage(opts: StageOpts = {}) {
       if (isSide(args["title"])) return { tiddler: opts.side ? { fields: { title: args["title"], ...opts.side }, hash: "sha256-side" } : null };
       const o = other(args["title"]);
       if (o !== null) return { tiddler: { fields: { title: args["title"], "spirit-id": "fedcba987654", ...(opts.others![o]!.fields ?? {}) }, hash: "sha256-other" } };
-      if (standing(args["title"])) return { tiddler: { fields: { title: args["title"], "spirit-id": ID, ...(opts.fields ?? {}) }, hash: "sha256-rec" } };
+      if (standing(args["title"])) return { tiddler: { fields: { title: args["title"], ...fields, ...(args["title"] === URI ? { type: CARRIER_TYPE } : {}) }, hash: "sha256-rec" } };
       if (String(args["title"]).startsWith("lar:///ha.ka.ba/shrine/spirit/")) return { tiddler: opts.stray ? { fields: { title: args["title"], ...opts.stray }, hash: "sha256-stray" } : null };
       return { tiddler: { fields: { title: args["title"], text: "first words\nmore", ...(opts.residue?.[String(args["title"])] ?? {}) }, textHash: "sha256-ab" } };
     }
@@ -193,7 +196,11 @@ function stage(opts: StageOpts = {}) {
       const ledger = String(args["title"]).startsWith(`${MEMORY_PREFIX}state/ashes-`);
       if (ledger && ledgerRefuse > 0) { ledgerRefuse--; return { decision: "refused" }; }
       if ((standing(args["title"]) || isSide(args["title"])) && args["fields"] !== undefined && conflicts > 0) { conflicts--; return { decision: "conflict" }; }
-      if (args["title"] === URI && (args["fields"] !== undefined || args["unset"] !== undefined)) rev++;
+      if (args["title"] === URI && (args["fields"] !== undefined || args["unset"] !== undefined)) {
+        Object.assign(fields, (args["fields"] ?? {}) as Record<string, string>);
+        for (const gone of (args["unset"] ?? []) as string[]) delete (fields as Record<string, string>)[gone];
+        rev++;
+      }
       if (ledger && typeof args["append"] === "string" && !opts.ledgerStands && args["create"] !== true) {
         return { refuse: `append-target-missing: no record "${String(args["title"])}" stands to append to; name \`create\` (\`--create\`) to land the words as a new record. Nothing moved.` };
       }
@@ -263,12 +270,12 @@ describe("the compaction's word stands in one place", () => {
 
 describe("the pet name resolves the record", () => {
   test("the one address reads first; with none standing, familiar/<pet> answers on the default recipe at skinny grain", async () => {
-    stage();
+    stage({ kind: "familiar" });
     const r = await run(argv(["om", "lares-alpha"]));
     expect(r.exit).toBe(0);
     expect(h.calls[0]).toEqual({ verb: "tiddler-get", args: { recipe: "default", title: ONE } });
-    expect(h.calls[1]).toEqual({ verb: "tiddler-get", args: { recipe: "default", title: URI, meme: true, grain: "skinny" } });
-    expect(data(r)["uri"]).toBe(URI);
+    expect(h.calls[1]).toEqual({ verb: "tiddler-get", args: { recipe: "default", title: LEGACY, meme: true, grain: "skinny" } });
+    expect(data(r)["uri"]).toBe(LEGACY);
   });
 
   test("spirit/<pet> answers where no familiar stands", async () => {
@@ -761,7 +768,7 @@ describe("the record resolves once, and a stable id keys its residue", () => {
     stage({ kind: "both" });
     const r = await run(argv(["hum", "lares-alpha"]));
     expect(error(r).code).toBe("spirit-ambiguous");
-    expect(error(r).message).toContain(`${URI} and ${MEMORY_PREFIX}spirit/lares-alpha`);
+    expect(error(r).message).toContain(`${LEGACY} and ${MEMORY_PREFIX}spirit/lares-alpha`);
   });
 
   test("a record with no spirit-id mints one once, from its address and base", async () => {
@@ -1805,10 +1812,10 @@ describe("one spirit record: a pet name answers at shrine/spirit/<pet>, holding 
     stage({ kind: "familiar" });
     const read = await run(argv(["om", "lares-alpha"]));
     expect(read.exit, JSON.stringify(read.printed)).toBe(0);
-    expect(data(read)["uri"]).toBe(URI);
+    expect(data(read)["uri"]).toBe(LEGACY);
     const write = await run(argv(["ah", "lares-alpha"], { slot: "#/open", add: "a new line" }));
     expect(error(write).code).toBe("spirit-shrine-move-required");
-    expect(h.calls.filter((c) => c.verb === "tiddler-put" && String(c.args["title"]).startsWith(URI))).toEqual([]);
+    expect(h.calls.filter((c) => c.verb === "tiddler-put" && String(c.args["title"]).startsWith(LEGACY))).toEqual([]);
   });
 
   test("the one record answers ahead of a legacy shrine and a legacy card under the same pet name", async () => {
@@ -1816,13 +1823,13 @@ describe("one spirit record: a pet name answers at shrine/spirit/<pet>, holding 
     const r = await run(argv(["om", "lares-alpha"]));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(data(r)["uri"]).toBe(ONE);
-    expect(h.calls.some((c) => c.verb === "tiddler-get" && c.args["title"] === URI)).toBe(false);
+    expect(h.calls.some((c) => c.verb === "tiddler-get" && c.args["title"] === LEGACY)).toBe(false);
   });
 
   test("the three kinds read through the one stack with no record moved: a shrine reads familiar, a card tasked, a mask card masked", async () => {
-    stage();
+    stage({ kind: "familiar" });
     const familiar = await run(argv(["om", "lares-alpha"]));
-    expect(data(familiar)).toMatchObject({ uri: URI, profiles: ["familiar"] });
+    expect(data(familiar)).toMatchObject({ uri: LEGACY, profiles: ["familiar"] });
     expect(stackOf(familiar)).toEqual([FACE]);
     stage({ kind: "none", card: { pet: "lares-alpha", lane: "read cold" } });
     const tasked = await run(argv(["om", "lares-alpha"]));
@@ -1896,13 +1903,14 @@ describe("one spirit record: a pet name answers at shrine/spirit/<pet>, holding 
     expect(String(puts(LEDGER).at(-1)!.args["append"])).toContain(`${FACE} 1`);
   });
 
-  test("a legacy shrine takes a cap on its own root, and the cap its address signs never unstrings", async () => {
+  test("a current shrine takes and unstrings a cap on its own root", async () => {
     stage({ ledgerStands: true });
     const r = await run(argv(["ah", "lares-alpha"], { slot: "#/has", add: "spirit.face.serves 1" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(puts(URI).at(-1)!.args).toMatchObject({ fields: { face: "1", tags: FACE } });
-    const seated = await run(argv(["hum", "lares-alpha"], { fold: "#/has", line: "1", expect: digest(FACE) }));
-    expect(error(seated).code).toBe("spirit-cap-seated");
+    const folded = await run(argv(["hum", "lares-alpha"], { fold: "#/has", line: "1", expect: digest(`${FACE} 1`) }));
+    expect(folded.exit, JSON.stringify(folded.printed)).toBe(0);
+    expect(puts(URI).at(-1)!.args).toMatchObject({ unset: ["face", "tags"] });
   });
 
   test("ah --new never lands over a plain record at the one address that names another pet", async () => {
