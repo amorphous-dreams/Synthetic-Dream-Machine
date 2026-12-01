@@ -13,7 +13,7 @@ tags          = ["mesh/alignment-plan", "mesh/dreamnet-architecture"]
 title         = "lar:///ha.ka.ba/lararium/mesh/genesis-doc"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/genesis-doc"
-source-sha256 = "sha256:9c0b37cb475fa9b82e0a1e64a33c6906b6b08c5c7553bbb523a8b33759fcd921"
+source-sha256 = "sha256:296a6729321228a1dafcfb319082ca467ca5c08949e4d079cb136e143b93ce7e"
 ```
 
 <<~ aka uri=`lar:///ha.ka.ba/lararium/mesh/dreamnet-architecture`>>
@@ -207,6 +207,6 @@ Worse for a shelter brief: an implementation hash ''mandates a monoculture'', an
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;EmrVVf2wAXFyQ9G1TZv1SiHTW8S91SZPX2G_OwMxBe4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;C-OTt0VZN4GgQ0yrZzxVRz7LS2BOGjeV3PigP7QUrsY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

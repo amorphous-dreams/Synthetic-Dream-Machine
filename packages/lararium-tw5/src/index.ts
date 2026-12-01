@@ -337,3 +337,4 @@ export { makeShareSetReactor, makeShareListReactor, readShareEntries } from "./s
 // The ONE spelling of a person's view-state set: the shared workbench's admit filter reads it (cabal-realm#/the-workbench).
 export { isPersonalTitle } from "./filters/lar-kind.js";
 export { HOUSE_FILTERS_FLOOR, HOUSE_FILTERS_TITLE, HOUSE_FUNCTION_STEM, HOUSE_OPERATOR_NAMES, HOUSE_SKIN_CURE, filtersText, filtersTextOfWiki, functionPragmasOf, houseNamesOf, houseWidgetOf, registeredHouseOperatorsOf } from "./house-filters.js";
+export { startKairosBridge } from "./kairos-bridge.js";
