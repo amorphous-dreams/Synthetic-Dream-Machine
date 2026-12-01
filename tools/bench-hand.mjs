@@ -28,7 +28,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { GENERATED } from "./lane-pick.mjs";
 
-const SELF = fileURLToPath(import.meta.url);
+export const SELF = fileURLToPath(import.meta.url);
 export const DOOR = fileURLToPath(new URL("./door.mjs", import.meta.url));
 export const USAGE = "usage: node tools/bench-hand.mjs '<votum json>'   (votum: { repo, branch, tier, heads })";
 
