@@ -59,6 +59,31 @@ export interface IntentView {
   readonly face: IntentReadInput["face"];
 }
 
+/** Read only answered engine blessings reachable from the charter, without imposing an order on forks. */
+export function readEngineBlessings(view: IntentView, records: readonly unknown[], group: string, charter: string): {
+  readonly engines: readonly string[]; readonly heads: readonly string[];
+} {
+  const answered = new Set(view.intents.filter((state) => state.verb === "engine-bless" && state.status === "answered").map((state) => state.cid));
+  const links: { cid: string; parent: string }[] = [];
+  for (const raw of records) {
+    const read = readIntentEntry(raw, { group, authorize: () => true });
+    if (!read.ok || !answered.has(read.cid)) continue;
+    const args = read.entry.body.args;
+    if (typeof args !== "object" || args === null || Array.isArray(args)) continue;
+    const { cid, parent } = args as Record<string, unknown>;
+    if (typeof cid === "string" && cid.length > 0 && typeof parent === "string" && parent.length > 0 && cid !== parent) links.push({ cid, parent });
+  }
+  const reachable = new Set<string>([charter]);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const link of links) if (reachable.has(link.parent) && !reachable.has(link.cid)) { reachable.add(link.cid); changed = true; }
+  }
+  const engines = [...reachable].filter((cid) => cid !== charter).sort();
+  const parents = new Set(links.filter((link) => reachable.has(link.parent) && reachable.has(link.cid)).map((link) => link.parent));
+  return { engines, heads: engines.filter((cid) => !parents.has(cid)) };
+}
+
 const field = (r: IntentRecord, key: string): unknown => r.entry.body[key];
 const str = (r: IntentRecord, key: string): string => field(r, key) as string;
 const rank = (atom: string, key: string): string => sha256HexBytesSync(utf8Bytes(atom + key));

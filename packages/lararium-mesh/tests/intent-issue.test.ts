@@ -3,7 +3,7 @@ import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "../src/ed255
 import { intentEntryCid, readIntentEntry, signIntentEntry } from "../src/intent-entry.js";
 import { intentId } from "../src/intent-entry.js";
 import { makeHandLineage } from "../src/hand-lineage.js";
-import { intentIdTakenBy, readIntentPlane } from "../src/intent-read.js";
+import { intentIdTakenBy, readEngineBlessings, readIntentPlane } from "../src/intent-read.js";
 import { buildAnswer, buildAsks, buildCancel, buildClaim, buildIntent, buildOutcome, buildRelease, buildSupersede, buildTakeover, IntentRefusal } from "../src/intent-issue.js";
 import { faceIntentVerbs, fixtureIntentVerbs, intentIdTakenAdvice, WARD_COSIGN_VERBS } from "../src/intent-verbs.js";
 import { cosignDigest } from "../src/ward-cosign.js";
@@ -11,6 +11,20 @@ import { cosignDigest } from "../src/ward-cosign.js";
 const signer = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
 
 describe("intent issue", () => {
+  test("engine lineage reads answered links from the charter, keeps forks, and ignores open or orphaned links", async () => {
+    const atom = await signer(1), verbs = faceIntentVerbs();
+    const face = { devices: [atom.key], rosterCids: [], admittedAt: new Map<string, string>(), lineage: makeHandLineage([{ epoch: 0, signers: [atom.key], threshold: 1 }])! };
+    const link = async (cid: string, parent: string, answered = true) => {
+      const call = await buildIntent({ group: "face", signer: atom, verb: "engine-bless", args: { cid, parent }, nonce: "", audience: { mode: "pinned", atom: atom.key }, verbs });
+      return answered ? [call, await buildOutcome({ group: "face", signer: atom, cause: intentId(call.body as never), result: { status: "done" } })] : [call];
+    };
+    const records = (await Promise.all([link("first", "charter"), link("second", "first"), link("fork", "first"), link("open", "second", false), link("orphan", "missing")])).flat().reverse();
+    const view = readIntentPlane({ group: "face", records, face, standing: () => "stands", verbs });
+    expect(readEngineBlessings(view, records, "face", "charter")).toEqual({ engines: ["first", "fork", "second"], heads: ["fork", "second"] });
+    expect(readEngineBlessings(view, records, "face", "other")).toEqual({ engines: [], heads: [] });
+    const unknown = readIntentPlane({ group: "face", records, face, standing: () => "unknown", verbs });
+    expect(readEngineBlessings(unknown, records, "face", "charter").engines).toEqual([]);
+  });
   test("RED: single effect refuses a broad audience; CONTROL: pinned issues; POSITIVE: receipt reads back", async () => {
     const atom = await signer(1), verbs = faceIntentVerbs();
     const base = { group: "face", signer: atom, verb: "face-join", args: { hand: 1 }, nonce: atom.key, verbs };
