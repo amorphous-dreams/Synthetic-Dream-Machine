@@ -22,7 +22,7 @@ uri-path          = "ha.ka.ba/lares/api/pono/rust-toolchain"
 
 ''The approved law'' (operator, 2026-11-30): a hearth's true name binds its founding inception record; the hearth signs blessed engine digests, each blessing naming its parent in a KERI-shaped moʻokūʻauhau, and `boundEpoch` marks deliberate breaks. An engine move within that lineage leaves the founding name whole.
 
-''Standing code until the next alpha re-found:'' `hearthTrueName` still holds the built TW5 core's SHA-256; the founding-bound name and blessed-engine lineage await `work/mookuauhau`. Read contrary implementation claims below as earlier model or measurement, not as the standing code.
+''Standing code:'' `hearthTrueName` already binds the seed-charter Nexus AID, the founding's own inception (the device edges never reach the engine); the engine gate stands as the genesis verify's one stored engine CID, and the blessed-engine lineage awaits `work/mookuauhau`. Read contrary implementation claims below as earlier model or measurement, not as the standing code.
 
 <<~/ahu>>
 
@@ -132,6 +132,6 @@ The testing-architecture ledger the toolchain's approval deferred — its scouti
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/two-integrities`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/orichalcum-capabilities`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;FOa_Yd4tOSHWdB9pIBetBnm-aKFP4Q5GY3XyI5JJHUc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;275ezMW7unViq7zmMHYkW4ul4yYlglWPAlCHAuLViGU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

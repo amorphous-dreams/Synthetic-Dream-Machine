@@ -38,7 +38,7 @@ across four axes and fixes how each RECOVERS — the axis Reading-B re-cuts.
 
 ''The approved law'' (operator, 2026-11-30): a hearth's true name binds its founding inception record; the hearth signs blessed engine digests, each blessing naming its parent in a KERI-shaped moʻokūʻauhau, and `boundEpoch` marks deliberate breaks. An engine move within that lineage leaves the founding name whole.
 
-''Standing code until the next alpha re-found:'' `hearthTrueName` still holds the built TW5 core's SHA-256; the founding-bound name and blessed-engine lineage await `work/mookuauhau`. Read contrary implementation claims below as earlier model or measurement, not as the standing code.
+''Standing code:'' `hearthTrueName` already binds the seed-charter Nexus AID, the founding's own inception (the device edges never reach the engine); the engine gate stands as the genesis verify's one stored engine CID, and the blessed-engine lineage awaits `work/mookuauhau`. Read contrary implementation claims below as earlier model or measurement, not as the standing code.
 
 <<~/ahu>>
 
@@ -703,6 +703,6 @@ Three walls hold this design, and each stays named:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;AWhMCAg-QlRB2HeUNU1pI8gad9pdTCvqkLtq03ybnk8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;OE4qlb5OXWmbOCmRQjc1jacLol-wl4vF9QBqRrN_rBQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

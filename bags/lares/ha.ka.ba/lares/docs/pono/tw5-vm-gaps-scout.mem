@@ -23,7 +23,7 @@ written           = "2026-10-16"
 
 ''The approved law'' (operator, 2026-11-30): a hearth's true name binds its founding inception record; the hearth signs blessed engine digests, each blessing naming its parent in a KERI-shaped moʻokūʻauhau, and `boundEpoch` marks deliberate breaks. An engine move within that lineage leaves the founding name whole.
 
-''Standing code until the next alpha re-found:'' `hearthTrueName` still holds the built TW5 core's SHA-256; the founding-bound name and blessed-engine lineage await `work/mookuauhau`. Read contrary implementation claims below as earlier model or measurement, not as the standing code.
+''Standing code:'' `hearthTrueName` already binds the seed-charter Nexus AID, the founding's own inception (the device edges never reach the engine); the engine gate stands as the genesis verify's one stored engine CID, and the blessed-engine lineage awaits `work/mookuauhau`. Read contrary implementation claims below as earlier model or measurement, not as the standing code.
 
 ''Engine road:'' `amorphous-dreams/TiddlyWiki5` carries the fork; SDM pins its submodule at `ea94ca840` until the re-found moves it. `lares library tend` keeps reading copies under `$LAR_ROOT/library/` and `lares rite tend` includes it; `bench-run` → `provision-worktree` supplies every bench.
 
@@ -273,6 +273,6 @@ These scratch files die with this container; the probes are described well enoug
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jiT-FyTkdbtJW2Zg9r0OigyFHC24xMASg8pb2_vNygc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;vMi_oV6RW8w59YNPaLLULBk8CdchusTrBOACKlST76k`>>
 
 <<^ code=`&#x0004;` to=`?`>>
