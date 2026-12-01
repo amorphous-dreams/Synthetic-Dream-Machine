@@ -11,7 +11,7 @@ source-file   = "packages/lararium-mesh/src/lar-uris.ts"
 title         = "lar:///ha.ka.ba/lararium/mesh/lar-uris"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/lar-uris"
-source-sha256 = "sha256:7c9a9cf9a45beabceadb0971c242bcfa477e76e4730ee8d969181a74aae6e518"
+source-sha256 = "sha256:ca10dbd4a51980f6b460c115f0c2efe8603df1321a8e1693531c3d2ab71b8291"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -64,6 +64,6 @@ machinery-written fields would admit anything the machinery could produce.
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/one-name-one-relation`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ew28603EbxzCxVgqcyIvWr_6lCrX80nixpKpjYDC7mM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fItgCqdL5WKTnhOEZFz6nw7Ohn4WvPeCguD21qA5VSA`>>
 
 <<^ code=`&#x0004;` to=`?`>>
