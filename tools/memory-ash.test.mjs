@@ -54,6 +54,7 @@ function wikiFixture() {
     profile: { title: "profile", text: "adopted profile" },
     invitation: { title: "invitation", landing: "event" },
     event: { title: "event", text: "landed spirit/ferry" },
+    "lar:///ha.ka.ba/kahua/memory/lane-head/ferry": { title: "lar:///ha.ka.ba/kahua/memory/lane-head/ferry", about: "spirit/ferry@" + "a".repeat(40), ancestry: "in-develop" },
   }, messages: [], deletes: [], offers: [], stops: [], decision: "burn", moveOnDelete: false }));
   writeFileSync(bin, `import { readFileSync, writeFileSync } from 'node:fs';
 import { recordHash } from ${JSON.stringify(join(ROOT, "packages/lararium-node/dist/src/memory-ash.js"))};
@@ -65,9 +66,11 @@ const save = () => writeFileSync(path, JSON.stringify(state));
 const out = data => { save(); console.log(JSON.stringify({ ok: true, data })); };
 if (verb === 'get' && p.title) {
   if (!state.records[p.title]) process.exit(3);
+  if (p.json !== 'true') { console.log('lane: prose header\\n\\nthe quiet pipe answers prose unless json=true'); process.exit(0); }
   out({ tiddler: { fields: state.records[p.title], hash: recordHash(state.records[p.title]) } });
 } else if (verb === 'get') {
-  if (p.filter.includes('lares.aftermath')) out({ titles: [JSON.stringify({ lane: 'ferry', request: ${JSON.stringify(request)}, profile: 'profile', profileDigest: 'profile-v1', rows: [{ title: ${JSON.stringify(candidate)}, version: state.records[${JSON.stringify(candidate)}] ? recordHash(state.records[${JSON.stringify(candidate)}]) : 'absent', digest: 'digest-v1', action: 'ash', decision: state.decision, reasons: ['test stop'], sources: [{ title: 'source', version: recordHash(state.records.source) }] }], offers: state.offers, stops: state.stops })] });
+  if (p.filter.includes('lares.aftermath')) out({ titles: [JSON.stringify({ lane: 'ferry', request: ${JSON.stringify(request)}, profile: 'profile', profileDigest: 'profile-v1', rows: [{ title: ${JSON.stringify(candidate)}, version: state.records[${JSON.stringify(candidate)}] ? 'wiki-shape-' + recordHash(state.records[${JSON.stringify(candidate)}]) : 'absent', digest: 'digest-v1', action: 'ash', decision: state.decision, reasons: ['test stop'], sources: [{ title: 'source', version: recordHash(state.records.source) }] }], offers: state.offers, stops: state.stops })] });
+  else if (p.filter.includes('lares.burn-gate')) out({ titles: [JSON.stringify({ ok: true })] });
   else if (p.filter.includes('lares.retain')) out({ titles: [...p.filter.matchAll(/\\[\\[([^\\]]+)\\]\\]/g)].map(m => 'REVIEW '+m[1]+' · fixture') });
   else { const prefix = /prefix\\[([^\\]]*)\\]/.exec(p.filter)?.[1]; out({ titles: Object.keys(state.records).filter(t => prefix && t.startsWith(prefix)) }); }
 } else if (verb === 'put') {
