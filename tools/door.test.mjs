@@ -394,6 +394,27 @@ test("generated attributes route real conflicts through the configured driver; s
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+test("RED LAW 4: the census reports each owed seam row and never refuses; the landing carries the count", () => {
+  const rows = ["CENSUS 2", "UNMAPPED packages/x/new.ts", "UNDECLARED vessel/y"];
+  const steps = [PLAN[0], PLAN[1], { name: "census", check: "census" }, PLAN[3]];
+  const repo = fakeRepo();
+  const { r, said } = run(repo, { land: true, planFn: () => steps, censusFn: () => ({ clean: false, rows, why: "" }) });
+  assert.equal(r.code, 0, said.join("\n"));
+  assert.ok(r.landed);
+  assert.ok(said.some((l) => l.includes("UNMAPPED packages/x/new.ts")), "each owed row is said aloud");
+  assert.match(r.line, /seams owed: 2/);
+});
+
+test("RED LAW 4: a census that cannot run reports its reason and still passes; a clean census says nothing owed", () => {
+  const steps = [PLAN[0], { name: "census", check: "census" }, PLAN[3]];
+  const dark = run(fakeRepo(), { planFn: () => steps, censusFn: () => ({ clean: false, rows: [], why: "the fold stands dark" }) });
+  assert.equal(dark.r.code, 0);
+  assert.ok(dark.said.some((l) => l.includes("the fold stands dark")));
+  const clean = run(fakeRepo(), { planFn: () => steps, censusFn: () => ({ clean: true, rows: ["CENSUS 0"], why: "" }) });
+  assert.equal(clean.r.code, 0);
+  assert.ok(!/seams owed/.test(clean.r.line));
+});
+
 test("RED the checkout re-seats after build and before build-writes commit; a refusal stops the gate", () => {
   const steps = [PLAN[0], PLAN[1], { name: "repo-tend", stop: true, check: "repo-tend" }, PLAN[3], PLAN[4]];
   const repo = fakeRepo({ answer: (words) => words.includes(" repo tend ") ? { status: 3 } : null });

@@ -184,6 +184,8 @@ export const REGEN = Object.freeze([
   // GENESIS FOLLOWS THE SKINS: the develop bake after the build's plugin pack, so develop's genesis never lags develop's skins; it
   // folds shared bytes alone (the KUPONO law), so unmoved skins bake byte for byte and commit-build carries nothing of it.
   { name: "genesis-bake", stop: true, cmd: "pnpm", args: ["--filter", "@lararium/node", "exec", "tsx", "scripts/build-genesis-island.ts"], cwd: "." },
+  // LAW 4: the census reports the seam rows a landing owes and never stops the gate (the table catches up in a later commit).
+  { name: "census", check: "census" },
   { name: "commit-build", stop: true, check: "commit" },
 ]);
 
