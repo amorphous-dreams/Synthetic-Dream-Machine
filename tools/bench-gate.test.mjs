@@ -87,10 +87,10 @@ test("RED verdictOf: one document over the revision and its tree, the gate's exi
 test("RED door plan: merge, build, the re-renders and commit-build each stop the gate, in that order, before witnesses-fast", () => {
   for (const tier of ["small", "whole"]) {
     const steps = plan({ tier, door: true, touched: [] });
-    const head = steps.slice(0, 10).map((s) => s.name);
-    assert.deepEqual(head, ["merge-develop", "build", "repo-tend", "cli-verbs", "heleuma-commit", "heleuma", "affordance-pack", "genesis-bake", "commit-build", tier === "small" ? "typecheck" : "witnesses-fast"], tier);
+    const head = steps.slice(0, 11).map((s) => s.name);
+    assert.deepEqual(head, ["merge-develop", "heleuma-precommit", "build", "repo-tend", "cli-verbs", "heleuma-commit", "heleuma", "affordance-pack", "genesis-bake", "commit-build", tier === "small" ? "typecheck" : "witnesses-fast"], tier);
     assert.equal(steps[0].check, "merge", "the door MERGES develop; the bench gate only checks it");
-    assert.ok(steps.slice(0, 9).every((s) => s.stop), `${tier}: a red prefix step must stop the gate`);
+    assert.ok(steps.slice(0, 10).every((s) => s.stop), `${tier}: a red prefix step must stop the gate`);
   }
   assert.throws(() => plan({ tier: "medium" }), /tier reads "medium"/);
 });
@@ -130,6 +130,17 @@ test("small tier runs touched Python tests and no untouched Python tests", () =>
   const file = "packages/lararium-sensorium/scripts/test_lares_mcp.py";
   const steps = plan({ tier: "small", changed: [file], python: "py" });
   assert.deepEqual(steps.find((s) => s.name === "pytest").args, ["-m", "pytest", "-q", file]);
+});
+
+test("landing commits the heleuma carriers before the host build, and again after it", () => {
+  for (const tier of ["small", "whole"]) {
+    const steps = plan({ tier, door: true });
+    const pre = steps.findIndex((s) => s.name === "heleuma-precommit");
+    assert.ok(pre > 0 && pre < steps.findIndex((s) => s.name === "build"), "build:heleuma:commit must lead build:host");
+    assert.deepEqual(steps[pre].args, ["--filter", "@lararium/tw5", "build:heleuma:commit"]);
+    assert.ok(steps[pre].stop);
+    assert.ok(steps.findIndex((s) => s.name === "heleuma-commit") > steps.findIndex((s) => s.name === "build"));
+  }
 });
 
 test("landing builds the host and both heleuma stages before packing and baking", () => {

@@ -215,6 +215,8 @@ export function plan({ tier = "whole", door = false, weights = readWeights(), to
   const steps = [
     ...(door ? [{ name: "merge-develop", stop: true, check: "merge" }] : verdict ? [] : [{ name: "merge-develop", stop: true, check: "develop" }]),
     ...(folds ? [{ name: "floor-owes", stop: true, check: "owes" }] : []),
+    // LAW 3: the heleuma carriers commit BEFORE the host build reads them (the second commit after the build stays, for what the build moves).
+    ...(door ? [{ name: "heleuma-precommit", stop: true, cmd: "pnpm", args: ["--filter", "@lararium/tw5", "build:heleuma:commit"], cwd: "." }] : []),
     { name: "build", stop: true, cmd: "pnpm", args: [door ? "build:host" : "build"], cwd: "." },
     ...(door ? [{ name: "repo-tend", stop: true, check: "repo-tend" }] : []),
     ...(door ? REGEN.map((s) => ({ ...s, ...(s.args ? { args: [...s.args] } : {}) })) : []),
