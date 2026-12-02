@@ -106,6 +106,12 @@ function pinsOp(_source: TW5FilterSource, operator: TW5FilterOperator, options: 
   return rows.map(([title]) => title);
 }
 
+/** A log or working record's prose answers to ghosts: a burn leaves one, so a pointer in such prose pins nothing (kapae#/ash-sense). */
+const proseGhostable = (read: PinRead, schema: Parameters<typeof kindOf>[2], index: Parameters<typeof kindOf>[3]) => (title: string): boolean => {
+  const kind = kindOf(title, read.fields(title), schema, index).kind;
+  return kind === "log" || kind === "working";
+};
+
 /**
  * THE RETAIN VERDICT: `[<candidates>lares.retain[<profile>]]` answers one row per input title, `RETAIN <title> · <reasons>` or
  * `REVIEW <title> · kind=<k> · owner=<o>`. REVIEW invites the decision ladder; no row here grants disposal.
@@ -116,7 +122,8 @@ function retainOp(source: TW5FilterSource, operator: TW5FilterOperator, options:
   const { schema, profile } = stageRead((title) => fieldsOf(options.wiki, title), operandAt(operator, 0));
   const read = pinRead(options.wiki, options.widget);
   if (profile.faults.length > 0) return retainRows(read, profile, schema, candidates, { pins: new Map(), gaps: [] }, new Map());
-  return retainRows(read, profile, schema, candidates, pinInventory(read, profile), kindIndex(profile, read.filter));
+  const index = kindIndex(profile, read.filter);
+  return retainRows(read, profile, schema, candidates, pinInventory(read, profile, proseGhostable(read, schema, index)), index);
 }
 
 /** One gate verdict over the same island's retain rows; the host only transports this result. */
@@ -145,8 +152,8 @@ function aftermathOp(source: TW5FilterSource, operator: TW5FilterOperator, optio
   if (operandAt(operator, 0) && operandAt(operator, 0) !== "preview") throw new Error("lares.aftermath: view must name preview");
   const { schema, profile } = stageRead(title => fieldsOf(options.wiki, title), operandAt(operator, 1));
   const read = pinRead(options.wiki, options.widget);
-  const inventory = profile.faults.length ? { pins: new Map<string, string>(), gaps: [] } : pinInventory(read, profile);
   const index = kindIndex(profile, read.filter);
+  const inventory = profile.faults.length ? { pins: new Map<string, string>(), gaps: [] } : pinInventory(read, profile, proseGhostable(read, schema, index));
   const out: string[] = [];
   source((_tiddler, title) => out.push(JSON.stringify(aftermathPreview({
     fields: read.fields, titles: read.titles,

@@ -49,4 +49,38 @@ describe("aftermath trigger", () => {
     h.stand("ok"); h.store.get(`${LANE_HEAD}ok`)!["about"] = "spirit/other@" + sha;
     expect(triggerPass(h.wiki)).toEqual({ "Bad_Lane": "waiting", ok: "waiting" });
   });
+
+  const ARRAY = [{ title: "lar:///ha.ka.ba/kahua/memory/seat/ferry/1", action: "ash", reason: "the seat stands revoked", sources: ["lar:///ha.ka.ba/kahua/memory/spirit/ferry-handback-182cefd80c10"] }];
+  const BACK = "lar:///ha.ka.ba/kahua/memory/spirit/ferry-handback-182cefd80c10";
+  const landed = (h: ReturnType<typeof house>, text: string, mirror: Record<string, string> = {}) => {
+    h.stand();
+    h.store.set(`${SEAT}ferry/1`, { title: `${SEAT}ferry/1`, status: "revoked", handback: BACK, ...mirror });
+    h.store.set(BACK, { title: BACK, text });
+  };
+  const REQUEST = "lar:///ha.ka.ba/kahua/memory/aftermath/ferry";
+  test("the hand-back's candidate array writes the lane's request when the trigger invites, once", () => {
+    const h = house(); landed(h, `Shas and tests.\n\nAftermath candidates:\n\n\`\`\`json\n${JSON.stringify(ARRAY, null, 1)}\n\`\`\`\n`);
+    expect(triggerPass(h.wiki)).toEqual({ ferry: "invited" });
+    expect(h.store.get(REQUEST)).toMatchObject({ lane: "ferry", "memory-kind": "working", text: JSON.stringify(ARRAY) });
+    const seen = JSON.stringify([...h.store]);
+    expect(triggerPass(h.wiki)).toEqual({ ferry: "standing" });
+    expect(JSON.stringify([...h.store])).toBe(seen);
+  });
+  test("a bare array, a versioned record pointer and a request already standing all hold", () => {
+    const h = house(); landed(h, `done ${JSON.stringify(ARRAY)} end`, { handback: `${BACK}@${"c".repeat(64)}` });
+    triggerPass(h.wiki);
+    expect(JSON.parse(h.store.get(REQUEST)!["text"]!)).toEqual(ARRAY);
+    const k = house(); landed(k, JSON.stringify(ARRAY));
+    k.store.set(REQUEST, { title: REQUEST, lane: "ferry", text: "[]-by-the-familiar" });
+    triggerPass(k.wiki);
+    expect(k.store.get(REQUEST)!["text"]).toBe("[]-by-the-familiar");
+  });
+  test("a hand-back with no array, or a malformed one, writes no request", () => {
+    const a = house(); landed(a, "no candidates here");
+    expect(triggerPass(a.wiki)).toEqual({ ferry: "invited" });
+    expect(a.store.has(REQUEST)).toBe(false);
+    const b = house(); landed(b, JSON.stringify([{ title: "x", action: "burn", reason: "r", sources: ["y"] }]));
+    triggerPass(b.wiki);
+    expect(b.store.has(REQUEST)).toBe(false);
+  });
 });
