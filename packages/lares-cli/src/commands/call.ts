@@ -32,6 +32,7 @@ import { stageBodyToCas } from "../cas-stage.js";
 import { landedFace } from "./meme-shared.js";
 import { actHostDoor } from "./act.js";
 import { summonedStream } from "../summoned-stream.js";
+import { findSeat, seatStamp, type SeatStamp } from "../seat-card.js";
 import { ArgsError, CALL_VERBS, splitCall, type CallLine, type ParsedArgs } from "../parse-args.js";
 import { cmdWatchLine } from "./watch-line.js";
 
@@ -53,10 +54,13 @@ export interface CallSources {
   readonly stdin: () => Promise<Buffer>;
   /** The stream a summons started this process under (`LARES_SUMMONED`); absent or null: none. A test seats its own. */
   readonly summoned?: () => string | null;
+  /** The seat the working directory's bench carries (`.lares/seat`), or nobody and why; absent: no walk. A test seats its own. */
+  readonly seat?: () => SeatStamp;
 }
 
 const LIVE_SOURCES: CallSources = {
   summoned: () => summonedStream(process.env),
+  seat: () => seatStamp(findSeat(process.cwd()), process.cwd()),
   read: (path) => readFileSync(path),
   stdin: async () => {
     const chunks: Buffer[] = [];
@@ -116,7 +120,7 @@ export async function crossHost(params: Readonly<Record<string, string>>, source
 }
 
 /** The one plan a call line sends: `call` with the verb words joined, or the stdin sigil whole. */
-export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOURCES): Promise<{ readonly plan: DoorPlan; readonly face: string | null }> {
+export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOURCES): Promise<{ readonly plan: DoorPlan; readonly face: string | null; readonly nobody?: string | null }> {
   const line = callLineOf(args);
   const { face, ...given } = line.params;
   if (line.words[0] === "-") {
@@ -130,13 +134,20 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
   if (verb === "") throw new DoorUsage("name a verb word, a skin spelling or an address before the params (e.g. `lares get title='Room 4'`)");
   // THE STREAM DEFAULTS FROM THE SUMMONS (comms-ux-enacts landing 17): a msg naming no stream, from a process a summons started,
   // writes as the summoned instance; a session no summons started meets the door's `stream-unnamed` with its cure.
-  const summoned = MSG_HEADS.has(verb) && given["stream"] === undefined ? sources.summoned?.() ?? null : null;
-  // THE SEAT'S LANE: a put or msg from a summoned process, naming no `work`, carries its pet as the lane its touch log keeps
-  // (an argument only; the engine appends the written title to `touch/<pet>` and the target gains no field).
-  const lane = (PUT_HEADS.has(verb) || MSG_HEADS.has(verb)) && given["work"] === undefined ? sources.summoned?.() ?? null : null;
+  // THE BENCH CARRIES THE SEAT (seat-by-intent): where no summons names the process, the card the working directory's bench
+  // carries stamps the stream and the lane; a put or msg outside any bench stamps as nobody, and the answer says so.
+  const writes = PUT_HEADS.has(verb) || MSG_HEADS.has(verb);
+  const bySummons = sources.summoned?.() ?? null;
+  const seat = writes && bySummons === null ? sources.seat?.() ?? null : null;
+  const seated = seat !== null && !("nobody" in seat) ? seat : null;
+  const summoned = MSG_HEADS.has(verb) && given["stream"] === undefined ? bySummons ?? seated?.stream ?? null : null;
+  // THE SEAT'S LANE: a put or msg from a summoned or seated process, naming no `work`, carries its pet as the lane its touch log
+  // keeps (an argument only; the engine appends the written title to `touch/<pet>` and the target gains no field).
+  const lane = writes && given["work"] === undefined ? bySummons ?? (seated === null ? null : `${seated.work}#`) : null;
   const laneSlug = lane === null ? null : lane.replace(/#.*$/, "");
   const named = { ...given, ...(summoned === null ? {} : { stream: summoned }), ...(laneSlug === null || laneSlug === "" ? {} : { work: laneSlug }) };
-  return { plan: { verb: "call", args: { verb, params: await crossHost(named, sources), surface: "cli" } }, face: face ?? null };
+  const nobody = seat !== null && "nobody" in seat ? seat.nobody : null;
+  return { plan: { verb: "call", args: { verb, params: await crossHost(named, sources), surface: "cli" } }, face: face ?? null, nobody };
 }
 
 /** The params a plan sent, by name. */
@@ -174,7 +185,8 @@ const titleWord = (title: string): string => (/[\s'"]/.test(title) ? `title='${t
 
 export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOURCES): Promise<number> {
   return guardDoor(given, "call", async () => {
-    const { plan, face } = await callPlan(given, sources);
+    const { plan, face, nobody } = await callPlan(given, sources);
+    if (nobody) console.error(`lares: ${nobody}`);
     // THE SESSION A CALL RIDES: `face=N` reaches the door's face reader as the session's face.
     const args: ParsedArgs = face === null ? given : { ...given, options: { ...given.options, face } };
     // THE LONG LINE (landing 16): a watch holds its calls in a loop, one has line per change (`commands/watch-line.ts`).

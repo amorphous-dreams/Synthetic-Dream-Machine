@@ -138,7 +138,7 @@ export interface FloorLine {
 }
 
 /** Read a parsed floor line: `run` takes everything after it as the command; `stop` names a key. Throws a usage line. */
-export function floorLineOf(positional: readonly string[], options: Readonly<Record<string, string>>, user = safeUser()): FloorLine {
+export function floorLineOf(positional: readonly string[], options: Readonly<Record<string, string>>, user = safeUser(), seatHolder: string | null = null): FloorLine {
   const step = positional[0] ?? "ledger";
   if (step !== "ledger" && step !== "run" && step !== "stop") throw new Error(`unknown step "${step}": name ledger, run or stop`);
   const budgetRaw = options["budget"];
@@ -151,7 +151,8 @@ export function floorLineOf(positional: readonly string[], options: Readonly<Rec
   if (step === "run" && command.length === 0) throw new Error("run names the command after a bare '--'");
   const key = options["key"] ?? "";
   if (step === "stop" && !key) throw new Error("stop names the held run's key=");
-  return { step, holder: options["holder"] ?? user, budgetGb, ref: options["ref"] ?? "", key, command };
+  // THE BENCH CARRIES THE SEAT: a run naming no holder holds as the seat its bench carries, else as the user.
+  return { step, holder: options["holder"] ?? seatHolder ?? user, budgetGb, ref: options["ref"] ?? "", key, command };
 }
 
 function safeUser(): string {
