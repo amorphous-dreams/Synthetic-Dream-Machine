@@ -70,17 +70,22 @@ export interface SeedFollowArgs {
   readonly ports: () => Promise<FloorPinPorts>;
   readonly log?: (line: string) => void;
   readonly follow?: typeof followSeedFloor;
+  /** The lines this follow has already said (a retry's reason rides once). */
+  said?: Set<string>;
 }
 
 /** What one follow attempt read: `followed` (the seed marked), `skipped` (nothing to follow), `retry` (ask again at the next mount). */
 export type SeedFollowState = "followed" | "skipped" | "retry";
 
-/** A refusal whose cure is the vessel opening (a locked state document): the next mount asks again. */
-const opensLater = (e: unknown): boolean => (e as { refusal?: unknown } | null)?.refusal === "floor-state-unread";
+/** A refusal whose cure is the boot itself standing further (a locked state document, a charter or genesis island the boot founds after its first mount): the next mount asks again. */
+const OPENS_LATER = new Set(["floor-state-unread", "floor-no-charter", "floor-no-genesis"]);
+const opensLater = (e: unknown): boolean => OPENS_LATER.has(String((e as { refusal?: unknown } | null)?.refusal));
 
 /** One follow of the image's seed: marks the seed once the decision ran, whatever it answered. Never throws. */
 export async function followImageSeed(args: SeedFollowArgs): Promise<SeedFollowState> {
-  const log = args.log ?? ((line: string) => console.info(line));
+  const say = args.log ?? ((line: string) => console.info(line));
+  // A seed that waits and asks again at each mount says its reason once, never once per mount.
+  const log = (line: string): void => { if (!(args.said ??= new Set()).has(line)) { args.said.add(line); say(line); } };
   const seed = seedFloorOf(args.genesisDir);
   if ("why" in seed) { log(`[seed follow] no seed to follow: ${seed.why}`); return "skipped"; }
   if (readSeedFollowed(args.storageDir) === seed.seedCid) return "skipped";

@@ -87,13 +87,30 @@ describe("the raise follows the image's seed with no hand", () => {
     expect(readSeedFollowed(h.storageDir)).not.toBeNull();
   });
 
-  test("CONTROL: a place in no charter marks nothing and asks no more this boot; a seed dir that names no floor follows nothing", async () => {
+  test("RED: a boot whose charter or genesis island stands later than its first mount asks again at the next mount, and one rite's boot follows the seed (no second raise)", async () => {
+    for (const refusal of ["floor-no-charter", "floor-no-genesis"]) {
+      const h = house();
+      let standing = false;
+      const r = rig(h);
+      const follower = seedFollower({ ...r.args, ports: async () => { if (!standing) throw new FloorRefused(refusal, "not yet"); return {} as FloorPinPorts; } });
+      await follower();
+      expect(readSeedFollowed(h.storageDir)).toBeNull();
+      expect(r.follows).toEqual([]);
+      standing = true;
+      await follower();
+      await follower();
+      expect(r.follows.length).toBe(1);
+      expect(readSeedFollowed(h.storageDir)).not.toBeNull();
+    }
+  });
+
+  test("CONTROL: a place in no charter says so once however many mounts ask; a seed dir that names no floor follows nothing", async () => {
     const h = house();
     const r = rig(h, () => { throw new FloorRefused("floor-no-charter", "no charter"); });
     const follower = seedFollower(r.args);
     await follower();
     await follower();
-    expect(r.asked()).toBe(1);
+    expect(r.lines.length).toBe(1);
     expect(readSeedFollowed(h.storageDir)).toBeNull();
     writeFileSync(join(h.genesisDir, "seed.json"), JSON.stringify({ tiddlers: {} }));
     const bare = rig(h);
