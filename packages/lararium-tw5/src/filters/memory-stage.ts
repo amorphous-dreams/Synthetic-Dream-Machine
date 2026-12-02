@@ -16,6 +16,7 @@ module-type: filteroperator
  *   [lares.pins[]]                             THE PIN INVENTORY: every title the live roots and outside pointers keep live
  *   [lares.pins[reasons|roots|outside|gaps]]   each pin's first reason · the direct roots · the outside targets · gaps + cures
  *   [<candidates>lares.retain[<profile>]]      one RETAIN (with every reason and cure) or REVIEW row per candidate
+ *   [lares.memory.witness[<profile>]]          the structural witness: FAULT · GAP · KIND · UNCLASSIFIED · FORK rows, each with its cure
  *
  * The second operand names a profile record; absent, the wiki's binding (`$:/config/lares/memory-stage/profile`) names it, and
  * an unbound wiki reads as one fault. A view the grammar does not name THROWS: an empty answer would read as a clean profile.
@@ -28,6 +29,8 @@ import type { TW5FilterOperator, TW5FilterSource, TW5Wiki, TW5WidgetInstance } f
 import { appointmentRows, faultRow, stageRead, stalePreviews } from "../memory-profile.js";
 import { kindIndex, kindOf } from "../memory-kinds.js";
 import { gapRows, pinInventory, retainRows, type PinRead } from "../memory-pins.js";
+import { witnessRows } from "../memory-witness.js";
+import { entryOf, headsOf, type StreamEntry } from "../stream-entries.js";
 
 type Fields = Readonly<Record<string, unknown>>;
 const fieldsOf = (wiki: TW5Wiki, title: string): Fields | undefined => (wiki.getTiddler(title) as { fields?: Fields } | undefined)?.fields;
@@ -115,4 +118,17 @@ function retainOp(source: TW5FilterSource, operator: TW5FilterOperator, options:
   return retainRows(read, profile, schema, candidates, pinInventory(read, profile), kindIndex(profile, read.filter));
 }
 
-export { profileOp as "lares.profile", kindOp as "lares.kind", pinsOp as "lares.pins", retainOp as "lares.retain" };
+/**
+ * THE STRUCTURAL WITNESS: `[lares.memory.witness[<profile>]]` answers one row per failure (FAULT, GAP, KIND, UNCLASSIFIED,
+ * FORK), each naming its cure; an empty answer reads as structurally whole, never as semantically complete.
+ */
+function witnessOp(_source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki; widget?: TW5WidgetInstance }): string[] {
+  const { schema, profile } = stageRead((title) => fieldsOf(options.wiki, title), operandAt(operator, 0));
+  const read = pinRead(options.wiki, options.widget);
+  if (profile.faults.length > 0) return witnessRows(read, profile, schema, null, new Map(), []);
+  const entries: StreamEntry[] = [];
+  options.wiki.each((tiddler, title) => { const entry = entryOf(title, tiddler.fields as Fields); if (entry !== null) entries.push(entry); });
+  return witnessRows(read, profile, schema, pinInventory(read, profile), kindIndex(profile, read.filter), headsOf(entries, entries));
+}
+
+export { profileOp as "lares.profile", kindOp as "lares.kind", pinsOp as "lares.pins", retainOp as "lares.retain", witnessOp as "lares.memory.witness" };

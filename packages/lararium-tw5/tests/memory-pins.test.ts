@@ -60,7 +60,7 @@ describe.skipIf(wikiSkip)(`the inventory and the verdict in a booted house wiki$
 
   test("RED 3: live roots, their reach and family slots stay pinned; a landed lane, an orphan and a stream's earlier entry do not", () => {
     const all = pins();
-    for (const title of [`${M}state/course`, `${M}work/lane-a`, `${M}work/lane-a#/plan`, `${M}misc/reached`, `${M}reference/x`, `${M}reference/x#/slot`, `${M}work/lane-b`, `${M}stream/skein-1-bbbbbbbb-second`]) {
+    for (const title of [`${M}state/course`, `${M}stream/skein-1`, `${M}work/lane-a`, `${M}work/lane-a#/plan`, `${M}misc/reached`, `${M}reference/x`, `${M}reference/x#/slot`, `${M}work/lane-b`, `${M}stream/skein-1-bbbbbbbb-second`]) {
       expect(all).toContain(title);
     }
     for (const title of [`${M}work/lane-done`, `${M}misc/orphan`, `${M}stream/skein-1-aaaaaaaa-first`, `${M}misc/from-memory`]) expect(all).not.toContain(title);
