@@ -285,27 +285,6 @@ export function ghostAnswer(title: string, ghost: Fields | undefined): string | 
 
 export type Gate = { readonly ok: true } | AshFault;
 
-/**
- * THE REACHABILITY GATE over the wiki's own verdict (`[<titles>lares.retain[]]`, the pin inventory and every eligibility term the
- * profile names): a RETAIN row refuses the burn and its reasons name what still reaches the title (a pin's root, a reader, a
- * hold, a citation); a title the verdict answered nothing for retains too. Only a REVIEW row per title lets the burn proceed.
- */
-export function burnGate(titles: readonly string[], rows: readonly string[]): Gate {
-  const verdict = new Map<string, string>();
-  for (const row of rows) {
-    const m = /^(RETAIN|REVIEW) (.+?) · (.*)$/.exec(row);
-    if (m) verdict.set(m[2]!, `${m[1]} ${m[3]}`);
-  }
-  const kept = titles.flatMap((title) => {
-    const v = verdict.get(title);
-    if (v === undefined) return [`${title} · no verdict`];
-    return v.startsWith("RETAIN ") ? [`${title} · ${v.slice(7)}`] : [];
-  });
-  if (kept.length === 0) return { ok: true };
-  return fault("burn-retained", `${kept.length} title(s) stay reached: ${kept.join(" | ")}`,
-    `lares get filter='${titles.slice(0, 1).map((t) => `[[${t}]]`).join(" ")} +[lares.retain[]]' (each reason names its cure; a pin reads through [lares.pins[reasons]])`);
-}
-
 /** The wiki a burn reads and writes: the engine's read, its filter, its put door and its splicing delete door. */
 export interface BurnWiki extends AshWiki {
   filter(expr: string): readonly string[] | Promise<readonly string[]>;
@@ -371,7 +350,18 @@ export async function burnWithAsh(opts: {
   }
   const gateNow = async (records: readonly AshRecord[]): Promise<Gate> => {
     if (!records.length) return { ok: true };
-    const gate = burnGate(records.map(r => r.title), await opts.wiki.filter(`${records.map(r => `[[${r.title}]]`).join(" ")} +[lares.retain[]]`));
+    const rows = await opts.wiki.filter(`${records.map(r => `[[${r.title}]]`).join(" ")} +[lares.burn-gate[]]`);
+    let gate: Gate;
+    try {
+      const value: unknown = rows.length === 1 ? JSON.parse(rows[0]!) : null;
+      if (!value || typeof value !== "object" || !("ok" in value)) throw new Error("invalid gate reply");
+      const reply = value as Record<string, unknown>;
+      if (reply.ok === true) gate = { ok: true };
+      else if (reply.ok === false && typeof reply.code === "string" && typeof reply.detail === "string" && typeof reply.cure === "string") gate = { ok: false, code: reply.code, detail: reply.detail, cure: reply.cure };
+      else throw new Error("invalid gate reply");
+    } catch {
+      return fault("burn-gate-unread", "the wiki returned no valid burn gate verdict", "inspect the wiki memory-stage module before burning");
+    }
     if (!gate.ok) return gate;
     for (const record of records) {
       const yes = await opts.authorize?.(record);
