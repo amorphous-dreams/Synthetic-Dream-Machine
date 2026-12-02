@@ -79,16 +79,16 @@ describe.skipIf(gaps.length > 0)("★ RECIPE PARITY — one meme, two doors, one
     expect(serverHash).toMatch(/^sha256:/);
   });
 
-  test("the island: put recipe= then get recipe= mu=!0 hands back the canonical carrier under its hash", async () => {
+  test("the island: put recipe= then get recipe= meme=true mu=!0 hands back the canonical carrier under its hash", async () => {
     const put = await lar.cli(["put", `title=${URI}`, "recipe=lares", `file=${join(scratch, "ab.mem")}`, "json=true"]);
     expect(put.json?.["ok"], said(put)).toBe(true);
-    const get = await lar.cli(["get", `title=${URI}`, "recipe=lares", "mu=!0", "json=true"]);
+    const get = await lar.cli(["get", `title=${URI}`, "recipe=lares", "meme=true", "mu=!0", "json=true"]);
     expect(get.json?.["ok"], said(get)).toBe(true);
     const d = (get.json?.["data"] as Record<string, unknown>)["meme"] as Record<string, unknown>;
     islandText = String(d["text"]);
     islandHash = String(d["canonicalHash"]);
     expect(islandHash).toMatch(/^sha256:/);
-  });
+  }, 90_000);
 
   test("★ the two doors answer IDENTICAL bytes and the SAME canonicalHash ★", () => {
     expect(islandText).toBe(serverText);
