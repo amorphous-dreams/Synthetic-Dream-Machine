@@ -911,7 +911,7 @@ async function closeReach(args: ParsedArgs, ctx: Ctx): Promise<number> {
 }
 
 async function ah(args: ParsedArgs, ctx: Ctx): Promise<number> {
-  if (args.flags["close"] === true) return await closeReach(args, ctx);
+  if (args.flags["close"] === true || args.options["close"] === "true") return await closeReach(args, ctx);
   const pet = petOf(args, "ah");
   if (args.flags["new"] === true) return await newShrine(args, pet);
   if (args.flags["offer"] === true) return await summon(args, ctx, pet);
