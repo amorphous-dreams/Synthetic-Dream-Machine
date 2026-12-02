@@ -17953,7 +17953,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.meme.sits"
     },
     "lar:///engine.memory.settles": {
-      "bcc": "ni:///sha-256;im30oWPVgN0WC7kEaHZpSovkVbTv-szvfuhL8jg-0UM",
+      "bcc": "ni:///sha-256;oqW8VYS2a3fG-Ba_1K6uxLd5UojI86GvBKw7UFbc-VI",
       "calls": {
         "cli": [
           "lares memory aftermath work=<lane> mu='_?'"
@@ -88406,7 +88406,7 @@
       ]
     }
   },
-  "hash": "sha256-471dec9226e1fb0655f5853647dffa757bbfa4564a3a63e45f9c58ab7231a7d3",
+  "hash": "sha256-964d0ceb1d72060342f9f8aeaa0e48f0b7b8d02f745992d44751a766bf9e3496",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",

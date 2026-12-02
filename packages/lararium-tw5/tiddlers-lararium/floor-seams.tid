@@ -330,7 +330,7 @@ MOVES intent-handle-social n chore-face* flow-read-face*
 MOVES intent-handle-social c commands/flow-run* commands/handle* commands/intent* handle-carriage*
 
 MOVES swarm-spirit-floor-queue n commands/swarm* discordian-*
-MOVES swarm-spirit-floor-queue t ddate-verb* macros/ddate* macros/spirit-unfold* widgets/action-oracle-cast* filters/security-class*
+MOVES swarm-spirit-floor-queue t ddate-verb* macros/ddate* macros/spirit-unfold* widgets/action-oracle-cast* filters/security-class* seat-wake* modules/seat-wake*
 MOVES swarm-spirit-floor-queue c commands/oracle-cmd* commands/ddate-cmd*
 
 MOVES canon-carriers m pack-provenance* rendered-derives* tw5-docs-name* resolver*
