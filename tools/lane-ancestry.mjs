@@ -5,7 +5,10 @@
  * sits inside develop). The VM module `memory-aftermath-trigger` reads the fact beside the seat's done marker and invites
  * the lane's review; this gate writes nothing else and decides nothing.
  *
- *   node tools/lane-ancestry.mjs [root=<checkout>] [develop=origin/develop]
+ *   node tools/lane-ancestry.mjs [root=<checkout>] [develop=origin/develop] [lanes=<slug,...>]
+ *
+ * `lanes=` names the lanes outright, for lanes seated by host scripts that carry no seat mirror: the gate then states each one's
+ * `lane-head` from git ancestry alone, and reads no seat mirror.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
@@ -49,7 +52,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [cmd, lead] = /\.(m?js)$/.test(bin) ? [process.execPath, [bin]] : [bin, []];
   const lares = (argv, input = "") => { const r = spawnSync(cmd, [...lead, ...argv], { input, encoding: "utf8" }); if (r.status !== 0) throw new Error(`lares ${argv[0]} refused: ${(r.stderr || r.stdout).trim().split("\n")[0]}`); return JSON.parse(r.stdout).data; };
   const wrote = ancestryGate({
-    lanes: () => [...new Set(lares(["get", `filter=[prefix[${SEAT_PREFIX}]]`]).titles.map((t) => t.slice(SEAT_PREFIX.length).split("/")[0]))].filter((l) => /^[a-z0-9][a-z0-9.-]{0,79}$/.test(l)),
+    lanes: () => opts.lanes ? opts.lanes.split(",").filter((l) => /^[a-z0-9][a-z0-9.-]{0,79}$/.test(l)) : [...new Set(lares(["get", `filter=[prefix[${SEAT_PREFIX}]]`]).titles.map((t) => t.slice(SEAT_PREFIX.length).split("/")[0]))].filter((l) => /^[a-z0-9][a-z0-9.-]{0,79}$/.test(l)),
     head: (lane) => { const r = git("rev-parse", "--verify", "--quiet", `origin/spirit/${lane}`); return r.status === 0 ? r.stdout.trim() : ""; },
     isAncestor: (sha) => git("merge-base", "--is-ancestor", sha, develop).status === 0,
     known: (title) => { try { return lares(["get", `title=${title}`]).tiddler?.fields; } catch { return undefined; } },
