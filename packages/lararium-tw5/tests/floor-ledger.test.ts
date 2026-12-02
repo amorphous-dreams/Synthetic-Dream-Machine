@@ -109,7 +109,7 @@ describe("the startup module's hearer", () => {
 
   test("a change to an ask judges it; a change elsewhere moves nothing; the readmit counter wakes the waiters", () => {
     const tw = fakeTw5();
-    standFloor(tw);
+    standFloor(tw, () => true);
     tw.addTiddler({ ...ask("1-1", { "c-free": String(42 * G) }) });
     tw.fire([`${ASK_PREFIX}1-1`, "$:/StoryList"]);
     expect(tw.store.get(`${HOLD_PREFIX}1-1`)).toBeDefined();

@@ -1,8 +1,8 @@
-// battery-legs.test — the leg table, the choice of legs, the per-leg report and the lock, through injected runners and a
-// lock that cannot open; no real suite runs here.
+// battery-legs.test — the leg table, the choice of legs, the per-leg report and the floor's re-entry, through injected runners and a
+// floor that refuses; no real suite runs here.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -51,24 +51,28 @@ test("non-vitest legs use a per-run temporary root while vitest workers mint the
   for (const name of ["mesh", "node", "cli"]) assert.equal(legEnv(source, root, name).LAR_ROOT, undefined, name);
 });
 
-test("an unknown leg exits 2 by name before the lock or any leg", () => {
+test("an unknown leg exits 2 by name before the floor or any leg", () => {
   const d = dir();
-  const r = spawnSync(process.execPath, [TOOL, "--legs", "build,nope", "--out", d], { encoding: "utf8", env: { ...process.env, LARES_BATTERY_LOCK: join(d, "no-such-dir", "lock") } });
+  const r = spawnSync(process.execPath, [TOOL, "--legs", "build,nope", "--out", d], { encoding: "utf8" });
   assert.equal(r.status, 2);
   assert.match(r.stderr, /unknown leg: nope/);
 });
 
-test("the legs run only under the battery lock: an unopenable lock exits 64 and no leg runs", () => {
+test("outside a held run the legs re-enter through lares floor run, which passes its exit through: a refusing floor runs no leg", () => {
   const d = dir();
-  const r = spawnSync(process.execPath, [TOOL, "--legs", "bcc", "--out", d], { encoding: "utf8", env: { ...process.env, LARES_BATTERY_LOCK: join(d, "no-such-dir", "lock"), LARES_BATTERY_LEGS_HELD: "" } });
+  const stub = join(d, "lares-stub.mjs");
+  writeFileSync(stub, `import { writeFileSync } from "node:fs"; writeFileSync(${JSON.stringify(join(d, "argv.json"))}, JSON.stringify(process.argv.slice(2))); process.exit(64);\n`);
+  const r = spawnSync(process.execPath, [TOOL, "--legs", "bcc", "--out", d], { encoding: "utf8", env: { ...process.env, LARES_BIN: stub, LARES_FLOOR_KEY: "" } });
   assert.equal(r.status, 64);
-  assert.match(r.stderr, /REFUSED/);
-  assert.ok(!existsSync(join(d, "bcc.out")), "a leg ran unlocked");
+  const argv = JSON.parse(readFileSync(join(d, "argv.json"), "utf8"));
+  assert.deepEqual(argv.slice(0, 4), ["floor", "run", "holder=battery-legs", "--"]);
+  assert.deepEqual(argv.slice(5), [TOOL, "--legs", "bcc", "--out", d]);
+  assert.ok(!existsSync(join(d, "bcc.out")), "a leg ran unpaced");
 });
 
-test("--list prints each leg and its command, with no lock", () => {
+test("--list prints each leg and its command, with no floor", () => {
   const d = dir();
-  const r = spawnSync(process.execPath, [TOOL, "--list"], { encoding: "utf8", env: { ...process.env, LARES_BATTERY_LOCK: join(d, "no-such-dir", "lock") } });
+  const r = spawnSync(process.execPath, [TOOL, "--list"], { encoding: "utf8" });
   assert.equal(r.status, 0);
   assert.match(r.stdout, /^build\tbash -c pnpm -r build && node tools\/stamp-build\.mjs \.$/m);
   assert.match(r.stdout, /^genesis\tbash tools\/genesis-parity-witness\.sh$/m);

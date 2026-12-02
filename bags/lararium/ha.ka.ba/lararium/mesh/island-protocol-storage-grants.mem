@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-storage-grants"
 role          = "code-meme: names the island's storage config and the grants a vessel hands it"
 source-file   = "packages/lararium-mesh/src/island-protocol/storage-grants.ts"
-source-sha256 = "sha256:1e07fae8ff20b99fe813885c48477f938666438d83216f3ce3f45ba97a895f0e"
+source-sha256 = "sha256:97d346e88706b9f69ede0dd456a26afb49d46707f464e263bb6a533d834f01c4"
 title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-storage-grants"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-storage-grants"
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-storage-grants"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;w0PLg_B2wIffLWNUvDcxf5dizDnWMp9qJ-u9C8mJB2I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4g0mSaoB2xe9m-Xl0muE5t3z-JEkEMz6HBnYm8BIzmE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

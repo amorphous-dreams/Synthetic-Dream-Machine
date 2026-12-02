@@ -106,6 +106,11 @@ export interface VesselResidencyConfig {
    * teaches the pool nothing. A consult that throws refuses too. Absent, no document reads as private here.
    */
   wikiDocRefused?: (wikiUrl: string) => string | null;
+  /**
+   * THE WORK FLOOR'S JUDGE (`IslandGrants.floorJudge`): the wiki slugs whose island this vessel grants the floor's judgment.
+   * The node vessel names its herm; a browser vessel names none, so a browser view open on herm never judges. Absent: none.
+   */
+  floorJudgeSlugs?: readonly string[];
 }
 
 /** The now-live pieces `wireToPool` composes over — supplied inside the vessel's makePool, once
@@ -212,6 +217,7 @@ export function makeVesselResidency(
         ...(libraryBags ? { libraryBags } : {}),
         ...(pluginOfferings ? { pluginOfferings } : {}),
         ...(pluginOfferingsFault !== undefined ? { pluginOfferingsFault } : {}),
+        ...(config.floorJudgeSlugs?.includes(slug) ? { floorJudge: true as const } : {}),
       });
       return { ok: true, spec };
     };

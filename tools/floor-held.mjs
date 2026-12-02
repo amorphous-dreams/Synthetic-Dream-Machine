@@ -6,10 +6,15 @@
  * inside only where the key names a live ancestor with the same start tick, so a marker a stray child inherits past its gate,
  * or one a caller forges, never admits. The tools enter the floor through `floorRunArgv`, one spelling for every caller.
  *
+ * THE TOOL WALL (it stood beside the battery's lock files until the battery burned): a heavy tool calls
+ * `enterFloor` first; inside a held run it runs at once, and outside one it re-enters itself through `lares floor run`, so
+ * it never churns the disk unpaced. The wall stands against accident and habit, never against a hostile process.
+ *
  *   node tools/floor-held.mjs     prints the held run's key and exits 0 inside a `lares floor run`; exits 1 outside
  */
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const FLOOR_KEY_ENV = "LARES_FLOOR_KEY";
@@ -49,6 +54,18 @@ export function laresBin(env = process.env) {
 /** The argv (after node) that asks the floor for a run: `lares floor run holder=… [ref=…] [budget=…] -- <command…>`. */
 export function floorRunArgv({ holder, ref = "", budgetGb = 0, command }, bin = laresBin()) {
   return [bin, "floor", "run", `holder=${holder}`, ...(ref ? [`ref=${ref}`] : []), ...(budgetGb ? [`budget=${budgetGb}`] : []), "--", ...command];
+}
+
+export const HERE = dirname(fileURLToPath(import.meta.url));
+
+/** Run the heavy tool `tool` (a file beside this one) under the floor: answers true inside a held run, and outside one
+ *  re-enters it through `lares floor run holder=<tool's name>`, keeping its cwd, arguments and exit status. */
+export function enterFloor(tool, argv = [], { env = process.env, held = () => floorHeld({ env }), run = spawnSync, exit = (code) => process.exit(code) } = {}) {
+  if (held()) return true;
+  const command = [process.execPath, join(HERE, tool), ...argv];
+  const result = run(process.execPath, floorRunArgv({ holder: basename(tool).replace(/\.m?js$/, ""), command }, laresBin(env)), { cwd: process.cwd(), env, stdio: "inherit" });
+  if (result.error) console.error(`floor: cannot enter (${result.error.message})`);
+  return exit(result.status ?? (result.signal ? 128 : 1));
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

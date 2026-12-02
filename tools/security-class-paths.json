@@ -10,7 +10,7 @@
     "tools/ci-ignored-paths.mjs",
     "tools/held-out-cells.mjs",
     "tools/evergreen-boundary.mjs",
-    "tools/battery.sh",
+    "tools/floor-held.mjs",
     "tools/provision-worktree.mjs",
     ".github/**",
     "pnpm-lock.yaml",

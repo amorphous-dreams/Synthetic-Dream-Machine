@@ -132,6 +132,8 @@ export interface PrimaryMountInputs {
    *  (never derived here): the resolver refuses ONLY this wiki's plugin resolution by name, while
    *  everything else this mount carries — library bags, the grain swap, `lares get title=… meme=true` — stays unaffected. */
   pluginOfferingsFault?: string;
+  /** THE WORK FLOOR'S JUDGE: the vessel asks this island to judge the floor ledger (`IslandGrants.floorJudge`). Absent: no grant. */
+  floorJudge?: true;
 }
 
 /** The recipe record a wiki stands on: the vessel's own composition (catalog) shadowing a system
@@ -196,6 +198,7 @@ export async function buildWikiMountSpec(
     ...(workingUrl      ? { workingUrl  } : {}),
     // A face that holds no writer's seat in the wiki's workbench writes its own `personal` slot (cabal-realm#/the-workbench).
     ...(writeSlot       ? { writeSlot   } : {}),
+    ...(inputs.floorJudge ? { floorJudge: true as const } : {}),
   };
   // Designate the wiki's OWN canon (@{slug}) for disk projection alongside the
   // primaries. The pool's self-canon grant authorizes a minted user wiki to

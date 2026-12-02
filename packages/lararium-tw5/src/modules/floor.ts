@@ -15,9 +15,10 @@ module-type: startup
  *
  * PLACEMENT (operator, 2026-12-02): the house runs TW5 as causal-island VMs over a CRDT virtual server, never as TW5's
  * node or browser platform, so this module reads no `$tw.node` / `$tw.browser` and the Background Action carries no
- * `platforms` field. The ledger's records live in the herm wiki, so the judgment runs where those records stand: an island
- * that holds no `lar:///ha.ka.ba/herm/floor/` record hears no change to judge. Declaring the daemon island alone, by
- * island and capability through the vessel's cap layer, stays an open landing (work record, "Correction").
+ * `platforms` field. The ledger's records live in the herm wiki, and every island mounting herm hears them, so the module
+ * judges only where the vessel granted the judge role (familiar's ruling, 2026-12-02): the vessel's own herm island alone
+ * carries `floorJudge` in its manifest, and `hasFloorJudge` (`../floor-judge-cap.ts`) lends it here as `$tw.lares.floorJudge`.
+ * A browser view open on herm holds no grant and judges nothing.
  */
 import { floorPass, readmit, FLOOR_ROOT, type Fields, type LedgerWiki } from "../floor-ledger.js";
 import type { LaresTw5Extension } from "../types/lares-globals.js";
@@ -55,13 +56,14 @@ export function ledgerWikiOf(wiki: FloorTw5Wiki): LedgerWiki {
   };
 }
 
-/** Stand the floor on one wiki: every change to the ledger (or the readmit counter) runs one pass. Answers the hearer. */
-export function standFloor(wiki: FloorTw5Wiki): (changes: Record<string, unknown>) => void {
+/** Stand the floor on one wiki: every change to the ledger (or the readmit counter) runs one pass while `judges()` answers
+ *  true. Answers the hearer. */
+export function standFloor(wiki: FloorTw5Wiki, judges: () => boolean): (changes: Record<string, unknown>) => void {
   const ledger = ledgerWikiOf(wiki);
   let busy = false;
   const hear = (changes: Record<string, unknown>): void => {
     // The ledger's own writes raise a change of their own; the next tick hears them, never this pass.
-    if (busy) return;
+    if (busy || !judges()) return;
     const titles = Object.keys(changes);
     const floor = titles.filter((t) => t.startsWith(`${FLOOR_ROOT}/`));
     const nudged = titles.includes(READMIT_STATE);
@@ -82,5 +84,6 @@ export const synchronous = true;
 
 export function startup(): void {
   if (!$tw?.wiki) return;
-  standFloor($tw.wiki as unknown as FloorTw5Wiki);
+  const tw = $tw;
+  standFloor(tw.wiki as unknown as FloorTw5Wiki, () => tw.lares?.floorJudge === true);
 }

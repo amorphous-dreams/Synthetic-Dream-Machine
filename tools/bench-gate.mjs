@@ -2,8 +2,8 @@
 /**
  * bench-gate — the cheap, deterministic laws that read the SUM of lanes, run on the lane with develop merged in
  * (ruling/2026-11-25-branches-not-prs). Since mandate/floor-gate-1 it runs on the floor only, inside the wave's door: a tasked
- * spirit pushes its branch and joins a wave, and the door runs `node tools/bench-run.mjs -- node tools/bench-gate.mjs` once per wave
- * (outside the floor lock the gate refuses with exit 64; `--list` reads and runs anywhere).
+ * spirit pushes its branch and joins a wave, and the door runs `lares floor run -- node tools/bench-gate.mjs` once per wave
+ * (outside a held run the gate re-enters the floor; `--list` reads and runs anywhere).
  *
  *   node tools/bench-gate.mjs [--list] [--base <ref>]
  *   node tools/bench-gate.mjs --verdict <file>                           (the keeper's local witness; below)
@@ -51,7 +51,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { enterFloor } from "./bench-lock.mjs";
+import { enterFloor } from "./floor-held.mjs";
 import { lines as owesLines, owes as floorOwes } from "./floor-owes.mjs";
 import { PACKAGES, SWIFT_SECONDS, isE2e, readWeights } from "./unit-weights.mjs";
 
@@ -335,7 +335,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   const verdictFile = flag("--verdict");
   if (verdictFile) {
-    // THE FLOOR first: the keeper's witness builds and tests like any gate run, so it too runs inside the one floor lock.
+    // THE FLOOR first: the keeper's witness builds and tests like any gate run, so it too runs on the work floor (`lares floor run`).
     enterFloor("bench-gate.mjs", args);
     // THE TREE IS THE SUM: no merge-develop, no fetch; a dirty tracked tree names no revision, so it refuses before any step.
     if (args.includes("--base") || args.includes("--list")) { console.error("bench-gate: --verdict runs over the checkout's own revision; it takes no --base or --list"); process.exit(2); }
@@ -360,8 +360,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const s of steps) console.log(s.check === "owes" ? `${s.name}: via ${owed.via}, ${owed.refuse.length} refused` : s.check ? `${s.name}: HEAD holds ${base}` : `${s.name}: ${s.cmd} ${s.args.length > 8 ? `${s.args.slice(0, 4).join(" ")} … (${s.args.length - 4} more)` : s.args.join(" ")} (in ${s.cwd})`);
     process.exit(0);
   }
-  // THE FLOOR (mandate/floor-gate-1): the gate builds and tests, so it runs only inside the one floor lock; the familiar runs
-  // it through `node tools/bench-run.mjs -- node tools/bench-gate.mjs`, and a tasked spirit hands that line back.
+  // THE FLOOR (mandate/floor-gate-1): the gate builds and tests, so it runs only on the work floor; the familiar runs
+  // it through `lares floor run -- node tools/bench-gate.mjs`, and a tasked spirit hands that line back.
   enterFloor("bench-gate.mjs", args);
   const head = git(["rev-parse", "--short", "HEAD"]).stdout.trim();
   const r = runGate(steps, (s) => (s.check === "owes" ? checkOwes(owed) : s.check ? checkDevelop(base) : exec(s)), console.log, { head, base: git(["rev-parse", "--short", base]).stdout.trim(), owes: owed.digest.slice(0, 16) });
