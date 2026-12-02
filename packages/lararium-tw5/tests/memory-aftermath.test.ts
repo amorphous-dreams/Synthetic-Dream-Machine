@@ -96,6 +96,19 @@ describe("scoped Aftermath ladder", () => {
     expect(f.preview().rows[0]!.decision).toBe("burn");
     expect(f.preview({ ...base, values: { ...base.values, "human-reviewer": "" } }).rows[0]!.decision).toBe("review");
   });
+  test("embedded hand-backs and foreign stream entries require the human", () => {
+    for (const [candidate, fields] of [
+      [root + "work/ferry", { text: "! Work\n!!! Hand-back (ferry#1)\n* Whole report", "memory-kind": "working" }],
+      [root + "stream/operator-1-12345678-note", { stream: "operator#1", note: "instruction", about: `spirit/ferry@${"a".repeat(40)}`, text: "operator words" }],
+    ] as const) {
+      const f = fixture("ash", false);
+      f.store.set(candidate, { title: candidate, ...fields });
+      f.store.get(request)!.text = JSON.stringify([{ title: candidate, action: "ash", sources: [copy], reason: "review" }]);
+      const digest = f.preview().rows[0]!.digest;
+      f.store.set(`${request}/yes/foreign`, { candidate, "candidate-digest": digest, action: "ash", by: "familiar", reason: "read" });
+      expect(f.preview().rows[0]!.reasons.join(" ")).toContain("named human yes required: mara");
+    }
+  });
   test("a profile cannot strip built-in protection, including canonical old hand-backs", () => {
     for (const kind of ["hand-back", "ruling", "story", "player", "referee"]) {
       const f = fixture("ash", false);
