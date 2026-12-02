@@ -29,8 +29,7 @@
  *                to= its owner, about=<branch>@<sha>; a crest or raise verdict lands as a thought on the runner's stream.
  *   THE RAISE    one kūkulu per crest, from the open house (HandOffWhileLit: no stop before it): `lares rite kukulu` on the
  *                host with LAR_ROOT unset. Then THE NAP READ ("did the spirit nap?", TheSpiritNaps): the bare `lares` answers,
- *                and the vessel's container reads calm (CPU under LARES_NAP_CPU percent, 5 by default; memory drifting under 5%)
- *                over NAP_CALM samples in a row within NAP_ROUNDS reads; the pace between reads spaces them and never decides.
+ *                and the raised vessel's own readiness face answers ready at its current container boot. CPU and memory annotate only.
  *                A nap that holds writes the raised revision to last-good. A nap that fails throws the alert and rolls nothing back
  *                (`lares rite kukulu rollback=<last-good>`, or `rollback=true`, the image that ran before, where none rests) and
  *                the raise reads failed: its verdict entry, `raise-failed … ALERT`, names the nap's fault and the restand.
@@ -48,9 +47,6 @@ export const USAGE = "usage: node tools/wave.mjs [as=<pet>#<n>] [root=<checkout>
 const STREAM_PREFIX = "lar:///ha.ka.ba/kahua/memory/stream/";
 export const PREF = "$:/config/lares/wave/";
 export const DEFAULTS = Object.freeze({ cadence: 60, crestK: 3, raiseWindow: "", hold: false });
-export const NAP_CALM = 5;
-export const NAP_ROUNDS = 12;
-export const NAP_PACE_MS = 10_000;
 
 /** `host/owner/repo` from a git remote url: ssh `git@host:owner/repo.git`, `ssh://git@host[:port]/owner/repo`, `https://host/owner/repo(.git)`, a self-hosted host alike. */
 export function repoPath(url) {
@@ -217,37 +213,29 @@ export function parseStat(line) {
   return { cpu: Number(m[1]), mem: Number(m[2]) * unit };
 }
 
-/** THE NAP, pure over the readings: the last `calm` readings each under `cpuMax` percent, their memory within `drift` of the
- *  first of them. Answers `{ ok, why }`. */
-export function napVerdict(readings, { calm = NAP_CALM, cpuMax = 5, drift = 0.05 } = {}) {
-  if (readings.length < calm) return { ok: false, why: `${readings.length} reading(s), fewer than ${calm}` };
-  const tail = readings.slice(-calm);
-  const hot = tail.find((r) => r.cpu >= cpuMax);
-  if (hot) return { ok: false, why: `CPU reads ${hot.cpu}% (the nap wants under ${cpuMax}%)` };
-  const base = tail[0].mem || 1;
-  const climb = Math.max(...tail.map((r) => Math.abs(r.mem - tail[0].mem))) / base;
-  if (climb >= drift) return { ok: false, why: `memory drifts ${(climb * 100).toFixed(1)}% across the calm readings` };
-  return { ok: true, why: `${calm} calm readings in a row` };
-}
-
-/** The real nap read: the bare `lares` answers, then the vessel's container reads calm in NAP_CALM readings in a row within
- *  NAP_ROUNDS reads. `sh` and `sleep` ride injected (tests). */
-export async function readNap({ sh = realSh, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), env = process.env, rounds = NAP_ROUNDS, paceMs = NAP_PACE_MS } = {}) {
-  const cpuMax = Number(env.LARES_NAP_CPU) > 0 ? Number(env.LARES_NAP_CPU) : 5;
+/** Read the raised container's own health face, bound to its image revision and current container start.
+ * The kūkulu already waits on readiness and breath; a refusal here reports the evidence rather than counting polls. */
+export async function readNap({ sh = realSh, env = process.env, root = ROOT, revision } = {}) {
   const bare = laresRun(sh, [], { env });
   if (bare.status !== 0) return { ok: false, why: `the bare lares exits ${bare.status}: ${(bare.stderr || bare.stdout).trim().split("\n")[0] ?? ""}` };
-  const id = sh("docker", ["ps", "-q", "--filter", "label=com.docker.compose.service=lares", "--filter", "status=running"], { env }).stdout.trim().split("\n")[0];
-  if (!id) return { ok: false, why: "no running vessel container reads (docker ps names none for the lares service)" };
-  const readings = [];
-  let last = { ok: false, why: "no reading" };
-  for (let i = 0; i < rounds; i++) {
-    const r = parseStat(sh("docker", ["stats", "--no-stream", "--format", "{{.CPUPerc}} {{.MemUsage}}", id], { env }).stdout);
-    if (r) readings.push(r);
-    last = napVerdict(readings, { cpuMax });
-    if (last.ok) return last;
-    if (i < rounds - 1) await sleep(paceMs);
-  }
-  return { ok: false, why: `no nap within ${rounds} readings: ${last.why}` };
+  const ps = sh("docker", ["ps", "-q", "--filter", "label=com.docker.compose.service=lares", "--filter", "status=running"], { env });
+  const ids = ps.stdout.trim().split(/\s+/).filter(Boolean);
+  if (ps.status !== 0 || ids.length !== 1) return { ok: false, why: "the running vessel container does not read uniquely" };
+  const id = ids[0];
+  const inspect = () => sh("docker", ["inspect", "--format", '{{.State.Running}}|{{.State.StartedAt}}|{{ index .Config.Labels "org.opencontainers.image.revision" }}', id], { env });
+  const before = inspect();
+  const [running, started, imageRev] = before.stdout.trim().split("|");
+  if (before.status !== 0 || running !== "true" || !started || !revision || imageRev !== revision) return { ok: false, why: `the vessel boot or raised revision does not match (${imageRev || "unread"}; expected ${revision || "unread"})` };
+  const probe = 'fetch("http://127.0.0.1:"+(process.env.LARES_HEALTH_PORT||"4321")+"/api/health").then(async r=>{const b=await r.json(); console.log(JSON.stringify({ok:r.ok,status:b.status}));}).catch(e=>{console.error(e.message);process.exitCode=1})';
+  const health = sh("docker", ["exec", id, "node", "-e", probe], { env });
+  let body;
+  try { body = JSON.parse(health.stdout.trim()); } catch { body = null; }
+  const after = inspect();
+  if (after.status !== 0 || after.stdout.trim() !== before.stdout.trim()) return { ok: false, why: "the vessel boot changed during its readiness read" };
+  const stats = sh("docker", ["stats", "--no-stream", "--format", "{{.CPUPerc}} {{.MemUsage}}", id], { env });
+  const annotation = stats.status === 0 && parseStat(stats.stdout) ? stats.stdout.trim() : "resource reading unavailable";
+  if (health.status !== 0 || body?.ok !== true || body.status !== "ready") return { ok: false, why: `vessel readiness reads ${body?.status ?? "unavailable"}; ${annotation}` };
+  return { ok: true, why: `vessel ready at ${id}/${started} for ${revision}; ${annotation}` };
 }
 
 /**
@@ -262,9 +250,9 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
     const raised = kukulu();
     const tail = (r) => (r.stderr || r.stdout).trim().split("\n").at(-1) ?? "";
     if (raised.status !== 0) throw new Error(`the kūkulu exits ${raised.status}: ${tail(raised)}`);
-    const read = await nap();
+    const rev = sh("git", ["rev-parse", `origin/${branch}`], { cwd: root }).stdout.trim();
+    const read = await nap({ sh, env: hostEnv(), root, revision: rev });
     if (read.ok) {
-      const rev = sh("git", ["rev-parse", `origin/${branch}`], { cwd: root }).stdout.trim();
       if (rev) door.put({ title: `${PREF}last-good`, text: rev });
       say(`the spirit napped: ${read.why}`);
       return;
