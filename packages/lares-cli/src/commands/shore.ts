@@ -401,14 +401,23 @@ export function answeredRows(output: Readonly<Record<string, unknown>>): { done:
 
 /** The pending removals as `lares shore list` names them: the count, each row, and the answer. */
 export function shorePendingLines(pending: ReadonlyArray<Record<string, unknown>>, receipts: ReadonlyMap<string, Retirement>): string[] {
+  const bags = new Map<string, number>();
+  for (const p of pending) {
+    const bag = String(p["bagId"]);
+    bags.set(bag, (bags.get(bag) ?? 0) + 1);
+  }
   return [
+    "  settle: `lares shore settle` previews every row, then asks one yes; `settle=unobserved` beside yes records your testimony for unwatched deletions",
     `${pending.length} pending removal(s): the file vanished where a base stands; nothing writes back and nothing tombstones`,
+    ...[...bags].map(([bag, count]) => `  ${bag} · ${count} pending`),
     ...pending.flatMap((p) => {
-      const row = `  ${String(p["uri"])}  bag ${String(p["bagId"])}${p["island"] === "daemon" ? " (daemon island)" : ""}  ${String(p["path"])}`;
+      const reason = String((p["settlement"] as { reason?: string } | undefined)?.reason ?? "evidence-unread");
+      const row = `  ${String(p["uri"])}  bag ${String(p["bagId"])}${p["island"] === "daemon" ? " (daemon island)" : ""}  ${String(p["path"])} · ${reason}`;
       const r = receiptOf(p, receipts);
       return r === undefined ? [row] : [row, `      ${retirementLine(r)}`];
     }),
-    "  answer: `lares shore restore <uri>` · `lares shore remove <uri>` · over all: `all=true count=<n>` with the count one bag holds (and bag= where more than one bag stands pending)",
+    "  steps: `lares shore restore <uri>` · `lares shore remove <uri>`",
+    ...[...bags].map(([bag, count]) => `  bag steps: \`lares shore restore all=true count=${count} bag=${bag}\` · \`lares shore remove all=true count=${count} bag=${bag}\``),
   ];
 }
 

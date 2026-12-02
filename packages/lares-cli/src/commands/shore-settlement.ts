@@ -13,12 +13,19 @@ import { approvable, runSettlement, type SettlementJournal } from "../shore-saga
 
 export function settlementPreview(rows: readonly Record<string, unknown>[], unobserved: boolean): string[] {
   const counts = new Map<string, number>();
+  const bags = new Map<string, number>();
+  const named: string[] = [];
   for (const row of rows) {
     const reason = String((row["settlement"] as { reason?: string } | undefined)?.reason ?? "evidence-unread");
     const key = `${String(row["island"])} · ${String(row["bagId"])} · ${reason} · ${approvable(row, unobserved) ? "remove" : "pending"}`;
     counts.set(key, (counts.get(key) ?? 0) + 1);
+    const bag = String(row["bagId"]);
+    bags.set(bag, (bags.get(bag) ?? 0) + 1);
+    named.push(`  ${String(row["uri"])} · ${String(row["path"])} · ${key}`);
   }
-  return [...counts].map(([key, count]) => `${count} · ${key}`);
+  return [...bags].map(([bag, count]) => `${bag} · ${count} pending`).concat(
+    [...counts].map(([key, count]) => `${count} · ${key}`), named,
+  );
 }
 
 export async function cmdShoreSettlement(args: ParsedArgs): Promise<number> {
@@ -50,7 +57,7 @@ export async function cmdShoreSettlement(args: ParsedArgs): Promise<number> {
       if (!unobserved) console.log("deletion-unobserved stays pending; name settle=unobserved beside yes to testify for that unwatched interval");
     }
     if (approved.length === 0) {
-      emit(args, { ok: true, data: { op: "settle", preview, applied: 0, refused: 0, pending: listed.pending.length, journal: null }, human: () => console.log("no approved removals; standing rows stay pending") });
+      emit(args, { ok: true, data: { op: "settle", band: "standing", preview, applied: 0, refused: 0, pending: listed.pending.length, journal: null }, human: () => console.log(`standing · ${listed.pending.length} pending; each deferred reason appears above`) });
       return 0;
     }
     if (!args.flags["yes"]) {

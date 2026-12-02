@@ -30,6 +30,7 @@ describe("the keeper's command journals through the real receipt reader before a
     expect(JSON.parse(text!).runs[0].rows[0].status).toBe("applied");
     expect(await cmdShoreSettlement(args())).toBe(0);
     expect(fake.apply).toHaveBeenCalledTimes(1);
+    expect(fake.emit.mock.calls.at(-1)?.[1].data).toMatchObject({ band: "standing", pending: 0 });
   });
   test("an unsealed approval and missing confirmation each open no removal door", async () => {
     fake.run.mockResolvedValueOnce(done({ tiddler: null })).mockResolvedValueOnce({ ...done({ decision: "put" }), rest: { band: "owed", documents: [{ documentId: "doc", refusal: "unsealed" }] } });
@@ -39,5 +40,15 @@ describe("the keeper's command journals through the real receipt reader before a
     fake.run.mockResolvedValue(done({ tiddler: null }));
     expect(await cmdShoreSettlement(args(false))).toBe(2);
     expect(fake.apply).not.toHaveBeenCalled();
+  });
+  test("unobserved rows without testimony stand pending with a reason and write no journal", async () => {
+    fake.run.mockResolvedValue(done({ tiddler: null }));
+    fake.list.mockResolvedValue({ ok: true, pending: [row] });
+    const plain = { ...args(), options: {} };
+    expect(await cmdShoreSettlement(plain)).toBe(0);
+    expect(fake.run).toHaveBeenCalledTimes(1);
+    expect(fake.apply).not.toHaveBeenCalled();
+    expect(fake.emit.mock.calls.at(-1)?.[1].data).toMatchObject({ band: "standing", pending: 1 });
+    expect(fake.emit.mock.calls.at(-1)?.[1].data.preview.join("\n")).toContain("deletion-unobserved");
   });
 });
