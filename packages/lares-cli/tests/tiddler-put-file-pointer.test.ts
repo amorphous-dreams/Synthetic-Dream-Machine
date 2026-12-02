@@ -138,6 +138,14 @@ describe("the call door's host crossings: file= and append= read the bytes a ter
     expect(seat.reads).toBe(0);
   });
 
+  test("★ text=- reads stdin as the text (like append=-), never landing the one-byte word; text=<words> rides as written ★", async () => {
+    expect(await crossHost({ title: "T", text: "-" }, sources("words from a pipe\n"))).toEqual({ title: "T", text: "words from a pipe\n" });
+    const seat = sources("never read");
+    expect(await crossHost({ title: "T", text: "words" }, seat)).toEqual({ title: "T", text: "words" });
+    expect(seat.reads).toBe(0);
+    await expect(crossHost({ title: "T", text: "-", append: "-" }, sources("x"))).rejects.toThrow(/stdin carries one source/);
+  });
+
   test("file=<path> reads through the seated file reader; a file it cannot read refuses as usage, naming the path", async () => {
     expect(await crossHost({ title: "T", file: "/h/body.mem" }, sources("", { "/h/body.mem": Buffer.from("alpha\n") }))).toEqual({ title: "T", text: "alpha\n" });
     await expect(crossHost({ title: "T", file: "/h/absent.mem" }, sources(""))).rejects.toThrow(/cannot read file=\/h\/absent\.mem/);

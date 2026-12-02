@@ -40,6 +40,7 @@ import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { emitAnswer, exitFor, refuseUsage } from "../render.js";
 import { INTERRUPTED, priorImageRef, riteKukulu, type CanonFollowReading, type HouseLag, type PermanentMark, syncPlan, type PriorImage, type RefillPort, type RefillReq, type RitePorts, type RiteVerbAnswer, type OfferVouch, type PendingBegin, type StageTarget, type StandingBegin, type StandReading, type SyncAnswer } from "../rite-kukulu.js";
+import { liveBoardReaders, readBoard } from "../rite-board.js";
 import { foundingRecordFromStatus, hostSeedOfferPort } from "../seed-offered.js";
 import { storeFailure, storeVerb } from "../store-door.js";
 import { breathOf } from "../vessel-readiness-wait.js";
@@ -591,6 +592,7 @@ function hostPorts(shim: string, say: (line: string) => void): RitePorts {
     refill: liveRefill,
     leiStands: hostLeiStands,
     prior: readPriorImage,
+    board: async () => { const r = liveBoardReaders(CHECKOUT, process.env["LAR_ROOT"] ?? ""); return readBoard(r.houseRoot === "" ? { ...r, houseRoot: "\0" } : r); },
     seedOffer: (head) => hostSeedOffer(head).catch(() => null),   // a read-only line never stops the rite
     sync: () => syncCheckout(CHECKOUT),
     checkout: async () => ({ head: await git(["rev-parse", "HEAD"]), branch: await git(["rev-parse", "--abbrev-ref", "HEAD"]) }),

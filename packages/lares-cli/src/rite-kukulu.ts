@@ -68,6 +68,7 @@
  * seed its image offers at its boot (`seed-follow`, genesis-follows#1), once per seed, a local floor over the pin's base before any
  * mount reads it, so the raise serves the image's skins with no hand; the founding record never moves, and the engine stays held.
  */
+import { waitBoard, type BoardReading } from "./rite-board.js";
 import { compareGenesisDigests, ratchetWords, ratchetsDiffer, type GenesisDigests, seedRatchetStances, seedStanceWords } from "@lararium/mesh/genesis-compare";
 import { awaitVesselAnswer } from "./vessel-readiness-wait.js";
 import type { IslandBreathRecord } from "@lararium/mesh/island-breath-verdict";
@@ -209,6 +210,12 @@ export interface RitePorts {
    * (`vessel-readiness-wait`). Absent, a door's first refusal stands as it did.
    */
   breath?(): Promise<readonly IslandBreathRecord[] | null>;
+  /**
+   * THE BOARD (`rite-board`): the seats whose benches run a lares verb on the live house, the house's own git acts and any
+   * index.lock, read before the rite spends anything. A holder makes the rite wait (naming it, the pace spacing the reads); a lock no
+   * living process holds stops the rite with its cure. Absent, the rite reads no board.
+   */
+  board?(): Promise<BoardReading>;
   /** PACING between two post-stand reads; it decides nothing. Absent, the reads follow one another at once. */
   pace?(): Promise<void>;
   /** The keep a down left owed, run after the landing (`keep-owed`); absent, the raise runs it itself. */
@@ -551,6 +558,14 @@ export async function lagAfterRaise(ports: RitePorts, out: { code: number; data:
 
 async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; readonly face?: number; readonly rollback?: true | string }): Promise<{ code: number; data: Record<string, unknown> }> {
   const forward = opts.rollback === undefined;
+  // THE BOARD READS FIRST: nothing spends, syncs or stages while a seat, a house git act or a living lock holder stands mid-act.
+  if (ports.board) {
+    const board = await waitBoard(() => ports.board!(), (line) => ports.say(line), () => (ports.pace ? ports.pace() : Promise.resolve()));
+    if (board.stale.length > 0) {
+      for (const s of board.stale) ports.say(`kūkulu: ${s.cure}`);
+      return { code: 1, data: { rite: RITE_KUKULU, begun: false, stopped: "board", refusal: "kukulu-board-stale-lock", locks: board.stale.map((s) => s.path) } };
+    }
+  }
   // THE LEI READS FIRST, before the fetch, the image step, the tag and the seed: where none stands the rite offers to string one
   // on the spot (as the unlock offers the keep lei), and a no names the plain line before anything slow runs.
   let absentSaid = false, leiGone = false, leiLicenses = false;
