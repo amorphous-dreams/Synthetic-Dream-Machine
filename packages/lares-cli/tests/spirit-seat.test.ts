@@ -202,3 +202,36 @@ describe("wake is one bundle", () => {
     expect(wake.text).toContain("instance=1");
   });
 });
+
+describe("the exit files the hand-back", () => {
+  /** A shrine standing as a card (its fields its slots), so the hand-back's ah lands on its `instances` field. */
+  const shrine = () => h.store.set(spiritOf("ferry"), { fields: { pet: "ferry", instances: "" }, rev: 1 });
+  test("RED: a hand-back from inside the bench lands the report, speaks ah on the shrine strand-marked as the exit, and revokes the card", async () => {
+    shrine();
+    const b = bench("bench1");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }));
+    const r = await run(argv(["handback"], { text: "Landed the seat card; lesson: the place carries the stamp." }), seatSeams({ cwd: () => join(b, "packages") }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(data(r)).toMatchObject({ instance: "ferry#1", seat: { revoked: true, strand: "exit", hum: "owed" } });
+    expect(existsSync(cardPathOf(b))).toBe(false);
+    expect(h.store.get(seatMirrorOf("ferry", "1"))?.fields).toMatchObject({ status: "revoked", hum: "owed" });
+    const line = h.store.get(spiritOf("ferry"))!.fields["instances"]!;
+    expect(line).toContain("ferry#1");
+    expect(line).toContain("strand/exit");
+    expect(line).toContain("body/codex");
+  });
+  test("a relayed hand-back (the summoner names bench=) marks its strand as the pipe", async () => {
+    shrine();
+    const b = bench("bench1");
+    await run(argv(["seat"], { work: "ferry", body: "agent", bench: b }));
+    const r = await run(argv(["handback"], { text: "the arm's last report", bench: b }), seatSeams({ cwd: () => scratch }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(h.store.get(spiritOf("ferry"))!.fields["instances"]).toContain("strand/pipe");
+    expect(existsSync(cardPathOf(b))).toBe(false);
+  });
+  test("a hand-back naming no one, outside any bench, refuses and says no seat stands", async () => {
+    const r = await run(argv(["handback"], { text: "x" }), seatSeams({ cwd: () => scratch }));
+    expect(r.exit).not.toBe(0);
+    expect(error(r).message).toContain("no seat card");
+  });
+});

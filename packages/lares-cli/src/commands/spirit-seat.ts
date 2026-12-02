@@ -27,7 +27,7 @@ import { streamRootOf } from "@lararium/tw5/stream-entries";
 import { emit } from "../render.js";
 import { DoorUsage, wordOf } from "./door-call.js";
 import { forkStream, mandateAt, writeMandate, type SummonCtx } from "./spirit-summon.js";
-import { SEAT_BODIES, cardPathOf, cardText, findSeat, seatMirrorOf, wakeBundle, workOf, writeCard, type SeatBody, type SeatCard } from "../seat-card.js";
+import { SEAT_BODIES, cardPathOf, cardText, findSeat, revokeCard, seatMirrorOf, seatStamp, wakeBundle, workOf, writeCard, type SeatBody, type SeatCard } from "../seat-card.js";
 import type { ParsedArgs } from "../parse-args.js";
 
 const exec = promisify(execFile);
@@ -47,6 +47,43 @@ export interface SeatSeams {
   readonly provision?: (bench: string) => Promise<void>;
   /** The boot seed's bytes the wake bundle carries whole. */
   readonly seed?: () => string;
+  /** The working directory a hand-back walks up from. */
+  readonly cwd?: () => string;
+  /**
+   * HUM AT LANDING, THE AFTERMATH WAVE'S SEAM: once the lane lands, the Aftermath lifts the instance's lessons into the shrine and
+   * folds the spent lines (`spirit hum`). The hand-back calls it and records what it answers on the mirror; until that wave
+   * fills it, it answers `owed`, and nothing folds at the exit.
+   */
+  readonly landingHum?: (card: SeatCard, record: string) => Promise<"owed" | "folded">;
+}
+
+/** The seam's default until the Aftermath wave lands: the hum stays owed at landing. */
+const humOwed = async (): Promise<"owed"> => "owed";
+
+/** The seat a hand-back returns from: its card, its bench, and its strand (the exit from inside, the pipe where a summoner relays). */
+export interface SeatReturn { readonly card: SeatCard; readonly bench: string; readonly strand: "exit" | "pipe" }
+
+/**
+ * WHICH SEAT HANDS BACK: `bench=` names it (a summoner relaying the body's last report reads as the pipe), else the walk from
+ * the working directory (the instance itself, the exit). A walk that finds no seat answers nobody, and why.
+ */
+export function seatReturnOf(args: ParsedArgs, seams: SeatSeams = {}): SeatReturn | { readonly nobody: string } {
+  const named = wordOf(args.options["bench"]);
+  const from = named === null ? (seams.cwd ?? (() => process.cwd()))() : resolve(named);
+  const found = findSeat(from);
+  if (found === null || found.kind !== "seat" || (named !== null && found.bench !== from)) {
+    const stamp = seatStamp(found !== null && found.kind === "seat" && named !== null && found.bench !== from ? null : found, from);
+    return { nobody: "nobody" in stamp ? stamp.nobody : `no seat card stands at ${from}` };
+  }
+  return { card: found.card, bench: found.bench, strand: named === null ? "exit" : "pipe" };
+}
+
+/** Revoke the seat: the card leaves its bench, the mirror records the hand-back, its strand and the hum the landing owes. */
+export async function revokeSeat(ctx: Pick<SummonCtx, "door" | "now">, seat: SeatReturn, record: string, seams: SeatSeams = {}): Promise<{ revoked: true; strand: "exit" | "pipe"; hum: "owed" | "folded" }> {
+  const hum = await (seams.landingHum ?? humOwed)(seat.card, record);
+  revokeCard(seat.bench);
+  await ctx.door("handback", "tiddler-put", { recipe: RECIPE, title: seat.card.mirror, fields: { status: "revoked", "revoked-at": ctx.now().toISOString(), handback: record, strand: seat.strand, hum } });
+  return { revoked: true, strand: seat.strand, hum };
 }
 
 /** What the cast borrows from the spirit door beside the summons context: the starter shrine's landing. */

@@ -19,7 +19,7 @@ uri-path  = "ha.ka.ba/lares/afford/face.spirit.seats"
 
 `lares spirit seat work=<slug> body=<codex|claude-cli|agent> [bench=<dir>]` picks a bench (the one `bench=` names, else the first clean, provisioned, unseated host bench the selection seam `tools/seat-bench.mjs` answers, naming each it skipped and why), names the next free instance `<slug>#<n>`, mints the mandate keyed by its own hash (its workdir the bench, its work `lar:///ha.ka.ba/kahua/memory/work/<slug>`), lands a starter shrine where no record answers the pet, forks the instance's stream, writes the seat card into the bench (`.lares/seat`, bound to the bench path) and mirrors it at `lar:///ha.ka.ba/kahua/memory/seat/<slug>/<n>`.
 
-THE CARD CARRIES OM: every later `lares` call inside the bench walks up from its working directory to the card and stamps as the seat (`work=` for the touch log, the floor's `holder=`, the msg `stream=`); a call outside any bench stamps as nobody and says so. One bench holds one seat: a bench whose card stands refuses `seat-standing` before anything mints. `lares spirit handback` from inside the bench (or naming `bench=`) revokes the card.
+THE CARD CARRIES OM: every later `lares` call inside the bench walks up from its working directory to the card and stamps as the seat (`work=` for the touch log, the floor's `holder=`, the msg `stream=`); a call outside any bench stamps as nobody and says so. One bench holds one seat: a bench whose card stands refuses `seat-standing` before anything mints. `lares spirit handback file=-` from inside the bench names the seat by its card (a summoner relaying the body's last report names `bench=` instead): the report lands, the edge closes, ah speaks one line on the shrine's `#/instances` strand-marked (instance, body, `strand/exit` or `strand/pipe`), then the card leaves the bench and its mirror reads `revoked`. Hum at landing stays the Aftermath wave's: the mirror records `hum=owed` until that seam (`landingHum`) folds the spent lines.
 
 <<~/ahu>>
 
@@ -110,6 +110,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;y4odjonWruVTzMLW37CFYlZ44G2y9uH9Y4HwtPcoBlc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CrNXfT5QefoddlxROWOKaIYsFyBxn6LGYlpgdG_SwHc`>>
 
 <<^ code=`&#x0004;` to=`?`>>
