@@ -103,7 +103,7 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
     if (text(f, "type") === "text/memetic-wikitext+tiddlywiki" || c.title.includes("#") || titles.some(t => t.startsWith(`${c.title}#`))) reasons.push("family needs a family-aware review; retain");
     const stops = titles.filter(t => t.startsWith(`${request}/stop/`)).filter(t => {
       const s = read.fields(t);
-      return !text(s, "candidate") || (text(s, "candidate") === c.title && (!text(s, "candidate-version") || text(s, "candidate-version") === version));
+      return !text(s, "candidate") || text(s, "candidate") === c.title;
     });
     let disputed = false;
     for (const stop of stops) {

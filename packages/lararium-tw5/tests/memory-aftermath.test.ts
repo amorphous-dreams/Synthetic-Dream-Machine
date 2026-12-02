@@ -74,6 +74,19 @@ describe("scoped Aftermath ladder", () => {
     f.store.get(stop)!.reason = "new objection";
     expect(f.preview().rows[0]!.decision).toBe("retain");
   });
+  test("editing a candidate never releases its unresolved dissent", () => {
+    const f = fixture("ash", false);
+    const stop = `${request}/stop/edited`;
+    f.store.set(stop, { candidate: title, "candidate-version": memoryVersion(f.store.get(title)!), reason: "preserve evidence", source: copy });
+    f.store.get(title)!.text = "edited after objection";
+    f.yes("familiar");
+    expect(f.preview().rows[0]!.decision).toBe("retain");
+    expect(f.preview().stops.map(s => s.title)).toContain(stop);
+    f.store.set(`${request}/release/edited`, { resolves: stop, "stop-version": memoryVersion(f.store.get(stop)!), by: "resolver", reason: "reviewed edit" });
+    expect(f.preview().rows[0]!.decision).toBe("review");
+    f.yes("mara");
+    expect(f.preview().rows[0]!.decision).toBe("burn");
+  });
   test("protected hand-back waits for its appointed human, never a familiar or deterministic family", () => {
     const f = fixture("ash", false);
     f.store.get(title)!["memory-class"] = "hand-back";
