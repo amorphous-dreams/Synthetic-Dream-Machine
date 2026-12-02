@@ -235,3 +235,75 @@ describe("the exit files the hand-back", () => {
     expect(error(r).message).toContain("no seat card");
   });
 });
+
+describe("the seat stands on the host, the house in the vessel (host bridge)", () => {
+  /**
+   * THE VESSEL STAND-IN: the bridge seam runs the forwarded argv through the same door in this process, as the vessel's CLI would,
+   * with no bridge seam of its own (the vessel never reads a host path). Output is taken by hand-swapped writers so the outer capture stays.
+   */
+  const forwarded: string[][] = [];
+  const vessel = async (argvLine: readonly string[]): Promise<{ code: number; out: string }> => {
+    forwarded.push([...argvLine]);
+    const chunks: string[] = [];
+    const write = process.stdout.write, log = console.log, err = console.error;
+    process.stdout.write = ((c: unknown) => { chunks.push(String(c)); return true; }) as never;
+    console.log = (...p: unknown[]) => { chunks.push(p.join(" ") + "\n"); };
+    console.error = () => {};
+    try {
+      const { parseArgs } = await import("../src/parse-args.js");
+      const code = await cmdSpirit(parseArgs(argvLine), { now: NOW, hand: HAND, summoned: () => null, seat: {} } as never);
+      return { code, out: chunks.join("") };
+    } finally { process.stdout.write = write; console.log = log; console.error = err; }
+  };
+  const hostSeams = (extra: Record<string, unknown> = {}) => seatSeams({ bridge: vessel, ...extra });
+  beforeEach(() => { forwarded.length = 0; });
+
+  test("RED: a cast naming a host bench path lands the card in that bench, and the vessel half never wrote it", async () => {
+    const b = bench("bench17");
+    const r = await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }), hostSeams());
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(existsSync(cardPathOf(b))).toBe(true);
+    expect(readCard(readFileSync(cardPathOf(b), "utf8"))).toMatchObject({ instance: "ferry#1", bench: b, branch: "spirit/ferry", body: "codex" });
+    expect(data(r)).toMatchObject({ instance: "ferry#1", bench: b });
+    expect((data(r)["wake"] as { argv: string[] }).argv).toContain(`instructions=${JSON.stringify("SEED-BYTES")}`);
+    expect(h.store.get(seatMirrorOf("ferry", "1"))?.fields).toMatchObject({ bench: b, status: "seated" });
+    expect(forwarded).toHaveLength(1);
+    expect(forwarded[0]!.some((t) => t.startsWith("bridged="))).toBe(true);
+  });
+  test("a host bench that stands dirty or seated refuses by name on the host, before anything forwards", async () => {
+    const b = bench("bench17");
+    dirty.add(b);
+    expect(error(await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }), hostSeams())).code).toBe("seat-bench-dirty");
+    dirty.clear();
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }), hostSeams());
+    forwarded.length = 0;
+    expect(error(await run(argv(["seat"], { work: "other", body: "codex", bench: b }), hostSeams())).code).toBe("seat-standing");
+    expect(forwarded).toHaveLength(0);
+  });
+  test("no bench named: the host selection seam picks, naming each skipped bench", async () => {
+    dirty.add(join(scratch, "bench1"));
+    const r = await run(argv(["seat"], { work: "ferry", body: "agent" }), hostSeams());
+    expect(data(r)["bench"]).toBe(join(scratch, "bench2"));
+    expect(data(r)["skipped"]).toEqual([{ bench: join(scratch, "bench1"), why: "tracked changes" }]);
+    expect(existsSync(cardPathOf(join(scratch, "bench2")))).toBe(true);
+  });
+  test("RED: the hand-back reads the card on the host, forwards the seat, and the host revokes the card after the vessel answers", async () => {
+    h.store.set(spiritOf("ferry"), { fields: { pet: "ferry", instances: "" }, rev: 1 });
+    const b = bench("bench17");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }), hostSeams());
+    forwarded.length = 0;
+    const r = await run(argv(["handback"], { text: "host report" }), hostSeams({ cwd: () => join(b, "pkg") }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(existsSync(cardPathOf(b))).toBe(false);
+    expect(h.store.get(seatMirrorOf("ferry", "1"))?.fields).toMatchObject({ status: "revoked", strand: "exit" });
+    expect(h.store.get(spiritOf("ferry"))!.fields["instances"]).toContain("strand/exit");
+  });
+  test("a hand-back the vessel refuses leaves the card standing", async () => {
+    const b = bench("bench17");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }), hostSeams());
+    const refusing = async () => ({ code: 4, out: `${JSON.stringify({ ok: false, error: { code: "handback-unknown", message: "refused" } })}\n` });
+    const r = await run(argv(["handback"], { text: "x" }), hostSeams({ cwd: () => b, bridge: refusing }));
+    expect(r.exit).not.toBe(0);
+    expect(existsSync(cardPathOf(b))).toBe(true);
+  });
+});

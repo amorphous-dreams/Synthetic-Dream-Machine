@@ -13,7 +13,7 @@
  * The host benches stay behind one selection seam (`tools/seat-bench.mjs`) until forge-managed benches land; this door reads
  * that seam and hands it the git and provisioning reads, each of which a suite seams.
  */
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
@@ -25,6 +25,7 @@ import { spiritOf } from "@lararium/mesh/spirit-stack";
 import { refLine, type MandateField } from "@lararium/mesh/spirit-summons";
 import { streamRootOf } from "@lararium/tw5/stream-entries";
 import { emit } from "../render.js";
+import { IN_CONTAINER_ENV } from "../surface-env.js";
 import { DoorUsage, wordOf } from "./door-call.js";
 import { forkStream, mandateAt, writeMandate, type SummonCtx } from "./spirit-summon.js";
 import { SEAT_BODIES, cardPathOf, cardText, findSeat, revokeCard, seatMirrorOf, seatStamp, wakeBundle, workOf, writeCard, type SeatBody, type SeatCard } from "../seat-card.js";
@@ -55,19 +56,55 @@ export interface SeatSeams {
    * fills it, it answers `owed`, and nothing folds at the exit.
    */
   readonly landingHum?: (card: SeatCard, record: string) => Promise<"owed" | "folded">;
+  /**
+   * THE HOST BRIDGE (seat-by-intent): the host half forwards the bridged half of a cast or hand-back to the vessel through this
+   * seam. Present, the door stands on the host side; absent, the host side stands where no house root is named and no
+   * container flag stands (the host's own shell), and the vessel's own run reads neither.
+   */
+  readonly bridge?: SeatBridge;
+}
+
+/** One forwarded call: its exit code and its stdout where `capture` was asked (a hand-back lets the vessel's words pass through). */
+export type SeatBridge = (argv: readonly string[], capture: boolean) => Promise<{ code: number; out: string }>;
+
+/** True where this process stands on the host: a bridge seam, or no house root and no container flag in the environment. */
+export function hostSideOf(args: ParsedArgs, seams: SeatSeams, env: NodeJS.ProcessEnv = process.env): boolean {
+  if (args.options["bridged"] !== undefined) return false;
+  if (seams.bridge !== undefined) return true;
+  return (env["LAR_ROOT"] ?? "").trim() === "" && (env[IN_CONTAINER_ENV] ?? "").trim() === "";
+}
+
+const pack = (value: unknown): string => Buffer.from(JSON.stringify(value), "utf8").toString("base64url");
+const unpack = <T>(word: string): T => JSON.parse(Buffer.from(word, "base64url").toString("utf8")) as T;
+
+/** The default bridge: this same CLI re-run with the bridged option, which the host router forwards into the vessel. */
+const liveBridge: SeatBridge = (argv, capture) => new Promise((done) => {
+  const child = spawn(process.execPath, [process.argv[1] ?? "lares", ...argv], { stdio: ["inherit", capture ? "pipe" : "inherit", "inherit"] });
+  let out = "";
+  child.stdout?.on("data", (d: Buffer) => { out += d.toString(); });
+  child.on("error", () => done({ code: 127, out }));
+  child.on("exit", (code) => done({ code: code ?? 1, out }));
+});
+
+/** The argv a parsed call rides as: the verb, its positionals, then each option and flag as a `name=value` word. */
+function argvOf(args: ParsedArgs, over: Readonly<Record<string, string>>, forceJson: boolean): string[] {
+  const options = { ...args.options, ...over };
+  return [args.command ?? "spirit", ...args.positional, ...Object.entries(options).map(([k, v]) => `${k}=${v}`), ...Object.entries(args.flags).filter(([k]) => !forceJson || k !== "json").map(([k, v]) => `${k}=${v}`), ...(forceJson ? ["json=true"] : [])];
 }
 
 /** The seam's default until the Aftermath wave lands: the hum stays owed at landing. */
 const humOwed = async (): Promise<"owed"> => "owed";
 
 /** The seat a hand-back returns from: its card, its bench, and its strand (the exit from inside, the pipe where a summoner relays). */
-export interface SeatReturn { readonly card: SeatCard; readonly bench: string; readonly strand: "exit" | "pipe" }
+export interface SeatReturn { readonly card: SeatCard; readonly bench: string; readonly strand: "exit" | "pipe"; /** Read off the host half's word: the vessel holds no card file to find or revoke. */ readonly bridged?: true }
 
 /**
  * WHICH SEAT HANDS BACK: `bench=` names it (a summoner relaying the body's last report reads as the pipe), else the walk from
  * the working directory (the instance itself, the exit). A walk that finds no seat answers nobody, and why.
  */
 export function seatReturnOf(args: ParsedArgs, seams: SeatSeams = {}): SeatReturn | { readonly nobody: string } {
+  const carried = wordOf(args.options["bridged"]);
+  if (carried !== null) return { ...unpack<SeatReturn>(carried), bridged: true };
   const named = wordOf(args.options["bench"]);
   const from = named === null ? (seams.cwd ?? (() => process.cwd()))() : resolve(named);
   const found = findSeat(from);
@@ -81,7 +118,7 @@ export function seatReturnOf(args: ParsedArgs, seams: SeatSeams = {}): SeatRetur
 /** Revoke the seat: the card leaves its bench, the mirror records the hand-back, its strand and the hum the landing owes. */
 export async function revokeSeat(ctx: Pick<SummonCtx, "door" | "now">, seat: SeatReturn, record: string, seams: SeatSeams = {}): Promise<{ revoked: true; strand: "exit" | "pipe"; hum: "owed" | "folded" }> {
   const hum = await (seams.landingHum ?? humOwed)(seat.card, record);
-  revokeCard(seat.bench);
+  if (seat.bridged !== true) revokeCard(seat.bench);
   await ctx.door("handback", "tiddler-put", { recipe: RECIPE, title: seat.card.mirror, fields: { status: "revoked", "revoked-at": ctx.now().toISOString(), handback: record, strand: seat.strand, hum } });
   return { revoked: true, strand: seat.strand, hum };
 }
@@ -168,21 +205,34 @@ async function pickBench(args: ParsedArgs, seams: SeatSeams): Promise<{ bench: s
   }
 }
 
-/** `lares spirit seat work=<slug> body=<body> [bench=<dir>]`: mint, seat and mirror one lane. */
-export async function seatLane(args: ParsedArgs, ctx: SeatCtx, seams: SeatSeams = {}): Promise<number> {
+/** What the host half reads before the vessel mints: the bench's branch and the boot seed (the vessel holds neither). */
+interface HostReads { readonly branch: string; readonly seed: string; readonly skipped: Array<{ bench: string; why: string }> }
+
+/** The cast's two checked words: the work slug and the body. */
+function castWords(args: ParsedArgs): { pet: string; body: SeatBody } {
   const pet = wordOf(args.options["work"]);
   if (pet === null || !PET_NAME.test(pet)) throw new DoorUsage(`work= names the work doc's slug (lower-case letters, digits, hyphens; got "${pet ?? ""}"): \`lares spirit seat work=<slug> body=${SEAT_BODIES.join("|")}\``);
   const body = wordOf(args.options["body"]);
   if (body === null || !(SEAT_BODIES as readonly string[]).includes(body)) throw new DoorUsage(`body= names the body the seat wakes in: ${SEAT_BODIES.join(", ")} (got "${body ?? ""}")`);
-  const { bench, skipped } = await pickBench(args, seams);
-  const branch = await (seams.benchBranch ?? liveBranch)(bench);
+  return { pet, body: body as SeatBody };
+}
+
+/** What a cast answers, whole: the card, the skipped benches, the shrine's landing, the stream's fork and the wake. */
+interface SeatAnswer { readonly card: SeatCard; readonly skipped: Array<{ bench: string; why: string }>; readonly shrineLanded: boolean; readonly stream: string; readonly forked: string | null; readonly forkWhy: string | null; readonly wake: ReturnType<typeof wakeBundle> }
+
+/**
+ * MINT ONE SEAT on the house's side of the wall: the instance, the mandate, the starter shrine, the stream's fork, the card (its
+ * placing handed to `place`, which a host cast writes into the bench and a bridged cast leaves to the host half) and the mirror.
+ */
+async function mintSeat(ctx: SeatCtx, pet: string, body: SeatBody, bench: string, reads: HostReads, place: (card: SeatCard) => void): Promise<SeatAnswer> {
   const n = await nextInstance(ctx, pet);
   const tag = `${pet}#${n}`;
   const work = workOf(pet);
   const at = ctx.now().toISOString();
+  const { branch } = reads;
   // THE MANDATE, keyed by its own hash: who wakes, in which bench, on which work, and the cap its body launches by.
   const covered: Partial<Record<MandateField, string>> = {
-    pet, instance: n, offerer: ctx.summoned() ?? "hand", "launch-cap": CAP_OF[body as SeatBody], workdir: bench, work, branch: branch === "(detached)" ? "" : branch,
+    pet, instance: n, offerer: ctx.summoned() ?? "hand", "launch-cap": CAP_OF[body], workdir: bench, work, branch: branch === "(detached)" ? "" : branch,
     "handback-shape": "the seat card's hand-back: lares spirit handback file=- from inside the bench",
   };
   const minted = await writeMandate(ctx, covered, `Seat ${tag} carries ${work} on the bench ${bench} (body ${body}). Read the work doc whole; every lares call inside the bench stamps as ${tag}; hand back through lares spirit handback.`);
@@ -190,31 +240,97 @@ export async function seatLane(args: ParsedArgs, ctx: SeatCtx, seams: SeatSeams 
   const shrine = await ctx.landShrine(pet, starterWords(pet, work, at));
   const fork = await forkStream(ctx, mandate, ctx.summoned(), null);
   const card: SeatCard = {
-    instance: tag, pet, n, work, body: body as SeatBody, bench, branch, stream: tag, holder: tag,
+    instance: tag, pet, n, work, body, bench, branch, stream: tag, holder: tag,
     mandate: refLine(minted.uri, minted.hash), shrine: spiritOf(pet), mirror: seatMirrorOf(pet, n), seated: at,
   };
-  // THE CARD LANDS LAST ON THE HOST: a bench another cast seated between the read above and now refuses by name.
-  try { writeCard(card); }
-  catch {
-    const held = seatedBy(bench);
-    throw new SpiritRefusal("seat-standing", `seat-standing: ${bench} took the seat ${held ?? "of another cast"} while this cast minted ${tag}; the mandate ${card.mandate} stands unseated. Name another bench: bench=<dir>`, 4);
-  }
+  place(card);
   await ctx.door("seat", "tiddler-put", { recipe: RECIPE, title: card.mirror, text: cardText(card), fields: { ...card, tags: "seat", status: "seated", description: `seat ${tag}: ${work} on ${bench}` } });
   // WAKE IS ONE BUNDLE: the launcher hands it to its body as it stands; the familiar writes no brief.
-  const wake = wakeBundle(card, (seams.seed ?? liveSeed)());
+  return { card, skipped: reads.skipped, shrineLanded: shrine === "put", stream: fork.stream ?? tag, forked: fork.title, forkWhy: fork.why ?? null, wake: wakeBundle(card, reads.seed) };
+}
+
+/** The cast's answer, in the words a terminal reads. */
+function printSeat(args: ParsedArgs, a: SeatAnswer): void {
+  const { card, skipped, wake } = a;
   emit(args, {
-    ok: true, data: { ...card, skipped, shrineLanded: shrine === "put", stream: fork.stream ?? tag, forked: fork.title, wake },
+    ok: true, data: { ...card, skipped, shrineLanded: a.shrineLanded, stream: a.stream, forked: a.forked, wake },
     human: () => console.log([
-      `seated: ${tag} (${body}) on ${bench}${branch ? ` @ ${branch}` : ""}`,
+      `seated: ${card.instance} (${card.body}) on ${card.bench}${card.branch ? ` @ ${card.branch}` : ""}`,
       ...skipped.map((s) => `  skipped ${s.bench}: ${s.why}`),
       `  mandate: ${card.mandate}`,
-      `  card: ${cardPathOf(bench)} · mirror: ${card.mirror}`,
-      `  shrine: ${card.shrine}${shrine === "put" ? " (a starter landed)" : ""}`,
-      `  stream: ${tag}${fork.title === null ? ` (no fork: ${fork.why ?? "nothing landed"})` : ` forks at ${fork.title}`}`,
-      `  every lares call inside the bench stamps as ${tag}; the seat ends by: lares spirit handback file=- (from inside the bench)`,
-      `  wake (${body}${wake.argv === null ? ", the prompt below carries the seed ahead of it" : ", the seed rides the launch"}):`,
+      `  card: ${cardPathOf(card.bench)} · mirror: ${card.mirror}`,
+      `  shrine: ${card.shrine}${a.shrineLanded ? " (a starter landed)" : ""}`,
+      `  stream: ${card.instance}${a.forked === null ? ` (no fork: ${a.forkWhy ?? "nothing landed"})` : ` forks at ${a.forked}`}`,
+      `  every lares call inside the bench stamps as ${card.instance}; the seat ends by: lares spirit handback file=- (from inside the bench)`,
+      `  wake (${card.body}${wake.argv === null ? ", the prompt below carries the seed ahead of it" : ", the seed rides the launch"}):`,
       ...wake.text.split("\n").map((l) => `    ${l}`),
     ].join("\n")),
   });
+}
+
+/** THE CARD LANDS LAST ON THE HOST: a bench another cast seated between the read and now refuses by name. */
+function placeCard(card: SeatCard): void {
+  try { writeCard(card); }
+  catch {
+    const held = seatedBy(card.bench);
+    throw new SpiritRefusal("seat-standing", `seat-standing: ${card.bench} took the seat ${held ?? "of another cast"} while this cast minted ${card.instance}; the mandate ${card.mandate} stands unseated. Name another bench: bench=<dir>`, 4);
+  }
+}
+
+/** `lares spirit seat work=<slug> body=<body> [bench=<dir>]` where the house root stands: mint, seat and mirror one lane. */
+export async function seatLane(args: ParsedArgs, ctx: SeatCtx, seams: SeatSeams = {}): Promise<number> {
+  const { pet, body } = castWords(args);
+  // THE BRIDGED HALF (the vessel's): the host half read the bench, its branch and the seed, and writes the card after this answers.
+  const carried = wordOf(args.options["bridged"]);
+  if (carried !== null) {
+    const reads = unpack<HostReads>(carried);
+    const bench = wordOf(args.options["bench"]);
+    if (bench === null) throw new DoorUsage("a bridged cast names the bench the host half chose: bench=<dir>");
+    const answer = await mintSeat(ctx, pet, body, bench, reads, () => {});
+    emit(args, { ok: true, data: answer as unknown as Record<string, unknown>, human: () => {} });
+    return 0;
+  }
+  const picked = await pickBench(args, seams);
+  const reads: HostReads = { branch: await (seams.benchBranch ?? liveBranch)(picked.bench), seed: (seams.seed ?? liveSeed)(), skipped: picked.skipped };
+  printSeat(args, await mintSeat(ctx, pet, body, picked.bench, reads, placeCard));
   return 0;
+}
+
+/**
+ * THE HOST HALF OF A CAST (seat-by-intent, the first live cast): the verb forwards into the vessel, where a host bench path
+ * names no directory. So the bench choice, the branch and seed reads, and the `.lares/seat` card stay here on the host; the
+ * mandate, instance, shrine and mirror ride the door through the bridged half, which answers the card and the card lands in the bench.
+ */
+export async function seatOnHost(args: ParsedArgs, seams: SeatSeams = {}): Promise<number> {
+  castWords(args);
+  const picked = await pickBench(args, seams);
+  const reads: HostReads = { branch: await (seams.benchBranch ?? liveBranch)(picked.bench), seed: (seams.seed ?? liveSeed)(), skipped: picked.skipped };
+  const answer = await (seams.bridge ?? liveBridge)(argvOf(args, { bench: picked.bench, bridged: pack(reads) }, true), true);
+  type Said = { ok?: boolean; data?: SeatAnswer; error?: { code?: string; message?: string } };
+  const said = ((): Said | null => { try { return JSON.parse(answer.out.trim().split("\n").filter(Boolean).pop() ?? "") as Said; } catch { return null; } })();
+  if (answer.code !== 0 || said?.ok !== true || said.data === undefined) {
+    const message = said?.error?.message ?? (answer.out.trim() || `the vessel answered exit ${answer.code} and no reading`);
+    emit(args, { ok: false, error: { code: said?.error?.code ?? "seat-bridge-refused", message }, human: () => console.error(`lares spirit seat: ${message}`) });
+    return answer.code !== 0 ? answer.code : 1;
+  }
+  placeCard(said.data.card);
+  printSeat(args, said.data);
+  return 0;
+}
+
+/**
+ * THE HOST HALF OF A HAND-BACK: the walk-up to the card and the card's revoking stay on the host; the record, the edge, the shrine's
+ * ah and the mirror ride the door through the bridged half. A hand-back naming a pet whose bench holds no card forwards bare.
+ * The card leaves its bench only after the vessel answers zero.
+ */
+export async function handbackOnHost(args: ParsedArgs, seams: SeatSeams = {}): Promise<number> {
+  const back = seatReturnOf(args, seams);
+  const returner = args.positional[1];
+  if (returner === undefined && "nobody" in back) throw new DoorUsage(`a hand-back names who returns: \`lares spirit handback <pet> file=-\`, or runs inside a seated bench (${back.nobody})`);
+  const seat = "nobody" in back ? null : returner === undefined || returner === back.card.instance ? back : null;
+  const over = seat === null ? {} : { bridged: pack({ card: seat.card, bench: seat.bench, strand: seat.strand }) };
+  const answer = await (seams.bridge ?? liveBridge)(argvOf(args, over, false), false);
+  if (answer.out !== "") process.stdout.write(answer.out);
+  if (answer.code === 0 && seat !== null) revokeCard(seat.bench);
+  return answer.code;
 }
