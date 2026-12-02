@@ -216,6 +216,7 @@ export function plan({ tier = "whole", door = false, weights = readWeights(), to
     ...(door ? [{ name: "merge-develop", stop: true, check: "merge" }] : verdict ? [] : [{ name: "merge-develop", stop: true, check: "develop" }]),
     ...(folds ? [{ name: "floor-owes", stop: true, check: "owes" }] : []),
     { name: "build", stop: true, cmd: "pnpm", args: [door ? "build:host" : "build"], cwd: "." },
+    ...(door ? [{ name: "repo-tend", stop: true, check: "repo-tend" }] : []),
     ...(door ? REGEN.map((s) => ({ ...s, ...(s.args ? { args: [...s.args] } : {}) })) : []),
     ...(tier === "small" ? [{ name: "typecheck", cmd: "bash", args: ["tools/typecheck-witness.sh"], cwd: "." }, { name: "typecheck-tests", cmd: "bash", args: ["tools/typecheck-tests-witness.sh"], cwd: "." }] : [{ name: "witnesses-fast", cmd: "bash", args: ["tools/witness-all.sh", "--fast"], cwd: "." }]),
   ];

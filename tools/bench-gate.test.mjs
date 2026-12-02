@@ -87,10 +87,10 @@ test("RED verdictOf: one document over the revision and its tree, the gate's exi
 test("RED door plan: merge, build, the re-renders and commit-build each stop the gate, in that order, before witnesses-fast", () => {
   for (const tier of ["small", "whole"]) {
     const steps = plan({ tier, door: true, touched: [] });
-    const head = steps.slice(0, 9).map((s) => s.name);
-    assert.deepEqual(head, ["merge-develop", "build", "cli-verbs", "heleuma-commit", "heleuma", "affordance-pack", "genesis-bake", "commit-build", tier === "small" ? "typecheck" : "witnesses-fast"], tier);
+    const head = steps.slice(0, 10).map((s) => s.name);
+    assert.deepEqual(head, ["merge-develop", "build", "repo-tend", "cli-verbs", "heleuma-commit", "heleuma", "affordance-pack", "genesis-bake", "commit-build", tier === "small" ? "typecheck" : "witnesses-fast"], tier);
     assert.equal(steps[0].check, "merge", "the door MERGES develop; the bench gate only checks it");
-    assert.ok(steps.slice(0, 8).every((s) => s.stop), `${tier}: a red prefix step must stop the gate`);
+    assert.ok(steps.slice(0, 9).every((s) => s.stop), `${tier}: a red prefix step must stop the gate`);
   }
   assert.throws(() => plan({ tier: "medium" }), /tier reads "medium"/);
 });

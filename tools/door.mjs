@@ -298,6 +298,7 @@ export function gate({ root, tier = "small", whole = [], land = false, sh = real
       say(`merge: generated conflicts resolved (${conflicted.length}): ${conflicted.join(", ")}`);
       return 0;
     }
+    if (s.check === "repo-tend") return sh(process.execPath, [larBin, "repo", "tend", `root=${root}`], { cwd: root, env }).status;
     if (s.check === "owes") return checkOwes(owed, say);
     if (s.check === "commit") {
       const modified = out1(["diff", "--name-only", "HEAD"]).split("\n").filter(Boolean);
