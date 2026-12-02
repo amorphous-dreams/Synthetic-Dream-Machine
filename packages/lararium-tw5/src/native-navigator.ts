@@ -4,6 +4,17 @@ export interface NativeNavigator {
   invokeActionString(actions: string, triggeringWidget?: unknown, event?: unknown, variables?: Record<string, string>): unknown;
 }
 
+/** Carry a door's message into TW5's event shape without restricting the message or its parameters. */
+export function sendNativeMessage(
+  navigator: NativeNavigator, message: string, param?: string, paramObject?: Record<string, unknown>,
+): unknown {
+  return navigator.dispatchEvent({
+    type: message,
+    ...(param === undefined ? {} : { param, ...(message === "tm-navigate" ? { navigateTo: param } : {}) }),
+    ...(paramObject === undefined ? {} : { paramObject }),
+  });
+}
+
 interface Widget extends NativeNavigator {
   render(parent: unknown, next: null): void;
   children?: Widget[];
