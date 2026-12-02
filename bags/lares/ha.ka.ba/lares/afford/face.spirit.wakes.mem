@@ -35,12 +35,13 @@ uri-path  = "ha.ka.ba/lares/afford/face.spirit.wakes"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ face · pet · aperture · source · instance · held · title · mandate
+!! takes ~ face · pet · bearing · aperture · source · instance · held · title · mandate
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
 ```memetic-wikitext
 <<has entity=`arg` name=`pet` params=`takes/pet-name needs/required seat/1 as/<pet> ~ the spirit's pet name: lower-case letters, digits and hyphens`>>
+<<has entity=`arg` name=`bearing` params=`takes/word ~ inside a seated bench, the agent's first act trues its own bearing from its slice (heading.angle.dynamic): the same Ha turns the card's bearing in place, a new Ha refuses steer-resummon`>>
 <<has entity=`arg` name=`aperture` params=`takes/rank default/measure ~ the fold's grain: a rank, a level 0..20, or the pair 10/measure`>>
 <<has entity=`arg` name=`source` params=`takes/word default/startup ~ the wake's turn: startup, resume, fork, compaction or precompact`>>
 <<has entity=`arg` name=`instance` params=`takes/session-id ~ the waking instance; joins the presence`>>
@@ -116,6 +117,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;AXIQ9xGLL3zinOiIbnYn_-L9TrKh_L7oC0pLwdcPal4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;BFmhvvC-YEIB2KWzpxgHpty59qW4lLLiiM3U8X3rtxA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

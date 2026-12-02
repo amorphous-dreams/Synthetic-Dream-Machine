@@ -1473,7 +1473,15 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
     try {
       const v = verb as Exclude<Verb, "help">;
       switch (v) {
-        case "om":            return await om(args, ctx);
+        case "om": {
+          // THE AGENT TRUES ITS OWN BEARING at its first act: the card records the agent's, the familiar's brief only proposed one.
+          const trued = wordOf(args.options["bearing"]);
+          if (trued !== null && seatReturnOf(args, ctx.seat) !== null && !("nobody" in seatReturnOf(args, ctx.seat))) {
+            const steered = await (hostSideOf(args, ctx.seat) ? steerOnHost({ ...args, options: { ...args.options, to: trued } }, ctx.seat) : steerSeat({ ...args, options: { ...args.options, to: trued } }, summonCtx(args, ctx), ctx.seat));
+            if (steered !== 0) return steered;
+          }
+          return await om(args, ctx);
+        }
         case "ah":            return await ah(args, ctx);
         case "hum":           return await hum(args, ctx);
         case COMPACTION_WORD: return await landCarry(args, ctx);

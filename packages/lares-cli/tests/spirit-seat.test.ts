@@ -444,3 +444,15 @@ describe("a steer turns the bearing; a new heading re-summons", () => {
     expect(data(r)).toMatchObject({ steer: "turned" });
   });
 });
+
+describe("om trues the agent's own bearing", () => {
+  test("RED: om with bearing= inside a seat turns the card's bearing (same Ha); a new Ha refuses steer-resummon before om reads", async () => {
+    h.store.set(spiritOf("ferry"), { fields: { pet: "ferry", entry: "x" }, rev: 1 });
+    const b = bench("bench1");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b, bearing: "river.crossing.holds" }));
+    const ok = await run(argv(["om", "ferry"], { bearing: "river.ford.reads" }), seatSeams({ cwd: () => b }));
+    expect(readCard(readFileSync(cardPathOf(b), "utf8"))!.bearing, JSON.stringify(ok.printed)).toBe("river.ford.reads");
+    const bad = await run(argv(["om", "ferry"], { bearing: "bridge.ford.reads" }), seatSeams({ cwd: () => b }));
+    expect(error(bad).code).toBe("steer-resummon");
+  });
+});
