@@ -26,7 +26,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { GENERATED } from "./lane-pick.mjs";
+import { isGenerated, takeGenesisWhole } from "./landing-laws.mjs";
 
 export const SELF = fileURLToPath(import.meta.url);
 export const DOOR = fileURLToPath(new URL("./door.mjs", import.meta.url));
@@ -52,7 +52,7 @@ export function parseVotum(raw) {
 
 const conflicted = (out) => out.split("\n").map((l) => l.trim()).filter(Boolean);
 /** True where every conflicted path names a build-written file (and at least one conflicts). */
-export const generatedOnly = (out) => { const files = conflicted(out); return files.length > 0 && files.every((f) => GENERATED.includes(f)); };
+export const generatedOnly = (out) => { const files = conflicted(out); return files.length > 0 && files.every(isGenerated); };
 
 /** The door's last FLOOR GATE line, and the sha a LANDED line names. */
 export function doorLine(log) {
@@ -100,7 +100,10 @@ export function answer(votum, { run = realRun, cwd = process.cwd(), node = proce
       if (m.status !== 0 && generatedOnly(git(["diff", "--name-only", "--diff-filter=U"], dir).stdout)) {
         // a build-written file re-renders at the door's build: the target's side stands and the merge concludes
         const files = conflicted(git(["diff", "--name-only", "--diff-filter=U"], dir).stdout);
-        const done = [["checkout", "--ours", "--", ...files], ["add", "--", ...files], [...who, "commit", "--no-edit", "-q"]].every((args) => git(args, dir).status === 0);
+        // genesis/ takes the target's tree whole (the bake regenerates it); the other build-written paths take the target's side
+        const rest = takeGenesisWhole((args) => git(args, dir), files, "HEAD");
+        const steps = rest === null ? [["false"]] : [...(rest.length ? [["checkout", "--ours", "--", ...rest], ["add", "--", ...rest]] : []), [...who, "commit", "--no-edit", "-q"]];
+        const done = rest !== null && steps.every((args) => git(args, dir).status === 0);
         if (done) { merged.push(h); continue; }
       }
       if (m.status !== 0) {

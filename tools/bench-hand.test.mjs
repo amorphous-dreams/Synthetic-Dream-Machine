@@ -94,7 +94,22 @@ test("small: a conflict only in build-written files takes the target's side and 
   ]);
   const a = answer({ branch: "develop", tier: "small", heads: [head("spirit/a", "aaaa"), head("spirit/b", "bbbb")] }, opts(f.run));
   assert.equal(a.green, true);
-  assert.ok(f.calls.includes("git checkout --ours -- genesis/unbaked.json"));
+  assert.ok(f.calls.includes("git checkout HEAD -- genesis"));
+  assert.ok(f.calls.includes("git add -A genesis"));
+  assert.ok(!f.calls.includes("git merge --abort"));
+});
+
+test("small: a genesis conflict takes develop's tree whole beside a conflicted plugin pack, and the merge concludes", () => {
+  const f = fakeRun([
+    [isMerge("bbbb"), { status: 1 }],
+    [(cmd, args) => cmd === "git" && args[0] === "diff", { stdout: "genesis/cas/abc123\ngenesis/seed.json\npackages/lararium-tw5/affordance-pack.json\nbags/lararium/ha.ka.ba/lararium/mesh/x.mem\n" }],
+    [isDoor, { stdout: "FLOOR GATE LANDED d00d on develop (was beef)\n" }],
+  ]);
+  const a = answer({ branch: "develop", tier: "small", heads: [head("spirit/a", "aaaa"), head("spirit/b", "bbbb")] }, opts(f.run));
+  assert.equal(a.green, true);
+  assert.ok(f.calls.includes("git checkout HEAD -- genesis"));
+  assert.ok(f.calls.includes("git add -A genesis"));
+  assert.ok(!f.calls.some((c) => c.includes("genesis/cas/abc123") && c.startsWith("git checkout")), "a genesis file rode the per-file resolution");
   assert.ok(!f.calls.includes("git merge --abort"));
 });
 
@@ -102,4 +117,5 @@ test("generatedOnly: every conflicted path build-written, and at least one", () 
   assert.equal(generatedOnly("genesis/unbaked.json\n"), true);
   assert.equal(generatedOnly("genesis/unbaked.json\nsrc/x.ts\n"), false);
   assert.equal(generatedOnly(""), false);
+  assert.equal(generatedOnly("genesis/cas/abc123\npackages/lararium-tw5/affordance-pack.json\n"), true);
 });

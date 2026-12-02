@@ -222,7 +222,10 @@ test("RED a merge conflicting only in build-written files takes develop's side, 
   const repo = fakeRepo({ conflicts: "packages/lararium-tw5/plugins/lares-lararium.json\ngenesis/seed.json\n" });
   const { r, said } = run(repo);
   assert.equal(r.code, 0);
-  assert.ok(repo.calls.includes("git checkout --theirs -- packages/lararium-tw5/plugins/lares-lararium.json genesis/seed.json"));
+  assert.ok(repo.calls.includes(`git checkout ${BASE} -- genesis`), "genesis takes develop's tree whole");
+  assert.ok(repo.calls.includes("git add -A genesis"));
+  assert.ok(repo.calls.includes("git checkout --theirs -- packages/lararium-tw5/plugins/lares-lararium.json"));
+  assert.ok(!repo.calls.some((c) => c.startsWith("git checkout --theirs") && c.includes("genesis/")));
   assert.ok(repo.calls.some((c) => c.startsWith("git commit --no-edit")));
   assert.ok(said.some((l) => /^merge: generated conflicts resolved \(2\)/.test(l)));
   assert.ok(repo.calls.includes("pnpm build"), "the build step did not run after the resolved merge");

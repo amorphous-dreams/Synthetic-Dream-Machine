@@ -43,6 +43,7 @@ import { fileURLToPath } from "node:url";
 import { PACKAGES, TIERS, checkOwes, plan, runGate, scratchEnv, touchedPackages, verdictOf } from "./bench-gate.mjs";
 import { enterFloor } from "./floor-held.mjs";
 import { floorRunArgv, laresBin } from "./floor-held.mjs";
+import { GENERATED, isGenerated, takeGenesisWhole } from "./landing-laws.mjs";
 import { owes as floorOwes } from "./floor-owes.mjs";
 import { surfaceValue } from "./house-canon.mjs";
 import { readWeights } from "./unit-weights.mjs";
@@ -95,18 +96,7 @@ export function houseRoot(env = process.env) {
 }
 export const verdictPath = (house, rev) => join(house, "cache", "bench", `${rev}.json`);
 
-/** The paths the build itself writes (every landing re-bakes them, so every later head conflicts on them): the only conflicts the merge may resolve. */
-export const GENERATED = [
-  /^genesis\/cas\/[^/]+$/,
-  /^genesis\/seed\.json$/,
-  /^packages\/lararium-tw5\/affordance-pack\.json$/,
-  /^packages\/lararium-tw5\/plugins\/lares-lararium\.json$/,
-  /^packages\/lararium-tw5\/plugins\/lares-memetic-wikitext\.json$/,
-  /^packages\/lararium-tw5\/plugins\/standalone\/[^/]+\.attestation\.json$/,
-  /^packages\/lararium-tw5\/plugins\/standalone\/[^/]+\.tid$/,
-  /^packages\/lararium-tw5\/src\/plugin-tiddler\.generated\.ts$/,
-];
-export const isGenerated = (p) => GENERATED.some((re) => re.test(p));
+export { GENERATED, isGenerated };
 
 // ── THE RERUN-ALONE RULE: a test red that passes alone reads as floor load, never as a break ──────────────────────────────
 
@@ -289,10 +279,15 @@ export function gate({ root, tier = "small", whole = [], land = false, sh = real
         say(`merge: conflicts in non-generated path(s) the door cannot resolve: ${other.join(", ") || "(none named)"}; merge origin/develop by hand, resolve each, then run the door again`);
         return merged.status;
       }
-      const taken = git(["checkout", "--theirs", "--", ...conflicted]);
-      if (taken.status !== 0) { say(`merge: git checkout --theirs failed (exit ${taken.status}) over ${conflicted.join(", ")}`); return taken.status; }
-      const added = git(["add", "--", ...conflicted]);
-      if (added.status !== 0) return added.status;
+      // genesis/ takes develop's tree whole (the bake regenerates it); each other generated path takes develop's side (theirs here).
+      const rest = takeGenesisWhole(git, conflicted, base);
+      if (rest === null) { say("merge: taking develop's genesis tree whole failed"); return 1; }
+      if (rest.length) {
+        const taken = git(["checkout", "--theirs", "--", ...rest]);
+        if (taken.status !== 0) { say(`merge: git checkout --theirs failed (exit ${taken.status}) over ${rest.join(", ")}`); return taken.status; }
+        const added = git(["add", "--", ...rest]);
+        if (added.status !== 0) return added.status;
+      }
       const done = git(["commit", "--no-edit", "-q"], { capture: false, env: { ...env, ...(existsSync(larBin) ? { LARES_BIN: larBin } : {}) } });
       if (done.status !== 0) return done.status;
       say(`merge: generated conflicts resolved (${conflicted.length}): ${conflicted.join(", ")}`);
