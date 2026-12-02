@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { tmpdir, userInfo } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { admits, awaitAdmission, benchCommand, coresOf, headroom, meteredRun, othersOf, parseArgs, remainingOf, removeBench, reserve, stopVerdict, sweepGone, verdictOf, BENCH_GB, DEFAULT_BUDGET_GB, STOPPED_EXIT } from './bench-run.mjs';
@@ -56,24 +56,42 @@ test('RED: a green run reports its code; a red one reads RED', async () => {
   assert.equal(verdictOf(red), 'RED');
 });
 
-test('RED: the CLI re-enters the door, runs, and names its verdict line keyed by the run; no ledger file lands', () => {
+/** A fake `lares`: it records its argv (one per line) to $FAKE_LOG, then runs the command after `--` and exits with its code,
+ *  or with $FAKE_EXIT where named (the floor's own 65). */
+function fakeLares(d) {
+  const bin = join(d, 'lares.mjs');
+  writeFileSync(bin, "import { spawnSync } from 'node:child_process'; import { writeFileSync } from 'node:fs';\n" +
+    "const a = process.argv.slice(2); writeFileSync(process.env.FAKE_LOG, a.join('\\n'));\n" +
+    "if (process.env.FAKE_EXIT) process.exit(Number(process.env.FAKE_EXIT));\n" +
+    "const c = a.slice(a.indexOf('--') + 1); process.exit(spawnSync(c[0], c.slice(1), { stdio: 'inherit' }).status ?? 1);\n");
+  return bin;
+}
+
+// THE SHIM (floor-in-the-wiki#3): bench-run forwards to `lares floor run` for one landing, its CLI surface and exit codes kept.
+test('RED: the shim forwards its words to `lares floor run`: holder, ref and a named budget before the bare --, the command as written', () => {
   const { d, env } = scratchEnv();
-  const r = spawnSync(process.execPath, [TOOL, '--holder', 'test-familiar', '--', 'bash', '-c', 'echo inside; exit 0'], { encoding: 'utf8', env });
+  const log = join(d, 'argv');
+  const e = { ...env, LARES_BIN: fakeLares(d), FAKE_LOG: log };
+  const r = spawnSync(process.execPath, [TOOL, '--holder', 'lares-alpha#00001', '--ref', 'spirit/x', '--budget-gb', '3', '--', 'bash', '-c', 'echo inside; exit 0'], { encoding: 'utf8', env: e });
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /inside/);
-  const key = /battery: holding the box, run (\d+)/.exec(r.stderr)?.[1];
-  assert.ok(key, r.stderr);
-  assert.match(r.stderr, new RegExp(`floor: GREEN run=${key} wrote=`));
-  assert.ok(!existsSync(join(d, '.floor', 'queue.log')));
+  assert.deepEqual(readFileSync(log, 'utf8').split('\n'), ['floor', 'run', 'holder=lares-alpha#00001', 'ref=spirit/x', 'budget=3', '--', 'bash', '-c', 'echo inside; exit 0']);
+  spawnSync(process.execPath, [TOOL, '--', 'true'], { env: e });
+  assert.deepEqual(readFileSync(log, 'utf8').split('\n').slice(0, 3), ['floor', 'run', `holder=${userInfo().username}`], 'an unnamed budget leaves the floor config to decide');
+  assert.ok(!readFileSync(log, 'utf8').includes('budget='));
+  assert.ok(!existsSync(join(d, '.floor')), 'the shim takes no battery lock');
 });
 
-test('RED: the CLI passes the command code through, refuses usage with 2, and exits 64 where the door cannot open', () => {
+test('RED: the shim keeps the exit codes: the command\'s own, 65 below the disk floor, 2 usage, 64 where no lares answers', () => {
   const { d, env } = scratchEnv();
-  assert.equal(spawnSync(process.execPath, [TOOL, '--', 'bash', '-c', 'exit 5'], { env }).status, 5);
-  assert.equal(spawnSync(process.execPath, [TOOL, 'pnpm', 'build'], { env }).status, 2);
-  const walled = spawnSync(process.execPath, [TOOL, '--', 'touch', join(d, 'ran')], { env: { ...env, LARES_BATTERY_LOCK: join(d, 'no-such-dir', 'lock') } });
-  assert.equal(walled.status, 64);
-  assert.ok(!existsSync(join(d, 'ran')), 'the command ran unlocked');
+  const e = { ...env, LARES_BIN: fakeLares(d), FAKE_LOG: join(d, 'argv') };
+  assert.equal(spawnSync(process.execPath, [TOOL, '--', 'bash', '-c', 'exit 5'], { env: e }).status, 5);
+  assert.equal(spawnSync(process.execPath, [TOOL, '--', 'true'], { env: { ...e, FAKE_EXIT: '65' } }).status, STOPPED_EXIT);
+  assert.equal(spawnSync(process.execPath, [TOOL, 'pnpm', 'build'], { env: e }).status, 2);
+  const dark = spawnSync(process.execPath, [TOOL, '--', 'touch', join(d, 'ran')], { encoding: 'utf8', env: { ...e, LARES_BIN: join(d, 'no-such-lares.mjs') } });
+  assert.equal(dark.status, 64);
+  assert.match(dark.stderr, /REFUSED/);
+  assert.ok(!existsSync(join(d, 'ran')), 'the command ran outside the floor');
   assert.equal(STOPPED_EXIT, 65);
 });
 
@@ -152,23 +170,6 @@ test('RED: a run waits until the readings admit it: the first reading refuses, a
   assert.equal(reads.length, 0, 'it read until the bytes admitted');
   assert.equal(said.length, 1);
   assert.match(said[0], /run 222 waits: .*past the 35\.00G floor/);
-});
-
-test('RED: three floor-runs fly at once where the readings admit them; no count holds the third', async () => {
-  const { spawn } = await import('node:child_process');
-  const { d, env } = scratchEnv();
-  const rel = join(d, 'rel');
-  const marks = ['a', 'b', 'c'].map((n) => join(d, n));
-  const hold = (mark) => ['--budget-gb', '0.001', '--', 'bash', '-c', `touch ${mark}; while [ ! -e ${rel} ]; do :; done`];
-  const until = async (p) => { for (let i = 0; i < 4000 && !existsSync(p); i++) await new Promise((r) => setTimeout(r, 5)); assert.ok(existsSync(p), `no handshake at ${p}`); };
-  const kids = [];
-  const fly = (args) => { const k = spawn(process.execPath, args, { env, stdio: 'ignore', detached: true }); kids.push(k); return k; };
-  try {
-  const runs = marks.map((m) => fly([TOOL, ...hold(m)]));
-  for (const m of marks) await until(m);
-  writeFileSync(rel, '');
-  for (const r of runs) assert.equal(await exited(r), 0);
-  } finally { writeFileSync(rel, ''); for (const k of kids) { try { process.kill(-k.pid, 'SIGKILL'); } catch { /* gone */ } } }
 });
 
 // THE EPHEMERAL BENCH: a proof needs no standing worktree. RED-FIRST: written by floor-wright#2, run by the familiar.

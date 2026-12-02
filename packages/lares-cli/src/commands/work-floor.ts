@@ -6,7 +6,9 @@
  *
  * `lares vessel floor` (`./floor.ts`, lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor.
  */
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { envValue, surfaceEnvPath } from "../surface-env.js";
 import { repoRoot } from "@lararium/mesh/node";
 import { floorLedger, floorLineOf, floorRun, floorStop, liveHouse } from "../floor-gate.js";
 import { helpLines } from "../command-help.js";
@@ -16,9 +18,15 @@ import type { ParsedArgs } from "../parse-args.js";
 /** The checkout this CLI runs from: a `ref=` bench adds its worktree there and provisions it with the floor's own tool. */
 const CHECKOUT = repoRoot;
 
-/** The house root a dark run projects its record under, where one stands named. */
+/** The house root a dark run projects its record under, where one stands named: LAR_ROOT, else LARES_HOUSE from the
+ *  environment or the operator's surface env file (a container house's root, read on the host). */
 function houseRoot(): string | null {
-  return process.env["LAR_ROOT"]?.trim() || process.env["LARES_HOUSE"]?.trim() || null;
+  const lar = process.env["LAR_ROOT"]?.trim();
+  if (lar) return lar;
+  const file = surfaceEnvPath(process.env);
+  let text: string | null = null;
+  try { text = file ? readFileSync(file, "utf8") : null; } catch { /* no surface file */ }
+  return envValue("LARES_HOUSE", process.env, text) || null;
 }
 
 export async function cmdWorkFloor(args: ParsedArgs): Promise<number> {

@@ -29,6 +29,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync, readlinkSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { floorHeld as laresFloorHeld } from './floor-held.mjs';
 
 export const HERE = dirname(fileURLToPath(import.meta.url));
 export const FLOOR_EXIT = 64;
@@ -150,8 +151,9 @@ export function statusText(rows) {
   return rows.map((r) => `run ${r.key} held by pid ${r.holder.pid}${r.holder.cmd ? ` (${r.holder.cmd})` : ''}`).join('\n');
 }
 
-/** Re-enter the same CLI under the one floor, preserving cwd, arguments and its exit status. */
-export function enterFloor(tool, argv = [], { env = process.env, held = ({ dir }) => heldRun({ dir }) !== null, run = spawnSync, exit = (code) => process.exit(code) } = {}) {
+/** Re-enter the same CLI under the one floor, preserving cwd, arguments and its exit status. A run `lares floor run` holds
+ *  (its key naming a live ancestor, tools/floor-held.mjs) counts as held beside a battery lock. */
+export function enterFloor(tool, argv = [], { env = process.env, held = ({ dir }) => heldRun({ dir }) !== null || laresFloorHeld({ env }) !== null, run = spawnSync, exit = (code) => process.exit(code) } = {}) {
   let dir;
   try { dir = floorDir(env); } catch (error) { console.error(`floor: cannot locate the lock (${error.message})`); return exit(FLOOR_EXIT); }
   if (held({ dir })) return true;

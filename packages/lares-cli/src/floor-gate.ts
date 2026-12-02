@@ -46,6 +46,20 @@ export interface FloorHouse {
   titles(prefix: string): Promise<string[] | undefined>;
   /** Hold until the record moves, the span runs out, or the signal aborts. */
   wait(title: string, holdMs: number, signal?: AbortSignal): Promise<void>;
+  /** Remove one record (a gate withdraws an ask no judge answered); false where no door answers. */
+  delete?(title: string): Promise<boolean>;
+}
+
+/** The name a run's own key rides to its command: a nested `lares floor run` (or a heavy tool's wall) reads it, and counts
+ *  it only where that key names a live ancestor (same pid, same start tick), so a stale or forged marker never admits. */
+export const FLOOR_KEY_ENV = "LARES_FLOOR_KEY";
+
+/** The held run this process rides inside: the key `LARES_FLOOR_KEY` names, where that process stands in this one's
+ *  ancestry with the same start tick; else null. */
+export function insideKeyOf(env: Readonly<Record<string, string | undefined>>, facts: Pick<HostFacts, "pid" | "stat">): string | null {
+  const key = env[FLOOR_KEY_ENV]?.trim();
+  if (!key) return null;
+  return ancestryOf(facts.pid, facts).includes(key) ? key : null;
 }
 
 /** The host's facts, injected so a test reads a fixture `/proc` and a planted `statfs`. */
@@ -182,6 +196,8 @@ export interface MeterOptions {
   readonly onMeter?: (freeNow: number) => void;
   /** Resolves when a hand asks this run to stop; the gate kills its group then. */
   readonly stopAsked?: Promise<void>;
+  /** The environment the command runs under (the gate adds its own key, so a nested ask reads itself inside). */
+  readonly env?: Readonly<Record<string, string | undefined>>;
 }
 
 /** Run the command in its own process group under the sampler; the C: floor or a stop ask kills the group. */
@@ -193,7 +209,7 @@ export async function meteredRun(command: readonly string[], opts: MeterOptions)
   const scratch = mkdtempSync(join(tmpdir(), "floor-run-"));
   const timeOut = join(scratch, "time");
   const [bin, ...argv] = existsSync(TIME_BIN) ? [TIME_BIN, "-f", "%O", "-o", timeOut, ...command] : [...command];
-  const child = spawn(bin!, argv, { stdio: "inherit", detached: true, ...(opts.cwd ? { cwd: opts.cwd } : {}) });
+  const child = spawn(bin!, argv, { stdio: "inherit", detached: true, ...(opts.cwd ? { cwd: opts.cwd } : {}), ...(opts.env ? { env: opts.env as NodeJS.ProcessEnv } : {}) });
   let stopped: RunResult["stopped"] = null;
   const kill = (sig: NodeJS.Signals): void => { try { if (child.pid) process.kill(-child.pid, sig); } catch { /* the group has gone */ } };
   const halt = (why: "floor" | "asked"): void => {
@@ -269,6 +285,8 @@ export interface RunDeps {
   readonly holdMs?: number;
   /** The span a lit ask waits for a judge before it runs dark. */
   readonly judgeMs?: number;
+  /** The environment the gate reads its ancestor's key from and hands its command (process.env by default). */
+  readonly env?: Readonly<Record<string, string | undefined>>;
   readonly meter?: Pick<MeterOptions, "pace" | "grace">;
 }
 
@@ -286,8 +304,15 @@ async function factsOf(line: FloorLine, budgetBytes: number, facts: HostFacts, h
 /** `lares floor run`: ask, wait, run, meter, answer. Answers the exit code. */
 export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> {
   const { house, facts = LIVE_FACTS, say = (s) => console.error(s), holdMs = 25000, judgeMs = holdMs } = deps;
+  const env = deps.env ?? process.env;
   const key = keyOf(facts.pid, facts) ?? `${facts.pid}-0`;
-  const configFields = await house.get(`${FLOOR_ROOT}/config`);
+
+  // INSIDE: an ancestor holds a run, so this one runs at once under that hold, with no ask and no ledger write (a nested
+  // ask would wait on its own ancestor). The C: stop still holds; it needs no house.
+  const inside = insideKeyOf(env, facts);
+  if (inside) say(`floor: run ${key} rides inside ${inside}`);
+
+  const configFields = inside ? null : await house.get(`${FLOOR_ROOT}/config`);
   let config: FloorConfig = FLOOR_DEFAULTS;
   try { config = floorConfigOf(configFields ?? {}); } catch (err) { say(`floor: the config reads malformed (${(err as Error).message}); the defaults stand`); }
   const budgetBytes = budgetBytesOf(line, config);
@@ -295,8 +320,8 @@ export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> 
 
   // THE ASK. A put no door answers runs dark; a put that lands waits for the wiki's judgment.
   let asked = 1;
-  let band: "admitted" | "inside" | "dark" = "dark";
-  const lit = await house.put(askTitle(key), await factsOf(line, budgetBytes, facts, house, asked), { create: true });
+  let band: "admitted" | "inside" | "dark" = inside ? "inside" : "dark";
+  let lit = !inside && await house.put(askTitle(key), await factsOf(line, budgetBytes, facts, house, asked), { create: true });
   if (lit) {
     let told = "";
     let unjudged = 0;
@@ -312,6 +337,8 @@ export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> 
         if (why !== told) { say(`floor: run ${key} waits: ${why}`); told = why; }
       } else if ((unjudged += holdMs) > judgeMs) {
         say("floor: no judge answered the ask (the house carries no floor module yet); the run proceeds dark");
+        // The gate withdraws its own ask, so no unjudged ask stands in the ledger after it; the record lands dark instead.
+        if (await house.delete?.(askTitle(key))) lit = false;
         break;
       }
       await house.wait(askTitle(key), holdMs);
@@ -320,7 +347,7 @@ export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> 
         await house.put(askTitle(key), await factsOf(line, budgetBytes, facts, house, asked));
       }
     }
-  } else {
+  } else if (!inside) {
     say("floor: no door answers; the run proceeds as a metered lone run, marked dark");
   }
 
@@ -349,6 +376,7 @@ export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> 
     r = await meteredRun(command, {
       floorBytes, meterStepBytes: config.meterStepGb * GB, readFree: () => facts.cFree(), say, ...deps.meter,
       ...(stopAsked ? { stopAsked } : {}),
+      env: inside ? env : { ...env, [FLOOR_KEY_ENV]: key },
       onMeter: (now) => { if (band === "admitted") void house.put(holdTitle(key), { "c-free-now": String(now) }); },
     });
   } finally {
@@ -435,6 +463,10 @@ export function liveHouse(bin: readonly string[] = [process.execPath, process.ar
       const j = json(r.out);
       if (!j?.ok) return undefined;
       return (j.data?.["titles"] as string[] | undefined) ?? [];
+    },
+    async delete(title) {
+      const r = await call(["delete", `title=${title}`]);
+      return json(r.out)?.ok === true;
     },
     wait(title, holdMs, signal) {
       // One held watch call: it answers when the record moves or its hold runs out; the gate then re-reads.

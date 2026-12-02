@@ -220,7 +220,8 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       // THE FLOOR rides beside the shim too (mandate/floor-gate-1): an image build takes the floor lock through battery.sh's
       // door, bench-lock's ancestor read and bench-run's headroom admit (with the ledger and disk limits it imports), as it does
       // in the checkout; a build whose admit finds no bench-run refuses "the floor's headroom read failed".
-      for (const tool of ["battery.sh", "bench-lock.mjs", "bench-run.mjs", "disk-guard.mjs"]) {
+      // floor-held.mjs rides with them: bench-lock and bench-run both import it (a `lares floor run` ancestor reads held).
+      for (const tool of ["battery.sh", "bench-lock.mjs", "bench-run.mjs", "disk-guard.mjs", "floor-held.mjs"]) {
         await writeFile(join(repo, "tools", tool), await readFile(join(ROOT, "tools", tool), "utf8"));
       }
       // "pulama": a clean checkout that carries a pūlama entry, so a build reads its code closure.

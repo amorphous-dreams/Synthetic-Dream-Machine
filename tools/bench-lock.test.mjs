@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ancestry, flocksOf, floorHeld, heldRun, runLocks, runStatus, statusText, enterFloor } from './bench-lock.mjs';
 import { spawn } from 'node:child_process';
-import { existsSync, symlinkSync } from 'node:fs';
+import { existsSync, readFileSync, symlinkSync } from 'node:fs';
 import { exited, floorEnv, gone, FLOOR_MARKS } from './floor-test-kit.mjs';
 
 const TOOLS = fileURLToPath(new URL('.', import.meta.url));
@@ -104,22 +104,19 @@ test('RED: held where /proc/locks names a gone flock(1) pid but an ancestor hold
   assert.equal(floorHeld({ lock, pid: 30, proc }), false);
 });
 
-test('RED: a nested take under bench-run never waits on itself: bench-run -> battery.sh, bench-run -> bench-run, both run at once', () => {
+test('RED: a nested take under the battery never waits on itself: battery.sh -> battery.sh runs at once, and a heavy tool passes the wall', () => {
+  // bench-run forwards to `lares floor run` now (floor-in-the-wiki#3), whose own nested ask rides inside its ancestor's key
+  // (packages/lares-cli/tests/floor-gate.test.ts); the battery's own nesting holds until battery.sh burns.
   const lock = join(dir(), 'lock');
   const env = floorEnv(lock, { LARES_BIN: '/nonexistent/lares' });
-  const RUN = join(TOOLS, 'bench-run.mjs');
   // The timeout guards a hang only (the deadlock waited forever); the verdict reads the exit and the output.
-  const viaBattery = spawnSync(process.execPath, [RUN, '--', 'bash', BATTERY, 'echo', 'nested-battery-ran'], { encoding: 'utf8', env, timeout: 60_000 });
+  const viaBattery = spawnSync('bash', [BATTERY, 'bash', BATTERY, 'echo', 'nested-battery-ran'], { encoding: 'utf8', env, timeout: 60_000 });
   assert.equal(viaBattery.status, 0, viaBattery.stderr);
   assert.match(viaBattery.stdout, /nested-battery-ran/);
   assert.match(viaBattery.stderr, /already stands held/);
   assert.equal((viaBattery.stderr.match(/battery: waiting for headroom/g) ?? []).length, 1, 'one take, never a second wait');
-  const viaRun = spawnSync(process.execPath, [RUN, '--', process.execPath, RUN, '--', 'echo', 'nested-run-ran'], { encoding: 'utf8', env, timeout: 60_000 });
-  assert.equal(viaRun.status, 0, viaRun.stderr);
-  assert.match(viaRun.stdout, /nested-run-ran/);
-  assert.equal((viaRun.stderr.match(/battery: waiting for headroom/g) ?? []).length, 1, 'one take, never a second wait');
-  // The familiar's step 1 shape: a heavy CLI under bench-run passes the wall (its own usage refusal, never the floor's 64).
-  const wall = spawnSync(process.execPath, [RUN, '--', process.execPath, join(TOOLS, 'provision-worktree.mjs'), '--existing', join(dir(), 'nowhere')], { encoding: 'utf8', env, timeout: 60_000 });
+  // A heavy CLI under a held battery run passes the wall (its own usage refusal, never the floor's 64).
+  const wall = spawnSync('bash', [BATTERY, process.execPath, join(TOOLS, 'provision-worktree.mjs'), '--existing', join(dir(), 'nowhere')], { encoding: 'utf8', env, timeout: 60_000 });
   assert.notEqual(wall.status, 64, wall.stderr);
   assert.doesNotMatch(wall.stderr, /floor: refused/);
 });
@@ -248,4 +245,14 @@ test('RED: a floor case run NESTED under a held floor finishes: a parent holds a
   assert.match(out, /^# fail 0$/m, out);
   assert.match(out, /^# cancelled 0$/m, out);
   } finally { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* gone */ } }
+});
+
+test('enterFloor reads a `lares floor run` ancestor as held: its key names a live ancestor, so the tool runs on (floor-in-the-wiki#3)', () => {
+  const stat = readFileSync(`/proc/${process.ppid}/stat`, 'utf8');
+  const key = `${process.ppid}-${stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19]}`;
+  const env = { ...process.env, LARES_BATTERY_LOCK: join(dir(), 'lock'), LARES_FLOOR_KEY: key };
+  assert.equal(enterFloor('bench-gate.mjs', [], { env, run: () => { throw Error('re-entered'); } }), true);
+  let code;
+  enterFloor('bench-gate.mjs', [], { env: { ...env, LARES_FLOOR_KEY: `${process.ppid}-0` }, run: () => ({ status: 9 }), exit: (c) => { code = c; } });
+  assert.equal(code, 9);
 });

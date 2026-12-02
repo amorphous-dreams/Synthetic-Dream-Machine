@@ -80,7 +80,7 @@ export function answer(votum, { run = realRun, cwd = process.cwd(), node = proce
   if (v.tier === "whole") {
     const f = git(["fetch", "-q", "origin", v.branch]);
     if (f.status !== 0) return { green: false, note: `the crest's fetch of ${v.branch} refused (git exit ${f.status}): ${f.stderr.trim()}` };
-    const d = runDoor(`origin/${v.branch}`, ["tier=whole"]);
+    const d = runDoor(`origin/${v.branch}`, ["tier=whole", `holder=crest/${v.branch}`]);
     return d.status === 0 ? { green: true, note: d.line || `the whole sweep over ${v.branch} reads green` } : { green: false, note: d.line || `the whole sweep over ${v.branch} reads red (door exit ${d.status})` };
   }
 
@@ -119,7 +119,7 @@ export function answer(votum, { run = realRun, cwd = process.cwd(), node = proce
     remove(dir);
   }
   try {
-    const d = runDoor(wave, ["tier=small", "land=true"]);
+    const d = runDoor(wave, ["tier=small", "land=true", `holder=${wave}`]);
     if (d.status === 0) {
       const note = [d.line || `the wave landed on ${v.branch}`, ...notes].join("; ");
       return red.length ? { green: false, red, ...(d.sha ? { sha: d.sha } : {}), note } : { green: true, ...(d.sha ? { sha: d.sha } : {}), note };

@@ -4,17 +4,19 @@
  * develop moved to it only when every step reads clean. It replaces the hand-rebuilt landing script (the night one printed
  * LANDED over a failed push, its pipe hiding the exit): every exit here reads as a spawn status, in code, never shell plumbing.
  *
- *   node tools/door.mjs <ref> [tier=small|whole] [whole=<pkg,...>] [land=true]
+ *   node tools/door.mjs <ref> [tier=small|whole] [whole=<pkg,...>] [land=true] [holder=<name>]
  *
  *   <ref>     the branch or commit to prove (resolved in the floor's checkout: `spirit/x`, `origin/spirit/x`, a sha)
  *   tier      small (the default): the lane's touched test files per package, the door tool suites, the holder's pytest pair;
  *             whole: the bench gate's full floor plus what the ticket rule owes. Both share ONE plan (tools/bench-gate.mjs `plan`)
  *   whole     packages run whole beside the tier (a slug, `lares-cli`, or its dir, `packages/lares-cli`), comma-joined
  *   land      true pushes HEAD:develop once every step reads clean and develop still stands where the bench merged it
+ *   holder    the name the floor's ledger shows for this run (`door` by default; the wave's bench hand names its wave ref)
  *
- * HOW IT RUNS: the door never re-implements the floor. It hands itself to `tools/bench-run.mjs --ref <ref>`, which admits the run
- * by measured headroom, adds an ephemeral worktree at the ref, provisions it, and runs THIS file (the floor's own copy, never the
- * lane's) inside it with `--inside`; the bench goes away after, green, red or stopped. Inside, in order:
+ * HOW IT RUNS: the door never re-implements the floor. It hands itself to `lares floor run holder=<holder> ref=<ref>`, whose
+ * judgment admits the run by measured headroom (or runs it metered and dark where no judge answers), adds an ephemeral worktree
+ * at the ref, provisions it, and runs THIS file (the floor's own copy, never the lane's) inside it with `--inside`; the bench
+ * goes away after, green, red or stopped. Inside, in order:
  *   fetch       `git fetch origin develop`; develop's sha now names the base every later read compares against
  *   the plan    tools/bench-gate.mjs `plan({ door: true, tier, changed, whole })`: merge-develop, build, cli-verbs, heleuma,
  *               affordance-pack, genesis-bake, commit-build (each stops the gate when red), witnesses-fast (it carries the
@@ -40,18 +42,18 @@ import { isAbsolute, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PACKAGES, TIERS, checkOwes, plan, runGate, scratchEnv, touchedPackages, verdictOf } from "./bench-gate.mjs";
 import { enterFloor } from "./bench-lock.mjs";
+import { floorRunArgv, laresBin } from "./floor-held.mjs";
 import { owes as floorOwes } from "./floor-owes.mjs";
 import { surfaceValue } from "./house-canon.mjs";
 import { readWeights } from "./unit-weights.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
-const BENCH_RUN = fileURLToPath(new URL("./bench-run.mjs", import.meta.url));
-export const USAGE = "usage: node tools/door.mjs <ref> [tier=small|whole] [whole=<pkg,...>] [land=true]";
-const KEYS = new Set(["tier", "whole", "land"]);
+export const USAGE = "usage: node tools/door.mjs <ref> [tier=small|whole] [whole=<pkg,...>] [land=true] [holder=<name>]";
+const KEYS = new Set(["tier", "whole", "land", "holder"]);
 
-/** Reads the door's words: `{ ref, tier, whole: [pkg dirs], land, inside }`. Throws a usage fault by name. */
+/** Reads the door's words: `{ ref, tier, whole: [pkg dirs], land, inside, holder }`. Throws a usage fault by name. */
 export function parseArgs(argv, packages = PACKAGES) {
-  const out = { ref: "", tier: "small", whole: [], land: false, inside: false };
+  const out = { ref: "", tier: "small", whole: [], land: false, inside: false, holder: "door" };
   for (const a of argv) {
     if (a === "--inside") { out.inside = true; continue; }
     const m = /^([a-z]+)=(.*)$/.exec(a);
@@ -60,6 +62,7 @@ export function parseArgs(argv, packages = PACKAGES) {
     if (!KEYS.has(k)) throw new Error(`unknown key ${k}= (the door takes ${[...KEYS].join("=, ")}=)`);
     if (k === "tier") { if (!TIERS.includes(v)) throw new Error(`tier=${v}: name one of ${TIERS.join(", ")}`); out.tier = v; }
     if (k === "land") { if (v !== "true" && v !== "false") throw new Error(`land=${v}: name true or false`); out.land = v === "true"; }
+    if (k === "holder") { if (!v.trim()) throw new Error("holder= names the run the floor's ledger shows"); out.holder = v.trim(); }
     if (k === "whole") {
       for (const w of v.split(",").map((x) => x.trim()).filter(Boolean)) {
         const dir = packages.find((d) => d === w || d.split("/").pop() === w);
@@ -72,10 +75,10 @@ export function parseArgs(argv, packages = PACKAGES) {
   return out;
 }
 
-/** The words the floor runs: bench-run's `--ref` bench around this file's own `--inside` run. */
-export function floorCommand(opts, { node = process.execPath, self = SELF, floorRun = BENCH_RUN } = {}) {
+/** The words node runs: `lares floor run`'s `ref=` bench, held under the door's holder, around this file's own `--inside` run. */
+export function floorCommand(opts, { node = process.execPath, self = SELF, lares = laresBin() } = {}) {
   const inner = [`tier=${opts.tier}`, ...(opts.whole.length ? [`whole=${opts.whole.join(",")}`] : []), ...(opts.land ? ["land=true"] : [])];
-  return [floorRun, "--ref", opts.ref, "--", node, self, "--inside", ...inner];
+  return floorRunArgv({ holder: opts.holder ?? "door", ref: opts.ref, command: [node, self, "--inside", ...inner] }, lares);
 }
 
 /** The one spawn every step and every git read rides: `{ status, stdout, stderr }`, a signal or a spawn fault reading status 1.
@@ -355,13 +358,13 @@ if (process.argv[1] === SELF) {
   let opts;
   try { opts = parseArgs(process.argv.slice(2)); } catch (e) { console.error(`door: ${e.message}\n${USAGE}`); process.exit(2); }
   if (!opts.inside) {
-    // THE FLOOR runs it: bench-run admits by headroom, stands the --ref bench, runs this file inside it and passes the exit through.
+    // THE FLOOR runs it: `lares floor run` admits by headroom, stands the ref= bench, runs this file inside it and passes the exit through.
     const r = spawnSync(process.execPath, floorCommand(opts), { stdio: "inherit" });
     process.exit(r.status ?? 1);
   }
   enterFloor("door.mjs", process.argv.slice(2));
   const top = realSh("git", ["rev-parse", "--show-toplevel"], { cwd: process.cwd(), capture: true });
-  if (top.status !== 0) { console.error("door: --inside runs in the bench worktree bench-run stands; this directory stands in no checkout"); process.exit(2); }
+  if (top.status !== 0) { console.error("door: --inside runs in the bench worktree the floor stands; this directory stands in no checkout"); process.exit(2); }
   const root = top.stdout.trim();
   const weightsFile = join(root, "tools/unit-weights.json");
   const r = gate({ root, tier: opts.tier, whole: opts.whole, land: opts.land, ...(existsSync(weightsFile) ? { weights: readWeights(weightsFile) } : {}) });
