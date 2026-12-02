@@ -287,6 +287,60 @@ The hand that raised lowers, by an act that cites every raise head, and an effec
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/ash-sense`>>
+
+!! Sense (c) — the ash kāpae: forgetting that keeps its place
+
+The working memory stage lets go of what a lane has spent: the Aftermath folds a landed lane's residue, and a burn carries each record into ''ash'' (its bytes pinned in the face's projection pool, a restore drilled before the record leaves). What stays at the record's title reads as a kāpae: a deliberate marker whose "record beneath" lives in the ash rather than in a lower bag.
+
+* ''Deliberate placement, never loss:'' the ash holds the record whole; nothing leaves without a verified restore.
+* ''The marker shadows the title,'' so the record never silently reappears and its title never gets reused as though nothing stood there.
+* ''Restore lowers the kāpae.'' Lowering brings back the record's bytes and its links; what the burn already released (a stale backlink, a superseded lift) stays released, as a lift of sense (b) restores standing and never keys.
+* ''The sharp cut holds:'' a burn sets a record aside, so it raises a kāpae; a rename relocates, so its source retracts to absent and leaves a forwarder, never a kāpae.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/one-gesture-many-substrates`>>
+
+!! One gesture, many substrates
+
+Every sense keeps three properties: ''a marker in place'' (a raised record, never an absence), ''the beneath survives whole'' (in a lower bag, a source file, a membership log, an edge, or the ash), and ''a hand lowers it'' (re-admit, restore, lift). The senses differ only in where the beneath lives and what the marker shadows. A kāpae reads as a decision record: someone set this aside (the yes), at the title's own place, carrying its trace (why, by which hand, where the beneath went).
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/never-a-heap`>>
+
+!! A kāpae never heaps
+
+A marker that outlives its work turns forgetting into a second heap. So a kāpae lives only while it shadows something, the way a replicated tombstone gets collected once every replica has seen its delete:
+
+| sense | the kāpae works while | it folds when |
+|---|---|---|
+| (a) residency | a lower layer holds a copy | no lower layer holds the title |
+| (a′) disk shadow | a source file could re-ingest the title | the source can no longer re-ingest it |
+| (b) membership, edges | the set-aside party could still act | the party's standing ends |
+| (c) ash | a pointer or reach names the title, or a vessel of the face has not synced past the burn | no pointer and no reach name it, and every vessel of the face has seen the burn |
+
+* ''Pack, never pile:'' the kāpae still at work in one fold cycle ride as rows of one ledger record (titles, reasons, the ash slug), never one record each.
+* ''The ash compacts too:'' an ash slug past its restore horizon (its burn seen everywhere, no pointer, no restore across its cycles) squashes into the pool's history: a git hand can still recover it, and it no longer stands as a live pin.
+* ''The rhythm watches:'' kāpae and ash count as flux in a wiki's rhythm band; markers growing past the band read as an incident (something burns faster than it folds), never as a refusal.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/catmas`>>
+
+!! Catmas (held loosely)
+
+Discordian catmas, never dogmas: each holds until a sharper one replaces it.
+
+* //A marker that shadows nothing tells a small lie.// Fold it.
+* //Forget truthfully.// Letting go of the particular keeps the pattern; a pointer over empty ground lies about what the house holds.
+* //A tombstone per grave makes a second graveyard.// Pack the markers; the ledger remembers the burial.
+* //Setting aside differs from moving.// A kāpae for what leaves, a forwarder for what travels.
+* //The beneath outlives the marker, never the reverse.// When the ash compacts, the marker went first.
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/law`>>
 
 !! Law (Kānāwai)
@@ -298,6 +352,8 @@ The hand that raised lowers, by an act that cites every raise head, and an effec
 * A raised kāpae MUST win remove-wins under contention / partition (the shadow defeats a concurrent lower-layer re-add).
 * A projection MUST carry a raised kāpae to disk as a shadow file where the carrier stood, and an ingest of that export MUST raise the kāpae again; a retract to absent MUST leave no shadow (#/disk-sense).
 * Lowering a kāpae MUST stay a deliberate gesture and MUST write an effect record; a record MUST NOT un-shadow silently.
+* A burn MUST raise an ash kāpae over its title, and a restore MUST lower it; a rename MUST retract its source to absent with a forwarder (#/ash-sense).
+* A kāpae MUST fold once it shadows nothing (#/never-a-heap); still-working markers SHOULD pack as ledger rows per fold cycle.
 
 <<~/ahu>>
 
@@ -311,6 +367,6 @@ The hand that raised lowers, by an act that cites every raise head, and an effec
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;DsFtwdspt8COlPLrUOUeqLlhRVbY-3futdS7Q3LXmtE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;POVw5tVBxvOOpwitp-2kDtE45P-_HjtFPTSx4LjCkyo`>>
 
 <<^ code=`&#x0004;` to=`?`>>
