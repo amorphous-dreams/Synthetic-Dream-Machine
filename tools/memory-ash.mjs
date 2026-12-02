@@ -131,9 +131,8 @@ if (["preview", "review", "burn", "aftermath"].includes(verb)) {
     if (cast && !pool) throw new Error("the reviewed ash cast needs pool=<projection> or LARES_ASH_POOL");
     const tests = ["packages/lararium-node/tests/memory-ash.test.ts", "packages/lararium-tw5/tests/memory-aftermath.test.ts", `aftermath:${opts.request}`, `request:${ash.recordHash(live.fields(opts.request))}`, `profile:${plan.profileDigest}`];
     const rooted = ash.readAsh(pool, opts.slug);
-    const invitation = live.fields(opts.request)?.landing;
-    const event = invitation && live.fields(invitation)?.landing;
-    const evidenceTitles = new Set([opts.request, plan.profile, invitation, event, ...plan.rows.flatMap(r => r.sources.map(s => s.title)), ...filter(`[prefix[${opts.request}/]]`)].filter(Boolean));
+    const landingHead = `lar:///ha.ka.ba/kahua/memory/lane-head/${plan.lane}`;
+    const evidenceTitles = new Set([opts.request, plan.profile, landingHead, ...plan.rows.flatMap(r => r.sources.map(s => s.title)), ...filter(`[prefix[${opts.request}/]]`)].filter(Boolean));
     const evidence = rooted.ok ? [...(rooted.manifest.evidence ?? [])] : [...evidenceTitles].map(title => ({ title, fields: live.fields(title) }));
     if (evidence.some(r => !r.fields)) throw new Error("decision evidence disappeared before capture");
     if (!rooted.ok) evidence.push({ title: `${opts.request}/captured-preview`, fields: { title: `${opts.request}/captured-preview`, text: JSON.stringify(plan) } });

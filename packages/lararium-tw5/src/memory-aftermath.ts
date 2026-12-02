@@ -12,6 +12,8 @@ import { aftermathOwns } from "./memory-aftermath-scope.js";
 import { type MemoryProfile } from "./memory-profile.js";
 
 export const AFTERMATH = "lar:///ha.ka.ba/kahua/memory/aftermath/";
+/** The ancestry gate's fact, one record per lane (`tools/lane-ancestry.mjs`). */
+export const LANE_HEAD = "lar:///ha.ka.ba/kahua/memory/lane-head/";
 type Fields = Readonly<Record<string, unknown>>;
 export interface AftermathRead {
   fields(title: string): Fields | undefined;
@@ -31,12 +33,22 @@ export interface AftermathRow {
 }
 export interface AftermathPreview {
   lane: string; request: string; profile: string; profileDigest: string; rows: AftermathRow[];
+  /** The GAP rows that name no candidate here: they report in the stage's own gap view (`lares.pins[gaps]`), not in this verdict. */
+  gapsElsewhere: number;
   stops: Array<{ title: string; version: string; resolver: string; reason: string; source: string }>;
   offers: Array<{ title: string; reason: string; lift: string; holding: string; sources: Array<{ title: string; version: string }>; status: "pending-review" }>;
 }
 const volatile = new Set(["modified", "revision", "bag", "$origin-bag"]);
 /** Whole semantic fields, including provenance; identical to the host ash hash's canonical field ordering. */
 export const memoryVersion = (f: Fields): string => `sha256-${sha256HexSync(JSON.stringify(Object.keys(f).filter(k => !volatile.has(k)).sort().map(k => [k, f[k]])))}`;
+/** A GAP row reaches a candidate when it names that title whole: a longer title sharing the prefix never counts. */
+const gapNames = (gap: string, title: string): boolean => {
+  for (let at = gap.indexOf(title); at >= 0; at = gap.indexOf(title, at + 1)) {
+    const before = gap[at - 1] ?? " ", after = gap[at + title.length] ?? " ";
+    if (!/[A-Za-z0-9_/#-]/.test(before) && !/[A-Za-z0-9_/#-]/.test(after) && !(after === "." && /[A-Za-z0-9]/.test(gap[at + title.length + 1] ?? ""))) return true;
+  }
+  return false;
+};
 const words = (s: string): string[] => s.split(/\s+/).filter(Boolean);
 const text = (f: Fields | undefined, key: string): string => String(f?.[key] ?? "");
 const slug = /^[a-z0-9][a-z0-9.-]{0,79}$/;
@@ -68,16 +80,16 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
   if (!slug.test(lane) || request !== `${AFTERMATH}${lane}`) throw new Error("aftermath: request must name aftermath/<lane> with its exact lane field");
   const candidates = parseCandidates(text(req, "text"));
   const titles = read.titles();
-  const landing = text(req, "landing");
+  // THE LANDING PROOF: the fact the ancestry gate writes (`lane-head/<lane>`: the lane's head sits inside develop), read whole.
+  const landing = `${LANE_HEAD}${lane}`;
   const land = read.fields(landing);
-  const event = read.fields(text(land, "landing"));
   const about = text(land, "about");
-  const landed = landing === `lar:///ha.ka.ba/kahua/memory/aftermath-invitation/${lane}` &&
-    text(land, "aftermath-lane") === lane && text(land, "aftermath-status") === "landed" &&
-    new RegExp(`^spirit/${lane.replace(/\./g, "\\.")}@[a-f0-9]{40,64}$`).test(about) &&
-    !!profile.values["landing-stream"] && text(event, "stream") === profile.values["landing-stream"] &&
-    text(event, "about") === about && text(event, "text").startsWith(`landed spirit/${lane}:`);
+  const landed = text(land, "ancestry") === "in-develop" && new RegExp(`^spirit/${lane.replace(/\./g, "\\.")}@[a-f0-9]{40,64}$`).test(about);
+  // A profile fault rides every candidate; a GAP row rides only the candidates it names.
   const gaps = read.gaps();
+  const reaching = gaps.filter(g => !g.startsWith("GAP"));
+  const gapRows = gaps.filter(g => g.startsWith("GAP"));
+  const named = new Set(gapRows.filter(g => candidates.some(c => gapNames(g, c.title))));
   const face = read.face();
   const gates = read.retain(candidates.map(c => c.title));
   const rows: AftermathRow[] = [];
@@ -88,10 +100,10 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
     const sources = [...new Set(c.sources)].sort().map(title => ({ title, version: recordVersion(read, title) }));
     const reasons: string[] = [];
     if (!f) reasons.push("candidate absent");
-    if (!aftermathOwns(c.title, lane, f)) reasons.push("outside lane scope; touches grant no disposal scope");
+    if (!aftermathOwns(c.title, lane, f, profile.owns)) reasons.push("outside lane scope; touches grant no disposal scope");
     if (!landed || profile.values["fold-events"] !== "lane-landing") reasons.push("proved lane landing required");
     if (profile.faults.length || !face) reasons.push("profile incomplete or the wiki names no face");
-    if (gaps.length) reasons.push(...gaps);
+    reasons.push(...reaching, ...gapRows.filter(g => gapNames(g, c.title)));
     if (!gates.some(r => r.startsWith(`REVIEW ${c.title} · `)) || gates.some(r => r.startsWith(`RETAIN ${c.title} · `))) reasons.push("structural proof retains; approval cannot override it");
     if (sources.some(s => s.version === "absent")) reasons.push("source absent");
     // A pending lift keeps its whole source even in another request. Neither a summary nor a newer proposal clears that hold.
@@ -121,7 +133,7 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
       }
     }
     const human = !!f && (protectedRecord(c.title, f, profile) || disputed);
-    const digest = sha256HexSync(JSON.stringify({ request: recordVersion(read, request), profile: profile.digest, landing: recordVersion(read, landing), event: recordVersion(read, text(land, "landing")), candidate: version, sources, duplicate: c.duplicateOf ? recordVersion(read, c.duplicateOf) : "", stops: stops.map(t => [t, recordVersion(read, t)]).sort(), human }));
+    const digest = sha256HexSync(JSON.stringify({ request: recordVersion(read, request), profile: profile.digest, landing: recordVersion(read, landing), candidate: version, sources, duplicate: c.duplicateOf ? recordVersion(read, c.duplicateOf) : "", stops: stops.map(t => [t, recordVersion(read, t)]).sort(), human }));
     let actor: string | undefined;
     // Complete exact-duplicate predicate: delegated family, unprotected log leaf, retained survivor OUTSIDE this burn set,
     // whole semantic fields equal except title, live source explicitly cited. A similarity score never participates.
@@ -143,5 +155,5 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
     if (decision === "review") reasons.push(human ? `named human yes required: ${named}` : `named familiar yes required: any spirit of ${face}`);
     rows.push({ title: c.title, action: c.action, version, digest, decision, reasons, sources, ...(actor ? { actor } : {}), ...(stops.length ? { route: face } : {}) });
   }
-  return { lane, request, profile: profile.title, profileDigest: profile.digest, rows, stops: [...openStops.values()], offers: candidates.filter(c => c.action === "distill" && landed && !profile.faults.length && recordVersion(read, c.title) !== "absent" && !rows.find(r => r.title === c.title)!.sources.some(s => s.version === "absent")).map(c => ({ title: c.title, reason: c.reason, lift: c.lift || c.reason, holding: c.holding || "lar:///ha.ka.ba/kahua/memory/reference/practices", sources: [...new Map([{ title: c.title, version: recordVersion(read, c.title) }, ...rows.find(r => r.title === c.title)!.sources].map(s => [s.title, s])).values()], status: "pending-review" })) };
+  return { lane, request, profile: profile.title, profileDigest: profile.digest, rows, gapsElsewhere: gapRows.length - named.size, stops: [...openStops.values()], offers: candidates.filter(c => c.action === "distill" && landed && !profile.faults.length && recordVersion(read, c.title) !== "absent" && !rows.find(r => r.title === c.title)!.sources.some(s => s.version === "absent")).map(c => ({ title: c.title, reason: c.reason, lift: c.lift || c.reason, holding: c.holding || "lar:///ha.ka.ba/kahua/memory/reference/practices", sources: [...new Map([{ title: c.title, version: recordVersion(read, c.title) }, ...rows.find(r => r.title === c.title)!.sources].map(s => [s.title, s])).values()], status: "pending-review" })) };
 }

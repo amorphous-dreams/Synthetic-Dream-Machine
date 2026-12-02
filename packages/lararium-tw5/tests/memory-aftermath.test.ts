@@ -8,16 +8,15 @@ const request = AFTERMATH + lane;
 const root = "lar:///ha.ka.ba/kahua/memory/";
 const title = root + "residue/ferry/old";
 const copy = root + "reference/kept";
-const landing = root + "aftermath-invitation/ferry";
+const landing = root + "lane-head/ferry";
 const base: MemoryProfile = { title: "profile", values: { "landing-stream": "wave#1", "deterministic-families": "duplicate-log", "fold-events": "lane-landing", "protected-kinds": "ruling story hand-back" }, roots: [], reach: [], outside: [], scans: [], kindOf: [], owns: [], holds: [], readers: [], digest: "profile-v1", faults: [] };
 const fields = { text: "same log", "memory-kind": "log", source: "original" };
 function fixture(action = "ash", deterministic = true) {
   const candidate = { title, action, reason: "duplicate preserved whole", sources: [copy], ...(deterministic ? { duplicateOf: copy } : {}) };
   const store = new Map<string, Record<string, unknown>>([
-    [request, { lane, landing, text: JSON.stringify([candidate]) }],
+    [request, { lane, text: JSON.stringify([candidate]) }],
     [title, { ...fields, title }], [copy, { ...fields, title: copy }],
-    [landing, { "aftermath-lane": lane, "aftermath-status": "landed", about: `spirit/ferry@${"a".repeat(40)}`, landing: "landing-entry" }],
-    ["landing-entry", { stream: "wave#1", about: `spirit/ferry@${"a".repeat(40)}`, text: "landed spirit/ferry: proved git merge" }],
+    [landing, { about: `spirit/ferry@${"a".repeat(40)}`, ancestry: "in-develop" }],
   ]);
   let gaps: string[] = [];
   let retained = false;
@@ -123,6 +122,30 @@ describe("scoped Aftermath ladder", () => {
     f.store.get(request)!.text = JSON.stringify([{ title: old, action: "ash", sources: [copy], reason: "settled report" }]);
     expect(f.preview().rows[0]!.reasons.join(" ")).toContain("named human yes required: mara");
   });
+  test("a gap retains only the candidates it names; every other gap stays in the stage's own gap view", () => {
+    const far = `GAP reach-missing · ${root}road/never-stood named by ${root}course/old, no record · cure: lares get title=${root}course/old`;
+    const f = fixture(); f.gaps([far]);
+    expect(f.preview().rows[0]!.decision).toBe("burn");
+    expect(f.preview().gapsElsewhere).toBe(1);
+    const near = `GAP reach-missing · ${root}road/never-stood named by ${title}, no record · cure: lares get title=${title}`;
+    const g = fixture(); g.gaps([near]);
+    expect(g.preview().rows[0]!.decision).toBe("retain");
+    expect(g.preview().rows[0]!.reasons.join(" ")).toContain("never-stood");
+    // A longer title sharing the prefix never counts as the candidate.
+    const longer = `GAP reach-missing · ${root}road/x named by ${title}2, no record`;
+    const h = fixture(); h.gaps([longer]);
+    expect(h.preview().rows[0]!.decision).toBe("burn");
+    // A profile fault rides every candidate.
+    const k = fixture(); k.gaps(["FAULT schema-absent · no text"]);
+    expect(k.preview().rows[0]!.decision).toBe("retain");
+  });
+  test("a profile's OWNS rows bring the lane's seat mirror into scope", () => {
+    const seat = root + "seat/ferry/4";
+    const f = fixture("ash", false); f.store.set(seat, { title: seat, text: "revoked", "memory-kind": "log" });
+    f.store.get(request)!.text = JSON.stringify([{ title: seat, action: "ash", sources: [copy], reason: "the seat stands revoked" }]);
+    expect(f.preview().rows[0]!.reasons.join(" ")).toContain("outside lane scope");
+    expect(f.preview({ ...base, owns: [root + "seat/"] }).rows[0]!.reasons.join(" ")).not.toContain("outside lane scope");
+  });
   test("unproved landing, a missing landing, structural holds and frontier gaps defeat every yes", () => {
     const f = fixture("ash", false); f.yes("ferry#1"); f.retain();
     expect(f.preview().rows[0]!.decision).toBe("retain");
@@ -143,13 +166,18 @@ describe("scoped Aftermath ladder", () => {
     h.store.get(request)!.text = "{}";
     expect(() => h.preview()).toThrow(/candidate array/);
   });
-  test("a forged or moved landing event and a pending source offer defeat disposal", () => {
+  test("a head the gate reads ahead, or one naming another lane, defeats disposal; a moved head moves the digest", () => {
     const f = fixture();
-    f.store.get("landing-entry")!.stream = "other#1";
+    f.store.get(landing)!.ancestry = "ahead";
     expect(f.preview().rows[0]!.decision).toBe("retain");
-    const g = fixture("ash", false); g.yes("ferry#1");
-    g.store.get("landing-entry")!.text = "landed spirit/ferry: changed proof";
-    expect(g.preview().rows[0]!.decision).toBe("review");
+    const g = fixture();
+    g.store.get(landing)!.about = `spirit/other@${"a".repeat(40)}`;
+    expect(g.preview().rows[0]!.reasons.join(" ")).toContain("proved lane landing required");
+    const k = fixture("ash", false), before = k.preview().rows[0]!.digest;
+    k.store.get(landing)!.about = `spirit/ferry@${"b".repeat(40)}`;
+    expect(k.preview().rows[0]!.digest).not.toBe(before);
+  });
+  test("a pending source offer defeats disposal", () => {
     const h = fixture();
     h.store.set(`${root}reference/pending-lesson`, { "memory-kind": "holding", status: "pending-review", sources: JSON.stringify([{ title, version: memoryVersion(h.store.get(title)!) }]) });
     expect(h.preview().rows[0]!.decision).toBe("retain");
