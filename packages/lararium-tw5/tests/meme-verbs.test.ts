@@ -90,7 +90,7 @@ const seedAnchor = (r: Rig, text: string, uri = URI) =>
 
 /** Seed a family into one bag through the tiddler door. */
 const seedBag = (r: Rig, bag: string, text: string, uri = URI) =>
-  makeTiddlerPutReactor(r.opts)({ bag, title: uri, text }, ctx());
+  makeTiddlerPutReactor(r.opts)({ bag, because: "custody", title: uri, text }, ctx());
 
 describe("meme-get — the anchor (recipes/default)", () => {
   test("★ the anchor's cap seat names the bag the CASCADE lands in, never the last-registered writable layer ★", async () => {
@@ -154,16 +154,16 @@ describe("a bag put — a family lands in the named bag's own store (residency)"
     expect(capCalls.filter((c) => c.access === "admin")).toEqual([{ access: "admin", bag: bagUri("sdm") }]);
     const s = rig();
     const denying: VerbContext = { ...ctx(), cap: async (access) => (access === "admin" ? { ok: false, reason: "no admin" } : { ok: true }) };
-    await expect(makeTiddlerPutReactor(s.opts)({ bag: "sdm", title: URI, text: meme(["a"]) }, denying)).rejects.toThrow(/cap-denied: admin/);
+    await expect(makeTiddlerPutReactor(s.opts)({ bag: "sdm", because: "custody", title: URI, text: meme(["a"]) }, denying)).rejects.toThrow(/cap-denied: admin/);
     expect(await s.composite.storeForBag(bagUri("sdm"))!.listVisible()).toEqual([]);
   });
 
   test("`create` lands a family where none stands, and answers `exists` over a standing one with nothing moved", async () => {
     const r = rig();
     const put = makeTiddlerPutReactor(r.opts);
-    const first = await put({ bag: "sdm", title: URI, text: meme(["a"]), create: true }, ctx());
+    const first = await put({ bag: "sdm", because: "custody", title: URI, text: meme(["a"]), create: true }, ctx());
     expect(first).toMatchObject({ decision: "put", created: true });
-    const again = await put({ bag: "sdm", title: URI, text: meme(["a", "b"]), create: true }, ctx());
+    const again = await put({ bag: "sdm", because: "custody", title: URI, text: meme(["a", "b"]), create: true }, ctx());
     expect(again).toMatchObject({ decision: "exists", created: false });
     expect(await r.composite.storeForBag(bagUri("sdm"))!.get(`${URI}#/b`)).toBeNull();
   });
@@ -171,14 +171,14 @@ describe("a bag put — a family lands in the named bag's own store (residency)"
   test("★ a stale carrier base answers conflict and lands nothing; the answer names the live hash ★", async () => {
     const r = rig();
     const put = makeTiddlerPutReactor(r.opts);
-    const first = await put({ bag: "sdm", title: URI, text: meme(["a"]) }, ctx());
-    const moved = await put({ bag: "sdm", title: URI, text: meme(["a", "b"]) }, ctx());
-    const stale = await put({ bag: "sdm", title: URI, text: meme(["a", "z"]), base: first["canonicalHash"] }, ctx());
+    const first = await put({ bag: "sdm", because: "custody", title: URI, text: meme(["a"]) }, ctx());
+    const moved = await put({ bag: "sdm", because: "custody", title: URI, text: meme(["a", "b"]) }, ctx());
+    const stale = await put({ bag: "sdm", because: "custody", title: URI, text: meme(["a", "z"]), base: first["canonicalHash"] }, ctx());
     expect(stale).toMatchObject({ decision: "conflict", canonicalHash: moved["canonicalHash"] });
     expect(stale["canonicalHash"]).not.toBe(first["canonicalHash"]);
     expect(await r.composite.storeForBag(bagUri("sdm"))!.get(`${URI}#/z`)).toBeNull();
     // CONTROL: the live base lets the write through.
-    const next = await put({ bag: "sdm", title: URI, text: meme(["a", "b", "z"]), base: moved["canonicalHash"] }, ctx());
+    const next = await put({ bag: "sdm", because: "custody", title: URI, text: meme(["a", "b", "z"]), base: moved["canonicalHash"] }, ctx());
     expect(next["decision"]).toBe("put");
   });
 
@@ -186,10 +186,10 @@ describe("a bag put — a family lands in the named bag's own store (residency)"
     const r = rig();
     const put = makeTiddlerPutReactor(r.opts);
     const sdm = r.composite.storeForBag(bagUri("sdm"))!;
-    await put({ bag: "sdm", title: URI, text: meme(["a", "b"]) }, ctx());
-    expect(await put({ bag: "sdm", title: URI, text: meme(["a"]) }, ctx())).toMatchObject({ decision: "put", kept: [`${URI}#/b`], tombstoned: [] });
+    await put({ bag: "sdm", because: "custody", title: URI, text: meme(["a", "b"]) }, ctx());
+    expect(await put({ bag: "sdm", because: "custody", title: URI, text: meme(["a"]) }, ctx())).toMatchObject({ decision: "put", kept: [`${URI}#/b`], tombstoned: [] });
     expect(await sdm.listVisible()).toContain(`${URI}#/b`);
-    expect(await put({ bag: "sdm", title: URI, text: meme(["a"]), cut: ["#/b"] }, ctx())).toMatchObject({ decision: "put", kept: [], tombstoned: expect.arrayContaining([`${URI}#/b`]) });
+    expect(await put({ bag: "sdm", because: "custody", title: URI, text: meme(["a"]), cut: ["#/b"] }, ctx())).toMatchObject({ decision: "put", kept: [], tombstoned: expect.arrayContaining([`${URI}#/b`]) });
     expect(await sdm.listVisible()).not.toContain(`${URI}#/b`);
     expect(await sdm.listVisible()).toContain(`${URI}#/a`);
   });
@@ -316,7 +316,7 @@ describe("the container law", () => {
     const r = rig();
     await expect(makeMemeGetReactor(r.opts)({ recipe: "sdm", bag: "sdm", uri: URI }, ctx()))
       .rejects.toMatchObject({ name: "VerbRefusal", reason: "no-container" });
-    await expect(makeTiddlerPutReactor(r.opts)({ recipe: "sdm", bag: "sdm", title: URI, text: meme(["a"]) }, ctx()))
+    await expect(makeTiddlerPutReactor(r.opts)({ recipe: "sdm", bag: "sdm", because: "custody", title: URI, text: meme(["a"]) }, ctx()))
       .rejects.toMatchObject({ name: "VerbRefusal", reason: "no-container" });
   });
   test("no container at all reads the daemon wiki: the read answers what recipe default answers; a realm alone still refuses", async () => {
@@ -330,7 +330,7 @@ describe("the container law", () => {
   test("a read needs its uri, and a bag put its title", async () => {
     const r = rig();
     await expect(makeMemeGetReactor(r.opts)({ recipe: "default" }, ctx())).rejects.toThrow(/uri/);
-    await expect(makeTiddlerPutReactor(r.opts)({ bag: "sdm", text: meme(["a"]) }, ctx())).rejects.toThrow(/title/);
+    await expect(makeTiddlerPutReactor(r.opts)({ bag: "sdm", because: "custody", text: meme(["a"]) }, ctx())).rejects.toThrow(/title/);
   });
 });
 
@@ -629,7 +629,7 @@ describe("a family delete — a bag's family leaves through its own store", () =
   test("a meme root answers `refused` until the call names the family act, and nothing moves", async () => {
     const r = rig();
     await seedBag(r, "sdm", meme(["a", "b"]));
-    const out = await del(r, { bag: "sdm", title: URI });
+    const out = await del(r, { bag: "sdm", because: "custody", title: URI });
     expect(out).toMatchObject({ bag: bagUri("sdm"), title: URI, decision: "refused", refusal: "tiddler-delete-in-a-family", tombstoned: [], retracted: [] });
     expect(await r.composite.storeForBag(bagUri("sdm"))!.listVisible()).toEqual(expect.arrayContaining([URI, `${URI}#/a`, `${URI}#/b`]));
   });
@@ -638,7 +638,7 @@ describe("a family delete — a bag's family leaves through its own store", () =
     const r = rig();
     await seedBag(r, "sdm", meme(["a", "b"]));
     capCalls.length = 0;
-    const out = await del(r, { bag: "sdm", title: URI, family: true });
+    const out = await del(r, { bag: "sdm", because: "custody", title: URI, family: true });
     expect(out).toMatchObject({ bag: bagUri("sdm"), title: URI, decision: "removed", mode: "plain", tombstoned: [] });
     expect(out).not.toHaveProperty("recipe");
     expect([...(out["retracted"] as string[])].sort()).toEqual([URI, `${URI}#/a`, `${URI}#/b`]);
@@ -651,7 +651,7 @@ describe("a family delete — a bag's family leaves through its own store", () =
     const r = rig();
     await seedBag(r, "sdm", meme(["a"]));
     await seedBag(r, "daemon", meme(["a"]));
-    const out = await del(r, { bag: "daemon", title: URI, family: true });
+    const out = await del(r, { bag: "daemon", because: "custody", title: URI, family: true });
     expect(out["decision"]).toBe("removed");
     expect([...(out["tombstoned"] as string[])].sort()).toEqual([URI, `${URI}#/a`]);
     expect(out["retracted"]).toEqual([]);
@@ -663,18 +663,18 @@ describe("a family delete — a bag's family leaves through its own store", () =
     const r = rig();
     const first = await seedBag(r, "sdm", meme(["a"]));
     const moved = await seedBag(r, "sdm", meme(["a", "b"]));
-    const out = await del(r, { bag: "sdm", title: URI, family: true, base: first["canonicalHash"] });
+    const out = await del(r, { bag: "sdm", because: "custody", title: URI, family: true, base: first["canonicalHash"] });
     expect(out).toMatchObject({ decision: "conflict", canonicalHash: moved["canonicalHash"], tombstoned: [] });
     expect(await r.composite.storeForBag(bagUri("sdm"))!.listVisible()).toContain(`${URI}#/b`);
     // The live base lets the removal through.
-    expect((await del(r, { bag: "sdm", title: URI, family: true, base: moved["canonicalHash"] }))["decision"]).toBe("removed");
+    expect((await del(r, { bag: "sdm", because: "custody", title: URI, family: true, base: moved["canonicalHash"] }))["decision"]).toBe("removed");
   });
 
   test("an absent root answers absent; a standing one removes from that bag's writable layer", async () => {
     const r = rig();
-    expect(await del(r, { bag: "sdm", title: URI, family: true })).toMatchObject({ bag: bagUri("sdm"), decision: "absent", tombstoned: [], retracted: [] });
+    expect(await del(r, { bag: "sdm", because: "custody", title: URI, family: true })).toMatchObject({ bag: bagUri("sdm"), decision: "absent", tombstoned: [], retracted: [] });
     await seedBag(r, "sdm", meme(["a"]));
-    const out = await del(r, { bag: "sdm", title: URI, family: true });
+    const out = await del(r, { bag: "sdm", because: "custody", title: URI, family: true });
     expect(out["decision"]).toBe("removed");
     expect(await r.composite.storeForBag(bagUri("sdm"))!.listVisible()).toEqual([]);
   });
@@ -682,7 +682,7 @@ describe("a family delete — a bag's family leaves through its own store", () =
   test("a delete of `<root>#/<slot>` lands as the cut: the slot leaves by name, its sibling stays, the family reseals", async () => {
     const r = rig();
     await seedBag(r, "sdm", meme(["a", "b"]));
-    const out = await del(r, { bag: "sdm", title: `${URI}#/b` });
+    const out = await del(r, { bag: "sdm", because: "custody", title: `${URI}#/b` });
     expect(out).toMatchObject({ bag: bagUri("sdm"), title: `${URI}#/b`, decision: "removed", mode: "cut", parent: URI, tombstoned: [`${URI}#/b`] });
     const sdm = r.composite.storeForBag(bagUri("sdm"))!;
     expect(await sdm.listVisible()).not.toContain(`${URI}#/b`);
@@ -696,7 +696,7 @@ describe("a family delete — a bag's family leaves through its own store", () =
     const r = rig();
     await seedBag(r, "sdm", meme(["a"]));
     const denying: VerbContext = { ...ctx(), cap: async (access) => (access === "admin" ? { ok: false, reason: "no admin" } : { ok: true }) };
-    await expect(del(r, { bag: "sdm", title: URI, family: true }, denying)).rejects.toThrow(/cap-denied: admin/);
+    await expect(del(r, { bag: "sdm", because: "custody", title: URI, family: true }, denying)).rejects.toThrow(/cap-denied: admin/);
     expect(await r.composite.storeForBag(bagUri("sdm"))!.listVisible()).toContain(URI);
   });
 });
@@ -790,7 +790,7 @@ describe("a bag put into a wiki's working layer — THE FORK REMEMBERS ITS BASE 
     expect(overrideBaseOf(await layer.get(`${URI}#/b`)), "a slot canon holds none of names no base").toBeNull();
     // Canon moves under the copy; a re-put of the copy keeps the base it FORKED from, never canon's new identity.
     await seedCanon(canon, ["a", "moved"]);
-    await makeTiddlerPutReactor(r.opts)({ bag: working, title: URI, text: meme(["a", "b", "c"]) }, ctx("r2"));
+    await makeTiddlerPutReactor(r.opts)({ bag: working, because: "custody", title: URI, text: meme(["a", "b", "c"]) }, ctx("r2"));
     expect(overrideBaseOf(await layer.get(URI)), "a later write of the copy dropped or re-forked the base it forked from").toBe(canonHash);
   });
 
@@ -820,7 +820,7 @@ describe("a slot put — one slot's body, through the family's own gate", () => 
     /** The text one record of the bag holds now. */
     const body = async (title: string) => String((await store.get(title))?.tiddler["text"]);
     const reactor = makeTiddlerPutReactor(r.opts);
-    const put = (args: Record<string, unknown>) => reactor({ bag: "sdm", ...args }, ctx());
+    const put = (args: Record<string, unknown>) => reactor({ bag: "sdm", because: "custody", ...args }, ctx());
     return { r, store, read, body, put };
   };
 
@@ -980,7 +980,7 @@ describe("meme-get — on a gradient by grain: whole within a page, the has-stac
   type Got = { meme: { text?: string; canonicalHash: string; bytes: number; grain: { asked: string | null; applied: string; why: string }; slots: Array<{ slot: string; bytes: number }>; page?: { page: number; pages: number }; next: { grain: string; after?: string } | null } };
   const get = async (r: Rig, extra: Record<string, unknown> = {}, from: Record<string, string> = ANCHOR): Promise<Got> =>
     (await makeMemeGetReactor(r.opts)({ ...from, uri: URI, ...extra }, ctx())) as unknown as Got;
-  const put = (r: Rig, args: Record<string, unknown>) => makeTiddlerPutReactor(r.opts)({ bag: "sdm", ...args }, ctx());
+  const put = (r: Rig, args: Record<string, unknown>) => makeTiddlerPutReactor(r.opts)({ bag: "sdm", because: "custody", ...args }, ctx());
   const size = (text: string): number => new TextEncoder().encode(text).length;
   const read = async (r: Rig): Promise<string> => (await get(r, { grain: "whole" })).meme.text!;
 

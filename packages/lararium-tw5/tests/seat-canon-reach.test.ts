@@ -97,7 +97,7 @@ describe("seat-canon-reach — the AI seat never writes house canon live", () =>
     try {
       await makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "lares", because: "canon-copy-up", text: meme("/a") }, ctxOf(r.composite, "tiddler-put", "cli"));
       const before = r.heads();
-      expect(await reasonOf(async () => makeTiddlerDeleteReactor(await r.opts())({ title: URI, bag: "lares", family: true }, ctxOf(r.composite, "tiddler-delete", "seat")))).toBe("seat-canon-reach");
+      expect(await reasonOf(async () => makeTiddlerDeleteReactor(await r.opts())({ title: URI, bag: "lares", because: "custody", family: true }, ctxOf(r.composite, "tiddler-delete", "seat")))).toBe("seat-canon-reach");
       expect(await reasonOf(async () => makeDraftReactor({ composite: r.composite, kahuReach: await kahuHand() })({ tiddler: "T", toBag: LARES }, ctxOf(r.composite, "draft", "seat")))).toBe("seat-canon-reach");
       expect(r.heads()).toEqual(before);
     } finally { await r.repo.shutdown(); }

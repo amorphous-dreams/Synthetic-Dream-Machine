@@ -11,7 +11,7 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import type { MemeVerbOptions } from "../src/meme-verbs.js";
-import { makeTiddlerPutReactor } from "../src/tiddler-verbs.js";
+import { makeTiddlerDeleteReactor, makeTiddlerPutReactor } from "../src/tiddler-verbs.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { kahuHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
 
@@ -58,5 +58,35 @@ describe("a bag put names the reason it stands below the engine", () => {
   test("CONTROL: a recipe= put stands unmoved and carries no reason", async () => {
     const r = rig();
     await expect(makeTiddlerPutReactor(r.opts)({ recipe: "default", title: "x", text: "y", because: "custody" }, ctx())).rejects.not.toMatchObject({ reason: "bag-put-unreasoned" });
+  });
+});
+
+describe("a bag delete names the reason it stands below the engine", () => {
+  const seeded = async () => {
+    const r = rig();
+    await makeTiddlerPutReactor(r.opts)({ bag: "daemon", title: "Bag note", text: "one", because: "custody" }, ctx());
+    return r;
+  };
+
+  test("RED: a bag delete with no `because` refuses bag-delete-unreasoned, names recipe= as the cure, and removes nothing", async () => {
+    const r = await seeded();
+    await expect(makeTiddlerDeleteReactor(r.opts)({ bag: "daemon", title: "Bag note" }, ctx())).rejects.toMatchObject({ reason: "bag-delete-unreasoned", message: expect.stringMatching(/recipe=<slug>.*because=(genesis|custody)/s) });
+    expect((await r.store.get("Bag note"))?.meta?.deleted).toBeFalsy();
+  });
+
+  test("RED: a reason outside the named set refuses the same way", async () => {
+    const r = await seeded();
+    await expect(makeTiddlerDeleteReactor(r.opts)({ bag: "daemon", title: "Bag note", because: "whim" }, ctx())).rejects.toMatchObject({ reason: "bag-delete-unreasoned" });
+  });
+
+  test("a named reason removes the record and the receipt carries the reason", async () => {
+    const r = await seeded();
+    const gone = await makeTiddlerDeleteReactor(r.opts)({ bag: "daemon", title: "Bag note", because: "custody" }, ctx());
+    expect(gone).toMatchObject({ decision: "removed", because: "custody" });
+  });
+
+  test("CONTROL: an absent record under a named reason answers absent", async () => {
+    const r = rig();
+    expect(await makeTiddlerDeleteReactor(r.opts)({ bag: "daemon", title: "Nope", because: "genesis" }, ctx())).toMatchObject({ decision: "absent" });
   });
 });

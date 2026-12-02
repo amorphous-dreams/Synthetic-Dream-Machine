@@ -245,7 +245,7 @@ describe("a put then a read on a wiki's working layer", () => {
   for (const [storeName, storeOf] of STORES) for (const [name, body] of BARE_BODIES) {
     test(`a frameless body reads back byte for byte from ${storeName}: ${name}`, async () => {
       const { opts, working } = wikiWithWorkingLayer("lares", storeOf);
-      const receipt = await makeTiddlerPutReactor(opts)({ bag: SLOT, title: URI, text: body }, ctx());
+      const receipt = await makeTiddlerPutReactor(opts)({ bag: SLOT, because: "custody", title: URI, text: body }, ctx());
       expect(receipt).toMatchObject({ decision: "put", bag: SLOT, layer: "working", position: "plain", created: true });
       expect(receipt["recipe"]).toBeUndefined();
       expect((await working.get(URI))?.tiddler["text"]).toBe(body);
@@ -260,17 +260,17 @@ describe("a put then a read on a wiki's working layer", () => {
 
   test("a delete under the hash the put reported removes the bare hold from the working layer; a stale base moves nothing", async () => {
     const { opts } = wikiWithWorkingLayer("lares");
-    const put = await makeTiddlerPutReactor(opts)({ bag: SLOT, title: URI, text: "a body\n" }, ctx());
-    expect(await makeTiddlerDeleteReactor(opts)({ bag: SLOT, title: URI, base: `sha256-${"0".repeat(64)}` }, ctx("r2"))).toMatchObject({ decision: "conflict", hash: put["hash"] });
+    const put = await makeTiddlerPutReactor(opts)({ bag: SLOT, because: "custody", title: URI, text: "a body\n" }, ctx());
+    expect(await makeTiddlerDeleteReactor(opts)({ bag: SLOT, because: "custody", title: URI, base: `sha256-${"0".repeat(64)}` }, ctx("r2"))).toMatchObject({ decision: "conflict", hash: put["hash"] });
     expect((await makeMemeGetReactor(opts)({ recipe: "lares", uri: URI }, ctx("r3")))["meme"]).not.toBeNull();
-    const gone = await makeTiddlerDeleteReactor(opts)({ bag: SLOT, title: URI, base: put["hash"] }, ctx("r4"));
+    const gone = await makeTiddlerDeleteReactor(opts)({ bag: SLOT, because: "custody", title: URI, base: put["hash"] }, ctx("r4"));
     expect(gone).toMatchObject({ decision: "removed", bag: SLOT, mode: "plain" });
     expect((await makeMemeGetReactor(opts)({ recipe: "lares", uri: URI }, ctx("r5")))["meme"]).toBeNull();
   });
 
   test("CONTROL: a framed carrier founds its family and reads back with the hash the put reported", async () => {
     const { opts } = wikiWithWorkingLayer("lares");
-    const receipt = await makeTiddlerPutReactor(opts)({ bag: SLOT, title: URI, text: framed(URI, ["a"]) }, ctx());
+    const receipt = await makeTiddlerPutReactor(opts)({ bag: SLOT, because: "custody", title: URI, text: framed(URI, ["a"]) }, ctx());
     expect(receipt).toMatchObject({ decision: "put", position: "root", landed: expect.arrayContaining([URI, `${URI}#/a`]) });
     const got = await makeMemeGetReactor(opts)({ recipe: "lares", uri: URI }, ctx("r2"));
     const meme = got["meme"] as { text: string; canonicalHash: string };
@@ -280,7 +280,7 @@ describe("a put then a read on a wiki's working layer", () => {
 
   test("REFUSAL: a torn frame refuses by name, names the tear, and the working layer stays empty", async () => {
     const { opts, working } = wikiWithWorkingLayer("lares");
-    const refusal = await makeTiddlerPutReactor(opts)({ bag: SLOT, title: URI, text: TORN }, ctx()).catch((e: unknown) => e) as { reason?: string; message?: string };
+    const refusal = await makeTiddlerPutReactor(opts)({ bag: SLOT, because: "custody", title: URI, text: TORN }, ctx()).catch((e: unknown) => e) as { reason?: string; message?: string };
     expect(refusal.reason).toBe("family-gate-refused");
     expect(refusal.message).toMatch(/Nothing moved\.$/);
     expect(await working.listVisible()).toEqual([]);

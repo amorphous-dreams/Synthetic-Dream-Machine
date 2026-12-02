@@ -80,7 +80,7 @@ describe("a bag put: the title law through the verb path", () => {
       // A bare body, and a framed carrier whose head names the session-form address.
       const headed = framed(BAD_URI, "framed prose").replace('uri-path = "t.title.context/capture"', 'role = "a carrier under a session-form head"');
       for (const text of ["a body\n", headed]) {
-        const refusal = await makeTiddlerPutReactor(opts)({ bag: SLOT, title: BAD_URI, text }, verbCtx()).catch((e: unknown) => e);
+        const refusal = await makeTiddlerPutReactor(opts)({ bag: SLOT, because: "custody", title: BAD_URI, text }, verbCtx()).catch((e: unknown) => e);
         expect(isVerbRefusal(refusal)).toBe(true);
         expect((refusal as { reason: string }).reason).toBe(CODE);
         expect((refusal as Error).message).toContain(BAD_URI);
@@ -93,7 +93,7 @@ describe("a bag put: the title law through the verb path", () => {
     test(`B: a userinfo in the BODY passes untouched over ${storeName}`, async () => {
       const { opts } = wikiWithWorkingLayer("lares", storeOf);
       const uri = "lar:///t.title.context/capture";
-      const receipt = await makeTiddlerPutReactor(opts)({ bag: SLOT, title: uri, text: framed(uri, CAPTURE_BODY) }, verbCtx());
+      const receipt = await makeTiddlerPutReactor(opts)({ bag: SLOT, because: "custody", title: uri, text: framed(uri, CAPTURE_BODY) }, verbCtx());
       expect(receipt["decision"]).toBe("put");
       const meme = (await makeMemeGetReactor(opts)({ recipe: "lares", uri }, verbCtx("r2")))["meme"] as { text: string };
       // Three speaker URIs and one quoted link went in; all four read back.
@@ -104,7 +104,7 @@ describe("a bag put: the title law through the verb path", () => {
 
     test(`C: the permitted hostful title lands and reads back over ${storeName}`, async () => {
       const { opts } = wikiWithWorkingLayer("lares", storeOf);
-      const receipt = await makeTiddlerPutReactor(opts)({ bag: SLOT, title: OK_URI, text: "a permitted body\n" }, verbCtx());
+      const receipt = await makeTiddlerPutReactor(opts)({ bag: SLOT, because: "custody", title: OK_URI, text: "a permitted body\n" }, verbCtx());
       expect(receipt["decision"]).toBe("put");
       const meme = (await makeMemeGetReactor(opts)({ recipe: "lares", uri: OK_URI }, verbCtx("r2")))["meme"] as { text: string };
       expect(meme.text).toBe("a permitted body\n");
@@ -112,7 +112,7 @@ describe("a bag put: the title law through the verb path", () => {
 
     test(`a delete of a session-form title nothing holds answers absent over ${storeName}, and mints no key`, async () => {
       const { opts, working } = wikiWithWorkingLayer("lares", storeOf);
-      expect((await makeTiddlerDeleteReactor(opts)({ bag: SLOT, title: BAD_URI }, verbCtx()))["decision"]).toBe("absent");
+      expect((await makeTiddlerDeleteReactor(opts)({ bag: SLOT, because: "custody", title: BAD_URI }, verbCtx()))["decision"]).toBe("absent");
       expect(await working.get(BAD_URI)).toBeNull();
     });
   }

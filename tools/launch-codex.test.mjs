@@ -255,6 +255,21 @@ test("RED: a reported reached limit or spend control refuses by its own name; an
   assert.ok(preflight(ask(w), { ...w.readers, rolloutLines: () => [calm] }), "CONTROL: spend_control_reached false refuses nothing");
 });
 
+test("RED: a newest record that reads a refusal triggers one probe and a re-read before the launcher refuses; no probe stub means the refusal stands", () => {
+  const w = world();
+  const denied = JSON.stringify({ type: "event_msg", payload: { type: "error", code: "usage_limit_exceeded", message: "workspace_owner_credits_deplete" } });
+  let lines = [both(2, 3), denied], probed = [];
+  const readers = { ...w.readers, rolloutLines: () => lines, refreshProbe: (model) => { probed.push(model); lines = [both(2, 3)]; } };
+  assert.ok(preflight(ask(w), readers), "the probe wrote a fresh record: the launcher stands");
+  assert.deepEqual(probed, ["gpt-6.1-terra"], "one probe, for the asked model");
+  lines = [both(2, 3), denied]; probed = [];
+  refuses(w, {}, /workspace_owner_credits_deplete/, { ...readers, refreshProbe: (model) => { probed.push(model); } });
+  assert.equal(probed.length, 1, "CONTROL: a probe that leaves the refusal standing refuses after exactly one probe");
+  let calm = 0;
+  preflight(ask(w), { ...w.readers, rolloutLines: () => [both(2, 3)], refreshProbe: () => { calm++; } });
+  assert.equal(calm, 0, "CONTROL: a calm record never probes");
+});
+
 test("server usage refusals read as their own limiter after a fresh plan window", () => {
   const w = world();
   const denied = JSON.stringify({ type: "event_msg", payload: { type: "error", code: "usage_limit_exceeded", message: "workspace_owner_credits_deplete" } });
