@@ -23,9 +23,9 @@ uri-path  = "ha.ka.ba/lares/docs/pono/the-forge"
 
 ''Status: draft.'' The operator approved the forge as a pattern integrity and the full Docker forge (2026-11-30, "we run the house on kuleana and hospitality"), Mu'd the axis to craft (2026-12-01), and asked for this meme after the five-aperture talk. The design records: `lar:///ha.ka.ba/kahua/memory/research/forge-spaces` (the shape and its prior-art moʻolelo), `lar:///ha.ka.ba/kahua/memory/research/swarm-forge-design`, `lar:///ha.ka.ba/kahua/memory/research/wanderjahr` (the horizon).
 
-''In one sentence.'' A spirit asks for a craft; a forge that holds it says yes on its own terms; the spirit works at a bench cut from a shared mirror while wearing its home house's door, hands back into a book the host stamps, and leaves the bench clean.
+''In one sentence.'' A spirit (an arm of intent) asks for a craft; a forge that holds it says yes on its own terms; the spirit works at a bench cut from a shared mirror while wearing its home house's door, hands back into a book the host stamps, and leaves the bench clean.
 
-''The words at the door.'' ''Craft'': an advertised ability (and, by happy rhyme, a vessel: the smithy builds the vessels spirits sail in). ''Forge'': a craft's place and toolchain. ''Bench'': a checkout a spirit works. The wider industry's "forge" (SourceForge, ForgeFed) names a project-hosting service, a different thing; this meme never means that one.
+''The words at the door.'' ''Craft'': an advertised ability (and, by happy rhyme, a vessel: the smithy builds the vessels spirits sail in). ''Forge'': a craft's place and toolchain. ''Bench'': a checkout one arm of intent owns and writes, which any arm may read. ''Arm'': one pet-named slice of our intent, reaching into its bench through any number of agents, serial or parallel. ''Current'': the model an agent draws from any ley-line for one step. The wider industry's "forge" (SourceForge, ForgeFed) names a project-hosting service, a different thing; this meme never means that one.
 
 <<~/ahu>>
 
@@ -36,8 +36,8 @@ uri-path  = "ha.ka.ba/lares/docs/pono/the-forge"
 The purpose of a system reads in what it does. Today the forge does a third of this meme:
 * ''One container,'' `lares-surface-forge-1`, built `FROM` the vessel image plus git, ssh, pnpm, Codex, Claude Code and CA roots.
 * ''It wears the vessel's house binds'' (one bind list both services read, `12db6e47c`), so its `lares` reads and writes the live house through the shared door.
-* ''The summon road reaches it:'' `lares spirit mandate` → `lares spirit summon` → the forge launch execs the arm with one wake line → `lares spirit om` → mandate by hash → `lares spirit handback`. Proved end to end by `first-summon#3` (`lar:///ha.ka.ba/kahua/memory/spirit/first-summon-handback-fa4fe1506453`).
-* ''It makes no benches yet and tends nothing:'' build arms still ride host launchers and hand-built benches; reaping and disk care still fall to the familiar.
+* ''The summon road reaches it:'' `lares spirit mandate` → `lares spirit summon` → the forge launch execs an agent with one wake line → `lares spirit om` → mandate by hash → `lares spirit handback`. Proved end to end by `first-summon#3` (`lar:///ha.ka.ba/kahua/memory/spirit/first-summon-handback-fa4fe1506453`).
+* ''It makes no benches yet and tends nothing:'' build agents still ride host launchers and hand-built benches; reaping and disk care still fall to the familiar.
 
 <<~/ahu>>
 
@@ -50,7 +50,7 @@ The axis reads ''craft'', never repo or worktree. A craft names the toolchain an
 * `qt`: Mudlet, when Mudlet reaches the course.
 * `ue`: Unreal, placement designed after beta.
 
-Each forge SHALL build `FROM` its craft's base plus the house's arm layer (lares CLI, Codex, Claude Code, git, ssh, CA roots). ''Recipe, place and bench stay three things:'' the image, where it runs, the checkout it works. A forge per worktree costs the disk N times over; one forge for every craft couples a Unreal break to a lararium raise.
+Each forge SHALL build `FROM` its craft's base plus the house's agent layer (lares CLI, Codex, Claude Code, git, ssh, CA roots). ''Recipe, place and bench stay three things:'' the image, where it runs, the checkout it works. A forge per worktree costs the disk N times over; one forge for every craft couples a Unreal break to a lararium raise.
 
 <<~/ahu>>
 
@@ -61,6 +61,7 @@ Each forge SHALL build `FROM` its craft's base plus the house's arm layer (lares
 * ''One bare mirror per repo,'' kept in the library realm (`library/repos/<repo>.git`). A bench SHALL be a linked worktree off that mirror, made inside the forge's bench volume, never inside the operator's checkout.
 * ''Linked worktrees, not reference clones'' (decided in talk story, 2026-12-01; the operator may overturn): house lanes give one branch one bench, matching git's own exclusivity, and the mirror's prune policy stays in the house's hands; a reference clone borrowing the operator's checkout breaks the day that checkout prunes.
 * ''Shared git state carries rules before cleanup:'' a fetch policy that never overwrites a live bench branch; object retention before any mirror GC; a bench a crashed seat left behind gets reaped and pruned so its branch frees.
+* ''One arm owns its bench:'' the arm writes its bench alone, its own causal island, and any arm may read it; slices converge on Nalu waves, collisions meeting at the merge, never at a lock.
 * ''Ready before wake:'' the launcher provisions and builds a bench before the spirit wakes (`seat-bench-ready`), and a code change to a `.ts` with a code-meme commits its restamped stamps.
 * ''A fresh mirror cuts a fresh bench:'' Vulcan-Sprite fetches a repo's mirror when a landing moves its trunk (a kairos trigger), never on a timer, and a new bench always cuts from the freshly fetched head; a bench born behind its trunk meets its merge conflict at the gate.
 * ''Leave the bench clean:'' a hand-back releases the bench; the reaper removes it and frees its branch.
@@ -111,6 +112,18 @@ The Forge-Tender's hands SHALL live in code, never in a model's attention:
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/dials-and-gauges`>>
+
+!! Dials and gauges ~ mana as a visible feedback loop
+
+''Dials'' (the operator's, by chat or the daemon-face glass): ''reach'' (arms at once), ''depth'' (agents per arm in parallel), ''pace'' (the mana target).
+
+''Gauges'' (the herm's, live): burn now per arm and in total, burn against pace (the ledger band), each ley-line's state, each arm's flow (commits, hand-backs, stalls).
+
+''The loop.'' Each step an agent draws a current from any ley-line; the house picks, the operator may pin one, and mana meters the draw. An arm carries no family and no model; its pet name rides its slice. Past the band the house narrows depth first, then rests a line, then rests an arm, naming each move on the river: rhythm, never cap. A lane never stalls on one current.
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/the-craft-book`>>
 
 !! The craft book ~ the horizon (Wanderjahr)
@@ -137,6 +150,7 @@ A summoned spirit travels like a guild journeyman: it presents its mandate and i
 # Vulcan-Sprite's tending in code: reaping, disk by kind, the compaction hand act.
 # `forge-qt` when Mudlet arrives, validated on Mudlet's real build hosts; `forge-ue` placement after beta, validated on Unreal's supported hosts.
 # The craft book: one record kind, `craft-stamp`.
+# The dials and gauges: reach, depth and pace as daemon-face config rows with a glass card; the herm's gauges read live (#/dials-and-gauges).
 
 <<~/ahu>>
 
@@ -150,5 +164,5 @@ A summoned spirit travels like a guild journeyman: it presents its mandate and i
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Y1yT_VWQXp2JdX73Q4G21TwfQL1Ft2Wxm6rcXXgZdPM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;uYOHdSANiAvy7EXx0O34nYqSguucf8S2TF_l3pndhPs`>>
 <<^ code=`&#x0004;` to=`?`>>
