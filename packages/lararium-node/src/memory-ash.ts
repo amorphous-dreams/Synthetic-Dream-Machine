@@ -5,8 +5,8 @@
  * THE PIN: a disposal first writes its manifest (each record's title, whole fields and content hash, the slug and the tests that
  * prove the restore) into the face's projection git as one commit under `lar:///memory.ash.pins/<slug>`, its body naming every
  * TITLE and TEST, and tags that revision `ash/<slug>`. The tag holds the revision as a retention root: ordinary cleanup keeps it
- * reachable, where a branch moves and a bare object hash proves nothing. The pin refuses where the projection holds uncommitted
- * changes, since the ash commit would sweep them in under a disposal's name; a sitting's close commits them first.
+ * reachable, where a branch moves and a bare object hash proves nothing. The pin commits only its own paths (the manifest and the
+ * candidates' own projection files); another writer's uncommitted changes stay out of the commit and never block it.
  *
  * ISLAND AND CAPABILITY: the pin runs where the projection git stands, on the host that holds the pool (a git run in the face's
  * pool root). The records it captures come off the engine's read; the restore writes back through the engine. No organ here
@@ -74,8 +74,25 @@ export const ashPath = (slug: string): string => `${ASH_DIR}/${slug}.json`;
 const fault = (code: string, detail: string, cure: string): AshFault => ({ ok: false, code, detail, cure });
 const firstLine = (s: string): string => s.split("\n").find((l) => l.trim() !== "")?.trim() ?? "git answered nothing";
 
+/** The dirty paths (from `git status --porcelain`) that belong to these titles: the projection file stands at `…/<title minus lar:///>` plus an extension, or a folder of its slots. */
+export function ownDirtyPaths(porcelain: string, titles: readonly string[]): string[] {
+  const keys = [...new Set(titles.map((t) => t.split("#", 1)[0]!.replace(/^lar:\/\/\//, "")))];
+  const paths = porcelain.split("\n").filter((l) => l.trim() !== "").map((l) => l.slice(3).replace(/^"|"$/g, "").replace(/.* -> /, ""));
+  return paths.filter((p) => keys.some((k) => { const i = p.indexOf(`/${k}`); if (i < 0) return false; const rest = p.slice(i + k.length + 1); return rest === "" || rest.startsWith("/") || /^\.[a-z]+$/.test(rest); }));
+}
+
+/** Commit the ghosts a burn left (and nothing else) so the projection carries the burn's own record of the act. */
+export function pinGhosts(pool: string, titles: readonly string[], slug: string, git: GitRun = runGit): boolean {
+  const status = git(["status", "--porcelain", "--untracked-files=all"], pool);
+  if (status.code !== 0) return false;
+  const own = ownDirtyPaths(status.stdout, titles);
+  if (!own.length) return true;
+  if (git(["add", "-A", "--", ...own], pool).code !== 0) return false;
+  return git(["commit", "-q", "-m", `${ASH_SUBJECT_PREFIX}${slug} — the burn's own paths settled (candidates, ghosts)`, "--", ...own], pool).code === 0;
+}
+
 /**
- * THE PIN BEFORE THE ASH: refuse an unhistoried pool, a taken slug, or a projection holding uncommitted changes; else write the
+ * THE PIN BEFORE THE ASH: refuse an unhistoried pool or a taken slug; else write the
  * manifest, commit it alone under the ash subject (the pool's own hooks run, never skipped) and tag the revision.
  */
 export function pinAsh(pool: string, manifest: AshManifest, git: GitRun = runGit): PinReading {
@@ -86,15 +103,13 @@ export function pinAsh(pool: string, manifest: AshManifest, git: GitRun = runGit
   }
   const status = git(["status", "--porcelain", "--untracked-files=all"], pool);
   if (status.code !== 0) return fault("pool-unread", firstLine(status.stderr), `git -C ${pool} status`);
-  const moved = status.stdout.split("\n").filter((l) => l.trim() !== "").map((l) => l.slice(3));
-  if (moved.length > 0) {
-    return fault("projection-uncommitted", `${moved.length} uncommitted path(s) the ash would sweep in: ${moved.slice(0, 5).join(", ")}${moved.length > 5 ? ", …" : ""}`,
-      "close the sitting first (vault lock commits the watched planes), then pin the ash");
-  }
+  // Another writer's dirt stays where it stands: the pin commits only its own paths (the ash file and the candidates' own
+  // projection files), so a neighbour lane writing the pool never blocks a burn nor rides into its commit.
+  const own = ownDirtyPaths(status.stdout, manifest.records.map((r) => r.title));
   const path = ashPath(manifest.slug);
   mkdirSync(join(pool, ASH_DIR), { recursive: true });
   writeFileSync(join(pool, path), `${JSON.stringify(manifest, null, 1)}\n`);
-  const added = git(["add", "--", path], pool);
+  const added = git(["add", "-A", "--", path, ...own], pool);
   if (added.code !== 0) return fault("ash-commit-refused", firstLine(added.stderr), `git -C ${pool} add ${path}`);
   const body = [
     ...manifest.records.map((r) => `TITLE ${r.title} ${r.hash}`),
@@ -102,7 +117,7 @@ export function pinAsh(pool: string, manifest: AshManifest, git: GitRun = runGit
     ...manifest.tests.map((t) => `TEST ${t}`),
   ].join("\n");
   const subject = `${ASH_SUBJECT_PREFIX}${manifest.slug} — the ash of ${manifest.records.length} record(s), pinned before any burn`;
-  const done = git(["commit", "-q", "-m", subject, "-m", body, "--", path], pool);
+  const done = git(["commit", "-q", "-m", subject, "-m", body, "--", path, ...own], pool);
   if (done.code !== 0) return fault("ash-commit-refused", firstLine(done.stderr || done.stdout), `git -C ${pool} commit (the pool's hooks named the refusal)`);
   const sha = git(["rev-parse", "HEAD"], pool).stdout.trim();
   const tagged = git(["tag", tag, sha], pool);
@@ -304,7 +319,7 @@ export type Burn = { readonly ok: true; readonly sha: string; readonly burned: r
 
 /**
  * THE BURN, in the design's order (#/decisions, Execute and verify): capture the family; gate every title on the retain verdict;
- * pin the ash (refused over an uncommitted projection); drill the restore from the rooted revision into an isolated target; only
+ * pin the ash (only its own paths commit; a neighbour's dirt stays); drill the restore from the rooted revision into an isolated target; only
  * then remove each record through the delete door, slots before their base, and leave a ghost per title. A refusal at any step
  * before the removals removes nothing. The decision ladder (wave memory-stage-aftermath) stands above this call: a REVIEW verdict
  * grants eligibility, never approval.
@@ -423,5 +438,6 @@ export async function burnWithAsh(opts: {
         `resume the same slug, scope and context, or ${restoreCommand(opts.slug, record.title.split("#", 1)[0]!, opts.pool)}`);
     }
   }
+  if (!pinGhosts(opts.pool, [...family, ...ghosts.map(g => g.title)], opts.slug, git)) return fault("burn-ghosts-unsettled", "the ghosts stand in the wiki but their paths did not commit", `git -C ${opts.pool} status`);
   return { ok: true, sha: pinned.sha, burned, ghosts: ghosts.map(g => g.title) };
 }
