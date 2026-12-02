@@ -226,9 +226,9 @@ GUARDS intent-handle-social node-e2e fleet-join-dial
 SEAM swarm-spirit-floor-queue
 MOVES swarm-spirit-floor-queue m swarm-* spirit-* spirit-shrine/* oracle-cast* ddate* oracle-loop*
 MOVES swarm-spirit-floor-queue n swarm-wiki*
-MOVES swarm-spirit-floor-queue t floor-owes* floor-core* oracle-cast-verb*
+MOVES swarm-spirit-floor-queue t floor-owes* floor-core* floor-ledger* modules/floor oracle-cast-verb*
 MOVES swarm-spirit-floor-queue c commands/spirit* commands/lei* spirit-words*
-GUARDS swarm-spirit-floor-queue path packages/lararium-tw5/tests/floor-owes.test.ts packages/lararium-tw5/tests/floor-core.test.ts
+GUARDS swarm-spirit-floor-queue path packages/lararium-tw5/tests/floor-owes.test.ts packages/lararium-tw5/tests/floor-core.test.ts packages/lararium-tw5/tests/floor-ledger.test.ts
 
 SEAM git-nalu-wave
 MOVES git-nalu-wave m git-nalu*

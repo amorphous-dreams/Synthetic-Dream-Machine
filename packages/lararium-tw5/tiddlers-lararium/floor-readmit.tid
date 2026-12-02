@@ -1,0 +1,6 @@
+title: $:/config/lares/floor/readmit
+tags: $:/tags/BackgroundAction
+platforms: node
+track-filter: [prefix[lar:///ha.ka.ba/herm/floor/hold/]]
+
+<$action-setfield $tiddler="$:/state/lares/floor/readmit" pass={{{ [{$:/state/lares/floor/readmit!!pass}add[1]] }}}/>

@@ -1,0 +1,40 @@
+title: lar:///ha.ka.ba/herm/floor
+type: text/vnd.tiddlywiki
+caption: the machine's work floor
+
+<!-- The floor's ledger (lar:///ha.ka.ba/lares/afford/engine.floor.paces): the holds, the waiting asks in arrival order with
+     their reasons, and each holder's last verdict. The stop button puts stop=asked on a hold; the run's own gate kills its
+     group. The node daemon judges; this view only renders and asks. -->
+\whitespace trim
+
+!! Holds
+
+<table>
+<tr><th>key</th><th>holder</th><th>command</th><th>budget</th><th>C: now</th><th></th></tr>
+<$list filter="[prefix[lar:///ha.ka.ba/herm/floor/hold/]sort[title]]">
+<tr>
+<td><$text text={{!!gate}}/></td>
+<td><$text text={{!!holder}}/></td>
+<td><code><$text text={{!!command}}/></code></td>
+<td><$text text={{{ [{!!budget-bytes}divide[1073741824]fixed[2]addsuffix[G]] }}}/></td>
+<td><$text text={{{ [{!!c-free-now}divide[1073741824]fixed[2]addsuffix[G]] }}}/></td>
+<td><$list filter="[all[current]!has[stop]]" variable="ignore"><$button><$action-setfield stop="asked"/>stop</$button></$list></td>
+</tr>
+</$list>
+</table>
+
+!! Waiting
+
+<ul>
+<$list filter="[prefix[lar:///ha.ka.ba/herm/floor/ask/]field:status[waiting]nsort[arrival]]">
+<li><$text text={{!!holder}}/> · <code><$text text={{!!command}}/></code> · <$text text={{!!reason}}/></li>
+</$list>
+</ul>
+
+!! Last verdicts
+
+<ul>
+<$list filter="[prefix[lar:///ha.ka.ba/herm/floor/last/]sort[title]]">
+<li><$text text={{!!holder}}/> · <$text text={{!!verdict}}/> · exit <$text text={{!!code}}/> · <code><$text text={{!!command}}/></code></li>
+</$list>
+</ul>
