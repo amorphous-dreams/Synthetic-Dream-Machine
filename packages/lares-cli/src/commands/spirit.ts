@@ -102,7 +102,7 @@ import { parseTitleList } from "@lararium/mesh/field-form";
 import { stampCarrier } from "@lararium/memetic-frame";
 import { COMPACTION_DISPLAY, COMPACTION_WORD } from "../spirit-words.js";
 import { closeEdge, hostLaunch, landMandate, mandateWake, summonInstance, summonedStream, type Launch, type StreamLanding, type SummonCtx } from "./spirit-summon.js";
-import { handbackOnHost, hostSideOf, revokeSeat, seatLane, seatOnHost, seatReturnOf, type SeatReturn, type SeatSeams } from "./spirit-seat.js";
+import { handbackOnHost, hostSideOf, revokeSeat, seatLane, seatOnHost, seatReturnOf, steerOnHost, steerSeat, type SeatReturn, type SeatSeams } from "./spirit-seat.js";
 import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import { migrateShrines } from "./spirit-migrate.js";
@@ -123,7 +123,7 @@ export {
 } from "@lararium/mesh/spirit-shrine";
 
 /** Every verb the spirit door answers. */
-export const SPIRIT_VERBS = ["help", "om", "ah", "hum", "otakiage", COMPACTION_WORD, "residue", "handback", "mandate", "summon", "seat", "migrate"] as const;
+export const SPIRIT_VERBS = ["help", "om", "ah", "hum", "otakiage", COMPACTION_WORD, "residue", "handback", "mandate", "summon", "seat", "steer", "migrate"] as const;
 type Verb = (typeof SPIRIT_VERBS)[number];
 
 const RECIPE = SPIRIT_RECIPE;
@@ -1483,6 +1483,7 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
         case "mandate":       return await landMandate(args, summonCtx(args, ctx));
         case "summon":        return await summonInstance(args, summonCtx(args, ctx));
         case "seat":          return hostSideOf(args, ctx.seat) ? await seatOnHost(args, ctx.seat) : await seatLane(args, { ...summonCtx(args, ctx), landShrine: (pet, words) => landStarter(args, pet, words) }, ctx.seat);
+        case "steer":         return hostSideOf(args, ctx.seat) ? await steerOnHost(args, ctx.seat) : await steerSeat(args, summonCtx(args, ctx), ctx.seat);
         case "migrate":       return await migrate(args);
         default:              return refuseUsage(args, "spirit", helpLines("spirit"), `unknown verb "${tableCovers(v)}"`);
       }

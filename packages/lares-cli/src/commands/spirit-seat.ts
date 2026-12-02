@@ -29,7 +29,7 @@ import { emit } from "../render.js";
 import { IN_CONTAINER_ENV } from "../surface-env.js";
 import { DoorUsage, wordOf } from "./door-call.js";
 import { forkStream, mandateAt, writeMandate, type SummonCtx } from "./spirit-summon.js";
-import { BEARING, CURRENT_FAMILIES, DEFAULT_GESTURE, GESTURES, defaultBearing, holderOf, sessionOf, DEPTH_CEILING, SEAT_BODIES, cardPathOf, cardText, findSeat, revokeCard, seatMirrorOf, seatNamed, seatStamp, wakeBundle, workOf, writeCard, type SeatBody, type SeatCard } from "../seat-card.js";
+import { BEARING, CURRENT_FAMILIES, DEFAULT_GESTURE, GESTURES, defaultBearing, holderOf, sessionOf, DEPTH_CEILING, SEAT_BODIES, cardPathOf, cardText, findSeat, bearingOfWord, revokeCard, rewriteCard, seatMirrorOf, steerCard, type Steer, seatNamed, seatStamp, wakeBundle, workOf, writeCard, type SeatBody, type SeatCard } from "../seat-card.js";
 import type { ParsedArgs } from "../parse-args.js";
 
 const exec = promisify(execFile);
@@ -390,5 +390,44 @@ export async function handbackOnHost(args: ParsedArgs, seams: SeatSeams = {}): P
   const answer = await (seams.bridge ?? liveBridge)(argvOf(args, over, false), false);
   if (answer.out !== "") process.stdout.write(answer.out);
   if (answer.code === 0 && seat !== null) revokeCard(seat.bench);
+  return answer.code;
+}
+
+/**
+ * `lares spirit steer to=<bearing|address> [bench=<dir>]` ~ STEER THE SEAT'S BEARING. The seat's identity reads pet, place and the
+ * bearing's Ha term: the same Ha turns the bearing in place and logs the steer on the mirror as a trace line; a new Ha refuses
+ * `steer-resummon` naming the new address (a new reach), the card unchanged. Crashes and restarts stay trace events inside one reach.
+ * The host half reads the card and rewrites it after the vessel answers; the vessel half writes the mirror.
+ */
+export async function steerSeat(args: ParsedArgs, ctx: Pick<SummonCtx, "door" | "now">, seams: SeatSeams = {}): Promise<number> {
+  const carried = wordOf(args.options["bridged"]);
+  const found = carried !== null ? { card: unpack<{ card: SeatCard }>(carried).card, bench: unpack<{ card: SeatCard }>(carried).card.bench } : (() => { const r = seatReturnOf(args, seams); if ("nobody" in r) throw new DoorUsage(`a steer runs inside a seated bench (${r.nobody})`); return r; })();
+  const word = wordOf(args.options["to"]);
+  const bearing = word === null ? null : bearingOfWord(word);
+  if (bearing === null) throw new DoorUsage(`to= names the new bearing, three terms heading.angle.dynamic, or a session address (got "${word ?? ""}")`);
+  const steer: Steer = steerCard(found.card, bearing);
+  if (steer.kind === "resummon") throw new SpiritRefusal("steer-resummon", `steer-resummon: ${bearing} faces a new heading (${found.card.bearing.split(".")[0]} -> ${bearing.split(".")[0]}), a new reach; summon ${steer.address} (hand this seat back first: \`lares spirit handback file=-\`)`, 4);
+  if (steer.kind === "turned") {
+    const at = ctx.now().toISOString();
+    const prior = fieldsAndHashOf(await ctx.door("steer", "tiddler-get", { recipe: RECIPE, title: found.card.mirror })).fields["steers"] ?? "";
+    await ctx.door("steer", "tiddler-put", { recipe: RECIPE, title: found.card.mirror, fields: { bearing: steer.card.bearing, session: steer.card.session, steers: `${prior}${prior === "" ? "" : "\n"}${at} ${steer.was} -> ${steer.card.bearing}` } });
+    if (carried === null) rewriteCard(steer.card);
+  }
+  emit(args, { ok: true, data: { session: steer.kind === "same" ? steer.card.session : steer.card.session, bearing, steer: steer.kind }, human: () => console.log(`steer ${steer.kind}: ${steer.card.session}`) });
+  return 0;
+}
+
+/** The host half of a steer: the card read here, the mirror written through the vessel, the card rewritten after it answers. */
+export async function steerOnHost(args: ParsedArgs, seams: SeatSeams = {}): Promise<number> {
+  const back = seatReturnOf(args, seams);
+  if ("nobody" in back) throw new DoorUsage(`a steer runs inside a seated bench (${back.nobody})`);
+  const word = wordOf(args.options["to"]);
+  const bearing = word === null ? null : bearingOfWord(word);
+  if (bearing === null) throw new DoorUsage(`to= names the new bearing, three terms heading.angle.dynamic, or a session address (got "${word ?? ""}")`);
+  const steer = steerCard(back.card, bearing);
+  if (steer.kind === "resummon") throw new SpiritRefusal("steer-resummon", `steer-resummon: ${bearing} faces a new heading (${back.card.bearing.split(".")[0]} -> ${bearing.split(".")[0]}), a new reach; summon ${steer.address} (hand this seat back first: \`lares spirit handback file=-\`)`, 4);
+  const answer = await (seams.bridge ?? liveBridge)(argvOf(args, { bridged: pack({ card: back.card }) }, false), false);
+  if (answer.out !== "") process.stdout.write(answer.out);
+  if (answer.code === 0 && steer.kind === "turned") rewriteCard(steer.card);
   return answer.code;
 }

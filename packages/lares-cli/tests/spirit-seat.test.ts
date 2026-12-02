@@ -410,3 +410,37 @@ describe("names speak the seed's session form", () => {
     expect(card.session).toBe(`lar://ferry@bench9/${card.bearing}`);
   });
 });
+
+describe("a steer turns the bearing; a new heading re-summons", () => {
+  test("a steer with the same Ha turns the bearing in place on the card and the mirror, and logs the steer as trace", async () => {
+    const b = bench("bench1");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b, bearing: "river.crossing.holds" }));
+    const r = await run(argv(["steer"], { to: "river.ford.reads" }), seatSeams({ cwd: () => join(b, "pkg") }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(data(r)).toMatchObject({ steer: "turned", session: "lar://ferry@bench1/river.ford.reads" });
+    expect(readCard(readFileSync(cardPathOf(b), "utf8"))).toMatchObject({ bearing: "river.ford.reads", session: "lar://ferry@bench1/river.ford.reads", instance: "ferry#1" });
+    const mirror = h.store.get(seatMirrorOf("ferry", "1"))!.fields;
+    expect(mirror).toMatchObject({ bearing: "river.ford.reads" });
+    expect(mirror["steers"]).toContain("river.crossing.holds -> river.ford.reads");
+  });
+  test("a steer naming a new Ha refuses steer-resummon with the new address and leaves the card as it stood", async () => {
+    const b = bench("bench1");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b, bearing: "river.crossing.holds" }));
+    const r = await run(argv(["steer"], { to: "bridge.crossing.holds" }), seatSeams({ cwd: () => b }));
+    expect(error(r).code).toBe("steer-resummon");
+    expect(error(r).message).toContain("lar://ferry@bench1/bridge.crossing.holds");
+    expect(readCard(readFileSync(cardPathOf(b), "utf8"))!.bearing).toBe("river.crossing.holds");
+  });
+  test("a steer to a malformed bearing, or from outside any seat, refuses", async () => {
+    const b = bench("bench1");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }));
+    expect((await run(argv(["steer"], { to: "two.terms" }), seatSeams({ cwd: () => b }))).exit).not.toBe(0);
+    expect((await run(argv(["steer"], { to: "a.b.c" }), seatSeams({ cwd: () => scratch }))).exit).not.toBe(0);
+  });
+  test("a steer given as a session address reads its bearing", async () => {
+    const b = bench("bench1");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b, bearing: "river.crossing.holds" }));
+    const r = await run(argv(["steer"], { to: "lar://ferry@bench1/river.ford.reads" }), seatSeams({ cwd: () => b }));
+    expect(data(r)).toMatchObject({ steer: "turned" });
+  });
+});

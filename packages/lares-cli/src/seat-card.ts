@@ -119,6 +119,33 @@ export function readCard(text: string): SeatCard | null {
   return fields as unknown as SeatCard;
 }
 
+/** A steer's target as a bearing: the bearing itself, or the path of a session or agent address. Null where it reads as neither. */
+export function bearingOfWord(word: string): string | null {
+  const m = /^lar:\/\/[^/]+\/([^/#]+)/.exec(word);
+  const bearing = m !== null ? m[1]! : word;
+  return BEARING.test(bearing) ? bearing : null;
+}
+
+/**
+ * A STEER (identity = pet + place + the bearing's Ha term): the same Ha turns the bearing in place (Ka and Ba ride live);
+ * a new Ha reads as a new reach and answers a re-summon naming the new address, the card unchanged.
+ */
+export type Steer =
+  | { readonly kind: "turned"; readonly card: SeatCard; readonly was: string }
+  | { readonly kind: "same"; readonly card: SeatCard }
+  | { readonly kind: "resummon"; readonly address: string };
+
+export function steerCard(card: SeatCard, bearing: string): Steer {
+  if (bearing === card.bearing) return { kind: "same", card };
+  if (haOf(bearing) !== haOf(card.bearing)) return { kind: "resummon", address: sessionOf(card.pet, card.bench, bearing) };
+  return { kind: "turned", was: card.bearing, card: { ...card, bearing, session: sessionOf(card.pet, card.bench, bearing) } };
+}
+
+/** Rewrite a standing card in place (the steer's turn); the bench must hold it. */
+export function rewriteCard(card: SeatCard): void {
+  writeFileSync(cardPathOf(card.bench), cardText(card));
+}
+
 /** The host reads a walk needs: a file's text, or null where none stands. */
 export interface SeatFs { readonly read: (path: string) => string | null }
 export const liveSeatFs: SeatFs = { read: (path) => { try { return readFileSync(path, "utf8"); } catch { return null; } } };
