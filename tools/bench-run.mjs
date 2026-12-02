@@ -1,7 +1,11 @@
 #!/usr/bin/env node
 /**
- * bench-run — the familiar's ONE way to run a heavy command on this box (mandate/floor-gate-1; research/test-floor-proposal
- * §1, §3): admitted by measured headroom, metered by the bytes C: loses, and stopped below its floor. Its verdict line rides
+ * bench-run — A FORWARDING SHIM for one landing (lar:///ha.ka.ba/kahua/memory/work/floor-in-the-wiki): its run words now
+ * hand off to `lares floor run holder=… [ref=…] [budget=…] -- <command…>`, where the wiki judges admission and the host gate
+ * meters and stops; the exit codes stand (the command's own, 65 below the disk floor, 64 where no lares answers, 2 usage).
+ * Callers turn to `lares floor run` directly; `--admit` and the fold below still serve tools/battery.sh until it burns.
+ *
+ * What it held before the floor moved (mandate/floor-gate-1; research/test-floor-proposal §1, §3): admitted by measured headroom, metered by the bytes C: loses, and stopped below its floor. Its verdict line rides
  * stderr; the landing waves' verdicts ride house entries (tools/wave.mjs), so no ticket ledger stands. No count of runs
  * stands: the disk's write churn (it crashed the host twice) sets the only limit, and the floor reads it each time a run asks.
  *
@@ -33,15 +37,15 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statfsSync, writeFileSync } from 'node:fs';
 import { cpus, loadavg, tmpdir, userInfo } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { floorDir, heldRun, HERE } from './bench-lock.mjs';
+import { HERE } from './bench-lock.mjs';
+import { floorRunArgv, laresBin } from './floor-held.mjs';
 
 /** Bytes as gigabytes, two places; `?` where no reading stands. */
 export const gb = (bytes) => (Number.isFinite(bytes) ? (bytes / 1024 ** 3).toFixed(2) : '?');
 import { readLimits } from './disk-guard.mjs';
 
-const SELF = fileURLToPath(import.meta.url);
 const GB = 1024 ** 3;
 export const C_MOUNT = '/mnt/c';
 export const DEFAULT_BUDGET_GB = 4;
@@ -51,7 +55,6 @@ export const STOPPED_EXIT = 65;
 /** The sampler's pace and the stop's grace: they pace reads and the kill, never a verdict. */
 const PACE_MS = 2000, GRACE_MS = 10000;
 const TIME_BIN = '/usr/bin/time';
-const ROOT = resolve(HERE, '..');
 
 /** C: free bytes, or null where no C: stands (a test box, CI). */
 export function cFree(mount = C_MOUNT) {
@@ -225,26 +228,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   }
   let opts;
   try { opts = parseArgs(raw); } catch (error) { console.error(`bench-run: ${error.message}\nusage: bench-run.mjs [--holder <name>] [--budget-gb <n>] [--ref <ref>] -- <command…>`); process.exit(2); }
-  let dir;
-  try { dir = floorDir(); } catch (error) { console.error(`bench-run: REFUSED, the floor lock reads nowhere (${error.message})`); process.exit(64); }
-  const run = heldRun({ dir });
-  if (!run) {
-    // Re-enter through the door; battery.sh admits by headroom and passes the held run's exit code through, or refuses with 64.
-    const r = spawnSync('bash', [join(HERE, 'battery.sh'), '--budget-gb', String(opts.budgetGb), process.execPath, SELF, ...raw], { stdio: 'inherit' });
-    process.exit(r.status ?? 1);
-  }
-  const line = opts.command.join(' ');
-  const budgetBytes = opts.budgetGb * GB;
-  const floorBytes = readLimits().minC * GB;
-  const bench = opts.ref ? join(dir, `bench-${run.key}-${process.pid}`) : '';
-  const command = opts.ref ? benchCommand(ROOT, bench, opts.ref, opts.command) : opts.command;
-  let r;
-  try {
-    r = await meteredRun(command, { budgetBytes, floorBytes, extraBudget: () => othersOf(dir, run.key).reduce((n, o) => n + o.budgetBytes, 0) });
-  } finally { if (bench) removeBench(ROOT, bench); }
-  const verdict = verdictOf(r);
-  const why = r.stopped ? `${r.stopped}: stopped below the C: floor` : `exit ${r.code}`;
-  const at = opts.ref ? ` · bench at ${opts.ref}` : '';
-  console.error(`floor: ${verdict} run=${run.key} wrote=${gb(r.wroteBytes)}G c-drop=${gb(r.cDropBytes)}G · ${why} · ${line}${at}${r.free0 === null ? ' (no C: here: unmetered)' : ''}`);
-  process.exit(r.stopped ? STOPPED_EXIT : r.code);
+  // THE SHIM: the floor lives in the wiki now (`lares floor run`); these words forward there, one landing, so callers and
+  // briefs keep working while they turn. A budget no caller named stays unnamed, so the floor's config decides it.
+  const named = raw.slice(0, raw.indexOf('--')).includes('--budget-gb');
+  const bin = laresBin();
+  if (!existsSync(bin)) { console.error(`bench-run: REFUSED, no lares answers at ${bin} (build the checkout, or name LARES_BIN); nothing ran`); process.exit(64); }
+  const r = spawnSync(process.execPath, floorRunArgv({ holder: opts.holder, ref: opts.ref, budgetGb: named ? opts.budgetGb : 0, command: opts.command }, bin), { stdio: 'inherit' });
+  if (r.error) { console.error(`bench-run: REFUSED, lares floor run could not start (${r.error.message})`); process.exit(64); }
+  process.exit(r.status ?? (r.signal ? 128 : 1));
 }

@@ -104,22 +104,19 @@ test('RED: held where /proc/locks names a gone flock(1) pid but an ancestor hold
   assert.equal(floorHeld({ lock, pid: 30, proc }), false);
 });
 
-test('RED: a nested take under bench-run never waits on itself: bench-run -> battery.sh, bench-run -> bench-run, both run at once', () => {
+test('RED: a nested take under the battery never waits on itself: battery.sh -> battery.sh runs at once, and a heavy tool passes the wall', () => {
+  // bench-run forwards to `lares floor run` now (floor-in-the-wiki#3), whose own nested ask rides inside its ancestor's key
+  // (packages/lares-cli/tests/floor-gate.test.ts); the battery's own nesting holds until battery.sh burns.
   const lock = join(dir(), 'lock');
   const env = floorEnv(lock, { LARES_BIN: '/nonexistent/lares' });
-  const RUN = join(TOOLS, 'bench-run.mjs');
   // The timeout guards a hang only (the deadlock waited forever); the verdict reads the exit and the output.
-  const viaBattery = spawnSync(process.execPath, [RUN, '--', 'bash', BATTERY, 'echo', 'nested-battery-ran'], { encoding: 'utf8', env, timeout: 60_000 });
+  const viaBattery = spawnSync('bash', [BATTERY, 'bash', BATTERY, 'echo', 'nested-battery-ran'], { encoding: 'utf8', env, timeout: 60_000 });
   assert.equal(viaBattery.status, 0, viaBattery.stderr);
   assert.match(viaBattery.stdout, /nested-battery-ran/);
   assert.match(viaBattery.stderr, /already stands held/);
   assert.equal((viaBattery.stderr.match(/battery: waiting for headroom/g) ?? []).length, 1, 'one take, never a second wait');
-  const viaRun = spawnSync(process.execPath, [RUN, '--', process.execPath, RUN, '--', 'echo', 'nested-run-ran'], { encoding: 'utf8', env, timeout: 60_000 });
-  assert.equal(viaRun.status, 0, viaRun.stderr);
-  assert.match(viaRun.stdout, /nested-run-ran/);
-  assert.equal((viaRun.stderr.match(/battery: waiting for headroom/g) ?? []).length, 1, 'one take, never a second wait');
-  // The familiar's step 1 shape: a heavy CLI under bench-run passes the wall (its own usage refusal, never the floor's 64).
-  const wall = spawnSync(process.execPath, [RUN, '--', process.execPath, join(TOOLS, 'provision-worktree.mjs'), '--existing', join(dir(), 'nowhere')], { encoding: 'utf8', env, timeout: 60_000 });
+  // A heavy CLI under a held battery run passes the wall (its own usage refusal, never the floor's 64).
+  const wall = spawnSync('bash', [BATTERY, process.execPath, join(TOOLS, 'provision-worktree.mjs'), '--existing', join(dir(), 'nowhere')], { encoding: 'utf8', env, timeout: 60_000 });
   assert.notEqual(wall.status, 64, wall.stderr);
   assert.doesNotMatch(wall.stderr, /floor: refused/);
 });
