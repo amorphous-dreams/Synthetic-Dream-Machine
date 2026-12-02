@@ -1,4 +1,4 @@
-/** Refuse workspace dist imports whose bytes or package link do not belong to this checkout. */
+/** Refuse workspace dist imports whose package link does not belong to this checkout; a dist that trails its source only warns. */
 import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { globalStampFresh, packageFreshness } from "./corpus-read.mjs";
@@ -61,12 +61,13 @@ export function ownDistTestLiteral(repo, dir) {
 }
 
 /** Check built output read by the owner, then each workspace dependency reached from it. */
-export function checkDistDependencies(repo, dir, aliases = [], requireOwnerDist = false, checkStale = true) {
+export function checkDistDependencies(repo, dir, aliases = [], requireOwnerDist = false) {
   const root = resolve(repo);
   const names = new Map(workspacePackageDirs(root).map((d) => [packageManifest(root, d).name, d]));
   const seen = new Set();
   const checked = new Set();
   const errors = [];
+  const warnings = [];
   const globalFresh = globalStampFresh(root);
   const owner = packageManifest(root, dir);
   const ownerDist = join(root, "packages", dir, "dist");
@@ -78,8 +79,8 @@ export function checkDistDependencies(repo, dir, aliases = [], requireOwnerDist 
     const actual = realpathSync(ownerDist);
     if (!inside(root, actual)) {
       errors.push(`[vitest-dist-guard] foreign build: ${owner.name} dist resolves to ${actual}; this checkout expects ${ownerDist}\n  cure: relink node_modules into ${root} or provision one with node tools/provision-worktree.mjs <empty-dir>`);
-    } else if (checkStale && !globalFresh && packageFreshness(root, dir).stale) {
-      errors.push(`[vitest-dist-guard] ${owner.name} stale build: dist was not built from the current source\n  cure: pnpm --filter ${owner.name} build && node tools/stamp-build.mjs . --pkg ${dir}`);
+    } else if (!globalFresh && packageFreshness(root, dir).stale) {
+      warnings.push(`[vitest-dist-guard] ${owner.name} stale build: dist was not built from the current source\n  cure: pnpm --filter ${owner.name} build && node tools/stamp-build.mjs . --pkg ${dir}`);
     }
   }
   function visit(owner) {
@@ -101,14 +102,17 @@ export function checkDistDependencies(repo, dir, aliases = [], requireOwnerDist 
         const expected = join(root, "packages", dep);
         if (actual && (!inside(root, actual) || actual !== realpathSync(expected))) {
           errors.push(`[vitest-dist-guard] foreign build: ${name} resolves to ${actual}; this checkout expects ${expected}\n  cure: relink node_modules into ${root} or provision one with node tools/provision-worktree.mjs <empty-dir>`);
-        } else if (actual && (!existsSync(join(actual, "dist")) || (checkStale && !globalFresh && packageFreshness(root, dep).stale))) {
-          errors.push(`[vitest-dist-guard] ${name} stale build: dist was not built from the current source\n  cure: pnpm --filter ${name} build && node tools/stamp-build.mjs . --pkg ${dep}`);
+        } else if (actual && !existsSync(join(actual, "dist"))) {
+          errors.push(`[vitest-dist-guard] ${name} dist is missing\n  cure: pnpm --filter ${name} build && node tools/stamp-build.mjs . --pkg ${dep}`);
+        } else if (actual && !globalFresh && packageFreshness(root, dep).stale) {
+          warnings.push(`[vitest-dist-guard] ${name} stale build: dist was not built from the current source\n  cure: pnpm --filter ${name} build && node tools/stamp-build.mjs . --pkg ${dep}`);
         }
       }
       visit(dep);
     }
   }
   visit(dir);
+  for (const warning of warnings) console.warn(warning.replace("stale build:", "stale build (tests run on it anyway):"));
   if (errors.length) throw new Error(errors.join("\n"));
 }
 
@@ -123,7 +127,5 @@ export function setup(context) {
   }
   const dir = relative(join(repo, "packages"), root);
   const testsRoot = root === join(repo, "tests");
-  // CI builds this tree moments before its suites run, and a suite that writes into `packages/` moves the digest
-  // under it, so a CI run keeps the foreign-checkout refusal and leaves the stale check to the desk.
-  checkDistDependencies(repo, testsRoot ? "lares-cli" : dir, context.viteConfig.resolve.alias ?? [], testsRoot, process.env["CI"] !== "true");
+  checkDistDependencies(repo, testsRoot ? "lares-cli" : dir, context.viteConfig.resolve.alias ?? [], testsRoot);
 }

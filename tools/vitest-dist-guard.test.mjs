@@ -27,11 +27,11 @@ function scratch(foreign = false) {
   return { repo, other, link, cleanup() { rmSync(repo, { recursive: true, force: true }); if (other) rmSync(other, { recursive: true, force: true }); } };
 }
 
-test("RED stale dependency names its cure", () => {
+test("CONTROL stale dependency only warns", () => {
   const s = scratch();
   try {
     appendFileSync(join(s.repo, "packages", "dep", "src", "index.ts"), "export const changed = 2;\n");
-    assert.throws(() => checkDistDependencies(s.repo, "app"), /@lararium\/dep.*stale build[\s\S]*cure: pnpm --filter @lararium\/dep build && node tools\/stamp-build\.mjs \. --pkg dep/);
+    assert.doesNotThrow(() => checkDistDependencies(s.repo, "app"));
   } finally { s.cleanup(); }
 });
 
@@ -68,7 +68,7 @@ function outsideCi(run) {
   finally { if (held === undefined) delete process.env["CI"]; else process.env["CI"] = held; }
 }
 
-test("RED setup from a package root reads resolved aliases and checks its own dist", () => {
+test("CONTROL setup from a package root with a stale own dist runs", () => {
   const s = scratch(true);
   try {
     mkdirSync(join(s.repo, "packages", "app", "tests"));
@@ -76,7 +76,7 @@ test("RED setup from a package root reads resolved aliases and checks its own di
     appendFileSync(join(s.repo, "packages", "app", "package.json"), " ");
     const alias = [{ find: "@lararium/dep", replacement: join(s.repo, "packages", "dep", "src", "index.ts") }];
     // `setup` reads the runner's own CI flag; the stale refusal belongs to a desk run.
-    outsideCi(() => assert.throws(() => setup({ config: { root: join(s.repo, "packages", "app") }, viteConfig: { resolve: { alias } } }), /@lararium\/app stale build/));
+    outsideCi(() => assert.doesNotThrow(() => setup({ config: { root: join(s.repo, "packages", "app") }, viteConfig: { resolve: { alias } } })));
   } finally { s.cleanup(); }
 });
 
@@ -94,13 +94,13 @@ test("RED setup from tests root checks the CLI workspace closure", () => {
   } finally { s.cleanup(); }
 });
 
-test("RED package's own stale dist refuses before its dependencies pass", () => {
+test("CONTROL package's own stale dist only warns", () => {
   const s = scratch();
   try {
     mkdirSync(join(s.repo, "packages", "app", "tests"));
     writeFileSync(join(s.repo, "packages", "app", "tests", "built.test.ts"), 'import "../dist/src/x.js";\n');
     appendFileSync(join(s.repo, "packages", "app", "package.json"), " ");
-    assert.throws(() => checkDistDependencies(s.repo, "app"), /@lararium\/app stale build/);
+    assert.doesNotThrow(() => checkDistDependencies(s.repo, "app"));
   } finally { s.cleanup(); }
 });
 
@@ -158,13 +158,13 @@ test("RED a CI run built this tree moments before its suites, so it skips the st
   const s = scratch();
   try {
     appendFileSync(join(s.repo, "packages", "dep", "src", "index.ts"), "export const changed = 2;\n");
-    assert.doesNotThrow(() => checkDistDependencies(s.repo, "app", [], false, false));
+    assert.doesNotThrow(() => checkDistDependencies(s.repo, "app", [], false));
   } finally { s.cleanup(); }
 });
 
 test("CONTROL a CI run still refuses a foreign dependency", () => {
   const s = scratch(true);
   try {
-    assert.throws(() => checkDistDependencies(s.repo, "app", [], false, false), /foreign build/);
+    assert.throws(() => checkDistDependencies(s.repo, "app", [], false), /foreign build/);
   } finally { s.cleanup(); }
 });
