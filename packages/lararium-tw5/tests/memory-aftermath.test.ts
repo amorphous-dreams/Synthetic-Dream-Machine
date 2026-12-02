@@ -83,6 +83,20 @@ describe("scoped Aftermath ladder", () => {
     expect(f.preview().rows[0]!.decision).toBe("burn");
     expect(f.preview({ ...base, values: { ...base.values, "human-reviewer": "" } }).rows[0]!.decision).toBe("review");
   });
+  test("a profile cannot strip built-in protection, including canonical old hand-backs", () => {
+    for (const kind of ["hand-back", "ruling", "story", "player", "referee"]) {
+      const f = fixture("ash", false);
+      f.store.get(title)!["memory-class"] = kind;
+      const profile = { ...base, values: { ...base.values, "protected-kinds": "" } };
+      f.yes("familiar", f.preview(profile).rows[0]!.digest);
+      expect(f.preview(profile).rows[0]!.decision).toBe("review");
+    }
+    const f = fixture("ash", false);
+    const old = root + "spirit/ferry-handback-012345abcdef";
+    f.store.set(old, { title: old, text: "whole old report", "memory-kind": "log" });
+    f.store.get(request)!.text = JSON.stringify([{ title: old, action: "ash", sources: [copy], reason: "settled report" }]);
+    expect(f.preview().rows[0]!.reasons.join(" ")).toContain("named human yes required: mara");
+  });
   test("unproved landing, absent appointments, structural holds and frontier gaps defeat every yes", () => {
     const f = fixture("ash", false); f.yes("familiar"); f.retain();
     expect(f.preview().rows[0]!.decision).toBe("retain");

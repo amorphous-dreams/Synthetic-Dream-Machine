@@ -40,8 +40,11 @@ const text = (f: Fields | undefined, key: string): string => String(f?.[key] ?? 
 const slug = /^[a-z0-9][a-z0-9.-]{0,79}$/;
 const recordVersion = (read: AftermathRead, title: string): string => { const f = read.fields(title); return f ? memoryVersion(f) : "absent"; };
 function protectedRecord(title: string, f: Fields, profile: MemoryProfile): boolean {
-  const markers = new Set([...words(text(f, "tags")), text(f, "memory-class"), text(f, "memory-kind"), text(f, "memory-protection")]);
-  return words(profile.values["protected-kinds"] ?? "").some(k => markers.has(k) || markers.has(`memory/${k}`) || title.includes(`/${k}/`)) || text(f, "memory-protection") === "human";
+  // A profile may add protection, never silently strip the house's protected kinds.
+  const protectedKinds = new Set(["ruling", "rulings", "story", "stories", "hand-back", "handback", "player", "referee", ...words(profile.values["protected-kinds"] ?? "")]);
+  const markers = [...words(text(f, "tags")), text(f, "memory-class"), text(f, "memory-kind"), text(f, "memory-protection")];
+  return markers.some(m => protectedKinds.has(m) || protectedKinds.has(m.split("/").pop()!)) ||
+    [...protectedKinds].some(k => title.includes(`/${k}/`)) || /\/spirit\/[^/]+-handback-[a-f0-9]{12}$/.test(title) || text(f, "memory-protection") === "human";
 }
 function parseCandidates(raw: string): AftermathCandidate[] {
   const value: unknown = JSON.parse(raw);
@@ -132,5 +135,5 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
     if (decision === "review") reasons.push(human ? `named human yes required: ${appointed || "unappointed"}` : `named familiar yes required: ${appointed || "unappointed"}`);
     rows.push({ title: c.title, action: c.action, version, digest, decision, reasons, sources, ...(actor ? { actor } : {}), ...(stops.length ? { route: profile.values["dissent-route"] } : {}) });
   }
-  return { lane, request, profile: profile.title, profileDigest: profile.digest, rows, stops: [...openStops.values()], offers: candidates.filter(c => c.action === "distill").map(c => ({ title: c.title, reason: c.reason, lift: c.lift || c.reason, holding: c.holding || "lar:///ha.ka.ba/kahua/memory/reference/practices", sources: [...new Map([{ title: c.title, version: recordVersion(read, c.title) }, ...rows.find(r => r.title === c.title)!.sources].map(s => [s.title, s])).values()], status: "pending-review" })) };
+  return { lane, request, profile: profile.title, profileDigest: profile.digest, rows, stops: [...openStops.values()], offers: candidates.filter(c => c.action === "distill" && landed && !profile.faults.length && recordVersion(read, c.title) !== "absent" && !rows.find(r => r.title === c.title)!.sources.some(s => s.version === "absent")).map(c => ({ title: c.title, reason: c.reason, lift: c.lift || c.reason, holding: c.holding || "lar:///ha.ka.ba/kahua/memory/reference/practices", sources: [...new Map([{ title: c.title, version: recordVersion(read, c.title) }, ...rows.find(r => r.title === c.title)!.sources].map(s => [s.title, s])).values()], status: "pending-review" })) };
 }
