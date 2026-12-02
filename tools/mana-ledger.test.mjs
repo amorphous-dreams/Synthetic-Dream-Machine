@@ -185,20 +185,31 @@ test('RED: burn attributes per arm by the holder its bench card names, beside th
     line(2, '2026-12-02T10:05:00Z', 'm', { output_tokens: 300 }, { cwd: '/b/one/pkg' }),
     line(3, '2026-12-02T10:10:00Z', 'm', { output_tokens: 200 }, { cwd: '/b/two' }),
   ];
-  const holders = { '/b/one': 'ferry#1', '/b/one/pkg': 'ferry#1' };
+  const holders = { '/b/one': 'ferry:writer', '/b/one/pkg': 'ferry:writer' };
   const agg = aggregate([...usageRecords(lines)], { arm: (r) => holders[r.cwd] ?? `bench:${r.cwd.split('/').pop()}` });
-  assert.equal(agg.byArm['ferry#1'].requests, 2);
-  assert.equal(agg.byArm['ferry#1'].weighted, 400 * 5);
+  assert.equal(agg.byArm['ferry:writer'].requests, 2);
+  assert.equal(agg.byArm['ferry:writer'].weighted, 400 * 5);
   assert.equal(agg.byArm['bench:two'].weighted, 200 * 5);
   assert.equal(agg.weighted, 600 * 5);
   assert.ok(!JSON.stringify(agg).includes('SECRET'));
 });
 
+test('RED: each arm row records the current beside the holder: which model burned what, as current=<model> counts', () => {
+  const lines = [
+    line(1, '2026-12-02T10:00:00Z', 'luna', { output_tokens: 100 }, { cwd: '/b/one' }),
+    line(2, '2026-12-02T10:05:00Z', 'sonnet', { output_tokens: 300 }, { cwd: '/b/one' }),
+    line(3, '2026-12-02T10:06:00Z', 'sonnet', { output_tokens: 300 }, { cwd: '/b/one' }),
+  ];
+  const agg = aggregate([...usageRecords(lines)], { arm: () => 'ferry:writer' });
+  assert.deepEqual(agg.byArm['ferry:writer'].currents, { luna: 1, sonnet: 2 });
+  assert.equal(armRows(agg, {})['ferry:writer'].current, 'sonnet');
+});
+
 test('RED: the default arm reads the holder off the seat card standing at or above the cwd', () => {
   const dir = mkdtempSync(join(tmpdir(), 'arm-'));
   mkdirSync(join(dir, '.lares'), { recursive: true }); mkdirSync(join(dir, 'pkg'));
-  writeFileSync(join(dir, '.lares', 'seat'), 'instance: weir#2\nholder: weir#2\n');
-  assert.equal(holderOfCwd(join(dir, 'pkg')), 'weir#2');
+  writeFileSync(join(dir, '.lares', 'seat'), 'instance: weir#2\nholder: weir:reader\n');
+  assert.equal(holderOfCwd(join(dir, 'pkg')), 'weir:reader');
   assert.equal(holderOfCwd('/nowhere/at/all'), 'bench:all');
 });
 

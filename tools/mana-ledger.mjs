@@ -132,7 +132,7 @@ export const weigh = r => Object.entries(WEIGHTS).reduce((s, [k, w]) => s + (r[k
 
 /**
  * The arm a request burned under: the holder the seat card names, found by walking up from the request's working directory
- * (a bench carries its card at `.lares/seat`). A directory under no card reads `bench:<its name>`, so the familiar's own
+ * (a bench carries its card at `.lares/seat`). The holder reads `<pet>:<gesture>`, the seed's alias:grant of the agent address, and each arm row records its `current` (the model its requests drew) beside it. A directory under no card reads `bench:<its name>`, so the familiar's own
  * session and any unseated bench still show as rows. Reads the holder line only; nothing else of the card leaves.
  */
 export function holderOfCwd(cwd) {
@@ -149,7 +149,7 @@ export function holderOfCwd(cwd) {
 export function armRows(agg, proj) {
   const out = {};
   for (const [arm, r] of Object.entries(agg.byArm ?? {}))
-    out[arm] = { ...r, ...(proj.pct_per_mweighted && proj.window_hours > 0 && { pct_per_hour: r.weighted / 1e6 * proj.pct_per_mweighted / proj.window_hours }) };
+    out[arm] = { ...r, current: Object.entries(r.currents ?? {}).sort((x, y) => y[1] - x[1])[0]?.[0] ?? null, ...(proj.pct_per_mweighted && proj.window_hours > 0 && { pct_per_hour: r.weighted / 1e6 * proj.pct_per_mweighted / proj.window_hours }) };
   return out;
 }
 
@@ -168,7 +168,8 @@ export function aggregate(records, { since = -Infinity, until = Infinity, arm = 
     const w = weigh(r); row.weighted += w;
     if (!armOf.has(r.cwd)) armOf.set(r.cwd, arm(r)); // an arm reads off the cwd alone, so one walk serves each directory
     const a = armOf.get(r.cwd);
-    const ar = byArm[a] ??= { requests: 0, weighted: 0 }; ar.requests++; ar.weighted += w;
+    const ar = byArm[a] ??= { requests: 0, weighted: 0, currents: {} }; ar.requests++; ar.weighted += w;
+    ar.currents[r.model] = (ar.currents[r.model] ?? 0) + 1; // the current rides beside the holder: the model each request drew
     const h = new Date(r.t).toISOString().slice(0, 13) + ':00Z';
     byHour[h] = (byHour[h] ?? 0) + w;
     first = Math.min(first, r.t); last = Math.max(last, r.t);
