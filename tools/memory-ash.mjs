@@ -123,6 +123,7 @@ if (["preview", "review", "burn", "aftermath"].includes(verb)) {
       if (!cast) { console.log(`memory-ash review: ${plan.offers.length} sourced pending offer(s), ${plan.stops.length} routed stop(s); nothing removed`);
       process.exit(0); }
     }
+    const pinned = new Map(plan.rows.map(r => [r.title, r.version]));
     const titles = plan.rows.filter(r => r.action === "ash").map(r => r.title);
     if (!titles.length) {
       if (cast) { emit({ decision: changed ? "reviewed" : "standing", offers: plan.offers.length, stops: plan.stops.length }); process.exit(0); }
@@ -139,7 +140,8 @@ if (["preview", "review", "burn", "aftermath"].includes(verb)) {
     const burned = await ash.burnWithAsh({ pool, slug: opts.slug, titles, tests, evidence, day: new Date().toISOString().slice(0, 10), wiki: live, resume: true,
       authorize: record => {
         const row = preview().rows.find(r => r.title === record.title);
-        return row?.decision === "burn" && row.version === record.hash ? { ok: true } : { ok: false, code: "aftermath-retained", detail: `${record.title}: ${row?.reasons.join("; ") || "no exact scoped decision"}`, cure: `node tools/memory-ash.mjs preview request=${opts.request}` };
+        // The preview's version hashes the wiki-side tiddler (tags as lists, dates); the door's record hash hashes the door's shape. Never one against the other: bind to the version this cast's own preview read, which the engine CAS then holds at delete.
+        return row?.decision === "burn" && row.version === pinned.get(record.title) ? { ok: true } : { ok: false, code: "aftermath-retained", detail: `${record.title}: ${row?.reasons.join("; ") || "no exact scoped decision"}`, cure: `node tools/memory-ash.mjs preview request=${opts.request}` };
       },
     });
     if (cast && burned.ok) {
