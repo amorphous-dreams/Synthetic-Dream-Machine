@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, test, beforeAll } from "vitest";
 import {
-  FACE_PROFILE, MEMORY_PROFILE_BINDING, MEMORY_SCHEMA, REALM_PROFILE, appointmentRows, profileOf, schemaOf, stageRead, stalePreviews,
+  FACE_PROFILE, MEMORY_PROFILE_BINDING, MEMORY_SCHEMA, REALM_PROFILE, profileOf, schemaOf, stageRead, stalePreviews,
 } from "../src/memory-profile.js";
 import { LARARIUM_MODULES, skinOfModule } from "../plugin-build/skins.js";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
@@ -64,10 +64,8 @@ describe("the schema and the shipped profiles", () => {
     expect(face.digest).not.toBe(realm.digest);
   });
 
-  test("RED 3: the appointments burn: no schema field appoints and no appointment row stands", () => {
-    for (const [title, fields] of [[FACE_PROFILE, FACE], [REALM_PROFILE, REALM]] as const) {
-      expect(appointmentRows(profileOf(title, fields, schema), schema)).toEqual([]);
-    }
+  test("RED 3: the appointments burn: the schema carries no appointment role and no profile appoints", () => {
+    expect(schema.fields.map((rule) => rule.role)).not.toContain("appointment");
   });
 });
 
@@ -126,7 +124,7 @@ describe.skipIf(wikiSkip)(`the profile reads in a booted house wiki${skipNote}`,
     e.setTiddler({ title: MEMORY_PROFILE_BINDING, text: FACE_PROFILE });
     expect(e.wiki.filterTiddlers("[lares.profile[]]")).toEqual([]);
     expect(e.wiki.filterTiddlers("[lares.profile[digest]]")[0]).toMatch(/^[0-9a-f]{64}$/);
-    expect(e.wiki.filterTiddlers("[lares.profile[appointments]]")).toEqual([]);
+    expect(() => e.wiki.filterTiddlers("[lares.profile[appointments]]")).toThrow(/unknown view/);
     expect(() => e.wiki.filterTiddlers("[lares.profile[colour]]")).toThrow(/unknown view/);
   });
 });
@@ -168,7 +166,7 @@ test("stage reads listed native rows in order and fails closed on a missing row"
 });
 
 describe.skipIf(wikiSkip)(`native profile view in a booted wiki${skipNote}`, () => {
-  test("renders ordered rows, appointments, faults and the pin count", async () => {
+  test("renders ordered rows, faults and the pin count", async () => {
     const e = await bootTestWiki();
     const template = tidFields("memory-stage-profile-view.tid");
     e.setTiddler(template);

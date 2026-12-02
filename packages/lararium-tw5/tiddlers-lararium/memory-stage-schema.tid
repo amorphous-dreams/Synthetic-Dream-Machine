@@ -12,7 +12,7 @@ KIND holding present
 KIND working progressive
 KIND log past
 
-# Identity. No appointments: a face's keeper reads off the wiki's own face (its `wiki` field) and dissent routes to that keeper.
+# Identity. No appointments: a face's human reads off the wiki's own face (its `wiki` field) and dissent routes to that human.
 FIELD memory-profile required
 FIELD version required
 FIELD wiki required
@@ -29,7 +29,7 @@ FIELD ash-home required one=projection-git,archive
 FIELD retention-root required
 FIELD frontier-policy required one=retain,declared
 
-# Keeper choices the later waves read.
+# Choices the later waves read.
 FIELD snapshots optional
 FIELD capture optional
 FIELD resurfacing optional

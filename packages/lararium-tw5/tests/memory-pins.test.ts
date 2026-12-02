@@ -2,7 +2,7 @@
  * memory-pins — the root inventory and the retain verdict (working-memory-stage#/pins, wave memory-stage-profile-roots; the alpha
  * set-aside's kairos gate item 2): live roots, their transitive reach and family slots, the briefs' and the host scan's outside
  * pointers stay pinned; a landed lane, an orphan and a stream's earlier entries do not; every gap names its cure; a missing or
- * faulted profile, an unknown kind or owner, an unappointed keeper, a hold, an undeclared or unknown frontier, a pin and an
+ * faulted profile, an unknown kind or owner, a hold, an undeclared or unknown frontier, a pin and an
  * unresolved citation each retain a candidate. RED-FIRST: written before the fold, by memory-stage#6.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
@@ -52,10 +52,10 @@ describe.skipIf(wikiSkip)(`the inventory and the verdict in a booted house wiki$
   const PROFILE = `${M}state/test-profile`;
   beforeAll(async () => { e = await bootTestWiki({ tiddlers: STAGE }); }, 60_000);
   const pins = (view = "all", profile = FACE_PROFILE): string[] => e.wiki.filterTiddlers(`[lares.pins[${view}],[${profile}]]`);
-  /** A profile the keeper adopted: the face's values, a keeper named, the frontier declared, extra lines appended. */
+  /** A profile the face adopted: the face's values, the frontier declared, extra lines appended. */
   const adopt = (extra = "", fields: Record<string, string> = {}): void => {
     const face = e.wiki.getTiddler(FACE_PROFILE)!.fields as Record<string, unknown>;
-    e.setTiddler({ ...(face as Record<string, string>), title: PROFILE, keeper: "operator", "frontier-policy": "declared", ...fields, text: `${String(face["text"])}\n${extra}` });
+    e.setTiddler({ ...(face as Record<string, string>), title: PROFILE, "frontier-policy": "declared", ...fields, text: `${String(face["text"])}\n${extra}` });
   };
 
   test("RED 3: live roots, their reach and family slots stay pinned; a landed lane, an orphan and a stream's earlier entry do not", () => {
@@ -106,15 +106,15 @@ describe.skipIf(wikiSkip)(`the inventory and the verdict in a booted house wiki$
   });
 
   test("RED 8: under an adopted profile a classified, owned, unpinned record reads REVIEW; a hold, an unknown frontier and an unresolved citation each retain", () => {
-    e.setTiddler({ title: `${M}misc/orphan`, text: "nothing live names me", "memory-kind": "log", keeper: "lane-done" });
+    e.setTiddler({ title: `${M}misc/orphan`, text: "nothing live names me", "memory-kind": "log", owner: "lane-done" });
     adopt();
     expect(e.wiki.filterTiddlers(`[[${M}misc/orphan]lares.retain[${PROFILE}]]`)).toEqual([`REVIEW ${M}misc/orphan · kind=log · owner=lane-done`]);
-    adopt(`HOLD ${M}misc/orphan the keeper reads it first`);
-    expect(e.wiki.filterTiddlers(`[[${M}misc/orphan]lares.retain[${PROFILE}]]`)[0]).toContain("hold the keeper reads it first");
+    adopt(`HOLD ${M}misc/orphan the face reads it first`);
+    expect(e.wiki.filterTiddlers(`[[${M}misc/orphan]lares.retain[${PROFILE}]]`)[0]).toContain("hold the face reads it first");
     adopt("READER glass ?");
     expect(e.wiki.filterTiddlers(`[[${M}misc/orphan]lares.retain[${PROFILE}]]`)[0]).toContain("frontier unknown for reader glass");
     adopt();
-    e.setTiddler({ title: `${M}misc/orphan`, text: `cites ${M}misc/never-was`, "memory-kind": "log", keeper: "lane-done" });
+    e.setTiddler({ title: `${M}misc/orphan`, text: `cites ${M}misc/never-was`, "memory-kind": "log", owner: "lane-done" });
     expect(e.wiki.filterTiddlers(`[[${M}misc/orphan]lares.retain[${PROFILE}]]`)[0]).toContain(`citation unresolved ${M}misc/never-was`);
     adopt("", { "scent-mode": "always" });
     expect(e.wiki.filterTiddlers(`[[${M}misc/orphan]lares.retain[${PROFILE}]]`)[0]).toContain("profile field-invalid");

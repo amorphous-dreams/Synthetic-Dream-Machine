@@ -13,8 +13,8 @@ ash-home: projection-git
 retention-root: projections/faces/<pet>
 frontier-policy: retain
 
-# THE FACE PROFILE the house skin ships: starting values for keeper adoption, never an appointment (working-memory-stage
-# #/profiles). A face binds it by writing its title into $:/config/lares/memory-stage/profile and names its keeper; scent stays
+# THE FACE PROFILE the house skin ships: starting values for the face to adopt (working-memory-stage
+# #/profiles). A face binds it by writing its title into $:/config/lares/memory-stage/profile; scent stays
 # off until collapse-seven lands. Grammar: lar:///ha.ka.ba/lararium/tw5/memory-stage/schema.
 
 REACH lar:///ha.ka.ba/kahua/memory/

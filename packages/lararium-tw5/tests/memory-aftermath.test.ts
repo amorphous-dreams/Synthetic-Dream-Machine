@@ -123,14 +123,14 @@ describe("scoped Aftermath ladder", () => {
     f.store.get(request)!.text = JSON.stringify([{ title: old, action: "ash", sources: [copy], reason: "settled report" }]);
     expect(f.preview().rows[0]!.reasons.join(" ")).toContain("named human yes required: mara");
   });
-  test("unproved landing, absent appointments, structural holds and frontier gaps defeat every yes", () => {
+  test("unproved landing, a missing landing, structural holds and frontier gaps defeat every yes", () => {
     const f = fixture("ash", false); f.yes("ferry#1"); f.retain();
     expect(f.preview().rows[0]!.decision).toBe("retain");
     const g = fixture(); g.gaps(["outside scan incomplete"]);
     expect(g.preview().rows[0]!.decision).toBe("retain");
     const h = fixture(); h.store.delete(landing);
     expect(h.preview().rows[0]!.decision).toBe("retain");
-    // The appointments burn: a profile carrying none still burns; the face's keeper stands as keeper and dissent route.
+    // The appointments burn: a profile carrying none still burns; the face's own human stands as reviewer and dissent route.
     expect(fixture().preview({ ...base, values: { ...base.values } }).rows[0]!.decision).toBe("burn");
   });
   test("family roots, slots, two yes records, malformed requests and absent sources fail closed", () => {
@@ -159,7 +159,7 @@ describe("scoped Aftermath ladder", () => {
 });
 
 describe.skipIf(wikiSkip)(`Aftermath through the packed wiki operator${skipNote}`, () => {
-  test("uses live appointments, ownership, pins and profile digests without mutating the wiki", async () => {
+  test("uses live face, ownership, pins and profile digests without mutating the wiki", async () => {
     const f = fixture();
     const profile = root + "profile/aftermath-test";
     const e = await bootTestWiki();

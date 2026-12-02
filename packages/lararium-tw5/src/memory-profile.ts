@@ -14,14 +14,14 @@
  * the older digest reads stale.
  *
  *   KIND <name> <tense>                                        (schema) a tense the stage may keep
- *   FIELD <name> <required|optional|appointment> [one=a,b] [list=kind|names]   (schema) a logical field
+ *   FIELD <name> <required|optional> [one=a,b] [list=kind|names]   (schema) a logical field
  *   ROOT <class> <filter>                                      (profile) a live root class
  *   REACH <prefix>                                             (profile) the title prefix the pin closure follows
  *   OUTSIDE <label> <field> <filter>                           (profile) in-wiki outside pointers: each result's field text
  *   SCAN <title>                                               (profile) a host-gathered outside-pointer record
  *   KINDOF <kind> <filter>                                     (profile) the kind a record carries absent `memory-kind`
  *   OWNS <prefix>                                              (profile) a lane namespace: the next segment names the owner
- *   HOLD <title> <reason>                                      (profile) an explicit keeper hold
+ *   HOLD <title> <reason>                                      (profile) an explicit hold
  *   READER <name> <frontier|?>                                 (profile) a known reader and its observed frontier
  *
  * A LEAF: pure over the texts and fields a caller hands it; the filter operators (`filters/memory-stage`) read the wiki.
@@ -34,11 +34,11 @@ import { sha256HexSync } from "@lararium/mesh/crypto";
 export const MEMORY_SCHEMA = "lar:///ha.ka.ba/lararium/tw5/memory-stage/schema";
 /** The binding a wiki writes: its text names the profile record that governs the wiki's stage. */
 export const MEMORY_PROFILE_BINDING = "$:/config/lares/memory-stage/profile";
-/** The starting profiles the house skin ships: proposals for keeper adoption, never appointments. */
+/** The starting profiles the house skin ships: proposals for the face to adopt. */
 export const FACE_PROFILE = "lar:///ha.ka.ba/lararium/tw5/memory-stage/profile/face";
 export const REALM_PROFILE = "lar:///ha.ka.ba/lararium/tw5/memory-stage/profile/realm";
 
-export type FieldRole = "required" | "optional" | "appointment";
+export type FieldRole = "required" | "optional";
 
 export interface FieldRule {
   readonly name: string;
@@ -121,7 +121,7 @@ export function schemaOf(text: string | null): MemorySchema {
     const [head, name, second, ...more] = words;
     if (head === "KIND" && name && second && more.length === 0) { kinds.set(name, second); continue; }
     if (head === "ROW" && name && second && !rows.has(name)) { rows.set(name, [second, ...more]); continue; }
-    if (head === "FIELD" && name && (second === "required" || second === "optional" || second === "appointment")) {
+    if (head === "FIELD" && name && (second === "required" || second === "optional")) {
       let one: string[] | null = null;
       let list: "kind" | "names" | null = null;
       let bad = false;
@@ -149,7 +149,7 @@ export function profileOf(title: string, fields: Fields | undefined, schema: Mem
   const values: Record<string, string> = {};
   const text = fields === undefined ? "" : String(fields["text"] ?? "");
   if (fields === undefined) {
-    faults.push({ code: "profile-absent", detail: `${title} names no record this wiki holds`, cure: `lares get title=${FACE_PROFILE} (copy a shipped profile to ${title}, then name your keeper)` });
+    faults.push({ code: "profile-absent", detail: `${title} names no record this wiki holds`, cure: `lares get title=${FACE_PROFILE} (copy a shipped profile to ${title})` });
   }
   for (const rule of schema.fields) {
     const raw = fields?.[rule.name];
@@ -206,19 +206,6 @@ export function profileOf(title: string, fields: Fields | undefined, schema: Mem
 
 /** A fault as one row: `FAULT <code> · <detail> · cure: <cure>`. */
 export const faultRow = (fault: Fault, head = "FAULT"): string => `${head} ${fault.code} · ${fault.detail} · cure: ${fault.cure}`;
-
-/**
- * THE APPOINTMENTS stay visible: one row per schema field whose role reads `appointment`, naming the profile's value or
- * `unappointed` with the put that names one. A shipped profile names none; only its keeper appoints.
- */
-export function appointmentRows(profile: MemoryProfile, schema: MemorySchema): string[] {
-  return schema.fields.filter((rule) => rule.role === "appointment").map((rule) => {
-    const value = profile.values[rule.name] ?? "";
-    return value === ""
-      ? `APPOINT ${rule.name} unappointed · cure: ${putCure(profile.title, rule.name, "<name>")}`
-      : `APPOINT ${rule.name} ${value}`;
-  });
-}
 
 /**
  * The previews a profile change leaves stale: a preview names its governing `profile` and the `profile-digest` it read; another

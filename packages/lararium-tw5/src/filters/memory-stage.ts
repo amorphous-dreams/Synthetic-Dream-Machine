@@ -10,7 +10,6 @@ module-type: filteroperator
  *   [lares.profile[]]                          the bound profile's faults, one `FAULT <code> · <detail> · cure: <cure>` row each
  *   [lares.profile[faults],[<profile>]]        one named profile's faults (empty: the profile stands)
  *   [lares.profile[digest]]                    the digest a preview or approval binds to
- *   [lares.profile[appointments]]              one `APPOINT <field> <name|unappointed>` row per appointment field
  *   [<previews>lares.profile[stale]]           the input previews the current profile leaves stale
  *   [<titles>lares.kind[working]]              the input titles carrying that tense (holding · working · log · unknown)
  *   [lares.pins[]]                             THE PIN INVENTORY: every title the live roots and outside pointers keep live
@@ -27,7 +26,7 @@ module-type: filteroperator
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
 import type { TW5FilterOperator, TW5FilterSource, TW5Wiki, TW5WidgetInstance } from "../types/tiddlywiki.js";
-import { appointmentRows, faultRow, stageRead, stalePreviews } from "../memory-profile.js";
+import { faultRow, stageRead, stalePreviews } from "../memory-profile.js";
 import { kindIndex, kindOf } from "../memory-kinds.js";
 import { gapRows, pinInventory, retainRows, type PinRead } from "../memory-pins.js";
 import { burnGate } from "../memory-burn-gate.js";
@@ -44,7 +43,7 @@ const operandAt = (operator: TW5FilterOperator, i: number): string => {
   return (typeof raw === "string" ? raw : typeof raw === "object" && raw !== null ? String((raw as { value?: unknown; text?: unknown }).value ?? (raw as { text?: unknown }).text ?? "") : "").trim();
 };
 
-const PROFILE_VIEWS = ["faults", "digest", "appointments", "stale"] as const;
+const PROFILE_VIEWS = ["faults", "digest", "stale"] as const;
 
 function profileOp(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
   const view = operandAt(operator, 0) || "faults";
@@ -52,7 +51,6 @@ function profileOp(source: TW5FilterSource, operator: TW5FilterOperator, options
   const { schema, profile } = stageRead((title) => fieldsOf(options.wiki, title), operandAt(operator, 1));
   if (view === "faults") return profile.faults.map((fault) => faultRow(fault));
   if (view === "digest") return [profile.digest];
-  if (view === "appointments") return appointmentRows(profile, schema);
   const previews: Array<{ title: string; fields: Fields | undefined }> = [];
   source((tiddler, title) => previews.push({ title, fields: ((tiddler as { fields?: Fields } | undefined) ?? options.wiki.getTiddler(title) as { fields?: Fields } | undefined)?.fields }));
   return stalePreviews(profile, previews);

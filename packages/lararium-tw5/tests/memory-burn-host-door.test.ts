@@ -22,10 +22,10 @@ describe.skipIf(wikiSkip)(`host burn through the actual wiki gate${skipNote}`, (
   test("a retained record never pins; an eligible orphan pins, drills and burns", async () => {
     const e = await bootTestWiki();
     const face = e.wiki.getTiddler(FACE_PROFILE)!.fields as Record<string, string>;
-    const setProfile = (extra = "") => e.setTiddler({ ...face, title: profile, keeper: "operator", "frontier-policy": "declared", text: `${face.text}\n${extra}` });
+    const setProfile = (extra = "") => e.setTiddler({ ...face, title: profile, "frontier-policy": "declared", text: `${face.text}\n${extra}` });
     setProfile(`HOLD ${title} preserve this record`);
     e.setTiddler({ title: MEMORY_PROFILE_BINDING, text: profile });
-    e.setTiddler({ title, text: "orphan", "memory-kind": "log", keeper: "lane-done" });
+    e.setTiddler({ title, text: "orphan", "memory-kind": "log", owner: "lane-done" });
     const wiki = {
       fields: (t: string) => (e.wiki.getTiddler(t) as { fields?: Record<string, unknown> } | undefined)?.fields,
       filter: (expr: string) => e.wiki.filterTiddlers(expr),

@@ -14,7 +14,7 @@ retention-root: lar:///ha.ka.ba/kahua/memory/archive/
 frontier-policy: retain
 
 # THE REALM PROFILE the house skin ships: the same schema and fold as the face, other values (working-memory-stage
-# #/profiles). The realm keeps holding and working records in the wiki, its log in git, and folds never until its keeper
+# #/profiles). The realm keeps holding and working records in the wiki, its log in git, and folds never until its wiki
 # chooses session-close. Grammar: lar:///ha.ka.ba/lararium/tw5/memory-stage/schema.
 
 REACH lar:///ha.ka.ba/kahua/memory/

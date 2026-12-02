@@ -187,10 +187,10 @@ export function pinInventory(read: PinRead, profile: MemoryProfile): PinInventor
   return { pins, gaps: [...gaps.values()] };
 }
 
-/** The candidates' owner: a `keeper` field, a stream's entity, or the lane segment after an OWNS prefix; null where none reads. */
+/** The candidates' owner: an `owner` field, a stream's entity, or the lane segment after an OWNS prefix; null where none reads. */
 export function ownerOf(title: string, fields: Fields | undefined, profile: MemoryProfile): string | null {
-  const keeper = String(fields?.["keeper"] ?? "").trim();
-  if (keeper !== "") return keeper;
+  const owned = String(fields?.["owner"] ?? "").trim();
+  if (owned !== "") return owned;
   const stream = String(fields?.["stream"] ?? "").trim();
   if (stream !== "") return stream.split("#", 1)[0]!;
   for (const prefix of profile.owns) {
@@ -222,10 +222,10 @@ export function retainRows(
     if (kind.kind === null) reasons.push(`kind ${kind.source} (cure: ${kindCure(title, schema)})`);
     else if (!kept.has(kind.kind)) reasons.push(`kind ${kind.kind} unkept by ${profile.title} (cure: lares get title=${profile.title})`);
     const owner = ownerOf(title, fields, profile);
-    if (owner === null) reasons.push(`owner unknown (cure: lares put title=${title} fields='{"keeper":"<lane or name>"}')`);
+    if (owner === null) reasons.push(`owner unknown (cure: lares put title=${title} fields='{"owner":"<lane or name>"}')`);
     const base = title.split("#", 1)[0]!;
     const held = holds.get(title) ?? holds.get(base) ?? (String(fields?.["hold"] ?? "").trim() || null);
-    if (held !== null) reasons.push(`hold ${held} (cure: the keeper releases it with a reason)`);
+    if (held !== null) reasons.push(`hold ${held} (cure: release it with a reason)`);
     if ((profile.values["frontier-policy"] ?? "") !== "declared") reasons.push(`frontier undeclared (cure: lares put title=${profile.title} fields='{"frontier-policy":"declared"}' beside a READER line per known reader)`);
     for (const reader of profile.readers) if (reader.frontier === null) reasons.push(`frontier unknown for reader ${reader.name} (cure: the READER ${reader.name} line names its observed frontier)`);
     const pinned = inventory.pins.get(title) ?? inventory.pins.get(base);
