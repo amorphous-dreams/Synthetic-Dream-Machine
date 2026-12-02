@@ -93,6 +93,15 @@ test("RED a red build stops every later step (a stop step), and still no push", 
   assert.ok(!repo.calls.some((c) => c.startsWith("bash ") || c.startsWith("npx ") || c.startsWith("git push")));
 });
 
+test("a merge conflict keeps the first failure in the persisted verdict when the tree moves", () => {
+  const repo = fakeRepo({ red: ["merge"], dirtyAfter: true, conflicts: "tools/x.mjs\n" });
+  const { r } = run(repo, { land: true });
+  assert.match(r.line, /merge-develop \(exit 1\)/);
+  assert.match(r.verdict.line, /merge-develop \(exit 1\)/);
+  assert.match(r.verdict.line, /tracked tree moved/);
+  assert.deepEqual(r.verdict.steps.map((s) => s.name), ["merge-develop"]);
+});
+
 test("RED a moved develop refuses the land with the cure: rerun the door; nothing pushes", () => {
   const repo = fakeRepo({ developAfter: MOVED });
   const { r, said } = run(repo, { land: true });

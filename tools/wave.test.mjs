@@ -123,6 +123,25 @@ test("the verdict door names every entry the head's branch carried, to its owner
   assert.match(house.records.get("lar:///ha.ka.ba/kahua/memory/state/course"), /\* test-a: AssertionError: first\n\* test-b: Error: second/);
 });
 
+test("raise verdicts carry their reason to the door cap and the log carries the full line", () => {
+  const house = fakeHouse(), log = [];
+  const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: (s) => log.push(s) });
+  const reason = "ALERT the spirit did not nap: " + "reason ".repeat(50);
+  for (const kind of ["raise", "raise-failed"]) {
+    doors.verdict({ kind, branch: "develop", note: reason });
+    assert.ok(house.entries.at(-1).note.length <= 300);
+    assert.ok(house.entries.at(-1).note.length > 72);
+    assert.equal(log.at(-1), `${kind} develop: ${reason}`);
+  }
+});
+
+test("a failed merge remains visible when its conflict leaves the tree moved", () => {
+  const house = fakeHouse();
+  const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: () => {} });
+  doors.verdict({ kind: "red", branch: "develop", head: { branch: "spirit/a", sha: "abc", owner: "lu#1", entries: ["e1"] }, note: "FLOOR GATE HOLDS: not landed, the gate refused (merge-develop (exit 1))" });
+  assert.match(house.entries.at(-1).note, /merge-develop/);
+});
+
 test("the raise window: outside it the loop holds the raise, inside it releases the owed one", async () => {
   const house = fakeHouse({ prefs: { "raise-window": "02:00-05:00" } });
   const log = [];
