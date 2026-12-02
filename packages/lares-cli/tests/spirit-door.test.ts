@@ -253,7 +253,7 @@ afterEach(() => { h.calls.length = 0; });
 describe("the spirit door stands in the command table", () => {
   test("its row names every verb and every option its handler reads", () => {
     const row = COMMANDS.find((c) => c.name === "spirit")!;
-    expect(row.verbs).toEqual(["help", "om", "ah", "hum", "otakiage", COMPACTION_WORD, "residue", "handback", "mandate", "summon"]);
+    expect(row.verbs).toEqual(["help", "om", "ah", "hum", "otakiage", COMPACTION_WORD, "residue", "handback", "mandate", "summon", "seat"]);
     expect(doorTakes(row!.name)).toEqual(expect.arrayContaining(["add", "aperture", "base", "echo", "file", "fold", "grant", "key", "lane", "line", "mandate", "offer", "record", "slot", "text"]));
   });
 });
@@ -1994,10 +1994,11 @@ describe("the instance names a spirit's model stream (ruling 2026-11-25-body-bec
   const offered = (): Record<string, string> => ({ pet: "lares-alpha", text: MANDATE, "mandate-hash": sha(MANDATE), "offer-seq": "1", lane: CARD, grant: "read-only", "offered-by": "hand" });
   const card = (): Record<string, string> => ({ pet: "lares-alpha", lane: "read a PR cold", text: "{{||lar:///ha.ka.ba/kahua/memory/template/tasked-spirit}}", tags: "stage/spirit-card" });
 
-  test("the spirit row accepts --instance and refuses --body by name", () => {
+  test("the spirit row accepts --instance; body= names only a seat's body kind (seat-by-intent, 2026-12-02), never an instance", () => {
     const row = COMMANDS.find((c) => c.name === "spirit")!;
     expect(doorTakes(row!.name)).toContain("instance");
-    expect(doorTakes(row!.name)).not.toContain("body");
+    // THE INSTANCE RIDES instance= ALONE: body= reads one of the seat's three body kinds, so an instance id never fits it.
+    expect(doorTakes(row!.name)).toContain("body");
   });
 
   test("an instance echoes: the receipt names <pet>#<instance>, and the presence lands as instances-awake", async () => {

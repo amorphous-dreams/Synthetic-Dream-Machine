@@ -101,6 +101,7 @@ import { parseTitleList } from "@lararium/mesh/field-form";
 import { stampCarrier } from "@lararium/memetic-frame";
 import { COMPACTION_DISPLAY, COMPACTION_WORD } from "../spirit-words.js";
 import { closeEdge, hostLaunch, landMandate, mandateWake, summonInstance, summonedStream, type Launch, type StreamLanding, type SummonCtx } from "./spirit-summon.js";
+import { seatLane, type SeatSeams } from "./spirit-seat.js";
 import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import { DoorUsage, guardDoor, runDoor, tryDoor, wordOf } from "./door-call.js";
@@ -120,7 +121,7 @@ export {
 } from "@lararium/mesh/spirit-shrine";
 
 /** Every verb the spirit door answers. */
-export const SPIRIT_VERBS = ["help", "om", "ah", "hum", "otakiage", COMPACTION_WORD, "residue", "handback", "mandate", "summon"] as const;
+export const SPIRIT_VERBS = ["help", "om", "ah", "hum", "otakiage", COMPACTION_WORD, "residue", "handback", "mandate", "summon", "seat"] as const;
 type Verb = (typeof SPIRIT_VERBS)[number];
 
 const RECIPE = SPIRIT_RECIPE;
@@ -504,7 +505,7 @@ async function echo(args: ParsedArgs, ctx: Ctx, pet: string, hash: string): Prom
 // ── the crossing ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The seams a suite names: the hand reading (the house gate over this command's own branch), the clock, the launch cap and the edge door. */
-export interface SpiritSeams { /** The stream a summons started this session under (`LARES_SUMMONED`); a suite names its own. */ readonly summoned?: () => string | null; readonly hand?: HandRead; readonly now?: () => Date; /** The host launch cap; a suite names a stub, so no test starts a model. */ readonly launch?: Launch; /** The door that closes a summons edge (see `EdgeClose`); the summons door's `closeEdge` where a suite names none. */ readonly edge?: EdgeClose }
+export interface SpiritSeams { /** The stream a summons started this session under (`LARES_SUMMONED`); a suite names its own. */ readonly summoned?: () => string | null; readonly hand?: HandRead; readonly now?: () => Date; /** The host launch cap; a suite names a stub, so no test starts a model. */ readonly launch?: Launch; /** The door that closes a summons edge (see `EdgeClose`); the summons door's `closeEdge` where a suite names none. */ readonly edge?: EdgeClose; /** The host reads a seat cast takes (git, benches, provisioning, the seed); a suite names its own. */ readonly seat?: SeatSeams }
 interface Ctx { readonly now: () => Date; readonly hand: HandRead; readonly launch: Launch; readonly edge: EdgeClose; readonly summoned: () => string | null }
 /** What the summons door borrows from this one: its door call (the answering face kept), the hand read, the clock, the launch cap. */
 const summonCtx = (args: ParsedArgs, ctx: Ctx): SummonCtx => ({
@@ -583,6 +584,20 @@ async function newShrine(args: ParsedArgs, pet: string): Promise<number> {
   }
   emit(args, { ok: true, data: { pet, uri, created: true, ...receipt }, human: () => console.log(`landed the shrine: ${uri}\n  wake it: lares spirit om ${pet}`) });
   return 0;
+}
+
+/**
+ * THE SEAT'S STARTER SHRINE: where no record answers the pet, the slot skeleton lands at the one address (create-only), so the
+ * seat's first `spirit ah` finds a shrine. A record already answering stays as it stands.
+ */
+async function landStarter(args: ParsedArgs, pet: string, words: string): Promise<"put" | "standing"> {
+  if ((await resolveRecord(args, "seat", pet, true)) !== null) return "standing";
+  const uri = spiritOf(pet);
+  const receipt = await door(args, "seat", "tiddler-put", { recipe: RECIPE, title: uri, text: shrineCarrier(pet, words), create: true });
+  const decision = String(receipt["decision"] ?? "");
+  if (decision === "exists" || decision === "noop") return "standing";
+  if (decision !== "put") throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door answered ${decision || "nothing"} for ${uri}; the seat minted no card. Read it: \`lares get title=${shq(uri)}\``, 4);
+  return "put";
 }
 
 // ── om ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1427,6 +1442,7 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
         case "otakiage":      return await otakiage(args, ctx);
         case "mandate":       return await landMandate(args, summonCtx(args, ctx));
         case "summon":        return await summonInstance(args, summonCtx(args, ctx));
+        case "seat":          return await seatLane(args, { ...summonCtx(args, ctx), landShrine: (pet, words) => landStarter(args, pet, words) }, seams.seat);
         default:              return refuseUsage(args, "spirit", helpLines("spirit"), `unknown verb "${tableCovers(v)}"`);
       }
     } catch (e) {

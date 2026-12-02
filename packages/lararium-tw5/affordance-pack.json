@@ -52261,6 +52261,317 @@
       },
       "title": "lar:///ha.ka.ba/lares/afford/face.spirit.folds"
     },
+    "lar:///face.spirit.seats": {
+      "bcc": "ni:///sha-256;I-81TqHxb2teSNCBf6-E0KMGpkg_ZrdNlbomW_T1VAs",
+      "calls": {
+        "cli": [
+          "lares spirit seat work=ferry-read body=codex",
+          "lares spirit seat work=ferry-read body=codex"
+        ]
+      },
+      "kinds": {
+        "cli": {
+          "bench": "path",
+          "body": "word",
+          "face": "handle",
+          "work": "slug"
+        }
+      },
+      "params": {
+        "bench": "the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
+        "body": "the body the seat wakes in: codex, claude-cli or agent",
+        "face": "the lit face this call wears, by handle or pet name",
+        "work": "the work doc's slug; the instance, its stream and its shrine read it as the pet"
+      },
+      "renders": {
+        "cli": {
+          "#/answers": [
+            "  seated (exit 0)  the card stands in the bench and its mirror on the stage"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/docs/pono/spirit-circle",
+            "  lar:///ha.ka.ba/kahua/memory/work/seat-by-intent"
+          ],
+          "#/gate": [
+            "  seat: a hand or a coordinator's seat casts a seat; the card binds to its bench path"
+          ],
+          "#/head": [
+            "  seat ~ the bench carries the seat",
+            "  `lares spirit seat work=<slug> body=<codex|claude-cli|agent> [bench=<dir>]` picks a bench (the one `bench=` names, else the first clean, provisioned, unseated host bench the selection seam `tools/seat-bench.mjs` answers, naming each it skipped and why), names the next free instance `<slug>#<n>`, mints the mandate keyed by its own hash (its workdir the bench, its work `lar:///ha.ka.ba/kahua/memory/work/<slug>`), lands a starter shrine where no record answers the pet, forks the instance's stream, writes the seat card into the bench (`.lares/seat`, bound to the bench path) and mirrors it at `lar:///ha.ka.ba/kahua/memory/seat/<slug>/<n>`.",
+            "  THE CARD CARRIES OM: every later `lares` call inside the bench walks up from its working directory to the card and stamps as the seat (`work=` for the touch log, the floor's `holder=`, the msg `stream=`); a call outside any bench stamps as nobody and says so. One bench holds one seat: a bench whose card stands refuses `seat-standing` before anything mints. `lares spirit handback` from inside the bench (or naming `bench=`) revokes the card."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  usage  no slug, a malformed slug, or a body the house never wakes",
+            "    cure: lares spirit seat work=ferry-read body=codex",
+            "  seat-standing  the bench already holds a seat; hand it back first or name another bench",
+            "  seat-bench-dirty  the named bench carries tracked changes",
+            "  seat-bench-none  no clean, provisioned, unseated bench stands; each skipped bench names why",
+            "  seat-instances-full  the work holds the instance ceiling; fold the spent ones first",
+            "  spirit-write-refused  the tiddler door answered no put for the starter shrine"
+          ],
+          "#/shows": [
+            "  lares spirit seat work=ferry-read body=codex    # seat the work ferry-read in the first clean bench, a Codex body"
+          ],
+          "#/skins": [
+            "  cli: lares spirit seat"
+          ],
+          "#/takes": [
+            "  work <slug>  the work doc's slug; the instance, its stream and its shrine read it as the pet",
+            "  body <word>  the body the seat wakes in: codex, claude-cli or agent",
+            "  bench <path>  the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
+            "  face <handle>  the lit face this call wears, by handle or pet name"
+          ],
+          "line": [
+            "lares spirit seat — seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries"
+          ],
+          "whole": [
+            "usage: lares spirit seat work=<slug> body=<word> [bench=<path>] [face=<handle>]",
+            "",
+            "lares spirit seat — seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries",
+            "",
+            "  seat ~ the bench carries the seat",
+            "  `lares spirit seat work=<slug> body=<codex|claude-cli|agent> [bench=<dir>]` picks a bench (the one `bench=` names, else the first clean, provisioned, unseated host bench the selection seam `tools/seat-bench.mjs` answers, naming each it skipped and why), names the next free instance `<slug>#<n>`, mints the mandate keyed by its own hash (its workdir the bench, its work `lar:///ha.ka.ba/kahua/memory/work/<slug>`), lands a starter shrine where no record answers the pet, forks the instance's stream, writes the seat card into the bench (`.lares/seat`, bound to the bench path) and mirrors it at `lar:///ha.ka.ba/kahua/memory/seat/<slug>/<n>`.",
+            "  THE CARD CARRIES OM: every later `lares` call inside the bench walks up from its working directory to the card and stamps as the seat (`work=` for the touch log, the floor's `holder=`, the msg `stream=`); a call outside any bench stamps as nobody and says so. One bench holds one seat: a bench whose card stands refuses `seat-standing` before anything mints. `lares spirit handback` from inside the bench (or naming `bench=`) revokes the card.",
+            "",
+            "Examples:",
+            "  lares spirit seat work=ferry-read body=codex    # seat the work ferry-read in the first clean bench, a Codex body",
+            "",
+            "Flags:",
+            "  work <slug>  the work doc's slug; the instance, its stream and its shrine read it as the pet",
+            "  body <word>  the body the seat wakes in: codex, claude-cli or agent",
+            "  bench <path>  the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
+            "  face <handle>  the lit face this call wears, by handle or pet name",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  seat: a hand or a coordinator's seat casts a seat; the card binds to its bench path",
+            "",
+            "Refuses (each with its cure):",
+            "  usage  no slug, a malformed slug, or a body the house never wakes",
+            "    cure: lares spirit seat work=ferry-read body=codex",
+            "  seat-standing  the bench already holds a seat; hand it back first or name another bench",
+            "  seat-bench-dirty  the named bench carries tracked changes",
+            "  seat-bench-none  no clean, provisioned, unseated bench stands; each skipped bench names why",
+            "  seat-instances-full  the work holds the instance ceiling; fold the spent ones first",
+            "  spirit-write-refused  the tiddler door answered no put for the starter shrine",
+            "",
+            "Answers:",
+            "  seated (exit 0)  the card stands in the bench and its mirror on the stage",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares spirit seat",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/docs/pono/spirit-circle",
+            "  lar:///ha.ka.ba/kahua/memory/work/seat-by-intent",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  lares get title=lar:///ha.ka.ba/lares/afford/face.spirit.seats recipe=lares aperture=measure"
+          ]
+        },
+        "console": {
+          "#/answers": [
+            "  seated (exit 0)  the card stands in the bench and its mirror on the stage"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/docs/pono/spirit-circle",
+            "  lar:///ha.ka.ba/kahua/memory/work/seat-by-intent"
+          ],
+          "#/gate": [
+            "  seat: a hand or a coordinator's seat casts a seat; the card binds to its bench path"
+          ],
+          "#/head": [
+            "  seat ~ the bench carries the seat",
+            "  `lares spirit seat work=<slug> body=<codex|claude-cli|agent> [bench=<dir>]` picks a bench (the one `bench=` names, else the first clean, provisioned, unseated host bench the selection seam `tools/seat-bench.mjs` answers, naming each it skipped and why), names the next free instance `<slug>#<n>`, mints the mandate keyed by its own hash (its workdir the bench, its work `lar:///ha.ka.ba/kahua/memory/work/<slug>`), lands a starter shrine where no record answers the pet, forks the instance's stream, writes the seat card into the bench (`.lares/seat`, bound to the bench path) and mirrors it at `lar:///ha.ka.ba/kahua/memory/seat/<slug>/<n>`.",
+            "  THE CARD CARRIES OM: every later `lares` call inside the bench walks up from its working directory to the card and stamps as the seat (`work=` for the touch log, the floor's `holder=`, the msg `stream=`); a call outside any bench stamps as nobody and says so. One bench holds one seat: a bench whose card stands refuses `seat-standing` before anything mints. `lares spirit handback` from inside the bench (or naming `bench=`) revokes the card."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  usage  no slug, a malformed slug, or a body the house never wakes",
+            "    cure: $tw.lares.call(\"face.spirit.seats\", {\"work\": \"ferry-read\", \"body\": \"codex\"})",
+            "  seat-standing  the bench already holds a seat; hand it back first or name another bench",
+            "  seat-bench-dirty  the named bench carries tracked changes",
+            "  seat-bench-none  no clean, provisioned, unseated bench stands; each skipped bench names why",
+            "  seat-instances-full  the work holds the instance ceiling; fold the spent ones first",
+            "  spirit-write-refused  the tiddler door answered no put for the starter shrine"
+          ],
+          "#/shows": [
+            "  $tw.lares.call(\"face.spirit.seats\", {\"work\": \"ferry-read\", \"body\": \"codex\"})    # seat the work ferry-read in the first clean bench, a Codex body"
+          ],
+          "#/skins": [
+            "  cli: lares spirit seat"
+          ],
+          "#/takes": [
+            "  work <slug>  the work doc's slug; the instance, its stream and its shrine read it as the pet",
+            "  body <word>  the body the seat wakes in: codex, claude-cli or agent",
+            "  bench <path>  the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
+            "  face <handle>  the lit face this call wears, by handle or pet name"
+          ],
+          "line": [
+            " — seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries"
+          ],
+          "whole": [
+            "face.spirit.seats(work=<slug>, body=<word>, [bench=<path>], [face=<handle>])",
+            "",
+            " — seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries",
+            "",
+            "  seat ~ the bench carries the seat",
+            "  `lares spirit seat work=<slug> body=<codex|claude-cli|agent> [bench=<dir>]` picks a bench (the one `bench=` names, else the first clean, provisioned, unseated host bench the selection seam `tools/seat-bench.mjs` answers, naming each it skipped and why), names the next free instance `<slug>#<n>`, mints the mandate keyed by its own hash (its workdir the bench, its work `lar:///ha.ka.ba/kahua/memory/work/<slug>`), lands a starter shrine where no record answers the pet, forks the instance's stream, writes the seat card into the bench (`.lares/seat`, bound to the bench path) and mirrors it at `lar:///ha.ka.ba/kahua/memory/seat/<slug>/<n>`.",
+            "  THE CARD CARRIES OM: every later `lares` call inside the bench walks up from its working directory to the card and stamps as the seat (`work=` for the touch log, the floor's `holder=`, the msg `stream=`); a call outside any bench stamps as nobody and says so. One bench holds one seat: a bench whose card stands refuses `seat-standing` before anything mints. `lares spirit handback` from inside the bench (or naming `bench=`) revokes the card.",
+            "",
+            "Examples:",
+            "  $tw.lares.call(\"face.spirit.seats\", {\"work\": \"ferry-read\", \"body\": \"codex\"})    # seat the work ferry-read in the first clean bench, a Codex body",
+            "",
+            "Arguments:",
+            "  work <slug>  the work doc's slug; the instance, its stream and its shrine read it as the pet",
+            "  body <word>  the body the seat wakes in: codex, claude-cli or agent",
+            "  bench <path>  the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
+            "  face <handle>  the lit face this call wears, by handle or pet name",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  seat: a hand or a coordinator's seat casts a seat; the card binds to its bench path",
+            "",
+            "Refuses (each with its cure):",
+            "  usage  no slug, a malformed slug, or a body the house never wakes",
+            "    cure: $tw.lares.call(\"face.spirit.seats\", {\"work\": \"ferry-read\", \"body\": \"codex\"})",
+            "  seat-standing  the bench already holds a seat; hand it back first or name another bench",
+            "  seat-bench-dirty  the named bench carries tracked changes",
+            "  seat-bench-none  no clean, provisioned, unseated bench stands; each skipped bench names why",
+            "  seat-instances-full  the work holds the instance ceiling; fold the spent ones first",
+            "  spirit-write-refused  the tiddler door answered no put for the starter shrine",
+            "",
+            "Answers:",
+            "  seated (exit 0)  the card stands in the bench and its mirror on the stage",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares spirit seat",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/docs/pono/spirit-circle",
+            "  lar:///ha.ka.ba/kahua/memory/work/seat-by-intent",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  $tw.lares.afford.whole(\"ha.ka.ba/lares/afford/face.spirit.seats\")"
+          ]
+        },
+        "mcp": {
+          "line": [
+            "Seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries"
+          ],
+          "whole": [
+            "Seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries",
+            "`lares spirit seat work=<slug> body=<codex|claude-cli|agent> [bench=<dir>]` picks a bench (the one `bench=` names, else the first clean, provisioned, unseated host bench the selection seam `tools/seat-bench.mjs` answers, naming each it skipped and why), names the next free instance `<slug>#<n>`, mints the mandate keyed by its own hash (its workdir the bench, its work `lar:///ha.ka.ba/kahua/memory/work/<slug>`), lands a starter shrine where no record answers the pet, forks the instance's stream, writes the seat card into the bench (`.lares/seat`, bound to the bench path) and mirrors it at `lar:///ha.ka.ba/kahua/memory/seat/<slug>/<n>`.",
+            "THE CARD CARRIES OM: every later `lares` call inside the bench walks up from its working directory to the card and stamps as the seat (`work=` for the touch log, the floor's `holder=`, the msg `stream=`); a call outside any bench stamps as nobody and says so. One bench holds one seat: a bench whose card stands refuses `seat-standing` before anything mints. `lares spirit handback` from inside the bench (or naming `bench=`) revokes the card.",
+            "Gate (the carrier's testimony; the door checks): seat: a hand or a coordinator's seat casts a seat; the card binds to its bench path.",
+            "Refuses: usage · seat-standing · seat-bench-dirty · seat-bench-none · seat-instances-full · spirit-write-refused.",
+            "Answers band: seated.",
+            "Mirrors: lares spirit seat (affordance face.spirit.seats).",
+            "Examples, cures, every band: tiddler_get(title=\"lar:///ha.ka.ba/lares/afford/face.spirit.seats\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
+          ]
+        },
+        "tw5": {
+          "#/answers": [
+            "  seated (exit 0)  the card stands in the bench and its mirror on the stage"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/docs/pono/spirit-circle",
+            "  lar:///ha.ka.ba/kahua/memory/work/seat-by-intent"
+          ],
+          "#/gate": [
+            "  seat: a hand or a coordinator's seat casts a seat; the card binds to its bench path"
+          ],
+          "#/head": [
+            "  seat ~ the bench carries the seat",
+            "  `lares spirit seat work=<slug> body=<codex|claude-cli|agent> [bench=<dir>]` picks a bench (the one `bench=` names, else the first clean, provisioned, unseated host bench the selection seam `tools/seat-bench.mjs` answers, naming each it skipped and why), names the next free instance `<slug>#<n>`, mints the mandate keyed by its own hash (its workdir the bench, its work `lar:///ha.ka.ba/kahua/memory/work/<slug>`), lands a starter shrine where no record answers the pet, forks the instance's stream, writes the seat card into the bench (`.lares/seat`, bound to the bench path) and mirrors it at `lar:///ha.ka.ba/kahua/memory/seat/<slug>/<n>`.",
+            "  THE CARD CARRIES OM: every later `lares` call inside the bench walks up from its working directory to the card and stamps as the seat (`work=` for the touch log, the floor's `holder=`, the msg `stream=`); a call outside any bench stamps as nobody and says so. One bench holds one seat: a bench whose card stands refuses `seat-standing` before anything mints. `lares spirit handback` from inside the bench (or naming `bench=`) revokes the card."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  usage  no slug, a malformed slug, or a body the house never wakes",
+            "    cure: <$ work=\"ferry-read\" body=\"codex\"/>",
+            "  seat-standing  the bench already holds a seat; hand it back first or name another bench",
+            "  seat-bench-dirty  the named bench carries tracked changes",
+            "  seat-bench-none  no clean, provisioned, unseated bench stands; each skipped bench names why",
+            "  seat-instances-full  the work holds the instance ceiling; fold the spent ones first",
+            "  spirit-write-refused  the tiddler door answered no put for the starter shrine"
+          ],
+          "#/shows": [
+            "  <$ work=\"ferry-read\" body=\"codex\"/>    # seat the work ferry-read in the first clean bench, a Codex body"
+          ],
+          "#/skins": [
+            "  cli: lares spirit seat"
+          ],
+          "#/takes": [
+            "  work <slug>  the work doc's slug; the instance, its stream and its shrine read it as the pet",
+            "  body <word>  the body the seat wakes in: codex, claude-cli or agent",
+            "  bench <path>  the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
+            "  face <handle>  the lit face this call wears, by handle or pet name"
+          ],
+          "line": [
+            " — seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries"
+          ],
+          "whole": [
+            "face.spirit.seats(work=<slug>, body=<word>, [bench=<path>], [face=<handle>])",
+            "",
+            " — seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries",
+            "",
+            "  seat ~ the bench carries the seat",
+            "  `lares spirit seat work=<slug> body=<codex|claude-cli|agent> [bench=<dir>]` picks a bench (the one `bench=` names, else the first clean, provisioned, unseated host bench the selection seam `tools/seat-bench.mjs` answers, naming each it skipped and why), names the next free instance `<slug>#<n>`, mints the mandate keyed by its own hash (its workdir the bench, its work `lar:///ha.ka.ba/kahua/memory/work/<slug>`), lands a starter shrine where no record answers the pet, forks the instance's stream, writes the seat card into the bench (`.lares/seat`, bound to the bench path) and mirrors it at `lar:///ha.ka.ba/kahua/memory/seat/<slug>/<n>`.",
+            "  THE CARD CARRIES OM: every later `lares` call inside the bench walks up from its working directory to the card and stamps as the seat (`work=` for the touch log, the floor's `holder=`, the msg `stream=`); a call outside any bench stamps as nobody and says so. One bench holds one seat: a bench whose card stands refuses `seat-standing` before anything mints. `lares spirit handback` from inside the bench (or naming `bench=`) revokes the card.",
+            "",
+            "Examples:",
+            "  <$ work=\"ferry-read\" body=\"codex\"/>    # seat the work ferry-read in the first clean bench, a Codex body",
+            "",
+            "Arguments:",
+            "  work <slug>  the work doc's slug; the instance, its stream and its shrine read it as the pet",
+            "  body <word>  the body the seat wakes in: codex, claude-cli or agent",
+            "  bench <path>  the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
+            "  face <handle>  the lit face this call wears, by handle or pet name",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  seat: a hand or a coordinator's seat casts a seat; the card binds to its bench path",
+            "",
+            "Refuses (each with its cure):",
+            "  usage  no slug, a malformed slug, or a body the house never wakes",
+            "    cure: <$ work=\"ferry-read\" body=\"codex\"/>",
+            "  seat-standing  the bench already holds a seat; hand it back first or name another bench",
+            "  seat-bench-dirty  the named bench carries tracked changes",
+            "  seat-bench-none  no clean, provisioned, unseated bench stands; each skipped bench names why",
+            "  seat-instances-full  the work holds the instance ceiling; fold the spent ones first",
+            "  spirit-write-refused  the tiddler door answered no put for the starter shrine",
+            "",
+            "Answers:",
+            "  seated (exit 0)  the card stands in the bench and its mirror on the stage",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares spirit seat",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/docs/pono/spirit-circle",
+            "  lar:///ha.ka.ba/kahua/memory/work/seat-by-intent",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  [[lar:///ha.ka.ba/lares/afford/face.spirit.seats]]"
+          ]
+        }
+      },
+      "role": "seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries",
+      "takes": {
+        "cli": [
+          "work",
+          "body",
+          "bench",
+          "face"
+        ]
+      },
+      "title": "lar:///ha.ka.ba/lares/afford/face.spirit.seats"
+    },
     "lar:///face.spirit.summons": {
       "bcc": "ni:///sha-256;ZV6AJ5N1OY8y3__tT4ubyg9v7urPVl4LCtuGAROckSA",
       "calls": {
@@ -87438,9 +87749,10 @@
         "lar:///face.spirit.wakes",
         "lar:///face.spirit.burns",
         "lar:///face.residue.lands",
+        "lar:///face.spirit.seats",
         "lar:///face.spirit.summons"
       ],
-      "brief": "ah · handback · hooili · hum · mandate · om · otakiage · residue · summon",
+      "brief": "ah · handback · hooili · hum · mandate · om · otakiage · residue · seat · summon",
       "help": [
         "  lares spirit hooili  land a compaction summary as a spirit's carry with its lineage",
         "  lares spirit handback  hand a report back under the pet's name and close its summons edge",
@@ -87448,6 +87760,7 @@
         "  lares spirit residue  land a spirit's handback as residue once per key, or witness them",
         "  lares spirit otakiage  burn the residue a spirit's last distill mark covers, by a person's hand",
         "  lares spirit hum  measure a spirit's slots, or fold one line into the ash ledger",
+        "  lares spirit seat  seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries",
         "  lares spirit summon  start a spirit's instance under its landed mandate",
         "  lares spirit ah  true one slot of a spirit's record, offer a mandate, or echo it",
         "  lares spirit om  wake a spirit's record by its pet name and hand back its folded card",
@@ -87755,7 +88068,7 @@
       ]
     }
   },
-  "hash": "sha256-0d9c36267edaff34589751db38aa8beeef4726d46fef57a7df522138d3816e53",
+  "hash": "sha256-3ad3c11383bdcad8ac0499fb7c0801c929d78044d135e15fc322324a5aeea830",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -87933,6 +88246,7 @@
       "  lares vault unbind  unbind one route's slot, rotating the key where asked",
       "  lares spirit otakiage  burn the residue a spirit's last distill mark covers, by a person's hand",
       "  lares spirit hum  measure a spirit's slots, or fold one line into the ash ledger",
+      "  lares spirit seat  seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries",
       "  lares spirit summon  start a spirit's instance under its landed mandate",
       "  lares spirit ah  true one slot of a spirit's record, offer a mandate, or echo it",
       "  lares spirit om  wake a spirit's record by its pet name and hand back its folded card",
@@ -89978,6 +90292,17 @@
     "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/skins/cli": "!!! lares spirit hum\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit hum]] ~ the terminal`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/takes": "!! takes ~ face · pet · aperture · fold · line · expect · instance\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`pet` params=`takes/pet-name needs/required seat/1 as/<pet> ~ the spirit's pet name`>>\n<<has entity=`arg` name=`aperture` params=`takes/rank default/pulse ~ the fold's grain`>>\n<<has entity=`arg` name=`fold` params=`takes/slot-path ~ the slot whose lines list or fold`>>\n<<has entity=`arg` name=`line` params=`takes/n ~ beside fold, the listed line to move`>>\n<<has entity=`arg` name=`expect` params=`takes/digest ~ beside line, the listed line's digest (16 hex)`>>\n<<has entity=`arg` name=`instance` params=`takes/session-id ~ the folding instance`>>\n<<has entity=`arg` name=`streams` params=`kind/switch ~ fold the pet's settled stream entries, one line per stream on slot= (default #/open), each tagged ash-ready`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.seats": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/answers": "!! answers ~ seated\n\n```memetic-wikitext\n<<has entity=`band` name=`seated` params=`exit/0 fields/[[instance pet n work body bench branch stream holder mandate shrine mirror seated skipped shrineLanded forked]] ~ the card stands in the bench and its mirror on the stage`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/edges": "!! edges ~ affordance · spirit-circle · seat-by-intent\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>>\n<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/work/seat-by-intent`>>",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/gate": "!! gate ~ seat\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ a hand or a coordinator's seat casts a seat; the card binds to its bench path`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/head": "! face.spirit.seats ~ seat ~ the bench carries the seat\n\n`lares spirit seat work=<slug> body=<codex|claude-cli|agent> [bench=<dir>]` picks a bench (the one `bench=` names, else the first clean, provisioned, unseated host bench the selection seam `tools/seat-bench.mjs` answers, naming each it skipped and why), names the next free instance `<slug>#<n>`, mints the mandate keyed by its own hash (its workdir the bench, its work `lar:///ha.ka.ba/kahua/memory/work/<slug>`), lands a starter shrine where no record answers the pet, forks the instance's stream, writes the seat card into the bench (`.lares/seat`, bound to the bench path) and mirrors it at `lar:///ha.ka.ba/kahua/memory/seat/<slug>/<n>`.\n\nTHE CARD CARRIES OM: every later `lares` call inside the bench walks up from its working directory to the card and stamps as the seat (`work=` for the touch log, the floor's `holder=`, the msg `stream=`); a call outside any bench stamps as nobody and says so. One bench holds one seat: a bench whose card stands refuses `seat-standing` before anything mints. `lares spirit handback` from inside the bench (or naming `bench=`) revokes the card.",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/refuses": "!! refuses ~ usage · seat-standing · seat-bench-dirty · seat-bench-none · seat-instances-full · spirit-write-refused\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[face.spirit.seats work/ferry-read body/codex]] ~ no slug, a malformed slug, or a body the house never wakes`>>\n<<has entity=`refusal` name=`seat-standing` params=`~ the bench already holds a seat; hand it back first or name another bench`>>\n<<has entity=`refusal` name=`seat-bench-dirty` params=`~ the named bench carries tracked changes`>>\n<<has entity=`refusal` name=`seat-bench-none` params=`~ no clean, provisioned, unseated bench stands; each skipped bench names why`>>\n<<has entity=`refusal` name=`seat-instances-full` params=`~ the work holds the instance ceiling; fold the spent ones first`>>\n<<has entity=`refusal` name=`spirit-write-refused` params=`~ the tiddler door answered no put for the starter shrine`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/shows": "!! shows ~ seat\n\n```memetic-wikitext\n<<has entity=`example` name=`seat` params=`work/ferry-read body/codex ~ seat the work ferry-read in the first clean bench, a Codex body`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/skins/$postamble": "\n\n",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/skins/cli": "!!! lares spirit seat\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit seat]] ~ the terminal`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/takes": "!! takes ~ face · work · body · bench\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`work` params=`takes/slug needs/required ~ the work doc's slug; the instance, its stream and its shrine read it as the pet`>>\n<<has entity=`arg` name=`body` params=`takes/word needs/required ~ the body the seat wakes in: codex, claude-cli or agent`>>\n<<has entity=`arg` name=`bench` params=`takes/path ~ the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.summons": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.summons#/answers": "!! answers ~ launched · standing\n\n```memetic-wikitext\n<<has entity=`band` name=`launched` params=`exit/0 fields/[[instance mandate hash edge decision launched pid prompt offerer face reach cwd log]] ~ the instance started; the edge names its launch`>>\n<<has entity=`band` name=`standing` params=`exit/0 fields/[[instance mandate hash edge decision launched handback]] ~ the edge already names a launch; nothing started`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.summons#/edges": "!! edges ~ affordance · spirit-circle\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>>",
@@ -91516,6 +91841,7 @@
       "spirit om": "lar:///face.spirit.wakes",
       "spirit otakiage": "lar:///face.spirit.burns",
       "spirit residue": "lar:///face.residue.lands",
+      "spirit seat": "lar:///face.spirit.seats",
       "spirit summon": "lar:///face.spirit.summons",
       "surface check": "lar:///face.pool.checks",
       "surface commit": "lar:///face.pool.commits",
@@ -91752,6 +92078,7 @@
       "face.route.unbinds": "lar:///face.route.unbinds",
       "face.spirit.burns": "lar:///face.spirit.burns",
       "face.spirit.folds": "lar:///face.spirit.folds",
+      "face.spirit.seats": "lar:///face.spirit.seats",
       "face.spirit.summons": "lar:///face.spirit.summons",
       "face.spirit.trues": "lar:///face.spirit.trues",
       "face.spirit.wakes": "lar:///face.spirit.wakes",

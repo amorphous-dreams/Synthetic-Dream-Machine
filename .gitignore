@@ -102,3 +102,6 @@ packages/lararium-mesh/.unbuilt-laws/
 # Vitest browser mode leaves its per-run cache beside each package it ran in.
 .vitest/
 .worktrees/
+
+# A bench's seat card (`lares spirit seat`) binds to its own bench path and never travels with the tree.
+/.lares/
