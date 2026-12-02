@@ -232,7 +232,8 @@ GUARDS swarm-spirit-floor-queue path packages/lararium-tw5/tests/floor-owes.test
 
 SEAM memory-stage
 MOVES memory-stage t memory-profile* memory-kinds* memory-pins* memory-witness* filters/memory-stage*
-GUARDS memory-stage path packages/lararium-tw5/tests/memory-profile.test.ts packages/lararium-tw5/tests/memory-kinds.test.ts packages/lararium-tw5/tests/memory-pins.test.ts packages/lararium-tw5/tests/memory-witness.test.ts
+MOVES memory-stage n memory-ash*
+GUARDS memory-stage path packages/lararium-tw5/tests/memory-profile.test.ts packages/lararium-tw5/tests/memory-kinds.test.ts packages/lararium-tw5/tests/memory-pins.test.ts packages/lararium-tw5/tests/memory-witness.test.ts packages/lararium-node/tests/memory-ash.test.ts
 
 SEAM git-nalu-wave
 MOVES git-nalu-wave m git-nalu*
