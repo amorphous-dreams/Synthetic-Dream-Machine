@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync, closeSync, copyFileSync, openSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
@@ -23,6 +24,11 @@ function world(over = {}) {
   const home = mkdtempSync(join(tmpdir(), "launch-codex-"));
   const repo = join(home, "repo"), wt = join(home, ".lares-scratch", "lane", "wt"), seatDir = join(home, ".lares-scratch", "lane", "seats", "s1");
   for (const d of [repo, wt, seatDir]) mkdirSync(d, { recursive: true });
+  for (const root of [repo, wt]) {
+    const seed = join(root, "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem");
+    mkdirSync(dirname(seed), { recursive: true });
+    copyFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), seed);
+  }
   writeFileSync(join(seatDir, "brief.md"), "# brief\nDo the thing.\n");
   const calls = { pool: 0 };
   const readers = {
@@ -44,6 +50,28 @@ const sup = (spawned) => spawned.find((x) => x.args?.includes?.("--supervise"));
 const codexOf = (spawned) => { const s = sup(spawned); if (!s) return undefined; return { cmd: "codex", args: [...s.args.slice(s.args.indexOf("--") + 1), readFileSync(join(CURRENT.seatDir, "prompt.txt"), "utf8")], opts: s.opts }; };
 const unwrap = (spawned) => spawned.map((x) => (x.args?.includes?.("--supervise") ? codexOf([x]) : x));
 const ask = (w, o = {}) => ({ mode: "build", model: "gpt-6.1-terra", effort: "high", seatDir: w.seatDir, worktree: w.wt, ...o });
+test("seat launch carries its checkout seed exactly in Codex instructions", () => {
+  const w = world(), spawned = [];
+  const seedPath = join(w.wt, "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem");
+  mkdirSync(dirname(seedPath), { recursive: true });
+  const seed = "checkout seed\n";
+  writeFileSync(seedPath, seed);
+  assert.equal(run(["--mode", "build", "--model", "gpt-6.1-terra", "--effort", "high", "--seat-dir", w.seatDir, "--worktree", w.wt], { readers: w.readers, spawn: (cmd, args, opts) => { spawned.push({ cmd, args, opts }); return { pid: 42 }; }, log() {} }), 0);
+  const arg = codexOf(spawned).args.find((v) => v.startsWith("instructions="));
+  assert.equal(createHash("sha256").update(JSON.parse(arg.slice("instructions=".length))).digest("hex"), createHash("sha256").update(seed).digest("hex"));
+  const prompt = codexOf(spawned).args.at(-1);
+  assert.match(prompt, /from=`lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/state\/course` to=`lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/work\/lane`/);
+  assert.match(prompt, /lares spirit om lane\nlares get=lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/state\/operator-environment/);
+});
+
+test("seat launch carries an explicit mandate and work in its pointers", () => {
+  const w = world(), spawned = [], mandate = `lar:///test.mandate.holds/one@${"a".repeat(64)}`, work = "lar:///ha.ka.ba/kahua/memory/work/example";
+  const door = () => ({ ok: true, data: { tiddler: { fields: { brief: "Do the work." } } } });
+  assert.equal(run(["--mode", "build", "--model", "gpt-6.1-terra", "--effort", "high", "--seat-dir", w.seatDir, "--worktree", w.wt, "--seat", "example#2", "--work", work, "--mandate", mandate], { readers: w.readers, door, spawn: (cmd, args, opts) => { spawned.push({ cmd, args, opts }); return { pid: 42 }; }, log() {} }), 0);
+  const prompt = codexOf(spawned).args.at(-1);
+  assert.ok(prompt.includes(`from=\`${mandate}\` to=\`${work}\``));
+  assert.ok(prompt.includes(`lares spirit om example mandate=${mandate}\nlares get=lar:///ha.ka.ba/kahua/memory/state/operator-environment`));
+});
 const refuses = (w, o, re, readers) => assert.throws(() => preflight(ask(w, o), readers ?? w.readers), re);
 /** The preflight passes AND one of its WARNING lines matches `re`: a floor or used line warns, never walls. */
 const warns = (w, o, re, readers) => { const got = preflight(ask(w, o), readers ?? w.readers); assert.ok(got.warnings.some((l) => re.test(l)), `no warning matches ${re}: ${JSON.stringify(got.warnings)}`); return got; };

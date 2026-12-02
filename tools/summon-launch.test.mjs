@@ -4,6 +4,8 @@
  * mesh core: this suite imports the built core's patterns (`@lararium/mesh/spirit-summons`, from dist) and holds the tool's to them.
  */
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { ALLOWED_TOOLS, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, launchPlan, run } from "./summon-launch.mjs";
@@ -11,6 +13,28 @@ import * as core from "../packages/lararium-mesh/dist/spirit-summons.js";
 
 const HASH = "ab".repeat(32);
 const LINE = `wake as cold-reader#00002: lares spirit om cold-reader mandate=lar:///ha.ka.ba/kahua/memory/mandate/${HASH.slice(0, 16)}@${HASH}`;
+
+test("each cap carries the checkout seed byte-for-byte in system instructions", () => {
+  const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
+  for (const cap of ["claude-cli", "codex-cli"]) {
+    const argv = launchPlan({ cap, prompt: LINE }).argv;
+    const instructions = cap === "claude-cli" ? argv[argv.indexOf("--append-system-prompt") + 1] : JSON.parse(argv.find((v) => v.startsWith("instructions="))?.slice("instructions=".length));
+    assert.equal(createHash("sha256").update(instructions).digest("hex"), createHash("sha256").update(seed).digest("hex"));
+  }
+});
+
+test("each cap hands the mandate and work bearing ahead of the environment read", () => {
+  const work = "lar:///ha.ka.ba/kahua/memory/work/example";
+  for (const cap of ["claude-cli", "codex-cli"]) {
+    const argv = launchPlan({ cap, prompt: `${LINE} work=${work}` }).argv;
+    const prompt = cap === "claude-cli" ? argv[argv.indexOf("-p") + 1] : argv.at(-1);
+    assert.match(prompt, new RegExp(`from=\x60${LINE.split("mandate=")[1]}\x60`));
+    assert.ok(prompt.includes(`to=\x60${work}\x60`));
+    assert.ok(prompt.indexOf("lares spirit om") < prompt.indexOf("lar:///ha.ka.ba/kahua/memory/state/operator-environment"));
+    const fallback = launchPlan({ cap, prompt: LINE }).argv;
+    assert.ok((cap === "claude-cli" ? fallback[fallback.indexOf("-p") + 1] : fallback.at(-1)).includes(`to=\x60${LINE.split("mandate=")[1].split("@")[0]}\x60`));
+  }
+});
 
 /** A spawn that records its call and stands (or fails) on the next tick. */
 function fakeSpawn(fail = null) {
@@ -33,22 +57,24 @@ test("claude-cli starts `claude -p <the one line> --model <slug>`, detached, and
   assert.equal(exit, 0);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].bin, "claude");
-  assert.deepEqual(calls[0].argv, ["-p", LINE, "--model", "claude-fable-5-2"]);
+  assert.deepEqual(calls[0].argv, launchPlan({ cap: "claude-cli", prompt: LINE, model: "claude-fable-5-2" }).argv);
   assert.equal(calls[0].opts.detached, true);
   assert.equal(calls[0].opts.cwd, "/tmp");
   assert.equal(calls[0].opts.env.LARES_SUMMONED, "cold-reader#00002");
   assert.equal(calls[0].child.unrefed, true);
-  assert.deepEqual(out, { ok: true, cap: "claude-cli", pid: 4242, argv: ["claude", "-p", LINE, "--model", "claude-fable-5-2"] });
+  assert.deepEqual(out, { ok: true, cap: "claude-cli", pid: 4242, argv: ["claude", ...calls[0].argv] });
 });
 
 test("a mandate naming no model passes no --model; a face rides the line", () => {
-  assert.deepEqual(launchPlan({ cap: "claude-cli", prompt: `${LINE} face=1` }).argv, ["-p", `${LINE} face=1`]);
+  const argv = launchPlan({ cap: "claude-cli", prompt: `${LINE} face=1` }).argv;
+  assert.ok(!argv.includes("--model"));
+  assert.match(argv[argv.indexOf("-p") + 1], /face=1\nlares get=/);
 });
 
 test("a launch naming no allowed tools passes no permission flag at all", () => {
   const argv = launchPlan({ cap: "claude-cli", prompt: LINE, model: "opus" }).argv;
-  assert.deepEqual(argv, ["-p", LINE, "--model", "opus"]);
-  assert.ok(!argv.some((a) => /allowed|permission|dangerously/i.test(a) && a !== LINE));
+  assert.deepEqual(argv.slice(-2), ["--model", "opus"]);
+  assert.ok(!argv.some((a) => /^--(?:allowed|permission|dangerously)/i.test(a)));
 });
 
 test("the allowed tools a mandate names ride the argv exactly, once", async () => {
@@ -56,8 +82,8 @@ test("the allowed tools a mandate names ride the argv exactly, once", async () =
   const rules = "Bash(lares:*),Read";
   const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--allowed-tools", rules, "--model", "opus", "--cwd", "/tmp"], deps);
   assert.equal(exit, 0);
-  assert.deepEqual(calls[0].argv, ["-p", LINE, "--allowedTools", rules, "--model", "opus"]);
-  assert.deepEqual(out.argv, ["claude", "-p", LINE, "--allowedTools", rules, "--model", "opus"]);
+  assert.deepEqual(calls[0].argv.slice(-4), ["--allowedTools", rules, "--model", "opus"]);
+  assert.deepEqual(out.argv, ["claude", ...calls[0].argv]);
 });
 
 test("a malformed allowed-tools value refuses by name with its cure, and nothing starts", async () => {
@@ -136,7 +162,7 @@ test("--dry-run prints the argv and spawns nothing", async () => {
   const { calls, spawn } = fakeSpawn();
   const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--dry-run"], { spawn });
   assert.equal(exit, 0);
-  assert.deepEqual(out.argv, ["claude", "-p", LINE]);
+  assert.deepEqual(out.argv, ["claude", ...launchPlan({ cap: "claude-cli", prompt: LINE }).argv]);
   assert.equal(calls.length, 0);
 });
 
@@ -149,8 +175,8 @@ test("the refusals carry no copula", () => {
 test("codex-cli: a Codex seat wakes from the same one line, unwalled and answering no approval ask, the line last", () => {
   const plan = launchPlan({ cap: "codex-cli", prompt: LINE, model: "gpt-6.1-terra" });
   assert.equal(plan.bin, "codex");
-  assert.deepEqual(plan.argv, ["exec", "-m", "gpt-6.1-terra", "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", LINE]);
-  assert.equal(plan.argv.at(-1), LINE);
+  assert.deepEqual(plan.argv.slice(3, -1), ["-m", "gpt-6.1-terra", "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access"]);
+  assert.match(plan.argv.at(-1), /lares spirit om cold-reader/);
   assert.deepEqual(launchPlan({ cap: "codex-cli", prompt: LINE }).argv.slice(0, 2), ["exec", "-c"]);
 });
 

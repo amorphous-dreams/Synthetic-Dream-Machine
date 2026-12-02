@@ -74,6 +74,16 @@ describe("a moved mandate refuses", () => {
   });
 });
 
+test("work joins the mandate hash and the wake line", () => {
+  const fields = { pet: "cold-reader", instance: "00002", offerer: "hand", work: "lar:///ha.ka.ba/kahua/memory/work/example" };
+  const made = land(fields);
+  const mandate = S.mandateRead(made.w.uri, made.stored, made.w.hash);
+  expect(mandate.work).toBe(fields.work);
+  expect(S.wakeLine(mandate)).toContain(`work=${fields.work}`);
+  expect(() => S.mandateRead(made.w.uri, { ...made.stored, work: `${fields.work}-changed` }, made.w.hash)).toThrow(/mandate-moved/);
+  expect(S.mandateWakeLines(mandate)).toContain("lar:///ha.ka.ba/kahua/memory/state/operator-environment");
+});
+
 describe("the one wake line", () => {
   test("it names who wakes, the om, the mandate by ref, and the face", () => {
     expect(S.wakeLine(arm)).toBe(`wake as cold-reader#00002: lares spirit om cold-reader mandate=${ARM.w.uri}@${ARM.w.hash} face=1`);
@@ -260,7 +270,7 @@ describe("one wake line: the core writes it and the host launch tool takes it", 
     const plan = t.launchPlan({ cap: S.DEFAULT_LAUNCH_CAP, prompt: S.wakeLine(arm), model: arm.model });
     expect(plan.instance).toBe(arm.tag);
     expect(plan.mandate).toBe(S.refLine(arm.uri, arm.hash));
-    expect(plan.argv).toContain(S.wakeLine(arm));
+    expect(plan.argv[plan.argv.indexOf("-p") + 1]).toContain(`lares spirit om ${arm.pet} mandate=${S.refLine(arm.uri, arm.hash)}`);
   });
   test("the host tool carries the same allowed-tools pattern", async () => {
     const t = (await tool()) as unknown as { ALLOWED_TOOLS: RegExp };

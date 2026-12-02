@@ -1,4 +1,7 @@
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { run } from "./summon-launch.mjs";
 import { deepStrictEqual, equal } from "node:assert";
 import { answer, handler } from "./forge-launch.mjs";
 
@@ -10,6 +13,13 @@ test("the forge answers its own health probe without launching", () => {
 });
 
 const ask = { cap: "claude-cli", prompt: "wake line", cwd: "/forge/benches/a", model: "model", allowedTools: "Bash", log: null };
+test("forge forwards a summon through the seeded cap", async () => {
+  const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
+  const prompt = `wake as test#1: lares spirit om test mandate=lar:///ha.ka.ba/kahua/memory/mandate/test@${"a".repeat(64)}`;
+  const receipt = await answer({ ...ask, prompt }, async (args, deps) => run([...args, "--dry-run"], deps));
+  const i = receipt.argv.indexOf("--append-system-prompt");
+  equal(createHash("sha256").update(receipt.argv[i + 1]).digest("hex"), createHash("sha256").update(seed).digest("hex"));
+});
 test("the forge carries every launch field as an argument, and returns the cap receipt", async () => {
   const result = await answer(ask, async (args, deps) => {
     deepStrictEqual(args, ["--cap", "claude-cli", "--prompt", "wake line", "--cwd", "/forge/benches/a", "--model", "model", "--allowed-tools", "Bash"]);

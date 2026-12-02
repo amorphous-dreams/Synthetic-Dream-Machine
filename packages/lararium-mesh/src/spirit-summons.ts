@@ -59,7 +59,7 @@ export const REACH_WIDENS = "+" as const;
 /** A reach as a launch carries it: comma-joined `Tool` or `Tool(spec)`; the host launch tool matches the same source. */
 export const ALLOWED_TOOLS = /^[A-Za-z][A-Za-z0-9_]{0,63}(?:\([^(),\n]{1,200}\))?(?:,[A-Za-z][A-Za-z0-9_]{0,63}(?:\([^(),\n]{1,200}\))?){0,63}$/;
 /** The one line a launch carries, as a pattern: `wakeLine` writes it and the host launch tool matches the same source. */
-export const WAKE_LINE = /^wake as ([a-z0-9][a-z0-9-]{0,62})#([A-Za-z0-9_-]{1,128}): lares spirit om ([a-z0-9][a-z0-9-]{0,62}) mandate=(lar:\/\/\/[^\s@]+)@([0-9a-f]{64})(?: face=(0|[1-9][0-9]{0,5}))?$/;
+export const WAKE_LINE = /^wake as ([a-z0-9][a-z0-9-]{0,62})#([A-Za-z0-9_-]{1,128}): lares spirit om ([a-z0-9][a-z0-9-]{0,62}) mandate=(lar:\/\/\/[^\s@]+)@([0-9a-f]{64})(?: face=(0|[1-9][0-9]{0,5}))?(?: work=(lar:\/\/\/[A-Za-z0-9._~/#%-]+))?$/;
 
 /**
  * THE FIELDS A MANDATE'S HASH COVERS, in the order the hash reads them. `reads` (TW5 filters) and `links` (titles) hold one
@@ -69,7 +69,7 @@ export const WAKE_LINE = /^wake as ([a-z0-9][a-z0-9-]{0,62})#([A-Za-z0-9_-]{1,12
  * shapes the reach the launch grants: none named, the instance holds `GUEST_REACH`; a bare list names the reach exactly (a
  * coordinator narrows for a reader); a list led by `+` widens the guest's reach by its rules (a coordinator widens for a builder).
  */
-export const MANDATE_FIELDS = ["pet", "instance", "offerer", "parent", "face", "model", "launch-cap", "allowed-tools", "workdir", "branch", "log", "reads", "links", "paths", "caps", "grants", "lanes", "handback-shape"] as const;
+export const MANDATE_FIELDS = ["pet", "instance", "offerer", "parent", "face", "model", "launch-cap", "allowed-tools", "workdir", "work", "branch", "log", "reads", "links", "paths", "caps", "grants", "lanes", "handback-shape"] as const;
 export type MandateField = (typeof MANDATE_FIELDS)[number];
 
 /** `<pet>#<n>`: an instance by its tag. */
@@ -116,7 +116,7 @@ export const MANDATE_SEED = "mandate-seed" as const;
  * The affordances a carrier's own meta may name (a flag naming the same one outranks it). Who the mandate summons, who offers
  * it, under which coordinator and face stay the door's to write: `pet`, `instance`, `offerer`, `parent`, `face`.
  */
-export const MANDATE_AFFORDANCES: readonly MandateField[] = ["model", "launch-cap", "allowed-tools", "workdir", "branch", "log", "reads", "links", "paths", "caps", "grants", "lanes", "handback-shape"];
+export const MANDATE_AFFORDANCES: readonly MandateField[] = ["model", "launch-cap", "allowed-tools", "workdir", "work", "branch", "log", "reads", "links", "paths", "caps", "grants", "lanes", "handback-shape"];
 /** Where a mandate rests: keyed by its own hash. */
 export const mandateOf = (hash: string): string => `${MEMORY_PREFIX}${MANDATE_WORD}/${hash.slice(0, 16)}`;
 /** Where the edge of a summons rests: keyed by the mandate's hash. */
@@ -138,6 +138,7 @@ export interface SpiritMandate {
   readonly allowedTools: string | null;
   /** The host directory the instance starts in; null: the summoner's own. */
   readonly workdir: string | null;
+  readonly work: string | null;
   readonly branch: string | null;
   /** The host file the instance's stream appends to; null: the stream lands nowhere. */
   readonly log: string | null;
@@ -238,7 +239,7 @@ export function mandateRead(uri: string, fields: Readonly<Record<string, string>
   return {
     uri, hash, ...tag, offerer: fields["offerer"] ?? "", parent: recordRefOf(fields["parent"]), face,
     model: (fields["model"] ?? "").trim() || null, launchCap: (fields["launch-cap"] ?? "").trim() || DEFAULT_LAUNCH_CAP,
-    allowedTools: (fields["allowed-tools"] ?? "").trim() || null, workdir: (fields["workdir"] ?? "").trim() || null, branch: (fields["branch"] ?? "").trim() || null, log: (fields["log"] ?? "").trim() || null,
+    allowedTools: (fields["allowed-tools"] ?? "").trim() || null, workdir: (fields["workdir"] ?? "").trim() || null, work: (fields["work"] ?? "").trim() || null, branch: (fields["branch"] ?? "").trim() || null, log: (fields["log"] ?? "").trim() || null,
     reads: linesOf(fields["reads"]), links: linesOf(fields["links"]), paths: wordsOf(fields["paths"]), caps: wordsOf(fields["caps"]),
     grants: wordsOf(fields["grants"]), lanes, handbackShape: fields["handback-shape"] ?? "", text, family: seed !== undefined,
   };
@@ -277,6 +278,7 @@ export function launchHolds(mandate: SpiritMandate): SpiritRefusal | null {
   if (!(LAUNCH_CAPS as readonly string[]).includes(mandate.launchCap)) {
     return new SpiritRefusal("launch-cap-unknown", `launch-cap-unknown: ${mandate.uri} names the launch cap "${mandate.launchCap}", and this house holds ${LAUNCH_CAPS.join(", ")}; nothing started. Land the mandate again naming one: \`lares spirit mandate ${shq(mandate.tag)} file=<carrier> cap=${DEFAULT_LAUNCH_CAP}\``, 4);
   }
+  if (mandate.work !== null && !/^lar:\/\/\/[A-Za-z0-9._~/#%-]+$/.test(mandate.work)) return new SpiritRefusal("mandate-work-malformed", `mandate-work-malformed: ${mandate.uri} names no usable work URI; land it again with work=lar:///...`, 4);
   if (mandate.model !== null && !MODEL_SLUG.test(mandate.model)) {
     return new SpiritRefusal("mandate-model-malformed", `mandate-model-malformed: ${mandate.uri} names a model no launch cap takes as a slug; nothing started. Land the mandate again: \`lares spirit mandate ${shq(mandate.tag)} file=<carrier> model=<slug>\``, 4);
   }
@@ -363,7 +365,7 @@ export function laneUnsettled(coordinator: Pick<InstanceTag, "pet" | "instance" 
 
 /** The one line a launch cap carries: who wakes, and the om that unfolds everything else from the house. */
 export function wakeLine(mandate: SpiritMandate): string {
-  return `wake as ${mandate.tag}: lares spirit om ${mandate.pet} mandate=${refLine(mandate.uri, mandate.hash)}${mandate.face === null ? "" : ` face=${mandate.face}`}`;
+  return `wake as ${mandate.tag}: lares spirit om ${mandate.pet} mandate=${refLine(mandate.uri, mandate.hash)}${mandate.face === null ? "" : ` face=${mandate.face}`}${mandate.work === null ? "" : ` work=${mandate.work}`}`;
 }
 
 /** The edge a summons lands before the launch: who offered, which instance, under which face, echoing which mandate. */
@@ -401,6 +403,7 @@ export function mandateWakeLines(mandate: SpiritMandate, cut = 2400): string {
   return [
     `mandate: ${refLine(mandate.uri, mandate.hash)} · you wake as ${mandate.tag}, offered by ${mandate.offerer || "hand"}${mandate.face === null ? "" : ` · face h${mandate.face}`}${mandate.model === null ? "" : ` · model ${mandate.model}`}`,
     `om (the seed, then the card below): lares get title=lar:///ha.ka.ba/lares/api/noosphere-boot recipe=default${face} aperture=arc`,
+    `environment: lares get title=lar:///ha.ka.ba/kahua/memory/state/operator-environment recipe=default${face}`,
     ...mandate.reads.map((f) => `reads: lares get filter=${shq(f)} recipe=default${face} aperture=measure fields=title,description`),
     ...mandate.links.map((l) => `link: lares get title=${shq(l)} recipe=default${face} aperture=measure`),
     `reach: ${launchReach(mandate).split(",").join(" ")}`,

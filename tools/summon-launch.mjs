@@ -29,13 +29,13 @@
  * `--dry-run` prints the argv and spawns nothing. Every reader injects (`deps.spawn`), so a test starts no model.
  */
 import { spawn as nodeSpawn } from "node:child_process";
-import { closeSync, mkdirSync, openSync, statSync } from "node:fs";
+import { closeSync, mkdirSync, openSync, readFileSync, statSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readPool, realReaders } from "./launch-codex.mjs";
 
 /** The one line a launch carries (the mesh core's `wakeLine` writes it). */
-export const WAKE_LINE = /^wake as ([a-z0-9][a-z0-9-]{0,62})#([A-Za-z0-9_-]{1,128}): lares spirit om ([a-z0-9][a-z0-9-]{0,62}) mandate=(lar:\/\/\/[^\s@]+)@([0-9a-f]{64})(?: face=(0|[1-9][0-9]{0,5}))?$/;
+export const WAKE_LINE = /^wake as ([a-z0-9][a-z0-9-]{0,62})#([A-Za-z0-9_-]{1,128}): lares spirit om ([a-z0-9][a-z0-9-]{0,62}) mandate=(lar:\/\/\/[^\s@]+)@([0-9a-f]{64})(?: face=(0|[1-9][0-9]{0,5}))?(?: work=(lar:\/\/\/[A-Za-z0-9._~/#%-]+))?$/;
 /** A model's slug: it leads with a letter or digit, so it never reads as a flag. */
 export const MODEL_SLUG = /^[A-Za-z0-9][A-Za-z0-9._:[\]-]{0,63}$/;
 
@@ -62,7 +62,14 @@ export function launchPlan({ cap, prompt, model = null, allowedTools = null }) {
   if (m === null || m[1] !== m[3]) throw new LaunchRefused("launch-prompt-malformed", "launch-prompt-malformed: a launch carries the one wake line alone (`wake as <pet>#<n>: lares spirit om <pet> mandate=<uri>@<hash>`); nothing started. Start an instance through its mandate: `lares spirit summon <pet>#<n> mandate=<uri>@<hash>`");
   if (model !== null && !MODEL_SLUG.test(model)) throw new LaunchRefused("launch-model-malformed", "launch-model-malformed: --model names a slug (letters, digits, `.`, `_`, `:`, `-`); nothing started. Name the model as the mandate does: --model <slug>");
   if (allowedTools !== null && !ALLOWED_TOOLS.test(allowedTools)) throw new LaunchRefused("launch-allowed-tools-malformed", "launch-allowed-tools-malformed: --allowed-tools names comma-joined tool rules (`Tool` or `Tool(spec)`, no blank line, no nested parenthesis); nothing started. Land the mandate again naming them: `lares spirit mandate <pet>#<n> file=<carrier> allowed-tools='Bash(lares:*)'`");
-  return { cap, bin: held.bin, argv: held.argv(prompt, model, allowedTools), model, instance: `${m[1]}#${m[2]}`, mandate: `${m[4]}@${m[5]}` };
+  const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
+  const ref = `${m[4]}@${m[5]}`;
+  const aim = `<<~ set lares=` + "`aim`" + ` from=` + "`" + ref + "`" + ` to=` + "`" + (m[7] ?? m[4]) + "`" + ` ooda-ha=` + "`5/declare-glyphs`" + ` drift-ward=` + "`the mandate names the work to read`" + `>>`;
+  const wake = `${aim}\nlares spirit om ${m[1]} mandate=${ref}${m[6] ? ` face=${m[6]}` : ""}\nlares get=lar:///ha.ka.ba/kahua/memory/state/operator-environment`;
+  const argv = held.argv(wake, model, allowedTools);
+  argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", seed] : []));
+  if (cap === "codex-cli") argv.splice(1, 0, "-c", `instructions=${JSON.stringify(seed)}`);
+  return { cap, bin: held.bin, argv, model, instance: `${m[1]}#${m[2]}`, mandate: `${m[4]}@${m[5]}` };
 }
 
 /** Read the existing Codex pool and model cache immediately before launch. */

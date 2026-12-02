@@ -17,7 +17,7 @@ uri-path  = "ha.ka.ba/lares/afford/face.mandate.lands"
 
 ! face.mandate.lands ~ mandate ~ the carrier the house starts an arm under
 
-`lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `branch=` (a `spirit/<name>` forge bench), `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line.
+`lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `work=` (the work document URI), `branch=` (a `spirit/<name>` forge bench), `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line.
 
 <<~/ahu>>
 
@@ -33,7 +33,7 @@ uri-path  = "ha.ka.ba/lares/afford/face.mandate.lands"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ face · pet · file · text · parent · lanes · model · cap · allowed-tools · workdir · branch · log · reads · links · paths · caps · grants · handback
+!! takes ~ face · pet · file · text · parent · lanes · model · cap · allowed-tools · workdir · work · branch · log · reads · links · paths · caps · grants · handback
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
@@ -47,6 +47,7 @@ uri-path  = "ha.ka.ba/lares/afford/face.mandate.lands"
 <<has entity=`arg` name=`cap` params=`takes/cap ~ the launch cap`>>
 <<has entity=`arg` name=`allowed-tools` params=`takes/list ~ the tools the launch allows`>>
 <<has entity=`arg` name=`workdir` params=`takes/host-path ~ the launch's working directory`>>
+<<has entity=`arg` name=`work` params=`takes/uri ~ the work document the launch aim names`>>
 <<has entity=`arg` name=`branch` params=`takes/word ~ a spirit branch provisioned under the forge benches before launch`>>
 <<has entity=`arg` name=`log` params=`takes/host-path ~ an absolute file the instance's stream lands in`>>
 <<has entity=`arg` name=`reads` params=`takes/list ~ what the instance reads`>>
@@ -125,6 +126,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;FuP2-PXSphkZr4B7EMqeNspdgudp22hO6CkzhBsZCAE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2BaSq7Ur91bN4C_yUJvAUeD7W6xVuAvjp6AcRtfItgU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

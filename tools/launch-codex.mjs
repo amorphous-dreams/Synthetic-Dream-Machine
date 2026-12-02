@@ -554,7 +554,7 @@ export function prepareBench({ mode, worktree, seat }, readers) {
 
 function parse(argv) {
   const o = { dryRun: false };
-  const keys = { "--mode": "mode", "--model": "model", "--effort": "effort", "--seat-dir": "seatDir", "--work": "work", "--worktree": "worktree", "--ceiling": "ceiling", "--marker": "marker", "--held-fd": "heldFd", "--home": "home", "--blind-ticks": "blindTicks", "--lane-fd": "laneFd", "--done-name": "doneName", "--bsd-path": "bsdPath", "--lane-root": "laneRoot", "--seat": "seat" };
+  const keys = { "--mode": "mode", "--model": "model", "--effort": "effort", "--seat-dir": "seatDir", "--work": "work", "--mandate": "mandate", "--worktree": "worktree", "--ceiling": "ceiling", "--marker": "marker", "--held-fd": "heldFd", "--home": "home", "--blind-ticks": "blindTicks", "--lane-fd": "laneFd", "--done-name": "doneName", "--bsd-path": "bsdPath", "--lane-root": "laneRoot", "--seat": "seat" };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--dry-run") o.dryRun = true;
     else if (argv[i] === "--supervise") o.supervise = true;
@@ -762,14 +762,17 @@ export function run(argv, { readers, spawn = nodeSpawn, door = houseDoor, log = 
     guard(() => checkGrantedRoots(scratchReal, [laneRoot]));
     // THE MARK FIRST: the seat's name rides its argv (every shell it spawns) and its environment (codex itself, its hooks, its MCP servers).
     const seat = seatName(o.seat, basename(laneDir));
+    if (o.mandate && !/^lar:\/\/\/[^\s@`]+@[0-9a-f]{64}$/.test(o.mandate)) throw refuse("--mandate must name a lar: URI and its 64-digit hash");
     log(pool);
     for (const line of warnings) err(`!!!!! ${line} !!!!!`);
     if (o.dryRun) { log(`DRY-RUN ${JSON.stringify(["codex", ...seatArgs({ ...o, seatDir: join(root, "seats", "seat-DRYRUN"), worktree, seat, compactLimit: o.canary ? 50_000 : undefined }), "<brief>"])}`); return 0; }
     guard(() => prepareBench({ mode: o.mode, worktree, seat }, readers));
     guard(() => ensureBrokerRoot(root, { realHome: homeReal, guarded }));
     guard(() => checkBrokerRootSize(root, readers.maxGb));
+    const seed = guard(() => readFileSync(join(worktree ?? readers.repo, "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem"), "utf8"));
     const bsdPath = guard(() => newSeatDir(root));
     const args = seatArgs({ ...o, seatDir: bsdPath, worktree, seat, compactLimit: o.canary ? 50_000 : undefined });
+    args.splice(1, 0, "-c", `instructions=${JSON.stringify(seed)}`);
     const doneName = `done-${randomUUID()}`;
     let held, bsd, launched = false;
     try {
@@ -808,18 +811,23 @@ export function run(argv, { readers, spawn = nodeSpawn, door = houseDoor, log = 
       }
       const law = o.mode === "lead" ? leadLaw() : seatLaw(readers.canon());
       guard(() => mkdirHeld(bsd, ".tmp"));
+      const pet = seat.split("#")[0];
+      const work = o.work ?? `lar:///ha.ka.ba/kahua/memory/work/${pet}`;
+      const aim = `<<~ set lares=\`aim\` from=\`${o.mandate ?? "lar:///ha.ka.ba/kahua/memory/state/course"}\` to=\`${work}\` ooda-ha=\`5/declare-glyphs\` drift-ward=\`the work record names the task to read\`>>`;
+      const pointers = `${aim}\nlares spirit om ${pet}${o.mandate ? ` mandate=${o.mandate}` : ""}\nlares get=lar:///ha.ka.ba/kahua/memory/state/operator-environment`;
       const brief = appendSeatLaw(workBrief, law, o.mode === "lead" ? "LEAD LAW" : "SEAT LAW");
+      const promptBrief = `${pointers}\n\n${brief}`;
       const tid = `title: ${o.work ?? `lar:///seat.brief.holds/${seat}`}#/brief\ntype: text/vnd.tiddlywiki\n\n${brief}`;
       guard(() => writeHeld(held, "attempts.log", `attempt model=${o.model} effort=${o.effort} mode=${o.mode}\n`, "a"));
       const env = { ...process.env, ...seatMarks(seat, o.model), HOME: readers.realHome, TMPDIR: join(bsdPath, ".tmp"), TMPPREFIX: join(bsdPath, ".tmp", "zsh") };
       const snapshot = JSON.stringify(listRollouts(readers.realHome));
       const marker = `SEAT-MARKER ${randomUUID()}`;
-      const tooLarge = argvPromptRefusal(`${marker}\n\n${brief}\nWrite every hand-back, question and progress line in memetic-wikitext (\`!!\` headings, \`*\` lists, \`''bold''\`, \`<<~ …>>\` sigils), never Markdown.`);
+      const tooLarge = argvPromptRefusal(`${marker}\n\n${promptBrief}\nWrite every hand-back, question and progress line in memetic-wikitext (\`!!\` headings, \`*\` lists, \`''bold''\`, \`<<~ …>>\` sigils), never Markdown.`);
       if (tooLarge) throw tooLarge;
       for (const h of [held, bsd]) {
         guard(() => writeHeld(h, "rollouts-before.json", snapshot));
         guard(() => writeHeld(h, "marker.txt", `${marker}\n`));
-        guard(() => writeHeld(h, "prompt.txt", `${marker}\n\n${brief}\nWrite every hand-back, question and progress line in memetic-wikitext (\`!!\` headings, \`*\` lists, \`''bold''\`, \`<<~ …>>\` sigils), never Markdown.`));
+        guard(() => writeHeld(h, "prompt.txt", `${marker}\n\n${promptBrief}\nWrite every hand-back, question and progress line in memetic-wikitext (\`!!\` headings, \`*\` lists, \`''bold''\`, \`<<~ …>>\` sigils), never Markdown.`));
         guard(() => writeHeld(h, "brief.tid", tid));
       }
       // The supervisor is the seat's parent and spawns codex itself (see superviseSeat); it inherits the broker-owned directory as fd 3 and the lane's seat directory as fd 4 for the hand-back.

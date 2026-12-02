@@ -389,6 +389,15 @@ describe("mandate lands the carrier under its own hash", () => {
     expect((await run(argv(["summon", "cold-reader#00002"], { mandate: d.ref }), { hand: SEAT, launch: cap.launch })).exit).toBe(0);
     expect(cap.asks[0]!.model).toBeNull();
   });
+  test("work lands as a hash-covered mandate field and reaches the launch", async () => {
+    const work = "lar:///ha.ka.ba/kahua/memory/work/example";
+    const landed = await run(argv(["mandate", "cold-reader#00002"], { text: WORDS, work }));
+    const d = data(landed) as { uri: string; ref: string };
+    expect(fieldsOf(d.uri).work).toBe(work);
+    const cap = stub();
+    expect((await run(argv(["summon", "cold-reader#00002"], { mandate: d.ref }), { launch: cap.launch })).exit).toBe(0);
+    expect(cap.asks[0]!.prompt).toContain(`work=${work}`);
+  });
   test("the same mandate landed twice stands once", async () => {
     const first = await run(argv(["mandate", "cold-reader#00002"], { text: WORDS }));
     const again = await run(argv(["mandate", "cold-reader#00002"], { text: WORDS }));

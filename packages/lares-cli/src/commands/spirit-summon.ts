@@ -295,7 +295,7 @@ export async function landMandate(args: ParsedArgs, ctx: SummonCtx): Promise<num
     ...(parent === null ? {} : { parent: refLine(parent.uri, parent.hash) }),
     ...(face === null ? {} : { face: String(face) }),
     model: wordOf(args.options["model"]) ?? "", "launch-cap": wordOf(args.options["cap"]) ?? "",
-    "allowed-tools": wordOf(args.options["allowed-tools"]) ?? "", workdir: wordOf(args.options["workdir"]) ?? "", branch: wordOf(args.options["branch"]) ?? "", log: wordOf(args.options["log"]) ?? "",
+    "allowed-tools": wordOf(args.options["allowed-tools"]) ?? "", workdir: wordOf(args.options["workdir"]) ?? "", work: wordOf(args.options["work"]) ?? "", branch: wordOf(args.options["branch"]) ?? "", log: wordOf(args.options["log"]) ?? "",
     reads: args.options["reads"] ?? "", links: args.options["links"] ?? "", paths: args.options["paths"] ?? "", caps: args.options["caps"] ?? "",
     grants: args.options["grants"] ?? "", lanes: lanes ?? "", "handback-shape": args.options["handback"] ?? "",
   };
@@ -303,7 +303,7 @@ export async function landMandate(args: ParsedArgs, ctx: SummonCtx): Promise<num
   const framed = framesCarrier(text);
   if (framed) for (const [name, value] of Object.entries(carrierAffordances(text)) as Array<[MandateField, string]>) if ((covered[name] ?? "").trim() === "") covered[name] = value;
   // The guard reads the words and every affordance a hand or seat typed; the hashes the house minted stay out of its read.
-  const shapes = secretCount([text, covered.model, covered["launch-cap"], covered["allowed-tools"], covered.workdir, covered.branch, covered.log, covered.reads, covered.links, covered.paths, covered.caps, covered.grants, covered["handback-shape"]].join("\n"));
+  const shapes = secretCount([text, covered.model, covered["launch-cap"], covered["allowed-tools"], covered.workdir, covered.work, covered.branch, covered.log, covered.reads, covered.links, covered.paths, covered.caps, covered.grants, covered["handback-shape"]].join("\n"));
   if (shapes > 0) throw new SpiritRefusal("spirit-secret-shaped", `spirit-secret-shaped: the mandate holds ${shapes} secret-shaped string(s), so nothing landed; clear them, then land it again: \`lares spirit mandate ${shq(tag.tag)} file=<scrubbed carrier>\``, 4);
   const w = framed ? await foundMandate(ctx, covered, text) : await writeMandate(ctx, covered, text);
   const stands = w.stands;
