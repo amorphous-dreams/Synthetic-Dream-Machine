@@ -303,7 +303,7 @@ function wikiOf(opts: TiddlerVerbOptions, args: Readonly<Record<string, unknown>
   const recipe = opts.wiki?.slug ?? "default";
   if (target.recipe !== recipe) {
     // A bag's own doors: one record reads, lands and leaves there with no engine running.
-    const door = "A bag takes one record through its own store: `lares get title=<title> bag=<slug>` · `lares put title=<title> bag=<slug>` · `lares delete title=<title> bag=<slug>` (a family: `lares delete title=<root> bag=<slug> family=true`); `lares get meme=true bag=<slug>` lists its roots.";
+    const door = "A bag takes one record through its own store: `lares get title=<title> bag=<slug>` · `lares put title=<title> bag=<slug> because=<reason>` (a put below the engine names why; `recipe=<slug>` rides the engine) · `lares delete title=<title> bag=<slug>` (a family: `lares delete title=<root> bag=<slug> family=true`); `lares get meme=true bag=<slug>` lists its roots.";
     const named = target.bag ? `bag "${target.bag}" names one bag and no wiki` : `wiki "${target.recipe}" names another engine than this one`;
     throw new VerbRefusal("wiki-not-anchored", `wiki-not-anchored: ${verb} runs in a wiki's own engine; ${named}. ${door} To use ${verb}, name the wiki: \`recipe=<slug>\` (\`recipe: "default"\` for the daemon wiki).`);
   }
@@ -1443,7 +1443,7 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
     tombstone: (gone) => { wikiWearsNext(opts.tw5, gone, face, act); return bare.tombstone(gone); },
   };
   // THE ENGINE'S ONE TOUCH: every landing this seat makes (a swap, a family's land) ends in this call, so the lane's log
-  // joins the write in the same synchronous step; a bag's own seat bypasses the engine and logs nothing (named for retirement).
+  // joins the write in the same synchronous step; a bag's own seat stands below the engine and logs nothing, so a bag put stays only under a named `because=` (`bagPutReason`).
   const touchLanded = (landed: string, about: unknown): void => {
     const lane = laneOf(args, about);
     if (lane === null) return;
@@ -1493,7 +1493,7 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
  * writable; the Kahu predicate, then the admin cap). No engine composes the bag, so position reads by the family law over
  * the bag's own titles, and a record lands as TiddlyWiki writes its fields.
  */
-async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof readContainer>, verb: string, ctx: VerbContext): Promise<PutSeat> {
+async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof readContainer>, verb: string, ctx: VerbContext, because: string | null = null): Promise<PutSeat> {
   const origin: ChangeOrigin = { kind: "lares-verb", requestId: ctx.invocation.requestId, ...wornOrigin(ctx.worn) };
   const { bag, sink: bare, layer } = await writeBagStore(opts as unknown as MemeVerbOptions, { bag: container.bag!, realm: container.realm }, origin, ctx.cap, verb, ctx.asker);
   const read = async (title: string): Promise<Record<string, string> | null> => {
@@ -1516,7 +1516,7 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
     } } : {}),
   };
   return {
-    answered: {},
+    answered: because === null ? {} : { because },
     landing: { bag, ...(layer ? { layer } : {}) },
     where: `bag=${container.bag!}${container.realm ? ` realm=${container.realm}` : ""}`,
     provenance: param("bag", bag),
@@ -1552,10 +1552,25 @@ function laneOf(args: Readonly<Record<string, unknown>>, about: unknown): string
   return m ? m[1]! : null;
 }
 
+/**
+ * THE REASONS A PUT STANDS BELOW THE ENGINE. A `bag=` put writes the bag's store past every wiki, so the engine's hooks and
+ * the lane's touch log never see it; the door lets it stand only where the call names why (`because=`), and the receipt
+ * echoes the reason. Any other write rides `recipe=<slug>`, through the wiki's engine.
+ */
+const BAG_PUT_REASONS: readonly string[] = ["genesis", "custody", "canon-copy-up", "realm-book", "sibling-lane"];
+
+/** The reason a bag put names, or a refusal that names the cure. */
+function bagPutReason(args: Readonly<Record<string, unknown>>, bag: string): string {
+  const named = args["because"];
+  if (typeof named === "string" && BAG_PUT_REASONS.includes(named.trim())) return named.trim();
+  const said = typeof named === "string" && named.trim() !== "" ? `because="${named.trim()}" names none of them` : "the call names no reason";
+  throw new VerbRefusal("bag-put-unreasoned", `bag-put-unreasoned: a put into bag "${bag}" writes its store below every wiki, past the engine's hooks and the touch log, and ${said}. Put through the wiki's engine with \`recipe=<slug>\` instead; a write that must stand below the engine names why: \`because=${BAG_PUT_REASONS.join("|")}\`. Nothing moved.`);
+}
+
 /** The seat a put names: the bag's own store where the call names a bag (a lit sibling's lane among them), else the wiki's engine. */
 async function putSeatOf(opts: TiddlerVerbOptions, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<PutSeat> {
   const container = readContainer(args, "tiddler-put");
-  if (container.bag !== null) return bagSeat(opts, container, "tiddler put", ctx);
+  if (container.bag !== null) return bagSeat(opts, container, "tiddler put", ctx, bagPutReason(args, container.bag));
   const anchor = anchorOf(opts, args, "tiddler-put", true);
   await requireWrite(opts, anchor, ctx.cap, "tiddler put", ctx.asker);
   return wikiSeat(opts, anchor, ctx, args);

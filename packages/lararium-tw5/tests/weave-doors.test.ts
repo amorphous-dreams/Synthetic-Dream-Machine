@@ -204,8 +204,8 @@ describe("makeMemeProjectReactor — dialect/tongue args", () => {
   test("★ a store-target dialect flag weaves GFM frontmatter over the carrier text alone, resolving its pin by PREFETCH ★", async () => {
     const { opts } = verbRig();
     const PIN_URI = "lar:///t/verb-pinned";
-    await makeTiddlerPutReactor(opts)({ bag: "sdm", title: PIN_URI, text: meme(PIN_URI, "! pin target\n") }, ctx());
-    await makeTiddlerPutReactor(opts)({ bag: "sdm", title: VERB_URI, text: meme(VERB_URI, `! root\n\n<<~ aka uri=\`${PIN_URI}\`>>\n`) }, ctx());
+    await makeTiddlerPutReactor(opts)({ bag: "sdm", because: "genesis", title: PIN_URI, text: meme(PIN_URI, "! pin target\n") }, ctx());
+    await makeTiddlerPutReactor(opts)({ bag: "sdm", because: "genesis", title: VERB_URI, text: meme(VERB_URI, `! root\n\n<<~ aka uri=\`${PIN_URI}\`>>\n`) }, ctx());
     const out = await makeMemeProjectReactor(opts)({ bag: "sdm", uri: VERB_URI, to: "md", dialect: "GFM" }, ctx()) as { text: string };
     expect(out.text.startsWith("---\n")).toBe(true);
     expect(out.text).toContain("pin target");

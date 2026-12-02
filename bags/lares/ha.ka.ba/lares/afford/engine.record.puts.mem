@@ -17,7 +17,7 @@ uri-path  = "ha.ka.ba/lares/afford/engine.record.puts"
 
 ! engine.record.puts ~ the one write path: text, a span, an append, fields and tags, under a base
 
-A put patches one record: it sets and unsets fields, adds and removes tags, and moves the text only where `text`, `file`, `append` or `replace` names it. Every field the patch leaves unnamed stays as it stood, so a field or tag patch never touches the text and a text put keeps the fields. The write lands in the wiki's working layer (`wiki status` names it), or this face's personal layer of a wiki where it holds no writer's seat, and the receipt's `layer` names that placement; `bag` lands in that one bag through its store, under the gates its own writes keep. A seat's write aimed at a house canon bag refuses `seat-canon-reach`: a seat reaches canon through a recipe's copy-up and `act(address="lar:///realm.offer.signs")`. The address stays a candidate until the operator reads the landing's list.
+A put patches one record: it sets and unsets fields, adds and removes tags, and moves the text only where `text`, `file`, `append` or `replace` names it. Every field the patch leaves unnamed stays as it stood, so a field or tag patch never touches the text and a text put keeps the fields. The write lands in the wiki's working layer (`wiki status` names it), or this face's personal layer of a wiki where it holds no writer's seat, and the receipt's `layer` names that placement; `bag` lands in that one bag through its store, below every wiki: the engine's hooks and the lane's touch log never see it, so a bag put names why it stands there with `because=genesis|custody|canon-copy-up|realm-book|sibling-lane` (the receipt echoes it) and a bag put naming none refuses `bag-put-unreasoned`, its cure `recipe=<slug>`; it keeps the gates its own writes keep. A seat's write aimed at a house canon bag refuses `seat-canon-reach`: a seat reaches canon through a recipe's copy-up and `act(address="lar:///realm.offer.signs")`. The address stays a candidate until the operator reads the landing's list.
 
 `base` carries the hash last read (a record's `hash`, a root's carrier `canonicalHash`; a slot read's partial base `partial:#/x:…` patches within its span and refuses `base-outside-span` beyond it): a record that moved past it answers `conflict`, naming the live hash, and nothing lands. A base guards honest reuse, never a lock. `create` lands only where no record stands, a family's root included; one standing answers `exists`.
 
@@ -49,7 +49,7 @@ The fences refuse by name: a family's `type` and carriage fields derive from its
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ title · container · face · text · file · append · replace · with · fields · unset · tag-add · tag-remove · cut-slot · slot · base · create · work · mu
+!! takes ~ title · container · because · face · text · file · append · replace · with · fields · unset · tag-add · tag-remove · cut-slot · slot · base · create · work · mu
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
@@ -74,6 +74,7 @@ The fences refuse by name: a family's `type` and carriage fields derive from its
 <<has entity=`arg` name=`tag-remove` params=`takes/list ~ tags to remove`>>
 <<has entity=`arg` name=`cut-slot` params=`takes/slots ~ the slots that leave, each a rooted path #/name; absence never cuts`>>
 <<has entity=`arg` name=`slot` params=`takes/slot-path ~ folds into the title as <root>#/x`>>
+<<has entity=`arg` name=`because` params=`takes/word ~ with bag= alone: why this put writes below the engine (genesis, custody, canon-copy-up, realm-book or sibling-lane); the receipt echoes it, and a bag put naming none refuses bag-put-unreasoned (cure: recipe=<slug>)`>>
 <<has entity=`arg` name=`work` params=`takes/slug ~ the lane whose touch log (`lar:///ha.ka.ba/kahua/memory/touch/<slug>`) takes the written title as one `[[title]]` line, deduplicated, in the same step as the write; an argument only, the record gains no field; a seat's CLI line names its pet where none is given, and a record's `about=spirit/<slug>@…` names the lane where none is`>>
 <<has entity=`arg` name=`base` params=`takes/hash ~ the hash last read; a stale one answers conflict and nothing lands`>>
 <<has entity=`arg` name=`create` params=`kind/switch ~ land only where no record stands, a family's root included`>>
@@ -182,6 +183,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;L372oT-KrL4LCSlqfbb9lYfzfjbgaSHOTmC7Bcvs_S8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EoNYn5v5Cja1wC8nuLa9vJaAyhR3EQo8ILDSd3DLheo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -82,7 +82,7 @@ describe.skipIf(wikiSkip)(`rendered-derives — only the renderer writes a rende
     const garden = new MemoryTiddlerStore(GARDEN);
     composite.addLayer({ bagId: GARDEN, store: garden, writable: true, defaultWritable: true });
     const opts: MemeVerbOptions = { composite, tw5: { $tw: { wiki: { getTiddlerText: () => "" } } } as unknown as MemeVerbOptions["tw5"] };
-    const put = (uri: string, text: string) => makeTiddlerPutReactor(opts)({ title: uri, bag: "garden", text }, ctxOf(composite, "tiddler-put"));
+    const put = (uri: string, text: string) => makeTiddlerPutReactor(opts)({ title: uri, bag: "garden", because: "custody", text }, ctxOf(composite, "tiddler-put"));
     return { garden, put };
   }
 

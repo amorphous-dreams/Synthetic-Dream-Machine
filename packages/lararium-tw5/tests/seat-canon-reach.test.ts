@@ -73,7 +73,7 @@ describe("seat-canon-reach — the AI seat never writes house canon live", () =>
     const r = await rig();
     try {
       const before = r.heads();
-      const put = async () => makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "lares", text: meme("/a") }, ctxOf(r.composite, "tiddler-put", "seat"));
+      const put = async () => makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "lares", because: "canon-copy-up", text: meme("/a") }, ctxOf(r.composite, "tiddler-put", "seat"));
       expect(await reasonOf(put)).toBe("seat-canon-reach");
       expect(r.heads()).toEqual(before);
       expect(await r.stores.get(LARES)!.get(URI)).toBeNull();
@@ -84,7 +84,7 @@ describe("seat-canon-reach — the AI seat never writes house canon live", () =>
     const r = await rig();
     try {
       let message = "";
-      try { await makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "lares", text: meme("/a") }, ctxOf(r.composite, "tiddler-put", "seat")); }
+      try { await makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "lares", because: "canon-copy-up", text: meme("/a") }, ctxOf(r.composite, "tiddler-put", "seat")); }
       catch (e) { message = e instanceof Error ? e.message : String(e); }
       expect(message).toMatch(/recipe=/);
       expect(message).toMatch(/lar:\/\/\/realm\.offer\.signs/);
@@ -95,7 +95,7 @@ describe("seat-canon-reach — the AI seat never writes house canon live", () =>
   test("RED: a seat-asked family delete and draft into house canon refuse seat-canon-reach", async () => {
     const r = await rig();
     try {
-      await makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "lares", text: meme("/a") }, ctxOf(r.composite, "tiddler-put", "cli"));
+      await makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "lares", because: "canon-copy-up", text: meme("/a") }, ctxOf(r.composite, "tiddler-put", "cli"));
       const before = r.heads();
       expect(await reasonOf(async () => makeTiddlerDeleteReactor(await r.opts())({ title: URI, bag: "lares", family: true }, ctxOf(r.composite, "tiddler-delete", "seat")))).toBe("seat-canon-reach");
       expect(await reasonOf(async () => makeDraftReactor({ composite: r.composite, kahuReach: await kahuHand() })({ tiddler: "T", toBag: LARES }, ctxOf(r.composite, "draft", "seat")))).toBe("seat-canon-reach");
@@ -136,7 +136,7 @@ describe("seat-canon-reach — the AI seat never writes house canon live", () =>
     for (const asker of ["cli", undefined] as const) {
       const r = await rig();
       try {
-        expect((await makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "lares", text: meme("/a") }, ctxOf(r.composite, "tiddler-put", asker)))["decision"]).toBe("put");
+        expect((await makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "lares", because: "canon-copy-up", text: meme("/a") }, ctxOf(r.composite, "tiddler-put", asker)))["decision"]).toBe("put");
         expect(await r.stores.get(LARES)!.get(URI)).not.toBeNull();
       } finally { await r.repo.shutdown(); }
     }
@@ -145,8 +145,8 @@ describe("seat-canon-reach — the AI seat never writes house canon live", () =>
   test("CONTROL: a seat put to a user bag lands, and a seat put into a wiki's working layer addressed as a bag lands there", async () => {
     const r = await rig();
     try {
-      expect((await makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "garden", text: meme("/g") }, ctxOf(r.composite, "tiddler-put", "seat")))["decision"]).toBe("put");
-      const up = await makeTiddlerPutReactor(await r.opts())({ title: URI, bag: WORKING, text: meme("/w") }, ctxOf(r.composite, "tiddler-put", "seat"));
+      expect((await makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "garden", because: "canon-copy-up", text: meme("/g") }, ctxOf(r.composite, "tiddler-put", "seat")))["decision"]).toBe("put");
+      const up = await makeTiddlerPutReactor(await r.opts())({ title: URI, bag: WORKING, because: "canon-copy-up", text: meme("/w") }, ctxOf(r.composite, "tiddler-put", "seat"));
       expect(up).toMatchObject({ decision: "put", bag: WORKING, layer: "working" });
       expect(await r.stores.get(LARES)!.get(URI)).toBeNull();
     } finally { await r.repo.shutdown(); }

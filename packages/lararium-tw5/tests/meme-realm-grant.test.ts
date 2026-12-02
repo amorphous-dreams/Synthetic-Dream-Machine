@@ -64,7 +64,7 @@ function rig() {
 describe("a realm-carried bag answers by the realm's grant", () => {
   test("a member's get through the named realm reads the registration's doc with no local registration", async () => {
     const r = rig();
-    const placed = await makeTiddlerPutReactor(r.opts)({ title: URI, bag: "ford-book", realm: REALM, text: meme("/a") }, unregistered());
+    const placed = await makeTiddlerPutReactor(r.opts)({ title: URI, bag: "ford-book", because: "realm-book", realm: REALM, text: meme("/a") }, unregistered());
     expect(placed["decision"]).toBe("put");
     const got = await makeMemeGetReactor(r.opts)({ uri: URI, bag: "ford-book", realm: REALM }, unregistered());
     expect(String((got["meme"] as { text?: unknown } | undefined)?.text ?? "")).toContain("! /a");
@@ -75,7 +75,7 @@ describe("a realm-carried bag answers by the realm's grant", () => {
     const r = rig();
     const said = await makeMemeGetReactor(r.opts)({ uri: URI, bag: "ford-book" }, unregistered()).then(() => "(read)", (e: Error) => e.message);
     expect(said).toContain("cap-denied: read on");
-    const put = await makeTiddlerPutReactor(r.opts)({ title: URI, bag: "ford-book", text: meme("/a") }, unregistered()).then(() => "(landed)", (e: Error) => e.message);
+    const put = await makeTiddlerPutReactor(r.opts)({ title: URI, bag: "ford-book", because: "realm-book", text: meme("/a") }, unregistered()).then(() => "(landed)", (e: Error) => e.message);
     expect(put).toContain("cap-denied: admin on");
   });
 });
@@ -104,7 +104,7 @@ describe("the realm's grant reaches only a member of that realm, by the producti
 
   test("a member whose realm counts the book reads it; a vessel outside every realm, one naming a realm it never pinned, and one whose realm counts no such book each refuse and read nothing", async () => {
     const steward = await vessel([{ realm: REALM, doc: DOC, steward: "hand-a" }]);
-    const placed = await makeTiddlerPutReactor(steward)({ title: URI, bag: "ford-book", realm: REALM, text: meme("/a") }, unregistered());
+    const placed = await makeTiddlerPutReactor(steward)({ title: URI, bag: "ford-book", because: "realm-book", realm: REALM, text: meme("/a") }, unregistered());
     expect(placed["decision"]).toBe("put");
     const member = await read(steward, REALM);
     expect("read" in member, JSON.stringify(member)).toBe(true);

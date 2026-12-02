@@ -297,7 +297,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(projectionWithheld(title)).toBe(true);
     expect(offerWithheldTitle(title)).toBe(true);
     expect(await r.composite.storeForBag(DAEMON)!.get(title)).toBeNull();
-    await expect(makeTiddlerPutReactor(r.opts)({ bag: "daemon", title, text: "leak" }, ctx())).rejects.toMatchObject({ reason: "tiddler-withheld" });
+    await expect(makeTiddlerPutReactor(r.opts)({ bag: "daemon", because: "custody", title, text: "leak" }, ctx())).rejects.toMatchObject({ reason: "tiddler-withheld" });
   });
 
   test("a withheld title never answers a filter, a get or a render: the temp namespace stays home", async () => {
@@ -2029,7 +2029,7 @@ describe.skipIf(wikiSkip)(`a bag read through the tiddler door${skipNote}`, () =
     await expect(makeWikiStatusReactor(r.opts)({ bag: "lares" }, ctx())).rejects.toMatchObject({ reason: "wiki-not-anchored" });
     await expect(makeWikiFilterReactor(r.opts)({ bag: "lares", filter: "[all[]]" }, ctx())).rejects.toMatchObject({ message: expect.stringMatching(/lares put title=<title> bag=<slug>.*lares delete title=<title> bag=<slug>.*lares delete title=<root> bag=<slug> family=true/s) });
     // A bag the island mounts no writable layer for refuses a write by the bag's own name: nothing shadows up.
-    await expect(makeTiddlerPutReactor(r.opts)({ bag: "lares", title: "x", text: "y" }, ctx())).rejects.toThrow(/bag "lar:\/\/\/ha\.ka\.ba\/bags\/lares" holds no writable layer/);
+    await expect(makeTiddlerPutReactor(r.opts)({ bag: "lares", because: "custody", title: "x", text: "y" }, ctx())).rejects.toThrow(/bag "lar:\/\/\/ha\.ka\.ba\/bags\/lares" holds no writable layer/);
     await expect(makeTiddlerDeleteReactor(r.opts)({ bag: "lares", title: "x" }, ctx())).rejects.toThrow(/holds no writable layer/);
   });
 });
@@ -2181,7 +2181,7 @@ describe.skipIf(wikiSkip)(`a family's slot moves by the plain put${skipNote}`, (
 });
 
 describe.skipIf(wikiSkip)(`a bag takes the plain put and the delete through its own store${skipNote}`, () => {
-  const BAG = { bag: "daemon" } as const;
+  const BAG = { bag: "daemon", because: "custody" } as const;
   const zero = (mark: "-" | ":"): string => `sha256${mark}${"0".repeat(64)}`;
 
   test("a plain record lands in the bag by the record-hash base law: `conflict` on a stale base, `exists` under `create`, `noop` on the same bytes; the answer names the bag and no wiki", async () => {
@@ -2208,7 +2208,7 @@ describe.skipIf(wikiSkip)(`a bag takes the plain put and the delete through its 
     const r = await rig();
     const put = makeTiddlerPutReactor(r.opts);
     const store = r.composite.storeForBag(DAEMON)!;
-    await expect(put({ bag: "lares", title: "x", text: "y" }, ctx())).rejects.toThrow(/holds no writable layer/);
+    await expect(put({ bag: "lares", because: "custody", title: "x", text: "y" }, ctx())).rejects.toThrow(/holds no writable layer/);
     await expect(put({ ...BAG, title: "x", text: "y" }, ctx(reader))).rejects.toThrow(/cap-denied: admin/);
     await expect(put({ ...BAG, title: "$:/temp/lares/secret", text: "y" }, ctx())).rejects.toMatchObject({ reason: "tiddler-withheld" });
     await expect(put({ ...BAG, title: "x", text: "y", fields: { "rendered-from": "lar:///t/road" } }, ctx())).rejects.toMatchObject({ reason: "rendered-derives" });

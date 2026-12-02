@@ -1366,7 +1366,7 @@ run_meme() {
   HASH_B=$(json_hash "$GB")
   meme_text a b | $COMPOSE exec -T lararium-b sh -c 'cat > /tmp/npc-b.mem'
   # CONTROL: before she asks, B's put refuses — a member at the read tier writes nothing.
-  if $COMPOSE exec -T lararium-b $LARES put "title=$URI" "bag=$BOOK" "realm=$AID_A" "base=$HASH_B" file=/tmp/npc-b.mem json=true 2>&1 | grep -q '"ok":true'; then
+  if $COMPOSE exec -T lararium-b $LARES put "title=$URI" "bag=$BOOK" "because=realm-book" "realm=$AID_A" "base=$HASH_B" file=/tmp/npc-b.mem json=true 2>&1 | grep -q '"ok":true'; then
     bad "B's put --bag <book> LANDED BEFORE she asked — the read tier must refuse a placement"; clear_all; return; fi
   ASK=$($COMPOSE exec -T lararium-b $LARES nexus realm-bag "$BOOK" face=0 join=true realm="$AID_A" json=true 2>&1)
   # THE RECORD CROSSES BEFORE EACH NEXT HAND CAN ACT ON IT. B's ask rides the realm doc to A, and A's consent
@@ -1380,7 +1380,7 @@ run_meme() {
   done
   until_ms=$((SECONDS + 90))
   while :; do
-    PUT=$($COMPOSE exec -T lararium-b $LARES put "title=$URI" "bag=$BOOK" "realm=$AID_A" "base=$HASH_B" file=/tmp/npc-b.mem json=true 2>&1)
+    PUT=$($COMPOSE exec -T lararium-b $LARES put "title=$URI" "bag=$BOOK" "because=realm-book" "realm=$AID_A" "base=$HASH_B" file=/tmp/npc-b.mem json=true 2>&1)
     if printf '%s' "$PUT" | grep -q '"ok":true' || [ "$SECONDS" -ge "$until_ms" ]; then break; fi
     sleep 3
   done
@@ -1409,7 +1409,7 @@ run_meme() {
   # B writes the way she wrote slot b, on the base her own replica reads: the steward placement on the realm doc.
   local HASH_C; HASH_C=$(json_hash "$(meme_read lararium-b)")
   meme_text a b c | $COMPOSE exec -T lararium-b sh -c 'cat > /tmp/npc-c.mem'
-  LD=$($COMPOSE exec -T lararium-b $LARES put "title=$URI" "bag=$BOOK" "realm=$AID_A" "base=$HASH_C" file=/tmp/npc-c.mem json=true 2>&1)
+  LD=$($COMPOSE exec -T lararium-b $LARES put "title=$URI" "bag=$BOOK" "because=realm-book" "realm=$AID_A" "base=$HASH_C" file=/tmp/npc-c.mem json=true 2>&1)
   local cut_ok=1; printf '%s' "$LD" | grep -q '"ok":true' || cut_ok=0
   # A MUST NOT see it while B is cut — a slot that crosses a partition names a channel that is not the mesh.
   local leaked=0; GA2=$(meme_read lararium-a); json_text "$GA2" | grep -qF "<<~ ahu slot=\`#/c\`>>" && leaked=1
@@ -1831,7 +1831,7 @@ run_wikis() {
   step "NEG b — the canon bag REFUSES a placement, so the office is not shared"
   local TITLE="lar:///t.wikis.witness/one" REF
   $COMPOSE exec -T lararium-a sh -c "printf 'a wiki-borne carrier\n' > /tmp/wiki-one.mem" 2>/dev/null
-  REF=$($COMPOSE exec -T lararium-a $LARES put "title=$TITLE" "bag=$SLUG" file=/tmp/wiki-one.mem json=true 2>&1)
+  REF=$($COMPOSE exec -T lararium-a $LARES put "title=$TITLE" "bag=$SLUG" because=genesis file=/tmp/wiki-one.mem json=true 2>&1)
   if printf '%s' "$REF" | grep -qF "holds no writable layer in this island"; then ok
   elif printf '%s' "$REF" | grep -q '"ok":true'; then
     bad "the CANON bag took the placement — it must not hold the default writable office"

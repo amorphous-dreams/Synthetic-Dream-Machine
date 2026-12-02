@@ -203,6 +203,6 @@ describe.skipIf(wikiSkip)(`the core verbs bake from canon${skipNote}`, () => {
     expect(pack.carriers["lar:///engine.filter.pages"]!.calls["cli"]).toContain("lares get filter='[all[tiddlers]search:text:literal[Lares (Stranger)]]' match='Lares (Stranger)' recipe=default");
     // The seat spells every param by the one rule (snake case), with no map beside it: the seat hands each back to its neutral name.
     expect(Object.keys(pack.carriers["lar:///engine.record.puts"]!.params).sort()).toEqual(
-      ["append", "bag", "base", "create", "cut_slot", "fields", "recipe", "replace", "slot", "tag_add", "tag_remove", "text", "title", "unset", "with"]);
+      ["append", "bag", "base", "because", "create", "cut_slot", "fields", "recipe", "replace", "slot", "tag_add", "tag_remove", "text", "title", "unset", "with"]);
   }, 60_000);   // a whole-canon bake boots a wiki and renders every carrier: a loaded floor slot runs it past the 5 s default
 });
