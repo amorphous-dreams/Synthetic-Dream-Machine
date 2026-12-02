@@ -1,0 +1,115 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/afford/face.spirit.seats`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+l-space   = "stable"
+role      = "seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries"
+tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.spirit.seats", "candidate"]
+title     = "lar:///ha.ka.ba/lares/afford/face.spirit.seats"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/afford/face.spirit.seats"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! face.spirit.seats ~ seat ~ the bench carries the seat
+
+`lares spirit seat work=<slug> body=<codex|claude-cli|agent> [bench=<dir>]` picks a bench (the one `bench=` names, else the first clean, provisioned, unseated host bench the selection seam `tools/seat-bench.mjs` answers, naming each it skipped and why), names the next free instance `<slug>#<n>`, mints the mandate keyed by its own hash (its workdir the bench, its work `lar:///ha.ka.ba/kahua/memory/work/<slug>`), lands a starter shrine where no record answers the pet, forks the instance's stream, writes the seat card into the bench (`.lares/seat`, bound to the bench path) and mirrors it at `lar:///ha.ka.ba/kahua/memory/seat/<slug>/<n>`.
+
+THE CARD CARRIES OM: every later `lares` call inside the bench walks up from its working directory to the card and stamps as the seat (`work=` for the touch log, the floor's `holder=`, the msg `stream=`); a call outside any bench stamps as nobody and says so. One bench holds one seat: a bench whose card stands refuses `seat-standing` before anything mints. `lares spirit handback file=-` from inside the bench names the seat by its card (a summoner relaying the body's last report names `bench=` instead): the report lands, the edge closes, ah speaks one line on the shrine's `#/instances` strand-marked (instance, body, `strand/exit` or `strand/pipe`), then the card leaves the bench and its mirror reads `revoked`. Hum at landing stays the Aftermath wave's: the mirror records `hum=owed` until that seam (`landingHum`) folds the spent lines.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/shows`>>
+
+!! shows ~ seat
+
+```memetic-wikitext
+<<has entity=`example` name=`seat` params=`work/ferry-read body/codex ~ seat the work ferry-read in the first clean bench, a Codex body`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/takes`>>
+
+!! takes ~ face · work · body · bench
+
+<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
+
+```memetic-wikitext
+<<has entity=`arg` name=`work` params=`takes/slug needs/required ~ the work doc's slug; the instance, its stream and its shrine read it as the pet`>>
+<<has entity=`arg` name=`body` params=`takes/word needs/required ~ the body the seat wakes in: codex, claude-cli or agent`>>
+<<has entity=`arg` name=`bench` params=`takes/path ~ the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gate`>>
+
+!! gate ~ seat
+
+Testimony: the door checks; this slot grants nothing.
+
+```memetic-wikitext
+<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ a hand or a coordinator's seat casts a seat; the card binds to its bench path`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ usage · seat-standing · seat-bench-dirty · seat-bench-none · seat-instances-full · spirit-write-refused
+
+```memetic-wikitext
+<<has entity=`refusal` name=`usage` params=`cure/[[face.spirit.seats work/ferry-read body/codex]] ~ no slug, a malformed slug, or a body the house never wakes`>>
+<<has entity=`refusal` name=`seat-standing` params=`~ the bench already holds a seat; hand it back first or name another bench`>>
+<<has entity=`refusal` name=`seat-bench-dirty` params=`~ the named bench carries tracked changes`>>
+<<has entity=`refusal` name=`seat-bench-none` params=`~ no clean, provisioned, unseated bench stands; each skipped bench names why`>>
+<<has entity=`refusal` name=`seat-instances-full` params=`~ the work holds the instance ceiling; fold the spent ones first`>>
+<<has entity=`refusal` name=`spirit-write-refused` params=`~ the tiddler door answered no put for the starter shrine`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ seated
+
+```memetic-wikitext
+<<has entity=`band` name=`seated` params=`exit/0 fields/[[instance pet n work body bench branch stream holder mandate shrine mirror seated skipped shrineLanded forked wake]] ~ the card stands in the bench and its mirror on the stage; wake carries the bundle its body launches with (text, prompt, argv)`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins`>>
+
+!! skins ~ cli
+
+<<~ ahu slot=`#/skins/cli`>>
+
+!!! lares spirit seat
+
+```memetic-wikitext
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit seat]] ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance · spirit-circle · seat-by-intent
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>>
+<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/work/seat-by-intent`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CrNXfT5QefoddlxROWOKaIYsFyBxn6LGYlpgdG_SwHc`>>
+
+<<^ code=`&#x0004;` to=`?`>>

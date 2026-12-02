@@ -1,0 +1,237 @@
+/**
+ * spirit-seat.test.ts — THE BENCH CARRIES THE SEAT (lar:///ha.ka.ba/kahua/memory/work/seat-by-intent#/the-bench-carries-the-seat).
+ *
+ * `lares spirit seat work=<slug> body=<codex|claude-cli|agent>` mints the mandate, the instance `<pet>#<n>`, the stream, the
+ * starter shrine and a seat card written into the bench (`.lares/seat`) with its wiki mirror; the walk from a working directory
+ * finds the card; `lares spirit handback` against the card revokes it. The door rides a small in-memory stage, as the summons
+ * suite's does; benches stand as temp directories, their git reads seamed, so no test touches a real checkout.
+ */
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+
+const h = vi.hoisted(() => ({
+  store: new Map<string, { fields: Record<string, string>; rev: number }>(),
+  msgs: 0,
+}));
+vi.mock("../src/verb-call.js", async () => {
+  const { entryOf, headsOf, streamRootOf } = await import("@lararium/tw5/stream-entries");
+  const { stringifyList } = await import("@lararium/mesh/field-form");
+  const answer = (verb: string, args: Record<string, unknown>): Record<string, unknown> => {
+    const title = String(args["title"] ?? "");
+    if (verb === "tiddler-get") {
+      const held = h.store.get(title);
+      return { tiddler: held ? { fields: { title, ...held.fields }, hash: `sha256-${title.slice(-6)}-${held.rev}` } : null };
+    }
+    if (verb === "tiddler-put") {
+      if (args["create"] === true && h.store.has(title)) return { decision: "exists" };
+      const held = h.store.get(title) ?? { fields: {}, rev: 0 };
+      if (args["base"] !== undefined && args["base"] !== `sha256-${title.slice(-6)}-${held.rev}`) return { decision: "conflict" };
+      h.store.set(title, { fields: { ...held.fields, ...((args["fields"] ?? {}) as Record<string, string>), ...(typeof args["text"] === "string" ? { text: args["text"] } : {}) }, rev: held.rev + 1 });
+      return { decision: "put" };
+    }
+    if (verb === "msg") {
+      const stream = String(args["stream"]);
+      const graph = [...h.store].map(([t, r]) => entryOf(t, r.fields)).filter((e): e is NonNullable<typeof e> => e !== null);
+      const prev = headsOf(graph.filter((e) => e.stream === stream), graph, stream)[0] ?? null;
+      const entry = `${streamRootOf(stream)}-${String(++h.msgs).padStart(8, "0")}-${String(args["slug"] ?? "msg")}`;
+      const fields: Record<string, string> = { stream, note: String(args["note"]) };
+      if (prev !== null) fields["prev"] = prev;
+      const re = (args["re"] ?? []) as string[];
+      if (re.length > 0) fields["re"] = stringifyList(re);
+      for (const key of ["to", "about"]) if (typeof args[key] === "string") fields[key] = args[key] as string;
+      h.store.set(entry, { fields, rev: 1 });
+      return { title: entry, stream, prev, decision: "put" };
+    }
+    if (verb === "wiki-filter") {
+      const m = /^\[prefix\[([^\]]+)\]/.exec(String(args["filter"]));
+      return { titles: m ? [...h.store.keys()].filter((t) => t.startsWith(m[1]!)) : [] };
+    }
+    return {};
+  };
+  const ran = async (verb: string, args: Record<string, unknown>) => ({ status: "done", requestId: "r", results: { summary: { ok: true, output: answer(verb, args) } } });
+  return { DaemonUnreachable: class extends Error {}, verbFailure: (err: unknown) => ({ code: "error", message: String(err) }), runVerb: ran, runVerbAsFace: ran };
+});
+vi.mock("../src/env.js", async (orig) => ({
+  ...(await orig<typeof import("../src/env.js")>()),
+  vesselDid: async () => "0x" + "ab".repeat(32),
+}));
+
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { cmdSpirit } from "../src/commands/spirit.js";
+import { cardPathOf, cardText, findSeat, readCard, seatMirrorOf, seatStamp, wakeBundle, type SeatCard } from "../src/seat-card.js";
+import { spiritOf } from "@lararium/mesh/spirit-stack";
+import type { ParsedArgs } from "../src/parse-args.js";
+
+const NOW = () => new Date("2026-12-02T12:00:00Z");
+const HAND = () => ({ admit: "hand" }) as never;
+const argv = (positional: string[], options: Record<string, string> = {}): ParsedArgs =>
+  ({ command: "spirit", positional, options, flags: { json: true } } as unknown as ParsedArgs);
+
+let scratch = "";
+const bench = (name: string): string => { const dir = join(scratch, name); mkdirSync(dir, { recursive: true }); return dir; };
+/** The bench seams: every bench reads clean on `main` unless a test names it dirty. */
+const dirty = new Set<string>();
+const seatSeams = (extra: Record<string, unknown> = {}) => ({
+  benchStatus: async (b: string) => (dirty.has(b) ? " M file\n" : ""),
+  benchBranch: async () => "spirit/ferry",
+  benches: async () => [bench("bench1"), bench("bench2")],
+  provision: async () => {},
+  seed: () => "SEED-BYTES",
+  ...extra,
+});
+
+async function run(args: ParsedArgs, seat: Record<string, unknown> = seatSeams()): Promise<{ exit: number; printed: Record<string, unknown> }> {
+  const chunks: string[] = [];
+  const out = vi.spyOn(process.stdout, "write").mockImplementation(((c: unknown) => { chunks.push(String(c)); return true; }) as never);
+  const log = vi.spyOn(console, "log").mockImplementation((...p: unknown[]) => { chunks.push(p.join(" ") + "\n"); });
+  const err = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const exit = await cmdSpirit(args, { now: NOW, hand: HAND, summoned: () => null, seat } as never);
+    return { exit, printed: JSON.parse(chunks.join("").trim().split("\n").at(-1)!) as Record<string, unknown> };
+  } finally { out.mockRestore(); log.mockRestore(); err.mockRestore(); }
+}
+const data = (r: { printed: Record<string, unknown> }) => r.printed["data"] as Record<string, unknown>;
+const error = (r: { printed: Record<string, unknown> }) => r.printed["error"] as { code: string; message: string };
+
+beforeEach(() => { h.store.clear(); h.msgs = 0; dirty.clear(); scratch = mkdtempSync(join(tmpdir(), "seat-")); });
+afterEach(() => { rmSync(scratch, { recursive: true, force: true }); });
+
+describe("the card", () => {
+  const card = (b: string): SeatCard => ({
+    instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/kahua/memory/work/ferry", body: "codex", bench: b, branch: "spirit/ferry",
+    stream: "ferry#1", holder: "ferry#1", mandate: "lar:///ha.ka.ba/kahua/memory/mandate/abc@" + "0".repeat(64), shrine: spiritOf("ferry"), mirror: seatMirrorOf("ferry", "1"), seated: "2026-12-02T12:00:00.000Z",
+  });
+  test("reads back whole off its own bytes", () => {
+    expect(readCard(cardText(card("/b")))).toEqual(card("/b"));
+    expect(readCard("instance: x#1\n")).toBeNull();
+  });
+  test("the walk climbs from a nested directory to the card bound to its bench, and stamps its work, holder and stream", () => {
+    const b = bench("bench1");
+    mkdirSync(join(b, ".lares")); writeFileSync(cardPathOf(b), cardText(card(b)));
+    mkdirSync(join(b, "packages", "x"), { recursive: true });
+    const found = findSeat(join(b, "packages", "x"));
+    expect(found).toMatchObject({ kind: "seat", bench: b });
+    expect(seatStamp(found, b)).toEqual({ work: "ferry", holder: "ferry#1", stream: "ferry#1" });
+  });
+  test("a card bound to another bench seats nobody and says why; no card stamps as nobody and says so", () => {
+    const b = bench("bench1");
+    mkdirSync(join(b, ".lares")); writeFileSync(cardPathOf(b), cardText(card("/elsewhere")));
+    const stray = seatStamp(findSeat(b), b);
+    expect(stray).toMatchObject({ nobody: expect.stringContaining("another bench") });
+    const none = seatStamp(findSeat(bench("bare")), "/x");
+    expect(none).toMatchObject({ nobody: expect.stringContaining("stamps as nobody") });
+  });
+});
+
+describe("one cast seats a lane", () => {
+  test("RED: seat mints the mandate, instance, stream, starter shrine, card and mirror on the first clean bench, naming each skipped one", async () => {
+    dirty.add(join(scratch, "bench1"));
+    const r = await run(argv(["seat"], { work: "ferry", body: "codex" }));
+    expect(r.exit).toBe(0);
+    const d = data(r);
+    const b = join(scratch, "bench2");
+    expect(d["bench"]).toBe(b);
+    expect(d["skipped"]).toEqual([{ bench: join(scratch, "bench1"), why: "tracked changes" }]);
+    const card = readCard(readFileSync(cardPathOf(b), "utf8"))!;
+    expect(card).toMatchObject({ instance: "ferry#1", pet: "ferry", n: "1", body: "codex", bench: b, branch: "spirit/ferry", stream: "ferry#1", holder: "ferry#1", work: "lar:///ha.ka.ba/kahua/memory/work/ferry" });
+    // The mandate stands under its hash and names the instance; the mirror carries the card; the shrine stands as a starter.
+    const [uri] = card.mandate.split("@");
+    expect(h.store.get(uri!)?.fields).toMatchObject({ pet: "ferry", instance: "1", workdir: b, work: card.work });
+    expect(h.store.get(seatMirrorOf("ferry", "1"))?.fields).toMatchObject({ instance: "ferry#1", bench: b, status: "seated" });
+    expect(h.store.get(spiritOf("ferry"))?.fields["text"]).toContain("#/entry");
+    // The stream forked: its first entry names the mandate.
+    expect([...h.store.keys()].some((t) => t.startsWith("lar:///ha.ka.ba/kahua/memory/stream/ferry-1-"))).toBe(true);
+  });
+  test("the next seat of the same work takes the next instance, on the next bench", async () => {
+    await run(argv(["seat"], { work: "ferry", body: "codex" }));
+    const r = await run(argv(["seat"], { work: "ferry", body: "agent" }));
+    expect(r.exit).toBe(0);
+    expect(data(r)["instance"]).toBe("ferry#2");
+    expect(data(r)["bench"]).toBe(join(scratch, "bench2"));
+    expect(data(r)["skipped"]).toEqual([{ bench: join(scratch, "bench1"), why: "holds seat ferry#1" }]);
+  });
+  test("one bench holds one seat: a named bench already seated refuses by name, and mints nothing", async () => {
+    const b = bench("bench1");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }));
+    const before = h.store.size;
+    const r = await run(argv(["seat"], { work: "other", body: "codex", bench: b }));
+    expect(error(r).code).toBe("seat-standing");
+    expect(error(r).message).toContain("ferry#1");
+    expect(h.store.size).toBe(before);
+  });
+  test("a standing shrine stays as it stands; an unknown body or a malformed slug refuses before anything lands", async () => {
+    h.store.set(spiritOf("ferry"), { fields: { pet: "ferry", text: "OWN WORDS" }, rev: 1 });
+    await run(argv(["seat"], { work: "ferry", body: "codex" }));
+    expect(h.store.get(spiritOf("ferry"))?.fields["text"]).toBe("OWN WORDS");
+    const size = h.store.size;
+    expect((await run(argv(["seat"], { work: "ferry", body: "gpt" }))).exit).not.toBe(0);
+    expect((await run(argv(["seat"], { work: "Ferry!", body: "codex" }))).exit).not.toBe(0);
+    expect(h.store.size).toBe(size);
+    expect(existsSync(cardPathOf(join(scratch, "bench2")))).toBe(false);
+  });
+});
+
+describe("wake is one bundle", () => {
+  const card = (body: SeatCard["body"]): SeatCard => ({
+    instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/kahua/memory/work/ferry", body, bench: "/b", branch: "spirit/ferry",
+    stream: "ferry#1", holder: "ferry#1", mandate: "lar:///ha.ka.ba/kahua/memory/mandate/abc@" + "0".repeat(64), shrine: spiritOf("ferry"), mirror: seatMirrorOf("ferry", "1"), seated: "2026-12-02T12:00:00.000Z",
+  });
+  test("RED: the wake text opens on the aim and the seat's own om, and closes on the exit's ah and hand-back", () => {
+    const w = wakeBundle(card("agent"), "SEED");
+    expect(w.text.split("\n")[0]).toMatch(/^<<~ set lares=`aim` from=`lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/mandate\/abc@0{64}` to=`lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/work\/ferry`/);
+    expect(w.text).toContain("lares spirit om ferry mandate=lar:///ha.ka.ba/kahua/memory/mandate/abc@" + "0".repeat(64) + " instance=1");
+    expect(w.text).toContain("lares get title=lar:///ha.ka.ba/kahua/memory/work/ferry form=text");
+    expect(w.text).toContain("lares spirit ah ferry slot='#/entry' add=");
+    expect(w.text).toContain("lares spirit handback file=-");
+  });
+  test("each body carries the seed whole its own way: Codex instructions, claude -p's appended system prompt, the Agent prompt verbatim", () => {
+    const codex = wakeBundle(card("codex"), "SEED");
+    expect(codex.argv).toEqual(["exec", "-c", `instructions=${JSON.stringify("SEED")}`, "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-C", "/b", codex.text]);
+    const claude = wakeBundle(card("claude-cli"), "SEED");
+    expect(claude.argv).toEqual(["--append-system-prompt", "SEED", "-p", claude.text]);
+    const agent = wakeBundle(card("agent"), "SEED");
+    expect(agent.argv).toBeNull();
+    expect(agent.prompt).toBe(`SEED\n\n${agent.text}`);
+    expect(codex.prompt).toBe(codex.text);
+  });
+  test("the seat cast answers the bundle for its body, the seed read whole", async () => {
+    const r = await run(argv(["seat"], { work: "ferry", body: "claude-cli", bench: bench("bench1") }));
+    const wake = data(r)["wake"] as { argv: string[]; text: string };
+    expect(wake.argv.slice(0, 2)).toEqual(["--append-system-prompt", "SEED-BYTES"]);
+    expect(wake.text).toContain("instance=1");
+  });
+});
+
+describe("the exit files the hand-back", () => {
+  /** A shrine standing as a card (its fields its slots), so the hand-back's ah lands on its `instances` field. */
+  const shrine = () => h.store.set(spiritOf("ferry"), { fields: { pet: "ferry", instances: "" }, rev: 1 });
+  test("RED: a hand-back from inside the bench lands the report, speaks ah on the shrine strand-marked as the exit, and revokes the card", async () => {
+    shrine();
+    const b = bench("bench1");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }));
+    const r = await run(argv(["handback"], { text: "Landed the seat card; lesson: the place carries the stamp." }), seatSeams({ cwd: () => join(b, "packages") }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(data(r)).toMatchObject({ instance: "ferry#1", seat: { revoked: true, strand: "exit", hum: "owed" } });
+    expect(existsSync(cardPathOf(b))).toBe(false);
+    expect(h.store.get(seatMirrorOf("ferry", "1"))?.fields).toMatchObject({ status: "revoked", hum: "owed" });
+    const line = h.store.get(spiritOf("ferry"))!.fields["instances"]!;
+    expect(line).toContain("ferry#1");
+    expect(line).toContain("strand/exit");
+    expect(line).toContain("body/codex");
+  });
+  test("a relayed hand-back (the summoner names bench=) marks its strand as the pipe", async () => {
+    shrine();
+    const b = bench("bench1");
+    await run(argv(["seat"], { work: "ferry", body: "agent", bench: b }));
+    const r = await run(argv(["handback"], { text: "the arm's last report", bench: b }), seatSeams({ cwd: () => scratch }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(h.store.get(spiritOf("ferry"))!.fields["instances"]).toContain("strand/pipe");
+    expect(existsSync(cardPathOf(b))).toBe(false);
+  });
+  test("a hand-back naming no one, outside any bench, refuses and says no seat stands", async () => {
+    const r = await run(argv(["handback"], { text: "x" }), seatSeams({ cwd: () => scratch }));
+    expect(r.exit).not.toBe(0);
+    expect(error(r).message).toContain("no seat card");
+  });
+});

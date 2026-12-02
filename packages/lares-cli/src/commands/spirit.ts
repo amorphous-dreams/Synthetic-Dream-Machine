@@ -101,6 +101,7 @@ import { parseTitleList } from "@lararium/mesh/field-form";
 import { stampCarrier } from "@lararium/memetic-frame";
 import { COMPACTION_DISPLAY, COMPACTION_WORD } from "../spirit-words.js";
 import { closeEdge, hostLaunch, landMandate, mandateWake, summonInstance, summonedStream, type Launch, type StreamLanding, type SummonCtx } from "./spirit-summon.js";
+import { revokeSeat, seatLane, seatReturnOf, type SeatReturn, type SeatSeams } from "./spirit-seat.js";
 import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import { DoorUsage, guardDoor, runDoor, tryDoor, wordOf } from "./door-call.js";
@@ -120,7 +121,7 @@ export {
 } from "@lararium/mesh/spirit-shrine";
 
 /** Every verb the spirit door answers. */
-export const SPIRIT_VERBS = ["help", "om", "ah", "hum", "otakiage", COMPACTION_WORD, "residue", "handback", "mandate", "summon"] as const;
+export const SPIRIT_VERBS = ["help", "om", "ah", "hum", "otakiage", COMPACTION_WORD, "residue", "handback", "mandate", "summon", "seat"] as const;
 type Verb = (typeof SPIRIT_VERBS)[number];
 
 const RECIPE = SPIRIT_RECIPE;
@@ -504,8 +505,8 @@ async function echo(args: ParsedArgs, ctx: Ctx, pet: string, hash: string): Prom
 // ── the crossing ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The seams a suite names: the hand reading (the house gate over this command's own branch), the clock, the launch cap and the edge door. */
-export interface SpiritSeams { /** The stream a summons started this session under (`LARES_SUMMONED`); a suite names its own. */ readonly summoned?: () => string | null; readonly hand?: HandRead; readonly now?: () => Date; /** The host launch cap; a suite names a stub, so no test starts a model. */ readonly launch?: Launch; /** The door that closes a summons edge (see `EdgeClose`); the summons door's `closeEdge` where a suite names none. */ readonly edge?: EdgeClose }
-interface Ctx { readonly now: () => Date; readonly hand: HandRead; readonly launch: Launch; readonly edge: EdgeClose; readonly summoned: () => string | null }
+export interface SpiritSeams { /** The stream a summons started this session under (`LARES_SUMMONED`); a suite names its own. */ readonly summoned?: () => string | null; readonly hand?: HandRead; readonly now?: () => Date; /** The host launch cap; a suite names a stub, so no test starts a model. */ readonly launch?: Launch; /** The door that closes a summons edge (see `EdgeClose`); the summons door's `closeEdge` where a suite names none. */ readonly edge?: EdgeClose; /** The host reads a seat cast takes (git, benches, provisioning, the seed); a suite names its own. */ readonly seat?: SeatSeams }
+interface Ctx { readonly now: () => Date; readonly hand: HandRead; readonly launch: Launch; readonly edge: EdgeClose; readonly summoned: () => string | null; readonly seat: SeatSeams }
 /** What the summons door borrows from this one: its door call (the answering face kept), the hand read, the clock, the launch cap. */
 const summonCtx = (args: ParsedArgs, ctx: Ctx): SummonCtx => ({
   door: (label, verb, verbArgs) => door(args, label, verb, verbArgs), face: () => answeredFace, hand: () => handHolds(ctx), now: ctx.now, launch: ctx.launch,
@@ -583,6 +584,20 @@ async function newShrine(args: ParsedArgs, pet: string): Promise<number> {
   }
   emit(args, { ok: true, data: { pet, uri, created: true, ...receipt }, human: () => console.log(`landed the shrine: ${uri}\n  wake it: lares spirit om ${pet}`) });
   return 0;
+}
+
+/**
+ * THE SEAT'S STARTER SHRINE: where no record answers the pet, the slot skeleton lands at the one address (create-only), so the
+ * seat's first `spirit ah` finds a shrine. A record already answering stays as it stands.
+ */
+async function landStarter(args: ParsedArgs, pet: string, words: string): Promise<"put" | "standing"> {
+  if ((await resolveRecord(args, "seat", pet, true)) !== null) return "standing";
+  const uri = spiritOf(pet);
+  const receipt = await door(args, "seat", "tiddler-put", { recipe: RECIPE, title: uri, text: shrineCarrier(pet, words), create: true });
+  const decision = String(receipt["decision"] ?? "");
+  if (decision === "exists" || decision === "noop") return "standing";
+  if (decision !== "put") throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door answered ${decision || "nothing"} for ${uri}; the seat minted no card. Read it: \`lares get title=${shq(uri)}\``, 4);
+  return "put";
 }
 
 // ── om ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1303,7 +1318,14 @@ function recordRef(word: string): { uri: string; hash: string | null } | null {
  * names the record and its lane frees. A hand-back no edge answers lands all the same; only a line that names its mandate
  * (`mandate=`) refuses where no edge answers it, and the record it landed stays.
  */
-async function handback(args: ParsedArgs, ctx: Ctx): Promise<number> {
+async function handback(given: ParsedArgs, ctx: Ctx): Promise<number> {
+  // THE EXIT FILES THE HAND-BACK (seat-by-intent): a line naming no one hands back as the seat its bench carries, found by the
+  // walk from the working directory, or by `bench=` where a summoner relays the body's last report.
+  const back = seatReturnOf(given, ctx.seat);
+  const returner = given.positional[1];
+  if (returner === undefined && "nobody" in back) throw new DoorUsage(`a hand-back names who returns: \`lares spirit handback <pet> file=-\`, or runs inside a seated bench (${back.nobody})`);
+  const seat: SeatReturn | null = "nobody" in back ? null : returner === undefined || returner === back.card.instance ? back : null;
+  const args: ParsedArgs = returner === undefined && seat !== null ? { ...given, positional: [given.positional[0] ?? "handback", seat.card.instance] } : given;
   const who = returnerOf(args);
   const named = wordOf(args.options["record"]);
   const sources = Number(named !== null) + Number(wordOf(args.options["file"]) !== null) + Number(typeof args.options["text"] === "string");
@@ -1332,18 +1354,37 @@ async function handback(args: ParsedArgs, ctx: Ctx): Promise<number> {
   if (closed === null && mandate !== null) {
     throw new SpiritRefusal("summons-unknown", `summons-unknown: no summons edge answers ${who.tag} under the mandate ${mandate}; the hand-back itself stands at ${record}. Once the edge stands, name the record on it: \`${again} mandate=${shq(mandate)}\``, 4);
   }
+  // THE SEAT CLOSES AFTER THE RECORD AND THE EDGE: ah speaks the instance's line on its shrine, strand-marked, then the card leaves.
+  const closedSeat = seat === null ? null : { ...(await seatAh(args, ctx, seat, record)), ...(await revokeSeat({ door: (label, verb, verbArgs) => door(args, label, verb, verbArgs), now: ctx.now }, seat, record, ctx.seat)) };
   emit(args, {
     ok: true,
-    data: { pet: who.pet, instance: who.instance === null ? null : who.tag, record, title: record, hash, landed, cut, edge: closed },
+    data: { pet: who.pet, instance: who.instance === null ? null : who.tag, record, title: record, hash, landed, cut, edge: closed, ...(closedSeat === null ? {} : { seat: closedSeat }) },
     human: () => {
       console.log(`${landed === "put" ? "handed back" : landed === "exists" ? "already handed back" : "hand-back stands"}: ${who.tag} → ${record}${cut ? ` (cut at ${RESIDUE_CAP_CHARS} chars)` : ""}`);
       if (closed === null) console.log("  no summons edge names it; the record stands on its own");
       else console.log(`  edge: ${closed.edge} (offered by ${closed.offerer || "hand"}; ${closed.lane === "none" ? "it holds no lane" : closed.lane === "freed" ? "its lane stands free" : `its lane still holds; run the line again: ${closed.cure ?? again}`})`);
+      if (closedSeat !== null) console.log(`  seat: ${seat!.card.instance} revoked (${seat!.bench}); ah ${closedSeat.ah} on #/instances as the ${closedSeat.strand}; hum at landing: ${closedSeat.hum}`);
       const join = closed?.join;
       if (join !== undefined) console.log(join.title === null ? `  no msg joined the summoner's stream: ${join.why ?? "nothing landed"}` : `  msg: ${join.title} on ${join.stream} (${join.decision === "standing" ? "stands" : `re ${join.re.join(", ")}`})`);
     },
   });
   return 0;
+}
+
+/**
+ * THE SEAT'S AH AT THE EXIT: one line on the shrine's `#/instances`, the one mind speaking at this aperture. Each line keeps its
+ * strand (which instance, which body, exit or pipe) and the report's first words. A shrine that answers no write leaves the
+ * hand-back standing and says why; the card still revokes.
+ */
+async function seatAh(args: ParsedArgs, ctx: Ctx, seat: SeatReturn, record: string): Promise<{ ah: string }> {
+  const said = ((await recordOf(args, "handback", record)).fields["text"] ?? "").split("\n").map((l) => l.trim()).find((l) => l !== "") ?? "";
+  const words = redactedText(said).slice(0, 160);
+  const relay = seat.strand === "pipe" ? ` relayed-by/${ctx.summoned() ?? "the-summoner"}` : "";
+  const line = `* ${seat.card.instance} · body/${seat.card.body} · strand/${seat.strand}${relay} · ${ctx.now().toISOString().slice(0, 10)}: ${words === "" ? "" : `${words} · `}${record}`;
+  const rec = await resolveRecord(args, "handback", seat.card.pet, true);
+  if (rec === null) return { ah: `skipped (no shrine answers ${seat.card.pet})` };
+  try { return { ah: String((await mergeSlot(args, rec, "#/instances", { add: line }))["decision"] ?? "put") }; }
+  catch (e) { if (e instanceof SpiritRefusal) return { ah: `refused (${e.code})` }; throw e; }
 }
 
 // ── otakiage ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1412,6 +1453,7 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
     launch: seams.launch ?? hostLaunch,
     edge: seams.edge ?? ((ask) => closeEdge(summonCtx(args, ctx), ask)),
     summoned: seams.summoned ?? (() => summonedStream(process.env)),
+    seat: seams.seat ?? {},
   };
   answeredFace = null;
   return guardDoor(args, `spirit ${verb}`, async () => {
@@ -1427,6 +1469,7 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
         case "otakiage":      return await otakiage(args, ctx);
         case "mandate":       return await landMandate(args, summonCtx(args, ctx));
         case "summon":        return await summonInstance(args, summonCtx(args, ctx));
+        case "seat":          return await seatLane(args, { ...summonCtx(args, ctx), landShrine: (pet, words) => landStarter(args, pet, words) }, ctx.seat);
         default:              return refuseUsage(args, "spirit", helpLines("spirit"), `unknown verb "${tableCovers(v)}"`);
       }
     } catch (e) {

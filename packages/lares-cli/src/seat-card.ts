@@ -1,0 +1,144 @@
+/**
+ * seat-card — THE BENCH CARRIES THE SEAT (lar:///ha.ka.ba/kahua/memory/work/seat-by-intent#/the-bench-carries-the-seat).
+ *
+ * A Lar binds to a place: every body (a Codex seat, a `claude -p` lane, an Agent-tool arm) works inside a bench, so the bench
+ * holds the seat's card at `<bench>/.lares/seat`, and the wiki holds its mirror at `seat/<pet>/<n>` on the memory stage.
+ * `lares spirit seat` writes the card; every `lares` call walks up from its working directory to the card and stamps the
+ * seat's `work=`, floor `holder=` and msg `stream=`; `lares spirit handback` revokes it.
+ *
+ * The card binds to its bench path: a card whose `bench` names another directory than the one holding its `.lares` (a copied
+ * tree, a moved worktree) seats nobody, and the walk says why. One bench holds one seat at a time.
+ *
+ * The card reads as `name: value` lines, the `.tid` header grammar, so a hand reads it with `cat` and a diff reads it line by
+ * line. Pure over the reader a caller hands it, apart from `liveSeatFs`.
+ */
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+
+/** Where a bench keeps its card, relative to the bench. */
+export const SEAT_DIR = ".lares";
+export const SEAT_FILE = "seat";
+/** The bodies a seat can wake in. */
+export const SEAT_BODIES = ["codex", "claude-cli", "agent"] as const;
+export type SeatBody = (typeof SEAT_BODIES)[number];
+/** Where the wiki mirrors each card: the memory stage's seat class. */
+export const SEAT_STAGE = "lar:///ha.ka.ba/kahua/memory/seat/";
+/** Where a seat's work doc stands, by its slug. */
+export const WORK_STAGE = "lar:///ha.ka.ba/kahua/memory/work/";
+
+export interface SeatCard {
+  /** `<pet>#<n>`: the instance, its stream and its floor holder all read this tag. */
+  readonly instance: string;
+  readonly pet: string;
+  readonly n: string;
+  /** The work doc the seat carries, as a `lar:` address. */
+  readonly work: string;
+  readonly body: SeatBody;
+  /** The absolute bench path this card binds to. */
+  readonly bench: string;
+  readonly branch: string;
+  readonly stream: string;
+  readonly holder: string;
+  /** The mandate the cast minted, `<uri>@<hash>`. */
+  readonly mandate: string;
+  readonly shrine: string;
+  readonly mirror: string;
+  readonly seated: string;
+}
+
+const CARD_KEYS: readonly (keyof SeatCard)[] = ["instance", "pet", "n", "work", "body", "bench", "branch", "stream", "holder", "mandate", "shrine", "mirror", "seated"];
+
+export const seatMirrorOf = (pet: string, n: string): string => `${SEAT_STAGE}${pet}/${n}`;
+export const workOf = (slug: string): string => `${WORK_STAGE}${slug}`;
+export const cardPathOf = (bench: string): string => join(bench, SEAT_DIR, SEAT_FILE);
+
+/** The card's bytes: one `name: value` line per key, in one fixed order. */
+export function cardText(card: SeatCard): string {
+  return `${CARD_KEYS.map((key) => `${key}: ${String(card[key]).replace(/\s*\n\s*/g, " ")}`).join("\n")}\n`;
+}
+
+/** A card read back off its bytes; null where a key goes missing or the body names none the house wakes. */
+export function readCard(text: string): SeatCard | null {
+  const fields: Record<string, string> = {};
+  for (const line of text.split("\n")) {
+    const m = /^([a-z]+):\s?(.*)$/.exec(line);
+    if (m) fields[m[1]!] = m[2]!.trim();
+  }
+  for (const key of CARD_KEYS) if (!fields[key]) return null;
+  if (!(SEAT_BODIES as readonly string[]).includes(fields["body"]!)) return null;
+  return fields as unknown as SeatCard;
+}
+
+/** The host reads a walk needs: a file's text, or null where none stands. */
+export interface SeatFs { readonly read: (path: string) => string | null }
+export const liveSeatFs: SeatFs = { read: (path) => { try { return readFileSync(path, "utf8"); } catch { return null; } } };
+
+/** What a walk finds: the seat (its card and its bench), or a card that seats nobody and why. */
+export type SeatFound =
+  | { readonly kind: "seat"; readonly card: SeatCard; readonly bench: string }
+  | { readonly kind: "stray"; readonly at: string; readonly why: string };
+
+/**
+ * Walk up from `cwd` to the nearest card. The first `.lares/seat` met decides: a card bound to its own bench seats; a card
+ * that reads malformed or names another bench seats nobody, and says why. Null where no card stands above `cwd`.
+ */
+export function findSeat(cwd: string, fs: SeatFs = liveSeatFs): SeatFound | null {
+  let dir = resolve(cwd);
+  for (;;) {
+    const at = cardPathOf(dir);
+    const text = fs.read(at);
+    if (text !== null) {
+      const card = readCard(text);
+      if (card === null) return { kind: "stray", at, why: `the card at ${at} reads malformed` };
+      if (resolve(card.bench) !== dir) return { kind: "stray", at, why: `the card at ${at} binds to ${card.bench}, another bench than the one holding it` };
+      return { kind: "seat", card, bench: dir };
+    }
+    const up = dirname(dir);
+    if (up === dir) return null;
+    dir = up;
+  }
+}
+
+/** What a call stamps: the seat's work slug, floor holder and msg stream, or nobody (null) and the line that says so. */
+export type SeatStamp = { readonly work: string; readonly holder: string; readonly stream: string } | { readonly nobody: string };
+
+export function seatStamp(found: SeatFound | null, cwd: string): SeatStamp {
+  if (found === null) return { nobody: `no seat card stands above ${cwd}, so this call stamps as nobody (a bench seats by \`lares spirit seat work=<slug> body=<body>\`)` };
+  if (found.kind === "stray") return { nobody: `${found.why}, so this call stamps as nobody` };
+  return { work: found.card.pet, holder: found.card.holder, stream: found.card.stream };
+}
+
+/** Write the card into its bench; a card already standing there refuses by the instance it seats. */
+export function writeCard(card: SeatCard): void {
+  const at = cardPathOf(card.bench);
+  if (existsSync(at)) throw new Error(`seat-standing: ${at} already holds a seat`);
+  mkdirSync(dirname(at), { recursive: true });
+  writeFileSync(at, cardText(card), { flag: "wx" });
+}
+
+/** Revoke the card: the file leaves its bench (the wiki mirror keeps the record). */
+export function revokeCard(bench: string): void {
+  rmSync(cardPathOf(bench), { force: true });
+}
+
+/**
+ * WAKE IS ONE BUNDLE (seed-at-spawn's shape): the seed whole, the aim line, the seat's own om, the work doc, the environment, and
+ * the exit's ah and hand-back. `text` holds the wake lines; `prompt` the words a body takes as its prompt; `argv` the launch
+ * arguments after the binary (Codex: the seed as its instructions; `claude -p`: the seed as an appended system prompt), null for
+ * an in-process Agent arm, whose prompt carries the seed verbatim ahead of the lines.
+ */
+export interface WakeBundle { readonly body: SeatBody; readonly text: string; readonly prompt: string; readonly argv: readonly string[] | null }
+
+export function wakeBundle(card: SeatCard, seed: string): WakeBundle {
+  const text = [
+    `<<~ set lares=\`aim\` from=\`${card.mandate}\` to=\`${card.work}\` ooda-ha=\`5/declare-glyphs\` drift-ward=\`the work doc names the task and the bench carries the seat\`>>`,
+    `lares spirit om ${card.pet} mandate=${card.mandate} instance=${card.n}`,
+    `lares get title=${card.work} form=text`,
+    "lares get=lar:///ha.ka.ba/kahua/memory/state/operator-environment",
+    `seat: ${card.instance} (${card.body}) on ${card.bench}; every lares call inside the bench stamps as ${card.instance} (work, floor holder, msg stream)`,
+    `leave the bench: lares spirit ah ${card.pet} slot='#/entry' add='<one lesson, as ${card.instance}>', then hand back from inside it: lares spirit handback file=-`,
+  ].join("\n");
+  if (card.body === "codex") return { body: card.body, text, prompt: text, argv: ["exec", "-c", `instructions=${JSON.stringify(seed)}`, "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-C", card.bench, text] };
+  if (card.body === "claude-cli") return { body: card.body, text, prompt: text, argv: ["--append-system-prompt", seed, "-p", text] };
+  return { body: card.body, text, prompt: `${seed}\n\n${text}`, argv: null };
+}

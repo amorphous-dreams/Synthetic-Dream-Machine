@@ -126,7 +126,7 @@ async function carrierAt(ctx: Pick<SummonCtx, "door">, label: string, uri: strin
  * A mandate read through the door and verified against the hash the ref names. A record carrying `mandate-seed` stands as a
  * carrier family: its hash reads the recomposed carrier, the truth the family itself holds.
  */
-async function mandateAt(ctx: Pick<SummonCtx, "door">, label: string, uri: string, named: string | null): Promise<SpiritMandate> {
+export async function mandateAt(ctx: Pick<SummonCtx, "door">, label: string, uri: string, named: string | null): Promise<SpiritMandate> {
   const { fields } = fieldsAndHashOf(await ctx.door(label, "tiddler-get", { recipe: RECIPE, title: uri }));
   return mandateRead(uri, fields, named, fields[MANDATE_SEED] === undefined ? null : await carrierAt(ctx, label, uri));
 }
@@ -242,7 +242,7 @@ const writeRefused = (uri: string, decision: string, lens = ""): SpiritRefusal =
   new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door answered ${decision || "nothing"} for ${uri}; read it: \`lares get title=${shq(uri)}${lens}\``, 4);
 
 /** WORDS LAND AS ONE RECORD, keyed by its own hash: the same mandate landed twice finds itself standing and writes nothing. */
-async function writeMandate(ctx: SummonCtx, covered: Readonly<Partial<Record<MandateField, string>>>, text: string): Promise<{ uri: string; hash: string; stands: boolean }> {
+export async function writeMandate(ctx: SummonCtx, covered: Readonly<Partial<Record<MandateField, string>>>, text: string): Promise<{ uri: string; hash: string; stands: boolean }> {
   const w = mandateWrite(covered, text);
   const refused = launchHolds(mandateRead(w.uri, { ...w.fields, text: w.text }, w.hash));
   if (refused !== null) throw refused;
@@ -365,7 +365,7 @@ async function landMsg(ctx: Pick<SummonCtx, "soft">, msgArgs: Record<string, unk
 }
 
 /** The instance's stream's first entry: `re` the summoner's head, `about` the mandate at its hash. Lands once per edge. */
-async function forkStream(ctx: SummonCtx, mandate: SpiritMandate, summoner: string | null, forked: string | null): Promise<StreamLanding> {
+export async function forkStream(ctx: SummonCtx, mandate: SpiritMandate, summoner: string | null, forked: string | null): Promise<StreamLanding> {
   const stream = mandate.tag;
   if (readStream(stream) === null) {
     return { stream: null, title: null, decision: "skipped", re: [], why: `${stream} reads no stream name (<pet>#<n>, the instance lowercase letters and digits), so no stream forks` };
