@@ -248,7 +248,7 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
   return async () => {
     const lastGood = readPrefs(door, "").lastGood;
     const raised = kukulu();
-    const tail = (r) => (r.stderr || r.stdout).trim().split("\n").at(-1) ?? "";
+    const tail = (r) => (r.stderr || r.stdout).trim().split("\n").find((line) => line.trim()) ?? "";
     if (raised.status !== 0) throw new Error(`the kūkulu exits ${raised.status}: ${tail(raised)}`);
     const rev = sh("git", ["rev-parse", `origin/${branch}`], { cwd: root }).stdout.trim();
     const read = await nap({ sh, env: hostEnv(), root, revision: rev });
@@ -283,6 +283,29 @@ export function controlOf(e) {
   return m ? { word: m[1], branch: e.about || m[2] || "" } : null;
 }
 
+/** Follow a landed develop without disturbing a dirty or diverged checkout. */
+export function followLanding({ root, sh = realSh }) {
+  const git = (args) => sh("git", args, { cwd: root });
+  const branch = git(["symbolic-ref", "--quiet", "--short", "HEAD"]);
+  if (branch.status !== 0 || branch.stdout.trim() !== "develop") return { reload: false, why: "checkout does not hold develop; fast-forward held" };
+  const status = git(["status", "--porcelain", "--untracked-files=normal"]);
+  if (status.status !== 0) return { reload: false, why: `checkout status refused: ${status.stderr.trim()}` };
+  if (status.stdout.trim()) return { reload: false, why: "checkout dirty; develop fast-forward held" };
+  const old = git(["rev-parse", "HEAD"]);
+  if (old.status !== 0) return { reload: false, why: `checkout revision refused: ${old.stderr.trim()}` };
+  const merge = git(["merge", "--ff-only", "origin/develop"]);
+  if (merge.status !== 0) return { reload: false, why: `develop fast-forward refused: ${(merge.stderr || merge.stdout).trim()}` };
+  const diff = git(["diff", "--name-only", old.stdout.trim(), "HEAD"]);
+  if (diff.status !== 0) return { reload: true, why: `changed paths unreadable; reload conservatively: ${diff.stderr.trim()}` };
+  return { reload: diff.stdout.split("\n").some((p) => p.startsWith("tools/") || p.startsWith("packages/lararium-mesh/")), why: "" };
+}
+
+/** Keep a searchable lead in note and the complete line on its entry. */
+function streamLine(door, params, line) {
+  const entry = door.msg({ ...params, note: clip(line.replace(/\s*\n\s*/g, " "), 72) });
+  door.put({ title: entry.title, text: line });
+}
+
 /** The doors one repository's nalu runs on: vota through the bench hand, verdicts as entries through the msg door. */
 export function doorsFor({ door, as, root, answer = benchAnswer, raise, say = console.log }) {
   return {
@@ -290,9 +313,7 @@ export function doorsFor({ door, as, root, answer = benchAnswer, raise, say = co
     verdict: (v) => {
       const h = v.head;
       const line = `${v.kind} ${h ? h.branch : v.branch}: ${v.note}`;
-      // Crest and raise notes carry their reasons up to the door's 300-character cap.
-      const note = v.kind.startsWith("crest-") || v.kind === "raise" || v.kind === "raise-failed" || v.kind === "red" ? clip(line, 300) : clip(line);
-      door.msg({ stream: as, note, ...(h ? { to: h.owner, re: h.entries.join(" "), about: `${h.branch}@${h.sha}` } : {}) });
+      streamLine(door, { stream: as, ...(h ? { to: h.owner, re: h.entries.join(" "), about: `${h.branch}@${h.sha}` } : {}) }, line);
       if (v.kind === "crest-red") {
         const alone = /(?:^| · )red alone: (.*)/.exec(v.note)?.[1];
         const steps = /gate refused \(([^)]*)\)/.exec(v.note)?.[1]?.split(", ").filter(Boolean) ?? [];
@@ -344,7 +365,7 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
             if (err instanceof DoorRefusal) throw err;
             line = `refused: ${err instanceof Error ? err.message : String(err)}`;
           }
-          door.msg({ stream: as, to: e.stream, re: e.title, note: clip(`${c.word}: ${line}`) });
+          streamLine(door, { stream: as, to: e.stream, re: e.title }, `${c.word}: ${line}`);
           say(`${address} ${c.word}: ${line}`);
         }
         await n.control(hold ? "hold" : "resume");
@@ -386,10 +407,24 @@ if (process.argv[1] === SELF) {
     else {
       const { GitNalu } = await import(pathToFileURL(join(root, "packages/lararium-mesh/dist/git-nalu.js")).href);
       const door = larCli({ recipe: opts.recipe });
-      const answer = (votum, { cwd }) => interruptibleAnswer(votum, { cwd, signal: controller.signal });
+      let reload = false;
+      const answer = async (votum, { cwd }) => {
+        const result = await interruptibleAnswer(votum, { cwd, signal: controller.signal });
+        if (votum.tier === "small" && (result.green || (result.sha && result.red?.length < votum.heads.length))) {
+          const followed = followLanding({ root });
+          if (followed.why) streamLine(door, { stream: opts.as }, `develop follow: ${followed.why}`);
+          reload ||= followed.reload;
+        }
+        return result;
+      };
       const loop = makeLoop({ door, as: opts.as, root, GitNalu, answer });
       while (!controller.signal.aborted) {
         await loop.tick(fallback);
+        if (reload && !controller.signal.aborted) {
+          await release();
+          release = null;
+          process.execve(process.execPath, [process.execPath, ...process.execArgv, ...process.argv.slice(1)], process.env);
+        }
         if (opts.once || controller.signal.aborted) break;
         const prefs = readPrefs(door, fallback);
         await new Promise((resolve) => {
