@@ -68,6 +68,10 @@
       "import": "./dist/flowstate-dials.js",
       "types": "./dist/flowstate-dials.d.ts"
     },
+    "./seat-wake": {
+      "import": "./dist/seat-wake.js",
+      "types": "./dist/seat-wake.d.ts"
+    },
     "./flowstate-gauges": {
       "import": "./dist/flowstate-gauges.js",
       "types": "./dist/flowstate-gauges.d.ts"

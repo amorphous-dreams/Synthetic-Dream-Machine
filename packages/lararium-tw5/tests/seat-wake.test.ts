@@ -20,3 +20,23 @@ describe("seat wake render", () => {
     expect(renderSeatWake({ getTiddlerText: title => title === SEAT_WARDS ? "ward" : undefined }, seat)).toContain("ward");
   });
 });
+
+import { appendCurrent, currentLine, launchOfCurrent, qualifyCurrent, wakeLineOf } from "../src/seat-wake.js";
+describe("the summons laws", () => {
+  test("a current qualifies by family, and each current names its cap and model", () => {
+    expect(qualifyCurrent("sonnet")).toBe("claude/sonnet");
+    expect(qualifyCurrent("gpt-6.1-terra")).toBe("codex/gpt-6.1-terra");
+    expect(qualifyCurrent("codex/gpt-6.1-luna")).toBe("codex/gpt-6.1-luna");
+    expect(qualifyCurrent("auto")).toBe("auto");
+    expect(qualifyCurrent("-x")).toBeNull();
+    expect(launchOfCurrent("claude/sonnet", "codex-cli")).toEqual({ cap: "claude-cli", model: "sonnet" });
+    expect(launchOfCurrent("auto", "codex-cli")).toEqual({ cap: "codex-cli", model: null });
+  });
+  test("the wake line and the mirror's currents record read as the launch cap and the record expect", () => {
+    const line = wakeLineOf({ pet: "ferry", n: "1", mandate: `lar:///m/x@${"0".repeat(64)}`, work: "lar:///w/ferry" });
+    expect(line).toMatch(/^wake as ferry#1: lares spirit om ferry mandate=lar:\/\/\/m\/x@0{64} work=lar:\/\/\/w\/ferry$/);
+    const a = currentLine("T1", "writer", "claude/sonnet", { ok: true, pid: 7 });
+    const b = currentLine("T2", "reader", "codex/gpt-6.1-luna", { ok: false, code: "launch-cap-failed" });
+    expect(appendCurrent(appendCurrent("", a), b)).toBe("T1 writer claude/sonnet started pid=7\nT2 reader codex/gpt-6.1-luna refused launch-cap-failed");
+  });
+});
