@@ -55,7 +55,7 @@ GUARDS ingest-gate path packages/lares-cli/tests/ingest-settles-every-row.test.t
 SEAM disk-shore
 MOVES disk-shore n shore-verb*
 MOVES disk-shore m shore-log* sensory-shore* parallel-drafts*
-MOVES disk-shore c shore-core* shore-retirement* commands/shore*
+MOVES disk-shore c shore-core* shore-retirement* shore-saga* commands/shore*
 MOVES disk-shore t shore-log-island* draft-book* wiki-draft-handlers*
 GUARDS disk-shore e2e watcher-cut-c ingest-quiescence herm-reshares-public-blob.e2e
 GUARDS disk-shore path packages/lararium-tw5/tests/wiki-shore*.test.ts

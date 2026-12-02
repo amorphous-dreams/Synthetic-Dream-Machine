@@ -6082,7 +6082,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.disk.logs"
     },
     "lar:///carriage.disk.reads": {
-      "bcc": "ni:///sha-256;TVJcDG1cYDPP6BxDMEn_P26q7nnUDqKLZjrD2ERj62E",
+      "bcc": "ni:///sha-256;0Dcj6-X-kKKCbTxQGM-s5W2zFdurrDh1mIva3Qd0k-Q",
       "calls": {
         "cli": [
           "lares shore list",
@@ -6132,6 +6132,7 @@
             "  what stands for a hand at the disk shore",
             "  The vessel looks at the disk first, so the list stands true to the bytes at that instant, then names every row the shore holds: each PENDING REMOVAL (a file vanished where a base stands; nothing writes back and nothing tombstones). A file a hand moved never waits here: the projector hands it to the island's capture door, which lands its words or stands them as parallel drafts. Both islands read as one shore, every page of each, each row naming its island (`wiki`, the active wiki's mirrors; `daemon`, the daemon wiki's and the crossroads). A bare `lares shore` lists.",
             "  `face=N` names a LIT SIBLING's shore by handle index: its own projector answers in the daemon island with no wear, and a face that stands no projection refuses `face-unprojected`. `bag=` narrows to one bag. The list refuses to state a shore nobody measured: rows with no count, a page with no mark, a cursor that stands still, or rows short of the counts refuse `shore-list-unpaged`, and a mark that moves mid-read refuses `shore-list-moved`. Where a commit took a pending removal's file from its checkout, the row names that commit beside it (short sha, subject, PR, and the ashes git keeps) as `retiredBy`.",
+            "  Start with `lares shore settle`: one whole preview, counts per bag and one yes. `lares shore list` names each deferred reason and current count; `settle=unobserved` beside yes records testimony for unwatched deletions. Restore and remove remain explicit steps.",
             "  A seat reads the shore through `shore`; the answers that settle a row stay a person's hand at a terminal, so a seat names the command for the operator."
           ],
           "#/loop": [],
@@ -6169,6 +6170,7 @@
             "  what stands for a hand at the disk shore",
             "  The vessel looks at the disk first, so the list stands true to the bytes at that instant, then names every row the shore holds: each PENDING REMOVAL (a file vanished where a base stands; nothing writes back and nothing tombstones). A file a hand moved never waits here: the projector hands it to the island's capture door, which lands its words or stands them as parallel drafts. Both islands read as one shore, every page of each, each row naming its island (`wiki`, the active wiki's mirrors; `daemon`, the daemon wiki's and the crossroads). A bare `lares shore` lists.",
             "  `face=N` names a LIT SIBLING's shore by handle index: its own projector answers in the daemon island with no wear, and a face that stands no projection refuses `face-unprojected`. `bag=` narrows to one bag. The list refuses to state a shore nobody measured: rows with no count, a page with no mark, a cursor that stands still, or rows short of the counts refuse `shore-list-unpaged`, and a mark that moves mid-read refuses `shore-list-moved`. Where a commit took a pending removal's file from its checkout, the row names that commit beside it (short sha, subject, PR, and the ashes git keeps) as `retiredBy`.",
+            "  Start with `lares shore settle`: one whole preview, counts per bag and one yes. `lares shore list` names each deferred reason and current count; `settle=unobserved` beside yes records testimony for unwatched deletions. Restore and remove remain explicit steps.",
             "  A seat reads the shore through `shore`; the answers that settle a row stay a person's hand at a terminal, so a seat names the command for the operator.",
             "",
             "Examples:",
@@ -6221,6 +6223,7 @@
             "  what stands for a hand at the disk shore",
             "  The vessel looks at the disk first, so the list stands true to the bytes at that instant, then names every row the shore holds: each PENDING REMOVAL (a file vanished where a base stands; nothing writes back and nothing tombstones). A file a hand moved never waits here: the projector hands it to the island's capture door, which lands its words or stands them as parallel drafts. Both islands read as one shore, every page of each, each row naming its island (`wiki`, the active wiki's mirrors; `daemon`, the daemon wiki's and the crossroads). A bare `lares shore` lists.",
             "  `face=N` names a LIT SIBLING's shore by handle index: its own projector answers in the daemon island with no wear, and a face that stands no projection refuses `face-unprojected`. `bag=` narrows to one bag. The list refuses to state a shore nobody measured: rows with no count, a page with no mark, a cursor that stands still, or rows short of the counts refuse `shore-list-unpaged`, and a mark that moves mid-read refuses `shore-list-moved`. Where a commit took a pending removal's file from its checkout, the row names that commit beside it (short sha, subject, PR, and the ashes git keeps) as `retiredBy`.",
+            "  Start with `lares shore settle`: one whole preview, counts per bag and one yes. `lares shore list` names each deferred reason and current count; `settle=unobserved` beside yes records testimony for unwatched deletions. Restore and remove remain explicit steps.",
             "  A seat reads the shore through `shore`; the answers that settle a row stay a person's hand at a terminal, so a seat names the command for the operator."
           ],
           "#/loop": [],
@@ -6258,6 +6261,7 @@
             "  what stands for a hand at the disk shore",
             "  The vessel looks at the disk first, so the list stands true to the bytes at that instant, then names every row the shore holds: each PENDING REMOVAL (a file vanished where a base stands; nothing writes back and nothing tombstones). A file a hand moved never waits here: the projector hands it to the island's capture door, which lands its words or stands them as parallel drafts. Both islands read as one shore, every page of each, each row naming its island (`wiki`, the active wiki's mirrors; `daemon`, the daemon wiki's and the crossroads). A bare `lares shore` lists.",
             "  `face=N` names a LIT SIBLING's shore by handle index: its own projector answers in the daemon island with no wear, and a face that stands no projection refuses `face-unprojected`. `bag=` narrows to one bag. The list refuses to state a shore nobody measured: rows with no count, a page with no mark, a cursor that stands still, or rows short of the counts refuse `shore-list-unpaged`, and a mark that moves mid-read refuses `shore-list-moved`. Where a commit took a pending removal's file from its checkout, the row names that commit beside it (short sha, subject, PR, and the ashes git keeps) as `retiredBy`.",
+            "  Start with `lares shore settle`: one whole preview, counts per bag and one yes. `lares shore list` names each deferred reason and current count; `settle=unobserved` beside yes records testimony for unwatched deletions. Restore and remove remain explicit steps.",
             "  A seat reads the shore through `shore`; the answers that settle a row stay a person's hand at a terminal, so a seat names the command for the operator.",
             "",
             "Examples:",
@@ -6304,6 +6308,7 @@
             "Read the disk shore: each pending removal",
             "The vessel looks at the disk first, so the list stands true to the bytes at that instant, then names every row the shore holds: each PENDING REMOVAL (a file vanished where a base stands; nothing writes back and nothing tombstones). A file a hand moved never waits here: the projector hands it to the island's capture door, which lands its words or stands them as parallel drafts. Both islands read as one shore, every page of each, each row naming its island (`wiki`, the active wiki's mirrors; `daemon`, the daemon wiki's and the crossroads). A bare `lares shore` lists.",
             "`face=N` names a LIT SIBLING's shore by handle index: its own projector answers in the daemon island with no wear, and a face that stands no projection refuses `face-unprojected`. `bag=` narrows to one bag. The list refuses to state a shore nobody measured: rows with no count, a page with no mark, a cursor that stands still, or rows short of the counts refuse `shore-list-unpaged`, and a mark that moves mid-read refuses `shore-list-moved`. Where a commit took a pending removal's file from its checkout, the row names that commit beside it (short sha, subject, PR, and the ashes git keeps) as `retiredBy`.",
+            "Start with `lares shore settle`: one whole preview, counts per bag and one yes. `lares shore list` names each deferred reason and current count; `settle=unobserved` beside yes records testimony for unwatched deletions. Restore and remove remain explicit steps.",
             "A seat reads the shore through `shore`; the answers that settle a row stay a person's hand at a terminal, so a seat names the command for the operator.",
             "Gate (the carrier's testimony; the door checks): read: a read: the vessel looks at the disk and names what stands; it writes nothing.",
             "Refuses: face-malformed · face-unprojected · shore-list-unpaged · shore-list-moved.",
@@ -6326,6 +6331,7 @@
             "  what stands for a hand at the disk shore",
             "  The vessel looks at the disk first, so the list stands true to the bytes at that instant, then names every row the shore holds: each PENDING REMOVAL (a file vanished where a base stands; nothing writes back and nothing tombstones). A file a hand moved never waits here: the projector hands it to the island's capture door, which lands its words or stands them as parallel drafts. Both islands read as one shore, every page of each, each row naming its island (`wiki`, the active wiki's mirrors; `daemon`, the daemon wiki's and the crossroads). A bare `lares shore` lists.",
             "  `face=N` names a LIT SIBLING's shore by handle index: its own projector answers in the daemon island with no wear, and a face that stands no projection refuses `face-unprojected`. `bag=` narrows to one bag. The list refuses to state a shore nobody measured: rows with no count, a page with no mark, a cursor that stands still, or rows short of the counts refuse `shore-list-unpaged`, and a mark that moves mid-read refuses `shore-list-moved`. Where a commit took a pending removal's file from its checkout, the row names that commit beside it (short sha, subject, PR, and the ashes git keeps) as `retiredBy`.",
+            "  Start with `lares shore settle`: one whole preview, counts per bag and one yes. `lares shore list` names each deferred reason and current count; `settle=unobserved` beside yes records testimony for unwatched deletions. Restore and remove remain explicit steps.",
             "  A seat reads the shore through `shore`; the answers that settle a row stay a person's hand at a terminal, so a seat names the command for the operator."
           ],
           "#/loop": [],
@@ -6363,6 +6369,7 @@
             "  what stands for a hand at the disk shore",
             "  The vessel looks at the disk first, so the list stands true to the bytes at that instant, then names every row the shore holds: each PENDING REMOVAL (a file vanished where a base stands; nothing writes back and nothing tombstones). A file a hand moved never waits here: the projector hands it to the island's capture door, which lands its words or stands them as parallel drafts. Both islands read as one shore, every page of each, each row naming its island (`wiki`, the active wiki's mirrors; `daemon`, the daemon wiki's and the crossroads). A bare `lares shore` lists.",
             "  `face=N` names a LIT SIBLING's shore by handle index: its own projector answers in the daemon island with no wear, and a face that stands no projection refuses `face-unprojected`. `bag=` narrows to one bag. The list refuses to state a shore nobody measured: rows with no count, a page with no mark, a cursor that stands still, or rows short of the counts refuse `shore-list-unpaged`, and a mark that moves mid-read refuses `shore-list-moved`. Where a commit took a pending removal's file from its checkout, the row names that commit beside it (short sha, subject, PR, and the ashes git keeps) as `retiredBy`.",
+            "  Start with `lares shore settle`: one whole preview, counts per bag and one yes. `lares shore list` names each deferred reason and current count; `settle=unobserved` beside yes records testimony for unwatched deletions. Restore and remove remain explicit steps.",
             "  A seat reads the shore through `shore`; the answers that settle a row stay a person's hand at a terminal, so a seat names the command for the operator.",
             "",
             "Examples:",
@@ -7069,26 +7076,37 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.disk.restores"
     },
     "lar:///carriage.disk.settles": {
-      "bcc": "ni:///sha-256;ygX-Dp-66i2IXmwFWrmzMmqIJD6kAlOdFLrJgJpHieI",
+      "bcc": "ni:///sha-256;B5QoB3QPudqeOx10-rKgrBucQfB-Kp48_M1Xg6okh8E",
       "calls": {
         "cli": [
+          "lares shore settle",
+          "lares shore settle settle=unobserved yes=true",
           "lares shore settle bag=lares pending=true",
-          "lares shore settle bag=<bag> pending=true"
+          "lares shore settle yes=true",
+          "lares shore settle"
         ]
       },
       "kinds": {
         "cli": {
           "bag": "bag-uri-or-slug",
-          "pending": "switch"
+          "face": "handle-index",
+          "pending": "switch",
+          "settle": "unobserved",
+          "yes": "switch"
         }
       },
       "params": {
-        "bag": "the bag whose pending settle record to resume",
-        "pending": "name the resume; settle takes no other posture"
+        "bag": "narrow the cast; required for the old pending=true resume",
+        "face": "a lit sibling shore; omitted reads the worn face",
+        "pending": "select the old stalled-resume path: bag required, no face or confirmation",
+        "settle": "record the keeper testimony for an unwatched deletion beside yes",
+        "yes": "approve the preview off a terminal or with JSON"
       },
       "renders": {
         "cli": {
           "#/answers": [
+            "  standing (exit 0)  no approved removals; deferred rows keep their reasons",
+            "  applied (exit 0)  the journal names applied families and rows still pending",
             "  settled (exit 0)  every recorded carrier settled; the record cleared",
             "  waiting (exit 0)  some carriers still wait; the record rewrote with those alone"
           ],
@@ -7096,53 +7114,73 @@
             "  lar:///ha.ka.ba/lares/api/pono/affordance"
           ],
           "#/gate": [
-            "  write: the word rides the island's settle gate, which checks the cap on the bag; the record under the run dir rewrites or clears"
+            "  write: the cast journals approval then opens each guarded family removal; the old pending=true word retains its seat-or-hand gate"
           ],
           "#/head": [
-            "  a stalled settle word asked again, over its pending carriers alone",
-            "  `lares ingest apply=true` leaves the carriers still waiting as the bag's record under the house's run dir (`settlePendingPath`) when no page settled within the stall window. `settle bag=<bag> pending=true` asks the word again over those carriers alone, then clears the record (settled whole) or rewrites it (still waiting). It reads no face, so `face=` refuses as usage, and it asks no confirmation."
+            "  the shore settles by intent",
+            "  `lares shore settle` reads every page of both shores for the worn face (or `face=N`), then previews every title, path, island, disposition and reason with counts per bag. One terminal yes approves the whole preview; `yes=true` supplies it off a terminal or with JSON. The cast writes a durable journal at `lar:///ha.ka.ba/kahua/memory/state/shore-settlement/<h8>` before opening a removal door. Each family applies under its own final evidence guard; moved evidence refuses that row alone. A recast resumes unapplied journal rows, without rollback, and its receipt names applied, refused and pending.",
+            "  Matching last-observed bytes do not prove an unwatched deletion. Those rows stay in their own `deletion-unobserved` group unless the keeper adds `settle=unobserved` beside the yes: the journal carries that testimony. Changed, unread, lower-held or unread-lower rows stay pending with their reason; this cast never approves a kāpae. With no approved removals it answers `standing` and names any deferred rows. Restore stays explicit through `lares shore restore`; the cast never restores on its own.",
+            "  The old `lares ingest apply=true` stalled-resume still takes `lares shore settle bag=<bag> pending=true`: it asks again over the bag's recorded carriers, then clears or rewrites that run-dir record. This old path reads no face, refuses `face=`, and asks no confirmation."
           ],
           "#/loop": [],
           "#/refuses": [
-            "  usage  settle resumes a stalled settle word from its record, and needs the bag and pending=true",
-            "    cure: lares shore settle bag=<bag> pending=true"
+            "  usage  JSON and nonterminal casts need yes=true; unobserved deletion also needs settle=unobserved",
+            "    cure: lares shore settle yes=true",
+            "  settlement-incomplete  read the named journal and row refusal; a recast resumes unapplied rows",
+            "    cure: lares shore settle"
           ],
           "#/shows": [
+            "  lares shore settle    # preview the whole shore and take one yes",
+            "  lares shore settle settle=unobserved yes=true    # testify for unwatched deletions in the journal",
             "  lares shore settle bag=lares pending=true    # ask the stalled word again over its recorded carriers"
           ],
           "#/skins": [
             "  cli: lares shore settle"
           ],
           "#/takes": [
-            "  bag <bag-uri-or-slug>  the bag whose pending settle record to resume",
-            "  pending  name the resume; settle takes no other posture"
+            "  bag <bag-uri-or-slug>  narrow the cast; required for the old pending=true resume",
+            "  face <handle-index>  a lit sibling shore; omitted reads the worn face",
+            "  yes  approve the preview off a terminal or with JSON",
+            "  settle <unobserved>  record the keeper testimony for an unwatched deletion beside yes",
+            "  pending  select the old stalled-resume path: bag required, no face or confirmation"
           ],
           "line": [
-            "lares shore settle — resume a settle word that stalled, over the carriers its record names"
+            "lares shore settle — settle the shore through one preview, one yes and a durable journal"
           ],
           "whole": [
-            "usage: lares shore settle bag=<bag-uri-or-slug> pending=<true>",
+            "usage: lares shore settle [bag=<bag-uri-or-slug>] [face=<handle-index>] [yes=<true>] [settle=<unobserved>] [pending=<true>]",
             "",
-            "lares shore settle — resume a settle word that stalled, over the carriers its record names",
+            "lares shore settle — settle the shore through one preview, one yes and a durable journal",
             "",
-            "  a stalled settle word asked again, over its pending carriers alone",
-            "  `lares ingest apply=true` leaves the carriers still waiting as the bag's record under the house's run dir (`settlePendingPath`) when no page settled within the stall window. `settle bag=<bag> pending=true` asks the word again over those carriers alone, then clears the record (settled whole) or rewrites it (still waiting). It reads no face, so `face=` refuses as usage, and it asks no confirmation.",
+            "  the shore settles by intent",
+            "  `lares shore settle` reads every page of both shores for the worn face (or `face=N`), then previews every title, path, island, disposition and reason with counts per bag. One terminal yes approves the whole preview; `yes=true` supplies it off a terminal or with JSON. The cast writes a durable journal at `lar:///ha.ka.ba/kahua/memory/state/shore-settlement/<h8>` before opening a removal door. Each family applies under its own final evidence guard; moved evidence refuses that row alone. A recast resumes unapplied journal rows, without rollback, and its receipt names applied, refused and pending.",
+            "  Matching last-observed bytes do not prove an unwatched deletion. Those rows stay in their own `deletion-unobserved` group unless the keeper adds `settle=unobserved` beside the yes: the journal carries that testimony. Changed, unread, lower-held or unread-lower rows stay pending with their reason; this cast never approves a kāpae. With no approved removals it answers `standing` and names any deferred rows. Restore stays explicit through `lares shore restore`; the cast never restores on its own.",
+            "  The old `lares ingest apply=true` stalled-resume still takes `lares shore settle bag=<bag> pending=true`: it asks again over the bag's recorded carriers, then clears or rewrites that run-dir record. This old path reads no face, refuses `face=`, and asks no confirmation.",
             "",
             "Examples:",
+            "  lares shore settle    # preview the whole shore and take one yes",
+            "  lares shore settle settle=unobserved yes=true    # testify for unwatched deletions in the journal",
             "  lares shore settle bag=lares pending=true    # ask the stalled word again over its recorded carriers",
             "",
             "Flags:",
-            "  bag <bag-uri-or-slug>  the bag whose pending settle record to resume",
-            "  pending  name the resume; settle takes no other posture",
+            "  bag <bag-uri-or-slug>  narrow the cast; required for the old pending=true resume",
+            "  face <handle-index>  a lit sibling shore; omitted reads the worn face",
+            "  yes  approve the preview off a terminal or with JSON",
+            "  settle <unobserved>  record the keeper testimony for an unwatched deletion beside yes",
+            "  pending  select the old stalled-resume path: bag required, no face or confirmation",
             "",
             "Gate (the carrier's testimony; the door checks):",
-            "  write: the word rides the island's settle gate, which checks the cap on the bag; the record under the run dir rewrites or clears",
+            "  write: the cast journals approval then opens each guarded family removal; the old pending=true word retains its seat-or-hand gate",
             "",
             "Refuses (each with its cure):",
-            "  usage  settle resumes a stalled settle word from its record, and needs the bag and pending=true",
-            "    cure: lares shore settle bag=<bag> pending=true",
+            "  usage  JSON and nonterminal casts need yes=true; unobserved deletion also needs settle=unobserved",
+            "    cure: lares shore settle yes=true",
+            "  settlement-incomplete  read the named journal and row refusal; a recast resumes unapplied rows",
+            "    cure: lares shore settle",
             "",
             "Answers:",
+            "  standing (exit 0)  no approved removals; deferred rows keep their reasons",
+            "  applied (exit 0)  the journal names applied families and rows still pending",
             "  settled (exit 0)  every recorded carrier settled; the record cleared",
             "  waiting (exit 0)  some carriers still wait; the record rewrote with those alone",
             "",
@@ -7158,6 +7196,8 @@
         },
         "console": {
           "#/answers": [
+            "  standing (exit 0)  no approved removals; deferred rows keep their reasons",
+            "  applied (exit 0)  the journal names applied families and rows still pending",
             "  settled (exit 0)  every recorded carrier settled; the record cleared",
             "  waiting (exit 0)  some carriers still wait; the record rewrote with those alone"
           ],
@@ -7165,53 +7205,73 @@
             "  lar:///ha.ka.ba/lares/api/pono/affordance"
           ],
           "#/gate": [
-            "  write: the word rides the island's settle gate, which checks the cap on the bag; the record under the run dir rewrites or clears"
+            "  write: the cast journals approval then opens each guarded family removal; the old pending=true word retains its seat-or-hand gate"
           ],
           "#/head": [
-            "  a stalled settle word asked again, over its pending carriers alone",
-            "  `lares ingest apply=true` leaves the carriers still waiting as the bag's record under the house's run dir (`settlePendingPath`) when no page settled within the stall window. `settle bag=<bag> pending=true` asks the word again over those carriers alone, then clears the record (settled whole) or rewrites it (still waiting). It reads no face, so `face=` refuses as usage, and it asks no confirmation."
+            "  the shore settles by intent",
+            "  `lares shore settle` reads every page of both shores for the worn face (or `face=N`), then previews every title, path, island, disposition and reason with counts per bag. One terminal yes approves the whole preview; `yes=true` supplies it off a terminal or with JSON. The cast writes a durable journal at `lar:///ha.ka.ba/kahua/memory/state/shore-settlement/<h8>` before opening a removal door. Each family applies under its own final evidence guard; moved evidence refuses that row alone. A recast resumes unapplied journal rows, without rollback, and its receipt names applied, refused and pending.",
+            "  Matching last-observed bytes do not prove an unwatched deletion. Those rows stay in their own `deletion-unobserved` group unless the keeper adds `settle=unobserved` beside the yes: the journal carries that testimony. Changed, unread, lower-held or unread-lower rows stay pending with their reason; this cast never approves a kāpae. With no approved removals it answers `standing` and names any deferred rows. Restore stays explicit through `lares shore restore`; the cast never restores on its own.",
+            "  The old `lares ingest apply=true` stalled-resume still takes `lares shore settle bag=<bag> pending=true`: it asks again over the bag's recorded carriers, then clears or rewrites that run-dir record. This old path reads no face, refuses `face=`, and asks no confirmation."
           ],
           "#/loop": [],
           "#/refuses": [
-            "  usage  settle resumes a stalled settle word from its record, and needs the bag and pending=true",
-            "    cure: $tw.lares.call(\"carriage.disk.settles\", {\"bag\": \"<bag>\", \"pending\": true})"
+            "  usage  JSON and nonterminal casts need yes=true; unobserved deletion also needs settle=unobserved",
+            "    cure: $tw.lares.call(\"carriage.disk.settles\", {\"yes\": true})",
+            "  settlement-incomplete  read the named journal and row refusal; a recast resumes unapplied rows",
+            "    cure: $tw.lares.call(\"carriage.disk.settles\", {})"
           ],
           "#/shows": [
+            "  $tw.lares.call(\"carriage.disk.settles\", {})    # preview the whole shore and take one yes",
+            "  $tw.lares.call(\"carriage.disk.settles\", {\"settle\": \"unobserved\", \"yes\": true})    # testify for unwatched deletions in the journal",
             "  $tw.lares.call(\"carriage.disk.settles\", {\"bag\": \"lares\", \"pending\": true})    # ask the stalled word again over its recorded carriers"
           ],
           "#/skins": [
             "  cli: lares shore settle"
           ],
           "#/takes": [
-            "  bag <bag-uri-or-slug>  the bag whose pending settle record to resume",
-            "  pending  name the resume; settle takes no other posture"
+            "  bag <bag-uri-or-slug>  narrow the cast; required for the old pending=true resume",
+            "  face <handle-index>  a lit sibling shore; omitted reads the worn face",
+            "  yes  approve the preview off a terminal or with JSON",
+            "  settle <unobserved>  record the keeper testimony for an unwatched deletion beside yes",
+            "  pending  select the old stalled-resume path: bag required, no face or confirmation"
           ],
           "line": [
-            " — resume a settle word that stalled, over the carriers its record names"
+            " — settle the shore through one preview, one yes and a durable journal"
           ],
           "whole": [
-            "carriage.disk.settles(bag=<bag-uri-or-slug>, pending)",
+            "carriage.disk.settles([bag=<bag-uri-or-slug>], [face=<handle-index>], [yes], [settle=<unobserved>], [pending])",
             "",
-            " — resume a settle word that stalled, over the carriers its record names",
+            " — settle the shore through one preview, one yes and a durable journal",
             "",
-            "  a stalled settle word asked again, over its pending carriers alone",
-            "  `lares ingest apply=true` leaves the carriers still waiting as the bag's record under the house's run dir (`settlePendingPath`) when no page settled within the stall window. `settle bag=<bag> pending=true` asks the word again over those carriers alone, then clears the record (settled whole) or rewrites it (still waiting). It reads no face, so `face=` refuses as usage, and it asks no confirmation.",
+            "  the shore settles by intent",
+            "  `lares shore settle` reads every page of both shores for the worn face (or `face=N`), then previews every title, path, island, disposition and reason with counts per bag. One terminal yes approves the whole preview; `yes=true` supplies it off a terminal or with JSON. The cast writes a durable journal at `lar:///ha.ka.ba/kahua/memory/state/shore-settlement/<h8>` before opening a removal door. Each family applies under its own final evidence guard; moved evidence refuses that row alone. A recast resumes unapplied journal rows, without rollback, and its receipt names applied, refused and pending.",
+            "  Matching last-observed bytes do not prove an unwatched deletion. Those rows stay in their own `deletion-unobserved` group unless the keeper adds `settle=unobserved` beside the yes: the journal carries that testimony. Changed, unread, lower-held or unread-lower rows stay pending with their reason; this cast never approves a kāpae. With no approved removals it answers `standing` and names any deferred rows. Restore stays explicit through `lares shore restore`; the cast never restores on its own.",
+            "  The old `lares ingest apply=true` stalled-resume still takes `lares shore settle bag=<bag> pending=true`: it asks again over the bag's recorded carriers, then clears or rewrites that run-dir record. This old path reads no face, refuses `face=`, and asks no confirmation.",
             "",
             "Examples:",
+            "  $tw.lares.call(\"carriage.disk.settles\", {})    # preview the whole shore and take one yes",
+            "  $tw.lares.call(\"carriage.disk.settles\", {\"settle\": \"unobserved\", \"yes\": true})    # testify for unwatched deletions in the journal",
             "  $tw.lares.call(\"carriage.disk.settles\", {\"bag\": \"lares\", \"pending\": true})    # ask the stalled word again over its recorded carriers",
             "",
             "Arguments:",
-            "  bag <bag-uri-or-slug>  the bag whose pending settle record to resume",
-            "  pending  name the resume; settle takes no other posture",
+            "  bag <bag-uri-or-slug>  narrow the cast; required for the old pending=true resume",
+            "  face <handle-index>  a lit sibling shore; omitted reads the worn face",
+            "  yes  approve the preview off a terminal or with JSON",
+            "  settle <unobserved>  record the keeper testimony for an unwatched deletion beside yes",
+            "  pending  select the old stalled-resume path: bag required, no face or confirmation",
             "",
             "Gate (the carrier's testimony; the door checks):",
-            "  write: the word rides the island's settle gate, which checks the cap on the bag; the record under the run dir rewrites or clears",
+            "  write: the cast journals approval then opens each guarded family removal; the old pending=true word retains its seat-or-hand gate",
             "",
             "Refuses (each with its cure):",
-            "  usage  settle resumes a stalled settle word from its record, and needs the bag and pending=true",
-            "    cure: $tw.lares.call(\"carriage.disk.settles\", {\"bag\": \"<bag>\", \"pending\": true})",
+            "  usage  JSON and nonterminal casts need yes=true; unobserved deletion also needs settle=unobserved",
+            "    cure: $tw.lares.call(\"carriage.disk.settles\", {\"yes\": true})",
+            "  settlement-incomplete  read the named journal and row refusal; a recast resumes unapplied rows",
+            "    cure: $tw.lares.call(\"carriage.disk.settles\", {})",
             "",
             "Answers:",
+            "  standing (exit 0)  no approved removals; deferred rows keep their reasons",
+            "  applied (exit 0)  the journal names applied families and rows still pending",
             "  settled (exit 0)  every recorded carrier settled; the record cleared",
             "  waiting (exit 0)  some carriers still wait; the record rewrote with those alone",
             "",
@@ -7227,20 +7287,24 @@
         },
         "mcp": {
           "line": [
-            "Resume a settle word that stalled, over the carriers its record names"
+            "Settle the shore through one preview, one yes and a durable journal"
           ],
           "whole": [
-            "Resume a settle word that stalled, over the carriers its record names",
-            "`lares ingest apply=true` leaves the carriers still waiting as the bag's record under the house's run dir (`settlePendingPath`) when no page settled within the stall window. `settle bag=<bag> pending=true` asks the word again over those carriers alone, then clears the record (settled whole) or rewrites it (still waiting). It reads no face, so `face=` refuses as usage, and it asks no confirmation.",
-            "Gate (the carrier's testimony; the door checks): write: the word rides the island's settle gate, which checks the cap on the bag; the record under the run dir rewrites or clears.",
-            "Refuses: usage.",
-            "Answers band: settled · waiting.",
+            "Settle the shore through one preview, one yes and a durable journal",
+            "`lares shore settle` reads every page of both shores for the worn face (or `face=N`), then previews every title, path, island, disposition and reason with counts per bag. One terminal yes approves the whole preview; `yes=true` supplies it off a terminal or with JSON. The cast writes a durable journal at `lar:///ha.ka.ba/kahua/memory/state/shore-settlement/<h8>` before opening a removal door. Each family applies under its own final evidence guard; moved evidence refuses that row alone. A recast resumes unapplied journal rows, without rollback, and its receipt names applied, refused and pending.",
+            "Matching last-observed bytes do not prove an unwatched deletion. Those rows stay in their own `deletion-unobserved` group unless the keeper adds `settle=unobserved` beside the yes: the journal carries that testimony. Changed, unread, lower-held or unread-lower rows stay pending with their reason; this cast never approves a kāpae. With no approved removals it answers `standing` and names any deferred rows. Restore stays explicit through `lares shore restore`; the cast never restores on its own.",
+            "The old `lares ingest apply=true` stalled-resume still takes `lares shore settle bag=<bag> pending=true`: it asks again over the bag's recorded carriers, then clears or rewrites that run-dir record. This old path reads no face, refuses `face=`, and asks no confirmation.",
+            "Gate (the carrier's testimony; the door checks): write: the cast journals approval then opens each guarded family removal; the old pending=true word retains its seat-or-hand gate.",
+            "Refuses: usage · settlement-incomplete.",
+            "Answers band: standing · applied · settled · waiting.",
             "Mirrors: lares shore settle (affordance carriage.disk.settles).",
             "Examples, cures, every band: tiddler_get(title=\"lar:///ha.ka.ba/lares/afford/carriage.disk.settles\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
           ]
         },
         "tw5": {
           "#/answers": [
+            "  standing (exit 0)  no approved removals; deferred rows keep their reasons",
+            "  applied (exit 0)  the journal names applied families and rows still pending",
             "  settled (exit 0)  every recorded carrier settled; the record cleared",
             "  waiting (exit 0)  some carriers still wait; the record rewrote with those alone"
           ],
@@ -7248,53 +7312,73 @@
             "  lar:///ha.ka.ba/lares/api/pono/affordance"
           ],
           "#/gate": [
-            "  write: the word rides the island's settle gate, which checks the cap on the bag; the record under the run dir rewrites or clears"
+            "  write: the cast journals approval then opens each guarded family removal; the old pending=true word retains its seat-or-hand gate"
           ],
           "#/head": [
-            "  a stalled settle word asked again, over its pending carriers alone",
-            "  `lares ingest apply=true` leaves the carriers still waiting as the bag's record under the house's run dir (`settlePendingPath`) when no page settled within the stall window. `settle bag=<bag> pending=true` asks the word again over those carriers alone, then clears the record (settled whole) or rewrites it (still waiting). It reads no face, so `face=` refuses as usage, and it asks no confirmation."
+            "  the shore settles by intent",
+            "  `lares shore settle` reads every page of both shores for the worn face (or `face=N`), then previews every title, path, island, disposition and reason with counts per bag. One terminal yes approves the whole preview; `yes=true` supplies it off a terminal or with JSON. The cast writes a durable journal at `lar:///ha.ka.ba/kahua/memory/state/shore-settlement/<h8>` before opening a removal door. Each family applies under its own final evidence guard; moved evidence refuses that row alone. A recast resumes unapplied journal rows, without rollback, and its receipt names applied, refused and pending.",
+            "  Matching last-observed bytes do not prove an unwatched deletion. Those rows stay in their own `deletion-unobserved` group unless the keeper adds `settle=unobserved` beside the yes: the journal carries that testimony. Changed, unread, lower-held or unread-lower rows stay pending with their reason; this cast never approves a kāpae. With no approved removals it answers `standing` and names any deferred rows. Restore stays explicit through `lares shore restore`; the cast never restores on its own.",
+            "  The old `lares ingest apply=true` stalled-resume still takes `lares shore settle bag=<bag> pending=true`: it asks again over the bag's recorded carriers, then clears or rewrites that run-dir record. This old path reads no face, refuses `face=`, and asks no confirmation."
           ],
           "#/loop": [],
           "#/refuses": [
-            "  usage  settle resumes a stalled settle word from its record, and needs the bag and pending=true",
-            "    cure: <$ bag=\"<bag>\" pending=\"yes\"/>"
+            "  usage  JSON and nonterminal casts need yes=true; unobserved deletion also needs settle=unobserved",
+            "    cure: <$ yes=\"yes\"/>",
+            "  settlement-incomplete  read the named journal and row refusal; a recast resumes unapplied rows",
+            "    cure: <$/>"
           ],
           "#/shows": [
+            "  <$/>    # preview the whole shore and take one yes",
+            "  <$ settle=\"unobserved\" yes=\"yes\"/>    # testify for unwatched deletions in the journal",
             "  <$ bag=\"lares\" pending=\"yes\"/>    # ask the stalled word again over its recorded carriers"
           ],
           "#/skins": [
             "  cli: lares shore settle"
           ],
           "#/takes": [
-            "  bag <bag-uri-or-slug>  the bag whose pending settle record to resume",
-            "  pending  name the resume; settle takes no other posture"
+            "  bag <bag-uri-or-slug>  narrow the cast; required for the old pending=true resume",
+            "  face <handle-index>  a lit sibling shore; omitted reads the worn face",
+            "  yes  approve the preview off a terminal or with JSON",
+            "  settle <unobserved>  record the keeper testimony for an unwatched deletion beside yes",
+            "  pending  select the old stalled-resume path: bag required, no face or confirmation"
           ],
           "line": [
-            " — resume a settle word that stalled, over the carriers its record names"
+            " — settle the shore through one preview, one yes and a durable journal"
           ],
           "whole": [
-            "carriage.disk.settles(bag=<bag-uri-or-slug>, pending)",
+            "carriage.disk.settles([bag=<bag-uri-or-slug>], [face=<handle-index>], [yes], [settle=<unobserved>], [pending])",
             "",
-            " — resume a settle word that stalled, over the carriers its record names",
+            " — settle the shore through one preview, one yes and a durable journal",
             "",
-            "  a stalled settle word asked again, over its pending carriers alone",
-            "  `lares ingest apply=true` leaves the carriers still waiting as the bag's record under the house's run dir (`settlePendingPath`) when no page settled within the stall window. `settle bag=<bag> pending=true` asks the word again over those carriers alone, then clears the record (settled whole) or rewrites it (still waiting). It reads no face, so `face=` refuses as usage, and it asks no confirmation.",
+            "  the shore settles by intent",
+            "  `lares shore settle` reads every page of both shores for the worn face (or `face=N`), then previews every title, path, island, disposition and reason with counts per bag. One terminal yes approves the whole preview; `yes=true` supplies it off a terminal or with JSON. The cast writes a durable journal at `lar:///ha.ka.ba/kahua/memory/state/shore-settlement/<h8>` before opening a removal door. Each family applies under its own final evidence guard; moved evidence refuses that row alone. A recast resumes unapplied journal rows, without rollback, and its receipt names applied, refused and pending.",
+            "  Matching last-observed bytes do not prove an unwatched deletion. Those rows stay in their own `deletion-unobserved` group unless the keeper adds `settle=unobserved` beside the yes: the journal carries that testimony. Changed, unread, lower-held or unread-lower rows stay pending with their reason; this cast never approves a kāpae. With no approved removals it answers `standing` and names any deferred rows. Restore stays explicit through `lares shore restore`; the cast never restores on its own.",
+            "  The old `lares ingest apply=true` stalled-resume still takes `lares shore settle bag=<bag> pending=true`: it asks again over the bag's recorded carriers, then clears or rewrites that run-dir record. This old path reads no face, refuses `face=`, and asks no confirmation.",
             "",
             "Examples:",
+            "  <$/>    # preview the whole shore and take one yes",
+            "  <$ settle=\"unobserved\" yes=\"yes\"/>    # testify for unwatched deletions in the journal",
             "  <$ bag=\"lares\" pending=\"yes\"/>    # ask the stalled word again over its recorded carriers",
             "",
             "Arguments:",
-            "  bag <bag-uri-or-slug>  the bag whose pending settle record to resume",
-            "  pending  name the resume; settle takes no other posture",
+            "  bag <bag-uri-or-slug>  narrow the cast; required for the old pending=true resume",
+            "  face <handle-index>  a lit sibling shore; omitted reads the worn face",
+            "  yes  approve the preview off a terminal or with JSON",
+            "  settle <unobserved>  record the keeper testimony for an unwatched deletion beside yes",
+            "  pending  select the old stalled-resume path: bag required, no face or confirmation",
             "",
             "Gate (the carrier's testimony; the door checks):",
-            "  write: the word rides the island's settle gate, which checks the cap on the bag; the record under the run dir rewrites or clears",
+            "  write: the cast journals approval then opens each guarded family removal; the old pending=true word retains its seat-or-hand gate",
             "",
             "Refuses (each with its cure):",
-            "  usage  settle resumes a stalled settle word from its record, and needs the bag and pending=true",
-            "    cure: <$ bag=\"<bag>\" pending=\"yes\"/>",
+            "  usage  JSON and nonterminal casts need yes=true; unobserved deletion also needs settle=unobserved",
+            "    cure: <$ yes=\"yes\"/>",
+            "  settlement-incomplete  read the named journal and row refusal; a recast resumes unapplied rows",
+            "    cure: <$/>",
             "",
             "Answers:",
+            "  standing (exit 0)  no approved removals; deferred rows keep their reasons",
+            "  applied (exit 0)  the journal names applied families and rows still pending",
             "  settled (exit 0)  every recorded carrier settled; the record cleared",
             "  waiting (exit 0)  some carriers still wait; the record rewrote with those alone",
             "",
@@ -7309,10 +7393,13 @@
           ]
         }
       },
-      "role": "resume a settle word that stalled, over the carriers its record names",
+      "role": "settle the shore through one preview, one yes and a durable journal",
       "takes": {
         "cli": [
           "bag",
+          "face",
+          "yes",
+          "settle",
           "pending"
         ]
       },
@@ -86909,7 +86996,7 @@
         "  lares shore list  read the disk shore: each pending removal",
         "  lares shore remove  take a vanished carrier out of its bag, leaving nothing in its place",
         "  lares shore restore  write a vanished file back from the records",
-        "  lares shore settle  resume a settle word that stalled, over the carriers its record names",
+        "  lares shore settle  settle the shore through one preview, one yes and a durable journal",
         "  lares shore lift-kahua  lift the kahua items a lay left pending, by the count, under each grant",
         "",
         "Read one: lares help shore <verb>"
@@ -87242,7 +87329,7 @@
       ]
     }
   },
-  "hash": "sha256-dd6547f9bb360ad55bed7947aa6b9b4ff85f450a79c512826eb186b0089ee35a",
+  "hash": "sha256-a7970912e03c63fef6fa0c080e7487ae81163072356b0addc0a3e91ccc5943e9",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -87268,7 +87355,7 @@
       "  lares shore list  read the disk shore: each pending removal",
       "  lares shore remove  take a vanished carrier out of its bag, leaving nothing in its place",
       "  lares shore restore  write a vanished file back from the records",
-      "  lares shore settle  resume a settle word that stalled, over the carriers its record names",
+      "  lares shore settle  settle the shore through one preview, one yes and a durable journal",
       "  lares shore lift-kahua  lift the kahua items a lay left pending, by the count, under each grant",
       "  lares lar:///carriage.draft.pulls  pull a tiddler from a lower bag into a writable draft",
       "  lares vessel fresher  name working copies that shadow fresher canon in one bag",
@@ -87766,7 +87853,7 @@
     "lar:///ha.ka.ba/lares/afford/carriage.disk.reads#/answers": "!! answers ~ listed\n\n```memetic-wikitext\n<<has entity=`band` name=`listed` params=`exit/0 fields/[[pending pendingCount face]] ~ every row, each naming its island; a pending removal names the commit that took its file, where one did`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.disk.reads#/edges": "!! edges ~ affordance\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>",
     "lar:///ha.ka.ba/lares/afford/carriage.disk.reads#/gate": "!! gate ~ read\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`read` params=`who/seat-or-hand ~ a read: the vessel looks at the disk and names what stands; it writes nothing`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/carriage.disk.reads#/head": "! carriage.disk.reads ~ what stands for a hand at the disk shore\n\nThe vessel looks at the disk first, so the list stands true to the bytes at that instant, then names every row the shore holds: each PENDING REMOVAL (a file vanished where a base stands; nothing writes back and nothing tombstones). A file a hand moved never waits here: the projector hands it to the island's capture door, which lands its words or stands them as parallel drafts. Both islands read as one shore, every page of each, each row naming its island (`wiki`, the active wiki's mirrors; `daemon`, the daemon wiki's and the crossroads). A bare `lares shore` lists.\n\n`face=N` names a LIT SIBLING's shore by handle index: its own projector answers in the daemon island with no wear, and a face that stands no projection refuses `face-unprojected`. `bag=` narrows to one bag. The list refuses to state a shore nobody measured: rows with no count, a page with no mark, a cursor that stands still, or rows short of the counts refuse `shore-list-unpaged`, and a mark that moves mid-read refuses `shore-list-moved`. Where a commit took a pending removal's file from its checkout, the row names that commit beside it (short sha, subject, PR, and the ashes git keeps) as `retiredBy`.\n\nA seat reads the shore through `shore`; the answers that settle a row stay a person's hand at a terminal, so a seat names the command for the operator.",
+    "lar:///ha.ka.ba/lares/afford/carriage.disk.reads#/head": "! carriage.disk.reads ~ what stands for a hand at the disk shore\n\nThe vessel looks at the disk first, so the list stands true to the bytes at that instant, then names every row the shore holds: each PENDING REMOVAL (a file vanished where a base stands; nothing writes back and nothing tombstones). A file a hand moved never waits here: the projector hands it to the island's capture door, which lands its words or stands them as parallel drafts. Both islands read as one shore, every page of each, each row naming its island (`wiki`, the active wiki's mirrors; `daemon`, the daemon wiki's and the crossroads). A bare `lares shore` lists.\n\n`face=N` names a LIT SIBLING's shore by handle index: its own projector answers in the daemon island with no wear, and a face that stands no projection refuses `face-unprojected`. `bag=` narrows to one bag. The list refuses to state a shore nobody measured: rows with no count, a page with no mark, a cursor that stands still, or rows short of the counts refuse `shore-list-unpaged`, and a mark that moves mid-read refuses `shore-list-moved`. Where a commit took a pending removal's file from its checkout, the row names that commit beside it (short sha, subject, PR, and the ashes git keeps) as `retiredBy`.\n\nStart with `lares shore settle`: one whole preview, counts per bag and one yes. `lares shore list` names each deferred reason and current count; `settle=unobserved` beside yes records testimony for unwatched deletions. Restore and remove remain explicit steps.\n\nA seat reads the shore through `shore`; the answers that settle a row stay a person's hand at a terminal, so a seat names the command for the operator.",
     "lar:///ha.ka.ba/lares/afford/carriage.disk.reads#/refuses": "!! refuses ~ face-malformed · face-unprojected · shore-list-unpaged · shore-list-moved\n\n```memetic-wikitext\n<<has entity=`refusal` name=`face-malformed` params=`cure/[[carriage.disk.reads face/2]] ~ face= names a handle index, a whole number from 0`>>\n<<has entity=`refusal` name=`face-unprojected` params=`cure/[[carriage.disk.reads]] ~ the named face stands no projection; read the worn face's shore`>>\n<<has entity=`refusal` name=`shore-list-unpaged` params=`cure/[[carriage.disk.reads]] ~ the island answered an unpaged list, a page with no mark, or rows short of its counts; read it again`>>\n<<has entity=`refusal` name=`shore-list-moved` params=`cure/[[carriage.disk.reads]] ~ the island's shore moved while the read walked its pages; read it again`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.disk.reads#/shows": "!! shows ~ what-stands · a-siblings-shore · one-bag\n\n```memetic-wikitext\n<<has entity=`example` name=`what-stands` params=`~ list every pending removal`>>\n<<has entity=`example` name=`a-siblings-shore` params=`face/2 ~ read a lit sibling's shore without wearing it`>>\n<<has entity=`example` name=`one-bag` params=`bag/lares ~ narrow the list to one bag`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.disk.reads#/skins": "!! skins ~ cli · mcp\n\n<<~ kahea ahu slot=`#/skins/cli`>>\n\n<<~ kahea ahu slot=`#/skins/mcp`>>",
@@ -87797,16 +87884,16 @@
     "lar:///ha.ka.ba/lares/afford/carriage.disk.restores#/skins/cli": "!!! lares shore restore\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares shore restore]] ~ the terminal`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.disk.restores#/takes": "!! takes ~ uri · all · count · bag · face · yes\n\n```memetic-wikitext\n<<has entity=`arg` name=`uri` params=`takes/lar-address seat/1 as/<uri>… ~ one or more carriers a pending removal names`>>\n<<has entity=`arg` name=`all` params=`kind/switch ~ every pending row of the named bag; rides count=`>>\n<<has entity=`arg` name=`count` params=`takes/number ~ the count that stands pending, read from lares shore; an answer over more than one carrier names it`>>\n<<has entity=`arg` name=`bag` params=`takes/bag-uri ~ narrow to one bag`>>\n<<has entity=`arg` name=`face` params=`takes/handle-index ~ a lit sibling's shore, by handle index`>>\n<<has entity=`arg` name=`yes` params=`kind/switch ~ name the intent for a call off a terminal; approves nothing by itself`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.disk.settles": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
-    "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/answers": "!! answers ~ settled · waiting\n\n```memetic-wikitext\n<<has entity=`band` name=`settled` params=`exit/0 ~ every recorded carrier settled; the record cleared`>>\n<<has entity=`band` name=`waiting` params=`exit/0 ~ some carriers still wait; the record rewrote with those alone`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/answers": "!! answers ~ standing · applied · settled · waiting\n\n```memetic-wikitext\n<<has entity=`band` name=`standing` params=`exit/0 ~ no approved removals; deferred rows keep their reasons`>>\n<<has entity=`band` name=`applied` params=`exit/0 ~ the journal names applied families and rows still pending`>>\n<<has entity=`band` name=`settled` params=`exit/0 ~ every recorded carrier settled; the record cleared`>>\n<<has entity=`band` name=`waiting` params=`exit/0 ~ some carriers still wait; the record rewrote with those alone`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/edges": "!! edges ~ affordance\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>",
-    "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/gate": "!! gate ~ write\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`write` params=`who/seat-or-hand ~ the word rides the island's settle gate, which checks the cap on the bag; the record under the run dir rewrites or clears`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/head": "! carriage.disk.settles ~ a stalled settle word asked again, over its pending carriers alone\n\n`lares ingest apply=true` leaves the carriers still waiting as the bag's record under the house's run dir (`settlePendingPath`) when no page settled within the stall window. `settle bag=<bag> pending=true` asks the word again over those carriers alone, then clears the record (settled whole) or rewrites it (still waiting). It reads no face, so `face=` refuses as usage, and it asks no confirmation.",
-    "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/refuses": "!! refuses ~ usage\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[carriage.disk.settles bag/<bag> pending/true]] ~ settle resumes a stalled settle word from its record, and needs the bag and pending=true`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/shows": "!! shows ~ resume\n\n```memetic-wikitext\n<<has entity=`example` name=`resume` params=`bag/lares pending/true ~ ask the stalled word again over its recorded carriers`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/gate": "!! gate ~ write\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`write` params=`who/hand ~ the cast journals approval then opens each guarded family removal; the old pending=true word retains its seat-or-hand gate`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/head": "! carriage.disk.settles ~ the shore settles by intent\n\n`lares shore settle` reads every page of both shores for the worn face (or `face=N`), then previews every title, path, island, disposition and reason with counts per bag. One terminal yes approves the whole preview; `yes=true` supplies it off a terminal or with JSON. The cast writes a durable journal at `lar:///ha.ka.ba/kahua/memory/state/shore-settlement/<h8>` before opening a removal door. Each family applies under its own final evidence guard; moved evidence refuses that row alone. A recast resumes unapplied journal rows, without rollback, and its receipt names applied, refused and pending.\n\nMatching last-observed bytes do not prove an unwatched deletion. Those rows stay in their own `deletion-unobserved` group unless the keeper adds `settle=unobserved` beside the yes: the journal carries that testimony. Changed, unread, lower-held or unread-lower rows stay pending with their reason; this cast never approves a kāpae. With no approved removals it answers `standing` and names any deferred rows. Restore stays explicit through `lares shore restore`; the cast never restores on its own.\n\nThe old `lares ingest apply=true` stalled-resume still takes `lares shore settle bag=<bag> pending=true`: it asks again over the bag's recorded carriers, then clears or rewrites that run-dir record. This old path reads no face, refuses `face=`, and asks no confirmation.",
+    "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/refuses": "!! refuses ~ usage · settlement-incomplete\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[carriage.disk.settles yes/true]] ~ JSON and nonterminal casts need yes=true; unobserved deletion also needs settle=unobserved`>>\n<<has entity=`refusal` name=`settlement-incomplete` params=`cure/[[carriage.disk.settles]] ~ read the named journal and row refusal; a recast resumes unapplied rows`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/shows": "!! shows ~ settle · testimony · resume\n\n```memetic-wikitext\n<<has entity=`example` name=`settle` params=`~ preview the whole shore and take one yes`>>\n<<has entity=`example` name=`testimony` params=`settle/unobserved yes/true ~ testify for unwatched deletions in the journal`>>\n<<has entity=`example` name=`resume` params=`bag/lares pending/true ~ ask the stalled word again over its recorded carriers`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/skins/cli": "!!! lares shore settle\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares shore settle]] ~ the terminal`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/takes": "!! takes ~ bag · pending\n\n```memetic-wikitext\n<<has entity=`arg` name=`bag` params=`takes/bag-uri-or-slug needs/required ~ the bag whose pending settle record to resume`>>\n<<has entity=`arg` name=`pending` params=`kind/switch needs/required ~ name the resume; settle takes no other posture`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/takes": "!! takes ~ bag · face · yes · settle · pending\n\n```memetic-wikitext\n<<has entity=`arg` name=`bag` params=`takes/bag-uri-or-slug ~ narrow the cast; required for the old pending=true resume`>>\n<<has entity=`arg` name=`face` params=`takes/handle-index ~ a lit sibling shore; omitted reads the worn face`>>\n<<has entity=`arg` name=`yes` params=`kind/switch ~ approve the preview off a terminal or with JSON`>>\n<<has entity=`arg` name=`settle` params=`takes/unobserved ~ record the keeper testimony for an unwatched deletion beside yes`>>\n<<has entity=`arg` name=`pending` params=`kind/switch ~ select the old stalled-resume path: bag required, no face or confirmation`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.draft.lifts": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/carriage.draft.lifts#/answers": "!! answers ~ lifted · refused\n\n```memetic-wikitext\n<<has entity=`band` name=`lifted` params=`exit/0 ~ the pending items lifted under their faces' grants`>>\n<<has entity=`band` name=`refused` params=`~ the mirror leg refused by name; nothing lifted`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.draft.lifts#/edges": "!! edges ~ affordance · kahua-memory-stage\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage`>>",
