@@ -59,7 +59,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cmdSpirit } from "../src/commands/spirit.js";
-import { cardPathOf, cardText, findSeat, readCard, seatMirrorOf, seatStamp, wakeBundle, type SeatCard } from "../src/seat-card.js";
+import { agentOf, cardPathOf, cardText, findSeat, seatNamed, readCard, seatMirrorOf, seatStamp, wakeBundle, type SeatCard } from "../src/seat-card.js";
 import { spiritOf } from "@lararium/mesh/spirit-stack";
 import type { ParsedArgs } from "../src/parse-args.js";
 
@@ -67,6 +67,12 @@ const NOW = () => new Date("2026-12-02T12:00:00Z");
 const HAND = () => ({ admit: "hand" }) as never;
 const argv = (positional: string[], options: Record<string, string> = {}): ParsedArgs =>
   ({ command: "spirit", positional, options, flags: { json: true } } as unknown as ParsedArgs);
+
+const baseCard = (b: string): SeatCard => ({
+  instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/kahua/memory/work/ferry", body: "codex", bench: b, branch: "spirit/ferry",
+  stream: "ferry#1", holder: "ferry:writer", mandate: "lar:///ha.ka.ba/kahua/memory/mandate/abc@" + "0".repeat(64), shrine: spiritOf("ferry"), mirror: seatMirrorOf("ferry", "1"), seated: "2026-12-02T12:00:00.000Z", depth: "1", current: "auto",
+  bearing: "ferry.seated.carries", session: `lar://ferry@${b.split("/").pop()}/ferry.seated.carries`, gesture: "writer",
+});
 
 let scratch = "";
 const bench = (name: string): string => { const dir = join(scratch, name); mkdirSync(dir, { recursive: true }); return dir; };
@@ -100,7 +106,8 @@ afterEach(() => { rmSync(scratch, { recursive: true, force: true }); });
 describe("the card", () => {
   const card = (b: string): SeatCard => ({
     instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/kahua/memory/work/ferry", body: "codex", bench: b, branch: "spirit/ferry",
-    stream: "ferry#1", holder: "ferry#1", mandate: "lar:///ha.ka.ba/kahua/memory/mandate/abc@" + "0".repeat(64), shrine: spiritOf("ferry"), mirror: seatMirrorOf("ferry", "1"), seated: "2026-12-02T12:00:00.000Z", depth: "1", current: "auto",
+    stream: "ferry#1", holder: "ferry:writer", mandate: "lar:///ha.ka.ba/kahua/memory/mandate/abc@" + "0".repeat(64), shrine: spiritOf("ferry"), mirror: seatMirrorOf("ferry", "1"), seated: "2026-12-02T12:00:00.000Z", depth: "1", current: "auto",
+    bearing: "ferry.seated.carries", session: "lar://ferry@bench1/ferry.seated.carries", gesture: "writer",
   });
   test("reads back whole off its own bytes", () => {
     expect(readCard(cardText(card("/b")))).toEqual(card("/b"));
@@ -112,7 +119,7 @@ describe("the card", () => {
     mkdirSync(join(b, "packages", "x"), { recursive: true });
     const found = findSeat(join(b, "packages", "x"));
     expect(found).toMatchObject({ kind: "seat", bench: b });
-    expect(seatStamp(found, b)).toEqual({ work: "ferry", holder: "ferry#1", stream: "ferry#1" });
+    expect(seatStamp(found, b)).toEqual({ work: "ferry", holder: "ferry:writer", stream: "ferry#1" });
   });
   test("a card bound to another bench seats nobody and says why; no card stamps as nobody and says so", () => {
     const b = bench("bench1");
@@ -134,7 +141,7 @@ describe("one cast seats a lane", () => {
     expect(d["bench"]).toBe(b);
     expect(d["skipped"]).toEqual([{ bench: join(scratch, "bench1"), why: "tracked changes" }]);
     const card = readCard(readFileSync(cardPathOf(b), "utf8"))!;
-    expect(card).toMatchObject({ instance: "ferry#1", pet: "ferry", n: "1", body: "codex", bench: b, branch: "spirit/ferry", stream: "ferry#1", holder: "ferry#1", work: "lar:///ha.ka.ba/kahua/memory/work/ferry" });
+    expect(card).toMatchObject({ instance: "ferry#1", pet: "ferry", n: "1", body: "codex", bench: b, branch: "spirit/ferry", stream: "ferry#1", holder: "ferry:writer", work: "lar:///ha.ka.ba/kahua/memory/work/ferry" });
     // The mandate stands under its hash and names the instance; the mirror carries the card; the shrine stands as a starter.
     const [uri] = card.mandate.split("@");
     expect(h.store.get(uri!)?.fields).toMatchObject({ pet: "ferry", instance: "1", workdir: b, work: card.work });
@@ -175,7 +182,8 @@ describe("one cast seats a lane", () => {
 describe("wake is one bundle", () => {
   const card = (body: SeatCard["body"]): SeatCard => ({
     instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/kahua/memory/work/ferry", body, bench: "/b", branch: "spirit/ferry",
-    stream: "ferry#1", holder: "ferry#1", mandate: "lar:///ha.ka.ba/kahua/memory/mandate/abc@" + "0".repeat(64), shrine: spiritOf("ferry"), mirror: seatMirrorOf("ferry", "1"), seated: "2026-12-02T12:00:00.000Z", depth: "1", current: "auto",
+    stream: "ferry#1", holder: "ferry:writer", mandate: "lar:///ha.ka.ba/kahua/memory/mandate/abc@" + "0".repeat(64), shrine: spiritOf("ferry"), mirror: seatMirrorOf("ferry", "1"), seated: "2026-12-02T12:00:00.000Z", depth: "1", current: "auto",
+    bearing: "ferry.seated.carries", session: "lar://ferry@bench1/ferry.seated.carries", gesture: "writer",
   });
   test("RED: the wake text opens on the aim and the seat's own om, and closes on the exit's ah and hand-back", () => {
     const w = wakeBundle(card("agent"), "SEED");
@@ -357,5 +365,48 @@ describe("an arm admits several agents: depth and current", () => {
     expect(third.text).toContain("trace ferry#1.3");
     expect(third.text).toContain("READ-ONLY");
     expect(() => wakeBundle(c, "SEED", 4)).toThrow(/depth/);
+  });
+});
+
+describe("names speak the seed's session form", () => {
+  test("RED: a cast with bearing= names the summoning lar://<pet>@<bench-name>/<bearing> and the agent lar://<pet>:<gesture>@<bench-name>/<bearing>; the floor holder reads <pet>:<gesture>", async () => {
+    const b = bench("bench1");
+    const r = await run(argv(["seat"], { work: "ferry", body: "codex", bench: b, bearing: "river.crossing.holds" }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    const card = readCard(readFileSync(cardPathOf(b), "utf8"))!;
+    expect(card).toMatchObject({ bearing: "river.crossing.holds", session: "lar://ferry@bench1/river.crossing.holds", gesture: "writer", holder: "ferry:writer" });
+    expect(agentOf(card)).toBe("lar://ferry:writer@bench1/river.crossing.holds");
+    expect(data(r)).toMatchObject({ session: "lar://ferry@bench1/river.crossing.holds" });
+    expect(seatStamp(findSeat(b), b)).toMatchObject({ holder: "ferry:writer" });
+    expect(h.store.get(seatMirrorOf("ferry", "1"))?.fields).toMatchObject({ session: "lar://ferry@bench1/river.crossing.holds" });
+  });
+  test("RED: a bearing of two or four terms, or a bad word, refuses before anything lands; no bearing= seats the default three-term root", async () => {
+    for (const bearing of ["river.crossing", "a.b.c.d", "River.Crossing.Holds", "a..b"]) {
+      const size = h.store.size;
+      expect((await run(argv(["seat"], { work: "ferry", body: "codex", bench: bench("bench1"), bearing }))).exit, bearing).not.toBe(0);
+      expect(h.store.size).toBe(size);
+    }
+    const b = bench("bench2");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }));
+    expect(readCard(readFileSync(cardPathOf(b), "utf8"))!.bearing).toMatch(/^[a-z0-9-]+\.[a-z0-9-]+\.[a-z0-9-]+$/);
+  });
+  test("RED: one read path maps pet#n, pet#n.k, pet:gesture and the addresses onto the seat's session", () => {
+    const card = readCard(cardText({ ...baseCard("/b"), session: "lar://ferry@b/river.crossing.holds", bearing: "river.crossing.holds", gesture: "writer", holder: "ferry:writer" }))!;
+    for (const word of ["ferry#1", "ferry#1.2", "ferry:writer", "lar://ferry@b/river.crossing.holds", "lar://ferry:writer@b/river.crossing.holds"]) expect(seatNamed(card, word), word).toBe(true);
+    for (const word of ["ferry#2", "tern:writer", "lar://ferry@c/river.crossing.holds"]) expect(seatNamed(card, word), word).toBe(false);
+  });
+  test("RED: a hand-back naming the old pet#n reaches the same seat as its session", async () => {
+    h.store.set(spiritOf("ferry"), { fields: { pet: "ferry", instances: "" }, rev: 1 });
+    const b = bench("bench1");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }));
+    const r = await run(argv(["handback", "ferry#1"], { text: "old caller", bench: b }), seatSeams({ cwd: () => scratch }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(existsSync(cardPathOf(b))).toBe(false);
+  });
+  test("RED: a card of an older cast (no bearing, session or gesture) reads with the derived session", () => {
+    const old = cardText(baseCard("/x/bench9")).split("\n").filter((l) => !/^(bearing|session|gesture):/.test(l)).join("\n");
+    const card = readCard(old)!;
+    expect(card.gesture).toBe("writer");
+    expect(card.session).toBe(`lar://ferry@bench9/${card.bearing}`);
   });
 });

@@ -13,7 +13,7 @@
  * line. Pure over the reader a caller hands it, apart from `liveSeatFs`.
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 
 /** Where a bench keeps its card, relative to the bench. */
 export const SEAT_DIR = ".lares";
@@ -48,6 +48,40 @@ export interface SeatCard {
   readonly depth: string;
   /** The current an agent draws by default, `<family>/<model>`, or `auto` where the house picks per launch. No family binds the seat. */
   readonly current: string;
+  /** The three-term bearing (`heading.angle.dynamic`) the slice faces; its Ha term joins the identity, Ka and Ba ride live. */
+  readonly bearing: string;
+  /** The Spirit's session address `lar://<pet>@<bench-name>/<bearing>`: the card's name (the instance tag stays a trace field). */
+  readonly session: string;
+  /** The grant slot of an agent address: the gesture (writer, reader, surveyor). */
+  readonly gesture: string;
+}
+
+/** The gestures a grant names; the bench's one-writer law reads `writer` straight off the grant. */
+export const GESTURES = ["writer", "reader", "surveyor"] as const;
+export const DEFAULT_GESTURE = "writer";
+const TERM = "[a-z0-9]+(?:-[a-z0-9]+)*";
+/** The seed's root law: exactly three terms, each a word or hyphen-joined compound. */
+export const BEARING = new RegExp(`^${TERM}\\.${TERM}\\.${TERM}$`);
+export const defaultBearing = (pet: string): string => `${pet}.seated.carries`;
+export const sessionOf = (pet: string, bench: string, bearing: string): string => `lar://${pet}@${basename(bench)}/${bearing}`;
+/** An agent's address: the Spirit's with the gesture in the grant slot. */
+export const agentOf = (card: Pick<SeatCard, "pet" | "bench" | "bearing" | "gesture">, gesture: string = card.gesture): string => `lar://${card.pet}:${gesture}@${basename(card.bench)}/${card.bearing}`;
+/** The floor holder and ledger arm: `<pet>:<gesture>`. */
+export const holderOf = (pet: string, gesture: string): string => `${pet}:${gesture}`;
+/** The identity's Ha term: the bearing's first term. */
+export const haOf = (bearing: string): string => bearing.split(".")[0] ?? "";
+
+/**
+ * THE ONE READ PATH from every name a caller may give onto the seat: its session or agent address, `<pet>:<gesture>`, or the old
+ * counters `<pet>#<n>` and `<pet>#<n>.<k>` (trace fields now, mapped here and nowhere else).
+ */
+export function seatNamed(card: Pick<SeatCard, "pet" | "n" | "bench" | "bearing" | "gesture" | "session">, word: string): boolean {
+  if (word === card.session || word === agentOf(card)) return true;
+  const m = /^lar:\/\/([^:@/]+)(?::([^@/]+))?@([^/]+)\//.exec(word);
+  if (m) return m[1] === card.pet && m[3] === basename(card.bench) && haOf(word.slice(m[0].length).split("#")[0] ?? "") === haOf(card.bearing) && (m[2] === undefined || m[2] === card.gesture || (GESTURES as readonly string[]).includes(m[2]));
+  if (word === holderOf(card.pet, card.gesture)) return true;
+  const old = /^(.+)#([a-z0-9]+)(?:\.\d+)?$/.exec(word);
+  return old !== null && old[1] === card.pet && old[2] === card.n;
 }
 
 /** The most agents one arm admits at once. */
@@ -55,8 +89,9 @@ export const DEPTH_CEILING = 16;
 /** The ley-line families a current names, each with the body that launches it. */
 export const CURRENT_FAMILIES: Readonly<Record<string, SeatBody>> = { claude: "claude-cli", codex: "codex" };
 
-const CARD_KEYS: readonly (keyof SeatCard)[] = ["instance", "pet", "n", "work", "body", "bench", "branch", "stream", "holder", "mandate", "shrine", "mirror", "seated", "depth", "current"];
+const CARD_KEYS: readonly (keyof SeatCard)[] = ["instance", "pet", "n", "work", "body", "bench", "branch", "stream", "holder", "mandate", "shrine", "mirror", "seated", "depth", "current", "bearing", "session", "gesture"];
 /** The keys an older card may lack, with what its absence reads as. */
+const DERIVED: readonly string[] = ["bearing", "session", "gesture"];
 const CARD_DEFAULTS: Readonly<Record<string, string>> = { depth: "1", current: "auto" };
 
 export const seatMirrorOf = (pet: string, n: string): string => `${SEAT_STAGE}${pet}/${n}`;
@@ -75,7 +110,11 @@ export function readCard(text: string): SeatCard | null {
     const m = /^([a-z]+):\s?(.*)$/.exec(line);
     if (m) fields[m[1]!] = m[2]!.trim();
   }
-  for (const key of CARD_KEYS) if (!fields[key]) { const d = CARD_DEFAULTS[key]; if (d === undefined) return null; fields[key] = d; }
+  for (const key of CARD_KEYS) if (!fields[key]) { const d = CARD_DEFAULTS[key]; if (d === undefined) { if (!DERIVED.includes(key)) return null; continue; } fields[key] = d; }
+  // An older card lacks the session keys: derive them off the pet and the bench's own name.
+  fields["gesture"] ||= DEFAULT_GESTURE;
+  fields["bearing"] ||= defaultBearing(fields["pet"]!);
+  fields["session"] ||= sessionOf(fields["pet"]!, fields["bench"]!, fields["bearing"]);
   if (!(SEAT_BODIES as readonly string[]).includes(fields["body"]!)) return null;
   return fields as unknown as SeatCard;
 }

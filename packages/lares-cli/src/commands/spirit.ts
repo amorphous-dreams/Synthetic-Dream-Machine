@@ -74,6 +74,7 @@
  * Meme: lar:///ha.ka.ba/kahua/memory/wave/spirit-om-ah-hum · research: lar:///ha.ka.ba/kahua/memory/research/spirit-lifecycle-code
  * · the ʻĀlana Circle: lar:///ha.ka.ba/lares/docs/pono/spirit-circle (ruling lar:///ha.ka.ba/kahua/memory/ruling/2026-11-25-alana-circle-code)
  */
+import { seatNamed } from "../seat-card.js";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { stdin } from "node:process";
@@ -1320,7 +1321,7 @@ async function handback(given: ParsedArgs, ctx: Ctx): Promise<number> {
   const back = seatReturnOf(given, ctx.seat);
   const returner = given.positional[1];
   if (returner === undefined && "nobody" in back) throw new DoorUsage(`a hand-back names who returns: \`lares spirit handback <pet> file=-\`, or runs inside a seated bench (${back.nobody})`);
-  const seat: SeatReturn | null = "nobody" in back ? null : returner === undefined || returner === back.card.instance ? back : null;
+  const seat: SeatReturn | null = "nobody" in back ? null : returner === undefined || seatNamed(back.card, returner) ? back : null;
   const args: ParsedArgs = returner === undefined && seat !== null ? { ...given, positional: [given.positional[0] ?? "handback", seat.card.instance] } : given;
   const who = returnerOf(args);
   const named = wordOf(args.options["record"]);

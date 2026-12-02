@@ -29,7 +29,7 @@ import { emit } from "../render.js";
 import { IN_CONTAINER_ENV } from "../surface-env.js";
 import { DoorUsage, wordOf } from "./door-call.js";
 import { forkStream, mandateAt, writeMandate, type SummonCtx } from "./spirit-summon.js";
-import { CURRENT_FAMILIES, DEPTH_CEILING, SEAT_BODIES, cardPathOf, cardText, findSeat, revokeCard, seatMirrorOf, seatStamp, wakeBundle, workOf, writeCard, type SeatBody, type SeatCard } from "../seat-card.js";
+import { BEARING, CURRENT_FAMILIES, DEFAULT_GESTURE, GESTURES, defaultBearing, holderOf, sessionOf, DEPTH_CEILING, SEAT_BODIES, cardPathOf, cardText, findSeat, revokeCard, seatMirrorOf, seatNamed, seatStamp, wakeBundle, workOf, writeCard, type SeatBody, type SeatCard } from "../seat-card.js";
 import type { ParsedArgs } from "../parse-args.js";
 
 const exec = promisify(execFile);
@@ -252,7 +252,7 @@ async function pickBench(args: ParsedArgs, seams: SeatSeams): Promise<{ bench: s
 interface HostReads { readonly branch: string; readonly seed: string; readonly skipped: Array<{ bench: string; why: string }> }
 
 /** The cast's two checked words: the work slug and the body. */
-function castWords(args: ParsedArgs): { pet: string; body: SeatBody; depth: string | null; current: string } {
+function castWords(args: ParsedArgs): { pet: string; body: SeatBody; depth: string | null; current: string; bearing: string; gesture: string } {
   const pet = wordOf(args.options["work"]);
   if (pet === null || !PET_NAME.test(pet)) throw new DoorUsage(`work= names the work doc's slug (lower-case letters, digits, hyphens; got "${pet ?? ""}"): \`lares spirit seat work=<slug> body=${SEAT_BODIES.join("|")}\``);
   // `body=` keeps working alone; `current=<family>/<model>` names the default current (its family names the body where `body=` stands out).
@@ -263,7 +263,11 @@ function castWords(args: ParsedArgs): { pet: string; body: SeatBody; depth: stri
   if (body === null || !(SEAT_BODIES as readonly string[]).includes(body)) throw new DoorUsage(`body= names the body the seat wakes in: ${SEAT_BODIES.join(", ")}, or current=<family>/<model> names it by its family (got "${body ?? ""}")`);
   const depth = wordOf(args.options["depth"]);
   if (depth !== null && !/^[1-9]\d?$/.test(depth) || Number(depth) > DEPTH_CEILING) throw new DoorUsage(`depth= names how many agents the arm admits at once, a whole number from 1 to ${DEPTH_CEILING} (got "${depth}")`);
-  return { pet, body: body as SeatBody, depth, current };
+  const bearing = wordOf(args.options["bearing"]) ?? defaultBearing(pet);
+  if (!BEARING.test(bearing)) throw new DoorUsage(`bearing= names three dot-joined terms, heading.angle.dynamic (lower-case words or hyphen compounds; got "${bearing}")`);
+  const gesture = wordOf(args.options["gesture"]) ?? DEFAULT_GESTURE;
+  if (!(GESTURES as readonly string[]).includes(gesture)) throw new DoorUsage(`gesture= names the grant: ${GESTURES.join(", ")} (got "${gesture}")`);
+  return { pet, body: body as SeatBody, depth, current, bearing, gesture };
 }
 
 /** What a cast answers, whole: the card, the skipped benches, the shrine's landing, the stream's fork and the wake. */
@@ -273,8 +277,8 @@ interface SeatAnswer { readonly card: SeatCard; readonly skipped: Array<{ bench:
  * MINT ONE SEAT on the house's side of the wall: the instance, the mandate, the starter shrine, the stream's fork, the card (its
  * placing handed to `place`, which a host cast writes into the bench and a bridged cast leaves to the host half) and the mirror.
  */
-async function mintSeat(ctx: SeatCtx, pet: string, words: { body: SeatBody; depth: string | null; current: string }, bench: string, reads: HostReads, place: (card: SeatCard) => void): Promise<SeatAnswer> {
-  const { body, current } = words;
+async function mintSeat(ctx: SeatCtx, pet: string, words: { body: SeatBody; depth: string | null; current: string; bearing: string; gesture: string }, bench: string, reads: HostReads, place: (card: SeatCard) => void): Promise<SeatAnswer> {
+  const { body, current, bearing, gesture } = words;
   // DEPTH: the cast's own word, else the depth dial's row in the daemon-face wiki (`auto`, or no row, reads 1).
   const depthRow = fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title: dialTitle("depth") })).fields;
   const dialed = dialsOf({ get: (t) => (t === dialTitle("depth") ? { value: String(depthRow["value"] ?? "") } : undefined) }).depth;
@@ -294,8 +298,8 @@ async function mintSeat(ctx: SeatCtx, pet: string, words: { body: SeatBody; dept
   const shrine = await ctx.landShrine(pet, starterWords(pet, work, at));
   const fork = await forkStream(ctx, mandate, ctx.summoned(), null);
   const card: SeatCard = {
-    instance: tag, pet, n, work, body, bench, branch, stream: tag, holder: tag,
-    mandate: refLine(minted.uri, minted.hash), shrine: spiritOf(pet), mirror: seatMirrorOf(pet, n), seated: at, depth, current,
+    instance: tag, pet, n, work, body, bench, branch, stream: tag, holder: holderOf(pet, gesture),
+    mandate: refLine(minted.uri, minted.hash), shrine: spiritOf(pet), mirror: seatMirrorOf(pet, n), seated: at, depth, current, bearing, gesture, session: sessionOf(pet, bench, bearing),
   };
   place(card);
   await ctx.door("seat", "tiddler-put", { recipe: RECIPE, title: card.mirror, text: cardText(card), fields: { ...card, tags: "seat", status: "seated", description: `seat ${tag}: ${work} on ${bench}` } });
@@ -309,7 +313,7 @@ function printSeat(args: ParsedArgs, a: SeatAnswer): void {
   emit(args, {
     ok: true, data: { ...card, skipped, shrineLanded: a.shrineLanded, stream: a.stream, forked: a.forked, wake },
     human: () => console.log([
-      `seated: ${card.instance} (${card.body}) on ${card.bench}${card.branch ? ` @ ${card.branch}` : ""}`,
+      `seated: ${card.session} (${card.body}; trace ${card.instance}) on ${card.bench}${card.branch ? ` @ ${card.branch}` : ""}`,
       ...skipped.map((s) => `  skipped ${s.bench}: ${s.why}`),
       `  mandate: ${card.mandate}`,
       `  card: ${cardPathOf(card.bench)} · mirror: ${card.mirror}`,
@@ -381,7 +385,7 @@ export async function handbackOnHost(args: ParsedArgs, seams: SeatSeams = {}): P
   const back = seatReturnOf(args, seams);
   const returner = args.positional[1];
   if (returner === undefined && "nobody" in back) throw new DoorUsage(`a hand-back names who returns: \`lares spirit handback <pet> file=-\`, or runs inside a seated bench (${back.nobody})`);
-  const seat = "nobody" in back ? null : returner === undefined || returner === back.card.instance ? back : null;
+  const seat = "nobody" in back ? null : returner === undefined || seatNamed(back.card, returner) ? back : null;
   const over = seat === null ? {} : { bridged: pack({ card: seat.card, bench: seat.bench, strand: seat.strand }) };
   const answer = await (seams.bridge ?? liveBridge)(argvOf(args, over, false), false);
   if (answer.out !== "") process.stdout.write(answer.out);
