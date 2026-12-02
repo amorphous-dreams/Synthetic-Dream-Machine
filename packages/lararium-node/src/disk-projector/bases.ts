@@ -85,7 +85,14 @@ export function ownBases(core: ProjectorCore, bagId: string, uri: string): Synce
 
 /** Pin an agreement between the file at `path` and this document's records. */
 export function pin(core: ProjectorCore, bagId: string, uri: string, path: string, diskHash: string, recordsHash: string = diskHash): void {
-  core.syncedTree.set(syncedTreeKey(bagId, uri), path, diskHash, recordsHash, docOf(core, bagId), core.lineageOf?.(bagId)?.heads ?? undefined);
+  core.syncedTree.set(syncedTreeKey(bagId, uri), path, diskHash, recordsHash, docOf(core, bagId), core.lineageOf?.(bagId)?.heads ?? undefined, diskHash);
+}
+
+/** A successful disk read records observation even when capture refuses its words. */
+export function observe(core: ProjectorCore, bagId: string, uri: string, path: string, diskHash: string): void {
+  const key = syncedTreeKey(bagId, uri);
+  core.syncedTree.reread(key);
+  if (!otherDocument(core, bagId, core.syncedTree.baseAt(key, path))) core.syncedTree.observe(key, path, diskHash);
 }
 
 /** The base at `path` leaves, unless it names another document: that row stays with the file it vouches for. */
