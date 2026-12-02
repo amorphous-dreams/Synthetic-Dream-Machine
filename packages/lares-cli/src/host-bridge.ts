@@ -81,8 +81,9 @@ export function shimHelpLines(verb: string): string[] | null {
   ];
 }
 
-/** Commands that run on this machine whole. */
-const HOST_COMMANDS: ReadonlySet<string> = new Set(["home", "repo", "help", "ddate", "mempalace", "mcp", "surface"]);
+/** Commands that run on this machine whole. `floor` holds the host's body of the work floor (C: free, the load, `/proc`, the
+ *  spawn), and reaches the house through its own forwarded `put`/`get`/`watch` calls. */
+const HOST_COMMANDS: ReadonlySet<string> = new Set(["home", "repo", "help", "ddate", "mempalace", "mcp", "surface", "floor"]);
 
 /** Commands with some sub-verbs local and the rest in the vessel. */
 const MIXED_COMMANDS: ReadonlySet<string> = new Set(["meme", "rite"]);

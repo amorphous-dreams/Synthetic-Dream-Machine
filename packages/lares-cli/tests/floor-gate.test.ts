@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  ancestryOf, askTitle, floorLineOf, floorRun, floorStop, goneAmong, holdTitle, keyOf, procStat, projectionFileOf, lastTitleOf,
+  ancestryOf, askTitle, FLOOR_KEY_ENV, floorLineOf, insideKeyOf, floorRun, floorStop, goneAmong, holdTitle, keyOf, procStat, projectionFileOf, lastTitleOf,
   STOPPED_EXIT, type Fields, type FloorHouse, type HostFacts,
 } from "../src/floor-gate.js";
 
@@ -26,6 +26,7 @@ function facts(table: Record<number, [number, string]>, pid: number, free: () =>
 
 /** A fake house: a Map of records, the judge a function the test plants, the watch a short tick. */
 function fakeHouse(judge: (title: string, fields: Fields, map: Map<string, Fields>) => void = () => undefined, lit = true) {
+  const deleted: string[] = [];
   const map = new Map<string, Fields>();
   const puts: { title: string; fields: Record<string, string> }[] = [];
   const house: FloorHouse = {
@@ -41,8 +42,9 @@ function fakeHouse(judge: (title: string, fields: Fields, map: Map<string, Field
     async get(title) { return lit ? (map.get(title) ?? null) : undefined; },
     async titles(prefix) { return lit ? [...map.keys()].filter((t) => t.startsWith(prefix)).sort() : undefined; },
     async wait(_title, _ms, signal) { await new Promise((r) => { const t = setTimeout(r, 5); signal?.addEventListener("abort", () => { clearTimeout(t); r(undefined); }); }); },
+    async delete(title) { if (!lit) return false; deleted.push(title); return map.delete(title); },
   };
-  return { house, map, puts };
+  return { house, map, puts, deleted };
 }
 
 const quiet = { say: () => undefined, holdMs: 5, judgeMs: 20, meter: { pace: 10, grace: 200 } };
@@ -147,5 +149,43 @@ describe("a dark run", () => {
     const code = await floorRun(floorLineOf(["run", "true"], {}, "u"), { house, facts: facts({ 30: [1, "s30"] }, 30), houseRoot: null, ...quiet, say: (s) => said.push(s) });
     expect(code).toBe(0);
     expect(said.some((s) => /no judge answered/.test(s))).toBe(true);
+  });
+});
+
+describe("a run inside a held run (floor-in-the-wiki#3)", () => {
+  test("insideKeyOf counts the marker only where it names a live ancestor with the same start tick", () => {
+    const f = facts({ 30: [20, "s30"], 20: [10, "s20"], 10: [1, "s10"] }, 30);
+    expect(insideKeyOf({ [FLOOR_KEY_ENV]: "10-s10" }, f)).toBe("10-s10");
+    expect(insideKeyOf({ [FLOOR_KEY_ENV]: "10-other" }, f)).toBeNull();
+    expect(insideKeyOf({ [FLOOR_KEY_ENV]: "77-s77" }, f)).toBeNull();
+    expect(insideKeyOf({ [FLOOR_KEY_ENV]: "30-s30" }, f)).toBeNull();
+    expect(insideKeyOf({}, f)).toBeNull();
+  });
+
+  test("a nested run rides inside at once: no ask, no ledger write, the command's code passed through", async () => {
+    const said: string[] = [];
+    const { house, puts } = fakeHouse();
+    const env = { ...process.env, [FLOOR_KEY_ENV]: "20-s20" };
+    const code = await floorRun(floorLineOf(["run", "bash", "-c", 'test "$LARES_FLOOR_KEY" = 20-s20 && exit 4'], {}, "u"), { house, facts: facts({ 30: [20, "s30"], 20: [1, "s20"] }, 30), env, ...quiet, say: (s) => said.push(s) });
+    expect(code).toBe(4);
+    expect(puts).toEqual([]);
+    expect(said[0]).toMatch(/rides inside 20-s20/);
+    expect(said.at(-1)).toMatch(/^floor: RED run=30-s30 \[inside\] /);
+  });
+
+  test("an admitted run hands its own key to its command, so a heavy tool beneath reads itself inside", async () => {
+    const { house } = fakeHouse((title, fields, m) => { if (title.includes("/ask/") && !fields["status"] && !fields["done"]) m.set(title, { ...fields, status: "admitted" }); });
+    const code = await floorRun(floorLineOf(["run", "bash", "-c", 'test "$LARES_FLOOR_KEY" = 30-s30'], {}, "u"), { house, facts: facts({ 30: [1, "s30"] }, 30), env: {}, ...quiet });
+    expect(code).toBe(0);
+  });
+
+  test("an ask no judge answers is withdrawn, so no unjudged ask stands in the ledger; the record lands dark", async () => {
+    const root = mkdtempSync(join(tmpdir(), "floor-nojudge-"));
+    const { house, map, deleted } = fakeHouse();
+    const code = await floorRun(floorLineOf(["run", "true"], { holder: "door" }, "u"), { house, facts: facts({ 30: [1, "s30"] }, 30), houseRoot: root, env: {}, ...quiet });
+    expect(code).toBe(0);
+    expect(deleted).toEqual([askTitle("30-s30")]);
+    expect(map.has(askTitle("30-s30"))).toBe(false);
+    expect(readFileSync(projectionFileOf(root, lastTitleOf("door")), "utf8")).toMatch(/verdict: GREEN[\s\S]*band: dark/);
   });
 });
