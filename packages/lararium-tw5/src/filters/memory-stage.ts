@@ -16,6 +16,7 @@ module-type: filteroperator
  *   [lares.pins[]]                             THE PIN INVENTORY: every title the live roots and outside pointers keep live
  *   [lares.pins[reasons|roots|outside|gaps]]   each pin's first reason · the direct roots · the outside targets · gaps + cures
  *   [<candidates>lares.retain[<profile>]]      one RETAIN (with every reason and cure) or REVIEW row per candidate
+ *   [<request>lares.aftermath[preview],[<profile>]]  a JSON scoped decision ladder (no writes or approvals)
  *   [lares.memory.witness[<profile>]]          the structural witness: FAULT · GAP · KIND · UNCLASSIFIED · FORK rows, each with its cure
  *
  * The second operand names a profile record; absent, the wiki's binding (`$:/config/lares/memory-stage/profile`) names it, and
@@ -29,6 +30,7 @@ import type { TW5FilterOperator, TW5FilterSource, TW5Wiki, TW5WidgetInstance } f
 import { appointmentRows, faultRow, stageRead, stalePreviews } from "../memory-profile.js";
 import { kindIndex, kindOf } from "../memory-kinds.js";
 import { gapRows, pinInventory, retainRows, type PinRead } from "../memory-pins.js";
+import { aftermathPreview } from "../memory-aftermath.js";
 import { witnessRows } from "../memory-witness.js";
 import { entryOf, headsOf, type StreamEntry } from "../stream-entries.js";
 
@@ -131,4 +133,20 @@ function witnessOp(_source: TW5FilterSource, operator: TW5FilterOperator, option
   return witnessRows(read, profile, schema, pinInventory(read, profile), kindIndex(profile, read.filter), headsOf(entries, entries));
 }
 
-export { profileOp as "lares.profile", kindOp as "lares.kind", pinsOp as "lares.pins", retainOp as "lares.retain", witnessOp as "lares.memory.witness" };
+/** A JSON preview through the same wiki read that runs the structural gates. Input titles name review requests. */
+function aftermathOp(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki; widget?: TW5WidgetInstance }): string[] {
+  if (operandAt(operator, 0) && operandAt(operator, 0) !== "preview") throw new Error("lares.aftermath: view must name preview");
+  const { schema, profile } = stageRead(title => fieldsOf(options.wiki, title), operandAt(operator, 1));
+  const read = pinRead(options.wiki, options.widget);
+  const inventory = profile.faults.length ? { pins: new Map<string, string>(), gaps: [] } : pinInventory(read, profile);
+  const index = kindIndex(profile, read.filter);
+  const out: string[] = [];
+  source((_tiddler, title) => out.push(JSON.stringify(aftermathPreview({
+    fields: read.fields, titles: read.titles,
+    retain: titles => retainRows(read, profile, schema, titles, inventory, index),
+    gaps: () => gapRows(profile, inventory),
+  }, profile, title))));
+  return out;
+}
+
+export { aftermathOp as "lares.aftermath", profileOp as "lares.profile", kindOp as "lares.kind", pinsOp as "lares.pins", retainOp as "lares.retain", witnessOp as "lares.memory.witness" };

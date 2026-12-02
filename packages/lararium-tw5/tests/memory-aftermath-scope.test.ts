@@ -9,5 +9,5 @@ test("scope follows exact work and stream boundaries, including lane-about entri
 test("shared touches, near-prefix lanes, malformed owners and forged nonentries never enlarge scope", () => {
   for (const title of [root + "reference/shared", root + "work/ferry-other", root + "stream/ferry-other-1-note"]) expect(aftermathOwns(title, "ferry", { stream: "ferry-other#1" })).toBe(false);
   expect(aftermathOwns(root + "reference/shared", "ferry", { about: `spirit/ferry@${"a".repeat(40)}` })).toBe(false);
-  expect(aftermathOwns(root + "stream/bad", "ferry", { stream: "ferry#x" })).toBe(false);
+  expect(aftermathOwns(root + "stream/bad", "ferry", { stream: "ferry#!" })).toBe(false);
 });

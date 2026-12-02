@@ -5,7 +5,7 @@ export function aftermathOwns(title: string, lane: string, fields: Readonly<Reco
   if (["work", "touch", "residue"].some(n => title === `${root}${n}/${lane}` || title.startsWith(`${root}${n}/${lane}/`) || title.startsWith(`${root}${n}/${lane}#`))) return true;
   if (!title.startsWith(`${root}stream/`)) return false;
   const stream = String(fields["stream"] ?? "");
-  const ownStream = new RegExp(`^${lane.replace(/\./g, "\\.")}#[1-9][0-9]*$`).test(stream);
+  const ownStream = new RegExp(`^${lane.replace(/\./g, "\\.")}#[a-z0-9]+$`).test(stream);
   const about = String(fields["about"] ?? "");
   return ownStream || new RegExp(`^spirit/${lane.replace(/\./g, "\\.")}@[a-f0-9]{40,64}$`).test(about);
 }

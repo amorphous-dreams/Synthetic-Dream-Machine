@@ -1,0 +1,137 @@
+import { describe, expect, test } from "vitest";
+import { AFTERMATH, aftermathPreview, memoryVersion } from "../src/memory-aftermath.js";
+import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
+import type { MemoryProfile } from "../src/memory-profile.js";
+
+const lane = "ferry";
+const request = AFTERMATH + lane;
+const root = "lar:///ha.ka.ba/kahua/memory/";
+const title = root + "residue/ferry/old";
+const copy = root + "reference/kept";
+const landing = root + "aftermath-invitation/ferry";
+const base: MemoryProfile = { title: "profile", values: { keeper: "keeper", familiar: "familiar", "dissent-route": "resolver", "human-reviewer": "mara", "landing-stream": "wave#1", "deterministic-families": "duplicate-log", "fold-events": "lane-landing", "protected-kinds": "ruling story hand-back" }, roots: [], reach: [], outside: [], scans: [], kindOf: [], owns: [], holds: [], readers: [], digest: "profile-v1", faults: [] };
+const fields = { text: "same log", "memory-kind": "log", source: "original" };
+function fixture(action = "ash", deterministic = true) {
+  const candidate = { title, action, reason: "duplicate preserved whole", sources: [copy], ...(deterministic ? { duplicateOf: copy } : {}) };
+  const store = new Map<string, Record<string, unknown>>([
+    [request, { lane, landing, text: JSON.stringify([candidate]) }],
+    [title, { ...fields, title }], [copy, { ...fields, title: copy }],
+    [landing, { "aftermath-lane": lane, "aftermath-status": "landed", about: `spirit/ferry@${"a".repeat(40)}`, landing: "landing-entry" }],
+    ["landing-entry", { stream: "wave#1", about: `spirit/ferry@${"a".repeat(40)}`, text: "landed spirit/ferry: proved git merge" }],
+  ]);
+  let gaps: string[] = [];
+  let retained = false;
+  const read = { fields: (t: string) => store.get(t), titles: () => [...store.keys()], gaps: () => gaps, retain: (ts: readonly string[]) => ts.map(t => `${retained ? "RETAIN" : "REVIEW"} ${t} · proof`) };
+  const preview = (profile = base) => aftermathPreview(read, profile, request);
+  const yes = (by: string, digest = preview().rows[0]!.digest, suffix = "1") => store.set(`${request}/yes/${suffix}`, { candidate: title, "candidate-digest": digest, action, by, reason: "read the whole record and source" });
+  return { store, preview, yes, gaps: (v: string[]) => { gaps = v; }, retain: () => { retained = true; } };
+}
+describe("scoped Aftermath ladder", () => {
+  test("a delegated exact duplicate alone burns; changed provenance defeats its complete predicate", () => {
+    const f = fixture();
+    expect(f.preview().rows[0]).toMatchObject({ decision: "burn", actor: "deterministic:duplicate-log:keeper" });
+    f.store.get(title)!["source"] = "unique provenance";
+    f.yes("familiar");
+    expect(f.preview().rows[0]!.reasons.join(" ")).toContain("predicate failed");
+    expect(f.preview().rows[0]!.decision).toBe("retain");
+  });
+  test("shared touches and near-prefix names never enlarge disposal scope", () => {
+    for (const elsewhere of [root + "reference/shared", root + "residue/ferry-other/old"]) {
+      const f = fixture();
+      f.store.set(elsewhere, { ...fields, title: elsewhere });
+      const req = f.store.get(request)!;
+      req.text = JSON.stringify([{ title: elsewhere, action: "ash", reason: "touched", sources: [copy], duplicateOf: copy }]);
+      expect(f.preview().rows[0]!.reasons.join(" ")).toContain("outside lane scope");
+    }
+  });
+  test("semantic lifts retain versioned sources as pending offers; no summary grants ash", () => {
+    const f = fixture("distill", false);
+    expect(f.preview().offers).toEqual([{ title, reason: "duplicate preserved whole", sources: [{ title, version: memoryVersion(f.store.get(title)!) }, { title: copy, version: memoryVersion(f.store.get(copy)!) }], status: "pending-review" }]);
+    f.yes("familiar");
+    expect(f.preview().rows[0]!.decision).toBe("retain");
+  });
+  test("one named familiar yes binds exact candidate, source, request, landing and profile versions", () => {
+    const f = fixture("ash", false);
+    expect(f.preview().rows[0]!.decision).toBe("review");
+    f.yes("wrong");
+    expect(f.preview().rows[0]!.decision).toBe("review");
+    f.yes("familiar");
+    expect(f.preview().rows[0]!.decision).toBe("burn");
+    expect(f.preview({ ...base, digest: "changed" }).rows[0]!.decision).toBe("review");
+    f.store.get(copy)!.text = "changed source";
+    expect(f.preview().rows[0]!.decision).toBe("review");
+  });
+  test("a dissent pins only its version and names its resolver; release requires that resolver and exact stop version", () => {
+    const f = fixture("ash", false);
+    const stop = `${request}/stop/1`;
+    f.store.set(stop, { candidate: title, "candidate-version": memoryVersion(f.store.get(title)!), reason: "lost evidence", source: copy, resolver: "resolver" });
+    f.yes("mara");
+    expect(f.preview().rows[0]).toMatchObject({ decision: "retain", route: "resolver" });
+    f.store.set(`${request}/release/1`, { resolves: stop, "stop-version": memoryVersion(f.store.get(stop)!), by: "wrong", reason: "checked" });
+    expect(f.preview().rows[0]!.decision).toBe("retain");
+    f.store.get(`${request}/release/1`)!.by = "resolver";
+    expect(f.preview().rows[0]!.decision).toBe("burn");
+    f.store.get(stop)!.reason = "new objection";
+    expect(f.preview().rows[0]!.decision).toBe("retain");
+  });
+  test("protected hand-back waits for its appointed human, never a familiar or deterministic family", () => {
+    const f = fixture("ash", false);
+    f.store.get(title)!["memory-class"] = "hand-back";
+    f.yes("familiar");
+    expect(f.preview().rows[0]!.decision).toBe("review");
+    f.yes("mara");
+    expect(f.preview().rows[0]!.decision).toBe("burn");
+    expect(f.preview({ ...base, values: { ...base.values, "human-reviewer": "" } }).rows[0]!.decision).toBe("review");
+  });
+  test("unproved landing, absent appointments, structural holds and frontier gaps defeat every yes", () => {
+    const f = fixture("ash", false); f.yes("familiar"); f.retain();
+    expect(f.preview().rows[0]!.decision).toBe("retain");
+    const g = fixture(); g.gaps(["outside scan incomplete"]);
+    expect(g.preview().rows[0]!.decision).toBe("retain");
+    const h = fixture(); h.store.delete(landing);
+    expect(h.preview().rows[0]!.decision).toBe("retain");
+    expect(fixture().preview({ ...base, values: { ...base.values, keeper: "" } }).rows[0]!.decision).toBe("retain");
+  });
+  test("family roots, slots, two yes records, malformed requests and absent sources fail closed", () => {
+    const f = fixture("ash", false); f.yes("familiar"); f.yes("familiar", undefined, "2");
+    expect(f.preview().rows[0]!.decision).toBe("retain");
+    const g = fixture(); g.store.set(title + "#/entry", { text: "slot" });
+    expect(g.preview().rows[0]!.decision).toBe("retain");
+    const h = fixture(); h.store.delete(copy);
+    expect(h.preview().rows[0]!.decision).toBe("retain");
+    h.store.get(request)!.text = "{}";
+    expect(() => h.preview()).toThrow(/candidate array/);
+  });
+  test("a forged or moved landing event and a pending source offer defeat disposal", () => {
+    const f = fixture();
+    f.store.get("landing-entry")!.stream = "other#1";
+    expect(f.preview().rows[0]!.decision).toBe("retain");
+    const g = fixture("ash", false); g.yes("familiar");
+    g.store.get("landing-entry")!.text = "landed spirit/ferry: changed proof";
+    expect(g.preview().rows[0]!.decision).toBe("review");
+    const h = fixture();
+    h.store.set(`${AFTERMATH}other/offer/1`, { status: "pending-review", sources: JSON.stringify([{ title, version: memoryVersion(h.store.get(title)!) }]) });
+    expect(h.preview().rows[0]!.decision).toBe("retain");
+    h.store.get(`${AFTERMATH}other/offer/1`)!.sources = "{}";
+    expect(h.preview().rows[0]!.reasons.join(" ")).toContain("unreadable pending sources");
+  });
+});
+
+describe.skipIf(wikiSkip)(`Aftermath through the packed wiki operator${skipNote}`, () => {
+  test("uses live appointments, ownership, pins and profile digests without mutating the wiki", async () => {
+    const f = fixture();
+    const profile = root + "profile/aftermath-test";
+    const e = await bootTestWiki();
+    e.setTiddler({ title: root + "state/fixture-anchor", text: "living root" });
+    for (const [t, fields] of f.store) e.setTiddler({ title: t, ...fields } as Record<string, string>);
+    e.setTiddler({ title: profile, ...base.values, "memory-profile": "test", version: "1", wiki: "test", kinds: "holding working log", "log-home": "wiki", "scent-mode": "off", "ash-home": "projection-git", "retention-root": "fixture", "frontier-policy": "declared", text: `REACH ${root}\nROOT anchor [[${root}state/fixture-anchor]]\nOWNS ${root}residue/\n` });
+    const preview = () => JSON.parse(e.wiki.filterTiddlers(`[[${request}]lares.aftermath[preview],[${profile}]]`)[0]!);
+    const before = e.wiki.allTitles().length;
+    expect(preview().rows[0].decision, JSON.stringify(preview())).toBe("burn");
+    expect(preview()).toEqual(preview());
+    expect(e.wiki.allTitles().length).toBe(before);
+    e.setTiddler({ title, ...fields, hold: "open obligation" });
+    expect(preview().rows[0].decision).toBe("retain");
+    expect(() => e.wiki.filterTiddlers(`[[${request}]lares.aftermath[execute],[${profile}]]`)).toThrow(/preview/);
+  }, 60_000);
+});
