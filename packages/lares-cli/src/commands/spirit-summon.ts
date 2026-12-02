@@ -2,7 +2,7 @@
  * `lares spirit mandate | summon <pet>#<n>`, and the edge half of `handback` — THE HOUSE STARTS ITS OWN ARMS (plan/mandate-summons).
  *
  *   mandate   `<pet>#<n> file=<carrier|-> | --text <words> [--parent <uri>@<hash>] [--model <slug>] [--cap <launch cap>]
- *              [--allowed-tools <rules | +rules>] [--workdir <host dir>] [--log <host file>]
+ *              [--allowed-tools <rules | +rules>] [--workdir <host dir>] [branch=<spirit/name>] [--log <host file>]
  *              [--reads <filters, one per line>] [--links <titles, one per line>] [--paths <words>] [--caps <words>]
  *              [grants=<words>] [lanes=<n>] [--handback <shape>]`
  *             lands the mandate carrier on the answering face's memory stage at `mandate/<id16>`, keyed by its own hash, and
@@ -55,7 +55,7 @@ import type { ParsedArgs } from "../parse-args.js";
 import type { EdgeAsk, EdgeClosed } from "./spirit.js";
 
 /** What a launch asks of the host: the cap, the one line, the model, the reach the instance holds (the guest's, or as its mandate shaped it; null: no permission flag), where the process stands, and where its stream lands (null: nowhere). */
-export interface LaunchAsk { readonly cap: string; readonly prompt: string; readonly model: string | null; readonly allowedTools: string | null; readonly cwd: string; readonly log: string | null }
+export interface LaunchAsk { readonly cap: string; readonly prompt: string; readonly model: string | null; readonly allowedTools: string | null; readonly cwd: string; readonly branch?: string | null; readonly log: string | null }
 export type LaunchAnswer = { readonly ok: true; readonly pid: number | null } | { readonly ok: false; readonly code: string; readonly message: string };
 /** The launch seam: the host tool by default; a suite names a stub, so no test starts a model. */
 export type Launch = (ask: LaunchAsk) => Promise<LaunchAnswer>;
@@ -88,7 +88,7 @@ const RECIPE = "default";
 /** The compose forge owns the launch. A lost receipt leaves the lane held: the arm may have started. */
 export const forgeLaunch = (send: typeof fetch = fetch): Launch => async (ask) => {
   try {
-    const response = await send("http://forge:4789/launch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(ask), signal: AbortSignal.timeout(30_000) });
+    const response = await send("http://forge:4789/launch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(ask), signal: AbortSignal.timeout(1_800_000) });
     const out: unknown = await response.json();
     if (typeof out === "object" && out !== null && "ok" in out) {
       if (out.ok === true && "pid" in out && (typeof out.pid === "number" || out.pid === null)) return { ok: true, pid: out.pid };
@@ -295,7 +295,7 @@ export async function landMandate(args: ParsedArgs, ctx: SummonCtx): Promise<num
     ...(parent === null ? {} : { parent: refLine(parent.uri, parent.hash) }),
     ...(face === null ? {} : { face: String(face) }),
     model: wordOf(args.options["model"]) ?? "", "launch-cap": wordOf(args.options["cap"]) ?? "",
-    "allowed-tools": wordOf(args.options["allowed-tools"]) ?? "", workdir: wordOf(args.options["workdir"]) ?? "", log: wordOf(args.options["log"]) ?? "",
+    "allowed-tools": wordOf(args.options["allowed-tools"]) ?? "", workdir: wordOf(args.options["workdir"]) ?? "", branch: wordOf(args.options["branch"]) ?? "", log: wordOf(args.options["log"]) ?? "",
     reads: args.options["reads"] ?? "", links: args.options["links"] ?? "", paths: args.options["paths"] ?? "", caps: args.options["caps"] ?? "",
     grants: args.options["grants"] ?? "", lanes: lanes ?? "", "handback-shape": args.options["handback"] ?? "",
   };
@@ -303,7 +303,7 @@ export async function landMandate(args: ParsedArgs, ctx: SummonCtx): Promise<num
   const framed = framesCarrier(text);
   if (framed) for (const [name, value] of Object.entries(carrierAffordances(text)) as Array<[MandateField, string]>) if ((covered[name] ?? "").trim() === "") covered[name] = value;
   // The guard reads the words and every affordance a hand or seat typed; the hashes the house minted stay out of its read.
-  const shapes = secretCount([text, covered.model, covered["launch-cap"], covered["allowed-tools"], covered.workdir, covered.log, covered.reads, covered.links, covered.paths, covered.caps, covered.grants, covered["handback-shape"]].join("\n"));
+  const shapes = secretCount([text, covered.model, covered["launch-cap"], covered["allowed-tools"], covered.workdir, covered.branch, covered.log, covered.reads, covered.links, covered.paths, covered.caps, covered.grants, covered["handback-shape"]].join("\n"));
   if (shapes > 0) throw new SpiritRefusal("spirit-secret-shaped", `spirit-secret-shaped: the mandate holds ${shapes} secret-shaped string(s), so nothing landed; clear them, then land it again: \`lares spirit mandate ${shq(tag.tag)} file=<scrubbed carrier>\``, 4);
   const w = framed ? await foundMandate(ctx, covered, text) : await writeMandate(ctx, covered, text);
   const stands = w.stands;
@@ -424,7 +424,7 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   const cwd = mandate.workdir ?? process.cwd();
   // THE GUEST'S REACH, or the mandate's shaping of it; the edge records what the instance launched holding (a receipt, never a gate).
   const reach = launchReach(mandate);
-  const started = await ctx.launch({ cap: mandate.launchCap, prompt, model: mandate.model, allowedTools: reach, cwd, log: mandate.log });
+  const started = await ctx.launch({ cap: mandate.launchCap, prompt, model: mandate.model, allowedTools: reach, cwd, ...(mandate.branch === null ? {} : { branch: mandate.branch }), log: mandate.log });
   if (!started.ok) {
     // A LAUNCH THAT STARTED NOTHING FREES ITS LANE; one whose receipt never came (`launch-cap-failed`) keeps it, since a process may stand.
     if (coordinator !== null && started.code !== "launch-cap-failed") await releaseLane(ctx, "summon", coordinator, edge.uri);

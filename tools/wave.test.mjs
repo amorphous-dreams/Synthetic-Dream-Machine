@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DoorRefusal, PREF, addressOf, controlOf, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, napVerdict, parseArgs, parseStat, readNap, readPrefs, repoPath, splitAddress, takeLock } from "./wave.mjs";
+import { DoorRefusal, PREF, addressOf, controlOf, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, followLanding, parseArgs, parseStat, readNap, readPrefs, repoPath, splitAddress, takeLock } from "./wave.mjs";
 
 const ADDR = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
 const AS = "lares-alpha#00001";
@@ -117,10 +117,29 @@ test("the verdict door names every entry the head's branch carried, to its owner
   doors.verdict({ kind: "landed", repo: "r", branch: "develop", head: { branch: "spirit/a", sha: "abc", owner: "lu#1", entry: "e2", entries: ["e1", "e2"] }, note: "landed" });
   doors.verdict({ kind: "crest-green", repo: "r", branch: "develop", note: "green" });
   doors.verdict({ kind: "crest-red", repo: "r", branch: "develop", note: "red alone: tests/a.test.ts: AssertionError: expected 1" });
-  assert.deepEqual(house.entries.map((e) => [e.note, e.to, e.re, e.about]), [["landed spirit/a: landed", "lu#1", "e1 e2", "spirit/a@abc"], ["crest-green develop: green", "", "", ""], ["crest-red develop: red alone: tests/a.test.ts: AssertionError: expected 1", "", "", ""]]);
+  assert.deepEqual(house.entries.map((e) => [e.note, e.to, e.re, e.about]), [["landed spirit/a: landed", "lu#1", "e1 e2", "spirit/a@abc"], ["crest-green develop: green", "", "", ""], ["crest-red develop: red alone: tests/a.test.ts: AssertionError: expected…", "", "", ""]]);
   assert.match(house.records.get("lar:///ha.ka.ba/kahua/memory/state/course"), /Crest reds[\s\S]*tests\/a\.test\.ts: AssertionError: expected 1/);
   doors.verdict({ kind: "crest-red", repo: "r", branch: "develop", note: "FLOOR GATE HOLDS: not landed, the gate refused (test-a, test-b) · red alone: test-a: AssertionError: first; test-b: Error: second" });
   assert.match(house.records.get("lar:///ha.ka.ba/kahua/memory/state/course"), /\* test-a: AssertionError: first\n\* test-b: Error: second/);
+});
+
+test("raise verdicts carry their reason to the door cap and the log carries the full line", () => {
+  const house = fakeHouse(), log = [];
+  const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: (s) => log.push(s) });
+  const reason = "ALERT the spirit did not nap: " + "reason ".repeat(50);
+  for (const kind of ["raise", "raise-failed"]) {
+    doors.verdict({ kind, branch: "develop", note: reason });
+    assert.ok(house.entries.at(-1).note.length <= 300);
+    assert.ok(house.entries.at(-1).note.length <= 72);
+    assert.equal(log.at(-1), `${kind} develop: ${reason}`);
+  }
+});
+
+test("a failed merge remains visible when its conflict leaves the tree moved", () => {
+  const house = fakeHouse();
+  const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: () => {} });
+  doors.verdict({ kind: "red", branch: "develop", head: { branch: "spirit/a", sha: "abc", owner: "lu#1", entries: ["e1"] }, note: "FLOOR GATE HOLDS: not landed, the gate refused (merge-develop (exit 1))" });
+  assert.match(house.records.get(house.entries.at(-1).title), /merge-develop/);
 });
 
 test("the raise window: outside it the loop holds the raise, inside it releases the owed one", async () => {
@@ -146,33 +165,30 @@ test("inWindow: a plain window, one wrapping midnight, the empty window, and a m
   assert.throws(() => inWindow("night"), /HH:MM-HH:MM/);
 });
 
-test("the nap: docker stats lines parse; five calm readings nap; a hot or climbing tail does not", () => {
+test("the nap reads the raised vessel's readiness; CPU and memory only annotate", async () => {
   assert.deepEqual(parseStat("0.42% 512MiB / 7.6GiB"), { cpu: 0.42, mem: 512 * 1024 ** 2 });
-  assert.equal(parseStat("--"), null);
-  const calm = (n, cpu = 1, mem = 100) => Array.from({ length: n }, () => ({ cpu, mem }));
-  assert.equal(napVerdict(calm(5)).ok, true);
-  assert.match(napVerdict(calm(4)).why, /fewer than 5/);
-  assert.match(napVerdict([...calm(4), { cpu: 40, mem: 100 }]).why, /CPU reads 40%/);
-  assert.match(napVerdict([...calm(4), { cpu: 1, mem: 120 }]).why, /memory drifts/);
-  assert.equal(napVerdict([{ cpu: 90, mem: 100 }, ...calm(5)]).ok, true); // a boot's heat before the calm tail reads no fault
-});
-
-test("readNap: the bare lares answers, then the vessel reads calm within its rounds; the pace only spaces the reads", async () => {
-  let reads = 0;
+  const rev = "e".repeat(40);
+  let status = "ready", boot = "boot-1", image = rev, stat = "99% 1GiB / 8GiB", healthStatus = 0, inspections = 0, change = false;
   const sh = (cmd, args) => {
-    if (cmd === "docker" && args[0] === "ps") return { status: 0, stdout: "abc123\n", stderr: "" };
-    if (cmd === "docker") return { status: 0, stdout: `${reads++ < 2 ? 80 : 1}% 100MiB / 8GiB\n`, stderr: "" };
-    return { status: 0, stdout: "the hearth stands", stderr: "" };
+    if (cmd === "lares") return { status: 0, stdout: "house", stderr: "" };
+    if (args[0] === "ps") return { status: 0, stdout: "abc123\n", stderr: "" };
+    if (args[0] === "inspect") return { status: 0, stdout: `true|${change && inspections++ ? "boot-2" : boot}|${image}\n`, stderr: "" };
+    if (args[0] === "exec") return { status: healthStatus, stdout: JSON.stringify({ ok: status === "ready", status }), stderr: "" };
+    return { status: 0, stdout: stat, stderr: "" };
   };
-  const slept = [];
-  const env = { LARES_BIN: "lares" };
-  assert.deepEqual(await readNap({ sh, env, sleep: async (ms) => { slept.push(ms); }, paceMs: 3 }), { ok: true, why: "5 calm readings in a row" });
-  assert.equal(slept.length, 6);
-  reads = 0;
-  const hot = (cmd, args) => (cmd === "docker" && args[0] === "stats" ? { status: 0, stdout: "50% 1GiB / 8GiB", stderr: "" } : sh(cmd, args));
-  assert.match((await readNap({ sh: hot, env, sleep: async () => {}, rounds: 6 })).why, /no nap within 6 readings: CPU reads 50%/);
-  const dark = (cmd, args) => (cmd === "lares" ? { status: 1, stdout: "", stderr: "the house stands dark" } : sh(cmd, args));
-  assert.match((await readNap({ sh: dark, env, sleep: async () => {} })).why, /bare lares exits 1: the house stands dark/);
+  const read = () => readNap({ sh, env: { LARES_BIN: "lares" }, revision: rev });
+  assert.match((await read()).why, /vessel ready.*99%/);
+  status = "starting";
+  assert.match((await read()).why, /readiness reads starting/);
+  status = "ready"; image = "old";
+  assert.match((await read()).why, /revision does not match/);
+  image = rev; change = true; inspections = 0;
+  assert.match((await read()).why, /boot changed/);
+  change = false; healthStatus = 1;
+  assert.equal((await read()).ok, false);
+  healthStatus = 0; stat = "--";
+  assert.match((await read()).why, /resource reading unavailable/);
+  assert.match((await readNap({ sh: () => ({ status: 1, stdout: "", stderr: "dark" }), env: { LARES_BIN: "lares" }, revision: rev })).why, /bare lares exits 1: dark/);
 });
 
 test("the raise door: a kūkulu that naps writes last-good; a missed nap throws the alert and rolls nothing back", async () => {
@@ -190,11 +206,11 @@ test("the raise door: a kūkulu that naps writes last-good; a missed nap throws 
   assert.deepEqual(calls, ["lares rite kukulu", "git rev-parse origin/develop"]);
   calls.length = 0;
   await assert.rejects(makeRaiser({ door: house.door, root: "/r", sh, env, nap: async () => ({ ok: false, why: "CPU reads 60%" }), say: () => {} })(), /ALERT the spirit did not nap \(CPU reads 60%\); the raised image stands, last-good stays eeeeeeeeeeee/);
-  assert.deepEqual(calls, ["lares rite kukulu"], "a missed nap rolls nothing back");
+  assert.deepEqual(calls, ["lares rite kukulu", "git rev-parse origin/develop"], "a missed nap rolls nothing back");
   const none = fakeHouse();
   calls.length = 0;
   await assert.rejects(makeRaiser({ door: none.door, root: "/r", sh, env, nap: async () => ({ ok: false, why: "x" }), say: () => {} })(), /last-good stays unset/);
-  assert.deepEqual(calls, ["lares rite kukulu"]);
+  assert.deepEqual(calls, ["lares rite kukulu", "git rev-parse origin/develop"]);
   const failing = (cmd, args, o) => (cmd === "lares" ? { status: 1, stdout: "", stderr: "kukulu-checkout-stops" } : sh(cmd, args, o));
   await assert.rejects(makeRaiser({ door: none.door, root: "/r", sh: failing, env, nap: async () => ({ ok: true }), say: () => {} })(), /the kūkulu exits 1: kukulu-checkout-stops/);
 });
@@ -282,4 +298,39 @@ setInterval(() => {}, 1000);`);
   controller.abort();
   await assert.rejects(answer, /wave stopped/);
   assert.equal(readFileSync(stopped, "utf8"), "yes");
+});
+
+
+test("landings fast-forward clean checkout and request reload when wave dependencies changed", () => {
+  const calls = [];
+  const sh = (cmd, args) => {
+    calls.push(args.join(" "));
+    if (args[0] === "symbolic-ref") return { status: 0, stdout: "develop\n", stderr: "" };
+    if (args[0] === "status") return { status: 0, stdout: "", stderr: "" };
+    if (args[0] === "rev-parse") return { status: 0, stdout: "old\n", stderr: "" };
+    if (args[0] === "diff") return { status: 0, stdout: "tools/bench-hand.mjs\n", stderr: "" };
+    return { status: 0, stdout: "", stderr: "" };
+  };
+  const result = followLanding({ root: "/r", sh });
+  assert.equal(result.reload, true);
+  assert.ok(calls.includes("merge --ff-only origin/develop"));
+  const dirty = followLanding({ root: "/r", sh: (cmd, args) => ({ status: 0, stdout: args[0] === "symbolic-ref" ? "develop\n" : " M file\n", stderr: "" }) });
+  assert.match(dirty.why, /dirty/);
+  const failed = followLanding({ root: "/r", sh: (cmd, args) => args[0] === "symbolic-ref" ? { status: 0, stdout: "develop\n", stderr: "" } : args[0] === "status" ? { status: 0, stdout: "", stderr: "" } : args[0] === "merge" ? { status: 1, stdout: "", stderr: "not possible to fast-forward" } : { status: 0, stdout: "old\n", stderr: "" } });
+  assert.match(failed.why, /fast-forward/);
+});
+
+test("verdict entries carry the complete verdict in text and a short note", () => {
+  const house = fakeHouse();
+  const reason = "refused: " + "long reason ".repeat(50) + "cure: renew";
+  doorsFor({ door: house.door, as: AS, root: "/r", say: () => {} }).verdict({ kind: "raise-failed", branch: "develop", note: reason });
+  const entry = house.entries.at(-1);
+  assert.ok(entry.note.length <= 72);
+  assert.equal(house.records.get(entry.title), `raise-failed develop: ${reason}`);
+});
+
+test("raise failure keeps the first refusal line and its cure", async () => {
+  const reason = "kūkulu: refused (cure: renew the lei)";
+  const sh = () => ({ status: 1, stdout: "", stderr: `${reason}\ntrailing summary\n` });
+  await assert.rejects(makeRaiser({ door: fakeHouse().door, root: "/r", sh, env: { LARES_BIN: "lares" } })(), /kūkulu: refused \(cure: renew the lei\)/);
 });

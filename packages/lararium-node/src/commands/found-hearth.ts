@@ -64,6 +64,7 @@ import { landKahuRealm, seatHouseCanonFromCheckout } from "../kahu-realm.js";
 import { runFoundTheFace, runInit, type InitOptions, type FoundFaceResult } from "./init.js";
 import { loadOrMaterializeOracle } from "../genesis-artifact.js";
 import { ENGINE_CORE_ID } from "@lararium/mesh/base-doc";
+import { ownEntry } from "@lararium/mesh/stored-value";
 import { computeEngineCid } from "@lararium/mesh/genesis-doc";
 import { landFoundingEngineBlessing } from "../engine-blessing.js";
 
@@ -220,7 +221,7 @@ export async function runFoundHearth(opts: FoundHearthOptions): Promise<FoundHea
   } });
   // Pin the engine actually carried by the persisted oracle, including on an interrupted founding's retry.
   const oracle = await loadOrMaterializeOracle(opts.repo, opts.genesisDir);
-  const coreHash = oracle.doc()?.blobs?.[ENGINE_CORE_ID]?.sha256;
+  const coreHash = ownEntry(oracle.doc()?.blobs, ENGINE_CORE_ID)?.sha256;
   if (!coreHash) throw new HearthFoundingRefused("the founding oracle carries no engine digest");
   const foundingEngine = computeEngineCid(coreHash);
   // ONE ROUTE FOR THE FOUNDING'S WARD ACTS: the operator's own (carried in), else the route persona zero's custody is born under.
