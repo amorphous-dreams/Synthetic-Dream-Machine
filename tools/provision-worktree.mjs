@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { assertDisk } from './disk-guard.mjs';
 import { wasmStampBody } from './stamp-build.mjs';
 import { treeSharedInodes } from './module-inodes.mjs';
-import { requireFloor } from './bench-lock.mjs';
+import { enterFloor } from './bench-lock.mjs';
 
 export const USAGE_EXISTING = 'usage: provision-worktree.mjs --existing <worktree>';
 export const USAGE_SOURCE_ONLY = 'usage: provision-worktree.mjs --source-only <empty-dir> [--branch <name>] [--base <ref>]';
@@ -371,7 +371,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     else try { provisionSourceOnly({ destination: positional[0], branch: opt('--branch'), ...(opt('--base') ? { base: opt('--base') } : {}) }); } catch (error) { console.error(error.message); process.exitCode = 1; }
   }
   // THE FLOOR (mandate/floor-gate-1): a built bench installs and builds, so it runs only inside the one floor lock.
-  else if (requireFloor('provision-worktree.mjs', argv) !== true) { /* requireFloor exits 64 with the cure */ }
+  else if (enterFloor('provision-worktree.mjs', argv) !== true) { /* enterFloor exits 64 with the cure */ }
   else if (process.argv[2] === '--existing') {
     try { provisionExisting({ worktree: process.argv[3] }); } catch (error) { console.error(error.message); process.exitCode = 1; }
   } else if (process.argv.length !== 3) { console.error(USAGE); process.exitCode = 1; }

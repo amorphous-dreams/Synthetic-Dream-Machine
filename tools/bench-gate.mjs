@@ -51,7 +51,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { requireFloor } from "./bench-lock.mjs";
+import { enterFloor } from "./bench-lock.mjs";
 import { lines as owesLines, owes as floorOwes } from "./floor-owes.mjs";
 import { PACKAGES, SWIFT_SECONDS, isE2e, readWeights } from "./unit-weights.mjs";
 
@@ -336,7 +336,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const verdictFile = flag("--verdict");
   if (verdictFile) {
     // THE FLOOR first: the keeper's witness builds and tests like any gate run, so it too runs inside the one floor lock.
-    requireFloor("bench-gate.mjs", args);
+    enterFloor("bench-gate.mjs", args);
     // THE TREE IS THE SUM: no merge-develop, no fetch; a dirty tracked tree names no revision, so it refuses before any step.
     if (args.includes("--base") || args.includes("--list")) { console.error("bench-gate: --verdict runs over the checkout's own revision; it takes no --base or --list"); process.exit(2); }
     if (git(["status", "--porcelain", "--untracked-files=no"]).stdout.trim() !== "") { console.error("bench-gate: --verdict reads a clean tracked tree, and this checkout carries uncommitted changes; commit or drop them, then run it again"); process.exit(2); }
@@ -362,7 +362,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   // THE FLOOR (mandate/floor-gate-1): the gate builds and tests, so it runs only inside the one floor lock; the familiar runs
   // it through `node tools/bench-run.mjs -- node tools/bench-gate.mjs`, and a tasked spirit hands that line back.
-  requireFloor("bench-gate.mjs", args);
+  enterFloor("bench-gate.mjs", args);
   const head = git(["rev-parse", "--short", "HEAD"]).stdout.trim();
   const r = runGate(steps, (s) => (s.check === "owes" ? checkOwes(owed) : s.check ? checkDevelop(base) : exec(s)), console.log, { head, base: git(["rev-parse", "--short", base]).stdout.trim(), owes: owed.digest.slice(0, 16) });
   process.exit(r.code);

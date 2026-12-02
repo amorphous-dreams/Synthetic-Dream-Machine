@@ -451,39 +451,10 @@ describe("the home radius", () => {
     expect(JSON.parse(readFileSync(join(h.native, ".copilot/settings.json"), "utf8"))).toEqual({ commandHistoryMaxSize: 1000, model: "m" });
   });
 
-  it("the bench guard rides the home tend: PreToolUse(Bash) runs the hook at the main clone, and a second tend writes nothing", async () => {
-    const root = clone();
-    const h = homes();
-    const l = ledger();
-    await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l);
-    const settings = JSON.parse(readFileSync(join(h.native, ".claude/settings.json"), "utf8")) as { hooks: Record<string, Array<{ matcher?: string; hooks: Array<{ command: string; args?: string[] }> }>> };
-    const bash = settings.hooks["PreToolUse"]!.filter((g) => g.matcher === "Bash").flatMap((g) => g.hooks);
-    expect(bash).toContainEqual(expect.objectContaining({ command: "node", args: [`${root}/packages/lares-cli/.claude-plugin/hooks/lares-bench-guard-hook.mjs`] }));
-    expect(JSON.stringify(settings)).not.toContain("floor-guard");
-    const before = readFileSync(join(h.native, ".claude/settings.json"), "utf8");
-    expect((await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l)).wrote).toEqual([]);
-    expect(readFileSync(join(h.native, ".claude/settings.json"), "utf8")).toBe(before);
-  });
-
-  it("the bench guard rides Codex and Copilot too: each host's pre-command hook seats the thin adapter at the main clone, and a second tend writes nothing", async () => {
-    const root = clone();
-    const h = homes();
-    const l = ledger();
-    writeFileSync(join(h.native, ".codex/config.toml"), `model = "m"\n\n[[hooks.PreToolUse]]\n\n[[hooks.PreToolUse.hooks]]\ntype = "command"\ncommand = "mine.sh"\n`);
-    await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l);
-    const toml = readFileSync(join(h.native, ".codex/config.toml"), "utf8");
-    expect(toml).toContain(`command = "${root}/packages/lares-cli/.claude-plugin/hooks/lares-bench-guard-codex-hook.mjs"`);
-    expect(toml).toContain('command = "mine.sh"');
-    const copilot = JSON.parse(readFileSync(join(h.native, ".copilot/hooks/lares.json"), "utf8"));
-    expect(copilot).toEqual({ version: 1, hooks: { preToolUse: [{ type: "command", bash: `${root}/packages/lares-cli/.claude-plugin/hooks/lares-bench-guard-copilot-hook.mjs`, timeoutSec: 10 }] } });
-    const before = [toml, JSON.stringify(copilot)];
-    expect((await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l)).wrote).toEqual([]);
-    expect([readFileSync(join(h.native, ".codex/config.toml"), "utf8"), JSON.stringify(JSON.parse(readFileSync(join(h.native, ".copilot/hooks/lares.json"), "utf8")))]).toEqual(before);
-    // The rows stand in the carrier, and each adapter script is executable (Codex and Copilot run the path itself).
-    for (const id of ["codex.bench-guard-hook", "copilot.bench-guard-hook"]) {
-      const row = declared(REPO).home.find((s) => s.id === id)!;
-      expect(row).toMatchObject({ kind: id.startsWith("codex") ? "toml-hook" : "copilot-hook", timeout: 10 });
-      expect(statSync(join(REPO, String(row["script"]))).mode & 0o111).not.toBe(0);
+  it("the home catalog retires all bench guard hooks", () => {
+    const rows = declared(REPO).home;
+    for (const id of ["claude.bench-guard-hook", "codex.bench-guard-hook", "copilot.bench-guard-hook"]) {
+      expect(rows.find((row) => row.id === id)).toBeUndefined();
     }
   });
 
@@ -774,8 +745,8 @@ describe("the home radius", () => {
     const first = read(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l);
     expect(OWNED.map((id) => first.find((x) => x.id === id)!.state)).toEqual(["aligned", "aligned", "aligned"]);
     await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l);
-    // Only the bench guard's own hooks stand in the Codex and Copilot hook files; no stray file or block rides beside them.
-    expect(JSON.stringify(JSON.parse(readFileSync(join(h.native, ".copilot/hooks/lares.json"), "utf8")).hooks)).not.toContain("lares-stray");
+    // A fresh home needs no Copilot hook file when no hook row remains.
+    expect(existsSync(join(h.native, ".copilot/hooks/lares.json"))).toBe(false);
     expect(readFileSync(join(h.native, ".codex/config.toml"), "utf8")).not.toMatch(/hooks\.(?!PreToolUse)/);
   });
 
@@ -803,7 +774,8 @@ describe("the home radius", () => {
     const held = d.home.filter((s) => typeof s["script"] === "string").map((s) => String(s["script"]).split("/").at(-1)!);
     const loaded = (name: string): boolean => held.some((h) => readFileSync(join(REPO, d.hooks, h), "utf8").includes(name));
     const scripts = readdirSync(join(REPO, d.hooks)).filter((f) => f !== "hooks.json");
-    expect(scripts.filter((f) => !held.includes(f) && !loaded(f))).toEqual([]);
+    // Retired adapters remain as no-op compatibility until existing homes remove their hooks.
+    expect(scripts.filter((f) => !held.includes(f) && !loaded(f))).toEqual(["lares-bench-guard-codex-hook.mjs", "lares-bench-guard-copilot-hook.mjs", "lares-bench-guard-hook.mjs", "lares-bench-guard-host.mjs"]);
   });
 
   it("a host whose home stands absent reads absent; a seat whose MCP pieces stand absent reads unreachable", () => {

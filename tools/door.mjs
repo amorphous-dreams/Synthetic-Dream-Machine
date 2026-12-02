@@ -39,7 +39,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PACKAGES, TIERS, checkOwes, plan, runGate, scratchEnv, touchedPackages, verdictOf } from "./bench-gate.mjs";
-import { requireFloor } from "./bench-lock.mjs";
+import { enterFloor } from "./bench-lock.mjs";
 import { owes as floorOwes } from "./floor-owes.mjs";
 import { surfaceValue } from "./house-canon.mjs";
 import { readWeights } from "./unit-weights.mjs";
@@ -359,7 +359,7 @@ if (process.argv[1] === SELF) {
     const r = spawnSync(process.execPath, floorCommand(opts), { stdio: "inherit" });
     process.exit(r.status ?? 1);
   }
-  requireFloor("door.mjs", process.argv.slice(2));
+  enterFloor("door.mjs", process.argv.slice(2));
   const top = realSh("git", ["rev-parse", "--show-toplevel"], { cwd: process.cwd(), capture: true });
   if (top.status !== 0) { console.error("door: --inside runs in the bench worktree bench-run stands; this directory stands in no checkout"); process.exit(2); }
   const root = top.stdout.trim();

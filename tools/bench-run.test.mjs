@@ -15,10 +15,10 @@ const TOOL = fileURLToPath(new URL('./bench-run.mjs', import.meta.url));
 const G = 1024 ** 3;
 const scratchEnv = () => { const d = mkdtempSync(join(tmpdir(), 'floor-run-')); return { d, env: floorEnv(join(d, 'lock'), { LARES_BIN: '/nonexistent/lares' }) }; };
 
-test('RED: the stop verdict reads bytes alone: past the budget, under the floor, or run on; no C: never stops', () => {
+test('RED: the stop verdict stops only below the floor, even after the budget has passed', () => {
   const b = { budgetBytes: 4 * G, floorBytes: 35 * G };
   assert.equal(stopVerdict({ free0: 90 * G, freeNow: 87 * G, ...b }), null);
-  assert.equal(stopVerdict({ free0: 90 * G, freeNow: 85.9 * G, ...b }), 'budget');
+  assert.equal(stopVerdict({ free0: 90 * G, freeNow: 85.9 * G, ...b }), null);
   assert.equal(stopVerdict({ free0: 38 * G, freeNow: 34.9 * G, ...b }), 'floor');
   assert.equal(stopVerdict({ free0: null, freeNow: null, ...b }), null);
 });
@@ -34,14 +34,14 @@ test('RED: parseArgs takes the command after --, the 4G default budget, and refu
   assert.throws(() => parseArgs(['--budget-gb', '0', '--', 'x']), /positive/);
 });
 
-test('RED: a run whose C: readings fall past the budget stops its whole group and reads STOPPED', async () => {
+test('RED: a run whose C: readings fall below the floor stops its whole group and reads STOPPED', async () => {
   const d = mkdtempSync(join(tmpdir(), 'floor-run-grp-'));
   const grandchild = join(d, 'grandchild-survived');
   // The first reading takes the baseline; every later reading has dropped 5G. The pace runs fast here: it paces, never decides.
   let reads = 0;
-  const readFree = () => (reads++ === 0 ? 90 * G : 85 * G);
+  const readFree = () => (reads++ === 0 ? 38 * G : 33 * G);
   const r = await meteredRun(['bash', '-c', `(sleep 30; touch ${grandchild}) & wait`], { budgetBytes: 4 * G, floorBytes: 35 * G, readFree, pace: 20, grace: 200, say: () => {} });
-  assert.equal(r.stopped, 'budget');
+  assert.equal(r.stopped, 'floor');
   assert.equal(verdictOf(r), 'STOPPED');
   assert.equal(r.cDropBytes, 5 * G);
   assert.ok(!existsSync(grandchild), 'the stop reached the whole process group');
