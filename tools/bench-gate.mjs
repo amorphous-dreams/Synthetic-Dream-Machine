@@ -100,7 +100,10 @@ export function touchedPackages(paths, packages = PACKAGES) {
 /** The vitest command a package's own `test` script names, with the files appended. */
 export function vitestStep(name, dir, files, root = ROOT) {
   const script = JSON.parse(readFileSync(join(root, dir, "package.json"), "utf8")).scripts?.test ?? "";
-  const words = script.trim().split(/\s+/);
+  // A script that enters the floor (`node ../../tools/floor-script.mjs 'vitest run'`) carries its vitest words
+  // quoted inside; the gate already stands on the floor, so it runs those words bare.
+  const wrapped = script.trim().match(/^node\s+\S*floor-script\.mjs\s+'([^']*)'\s*$/);
+  const words = (wrapped ? wrapped[1] : script).trim().split(/\s+/);
   if (words[0] !== "vitest" || words[1] !== "run") throw new Error(`bench-gate: ${dir}'s test script reads "${script}", not a plain vitest run`);
   return { name, cmd: "npx", args: [...words, ...files], cwd: dir };
 }
