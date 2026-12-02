@@ -127,6 +127,7 @@ export interface LarDiskProjectorOptions {
    * that bag where one does. Absent → a `remove` answer refuses by name: this projector holds no delete door.
    */
   readonly removeCarrier?: (uri: string, bagId: string) => void | Promise<void>;
+  readonly removeCarrierGuarded?: (uri: string, bagId: string, prepare: () => Promise<() => void>) => Promise<void>;
   /**
    * The layers beneath `bagId` in the composition that hold a live record of `uri` (`an unread layer` where one
    * stands unread), or null where the composition mounts no such bag. A `remove` over a title a lower layer holds

@@ -50,6 +50,7 @@ export interface ProjectorCore {
   readonly onPendingRemoval: LarDiskProjectorOptions["onPendingRemoval"];
   readonly onPendingRemovalResolved: LarDiskProjectorOptions["onPendingRemovalResolved"];
   readonly removeCarrier: LarDiskProjectorOptions["removeCarrier"];
+  readonly removeCarrierGuarded: LarDiskProjectorOptions["removeCarrierGuarded"];
   readonly layersBeneath: LarDiskProjectorOptions["layersBeneath"];
   readonly canonicalizeFn: ((uri: string, diskText: string) => string | null) | undefined;
   readonly canonicalizeNativeFn:

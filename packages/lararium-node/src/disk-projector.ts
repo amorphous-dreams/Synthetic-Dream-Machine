@@ -105,6 +105,7 @@ import * as agreement from "./disk-projector/agreement.js";
 import * as reconciling from "./disk-projector/reconcile.js";
 import * as pending from "./disk-projector/pending.js";
 import * as removals from "./disk-projector/removals.js";
+import * as settlement from "./disk-projector/settlement.js";
 import * as settleWord from "./disk-projector/settle-word.js";
 import * as watches from "./disk-projector/watches.js";
 import * as untracked from "./disk-projector/untracked.js";
@@ -172,6 +173,7 @@ export class LarDiskProjector {
   protected readonly onPendingRemoval: ProjectorCore["onPendingRemoval"];
   protected readonly onPendingRemovalResolved: ProjectorCore["onPendingRemovalResolved"];
   protected readonly removeCarrier: ProjectorCore["removeCarrier"];
+  protected readonly removeCarrierGuarded: ProjectorCore["removeCarrierGuarded"];
   protected readonly layersBeneath: ProjectorCore["layersBeneath"];
   protected readonly canonicalizeFn: ProjectorCore["canonicalizeFn"];
   protected readonly canonicalizeNativeFn: ProjectorCore["canonicalizeNativeFn"];
@@ -228,6 +230,7 @@ export class LarDiskProjector {
     this.onPendingRemoval = opts.onPendingRemoval;
     this.onPendingRemovalResolved = opts.onPendingRemovalResolved;
     this.removeCarrier = opts.removeCarrier;
+    this.removeCarrierGuarded = opts.removeCarrierGuarded;
     this.layersBeneath = opts.layersBeneath;
     this.canonicalizeFn = opts.canonicalizeFn;
     this.canonicalizeNativeFn = opts.canonicalizeNativeFn;
@@ -314,6 +317,14 @@ export class LarDiskProjector {
   /** The layers beneath `bagId` that hold a live record of `uri`, or none (`removals.ts`). */
   beneathOf(bagId: string, uri: string): Promise<readonly string[]> {
     return removals.beneathOf(core(this), bagId, uri);
+  }
+
+  settlementReason(row: ReturnType<LarDiskProjector["pendingRemovals"]>[number], beneath: readonly string[]): Promise<string> {
+    return settlement.settlementReason(core(this), row, beneath);
+  }
+
+  settleRemoval(row: ReturnType<LarDiskProjector["pendingRemovals"]>[number], unobserved: boolean) {
+    return settlement.settleRemoval(core(this), row, unobserved);
   }
 
   /** A PERSON ANSWERS PENDING REMOVALS in one bag: `restore` or `remove` (`removals.ts`). */

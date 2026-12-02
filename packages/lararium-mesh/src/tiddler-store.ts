@@ -109,6 +109,8 @@ export interface LarTiddlerRecord {
 }
 
 export interface LarWriteOptions {
+  /** Local-only final check. A guarded family store calls this immediately before its atomic change, with no await after it. */
+  readonly guard?: () => void;
   readonly bag?: string;
   readonly base?: readonly string[];
   /**
@@ -236,6 +238,8 @@ export interface LarTiddlerStore {
    * Stores that omit this method behave as if it returned null.
    */
   getHeads?(): Promise<readonly string[] | null>;
+  /** Synchronous causal snapshot for a final guarded write; remote notifications may lag it. */
+  headsNow?(): readonly string[] | null;
 
   /**
    * True while this store stands in for a document it has not read: a blank placeholder mounted for a degraded or pending
@@ -285,6 +289,8 @@ export interface LarTiddlerStore {
 
   /** A family reaches subscribers before its writeFamily promise settles. */
   readonly notifiesSynchronously?: true;
+  /** writeFamily honors LarWriteOptions.guard at its final synchronous mutation boundary. */
+  readonly guardsFamily?: true;
 
   /**
    * HARD-remove a title (delete the record so `get` returns null = ABSENT),

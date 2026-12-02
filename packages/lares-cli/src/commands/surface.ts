@@ -65,8 +65,9 @@ import type { ParsedArgs } from "../parse-args.js";
 import { envValue, IN_CONTAINER_ENV, surfaceEnvPath } from "../surface-env.js";
 import { locateShim, SHIM_ABSENT_EXIT } from "../shim-locate.js";
 import { tableCovers } from "../verb-table.js";
-import { askShore } from "../shore-core.js";
 import { vesselDid } from "../env.js";
+import { askShore, readShoreList } from "../shore-core.js";
+import { settlementPreview } from "./shore-settlement.js";
 
 // ── the doors ───────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -75,6 +76,8 @@ export interface SurfaceFace { readonly index: number; readonly petname: string 
 
 /** What `lares surface` reads from the house, injectable for a scratch house. */
 export interface SurfaceDoors {
+  /** The current shore, scoped to the face the commit names; unread never implies zero. */
+  shore?(args: ParsedArgs): ReturnType<typeof readShoreList>;
   /** The face the command acts as: `face=N`, else the worn one. */
   face(args: ParsedArgs): Promise<SurfaceFace>;
   /** The house's projections home. */
@@ -104,6 +107,10 @@ const dirOrNull = (dir: string): string | null => { try { return statSync(dir).i
 
 /** The doors over the house LAR_ROOT names: the vessel's own reading, and a dev or scratch house's. */
 export const LIVE_SURFACE_DOORS: SurfaceDoors = {
+  shore: async (args) => {
+    const did = await vesselDid();
+    return readShoreList(a => askShore(a, did), { op: "list", ...(args.options["face"] !== undefined ? { face: Number(args.options["face"]) } : {}) });
+  },
   face: async (args) => {
     // THE WORN FACE: with no `face=` the door acts as the face the operator wears (the daemon mount), so several faces
     // standing open with one worn answer that one; the vessel refuses by name only when none stands worn.
@@ -218,6 +225,16 @@ export function hostSurfaceDoors(house: string, ask: VesselAsk = SHIM_ASK, env: 
   const projections = join(house, "projections");
   const workspaces = hostWorkspaces(env);
   return {
+    shore: async (args) => {
+      const r = ask(["shore", "list", "json=true", ...(args.options["face"] !== undefined ? [`face=${args.options["face"]}`] : [])]);
+      type ShoreReply = { ok?: boolean; data?: { pending?: unknown; pendingCount?: unknown }; error?: { message?: string } };
+      let answer: ShoreReply | null = null;
+      try { answer = JSON.parse(r.out.trim().split("\n").pop() ?? "") as ShoreReply; } catch { /* unread below */ }
+      if (r.code === 0 && answer?.ok === true && Array.isArray(answer.data?.pending) && answer.data.pending.length === answer.data.pendingCount) {
+        return { ok: true, pending: answer.data.pending as Record<string, unknown>[] };
+      }
+      return { ok: false, output: {}, refusal: "shore-counts-unread", why: answer?.error?.message ?? `the vessel's shore list answered ${r.code} without a complete census` };
+    },
     face: async (args) => {
       const named = faceOption(args).face;
       const settled = labelledFace(projections, named);
@@ -811,15 +828,25 @@ async function cmdCommit(args: ParsedArgs, doors: SurfaceDoors): Promise<number>
     if (face !== null) for (const path of await doors.pending(face.index)) pending.add(path);
   }
   const results = roots.map((root) => ({ root, ...surfaceCommit(root, tree, seam, (file) => doors.basePath(file), pending) }));
+  const shore: string[] = [];
+  if (results.some(r => r.apart.some(a => a.why.includes("lares shore")))) {
+    shore.push(`settle: \`lares shore settle${args.options["face"] !== undefined ? ` face=${args.options["face"]}` : ""}\` previews the current shore and asks one yes`);
+    try {
+      const listed = await doors.shore?.(args);
+      if (listed?.ok) shore.push(`${listed.pending.length} pending removal(s)`, ...settlementPreview(listed.pending, false));
+      else shore.push(`shore counts unread: ${listed ? `${listed.refusal}: ${listed.why}` : "no census door answered"}; read \`lares shore\` before settling`);
+    } catch (error) { shore.push(`shore counts unread: ${error instanceof Error ? error.message : String(error)}; read \`lares shore\` before settling`); }
+  }
   emit(args, {
     ok: true,
-    data: named.realm !== null ? { realm: named.realm, pools: results } : { ...results[0]! },
+    data: named.realm !== null ? { realm: named.realm, pools: results, shore } : { ...results[0]!, shore },
     human: () => {
       for (const result of results) {
         if (result.commit === null) console.log(`lares surface commit: nothing the house agrees with stands changed in ${result.root}`);
         else { console.log(`lares surface commit: ${result.subject}`); console.log(`  ${result.commit.slice(0, 12)}  ${result.staged.length} path(s)  ${result.root}`); }
         for (const a of result.apart) console.log(`  apart ${a.path}: ${a.why}`);
       }
+      for (const line of shore) console.log(`  ${line}`);
     },
   });
   return 0;

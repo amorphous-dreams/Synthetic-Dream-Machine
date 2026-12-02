@@ -69,7 +69,7 @@ import { UNREAD_LAYER } from "./shore-remove-door.js";
 export const SHORE_VERB = "shore";
 
 /** The acts the verb carries. */
-export const SHORE_OPS = ["list", "sense", "settle", "restore", "remove", "census", "flush", "base"] as const;
+export const SHORE_OPS = ["list", "sense", "settle", "settle-removal", "restore", "remove", "census", "flush", "base"] as const;
 export type ShoreOp = (typeof SHORE_OPS)[number];
 
 /**
@@ -119,7 +119,7 @@ function pagePending<Row extends PendingRow & { readonly beneath?: readonly stri
     const base = pending.base;
     return [cursor, pending.path, base === null || base === undefined ? null
       : [base.path, base.disk, base.records, base.observed ?? null, base.doc ?? null, [...(base.heads ?? [])].sort()],
-      [...(pending.beneath ?? [])].sort()];
+      [...(pending.beneath ?? [])].sort(), (pending as Row & { settlement?: unknown }).settlement ?? null];
   })))).slice(0, 24);
   const after = page.after ?? null;
   const limit = Math.max(1, Math.min(page.limit ?? SHORE_LIST_PAGE, SHORE_LIST_PAGE));
@@ -127,17 +127,6 @@ function pagePending<Row extends PendingRow & { readonly beneath?: readonly stri
   const taken = behind.slice(0, limit);
   const next = behind.length > taken.length ? taken[taken.length - 1]!.cursor : null;
   return { pending: taken.map((r) => r.pending), pendingCount: pendingAll.length, mark, next };
-}
-
-/** A last observation proves bytes at that read, never continuity until an unwatched disappearance. */
-function pendingSettlement(row: PendingRow, beneath: readonly string[]): { action: "pending"; reason: string } {
-  const reason = row.base === null || row.base === undefined ? "base-unread"
-    : row.base.observed === undefined ? "observation-unread"
-    : row.base.observed !== row.base.disk ? "disk-changed"
-    : beneath.includes(UNREAD_LAYER) ? "lower-unread"
-    : beneath.length > 0 ? "lower-holder"
-    : "deletion-unobserved";
-  return { action: "pending", reason };
 }
 
 /**
@@ -400,7 +389,7 @@ export const SHORE_HAND_OPS: ReadonlySet<string> = new Set([...handCodesOf("shor
  * the vessel's own waves ask it on the vessel's own road, past the socket, and a person's gesture asks it from a terminal. A
  * seat's line and an unread peer's refuse at the socket by the same code and sentence as a removal answer.
  */
-export const SHORE_SOCKET_HAND_OPS: ReadonlySet<string> = new Set([...SHORE_HAND_OPS, "base"]);
+export const SHORE_SOCKET_HAND_OPS: ReadonlySet<string> = new Set([...SHORE_HAND_OPS, "base", "settle-removal"]);
 /** The refusal a seat's hand act at the shore reads: the siblings' code, as every hand act answers an AI seat (the one hand table's shore rows). */
 export const SHORE_HAND_CODE = handCodesOf("shore").get("shore restore")!;
 
@@ -529,10 +518,18 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
       let beneath: readonly string[];
       try { beneath = await projector.beneathOf(row.bagId, row.uri); }
       catch { beneath = [UNREAD_LAYER]; }
-      return { ...row, ...(beneath.length > 0 ? { beneath } : {}), settlement: pendingSettlement(row, beneath) };
+      return { ...row, ...(beneath.length > 0 ? { beneath } : {}), settlement: { action: "pending", reason: await projector.settlementReason(row, beneath) } };
     }));
     if (pagePending(selected(), {}).mark !== mark) return { ok: false, op, refusal: "shore-list-moved", why: "pending membership or evidence moved while reading lower layers; read the shore again" };
     return { ok: true, op, ...pagePending(pending, { after }) };
+  }
+  if (op === "settle-removal") {
+    if (asker === "seat") return { ok: false, op, refusal: "hand-act-only", why: "settlement waits on the keeper's own hand" };
+    const row = args["row"] as PendingRow | undefined;
+    if (!bag || !row || row.bagId !== bag || typeof row.uri !== "string" || typeof row.path !== "string" || !row.base) {
+      return { ok: false, op, refusal: "shore-answer-incomplete", why: "settlement names its bag and the whole approved row" };
+    }
+    return { op, bag, ...(await projector.settleRemoval(row, args["unobserved"] === true)) };
   }
   if (op === "sense") {
     // No carrier named = every carrier this island mirrors. The answer counts what stands; the rows ride

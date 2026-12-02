@@ -12,6 +12,7 @@ import { join, resolve } from "node:path";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { ensureRealmLabel, faceRoot, kapaeShadowBody, syncedTreeKey } from "@lararium/node";
 import { cmdSurface, LIVE_SURFACE_DOORS, SURFACE_EDITOR_FILE, SURFACE_EDITOR_TITLE } from "../src/commands/surface.js";
+import type { ParsedArgs } from "../src/parse-args.js";
 import { git, openSurfaceRig, plant, stubLaresOnPath, surfaceArgs, type SurfaceRig } from "./support/surface-rig.js";
 
 const BAG = "lar:///ha.ka.ba/wikis/daemon/working";
@@ -40,6 +41,23 @@ beforeEach(async () => {
 afterEach(() => { stub.restore(); rig.close(); });
 
 describe("lares surface commit", () => {
+  test("a shore refusal offers the cast with measured counts from the selected face", async () => {
+    const file = carrier("wiki/Gone.tid", "Gone", "title: Gone\n\ngone\n");
+    expect(await commit()).toBe(0);
+    rmSync(file);
+    const requests: ParsedArgs[] = [];
+    const doors = { ...rig.doors, shore: async (args: ParsedArgs) => {
+      requests.push(args);
+      return { ok: true as const, pending: [
+        { bagId: BAG, uri: "Gone", path: file, island: "daemon", settlement: { reason: "deletion-unobserved" } },
+      ] };
+    } };
+    expect(await cmdSurface(surfaceArgs(["commit"], { face: "2" }), doors)).toBe(0);
+    expect(requests[0]?.options["face"]).toBe("2");
+    expect(rig.said()).toContain("lares shore settle face=2");
+    expect(rig.said()).toContain(`${BAG} · 1 pending`);
+    expect(rig.said()).toContain("deletion-unobserved");
+  });
   test("★ stages only what the house agrees with; a conflict reads apart by name and stays unstaged ★", async () => {
     carrier("wiki/Room 4.tid", "Room 4", "title: Room 4\n\nbody\n", { meta: "tags: x\n" });
     carrier("canon/note.mem", "lar:///ha.ka.ba/notes/one", "a meme\n");
