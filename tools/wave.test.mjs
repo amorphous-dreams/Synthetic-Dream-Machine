@@ -135,6 +135,13 @@ test("raise verdicts carry their reason to the door cap and the log carries the 
   }
 });
 
+test("a failed merge remains visible when its conflict leaves the tree moved", () => {
+  const house = fakeHouse();
+  const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: () => {} });
+  doors.verdict({ kind: "red", branch: "develop", head: { branch: "spirit/a", sha: "abc", owner: "lu#1", entries: ["e1"] }, note: "FLOOR GATE HOLDS: not landed, the gate refused (merge-develop (exit 1))" });
+  assert.match(house.entries.at(-1).note, /merge-develop/);
+});
+
 test("the raise window: outside it the loop holds the raise, inside it releases the owed one", async () => {
   const house = fakeHouse({ prefs: { "raise-window": "02:00-05:00" } });
   const log = [];

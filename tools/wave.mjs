@@ -291,7 +291,7 @@ export function doorsFor({ door, as, root, answer = benchAnswer, raise, say = co
       const h = v.head;
       const line = `${v.kind} ${h ? h.branch : v.branch}: ${v.note}`;
       // Crest and raise notes carry their reasons up to the door's 300-character cap.
-      const note = v.kind.startsWith("crest-") || v.kind === "raise" || v.kind === "raise-failed" ? clip(line, 300) : clip(line);
+      const note = v.kind.startsWith("crest-") || v.kind === "raise" || v.kind === "raise-failed" || v.kind === "red" ? clip(line, 300) : clip(line);
       door.msg({ stream: as, note, ...(h ? { to: h.owner, re: h.entries.join(" "), about: `${h.branch}@${h.sha}` } : {}) });
       if (v.kind === "crest-red") {
         const alone = /(?:^| · )red alone: (.*)/.exec(v.note)?.[1];
