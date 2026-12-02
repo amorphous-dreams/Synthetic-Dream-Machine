@@ -27,9 +27,9 @@ uri-path  = "ha.ka.ba/lares/docs/pono/the-forge"
 
 ''The words at the door.'' ''Craft'': an advertised ability (and, by happy rhyme, a vessel: the smithy builds the vessels spirits sail in). ''Forge'': a craft's place and toolchain. ''Bench'': a checkout a spirit works. The wider industry's "forge" (SourceForge, ForgeFed) names a project-hosting service, a different thing; this meme never means that one.
 
-<<~/ahu>
+<<~/ahu>>
 
-<<~ ahu slot=`#/head/as-it-stands`>>
+<<~ ahu slot=`#/as-it-stands`>>
 
 !! As it stands (POSIWID, 2026-12-01)
 
@@ -41,7 +41,7 @@ The purpose of a system reads in what it does. Today the forge does a third of t
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/head/one-forge-per-craft`>>
+<<~ ahu slot=`#/one-forge-per-craft`>>
 
 !! One forge per craft
 
@@ -54,7 +54,7 @@ Each forge SHALL build `FROM` its craft's base plus the house's arm layer (lares
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/head/the-bench`>>
+<<~ ahu slot=`#/the-bench`>>
 
 !! The bench ~ a worktree off one mirror
 
@@ -67,7 +67,7 @@ Each forge SHALL build `FROM` its craft's base plus the house's arm layer (lares
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/head/the-route`>>
+<<~ ahu slot=`#/the-route`>>
 
 !! The route ~ requirements, consent, authority
 
@@ -79,7 +79,7 @@ Each forge SHALL build `FROM` its craft's base plus the house's arm layer (lares
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/head/the-door-travels`>>
+<<~ ahu slot=`#/the-door-travels`>>
 
 !! The door travels with the spirit
 
@@ -87,7 +87,7 @@ Every forge wears the house the same way. On this host, the house binds; on a re
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/head/refusals-name-relations`>>
+<<~ ahu slot=`#/refusals-name-relations`>>
 
 !! Every forge refusal names the broken relation
 
@@ -97,7 +97,7 @@ A forge refusal SHALL name the relation that broke (trust, ground, door, craft, 
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/head/vulcan-sprite`>>
+<<~ ahu slot=`#/vulcan-sprite`>>
 
 !! Vulcan-Sprite tends the fire, with no tokens
 
@@ -111,7 +111,7 @@ The Forge-Tender's hands SHALL live in code, never in a model's attention:
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/head/the-craft-book`>>
+<<~ ahu slot=`#/the-craft-book`>>
 
 !! The craft book ~ the horizon (Wanderjahr)
 
@@ -126,7 +126,7 @@ A summoned spirit travels like a guild journeyman: it presents its mandate and i
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/head/seams`>>
+<<~ ahu slot=`#/seams`>>
 
 !! Seams, in order
 
@@ -140,7 +140,7 @@ A summoned spirit travels like a guild journeyman: it presents its mandate and i
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/head/open`>>
+<<~ ahu slot=`#/open`>>
 
 !! Held open
 
@@ -150,5 +150,5 @@ A summoned spirit travels like a guild journeyman: it presents its mandate and i
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;OFajFFrCMQj-s9a-89IEc5hP5Bwi1evMkuf4-wdiO2w`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Y1yT_VWQXp2JdX73Q4G21TwfQL1Ft2Wxm6rcXXgZdPM`>>
 <<^ code=`&#x0004;` to=`?`>>

@@ -312,7 +312,7 @@ async function casFields(args: ParsedArgs, label: string, uri: string, change: (
   throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: ${uri} kept moving under ${CAS_ROUNDS} reads, so its fields took nothing; run the act again once the record settles`, 4);
 }
 
-/** Legacy shrines stay readable during the transition; a hand moves each before changing it. */
+/** A shrine at the prior root stays readable; a hand moves it before changing it. */
 function requireCurrentShrine(rec: Record_): void {
   if (rec.uri === `${MEMORY_PREFIX}familiar/${rec.pet}` || rec.uri === `${MEMORY_PREFIX}spirit/${rec.pet}`) {
     throw new SpiritRefusal("spirit-shrine-move-required", `spirit-shrine-move-required: ${rec.uri} still stands at its old title; move it before writing: \`lares rename=${rec.uri} to=${spiritOf(rec.pet)} recipe=default\``, 4);
