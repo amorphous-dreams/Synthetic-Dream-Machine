@@ -187,7 +187,7 @@ describe("wake is one bundle", () => {
   });
   test("RED: the wake text opens on the aim and the seat's own om, and closes on the exit's ah and hand-back", () => {
     const w = wakeBundle(card("agent"), "SEED");
-    expect(w.text.split("\n")[0]).toMatch(/^<<~ set lares=`aim` from=`lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/mandate\/abc@0{64}` to=`lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/work\/ferry`/);
+    expect(w.text.split("\n")[0]).toMatch(/^<<~ set lares=`aim` from=`lar:\/\/ferry:writer@b\/ferry\.seated\.carries` to=`lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/work\/ferry`/);
     expect(w.text).toContain("lares spirit om ferry mandate=lar:///ha.ka.ba/kahua/memory/mandate/abc@" + "0".repeat(64) + " instance=1");
     expect(w.text).toContain("lares get title=lar:///ha.ka.ba/kahua/memory/work/ferry form=text");
     expect(w.text).toContain("lares spirit ah ferry slot='#/entry' add=");
@@ -345,7 +345,7 @@ describe("an arm admits several agents: depth and current", () => {
     expect(readCard(old)).toMatchObject({ depth: "1", current: "auto" });
   });
   test("RED: the wake names the depth and says each agent's floor runs carry the arm's holder", () => {
-    const w = wakeBundle({ instance: "ferry#1", pet: "ferry", n: "1", work: "w", body: "codex", bench: "/b", branch: "x", stream: "ferry#1", holder: "ferry#1", mandate: "m@0", shrine: "s", mirror: "mm", seated: "t", depth: "3", current: "codex/gpt-5" }, "SEED");
+    const w = wakeBundle({ ...baseCard("/b"), depth: "3", current: "codex/gpt-5", holder: "ferry#1" }, "SEED");
     expect(w.text).toContain("depth 3");
     expect(w.text).toContain("holder=ferry#1");
   });
@@ -356,8 +356,16 @@ describe("an arm admits several agents: depth and current", () => {
     await run(argv(["seat"], { work: "weir", body: "codex", depth: "2", bench: bench("bench2") }));
     expect(readCard(readFileSync(cardPathOf(bench("bench2")), "utf8"))).toMatchObject({ depth: "2" });
   });
+  test("RED: the wake names the agent by its session address and bearing; an agent past the first reads under the reader grant, and the agent trues its own bearing at om", () => {
+    const c = { ...baseCard("/b"), depth: "2", bearing: "river.crossing.holds", session: "lar://ferry@b/river.crossing.holds" } as SeatCard;
+    const first = wakeBundle(c, "SEED");
+    expect(first.text.split("\n")[0]).toContain("from=`lar://ferry:writer@b/river.crossing.holds`");
+    expect(first.text).toContain("bearing river.crossing.holds");
+    expect(first.text).toContain("lares spirit om ferry bearing=");
+    expect(wakeBundle(c, "SEED", 2).text.split("\n")[0]).toContain("from=`lar://ferry:reader@b/river.crossing.holds`");
+  });
   test("RED: each agent wakes under its own trace pet#n.k; every agent past the first reads the bench and writes nothing (an open tension, owed on the operator's ruling)", () => {
-    const c = { instance: "ferry#1", pet: "ferry", n: "1", work: "w", body: "codex", bench: "/b", branch: "x", stream: "ferry#1", holder: "ferry#1", mandate: "m@0", shrine: "s", mirror: "mm", seated: "t", depth: "3", current: "auto" } as SeatCard;
+    const c = { ...baseCard("/b"), depth: "3" } as SeatCard;
     const first = wakeBundle(c, "SEED");
     expect(first.text).toContain("trace ferry#1.1");
     expect(first.text).not.toContain("READ-ONLY");
