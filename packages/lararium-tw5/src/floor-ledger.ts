@@ -1,6 +1,6 @@
 /**
  * floor-ledger — THE FLOOR'S LEDGER MOVES, over any wiki that gets, puts and removes records
- * (lar:///ha.ka.ba/kahua/memory/work/floor-in-the-wiki #/design §2, §4, §5). The node daemon's startup module
+ * (lar:///ha.ka.ba/kahua/memory/work/floor-in-the-wiki #/design §2, §4, §5). The daemon wiki's startup module
  * (`modules/floor`) hands it the changed titles; it judges asks through `floor-core`, writes holds, folds a finished run into
  * `last/<holder>`, sweeps the holds whose gate the facts name gone, and moves `readmit` on the waiting asks when a hold leaves
  * or moves. It owns no queue and no timer: one pass per change, and the wiki's own ordering keeps two asks from judging at once.

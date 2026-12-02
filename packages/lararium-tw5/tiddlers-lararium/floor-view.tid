@@ -4,7 +4,7 @@ caption: the machine's work floor
 
 <!-- The floor's ledger (lar:///ha.ka.ba/lares/afford/engine.floor.paces): the holds, the waiting asks in arrival order with
      their reasons, and each holder's last verdict. The stop button puts stop=asked on a hold; the run's own gate kills its
-     group. The node daemon judges; this view only renders and asks. -->
+     group. The daemon wiki judges; this view only renders and asks. -->
 \whitespace trim
 
 !! Holds

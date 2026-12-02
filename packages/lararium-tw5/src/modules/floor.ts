@@ -4,7 +4,7 @@ type: application/javascript
 module-type: startup
 \*/
 /**
- * floor — TW5 startup module: the machine's work floor judges in the node daemon's wiki VM
+ * floor — TW5 startup module: the machine's work floor judges in the daemon's wiki VM
  * (lar:///ha.ka.ba/lares/afford/engine.floor.paces; lar:///ha.ka.ba/kahua/memory/work/floor-in-the-wiki #/design §4, §5).
  *
  * It hears every change to the floor ledger (lar:///ha.ka.ba/herm/floor/…) through the wiki's change event (the one
@@ -13,14 +13,17 @@ module-type: startup
  * (`$:/config/lares/floor/readmit`) moves `$:/state/lares/floor/readmit` when a hold enters or leaves; this module hears that
  * move too and runs one re-admission pass, so a hand may retune or shadow the trigger in its working layer.
  *
- * The node island alone judges: admission must answer with no glass open, exactly once per house. The glass renders the
- * ledger and puts `stop=asked`; it never judges.
+ * PLACEMENT (operator, 2026-12-02): the house runs TW5 as causal-island VMs over a CRDT virtual server, never as TW5's
+ * node or browser platform, so this module reads no `$tw.node` / `$tw.browser` and the Background Action carries no
+ * `platforms` field. The ledger's records live in the herm wiki, so the judgment runs where those records stand: an island
+ * that holds no `lar:///ha.ka.ba/herm/floor/` record hears no change to judge. Declaring the daemon island alone, by
+ * island and capability through the vessel's cap layer, stays an open landing (work record, "Correction").
  */
 import { floorPass, readmit, FLOOR_ROOT, type Fields, type LedgerWiki } from "../floor-ledger.js";
 import type { LaresTw5Extension } from "../types/lares-globals.js";
 import type { TW5Instance } from "../types/tiddlywiki.js";
 
-declare const $tw: (Partial<TW5Instance> & LaresTw5Extension & { node?: unknown }) | undefined;
+declare const $tw: (Partial<TW5Instance> & LaresTw5Extension) | undefined;
 
 /** The slice of a TW5 wiki the adapter reaches. */
 export interface FloorTw5Wiki {
@@ -78,7 +81,6 @@ export const after = ["startup"];
 export const synchronous = true;
 
 export function startup(): void {
-  // THE NODE ISLAND ALONE JUDGES: a browser glass renders the ledger and never folds it.
-  if (!$tw?.wiki || !$tw.node) return;
+  if (!$tw?.wiki) return;
   standFloor($tw.wiki as unknown as FloorTw5Wiki);
 }

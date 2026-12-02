@@ -2,7 +2,7 @@
  * floor-core — THE FLOOR'S JUDGMENT, folded in the wiki VM (lar:///ha.ka.ba/kahua/memory/work/floor-in-the-wiki #/design §4;
  * carrier lar:///ha.ka.ba/lares/afford/engine.floor.paces). The host gate (`lares floor run`) hands the facts in (C: free, the
  * load, the cores, its own ancestry as process keys, the keys whose processes have gone); this core hands the verdict out. It
- * reads no disk, no clock and no process, and imports nothing, so the node daemon's startup module and a test fold it alike.
+ * reads no disk, no clock and no process, and imports nothing, so the daemon wiki's startup module and a test fold it alike.
  *
  * The headroom rule moves here word for word from tools/bench-run.mjs: a lone run always admits (its own stop reads the
  * floor); beside other runs, C: free less this budget and every live run's unspent budget must hold the disk floor, and the
