@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DoorRefusal, PREF, addressOf, controlOf, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, parseArgs, parseStat, readNap, readPrefs, repoPath, splitAddress, takeLock } from "./wave.mjs";
+import { DoorRefusal, PREF, addressOf, controlOf, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, followLanding, parseArgs, parseStat, readNap, readPrefs, repoPath, splitAddress, takeLock } from "./wave.mjs";
 
 const ADDR = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
 const AS = "lares-alpha#00001";
@@ -117,7 +117,7 @@ test("the verdict door names every entry the head's branch carried, to its owner
   doors.verdict({ kind: "landed", repo: "r", branch: "develop", head: { branch: "spirit/a", sha: "abc", owner: "lu#1", entry: "e2", entries: ["e1", "e2"] }, note: "landed" });
   doors.verdict({ kind: "crest-green", repo: "r", branch: "develop", note: "green" });
   doors.verdict({ kind: "crest-red", repo: "r", branch: "develop", note: "red alone: tests/a.test.ts: AssertionError: expected 1" });
-  assert.deepEqual(house.entries.map((e) => [e.note, e.to, e.re, e.about]), [["landed spirit/a: landed", "lu#1", "e1 e2", "spirit/a@abc"], ["crest-green develop: green", "", "", ""], ["crest-red develop: red alone: tests/a.test.ts: AssertionError: expected 1", "", "", ""]]);
+  assert.deepEqual(house.entries.map((e) => [e.note, e.to, e.re, e.about]), [["landed spirit/a: landed", "lu#1", "e1 e2", "spirit/a@abc"], ["crest-green develop: green", "", "", ""], ["crest-red develop: red alone: tests/a.test.ts: AssertionError: expected…", "", "", ""]]);
   assert.match(house.records.get("lar:///ha.ka.ba/kahua/memory/state/course"), /Crest reds[\s\S]*tests\/a\.test\.ts: AssertionError: expected 1/);
   doors.verdict({ kind: "crest-red", repo: "r", branch: "develop", note: "FLOOR GATE HOLDS: not landed, the gate refused (test-a, test-b) · red alone: test-a: AssertionError: first; test-b: Error: second" });
   assert.match(house.records.get("lar:///ha.ka.ba/kahua/memory/state/course"), /\* test-a: AssertionError: first\n\* test-b: Error: second/);
@@ -130,7 +130,7 @@ test("raise verdicts carry their reason to the door cap and the log carries the 
   for (const kind of ["raise", "raise-failed"]) {
     doors.verdict({ kind, branch: "develop", note: reason });
     assert.ok(house.entries.at(-1).note.length <= 300);
-    assert.ok(house.entries.at(-1).note.length > 72);
+    assert.ok(house.entries.at(-1).note.length <= 72);
     assert.equal(log.at(-1), `${kind} develop: ${reason}`);
   }
 });
@@ -139,7 +139,7 @@ test("a failed merge remains visible when its conflict leaves the tree moved", (
   const house = fakeHouse();
   const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: () => {} });
   doors.verdict({ kind: "red", branch: "develop", head: { branch: "spirit/a", sha: "abc", owner: "lu#1", entries: ["e1"] }, note: "FLOOR GATE HOLDS: not landed, the gate refused (merge-develop (exit 1))" });
-  assert.match(house.entries.at(-1).note, /merge-develop/);
+  assert.match(house.records.get(house.entries.at(-1).title), /merge-develop/);
 });
 
 test("the raise window: outside it the loop holds the raise, inside it releases the owed one", async () => {
@@ -298,4 +298,39 @@ setInterval(() => {}, 1000);`);
   controller.abort();
   await assert.rejects(answer, /wave stopped/);
   assert.equal(readFileSync(stopped, "utf8"), "yes");
+});
+
+
+test("landings fast-forward clean checkout and request reload when wave dependencies changed", () => {
+  const calls = [];
+  const sh = (cmd, args) => {
+    calls.push(args.join(" "));
+    if (args[0] === "symbolic-ref") return { status: 0, stdout: "develop\n", stderr: "" };
+    if (args[0] === "status") return { status: 0, stdout: "", stderr: "" };
+    if (args[0] === "rev-parse") return { status: 0, stdout: "old\n", stderr: "" };
+    if (args[0] === "diff") return { status: 0, stdout: "tools/bench-hand.mjs\n", stderr: "" };
+    return { status: 0, stdout: "", stderr: "" };
+  };
+  const result = followLanding({ root: "/r", sh });
+  assert.equal(result.reload, true);
+  assert.ok(calls.includes("merge --ff-only origin/develop"));
+  const dirty = followLanding({ root: "/r", sh: (cmd, args) => ({ status: 0, stdout: args[0] === "symbolic-ref" ? "develop\n" : " M file\n", stderr: "" }) });
+  assert.match(dirty.why, /dirty/);
+  const failed = followLanding({ root: "/r", sh: (cmd, args) => args[0] === "symbolic-ref" ? { status: 0, stdout: "develop\n", stderr: "" } : args[0] === "status" ? { status: 0, stdout: "", stderr: "" } : args[0] === "merge" ? { status: 1, stdout: "", stderr: "not possible to fast-forward" } : { status: 0, stdout: "old\n", stderr: "" } });
+  assert.match(failed.why, /fast-forward/);
+});
+
+test("verdict entries carry the complete verdict in text and a short note", () => {
+  const house = fakeHouse();
+  const reason = "refused: " + "long reason ".repeat(50) + "cure: renew";
+  doorsFor({ door: house.door, as: AS, root: "/r", say: () => {} }).verdict({ kind: "raise-failed", branch: "develop", note: reason });
+  const entry = house.entries.at(-1);
+  assert.ok(entry.note.length <= 72);
+  assert.equal(house.records.get(entry.title), `raise-failed develop: ${reason}`);
+});
+
+test("raise failure keeps the first refusal line and its cure", async () => {
+  const reason = "kūkulu: refused (cure: renew the lei)";
+  const sh = () => ({ status: 1, stdout: "", stderr: `${reason}\ntrailing summary\n` });
+  await assert.rejects(makeRaiser({ door: fakeHouse().door, root: "/r", sh, env: { LARES_BIN: "lares" } })(), /kūkulu: refused \(cure: renew the lei\)/);
 });
