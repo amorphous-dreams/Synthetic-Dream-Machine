@@ -180,14 +180,14 @@ describe("the projecting leg's verdict reaches disk and the capture door", () =>
     expect(readFileSync(abs, "utf-8")).toBe(DISK_FRAMED);
     // AND the base pinned at this agreement, the disk's bytes on one side and the records' render on
     // the other: the ingest scan reads the file unchanged, and each gate still tells the two apart.
-    expect(tree.base(syncedTreeKey(BAG, URI))).toEqual({ path: join(root, REL), disk: carrierHash(DISK_FRAMED), records: carrierHash(RECORDS_RENDER) });
+    expect(tree.base(syncedTreeKey(BAG, URI))).toEqual({ path: join(root, REL), disk: carrierHash(DISK_FRAMED), records: carrierHash(RECORDS_RENDER), observed: carrierHash(DISK_FRAMED) });
     expect(captures).toHaveLength(0);
     expect(refusals).toHaveLength(0);
 
     // Idempotent: the second pass meets the same agreement and moves nothing.
     await reconcile(projector, URI);
     expect(readFileSync(abs, "utf-8")).toBe(DISK_FRAMED);
-    expect(tree.base(syncedTreeKey(BAG, URI))).toEqual({ path: join(root, REL), disk: carrierHash(DISK_FRAMED), records: carrierHash(RECORDS_RENDER) });
+    expect(tree.base(syncedTreeKey(BAG, URI))).toEqual({ path: join(root, REL), disk: carrierHash(DISK_FRAMED), records: carrierHash(RECORDS_RENDER), observed: carrierHash(DISK_FRAMED) });
     expect(captures).toHaveLength(0);
 
     await stop();
@@ -205,7 +205,7 @@ describe("the projecting leg's verdict reaches disk and the capture door", () =>
     expect(captures).toHaveLength(1);
     expect(captures[0]!.moved.records).toBe(captures[0]!.moved.base!.records);
     expect(readFileSync(abs, "utf-8")).toBe(DISK_DIVERGED);
-    expect(tree.base(syncedTreeKey(BAG, URI))).toEqual({ path: join(root, REL), disk: carrierHash(DISK_FRAMED), records: carrierHash(RECORDS_RENDER) });
+    expect(tree.base(syncedTreeKey(BAG, URI))).toEqual({ path: join(root, REL), disk: carrierHash(DISK_FRAMED), records: carrierHash(RECORDS_RENDER), observed: carrierHash(DISK_DIVERGED) });
 
     await stop();
   });
