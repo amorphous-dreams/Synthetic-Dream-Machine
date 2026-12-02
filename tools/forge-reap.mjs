@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { resolve, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stopIfIdle } from './forge-lifecycle.mjs';
 
 const PREFIX = 'lar:///ha.ka.ba/kahua/memory/summons/';
 const inside = (root, path) => { const rel = relative(resolve(root), resolve(path)); return rel !== '' && rel !== '..' && !rel.startsWith('../') && !isAbsolute(rel); };
@@ -14,9 +15,17 @@ export function decide({ dirty, edges, merged, readable = true }) {
   if (!readable) return ['kept', 'record or tree unreadable'];
   if (dirty) return ['kept', 'uncommitted work'];
   if (edges.some(edge => !edge.handback)) return ['kept', 'summons edge open'];
-  if (edges.length) return ['reap', 'summons handed back'];
-  if (merged) return ['reap', 'head contained in origin/develop'];
-  return ['kept', 'no closed summons or landed head'];
+  // A bench goes only when its seat closed (a handed-back summons) and its branch landed; a landed head alone
+  // names a bench cut a moment ago at trunk, never a finished one.
+  if (!edges.length) return ['kept', 'no seat record closes this bench'];
+  if (!merged) return ['kept', 'seat closed, branch unlanded'];
+  return ['reap', 'seat closed and branch landed'];
+}
+// A branch lands into trunk; a sub-branch spirit/<pet>.<k> also lands into its Spirit's branch (the mini-wave).
+export function landingTargets(branch) {
+  const name = typeof branch === 'string' ? branch.replace(/^refs\/heads\//, '') : '';
+  const sub = /^(spirit\/[a-z0-9][a-z0-9-]*)\.[1-9][0-9]*$/.exec(name);
+  return sub ? [sub[1], 'origin/develop'] : ['origin/develop'];
 }
 function call(cmd, args, cwd) {
   const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
@@ -53,8 +62,10 @@ export function reap({ cwd = process.cwd(), roots = ['/forge/benches', resolve(h
       const dirty = git(['status', '--porcelain=v1', '--untracked-files=all'], tree.worktree).length > 0;
       const matching = records.filter(edge => edge.dir && (resolve(edge.dir) === resolve(tree.worktree) || inside(tree.worktree, edge.dir) || (!edge.handback && inside(edge.dir, tree.worktree))));
       let merged = false;
-      if (!dirty && !matching.length && tree.HEAD) {
-        try { git(['merge-base', '--is-ancestor', tree.HEAD, 'origin/develop']); merged = true; } catch { /* unmerged or unreadable: keep */ }
+      if (!dirty && matching.length && tree.HEAD) {
+        for (const target of landingTargets(tree.branch)) {
+          try { git(['merge-base', '--is-ancestor', tree.HEAD, target]); merged = true; break; } catch { /* unmerged or unreadable: keep */ }
+        }
       }
       result = decide({ dirty, edges: matching, merged });
       if (result[0] === 'reap') {
@@ -68,6 +79,12 @@ export function reap({ cwd = process.cwd(), roots = ['/forge/benches', resolve(h
     out(`${tree.worktree} · ${result[0]} · ${result[1]}`);
   }
   return trees.length;
+}
+// After the reap, a forge with no open edge rests: the decision lives in stopIfIdle, the doors stand host-side.
+export async function reapThenRest({ forge, doors, ...rest } = {}) {
+  const count = reap(rest);
+  const rested = doors ? await stopIfIdle(forge, doors) : { decision: 'no doors' };
+  return { count, rested };
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv.slice(2).includes('--help')) console.log('Run node tools/forge-reap.mjs from the repository to reap closed forge and scratch benches.');
