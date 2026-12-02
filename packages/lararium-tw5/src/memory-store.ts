@@ -48,6 +48,23 @@ import type {
 import { holdsOnly } from "@lararium/mesh/tiddler-store";
 
 export class MemoryTiddlerStore implements LarTiddlerStore {
+  readonly guardsFamily = true;
+  readonly notifiesSynchronously = true;
+
+  async writeFamily(puts: readonly LarTiddlerRecord[], tombstones: readonly string[], origin: ChangeOrigin, options?: LarWriteOptions): Promise<void> {
+    const retracts = options?.retracts ?? [];
+    for (const title of [...puts.map(r => r.tiddler.title), ...tombstones, ...retracts]) assertStorableTitle(title);
+    options?.guard?.();
+    for (const r of puts) this._records.set(r.tiddler.title, r);
+    for (const title of tombstones) {
+      const held = this._records.get(title);
+      this._records.set(title, { ...(held ?? { tiddler: { title } }), meta: { ...held?.meta, deleted: true } });
+    }
+    for (const title of retracts) this._records.delete(title);
+    for (const title of new Set([...puts.map(r => r.tiddler.title), ...tombstones, ...retracts])) {
+      this._emit({ title, record: this._records.get(title) ?? null, origin, ...(this.bagId ? { bag: this.bagId } : {}) });
+    }
+  }
   constructor(private readonly bagId?: string) {}
 
   private _records = new Map<string, LarTiddlerRecord>();

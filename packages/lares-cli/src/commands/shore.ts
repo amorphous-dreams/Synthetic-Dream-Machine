@@ -62,6 +62,7 @@ import { helpLines } from "../command-help.js";
 import { vesselDid } from "../env.js";
 import { askShore, askSettle, askShoreFlush, readShoreList, readSettlePending, shoreFlushExit, type ShoreAnswer, type ShoreFlushReading } from "../shore-core.js";
 import { cmdShoreLog } from "./shore-log.js";
+import { cmdShoreSettlement } from "./shore-settlement.js";
 import { readKahuaPending, LIVE_MIRROR_DOORS } from "../seed-mirrors.js";
 import { runMirrors } from "../seed-mirror-leg.js";
 import { otakiageLine, pendingReceipts, retirementLine, withRetiredBy, RETIREMENT_BOUND_MS, type Retirement } from "../shore-retirement.js";
@@ -83,7 +84,7 @@ export function shoreArgs(act: ShoreAct, args: ParsedArgs): { readonly args: Rec
   const faceText = args.options["face"];
   if (faceText !== undefined) {
     if (!/^(?:0|[1-9][0-9]*)$/.test(faceText)) return { usage: `face= names a handle index (a whole number from 0); "${faceText}" names none` };
-    if (!FACE_ACTS.has(act)) return { usage: `${act} takes no face=: only ${[...FACE_ACTS].join(", ")} reach a lit sibling's shore` };
+    if (!FACE_ACTS.has(act) && !(act === "settle" && !args.flags["pending"])) return { usage: `${act} takes no face=: only ${[...FACE_ACTS].join(", ")} reach a lit sibling's shore` };
   }
   const withBag = { ...(bag ? { bag } : {}), ...(faceText !== undefined ? { face: Number(faceText) } : {}) };
   if (act === "list") return { args: { op: "list", ...withBag } };
@@ -95,8 +96,9 @@ export function shoreArgs(act: ShoreAct, args: ParsedArgs): { readonly args: Rec
     return { args: { op: "lift-kahua", count: Number(countText) } };
   }
   if (act === "settle") {
-    if (!bag || !args.flags["pending"]) return { usage: "settle resumes a stalled settle word from its record: lares shore settle bag=<bagUri|slug> pending=true" };
-    return { args: { op: "settle", bag, pending: true } };
+    if (args.flags["pending"]) return bag ? { args: { op: "settle", bag, pending: true } } : { usage: "pending=true names bag=<bagUri|slug> to resume the stalled projection word" };
+    if (args.options["settle"] !== undefined && args.options["settle"] !== "unobserved") return { usage: "settle= accepts unobserved, the keeper's testimony for unwatched deletions" };
+    return { args: { op: "settle", ...withBag } };
   }
   const uris = args.positional.slice(1);
   const all = Boolean(args.flags["all"]);
@@ -189,7 +191,7 @@ export async function cmdShore(args: ParsedArgs): Promise<number> {
   }
 
   // SETTLE --PENDING resumes the word a stalled settle left as the bag's record, over those carriers alone.
-  if (act === "settle") return resumeSettle(args, String(shaped.args["bag"]));
+  if (act === "settle") return args.flags["pending"] ? resumeSettle(args, String(shaped.args["bag"])) : cmdShoreSettlement(args);
 
   // FLUSH asks the vessel's whole-island flush through the custody door, and reads each island's answer (`askShoreFlush`).
   if (act === "flush") {

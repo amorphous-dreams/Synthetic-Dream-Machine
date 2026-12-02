@@ -11,7 +11,7 @@ source-file   = "packages/lararium-mesh/src/automerge-doc-store.ts"
 title         = "lar:///ha.ka.ba/lararium/mesh/automerge-doc-store"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/automerge-doc-store"
-source-sha256 = "sha256:75a30b8dd9480e925b87f698679f1d1c95284b1a7a1e7c2ad592e656e191d1d3"
+source-sha256 = "sha256:8c187a76952c3a2d3ca2d82acb04ec103b34c211f66d39290cfaee61fa05d76b"
 ```
 
 <<~ ahu slot=`#/contract`>>
@@ -48,6 +48,6 @@ A write merges a record field by field at its base. A field whose value did not 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;y6cH7s8gGpq3eC3_j44JV6fLtWJnRGsmZ0JQXe4ClBI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;JgYMjnZTA4zlfK2vGiWTHI4a8q5SdlyoFOx_ULf217Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>

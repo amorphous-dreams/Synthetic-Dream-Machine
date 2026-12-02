@@ -1,0 +1,43 @@
+import { beforeEach, describe, expect, test, vi } from "vitest";
+const fake = vi.hoisted(() => ({ run: vi.fn(), list: vi.fn(), apply: vi.fn(), emit: vi.fn() }));
+vi.mock("../src/env.js", () => ({ vesselDid: async () => "did:test" }));
+vi.mock("../src/verb-call.js", () => ({ runVerb: fake.run }));
+vi.mock("../src/render.js", () => ({ wantsJson: () => true, emit: fake.emit }));
+vi.mock("../src/shore-core.js", () => ({ askShore: vi.fn(), askIsland: fake.apply, readShoreList: fake.list }));
+import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
+import { cmdShoreSettlement } from "../src/commands/shore-settlement.js";
+import type { ParsedArgs } from "../src/parse-args.js";
+const row = { island: "wiki", bagId: "work", uri: "lar:///ha.ka.ba/probe/a", path: "/a", base: { observed: "h" }, settlement: { reason: "deletion-unobserved" } };
+const args = (yes = true) => ({ positional: ["settle"], options: { settle: "unobserved" }, flags: { yes, json: true } }) as unknown as ParsedArgs;
+const done = (output: Record<string, unknown>) => ({ status: "done", requestId: "r", results: { [VERB_RESULT_KEY]: { ok: true, output } } });
+beforeEach(() => vi.resetAllMocks());
+describe("the keeper's command journals through the real receipt reader before acting", () => {
+  test("one yes journals all evidence, applies, records the result and skips it on retry", async () => {
+    let text: string | undefined, revision = 0;
+    fake.run.mockImplementation(async (verb, a) => {
+      if (verb === "tiddler-get") return done({ tiddler: text ? { fields: { text }, hash: `sha256-${revision}` } : null });
+      expect(verb).toBe("tiddler-put");
+      if (text) expect(a.base).toBe(`sha256-${revision}`); else expect(a.create).toBe(true);
+      text = a.text; revision++;
+      return done({ decision: "put" });
+    });
+    fake.list.mockResolvedValueOnce({ ok: true, pending: [row] }).mockResolvedValue({ ok: true, pending: [] });
+    fake.apply.mockImplementation(async () => {
+      expect(JSON.parse(text!).runs[0].rows[0]).toMatchObject({ ...row, status: "approved" });
+      return { ok: true };
+    });
+    expect(await cmdShoreSettlement(args())).toBe(0);
+    expect(JSON.parse(text!).runs[0].rows[0].status).toBe("applied");
+    expect(await cmdShoreSettlement(args())).toBe(0);
+    expect(fake.apply).toHaveBeenCalledTimes(1);
+  });
+  test("an unsealed approval and missing confirmation each open no removal door", async () => {
+    fake.run.mockResolvedValueOnce(done({ tiddler: null })).mockResolvedValueOnce({ ...done({ decision: "put" }), rest: { band: "owed", documents: [{ documentId: "doc", refusal: "unsealed" }] } });
+    fake.list.mockResolvedValue({ ok: true, pending: [row] });
+    expect(await cmdShoreSettlement(args())).toBe(4);
+    expect(fake.apply).not.toHaveBeenCalled();
+    fake.run.mockResolvedValue(done({ tiddler: null }));
+    expect(await cmdShoreSettlement(args(false))).toBe(2);
+    expect(fake.apply).not.toHaveBeenCalled();
+  });
+});

@@ -6,7 +6,7 @@ import type { TW5Engine } from "@lararium/tw5";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { LarDiskProjector } from "../src/disk-projector.js";
 import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
-import { answerShore } from "../src/shore-verb.js";
+import { answerShore, shoreHandCode } from "../src/shore-verb.js";
 import { UNREAD_LAYER } from "../src/shore-remove-door.js";
 
 const BAG = "work", URI = "lar:///ha.ka.ba/probe/settlement";
@@ -49,6 +49,15 @@ async function stand(count = 1) {
 const first = (a: Record<string, unknown>) => (a["pending"] as Array<Record<string, unknown>>)[0]!;
 
 describe("the census carries evidence without guessing a vanished file's intent", () => {
+  test("settlement applies only through a guarded door and the hand gate", async () => {
+    const s = await stand();
+    rmSync(s.file());
+    const row = first(await answerShore(s.p, { op: "list" }));
+    expect(shoreHandCode("shore", { op: "settle-removal" })).not.toBeNull();
+    expect(await answerShore(s.p, { op: "settle-removal", bag: BAG, row, unobserved: true }, "seat")).toMatchObject({ ok: false, refusal: "hand-act-only" });
+    expect(await answerShore(s.p, { op: "settle-removal", bag: BAG, row, unobserved: true })).toMatchObject({ ok: false, refusal: "settlement-guard-unavailable" });
+    expect(s.p.pendingRemovals()).toHaveLength(1);
+  });
   test("base and refused observation survive recovery; only explicit restore brings the file back", async () => {
     const s = await stand(), agreed = carrierHash("agreed"), edited = carrierHash("edited");
     writeFileSync(s.file(), "edited");

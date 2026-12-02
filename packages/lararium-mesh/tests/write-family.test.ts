@@ -28,6 +28,16 @@ function seeded(): Promise<{ store: AutomergeDocStore; changes: () => number; do
 }
 
 describe("★ a meme family lands as ONE change ★", () => {
+  test("a final guard refusal leaves the entire family and causal history untouched", async () => {
+    const { store, changes, doc } = await seeded();
+    const before = changes();
+    await expect(store.writeFamily([], [], origin, {
+      retracts: [ROOT, `${ROOT}#/old`], guard: () => { throw new Error("evidence moved"); },
+    })).rejects.toThrow("evidence moved");
+    expect(changes()).toBe(before);
+    expect(tiddlerText(doc().tiddlers[`${ROOT}#/old`])).toBe("old");
+    expect(doc().tiddlers[ROOT]).toBeDefined();
+  });
   test("root rewrite + new child + orphan tombstone → exactly one Automerge change", async () => {
     const { store, changes, doc } = await seeded();
     const before = changes();
