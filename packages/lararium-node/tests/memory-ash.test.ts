@@ -312,3 +312,52 @@ describe("decision evidence stays separate from disposal", () => {
     expect(restored.has(source.title)).toBe(false);
   });
 });
+
+describe("restore lowers its ghost; a burn reads a ghost over a live record as stale", () => {
+  const BASE = RECORDS[0]!.title;
+  const SLOT = RECORDS[1]!.title;
+  function standing(seed: typeof RECORDS) {
+    const store = new Map<string, Record<string, unknown>>(seed.map(r => [r.title, { ...r.fields }]));
+    const removed: string[] = [];
+    return {
+      store, removed,
+      fields: (t: string) => store.get(t),
+      slotsOf: (b: string) => [...store.keys()].filter(t => t.startsWith(`${b}#`)),
+      // The host put door: a standing record refuses unless the same ash and record hash receipt it.
+      put: (t: string, f: Record<string, unknown>) => {
+        const cur = store.get(t);
+        if (cur && !(cur["ash"] && cur["ash"] === f["ash"] && cur["ash-record-hash"] === f["ash-record-hash"])) throw new Error(`put refuses a standing record: ${t}`);
+        store.set(t, { ...f });
+      },
+      remove: (t: string) => { removed.push(t); store.delete(t); },
+      filter: () => [JSON.stringify({ ok: true })],
+    };
+  }
+  it("removes each restored title's ghost in the same act", async () => {
+    const dir = pool();
+    const live = standing(RECORDS);
+    const burn = await burnWithAsh({ pool: dir, slug: "lower-1", titles: [BASE], tests: ["t"], day: "2026-12-02", wiki: live });
+    expect(burn.ok).toBe(true);
+    expect(live.store.has(ghostTitle(BASE))).toBe(true);
+    const read = readAsh(dir, "lower-1");
+    if (!read.ok) throw new Error(read.detail);
+    const back = await restoreAsh(read.manifest, [BASE], live);
+    expect(back.ok).toBe(true);
+    expect(live.store.has(ghostTitle(BASE))).toBe(false);
+    expect(live.store.has(ghostTitle(SLOT))).toBe(false);
+  });
+  it("burns a second time over a stale ghost, replacing it", async () => {
+    const dir = pool();
+    const live = standing(RECORDS);
+    expect((await burnWithAsh({ pool: dir, slug: "stale-1", titles: [BASE], tests: ["t"], day: "2026-12-02", wiki: live })).ok).toBe(true);
+    const read = readAsh(dir, "stale-1");
+    if (!read.ok) throw new Error(read.detail);
+    // A restore from an older door left the ghost standing over a live record.
+    const ghost = { ...live.store.get(ghostTitle(BASE))! };
+    for (const r of RECORDS) live.store.set(r.title, { ...r.fields });
+    live.store.set(ghostTitle(BASE), ghost);
+    const second = await burnWithAsh({ pool: dir, slug: "stale-2", titles: [BASE], tests: ["t"], day: "2026-12-03", wiki: live });
+    expect(second.ok).toBe(true);
+    expect(live.store.get(ghostTitle(BASE))?.["ash-slug"]).toBe("stale-2");
+  });
+});
