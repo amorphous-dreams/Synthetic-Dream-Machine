@@ -123,6 +123,23 @@ describe("scoped Aftermath ladder", () => {
     f.store.get(request)!.text = JSON.stringify([{ title: old, action: "ash", sources: [copy], reason: "settled report" }]);
     expect(f.preview().rows[0]!.reasons.join(" ")).toContain("named human yes required: mara");
   });
+  test("a gap retains only the candidates it names; every other gap stays in the stage's own gap view", () => {
+    const far = `GAP reach-missing · ${root}road/never-stood named by ${root}course/old, no record · cure: lares get title=${root}course/old`;
+    const f = fixture(); f.gaps([far]);
+    expect(f.preview().rows[0]!.decision).toBe("burn");
+    expect(f.preview().gapsElsewhere).toBe(1);
+    const near = `GAP reach-missing · ${root}road/never-stood named by ${title}, no record · cure: lares get title=${title}`;
+    const g = fixture(); g.gaps([near]);
+    expect(g.preview().rows[0]!.decision).toBe("retain");
+    expect(g.preview().rows[0]!.reasons.join(" ")).toContain("never-stood");
+    // A longer title sharing the prefix never counts as the candidate.
+    const longer = `GAP reach-missing · ${root}road/x named by ${title}2, no record`;
+    const h = fixture(); h.gaps([longer]);
+    expect(h.preview().rows[0]!.decision).toBe("burn");
+    // A profile fault rides every candidate.
+    const k = fixture(); k.gaps(["FAULT schema-absent · no text"]);
+    expect(k.preview().rows[0]!.decision).toBe("retain");
+  });
   test("unproved landing, a missing landing, structural holds and frontier gaps defeat every yes", () => {
     const f = fixture("ash", false); f.yes("ferry#1"); f.retain();
     expect(f.preview().rows[0]!.decision).toBe("retain");
