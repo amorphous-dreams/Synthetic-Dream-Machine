@@ -42,15 +42,18 @@ describe("pin before ash", () => {
     expect(runGit(["status", "--porcelain"], dir).stdout.trim()).toBe("");
   });
 
-  it("refuses while the projection holds uncommitted changes the ash would sweep in, and names them", () => {
+  it("leaves another writer's dirt out of its commit and pins its own candidate paths with the ash", () => {
     const dir = pool();
     writeFileSync(join(dir, "wikis", "daemon", "note.tid"), "title: note\n\nmoved\n");
+    const own = join(dir, "wikis", "daemon", "ha.ka.ba", "kahua", "memory", "work");
+    mkdirSync(own, { recursive: true });
+    writeFileSync(join(own, "drill.tid"), "title: drill\n\nown\n");
     const pinned = pinAsh(dir, ashManifest("drill-2", RECORDS, ["t"]));
-    expect(pinned.ok).toBe(false);
-    if (pinned.ok) return;
-    expect(pinned.code).toBe("projection-uncommitted");
-    expect(pinned.detail).toContain("wikis/daemon/note.tid");
-    expect(runGit(["tag", "-l", "ash/*"], dir).stdout.trim()).toBe("");
+    expect(pinned.ok).toBe(true);
+    if (!pinned.ok) return;
+    const files = runGit(["show", "--name-only", "--format=", pinned.sha], dir).stdout.trim().split("\n").sort();
+    expect(files).toEqual(["ash/drill-2.json", "wikis/daemon/ha.ka.ba/kahua/memory/work/drill.tid"]);
+    expect(runGit(["status", "--porcelain"], dir).stdout.trimEnd()).toBe(" M wikis/daemon/note.tid");
   });
 
   it("refuses a slug already pinned, a pool with no history, and an ash naming no test", () => {
@@ -226,6 +229,15 @@ describe("reachability gates the burn", () => {
     if (!read.ok) throw new Error(read.detail);
     const back = await restoreAsh(read.manifest, [BASE], live);
     expect(back.ok && back.restored).toEqual([BASE, SLOT]);
+  });
+
+  it("burns through a pool a neighbour writer keeps dirty, committing only its own paths and leaving the neighbour's", async () => {
+    const dir = pool();
+    writeFileSync(join(dir, "wikis", "daemon", "note.tid"), "title: note\n\nneighbour moved\n");
+    const live = burnable({ [BASE]: `REVIEW ${BASE} · kind=working · owner=drill`, [SLOT]: `REVIEW ${SLOT} · kind=working · owner=drill` });
+    const burn = await burnWithAsh({ pool: dir, slug: "burn-dirty", titles: [BASE], tests: ["t"], day: "2026-12-02", wiki: live });
+    expect(burn.ok).toBe(true);
+    expect(runGit(["status", "--porcelain"], dir).stdout.trimEnd()).toBe(" M wikis/daemon/note.tid");
   });
 
   it("refuses a title the filter grammar cannot carry, before any read", async () => {
