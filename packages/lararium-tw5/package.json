@@ -59,6 +59,10 @@
     "./weave": {
       "import": "./dist/weave/index.js",
       "types": "./dist/weave/index.d.ts"
+    },
+    "./floor-core": {
+      "import": "./dist/floor-core.js",
+      "types": "./dist/floor-core.d.ts"
     }
   },
   "main": "./dist/index.js",

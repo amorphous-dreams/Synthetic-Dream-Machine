@@ -1,0 +1,98 @@
+/**
+ * floor-core — the floor's admission judgment folds in the wiki VM (lar:///ha.ka.ba/kahua/memory/work/floor-in-the-wiki
+ * #/design §4): the headroom rule ported word for word from tools/bench-run.mjs, the ancestry read (`insideOf`), the gone sweep
+ * and the arrival order. The host hands facts in; the core hands the verdict out and reads no disk, no clock, no process.
+ * RED-FIRST: written by floor-in-the-wiki#2.
+ */
+import { describe, expect, test } from "vitest";
+import {
+  admitOrder, admits, coresOf, FLOOR_DEFAULTS, floorConfigOf, gb, goneOf, headroom, insideOf, judge, remainingOf, stopVerdict, verdictOf,
+} from "../src/floor-core.js";
+
+const G = 1024 ** 3;
+
+describe("the headroom rule (moved from bench-run.mjs)", () => {
+  test("a lone run always admits; beside another it admits only where C: less both budgets holds the floor", () => {
+    const b = { floorBytes: 35 * G, budgetBytes: 4 * G };
+    expect(admits({ freeNow: 36 * G, ...b, others: [] })).toBe(true);
+    expect(admits({ freeNow: 44 * G, ...b, others: [{ free0: 44 * G, budgetBytes: 4 * G }] })).toBe(true);
+    expect(admits({ freeNow: 42 * G, ...b, others: [{ free0: 42 * G, budgetBytes: 4 * G }] })).toBe(false);
+    expect(admits({ freeNow: null, ...b, others: [{ free0: 44 * G, budgetBytes: 4 * G }] })).toBe(true);
+  });
+
+  test("another run counts only its unspent budget", () => {
+    const other = { free0: 50 * G, budgetBytes: 4 * G };
+    expect(remainingOf(other, 48 * G)).toBe(2 * G);
+    expect(remainingOf(other, 40 * G)).toBe(0);
+  });
+
+  test("no count decides; the bytes and the cores do", () => {
+    const others = Array.from({ length: 5 }, () => ({ free0: 100 * G, budgetBytes: 1 * G }));
+    expect(headroom({ freeNow: 100 * G, floorBytes: 35 * G, budgetBytes: 1 * G, others, load: 2, cores: 16 })).toBeNull();
+    const fresh = Array.from({ length: 5 }, () => ({ free0: 40 * G, budgetBytes: 1 * G }));
+    expect(headroom({ freeNow: 40 * G, floorBytes: 35 * G, budgetBytes: 1 * G, others: fresh, load: 2, cores: 16 })).toMatch(/past the 35\.00G floor/);
+  });
+
+  test("the load reads against the cores, each live run counting at least one", () => {
+    const one = [{ free0: 100 * G, budgetBytes: 1 * G }];
+    const b = { freeNow: 100 * G, floorBytes: 35 * G, budgetBytes: 1 * G };
+    expect(headroom({ ...b, others: one, load: 3.5, cores: 4 })).toBeNull();
+    expect(headroom({ ...b, others: one, load: 4.2, cores: 4 })).toMatch(/the load reads 4\.20 against 4 cores/);
+    expect(headroom({ ...b, others: [...one, ...one, ...one], load: 0.1, cores: 3 })).toMatch(/the load reads 3\.00 against 3 cores/);
+    expect(headroom({ ...b, others: [], load: 99, cores: 1 })).toBeNull();
+    expect(coresOf(8, 1)).toBe(8);
+    expect(coresOf(8, 1.5)).toBe(12);
+    expect(() => coresOf(8, Number.NaN)).toThrow(/non-negative/);
+  });
+
+  test("only C: below the floor stops a run; verdicts read GREEN, RED, STOPPED", () => {
+    expect(stopVerdict({ freeNow: 36 * G, floorBytes: 35 * G })).toBeNull();
+    expect(stopVerdict({ freeNow: 34.9 * G, floorBytes: 35 * G })).toBe("floor");
+    expect(stopVerdict({ freeNow: null, floorBytes: 35 * G })).toBeNull();
+    expect(verdictOf({ code: 0, stopped: null })).toBe("GREEN");
+    expect(verdictOf({ code: 3, stopped: null })).toBe("RED");
+    expect(verdictOf({ code: 143, stopped: "floor" })).toBe("STOPPED");
+    expect(gb(1.5 * G)).toBe("1.50");
+    expect(gb(Number.NaN)).toBe("?");
+  });
+});
+
+describe("the config record", () => {
+  test("fields read as numbers over the defaults; a malformed field throws naming itself", () => {
+    expect(floorConfigOf({})).toEqual(FLOOR_DEFAULTS);
+    expect(FLOOR_DEFAULTS).toEqual({ diskMinCGb: 35, loadPerCore: 1, budgetGb: 4, benchGb: 2, meterStepGb: 1 });
+    expect(floorConfigOf({ "disk-min-c-gb": "20", "load-per-core": "1.5" })).toMatchObject({ diskMinCGb: 20, loadPerCore: 1.5 });
+    expect(() => floorConfigOf({ "budget-gb": "many" })).toThrow(/budget-gb/);
+  });
+});
+
+describe("ancestry, the gone sweep and the arrival order", () => {
+  test("insideOf names the nearest held ancestor, else null", () => {
+    expect(insideOf(["10-1", "20-2", "1-0"], ["20-2", "99-9"])).toBe("20-2");
+    expect(insideOf(["10-1"], ["99-9"])).toBeNull();
+    expect(insideOf([], ["99-9"])).toBeNull();
+  });
+
+  test("goneOf names the holds whose gate the facts name gone", () => {
+    expect(goneOf([{ key: "a" }, { key: "b" }], ["b", "z"])).toEqual(["b"]);
+  });
+
+  test("admitOrder takes waiting asks oldest first by arrival", () => {
+    const asks = [{ key: "c", arrival: 3, status: "waiting" }, { key: "a", arrival: 1, status: "waiting" }, { key: "b", arrival: 2, status: "admitted" }];
+    expect(admitOrder(asks).map((a) => a.key)).toEqual(["a", "c"]);
+  });
+});
+
+describe("judge: one ask against the live holds", () => {
+  const config = FLOOR_DEFAULTS;
+  test("an ask whose ancestry holds answers inside", () => {
+    const v = judge({ key: "k2", ancestry: ["k1"], cFree: 100 * G, load: 0, cores: 8, budgetBytes: 4 * G }, [{ key: "k1", free0: 100 * G, budgetBytes: 4 * G }], config);
+    expect(v).toEqual({ status: "inside", insideOf: "k1" });
+  });
+  test("a lone ask admits; a crowded one waits naming the reason", () => {
+    expect(judge({ key: "k", ancestry: [], cFree: 36 * G, load: 0, cores: 8, budgetBytes: 4 * G }, [], config)).toEqual({ status: "admitted" });
+    const v = judge({ key: "k", ancestry: [], cFree: 42 * G, load: 0, cores: 8, budgetBytes: 4 * G }, [{ key: "o", free0: 42 * G, budgetBytes: 4 * G }], config);
+    expect(v.status).toBe("waiting");
+    expect(v.reason).toMatch(/past the 35\.00G floor/);
+  });
+});
