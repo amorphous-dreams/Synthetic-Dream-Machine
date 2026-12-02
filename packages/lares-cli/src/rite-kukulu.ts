@@ -24,7 +24,8 @@
  *                   lit keeper's own held keys pass sealed to it, and the rite's begin spends the return); returns spent, or
  *                   no lei standing, names the hand's ONE act (`lares lei kui rite=kukulu …`), after which the seat restands
  *                   alone; a lei read that answered nothing twice stops as `kukulu-lei-unread` and asks no hand at all, unless a
- *                   hoʻāla lei holds a return, which then carries the light. A new vessel's image no admission and no offer carries
+ *                   hoʻāla lei holds a return, which then carries the light; the scheduled struck fire (`keeper: struck-due`)
+ *                   no lei carries, so it stops here before the begin and names the hand. A new vessel's image no admission and no offer carries
  *                   takes the hoʻāla lei's admit BEFORE the raise (`admitByLei`); a refusal stops as `kukulu-admit-refused`, so no
  *                   raise stands a vessel the keeper would hold locked
  *   5. rite-begin   IN THE VESSEL, where a vessel stands: every lent face's kukulu lei returns once and rests its guest
@@ -649,8 +650,10 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     return { code: 0, data: { ...base, ...extra, begun: false, awaits: "hand", hand } };
   };
   // THE HOʻĀLA LEI LICENSES THE LIGHT, a moved closure included: the raise spends its return where the keeper stands dark, and steps
-  // back to the prior keeper closure where the new code fails its waking. No hand gets asked while a return stands.
-  const hoalaLicenses = light && !tty && r.hoala === true;
+  // back to the prior keeper closure where the new code fails its waking. No hand gets asked while a return stands, save one: THE
+  // SCHEDULED STRUCK FIRE (the handed run reached its count) keeps the hand's route practiced by law, so no lei carries it, and the
+  // shim's restand refuses it as well; the rite stops here, before its begin spends a lei, rather than promise a wake the raise refuses.
+  const hoalaLicenses = light && !tty && r.hoala === true && r.keeper !== "struck-due";
   if (hoalaLicenses) ports.say(`kūkulu: the keeper owes its light (${r.pulama === "moved" ? "its code closure moved" : r.pulama === "absent" ? "no pūlama runs" : "it stands unlit"}), and a hoʻāla lei holds a return: the raise wakes the keeper under the lei with no route; the prior keeper image stays tagged as the rollback (lares rite kukulu rollback=true)`);
   // THE LEI'S PATH NAMES ITS OWN CURE: where the lit keeper offers it and the line's lei licenses nothing, the hand's act strings
   // the lei (one route, once), never a route per restand; a guard that refused the licensed successor names its own cure above.
@@ -666,7 +669,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     }
   }
   if (!hoalaLicenses && light && !tty) {
-    const why = r.pulama === "moved" ? (r.keeper === "struck-due" ? "the pūlama's code closure moved and the keeper's handed run owes the struck fire" : "the pūlama's code closure moved") : r.pulama === "absent" ? "no pūlama runs" : "the pūlama stands unlit";
+    const why = r.pulama === "moved" ? (r.keeper === "struck-due" ? "the pūlama's code closure moved and the keeper's handed run owes the struck fire (the run reached its count of handed links in a row; the scheduled passphrase light keeps your route practiced, so no vouch and no hoʻāla lei carries it, and the run starts over after it)" : "the pūlama's code closure moved") : r.pulama === "absent" ? "no pūlama runs" : "the pūlama stands unlit";
     // A MOVED CLOSURE NAMES THE HANDED FIRE TOO: a successor on a terminal lets the next run vest the successor with no route.
     const handed = r.pulama === "moved" && r.lit === true && r.keeper !== "struck-due" ? " (or name its successor ahead on a terminal: lares pulama name-successor, and the next run hands it the living fire with no route; a kukulu lei with returns left on the line licenses that commit itself)" : "";
     return awaitsHand(`${why}, and its light reads your route on a terminal, which this seat holds none of${handed}`);
