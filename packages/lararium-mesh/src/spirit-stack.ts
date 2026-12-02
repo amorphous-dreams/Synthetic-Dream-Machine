@@ -1,7 +1,7 @@
 /**
  * spirit-stack — ONE SPIRIT RECORD AND THE STACK OF WHAT IT HOLDS: the pure core under the spirit door's `#/has` slot.
  *
- * THE ONE RECORD. Every spirit answers at `lar:///ha.ka.ba/lares/spirit/<pet>`: a nameless entity the house names by its pet
+ * THE ONE RECORD. Every spirit answers at `lar:///ha.ka.ba/shrine/spirit/<pet>`: a nameless entity the house names by its pet
  * name, holding a stack of what it holds, in the seed's own shape (`<<~ has entity=`spirit` name=`<pet>` params=`…`>>`). The three
  * kinds (familiar, tasked, masked) read as PROFILES off the caps a record holds, never as three record shapes; a spirit may hold
  * several at once. The records that stood before the one address (`familiar/<pet>`, `spirit/<pet>`, `spirit-card/<pet>`,
@@ -26,7 +26,7 @@
  */
 
 /** Where every spirit's one record stands. */
-export const SPIRIT_PREFIX = "lar:///ha.ka.ba/lares/spirit/";
+export const SPIRIT_PREFIX = "lar:///ha.ka.ba/shrine/spirit/";
 /** The one record a pet name answers at. */
 export const spiritOf = (pet: string): string => `${SPIRIT_PREFIX}${pet}`;
 /** The slot the stack reads and writes as. */
