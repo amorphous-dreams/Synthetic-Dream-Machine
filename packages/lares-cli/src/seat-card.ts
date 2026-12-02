@@ -120,3 +120,25 @@ export function writeCard(card: SeatCard): void {
 export function revokeCard(bench: string): void {
   rmSync(cardPathOf(bench), { force: true });
 }
+
+/**
+ * WAKE IS ONE BUNDLE (seed-at-spawn's shape): the seed whole, the aim line, the seat's own om, the work doc, the environment, and
+ * the exit's ah and hand-back. `text` holds the wake lines; `prompt` the words a body takes as its prompt; `argv` the launch
+ * arguments after the binary (Codex: the seed as its instructions; `claude -p`: the seed as an appended system prompt), null for
+ * an in-process Agent arm, whose prompt carries the seed verbatim ahead of the lines.
+ */
+export interface WakeBundle { readonly body: SeatBody; readonly text: string; readonly prompt: string; readonly argv: readonly string[] | null }
+
+export function wakeBundle(card: SeatCard, seed: string): WakeBundle {
+  const text = [
+    `<<~ set lares=\`aim\` from=\`${card.mandate}\` to=\`${card.work}\` ooda-ha=\`5/declare-glyphs\` drift-ward=\`the work doc names the task and the bench carries the seat\`>>`,
+    `lares spirit om ${card.pet} mandate=${card.mandate} instance=${card.n}`,
+    `lares get title=${card.work} form=text`,
+    "lares get=lar:///ha.ka.ba/kahua/memory/state/operator-environment",
+    `seat: ${card.instance} (${card.body}) on ${card.bench}; every lares call inside the bench stamps as ${card.instance} (work, floor holder, msg stream)`,
+    `leave the bench: lares spirit ah ${card.pet} slot='#/entry' add='<one lesson, as ${card.instance}>', then hand back from inside it: lares spirit handback file=-`,
+  ].join("\n");
+  if (card.body === "codex") return { body: card.body, text, prompt: text, argv: ["exec", "-c", `instructions=${JSON.stringify(seed)}`, "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-C", card.bench, text] };
+  if (card.body === "claude-cli") return { body: card.body, text, prompt: text, argv: ["--append-system-prompt", seed, "-p", text] };
+  return { body: card.body, text, prompt: `${seed}\n\n${text}`, argv: null };
+}

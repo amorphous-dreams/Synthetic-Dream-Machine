@@ -59,7 +59,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cmdSpirit } from "../src/commands/spirit.js";
-import { cardPathOf, cardText, findSeat, readCard, seatMirrorOf, seatStamp, type SeatCard } from "../src/seat-card.js";
+import { cardPathOf, cardText, findSeat, readCard, seatMirrorOf, seatStamp, wakeBundle, type SeatCard } from "../src/seat-card.js";
 import { spiritOf } from "@lararium/mesh/spirit-stack";
 import type { ParsedArgs } from "../src/parse-args.js";
 
@@ -169,5 +169,36 @@ describe("one cast seats a lane", () => {
     expect((await run(argv(["seat"], { work: "Ferry!", body: "codex" }))).exit).not.toBe(0);
     expect(h.store.size).toBe(size);
     expect(existsSync(cardPathOf(join(scratch, "bench2")))).toBe(false);
+  });
+});
+
+describe("wake is one bundle", () => {
+  const card = (body: SeatCard["body"]): SeatCard => ({
+    instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/kahua/memory/work/ferry", body, bench: "/b", branch: "spirit/ferry",
+    stream: "ferry#1", holder: "ferry#1", mandate: "lar:///ha.ka.ba/kahua/memory/mandate/abc@" + "0".repeat(64), shrine: spiritOf("ferry"), mirror: seatMirrorOf("ferry", "1"), seated: "2026-12-02T12:00:00.000Z",
+  });
+  test("RED: the wake text opens on the aim and the seat's own om, and closes on the exit's ah and hand-back", () => {
+    const w = wakeBundle(card("agent"), "SEED");
+    expect(w.text.split("\n")[0]).toMatch(/^<<~ set lares=`aim` from=`lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/mandate\/abc@0{64}` to=`lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/work\/ferry`/);
+    expect(w.text).toContain("lares spirit om ferry mandate=lar:///ha.ka.ba/kahua/memory/mandate/abc@" + "0".repeat(64) + " instance=1");
+    expect(w.text).toContain("lares get title=lar:///ha.ka.ba/kahua/memory/work/ferry form=text");
+    expect(w.text).toContain("lares spirit ah ferry slot='#/entry' add=");
+    expect(w.text).toContain("lares spirit handback file=-");
+  });
+  test("each body carries the seed whole its own way: Codex instructions, claude -p's appended system prompt, the Agent prompt verbatim", () => {
+    const codex = wakeBundle(card("codex"), "SEED");
+    expect(codex.argv).toEqual(["exec", "-c", `instructions=${JSON.stringify("SEED")}`, "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-C", "/b", codex.text]);
+    const claude = wakeBundle(card("claude-cli"), "SEED");
+    expect(claude.argv).toEqual(["--append-system-prompt", "SEED", "-p", claude.text]);
+    const agent = wakeBundle(card("agent"), "SEED");
+    expect(agent.argv).toBeNull();
+    expect(agent.prompt).toBe(`SEED\n\n${agent.text}`);
+    expect(codex.prompt).toBe(codex.text);
+  });
+  test("the seat cast answers the bundle for its body, the seed read whole", async () => {
+    const r = await run(argv(["seat"], { work: "ferry", body: "claude-cli", bench: bench("bench1") }));
+    const wake = data(r)["wake"] as { argv: string[]; text: string };
+    expect(wake.argv.slice(0, 2)).toEqual(["--append-system-prompt", "SEED-BYTES"]);
+    expect(wake.text).toContain("instance=1");
   });
 });

@@ -14,7 +14,7 @@
  * that seam and hands it the git and provisioning reads, each of which a suite seams.
  */
 import { execFile } from "node:child_process";
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -27,7 +27,7 @@ import { streamRootOf } from "@lararium/tw5/stream-entries";
 import { emit } from "../render.js";
 import { DoorUsage, wordOf } from "./door-call.js";
 import { forkStream, mandateAt, writeMandate, type SummonCtx } from "./spirit-summon.js";
-import { SEAT_BODIES, cardPathOf, cardText, findSeat, seatMirrorOf, workOf, writeCard, type SeatBody, type SeatCard } from "../seat-card.js";
+import { SEAT_BODIES, cardPathOf, cardText, findSeat, seatMirrorOf, wakeBundle, workOf, writeCard, type SeatBody, type SeatCard } from "../seat-card.js";
 import type { ParsedArgs } from "../parse-args.js";
 
 const exec = promisify(execFile);
@@ -64,6 +64,9 @@ const SCRATCH = (): string => join(homedir(), ".lares-scratch");
 async function selectionSeam(): Promise<{ hostBenches: (scratch: string) => Promise<string[]>; selectBench: (benches: string[], deps: { status: (b: string) => Promise<string>; provision: (b: string) => Promise<void>; skip: (b: string, why: string) => void }) => Promise<string> }> {
   return await import(pathToFileURL(join(repoRoot, "tools", "seat-bench.mjs")).href) as never;
 }
+
+/** The boot seed's bytes, read whole from the checkout this CLI runs from (the summon launcher reads the same file). */
+const liveSeed = (): string => readFileSync(join(repoRoot, "bags", "lares", "ha.ka.ba", "lares", "api", "noosphere-boot.mem"), "utf8");
 
 const liveStatus = async (bench: string): Promise<string> => (await exec("git", ["-C", bench, "status", "--short", "--untracked-files=no"])).stdout;
 const liveBranch = async (bench: string): Promise<string> => (await exec("git", ["-C", bench, "branch", "--show-current"])).stdout.trim() || "(detached)";
@@ -160,8 +163,10 @@ export async function seatLane(args: ParsedArgs, ctx: SeatCtx, seams: SeatSeams 
     throw new SpiritRefusal("seat-standing", `seat-standing: ${bench} took the seat ${held ?? "of another cast"} while this cast minted ${tag}; the mandate ${card.mandate} stands unseated. Name another bench: bench=<dir>`, 4);
   }
   await ctx.door("seat", "tiddler-put", { recipe: RECIPE, title: card.mirror, text: cardText(card), fields: { ...card, tags: "seat", status: "seated", description: `seat ${tag}: ${work} on ${bench}` } });
+  // WAKE IS ONE BUNDLE: the launcher hands it to its body as it stands; the familiar writes no brief.
+  const wake = wakeBundle(card, (seams.seed ?? liveSeed)());
   emit(args, {
-    ok: true, data: { ...card, skipped, shrineLanded: shrine === "put", stream: fork.stream ?? tag, forked: fork.title },
+    ok: true, data: { ...card, skipped, shrineLanded: shrine === "put", stream: fork.stream ?? tag, forked: fork.title, wake },
     human: () => console.log([
       `seated: ${tag} (${body}) on ${bench}${branch ? ` @ ${branch}` : ""}`,
       ...skipped.map((s) => `  skipped ${s.bench}: ${s.why}`),
@@ -170,6 +175,8 @@ export async function seatLane(args: ParsedArgs, ctx: SeatCtx, seams: SeatSeams 
       `  shrine: ${card.shrine}${shrine === "put" ? " (a starter landed)" : ""}`,
       `  stream: ${tag}${fork.title === null ? ` (no fork: ${fork.why ?? "nothing landed"})` : ` forks at ${fork.title}`}`,
       `  every lares call inside the bench stamps as ${tag}; the seat ends by: lares spirit handback file=- (from inside the bench)`,
+      `  wake (${body}${wake.argv === null ? ", the prompt below carries the seed ahead of it" : ", the seed rides the launch"}):`,
+      ...wake.text.split("\n").map((l) => `    ${l}`),
     ].join("\n")),
   });
   return 0;

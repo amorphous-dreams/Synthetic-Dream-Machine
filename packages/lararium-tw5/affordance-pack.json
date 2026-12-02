@@ -52262,7 +52262,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.spirit.folds"
     },
     "lar:///face.spirit.seats": {
-      "bcc": "ni:///sha-256;I-81TqHxb2teSNCBf6-E0KMGpkg_ZrdNlbomW_T1VAs",
+      "bcc": "ni:///sha-256;y4odjonWruVTzMLW37CFYlZ44G2y9uH9Y4HwtPcoBlc",
       "calls": {
         "cli": [
           "lares spirit seat work=ferry-read body=codex",
@@ -52286,7 +52286,7 @@
       "renders": {
         "cli": {
           "#/answers": [
-            "  seated (exit 0)  the card stands in the bench and its mirror on the stage"
+            "  seated (exit 0)  the card stands in the bench and its mirror on the stage; wake carries the bundle its body launches with (text, prompt, argv)"
           ],
           "#/edges": [
             "  lar:///ha.ka.ba/lares/api/pono/affordance",
@@ -52357,7 +52357,7 @@
             "  spirit-write-refused  the tiddler door answered no put for the starter shrine",
             "",
             "Answers:",
-            "  seated (exit 0)  the card stands in the bench and its mirror on the stage",
+            "  seated (exit 0)  the card stands in the bench and its mirror on the stage; wake carries the bundle its body launches with (text, prompt, argv)",
             "",
             "Skins (one affordance, every door):",
             "  cli: lares spirit seat",
@@ -52373,7 +52373,7 @@
         },
         "console": {
           "#/answers": [
-            "  seated (exit 0)  the card stands in the bench and its mirror on the stage"
+            "  seated (exit 0)  the card stands in the bench and its mirror on the stage; wake carries the bundle its body launches with (text, prompt, argv)"
           ],
           "#/edges": [
             "  lar:///ha.ka.ba/lares/api/pono/affordance",
@@ -52444,7 +52444,7 @@
             "  spirit-write-refused  the tiddler door answered no put for the starter shrine",
             "",
             "Answers:",
-            "  seated (exit 0)  the card stands in the bench and its mirror on the stage",
+            "  seated (exit 0)  the card stands in the bench and its mirror on the stage; wake carries the bundle its body launches with (text, prompt, argv)",
             "",
             "Skins (one affordance, every door):",
             "  cli: lares spirit seat",
@@ -52475,7 +52475,7 @@
         },
         "tw5": {
           "#/answers": [
-            "  seated (exit 0)  the card stands in the bench and its mirror on the stage"
+            "  seated (exit 0)  the card stands in the bench and its mirror on the stage; wake carries the bundle its body launches with (text, prompt, argv)"
           ],
           "#/edges": [
             "  lar:///ha.ka.ba/lares/api/pono/affordance",
@@ -52546,7 +52546,7 @@
             "  spirit-write-refused  the tiddler door answered no put for the starter shrine",
             "",
             "Answers:",
-            "  seated (exit 0)  the card stands in the bench and its mirror on the stage",
+            "  seated (exit 0)  the card stands in the bench and its mirror on the stage; wake carries the bundle its body launches with (text, prompt, argv)",
             "",
             "Skins (one affordance, every door):",
             "  cli: lares spirit seat",
@@ -88068,7 +88068,7 @@
       ]
     }
   },
-  "hash": "sha256-3ad3c11383bdcad8ac0499fb7c0801c929d78044d135e15fc322324a5aeea830",
+  "hash": "sha256-c93f55fd7b9b6f01e9026f7897c66ed778a3051b86c83aa309fc9bb43b9bcbfe",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -90293,7 +90293,7 @@
     "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/skins/cli": "!!! lares spirit hum\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit hum]] ~ the terminal`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/takes": "!! takes ~ face · pet · aperture · fold · line · expect · instance\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`pet` params=`takes/pet-name needs/required seat/1 as/<pet> ~ the spirit's pet name`>>\n<<has entity=`arg` name=`aperture` params=`takes/rank default/pulse ~ the fold's grain`>>\n<<has entity=`arg` name=`fold` params=`takes/slot-path ~ the slot whose lines list or fold`>>\n<<has entity=`arg` name=`line` params=`takes/n ~ beside fold, the listed line to move`>>\n<<has entity=`arg` name=`expect` params=`takes/digest ~ beside line, the listed line's digest (16 hex)`>>\n<<has entity=`arg` name=`instance` params=`takes/session-id ~ the folding instance`>>\n<<has entity=`arg` name=`streams` params=`kind/switch ~ fold the pet's settled stream entries, one line per stream on slot= (default #/open), each tagged ash-ready`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
-    "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/answers": "!! answers ~ seated\n\n```memetic-wikitext\n<<has entity=`band` name=`seated` params=`exit/0 fields/[[instance pet n work body bench branch stream holder mandate shrine mirror seated skipped shrineLanded forked]] ~ the card stands in the bench and its mirror on the stage`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/answers": "!! answers ~ seated\n\n```memetic-wikitext\n<<has entity=`band` name=`seated` params=`exit/0 fields/[[instance pet n work body bench branch stream holder mandate shrine mirror seated skipped shrineLanded forked wake]] ~ the card stands in the bench and its mirror on the stage; wake carries the bundle its body launches with (text, prompt, argv)`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/edges": "!! edges ~ affordance · spirit-circle · seat-by-intent\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>>\n<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/work/seat-by-intent`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/gate": "!! gate ~ seat\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ a hand or a coordinator's seat casts a seat; the card binds to its bench path`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/head": "! face.spirit.seats ~ seat ~ the bench carries the seat\n\n`lares spirit seat work=<slug> body=<codex|claude-cli|agent> [bench=<dir>]` picks a bench (the one `bench=` names, else the first clean, provisioned, unseated host bench the selection seam `tools/seat-bench.mjs` answers, naming each it skipped and why), names the next free instance `<slug>#<n>`, mints the mandate keyed by its own hash (its workdir the bench, its work `lar:///ha.ka.ba/kahua/memory/work/<slug>`), lands a starter shrine where no record answers the pet, forks the instance's stream, writes the seat card into the bench (`.lares/seat`, bound to the bench path) and mirrors it at `lar:///ha.ka.ba/kahua/memory/seat/<slug>/<n>`.\n\nTHE CARD CARRIES OM: every later `lares` call inside the bench walks up from its working directory to the card and stamps as the seat (`work=` for the touch log, the floor's `holder=`, the msg `stream=`); a call outside any bench stamps as nobody and says so. One bench holds one seat: a bench whose card stands refuses `seat-standing` before anything mints. `lares spirit handback` from inside the bench (or naming `bench=`) revokes the card.",

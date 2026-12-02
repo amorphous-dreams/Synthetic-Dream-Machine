@@ -79,7 +79,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ seated
 
 ```memetic-wikitext
-<<has entity=`band` name=`seated` params=`exit/0 fields/[[instance pet n work body bench branch stream holder mandate shrine mirror seated skipped shrineLanded forked]] ~ the card stands in the bench and its mirror on the stage`>>
+<<has entity=`band` name=`seated` params=`exit/0 fields/[[instance pet n work body bench branch stream holder mandate shrine mirror seated skipped shrineLanded forked wake]] ~ the card stands in the bench and its mirror on the stage; wake carries the bundle its body launches with (text, prompt, argv)`>>
 ```
 
 <<~/ahu>>
@@ -110,6 +110,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;I-81TqHxb2teSNCBf6-E0KMGpkg_ZrdNlbomW_T1VAs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;y4odjonWruVTzMLW37CFYlZ44G2y9uH9Y4HwtPcoBlc`>>
 
 <<^ code=`&#x0004;` to=`?`>>
