@@ -34,6 +34,13 @@ describe("scoped Aftermath ladder", () => {
     expect(f.preview().rows[0]!.reasons.join(" ")).toContain("predicate failed");
     expect(f.preview().rows[0]!.decision).toBe("retain");
   });
+  test("a landed lane whose branch is gone proves its landing by develop's own merge", () => {
+    const f = fixture();
+    f.store.set(landing, { about: `develop@${"b".repeat(40)}`, ancestry: "in-develop" });
+    expect(f.preview().rows[0]!.decision).toBe("burn");
+    f.store.set(landing, { about: `other@${"b".repeat(40)}`, ancestry: "in-develop" });
+    expect(f.preview().rows[0]!.reasons.join(" ")).toContain("proved lane landing required");
+  });
   test("a spirit's session address answers the familiar yes as its pet#n does", () => {
     const f = fixture("ash", false);
     f.yes("lar://residue-pass:writer@bench18/residue.burns.landed");

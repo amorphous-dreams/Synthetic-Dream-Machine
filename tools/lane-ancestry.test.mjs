@@ -21,3 +21,25 @@ function run(over = {}) {
     assert.deepEqual(ancestryGate({ lanes: () => ["ferry"], head: () => sha, isAncestor: () => false, known: (t) => store.get(t), put: (f) => put.push(f.ancestry) }), ["ferry"]);
     assert.deepEqual(put, ["ahead"]);
   });
+
+import { landedFact, landingMerge } from "./lane-ancestry.mjs";
+test("gate: a lane with no branch states its head from develop's landing merge, never invents one", () => {
+  const store = new Map();
+  const wrote = ancestryGate({ lanes: () => ["gone", "nowhere"], head: () => "", isAncestor: () => true, landed: (l) => (l === "gone" ? "m".repeat(40) : ""), known: (t) => store.get(t), put: (f) => store.set(f.title, f) });
+  assert.deepEqual(wrote, ["gone"]);
+  assert.deepEqual(store.get(`${LANE_HEAD}gone`), landedFact("gone", "m".repeat(40)));
+  assert.equal(store.get(`${LANE_HEAD}gone`).about, `develop@${"m".repeat(40)}`);
+  assert.equal(store.has(`${LANE_HEAD}nowhere`), false);
+});
+test("landingMerge: the merge before the Regenerate commit, else a merge naming the lane", () => {
+  const git = (...a) => {
+    if (a.includes("--merges") && a.includes("--format=%H %P|%s")) return "m2 a b|Merge wave/other\nm1 c d|Merge wave/ferry-x into develop\n";
+    if (a.some((x) => x.startsWith("--grep=") && x.endsWith("over gone"))) return "r1\n";
+    if (a.some((x) => x.startsWith("--grep="))) return "";
+    if (a.includes("r1^")) return "mg\n";
+    return "";
+  };
+  assert.equal(landingMerge("gone", git), "mg");
+  assert.equal(landingMerge("ferry-x", git), "m1");
+  assert.equal(landingMerge("none", git), "");
+});

@@ -24,16 +24,38 @@ export function laneFact(lane, sha, inDevelop) {
   return { title: `${LANE_HEAD}${lane}`, about: `spirit/${lane}@${sha}`, ancestry: inDevelop ? "in-develop" : "ahead" };
 }
 
+/** A landed lane whose branch is gone: its head stands in develop's own landing record, named by the merge that carried it. */
+export function landedFact(lane, merge) {
+  if (!merge) return null;
+  return { title: `${LANE_HEAD}${lane}`, about: `develop@${merge}`, ancestry: "in-develop" };
+}
+
+/**
+ * The merge on develop's first-parent line that landed a lane whose branch stands absent, or "". Each hand landing left a
+ * `Regenerate build outputs over <lane>` commit, and the nearest merge before it carries the lane head as its second parent;
+ * a wave landing names the lane in its own merge subject. A lane develop names nowhere returns "": never an invented head.
+ */
+export function landingMerge(lane, git) {
+  const merges = git("log", "--first-parent", "--merges", "--format=%H %P|%s", "origin/develop").split("\n").filter(Boolean);
+  const regen = git("log", "--first-parent", "--format=%H", "--fixed-strings", `--grep=Regenerate build outputs over ${lane}`, "--max-count=1", "origin/develop").trim();
+  if (regen) {
+    const after = git("log", "--first-parent", "--merges", "--max-count=1", "--format=%H", `${regen}^`).trim();
+    if (after) return after;
+  }
+  const named = merges.find((m) => new RegExp(`(^|[^a-z0-9.-])${lane.replace(/[.]/g, "\\.")}($|[^a-z0-9.-])`).test(m.split("|").slice(1).join("|")));
+  return named ? named.split(" ")[0] : "";
+}
+
 /**
  * The gate: for every lane whose seat mirror lists, read its branch head and its ancestry, then put the fact where it moved.
  * Seams: `lanes()` the lane slugs, `head(lane)` the branch sha or "", `isAncestor(sha)` a boolean, `known(title)` the fact standing,
  * `put(fact)` the write. Answers the lanes it wrote.
  */
-export function ancestryGate({ lanes, head, isAncestor, known, put }) {
+export function ancestryGate({ lanes, head, isAncestor, known, put, landed = () => "" }) {
   const wrote = [];
   for (const lane of lanes()) {
     const sha = head(lane);
-    const fact = laneFact(lane, sha, sha ? isAncestor(sha) : false);
+    const fact = sha ? laneFact(lane, sha, isAncestor(sha)) : landedFact(lane, landed(lane));
     if (!fact) continue;
     const was = known(fact.title);
     if (was && was.about === fact.about && was.ancestry === fact.ancestry) continue;
@@ -56,6 +78,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     head: (lane) => { const r = git("rev-parse", "--verify", "--quiet", `origin/spirit/${lane}`); return r.status === 0 ? r.stdout.trim() : ""; },
     isAncestor: (sha) => git("merge-base", "--is-ancestor", sha, develop).status === 0,
     known: (title) => { try { return lares(["get", `title=${title}`]).tiddler?.fields; } catch { return undefined; } },
+    landed: (lane) => landingMerge(lane, (...argv) => git(...argv).stdout || ""),
     put: (fact) => { const { title, ...fields } = fact; lares(["put", `title=${title}`, `fields=${JSON.stringify(fields)}`, "work=aftermath-trigger"]); },
   });
   console.log(`lane-ancestry: ${wrote.length} fact(s) moved${wrote.length ? `: ${wrote.join(" ")}` : ""}`);
