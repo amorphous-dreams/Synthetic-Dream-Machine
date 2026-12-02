@@ -43,7 +43,10 @@ function protectedRecord(title: string, f: Fields, profile: MemoryProfile): bool
   // A profile may add protection, never silently strip the house's protected kinds.
   const protectedKinds = new Set(["ruling", "rulings", "story", "stories", "hand-back", "handback", "player", "referee", ...words(profile.values["protected-kinds"] ?? "")]);
   const markers = [...words(text(f, "tags")), text(f, "memory-class"), text(f, "memory-kind"), text(f, "memory-protection")];
-  return markers.some(m => protectedKinds.has(m) || protectedKinds.has(m.split("/").pop()!)) ||
+  // Hand-backs can live inside a work record; a stream lane does not establish the author of each entry.
+  const handback = title.startsWith("lar:///ha.ka.ba/kahua/memory/work/") && /^!{1,6}\s+hand[ -]?back\b/im.test(text(f, "text"));
+  const streamEntry = title.startsWith("lar:///ha.ka.ba/kahua/memory/stream/") && !!text(f, "note");
+  return handback || streamEntry || markers.some(m => protectedKinds.has(m) || protectedKinds.has(m.split("/").pop()!)) ||
     [...protectedKinds].some(k => title.includes(`/${k}/`)) || /\/spirit\/[^/]+-handback-[a-f0-9]{12}$/.test(title) || text(f, "memory-protection") === "human";
 }
 function parseCandidates(raw: string): AftermathCandidate[] {
@@ -103,7 +106,7 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
     if (text(f, "type") === "text/memetic-wikitext+tiddlywiki" || c.title.includes("#") || titles.some(t => t.startsWith(`${c.title}#`))) reasons.push("family needs a family-aware review; retain");
     const stops = titles.filter(t => t.startsWith(`${request}/stop/`)).filter(t => {
       const s = read.fields(t);
-      return !text(s, "candidate") || (text(s, "candidate") === c.title && (!text(s, "candidate-version") || text(s, "candidate-version") === version));
+      return !text(s, "candidate") || text(s, "candidate") === c.title;
     });
     let disputed = false;
     for (const stop of stops) {

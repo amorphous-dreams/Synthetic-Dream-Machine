@@ -74,6 +74,19 @@ describe("scoped Aftermath ladder", () => {
     f.store.get(stop)!.reason = "new objection";
     expect(f.preview().rows[0]!.decision).toBe("retain");
   });
+  test("editing a candidate never releases its unresolved dissent", () => {
+    const f = fixture("ash", false);
+    const stop = `${request}/stop/edited`;
+    f.store.set(stop, { candidate: title, "candidate-version": memoryVersion(f.store.get(title)!), reason: "preserve evidence", source: copy });
+    f.store.get(title)!.text = "edited after objection";
+    f.yes("familiar");
+    expect(f.preview().rows[0]!.decision).toBe("retain");
+    expect(f.preview().stops.map(s => s.title)).toContain(stop);
+    f.store.set(`${request}/release/edited`, { resolves: stop, "stop-version": memoryVersion(f.store.get(stop)!), by: "resolver", reason: "reviewed edit" });
+    expect(f.preview().rows[0]!.decision).toBe("review");
+    f.yes("mara");
+    expect(f.preview().rows[0]!.decision).toBe("burn");
+  });
   test("protected hand-back waits for its appointed human, never a familiar or deterministic family", () => {
     const f = fixture("ash", false);
     f.store.get(title)!["memory-class"] = "hand-back";
@@ -82,6 +95,20 @@ describe("scoped Aftermath ladder", () => {
     f.yes("mara");
     expect(f.preview().rows[0]!.decision).toBe("burn");
     expect(f.preview({ ...base, values: { ...base.values, "human-reviewer": "" } }).rows[0]!.decision).toBe("review");
+  });
+  test("embedded hand-backs and stream entries require the human", () => {
+    for (const [candidate, fields] of [
+      [root + "work/ferry", { text: "! Work\n!!! Hand-back (ferry#1)\n* Whole report", "memory-kind": "working" }],
+      [root + "stream/operator-1-12345678-note", { stream: "operator#1", note: "instruction", about: `spirit/ferry@${"a".repeat(40)}`, text: "operator words" }],
+      [root + "stream/ferry-1-12345678-note", { stream: "ferry#1", note: "instruction", text: "operator words on a lane stream" }],
+    ] as const) {
+      const f = fixture("ash", false);
+      f.store.set(candidate, { title: candidate, ...fields });
+      f.store.get(request)!.text = JSON.stringify([{ title: candidate, action: "ash", sources: [copy], reason: "review" }]);
+      const digest = f.preview().rows[0]!.digest;
+      f.store.set(`${request}/yes/foreign`, { candidate, "candidate-digest": digest, action: "ash", by: "familiar", reason: "read" });
+      expect(f.preview().rows[0]!.reasons.join(" ")).toContain("named human yes required: mara");
+    }
   });
   test("a profile cannot strip built-in protection, including canonical old hand-backs", () => {
     for (const kind of ["hand-back", "ruling", "story", "player", "referee"]) {

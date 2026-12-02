@@ -350,3 +350,17 @@ test("proved landing invites a scoped review once per lane head; a retry emits n
   inviteAftermath(house.door, AS, { ...head, sha: "b".repeat(40) }, { title: "landing-3" });
   assert.equal(house.entries.filter(e => e.note === "aftermath owed: ferry").length, 2);
 });
+
+test("a multi-head collapse invites one review for each landed lane, not each queued entry", () => {
+  const house = fakeHouse();
+  const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: () => {} });
+  for (const [lane, sha] of [["ferry", "a".repeat(40)], ["harbor", "b".repeat(40)]]) {
+    const head = { branch: `spirit/${lane}`, sha, owner: `${lane}#1`, entry: `${lane}-2`, entries: [`${lane}-1`, `${lane}-2`] };
+    doors.verdict({ kind: "landed", branch: "develop", head, note: "collapse landed" });
+    doors.verdict({ kind: "landed", branch: "develop", head, note: "collapse landed" });
+  }
+  const invites = house.entries.filter(e => e.note.startsWith("aftermath owed:"));
+  assert.deepEqual(invites.map(e => e.note), ["aftermath owed: ferry", "aftermath owed: harbor"]);
+  assert.deepEqual(invites.map(e => e.to), ["ferry#1", "harbor#1"]);
+  for (const invite of invites) assert.match(house.entries.find(e => e.title === invite.re).note, /^landed spirit\//);
+});
