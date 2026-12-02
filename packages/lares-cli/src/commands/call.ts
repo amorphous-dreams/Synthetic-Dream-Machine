@@ -100,11 +100,13 @@ function declaredType(fields: string | undefined): string | null {
   } catch { return null; }
 }
 
-/** A call's host crossings read and folded into its params: `file=` into `text` (or a pointer's fields), `append=-` from stdin. */
+/** A call's host crossings read and folded into its params: `file=` into `text` (or a pointer's fields), `text=-` and `append=-` from stdin. */
 export async function crossHost(params: Readonly<Record<string, string>>, sources: CallSources = LIVE_SOURCES): Promise<Record<string, string>> {
   const { file, ...rest } = params;
   const out: Record<string, string> = { ...rest };
   if (out["append"] === "-" && file === "-") throw new DoorUsage("stdin carries one source: name file=- or append=-, never both");
+  if (out["text"] === "-" && (out["append"] === "-" || file === "-")) throw new DoorUsage("stdin carries one source: name text=-, file=- or append=-, only one");
+  if (out["text"] === "-") out["text"] = (await sources.stdin()).toString("utf8");
   if (out["append"] === "-")out["append"] = (await sources.stdin()).toString("utf8");
   if (file === undefined) return out;
   if (file === "") throw new DoorUsage("file= names no host file (an empty value); name a path, or - for stdin");
