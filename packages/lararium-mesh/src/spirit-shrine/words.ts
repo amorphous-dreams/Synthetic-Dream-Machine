@@ -18,8 +18,6 @@ export const COMPACTION_WORD = "hooili" as const;
 export const COMPACTION_DISPLAY = "hoʻoili" as const;
 /** The memory stage every record and residue rests on. */
 export const MEMORY_PREFIX = "lar:///ha.ka.ba/kahua/memory/";
-/** Where a pet name resolves. */
-export const RECORD_KINDS = ["familiar", "spirit"] as const;
 /** The recipe every spirit act reads and writes: the worn face's memory stage. */
 export const SPIRIT_RECIPE = "default";
 /**

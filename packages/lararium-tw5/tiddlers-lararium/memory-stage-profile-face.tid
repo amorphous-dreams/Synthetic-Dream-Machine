@@ -27,7 +27,7 @@ ROOT course [[lar:///ha.ka.ba/kahua/memory/state/course]] [tag[stage/course]!reg
 ROOT reference [prefix[lar:///ha.ka.ba/kahua/memory/reference/]!regexp[#]]
 ROOT ruling [prefix[lar:///ha.ka.ba/kahua/memory/ruling/]!regexp[#]]
 ROOT familiar [prefix[lar:///ha.ka.ba/kahua/memory/familiar/]!regexp[#]]
-ROOT shrine [prefix[lar:///ha.ka.ba/kahua/memory/spirit/]!regexp[#]!regexp[-handback-]]
+ROOT shrine [prefix[lar:///ha.ka.ba/shrine/spirit/]!regexp[#]]
 ROOT work [prefix[lar:///ha.ka.ba/kahua/memory/work/]!regexp[#]!tag[work/landed]!tag[work/rejected]]
 ROOT stream [prefix[lar:///ha.ka.ba/kahua/memory/stream/]lares.heads[]] [prefix[lar:///ha.ka.ba/kahua/memory/stream/]has[stream]!has[note]]
 ROOT clue [lares.clues[open]]

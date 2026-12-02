@@ -162,8 +162,8 @@ const error = (r: { printed: Record<string, unknown> }) => r.printed["error"] as
 const closed = (r: { printed: Record<string, unknown> }) => data(r)["edge"] as Record<string, unknown>;
 const fieldsOf = (title: string) => h.store.get(title)?.fields ?? null;
 
-test("mandate finds a familiar through the spirit resolver", async () => {
-  const title = `${M}familiar/cold-reader`;
+test("mandate finds a shrine through the spirit resolver", async () => {
+  const title = `lar:///ha.ka.ba/shrine/spirit/cold-reader`;
   h.store.set(title, { fields: { pet: "cold-reader", type: "text/memetic-wikitext+tiddlywiki" }, rev: 1 });
   h.carriers.set(title, "a familiar shrine");
   const result = await run(argv(["mandate", "cold-reader#00002"], { text: WORDS }));

@@ -61,10 +61,8 @@ describe.skipIf(wikiSkip)(`a spirit folds as a carrier by aperture${skipNote}`, 
     expect(e.wiki.filterTiddlers(`[[${SHRINE}]meme-project[mem]]`)).toEqual([CARRIER]);
   });
 
-  test("a shrine that stood before the one address still folds, and a field-shaped one record answers as a carrier", () => {
-    const legacy = unfold("old-familiar", "pulse");
-    canonical(legacy);
-    expect(commandsIn(legacy)).toEqual(SLOTS.map((slot) => slotCommand(LEGACY, slot)));
+  test("a shrine under an old root folds nothing (the one root answers alone), and a field-shaped one record answers as a carrier", () => {
+    expect(commandsIn(unfold("old-familiar", "pulse"))).toEqual([]);
     const fields = unfold("field-shaped", "pulse");
     canonical(fields);
     expect(fields).toContain(`to=\`${ONE_FIELDS}\``);

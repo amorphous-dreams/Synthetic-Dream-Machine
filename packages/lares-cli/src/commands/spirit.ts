@@ -80,14 +80,14 @@ import { stdin } from "node:process";
 import { readOwnHand, type HandReading } from "@lararium/node";
 import { CARRIER_TYPE, isCarrierType } from "@lararium/mesh/carrier-type";
 import {
-  ASH_ROUNDS, INSTANCE_ID, CAS_ROUNDS, DISTILL_SLOT, LINEAGE_FIELDS, MEMORY_PREFIX, PET_NAME, PRECOMPACT_CARD_CHARS, RECORD_KINDS,
+  SHRINE_SLOTS, ASH_ROUNDS, INSTANCE_ID, CAS_ROUNDS, DISTILL_SLOT, LINEAGE_FIELDS, MEMORY_PREFIX, PET_NAME, PRECOMPACT_CARD_CHARS,
   RESIDUE_CAP_CHARS, SLOT_DIGEST, SLUG_CHARS, SPIRIT_RECIPE, SPIRIT_SOURCES, SpiritRefusal, TRUE_UP_EVERY, OM_CAP_CHARS,
   advisoryLine, ashLedgerOf, attentionLines, attentionTitles, instancesLine, burnLine, burnTally, bytesOf, carryFields, carryFilter,
   carryDepth, carryInstanceOf, carryParent, carryParents, carryRows, compactionTitle, crossingRefusal, crossingWrite, digestOf, distillHold,
   fieldsAndHashOf, foldAshLine, foldOut, guardWords, handRefusal, isCarry, leaseClaim, ledgerDescription, measure, namesTitleIn,
   omText, pickLine, presenceJoin, presenceLine, presenceRead, presenceSeenLine, rawSlug, redactedText, residueCut,
   residueFields, residueFilter, residueHash, residueOf, residueTitle, rowsOf, secretCount, shq, shrineSource, sideOf, slotBody,
-  slotDigest, slotMissing, slotWriteBody, spiritAmbiguous, spiritHash, spiritIdOf, spiritRecordOf, spiritUnknown, starterText,
+  slotDigest, slotMissing, slotWriteBody, spiritHash, spiritIdOf, spiritRecordOf, spiritUnknown, starterText,
   testimonyLines, titleSlug, titlesOf, wakingCap, writerField,
   ALANA_DISPLAY, MANDATE_HASH, cardField, cardRecordOf, cardSlotHeld, echoJoin, echoReceipt, echoStands, echoTurned, mandateLines, offerHeld, offererOf, offeringDamaged, offeringOf, offeringRead, offeringWrite,
   type SpiritOffering, type SideWrite, type SlotWrite, type SpiritAwake, type SpiritCarry, type SpiritRecord, type SpiritRow, type SpiritSource,
@@ -104,6 +104,7 @@ import { closeEdge, hostLaunch, landMandate, mandateWake, summonInstance, summon
 import { handbackOnHost, hostSideOf, revokeSeat, seatLane, seatOnHost, seatReturnOf, type SeatReturn, type SeatSeams } from "./spirit-seat.js";
 import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
+import { migrateShrines } from "./spirit-migrate.js";
 import { DoorUsage, guardDoor, runDoor, tryDoor, wordOf } from "./door-call.js";
 import { owedLine } from "../verb-result.js";
 import { tableCovers } from "../verb-table.js";
@@ -114,14 +115,14 @@ import type { ParsedArgs } from "../parse-args.js";
 // stdin reads, the clock and the hand gate, and carries the core's names on for its suites.
 export {
   ATTENTION_TITLES, DEEP_CARRY, MEMORY_PREFIX, OM_CAP_CHARS, PRECOMPACT_CARD_CHARS, PRESENCE_CAP,
-  RECORD_BUDGET_BYTES, RECORD_KINDS, RESIDUE_CAP_CHARS, SHRINE_SLOTS, TRUE_UP_EVERY, WAKING_SLOT_BUDGETS,
+  RECORD_BUDGET_BYTES, RESIDUE_CAP_CHARS, SHRINE_SLOTS, TRUE_UP_EVERY, WAKING_SLOT_BUDGETS,
   advisoryLine, ashLedgerOf, instancesLine, budgetRefusal, compactionTitle, conflictStanza, crossingsOf, leaseOf, measure, omText,
   presenceLine, presenceOf, residueOf, residueTitle, secretCount, shq, sideOf, slotBody, slotDigest, stanzaVersions, starterText,
   testimonyLines, wakingCap,
 } from "@lararium/mesh/spirit-shrine";
 
 /** Every verb the spirit door answers. */
-export const SPIRIT_VERBS = ["help", "om", "ah", "hum", "otakiage", COMPACTION_WORD, "residue", "handback", "mandate", "summon", "seat"] as const;
+export const SPIRIT_VERBS = ["help", "om", "ah", "hum", "otakiage", COMPACTION_WORD, "residue", "handback", "mandate", "summon", "seat", "migrate"] as const;
 type Verb = (typeof SPIRIT_VERBS)[number];
 
 const RECIPE = SPIRIT_RECIPE;
@@ -183,10 +184,8 @@ async function recordOf(args: ParsedArgs, label: string, title: string): Promise
 const fieldsOf = async (args: ParsedArgs, label: string, title: string): Promise<Record<string, string>> => (await recordOf(args, label, title)).fields;
 
 /**
- * Resolve a pet name to its record. THE ONE RECORD answers first (`shrine/spirit/<pet>`: a carrier with slots, or a field-shaped
- * record naming its own pet), and no seat address gets read past it. Else the addresses that stood before it read through:
- * `familiar/<pet>` or `spirit/<pet>` (both standing refuses, naming both), then a card naming the pet at `spirit-card/<pet>`
- * or `mask-card/<pet>`. Null where none answers and `soft`.
+ * Resolve a pet name to its record. THE ONE RECORD answers (`shrine/spirit/<pet>`: a carrier with slots, or a field-shaped
+ * record naming its own pet); else a card naming the pet at `spirit-card/<pet>` or `mask-card/<pet>`. Null where none answers and `soft`.
  */
 async function resolveRecord(args: ParsedArgs, label: string, pet: string, soft = false): Promise<Record_ | null> {
   const one = spiritOf(pet);
@@ -196,26 +195,32 @@ async function resolveRecord(args: ParsedArgs, label: string, pet: string, soft 
     const out = await door(args, label, "tiddler-get", { recipe: RECIPE, title: one, meme: true, grain: "skinny" });
     if (out["meme"]) return spiritRecordOf({ pet, kind: "shrine", uri: one, out }, oneFields, await fieldsOf(args, label, sideOf(pet)));
   } else if (oneFields["pet"] === pet) return cardRecordOf(pet, one, stands, await fieldsOf(args, label, sideOf(pet)));
-  const hits: Array<{ kind: string; uri: string; out: Record<string, unknown> }> = [];
-  for (const kind of RECORD_KINDS) {
-    const uri = `${MEMORY_PREFIX}${kind}/${pet}`;
-    const out = await door(args, label, "tiddler-get", { recipe: RECIPE, title: uri, meme: true, grain: "skinny" });
-    if (out["meme"]) hits.push({ kind, uri, out });
-  }
-  if (hits.length > 1) throw spiritAmbiguous(pet, hits.map((h) => h.uri));
-  const hit = hits[0];
-  if (!hit) {
-    // A CARD ALONE answers as the record: its fields its slots (a card names its own pet, so a stray record never reads as one).
-    const card = await door(args, label, "tiddler-get", { recipe: RECIPE, title: spiritCardOf(pet) });
-    if (fieldsAndHashOf(card).fields["pet"] === pet) return cardRecordOf(pet, spiritCardOf(pet), card, await fieldsOf(args, label, sideOf(pet)));
-    const mask = await door(args, label, "tiddler-get", { recipe: RECIPE, title: maskCardOf(pet) });
-    if (fieldsAndHashOf(mask).fields["pet"] === pet) return cardRecordOf(pet, maskCardOf(pet), mask, await fieldsOf(args, label, sideOf(pet)));
-    if (soft) return null;
-    throw spiritUnknown(pet);
-  }
-  const fields = await fieldsOf(args, label, hit.uri);
-  const sideFields = await fieldsOf(args, label, sideOf(pet));
-  return spiritRecordOf({ pet, ...hit }, fields, sideFields);
+  // THE ONE ROOT ALONE: no old root answers a pet; `lares spirit migrate` moves what stood there.
+  // A CARD ALONE answers as the record: its fields its slots (a card names its own pet, so a stray record never reads as one).
+  const card = await door(args, label, "tiddler-get", { recipe: RECIPE, title: spiritCardOf(pet) });
+  if (fieldsAndHashOf(card).fields["pet"] === pet) return cardRecordOf(pet, spiritCardOf(pet), card, await fieldsOf(args, label, sideOf(pet)));
+  const mask = await door(args, label, "tiddler-get", { recipe: RECIPE, title: maskCardOf(pet) });
+  if (fieldsAndHashOf(mask).fields["pet"] === pet) return cardRecordOf(pet, maskCardOf(pet), mask, await fieldsOf(args, label, sideOf(pet)));
+  if (soft) return null;
+  throw spiritUnknown(pet);
+}
+
+/**
+ * A pet's record, founded where none answers: the starter shrine lands at the one root (the skeleton `om` prints, its entry naming
+ * the verb that founded it), then the record reads back. A writing verb never refuses `spirit-unknown`.
+ */
+async function foundedRecord(args: ParsedArgs, ctx: Ctx, label: string, pet: string): Promise<Record_> {
+  const standing = await resolveRecord(args, label, pet, true);
+  if (standing !== null) return standing;
+  const at = ctx.now().toISOString().slice(0, 10);
+  const words = SHRINE_SLOTS.map(([slot, prompt]) => {
+    const body = slot === "#/entry" ? `! ${pet} ~ a spirit's record\n\nFounded by \`lares spirit ${label}\` on ${at}; each instance reads it at om, speaks at ah, folds at hum.` : prompt;
+    return `<<~ ahu slot=\`${slot}\`>>\n\n${body}\n\n<<~/ahu>>`;
+  }).join("\n\n");
+  const receipt = await door(args, label, "tiddler-put", { recipe: RECIPE, title: spiritOf(pet), text: shrineCarrier(pet, words), create: true });
+  const decision = String(receipt["decision"] ?? "");
+  if (decision !== "put" && decision !== "noop" && decision !== "exists") throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door answered ${decision || "nothing"} founding ${spiritOf(pet)}; nothing landed. Read it: \`lares get title=${shq(spiritOf(pet))}\``, 4);
+  return (await resolveRecord(args, label, pet))!;
 }
 
 // ── THE FOLD ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -313,16 +318,8 @@ async function casFields(args: ParsedArgs, label: string, uri: string, change: (
   throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: ${uri} kept moving under ${CAS_ROUNDS} reads, so its fields took nothing; run the act again once the record settles`, 4);
 }
 
-/** A shrine at the prior root stays readable; a hand moves it before changing it. */
-function requireCurrentShrine(rec: Record_): void {
-  if (rec.uri === `${MEMORY_PREFIX}familiar/${rec.pet}` || rec.uri === `${MEMORY_PREFIX}spirit/${rec.pet}`) {
-    throw new SpiritRefusal("spirit-shrine-move-required", `spirit-shrine-move-required: ${rec.uri} still stands at its old title; move it before writing: \`lares rename=${rec.uri} to=${spiritOf(rec.pet)} recipe=default\``, 4);
-  }
-}
-
 /** Patch the record's own fields (and unset some), under its live hash. */
 async function writeFields(args: ParsedArgs, label: string, rec: Record_, patch: Record<string, string>, unset: readonly string[] = []): Promise<void> {
-  requireCurrentShrine(rec);
   await casFields(args, label, rec.uri, () => ({ patch, unset }));
 }
 
@@ -369,7 +366,6 @@ async function readSlot(args: ParsedArgs, label: string, rec: Record_, slot: str
  * base the next write hands back (the carrier's, where the put recomposed a family; else the record's).
  */
 async function patchSlot(args: ParsedArgs, label: string, rec: Record_, slot: string, body: string, base: string): Promise<Record<string, unknown>> {
-  requireCurrentShrine(rec);
   if (slot === STACK_SLOT) {
     // THE STACK WRITES AS ITS TAGS AND FIELDS, one put under the hash the read named: a cap gained takes its tag and its field,
     // a cap dropped loses both, so a filter over the tag and a read of the field never disagree.
@@ -440,7 +436,7 @@ async function summon(args: ParsedArgs, ctx: Ctx, pet: string): Promise<number> 
   if (instance !== null && !INSTANCE.test(instance)) throw new DoorUsage("instance= names a session id (letters, digits, '-' and '_')");
   const offeredBy = offererOf(handHolds(ctx), instance);
   if (offeredBy === null) throw new DoorUsage(`a seat's offer=true names its own instance, so the shelf records who offered: \`lares spirit ah ${pet} offer=true file=<mandate> instance=<id>\``);
-  const rec = (await resolveRecord(args, "ah", pet))!;
+  const rec = await foundedRecord(args, ctx, "ah", pet);
   // A SEALED LANE STAYS HOME: the bare offer's fallback copies the card's lane onto the shelf, and om hands the shelf's words
   // to every instance it wakes, so a lane the card seals never rides that fallback; the summoner names the words.
   if (file === null && text === null && sealedOf(rec.fields).has("lane")) {
@@ -482,7 +478,7 @@ async function echo(args: ParsedArgs, ctx: Ctx, pet: string, hash: string): Prom
   if (!MANDATE_HASH.test(hash)) throw new DoorUsage(`echo= names the mandate's hash as om handed it (64 hex): \`lares spirit om ${pet} instance=${instance}\``);
   const strayEcho = ([["slot", args.options["slot"]], ["add", args.options["add"]], ["text", args.options["text"]], ["file", args.options["file"]], ["base", args.options["base"]]] as const).find(([, v]) => v !== undefined);
   if (strayEcho !== undefined) throw new DoorUsage(`echo= lands alone; no --${strayEcho[0]}`);
-  const rec = (await resolveRecord(args, "ah", pet))!;
+  const rec = await foundedRecord(args, ctx, "ah", pet);
   // An instance re-echoes under the face it woke under alone: an echo under a turned mount would re-home it.
   const turned = echoTurned(pet, rec.sideFields, instance, answeredFace, "ah");
   if (turned !== null) throw turned;
@@ -905,7 +901,7 @@ async function ah(args: ParsedArgs, ctx: Ctx): Promise<number> {
     if (named === null) throw new SpiritRefusal("spirit-cap-malformed", `spirit-cap-malformed: "${redactedText(add.replace(/\s+/g, " ").trim()).slice(0, 80)}" names no cap; nothing landed. A line reads a three-term address then its value: \`lares spirit ah ${pet} slot='${STACK_SLOT}' add='spirit.lane.holds <the lane>'\``, 2);
     capHolds(pet, named.cap);
   }
-  const rec = (await resolveRecord(args, "ah", pet))!;
+  const rec = await foundedRecord(args, ctx, "ah", pet);
   if (slot !== STACK_SLOT && rec.kind === "card" && cardField(slot) === null) throw cardSlotHeld(rec, slot);
   crossingHolds(rec, wordOf(args.options["instance"]));
   const unechoed = await echoHolds(args, "ah", rec, wordOf(args.options["instance"]), ctx);
@@ -1381,8 +1377,7 @@ async function seatAh(args: ParsedArgs, ctx: Ctx, seat: SeatReturn, record: stri
   const words = redactedText(said).slice(0, 160);
   const relay = seat.strand === "pipe" ? ` relayed-by/${ctx.summoned() ?? "the-summoner"}` : "";
   const line = `* ${seat.card.instance} · body/${seat.card.body} · strand/${seat.strand}${relay} · ${ctx.now().toISOString().slice(0, 10)}: ${words === "" ? "" : `${words} · `}${record}`;
-  const rec = await resolveRecord(args, "handback", seat.card.pet, true);
-  if (rec === null) return { ah: `skipped (no shrine answers ${seat.card.pet})` };
+  const rec = await foundedRecord(args, ctx, "handback", seat.card.pet);
   try { return { ah: String((await mergeSlot(args, rec, "#/instances", { add: line }))["decision"] ?? "put") }; }
   catch (e) { if (e instanceof SpiritRefusal) return { ah: `refused (${e.code})` }; throw e; }
 }
@@ -1440,6 +1435,23 @@ async function otakiage(args: ParsedArgs, ctx: Ctx): Promise<number> {
   return 0;
 }
 
+// ── migrate ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** The one-shot move of every old-root shrine to the one root; `dry=true` lists what would move and lands nothing. */
+async function migrate(args: ParsedArgs): Promise<number> {
+  const dry = wordOf(args.options["dry"]) === "true";
+  const out = await migrateShrines((verb, verbArgs) => door(args, "migrate", verb, verbArgs), dry);
+  emit(args, {
+    ok: true, data: { ...out },
+    human: () => {
+      console.log(`${dry ? "would move" : "moved"} ${out.moved.length} shrine(s) to ${spiritOf("<pet>")}; cleared ${out.cleared} forwarder(s); skipped ${out.skipped.length}`);
+      for (const m of out.moved) console.log(`  ${m.from} -> ${m.to}`);
+      for (const k of out.skipped) console.log(`  skipped ${k.from}: ${k.why}`);
+    },
+  });
+  return 0;
+}
+
 // ── the door ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Promise<number> {
@@ -1470,6 +1482,7 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
         case "mandate":       return await landMandate(args, summonCtx(args, ctx));
         case "summon":        return await summonInstance(args, summonCtx(args, ctx));
         case "seat":          return hostSideOf(args, ctx.seat) ? await seatOnHost(args, ctx.seat) : await seatLane(args, { ...summonCtx(args, ctx), landShrine: (pet, words) => landStarter(args, pet, words) }, ctx.seat);
+        case "migrate":       return await migrate(args);
         default:              return refuseUsage(args, "spirit", helpLines("spirit"), `unknown verb "${tableCovers(v)}"`);
       }
     } catch (e) {
