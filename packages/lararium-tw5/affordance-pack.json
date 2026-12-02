@@ -52550,7 +52550,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.spirit.folds"
     },
     "lar:///face.spirit.seats": {
-      "bcc": "ni:///sha-256;5yjyZ8j22Fm92rUVWXLpRJ9durBdOzOMhg9y1LmNM3k",
+      "bcc": "ni:///sha-256;vGi_r06uYJv9tDhVmm0I24V-F-4i0cCQnKwn4s7dXec",
       "calls": {
         "cli": [
           "lares spirit seat work=ferry-read body=codex",
@@ -52559,18 +52559,24 @@
       },
       "kinds": {
         "cli": {
+          "bearing": "word",
           "bench": "path",
           "body": "word",
           "bridged": "word",
           "face": "handle",
+          "gesture": "word",
+          "to": "word",
           "work": "slug"
         }
       },
       "params": {
+        "bearing": "the three-term bearing heading.angle.dynamic the slice faces (the seed's root law); its Ha term joins the seat's identity, Ka and Ba ride live",
         "bench": "the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
         "body": "the body the seat wakes in: codex, claude-cli or agent",
         "bridged": "internal host-to-vessel transport carrying the selected seat; the host supplies it",
         "face": "the lit face this call wears, by handle or pet name",
+        "gesture": "the grant slot of the agent address: writer, reader or surveyor (default writer)",
+        "to": "a steer's new bearing, or a session address: the same Ha turns the bearing in place, a new Ha refuses steer-resummon naming the new address",
         "work": "the work doc's slug; the instance, its stream and its shrine read it as the pet"
       },
       "renders": {
@@ -52611,6 +52617,9 @@
             "  work <slug>  the work doc's slug; the instance, its stream and its shrine read it as the pet",
             "  body <word>  the body the seat wakes in: codex, claude-cli or agent",
             "  bench <path>  the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
+            "  bearing <word>  the three-term bearing heading.angle.dynamic the slice faces (the seed's root law); its Ha term joins the seat's identity, Ka and Ba ride live",
+            "  gesture <word>  the grant slot of the agent address: writer, reader or surveyor (default writer)",
+            "  to <word>  a steer's new bearing, or a session address: the same Ha turns the bearing in place, a new Ha refuses steer-resummon naming the new address",
             "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
@@ -52618,7 +52627,7 @@
             "lares spirit seat — seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries"
           ],
           "whole": [
-            "usage: lares spirit seat work=<slug> body=<word> [bench=<path>] [bridged=<word>] [face=<handle>]",
+            "usage: lares spirit seat work=<slug> body=<word> [bench=<path>] [bearing=<word>] [gesture=<word>] [to=<word>] [bridged=<word>] [face=<handle>]",
             "",
             "lares spirit seat — seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries",
             "",
@@ -52633,6 +52642,9 @@
             "  work <slug>  the work doc's slug; the instance, its stream and its shrine read it as the pet",
             "  body <word>  the body the seat wakes in: codex, claude-cli or agent",
             "  bench <path>  the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
+            "  bearing <word>  the three-term bearing heading.angle.dynamic the slice faces (the seed's root law); its Ha term joins the seat's identity, Ka and Ba ride live",
+            "  gesture <word>  the grant slot of the agent address: writer, reader or surveyor (default writer)",
+            "  to <word>  a steer's new bearing, or a session address: the same Ha turns the bearing in place, a new Ha refuses steer-resummon naming the new address",
             "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
@@ -52700,6 +52712,9 @@
             "  work <slug>  the work doc's slug; the instance, its stream and its shrine read it as the pet",
             "  body <word>  the body the seat wakes in: codex, claude-cli or agent",
             "  bench <path>  the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
+            "  bearing <word>  the three-term bearing heading.angle.dynamic the slice faces (the seed's root law); its Ha term joins the seat's identity, Ka and Ba ride live",
+            "  gesture <word>  the grant slot of the agent address: writer, reader or surveyor (default writer)",
+            "  to <word>  a steer's new bearing, or a session address: the same Ha turns the bearing in place, a new Ha refuses steer-resummon naming the new address",
             "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
@@ -52707,7 +52722,7 @@
             " — seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries"
           ],
           "whole": [
-            "face.spirit.seats(work=<slug>, body=<word>, [bench=<path>], [bridged=<word>], [face=<handle>])",
+            "face.spirit.seats(work=<slug>, body=<word>, [bench=<path>], [bearing=<word>], [gesture=<word>], [to=<word>], [bridged=<word>], [face=<handle>])",
             "",
             " — seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries",
             "",
@@ -52722,6 +52737,9 @@
             "  work <slug>  the work doc's slug; the instance, its stream and its shrine read it as the pet",
             "  body <word>  the body the seat wakes in: codex, claude-cli or agent",
             "  bench <path>  the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
+            "  bearing <word>  the three-term bearing heading.angle.dynamic the slice faces (the seed's root law); its Ha term joins the seat's identity, Ka and Ba ride live",
+            "  gesture <word>  the grant slot of the agent address: writer, reader or surveyor (default writer)",
+            "  to <word>  a steer's new bearing, or a session address: the same Ha turns the bearing in place, a new Ha refuses steer-resummon naming the new address",
             "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
@@ -52804,6 +52822,9 @@
             "  work <slug>  the work doc's slug; the instance, its stream and its shrine read it as the pet",
             "  body <word>  the body the seat wakes in: codex, claude-cli or agent",
             "  bench <path>  the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
+            "  bearing <word>  the three-term bearing heading.angle.dynamic the slice faces (the seed's root law); its Ha term joins the seat's identity, Ka and Ba ride live",
+            "  gesture <word>  the grant slot of the agent address: writer, reader or surveyor (default writer)",
+            "  to <word>  a steer's new bearing, or a session address: the same Ha turns the bearing in place, a new Ha refuses steer-resummon naming the new address",
             "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
@@ -52811,7 +52832,7 @@
             " — seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries"
           ],
           "whole": [
-            "face.spirit.seats(work=<slug>, body=<word>, [bench=<path>], [bridged=<word>], [face=<handle>])",
+            "face.spirit.seats(work=<slug>, body=<word>, [bench=<path>], [bearing=<word>], [gesture=<word>], [to=<word>], [bridged=<word>], [face=<handle>])",
             "",
             " — seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries",
             "",
@@ -52826,6 +52847,9 @@
             "  work <slug>  the work doc's slug; the instance, its stream and its shrine read it as the pet",
             "  body <word>  the body the seat wakes in: codex, claude-cli or agent",
             "  bench <path>  the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
+            "  bearing <word>  the three-term bearing heading.angle.dynamic the slice faces (the seed's root law); its Ha term joins the seat's identity, Ka and Ba ride live",
+            "  gesture <word>  the grant slot of the agent address: writer, reader or surveyor (default writer)",
+            "  to <word>  a steer's new bearing, or a session address: the same Ha turns the bearing in place, a new Ha refuses steer-resummon naming the new address",
             "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
@@ -52863,6 +52887,9 @@
           "work",
           "body",
           "bench",
+          "bearing",
+          "gesture",
+          "to",
           "bridged",
           "face"
         ]
@@ -53740,7 +53767,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.spirit.trues"
     },
     "lar:///face.spirit.wakes": {
-      "bcc": "ni:///sha-256;AXIQ9xGLL3zinOiIbnYn_-L9TrKh_L7oC0pLwdcPal4",
+      "bcc": "ni:///sha-256;BFmhvvC-YEIB2KWzpxgHpty59qW4lLLiiM3U8X3rtxA",
       "calls": {
         "cli": [
           "lares spirit om lares-alpha",
@@ -53753,6 +53780,7 @@
       "kinds": {
         "cli": {
           "aperture": "rank",
+          "bearing": "word",
           "face": "handle",
           "held": "switch",
           "instance": "session-id",
@@ -53763,6 +53791,7 @@
       },
       "params": {
         "aperture": "the fold's grain: a rank, a level 0..20, or the pair 10/measure",
+        "bearing": "inside a seated bench, the agent's first act trues its own bearing from its slice (heading.angle.dynamic): the same Ha turns the card's bearing in place, a new Ha refuses steer-resummon",
         "face": "the lit face this call wears, by handle or pet name",
         "held": "the session's own counter holds this instance",
         "instance": "the waking instance; joins the presence",
@@ -53811,6 +53840,7 @@
           ],
           "#/takes": [
             "  <pet>  the spirit's pet name: lower-case letters, digits and hyphens",
+            "  bearing <word>  inside a seated bench, the agent's first act trues its own bearing from its slice (heading.angle.dynamic): the same Ha turns the card's bearing in place, a new Ha refuses steer-resummon",
             "  aperture <rank>  the fold's grain: a rank, a level 0..20, or the pair 10/measure",
             "  source <word>  the wake's turn: startup, resume, fork, compaction or precompact",
             "  instance <session-id>  the waking instance; joins the presence",
@@ -53823,7 +53853,7 @@
             "lares spirit om — wake a spirit's record by its pet name and hand back its folded card"
           ],
           "whole": [
-            "usage: lares spirit om <pet> [aperture=<rank>] [source=<word>] [instance=<session-id>] [held=<true>] [title=<title>] [mandate=<ref>] [face=<handle>]",
+            "usage: lares spirit om <pet> [bearing=<word>] [aperture=<rank>] [source=<word>] [instance=<session-id>] [held=<true>] [title=<title>] [mandate=<ref>] [face=<handle>]",
             "",
             "lares spirit om — wake a spirit's record by its pet name and hand back its folded card",
             "",
@@ -53837,6 +53867,7 @@
             "",
             "Flags:",
             "  <pet>  the spirit's pet name: lower-case letters, digits and hyphens",
+            "  bearing <word>  inside a seated bench, the agent's first act trues its own bearing from its slice (heading.angle.dynamic): the same Ha turns the card's bearing in place, a new Ha refuses steer-resummon",
             "  aperture <rank>  the fold's grain: a rank, a level 0..20, or the pair 10/measure",
             "  source <word>  the wake's turn: startup, resume, fork, compaction or precompact",
             "  instance <session-id>  the waking instance; joins the presence",
@@ -53914,6 +53945,7 @@
           ],
           "#/takes": [
             "  pet <pet-name>  the spirit's pet name: lower-case letters, digits and hyphens",
+            "  bearing <word>  inside a seated bench, the agent's first act trues its own bearing from its slice (heading.angle.dynamic): the same Ha turns the card's bearing in place, a new Ha refuses steer-resummon",
             "  aperture <rank>  the fold's grain: a rank, a level 0..20, or the pair 10/measure",
             "  source <word>  the wake's turn: startup, resume, fork, compaction or precompact",
             "  instance <session-id>  the waking instance; joins the presence",
@@ -53926,7 +53958,7 @@
             " — wake a spirit's record by its pet name and hand back its folded card"
           ],
           "whole": [
-            "face.spirit.wakes(pet=<pet-name>, [aperture=<rank>], [source=<word>], [instance=<session-id>], [held], [title=<title>], [mandate=<ref>], [face=<handle>])",
+            "face.spirit.wakes(pet=<pet-name>, [bearing=<word>], [aperture=<rank>], [source=<word>], [instance=<session-id>], [held], [title=<title>], [mandate=<ref>], [face=<handle>])",
             "",
             " — wake a spirit's record by its pet name and hand back its folded card",
             "",
@@ -53940,6 +53972,7 @@
             "",
             "Arguments:",
             "  pet <pet-name>  the spirit's pet name: lower-case letters, digits and hyphens",
+            "  bearing <word>  inside a seated bench, the agent's first act trues its own bearing from its slice (heading.angle.dynamic): the same Ha turns the card's bearing in place, a new Ha refuses steer-resummon",
             "  aperture <rank>  the fold's grain: a rank, a level 0..20, or the pair 10/measure",
             "  source <word>  the wake's turn: startup, resume, fork, compaction or precompact",
             "  instance <session-id>  the waking instance; joins the presence",
@@ -54031,6 +54064,7 @@
           ],
           "#/takes": [
             "  pet <pet-name>  the spirit's pet name: lower-case letters, digits and hyphens",
+            "  bearing <word>  inside a seated bench, the agent's first act trues its own bearing from its slice (heading.angle.dynamic): the same Ha turns the card's bearing in place, a new Ha refuses steer-resummon",
             "  aperture <rank>  the fold's grain: a rank, a level 0..20, or the pair 10/measure",
             "  source <word>  the wake's turn: startup, resume, fork, compaction or precompact",
             "  instance <session-id>  the waking instance; joins the presence",
@@ -54043,7 +54077,7 @@
             " — wake a spirit's record by its pet name and hand back its folded card"
           ],
           "whole": [
-            "face.spirit.wakes(pet=<pet-name>, [aperture=<rank>], [source=<word>], [instance=<session-id>], [held], [title=<title>], [mandate=<ref>], [face=<handle>])",
+            "face.spirit.wakes(pet=<pet-name>, [bearing=<word>], [aperture=<rank>], [source=<word>], [instance=<session-id>], [held], [title=<title>], [mandate=<ref>], [face=<handle>])",
             "",
             " — wake a spirit's record by its pet name and hand back its folded card",
             "",
@@ -54057,6 +54091,7 @@
             "",
             "Arguments:",
             "  pet <pet-name>  the spirit's pet name: lower-case letters, digits and hyphens",
+            "  bearing <word>  inside a seated bench, the agent's first act trues its own bearing from its slice (heading.angle.dynamic): the same Ha turns the card's bearing in place, a new Ha refuses steer-resummon",
             "  aperture <rank>  the fold's grain: a rank, a level 0..20, or the pair 10/measure",
             "  source <word>  the wake's turn: startup, resume, fork, compaction or precompact",
             "  instance <session-id>  the waking instance; joins the presence",
@@ -54099,6 +54134,7 @@
       "role": "wake a spirit's record by its pet name and hand back its folded card",
       "takes": {
         "cli": [
+          "bearing",
           "aperture",
           "source",
           "instance",
@@ -88406,7 +88442,7 @@
       ]
     }
   },
-  "hash": "sha256-964d0ceb1d72060342f9f8aeaa0e48f0b7b8d02f745992d44751a766bf9e3496",
+  "hash": "sha256-5c97478914278c793a57157a20c53d0d6b325d13a9fadb9c491ba78533e51283",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -90641,7 +90677,7 @@
     "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/skins/cli": "!!! lares spirit hum\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit hum]] ~ the terminal`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/takes": "!! takes ~ face · pet · aperture · fold · line · expect · instance\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`pet` params=`takes/pet-name needs/required seat/1 as/<pet> ~ the spirit's pet name`>>\n<<has entity=`arg` name=`aperture` params=`takes/rank default/pulse ~ the fold's grain`>>\n<<has entity=`arg` name=`fold` params=`takes/slot-path ~ the slot whose lines list or fold`>>\n<<has entity=`arg` name=`line` params=`takes/n ~ beside fold, the listed line to move`>>\n<<has entity=`arg` name=`expect` params=`takes/digest ~ beside line, the listed line's digest (16 hex)`>>\n<<has entity=`arg` name=`instance` params=`takes/session-id ~ the folding instance`>>\n<<has entity=`arg` name=`streams` params=`kind/switch ~ fold the pet's settled stream entries, one line per stream on slot= (default #/open), each tagged ash-ready`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
-    "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/answers": "!! answers ~ seated\n\n```memetic-wikitext\n<<has entity=`band` name=`seated` params=`exit/0 fields/[[instance pet n work body bench branch stream holder mandate shrine mirror seated skipped shrineLanded forked wake]] ~ the card stands in the bench and its mirror on the stage; wake carries the bundle its body launches with (text, prompt, argv)`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/answers": "!! answers ~ seated\n\n```memetic-wikitext\n<<has entity=`band` name=`seated` params=`exit/0 fields/[[session bearing gesture instance pet n work body bench branch stream holder mandate shrine mirror seated skipped shrineLanded forked wake]] ~ the card stands in the bench and its mirror on the stage; wake carries the bundle its body launches with (text, prompt, argv)`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/edges": "!! edges ~ affordance · spirit-circle · seat-by-intent\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>>\n<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/work/seat-by-intent`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/gate": "!! gate ~ seat\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ a hand or a coordinator's seat casts a seat; the card binds to its bench path`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/head": "! face.spirit.seats ~ seat ~ the bench carries the seat\n\n`lares spirit seat work=<slug> body=<codex|claude-cli|agent> [bench=<dir>]` picks a bench (the one `bench=` names, else the first clean, provisioned, unseated host bench the selection seam `tools/seat-bench.mjs` answers, naming each it skipped and why), names the next free instance `<slug>#<n>`, mints the mandate keyed by its own hash (its workdir the bench, its work `lar:///ha.ka.ba/kahua/memory/work/<slug>`), lands a starter shrine where no record answers the pet, forks the instance's stream, writes the seat card into the bench (`.lares/seat`, bound to the bench path) and mirrors it at `lar:///ha.ka.ba/kahua/memory/seat/<slug>/<n>`.\n\nTHE CARD CARRIES OM: every later `lares` call inside the bench walks up from its working directory to the card and stamps as the seat (`work=` for the touch log, the floor's `holder=`, the msg `stream=`); a call outside any bench stamps as nobody and says so. One bench holds one seat: a bench whose card stands refuses `seat-standing` before anything mints. `lares spirit handback file=-` from inside the bench names the seat by its card (a summoner relaying the body's last report names `bench=` instead): the report lands, the edge closes, ah speaks one line on the shrine's `#/instances` strand-marked (instance, body, `strand/exit` or `strand/pipe`), then the card leaves the bench and its mirror reads `revoked`. Hum at landing stays the Aftermath wave's: the mirror records `hum=owed` until that seam (`landingHum`) folds the spent lines.",
@@ -90650,7 +90686,7 @@
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/skins/cli": "!!! lares spirit seat\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit seat]] ~ the terminal`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/takes": "!! takes ~ face · work · body · bench\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`work` params=`takes/slug needs/required ~ the work doc's slug; the instance, its stream and its shrine read it as the pet`>>\n<<has entity=`arg` name=`body` params=`takes/word needs/required ~ the body the seat wakes in: codex, claude-cli or agent`>>\n<<has entity=`arg` name=`bench` params=`takes/path ~ the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench`>>\n<<has entity=`arg` name=`bridged` params=`takes/word ~ internal host-to-vessel transport carrying the selected seat; the host supplies it`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/takes": "!! takes ~ face · work · body · bench · bearing · gesture · to\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`work` params=`takes/slug needs/required ~ the work doc's slug; the instance, its stream and its shrine read it as the pet`>>\n<<has entity=`arg` name=`body` params=`takes/word needs/required ~ the body the seat wakes in: codex, claude-cli or agent`>>\n<<has entity=`arg` name=`bench` params=`takes/path ~ the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench`>>\n<<has entity=`arg` name=`bearing` params=`takes/word ~ the three-term bearing heading.angle.dynamic the slice faces (the seed's root law); its Ha term joins the seat's identity, Ka and Ba ride live`>>\n<<has entity=`arg` name=`gesture` params=`takes/word ~ the grant slot of the agent address: writer, reader or surveyor (default writer)`>>\n<<has entity=`arg` name=`to` params=`takes/word ~ a steer's new bearing, or a session address: the same Ha turns the bearing in place, a new Ha refuses steer-resummon naming the new address`>>\n<<has entity=`arg` name=`bridged` params=`takes/word ~ internal host-to-vessel transport carrying the selected seat; the host supplies it`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.summons": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.summons#/answers": "!! answers ~ launched · standing\n\n```memetic-wikitext\n<<has entity=`band` name=`launched` params=`exit/0 fields/[[instance mandate hash edge decision launched pid prompt offerer face reach cwd log]] ~ the instance started; the edge names its launch`>>\n<<has entity=`band` name=`standing` params=`exit/0 fields/[[instance mandate hash edge decision launched handback]] ~ the edge already names a launch; nothing started`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.summons#/edges": "!! edges ~ affordance · spirit-circle\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>>",
@@ -90683,7 +90719,7 @@
     "lar:///ha.ka.ba/lares/afford/face.spirit.wakes#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.wakes#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/face.spirit.wakes#/skins/cli": "!!! lares spirit om\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit om]] ~ the terminal`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/face.spirit.wakes#/takes": "!! takes ~ face · pet · aperture · source · instance · held · title · mandate\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`pet` params=`takes/pet-name needs/required seat/1 as/<pet> ~ the spirit's pet name: lower-case letters, digits and hyphens`>>\n<<has entity=`arg` name=`aperture` params=`takes/rank default/measure ~ the fold's grain: a rank, a level 0..20, or the pair 10/measure`>>\n<<has entity=`arg` name=`source` params=`takes/word default/startup ~ the wake's turn: startup, resume, fork, compaction or precompact`>>\n<<has entity=`arg` name=`instance` params=`takes/session-id ~ the waking instance; joins the presence`>>\n<<has entity=`arg` name=`held` params=`kind/switch ~ the session's own counter holds this instance`>>\n<<has entity=`arg` name=`title` params=`takes/title ~ wake onto another record the shrine names`>>\n<<has entity=`arg` name=`mandate` params=`takes/ref ~ a summoned instance's mandate as <uri>@<hash>`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.wakes#/takes": "!! takes ~ face · pet · bearing · aperture · source · instance · held · title · mandate\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`pet` params=`takes/pet-name needs/required seat/1 as/<pet> ~ the spirit's pet name: lower-case letters, digits and hyphens`>>\n<<has entity=`arg` name=`bearing` params=`takes/word ~ inside a seated bench, the agent's first act trues its own bearing from its slice (heading.angle.dynamic): the same Ha turns the card's bearing in place, a new Ha refuses steer-resummon`>>\n<<has entity=`arg` name=`aperture` params=`takes/rank default/measure ~ the fold's grain: a rank, a level 0..20, or the pair 10/measure`>>\n<<has entity=`arg` name=`source` params=`takes/word default/startup ~ the wake's turn: startup, resume, fork, compaction or precompact`>>\n<<has entity=`arg` name=`instance` params=`takes/session-id ~ the waking instance; joins the presence`>>\n<<has entity=`arg` name=`held` params=`kind/switch ~ the session's own counter holds this instance`>>\n<<has entity=`arg` name=`title` params=`takes/title ~ wake onto another record the shrine names`>>\n<<has entity=`arg` name=`mandate` params=`takes/ref ~ a summoned instance's mandate as <uri>@<hash>`>>\n```",
     "lar:///ha.ka.ba/lares/afford/lares.lararium.status": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/lares.lararium.status#/answers": "!! answers ~ lit · dark · verdict-dark\n\n```memetic-wikitext\n<<has entity=`band` name=`lit` params=`exit/0 ~ the status line, the pins and the keys, and the lens's views`>>\n<<has entity=`band` name=`dark` params=`exit/0 ~ the house stands dark: a report, never a refusal; the pins wait on the raise`>>\n<<has entity=`band` name=`verdict-dark` params=`exit/1 ~ under the sword, a dark hearth, daemon wiki or face reads 1`>>\n```",
     "lar:///ha.ka.ba/lares/afford/lares.lararium.status#/edges": "!! edges ~ affordance · noosphere-boot\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/noosphere-boot`>>",
