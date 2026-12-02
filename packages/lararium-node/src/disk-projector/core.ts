@@ -16,6 +16,7 @@ import type { BaseFromGit } from "../pool-head.js";
 import type { CarrierTracking } from "../checkout-carriers.js";
 import type { LarDiskProjectorOptions } from "./options.js";
 import type { SettleInbox, ReconcileWatch, MovedFile, CaptureOutcome } from "./entries.js";
+import type { PendingRemoval } from "./pending.js";
 
 export interface ProjectorCore {
   // ── wiring ──
@@ -84,5 +85,5 @@ export interface ProjectorCore {
   sense(uris?: readonly string[]): Promise<void>;
   stop(): Promise<void>;
   projects(bagId: string): boolean;
-  pendingRemovals(): Array<{ readonly bagId: string; readonly uri: string; readonly path: string }>;
+  pendingRemovals(): PendingRemoval[];
 }

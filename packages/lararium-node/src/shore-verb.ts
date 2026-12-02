@@ -63,6 +63,7 @@ import type { LarDiskProjector } from "./disk-projector.js";
 import { basePathsNamed } from "./ingest-scan.js";
 import { PENDING_UNREAD } from "./synced-tree.js";
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
+import { UNREAD_LAYER } from "./shore-remove-door.js";
 
 /** The verb an island answers at its disk shore. */
 export const SHORE_VERB = "shore";
@@ -97,8 +98,8 @@ const byCode = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 /**
  * What pends for a hand at this island's shore, optionally within one bag and optionally for named carriers alone, one
  * page at a time. The count names every row that pends, on every page, so a reader knows how many rows its pages owe it.
- * `mark` folds every row that pends (its cursor and its path), so two pages under one mark read one shore, and a shore
- * that moved between two pages answers another mark, even where its count held.
+ * `mark` folds every row's cursor, path and live agreement/observation, so evidence that moves between pages changes
+ * the mark even where membership and paths hold. This mark witnesses a read, never locks a removal.
  */
 export function shoreList(
   projector: LarDiskProjector, bag: string | null = null, uris: readonly string[] | null = null,
@@ -106,14 +107,37 @@ export function shoreList(
 ): { pending: PendingRow[]; pendingCount: number; mark: string; next: string | null } {
   const named = (uri: string): boolean => uris === null || uris.includes(uri);
   const pendingAll = projector.pendingRemovals().filter((p) => (bag === null || p.bagId === bag) && named(p.uri));
+  return pagePending(pendingAll, page);
+}
+
+/** Page the complete read, including lower facts when supplied. The mark grants no execution authority. */
+function pagePending<Row extends PendingRow & { readonly beneath?: readonly string[] }>(
+  pendingAll: readonly Row[], page: { readonly after?: string | null; readonly limit?: number },
+): { pending: Row[]; pendingCount: number; mark: string; next: string | null } {
   const rows = pendingAll.map((row) => ({ cursor: shoreCursorOf(row), pending: row })).sort((a, b) => byCode(a.cursor, b.cursor));
-  const mark = sha256HexBytesSync(new TextEncoder().encode(JSON.stringify(rows.map((r) => [r.cursor, r.pending.path])))).slice(0, 24);
+  const mark = sha256HexBytesSync(new TextEncoder().encode(JSON.stringify(rows.map(({ cursor, pending }) => {
+    const base = pending.base;
+    return [cursor, pending.path, base === null || base === undefined ? null
+      : [base.path, base.disk, base.records, base.observed ?? null, base.doc ?? null, [...(base.heads ?? [])].sort()],
+      [...(pending.beneath ?? [])].sort()];
+  })))).slice(0, 24);
   const after = page.after ?? null;
   const limit = Math.max(1, Math.min(page.limit ?? SHORE_LIST_PAGE, SHORE_LIST_PAGE));
   const behind = after === null ? rows : rows.filter((r) => r.cursor > after);
   const taken = behind.slice(0, limit);
   const next = behind.length > taken.length ? taken[taken.length - 1]!.cursor : null;
   return { pending: taken.map((r) => r.pending), pendingCount: pendingAll.length, mark, next };
+}
+
+/** A last observation proves bytes at that read, never continuity until an unwatched disappearance. */
+function pendingSettlement(row: PendingRow, beneath: readonly string[]): { action: "pending"; reason: string } {
+  const reason = row.base === null || row.base === undefined ? "base-unread"
+    : row.base.observed === undefined ? "observation-unread"
+    : row.base.observed !== row.base.disk ? "disk-changed"
+    : beneath.includes(UNREAD_LAYER) ? "lower-unread"
+    : beneath.length > 0 ? "lower-holder"
+    : "deletion-unobserved";
+  return { action: "pending", reason };
 }
 
 /**
@@ -496,14 +520,19 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
     if (after === null) {
       await projector.sense([...new Set([...projector.pendingRemovals().map((p) => p.uri), ...projector.vanished(), ...(only ?? [])])]);
     }
-    // A PENDING ROW NAMES THE LAYERS BENEATH that hold its title (`beneath`), so the confirmation a person reads names
-    // the kāpae a removal would raise; a row with none beneath reads as it always did (its removal retracts to absent).
-    const listed = shoreList(projector, bag, only, { after });
-    const pending = await Promise.all(listed.pending.map(async (row) => {
-      const beneath = await projector.beneathOf(row.bagId, row.uri);
-      return beneath.length > 0 ? { ...row, beneath } : row;
+    // Read lower facts for the entire selection on every page: a changed first-page row must move the last
+    // page's mark too. Unknown lower reads remain named. Evidence moving during these awaits refuses the read.
+    const selected = () => projector.pendingRemovals().filter((row) => (bag === null || row.bagId === bag) && (only === null || only.includes(row.uri)));
+    const before = selected();
+    const mark = pagePending(before, {}).mark;
+    const pending = await Promise.all(before.map(async (row) => {
+      let beneath: readonly string[];
+      try { beneath = await projector.beneathOf(row.bagId, row.uri); }
+      catch { beneath = [UNREAD_LAYER]; }
+      return { ...row, ...(beneath.length > 0 ? { beneath } : {}), settlement: pendingSettlement(row, beneath) };
     }));
-    return { ok: true, op, ...listed, pending };
+    if (pagePending(selected(), {}).mark !== mark) return { ok: false, op, refusal: "shore-list-moved", why: "pending membership or evidence moved while reading lower layers; read the shore again" };
+    return { ok: true, op, ...pagePending(pending, { after }) };
   }
   if (op === "sense") {
     // No carrier named = every carrier this island mirrors. The answer counts what stands; the rows ride

@@ -297,7 +297,7 @@ export class LarDiskProjector {
   }
 
   /** Every carrier that stands pending right now: its bag, its address and the path its file left. */
-  pendingRemovals(): Array<{ readonly bagId: string; readonly uri: string; readonly path: string }> {
+  pendingRemovals(): ReturnType<typeof pending.pendingRemovals> {
     return pending.pendingRemovals(core(this));
   }
 
