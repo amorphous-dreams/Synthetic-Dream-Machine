@@ -100,7 +100,7 @@ afterEach(() => { rmSync(scratch, { recursive: true, force: true }); });
 describe("the card", () => {
   const card = (b: string): SeatCard => ({
     instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/kahua/memory/work/ferry", body: "codex", bench: b, branch: "spirit/ferry",
-    stream: "ferry#1", holder: "ferry#1", mandate: "lar:///ha.ka.ba/kahua/memory/mandate/abc@" + "0".repeat(64), shrine: spiritOf("ferry"), mirror: seatMirrorOf("ferry", "1"), seated: "2026-12-02T12:00:00.000Z",
+    stream: "ferry#1", holder: "ferry#1", mandate: "lar:///ha.ka.ba/kahua/memory/mandate/abc@" + "0".repeat(64), shrine: spiritOf("ferry"), mirror: seatMirrorOf("ferry", "1"), seated: "2026-12-02T12:00:00.000Z", depth: "1", current: "auto",
   });
   test("reads back whole off its own bytes", () => {
     expect(readCard(cardText(card("/b")))).toEqual(card("/b"));
@@ -175,7 +175,7 @@ describe("one cast seats a lane", () => {
 describe("wake is one bundle", () => {
   const card = (body: SeatCard["body"]): SeatCard => ({
     instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/kahua/memory/work/ferry", body, bench: "/b", branch: "spirit/ferry",
-    stream: "ferry#1", holder: "ferry#1", mandate: "lar:///ha.ka.ba/kahua/memory/mandate/abc@" + "0".repeat(64), shrine: spiritOf("ferry"), mirror: seatMirrorOf("ferry", "1"), seated: "2026-12-02T12:00:00.000Z",
+    stream: "ferry#1", holder: "ferry#1", mandate: "lar:///ha.ka.ba/kahua/memory/mandate/abc@" + "0".repeat(64), shrine: spiritOf("ferry"), mirror: seatMirrorOf("ferry", "1"), seated: "2026-12-02T12:00:00.000Z", depth: "1", current: "auto",
   });
   test("RED: the wake text opens on the aim and the seat's own om, and closes on the exit's ah and hand-back", () => {
     const w = wakeBundle(card("agent"), "SEED");
@@ -309,5 +309,53 @@ describe("the seat stands on the host, the house in the vessel (host bridge)", (
     const r = await run(argv(["handback"], { text: "x" }), hostSeams({ cwd: () => b, bridge: refusing }));
     expect(r.exit).not.toBe(0);
     expect(existsSync(cardPathOf(b))).toBe(true);
+  });
+});
+
+describe("an arm admits several agents: depth and current", () => {
+  test("RED: depth= and current= ride the cast onto the card and its mirror; body= alone stays a working call with depth 1 and current auto", async () => {
+    const plain = await run(argv(["seat"], { work: "ferry", body: "codex", bench: bench("bench1") }));
+    expect(plain.exit).toBe(0);
+    expect(readCard(readFileSync(cardPathOf(bench("bench1")), "utf8"))).toMatchObject({ body: "codex", depth: "1", current: "auto" });
+    const deep = await run(argv(["seat"], { work: "weir", body: "agent", depth: "3", current: "claude/opus", bench: bench("bench2") }));
+    expect(deep.exit).toBe(0);
+    expect(readCard(readFileSync(cardPathOf(bench("bench2")), "utf8"))).toMatchObject({ body: "agent", depth: "3", current: "claude/opus" });
+    expect(h.store.get(seatMirrorOf("weir", "1"))?.fields).toMatchObject({ depth: "3", current: "claude/opus" });
+  });
+  test("RED: current= alone names the body by its family; a lone body-less cast refuses", async () => {
+    const r = await run(argv(["seat"], { work: "ferry", current: "codex/gpt-5", bench: bench("bench1") }));
+    expect(r.exit).toBe(0);
+    expect(data(r)).toMatchObject({ body: "codex", current: "codex/gpt-5" });
+    expect((await run(argv(["seat"], { work: "ferry", bench: bench("bench2") }))).exit).not.toBe(0);
+  });
+  test("RED: depth= must be a whole number from 1 to 16", async () => {
+    for (const depth of ["0", "17", "two", "1.5"]) expect((await run(argv(["seat"], { work: "ferry", body: "codex", depth, bench: bench("bench1") }))).exit).not.toBe(0);
+  });
+  test("RED: a card of an older cast, with no depth or current, reads as depth 1 and current auto", () => {
+    const old = cardText({ instance: "ferry#1", pet: "ferry", n: "1", work: "w", body: "codex", bench: "/b", branch: "x", stream: "ferry#1", holder: "ferry#1", mandate: "m", shrine: "s", mirror: "mm", seated: "t", depth: "1", current: "auto" })
+      .split("\n").filter((l) => !/^(depth|current):/.test(l)).join("\n");
+    expect(readCard(old)).toMatchObject({ depth: "1", current: "auto" });
+  });
+  test("RED: the wake names the depth and says each agent's floor runs carry the arm's holder", () => {
+    const w = wakeBundle({ instance: "ferry#1", pet: "ferry", n: "1", work: "w", body: "codex", bench: "/b", branch: "x", stream: "ferry#1", holder: "ferry#1", mandate: "m@0", shrine: "s", mirror: "mm", seated: "t", depth: "3", current: "codex/gpt-5" }, "SEED");
+    expect(w.text).toContain("depth 3");
+    expect(w.text).toContain("holder=ferry#1");
+  });
+  test("RED: a cast naming no depth= reads the depth dial's row; depth= wins over the row; a blank row reads depth 1", async () => {
+    h.store.set("$:/config/lares/flowstate/dials/depth", { fields: { value: "4" }, rev: 1 });
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: bench("bench1") }));
+    expect(readCard(readFileSync(cardPathOf(bench("bench1")), "utf8"))).toMatchObject({ depth: "4" });
+    await run(argv(["seat"], { work: "weir", body: "codex", depth: "2", bench: bench("bench2") }));
+    expect(readCard(readFileSync(cardPathOf(bench("bench2")), "utf8"))).toMatchObject({ depth: "2" });
+  });
+  test("RED: each agent wakes under its own trace pet#n.k; every agent past the first reads the bench and writes nothing (an open tension, owed on the operator's ruling)", () => {
+    const c = { instance: "ferry#1", pet: "ferry", n: "1", work: "w", body: "codex", bench: "/b", branch: "x", stream: "ferry#1", holder: "ferry#1", mandate: "m@0", shrine: "s", mirror: "mm", seated: "t", depth: "3", current: "auto" } as SeatCard;
+    const first = wakeBundle(c, "SEED");
+    expect(first.text).toContain("trace ferry#1.1");
+    expect(first.text).not.toContain("READ-ONLY");
+    const third = wakeBundle(c, "SEED", 3);
+    expect(third.text).toContain("trace ferry#1.3");
+    expect(third.text).toContain("READ-ONLY");
+    expect(() => wakeBundle(c, "SEED", 4)).toThrow(/depth/);
   });
 });

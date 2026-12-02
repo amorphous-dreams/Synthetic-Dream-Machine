@@ -14,7 +14,7 @@
 import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { StringDecoder } from 'node:string_decoder';
-import { join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
@@ -106,7 +106,7 @@ export function* usageRecords(lines) {
     if (!model || model === '<synthetic>') continue;
     yield {
       key: m.id || d.requestId ? `${m.id ?? ''}|${d.requestId ?? ''}` : `h:${createHash('sha256').update(line).digest('hex')}`,
-      t: Date.parse(d.timestamp), model, sidechain: d.isSidechain === true,
+      t: Date.parse(d.timestamp), model, sidechain: d.isSidechain === true, cwd: typeof d.cwd === 'string' ? d.cwd : '',
       input: u.input_tokens ?? 0, cache_write: u.cache_creation_input_tokens ?? 0,
       cache_read: u.cache_read_input_tokens ?? 0, output: u.output_tokens ?? 0,
     };
@@ -130,11 +130,34 @@ export function* fileLines(path) {
 
 export const weigh = r => Object.entries(WEIGHTS).reduce((s, [k, w]) => s + (r[k] ?? 0) * w, 0);
 
-export function aggregate(records, { since = -Infinity, until = Infinity } = {}) {
+/**
+ * The arm a request burned under: the holder the seat card names, found by walking up from the request's working directory
+ * (a bench carries its card at `.lares/seat`). A directory under no card reads `bench:<its name>`, so the familiar's own
+ * session and any unseated bench still show as rows. Reads the holder line only; nothing else of the card leaves.
+ */
+export function holderOfCwd(cwd) {
+  for (let dir = cwd; dir; dir = dirname(dir) === dir ? '' : dirname(dir)) {
+    try {
+      const m = /^holder:\s*(.+)$/m.exec(readFileSync(join(dir, '.lares', 'seat'), 'utf8'));
+      if (m) return m[1].trim();
+    } catch { /* no card here: walk up */ }
+  }
+  return `bench:${basename(cwd) || 'unknown'}`;
+}
+
+/** Each arm's row with its own percent per hour, priced by the calibration where one stands. */
+export function armRows(agg, proj) {
+  const out = {};
+  for (const [arm, r] of Object.entries(agg.byArm ?? {}))
+    out[arm] = { ...r, ...(proj.pct_per_mweighted && proj.window_hours > 0 && { pct_per_hour: r.weighted / 1e6 * proj.pct_per_mweighted / proj.window_hours }) };
+  return out;
+}
+
+export function aggregate(records, { since = -Infinity, until = Infinity, arm = r => holderOfCwd(r.cwd) } = {}) {
   // Streaming grows a request's usage block: the LAST record per key stands.
   const latest = new Map();
   for (const r of records) latest.set(r.key, r);
-  const seen = new Set(), byModel = {}, byHour = {};
+  const seen = new Set(), byModel = {}, byHour = {}, byArm = {}, armOf = new Map();
   let first = Infinity, last = -Infinity;
   for (const r of latest.values()) {
     if (!(r.t >= since && r.t < until)) continue;
@@ -143,12 +166,15 @@ export function aggregate(records, { since = -Infinity, until = Infinity } = {})
     row.requests++; if (r.sidechain) row.sidechain_requests++;
     for (const k of Object.keys(WEIGHTS)) row[k] += r[k];
     const w = weigh(r); row.weighted += w;
+    if (!armOf.has(r.cwd)) armOf.set(r.cwd, arm(r)); // an arm reads off the cwd alone, so one walk serves each directory
+    const a = armOf.get(r.cwd);
+    const ar = byArm[a] ??= { requests: 0, weighted: 0 }; ar.requests++; ar.weighted += w;
     const h = new Date(r.t).toISOString().slice(0, 13) + ':00Z';
     byHour[h] = (byHour[h] ?? 0) + w;
     first = Math.min(first, r.t); last = Math.max(last, r.t);
   }
   const weighted = Object.values(byModel).reduce((s, r) => s + r.weighted, 0);
-  return { byModel, byHour, weighted, first, last, requests: seen.size };
+  return { byModel, byHour, byArm, weighted, first, last, requests: seen.size };
 }
 
 /** Velocity over the window; %/token from operator readings; projection to reset. Testimony only. */
@@ -235,6 +261,8 @@ export function render(agg, proj, o) {
   L.push('model | requests (sidechain) | input | cache-write | cache-read | output | weighted');
   for (const [m, r] of Object.entries(agg.byModel).sort((a, b) => b[1].weighted - a[1].weighted))
     L.push(`${m} | ${r.requests} (${r.sidechain_requests}) | ${fmt(r.input)} | ${fmt(r.cache_write)} | ${fmt(r.cache_read)} | ${fmt(r.output)} | ${fmt(r.weighted)}`);
+  for (const [a, r] of Object.entries(armRows(agg, proj)).sort((x, y) => y[1].weighted - x[1].weighted))
+    L.push(`arm ${a} | ${r.requests} | ${fmt(r.weighted)}${r.pct_per_hour !== undefined ? ` | ${r.pct_per_hour.toFixed(2)}%/h` : ''}`);
   L.push(`velocity: ${fmt(proj.weighted_per_hour)} weighted tokens/h (weights ${JSON.stringify(WEIGHTS)})`);
   if (proj.anchor) L.push(`anchor: ${proj.anchor.pct}% at ${new Date(proj.anchor.t).toISOString()} (${proj.anchor.src === 'statusline' ? 'statusline reading' : 'operator reading'})`);
   if (proj.pct_per_mweighted) {
@@ -263,7 +291,7 @@ export function main(argv = process.argv.slice(2)) {
   const agg = aggregate(records, { since: o.since, until: o.until ?? Infinity });
   const between = (a, b) => aggregate(records, { since: a, until: b }).weighted;
   const proj = project(agg, { since: o.since, until: o.until ?? now, readings: o.readings, spans: o.spans, reset: o.reset, weightedBetween: between });
-  console.log(o.json ? JSON.stringify({ ...agg, projection: proj }, null, 1) : render(agg, proj, { ...o, until: o.until ?? now }));
+  console.log(o.json ? JSON.stringify({ ...agg, arms: armRows(agg, proj), projection: proj }, null, 1) : render(agg, proj, { ...o, until: o.until ?? now }));
   return 0;
 }
 

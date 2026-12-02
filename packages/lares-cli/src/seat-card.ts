@@ -44,9 +44,20 @@ export interface SeatCard {
   readonly shrine: string;
   readonly mirror: string;
   readonly seated: string;
+  /** How many agents the arm admits at once (a whole number, 1 to `DEPTH_CEILING`); each agent's runs carry the arm's holder. */
+  readonly depth: string;
+  /** The current an agent draws by default, `<family>/<model>`, or `auto` where the house picks per launch. No family binds the seat. */
+  readonly current: string;
 }
 
-const CARD_KEYS: readonly (keyof SeatCard)[] = ["instance", "pet", "n", "work", "body", "bench", "branch", "stream", "holder", "mandate", "shrine", "mirror", "seated"];
+/** The most agents one arm admits at once. */
+export const DEPTH_CEILING = 16;
+/** The ley-line families a current names, each with the body that launches it. */
+export const CURRENT_FAMILIES: Readonly<Record<string, SeatBody>> = { claude: "claude-cli", codex: "codex" };
+
+const CARD_KEYS: readonly (keyof SeatCard)[] = ["instance", "pet", "n", "work", "body", "bench", "branch", "stream", "holder", "mandate", "shrine", "mirror", "seated", "depth", "current"];
+/** The keys an older card may lack, with what its absence reads as. */
+const CARD_DEFAULTS: Readonly<Record<string, string>> = { depth: "1", current: "auto" };
 
 export const seatMirrorOf = (pet: string, n: string): string => `${SEAT_STAGE}${pet}/${n}`;
 export const workOf = (slug: string): string => `${WORK_STAGE}${slug}`;
@@ -64,7 +75,7 @@ export function readCard(text: string): SeatCard | null {
     const m = /^([a-z]+):\s?(.*)$/.exec(line);
     if (m) fields[m[1]!] = m[2]!.trim();
   }
-  for (const key of CARD_KEYS) if (!fields[key]) return null;
+  for (const key of CARD_KEYS) if (!fields[key]) { const d = CARD_DEFAULTS[key]; if (d === undefined) return null; fields[key] = d; }
   if (!(SEAT_BODIES as readonly string[]).includes(fields["body"]!)) return null;
   return fields as unknown as SeatCard;
 }
@@ -129,13 +140,19 @@ export function revokeCard(bench: string): void {
  */
 export interface WakeBundle { readonly body: SeatBody; readonly text: string; readonly prompt: string; readonly argv: readonly string[] | null }
 
-export function wakeBundle(card: SeatCard, seed: string): WakeBundle {
+export function wakeBundle(card: SeatCard, seed: string, agent = 1): WakeBundle {
+  if (!Number.isInteger(agent) || agent < 1 || agent > Number(card.depth)) throw new Error(`agent ${agent} stands outside the arm's depth ${card.depth}`);
+  const trace = `${card.instance}.${agent}`;
+  // OPEN TENSION, never law: several agents writing one bench collide, and the operator has not ruled how they share writes.
+  // Until the ruling lands, every agent past the first only reads the bench.
+  const readOnly = agent > 1 ? `; agent ${agent} of ${card.depth} stands READ-ONLY on this bench (agent 1 holds the pen until the operator rules how agents share writes): read, run checks, hand findings back, write no tracked file` : "";
   const text = [
     `<<~ set lares=\`aim\` from=\`${card.mandate}\` to=\`${card.work}\` ooda-ha=\`5/declare-glyphs\` drift-ward=\`the work doc names the task and the bench carries the seat\`>>`,
     `lares spirit om ${card.pet} mandate=${card.mandate} instance=${card.n}`,
     `lares get title=${card.work} form=text`,
     "lares get=lar:///ha.ka.ba/kahua/memory/state/operator-environment",
     `seat: ${card.instance} (${card.body}) on ${card.bench}; every lares call inside the bench stamps as ${card.instance} (work, floor holder, msg stream)`,
+    `trace ${trace}; depth ${card.depth}: up to ${card.depth} agents run at once in this arm, each drawing its own current (${card.current === "auto" ? "the house picks" : `default ${card.current}`}); every floor run of every agent carries holder=${card.holder}${readOnly}`,
     `leave the bench: lares spirit ah ${card.pet} slot='#/entry' add='<one lesson, as ${card.instance}>', then hand back from inside it: lares spirit handback file=-`,
   ].join("\n");
   if (card.body === "codex") return { body: card.body, text, prompt: text, argv: ["exec", "-c", `instructions=${JSON.stringify(seed)}`, "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-C", card.bench, text] };

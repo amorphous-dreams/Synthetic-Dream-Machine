@@ -1,5 +1,5 @@
 /**
- * `lares spirit seat work=<slug> body=<codex|claude-cli|agent> [bench=<dir>]` — ONE CAST SEATS A LANE
+ * `lares spirit seat work=<slug> body=<codex|claude-cli|agent> [current=<family>/<model>] [depth=<n>] [bench=<dir>]` — ONE CAST SEATS A LANE
  * (lar:///ha.ka.ba/kahua/memory/work/seat-by-intent#/the-bench-carries-the-seat).
  *
  * The cast picks a bench (the one `bench=` names, else the first clean, provisioned host bench the selection seam answers,
@@ -23,12 +23,13 @@ import { repoRoot } from "@lararium/mesh/node";
 import { PET_NAME, SHRINE_SLOTS, SpiritRefusal, fieldsAndHashOf, shq } from "@lararium/mesh/spirit-shrine";
 import { spiritOf } from "@lararium/mesh/spirit-stack";
 import { refLine, type MandateField } from "@lararium/mesh/spirit-summons";
+import { dialTitle, dialsOf, settleDials } from "@lararium/tw5/flowstate-dials";
 import { streamRootOf } from "@lararium/tw5/stream-entries";
 import { emit } from "../render.js";
 import { IN_CONTAINER_ENV } from "../surface-env.js";
 import { DoorUsage, wordOf } from "./door-call.js";
 import { forkStream, mandateAt, writeMandate, type SummonCtx } from "./spirit-summon.js";
-import { SEAT_BODIES, cardPathOf, cardText, findSeat, revokeCard, seatMirrorOf, seatStamp, wakeBundle, workOf, writeCard, type SeatBody, type SeatCard } from "../seat-card.js";
+import { CURRENT_FAMILIES, DEPTH_CEILING, SEAT_BODIES, cardPathOf, cardText, findSeat, revokeCard, seatMirrorOf, seatStamp, wakeBundle, workOf, writeCard, type SeatBody, type SeatCard } from "../seat-card.js";
 import type { ParsedArgs } from "../parse-args.js";
 
 const exec = promisify(execFile);
@@ -251,12 +252,18 @@ async function pickBench(args: ParsedArgs, seams: SeatSeams): Promise<{ bench: s
 interface HostReads { readonly branch: string; readonly seed: string; readonly skipped: Array<{ bench: string; why: string }> }
 
 /** The cast's two checked words: the work slug and the body. */
-function castWords(args: ParsedArgs): { pet: string; body: SeatBody } {
+function castWords(args: ParsedArgs): { pet: string; body: SeatBody; depth: string | null; current: string } {
   const pet = wordOf(args.options["work"]);
   if (pet === null || !PET_NAME.test(pet)) throw new DoorUsage(`work= names the work doc's slug (lower-case letters, digits, hyphens; got "${pet ?? ""}"): \`lares spirit seat work=<slug> body=${SEAT_BODIES.join("|")}\``);
-  const body = wordOf(args.options["body"]);
-  if (body === null || !(SEAT_BODIES as readonly string[]).includes(body)) throw new DoorUsage(`body= names the body the seat wakes in: ${SEAT_BODIES.join(", ")} (got "${body ?? ""}")`);
-  return { pet, body: body as SeatBody };
+  // `body=` keeps working alone; `current=<family>/<model>` names the default current (its family names the body where `body=` stands out).
+  const current = wordOf(args.options["current"]) ?? "auto";
+  const family = current === "auto" ? null : current.split("/")[0]!;
+  if (family !== null && (CURRENT_FAMILIES[family] === undefined || !/^[a-z0-9]+\/[A-Za-z0-9._-]+$/.test(current))) throw new DoorUsage(`current= names a family and model as <family>/<model> (families: ${Object.keys(CURRENT_FAMILIES).join(", ")}), or auto (got "${current}")`);
+  const body = wordOf(args.options["body"]) ?? (family === null ? null : CURRENT_FAMILIES[family]!);
+  if (body === null || !(SEAT_BODIES as readonly string[]).includes(body)) throw new DoorUsage(`body= names the body the seat wakes in: ${SEAT_BODIES.join(", ")}, or current=<family>/<model> names it by its family (got "${body ?? ""}")`);
+  const depth = wordOf(args.options["depth"]);
+  if (depth !== null && !/^[1-9]\d?$/.test(depth) || Number(depth) > DEPTH_CEILING) throw new DoorUsage(`depth= names how many agents the arm admits at once, a whole number from 1 to ${DEPTH_CEILING} (got "${depth}")`);
+  return { pet, body: body as SeatBody, depth, current };
 }
 
 /** What a cast answers, whole: the card, the skipped benches, the shrine's landing, the stream's fork and the wake. */
@@ -266,7 +273,12 @@ interface SeatAnswer { readonly card: SeatCard; readonly skipped: Array<{ bench:
  * MINT ONE SEAT on the house's side of the wall: the instance, the mandate, the starter shrine, the stream's fork, the card (its
  * placing handed to `place`, which a host cast writes into the bench and a bridged cast leaves to the host half) and the mirror.
  */
-async function mintSeat(ctx: SeatCtx, pet: string, body: SeatBody, bench: string, reads: HostReads, place: (card: SeatCard) => void): Promise<SeatAnswer> {
+async function mintSeat(ctx: SeatCtx, pet: string, words: { body: SeatBody; depth: string | null; current: string }, bench: string, reads: HostReads, place: (card: SeatCard) => void): Promise<SeatAnswer> {
+  const { body, current } = words;
+  // DEPTH: the cast's own word, else the depth dial's row in the daemon-face wiki (`auto`, or no row, reads 1).
+  const depthRow = fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title: dialTitle("depth") })).fields;
+  const dialed = dialsOf({ get: (t) => (t === dialTitle("depth") ? { value: String(depthRow["value"] ?? "") } : undefined) }).depth;
+  const depth = words.depth ?? String(settleDials({ reach: "auto", depth: dialed, pace: "auto" }, {}).depth);
   const n = await nextInstance(ctx, pet);
   const tag = `${pet}#${n}`;
   const work = workOf(pet);
@@ -283,7 +295,7 @@ async function mintSeat(ctx: SeatCtx, pet: string, body: SeatBody, bench: string
   const fork = await forkStream(ctx, mandate, ctx.summoned(), null);
   const card: SeatCard = {
     instance: tag, pet, n, work, body, bench, branch, stream: tag, holder: tag,
-    mandate: refLine(minted.uri, minted.hash), shrine: spiritOf(pet), mirror: seatMirrorOf(pet, n), seated: at,
+    mandate: refLine(minted.uri, minted.hash), shrine: spiritOf(pet), mirror: seatMirrorOf(pet, n), seated: at, depth, current,
   };
   place(card);
   await ctx.door("seat", "tiddler-put", { recipe: RECIPE, title: card.mirror, text: cardText(card), fields: { ...card, tags: "seat", status: "seated", description: `seat ${tag}: ${work} on ${bench}` } });
@@ -321,20 +333,20 @@ function placeCard(card: SeatCard): void {
 
 /** `lares spirit seat work=<slug> body=<body> [bench=<dir>]` where the house root stands: mint, seat and mirror one lane. */
 export async function seatLane(args: ParsedArgs, ctx: SeatCtx, seams: SeatSeams = {}): Promise<number> {
-  const { pet, body } = castWords(args);
+  const { pet, ...words } = castWords(args);
   // THE BRIDGED HALF (the vessel's): the host half read the bench, its branch and the seed, and writes the card after this answers.
   const carried = wordOf(args.options["bridged"]);
   if (carried !== null) {
     const reads = unpack<HostReads>(carried);
     const bench = wordOf(args.options["bench"]);
     if (bench === null) throw new DoorUsage("a bridged cast names the bench the host half chose: bench=<dir>");
-    const answer = await mintSeat(ctx, pet, body, bench, reads, () => {});
+    const answer = await mintSeat(ctx, pet, words, bench, reads, () => {});
     emit(args, { ok: true, data: answer as unknown as Record<string, unknown>, human: () => {} });
     return 0;
   }
   const picked = await pickBench(args, seams);
   const reads: HostReads = { branch: await (seams.benchBranch ?? liveBranch)(picked.bench), seed: (seams.seed ?? liveSeed)(), skipped: picked.skipped };
-  printSeat(args, await mintSeat(ctx, pet, body, picked.bench, reads, placeCard));
+  printSeat(args, await mintSeat(ctx, pet, words, picked.bench, reads, placeCard));
   return 0;
 }
 
