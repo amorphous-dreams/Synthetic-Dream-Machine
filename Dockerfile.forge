@@ -17,12 +17,16 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json /tmp/forge-deps/
 COPY third-party/automerge/automerge-3.5.0-split-capacity.tgz /tmp/forge-deps/third-party/automerge/
 RUN cd /tmp/forge-deps && /opt/forge-global/bin/pnpm fetch --frozen-lockfile --store-dir=/opt/forge-pnpm-store \
     && rm -rf /tmp/forge-deps
+# GitHub's published ssh host keys (SHA256 +DiY3wvv..., p2QAMXNI..., uNiVztks..., checked against the documented fingerprints).
+# The compose file binds the operator's ~/.ssh read-only over /home/forge/.ssh, so the pin rides the system-wide file.
+COPY tools/forge-github-known-hosts /opt/forge-ssh/ssh_known_hosts
 
 FROM vessel
 USER root
 COPY --from=forge-tools /opt/forge-debs /tmp/forge-debs
 RUN dpkg -i --skip-same-version /tmp/forge-debs/*.deb && rm -rf /tmp/forge-debs
 COPY --from=forge-tools /opt/forge-global/ /usr/local/
+COPY --from=forge-tools /opt/forge-ssh/ssh_known_hosts /etc/ssh/ssh_known_hosts
 COPY --from=forge-tools --chown=node:node /opt/forge-pnpm-store /opt/forge-pnpm-store
 ENV npm_config_store_dir=/opt/forge-pnpm-store
 COPY --chown=node:node tools/summon-launch.mjs tools/forge-launch.mjs tools/forge-reap.mjs tools/launch-codex.mjs tools/lane-state.mjs tools/held-dir.mjs tools/broker-root.mjs tools/module-inodes.mjs tools/stamp-build.mjs /app/tools/
