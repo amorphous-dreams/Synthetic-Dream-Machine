@@ -318,6 +318,12 @@ services:
         target: /tmp
     entrypoint: ["node", "/app/tools/forge-launch.mjs"]
     command: []
+    healthcheck:
+      test: ["CMD", "node", "/app/tools/forge-launch.mjs", "--healthcheck"]
+      interval: 30s
+      timeout: 45s
+      retries: 3
+      start_period: 30s
 
   # THE PŪLAMA (road L47e; lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama): the house's custody holder in
   # its own container. It opens custody from the hearth, answers vessels over a socket mounted in it and the vessel alone,

@@ -3,7 +3,7 @@
  * `lares spirit <mandate | summon> <pet>#<n>` — the house starts its own arms (`./spirit-summon.ts`). The carry's
  * verb and name stand in one table (`spirit-words.ts`: `hooili` to type, hoʻoili to read).
  *
- * The pet name does the work. ONE RECORD answers it: `lar:///ha.ka.ba/lares/spirit/<pet>` (recipe default), a nameless entity the
+ * The pet name does the work. ONE RECORD answers it: `lar:///ha.ka.ba/shrine/spirit/<pet>` (recipe default), a nameless entity the
  * house names by its pet name, holding a stack of what it holds (`@lararium/mesh/spirit-stack`; ruling 2026-11-25-one-spirit-record).
  * The stack reads and writes as the slot `#/has`, one cap per line: `ah slot='#/has' add='<a.b.c> <value>'` strings a cap (its
  * tag and its field in one write), `hum fold='#/has'` unstrings one, and om hands the whole stack as one `has` line. A cap names
@@ -182,7 +182,7 @@ async function recordOf(args: ParsedArgs, label: string, title: string): Promise
 const fieldsOf = async (args: ParsedArgs, label: string, title: string): Promise<Record<string, string>> => (await recordOf(args, label, title)).fields;
 
 /**
- * Resolve a pet name to its record. THE ONE RECORD answers first (`lares/spirit/<pet>`: a carrier with slots, or a field-shaped
+ * Resolve a pet name to its record. THE ONE RECORD answers first (`shrine/spirit/<pet>`: a carrier with slots, or a field-shaped
  * record naming its own pet), and no seat address gets read past it. Else the addresses that stood before it read through:
  * `familiar/<pet>` or `spirit/<pet>` (both standing refuses, naming both), then a card naming the pet at `spirit-card/<pet>`
  * or `mask-card/<pet>`. Null where none answers and `soft`.
@@ -312,8 +312,16 @@ async function casFields(args: ParsedArgs, label: string, uri: string, change: (
   throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: ${uri} kept moving under ${CAS_ROUNDS} reads, so its fields took nothing; run the act again once the record settles`, 4);
 }
 
+/** A shrine at the prior root stays readable; a hand moves it before changing it. */
+function requireCurrentShrine(rec: Record_): void {
+  if (rec.uri === `${MEMORY_PREFIX}familiar/${rec.pet}` || rec.uri === `${MEMORY_PREFIX}spirit/${rec.pet}`) {
+    throw new SpiritRefusal("spirit-shrine-move-required", `spirit-shrine-move-required: ${rec.uri} still stands at its old title; move it before writing: \`lares rename=${rec.uri} to=${spiritOf(rec.pet)} recipe=default\``, 4);
+  }
+}
+
 /** Patch the record's own fields (and unset some), under its live hash. */
 async function writeFields(args: ParsedArgs, label: string, rec: Record_, patch: Record<string, string>, unset: readonly string[] = []): Promise<void> {
+  requireCurrentShrine(rec);
   await casFields(args, label, rec.uri, () => ({ patch, unset }));
 }
 
@@ -326,7 +334,7 @@ async function writeSide(args: ParsedArgs, label: string, rec: Record_, patch: R
 async function keyOf(args: ParsedArgs, label: string, rec: Record_): Promise<string> {
   if (rec.id !== null) return rec.id;
   const id = spiritIdOf(rec.uri, rec.base);
-  await writeFields(args, label, rec, { "spirit-id": id });
+  if (rec.uri === spiritOf(rec.pet) || rec.kind === "card") await writeFields(args, label, rec, { "spirit-id": id });
   return id;
 }
 
@@ -360,6 +368,7 @@ async function readSlot(args: ParsedArgs, label: string, rec: Record_, slot: str
  * base the next write hands back (the carrier's, where the put recomposed a family; else the record's).
  */
 async function patchSlot(args: ParsedArgs, label: string, rec: Record_, slot: string, body: string, base: string): Promise<Record<string, unknown>> {
+  requireCurrentShrine(rec);
   if (slot === STACK_SLOT) {
     // THE STACK WRITES AS ITS TAGS AND FIELDS, one put under the hash the read named: a cap gained takes its tag and its field,
     // a cap dropped loses both, so a filter over the tag and a read of the field never disagree.
@@ -535,7 +544,7 @@ async function markCrossing(args: ParsedArgs, rec: Record_, instance: string, ct
 
 // ── the starter shrine ─────────────────────────────────────────────────────────────────────────────────────────────
 
-/** A shrine's carrier at the one address (`lares/spirit/<pet>`): a whole carrier given, or the slot blocks wrapped in the house frame; resealed. */
+/** A shrine's carrier at the one address (`shrine/spirit/<pet>`): a whole carrier given, or the slot blocks wrapped in the house frame; resealed. */
 export function shrineCarrier(pet: string, words: string): string {
   // The house normalize, then the block check minted over the body it follows (as `lares meme normalize` writes it).
   return stampCarrier(normalizeMemeSource(shrineSource(pet, words, CARRIER_TYPE)).text);

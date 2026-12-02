@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ancestry, flocksOf, floorHeld, floorRefusal, heldRun, runLocks, runStatus, statusText, requireFloor, FLOOR_EXIT } from './bench-lock.mjs';
+import { ancestry, flocksOf, floorHeld, heldRun, runLocks, runStatus, statusText, enterFloor } from './bench-lock.mjs';
 import { spawn } from 'node:child_process';
 import { existsSync, symlinkSync } from 'node:fs';
 import { exited, floorEnv, gone, FLOOR_MARKS } from './floor-test-kit.mjs';
@@ -46,14 +46,14 @@ test('RED: held where an ancestor holds a FLOCK on the lock inode; unheld for a 
   assert.equal(floorHeld({ lock: join(d, 'absent'), pid: 30, proc: fakeProc(join(d, 'e'), parents, '') }), false);
 });
 
-test('RED: requireFloor refuses with exit 64 and the bench-run cure; passes where held', () => {
-  const said = []; let code = null;
+test('enterFloor re-executes the same command and preserves argv, cwd, and exit status; held runs continue', () => {
+  const calls = []; let code;
   const env = floorEnv(join(dir(), 'lock'));
-  requireFloor('bench-gate.mjs', ['--base', 'x'], { env, held: () => false, exit: (c) => { code = c; }, say: (s) => said.push(s) });
-  assert.equal(code, FLOOR_EXIT);
-  assert.match(said.join('\n'), /pono: node tools\/bench-run\.mjs -- node tools\/bench-gate\.mjs --base x/);
-  assert.equal(requireFloor('bench-gate.mjs', [], { env, held: () => true, exit: () => { throw new Error('exited'); } }), true);
-  assert.match(floorRefusal('provision-worktree.mjs'), /^floor: refused/);
+  enterFloor('bench-gate.mjs', ['--base', 'a b'], { env, held: () => false, run: (...args) => { calls.push(args); return { status: 7 }; }, exit: c => { code = c; } });
+  assert.equal(code, 7);
+  assert.deepEqual(calls[0][1].slice(-3), [join(TOOLS, 'bench-gate.mjs'), '--base', 'a b']);
+  assert.equal(calls[0][2].cwd, process.cwd());
+  assert.equal(enterFloor('bench-gate.mjs', [], { env, held: () => true, run: () => { throw Error('nested'); } }), true);
 });
 
 test('RED: a real battery run reads as held inside, and --held reads unheld outside', () => {
@@ -73,20 +73,6 @@ test('RED: battery.sh re-enters: a battery run inside a held battery runs at onc
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /nested-ran/);
   assert.match(r.stderr, /already stands held/);
-});
-
-test('RED: the heavy CLIs refuse outside the floor (64, naming the cure) and their read verbs pass', () => {
-  const env = floorEnv(join(dir(), 'lock'));
-  const node = (args) => spawnSync(process.execPath, args, { encoding: 'utf8', env, cwd: join(TOOLS, '..') });
-  const gate = node([join(TOOLS, 'bench-gate.mjs')]);
-  assert.equal(gate.status, FLOOR_EXIT, gate.stderr);
-  assert.match(gate.stderr, /pono: node tools\/bench-run\.mjs -- node tools\/bench-gate\.mjs/);
-  assert.equal(node([join(TOOLS, 'bench-gate.mjs'), '--list']).status, 0);
-  const prov = node([join(TOOLS, 'provision-worktree.mjs'), join(dir(), 'wt')]);
-  assert.equal(prov.status, FLOOR_EXIT, prov.stderr);
-  const existing = node([join(TOOLS, 'provision-worktree.mjs'), '--existing', dir()]);
-  assert.equal(existing.status, FLOOR_EXIT, existing.stderr);
-  assert.equal(node([join(TOOLS, 'provision-worktree.mjs'), '--help']).status, 0);
 });
 
 test('RED: the shim takes the floor around the compose build, prunes the build cache after it (never an image), and gives it back', async () => {

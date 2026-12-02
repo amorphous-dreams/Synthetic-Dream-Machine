@@ -53,6 +53,8 @@ A watch reads, lists and dies like any record: `lares get filter='[prefix[$:/sta
 <<has entity=`arg` name=`until` params=`takes/filter ~ the watch ends once this filter answers any title`>>
 <<has entity=`arg` name=`id` params=`takes/watch-id ~ the watch a prior answer named; absent, the call starts one`>>
 <<has entity=`arg` name=`as-of` params=`takes/digest ~ the digest a prior answer named; a stale one answers at once`>>
+<<has entity=`arg` name=`fields` params=`takes/text ~ comma-separated fields carried by newly entered rows`>>
+<<has entity=`arg` name=`render` params=`takes/text ~ render each newly entered row through this template as plain text; an empty value selects $:/lares/templates/ear-arrival`>>
 <<has entity=`arg` name=`hold` params=`takes/count ~ milliseconds one call holds before it answers unchanged, 1000 to 110000; 25000 by default`>>
 <<has entity=`arg` name=`recipe` params=`takes/slug needs/required default/default ~ the wiki whose engine runs the watch; default names the worn face's daemon wiki`>>
 ```
@@ -148,6 +150,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NzOJu0XQrTq5SA27Wp3-3HRB-JTlBdb8O9KH_jTESLI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;foZ5qUTqQSNskMRNYrOiClwHt9dknO2u_q2dGQ6v7Dg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

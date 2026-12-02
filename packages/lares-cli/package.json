@@ -8,10 +8,10 @@
     "lares": "./bin/lares.mjs"
   },
   "scripts": {
-    "clean": "node ../../tools/clean-output.mjs dist",
-    "build": "tsc -p tsconfig.build.json",
+    "clean": "node ../../tools/clean-output.mjs v+-",
+    "build": "node ../../tools/floor-script.mjs 'tsc -p tsconfig.build.json'",
     "dev": "tsx src/bin/lares.ts",
-    "test": "vitest run",
+    "test": "node ../../tools/floor-script.mjs 'vitest run'",
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
     "typecheck:tests": "tsc --noEmit -p tsconfig.tests.json"
   },

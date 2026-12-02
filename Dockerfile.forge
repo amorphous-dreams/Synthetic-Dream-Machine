@@ -10,5 +10,5 @@ COPY third-party/automerge/automerge-3.5.0-split-capacity.tgz /tmp/forge-deps/th
 RUN cd /tmp/forge-deps && pnpm fetch --frozen-lockfile --store-dir=/opt/forge-pnpm-store \
     && chown -R node:node /opt/forge-pnpm-store && rm -rf /tmp/forge-deps
 ENV npm_config_store_dir=/opt/forge-pnpm-store
-COPY --chown=node:node tools/summon-launch.mjs tools/forge-launch.mjs tools/launch-codex.mjs tools/lane-state.mjs tools/held-dir.mjs tools/broker-root.mjs tools/module-inodes.mjs tools/stamp-build.mjs /app/tools/
+COPY --chown=node:node tools/summon-launch.mjs tools/forge-launch.mjs tools/forge-reap.mjs tools/launch-codex.mjs tools/lane-state.mjs tools/held-dir.mjs tools/broker-root.mjs tools/module-inodes.mjs tools/stamp-build.mjs /app/tools/
 USER node

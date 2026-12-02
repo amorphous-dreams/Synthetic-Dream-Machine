@@ -395,7 +395,11 @@ function readerView(wiki: EngineWiki, visible: Visible, house?: { text: string; 
   view.getTiddler = (title) => {
     const tiddler = wiki.getTiddler(title);
     if (!tiddler || !visible(title, tiddler)) return undefined;
-    return isHouseAlert(title) ? redactedAlert(tiddler) : tiddler;
+    const clean = isHouseAlert(title) ? redactedAlert(tiddler) : tiddler;
+    const strength = ((view as unknown as Record<string, unknown>)["laresScentStrength"] as Map<string, string> | undefined)?.get(title);
+    if (strength === undefined) return clean;
+    const Make = (clean as unknown as { constructor: new (...fields: unknown[]) => EngineTiddler }).constructor;
+    return new Make(clean.fields, { strength });
   };
   view.tiddlerExists = (title) => wiki.tiddlerExists(title) && shown(title);
   view.each = (callback) => wiki.each((tiddler, title) => { if (visible(title, tiddler)) callback(isHouseAlert(title) ? redactedAlert(tiddler) : tiddler, title); });
@@ -668,12 +672,14 @@ export const makeWikiFilterReactor = everyWiki("wiki-filter", false, (opts: Tidd
     // A record that holds no text (a pointer) carries no lines; a withheld title never reaches a row.
     // THE DEPTH (`mu`, landing 6): `card` hands each row its has line (`*?`, a page of has lines); `whole` adds the record's text,
     // or beside `match` its matching lines (`*!`, a page whose rows carry their lines). Both read the same view the filter ran on.
-    const rowOf = names === null && !collapse && lens === null && depth === null ? undefined : (title: string): FilterRow => {
+    const scentStrength = (view as unknown as Record<string, unknown>)["laresScentStrength"] as Map<string, string> | undefined;
+    const rowOf = names === null && !collapse && lens === null && depth === null && !scentStrength ? undefined : (title: string): FilterRow => {
       const tiddler = view.getTiddler(title);
       const record = tiddler ? readRecord(tiddler) : null;
       const held = record?.fields ?? {};
       const fields: Record<string, string> = {};
       for (const name of names ?? []) if (typeof held[name] === "string") fields[name] = held[name]!;
+      if (scentStrength?.has(title)) fields["strength"] = scentStrength.get(title)!;
       if (depth === "whole" && lens === null && typeof held["text"] === "string") fields["text"] = held["text"];
       const lines = lens !== null && typeof held["text"] === "string" ? matchingLines(held["text"], lens) : {};
       const has = depth !== null && record !== null
@@ -752,10 +758,25 @@ export const makeFilterWatchReactor = everyWiki("filter-watch", false, (opts: Ti
     const answer = (band: "changed" | "unchanged" | "ended" | "removed"): Record<string, unknown> => {
       const entry = current();
       const page = pageFilterAnswer(entry.titles, { limit: WIKI_FILTER_ROWS });
+      const names = namesArg(args["fields"]);
+      const previous = new Set(entry.answeredTitles);
+      const entered = band === "changed" ? entry.titles.filter((title) => !previous.has(title)) : [];
+      const render = Object.hasOwn(args, "render") ? (typeof args["render"] === "string" && args["render"] !== "" ? args["render"] : "$:/lares/templates/ear-arrival") : null;
+      const rendered = render === null ? undefined : entered.map((title) => lasting.view.renderText("text/plain", "text/vnd.tiddlywiki", '<$tiddler tiddler=<<ear-title>>><$transclude $tiddler=<<ear-template>> $mode="block"/></$tiddler>', { variables: { "ear-title": title, "ear-template": render } }));
+      const rows = band === "changed" && names !== null ? entry.titles.filter((title) => !previous.has(title)).map((title) => {
+        const record = entry.view.getTiddler(title);
+        const held = record ? readRecord(record as EngineTiddler).fields : {};
+        const fields: Record<string, string> = {};
+        for (const name of names) if (typeof held[name] === "string") fields[name] = held[name]!;
+        return { title, fields };
+      }) : undefined;
+      if (band !== "removed") entry.answeredTitles = [...entry.titles];
       return {
         has: hasLine("lar:///engine.filter.watches", [param("band", band), param("id", id), param("asOf", entry.digest), param("total", entry.titles.length)]),
         recipe: anchor.recipe, id, title: entry.title, filter, band, asOf: entry.digest,
         ...(band === "removed" ? {} : { titles: page.titles, total: page.total }),
+        ...(rows !== undefined ? { rows } : {}),
+        ...(rendered !== undefined ? { rendered } : {}),
         ...(until !== undefined ? { until } : {}),
       };
     };

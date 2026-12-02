@@ -17,11 +17,11 @@
   "main": "./dist/src/index.js",
   "types": "./dist/src/index.d.ts",
   "scripts": {
-    "clean": "node ../../tools/clean-output.mjs dist",
-    "build": "tsc -p tsconfig.build.json",
+    "clean": "node ../../tools/clean-output.mjs v+-",
+    "build": "node ../../tools/floor-script.mjs 'tsc -p tsconfig.build.json'",
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
     "typecheck:tests": "tsc --noEmit -p tsconfig.tests.json",
-    "test": "vitest run"
+    "test": "node ../../tools/floor-script.mjs 'vitest run'"
   },
   "dependencies": {
     "@keyhive/keyhive": "0.3.0-alpha.1",

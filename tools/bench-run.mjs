@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * bench-run — the familiar's ONE way to run a heavy command on this box (mandate/floor-gate-1; research/test-floor-proposal
- * §1, §3): admitted by measured headroom, metered by the bytes C: loses, and stopped past its budget. Its verdict line rides
+ * §1, §3): admitted by measured headroom, metered by the bytes C: loses, and stopped below its floor. Its verdict line rides
  * stderr; the landing waves' verdicts ride house entries (tools/wave.mjs), so no ticket ledger stands. No count of runs
  * stands: the disk's write churn (it crashed the host twice) sets the only limit, and the floor reads it each time a run asks.
  *
@@ -24,13 +24,11 @@
  *   THE METER  C: free (`statfs /mnt/c`, the VHD's own growth on the host, which `df /` never shows) at take and at done:
  *              `c-drop`. Beside other runs the drop shares their writes too. `wrote` reports the run's own filesystem output
  *              blocks (`/usr/bin/time -f %O`), a report and never a decision.
- *   THE STOP   a sampler re-reads C: and stops the run's whole process group once the drop passes the budget (4G unless
- *              `--budget-gb` names another, operator Q5; beside other runs, the sum of every live budget) or C: falls under the
- *              disk floor (`LARES_DISK_MIN_C_GB`, 35 by default, the one disk-guard reads). BYTES DECIDE; the sampler's interval
- *              only paces the reads, and the grace before a SIGKILL only paces the stop (memory: no global now, clocks pace and
- *              annotate, never decide).
+ *   THE STOP   a sampler re-reads C: and stops the whole process group if C: falls under the disk floor
+ *              (`LARES_DISK_MIN_C_GB`, 35 by default). Budgets reserve admission headroom, never stop a run.
+ *              The interval paces reads and the grace paces the stop; bytes decide.
  *
- * Exit: the command's own code · 65 STOPPED past the budget or the floor · 64 the door refused · 2 usage.
+ * Exit: the command's own code · 65 STOPPED below the floor · 64 the door refused · 2 usage.
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statfsSync, writeFileSync } from 'node:fs';
@@ -161,11 +159,10 @@ export function removeBench(root, bench) {
   spawnSync('git', ['-C', root, 'worktree', 'prune'], { stdio: 'ignore' });
 }
 
-/** The stop verdict off two C: readings: `budget` past the budget, `floor` under the floor, null to run on. Bytes alone. */
+/** Only C: below the floor stops a run; the budget governs admission. */
 export function stopVerdict({ free0, freeNow, budgetBytes, floorBytes }) {
-  if (free0 === null || freeNow === null) return null;
+  if (freeNow === null) return null;
   if (freeNow < floorBytes) return 'floor';
-  if (free0 - freeNow > budgetBytes) return 'budget';
   return null;
 }
 
@@ -203,7 +200,7 @@ export async function meteredRun(command, { cwd, budgetBytes, floorBytes, extraB
     const verdict = stopVerdict({ free0, freeNow: readFree(), budgetBytes: budgetBytes + extraBudget(), floorBytes });
     if (!verdict) return;
     stopped = verdict;
-    say(`floor: STOPPING the run: ${verdict === 'budget' ? `C: dropped past the ${gb(budgetBytes)}G budget` : `C: fell under the ${gb(floorBytes)}G floor`}`);
+    say(`floor: STOPPING the run: C: fell under the ${gb(floorBytes)}G floor; free space on C: before running again`);
     kill('SIGTERM');
     setTimeout(() => kill('SIGKILL'), grace).unref();
   }, pace);
@@ -246,7 +243,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     r = await meteredRun(command, { budgetBytes, floorBytes, extraBudget: () => othersOf(dir, run.key).reduce((n, o) => n + o.budgetBytes, 0) });
   } finally { if (bench) removeBench(ROOT, bench); }
   const verdict = verdictOf(r);
-  const why = r.stopped ? `${r.stopped}: stopped past ${r.stopped === 'budget' ? `the ${opts.budgetGb}G budget` : 'the C: floor'}` : `exit ${r.code}`;
+  const why = r.stopped ? `${r.stopped}: stopped below the C: floor` : `exit ${r.code}`;
   const at = opts.ref ? ` · bench at ${opts.ref}` : '';
   console.error(`floor: ${verdict} run=${run.key} wrote=${gb(r.wroteBytes)}G c-drop=${gb(r.cDropBytes)}G · ${why} · ${line}${at}${r.free0 === null ? ' (no C: here: unmetered)' : ''}`);
   process.exit(r.stopped ? STOPPED_EXIT : r.code);

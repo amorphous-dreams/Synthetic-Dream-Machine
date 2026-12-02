@@ -9,6 +9,11 @@ describe("forge launch seam", () => {
     expect(await forgeLaunch(send)(ask)).toEqual({ ok: true, pid: 42 });
     expect(send).toHaveBeenCalledWith("http://forge:4789/launch", expect.objectContaining({ method: "POST", body: JSON.stringify(ask) }));
   });
+  test("sends the ask to the selected forge without forwarding its place", async () => {
+    const send = vi.fn(async () => new Response(JSON.stringify({ ok: true, pid: 42 })));
+    await forgeLaunch(send)({ ...ask, place: "http://another-forge:4789" });
+    expect(send).toHaveBeenCalledWith("http://another-forge:4789/launch", expect.objectContaining({ body: JSON.stringify(ask) }));
+  });
   test("keeps an explicit refusal and treats a lost receipt as unknown", async () => {
     expect(await forgeLaunch(async () => new Response(JSON.stringify({ ok: false, code: "launch-workdir-absent", message: "nothing started" })))(ask)).toEqual({ ok: false, code: "launch-workdir-absent", message: "nothing started" });
     expect(await forgeLaunch(async () => { throw new Error("disconnected"); })(ask)).toMatchObject({ ok: false, code: "launch-cap-failed" });

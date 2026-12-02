@@ -69,7 +69,7 @@ export const WAKE_LINE = /^wake as ([a-z0-9][a-z0-9-]{0,62})#([A-Za-z0-9_-]{1,12
  * shapes the reach the launch grants: none named, the instance holds `GUEST_REACH`; a bare list names the reach exactly (a
  * coordinator narrows for a reader); a list led by `+` widens the guest's reach by its rules (a coordinator widens for a builder).
  */
-export const MANDATE_FIELDS = ["pet", "instance", "offerer", "parent", "face", "model", "launch-cap", "allowed-tools", "workdir", "branch", "log", "reads", "links", "paths", "caps", "grants", "lanes", "handback-shape"] as const;
+export const MANDATE_FIELDS = ["pet", "instance", "offerer", "parent", "face", "model", "launch-cap", "allowed-tools", "workdir", "branch", "log", "reads", "links", "paths", "caps", "grants", "lanes", "handback-shape", "craft", "repo", "for"] as const;
 export type MandateField = (typeof MANDATE_FIELDS)[number];
 
 /** `<pet>#<n>`: an instance by its tag. */
@@ -116,7 +116,7 @@ export const MANDATE_SEED = "mandate-seed" as const;
  * The affordances a carrier's own meta may name (a flag naming the same one outranks it). Who the mandate summons, who offers
  * it, under which coordinator and face stay the door's to write: `pet`, `instance`, `offerer`, `parent`, `face`.
  */
-export const MANDATE_AFFORDANCES: readonly MandateField[] = ["model", "launch-cap", "allowed-tools", "workdir", "branch", "log", "reads", "links", "paths", "caps", "grants", "lanes", "handback-shape"];
+export const MANDATE_AFFORDANCES: readonly MandateField[] = ["model", "launch-cap", "allowed-tools", "workdir", "branch", "log", "reads", "links", "paths", "caps", "grants", "lanes", "handback-shape", "craft", "repo", "for"];
 /** Where a mandate rests: keyed by its own hash. */
 export const mandateOf = (hash: string): string => `${MEMORY_PREFIX}${MANDATE_WORD}/${hash.slice(0, 16)}`;
 /** Where the edge of a summons rests: keyed by the mandate's hash. */

@@ -65,6 +65,8 @@ import type { ParsedArgs } from "../parse-args.js";
 import { envValue, IN_CONTAINER_ENV, surfaceEnvPath } from "../surface-env.js";
 import { locateShim, SHIM_ABSENT_EXIT } from "../shim-locate.js";
 import { tableCovers } from "../verb-table.js";
+import { askShore } from "../shore-core.js";
+import { vesselDid } from "../env.js";
 
 // ── the doors ───────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -81,6 +83,8 @@ export interface SurfaceDoors {
   config(): string;
   /** The vessel's Synced tree (the merge bases). */
   tree(): SyncedTree;
+  /** Read pending paths from the shore; an unread shore refuses rather than certifying removals. */
+  pending(face?: number): Promise<readonly string[]>;
   /** Where the command runs (`check` with no `face=` reads the repo standing here). */
   cwd(): string;
   /** Run a command line on this machine (`open launch=true`); answers its exit code, {@link EDITOR_ABSENT_EXIT} where no such binary stands. */
@@ -111,6 +115,11 @@ export const LIVE_SURFACE_DOORS: SurfaceDoors = {
   projections: () => larProjectionsHome(),
   config: () => larConfigHome(),
   tree: () => openSyncedTree(),
+  pending: async (face) => {
+    const answer = await askShore(face === undefined ? { op: "list" } : { op: "list", face }, await vesselDid());
+    if (!answer.ok || !Array.isArray(answer.output["pending"])) throw new SurfaceRefused("surface-shore-unread", answer.why ?? "the shore named no pending list");
+    return pendingPaths(answer.output["pending"]);
+  },
   cwd: () => process.cwd(),
   launch: (argv) => {
     const r = spawnSync(argv[0]!, argv.slice(1), { stdio: "inherit" });
@@ -227,6 +236,13 @@ export function hostSurfaceDoors(house: string, ask: VesselAsk = SHIM_ASK, env: 
     projections: () => projections,
     config: () => join(house, "config"),
     tree: () => new SyncedTree(syncedTreeDir(join(house, "hearth", "checkpoints", "projection"))),
+    pending: async (face) => {
+      const r = ask(["shore", "list", "json=true", ...(face === undefined ? [] : [`face=${face}`])]);
+      let answer: { ok?: boolean; data?: { pending?: unknown }; error?: { message?: string } };
+      try { answer = JSON.parse(r.out.trim().split("\n").pop() ?? ""); } catch { throw new SurfaceRefused("surface-shore-unread", "the shore answered no readable list"); }
+      if (r.code !== 0 || !answer.ok || !Array.isArray(answer.data?.pending)) throw new SurfaceRefused("surface-shore-unread", answer.error?.message ?? "the shore named no pending list");
+      return pendingPaths(answer.data.pending);
+    },
     cwd: () => process.cwd(),
     launch: LIVE_SURFACE_DOORS.launch,
     basePath: (file) => {
@@ -246,7 +262,7 @@ export function liveSurfaceDoors(env: Readonly<Record<string, string | undefined
   let house: SurfaceHouse;
   try { house = surfaceHouse(env); } catch (err) {
     const refuse = (): never => { throw err; };
-    return { face: async () => refuse(), projections: refuse, config: refuse, tree: refuse, cwd: () => process.cwd(), launch: LIVE_SURFACE_DOORS.launch, basePath: refuse, workspace: refuse, onPath: LIVE_SURFACE_DOORS.onPath, shellPath: LIVE_SURFACE_DOORS.shellPath };
+    return { face: async () => refuse(), projections: refuse, config: refuse, tree: refuse, pending: async () => refuse(), cwd: () => process.cwd(), launch: LIVE_SURFACE_DOORS.launch, basePath: refuse, workspace: refuse, onPath: LIVE_SURFACE_DOORS.onPath, shellPath: LIVE_SURFACE_DOORS.shellPath };
   }
   return house.kind === "root" ? LIVE_SURFACE_DOORS : hostSurfaceDoors(house.house, ask, env);
 }
@@ -255,6 +271,14 @@ export function liveSurfaceDoors(env: Readonly<Record<string, string | undefined
 export class SurfaceRefused extends Error {
   override readonly name = "SurfaceRefused";
   constructor(readonly code: string, message: string) { super(`${code}: ${message}`); }
+}
+
+function pendingPaths(rows: readonly unknown[]): string[] {
+  return rows.map((row) => {
+    const path = (row as { path?: unknown } | null)?.path;
+    if (typeof path !== "string" || path === "") throw new SurfaceRefused("surface-shore-unread", "a pending removal named no path");
+    return resolve(path);
+  });
 }
 
 // ── git, walled ────────────────────────────────────────────────────────────────────────────────────────────
@@ -577,20 +601,19 @@ type BasesAt = ReadonlyMap<string, ReadonlyArray<{ readonly uri: string; readonl
 /**
  * THE AGREEMENT TEST, as the ingest gesture's scan reads a file: the carrier's bytes (utf8 text, or base64 for a binary
  * one) with its `.meta` sidecar folded in, hashed whole, against the disk side of each base standing at that very path.
- * A file gone from disk agrees only where no base stands there (the house already removed it); where one stands, the
- * shore holds it pending, unless the base names the sidecar alone (an empty body beside the `.meta`, as the projector
- * writes a pointer whose bytes the tier lacks) and the sidecar still holds those bytes.
+ * A missing file stays apart where the live shore holds its path pending; an empty shore permits its removal even if
+ * a stale base remains. A base can instead name the sidecar alone (a pointer whose body the tier lacks).
  */
-function agreementAt(file: string, bases: BasesAt, spell: (file: string) => string): Agreement {
+function agreementAt(file: string, bases: BasesAt, spell: (file: string) => string, pending: ReadonlySet<string>): Agreement {
   const standing = bases.get(spell(file)) ?? []; // the one spelling a base carries (`syncedPath`: absolute, normalized, symlinks unread)
   let meta: string | undefined;
   try { if (existsSync(`${file}.meta`)) meta = readFileSync(`${file}.meta`, "utf8"); } catch { /* no readable sidecar */ }
   if (!existsSync(file)) {
-    if (standing.length === 0) return { ok: true, uri: null };
     const lone = meta === undefined ? undefined : standing.find((s) => digestsEqual(carrierHash("", meta), s.base.disk));
-    return lone !== undefined
-      ? { ok: true, uri: lone.uri, lone: true }
-      : { ok: false, why: "vanished where a base stands: the shore holds it pending (`lares shore`)" };
+    if (lone !== undefined) return { ok: true, uri: lone.uri, lone: true };
+    return pending.has(spell(file))
+      ? { ok: false, why: "vanished where a base stands: the shore holds it pending (`lares shore`)" }
+      : { ok: true, uri: null };
   }
   if (standing.length === 0) return { ok: false, why: "no base: the house holds no agreement at this path" };
   let text: string;
@@ -647,7 +670,7 @@ export const HAND_SEAM = "by-hand";
  * removal where the house's memory of it left, so the pool's history carries each kāpae as set aside. A path the operator staged by hand that stands off stays staged and
  * out of this commit (the commit names its paths). Never pushes.
  */
-export function surfaceCommit(root: string, tree: SyncedTree, seam: string = HAND_SEAM, spell: (file: string) => string = resolve): SurfaceCommitResult {
+export function surfaceCommit(root: string, tree: SyncedTree, seam: string = HAND_SEAM, spell: (file: string) => string = resolve, pending: ReadonlySet<string> = new Set()): SurfaceCommitResult {
   if (!SEAM.test(seam)) throw new SurfaceRefused("surface-seam-malformed", `a seam names one slug (a-z, 0-9, -), never ${JSON.stringify(seam)}`);
   if (!existsSync(join(root, ".git"))) throw new SurfaceRefused("surface-no-pool", `no pool stands at ${root}: run \`lares surface init\` (\`realm=<realm pet name>\` for a realm's wikis)`);
   const bases = basesByPath(tree.rows()), shadows = basesByPath(tree.shadows().rows());
@@ -663,10 +686,13 @@ export function surfaceCommit(root: string, tree: SyncedTree, seam: string = HAN
       continue;
     }
     const content = rel.endsWith(".meta") ? rel.slice(0, -".meta".length) : rel;
-    const agreement = agreementAt(fileOf(content), bases, spell);
+    const agreement = agreementAt(fileOf(content), bases, spell, pending);
     if (!agreement.ok) { apart.push({ path: rel, why: agreement.why }); continue; }
     // A sidecar the house wrote alone vouches for itself, never for a body a hand removed beside it.
-    if (agreement.ok && agreement.lone === true && content === rel) { apart.push({ path: rel, why: "vanished where a base stands: the shore holds it pending (`lares shore`)" }); continue; }
+    if (agreement.ok && agreement.lone === true && content === rel) {
+      if (pending.has(spell(fileOf(content)))) { apart.push({ path: rel, why: "vanished where a base stands: the shore holds it pending (`lares shore`)" }); continue; }
+      staged.push(rel); removed.push(rel); continue;
+    }
     staged.push(rel);
     if (agreement.uri !== null) carriers.add(agreement.uri);
     else if (content === rel) removed.push(rel);
@@ -767,11 +793,24 @@ async function cmdCommit(args: ParsedArgs, doors: SurfaceDoors): Promise<number>
   if ("stray" in named) return refuseUsage(args, "surface commit", helpLines("surface commit"), named.stray);
   // A realm commits each tree its wikis rest in that stands on disk (its root, and any workspace a share row binds), ONE commit
   // per tree; a standing root with no tree refuses.
+  const face = named.realm === null ? await doors.face(args) : null;
   const roots = named.realm !== null
     ? realmPoolsOf(doors, named.realm).pools.filter((p) => dirOrNull(p.root) !== null).map((p) => p.root)
-    : [faceRoot(doors.projections(), (await doors.face(args)).petname)];
+    : [faceRoot(doors.projections(), face!.petname)];
   for (const root of roots) if (!existsSync(join(root, ".git"))) throw new SurfaceRefused("surface-no-pool", `no pool stands at ${root}: run \`lares surface init\` (\`realm=<realm pet name>\` for a realm's wikis)`);
-  const results = roots.map((root) => ({ root, ...surfaceCommit(root, doors.tree(), seam, (file) => doors.basePath(file)) }));
+  const tree = doors.tree();
+  const bases = basesByPath(tree.rows());
+  const needsShore = roots.some((root) => changedPaths(root).some((rel) => {
+    const content = rel.endsWith(".meta") ? rel.slice(0, -5) : rel;
+    const file = join(root, ...content.split("/"));
+    return !rel.endsWith(KAPAE_EXT) && !existsSync(file) && bases.has(doors.basePath(file));
+  }));
+  const pending = new Set<string>();
+  if (needsShore) {
+    for (const path of await doors.pending()) pending.add(path);
+    if (face !== null) for (const path of await doors.pending(face.index)) pending.add(path);
+  }
+  const results = roots.map((root) => ({ root, ...surfaceCommit(root, tree, seam, (file) => doors.basePath(file), pending) }));
   emit(args, {
     ok: true,
     data: named.realm !== null ? { realm: named.realm, pools: results } : { ...results[0]! },

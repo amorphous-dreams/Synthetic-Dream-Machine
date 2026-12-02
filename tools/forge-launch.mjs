@@ -2,12 +2,12 @@
 // The forge's compose-network hand: accept one bounded launch ask and return the cap's receipt.
 import { createServer } from "node:http";
 import { execFile } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { access, readdir, mkdtemp, mkdir, rm, stat } from "node:fs/promises";
+import { basename, join } from "node:path";
 import { promisify } from "node:util";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { run } from "./summon-launch.mjs";
+import { run, LAUNCH_CAPS } from "./summon-launch.mjs";
 
 const exec = promisify(execFile);
 
@@ -17,31 +17,127 @@ export function benchPrefix(branch, root = "/forge/benches") {
   return join(root, `bench-${createHash("sha256").update(branch).digest("hex").slice(0, 16)}-`);
 }
 
-export async function provisionBench(branch) {
-  const prefix = benchPrefix(branch);
-  const bench = await mkdtemp(prefix);
-  try {
-    // Clone into the empty directory: the shared object store stays read-only in /checkout.
-    await exec("git", ["clone", "--shared", "/checkout", bench]);
-    let exists = true;
-    try { await exec("git", ["-C", bench, "show-ref", "--verify", "--quiet", `refs/remotes/origin/${branch}`]); }
-    catch (error) { if (error.code === 1) exists = false; else throw error; }
-    await exec("git", ["-C", bench, "checkout", ...(exists ? ["-B", branch, `origin/${branch}`] : ["-b", branch])]);
-    const origin = (await exec("git", ["-C", "/checkout", "remote", "get-url", "origin"])).stdout.trim();
-    await exec("git", ["-C", bench, "remote", "set-url", "origin", origin]);
-    await exec(process.execPath, [join(bench, "tools/bench-run.mjs"), "--holder", `forge-${branch.slice(7).replaceAll("/", "-")}`, "--", process.execPath, join(bench, "tools/provision-worktree.mjs"), "--existing", bench], { maxBuffer: 16 * 1024 * 1024 });
-    return bench;
-  } catch (error) {
-    await rm(bench, { recursive: true, force: true });
-    throw error;
-  }
+// The checkout supplies only the remote's address. The address also distinguishes repositories
+// with the same basename; neither objects nor refs ever come from the checkout itself.
+export async function mirrorPath(checkout = "/checkout", repos = "/lar/library/repos") {
+  const origin = (await exec("git", ["-C", checkout, "remote", "get-url", "origin"])).stdout.trim();
+  const name = basename(origin.replace(/\/+$/, "")).replace(/\.git$/, "").replace(/[^a-zA-Z0-9._-]/g, "-") || "repo";
+  const id = createHash("sha256").update(origin).digest("hex").slice(0, 12);
+  return { origin, mirror: join(repos, `${name}-${id}.git`) };
 }
 
-export async function answer(ask, launch = run, provision = provisionBench) {
+async function withMirrorLock(mirror, work) {
+  await mkdir(join(mirror, ".."), { recursive: true });
+  const lock = `${mirror}.lock`;
+  try { await mkdir(lock); } catch (error) {
+    if (error.code === "EEXIST") throw new Error(`bench-mirror-busy: ${mirror}; retry after the other mirror operation finishes`);
+    throw error;
+  }
+  try { return await work(); } finally { await rm(lock, { recursive: true, force: true }); }
+}
+
+async function refreshLocked(origin, mirror) {
+  let exists = true;
+  try { await stat(mirror); } catch (error) { if (error.code === "ENOENT") exists = false; else throw error; }
+  if (!exists) {
+    try {
+      await exec("git", ["init", "--bare", mirror]);
+      await exec("git", ["-C", mirror, "remote", "add", "origin", origin]);
+    }
+    catch (error) { await rm(mirror, { recursive: true, force: true }); throw error; }
+  }
+  // Never fetch into refs/heads: live worktrees hold those refs, including divergent local work.
+  await exec("git", ["-C", mirror, "fetch", "--prune", "origin", "+refs/heads/*:refs/remotes/origin/*"]);
+}
+
+// The kairos trigger can call the same refresh without creating a bench.
+export async function refreshMirror({ checkout = "/checkout", repos = "/lar/library/repos" } = {}) {
+  const { origin, mirror } = await mirrorPath(checkout, repos);
+  return withMirrorLock(mirror, async () => { await refreshLocked(origin, mirror); return mirror; });
+}
+
+export async function provisionBench(branch, { checkout = "/checkout", repos = "/lar/library/repos", benches = "/forge/benches", provision } = {}) {
+  const prefix = benchPrefix(branch, benches);
+  const { origin, mirror } = await mirrorPath(checkout, repos);
+  return withMirrorLock(mirror, async () => {
+    await refreshLocked(origin, mirror);
+    const list = (await exec("git", ["-C", mirror, "worktree", "list", "--porcelain"])).stdout;
+    for (const entry of list.trim().split("\n\n")) {
+      const lines = entry.split("\n");
+      if (lines.includes(`branch refs/heads/${branch}`)) throw new Error(`bench-branch-held: ${branch} held by ${lines[0].slice(9)}`);
+    }
+    const hasRef = async (ref) => {
+      try { await exec("git", ["-C", mirror, "show-ref", "--verify", "--quiet", ref]); return true; }
+      catch (error) { if (error.code === 1) return false; throw error; }
+    };
+    const local = await hasRef(`refs/heads/${branch}`);
+    const remote = await hasRef(`refs/remotes/origin/${branch}`);
+    const bench = await mkdtemp(prefix);
+    let added = false;
+    try {
+      await exec("git", ["-C", mirror, "worktree", "add", ...(local ? [bench, branch] : ["-b", branch, bench, remote ? `refs/remotes/origin/${branch}` : "refs/remotes/origin/develop"])]);
+      added = true;
+      if (provision) await provision(bench);
+      else await exec(process.execPath, [join(bench, "tools/bench-run.mjs"), "--holder", `forge-${branch.slice(7).replaceAll("/", "-")}`, "--", process.execPath, join(bench, "tools/provision-worktree.mjs"), "--existing", bench], { maxBuffer: 16 * 1024 * 1024 });
+      return bench;
+    } catch (error) {
+      if (added) await exec("git", ["-C", mirror, "worktree", "remove", "--force", bench]);
+      else await rm(bench, { recursive: true, force: true });
+      throw error;
+    }
+  });
+}
+
+const cures = {
+  trust: "docker compose -f docker-compose.surface.yml up -d --build forge",
+  ground: "docker compose -f docker-compose.surface.yml up -d --force-recreate forge",
+  door: "docker compose -f docker-compose.surface.yml start lares",
+  "launch caps": "docker compose -f docker-compose.surface.yml up -d --build forge",
+};
+const broken = (relation) => ({ ok: false, code: "forge-relation-broken", relation, cure: cures[relation], message: `forge-relation-broken: ${relation} did not answer; nothing started. After checking the house configuration, repair with: ${cures[relation]}` });
+
+// The read crosses the socket: on failure, test that socket before attributing the failure to the hearth.
+async function socketAnswers() {
+  const { udsAlive } = await import("../packages/lares-cli/dist/src/local-connector.js");
+  return udsAlive();
+}
+const checks = {
+  trust: async () => {
+    await access("/etc/ssl/certs/ca-certificates.crt");
+    await fetch("https://api.openai.com/", { signal: AbortSignal.timeout(4000) });
+    return true;
+  },
+  ground: async () => {
+    if ((await readdir(`${process.env.LAR_ROOT || "/lar"}/hearth`)).length === 0) return false;
+    try {
+      await exec("lares", ["get=lar:///ha.ka.ba/lares/api/noosphere-boot", "aperture=measure"], { timeout: 5000 });
+      return true;
+    } catch { return await socketAnswers() ? false : "door"; }
+  },
+  door: socketAnswers,
+  "launch caps": async () => {
+    for (const { bin } of Object.values(LAUNCH_CAPS)) await exec(bin, ["--version"], { timeout: 4000 });
+    return true;
+  },
+};
+
+export async function readiness(probes = checks) {
+  for (const relation of Object.keys(cures)) {
+    try {
+      const result = await probes[relation]();
+      if (result !== true) return broken(result === "door" ? "door" : relation);
+    } catch { return broken(relation); }
+  }
+  return { ok: true };
+}
+
+export async function answer(ask, launch = run, probe = readiness, provision = provisionBench) {
   const optional = (value) => value === null || typeof value === "string";
   if (!ask || typeof ask !== "object" || typeof ask.cap !== "string" || typeof ask.prompt !== "string" || typeof ask.cwd !== "string" || !optional(ask.model) || !optional(ask.allowedTools) || !optional(ask.log) || !(ask.branch === undefined || optional(ask.branch))) {
     return { ok: false, code: "launch-ask-malformed", message: "launch-ask-malformed: the forge received no complete launch ask; nothing started." };
   }
+  const ready = await probe();
+  if (!ready.ok) return ready;
   let cwd = ask.cwd;
   if (ask.branch != null) {
     try { cwd = await provision(ask.branch); }
@@ -68,4 +164,10 @@ export function handler(req, res) {
   });
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) createServer(handler).listen(4789, "0.0.0.0");
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (process.argv[2] === "--healthcheck") {
+    const result = await readiness();
+    console.log(JSON.stringify(result));
+    process.exitCode = result.ok ? 0 : 1;
+  } else createServer(handler).listen(4789, "0.0.0.0");
+}

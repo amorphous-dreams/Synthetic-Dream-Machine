@@ -49,7 +49,7 @@ Every write rides the put law: the root and the entry land through `engine.recor
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ stream · note · to · re · about · slug · prev · carry · mode · mood · stance · aperture · drift-ward · seat · model · mandate · title · container · face · mu
+!! takes ~ stream · note · to · re · about · slug · prev · carry · mode · scent · topic · supersedes · mood · stance · aperture · drift-ward · seat · model · mandate · title · container · face · mu
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
@@ -70,6 +70,9 @@ Every write rides the put law: the root and the entry land through `engine.recor
 <<has entity=`arg` name=`prev` params=`takes/title ~ the entry this one follows in its stream; absent, the stream's one head`>>
 <<has entity=`arg` name=`carry` params=`takes/tool-carry ~ the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field`>>
 <<has entity=`arg` name=`mode` params=`takes/words ~ the writer's set panel: the form the exchange takes`>>
+<<has entity=`arg` name=`scent` params=`takes/words ~ recruit, alarm, trail, gather, prime or gift`>>
+<<has entity=`arg` name=`topic` params=`takes/words ~ a lowercase hyphen-joined topic slug`>>
+<<has entity=`arg` name=`supersedes` params=`takes/titles ~ entries this signal supersedes`>>
 <<has entity=`arg` name=`mood` params=`takes/words ~ the writer's set panel: the weather`>>
 <<has entity=`arg` name=`stance` params=`takes/words ~ the writer's set panel: the standpoints`>>
 <<has entity=`arg` name=`aperture` params=`takes/band ~ the writer's set panel: N/rank`>>
@@ -180,6 +183,6 @@ The intent door's `prev` keeps its own meaning, a chain head for a co-sign; this
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Epm0HJ6u4AO7IAA09ucljKUi93ExO1pDrstpXTy7V4M`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YW-f0e13mfD1ueWsulz-yIihCCMqfxXy9Mv_K5Iuw7I`>>
 
 <<^ code=`&#x0004;` to=`?`>>

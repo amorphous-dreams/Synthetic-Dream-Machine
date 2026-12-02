@@ -112,12 +112,31 @@ describe("lares surface commit", () => {
     const left = carrier("wiki/Left.tid", "Left", "title: Left\n\nl\n");
     expect(await commit()).toBe(0);
     rmSync(kept);                                            // vanished by hand: its base stands, so the shore holds it
+    rig.pending.push(resolve(kept));
     rmSync(left);
     rig.tree.deleteAt(syncedTreeKey(BAG, "Left"), resolve(left)); // removed by the projector: no base stands
     expect(await commit()).toBe(0);
     expect(git(heron, "show", "--name-status", "--format=", "HEAD").out.trim()).toBe("D\twiki/Left.tid");
     expect(git(heron, "status", "--porcelain").out).toContain(" D wiki/Kept.tid");
     expect(rig.said()).toContain("wiki/Kept.tid");
+  });
+
+  test("a vanished carrier with a stale base stages when the shore holds no pending removal", async () => {
+    const file = carrier("wiki/Old.tid", "Old", "title: Old\n\nbody\n");
+    expect(await commit()).toBe(0);
+    rmSync(file);
+    expect(await commit()).toBe(0);
+    expect(git(heron, "show", "--name-status", "--format=", "HEAD").out.trim()).toBe("D\twiki/Old.tid");
+    expect(lastMessage()).toContain("Removed: wiki/Old.tid");
+  });
+
+  test("an unread shore leaves a missing carrier unstaged", async () => {
+    const file = carrier("wiki/Old.tid", "Old", "title: Old\n\nbody\n");
+    expect(await commit()).toBe(0);
+    rmSync(file);
+    const doors = { ...rig.doors, pending: async () => { throw new Error("shore unavailable"); } };
+    await expect(cmdSurface(surfaceArgs(["commit"]), doors)).rejects.toThrow("shore unavailable");
+    expect(git(heron, "status", "--porcelain").out).toContain(" D wiki/Old.tid");
   });
 
   test("a path the operator staged by hand that stands off stays out of the commit", async () => {
