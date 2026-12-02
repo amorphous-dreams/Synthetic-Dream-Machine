@@ -38,7 +38,7 @@ Three other modes ride the verb. `new=true` lands a whole shrine from one source
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ face · pet · slot · file · text · add · base · instance · new · offer · lane · grant · echo
+!! takes ~ face · pet · slot · file · text · add · base · instance · new · offer · lane · grant · echo · close
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
@@ -51,6 +51,7 @@ Three other modes ride the verb. `new=true` lands a whole shrine from one source
 <<has entity=`arg` name=`base` params=`takes/digest ~ the slot digest this instance read (16 hex); an AI seat's whole write needs it`>>
 <<has entity=`arg` name=`instance` params=`takes/session-id ~ the writing instance; joins the presence`>>
 <<has entity=`arg` name=`new` params=`kind/switch ~ land a whole shrine from one source`>>
+<<has entity=`arg` name=`close` params=`kind/switch ~ the last ah: writes the closing beat (text), releases the seat and ends the reach; nothing hands back`>>
 <<has entity=`arg` name=`offer` params=`kind/switch ~ land an offering on the spirit's shelf`>>
 <<has entity=`arg` name=`lane` params=`takes/uri ~ beside offer, the lane's memory pointer`>>
 <<has entity=`arg` name=`grant` params=`takes/slice ~ beside offer, the grant's slice`>>
@@ -134,6 +135,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;brF971xZd2TfVAflETOm9vZIWGETbJ7zbVN2CtGVCGc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kbp4UxAT7t0KFw1-GCTQ3jM2Bgyz4JYvB7URlCR4yBA`>>
 
 <<^ code=`&#x0004;` to=`?`>>
