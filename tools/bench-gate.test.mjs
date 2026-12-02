@@ -144,3 +144,8 @@ test("landing builds the host and both heleuma stages before packing and baking"
     assert.ok(sync < steps.findIndex((s) => s.name === "affordance-pack"));
   }
 });
+
+test("small tier retains both production and test typecheck witnesses", () => {
+  const steps = plan({ tier: "small", door: true });
+  assert.ok(steps.some((s) => s.cmd === "bash" && s.args.includes("tools/typecheck-tests-witness.sh")));
+});

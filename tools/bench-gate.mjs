@@ -217,7 +217,7 @@ export function plan({ tier = "whole", door = false, weights = readWeights(), to
     ...(folds ? [{ name: "floor-owes", stop: true, check: "owes" }] : []),
     { name: "build", stop: true, cmd: "pnpm", args: [door ? "build:host" : "build"], cwd: "." },
     ...(door ? REGEN.map((s) => ({ ...s, ...(s.args ? { args: [...s.args] } : {}) })) : []),
-    ...(tier === "small" ? [{ name: "typecheck", cmd: "bash", args: ["tools/typecheck-witness.sh"], cwd: "." }] : [{ name: "witnesses-fast", cmd: "bash", args: ["tools/witness-all.sh", "--fast"], cwd: "." }]),
+    ...(tier === "small" ? [{ name: "typecheck", cmd: "bash", args: ["tools/typecheck-witness.sh"], cwd: "." }, { name: "typecheck-tests", cmd: "bash", args: ["tools/typecheck-tests-witness.sh"], cwd: "." }] : [{ name: "witnesses-fast", cmd: "bash", args: ["tools/witness-all.sh", "--fast"], cwd: "." }]),
   ];
   if (tier === "small") {
     const hit = touchedTests(changed, root);
