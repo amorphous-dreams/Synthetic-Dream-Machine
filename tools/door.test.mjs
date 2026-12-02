@@ -389,3 +389,24 @@ test("generated attributes route real conflicts through the configured driver; s
     assert.equal(git("diff", "--name-only", "--diff-filter=U").toString().trim(), "source.txt");
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("RED the checkout re-seats after build and before build-writes commit; a refusal stops the gate", () => {
+  const steps = [PLAN[0], PLAN[1], { name: "repo-tend", stop: true, check: "repo-tend" }, PLAN[3], PLAN[4]];
+  const repo = fakeRepo({ answer: (words) => words.includes(" repo tend ") ? { status: 3 } : null });
+  const { r } = run(repo, { land: true, planFn: () => steps });
+  assert.equal(r.code, 1);
+  assert.match(r.line, /repo-tend \(exit 3\)/);
+  assert.ok(repo.calls.some((c) => c.includes(" repo tend root=/bench")));
+  assert.ok(!repo.calls.some((c) => c.startsWith("bash ") || c.startsWith("git push")));
+});
+
+test("checkout re-seat uses the built head's CLI and precedes the commit and witness", () => {
+  const steps = [PLAN[0], PLAN[1], { name: "repo-tend", stop: true, check: "repo-tend" }, PLAN[3], PLAN[4]];
+  const repo = fakeRepo({ wrote: "CLAUDE.md\n" });
+  const { r } = run(repo, { planFn: () => steps });
+  assert.equal(r.code, 0);
+  const tend = repo.calls.findIndex((c) => c.includes("/bench/packages/lares-cli/bin/lares.mjs repo tend root=/bench"));
+  const commit = repo.calls.findIndex((c) => c.startsWith("git commit -q -m"));
+  const witness = repo.calls.findIndex((c) => c.startsWith("bash tools/witness-all"));
+  assert.ok(tend > repo.calls.indexOf("pnpm build") && tend < commit && commit < witness);
+});
