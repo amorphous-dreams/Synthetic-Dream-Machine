@@ -13,6 +13,8 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
+import { parseCandidates } from "./memory-aftermath.js";
+
 const ROOT = "lar:///ha.ka.ba/kahua/memory/";
 export const LANE_HEAD = `${ROOT}lane-head/`;
 export const INVITATION = `${ROOT}aftermath-invitation/`;
@@ -29,6 +31,34 @@ export type TriggerAnswer = "invited" | "standing" | "waiting";
 
 const LANE = /^[a-z0-9][a-z0-9.-]{0,79}$/;
 
+/** The candidate array a hand-back's report carries: a fenced block or the bare `[{ … }]` span, the first that parses whole. */
+export function candidateArrayOf(report: string): string | null {
+  const spans = [...report.matchAll(/```[a-z]*\n([\s\S]*?)```/g)].map((m) => m[1]!);
+  const open = report.indexOf("[{"), close = report.lastIndexOf("}]");
+  if (open >= 0 && close > open) spans.push(report.slice(open, close + 2));
+  spans.push(report);
+  for (const span of spans) {
+    try { return JSON.stringify(parseCandidates(span.trim())); } catch { /* the next span reads */ }
+  }
+  return null;
+}
+
+/**
+ * THE HAND-BACK PROPOSES, THE REQUEST FOLLOWS: the invited lane's own hand-back (the record its revoked seat mirror names) that
+ * carries a valid candidate array writes `aftermath/<lane>`; a request already standing stays, so no later stir rewrites a decision.
+ */
+function requestFollows(wiki: TriggerWiki, lane: string): void {
+  const title = `${REQUEST}${lane}`;
+  if (wiki.get(title) !== undefined) return;
+  for (const seat of wiki.titles(`${SEAT}${lane}/`)) {
+    const mirror = wiki.get(seat);
+    if (mirror?.["status"] !== "revoked") continue;
+    const record = (mirror["handback"] ?? "").replace(/@[0-9a-f]{16,64}$/, "");
+    const text = record === "" ? null : candidateArrayOf(wiki.get(record)?.["text"] ?? "");
+    if (text !== null) { wiki.put({ title, lane, "memory-kind": "working", text }); return; }
+  }
+}
+
 /** One lane's stir: invited where it newly invites, standing where its head already holds an invitation, else waiting. */
 export function triggerLane(wiki: TriggerWiki, lane: string): TriggerAnswer {
   const head = wiki.get(`${LANE_HEAD}${lane}`);
@@ -38,12 +68,13 @@ export function triggerLane(wiki: TriggerWiki, lane: string): TriggerAnswer {
   if (!landed || !done) return "waiting";
   const title = `${INVITATION}${lane}`;
   const current = wiki.get(title);
-  if (current?.["about"] === about) return "standing";
+  if (current?.["about"] === about) { requestFollows(wiki, lane); return "standing"; }
   wiki.put({
     ...(current ?? {}), title, "memory-kind": "working", "aftermath-lane": lane, "aftermath-status": "landed", "aftermath-notice": "owed", about,
     request: `${REQUEST}${lane}`,
     text: `!! Aftermath owed\n* Lane ${lane} landed at ${about}.\n* Read its own residue and touched graph; shared touches grant no burn scope.\n* Keep lifts sourced and pending until the decision ladder grants one accountable yes.\n`,
   });
+  requestFollows(wiki, lane);
   return "invited";
 }
 

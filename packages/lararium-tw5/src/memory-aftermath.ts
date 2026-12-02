@@ -63,7 +63,7 @@ function protectedRecord(title: string, f: Fields, profile: MemoryProfile): bool
   return handback || streamEntry || markers.some(m => protectedKinds.has(m) || protectedKinds.has(m.split("/").pop()!)) ||
     [...protectedKinds].some(k => title.includes(`/${k}/`)) || /\/spirit\/[^/]+-handback-[a-f0-9]{12}$/.test(title) || text(f, "memory-protection") === "human";
 }
-function parseCandidates(raw: string): AftermathCandidate[] {
+export function parseCandidates(raw: string): AftermathCandidate[] {
   const value: unknown = JSON.parse(raw);
   if (!Array.isArray(value) || value.length === 0) throw new Error("aftermath: text must carry a nonempty JSON candidate array");
   const seen = new Set<string>();
