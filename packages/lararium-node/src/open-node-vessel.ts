@@ -3101,6 +3101,9 @@ async function prepareNodeBootOn(
   const residencyWiring: VesselResidency = makeVesselResidency(
     () => vmManager,
     { wikiActivationCap: NODE_WIKI_ACTIVATION_CAP, wikiKeepBudget: NODE_WIKI_KEEP_BUDGET, clock: realmPaceCell.read,
+      // THE WORK FLOOR'S ONE JUDGE: this vessel's own herm island judges the floor ledger (`IslandGrants.floorJudge`); a
+      // browser view open on herm holds no grant (floor-in-the-wiki, "Ruling on step 4's fork").
+      floorJudgeSlugs: ["herm"],
       // A catalog pointer never resolves a wiki onto one of this vessel's private documents (lane `ralias`).
       wikiDocRefused: (wikiUrl) => {
         if (!wikiUrl.startsWith("automerge:")) return null;

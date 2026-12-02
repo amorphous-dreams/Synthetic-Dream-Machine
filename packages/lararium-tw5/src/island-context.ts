@@ -125,6 +125,9 @@ export interface IslandContext {
   answers?: CompositeStore;
   /** The floor's rest key as the vessel granted it (`IslandGrants.floorKey`): the floor registry's gate. Absent: none stands. */
   floorKey?: "stands" | "vessel-locked" | "floor-unkeyed";
+  /** The work floor's judge role as the vessel granted it (`IslandGrants.floorJudge`): `hasFloorJudge` lends it to the wiki's
+   *  floor module. Absent: this island judges no floor ask. */
+  floorJudge?: true;
   /**
    * A HOUSE CANON BAG'S FLOOR SNAPSHOT, as the floor this island mounted carries it: the rows of that one slug, by bag uri. Null
    * for a bag the floor carries no snapshot of (a tier under `public`, a bag outside house canon). The floor's blobs rest public

@@ -86,6 +86,10 @@ export interface IslandGrants {
    *  it, else the refusal the floor's registry answers (`vessel-locked`: the key stays shut; `floor-unkeyed`: the place
    *  derives none, a herm). Granted to the daemon island alone; absent reads as `floor-unkeyed` (fail closed). */
   floorKey?: "stands" | "vessel-locked" | "floor-unkeyed";
+  /** THE WORK FLOOR'S JUDGE (`lar:///engine.floor.paces`): the one island that judges the machine's floor ledger
+   *  (`lar:///ha.ka.ba/herm/floor/…`). The vessel grants it to its own herm wiki island alone, by its residency config;
+   *  a browser view or session surface open on herm carries none, so no ask meets two judges. Absent: the island judges nothing. */
+  floorJudge?: true;
   /** The worn face's daemon canon (`daemonFaceCanonBag`), the document its catalog row names: the daemon recipe's
    *  `canonBag` slot mounts from this grant alone. Absent at the floor, where the daemon wiki reads no canon. */
   canonUrl?:    string | null;
