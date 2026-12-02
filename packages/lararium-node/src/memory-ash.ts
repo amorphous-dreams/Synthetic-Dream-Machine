@@ -272,3 +272,81 @@ export function ghostAnswer(title: string, ghost: Fields | undefined): string | 
   const pool = typeof ghost["ash-pool"] === "string" ? ghost["ash-pool"] : undefined;
   return `${title} burned on ${String(ghost["burned"] ?? "?")} into ash ${slug} (${sha.slice(0, 12)}); restore? ${restoreCommand(slug, title, pool)}`;
 }
+
+// ── reachability and the burn ─────────────────────────────────────────────────────────────────────────────────────────────
+
+export type Gate = { readonly ok: true } | AshFault;
+
+/**
+ * THE REACHABILITY GATE over the wiki's own verdict (`[<titles>lares.retain[]]`, the pin inventory and every eligibility term the
+ * profile names): a RETAIN row refuses the burn and its reasons name what still reaches the title (a pin's root, a reader, a
+ * hold, a citation); a title the verdict answered nothing for retains too. Only a REVIEW row per title lets the burn proceed.
+ */
+export function burnGate(titles: readonly string[], rows: readonly string[]): Gate {
+  const verdict = new Map<string, string>();
+  for (const row of rows) {
+    const m = /^(RETAIN|REVIEW) (.+?) · (.*)$/.exec(row);
+    if (m) verdict.set(m[2]!, `${m[1]} ${m[3]}`);
+  }
+  const kept = titles.flatMap((title) => {
+    const v = verdict.get(title);
+    if (v === undefined) return [`${title} · no verdict`];
+    return v.startsWith("RETAIN ") ? [`${title} · ${v.slice(7)}`] : [];
+  });
+  if (kept.length === 0) return { ok: true };
+  return fault("burn-retained", `${kept.length} title(s) stay reached: ${kept.join(" | ")}`,
+    `lares get filter='${titles.slice(0, 1).map((t) => `[[${t}]]`).join(" ")} +[lares.retain[]]' (each reason names its cure; a pin reads through [lares.pins[reasons]])`);
+}
+
+/** The wiki a burn reads and writes: the engine's read, its filter, its put door and its splicing delete door. */
+export interface BurnWiki extends AshWiki {
+  filter(expr: string): readonly string[] | Promise<readonly string[]>;
+  remove(title: string): void | Promise<void>;
+}
+
+export type Burn = { readonly ok: true; readonly sha: string; readonly burned: readonly string[]; readonly ghosts: readonly string[] } | AshFault;
+
+/**
+ * THE BURN, in the design's order (#/decisions, Execute and verify): capture the family; gate every title on the retain verdict;
+ * pin the ash (refused over an uncommitted projection); drill the restore from the rooted revision into an isolated target; only
+ * then remove each record through the delete door, slots before their base, and leave a ghost per title. A refusal at any step
+ * before the removals removes nothing. The decision ladder (wave memory-stage-aftermath) stands above this call: a REVIEW verdict
+ * grants eligibility, never approval.
+ */
+export async function burnWithAsh(opts: {
+  readonly pool: string; readonly slug: string; readonly titles: readonly string[]; readonly tests: readonly string[];
+  readonly day: string; readonly wiki: BurnWiki; readonly git?: GitRun;
+}): Promise<Burn> {
+  const git = opts.git ?? runGit;
+  const odd = opts.titles.find((t) => /[[\]]/.test(t));
+  if (odd !== undefined) return fault("title-unfilterable", `${odd} carries a bracket the filter grammar cannot quote`, "rename the record first (lares rename), then burn it by its new title");
+  const captured = captureFamily(opts.wiki, opts.titles);
+  if (!captured.ok) return captured;
+  const family = captured.records.map((r) => r.title);
+  const odder = family.find((t) => /[[\]]/.test(t));
+  if (odder !== undefined) return fault("title-unfilterable", `${odder} carries a bracket the filter grammar cannot quote`, "rename the slot first (lares rename), then burn the family");
+  const rows = await opts.wiki.filter(`${family.map((t) => `[[${t}]]`).join(" ")} +[lares.retain[]]`);
+  const gate = burnGate(family, rows);
+  if (!gate.ok) return gate;
+  let manifest: AshManifest;
+  try { manifest = ashManifest(opts.slug, captured.records, opts.tests); }
+  catch (err) { const [code, ...rest] = (err instanceof Error ? err.message : String(err)).split(": "); return fault(code!, rest.join(": "), "name a slug and the tests that prove the restore"); }
+  const pinned = pinAsh(opts.pool, manifest, git);
+  if (!pinned.ok) return pinned;
+  const drilled = await restoreDrill(opts.pool, opts.slug, git);
+  if (!drilled.ok) return drilled;
+  if (drilled.verified.length !== family.length) return fault("drill-short", `the drill verified ${drilled.verified.length} of ${family.length} record(s)`, `node tools/memory-ash.mjs drill slug=${opts.slug} pool=${opts.pool}`);
+  const order = [...family].sort((a, b) => Number(b.includes("#")) - Number(a.includes("#")));
+  const burned: string[] = [];
+  for (const title of order) {
+    try { await opts.wiki.remove(title); }
+    catch (err) {
+      return fault("burn-partial", `${burned.length} of ${order.length} removed before ${title} refused: ${err instanceof Error ? err.message : String(err)}`,
+        `node tools/memory-ash.mjs restore slug=${opts.slug} title=${title.split("#", 1)[0]} pool=${opts.pool} (the ash holds the whole family), or burn the rest again`);
+    }
+    burned.push(title);
+  }
+  const ghosts = ghostRecords(manifest, pinned.sha, opts.day, opts.pool);
+  for (const ghost of ghosts) await opts.wiki.put(ghost.title, ghost.fields);
+  return { ok: true, sha: pinned.sha, burned, ghosts: ghosts.map((g) => g.title) };
+}

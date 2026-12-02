@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ASH_SUBJECT_PREFIX, GHOST_PREFIX, ashManifest, captureFamily, ghostAnswer, ghostRecords, ghostTitle, pinAsh, readAsh, restoreAsh, restoreCommand, restoreDrill, runGit } from "../src/index.js";
+import { ASH_SUBJECT_PREFIX, GHOST_PREFIX, ashManifest, burnGate, burnWithAsh, captureFamily, ghostAnswer, ghostRecords, ghostTitle, pinAsh, readAsh, restoreAsh, restoreCommand, restoreDrill, runGit } from "../src/index.js";
 
 /** A pool with its own history and one committed plane, as `lares surface init` and a sitting's close leave it. */
 function pool(): string {
@@ -181,5 +181,66 @@ describe("ghosts", () => {
     expect(line).toBe(`${BASE} burned on 2026-12-02 into ash ghost-2 (${"b".repeat(12)}); restore? ${restoreCommand("ghost-2", BASE)}`);
     expect(ghostAnswer(BASE, undefined)).toBeNull();
     expect(ghostAnswer(BASE, { ...ghost!.fields, "ghost-of": "lar:///other" })).toBeNull();
+  });
+});
+
+describe("reachability gates the burn", () => {
+  const BASE = RECORDS[0]!.title;
+  const SLOT = RECORDS[1]!.title;
+
+  /** The live wiki a burn reads: the retain verdict answers per title off `verdicts`, and the remove door logs each title. */
+  function burnable(verdicts: Record<string, string>) {
+    const w = wiki(RECORDS);
+    const removed: string[] = [];
+    const filters: string[] = [];
+    return {
+      ...w, removed, filters,
+      filter: (expr: string) => { filters.push(expr); return Object.keys(verdicts).filter((t) => expr.includes(`[${t}]`)).map((t) => verdicts[t]!); },
+      remove: (title: string) => { removed.push(title); w.store.delete(title); },
+    };
+  }
+
+  it("reads the gate's RETAIN rows as refusals, naming what still reaches each title", () => {
+    const gate = burnGate([BASE], [`RETAIN ${BASE} · pinned reach:lar:///ha.ka.ba/kahua/memory/state/course (cure: …)`]);
+    expect(gate.ok === false && gate.code).toBe("burn-retained");
+    expect(gate.ok === false && gate.detail).toContain("pinned reach:lar:///ha.ka.ba/kahua/memory/state/course");
+    expect(burnGate([BASE], [`REVIEW ${BASE} · kind=working · owner=drill`]).ok).toBe(true);
+    const silent = burnGate([BASE, SLOT], [`REVIEW ${BASE} · kind=working · owner=drill`]);
+    expect(silent.ok === false && silent.code).toBe("burn-retained");
+    expect(silent.ok === false && silent.detail).toContain(`${SLOT} · no verdict`);
+  });
+
+  it("refuses the burn while lares.retain reads RETAIN for any title of the family, pinning and removing nothing", async () => {
+    const dir = pool();
+    const live = burnable({ [BASE]: `REVIEW ${BASE} · kind=working · owner=drill`, [SLOT]: `RETAIN ${SLOT} · hold dissent (cure: …)` });
+    const burn = await burnWithAsh({ pool: dir, slug: "burn-1", titles: [BASE], tests: ["t"], day: "2026-12-02", wiki: live });
+    expect(burn.ok === false && burn.code).toBe("burn-retained");
+    expect(burn.ok === false && burn.detail).toContain("hold dissent");
+    expect(live.filters[0]).toContain("lares.retain[]");
+    expect(live.removed).toEqual([]);
+    expect(runGit(["tag", "-l", "ash/*"], dir).stdout.trim()).toBe("");
+  });
+
+  it("burns a REVIEW family only after the pin and the drill, slots before the base, leaving a ghost per title", async () => {
+    const dir = pool();
+    const live = burnable({ [BASE]: `REVIEW ${BASE} · kind=working · owner=drill`, [SLOT]: `REVIEW ${SLOT} · kind=working · owner=drill` });
+    const burn = await burnWithAsh({ pool: dir, slug: "burn-2", titles: [BASE], tests: ["t"], day: "2026-12-02", wiki: live });
+    expect(burn.ok).toBe(true);
+    if (!burn.ok) return;
+    expect(live.removed).toEqual([SLOT, BASE]);
+    expect(runGit(["rev-parse", "refs/tags/ash/burn-2^{commit}"], dir).stdout.trim()).toBe(burn.sha);
+    expect(ghostAnswer(BASE, live.store.get(ghostTitle(BASE)))).toContain("burned on 2026-12-02 into ash burn-2");
+    expect(ghostAnswer(SLOT, live.store.get(ghostTitle(SLOT)))).toContain("restore?");
+    // And the ash restores what burned.
+    const read = readAsh(dir, "burn-2");
+    if (!read.ok) throw new Error(read.detail);
+    const back = await restoreAsh(read.manifest, [BASE], live);
+    expect(back.ok && back.restored).toEqual([BASE, SLOT]);
+  });
+
+  it("refuses a title the filter grammar cannot carry, before any read", async () => {
+    const live = burnable({});
+    const burn = await burnWithAsh({ pool: pool(), slug: "burn-3", titles: ["a]]b"], tests: ["t"], day: "2026-12-02", wiki: live });
+    expect(burn.ok === false && burn.code).toBe("title-unfilterable");
   });
 });
