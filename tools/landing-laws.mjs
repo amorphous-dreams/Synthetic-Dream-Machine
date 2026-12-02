@@ -27,3 +27,6 @@ export function takeGenesisWhole(git, conflicted, side) {
   if (git(["add", "-A", "genesis"]).status !== 0) return null;
   return conflicted.filter((p) => !p.startsWith("genesis/"));
 }
+
+/** LAW 2, no renames: content-addressed blobs (genesis/cas, the plugin packs) never rename, so a merge pairs no two of them; every landing merge carries this config. */
+export const MERGE_CONFIG = Object.freeze(["-c", "merge.renames=false"]);

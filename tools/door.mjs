@@ -43,7 +43,7 @@ import { fileURLToPath } from "node:url";
 import { PACKAGES, TIERS, checkOwes, plan, runGate, scratchEnv, touchedPackages, verdictOf } from "./bench-gate.mjs";
 import { enterFloor } from "./floor-held.mjs";
 import { floorRunArgv, laresBin } from "./floor-held.mjs";
-import { GENERATED, isGenerated, takeGenesisWhole } from "./landing-laws.mjs";
+import { GENERATED, MERGE_CONFIG, isGenerated, takeGenesisWhole } from "./landing-laws.mjs";
 import { owes as floorOwes } from "./floor-owes.mjs";
 import { surfaceValue } from "./house-canon.mjs";
 import { readWeights } from "./unit-weights.mjs";
@@ -270,7 +270,7 @@ export function gate({ root, tier = "small", whole = [], land = false, sh = real
   const larBin = join(root, "packages/lares-cli/bin/lares.mjs");
   const run = (s) => {
     if (s.check === "merge") {
-      const merged = git(["merge", "--no-edit", base], { capture: false });
+      const merged = git([...MERGE_CONFIG, "merge", "--no-edit", base], { capture: false });
       if (merged.status === 0) return 0;
       // A conflict only in files the build writes: develop's side stands (in a merge of develop into the head, develop is "theirs"); the build step rewrites them.
       const conflicted = out1(["diff", "--name-only", "--diff-filter=U"]).split("\n").filter(Boolean);

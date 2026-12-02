@@ -26,7 +26,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { isGenerated, takeGenesisWhole } from "./landing-laws.mjs";
+import { MERGE_CONFIG, isGenerated, takeGenesisWhole } from "./landing-laws.mjs";
 
 export const SELF = fileURLToPath(import.meta.url);
 export const DOOR = fileURLToPath(new URL("./door.mjs", import.meta.url));
@@ -96,7 +96,7 @@ export function answer(votum, { run = realRun, cwd = process.cwd(), node = proce
     for (const h of v.heads) {
       if (git(["cat-file", "-e", `${h.sha}^{commit}`], dir).status !== 0) { red.push(h.branch); notes.push(`${h.branch}@${h.sha.slice(0, 9)}: no such commit after the fetch (cure: push the branch)`); continue; }
       const who = ["-c", "user.name=bench-hand", "-c", "user.email=bench-hand@lares.invalid"];
-      const m = git([...who, "merge", "--no-edit", "-q", h.sha], dir);
+      const m = git([...who, ...MERGE_CONFIG, "merge", "--no-edit", "-q", h.sha], dir);
       if (m.status !== 0 && generatedOnly(git(["diff", "--name-only", "--diff-filter=U"], dir).stdout)) {
         // a build-written file re-renders at the door's build: the target's side stands and the merge concludes
         const files = conflicted(git(["diff", "--name-only", "--diff-filter=U"], dir).stdout);

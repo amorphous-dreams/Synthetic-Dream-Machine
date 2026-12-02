@@ -40,6 +40,9 @@ test("small: the heads merge onto one wave ref, the door runs once over it with 
   assert.deepEqual(doors, ["node /t/door.mjs wave/aaaaaaaaaaaa-2 tier=small land=true holder=wave/aaaaaaaaaaaa-2"]);
   assert.ok(f.calls[0].startsWith("git fetch -q origin develop spirit/a spirit/b"));
   assert.ok(f.calls.includes("git worktree add --detach /tmp/wave origin/develop"));
+  const merges = f.calls.filter((c) => / merge /.test(c) && !c.includes("--abort"));
+  assert.equal(merges.length, 2);
+  for (const m of merges) assert.match(m, /^git -c user\.name=bench-hand -c user\.email=bench-hand@lares\.invalid -c merge\.renames=false merge /, "content-addressed blobs never rename");
   assert.ok(f.calls.includes("git update-ref refs/heads/wave/aaaaaaaaaaaa-2 HEAD"));
   assert.ok(f.calls.includes("git worktree remove --force /tmp/wave"));
   assert.equal(f.calls.at(-1), "git update-ref -d refs/heads/wave/aaaaaaaaaaaa-2");

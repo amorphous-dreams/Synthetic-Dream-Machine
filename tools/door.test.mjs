@@ -30,7 +30,8 @@ function fakeRepo({ red = [], developAfter = BASE, pushStatus = 0, remote = HEAD
     if (answered) return { stdout: "", stderr: "", ...answered };
     if (cmd !== "git") return { status: red.includes(args.join(" ")) ? 3 : 0, stdout: "", stderr: "" };
     const ok = (stdout = "") => ({ status: 0, stdout, stderr: "" });
-    const [verb, ...rest] = args;
+    const bare = [...args]; while (bare[0] === "-c") bare.splice(0, 2); // config pairs lead the verb
+    const [verb, ...rest] = bare;
     if (verb === "fetch") { fetches++; return ok(); }
     if (verb === "rev-parse") {
       if (rest[0] === "origin/develop") return ok(`${fetches > 1 ? developAfter : BASE}\n`);
@@ -62,10 +63,10 @@ test("RED the step order: fetch, then every planned step in plan order, verdict 
   const { r, said } = run(repo, { land: true });
   assert.equal(r.code, 0, said.join("\n"));
   assert.ok(r.landed);
-  const order = repo.calls.filter((c) => /^(git (fetch|merge|push|ls-remote)|pnpm|bash|npx)/.test(c));
+  const order = repo.calls.filter((c) => /^(git (-c merge\.renames=false )?(fetch|merge|push|ls-remote)|pnpm|bash|npx)/.test(c));
   assert.deepEqual(order, [
     "git fetch -q origin develop",
-    `git merge --no-edit ${BASE}`,
+    `git -c merge.renames=false merge --no-edit ${BASE}`,
     "pnpm build",
     "pnpm --filter @lararium/node exec tsx scripts/build-genesis-island.ts",
     "bash tools/witness-all.sh --fast",
