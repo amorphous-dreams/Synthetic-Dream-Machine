@@ -31,6 +31,7 @@ module-type: filteroperator
  */
 import type { TW5FilterOperator, TW5FilterSource, TW5Wiki } from "../types/tiddlywiki.js";
 import { CLUE_STATES, chainOf, clueOf, cluesOf, entryOf, headsOf, inboxOf, type ClueState, type StreamClue, type StreamEntry } from "../stream-entries.js";
+import { parseTitleList } from "@lararium/mesh/field-form";
 import { pointerStands, type PinWiki } from "../pointer-stands.js";
 
 type Fields = Readonly<Record<string, unknown>>;
@@ -117,4 +118,45 @@ function chain(source: TW5FilterSource, _operator: TW5FilterOperator, options: {
   return out;
 }
 
-export { heads as "lares.heads", inbox as "lares.inbox", chain as "lares.chain", clues as "lares.clues" };
+/** Topic entries read over the visible causal graph. A supersedes edge itself establishes succession. */
+function scent(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
+  const wiki = options.wiki;
+  const graph = graphOf(wiki);
+  const byTitle = new Map(graph.map(entry => [entry.title, entry]));
+  const parents = (title: string): string[] => {
+    const entry = byTitle.get(title);
+    if (!entry) return [];
+    const raw = wiki.getTiddler(title)?.fields["supersedes"];
+    const supersedes = Array.isArray(raw) ? raw.map(String) : [...(parseTitleList(typeof raw === "string" ? raw : "") ?? [])];
+    return [...(entry.prev ? [entry.prev] : []), ...entry.re, ...supersedes];
+  };
+  const ancestors = new Map<string, Set<string>>();
+  for (const entry of graph) {
+    const seen = new Set<string>([entry.title]);
+    const todo = parents(entry.title);
+    while (todo.length) { const title = todo.pop()!; if (seen.has(title)) continue; seen.add(title); todo.push(...parents(title)); }
+    seen.delete(entry.title); ancestors.set(entry.title, seen);
+  }
+  const topic = (operator.operand || "").trim();
+  const topical = graph.filter(e => topic !== "" && wiki.getTiddler(e.title)?.fields["topic"] === topic);
+  const { titles, entries } = inputOf(source, wiki);
+  const candidates = new Set(entries.map(e => e.title));
+  const sorted = topical.filter(e => candidates.has(e.title)).sort((a, b) => {
+    const d = (ancestors.get(b.title)?.size ?? 0) - (ancestors.get(a.title)?.size ?? 0);
+    return d || (a.title < b.title ? -1 : a.title > b.title ? 1 : 0);
+  });
+  const strengths = new Map<string, string>();
+  for (const entry of sorted) {
+    const later = topical.filter(other => other.stream !== entry.stream && ancestors.get(other.title)?.has(entry.title));
+    const replaced = topical.some(other => {
+      if (!ancestors.get(other.title)?.has(entry.title)) return false;
+      const raw = wiki.getTiddler(other.title)?.fields["supersedes"];
+      return (Array.isArray(raw) ? raw.map(String) : [...(parseTitleList(typeof raw === "string" ? raw : "") ?? [])]).includes(entry.title);
+    });
+    strengths.set(entry.title, String(replaced ? 0 : Math.max(0.05, Math.pow(0.8, later.length))));
+  }
+  (wiki as unknown as Record<string, unknown>)["laresScentStrength"] = strengths;
+  return answered(operator, titles, sorted.map(e => e.title));
+}
+
+export { scent, heads as "lares.heads", inbox as "lares.inbox", chain as "lares.chain", clues as "lares.clues" };
