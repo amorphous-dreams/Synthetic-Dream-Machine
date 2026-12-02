@@ -6,6 +6,7 @@
  *       → { recipe, stream, title, prev, root, founded, decision, … the put's receipt }       one entry lands
  *   msg { recipe, stream, read: "inbox", about? } → { recipe, stream, inbox: [{ title, has, … }], total, clues: [{ title, has, about, ward }] }   (`mu=?0`)
  *   msg { recipe, stream, retract: true, title? } → { recipe, stream, title, decision: "retracted", withheld }   (`mu=00`)
+ *   msg { recipe, stream, mend: true, order } → { recipe, stream, decision: "mended", heads, mended }   (the stated order re-links a forked stream; no order, no mend)
  *
  * ONE AFFORDANCE. A msg with no `to` lands on the caller's own stream (a thought, a note to self); with `to`, it addresses an
  * entity or one instance. A braid needs no verb: `re` takes several entries. A msg carries pointers, never prose briefs:
@@ -43,7 +44,7 @@ import { makeTiddlerDeleteReactor, makeTiddlerPutReactor, readerViewOf, type Rea
 import { CallRefusal, cureCall, type CallSeat } from "./modules/call.js";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { hasLine, param } from "./has-line.js";
-import { NOTE_MAX, clueOf, cluesOf, entryOf, entryTitleOf, headsOf, inboxOf, isAddress, isRepoAddress, noteFault, readStream, reOf, slugOf, streamRootOf, type StreamClue, type StreamEntry } from "./stream-entries.js";
+import { NOTE_MAX, clueOf, chainOf, cluesOf, entryOf, entryTitleOf, headsOf, inboxOf, isAddress, isRepoAddress, noteFault, readStream, reOf, slugOf, streamRootOf, type StreamClue, type StreamEntry } from "./stream-entries.js";
 import { pointerStands, type PinWiki } from "./pointer-stands.js";
 
 /** The msg carrier's address. */
@@ -191,6 +192,39 @@ async function retract(opts: TiddlerVerbOptions, del: VerbReactor, args: Readonl
   };
 }
 
+/**
+ * THE MEND (`mend=true order=<h1,h2,...>`): a forked stream heals by one act. The caller states the heads oldest first; each later
+ * branch's bottom entry takes the previous head as its `prev`, so one head stays. The door proves no order alone (an entry carries
+ * no clock the node trusts), so a call that names no order, or one that omits or invents a head, refuses and names the heads.
+ */
+async function mend(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Record<string, unknown>> {
+  const stream = streamOf(args);
+  const { recipe, view } = await readerViewOf(opts, args, ctx, "msg");
+  const entries = entriesIn(view);
+  const mine = entries.filter((entry) => entry.stream === stream);
+  const heads = headsOf(mine, entries, stream);
+  if (heads.length < 2) return { recipe, stream, decision: "whole", heads, mended: [] };
+  const order = listArg(args["order"]);
+  const proven = order.length === heads.length && new Set(order).size === heads.length && order.every((title) => heads.includes(title));
+  if (!proven) {
+    throw new CallRefusal("mend-order-unproven", `stream ${stream} shows ${heads.length} heads (${heads.join(", ")}); the door proves no order alone, so name every head once, oldest first`, cureCall("msg", { stream, mend: true, order: heads.join(" ") }));
+  }
+  const byTitle = new Map(mine.map((entry) => [entry.title, entry] as const));
+  const mended: Array<{ title: string; prev: string }> = [];
+  const claimed = new Set<string>(chainOf(order[0]!, (title) => byTitle.get(title)?.prev ?? null));
+  for (let i = 1; i < order.length; i++) {
+    let bottom = byTitle.get(order[i]!)!;
+    const seen = new Set<string>([bottom.title]);
+    while (bottom.prev !== null && byTitle.has(bottom.prev) && !seen.has(bottom.prev) && !claimed.has(bottom.prev)) { bottom = byTitle.get(bottom.prev)!; seen.add(bottom.title); }
+    for (const title of chainOf(order[i]!, (t) => byTitle.get(t)?.prev ?? null)) claimed.add(title);
+    mended.push({ title: bottom.title, prev: order[i - 1]! });
+  }
+  if (typeof args["dry"] === "string") return { recipe, stream, decision: "mend-dry", heads: [order[order.length - 1]!], mended };
+  const container = containerOf(args);
+  for (const { title, prev } of mended) await put({ ...container, title, fields: { prev } }, ctx);
+  return { recipe, stream, decision: "mended", heads: [order[order.length - 1]!], mended };
+}
+
 /** THE LANDING: the root where none stands, then the entry, both through the put law; a dry carry lands nothing. */
 async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Record<string, unknown>> {
   const stream = streamOf(args);
@@ -261,6 +295,7 @@ export function makeMsgReactor(opts: TiddlerVerbOptions): VerbReactor {
   return async (args, ctx) => {
     if (args["read"] === "inbox") return readInbox(opts, args, ctx);
     if (args["retract"] === true) return retract(opts, del, args, ctx);
+    if (args["mend"] === true) return mend(opts, put, args, ctx);
     return land(opts, put, args, ctx);
   };
 }
