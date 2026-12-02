@@ -43,7 +43,7 @@ import { fileURLToPath } from "node:url";
 import { PACKAGES, TIERS, checkOwes, plan, runGate, scratchEnv, touchedPackages, verdictOf } from "./bench-gate.mjs";
 import { enterFloor } from "./floor-held.mjs";
 import { floorRunArgv, laresBin } from "./floor-held.mjs";
-import { GENERATED, MERGE_CONFIG, isGenerated, takeGenesisWhole } from "./landing-laws.mjs";
+import { GENERATED, MERGE_CONFIG, isGenerated, resolveByStage, takeGenesisWhole } from "./landing-laws.mjs";
 import { census as floorCensus, owes as floorOwes } from "./floor-owes.mjs";
 import { surfaceValue } from "./house-canon.mjs";
 import { readWeights } from "./unit-weights.mjs";
@@ -282,12 +282,8 @@ export function gate({ root, tier = "small", whole = [], land = false, sh = real
       // genesis/ takes develop's tree whole (the bake regenerates it); each other generated path takes develop's side (theirs here).
       const rest = takeGenesisWhole(git, conflicted, base);
       if (rest === null) { say("merge: taking develop's genesis tree whole failed"); return 1; }
-      if (rest.length) {
-        const taken = git(["checkout", "--theirs", "--", ...rest]);
-        if (taken.status !== 0) { say(`merge: git checkout --theirs failed (exit ${taken.status}) over ${rest.join(", ")}`); return taken.status; }
-        const added = git(["add", "--", ...rest]);
-        if (added.status !== 0) return added.status;
-      }
+      const refused = resolveByStage(git, rest);
+      if (refused) { say(`merge: ${refused}`); return 1; }
       const done = git(["commit", "--no-edit", "-q"], { capture: false, env: { ...env, ...(existsSync(larBin) ? { LARES_BIN: larBin } : {}) } });
       if (done.status !== 0) return done.status;
       say(`merge: generated conflicts resolved (${conflicted.length}): ${conflicted.join(", ")}`);

@@ -113,7 +113,22 @@ test("small: a genesis conflict takes develop's tree whole beside a conflicted p
   assert.ok(f.calls.includes("git checkout HEAD -- genesis"));
   assert.ok(f.calls.includes("git add -A genesis"));
   assert.ok(!f.calls.some((c) => c.includes("genesis/cas/abc123") && c.startsWith("git checkout")), "a genesis file rode the per-file resolution");
+  assert.ok(f.calls.includes("git checkout --theirs -- packages/lararium-tw5/affordance-pack.json"), "a stage-3 blob takes theirs");
   assert.ok(!f.calls.includes("git merge --abort"));
+});
+
+test("small: a generated blob with no theirs stage takes ours, and one both sides deleted leaves", () => {
+  const f = fakeRun([
+    [isMerge("bbbb"), { status: 1 }],
+    [(cmd, args) => cmd === "git" && args[0] === "diff", { stdout: "packages/lararium-tw5/affordance-pack.json\npackages/lararium-tw5/plugins/lares-lararium.json\n" }],
+    [(cmd, args) => cmd === "git" && args.join(" ") === "cat-file -e :3:packages/lararium-tw5/affordance-pack.json", { status: 1 }],
+    [(cmd, args) => cmd === "git" && args[0] === "cat-file" && args[2].includes("lares-lararium.json"), { status: 1 }],
+    [isDoor, { stdout: "FLOOR GATE LANDED d00d on develop (was beef)\n" }],
+  ]);
+  const a = answer({ branch: "develop", tier: "small", heads: [head("spirit/a", "aaaa"), head("spirit/b", "bbbb")] }, opts(f.run));
+  assert.equal(a.green, true);
+  assert.ok(f.calls.includes("git checkout --ours -- packages/lararium-tw5/affordance-pack.json"));
+  assert.ok(f.calls.includes("git rm -q -- packages/lararium-tw5/plugins/lares-lararium.json"));
 });
 
 test("generatedOnly: every conflicted path build-written, and at least one", () => {

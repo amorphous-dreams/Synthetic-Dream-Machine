@@ -11,7 +11,7 @@
  *
  * HOW IT ANSWERS
  *   small   fetch the target and each head's branch; stand a scratch worktree at origin/<target>; merge each head's sha in order.
- *           A conflict only in build-written files (lane-pick's GENERATED) takes the target's side and the merge concludes; a head
+ *           A conflict only in build-written files (landing-laws GENERATED) resolves by law (genesis/ whole from the target, each blob by stage: theirs, else ours, else gone) and the merge concludes, with merge.renames=false; a head
  *           whose sha the fetch never brought, or whose merge conflicts anywhere else with the target plus the heads before it,
  *           reads red by name and rides out of the wave (its merge aborted). The merged heads rest on one wave ref
  *           (refs/heads/wave/<first-sha>-<count>), and the door runs once over it: `door.mjs <wave> tier=small land=true`. A green
@@ -26,7 +26,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { MERGE_CONFIG, isGenerated, takeGenesisWhole } from "./landing-laws.mjs";
+import { MERGE_CONFIG, isGenerated, resolveByStage, takeGenesisWhole } from "./landing-laws.mjs";
 
 export const SELF = fileURLToPath(import.meta.url);
 export const DOOR = fileURLToPath(new URL("./door.mjs", import.meta.url));
@@ -100,10 +100,9 @@ export function answer(votum, { run = realRun, cwd = process.cwd(), node = proce
       if (m.status !== 0 && generatedOnly(git(["diff", "--name-only", "--diff-filter=U"], dir).stdout)) {
         // a build-written file re-renders at the door's build: the target's side stands and the merge concludes
         const files = conflicted(git(["diff", "--name-only", "--diff-filter=U"], dir).stdout);
-        // genesis/ takes the target's tree whole (the bake regenerates it); the other build-written paths take the target's side
+        // genesis/ takes the target's tree whole (the bake regenerates it); each other build-written blob takes its stage: theirs, else ours, else it leaves
         const rest = takeGenesisWhole((args) => git(args, dir), files, "HEAD");
-        const steps = rest === null ? [["false"]] : [...(rest.length ? [["checkout", "--ours", "--", ...rest], ["add", "--", ...rest]] : []), [...who, "commit", "--no-edit", "-q"]];
-        const done = rest !== null && steps.every((args) => git(args, dir).status === 0);
+        const done = rest !== null && resolveByStage((args) => git(args, dir), rest) === null && git([...who, "commit", "--no-edit", "-q"], dir).status === 0;
         if (done) { merged.push(h); continue; }
       }
       if (m.status !== 0) {

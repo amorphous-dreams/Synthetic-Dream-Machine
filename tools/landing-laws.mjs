@@ -30,3 +30,17 @@ export function takeGenesisWhole(git, conflicted, side) {
 
 /** LAW 2, no renames: content-addressed blobs (genesis/cas, the plugin packs) never rename, so a merge pairs no two of them; every landing merge carries this config. */
 export const MERGE_CONFIG = Object.freeze(["-c", "merge.renames=false"]);
+
+/**
+ * LAW 5, resolve by stage: each conflicted build-written blob takes its stage (theirs where stage 3 stands, else ours where stage 2
+ * stands, else the path leaves: both sides deleted it). `git(args)` answers `{ status }`. Answers null where every path resolved,
+ * else the first refusal's words.
+ */
+export function resolveByStage(git, files) {
+  for (const f of files) {
+    const has = (stage) => git(["cat-file", "-e", `:${stage}:${f}`]).status === 0;
+    const step = has(3) ? [["checkout", "--theirs", "--", f], ["add", "--", f]] : has(2) ? [["checkout", "--ours", "--", f], ["add", "--", f]] : [["rm", "-q", "--", f]];
+    for (const args of step) if (git(args).status !== 0) return `git ${args.join(" ")} refused over ${f}`;
+  }
+  return null;
+}
