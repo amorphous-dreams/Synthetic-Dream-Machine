@@ -135,6 +135,7 @@ test("a concurrent edit at the engine's delete CAS survives both the burn and it
   assert.deepEqual(f.read().deletes, []);
 });
 
+
 test("a changed dissent appointment routes the still-open exact stop to its new resolver", () => {
   const f = wikiFixture();
   f.update(s => { s.stops = [{ title: f.request+"/stop/1", version: "sha256-stop-v1", resolver: "resolver#1", source: "source", reason: "hold" }]; });
@@ -143,4 +144,21 @@ test("a changed dissent appointment routes the still-open exact stop to its new 
   assert.equal(f.run("review", ["stream=ferry#1"]).status, 0);
   assert.deepEqual(f.read().messages.map(m => m.to), ["resolver#1", "resolver#2"]);
   assert.deepEqual(f.read().deletes, []);
+});
+
+test("the single confirmed cast previews without writes, burns once and then answers standing", () => {
+  const f = wikiFixture();
+  const before = f.read();
+  const preview = f.run("aftermath", ["json=true"]);
+  assert.equal(preview.status, 0, preview.stderr);
+  assert.equal(JSON.parse(preview.stdout).data.mu, "_?");
+  assert.deepEqual(f.read(), before);
+  const args = ["yes=true", "json=true", `pool=${pool()}`];
+  const first = f.run("aftermath", args);
+  assert.equal(first.status, 0, first.stderr);
+  assert.equal(JSON.parse(first.stdout).data.decision, "burned");
+  const again = f.run("aftermath", args);
+  assert.equal(again.status, 0, again.stderr);
+  assert.equal(JSON.parse(again.stdout).data.decision, "standing");
+  assert.deepEqual(f.read().deletes, [f.candidate]);
 });
