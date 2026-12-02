@@ -9,12 +9,12 @@
  *   get (absent)         → not-found, nothing lands (`recipe=lares`)
  *   put bag=lares        → refuses: a placement never shadows up (CONTROL)
  *   put (framed)         → put; the root and `#/a` landed (a root text put founds the family)
- *   get mu=assert        → the same bytes back, with the canonical hash as `base` (`recipe=lares`)
+ *   get mu=!0        → the same bytes back, with the canonical hash as `base` (`recipe=lares`)
  *   put base= (fresh)    → put; the slot the text omits stays (`kept`) until `cut-slot` names it (`tombstoned`)
  *   put base= (stale)    → conflict; nothing moves  (the CONTROL — a door only shown saying yes is no door)
  *   delete family=true   → the family leaves; a slot's own delete lands as the cut of its parent
  *   project --to md      → the submission pair beside `--out`
- *   project --to mem     → refuses (the carrier reads through `get mu=assert`, the CONTROL)
+ *   project --to mem     → refuses (the carrier reads through `get mu=!0`, the CONTROL)
  *   project --to html    → a document, rendered from the explicit daemon wiki recipe
  *
  * THE SHARED TREE STAYS STILL. A staged boot bakes its genesis INTO ITS ROOT from the plugin that
@@ -107,7 +107,7 @@ describe.skipIf(gaps.length > 0)("★ a meme family through the call door over a
   let base = "";
 
   test("★ a call naming no container reads the daemon wiki (recipe=default) — not-found there, never a no-container refusal ★", async () => {
-    const r = await lar.cli(["get", `title=${URI}`, "mu=assert", "json=true"]);
+    const r = await lar.cli(["get", `title=${URI}`, "mu=!0", "json=true"]);
     const err = r.json?.["error"] as Record<string, unknown> | undefined;
     expect(err?.["code"], said(r)).not.toBe("no-container");
     expect(err?.["code"], said(r)).toBe("not-found");
@@ -122,7 +122,7 @@ describe.skipIf(gaps.length > 0)("★ a meme family through the call door over a
   });
 
   test("get of an absent meme → not-found", async () => {
-    const r = await lar.cli(["get", `title=${URI}`, ...WIKI, "mu=assert", "json=true"]);
+    const r = await lar.cli(["get", `title=${URI}`, ...WIKI, "mu=!0", "json=true"]);
     expect(r.json?.["ok"]).toBe(false);
     expect((r.json?.["error"] as Record<string, unknown>)?.["code"], said(r)).toBe("not-found");
     expect(r.code).toBe(3);
@@ -140,7 +140,7 @@ describe.skipIf(gaps.length > 0)("★ a meme family through the call door over a
   });
 
   test("get → the same bytes back, with the canonical hash", async () => {
-    const r = await lar.cli(["get", `title=${URI}`, ...WIKI, "mu=assert", "json=true"]);
+    const r = await lar.cli(["get", `title=${URI}`, ...WIKI, "mu=!0", "json=true"]);
     expect(r.json?.["ok"], said(r)).toBe(true);
     const d = (r.json?.["data"] as Record<string, unknown>)["meme"] as Record<string, unknown>;
     const text = String(d["text"]);
@@ -152,9 +152,9 @@ describe.skipIf(gaps.length > 0)("★ a meme family through the call door over a
     base = String(d["canonicalHash"]);
     // The base IS the digest of the bytes handed back — collided here, never assumed.
     expect(base).toBe(`sha256:${createHash("sha256").update(text).digest("hex")}`);
-    // The prose seat writes the text alone to stdout, so `lares get title=<uri> mu=assert > file` carries the meme;
+    // The prose seat writes the text alone to stdout, so `lares get title=<uri> mu=!0 > file` carries the meme;
     // the prose seat is asked for by name.
-    const human = await lar.cli(["get", `title=${URI}`, ...WIKI, "mu=assert", "json=false"]);
+    const human = await lar.cli(["get", `title=${URI}`, ...WIKI, "mu=!0", "json=false"]);
     expect(human.stdout).toBe(text);
     expect(human.stderr).toContain(`base: ${base}`);
   });
@@ -171,12 +171,12 @@ describe.skipIf(gaps.length > 0)("★ a meme family through the call door over a
   });
 
   test("CONTROL: put base= (stale) → conflict; nothing moves", async () => {
-    const before = await lar.cli(["get", `title=${URI}`, ...WIKI, "mu=assert", "json=true"]);
+    const before = await lar.cli(["get", `title=${URI}`, ...WIKI, "mu=!0", "json=true"]);
     const r = await lar.cli(["put", `title=${URI}`, ...WIKI, `base=${base}`, `file=${join(scratch, "ab.mem")}`, "json=true"]);
     expect(r.json?.["ok"]).toBe(false);
     expect((r.json?.["error"] as Record<string, unknown>)?.["code"]).toBe("conflict");
     expect(r.code).toBe(4);
-    const after = await lar.cli(["get", `title=${URI}`, ...WIKI, "mu=assert", "json=true"]);
+    const after = await lar.cli(["get", `title=${URI}`, ...WIKI, "mu=!0", "json=true"]);
     const afterText = String(((after.json?.["data"] as Record<string, unknown>)["meme"] as Record<string, unknown>)["text"]);
     expect(afterText).toBe(String(((before.json?.["data"] as Record<string, unknown>)["meme"] as Record<string, unknown>)["text"]));
     expect(afterText).toContain("<<~ ahu slot=`#/c`>>");
@@ -200,7 +200,7 @@ describe.skipIf(gaps.length > 0)("★ a meme family through the call door over a
     const r = await lar.cli(["meme", "project", URI, ...MEME_WIKI, "to=mem", "json=false"]);
     expect(r.code, said(r)).toBe(2);
     expect(r.stderr).toMatch(/md · html · tid · json/);
-    const got = await lar.cli(["get", `title=${URI}`, ...WIKI, "mu=assert", "json=false"]);
+    const got = await lar.cli(["get", `title=${URI}`, ...WIKI, "mu=!0", "json=false"]);
     expect(got.code, said(got)).toBe(0);
     expect(got.stdout).toContain(`uri-path = "${PATH}"`);
   });
@@ -221,7 +221,7 @@ describe.skipIf(gaps.length > 0)("★ a meme family through the call door over a
     expect(cut.json?.["data"]).toMatchObject({ decision: "removed", mode: "cut", tombstoned: [`${URI}#/c`], parent: URI });
     const r = await lar.cli(["delete", `title=${URI}`, ...WIKI, "family=true", "json=true"]);
     expect(r.code, said(r)).toBe(0);
-    const got = await lar.cli(["get", `title=${URI}`, ...WIKI, "mu=assert", "json=true"]);
+    const got = await lar.cli(["get", `title=${URI}`, ...WIKI, "mu=!0", "json=true"]);
     const err = got.json?.["error"] as Record<string, unknown> | undefined;
     expect(err?.["code"] ?? got.json?.["code"], said(got)).toBe("not-found");
     // CONTROL: a delete of what no longer stands answers not-found, never a second removal.
@@ -254,9 +254,9 @@ describe.skipIf(gaps.length > 0)("★ a meme family through the call door over a
     expect(put.json?.["ok"], said(put)).toBe(true);
     const r = await lar.cli(["lar:///carriage.bag.moves", `title=${MOVE_URI}`, `from=${DAEMON_WORKING}`, `to=${CROSSROADS_URI}`, "yes=true", "json=true"]);
     expect(r.json?.["ok"], `the MOVE out of the daemon wiki refused — ${said(r)}`).toBe(true);
-    const gone = await lar.cli(["get", `title=${MOVE_URI}`, `bag=${DAEMON_WORKING}`, "mu=assert", "json=true"]);
+    const gone = await lar.cli(["get", `title=${MOVE_URI}`, `bag=${DAEMON_WORKING}`, "mu=!0", "json=true"]);
     expect((gone.json?.["error"] as Record<string, unknown>)?.["code"], `the carrier still stands in the daemon's working layer — ${said(gone)}`).toBe("not-found");
-    const there = await lar.cli(["get", `title=${MOVE_URI}`, `bag=${CROSSROADS_URI}`, "mu=assert", "json=true"]);
+    const there = await lar.cli(["get", `title=${MOVE_URI}`, `bag=${CROSSROADS_URI}`, "mu=!0", "json=true"]);
     expect(there.json?.["ok"], `the carrier never reached crossroads — ${said(there)}`).toBe(true);
   });
 

@@ -56,12 +56,12 @@ describe.skipIf(!stagedTarget)("residency CREATE — mint + register + plane-awa
     expect((r.json?.["data"] as Record<string, unknown> | undefined)?.["verb"]).toBe("CREATE");
   }, 90_000);
 
-  // ── mu=dry / preview: see the projected effect, commit NOTHING ──────────
+  // ── mu=_0 / preview: see the projected effect, commit NOTHING ──────────
   const DRY_BAG = "lar:///ha.ka.ba/bags/witness-dry";
 
-  test("D1 — CREATE mu=dry reports the projected effect (and needs no yes=true)", async () => {
+  test("D1 — CREATE mu=_0 reports the projected effect (and needs no yes=true)", async () => {
     // No yes=true: a dry-run is read-only, so it bypasses the confirmation gate.
-    const r = await lar.cli(["lar:///carriage.bag.creates", `bag=${DRY_BAG}`, "mu=dry", "json=true"]);
+    const r = await lar.cli(["lar:///carriage.bag.creates", `bag=${DRY_BAG}`, "mu=_0", "json=true"]);
     expect(r.json?.["ok"], `dry-run CREATE failed: ${JSON.stringify(r.json)}`).toBe(true);
     const data = r.json?.["data"] as Record<string, unknown> | undefined;
     expect(data?.["dryRun"], "result not flagged dryRun").toBe(true);

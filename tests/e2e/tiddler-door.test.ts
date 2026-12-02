@@ -311,7 +311,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     const meme = await lar.cli(["get", `title=${uriOf(3)}`, "mu=relate", ...D]);
     const skinny = dataOf(meme)["meme"] as { bytes: number; slots: Array<{ slot: string; bytes: number; first: string | null }> };
     expect(skinny.slots.map((x) => x.slot)).toContain("#/why");
-    const unfolded = await lar.cli(["get", `title=${uriOf(3)}`, "slot=#/why", "mu=assert", ...D]);
+    const unfolded = await lar.cli(["get", `title=${uriOf(3)}`, "slot=#/why", "mu=!0", ...D]);
     expect(String((dataOf(unfolded)["meme"] as { slotText?: string }).slotText)).toContain("Because walk 3 measured it.");
     // THE SEAT'S CARD DEPTH: the seat's `get` sends the same `mu` through the same call, so it answers the same rows.
     const seat = payload((await speak(entry, [{ name: "get", arguments: { filter, recipe: "default", mu: "many-relate" } }])).results[0]);
@@ -352,8 +352,8 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     expect(after.textHash).toBe(before.textHash);
     expect(after.hash).toBe(dataOf(put)["hash"]);
     // The meme lens still reads the family whole after a field patch on its root.
-    const meme = await lar.cli(["get", `title=${uriOf(5)}`, "mu=assert", ...D]);
-    say("CLI get mu=assert after the patch (the family still recomposes)", { code: meme.code, hasWhy: String((dataOf(meme)["meme"] as Record<string, unknown> | undefined)?.["text"]).includes("Because walk 5 measured it.") });
+    const meme = await lar.cli(["get", `title=${uriOf(5)}`, "mu=!0", ...D]);
+    say("CLI get mu=!0 after the patch (the family still recomposes)", { code: meme.code, hasWhy: String((dataOf(meme)["meme"] as Record<string, unknown> | undefined)?.["text"]).includes("Because walk 5 measured it.") });
     expect(meme.code, meme.stderr).toBe(0);
     // CONTROL: the base the patch moved past lands nothing, on both skins.
     const stale = await lar.cli(["put", `title=${uriOf(5)}`, `fields=${JSON.stringify({ status: "stale" })}`, `base=${before.hash}`, ...D]);
@@ -437,7 +437,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     say("CLI get filter= over the family's address after the delete", left);
     expect(left).toEqual([]);
     expect((await lar.cli(["get", `title=${uriOf(extra)}`, ...D])).code).toBe(3);
-    expect((await lar.cli(["get", `title=${uriOf(extra)}`, "recipe=default", "mu=assert", "json=true"])).code).not.toBe(0);
+    expect((await lar.cli(["get", `title=${uriOf(extra)}`, "recipe=default", "mu=!0", "json=true"])).code).not.toBe(0);
   }, 300_000);
 
   test("EVERY WIKI ITS ENGINE: a wiki the face founds answers the tiddler door in its own engine, on both skins; the daemon wiki reads none of it", async () => {

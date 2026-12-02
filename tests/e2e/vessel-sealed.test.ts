@@ -104,7 +104,7 @@ async function custodyReading(): Promise<Record<string, unknown>> {
 }
 
 /** A recipe read of the witness carrier, as the vessel answers it right now. */
-const readCarrier = (): Promise<CliResult> => cli(PLAIN, ["get", `title=${URI}`, ...WIKI, "mu=assert", "json=true"]);
+const readCarrier = (): Promise<CliResult> => cli(PLAIN, ["get", `title=${URI}`, ...WIKI, "mu=!0", "json=true"]);
 
 /**
  * This suite's rite: the Stable founding act, then persona zero's root split, so a device share rests beside the sealed rows

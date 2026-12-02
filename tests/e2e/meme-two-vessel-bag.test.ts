@@ -109,7 +109,7 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
   });
 
   test("⑤ on A: `get` hands the author's `bag` line back byte-whole", async () => {
-    const r = await A!.cli(["get", `title=${URI}`, ...WIKI, "mu=assert", "json=true"]);
+    const r = await A!.cli(["get", `title=${URI}`, ...WIKI, "mu=!0", "json=true"]);
     expect(r.json?.["ok"], said(r)).toBe(true);
     const text = String(((r.json?.["data"] as Record<string, unknown>)["meme"] as Record<string, unknown>)["text"]);
     expect(text).toMatch(BAG_LINE);
@@ -181,8 +181,8 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
   test("⑦ MEASURE: `act MOVE` out of the working layer — the promotion door, laid flat", async () => {
     // Dry-run: the MOVE's verdict is measured, never taken here — ⑦ below promotes through `act LOAD`
     // so the working copy still shadows the recipe read on A.
-    const mv = await A!.cli(["lar:///carriage.bag.moves", `title=${URI}`, `from=${draftA}`, `to=${LARES_BAG}`, "mu=dry", "json=true"]);
-    console.error(`meme-two-vessel-bag MEASURE A: lar:///carriage.bag.moves mu=dry ${draftA} → lares → ${said(mv).trim().slice(0, 400)}`);
+    const mv = await A!.cli(["lar:///carriage.bag.moves", `title=${URI}`, `from=${draftA}`, `to=${LARES_BAG}`, "mu=_0", "json=true"]);
+    console.error(`meme-two-vessel-bag MEASURE A: lar:///carriage.bag.moves mu=_0 ${draftA} → lares → ${said(mv).trim().slice(0, 400)}`);
   });
 
   test("⑦ A promotes through the one door: `act LOAD` the carrier into lar:///ha.ka.ba/bags/lares", async () => {
@@ -192,15 +192,15 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
     const which = await A!.cli(["wiki", "which", URI, "json=false"]);
     expect(which.stdout).toContain(`  ${LARES_BAG}`);
     // A's own working layer still shadows the recipe read; the bag read names the promoted copy.
-    const r = await A!.cli(["get", `title=${URI}`, ...BAG, "mu=assert", "json=true"]);
+    const r = await A!.cli(["get", `title=${URI}`, ...BAG, "mu=!0", "json=true"]);
     expect(r.json?.["ok"], said(r)).toBe(true);
     expect(String(((r.json?.["data"] as Record<string, unknown>)["meme"] as Record<string, unknown>)["text"])).toMatch(BAG_LINE);
   });
 
   test("★ ⑦ MEASURE on B: A's live lares record stays in A's own book ★", async () => {
     // W24/W27 owns the same-face BOOK crossing. B's lares book does not carry A's live system record.
-    const bag = await B!.cli(["get", `title=${URI}`, ...BAG, "mu=assert", "json=true"]);
-    const wiki = await B!.cli(["get", `title=${URI}`, ...WIKI, "mu=assert", "json=true"]);
+    const bag = await B!.cli(["get", `title=${URI}`, ...BAG, "mu=!0", "json=true"]);
+    const wiki = await B!.cli(["get", `title=${URI}`, ...WIKI, "mu=!0", "json=true"]);
     const which = await B!.cli(["wiki", "which", URI, "json=false"]);
     console.error(`meme-two-vessel-bag MEASURE B: bag → ${said(bag).trim().slice(0, 240)}; wiki → ${said(wiki).trim().slice(0, 240)}`);
     expect(String((((bag.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "")).not.toContain("<<~ ahu slot=`#/a`>>");
@@ -218,7 +218,7 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
     const root = titles.find((t) => !titles.some((c) => c !== t && (t.startsWith(`${c}#`) || t.startsWith(`${c}/`)))) ?? titles[0]!;
     const mv = await B!.cli(["lar:///carriage.bag.moves", `title=${root}`, `from=${WORKING_LARES}`, `to=${LARES_BAG}`, "yes=true", "json=true"]);
     expect(JSON.stringify(mv.json), "a missing source refuses closed, by name").toContain("kahu-reach");
-    const a = await A!.cli(["get", `title=${URI}`, ...BAG, "mu=assert", "json=true"]);
+    const a = await A!.cli(["get", `title=${URI}`, ...BAG, "mu=!0", "json=true"]);
     const aText = String((((a.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "");
     expect(aText).toContain("<<~ ahu slot=`#/a`>>");
     expect(aText).not.toContain("<<~ ahu slot=`#/b`>>");
@@ -235,12 +235,12 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
     const ld = await B!.cli(["lar:///carriage.bag.loads", `source-uri=${f}`, `to=${WORKING_LARES}`, "yes=true", "json=true"]);
     expect(ld.json?.["ok"], said(ld)).toBe(true);
     await promoteLoadedTitles(B!, ((ld.json?.["data"] as { titles?: string[] } | undefined)?.titles ?? []), "lares");
-    const local = await B!.cli(["get", `title=${URI}`, ...BAG, "mu=assert", "json=true"]);
+    const local = await B!.cli(["get", `title=${URI}`, ...BAG, "mu=!0", "json=true"]);
     const localText = String((((local.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "");
     expect(localText).toContain("<<~ ahu slot=`#/b`>>");
     expect(localText).toMatch(BAG_LINE);
     expect(localText).not.toContain("$origin-bag");
-    const a = await A!.cli(["get", `title=${URI}`, ...BAG, "mu=assert", "json=true"]);
+    const a = await A!.cli(["get", `title=${URI}`, ...BAG, "mu=!0", "json=true"]);
     const aText = String((((a.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "");
     expect(aText).toContain("<<~ ahu slot=`#/a`>>");
     expect(aText).not.toContain("<<~ ahu slot=`#/b`>>");
