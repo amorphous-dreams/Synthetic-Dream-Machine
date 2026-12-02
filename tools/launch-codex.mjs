@@ -2,7 +2,7 @@
 /**
  * launch-codex — the Codex seat's one launcher (mixed-model-swarm#/the-launch, #/the-seat-law).
  *
- *   node tools/launch-codex.mjs --seat-dir <dir> --model <slug> --effort <level> --mode build|lead|read|research [--worktree <dir>] [--seat <pet>#<n>] [--dry-run] [--canary]
+ *   node tools/launch-codex.mjs --seat-dir <dir> --model <slug> --effort <level> --mode build|lead|read|research [--worktree <dir>] [--seat <pet>:<gesture>|<session address>] [--dry-run] [--canary]
  *   node tools/launch-codex.mjs --check-canary --seat-dir <dir>
  *   node tools/launch-codex.mjs --probe --seat-dir <dir> --model <slug> --effort <level>  # before a batch
  *
@@ -21,7 +21,7 @@
  * (`lares get`, `lares msg`, the lares MCP server its passwd home's `~/.codex/config.toml` names) as every other spirit
  * does. Codex offers network control only inside its own sandbox (`sandbox_workspace_write.network_access`), so no
  * mode carries a network flag: each seat holds the network the host gives it.
- * THE SEAT MARK rides first: `LARES_SEAT=<pet>#<n>` (`--seat`; `<lane>#1` by default) and `LARES_SEAT_MODEL=<slug>` stand
+ * THE SEAT MARK rides first: `LARES_SEAT=<pet>:<gesture>` (`--seat`, the session form lar://<pet>:<gesture>@<bench>/<bearing> or its alias:gesture; `<lane>:writer` by default) and `LARES_SEAT_MODEL=<slug>` stand
  * in the seat's own environment AND in Codex's `shell_environment_policy.set`, so every shell the seat spawns carries
  * them; the house's AI-seat readers (uds-peer, the CLI's harnessSeatMarked, the shim's host chain) read LARES_SEAT as
  * a seat, so a hand verb inside still refuses it. `LARES_SUMMONED` carries the same name, so a bare `lares msg` lands
@@ -254,29 +254,50 @@ export async function watchSeat({ seatDir, pid, ceiling, mode, tokens, advanced 
 
 export function realHome() { return userInfo().homedir; }
 
-/** A seat name the house reads as a stream: `<pet>#<n>`, lowercase letters and digits, the pet hyphen-joined (stream-entries' STREAM_NAME). */
-// A trace reads <pet>#<n>, or <pet>#<n>.<k> for the k-th agent a Spirit runs at depth (flowstate dials).
-const SEAT_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*#[a-z0-9]+(?:\.[0-9]+)?$/;
+const TERM = "[a-z0-9]+(?:-[a-z0-9]+)*";
+const PET = new RegExp(`^${TERM}$`);
+const GESTURE = /^(?:writer|reader|surveyor)$/;
+const BEARING = new RegExp(`^${TERM}\\.${TERM}\\.${TERM}$`);
+/** A seat reads as the seed's session form: `lar://<pet>[:<gesture>]@<bench>/<bearing>`, or its `alias:gesture`. */
+const SESSION = new RegExp(`^lar://(${TERM})(?::([a-z]+))?@([A-Za-z0-9._-]+)/(${TERM}\\.${TERM}\\.${TERM})$`);
+const LEGACY = new RegExp(`^(${TERM})#([a-z0-9]+)$`);
 
-/** The seat's name: the one `--seat` names (refusing one the house cannot read as a stream), else `<lane>#1`, the lane lowercased and hyphen-joined. */
-export function seatName(named, lane) {
+/**
+ * THE SEAT'S NAME reads the session form (lar://<pet>:<gesture>@<bench>/<bearing>, or its alias:gesture; gesture writer by default).
+ * One mapping keeps the old `<pet>#<n>` callers working: it reads as `<pet>:writer` with `<n>` riding as the trace (the stream).
+ * The dotted agent trace `<pet>#<n>.<k>` burns: an agent speaks its gesture, never a counter.
+ * Answers { seat: "<pet>:<gesture>", stream: "<pet>#<n>" (the trace, `<pet>#1` where none rides), address: the full address or null }.
+ */
+export function seatIdentity(named, lane) {
   if (named !== undefined) {
-    if (!SEAT_NAME.test(named)) throw refuse(`--seat must read <pet>#<n> or <pet>#<n>.<k> (lowercase letters and digits, the pet hyphen-joined), got "${named}"`);
-    return named;
+    const full = SESSION.exec(named);
+    if (full) {
+      const gesture = full[2] ?? "writer";
+      if (!GESTURE.test(gesture)) throw refuse(`--seat grants a gesture of writer, reader or surveyor, got "${gesture}"`);
+      return { seat: `${full[1]}:${gesture}`, stream: `${full[1]}#1`, address: named };
+    }
+    const alias = /^(.+):([a-z]+)$/.exec(named);
+    if (alias && PET.test(alias[1]) && GESTURE.test(alias[2])) return { seat: named, stream: `${alias[1]}#1`, address: null };
+    const old = LEGACY.exec(named);
+    if (old) return { seat: `${old[1]}:writer`, stream: named, address: null };
+    throw refuse(`--seat must read lar://<pet>[:<gesture>]@<bench>/<bearing> or <pet>:<gesture> (gesture writer, reader or surveyor; pet lowercase letters and digits, hyphen-joined); the old <pet>#<n> still maps to <pet>:writer, an agent counter <pet>#<n>.<k> no longer reads; got "${named}"`);
   }
   const pet = String(lane ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "codex-seat";
-  return `${pet}#1`;
+  return { seat: `${pet}:writer`, stream: `${pet}#1`, address: null };
 }
 
-/** The marks a seat carries, by name: the seat (`LARES_SEAT`, which the house's seat readers read), its model, and its stream (`LARES_SUMMONED`, a bare `lares msg`'s default). */
-export function seatMarks(seat, model) {
-  return { LARES_SEAT: seat, LARES_SEAT_MODEL: model, LARES_SUMMONED: seat };
+/** The seat's name (`<pet>:<gesture>`) the one `--seat` names, else the lane's. */
+export const seatName = (named, lane) => seatIdentity(named, lane).seat;
+
+/** The marks a seat carries, by name: the seat (`LARES_SEAT`, which the house's seat readers read), its model, and its stream (`LARES_SUMMONED`, a bare `lares msg`'s default, the trace `<pet>#<n>`). */
+export function seatMarks(seat, model, stream = `${seat.split(":")[0]}#1`) {
+  return { LARES_SEAT: seat, LARES_SEAT_MODEL: model, LARES_SUMMONED: stream };
 }
 
 /** The argument array after `codex` and before the brief. `seat` names the seat's mark, set on every shell the seat spawns. */
-export function seatArgs({ mode, model, effort, seatDir, worktree, compactLimit, seat }) {
+export function seatArgs({ mode, model, effort, seatDir, worktree, compactLimit, seat, stream }) {
   if (!MODES.includes(mode)) throw new Error(`mode must be build, lead, read or research (got "${mode}")`);
-  const marks = seat ? Object.entries(seatMarks(seat, model)).flatMap(([k, v]) => ["-c", `shell_environment_policy.set.${k}=${JSON.stringify(v)}`]) : [];
+  const marks = seat ? Object.entries(seatMarks(seat, model, stream)).flatMap(([k, v]) => ["-c", `shell_environment_policy.set.${k}=${JSON.stringify(v)}`]) : [];
   const common = ["exec", "-m", model, "-c", `model_reasoning_effort=${effort}`, "-c", 'approval_policy="never"', "--skip-git-repo-check", "-o", join(seatDir, "final.txt"), "-c", `model_auto_compact_token_limit=${compactLimit ?? COMPACT_LIMIT}`, "-c", `tool_output_token_limit=${TOOL_OUTPUT_LIMIT}`, ...marks, "-s", "danger-full-access"];
   if (mode === "build" || mode === "lead") {
     if (!worktree) throw new Error(`a ${mode === "lead" ? "lead" : "builder"} needs its worktree`);
@@ -727,8 +748,8 @@ export function run(argv, { readers, spawn = nodeSpawn, probe = execFileSync, do
       if (!at.startsWith(`${scratch}/`) || !existsSync(at)) throw new Error("probe seat directory must exist under .lares-scratch");
       checkGrantedRoots(scratch, [at]);
       if (o.model === "gpt-6-sol" || !readers.modelsCache()?.includes(`"${o.model}"`)) throw new Error(`model ${o.model} unavailable for probe`);
-      const seat = seatName(o.seat, basename(dirname(at)));
-      const answer = probe("codex", ["exec", "-m", o.model, "-c", `model_reasoning_effort=${o.effort}`, "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "read-only", "-C", at, "Reply with the one word OK."], { cwd: at, env: { ...process.env, ...seatMarks(seat, o.model), HOME: readers.realHome }, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 120000 });
+      const seat = seatIdentity(o.seat, basename(dirname(at)));
+      const answer = probe("codex", ["exec", "-m", o.model, "-c", `model_reasoning_effort=${o.effort}`, "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "read-only", "-C", at, "Reply with the one word OK."], { cwd: at, env: { ...process.env, ...seatMarks(seat.seat, o.model, seat.stream), HOME: readers.realHome }, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 120000 });
       if (String(answer).trim() !== "OK") throw new Error("probe did not answer OK");
       log("PROBE OK: server answered; proceed with the batch");
       return 0;
@@ -795,17 +816,17 @@ export function run(argv, { readers, spawn = nodeSpawn, probe = execFileSync, do
     const laneRoot = o.mode === "lead" ? (stepPlan?.laneRoot ?? dirname(seatDir)) : undefined;
     guard(() => checkGrantedRoots(scratchReal, [laneRoot]));
     // THE MARK FIRST: the seat's name rides its argv (every shell it spawns) and its environment (codex itself, its hooks, its MCP servers).
-    const seat = seatName(o.seat, basename(laneDir));
+    const seat = seatIdentity(o.seat, basename(laneDir));
     if (o.mandate && !/^lar:\/\/\/[^\s@`]+@[0-9a-f]{64}$/.test(o.mandate)) throw refuse("--mandate must name a lar: URI and its 64-digit hash");
     log(pool);
     for (const line of warnings) err(`!!!!! ${line} !!!!!`);
-    if (o.dryRun) { log(`DRY-RUN ${JSON.stringify(["codex", ...seatArgs({ ...o, seatDir: join(root, "seats", "seat-DRYRUN"), worktree, seat, compactLimit: o.canary ? 50_000 : undefined }), "<brief>"])}`); return 0; }
-    guard(() => prepareBench({ mode: o.mode, worktree, seat }, readers));
+    if (o.dryRun) { log(`DRY-RUN ${JSON.stringify(["codex", ...seatArgs({ ...o, seatDir: join(root, "seats", "seat-DRYRUN"), worktree, seat: seat.seat, stream: seat.stream, compactLimit: o.canary ? 50_000 : undefined }), "<brief>"])}`); return 0; }
+    guard(() => prepareBench({ mode: o.mode, worktree, seat: seat.seat }, readers));
     guard(() => ensureBrokerRoot(root, { realHome: homeReal, guarded }));
     guard(() => checkBrokerRootSize(root, readers.maxGb));
     const seed = guard(() => readFileSync(join(worktree ?? readers.repo, "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem"), "utf8"));
     const bsdPath = guard(() => newSeatDir(root));
-    const args = seatArgs({ ...o, seatDir: bsdPath, worktree, seat, compactLimit: o.canary ? 50_000 : undefined });
+    const args = seatArgs({ ...o, seatDir: bsdPath, worktree, seat: seat.seat, stream: seat.stream, compactLimit: o.canary ? 50_000 : undefined });
     args.splice(1, 0, "-c", `instructions=${JSON.stringify(seed)}`);
     const doneName = `done-${randomUUID()}`;
     let held, bsd, launched = false;
@@ -845,15 +866,15 @@ export function run(argv, { readers, spawn = nodeSpawn, probe = execFileSync, do
       }
       const law = o.mode === "lead" ? leadLaw() : seatLaw(readers.canon());
       guard(() => mkdirHeld(bsd, ".tmp"));
-      const pet = seat.split("#")[0];
+      const pet = seat.seat.split(":")[0];
       const work = o.work ?? `lar:///ha.ka.ba/kahua/memory/work/${pet}`;
       const aim = `<<~ set lares=\`aim\` from=\`${o.mandate ?? "lar:///ha.ka.ba/kahua/memory/state/course"}\` to=\`${work}\` ooda-ha=\`5/declare-glyphs\` drift-ward=\`the work record names the task to read\`>>`;
       const pointers = `${aim}\nlares spirit om ${pet}${o.mandate ? ` mandate=${o.mandate}` : ""}\nlares get=lar:///ha.ka.ba/kahua/memory/state/operator-environment`;
       const brief = appendSeatLaw(workBrief, law, o.mode === "lead" ? "LEAD LAW" : "SEAT LAW");
       const promptBrief = `${pointers}\n\n${brief}`;
-      const tid = `title: ${o.work ?? `lar:///seat.brief.holds/${seat}`}#/brief\ntype: text/vnd.tiddlywiki\n\n${brief}`;
+      const tid = `title: ${o.work ?? `lar:///seat.brief.holds/${seat.seat}`}#/brief\ntype: text/vnd.tiddlywiki\n\n${brief}`;
       guard(() => writeHeld(held, "attempts.log", `attempt model=${o.model} effort=${o.effort} mode=${o.mode}\n`, "a"));
-      const env = { ...process.env, ...seatMarks(seat, o.model), HOME: readers.realHome, TMPDIR: join(bsdPath, ".tmp"), TMPPREFIX: join(bsdPath, ".tmp", "zsh") };
+      const env = { ...process.env, ...seatMarks(seat.seat, o.model, seat.stream), HOME: readers.realHome, TMPDIR: join(bsdPath, ".tmp"), TMPPREFIX: join(bsdPath, ".tmp", "zsh") };
       const snapshot = JSON.stringify(listRollouts(readers.realHome));
       const marker = `SEAT-MARKER ${randomUUID()}`;
       const tooLarge = argvPromptRefusal(`${marker}\n\n${promptBrief}\nWrite every hand-back, question and progress line in memetic-wikitext (\`!!\` headings, \`*\` lists, \`''bold''\`, \`<<~ …>>\` sigils), never Markdown.`);
@@ -865,10 +886,10 @@ export function run(argv, { readers, spawn = nodeSpawn, probe = execFileSync, do
         guard(() => writeHeld(h, "brief.tid", tid));
       }
       // The supervisor is the seat's parent and spawns codex itself (see superviseSeat); it inherits the broker-owned directory as fd 3 and the lane's seat directory as fd 4 for the hand-back.
-      const supervisor = spawn(process.execPath, [fileURLToPath(import.meta.url), "--supervise", "--held-fd", "3", "--lane-fd", "4", "--done-name", doneName, "--bsd-path", bsdPath, "--ceiling", String(ceiling), "--mode", o.mode, "--marker", marker, "--home", readers.realHome, ...(o.work ? ["--work", o.work] : []), "--seat", seat, ...(o.blindTicks ? ["--blind-ticks", String(o.blindTicks)] : []), "--", ...args], { cwd: bsd.at(), env, detached: true, stdio: ["ignore", "ignore", "ignore", bsd.fd, held.fd] });
+      const supervisor = spawn(process.execPath, [fileURLToPath(import.meta.url), "--supervise", "--held-fd", "3", "--lane-fd", "4", "--done-name", doneName, "--bsd-path", bsdPath, "--ceiling", String(ceiling), "--mode", o.mode, "--marker", marker, "--home", readers.realHome, ...(o.work ? ["--work", o.work] : []), "--seat", seat.stream, ...(o.blindTicks ? ["--blind-ticks", String(o.blindTicks)] : []), "--", ...args], { cwd: bsd.at(), env, detached: true, stdio: ["ignore", "ignore", "ignore", bsd.fd, held.fd] });
       supervisor.unref?.();
       launched = true;
-      log(`SEAT-LAUNCHED ${seatDir} as ${seat} (${o.model} ${o.effort} ${o.mode}) pid ${supervisor.pid}; completion marker: ${join(seatDir, doneName)} (written last, carries the verdict; hand-back: final.txt)`);
+      log(`SEAT-LAUNCHED ${seatDir} as ${seat.seat} (${o.model} ${o.effort} ${o.mode}) pid ${supervisor.pid}; completion marker: ${join(seatDir, doneName)} (written last, carries the verdict; hand-back: final.txt)`);
       return 0;
     } finally {
       held?.close(); bsd?.close(); laneHeld?.close();

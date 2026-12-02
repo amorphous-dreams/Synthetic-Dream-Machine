@@ -8,7 +8,7 @@ import { tmpdir, userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseSpendTable, tokenTail } from "./launch-codex.mjs";
-import { appendSeatLaw, canaryBrief, leadLaw, canaryVerdict, ceilingFor, COMPACT_LIMIT, TOOL_OUTPUT_LIMIT, distFresh, findRollout, rolloutTokens, watchSeat, mainCheckout, preflight, prepareBench, readPool, realHome, realReaders, run, seatArgs, seatLaw, seatMarks, seatName } from "./launch-codex.mjs";
+import { seatIdentity, appendSeatLaw, canaryBrief, leadLaw, canaryVerdict, ceilingFor, COMPACT_LIMIT, TOOL_OUTPUT_LIMIT, distFresh, findRollout, rolloutTokens, watchSeat, mainCheckout, preflight, prepareBench, readPool, realHome, realReaders, run, seatArgs, seatLaw, seatMarks, seatName } from "./launch-codex.mjs";
 import { globalStampPath, packageStampPath, sourceDigest } from "./stamp-build.mjs";
 
 const TOOL = fileURLToPath(new URL("./launch-codex.mjs", import.meta.url));
@@ -102,21 +102,25 @@ test("NO WALL (operator ruling 2026-11-29): every mode runs danger-full-access, 
 
 test("THE MARK: a named seat rides shell_environment_policy.set (LARES_SEAT, LARES_SEAT_MODEL, LARES_SUMMONED) in every mode; CONTROL: an unnamed seat carries none", () => {
   for (const mode of ["build", "lead", "read", "research"]) {
-    const a = seatArgs({ mode, model: "gpt-6-luna", effort: "low", seatDir: "/s", worktree: "/w", seat: "codex-unwalled#1" });
-    for (const set of ['shell_environment_policy.set.LARES_SEAT="codex-unwalled#1"', 'shell_environment_policy.set.LARES_SEAT_MODEL="gpt-6-luna"', 'shell_environment_policy.set.LARES_SUMMONED="codex-unwalled#1"']) {
+    const a = seatArgs({ mode, model: "gpt-6-luna", effort: "low", seatDir: "/s", worktree: "/w", seat: "codex-unwalled:writer" });
+    for (const set of ['shell_environment_policy.set.LARES_SEAT="codex-unwalled:writer"', 'shell_environment_policy.set.LARES_SEAT_MODEL="gpt-6-luna"', 'shell_environment_policy.set.LARES_SUMMONED="codex-unwalled#1"']) {
       const i = a.indexOf(set);
       assert.ok(i > 0 && a[i - 1] === "-c", `${mode} lacks ${set}`);
     }
     assert.ok(!seatArgs({ mode, model: "m", effort: "low", seatDir: "/s", worktree: "/w" }).some((x) => x.includes("LARES_SEAT")));
   }
-  assert.deepEqual(seatMarks("a#1", "m"), { LARES_SEAT: "a#1", LARES_SEAT_MODEL: "m", LARES_SUMMONED: "a#1" });
+  assert.deepEqual(seatMarks("a:writer", "m"), { LARES_SEAT: "a:writer", LARES_SEAT_MODEL: "m", LARES_SUMMONED: "a#1" });
+  assert.deepEqual(seatMarks("a:writer", "m", "a#4"), { LARES_SEAT: "a:writer", LARES_SEAT_MODEL: "m", LARES_SUMMONED: "a#4" });
 });
 
-test("THE MARK: --seat names it (refusing a name the house cannot read as a stream), else the lane names it as <lane>#1", () => {
-  assert.equal(seatName("codex-unwalled#2", "x"), "codex-unwalled#2");
-  assert.equal(seatName(undefined, "Codex_Unwalled"), "codex-unwalled#1");
-  assert.equal(seatName(undefined, ""), "codex-seat#1");
-  for (const bad of ["Codex#1", "codex", "codex#", "-x#1", "a b#1"]) assert.throws(() => seatName(bad, "x"), /--seat must read <pet>#<n>/);
+test("THE MARK: --seat names the session form or its alias:gesture; the old pet#n maps to pet:writer with n riding as the stream trace; the dotted agent trace burns", () => {
+  assert.equal(seatName("codex-unwalled:reader", "x"), "codex-unwalled:reader");
+  assert.deepEqual(seatIdentity("lar://ferry:surveyor@bench14/river.crossing.holds", "x"), { seat: "ferry:surveyor", stream: "ferry#1", address: "lar://ferry:surveyor@bench14/river.crossing.holds" });
+  assert.equal(seatName("lar://ferry@bench14/river.crossing.holds", "x"), "ferry:writer");
+  assert.deepEqual(seatIdentity("codex-unwalled#2", "x"), { seat: "codex-unwalled:writer", stream: "codex-unwalled#2", address: null });
+  assert.equal(seatName(undefined, "Codex_Unwalled"), "codex-unwalled:writer");
+  assert.equal(seatName(undefined, ""), "codex-seat:writer");
+  for (const bad of ["Codex#1", "codex", "codex#", "-x#1", "a b#1", "ferry#1.2", "ferry:tinker", "lar://ferry@b/two.terms", "lar://ferry:tinker@b/a.b.c"]) assert.throws(() => seatName(bad, "x"), /--seat/);
 });
 
 test("lead argv exact", () => {
@@ -473,7 +477,7 @@ test("--dry-run prints the whole argv and spawns nothing, writes nothing; a refu
   assert.throws(() => readFileSync(join(w.seatDir, "attempts.log")));
   assert.match(out.join("\n"), /DRY-RUN/);
   assert.match(out.join("\n"), /"-s",\s*"danger-full-access"/);
-  assert.match(out.join("\n"), /shell_environment_policy\.set\.LARES_SEAT=\\"lane#1\\"/, "the dry run shows the lane-named mark");
+  assert.match(out.join("\n"), /shell_environment_policy\.set\.LARES_SEAT=\\"lane:writer\\"/, "the dry run shows the lane-named mark");
   assert.equal(run([...base.map((x) => (x === "gpt-6.1-sol" ? "gpt-6-sol" : x)), "--dry-run"], { readers: w.readers, spawn: (...a) => spawned.push(a), log: (s) => out.push(s), err: (s) => err.push(s) }), 2);
   assert.match(err.join("\n"), /SEAT-REFUSED/);
   assert.equal(spawned.length, 0);
@@ -485,7 +489,7 @@ test("lead dry run argv", () => {
   const code = run(["--mode", "lead", "--model", "gpt-6.1-terra", "--effort", "high", "--seat-dir", w.seatDir, "--worktree", w.wt, "--dry-run"], { readers, log: (s) => out.push(s), err() {}, spawn: () => { throw new Error("spawned"); } });
   assert.equal(code, 0);
   const args = JSON.parse(out.find((s) => s.startsWith("DRY-RUN ")).slice(8));
-  assert.deepEqual(args, ["codex", ...seatArgs({ mode: "lead", model: "gpt-6.1-terra", effort: "high", seatDir: join(realpathSync(w.home), ".local/state/lares-broker/seats", "seat-DRYRUN"), worktree: realpathSync(w.wt), seat: "lane#1" }), "<brief>"]);
+  assert.deepEqual(args, ["codex", ...seatArgs({ mode: "lead", model: "gpt-6.1-terra", effort: "high", seatDir: join(realpathSync(w.home), ".local/state/lares-broker/seats", "seat-DRYRUN"), worktree: realpathSync(w.wt), seat: "lane:writer", stream: "lane#1" }), "<brief>"]);
 });
 
 test("HOME for the cache and rollouts reads os.userInfo().homedir, never $HOME (a lead under a scratch HOME)", () => {
@@ -959,15 +963,15 @@ test("P2-4 a refusal after the broker seat dir exists removes it, and a root ove
 
 test("THE MARK FIRST: a live launch hands the supervisor the seat's marks in its environment (so codex, its shells, its hooks and its MCP servers carry them) and no --contain; --seat names the seat", () => {
   const w = world(); const { spawn, spawned } = spawnMock();
-  assert.equal(run([...launchArgs(w), "--seat", "codex-unwalled#3"], { readers: w.readers, spawn, log() {}, err() {} }), 0);
+  assert.equal(run([...launchArgs(w), "--seat", "lar://codex-unwalled:writer@bench14/river.crossing.holds"], { readers: w.readers, spawn, log() {}, err() {} }), 0);
   const s = sup(spawned);
   assert.ok(s, "the supervisor spawned");
-  assert.equal(s.opts.env.LARES_SEAT, "codex-unwalled#3");
+  assert.equal(s.opts.env.LARES_SEAT, "codex-unwalled:writer");
   assert.equal(s.opts.env.LARES_SEAT_MODEL, "gpt-6.1-terra");
-  assert.equal(s.opts.env.LARES_SUMMONED, "codex-unwalled#3");
+  assert.equal(s.opts.env.LARES_SUMMONED, "codex-unwalled#1");
   assert.equal(s.opts.env.HOME, w.home, "the seat's HOME is the passwd home, so it loads the operator's ~/.codex/config.toml");
   assert.ok(!s.args.includes("--contain"), "no PID-namespace wall");
-  assert.ok(codexOf(spawned).args.includes('shell_environment_policy.set.LARES_SEAT="codex-unwalled#3"'));
+  assert.ok(codexOf(spawned).args.includes('shell_environment_policy.set.LARES_SEAT="codex-unwalled:writer"'));
 });
 
 test("a refusal after the lead-step claim point spends no step: a bad broker dir refuses before the state is touched", () => {
