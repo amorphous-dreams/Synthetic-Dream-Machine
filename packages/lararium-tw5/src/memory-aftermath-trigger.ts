@@ -8,8 +8,8 @@
  *
  * Both standing for a lane, the pass puts `aftermath-invitation/<lane>` with the fields the wave's own invitation carries and the
  * notice `owed`. One invitation stands per lane head: the same `about` answers `standing` and writes nothing, so a second stir,
- * a peer island or the wave's own invitation never doubles it. The invitation proves no landing: the ladder still demands the
- * wave's landed entry before any disposal, so this pass invites a review and grants nothing.
+ * a peer island or the wave's own invitation never doubles it. The invitation proves no landing: the ladder reads its own proof from
+ * `lane-head/<lane>` (the gate's fact) before any disposal, so this pass invites a review and grants nothing.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */

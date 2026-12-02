@@ -12,6 +12,8 @@ import { aftermathOwns } from "./memory-aftermath-scope.js";
 import { type MemoryProfile } from "./memory-profile.js";
 
 export const AFTERMATH = "lar:///ha.ka.ba/kahua/memory/aftermath/";
+/** The ancestry gate's fact, one record per lane (`tools/lane-ancestry.mjs`). */
+export const LANE_HEAD = "lar:///ha.ka.ba/kahua/memory/lane-head/";
 type Fields = Readonly<Record<string, unknown>>;
 export interface AftermathRead {
   fields(title: string): Fields | undefined;
@@ -78,15 +80,11 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
   if (!slug.test(lane) || request !== `${AFTERMATH}${lane}`) throw new Error("aftermath: request must name aftermath/<lane> with its exact lane field");
   const candidates = parseCandidates(text(req, "text"));
   const titles = read.titles();
-  const landing = text(req, "landing");
+  // THE LANDING PROOF: the fact the ancestry gate writes (`lane-head/<lane>`: the lane's head sits inside develop), read whole.
+  const landing = `${LANE_HEAD}${lane}`;
   const land = read.fields(landing);
-  const event = read.fields(text(land, "landing"));
   const about = text(land, "about");
-  const landed = landing === `lar:///ha.ka.ba/kahua/memory/aftermath-invitation/${lane}` &&
-    text(land, "aftermath-lane") === lane && text(land, "aftermath-status") === "landed" &&
-    new RegExp(`^spirit/${lane.replace(/\./g, "\\.")}@[a-f0-9]{40,64}$`).test(about) &&
-    !!profile.values["landing-stream"] && text(event, "stream") === profile.values["landing-stream"] &&
-    text(event, "about") === about && text(event, "text").startsWith(`landed spirit/${lane}:`);
+  const landed = text(land, "ancestry") === "in-develop" && new RegExp(`^spirit/${lane.replace(/\./g, "\\.")}@[a-f0-9]{40,64}$`).test(about);
   // A profile fault rides every candidate; a GAP row rides only the candidates it names.
   const gaps = read.gaps();
   const reaching = gaps.filter(g => !g.startsWith("GAP"));
@@ -135,7 +133,7 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
       }
     }
     const human = !!f && (protectedRecord(c.title, f, profile) || disputed);
-    const digest = sha256HexSync(JSON.stringify({ request: recordVersion(read, request), profile: profile.digest, landing: recordVersion(read, landing), event: recordVersion(read, text(land, "landing")), candidate: version, sources, duplicate: c.duplicateOf ? recordVersion(read, c.duplicateOf) : "", stops: stops.map(t => [t, recordVersion(read, t)]).sort(), human }));
+    const digest = sha256HexSync(JSON.stringify({ request: recordVersion(read, request), profile: profile.digest, landing: recordVersion(read, landing), candidate: version, sources, duplicate: c.duplicateOf ? recordVersion(read, c.duplicateOf) : "", stops: stops.map(t => [t, recordVersion(read, t)]).sort(), human }));
     let actor: string | undefined;
     // Complete exact-duplicate predicate: delegated family, unprotected log leaf, retained survivor OUTSIDE this burn set,
     // whole semantic fields equal except title, live source explicitly cited. A similarity score never participates.

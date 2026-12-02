@@ -8,16 +8,15 @@ const request = AFTERMATH + lane;
 const root = "lar:///ha.ka.ba/kahua/memory/";
 const title = root + "residue/ferry/old";
 const copy = root + "reference/kept";
-const landing = root + "aftermath-invitation/ferry";
+const landing = root + "lane-head/ferry";
 const base: MemoryProfile = { title: "profile", values: { "landing-stream": "wave#1", "deterministic-families": "duplicate-log", "fold-events": "lane-landing", "protected-kinds": "ruling story hand-back" }, roots: [], reach: [], outside: [], scans: [], kindOf: [], owns: [], holds: [], readers: [], digest: "profile-v1", faults: [] };
 const fields = { text: "same log", "memory-kind": "log", source: "original" };
 function fixture(action = "ash", deterministic = true) {
   const candidate = { title, action, reason: "duplicate preserved whole", sources: [copy], ...(deterministic ? { duplicateOf: copy } : {}) };
   const store = new Map<string, Record<string, unknown>>([
-    [request, { lane, landing, text: JSON.stringify([candidate]) }],
+    [request, { lane, text: JSON.stringify([candidate]) }],
     [title, { ...fields, title }], [copy, { ...fields, title: copy }],
-    [landing, { "aftermath-lane": lane, "aftermath-status": "landed", about: `spirit/ferry@${"a".repeat(40)}`, landing: "landing-entry" }],
-    ["landing-entry", { stream: "wave#1", about: `spirit/ferry@${"a".repeat(40)}`, text: "landed spirit/ferry: proved git merge" }],
+    [landing, { about: `spirit/ferry@${"a".repeat(40)}`, ancestry: "in-develop" }],
   ]);
   let gaps: string[] = [];
   let retained = false;
@@ -167,13 +166,18 @@ describe("scoped Aftermath ladder", () => {
     h.store.get(request)!.text = "{}";
     expect(() => h.preview()).toThrow(/candidate array/);
   });
-  test("a forged or moved landing event and a pending source offer defeat disposal", () => {
+  test("a head the gate reads ahead, or one naming another lane, defeats disposal; a moved head moves the digest", () => {
     const f = fixture();
-    f.store.get("landing-entry")!.stream = "other#1";
+    f.store.get(landing)!.ancestry = "ahead";
     expect(f.preview().rows[0]!.decision).toBe("retain");
-    const g = fixture("ash", false); g.yes("ferry#1");
-    g.store.get("landing-entry")!.text = "landed spirit/ferry: changed proof";
-    expect(g.preview().rows[0]!.decision).toBe("review");
+    const g = fixture();
+    g.store.get(landing)!.about = `spirit/other@${"a".repeat(40)}`;
+    expect(g.preview().rows[0]!.reasons.join(" ")).toContain("proved lane landing required");
+    const k = fixture("ash", false), before = k.preview().rows[0]!.digest;
+    k.store.get(landing)!.about = `spirit/ferry@${"b".repeat(40)}`;
+    expect(k.preview().rows[0]!.digest).not.toBe(before);
+  });
+  test("a pending source offer defeats disposal", () => {
     const h = fixture();
     h.store.set(`${root}reference/pending-lesson`, { "memory-kind": "holding", status: "pending-review", sources: JSON.stringify([{ title, version: memoryVersion(h.store.get(title)!) }]) });
     expect(h.preview().rows[0]!.decision).toBe("retain");
