@@ -1,0 +1,59 @@
+#!/usr/bin/env node
+/**
+ * lane-ancestry: THE ONE HOST GATE of the Aftermath trigger. Git ancestry is a host fact the wiki VM cannot read, so this gate
+ * reads it and states it as `lane-head/<lane>` (`about` = `spirit/<lane>@<sha>`, `ancestry` = `in-develop` where that head
+ * sits inside develop). The VM module `memory-aftermath-trigger` reads the fact beside the seat's done marker and invites
+ * the lane's review; this gate writes nothing else and decides nothing.
+ *
+ *   node tools/lane-ancestry.mjs [root=<checkout>] [develop=origin/develop]
+ *
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
+ */
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+export const LANE_HEAD = "lar:///ha.ka.ba/kahua/memory/lane-head/";
+const SEAT_PREFIX = "lar:///ha.ka.ba/kahua/memory/seat/";
+
+/** One lane's fact, or null where its branch has no head to name. Idempotent: `known` holds the facts already standing. */
+export function laneFact(lane, sha, inDevelop) {
+  if (!sha) return null;
+  return { title: `${LANE_HEAD}${lane}`, about: `spirit/${lane}@${sha}`, ancestry: inDevelop ? "in-develop" : "ahead" };
+}
+
+/**
+ * The gate: for every lane whose seat mirror lists, read its branch head and its ancestry, then put the fact where it moved.
+ * Seams: `lanes()` the lane slugs, `head(lane)` the branch sha or "", `isAncestor(sha)` a boolean, `known(title)` the fact standing,
+ * `put(fact)` the write. Answers the lanes it wrote.
+ */
+export function ancestryGate({ lanes, head, isAncestor, known, put }) {
+  const wrote = [];
+  for (const lane of lanes()) {
+    const sha = head(lane);
+    const fact = laneFact(lane, sha, sha ? isAncestor(sha) : false);
+    if (!fact) continue;
+    const was = known(fact.title);
+    if (was && was.about === fact.about && was.ancestry === fact.ancestry) continue;
+    put(fact);
+    wrote.push(lane);
+  }
+  return wrote;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const opts = Object.fromEntries(process.argv.slice(2).map((a) => a.split(/=(.*)/s).slice(0, 2)));
+  const root = opts.root || process.cwd();
+  const develop = opts.develop || "origin/develop";
+  const git = (...argv) => spawnSync("git", argv, { cwd: root, encoding: "utf8" });
+  const bin = process.env.LARES_BIN || "lares";
+  const [cmd, lead] = /\.(m?js)$/.test(bin) ? [process.execPath, [bin]] : [bin, []];
+  const lares = (argv, input = "") => { const r = spawnSync(cmd, [...lead, ...argv], { input, encoding: "utf8" }); if (r.status !== 0) throw new Error(`lares ${argv[0]} refused: ${(r.stderr || r.stdout).trim().split("\n")[0]}`); return JSON.parse(r.stdout).data; };
+  const wrote = ancestryGate({
+    lanes: () => [...new Set(lares(["get", `filter=[prefix[${SEAT_PREFIX}]]`]).titles.map((t) => t.slice(SEAT_PREFIX.length).split("/")[0]))].filter((l) => /^[a-z0-9][a-z0-9.-]{0,79}$/.test(l)),
+    head: (lane) => { const r = git("rev-parse", "--verify", "--quiet", `origin/spirit/${lane}`); return r.status === 0 ? r.stdout.trim() : ""; },
+    isAncestor: (sha) => git("merge-base", "--is-ancestor", sha, develop).status === 0,
+    known: (title) => { try { return lares(["get", `title=${title}`]).tiddler?.fields; } catch { return undefined; } },
+    put: (fact) => { const { title, ...fields } = fact; lares(["put", `title=${title}`, `fields=${JSON.stringify(fields)}`, "work=aftermath-trigger"]); },
+  });
+  console.log(`lane-ancestry: ${wrote.length} fact(s) moved${wrote.length ? `: ${wrote.join(" ")}` : ""}`);
+}

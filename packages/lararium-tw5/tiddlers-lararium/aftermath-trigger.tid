@@ -1,0 +1,5 @@
+title: $:/config/lares/aftermath/trigger
+tags: $:/tags/BackgroundAction
+track-filter: [prefix[lar:///ha.ka.ba/kahua/memory/lane-head/]]
+
+<$action-setfield $tiddler="$:/state/lares/aftermath/trigger" pass={{{ [{$:/state/lares/aftermath/trigger!!pass}add[1]] }}}/>

@@ -1,0 +1,58 @@
+/**
+ * memory-aftermath-trigger: a landed lane invites its Aftermath review once, in the wiki VM (isomorphic: a Map in a test, a TW5
+ * wiki behind `modules/memory-aftermath-trigger` in an island). The pass reads two kinds of record and one host fact:
+ *
+ *   lane-head/<lane>   the HOST GATE's fact (`tools/lane-ancestry.mjs`, git ancestry alone): `about` = `spirit/<lane>@<sha>`,
+ *                      `ancestry` = `in-develop` where that head sits inside develop. The VM reads no git.
+ *   seat/<lane>/<n>    the seat mirror; `status=revoked` names the done marker (the instance handed back).
+ *
+ * Both standing for a lane, the pass puts `aftermath-invitation/<lane>` with the fields the wave's own invitation carries and the
+ * notice `owed`. One invitation stands per lane head: the same `about` answers `standing` and writes nothing, so a second stir,
+ * a peer island or the wave's own invitation never doubles it. The invitation proves no landing: the ladder still demands the
+ * wave's landed entry before any disposal, so this pass invites a review and grants nothing.
+ *
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
+ */
+const ROOT = "lar:///ha.ka.ba/kahua/memory/";
+export const LANE_HEAD = `${ROOT}lane-head/`;
+export const INVITATION = `${ROOT}aftermath-invitation/`;
+export const SEAT = `${ROOT}seat/`;
+const REQUEST = `${ROOT}aftermath/`;
+
+export type TriggerFields = Readonly<Record<string, string>>;
+export interface TriggerWiki {
+  get(title: string): TriggerFields | undefined;
+  put(fields: TriggerFields): void;
+  titles(prefix: string): string[];
+}
+export type TriggerAnswer = "invited" | "standing" | "waiting";
+
+const LANE = /^[a-z0-9][a-z0-9.-]{0,79}$/;
+
+/** One lane's stir: invited where it newly invites, standing where its head already holds an invitation, else waiting. */
+export function triggerLane(wiki: TriggerWiki, lane: string): TriggerAnswer {
+  const head = wiki.get(`${LANE_HEAD}${lane}`);
+  const about = head?.["about"] ?? "";
+  const landed = LANE.test(lane) && head?.["ancestry"] === "in-develop" && new RegExp(`^spirit/${lane.replace(/\./g, "\\.")}@[a-f0-9]{40,64}$`).test(about);
+  const done = wiki.titles(`${SEAT}${lane}/`).some((t) => wiki.get(t)?.["status"] === "revoked");
+  if (!landed || !done) return "waiting";
+  const title = `${INVITATION}${lane}`;
+  const current = wiki.get(title);
+  if (current?.["about"] === about) return "standing";
+  wiki.put({
+    ...(current ?? {}), title, "memory-kind": "working", "aftermath-lane": lane, "aftermath-status": "landed", "aftermath-notice": "owed", about,
+    request: `${REQUEST}${lane}`,
+    text: `!! Aftermath owed\n* Lane ${lane} landed at ${about}.\n* Read its own residue and touched graph; shared touches grant no burn scope.\n* Keep lifts sourced and pending until the decision ladder grants one accountable yes.\n`,
+  });
+  return "invited";
+}
+
+/** One pass over every lane the host gate has named a head for. Idempotent: a settled house writes nothing. */
+export function triggerPass(wiki: TriggerWiki): Record<string, TriggerAnswer> {
+  const out: Record<string, TriggerAnswer> = {};
+  for (const title of wiki.titles(LANE_HEAD)) {
+    const lane = title.slice(LANE_HEAD.length);
+    out[lane] = triggerLane(wiki, lane);
+  }
+  return out;
+}
