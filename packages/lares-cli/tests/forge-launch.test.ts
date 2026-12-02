@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { forgeLaunch } from "../src/commands/spirit-summon.js";
+import { forgeBench, forgeLaunch } from "../src/commands/spirit-summon.js";
 
 const ask = { cap: "claude-cli", prompt: "wake line", model: null, allowedTools: "Bash", cwd: "/forge/benches/a", log: null };
 
@@ -18,5 +18,17 @@ describe("forge launch seam", () => {
     expect(await forgeLaunch(async () => new Response(JSON.stringify({ ok: false, code: "launch-workdir-absent", message: "nothing started" })))(ask)).toEqual({ ok: false, code: "launch-workdir-absent", message: "nothing started" });
     expect(await forgeLaunch(async () => { throw new Error("disconnected"); })(ask)).toMatchObject({ ok: false, code: "launch-cap-failed" });
     expect(await forgeLaunch(async () => new Response("bad"))(ask)).toMatchObject({ ok: false, code: "launch-cap-failed" });
+  });
+});
+
+describe("forge bench seam", () => {
+  test("asks the forge to cut one branch and reads the bench path it answers", async () => {
+    const send = vi.fn(async () => new Response(JSON.stringify({ ok: true, bench: "/forge/benches/bench-1" })));
+    expect(await forgeBench(send)("spirit/ferry")).toEqual({ ok: true, bench: "/forge/benches/bench-1" });
+    expect(send).toHaveBeenCalledWith("http://forge:4789/bench", expect.objectContaining({ method: "POST", body: JSON.stringify({ branch: "spirit/ferry" }) }));
+  });
+  test("keeps the forge's refusal and reads a lost answer as no bench", async () => {
+    expect(await forgeBench(async () => new Response(JSON.stringify({ ok: false, code: "launch-bench-refused", message: "no" })))("spirit/x")).toEqual({ ok: false, code: "launch-bench-refused", message: "no" });
+    expect(await forgeBench(async () => { throw new Error("down"); })("spirit/x")).toMatchObject({ ok: false, code: "forge-bench-unanswered" });
   });
 });

@@ -169,17 +169,27 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
   return receipt ?? { ok: false, code: "launch-cap-failed", message: "launch-cap-failed: the cap answered no receipt; whether a process started stands unknown." };
 }
 
+// The forge cuts one bench from the library mirror (provisionBench) and answers its forge path: the card seats there before any current launches.
+export async function benchAnswer(ask, probe = readiness, provision = provisionBench) {
+  if (!ask || typeof ask !== "object" || typeof ask.branch !== "string") return { ok: false, code: "launch-ask-malformed", message: "launch-ask-malformed: a bench ask names the branch to cut; nothing started." };
+  const ready = await probe();
+  if (!ready.ok) return ready;
+  try { return { ok: true, bench: await provision(ask.branch) }; }
+  catch (error) { return { ok: false, code: "launch-bench-refused", message: `launch-bench-refused: ${error.message}; no bench was cut.` }; }
+}
+
 export function handler(req, res) {
   const reply = (status, value) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(value)); };
   if (req.method === "GET" && req.url === "/health") { reply(200, { ok: true }); return; }
-  if (req.method !== "POST" || req.url !== "/launch") { reply(404, { error: "not found" }); return; }
+  if (req.method !== "POST" || (req.url !== "/launch" && req.url !== "/bench")) { reply(404, { error: "not found" }); return; }
+  const cutting = req.url === "/bench";
   let body = "";
   req.setEncoding("utf8");
   req.on("data", (chunk) => { body += chunk; if (body.length > 65536) req.destroy(); });
   req.on("end", async () => {
     let ask;
     try { ask = JSON.parse(body); } catch { reply(400, { ok: false, code: "launch-ask-malformed", message: "launch-ask-malformed: invalid JSON; nothing started." }); return; }
-    try { reply(200, await answer(ask)); }
+    try { reply(200, cutting ? await benchAnswer(ask) : await answer(ask)); }
     catch { reply(500, { ok: false, code: "launch-cap-failed", message: "launch-cap-failed: the forge lost the receipt; whether a process started stands unknown." }); }
   });
 }

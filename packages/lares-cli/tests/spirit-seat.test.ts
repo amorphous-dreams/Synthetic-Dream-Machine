@@ -82,6 +82,10 @@ const dirty = new Set<string>();
 const asked: Array<Record<string, unknown>> = [];
 let launchAnswer: { ok: true; pid: number | null } | { ok: false; code: string; message: string } = { ok: true, pid: 4242 };
 const launch = async (ask: Record<string, unknown>) => { asked.push(ask); return launchAnswer; };
+/** The forge's bench cut: each branch asked lands here; the bench reads as a forge path unless a test refuses. */
+const cutAsked: string[] = [];
+let cutAnswer: { ok: true } | { ok: false; code: string; message: string } = { ok: true };
+const cutBench = async (branch: string) => { cutAsked.push(branch); return cutAnswer.ok ? { ok: true as const, bench: `/forge/benches/bench-${branch.slice(7)}` } : cutAnswer; };
 const seatSeams = (extra: Record<string, unknown> = {}) => ({
   benchStatus: async (b: string) => (dirty.has(b) ? " M file\n" : ""),
   benchBranch: async () => "spirit/ferry",
@@ -104,7 +108,7 @@ async function run(args: ParsedArgs, seat: Record<string, unknown> = seatSeams()
 const data = (r: { printed: Record<string, unknown> }) => r.printed["data"] as Record<string, unknown>;
 const error = (r: { printed: Record<string, unknown> }) => r.printed["error"] as { code: string; message: string };
 
-beforeEach(() => { asked.length = 0; launchAnswer = { ok: true, pid: 4242 }; h.store.clear(); h.msgs = 0; dirty.clear(); scratch = mkdtempSync(join(tmpdir(), "seat-")); });
+beforeEach(() => { asked.length = 0; cutAsked.length = 0; cutAnswer = { ok: true }; launchAnswer = { ok: true, pid: 4242 }; h.store.clear(); h.msgs = 0; dirty.clear(); scratch = mkdtempSync(join(tmpdir(), "seat-")); });
 afterEach(() => { rmSync(scratch, { recursive: true, force: true }); });
 
 describe("the card", () => {
@@ -315,7 +319,7 @@ describe("the seat stands on the host, the house in the vessel (host bridge)", (
       const parsed = parseArgs(argvLine);
       const stray = unknownParams(COMMANDS.find((c) => c.name === "spirit")!, parsed);
       if (stray.length) return { code: 2, out: `unknown params: ${stray.map((p) => p.name).join(", ")}` };
-      const code = await cmdSpirit(parseArgs(argvLine), { now: NOW, hand: HAND, summoned: () => null, seat: {}, launch } as never);
+      const code = await cmdSpirit(parseArgs(argvLine), { now: NOW, hand: HAND, summoned: () => null, seat: { cutBench }, launch } as never);
       return { code, out: chunks.join("") };
     } finally { process.stdout.write = write; console.log = log; console.error = err; }
   };
@@ -397,6 +401,81 @@ describe("the seat stands on the host, the house in the vessel (host bridge)", (
     const r = await run(argv(["handback"], { text: "x" }), hostSeams({ cwd: () => b, bridge: refusing }));
     expect(r.exit).not.toBe(0);
     expect(existsSync(cardPathOf(b))).toBe(true);
+  });
+});
+
+describe("the card seats at a place: the forge cuts the bench, the rest seat with no worktree", () => {
+  const forged: string[] = [];
+  const vessel = async (argvLine: readonly string[]): Promise<{ code: number; out: string }> => {
+    const chunks: string[] = [];
+    const write = process.stdout.write, log = console.log, err = console.error;
+    process.stdout.write = ((c: unknown) => { chunks.push(String(c)); return true; }) as never;
+    console.log = (...p: unknown[]) => { chunks.push(p.join(" ") + "\n"); };
+    console.error = () => {};
+    try {
+      const { parseArgs } = await import("../src/parse-args.js");
+      const { COMMANDS, unknownParams } = await import("../src/bin/lares.js");
+      const parsed = parseArgs(argvLine);
+      const stray = unknownParams(COMMANDS.find((c) => c.name === "spirit")!, parsed);
+      if (stray.length) return { code: 2, out: `unknown params: ${stray.map((p) => p.name).join(", ")}` };
+      forged.push(argvLine.join(" "));
+      const code = await cmdSpirit(parseArgs(argvLine), { now: NOW, hand: HAND, summoned: () => null, seat: { cutBench }, launch } as never);
+      return { code, out: chunks.join("") };
+    } finally { process.stdout.write = write; console.log = log; console.error = err; }
+  };
+  /** The forge's `/forge/benches/<x>` stands under this scratch dir on the host, as the compose bind makes `$LARES_HOUSE/forge/benches/<x>`. */
+  const hostPath = (p: string): string => { const dir = join(scratch, "house-forge", p.slice("/forge/benches/".length)); mkdirSync(dir, { recursive: true }); return dir; };
+  const seams = (extra: Record<string, unknown> = {}) => seatSeams({ bridge: vessel, benches: async () => [], hostPath, ...extra });
+  beforeEach(() => { forged.length = 0; });
+
+  test("RED: a summon with no host bench asks the forge to cut spirit/<work>, seats the card there, launches the current in the forge's bench and records the receipt on the mirror", async () => {
+    const r = await run(argv(["seat"], { work: "ferry", current: "claude/sonnet", gesture: "writer" }), seams());
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(cutAsked).toEqual(["spirit/ferry"]);
+    const at = hostPath("/forge/benches/bench-ferry");
+    expect(readCard(readFileSync(cardPathOf(at), "utf8"))).toMatchObject({ instance: "ferry#1", bench: "/forge/benches/bench-ferry", branch: "spirit/ferry", current: "claude/sonnet" });
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toMatchObject({ cap: "claude-cli", model: "sonnet", cwd: "/forge/benches/bench-ferry" });
+    expect(h.store.get(seatMirrorOf("ferry", "1"))?.fields).toMatchObject({ status: "seated", bench: "/forge/benches/bench-ferry", launch: "started" });
+    expect(h.store.get(seatMirrorOf("ferry", "1"))?.fields["currents"]).toContain("claude/sonnet started pid=4242");
+  });
+  test("place=bench:<name> asks the forge even where a host bench stands, and cuts spirit/<name>", async () => {
+    const r = await run(argv(["seat"], { work: "ferry", current: "codex/gpt-6.1-terra", place: "bench:wake-two" }), seams({ benches: async () => [bench("bench1")] }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(cutAsked).toEqual(["spirit/wake-two"]);
+    expect(existsSync(cardPathOf(bench("bench1")))).toBe(false);
+    expect(asked[0]).toMatchObject({ cap: "codex-cli", cwd: "/forge/benches/bench-wake-two" });
+  });
+  test("a bench the forge refuses to cut seats nothing and names the forge's own words", async () => {
+    cutAnswer = { ok: false, code: "launch-bench-refused", message: "launch-bench-refused: bench-branch-held; no bench was cut." };
+    const r = await run(argv(["seat"], { work: "ferry", current: "claude/sonnet" }), seams());
+    expect(r.exit).not.toBe(0);
+    expect(error(r).message).toContain("bench-branch-held");
+    expect(asked).toHaveLength(0);
+    expect(h.store.get(seatMirrorOf("ferry", "1"))).toBeUndefined();
+  });
+  test("RED: herm, hearth, lanai and shrine:<pet> seat with no worktree: no forge cut, no card file, the current launches in the forge's home", async () => {
+    for (const [work, place] of [["m1", "herm"], ["m2", "hearth"], ["m3", "lanai"], ["m4", "shrine:ferry"]] as const) {
+      const r = await run(argv(["seat"], { work, current: "claude/sonnet", place }), seams());
+      expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+      expect(asked.at(-1)).toMatchObject({ cwd: "/home/forge" });
+      const fields = h.store.get(seatMirrorOf(work, "1"))!.fields;
+      expect(fields["bench"]).toBe(place === "shrine:ferry" ? "/place/shrine-ferry" : `/place/${place}`);
+      expect(fields["launch"]).toBe("started");
+    }
+    expect(cutAsked).toHaveLength(0);
+    expect(existsSync(join(scratch, "house-forge"))).toBe(false);
+  });
+  test("a place outside the ruling, or place= beside bench=, refuses before anything mints", async () => {
+    for (const place of ["attic", "bench:", "bench:Up", "shrine:", "shrine:UP"]) expect((await run(argv(["seat"], { work: "ferry", current: "claude/sonnet", place }), seams())).exit).not.toBe(0);
+    expect((await run(argv(["seat"], { work: "ferry", current: "claude/sonnet", place: "herm", bench: bench("b") }), seams())).exit).not.toBe(0);
+    expect(h.store.size).toBe(0);
+  });
+  test("the host path of a forge bench follows LARES_HOUSE; none named refuses with its cure", async () => {
+    const { hostBenchOf } = await import("../src/commands/spirit-seat.js");
+    expect(hostBenchOf("/forge/benches/b1", { LARES_HOUSE: "/home/x/house" })).toBe("/home/x/house/forge/benches/b1");
+    expect(() => hostBenchOf("/forge/benches/b1", {})).toThrow(/LARES_HOUSE/);
+    expect(hostBenchOf("/somewhere/else", {})).toBe("/somewhere/else");
   });
 });
 

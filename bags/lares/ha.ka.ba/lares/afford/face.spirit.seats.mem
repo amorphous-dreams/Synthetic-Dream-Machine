@@ -47,6 +47,7 @@ THE CARD CARRIES OM: every later `lares` call inside the bench walks up from its
 <<has entity=`arg` name=`bearing` params=`takes/word ~ the three-term bearing heading.angle.dynamic the slice faces (the seed's root law); its Ha term joins the seat's identity, Ka and Ba ride live`>>
 <<has entity=`arg` name=`gesture` params=`takes/word ~ the grant slot of the agent address: writer, reader or surveyor (default writer)`>>
 <<has entity=`arg` name=`to` params=`takes/word ~ a steer's new bearing, or a session address: the same Ha turns the bearing in place, a new Ha refuses steer-resummon naming the new address`>>
+<<has entity=`arg` name=`place` params=`takes/word ~ where the card seats: bench:<name> (the forge cuts a bench from the library mirror and a worktree stands there), or herm, hearth, lanai, shrine:<pet> (no worktree; the work lands in the weave and the record); absent with no host bench standing, the forge cuts one for spirit/<work>`>>
 <<has entity=`arg` name=`bridged` params=`takes/word ~ internal host-to-vessel transport carrying the selected seat; the host supplies it`>>
 ```
 
@@ -115,6 +116,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;PmxDPoyuiMlcVMDuCeVVRAUcHVochh-L54g3KyDyHrE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jftP6ZMvQn-ElBgSrnXsQHM0v_-Rs32LZD73pgfeJCQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

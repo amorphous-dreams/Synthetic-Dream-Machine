@@ -102,6 +102,23 @@ export const forgeLaunch = (send: typeof fetch = fetch): Launch => async (ask) =
 
 export const hostLaunch: Launch = forgeLaunch();
 
+/** The forge's answer to a bench cut: the bench's path as the forge sees it, or why none stands. */
+export type BenchCut = { readonly ok: true; readonly bench: string } | { readonly ok: false; readonly code: string; readonly message: string };
+/** The bench seam: ask the forge to cut one bench for a branch from the library mirror; a suite names a stub. */
+export type CutBench = (branch: string) => Promise<BenchCut>;
+export const forgeBench = (send: typeof fetch = fetch, place = "http://forge:4789"): CutBench => async (branch) => {
+  try {
+    const response = await send(`${place}/bench`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ branch }), signal: AbortSignal.timeout(1_800_000) });
+    const out: unknown = await response.json();
+    if (typeof out === "object" && out !== null && "ok" in out) {
+      if (out.ok === true && "bench" in out && typeof out.bench === "string") return { ok: true, bench: out.bench };
+      if (out.ok === false && "code" in out && typeof out.code === "string" && "message" in out && typeof out.message === "string") return { ok: false, code: out.code, message: out.message };
+    }
+  } catch { /* the forge never answered */ }
+  return { ok: false, code: "forge-bench-unanswered", message: "forge-bench-unanswered: the forge answered no usable bench; nothing was seated. Read the forge before retrying." };
+};
+export const hostBench: CutBench = forgeBench();
+
 function tagOf(args: ParsedArgs, verb: string): InstanceTag {
   const tag = instanceTagOf(args.positional[1]);
   if (tag === null) throw new DoorUsage(`an instance tag is required: \`lares spirit ${verb} <pet>#<n> …\` (a pet name, '#', an instance id; got "${args.positional[1] ?? ""}")`);

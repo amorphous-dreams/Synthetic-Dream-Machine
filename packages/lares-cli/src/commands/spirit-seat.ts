@@ -29,6 +29,7 @@ import { streamRootOf } from "@lararium/tw5/stream-entries";
 import { emit } from "../render.js";
 import { IN_CONTAINER_ENV } from "../surface-env.js";
 import { DoorUsage, wordOf } from "./door-call.js";
+import { hostBench, type CutBench } from "./spirit-summon.js";
 import { forkStream, mandateAt, writeMandate, type SummonCtx } from "./spirit-summon.js";
 import { BEARING, CURRENT_FAMILIES, DEFAULT_GESTURE, GESTURES, defaultBearing, holderOf, sessionOf, DEPTH_CEILING, SEAT_BODIES, cardPathOf, cardText, findSeat, bearingOfWord, revokeCard, rewriteCard, seatMirrorOf, steerCard, type Steer, seatNamed, seatStamp, wakeBundle, workOf, writeCard, type SeatBody, type SeatCard } from "../seat-card.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -64,6 +65,42 @@ export interface SeatSeams {
    * container flag stands (the host's own shell), and the vessel's own run reads neither.
    */
   readonly bridge?: SeatBridge;
+  /** THE FORGE CUTS THE BENCH: ask the forge for one bench of a branch from the library mirror; a suite names a stub. */
+  readonly cutBench?: CutBench;
+  /** The host path of a bench the forge cut (the forge's `/forge/benches` binds the house's `forge/benches`); the live read needs `LARES_HOUSE`. */
+  readonly hostPath?: (forgePath: string) => string;
+}
+
+/** The forge's bench root as the forge sees it, and the host place it binds (`$LARES_HOUSE/forge/benches`). */
+export const FORGE_BENCHES = "/forge/benches";
+/** Where a Spirit seats with no worktree: the working directory its current launches in (the forge's own home). */
+export const FORGE_HOME = "/home/forge";
+const PLACELESS_ROOT = "/place";
+
+/**
+ * WHERE THE CARD SEATS (the ruling): `place=bench:<name>` (a forge bench cuts a worktree) · `herm` (metabolism) · `hearth` (survey, scout, read) ·
+ * `lanai` (talk story, wayfinding) · `shrine:<pet>` (one Spirit's own memory). Only the bench cuts a worktree; the rest seat with none.
+ */
+export type Place = { readonly kind: "bench"; readonly name: string } | { readonly kind: "herm" | "hearth" | "lanai" } | { readonly kind: "shrine"; readonly pet: string };
+
+export function placeOf(word: string): Place | null {
+  if (word === "herm" || word === "hearth" || word === "lanai") return { kind: word };
+  const m = /^(bench|shrine):(.+)$/.exec(word);
+  if (m === null) return null;
+  if (m[1] === "bench") return /^[a-z0-9][a-z0-9-]*$/.test(m[2]!) ? { kind: "bench", name: m[2]! } : null;
+  return PET_NAME.test(m[2]!) ? { kind: "shrine", pet: m[2]! } : null;
+}
+
+/** The bench path a placeless seat carries on its card (it names no directory; its current launches in the forge's home). */
+export const placelessBench = (place: Place): string => `${PLACELESS_ROOT}/${place.kind === "shrine" ? `shrine-${place.pet}` : place.kind}`;
+export const isPlaceless = (bench: string): boolean => bench.startsWith(`${PLACELESS_ROOT}/`);
+
+/** The host path of a forge bench: its `/forge/benches` root swaps for the house's `forge/benches`; no house named refuses with its cure. */
+export function hostBenchOf(forgePath: string, env: NodeJS.ProcessEnv = process.env): string {
+  if (!forgePath.startsWith(`${FORGE_BENCHES}/`)) return forgePath;
+  const house = (env["LARES_HOUSE"] ?? "").trim();
+  if (house === "") throw new SpiritRefusal("seat-forge-unplaced", `seat-forge-unplaced: the forge cut ${forgePath} and this host cannot find it; name the house the forge binds: export LARES_HOUSE=<host house root> (its forge/benches holds the forge's /forge/benches)`, 4);
+  return join(house, "forge", "benches", forgePath.slice(FORGE_BENCHES.length + 1));
 }
 
 /** One forwarded call: its exit code and its stdout where `capture` was asked (a hand-back lets the vessel's words pass through). */
@@ -250,10 +287,10 @@ async function pickBench(args: ParsedArgs, seams: SeatSeams): Promise<{ bench: s
 }
 
 /** What the host half reads before the vessel mints: the bench's branch and the boot seed (the vessel holds neither). */
-interface HostReads { readonly branch: string; readonly seed: string; readonly skipped: Array<{ bench: string; why: string }> }
+interface HostReads { readonly branch: string; readonly seed: string; readonly skipped: Array<{ bench: string; why: string }>; /** The branch the forge cuts a bench for (the vessel half asks it); absent where a host bench stands. */ readonly forge?: string; /** The place a seat takes with no worktree; absent otherwise. */ readonly placeless?: string }
 
 /** The cast's two checked words: the work slug and the body. */
-function castWords(args: ParsedArgs): { pet: string; body: SeatBody; depth: string | null; current: string; bearing: string; gesture: string } {
+function castWords(args: ParsedArgs): { pet: string; body: SeatBody; depth: string | null; current: string; bearing: string; gesture: string; place: Place | null } {
   const pet = wordOf(args.options["work"]);
   if (pet === null || !PET_NAME.test(pet)) throw new DoorUsage(`work= names the work doc's slug (lower-case letters, digits, hyphens; got "${pet ?? ""}"): \`lares spirit seat work=<slug> body=${SEAT_BODIES.join("|")}\``);
   // `body=` keeps working alone; `current=<family>/<model>` names the default current (its family names the body where `body=` stands out).
@@ -269,7 +306,11 @@ function castWords(args: ParsedArgs): { pet: string; body: SeatBody; depth: stri
   if (!BEARING.test(bearing)) throw new DoorUsage(`bearing= names three dot-joined terms, heading.angle.dynamic (lower-case words or hyphen compounds; got "${bearing}")`);
   const gesture = wordOf(args.options["gesture"]) ?? DEFAULT_GESTURE;
   if (!(GESTURES as readonly string[]).includes(gesture)) throw new DoorUsage(`gesture= names the grant: ${GESTURES.join(", ")} (got "${gesture}")`);
-  return { pet, body: body as SeatBody, depth, current, bearing, gesture };
+  const placed = wordOf(args.options["place"]);
+  const place = placed === null ? null : placeOf(placed);
+  if (placed !== null && place === null) throw new DoorUsage(`place= names where the card seats: bench:<name>, herm, hearth, lanai or shrine:<pet> (got "${placed}")`);
+  if (place !== null && wordOf(args.options["bench"]) !== null) throw new DoorUsage("place= and bench= name two seats; a host bench is bench=<dir>, a forge bench is place=bench:<name>");
+  return { pet, body: body as SeatBody, depth, current, bearing, gesture, place };
 }
 
 /** What a cast answers, whole: the card, the skipped benches, the shrine's landing, the stream's fork and the wake. */
@@ -288,17 +329,53 @@ interface LaunchWord { readonly card: SeatCard; readonly gesture: string; readon
  */
 export async function summonCurrent(ctx: Pick<SummonCtx, "door" | "now" | "launch">, card: SeatCard, gesture: string, current: string): Promise<SummonReceipt> {
   const { cap, model } = launchOfCurrent(current, CAP_OF[card.body]);
-  const answer = await ctx.launch({ cap, prompt: wakeLineOf(card), model, allowedTools: null, cwd: card.bench, log: null });
+  const answer = await ctx.launch({ cap, prompt: wakeLineOf(card), model, allowedTools: null, cwd: isPlaceless(card.bench) ? FORGE_HOME : card.bench, log: null });
   const prior = fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title: card.mirror })).fields["currents"] ?? "";
   await ctx.door("seat", "tiddler-put", { recipe: RECIPE, title: card.mirror, fields: { currents: appendCurrent(prior, currentLine(ctx.now().toISOString(), gesture, current, answer)), launch: answer.ok ? "started" : "refused" } });
   return answer.ok ? { gesture, current, cap, model, ok: true, pid: answer.pid } : { gesture, current, cap, model, ok: false, code: answer.code, message: answer.message };
+}
+
+/** Where a cast seats: a host bench, a bench the forge cuts, or a place with no worktree. */
+type Target =
+  | { readonly kind: "host"; readonly bench: string; readonly skipped: Array<{ bench: string; why: string }> }
+  | { readonly kind: "forge"; readonly branch: string }
+  | { readonly kind: "placeless"; readonly bench: string };
+
+/**
+ * THE PLACE CHOOSES THE SEAT: `place=bench:<name>` asks the forge for a bench, any other place seats with no worktree, and a cast
+ * naming neither picks a host bench; where no host bench stands (and `bench=` named none) the forge cuts one for `spirit/<work>`.
+ */
+async function targetOf(args: ParsedArgs, pet: string, place: Place | null, seams: SeatSeams): Promise<Target> {
+  if (place?.kind === "bench") return { kind: "forge", branch: `spirit/${place.name}` };
+  if (place !== null && place !== undefined) return { kind: "placeless", bench: placelessBench(place) };
+  try { return { kind: "host", ...(await pickBench(args, seams)) }; }
+  catch (e) {
+    if (e instanceof SpiritRefusal && e.code === "seat-bench-none" && wordOf(args.options["bench"]) === null) return { kind: "forge", branch: `spirit/${pet}` };
+    throw e;
+  }
+}
+
+/** Ask the forge for one bench of a branch; a refusal reads as the cast's own, naming the forge's cure. */
+async function cutFor(branch: string, seams: SeatSeams): Promise<string> {
+  const cut = await (seams.cutBench ?? hostBench)(branch);
+  if (!cut.ok) throw new SpiritRefusal("seat-forge-refused", `seat-forge-refused: ${cut.message}`, 4);
+  return cut.bench;
+}
+
+/** The card lands in the forge's bench through the host path the forge binds; the card's own `bench` keeps the path the forge sees. */
+function placeForgeCard(card: SeatCard, seams: SeatSeams): void {
+  try { writeCard(card, (seams.hostPath ?? ((p) => hostBenchOf(p)))(card.bench)); }
+  catch (e) {
+    if (e instanceof SpiritRefusal) throw e;
+    throw new SpiritRefusal("seat-standing", `seat-standing: the forge bench ${card.bench} already holds a seat or cannot take the card; the mandate ${card.mandate} stands unseated`, 4);
+  }
 }
 
 /**
  * MINT ONE SEAT on the house's side of the wall: the instance, the mandate, the starter shrine, the stream's fork, the card (its
  * placing handed to `place`, which a host cast writes into the bench and a bridged cast leaves to the host half) and the mirror.
  */
-async function mintSeat(ctx: SeatCtx, pet: string, words: { body: SeatBody; depth: string | null; current: string; bearing: string; gesture: string }, bench: string, reads: HostReads, place: (card: SeatCard) => void): Promise<SeatAnswer> {
+async function mintSeat(ctx: SeatCtx, pet: string, words: { body: SeatBody; depth: string | null; current: string; bearing: string; gesture: string; place?: Place | null }, bench: string, reads: HostReads, place: (card: SeatCard) => void): Promise<SeatAnswer> {
   const { body, current, bearing, gesture } = words;
   // DEPTH: the cast's own word, else the depth dial's row in the daemon-face wiki (`auto`, or no row, reads 1).
   const depthRow = fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title: dialTitle("depth") })).fields;
@@ -387,7 +464,7 @@ export async function seatLane(args: ParsedArgs, ctx: SeatCtx, seams: SeatSeams 
       return 0;
     }
     const reads = word as HostReads;
-    const bench = wordOf(args.options["bench"]);
+    const bench = reads.forge !== undefined ? await cutFor(reads.forge, seams) : reads.placeless ?? wordOf(args.options["bench"]);
     if (bench === null) throw new DoorUsage("a bridged cast names the bench the host half chose: bench=<dir>");
     const answer = await mintSeat(ctx, pet, words, bench, reads, () => {});
     emit(args, { ok: true, data: answer as unknown as Record<string, unknown>, human: () => {} });
@@ -399,9 +476,13 @@ export async function seatLane(args: ParsedArgs, ctx: SeatCtx, seams: SeatSeams 
     printSeat(args, { card: joined.card, skipped: [], shrineLanded: false, stream: joined.card.stream, forked: null, forkWhy: "a joined current shares the seat's stream", wake: wakeBundle({ ...joined.card, depth: String(Math.max(Number(joined.card.depth), 2)) }, (seams.seed ?? liveSeed)(), 2), launch });
     return 0;
   }
-  const picked = await pickBench(args, seams);
-  const reads: HostReads = { branch: await (seams.benchBranch ?? liveBranch)(picked.bench), seed: (seams.seed ?? liveSeed)(), skipped: picked.skipped };
-  const answer = await mintSeat(ctx, pet, words, picked.bench, reads, placeCard);
+  const target = await targetOf(args, pet, words.place, seams);
+  const seed = (seams.seed ?? liveSeed)();
+  const [bench, reads, placeIt]: [string, HostReads, (card: SeatCard) => void] =
+    target.kind === "host" ? [target.bench, { branch: await (seams.benchBranch ?? liveBranch)(target.bench), seed, skipped: target.skipped }, placeCard]
+    : target.kind === "forge" ? [await cutFor(target.branch, seams), { branch: target.branch, seed, skipped: [] }, (card) => placeForgeCard(card, seams)]
+    : [target.bench, { branch: "", seed, skipped: [] }, () => {}];
+  const answer = await mintSeat(ctx, pet, words, bench, reads, placeIt);
   printSeat(args, { ...answer, launch: await summonCurrent(ctx, answer.card, words.gesture, words.current) });
   return 0;
 }
@@ -435,12 +516,18 @@ export async function seatOnHost(args: ParsedArgs, seams: SeatSeams = {}): Promi
     printSeat(args, { card: joined.card, skipped: [], shrineLanded: false, stream: joined.card.stream, forked: null, forkWhy: "a joined current shares the seat's stream", wake: wakeBundle({ ...joined.card, depth: String(Math.max(Number(joined.card.depth), 2)) }, (seams.seed ?? liveSeed)(), 2), launch: said.data.launch });
     return 0;
   }
-  const picked = await pickBench(args, seams);
-  const reads: HostReads = { branch: await (seams.benchBranch ?? liveBranch)(picked.bench), seed: (seams.seed ?? liveSeed)(), skipped: picked.skipped };
-  const minted = await bridgeSaid<SeatAnswer>(args, { bench: picked.bench, bridged: pack(reads) }, seams);
+  const target = await targetOf(args, pet, words.place, seams);
+  const seed = (seams.seed ?? liveSeed)();
+  // THE VESSEL HALF ASKS THE FORGE where a forge bench is wanted: the host reaches no compose network, and the forge answers the path it sees.
+  const reads: HostReads = target.kind === "host" ? { branch: await (seams.benchBranch ?? liveBranch)(target.bench), seed, skipped: target.skipped }
+    : target.kind === "forge" ? { branch: target.branch, seed, skipped: [], forge: target.branch }
+    : { branch: "", seed, skipped: [], placeless: target.bench };
+  const hostBenchOpt = target.kind === "host" ? { bench: target.bench } : {};
+  const minted = await bridgeSaid<SeatAnswer>(args, { ...hostBenchOpt, bridged: pack(reads) }, seams);
   if ("exit" in minted) return minted.exit;
-  placeCard(minted.data.card);
-  const summoned = await bridgeSaid<{ launch: SummonReceipt }>(args, { bench: picked.bench, bridged: pack({ launch: { card: minted.data.card, gesture: words.gesture, current: words.current } }) }, seams, false);
+  if (target.kind === "host") placeCard(minted.data.card);
+  else if (target.kind === "forge") placeForgeCard(minted.data.card, seams);
+  const summoned = await bridgeSaid<{ launch: SummonReceipt }>(args, { ...hostBenchOpt, bridged: pack({ launch: { card: minted.data.card, gesture: words.gesture, current: words.current } }) }, seams, false);
   printSeat(args, { ...minted.data, ...("exit" in summoned ? {} : { launch: summoned.data.launch }) });
   return 0;
 }

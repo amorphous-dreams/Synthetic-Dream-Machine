@@ -163,3 +163,14 @@ test("the mirror fetches when a watched head moved and rests when none moved", a
   await refreshMirror(opts);
   equal(git("-C", mirror, "rev-parse", "refs/remotes/origin/develop"), git("-C", source, "rev-parse", "HEAD"));
 });
+
+test("the forge cuts a bench for a branch and answers its path; a refusal names the cause and a missing branch is malformed", async () => {
+  const { benchAnswer } = await import("./forge-launch.mjs");
+  const cut = [];
+  deepStrictEqual(await benchAnswer({ branch: "spirit/ferry" }, async () => ({ ok: true }), async (b) => { cut.push(b); return "/forge/benches/bench-1"; }), { ok: true, bench: "/forge/benches/bench-1" });
+  deepStrictEqual(cut, ["spirit/ferry"]);
+  const refused = await benchAnswer({ branch: "spirit/ferry" }, async () => ({ ok: true }), async () => { throw new Error("bench-branch-held: spirit/ferry"); });
+  equal(refused.code, "launch-bench-refused");
+  equal((await benchAnswer({}, async () => ({ ok: true }), async () => "x")).code, "launch-ask-malformed");
+  equal((await benchAnswer({ branch: "spirit/ferry" }, async () => ({ ok: false, code: "forge-relation-broken" }), async () => "x")).code, "forge-relation-broken");
+});

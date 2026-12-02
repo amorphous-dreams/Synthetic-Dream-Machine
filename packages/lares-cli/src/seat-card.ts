@@ -185,9 +185,9 @@ export function seatStamp(found: SeatFound | null, cwd: string): SeatStamp {
   return { work: found.card.pet, holder: found.card.holder, stream: found.card.stream };
 }
 
-/** Write the card into its bench; a card already standing there refuses by the instance it seats. */
-export function writeCard(card: SeatCard): void {
-  const at = cardPathOf(card.bench);
+/** Write the card into its bench (`dir` names where that bench stands on this side of a wall, when the card's own path reads another); a card already standing there refuses by the instance it seats. */
+export function writeCard(card: SeatCard, dir: string = card.bench): void {
+  const at = cardPathOf(dir);
   if (existsSync(at)) throw new Error(`seat-standing: ${at} already holds a seat`);
   mkdirSync(dirname(at), { recursive: true });
   writeFileSync(at, cardText(card), { flag: "wx" });
