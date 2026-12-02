@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { runSettlement, type SettlementJournal } from "../src/shore-saga.js";
+import { approvable, runSettlement, type SettlementJournal } from "../src/shore-saga.js";
 
 describe("shore settlement journals before applying, and resumes without rollback", () => {
   test("one approval journals all islands before the first family; refused rows do not stop siblings", async () => {
@@ -33,5 +33,13 @@ describe("shore settlement journals before applying, and resumes without rollbac
     expect(saved!.rows[0].status).toBe("approved");
     await expect(runSettlement(rows, null, true, { save: async () => { throw new Error("journal refused"); }, apply: async () => { calls++; return { status: "applied" }; } })).rejects.toThrow("journal refused");
     expect(calls).toBe(0);
+  });
+
+  test("approval accepts only what the guarded door accepts: unobserved testimony with a deletion-unobserved reason", () => {
+    const row = { settlement: { reason: "deletion-observed" } };
+    expect(approvable(row, true)).toBe(false);
+    expect(approvable(row, false)).toBe(false);
+    expect(approvable({ settlement: { reason: "deletion-unobserved" } }, false)).toBe(false);
+    expect(approvable({ settlement: { reason: "deletion-unobserved" } }, true)).toBe(true);
   });
 });

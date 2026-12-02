@@ -10,8 +10,8 @@ export interface SettlementPorts {
 }
 export function approvable(row: Record<string, unknown>, unobserved: boolean): boolean {
   const reason = (row["settlement"] as { reason?: string } | undefined)?.reason;
-  return (!Array.isArray(row["beneath"]) || row["beneath"].length === 0)
-    && (reason === "deletion-observed" || (unobserved && reason === "deletion-unobserved"));
+  // One shape with the guarded door (settleRemoval): only the keeper's unobserved testimony over a deletion-unobserved row.
+  return (!Array.isArray(row["beneath"]) || row["beneath"].length === 0) && unobserved && reason === "deletion-unobserved";
 }
 export async function runSettlement(
   rows: readonly Record<string, unknown>[], prior: SettlementJournal | null, unobserved: boolean, ports: SettlementPorts,
