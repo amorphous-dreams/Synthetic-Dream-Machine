@@ -231,8 +231,8 @@ MOVES swarm-spirit-floor-queue c commands/spirit* commands/lei* spirit-words*
 GUARDS swarm-spirit-floor-queue path packages/lararium-tw5/tests/floor-owes.test.ts
 
 SEAM memory-stage
-MOVES memory-stage t memory-profile* filters/memory-stage*
-GUARDS memory-stage path packages/lararium-tw5/tests/memory-profile.test.ts
+MOVES memory-stage t memory-profile* memory-kinds* filters/memory-stage*
+GUARDS memory-stage path packages/lararium-tw5/tests/memory-profile.test.ts packages/lararium-tw5/tests/memory-kinds.test.ts
 
 SEAM git-nalu-wave
 MOVES git-nalu-wave m git-nalu*

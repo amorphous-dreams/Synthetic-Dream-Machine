@@ -12,6 +12,7 @@ module-type: filteroperator
  *   [lares.profile[digest]]                    the digest a preview or approval binds to
  *   [lares.profile[appointments]]              one `APPOINT <field> <name|unappointed>` row per appointment field
  *   [<previews>lares.profile[stale]]           the input previews the current profile leaves stale
+ *   [<titles>lares.kind[working]]              the input titles carrying that tense (holding · working · log · unknown)
  *
  * The second operand names a profile record; absent, the wiki's binding (`$:/config/lares/memory-stage/profile`) names it, and
  * an unbound wiki reads as one fault. A view the grammar does not name THROWS: an empty answer would read as a clean profile.
@@ -20,8 +21,9 @@ module-type: filteroperator
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
-import type { TW5FilterOperator, TW5FilterSource, TW5Wiki } from "../types/tiddlywiki.js";
+import type { TW5FilterOperator, TW5FilterSource, TW5Wiki, TW5WidgetInstance } from "../types/tiddlywiki.js";
 import { appointmentRows, faultRow, stageRead, stalePreviews } from "../memory-profile.js";
+import { kindIndex, kindOf } from "../memory-kinds.js";
 
 type Fields = Readonly<Record<string, unknown>>;
 const fieldsOf = (wiki: TW5Wiki, title: string): Fields | undefined => (wiki.getTiddler(title) as { fields?: Fields } | undefined)?.fields;
@@ -46,4 +48,23 @@ function profileOp(source: TW5FilterSource, operator: TW5FilterOperator, options
   return stalePreviews(profile, previews);
 }
 
-export { profileOp as "lares.profile" };
+/**
+ * THE KIND VIEW: `[<titles>lares.kind[working]]` keeps the input titles carrying that tense; `[<titles>lares.kind[unknown]]` the
+ * ones carrying none (an invalid declaration, two stage claims, or no claim). A word outside the schema's kinds and `unknown`
+ * throws: an empty answer would read as no record of that kind.
+ */
+function kindOp(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki; widget?: TW5WidgetInstance }): string[] {
+  const wiki = options.wiki;
+  const { schema, profile } = stageRead((title) => fieldsOf(wiki, title), operandAt(operator, 1));
+  const word = operandAt(operator, 0);
+  if (word !== "unknown" && !schema.kinds.has(word)) throw new Error(`lares.kind: unknown kind "${word}"; kinds: ${[...schema.kinds.keys(), "unknown"].join(" · ")}`);
+  const index = kindIndex(profile, (expr) => wiki.filterTiddlers(expr, options.widget));
+  const out: string[] = [];
+  source((_tiddler, title) => {
+    const kind = kindOf(title, fieldsOf(wiki, title), schema, index).kind;
+    if ((kind ?? "unknown") === word) out.push(title);
+  });
+  return out;
+}
+
+export { profileOp as "lares.profile", kindOp as "lares.kind" };
