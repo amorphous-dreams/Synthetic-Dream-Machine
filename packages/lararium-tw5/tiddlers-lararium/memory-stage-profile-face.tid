@@ -1,0 +1,48 @@
+title: lar:///ha.ka.ba/lararium/tw5/memory-stage/profile/face
+type: text/plain
+caption: Memory stage profile: face
+memory-profile: face
+version: 1
+wiki: face-daemon
+keeper: 
+familiar: 
+dissent-route: 
+kinds: holding working log
+log-home: wiki
+fold-events: lane-landing
+protected-kinds: ruling story hand-back
+scent-mode: off
+ash-home: projection-git
+retention-root: projections/faces/<pet>
+frontier-policy: retain
+
+# THE FACE PROFILE the house skin ships: starting values for keeper adoption, never an appointment (working-memory-stage
+# #/profiles). A face binds it by writing its title into $:/config/lares/memory-stage/profile and names its keeper; scent stays
+# off until collapse-seven lands. Grammar: lar:///ha.ka.ba/lararium/tw5/memory-stage/schema.
+
+REACH lar:///ha.ka.ba/kahua/memory/
+
+# Live roots (#/pins): what stays reachable whatever an archive takes.
+ROOT course [[lar:///ha.ka.ba/kahua/memory/state/course]] [tag[stage/course]!regexp[#]!has[proof]]
+ROOT reference [prefix[lar:///ha.ka.ba/kahua/memory/reference/]!regexp[#]]
+ROOT ruling [prefix[lar:///ha.ka.ba/kahua/memory/ruling/]!regexp[#]]
+ROOT familiar [prefix[lar:///ha.ka.ba/kahua/memory/familiar/]!regexp[#]]
+ROOT shrine [prefix[lar:///ha.ka.ba/kahua/memory/spirit/]!regexp[#]!regexp[-handback-]]
+ROOT work [prefix[lar:///ha.ka.ba/kahua/memory/work/]!regexp[#]!tag[work/landed]!tag[work/rejected]]
+ROOT stream [prefix[lar:///ha.ka.ba/kahua/memory/stream/]lares.heads[]] [prefix[lar:///ha.ka.ba/kahua/memory/stream/]has[stream]!has[note]]
+ROOT clue [lares.clues[open]]
+ROOT herm [prefix[lar:///ha.ka.ba/kahua/memory/]!regexp[#]regexp[/herm]]
+
+# Outside pointers: the seed's and the spirit briefs' references, read in the wiki; the host scan carries the rest.
+OUTSIDE seed text [prefix[lar:///ha.ka.ba/lares/api/noosphere-boot]]
+OUTSIDE brief brief [prefix[lar:///ha.ka.ba/kahua/memory/work/]has[brief]]
+SCAN lar:///ha.ka.ba/kahua/memory/state/outside-pointers
+
+# Kinds by stage, where a record declares no memory-kind; two kinds on one record read as unknown.
+KINDOF holding [prefix[lar:///ha.ka.ba/kahua/memory/reference/]] [prefix[lar:///ha.ka.ba/kahua/memory/ruling/]] [prefix[lar:///ha.ka.ba/kahua/memory/familiar/]] [prefix[lar:///ha.ka.ba/kahua/memory/claude/]] [prefix[lar:///ha.ka.ba/kahua/memory/spirit/]!regexp[-handback-]]
+KINDOF working [prefix[lar:///ha.ka.ba/kahua/memory/work/]] [prefix[lar:///ha.ka.ba/kahua/memory/course/]] [prefix[lar:///ha.ka.ba/kahua/memory/state/]] [prefix[lar:///ha.ka.ba/kahua/memory/plan/]] [prefix[lar:///ha.ka.ba/kahua/memory/draft/]] [prefix[lar:///ha.ka.ba/kahua/memory/wave/]] [prefix[lar:///ha.ka.ba/kahua/memory/road/]]
+KINDOF log [prefix[lar:///ha.ka.ba/kahua/memory/stream/]] [prefix[lar:///ha.ka.ba/kahua/memory/touch/]] [prefix[lar:///ha.ka.ba/kahua/memory/spirit/]regexp[-handback-]]
+
+# Lane namespaces: the segment after each prefix names the owning lane.
+OWNS lar:///ha.ka.ba/kahua/memory/work/
+OWNS lar:///ha.ka.ba/kahua/memory/touch/

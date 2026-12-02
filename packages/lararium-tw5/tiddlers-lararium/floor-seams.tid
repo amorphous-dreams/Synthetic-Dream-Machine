@@ -230,6 +230,10 @@ MOVES swarm-spirit-floor-queue t floor-owes* floor-core* floor-ledger* modules/f
 MOVES swarm-spirit-floor-queue c commands/spirit* commands/lei* spirit-words* floor-gate* commands/work-floor
 GUARDS swarm-spirit-floor-queue path packages/lararium-tw5/tests/floor-owes.test.ts packages/lararium-tw5/tests/floor-core.test.ts packages/lararium-tw5/tests/floor-ledger.test.ts packages/lares-cli/tests/floor-gate.test.ts
 
+SEAM memory-stage
+MOVES memory-stage t memory-profile* memory-kinds* memory-pins* memory-witness* filters/memory-stage*
+GUARDS memory-stage path packages/lararium-tw5/tests/memory-profile.test.ts packages/lararium-tw5/tests/memory-kinds.test.ts packages/lararium-tw5/tests/memory-pins.test.ts packages/lararium-tw5/tests/memory-witness.test.ts
+
 SEAM git-nalu-wave
 MOVES git-nalu-wave m git-nalu*
 GUARDS git-nalu-wave path packages/lararium-mesh/tests/capture-nalu.test.ts packages/lararium-mesh/tests/projection-nalu.test.ts
