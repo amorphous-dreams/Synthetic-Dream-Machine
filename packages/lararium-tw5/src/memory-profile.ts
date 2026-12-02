@@ -243,3 +243,36 @@ export function stageRead(fieldsOf: (title: string) => Fields | undefined, named
   }
   return { schema, profile: profileOf(bound, fieldsOf(bound), schema) };
 }
+
+/** Fold ordered, independently stored profile rows without interpreting profile wikitext as a grammar.
+ * The caller supplies the list in wiki order; missing entries remain visible as faults.
+ */
+export function profileOfRows(title: string, fields: Fields | undefined, schema: MemorySchema,
+  rows: ReadonlyArray<{ title: string; fields: Fields | undefined }>): MemoryProfile {
+  const base = profileOf(title, fields === undefined ? undefined : { ...fields, text: "" }, schema);
+  const faults = base.faults.filter(f => f.code !== "roots-absent" && f.code !== "reach-absent");
+  const roots: RootLine[] = [], outside: OutsideLine[] = [], kindOf: KindLine[] = [], holds: HoldLine[] = [], readers: ReaderLine[] = [];
+  const reach: string[] = [], scans: string[] = [], owns: string[] = [];
+  const value = (row: Fields, key: string): string => String(row[key] ?? "").trim();
+  for (const { title: rowTitle, fields: row } of rows) {
+    const bad = (): void => { faults.push({ code: "profile-row-invalid", detail: `${rowTitle} carries a missing or invalid memory row`, cure: `lares get title=${rowTitle} (repair its memory-row fields and profile tag)` }); };
+    if (!row) { bad(); continue; }
+    const tags = Array.isArray(row["tags"]) ? row["tags"].map(String) : String(row["tags"] ?? "").match(/\[\[[^\]]+\]\]|\S+/g)?.map(t => t.replace(/^\[\[|\]\]$/g, "")) ?? [];
+    if (!tags.includes(title)) { bad(); continue; }
+    const type = value(row, "memory-row"), name = value(row, "name"), filter = value(row, "filter"), prefix = value(row, "prefix"), target = value(row, "target");
+    if (type === "root" && name && filter) roots.push({ cls: name, filter });
+    else if (type === "kindof" && value(row, "kind") && filter && schema.kinds.has(value(row, "kind"))) kindOf.push({ kind: value(row, "kind"), filter });
+    else if (type === "outside" && name && value(row, "field") && filter) outside.push({ label: name, field: value(row, "field"), filter });
+    else if (type === "reach" && prefix) reach.push(prefix);
+    else if (type === "owns" && prefix) owns.push(prefix);
+    else if (type === "scan" && target) scans.push(target);
+    else if (type === "hold" && target && value(row, "reason")) holds.push({ title: target, reason: value(row, "reason") });
+    else if (type === "reader" && name && value(row, "frontier")) readers.push({ name, frontier: value(row, "frontier") === "?" ? null : value(row, "frontier") });
+    else bad();
+  }
+  if (fields !== undefined && roots.length === 0) faults.push({ code: "roots-absent", detail: `${title} declares no root row`, cure: `lares get title=${title} (add a tagged root row)` });
+  if (fields !== undefined && reach.length === 0) faults.push({ code: "reach-absent", detail: `${title} declares no reach row`, cure: `lares get title=${title} (add a tagged reach row)` });
+  const canonicalFields = (f: Fields | undefined): unknown => f === undefined ? null : Object.keys(f).sort().map(key => [key, f[key]]);
+  const digest = sha256HexSync(JSON.stringify([canonicalFields(fields), rows.map(row => [row.title, canonicalFields(row.fields)])]));
+  return { ...base, roots, reach, outside, scans, kindOf, owns, holds, readers, faults, digest };
+}
