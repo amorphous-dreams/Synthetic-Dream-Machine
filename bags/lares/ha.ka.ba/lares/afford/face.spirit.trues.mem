@@ -38,7 +38,7 @@ Three other modes ride the verb. `new=true` lands a whole shrine from one source
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ face · pet · slot · file · text · add · base · instance · new · offer · lane · grant · echo · close
+!! takes ~ face · pet · slot · file · text · add · base · instance · new · offer · lane · grant · echo · close · bridged
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
@@ -56,6 +56,7 @@ Three other modes ride the verb. `new=true` lands a whole shrine from one source
 <<has entity=`arg` name=`lane` params=`takes/uri ~ beside offer, the lane's memory pointer`>>
 <<has entity=`arg` name=`grant` params=`takes/slice ~ beside offer, the grant's slice`>>
 <<has entity=`arg` name=`echo` params=`takes/hash ~ the mandate hash om handed this instance (64 hex)`>>
+<<has entity=`arg` name=`bridged` params=`takes/word ~ internal host-to-vessel transport carrying the seat a close ends; the host supplies it`>>
 ```
 
 <<~/ahu>>
@@ -135,6 +136,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kbp4UxAT7t0KFw1-GCTQ3jM2Bgyz4JYvB7URlCR4yBA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zDv2BXz6UX6F1ZW2rxsUeELGX_5XvQU9yLmSLYpfZq4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

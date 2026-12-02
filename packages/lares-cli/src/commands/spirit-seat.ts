@@ -463,6 +463,18 @@ export async function handbackOnHost(args: ParsedArgs, seams: SeatSeams = {}): P
 }
 
 /**
+ * THE HOST HALF OF A CLOSE (`lares spirit ah close=true`): the card, read here, rides to the vessel with the closing beat as words (a host file
+ * path names nothing there); the vessel lands the beat on the shrine and revokes the mirror, and the card leaves its bench only after it answers zero.
+ */
+export async function closeOnHost(args: ParsedArgs, back: SeatReturn, beat: string, seams: SeatSeams = {}): Promise<number> {
+  const { file: _file, ...options } = args.options;
+  const answer = await (seams.bridge ?? liveBridge)(argvOf({ ...args, options: { ...options, text: beat } }, { bridged: pack({ card: back.card, bench: back.bench, strand: back.strand }) }, false), false);
+  if (answer.out !== "") process.stdout.write(answer.out);
+  if (answer.code === 0) revokeCard(back.bench);
+  return answer.code;
+}
+
+/**
  * `lares spirit steer to=<bearing|address> [bench=<dir>]` ~ STEER THE SEAT'S BEARING. The seat's identity reads pet, place and the
  * bearing's Ha term: the same Ha turns the bearing in place and logs the steer on the mirror as a trace line; a new Ha refuses
  * `steer-resummon` naming the new address (a new reach), the card unchanged. Crashes and restarts stay trace events inside one reach.

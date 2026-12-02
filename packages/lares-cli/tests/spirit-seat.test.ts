@@ -362,6 +362,34 @@ describe("the seat stands on the host, the house in the vessel (host bridge)", (
     expect(h.store.get(seatMirrorOf("ferry", "1"))?.fields).toMatchObject({ status: "revoked", strand: "exit" });
     expect(h.store.get(spiritOf("ferry"))!.fields["instances"]).toContain("strand/exit");
   });
+  test("RED: ah close=true on the host reads the bench's card, forwards it with the beat as words, and the host revokes the card after the vessel answers", async () => {
+    h.store.set(spiritOf("ferry"), { fields: { pet: "ferry", instances: "" }, rev: 1 });
+    const b = bench("bench17");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }), hostSeams());
+    forwarded.length = 0;
+    const beatFile = join(scratch, "beat.txt");
+    writeFileSync(beatFile, "closed from the host bench\n");
+    const r = await run({ ...argv(["ah"], { file: beatFile }), flags: { json: true, close: true } } as never, hostSeams({ cwd: () => join(b, "pkg") }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(forwarded).toHaveLength(1);
+    expect(forwarded[0]!.some((t) => t.startsWith("bridged="))).toBe(true);
+    expect(forwarded[0]!.some((t) => t.startsWith("file="))).toBe(false);
+    expect(existsSync(cardPathOf(b))).toBe(false);
+    expect(h.store.get(seatMirrorOf("ferry", "1"))?.fields).toMatchObject({ status: "revoked", strand: "exit" });
+    expect(h.store.get(spiritOf("ferry"))!.fields["instances"]).toContain("closed from the host bench");
+  });
+  test("a close the vessel refuses leaves the card standing; a host bench with no card refuses before anything forwards", async () => {
+    const b = bench("bench17");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }), hostSeams());
+    forwarded.length = 0;
+    const refusing = async () => ({ code: 4, out: `${JSON.stringify({ ok: false, error: { code: "close-refused", message: "refused" } })}\n` });
+    const r = await run({ ...argv(["ah"], { text: "x" }), flags: { json: true, close: true } } as never, hostSeams({ cwd: () => b, bridge: refusing }));
+    expect(r.exit).not.toBe(0);
+    expect(existsSync(cardPathOf(b))).toBe(true);
+    const bare = await run({ ...argv(["ah"], { text: "x" }), flags: { json: true, close: true } } as never, hostSeams({ cwd: () => scratch }));
+    expect(bare.exit).not.toBe(0);
+    expect(forwarded).toHaveLength(0);
+  });
   test("a hand-back the vessel refuses leaves the card standing", async () => {
     const b = bench("bench17");
     await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }), hostSeams());

@@ -53258,7 +53258,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.spirit.summons"
     },
     "lar:///face.spirit.trues": {
-      "bcc": "ni:///sha-256;kbp4UxAT7t0KFw1-GCTQ3jM2Bgyz4JYvB7URlCR4yBA",
+      "bcc": "ni:///sha-256;zDv2BXz6UX6F1ZW2rxsUeELGX_5XvQU9yLmSLYpfZq4",
       "calls": {
         "cli": [
           "lares spirit ah lares-alpha slot='#/open' add='the next road'",
@@ -53277,6 +53277,7 @@
         "cli": {
           "add": "line",
           "base": "digest",
+          "bridged": "word",
           "close": "switch",
           "echo": "hash",
           "face": "handle",
@@ -53293,6 +53294,7 @@
       "params": {
         "add": "one line at the slot's end; a cap line on #/has",
         "base": "the slot digest this instance read (16 hex); an AI seat's whole write needs it",
+        "bridged": "internal host-to-vessel transport carrying the seat a close ends; the host supplies it",
         "close": "the last ah: writes the closing beat (text), releases the seat and ends the reach; nothing hands back",
         "echo": "the mandate hash om handed this instance (64 hex)",
         "face": "the lit face this call wears, by handle or pet name",
@@ -53374,13 +53376,14 @@
             "  lane <uri>  beside offer, the lane's memory pointer",
             "  grant <slice>  beside offer, the grant's slice",
             "  echo <hash>  the mandate hash om handed this instance (64 hex)",
+            "  bridged <word>  internal host-to-vessel transport carrying the seat a close ends; the host supplies it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             "lares spirit ah — true one slot of a spirit's record, offer a mandate, or echo it"
           ],
           "whole": [
-            "usage: lares spirit ah <pet> [slot=<slot-path>] [file=<host-path>] [text=<words>] [add=<line>] [base=<digest>] [instance=<session-id>] [new=<true>] [close=<true>] [offer=<true>] [lane=<uri>] [grant=<slice>] [echo=<hash>] [face=<handle>]",
+            "usage: lares spirit ah <pet> [slot=<slot-path>] [file=<host-path>] [text=<words>] [add=<line>] [base=<digest>] [instance=<session-id>] [new=<true>] [close=<true>] [offer=<true>] [lane=<uri>] [grant=<slice>] [echo=<hash>] [bridged=<word>] [face=<handle>]",
             "",
             "lares spirit ah — true one slot of a spirit's record, offer a mandate, or echo it",
             "",
@@ -53408,6 +53411,7 @@
             "  lane <uri>  beside offer, the lane's memory pointer",
             "  grant <slice>  beside offer, the grant's slice",
             "  echo <hash>  the mandate hash om handed this instance (64 hex)",
+            "  bridged <word>  internal host-to-vessel transport carrying the seat a close ends; the host supplies it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -53521,13 +53525,14 @@
             "  lane <uri>  beside offer, the lane's memory pointer",
             "  grant <slice>  beside offer, the grant's slice",
             "  echo <hash>  the mandate hash om handed this instance (64 hex)",
+            "  bridged <word>  internal host-to-vessel transport carrying the seat a close ends; the host supplies it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             " — true one slot of a spirit's record, offer a mandate, or echo it"
           ],
           "whole": [
-            "face.spirit.trues(pet=<pet-name>, [slot=<slot-path>], [file=<host-path>], [text=<words>], [add=<line>], [base=<digest>], [instance=<session-id>], [new], [close], [offer], [lane=<uri>], [grant=<slice>], [echo=<hash>], [face=<handle>])",
+            "face.spirit.trues(pet=<pet-name>, [slot=<slot-path>], [file=<host-path>], [text=<words>], [add=<line>], [base=<digest>], [instance=<session-id>], [new], [close], [offer], [lane=<uri>], [grant=<slice>], [echo=<hash>], [bridged=<word>], [face=<handle>])",
             "",
             " — true one slot of a spirit's record, offer a mandate, or echo it",
             "",
@@ -53555,6 +53560,7 @@
             "  lane <uri>  beside offer, the lane's memory pointer",
             "  grant <slice>  beside offer, the grant's slice",
             "  echo <hash>  the mandate hash om handed this instance (64 hex)",
+            "  bridged <word>  internal host-to-vessel transport carrying the seat a close ends; the host supplies it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -53683,13 +53689,14 @@
             "  lane <uri>  beside offer, the lane's memory pointer",
             "  grant <slice>  beside offer, the grant's slice",
             "  echo <hash>  the mandate hash om handed this instance (64 hex)",
+            "  bridged <word>  internal host-to-vessel transport carrying the seat a close ends; the host supplies it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             " — true one slot of a spirit's record, offer a mandate, or echo it"
           ],
           "whole": [
-            "face.spirit.trues(pet=<pet-name>, [slot=<slot-path>], [file=<host-path>], [text=<words>], [add=<line>], [base=<digest>], [instance=<session-id>], [new], [close], [offer], [lane=<uri>], [grant=<slice>], [echo=<hash>], [face=<handle>])",
+            "face.spirit.trues(pet=<pet-name>, [slot=<slot-path>], [file=<host-path>], [text=<words>], [add=<line>], [base=<digest>], [instance=<session-id>], [new], [close], [offer], [lane=<uri>], [grant=<slice>], [echo=<hash>], [bridged=<word>], [face=<handle>])",
             "",
             " — true one slot of a spirit's record, offer a mandate, or echo it",
             "",
@@ -53717,6 +53724,7 @@
             "  lane <uri>  beside offer, the lane's memory pointer",
             "  grant <slice>  beside offer, the grant's slice",
             "  echo <hash>  the mandate hash om handed this instance (64 hex)",
+            "  bridged <word>  internal host-to-vessel transport carrying the seat a close ends; the host supplies it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -53779,6 +53787,7 @@
           "lane",
           "grant",
           "echo",
+          "bridged",
           "face"
         ]
       },
@@ -88460,7 +88469,7 @@
       ]
     }
   },
-  "hash": "sha256-dbc62e58ee4e9a5c1f6d0cc1b1591df2b00b73a482b78e68fdf25aad1a50d555",
+  "hash": "sha256-0025d19cc58c9ce2710443bfbfd6f699e1ff2dd773ca3c0f4599d54fd7130beb",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -90726,7 +90735,7 @@
     "lar:///ha.ka.ba/lares/afford/face.spirit.trues#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.trues#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/face.spirit.trues#/skins/cli": "!!! lares spirit ah\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit ah]] ~ the terminal`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/face.spirit.trues#/takes": "!! takes ~ face · pet · slot · file · text · add · base · instance · new · offer · lane · grant · echo · close\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`pet` params=`takes/pet-name needs/required seat/1 as/<pet> ~ the spirit's pet name`>>\n<<has entity=`arg` name=`slot` params=`takes/slot-path ~ the slot to true, #/<name>`>>\n<<has entity=`arg` name=`file` params=`takes/host-path ~ the slot's whole body, or a mandate, from a host file or - for stdin`>>\n<<has entity=`arg` name=`text` params=`takes/words ~ the slot's whole body, or a mandate, as words`>>\n<<has entity=`arg` name=`add` params=`takes/line ~ one line at the slot's end; a cap line on #/has`>>\n<<has entity=`arg` name=`base` params=`takes/digest ~ the slot digest this instance read (16 hex); an AI seat's whole write needs it`>>\n<<has entity=`arg` name=`instance` params=`takes/session-id ~ the writing instance; joins the presence`>>\n<<has entity=`arg` name=`new` params=`kind/switch ~ land a whole shrine from one source`>>\n<<has entity=`arg` name=`close` params=`kind/switch ~ the last ah: writes the closing beat (text), releases the seat and ends the reach; nothing hands back`>>\n<<has entity=`arg` name=`offer` params=`kind/switch ~ land an offering on the spirit's shelf`>>\n<<has entity=`arg` name=`lane` params=`takes/uri ~ beside offer, the lane's memory pointer`>>\n<<has entity=`arg` name=`grant` params=`takes/slice ~ beside offer, the grant's slice`>>\n<<has entity=`arg` name=`echo` params=`takes/hash ~ the mandate hash om handed this instance (64 hex)`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.trues#/takes": "!! takes ~ face · pet · slot · file · text · add · base · instance · new · offer · lane · grant · echo · close · bridged\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`pet` params=`takes/pet-name needs/required seat/1 as/<pet> ~ the spirit's pet name`>>\n<<has entity=`arg` name=`slot` params=`takes/slot-path ~ the slot to true, #/<name>`>>\n<<has entity=`arg` name=`file` params=`takes/host-path ~ the slot's whole body, or a mandate, from a host file or - for stdin`>>\n<<has entity=`arg` name=`text` params=`takes/words ~ the slot's whole body, or a mandate, as words`>>\n<<has entity=`arg` name=`add` params=`takes/line ~ one line at the slot's end; a cap line on #/has`>>\n<<has entity=`arg` name=`base` params=`takes/digest ~ the slot digest this instance read (16 hex); an AI seat's whole write needs it`>>\n<<has entity=`arg` name=`instance` params=`takes/session-id ~ the writing instance; joins the presence`>>\n<<has entity=`arg` name=`new` params=`kind/switch ~ land a whole shrine from one source`>>\n<<has entity=`arg` name=`close` params=`kind/switch ~ the last ah: writes the closing beat (text), releases the seat and ends the reach; nothing hands back`>>\n<<has entity=`arg` name=`offer` params=`kind/switch ~ land an offering on the spirit's shelf`>>\n<<has entity=`arg` name=`lane` params=`takes/uri ~ beside offer, the lane's memory pointer`>>\n<<has entity=`arg` name=`grant` params=`takes/slice ~ beside offer, the grant's slice`>>\n<<has entity=`arg` name=`echo` params=`takes/hash ~ the mandate hash om handed this instance (64 hex)`>>\n<<has entity=`arg` name=`bridged` params=`takes/word ~ internal host-to-vessel transport carrying the seat a close ends; the host supplies it`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.wakes": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.wakes#/answers": "!! answers ~ woke · refused\n\n```memetic-wikitext\n<<has entity=`band` name=`woke` params=`exit/0 fields/[[pet uri kind source face text chars]] ~ the folded card, its testimony and the commands it hands back`>>\n<<has entity=`band` name=`refused` params=`exit/2 ~ the door refused by name (exit 2, 4 or 5); the line carries the cure`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.wakes#/edges": "!! edges ~ affordance · familiar-spirit · spirit-circle\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/familiar-spirit`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>>",
