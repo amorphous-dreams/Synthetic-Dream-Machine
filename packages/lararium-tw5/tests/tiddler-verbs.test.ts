@@ -3378,3 +3378,32 @@ describe.skipIf(wikiSkip)(`lares.clues[]: the clue view over drift-ward entries$
     expect((await r.msg({ stream: "lares-alpha#3", mu: "?0" }))["clues"]).toEqual([]);
   });
 });
+
+describe.skipIf(wikiSkip)("lane touch logs", () => {
+  const root = (slug: string) => `lar:///ha.ka.ba/kahua/memory/work/${slug}`;
+  test("put logs each title once per lane, never on the target, and leaves unassigned writes unlogged", async () => {
+    const r = await rig();
+    const put = makeTiddlerPutReactor(r.opts);
+    for (const lane of ["bridge", "road"]) await put({ ...A, title: root(lane), text: `! ${lane}` }, ctx());
+    await put({ ...A, title: "Shared note", text: "one", work: "bridge" }, ctx());
+    await put({ ...A, title: "Shared note", text: "two", work: "bridge" }, ctx());
+    await put({ ...A, title: "Shared note", text: "three", work: "road" }, ctx());
+    await put({ ...A, title: "Unassigned note", text: "four" }, ctx());
+    await r.landed();
+    for (const lane of ["bridge", "road"]) {
+      const log = r.engine.wiki.getTiddlerText(`lar:///ha.ka.ba/kahua/memory/touch/${lane}`) ?? "";
+      expect(log.match(/\[\[Shared note\]\]/g)).toHaveLength(1);
+      expect(log).not.toContain("Unassigned note");
+    }
+    expect(r.engine.wiki.getTiddler("Shared note")?.fields["work"]).toBeUndefined();
+  });
+  test("msg infers the lane from about and keeps work off its entry", async () => {
+    const r = await msgRig();
+    const put = makeTiddlerPutReactor(r.opts);
+    await put({ ...A, title: root("bridge"), text: "! bridge" }, ctx());
+    const entry = await r.msg({ stream: "skein#1", note: "one", about: "spirit/bridge@abc123" });
+    const title = String(entry["title"]);
+    expect(r.engine.wiki.getTiddlerText("lar:///ha.ka.ba/kahua/memory/touch/bridge")).toContain(`[[${title}]]`);
+    expect(r.fieldsOf(title)?.["work"]).toBeUndefined();
+  });
+});

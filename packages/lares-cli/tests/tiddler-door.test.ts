@@ -189,9 +189,11 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
 
   test("RED: a msg naming no stream writes as the instance a summons started (LARES_SUMMONED); a named stream wins; other verbs never take one", async () => {
     const summoned: CallSources = { ...NO_SOURCES, summoned: () => "braid#1" };
-    expect((await callPlan(parseArgs(["msg", "note=built"]), summoned)).plan).toEqual(call("msg", { note: "built", stream: "braid#1" }));
-    expect((await callPlan(parseArgs(["lar:///engine.msg.lands", "mu=?0"]), summoned)).plan).toEqual(call("lar:///engine.msg.lands", { mu: "?0", stream: "braid#1" }));
-    expect((await callPlan(parseArgs(["msg", "stream=tern#2", "note=built"]), summoned)).plan).toEqual(call("msg", { stream: "tern#2", note: "built" }));
+    expect((await callPlan(parseArgs(["msg", "note=built"]), summoned)).plan).toEqual(call("msg", { note: "built", stream: "braid#1", work: "braid" }));
+    expect((await callPlan(parseArgs(["lar:///engine.msg.lands", "mu=?0"]), summoned)).plan).toEqual(call("lar:///engine.msg.lands", { mu: "?0", stream: "braid#1", work: "braid" }));
+    expect((await callPlan(parseArgs(["msg", "stream=tern#2", "note=built"]), summoned)).plan).toEqual(call("msg", { stream: "tern#2", note: "built", work: "braid" }));
+    expect((await callPlan(parseArgs(["put", "title=T", "text=x"]), summoned)).plan).toEqual(call("put", { title: "T", text: "x", work: "braid" }));
+    expect((await callPlan(parseArgs(["put", "title=T", "work=road"]), summoned)).plan).toEqual(call("put", { title: "T", work: "road" }));
     expect((await callPlan(parseArgs(["get", "title=T"]), summoned)).plan).toEqual(call("get", { title: "T" }));
     expect((await callPlan(parseArgs(["msg", "note=built"]), NO_SOURCES)).plan).toEqual(call("msg", { note: "built" }));
   });

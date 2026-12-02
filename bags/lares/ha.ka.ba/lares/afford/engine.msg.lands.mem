@@ -49,7 +49,7 @@ Every write rides the put law: the root and the entry land through `engine.recor
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ stream · note · to · re · about · slug · prev · carry · mode · scent · topic · supersedes · mood · stance · aperture · drift-ward · seat · model · mandate · title · container · face · mu
+!! takes ~ stream · note · to · re · about · slug · prev · carry · mode · scent · topic · supersedes · work · mood · stance · aperture · drift-ward · seat · model · mandate · title · container · face · mu
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
@@ -65,6 +65,7 @@ Every write rides the put law: the root and the entry land through `engine.recor
 <<has entity=`arg` name=`note` params=`takes/words ~ one line, 300 characters or fewer; a landing needs it`>>
 <<has entity=`arg` name=`to` params=`takes/address ~ an entity, one instance, or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream`>>
 <<has entity=`arg` name=`re` params=`takes/list ~ the entries it answers or braids, any stream, as TiddlyWiki writes a list`>>
+<<has entity=`arg` name=`work` params=`takes/slug ~ the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it`>>
 <<has entity=`arg` name=`about` params=`takes/pointer ~ a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists`>>
 <<has entity=`arg` name=`slug` params=`takes/words ~ the title's slug; absent, the note's first words`>>
 <<has entity=`arg` name=`prev` params=`takes/title ~ the entry this one follows in its stream; absent, the stream's one head`>>
@@ -183,6 +184,6 @@ The intent door's `prev` keeps its own meaning, a chain head for a co-sign; this
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YW-f0e13mfD1ueWsulz-yIihCCMqfxXy9Mv_K5Iuw7I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pa0LvsGHHef1E7S0iIvsMOnlRdiab1EYg7clmeFq8Fw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

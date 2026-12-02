@@ -281,7 +281,7 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   const worn = ctx.worn?.group ?? ctx.worn?.presenter ?? ctx.presenter;
   if (typeof worn === "string" && worn !== "") rootFields["face"] = worn;
   for (const key of ROOT_FIELDS) { const value = lineOf(args, key, key); if (value !== null) rootFields[key] = value; }
-  const container = containerOf(args);
+  const container = { ...containerOf(args), ...(typeof args["work"] === "string" && args["work"] !== "" ? { work: args["work"] } : {}) };
   const dry = typeof args["dry"] === "string" ? args["dry"] : null;
   const answer = (receipt: Record<string, unknown>, extra: Record<string, unknown> = {}): Record<string, unknown> => ({
     ...receipt,
