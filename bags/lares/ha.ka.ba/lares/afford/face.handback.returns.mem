@@ -45,6 +45,7 @@ uri-path  = "ha.ka.ba/lares/afford/face.handback.returns"
 <<has entity=`arg` name=`record` params=`takes/ref ~ a landed record as <lar uri>[@<hash>]`>>
 <<has entity=`arg` name=`key` params=`takes/key ~ the idempotency key`>>
 <<has entity=`arg` name=`mandate` params=`takes/ref ~ the mandate whose edge this hand-back answers, <uri>@<hash>`>>
+<<has entity=`arg` name=`bridged` params=`takes/word ~ internal host-to-vessel transport carrying the selected seat; the host supplies it`>>
 ```
 
 <<~/ahu>>
@@ -113,6 +114,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Wig41LcQnPMFwafPsPXo30HoKyoVvBvYMmtOKi4xpcI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;OS5vGGhMfoQYayqEiaaxyNtslE3_qYT_vlowsexApCM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

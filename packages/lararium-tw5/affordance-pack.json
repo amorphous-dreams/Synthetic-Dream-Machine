@@ -36500,7 +36500,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.hand.withdraws"
     },
     "lar:///face.handback.returns": {
-      "bcc": "ni:///sha-256;Wig41LcQnPMFwafPsPXo30HoKyoVvBvYMmtOKi4xpcI",
+      "bcc": "ni:///sha-256;OS5vGGhMfoQYayqEiaaxyNtslE3_qYT_vlowsexApCM",
       "calls": {
         "cli": [
           "lares spirit handback 'ferry-read#1' file=-",
@@ -36512,6 +36512,7 @@
       },
       "kinds": {
         "cli": {
+          "bridged": "word",
           "face": "handle",
           "file": "host-path",
           "key": "key",
@@ -36521,6 +36522,7 @@
         }
       },
       "params": {
+        "bridged": "internal host-to-vessel transport carrying the selected seat; the host supplies it",
         "face": "the lit face this call wears, by handle or pet name",
         "file": "the report from a host file, or - for stdin",
         "key": "the idempotency key",
@@ -36573,13 +36575,14 @@
             "  record <ref>  a landed record as <lar uri>[@<hash>]",
             "  key <key>  the idempotency key",
             "  mandate <ref>  the mandate whose edge this hand-back answers, <uri>@<hash>",
+            "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             "lares spirit handback — hand a report back under the pet's name and close its summons edge"
           ],
           "whole": [
-            "usage: lares spirit handback <pet> [file=<host-path>] [text=<words>] [record=<ref>] [key=<key>] [mandate=<ref>] [face=<handle>]",
+            "usage: lares spirit handback <pet> [file=<host-path>] [text=<words>] [record=<ref>] [key=<key>] [mandate=<ref>] [bridged=<word>] [face=<handle>]",
             "",
             "lares spirit handback — hand a report back under the pet's name and close its summons edge",
             "",
@@ -36597,6 +36600,7 @@
             "  record <ref>  a landed record as <lar uri>[@<hash>]",
             "  key <key>  the idempotency key",
             "  mandate <ref>  the mandate whose edge this hand-back answers, <uri>@<hash>",
+            "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -36672,13 +36676,14 @@
             "  record <ref>  a landed record as <lar uri>[@<hash>]",
             "  key <key>  the idempotency key",
             "  mandate <ref>  the mandate whose edge this hand-back answers, <uri>@<hash>",
+            "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             " — hand a report back under the pet's name and close its summons edge"
           ],
           "whole": [
-            "face.handback.returns(pet=<pet-or-tag>, [file=<host-path>], [text=<words>], [record=<ref>], [key=<key>], [mandate=<ref>], [face=<handle>])",
+            "face.handback.returns(pet=<pet-or-tag>, [file=<host-path>], [text=<words>], [record=<ref>], [key=<key>], [mandate=<ref>], [bridged=<word>], [face=<handle>])",
             "",
             " — hand a report back under the pet's name and close its summons edge",
             "",
@@ -36696,6 +36701,7 @@
             "  record <ref>  a landed record as <lar uri>[@<hash>]",
             "  key <key>  the idempotency key",
             "  mandate <ref>  the mandate whose edge this hand-back answers, <uri>@<hash>",
+            "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -36785,13 +36791,14 @@
             "  record <ref>  a landed record as <lar uri>[@<hash>]",
             "  key <key>  the idempotency key",
             "  mandate <ref>  the mandate whose edge this hand-back answers, <uri>@<hash>",
+            "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             " — hand a report back under the pet's name and close its summons edge"
           ],
           "whole": [
-            "face.handback.returns(pet=<pet-or-tag>, [file=<host-path>], [text=<words>], [record=<ref>], [key=<key>], [mandate=<ref>], [face=<handle>])",
+            "face.handback.returns(pet=<pet-or-tag>, [file=<host-path>], [text=<words>], [record=<ref>], [key=<key>], [mandate=<ref>], [bridged=<word>], [face=<handle>])",
             "",
             " — hand a report back under the pet's name and close its summons edge",
             "",
@@ -36809,6 +36816,7 @@
             "  record <ref>  a landed record as <lar uri>[@<hash>]",
             "  key <key>  the idempotency key",
             "  mandate <ref>  the mandate whose edge this hand-back answers, <uri>@<hash>",
+            "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -36850,6 +36858,7 @@
           "record",
           "key",
           "mandate",
+          "bridged",
           "face"
         ]
       },
@@ -52288,7 +52297,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.spirit.folds"
     },
     "lar:///face.spirit.seats": {
-      "bcc": "ni:///sha-256;CrNXfT5QefoddlxROWOKaIYsFyBxn6LGYlpgdG_SwHc",
+      "bcc": "ni:///sha-256;5yjyZ8j22Fm92rUVWXLpRJ9durBdOzOMhg9y1LmNM3k",
       "calls": {
         "cli": [
           "lares spirit seat work=ferry-read body=codex",
@@ -52299,6 +52308,7 @@
         "cli": {
           "bench": "path",
           "body": "word",
+          "bridged": "word",
           "face": "handle",
           "work": "slug"
         }
@@ -52306,6 +52316,7 @@
       "params": {
         "bench": "the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
         "body": "the body the seat wakes in: codex, claude-cli or agent",
+        "bridged": "internal host-to-vessel transport carrying the selected seat; the host supplies it",
         "face": "the lit face this call wears, by handle or pet name",
         "work": "the work doc's slug; the instance, its stream and its shrine read it as the pet"
       },
@@ -52347,13 +52358,14 @@
             "  work <slug>  the work doc's slug; the instance, its stream and its shrine read it as the pet",
             "  body <word>  the body the seat wakes in: codex, claude-cli or agent",
             "  bench <path>  the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
+            "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             "lares spirit seat — seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries"
           ],
           "whole": [
-            "usage: lares spirit seat work=<slug> body=<word> [bench=<path>] [face=<handle>]",
+            "usage: lares spirit seat work=<slug> body=<word> [bench=<path>] [bridged=<word>] [face=<handle>]",
             "",
             "lares spirit seat — seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries",
             "",
@@ -52368,6 +52380,7 @@
             "  work <slug>  the work doc's slug; the instance, its stream and its shrine read it as the pet",
             "  body <word>  the body the seat wakes in: codex, claude-cli or agent",
             "  bench <path>  the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
+            "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -52434,13 +52447,14 @@
             "  work <slug>  the work doc's slug; the instance, its stream and its shrine read it as the pet",
             "  body <word>  the body the seat wakes in: codex, claude-cli or agent",
             "  bench <path>  the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
+            "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             " — seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries"
           ],
           "whole": [
-            "face.spirit.seats(work=<slug>, body=<word>, [bench=<path>], [face=<handle>])",
+            "face.spirit.seats(work=<slug>, body=<word>, [bench=<path>], [bridged=<word>], [face=<handle>])",
             "",
             " — seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries",
             "",
@@ -52455,6 +52469,7 @@
             "  work <slug>  the work doc's slug; the instance, its stream and its shrine read it as the pet",
             "  body <word>  the body the seat wakes in: codex, claude-cli or agent",
             "  bench <path>  the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
+            "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -52536,13 +52551,14 @@
             "  work <slug>  the work doc's slug; the instance, its stream and its shrine read it as the pet",
             "  body <word>  the body the seat wakes in: codex, claude-cli or agent",
             "  bench <path>  the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
+            "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             " — seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries"
           ],
           "whole": [
-            "face.spirit.seats(work=<slug>, body=<word>, [bench=<path>], [face=<handle>])",
+            "face.spirit.seats(work=<slug>, body=<word>, [bench=<path>], [bridged=<word>], [face=<handle>])",
             "",
             " — seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries",
             "",
@@ -52557,6 +52573,7 @@
             "  work <slug>  the work doc's slug; the instance, its stream and its shrine read it as the pet",
             "  body <word>  the body the seat wakes in: codex, claude-cli or agent",
             "  bench <path>  the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
+            "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -52593,6 +52610,7 @@
           "work",
           "body",
           "bench",
+          "bridged",
           "face"
         ]
       },
@@ -88096,7 +88114,7 @@
       ]
     }
   },
-  "hash": "sha256-93aaa9667de1f09ef5db11f297b9cb405f011d32f201b32860d8c3056cc4817c",
+  "hash": "sha256-570cbaabfb2f8db7741ea1f70c2d273e4215ab38d9331653f683e7ed3e3de8b6",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -89718,7 +89736,7 @@
     "lar:///ha.ka.ba/lares/afford/face.handback.returns#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/face.handback.returns#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/face.handback.returns#/skins/cli": "!!! lares spirit handback\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit handback]] ~ the terminal`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/face.handback.returns#/takes": "!! takes ~ face · pet · file · text · record · key · mandate\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`pet` params=`takes/pet-or-tag needs/required seat/1 as/<pet> ~ the one who returns: a pet, or <pet>#<n> for one instance`>>\n<<has entity=`arg` name=`file` params=`takes/host-path ~ the report from a host file, or - for stdin`>>\n<<has entity=`arg` name=`text` params=`takes/words ~ the report as words`>>\n<<has entity=`arg` name=`record` params=`takes/ref ~ a landed record as <lar uri>[@<hash>]`>>\n<<has entity=`arg` name=`key` params=`takes/key ~ the idempotency key`>>\n<<has entity=`arg` name=`mandate` params=`takes/ref ~ the mandate whose edge this hand-back answers, <uri>@<hash>`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.handback.returns#/takes": "!! takes ~ face · pet · file · text · record · key · mandate\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`pet` params=`takes/pet-or-tag needs/required seat/1 as/<pet> ~ the one who returns: a pet, or <pet>#<n> for one instance`>>\n<<has entity=`arg` name=`file` params=`takes/host-path ~ the report from a host file, or - for stdin`>>\n<<has entity=`arg` name=`text` params=`takes/words ~ the report as words`>>\n<<has entity=`arg` name=`record` params=`takes/ref ~ a landed record as <lar uri>[@<hash>]`>>\n<<has entity=`arg` name=`key` params=`takes/key ~ the idempotency key`>>\n<<has entity=`arg` name=`mandate` params=`takes/ref ~ the mandate whose edge this hand-back answers, <uri>@<hash>`>>\n<<has entity=`arg` name=`bridged` params=`takes/word ~ internal host-to-vessel transport carrying the selected seat; the host supplies it`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.handle.admits": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/face.handle.admits#/answers": "!! answers ~ admitted\n\n```memetic-wikitext\n<<has entity=`band` name=`admitted` params=`exit/0 fields/[[nym actCid parents glamour petname recognized]] ~ the nym stands known, ready to follow`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.handle.admits#/edges": "!! edges ~ affordance · membership-doctrine\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/membership-doctrine`>>",
@@ -90330,7 +90348,7 @@
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/skins/cli": "!!! lares spirit seat\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit seat]] ~ the terminal`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/takes": "!! takes ~ face · work · body · bench\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`work` params=`takes/slug needs/required ~ the work doc's slug; the instance, its stream and its shrine read it as the pet`>>\n<<has entity=`arg` name=`body` params=`takes/word needs/required ~ the body the seat wakes in: codex, claude-cli or agent`>>\n<<has entity=`arg` name=`bench` params=`takes/path ~ the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/takes": "!! takes ~ face · work · body · bench\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`work` params=`takes/slug needs/required ~ the work doc's slug; the instance, its stream and its shrine read it as the pet`>>\n<<has entity=`arg` name=`body` params=`takes/word needs/required ~ the body the seat wakes in: codex, claude-cli or agent`>>\n<<has entity=`arg` name=`bench` params=`takes/path ~ the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench`>>\n<<has entity=`arg` name=`bridged` params=`takes/word ~ internal host-to-vessel transport carrying the selected seat; the host supplies it`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.summons": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.summons#/answers": "!! answers ~ launched · standing\n\n```memetic-wikitext\n<<has entity=`band` name=`launched` params=`exit/0 fields/[[instance mandate hash edge decision launched pid prompt offerer face reach cwd log]] ~ the instance started; the edge names its launch`>>\n<<has entity=`band` name=`standing` params=`exit/0 fields/[[instance mandate hash edge decision launched handback]] ~ the edge already names a launch; nothing started`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.summons#/edges": "!! edges ~ affordance · spirit-circle\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>>",

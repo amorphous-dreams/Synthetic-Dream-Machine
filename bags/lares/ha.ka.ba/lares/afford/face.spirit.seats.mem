@@ -43,6 +43,7 @@ THE CARD CARRIES OM: every later `lares` call inside the bench walks up from its
 <<has entity=`arg` name=`work` params=`takes/slug needs/required ~ the work doc's slug; the instance, its stream and its shrine read it as the pet`>>
 <<has entity=`arg` name=`body` params=`takes/word needs/required ~ the body the seat wakes in: codex, claude-cli or agent`>>
 <<has entity=`arg` name=`bench` params=`takes/path ~ the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench`>>
+<<has entity=`arg` name=`bridged` params=`takes/word ~ internal host-to-vessel transport carrying the selected seat; the host supplies it`>>
 ```
 
 <<~/ahu>>
@@ -110,6 +111,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;CrNXfT5QefoddlxROWOKaIYsFyBxn6LGYlpgdG_SwHc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;5yjyZ8j22Fm92rUVWXLpRJ9durBdOzOMhg9y1LmNM3k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

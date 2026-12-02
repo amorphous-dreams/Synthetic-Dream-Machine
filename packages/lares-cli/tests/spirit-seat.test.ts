@@ -251,6 +251,10 @@ describe("the seat stands on the host, the house in the vessel (host bridge)", (
     console.error = () => {};
     try {
       const { parseArgs } = await import("../src/parse-args.js");
+      const { COMMANDS, unknownParams } = await import("../src/bin/lares.js");
+      const parsed = parseArgs(argvLine);
+      const stray = unknownParams(COMMANDS.find((c) => c.name === "spirit")!, parsed);
+      if (stray.length) return { code: 2, out: `unknown params: ${stray.map((p) => p.name).join(", ")}` };
       const code = await cmdSpirit(parseArgs(argvLine), { now: NOW, hand: HAND, summoned: () => null, seat: {} } as never);
       return { code, out: chunks.join("") };
     } finally { process.stdout.write = write; console.log = log; console.error = err; }
