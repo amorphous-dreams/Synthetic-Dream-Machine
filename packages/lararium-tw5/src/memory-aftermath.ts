@@ -84,7 +84,7 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
   const landing = `${LANE_HEAD}${lane}`;
   const land = read.fields(landing);
   const about = text(land, "about");
-  const landed = text(land, "ancestry") === "in-develop" && new RegExp(`^spirit/${lane.replace(/\./g, "\\.")}@[a-f0-9]{40,64}$`).test(about);
+  const landed = text(land, "ancestry") === "in-develop" && new RegExp(`^(spirit/${lane.replace(/\./g, "\\.")}|develop)@[a-f0-9]{40,64}$`).test(about);
   // A profile fault rides every candidate; a GAP row rides only the candidates it names.
   const gaps = read.gaps();
   const reaching = gaps.filter(g => !g.startsWith("GAP"));
