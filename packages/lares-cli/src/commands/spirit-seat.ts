@@ -24,6 +24,7 @@ import { PET_NAME, SHRINE_SLOTS, SpiritRefusal, fieldsAndHashOf, shq } from "@la
 import { spiritOf } from "@lararium/mesh/spirit-stack";
 import { refLine, type MandateField } from "@lararium/mesh/spirit-summons";
 import { dialTitle, dialsOf, settleDials } from "@lararium/tw5/flowstate-dials";
+import { appendCurrent, currentLine, launchOfCurrent, qualifyCurrent, wakeLineOf } from "@lararium/tw5/seat-wake";
 import { streamRootOf } from "@lararium/tw5/stream-entries";
 import { emit } from "../render.js";
 import { IN_CONTAINER_ENV } from "../surface-env.js";
@@ -256,7 +257,8 @@ function castWords(args: ParsedArgs): { pet: string; body: SeatBody; depth: stri
   const pet = wordOf(args.options["work"]);
   if (pet === null || !PET_NAME.test(pet)) throw new DoorUsage(`work= names the work doc's slug (lower-case letters, digits, hyphens; got "${pet ?? ""}"): \`lares spirit seat work=<slug> body=${SEAT_BODIES.join("|")}\``);
   // `body=` keeps working alone; `current=<family>/<model>` names the default current (its family names the body where `body=` stands out).
-  const current = wordOf(args.options["current"]) ?? "auto";
+  const asked = wordOf(args.options["current"]);
+  const current = asked === null ? "auto" : qualifyCurrent(asked) ?? asked;
   const family = current === "auto" ? null : current.split("/")[0]!;
   if (family !== null && (CURRENT_FAMILIES[family] === undefined || !/^[a-z0-9]+\/[A-Za-z0-9._-]+$/.test(current))) throw new DoorUsage(`current= names a family and model as <family>/<model> (families: ${Object.keys(CURRENT_FAMILIES).join(", ")}), or auto (got "${current}")`);
   const body = wordOf(args.options["body"]) ?? (family === null ? null : CURRENT_FAMILIES[family]!);
@@ -271,7 +273,26 @@ function castWords(args: ParsedArgs): { pet: string; body: SeatBody; depth: stri
 }
 
 /** What a cast answers, whole: the card, the skipped benches, the shrine's landing, the stream's fork and the wake. */
-interface SeatAnswer { readonly card: SeatCard; readonly skipped: Array<{ bench: string; why: string }>; readonly shrineLanded: boolean; readonly stream: string; readonly forked: string | null; readonly forkWhy: string | null; readonly wake: ReturnType<typeof wakeBundle> }
+interface SeatAnswer { readonly card: SeatCard; readonly skipped: Array<{ bench: string; why: string }>; readonly shrineLanded: boolean; readonly stream: string; readonly forked: string | null; readonly forkWhy: string | null; readonly wake: ReturnType<typeof wakeBundle>; /** What the forge answered the summons of the cast's current; absent where no launch ran. */ readonly launch?: SummonReceipt }
+
+/** One current summoned into a seat: which, and what the forge launcher answered. */
+export interface SummonReceipt { readonly gesture: string; readonly current: string; readonly cap: string; readonly model: string | null; readonly ok: boolean; readonly pid?: number | null; readonly code?: string; readonly message?: string }
+
+/** What the host half asks of the vessel after it places a card (or finds one standing): launch this current in that seat. */
+interface LaunchWord { readonly card: SeatCard; readonly gesture: string; readonly current: string }
+
+/**
+ * THE CARD SUMMONS THE BODY: ask the forge launcher to start one current in the seat's bench, under the one wake line, and record
+ * the receipt on the seat mirror's `currents` (each current the seat ever summoned, in order). A refused or lost launch leaves the
+ * seat standing and says so on the record; the body stands unstarted, never assumed.
+ */
+export async function summonCurrent(ctx: Pick<SummonCtx, "door" | "now" | "launch">, card: SeatCard, gesture: string, current: string): Promise<SummonReceipt> {
+  const { cap, model } = launchOfCurrent(current, CAP_OF[card.body]);
+  const answer = await ctx.launch({ cap, prompt: wakeLineOf(card), model, allowedTools: null, cwd: card.bench, log: null });
+  const prior = fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title: card.mirror })).fields["currents"] ?? "";
+  await ctx.door("seat", "tiddler-put", { recipe: RECIPE, title: card.mirror, fields: { currents: appendCurrent(prior, currentLine(ctx.now().toISOString(), gesture, current, answer)), launch: answer.ok ? "started" : "refused" } });
+  return answer.ok ? { gesture, current, cap, model, ok: true, pid: answer.pid } : { gesture, current, cap, model, ok: false, code: answer.code, message: answer.message };
+}
 
 /**
  * MINT ONE SEAT on the house's side of the wall: the instance, the mandate, the starter shrine, the stream's fork, the card (its
@@ -311,7 +332,7 @@ async function mintSeat(ctx: SeatCtx, pet: string, words: { body: SeatBody; dept
 function printSeat(args: ParsedArgs, a: SeatAnswer): void {
   const { card, skipped, wake } = a;
   emit(args, {
-    ok: true, data: { ...card, skipped, shrineLanded: a.shrineLanded, stream: a.stream, forked: a.forked, wake },
+    ok: true, data: { ...card, skipped, shrineLanded: a.shrineLanded, stream: a.stream, forked: a.forked, wake, ...(a.launch === undefined ? {} : { launch: a.launch }) },
     human: () => console.log([
       `seated: ${card.session} (${card.body}; trace ${card.instance}) on ${card.bench}${card.branch ? ` @ ${card.branch}` : ""}`,
       ...skipped.map((s) => `  skipped ${s.bench}: ${s.why}`),
@@ -319,6 +340,7 @@ function printSeat(args: ParsedArgs, a: SeatAnswer): void {
       `  card: ${cardPathOf(card.bench)} · mirror: ${card.mirror}`,
       `  shrine: ${card.shrine}${a.shrineLanded ? " (a starter landed)" : ""}`,
       `  stream: ${card.instance}${a.forked === null ? ` (no fork: ${a.forkWhy ?? "nothing landed"})` : ` forks at ${a.forked}`}`,
+      ...(a.launch === undefined ? [] : [a.launch.ok ? `  summoned: ${a.launch.gesture} ${a.launch.current} (${a.launch.cap}${a.launch.model === null ? "" : ` ${a.launch.model}`}) pid ${a.launch.pid ?? "unknown"}` : `  summon refused: ${a.launch.code}: ${a.launch.message ?? ""}`]),
       `  every lares call inside the bench stamps as ${card.instance}; the seat ends by: lares spirit handback file=- (from inside the bench)`,
       `  wake (${card.body}${wake.argv === null ? ", the prompt below carries the seed ahead of it" : ", the seed rides the launch"}):`,
       ...wake.text.split("\n").map((l) => `    ${l}`),
@@ -335,44 +357,91 @@ function placeCard(card: SeatCard): void {
   }
 }
 
-/** `lares spirit seat work=<slug> body=<body> [bench=<dir>]` where the house root stands: mint, seat and mirror one lane. */
+/**
+ * A READER JOINS A STANDING SEAT: a cast of `gesture=reader` for a work whose seat already stands (the bench `bench=` names, else
+ * the one the walk from the working directory finds) adds a second current to that seat and its stream; nothing new mints.
+ * Any other cast reads null and seats as it always has.
+ */
+export function joinOf(args: ParsedArgs, pet: string, gesture: string, seams: SeatSeams): { card: SeatCard } | null {
+  if (gesture !== "reader") return null;
+  const named = wordOf(args.options["bench"]);
+  const from = named === null ? (seams.cwd ?? (() => process.cwd()))() : resolve(named);
+  const found = findSeat(from);
+  if (found === null || found.kind !== "seat" || found.card.pet !== pet || (named !== null && found.bench !== from)) return null;
+  return { card: found.card };
+}
+
+/** What the host half of a launch carries to the vessel, beside the bench reads of a cast. */
+interface Bridged extends Partial<HostReads> { readonly launch?: LaunchWord }
+
+/** `lares spirit seat work=<slug> body=<body> [bench=<dir>]` where the house root stands: mint, seat and mirror one lane, then summon its current. */
 export async function seatLane(args: ParsedArgs, ctx: SeatCtx, seams: SeatSeams = {}): Promise<number> {
   const { pet, ...words } = castWords(args);
   // THE BRIDGED HALF (the vessel's): the host half read the bench, its branch and the seed, and writes the card after this answers.
   const carried = wordOf(args.options["bridged"]);
   if (carried !== null) {
-    const reads = unpack<HostReads>(carried);
+    const word = unpack<Bridged>(carried);
+    if (word.launch !== undefined) {
+      const launch = await summonCurrent(ctx, word.launch.card, word.launch.gesture, word.launch.current);
+      emit(args, { ok: true, data: { launch } as unknown as Record<string, unknown>, human: () => {} });
+      return 0;
+    }
+    const reads = word as HostReads;
     const bench = wordOf(args.options["bench"]);
     if (bench === null) throw new DoorUsage("a bridged cast names the bench the host half chose: bench=<dir>");
     const answer = await mintSeat(ctx, pet, words, bench, reads, () => {});
     emit(args, { ok: true, data: answer as unknown as Record<string, unknown>, human: () => {} });
     return 0;
   }
+  const joined = joinOf(args, pet, words.gesture, seams);
+  if (joined !== null) {
+    const launch = await summonCurrent(ctx, joined.card, words.gesture, words.current);
+    printSeat(args, { card: joined.card, skipped: [], shrineLanded: false, stream: joined.card.stream, forked: null, forkWhy: "a joined current shares the seat's stream", wake: wakeBundle({ ...joined.card, depth: String(Math.max(Number(joined.card.depth), 2)) }, (seams.seed ?? liveSeed)(), 2), launch });
+    return 0;
+  }
   const picked = await pickBench(args, seams);
   const reads: HostReads = { branch: await (seams.benchBranch ?? liveBranch)(picked.bench), seed: (seams.seed ?? liveSeed)(), skipped: picked.skipped };
-  printSeat(args, await mintSeat(ctx, pet, words, picked.bench, reads, placeCard));
+  const answer = await mintSeat(ctx, pet, words, picked.bench, reads, placeCard);
+  printSeat(args, { ...answer, launch: await summonCurrent(ctx, answer.card, words.gesture, words.current) });
   return 0;
+}
+
+/** One bridged call whose last stdout line parses as the vessel's answer; a refusal prints and answers its exit code. */
+async function bridgeSaid<T>(args: ParsedArgs, over: Readonly<Record<string, string>>, seams: SeatSeams, say = true): Promise<{ data: T } | { exit: number }> {
+  const answer = await (seams.bridge ?? liveBridge)(argvOf(args, over, true), true);
+  type Said = { ok?: boolean; data?: T; error?: { code?: string; message?: string } };
+  const said = ((): Said | null => { try { return JSON.parse(answer.out.trim().split("\n").filter(Boolean).pop() ?? "") as Said; } catch { return null; } })();
+  if (answer.code !== 0 || said?.ok !== true || said.data === undefined) {
+    const message = said?.error?.message ?? (answer.out.trim() || `the vessel answered exit ${answer.code} and no reading`);
+    if (say) emit(args, { ok: false, error: { code: said?.error?.code ?? "seat-bridge-refused", message }, human: () => console.error(`lares spirit seat: ${message}`) });
+    return { exit: answer.code !== 0 ? answer.code : 1 };
+  }
+  return { data: said.data };
 }
 
 /**
  * THE HOST HALF OF A CAST (seat-by-intent, the first live cast): the verb forwards into the vessel, where a host bench path
  * names no directory. So the bench choice, the branch and seed reads, and the `.lares/seat` card stay here on the host; the
  * mandate, instance, shrine and mirror ride the door through the bridged half, which answers the card and the card lands in the bench.
+ * THE CARD THEN SUMMONS ITS BODY: a second bridged call asks the forge to start the cast's current in the placed bench and records
+ * the receipt on the mirror. A reader's cast onto a standing seat skips the mint and makes that second call alone.
  */
 export async function seatOnHost(args: ParsedArgs, seams: SeatSeams = {}): Promise<number> {
-  castWords(args);
+  const { pet, ...words } = castWords(args);
+  const joined = joinOf(args, pet, words.gesture, seams);
+  if (joined !== null) {
+    const said = await bridgeSaid<{ launch: SummonReceipt }>(args, { bridged: pack({ launch: { card: joined.card, gesture: words.gesture, current: words.current } }) }, seams);
+    if ("exit" in said) return said.exit;
+    printSeat(args, { card: joined.card, skipped: [], shrineLanded: false, stream: joined.card.stream, forked: null, forkWhy: "a joined current shares the seat's stream", wake: wakeBundle({ ...joined.card, depth: String(Math.max(Number(joined.card.depth), 2)) }, (seams.seed ?? liveSeed)(), 2), launch: said.data.launch });
+    return 0;
+  }
   const picked = await pickBench(args, seams);
   const reads: HostReads = { branch: await (seams.benchBranch ?? liveBranch)(picked.bench), seed: (seams.seed ?? liveSeed)(), skipped: picked.skipped };
-  const answer = await (seams.bridge ?? liveBridge)(argvOf(args, { bench: picked.bench, bridged: pack(reads) }, true), true);
-  type Said = { ok?: boolean; data?: SeatAnswer; error?: { code?: string; message?: string } };
-  const said = ((): Said | null => { try { return JSON.parse(answer.out.trim().split("\n").filter(Boolean).pop() ?? "") as Said; } catch { return null; } })();
-  if (answer.code !== 0 || said?.ok !== true || said.data === undefined) {
-    const message = said?.error?.message ?? (answer.out.trim() || `the vessel answered exit ${answer.code} and no reading`);
-    emit(args, { ok: false, error: { code: said?.error?.code ?? "seat-bridge-refused", message }, human: () => console.error(`lares spirit seat: ${message}`) });
-    return answer.code !== 0 ? answer.code : 1;
-  }
-  placeCard(said.data.card);
-  printSeat(args, said.data);
+  const minted = await bridgeSaid<SeatAnswer>(args, { bench: picked.bench, bridged: pack(reads) }, seams);
+  if ("exit" in minted) return minted.exit;
+  placeCard(minted.data.card);
+  const summoned = await bridgeSaid<{ launch: SummonReceipt }>(args, { bench: picked.bench, bridged: pack({ launch: { card: minted.data.card, gesture: words.gesture, current: words.current } }) }, seams, false);
+  printSeat(args, { ...minted.data, ...("exit" in summoned ? {} : { launch: summoned.data.launch }) });
   return 0;
 }
 

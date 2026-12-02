@@ -28,20 +28,21 @@ THE CARD CARRIES OM: every later `lares` call inside the bench walks up from its
 !! shows ~ seat
 
 ```memetic-wikitext
-<<has entity=`example` name=`seat` params=`work/ferry-read body/codex ~ seat the work ferry-read in the first clean bench, a Codex body`>>
+<<has entity=`example` name=`seat` params=`work/ferry-read current/codex/gpt-6.1-terra ~ seat the work ferry-read in the first clean bench and summon a Codex current there`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ face · work · body · bench · bearing · gesture · to
+!! takes ~ face · work · body · current · bench · bearing · gesture · to
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
 ```memetic-wikitext
 <<has entity=`arg` name=`work` params=`takes/slug needs/required ~ the work doc's slug; the instance, its stream and its shrine read it as the pet`>>
-<<has entity=`arg` name=`body` params=`takes/word needs/required ~ the body the seat wakes in: codex, claude-cli or agent`>>
+<<has entity=`arg` name=`body` params=`takes/word ~ the body the seat wakes in: codex, claude-cli or agent (current= names it by its family where absent)`>>
+<<has entity=`arg` name=`current` params=`takes/word ~ the current the card summons, <family>/<model> or a bare model slug (gpt-… rides codex, others claude), or auto; the forge launcher starts it in the bench and the mirror records the receipt`>>
 <<has entity=`arg` name=`bench` params=`takes/path ~ the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench`>>
 <<has entity=`arg` name=`bearing` params=`takes/word ~ the three-term bearing heading.angle.dynamic the slice faces (the seed's root law); its Ha term joins the seat's identity, Ka and Ba ride live`>>
 <<has entity=`arg` name=`gesture` params=`takes/word ~ the grant slot of the agent address: writer, reader or surveyor (default writer)`>>
@@ -83,7 +84,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ seated
 
 ```memetic-wikitext
-<<has entity=`band` name=`seated` params=`exit/0 fields/[[session bearing gesture instance pet n work body bench branch stream holder mandate shrine mirror seated skipped shrineLanded forked wake]] ~ the card stands in the bench and its mirror on the stage; wake carries the bundle its body launches with (text, prompt, argv)`>>
+<<has entity=`band` name=`seated` params=`exit/0 fields/[[session bearing gesture instance pet n work body bench branch stream holder mandate shrine mirror seated skipped shrineLanded forked wake launch]] ~ the card stands in the bench and its mirror on the stage; wake carries the bundle its body launches with (text, prompt, argv); launch carries the forge launcher's receipt for the summoned current (a second cast with gesture=reader on a standing seat adds a second current to the same seat and stream)`>>
 ```
 
 <<~/ahu>>
@@ -114,6 +115,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;vGi_r06uYJv9tDhVmm0I24V-F-4i0cCQnKwn4s7dXec`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;PmxDPoyuiMlcVMDuCeVVRAUcHVochh-L54g3KyDyHrE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -20,3 +20,39 @@ export function renderSeatWake(wiki: SeatWakeWiki, seat: SeatWakeInput): string 
     `lares spirit handback ${seat.pet}#${seat.instance} file=-`,
   ].join("\n\n");
 }
+
+/** The ley-line families a current names, each with the launch cap that starts it on the forge. */
+export const CURRENT_CAPS: Readonly<Record<string, string>> = { claude: "claude-cli", codex: "codex-cli" };
+
+/**
+ * A current as `<family>/<model>`: a qualified word stands as written, `auto` stays `auto`, and a bare model slug takes its
+ * family from its name (`gpt-…` and `o<digit>…` ride Codex; every other slug rides Claude). Null where the word reads as none.
+ */
+export function qualifyCurrent(word: string): string | null {
+  if (word === "auto") return "auto";
+  if (/^[a-z0-9]+\/[A-Za-z0-9][A-Za-z0-9._-]*$/.test(word)) return word;
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(word)) return null;
+  return `${/^(gpt-|o\d)/.test(word) ? "codex" : "claude"}/${word}`;
+}
+
+/** The cap and model a launch of one current asks: `auto` names no model and rides the cap its seat's body already carries. */
+export function launchOfCurrent(current: string, bodyCap: string): { cap: string; model: string | null } {
+  if (current === "auto") return { cap: bodyCap, model: null };
+  const [family, model] = current.split("/") as [string, string];
+  return { cap: CURRENT_CAPS[family] ?? bodyCap, model };
+}
+
+/** The one line a launch carries (the launch cap checks the same pattern): the seat's pet and trace, its mandate, its work. */
+export function wakeLineOf(seat: { pet: string; n: string; mandate: string; work: string }): string {
+  return `wake as ${seat.pet}#${seat.n}: lares spirit om ${seat.pet} mandate=${seat.mandate} work=${seat.work}`;
+}
+
+/** What a launch answered, as a mirror line: `<time> <gesture> <current> started pid=<pid>` or `<time> <gesture> <current> refused <code>`. */
+export function currentLine(at: string, gesture: string, current: string, answer: { ok: true; pid: number | null } | { ok: false; code: string }): string {
+  return `${at} ${gesture} ${current} ${answer.ok ? `started pid=${answer.pid ?? "unknown"}` : `refused ${answer.code}`}`;
+}
+
+/** The seat mirror's `currents` field with one more line: each current a seat summoned stays on its record, in order. */
+export function appendCurrent(prior: string, line: string): string {
+  return prior.trim() === "" ? line : `${prior.trimEnd()}\n${line}`;
+}
