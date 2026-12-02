@@ -168,3 +168,25 @@ test("stage reads listed native rows in order and fails closed on a missing row"
   delete records[root];
   expect(read().faults.map(f => f.code)).toContain("profile-row-invalid");
 });
+
+describe.skipIf(wikiSkip)(`native profile view in a booted wiki${skipNote}`, () => {
+  test("renders ordered rows, appointments, faults and the pin count", async () => {
+    const e = await bootTestWiki();
+    const template = tidFields("memory-stage-profile-view.tid");
+    e.setTiddler(template);
+    const title = "test/profile", root = "test/root", reach = "test/reach";
+    e.setTiddler({ ...FACE, title, text: "", list: `${root} ${reach}` });
+    e.setTiddler({ title: root, tags: title, "memory-row": "root", name: "course", filter: "[[test/pin]]" });
+    e.setTiddler({ title: reach, tags: title, "memory-row": "reach", prefix: "test/" });
+    e.setTiddler({ title: "test/pin", text: "" });
+    const render = (): string => e.wiki.renderTiddler("text/html", template["title"]!, { variables: { currentTiddler: title } });
+    const html = render();
+    expect(html.indexOf(root)).toBeLessThan(html.indexOf(reach));
+    expect(html).toContain("APPOINT keeper unappointed");
+    expect(html).toContain("Pins: 1");
+    e.wiki.deleteTiddler(root);
+    const faulted = render();
+    expect(faulted).toContain("profile-row-invalid");
+    expect(faulted).not.toContain("Pins:");
+  }, 60_000);
+});
