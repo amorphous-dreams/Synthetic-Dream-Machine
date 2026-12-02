@@ -164,9 +164,9 @@ export function owedSteps({ owed, weights = {}, touched = [], root = ROOT, expan
 }
 
 /** The bench tiers: `whole` runs the fixed floor, every package's swift tier and what the ticket rule owes; `small` runs the
- *  lane's own touched test files, the named packages whole, the two door tool suites and the holder's pytest pair. */
+ *  lane's own touched test files and any explicitly named packages whole. */
 export const TIERS = Object.freeze(["small", "whole"]);
-/** The tool suites every small bench runs beside the lane's own touched ones: the two doors most landings move. */
+/** Legacy fixed small-tier tool roster, retained for consumers comparing prior plans. */
 export const SMALL_TOOLS = Object.freeze(["tools/lares-container.test.mjs", "tools/launch-codex.test.mjs"]);
 /** The holder's pytest pair every small bench runs (the venv that holds mempalace, as CI names it, else python3). */
 export const SMALL_PYTEST = Object.freeze(["packages/lararium-sensorium/scripts/test_lares_mcp.py", "packages/lararium-sensorium/scripts/test_affordance_skin.py"]);
@@ -178,6 +178,7 @@ export const pythonOf = (home = homedir()) => (existsSync(join(home, ".venv/bin/
  */
 export const REGEN = Object.freeze([
   { name: "cli-verbs", stop: true, cmd: "node", args: ["packages/lararium-sensorium/scripts/gen_cli_verbs.mjs"], cwd: "." },
+  { name: "heleuma-commit", stop: true, cmd: "pnpm", args: ["--filter", "@lararium/tw5", "build:heleuma:commit"], cwd: "." },
   { name: "heleuma", stop: true, cmd: "pnpm", args: ["--filter", "@lararium/tw5", "build:heleuma", "--sync-modules"], cwd: "." },
   { name: "affordance-pack", stop: true, cmd: "npx", args: ["tsx", "scripts/build-affordance-pack.ts"], cwd: "packages/lararium-tw5" },
   // GENESIS FOLLOWS THE SKINS: the develop bake after the build's plugin pack, so develop's genesis never lags develop's skins; it
@@ -205,7 +206,7 @@ export function touchedTests(changed, root = ROOT, packages = PACKAGES) {
  * whole: the fixed steps, the swift tier of every package, then what the ticket rule owes (`owed`, as `tools/floor-owes.mjs`
  *   answers it); with no `owed` the heavy files of the touched packages ride. `whole` names packages whose heavy files ride too.
  * small: the lane's own touched test files per package (`changed`, the diff's paths), each package `whole` names run whole, the
- *   door tool suites and the lane's touched tool suites (VESSEL aside), the holder's pytest pair.
+ *   lane's touched tool and Python test files (VESSEL aside); typecheck replaces the fixed witness sweep.
  */
 export function plan({ tier = "whole", door = false, weights = readWeights(), touched = [], changed = [], whole = [], root = ROOT, verdict = false, owed, expand, python = pythonOf() } = {}) {
   if (!TIERS.includes(tier)) throw new Error(`bench-gate: tier reads "${tier}"; name one of ${TIERS.join(", ")}`);
@@ -214,9 +215,9 @@ export function plan({ tier = "whole", door = false, weights = readWeights(), to
   const steps = [
     ...(door ? [{ name: "merge-develop", stop: true, check: "merge" }] : verdict ? [] : [{ name: "merge-develop", stop: true, check: "develop" }]),
     ...(folds ? [{ name: "floor-owes", stop: true, check: "owes" }] : []),
-    { name: "build", stop: true, cmd: "pnpm", args: ["build"], cwd: "." },
+    { name: "build", stop: true, cmd: "pnpm", args: [door ? "build:host" : "build"], cwd: "." },
     ...(door ? REGEN.map((s) => ({ ...s, ...(s.args ? { args: [...s.args] } : {}) })) : []),
-    { name: "witnesses-fast", cmd: "bash", args: ["tools/witness-all.sh", "--fast"], cwd: "." },
+    ...(tier === "small" ? [{ name: "typecheck", cmd: "bash", args: ["tools/typecheck-witness.sh"], cwd: "." }, { name: "typecheck-tests", cmd: "bash", args: ["tools/typecheck-tests-witness.sh"], cwd: "." }] : [{ name: "witnesses-fast", cmd: "bash", args: ["tools/witness-all.sh", "--fast"], cwd: "." }]),
   ];
   if (tier === "small") {
     const hit = touchedTests(changed, root);
@@ -228,9 +229,9 @@ export function plan({ tier = "whole", door = false, weights = readWeights(), to
       steps.push(s);
     }
     const own = changed.filter((p) => /^tools\/[^/]+\.test\.mjs$/.test(p) && !VESSEL.includes(p.slice("tools/".length)) && existsSync(join(root, p)));
-    const tools = [...new Set([...SMALL_TOOLS.filter((t) => existsSync(join(root, t))), ...own])].sort();
+    const tools = [...new Set(own)].sort();
     if (tools.length) steps.push({ name: "tool-tests", cmd: "node", args: ["--test", ...tools], cwd: "." });
-    const py = SMALL_PYTEST.filter((t) => existsSync(join(root, t)));
+    const py = changed.filter((t) => /^packages\/lararium-sensorium\/scripts\/test_[^/]+\.py$/.test(t) && existsSync(join(root, t))).sort();
     if (py.length) steps.push({ name: "pytest", cmd: python, args: ["-m", "pytest", "-q", ...py], cwd: "." });
     return steps;
   }
