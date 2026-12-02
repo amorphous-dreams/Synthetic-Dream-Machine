@@ -107,6 +107,7 @@ describe("the projecting leg's native congruence, wired into LarDiskProjector.fl
       path: diskPath,
       disk: carrierHash(reframed, undefined),
       records: carrierHash(JSON.stringify({ a: "1", b: "2", title: URI, type: "application/json" }, null, 2), undefined),
+      observed: carrierHash(reframed, undefined),
     });
   });
 
