@@ -1,0 +1,246 @@
+/**
+ * memory-ash — wave `memory-stage-ash-restore` of lar:///ha.ka.ba/lares/docs/pono/working-memory-stage#/ash: the pin before the
+ * ash (a projection-git commit naming slug, titles and tests, refused over an uncommitted projection).
+ */
+import { describe, expect, it } from "vitest";
+import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { ASH_SUBJECT_PREFIX, GHOST_PREFIX, ashManifest, burnGate, burnWithAsh, captureFamily, ghostAnswer, ghostRecords, ghostTitle, pinAsh, readAsh, restoreAsh, restoreCommand, restoreDrill, runGit } from "../src/index.js";
+
+/** A pool with its own history and one committed plane, as `lares surface init` and a sitting's close leave it. */
+function pool(): string {
+  const dir = mkdtempSync(join(tmpdir(), "memory-ash-"));
+  const g = (...args: string[]) => { const r = runGit(args, dir); if (r.code !== 0) throw new Error(r.stderr); return r.stdout; };
+  g("init", "-q");
+  g("config", "user.email", "ash@lararium.test");
+  g("config", "user.name", "ash drill");
+  mkdirSync(join(dir, "wikis", "daemon"), { recursive: true });
+  writeFileSync(join(dir, "wikis", "daemon", "note.tid"), "title: note\n\nbody\n");
+  g("add", "-A");
+  g("commit", "-q", "-m", "seed");
+  return dir;
+}
+
+const RECORDS = [
+  { title: "lar:///ha.ka.ba/kahua/memory/work/drill", fields: { title: "lar:///ha.ka.ba/kahua/memory/work/drill", text: "! Drill\n", tags: "a b" } },
+  { title: "lar:///ha.ka.ba/kahua/memory/work/drill#/open", fields: { title: "lar:///ha.ka.ba/kahua/memory/work/drill#/open", text: "!! Open\n" } },
+];
+
+describe("pin before ash", () => {
+  it("commits the manifest under the ash subject, naming the slug, every title and every test, and tags the revision", () => {
+    const dir = pool();
+    const manifest = ashManifest("drill-1", RECORDS, ["packages/lararium-node/tests/memory-ash.test.ts"]);
+    const pinned = pinAsh(dir, manifest);
+    expect(pinned.ok).toBe(true);
+    if (!pinned.ok) return;
+    const message = runGit(["log", "-1", "--format=%B", pinned.sha], dir).stdout;
+    expect(message.startsWith(`${ASH_SUBJECT_PREFIX}drill-1`)).toBe(true);
+    for (const r of RECORDS) expect(message).toContain(`TITLE ${r.title}`);
+    expect(message).toContain("TEST packages/lararium-node/tests/memory-ash.test.ts");
+    expect(runGit(["rev-parse", "refs/tags/ash/drill-1^{commit}"], dir).stdout.trim()).toBe(pinned.sha);
+    expect(runGit(["status", "--porcelain"], dir).stdout.trim()).toBe("");
+  });
+
+  it("refuses while the projection holds uncommitted changes the ash would sweep in, and names them", () => {
+    const dir = pool();
+    writeFileSync(join(dir, "wikis", "daemon", "note.tid"), "title: note\n\nmoved\n");
+    const pinned = pinAsh(dir, ashManifest("drill-2", RECORDS, ["t"]));
+    expect(pinned.ok).toBe(false);
+    if (pinned.ok) return;
+    expect(pinned.code).toBe("projection-uncommitted");
+    expect(pinned.detail).toContain("wikis/daemon/note.tid");
+    expect(runGit(["tag", "-l", "ash/*"], dir).stdout.trim()).toBe("");
+  });
+
+  it("refuses a slug already pinned, a pool with no history, and an ash naming no test", () => {
+    const dir = pool();
+    expect(pinAsh(dir, ashManifest("drill-3", RECORDS, ["t"])).ok).toBe(true);
+    const again = pinAsh(dir, ashManifest("drill-3", RECORDS, ["t"]));
+    expect(again.ok === false && again.code).toBe("ash-slug-taken");
+    const bare = mkdtempSync(join(tmpdir(), "memory-ash-bare-"));
+    const none = pinAsh(bare, ashManifest("drill-4", RECORDS, ["t"]));
+    expect(none.ok === false && none.code).toBe("no-pool-history");
+    expect(() => ashManifest("drill-5", RECORDS, [])).toThrow(/ash-untested/);
+    expect(() => ashManifest("Bad Slug", RECORDS, ["t"])).toThrow(/ash-slug-malformed/);
+  });
+});
+
+/** A wiki as the restore reads and writes it: an in-memory engine stand-in whose put stamps `modified`, as the engine does. */
+function wiki(seed: ReadonlyArray<{ title: string; fields: Record<string, unknown> }> = []) {
+  const store = new Map<string, Record<string, unknown>>(seed.map((r) => [r.title, { ...r.fields }]));
+  const puts: string[] = [];
+  return {
+    store, puts,
+    fields: (title: string) => store.get(title),
+    slotsOf: (base: string) => [...store.keys()].filter((t) => t.startsWith(`${base}#`)),
+    put: (title: string, fields: Record<string, unknown>) => { puts.push(title); store.set(title, { ...fields, modified: "20261202000000000" }); },
+  };
+}
+
+describe("verified restore", () => {
+  const BASE = RECORDS[0]!.title;
+  const SLOT = RECORDS[1]!.title;
+
+  it("captures a base with its family of #/ slots, and refuses an absent record", () => {
+    const live = wiki(RECORDS);
+    const captured = captureFamily(live, [BASE]);
+    expect(captured.ok && captured.records.map((r) => r.title)).toEqual([BASE, SLOT]);
+    const gone = captureFamily(live, ["lar:///ha.ka.ba/kahua/memory/work/none"]);
+    expect(gone.ok === false && gone.code).toBe("record-absent");
+  });
+
+  it("reads a burned record back from the ash commit into the live wiki through the put door, with its family, and verifies it", async () => {
+    const dir = pool();
+    const pinned = pinAsh(dir, ashManifest("restore-1", RECORDS, ["t"]));
+    expect(pinned.ok).toBe(true);
+    const read = readAsh(dir, "restore-1");
+    expect(read.ok).toBe(true);
+    if (!read.ok || !pinned.ok) return;
+    expect(read.sha).toBe(pinned.sha);
+    const live = wiki();
+    const restored = await restoreAsh(read.manifest, [BASE], live);
+    expect(restored.ok && restored.restored).toEqual([BASE, SLOT]);
+    expect(live.store.get(BASE)?.["text"]).toBe("! Drill\n");
+    expect(live.store.get(SLOT)?.["text"]).toBe("!! Open\n");
+  });
+
+  it("restores a slot with its base when the base stands burned, and leaves a byte-equal live record standing", async () => {
+    const dir = pool();
+    pinAsh(dir, ashManifest("restore-2", RECORDS, ["t"]));
+    const read = readAsh(dir, "restore-2");
+    if (!read.ok) throw new Error(read.detail);
+    const live = wiki([RECORDS[1]!]);
+    const restored = await restoreAsh(read.manifest, [SLOT], live);
+    expect(restored.ok && restored.restored).toEqual([BASE]);
+    expect(restored.ok && restored.standing).toEqual([SLOT]);
+  });
+
+  it("refuses to overwrite a newer live version, writing nothing", async () => {
+    const dir = pool();
+    pinAsh(dir, ashManifest("restore-3", RECORDS, ["t"]));
+    const read = readAsh(dir, "restore-3");
+    if (!read.ok) throw new Error(read.detail);
+    const live = wiki([{ title: SLOT, fields: { title: SLOT, text: "!! Open, since revised\n" } }]);
+    const restored = await restoreAsh(read.manifest, [BASE], live);
+    expect(restored.ok === false && restored.code).toBe("newer-live");
+    expect(live.puts).toEqual([]);
+  });
+
+  it("refuses a corrupt, an unreachable and an incomplete ash", () => {
+    const dir = pool();
+    expect(readAsh(dir, "never-pinned").ok === false && (readAsh(dir, "never-pinned") as { code: string }).code).toBe("ash-unreachable");
+    // A corrupt ash: the manifest's bytes moved after the hash was taken.
+    const corrupt = ashManifest("restore-4", RECORDS, ["t"]);
+    const bent = { ...corrupt, records: corrupt.records.map((r, i) => (i === 0 ? { ...r, fields: { ...r.fields, text: "bent" } } : r)) };
+    pinAsh(dir, bent);
+    const c = readAsh(dir, "restore-4");
+    expect(c.ok === false && c.code).toBe("ash-corrupt");
+    // An incomplete ash: the commit body names a title the manifest no longer carries.
+    const whole = ashManifest("restore-5", RECORDS, ["t"]);
+    pinAsh(dir, { ...whole, records: whole.records.slice(0, 1) }, (args, cwd) => {
+      if (args[0] === "commit") {
+        const body = args.indexOf("-m", 3);
+        const extended = [...args];
+        extended[body + 1] = `${String(args[body + 1])}\nTITLE ${SLOT} ${whole.records[1]!.hash}`;
+        return runGit(extended, cwd);
+      }
+      return runGit(args, cwd);
+    });
+    const i = readAsh(dir, "restore-5");
+    expect(i.ok === false && i.code).toBe("ash-incomplete");
+  });
+
+  it("drills the restore on the fixture into an isolated target before any burn", async () => {
+    const dir = pool();
+    pinAsh(dir, ashManifest("drill-6", RECORDS, ["t"]));
+    const drilled = await restoreDrill(dir, "drill-6");
+    expect(drilled.ok && drilled.verified).toEqual([BASE, SLOT]);
+  });
+});
+
+describe("ghosts", () => {
+  const BASE = RECORDS[0]!.title;
+
+  it("leaves one ghost entry per burned title, naming the day, the ash commit and the restore command", () => {
+    const manifest = ashManifest("ghost-1", RECORDS, ["t"]);
+    const ghosts = ghostRecords(manifest, "a".repeat(40), "2026-12-02");
+    expect(ghosts.map((g) => g.fields["ghost-of"])).toEqual(RECORDS.map((r) => r.title));
+    const first = ghosts[0]!;
+    expect(first.title).toBe(ghostTitle(BASE));
+    expect(first.title.startsWith(GHOST_PREFIX)).toBe(true);
+    expect(first.fields["ash"]).toBe("a".repeat(40));
+    expect(first.fields["ash-slug"]).toBe("ghost-1");
+    expect(first.fields["burned"]).toBe("2026-12-02");
+    expect(String(first.fields["text"])).toContain(restoreCommand("ghost-1", BASE));
+  });
+
+  it("answers a later reach for a burned title with \"burned on…, restore?\" instead of a bare not-found", () => {
+    const [ghost] = ghostRecords(ashManifest("ghost-2", RECORDS, ["t"]), "b".repeat(40), "2026-12-02");
+    const line = ghostAnswer(BASE, ghost!.fields);
+    expect(line).toBe(`${BASE} burned on 2026-12-02 into ash ghost-2 (${"b".repeat(12)}); restore? ${restoreCommand("ghost-2", BASE)}`);
+    expect(ghostAnswer(BASE, undefined)).toBeNull();
+    expect(ghostAnswer(BASE, { ...ghost!.fields, "ghost-of": "lar:///other" })).toBeNull();
+  });
+});
+
+describe("reachability gates the burn", () => {
+  const BASE = RECORDS[0]!.title;
+  const SLOT = RECORDS[1]!.title;
+
+  /** The live wiki a burn reads: the retain verdict answers per title off `verdicts`, and the remove door logs each title. */
+  function burnable(verdicts: Record<string, string>) {
+    const w = wiki(RECORDS);
+    const removed: string[] = [];
+    const filters: string[] = [];
+    return {
+      ...w, removed, filters,
+      filter: (expr: string) => { filters.push(expr); return Object.keys(verdicts).filter((t) => expr.includes(`[${t}]`)).map((t) => verdicts[t]!); },
+      remove: (title: string) => { removed.push(title); w.store.delete(title); },
+    };
+  }
+
+  it("reads the gate's RETAIN rows as refusals, naming what still reaches each title", () => {
+    const gate = burnGate([BASE], [`RETAIN ${BASE} · pinned reach:lar:///ha.ka.ba/kahua/memory/state/course (cure: …)`]);
+    expect(gate.ok === false && gate.code).toBe("burn-retained");
+    expect(gate.ok === false && gate.detail).toContain("pinned reach:lar:///ha.ka.ba/kahua/memory/state/course");
+    expect(burnGate([BASE], [`REVIEW ${BASE} · kind=working · owner=drill`]).ok).toBe(true);
+    const silent = burnGate([BASE, SLOT], [`REVIEW ${BASE} · kind=working · owner=drill`]);
+    expect(silent.ok === false && silent.code).toBe("burn-retained");
+    expect(silent.ok === false && silent.detail).toContain(`${SLOT} · no verdict`);
+  });
+
+  it("refuses the burn while lares.retain reads RETAIN for any title of the family, pinning and removing nothing", async () => {
+    const dir = pool();
+    const live = burnable({ [BASE]: `REVIEW ${BASE} · kind=working · owner=drill`, [SLOT]: `RETAIN ${SLOT} · hold dissent (cure: …)` });
+    const burn = await burnWithAsh({ pool: dir, slug: "burn-1", titles: [BASE], tests: ["t"], day: "2026-12-02", wiki: live });
+    expect(burn.ok === false && burn.code).toBe("burn-retained");
+    expect(burn.ok === false && burn.detail).toContain("hold dissent");
+    expect(live.filters[0]).toContain("lares.retain[]");
+    expect(live.removed).toEqual([]);
+    expect(runGit(["tag", "-l", "ash/*"], dir).stdout.trim()).toBe("");
+  });
+
+  it("burns a REVIEW family only after the pin and the drill, slots before the base, leaving a ghost per title", async () => {
+    const dir = pool();
+    const live = burnable({ [BASE]: `REVIEW ${BASE} · kind=working · owner=drill`, [SLOT]: `REVIEW ${SLOT} · kind=working · owner=drill` });
+    const burn = await burnWithAsh({ pool: dir, slug: "burn-2", titles: [BASE], tests: ["t"], day: "2026-12-02", wiki: live });
+    expect(burn.ok).toBe(true);
+    if (!burn.ok) return;
+    expect(live.removed).toEqual([SLOT, BASE]);
+    expect(runGit(["rev-parse", "refs/tags/ash/burn-2^{commit}"], dir).stdout.trim()).toBe(burn.sha);
+    expect(ghostAnswer(BASE, live.store.get(ghostTitle(BASE)))).toContain("burned on 2026-12-02 into ash burn-2");
+    expect(ghostAnswer(SLOT, live.store.get(ghostTitle(SLOT)))).toContain("restore?");
+    // And the ash restores what burned.
+    const read = readAsh(dir, "burn-2");
+    if (!read.ok) throw new Error(read.detail);
+    const back = await restoreAsh(read.manifest, [BASE], live);
+    expect(back.ok && back.restored).toEqual([BASE, SLOT]);
+  });
+
+  it("refuses a title the filter grammar cannot carry, before any read", async () => {
+    const live = burnable({});
+    const burn = await burnWithAsh({ pool: pool(), slug: "burn-3", titles: ["a]]b"], tests: ["t"], day: "2026-12-02", wiki: live });
+    expect(burn.ok === false && burn.code).toBe("title-unfilterable");
+  });
+});
