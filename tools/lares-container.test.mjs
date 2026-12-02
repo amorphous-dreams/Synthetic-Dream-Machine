@@ -217,11 +217,9 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       await writeFile(script, await readFile(shim, "utf8"));
       // The closure reader rides beside the shim, as it does in the checkout.
       await writeFile(join(repo, "tools", "pulama-closure.mjs"), await readFile(join(ROOT, "tools", "pulama-closure.mjs"), "utf8"));
-      // THE FLOOR rides beside the shim too (mandate/floor-gate-1): an image build takes the floor lock through battery.sh's
-      // door, bench-lock's ancestor read and bench-run's headroom admit (with the ledger and disk limits it imports), as it does
-      // in the checkout; a build whose admit finds no bench-run refuses "the floor's headroom read failed".
-      // floor-held.mjs rides with them: bench-lock and bench-run both import it (a `lares floor run` ancestor reads held).
-      for (const tool of ["battery.sh", "bench-lock.mjs", "bench-run.mjs", "disk-guard.mjs", "floor-held.mjs"]) {
+      // THE FLOOR's reader rides beside the shim too (mandate/floor-gate-1): an image build reads whether a `lares floor run`
+      // ancestor already holds its place (tools/floor-held.mjs) before it asks the floor, as it does in the checkout.
+      for (const tool of ["floor-held.mjs"]) {
         await writeFile(join(repo, "tools", tool), await readFile(join(ROOT, "tools", tool), "utf8"));
       }
       // "pulama": a clean checkout that carries a pūlama entry, so a build reads its code closure.
@@ -265,9 +263,7 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
     const cmd0 = viaHarnessShell ? ["sh", ["-c", 'env -u CLAUDECODE "$0" "$@"; true', direct[0], ...direct[1]]] : direct;
     // A standing vessel answers a steady verdict unless a test scripts another answer.
     const steady = '{"data":{"standing":{"act":"attach","reason":"steady"}}}';
-    // Each run's floor lock stands in its own scratch dir: a build never queues on the box's real floor (a suite run under
-    // bench-run holds it, and a run in a fresh pid namespace cannot see that ancestor, so it would wait forever).
-    const base = { PATH: `${dir}:${process.env.PATH}`, CALL_LOG: log, HOME: home, LARES_COMPOSE_FILE: compose, FAKE_OBSERVE_OUTPUT: steady, LARES_BATTERY_LOCK: join(dir, "floor.lock"), ...gitEnv };
+    const base = { PATH: `${dir}:${process.env.PATH}`, CALL_LOG: log, HOME: home, LARES_COMPOSE_FILE: compose, FAKE_OBSERVE_OUTPUT: steady, ...gitEnv };
     // `@HEAD@` (and `@HEAD12@`, its first twelve) in an env value names the scratch checkout's own HEAD.
     const head = checkout && checkout !== "none" ? spawnSync("git", ["-C", join(dir, "repo"), "rev-parse", "HEAD"], { encoding: "utf8" }).stdout.trim() : "";
     const tree = head ? spawnSync("git", ["-C", join(dir, "repo"), "rev-parse", "HEAD^{tree}"], { encoding: "utf8" }).stdout.trim() : "";
@@ -1553,20 +1549,24 @@ for (const [name, shim] of shims) {
     assert.match(failed.stderr, /the host CLI build failed \(above\); the image stands built from \w{12}/);
   });
 
-  // THE FLOOR TAKES IMAGE BUILDS (mandate/floor-gate-1). RED-FIRST: written by floor-warden#2, run by the familiar.
-  if (name === "sh") test(`${name}: build holds the floor lock around the compose build and prunes the build cache after; an unopenable lock refuses and builds nothing`, async () => {
-    const held = await run(shim, ["build"], { env: MOUNTS, checkout: "clean" });
-    assert.equal(held.status, 0, held.stderr);
-    assert.match(held.stderr, /holding the floor for the image build/);
-    assert.match(held.calls, /builder prune --all --force/);
-    assert.doesNotMatch(held.calls, /(^|\s)(rmi|image prune|system prune)(\s|$)/m);
-    const walled = await run(shim, ["build"], { env: { ...MOUNTS, LARES_BATTERY_LOCK: "/nonexistent-floor-dir/floor.lock" }, checkout: "clean" });
-    assert.notEqual(walled.status, 0);
-    assert.match(walled.stderr, /build refuses: the floor lock \/nonexistent-floor-dir\/floor\.lock cannot open here/);
-    assert.doesNotMatch(walled.calls, /GIT_REV=/, "no compose build ran unlocked");
-    // The refusal names itself under a POSIX sh: a failing `exec 8>` redirection there exits the shell silent, so the shim
-    // probes the open in a subshell first (the 2026-11-25 red: dash died at the exec and printed nothing).
-    assert.doesNotMatch(walled.stderr, /holding the floor/);
+  // THE FLOOR TAKES IMAGE BUILDS (mandate/floor-gate-1): the compose build asks the work floor through `lares floor run`
+  // (floor-in-the-wiki#4, RED-FIRST; the battery's door burned). A cold clone, whose host CLI stands unbuilt, builds unpaced
+  // and says so, since no floor answers there yet.
+  if (name === "sh") test(`${name}: build asks the floor through lares floor run around the compose build and prunes the build cache after; an unbuilt host CLI builds unpaced and says so`, async () => {
+    const stub = 'import { appendFileSync } from "node:fs"; import { spawnSync } from "node:child_process";\n' +
+      'const a = process.argv.slice(2); appendFileSync(process.env.CALL_LOG, `lares ${a.join(" ")}\\n`);\n' +
+      'const at = a.indexOf("--"); const r = spawnSync(a[at + 1], a.slice(at + 2), { stdio: "inherit" }); process.exit(r.status ?? 1);\n';
+    const asked = await run(shim, ["build"], { env: { ...MOUNTS, LARES_BIN: "@HOUSE@/floor-stub.mjs" }, houseFiles: { "floor-stub.mjs": stub }, checkout: "clean" });
+    assert.equal(asked.status, 0, asked.stderr);
+    assert.match(asked.stderr, /the image build asks the floor/);
+    assert.match(asked.calls, /^lares floor run holder=image-build -- docker compose .*build lares forge$/m);
+    assert.match(asked.calls, /builder prune --all --force/);
+    assert.doesNotMatch(asked.calls, /(^|\s)(rmi|image prune|system prune)(\s|$)/m);
+    const cold = await run(shim, ["build"], { env: MOUNTS, checkout: "clean" });
+    assert.equal(cold.status, 0, cold.stderr);
+    assert.match(cold.stderr, /the host CLI stands unbuilt.*the image builds unpaced/);
+    assert.doesNotMatch(cold.calls, /^lares floor run/m);
+    assert.match(cold.calls, /GIT_REV=|build lares forge/);
   });
 
   // L4 (RD3): THE OUTGOING IMAGE KEEPS A REVISION TAG, and the newest three revision tags stand; the rest prune.

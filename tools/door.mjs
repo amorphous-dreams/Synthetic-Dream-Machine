@@ -41,7 +41,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PACKAGES, TIERS, checkOwes, plan, runGate, scratchEnv, touchedPackages, verdictOf } from "./bench-gate.mjs";
-import { enterFloor } from "./bench-lock.mjs";
+import { enterFloor } from "./floor-held.mjs";
 import { floorRunArgv, laresBin } from "./floor-held.mjs";
 import { owes as floorOwes } from "./floor-owes.mjs";
 import { surfaceValue } from "./house-canon.mjs";

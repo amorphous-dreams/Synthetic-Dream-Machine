@@ -6,7 +6,9 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { FLOOR_KEY_ENV, floorHeld, floorRunArgv, laresBin } from "./floor-held.mjs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { FLOOR_KEY_ENV, enterFloor, floorHeld, floorRunArgv, laresBin } from "./floor-held.mjs";
 
 /** A fixture /proc: pid -> [ppid, start]. */
 function proc(table) {
@@ -44,4 +46,28 @@ test("floorRunArgv speaks `lares floor run` with its params before the bare --; 
   assert.deepEqual(floorRunArgv({ holder: "h", command: ["x"] }, "/b"), ["/b", "floor", "run", "holder=h", "--", "x"]);
   assert.equal(laresBin({ LARES_BIN: "/x/lares.mjs" }), "/x/lares.mjs");
   assert.match(laresBin({}), /packages\/lares-cli\/bin\/lares\.mjs$/);
+});
+
+// RED-FIRST (floor-in-the-wiki#4): the tool wall reads the floor's key alone, and battery.sh and bench-lock.mjs burn.
+const TOOLS = fileURLToPath(new URL(".", import.meta.url));
+
+test("enterFloor runs a heavy tool at once inside a held run, and outside re-enters it through lares floor run with its exit", () => {
+  const calls = [];
+  const inside = enterFloor("door.mjs", ["abc", "land=true"], { held: () => "10-s10", run: (...a) => { calls.push(a); return { status: 0 }; }, exit: (c) => { throw new Error(`exit ${c}`); } });
+  assert.equal(inside, true);
+  assert.equal(calls.length, 0);
+  let code = null;
+  enterFloor("door.mjs", ["abc", "land=true"], { env: { LARES_BIN: "/b/lares.mjs" }, held: () => null, run: (...a) => { calls.push(a); return { status: 3 }; }, exit: (c) => { code = c; } });
+  assert.equal(code, 3);
+  const [bin, argv] = calls[0];
+  assert.equal(bin, process.execPath);
+  assert.deepEqual(argv, ["/b/lares.mjs", "floor", "run", "holder=door", "--", process.execPath, join(TOOLS, "door.mjs"), "abc", "land=true"]);
+});
+
+test("the battery burns: battery.sh and bench-lock.mjs stand gone, and no tool, shim or test of the floor names them", () => {
+  assert.equal(existsSync(join(TOOLS, "battery.sh")), false);
+  assert.equal(existsSync(join(TOOLS, "bench-lock.mjs")), false);
+  const callers = readdirSync(TOOLS).filter((f) => /\.(mjs|sh)$/.test(f) && f !== "floor-held.test.mjs")
+    .filter((f) => /battery\.sh|bench-lock\.mjs|bench-lock\.js/.test(readFileSync(join(TOOLS, f), "utf8")));
+  assert.deepEqual(callers, []);
 });

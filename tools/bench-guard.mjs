@@ -37,7 +37,7 @@
  * agent_type) to distinguish subagent calls from main-thread calls"). So a call carrying a non-empty `agent_id` stands a
  * tasked spirit's, and a paced verb in it refuses; a main-thread call (the familiar) passes. A seat the harness never wraps
  * (a Codex seat, a hand-typed shell, a headless `claude -p` lane) meets the TOOL WALL instead: the heaviest tools refuse to
- * run outside a held run on the floor (`tools/bench-lock.mjs`), so this hook stays the early, polite wall and never the only one.
+ * run outside a held run on the floor (`tools/floor-held.mjs` `enterFloor`), so this hook stays the early, polite wall and never the only one.
  *
  * ── HOW IT READS A COMMAND ──────────────────────────────────────────────────────────────────────
  * stash-guard's quote-aware lexer: every word, `bash -c`, `eval`, `$( )`, backticks, heredocs fed to a shell. EVERY word
@@ -67,7 +67,7 @@ const HEAVY_SCRIPT = /^(build|test|typecheck|vitest|tsc|playwright|e2e)([:._-].*
 const TYPECHECK_SCRIPT = /^typecheck(:tests)?$/;
 const HEAVY_BIN = new Set(['vitest', 'tsc', 'playwright', 'vite', 'tsx']);
 const HEAVY_TOOLS_MJS = new Set(['provision-worktree.mjs', 'bench-gate.mjs', 'door.mjs', 'battery-legs.mjs', 'bench-run.mjs']);
-const HEAVY_TOOLS_SH = new Set(['battery.sh', 'witness-all.sh', 'tree-clean-witness.sh', 'browser-ci.sh']);
+const HEAVY_TOOLS_SH = new Set(['witness-all.sh', 'tree-clean-witness.sh', 'browser-ci.sh']);
 /** A raw command naming any of these, when the lexer cannot read it, refuses for a sub-agent. */
 const HEAVY_RAW = /\b(pnpm|npm|npx|vitest|tsc|playwright|docker|kukulu|provision-worktree|bench-gate|bench-run|battery|witness-all)\b|\bdoor\.mjs|node\s+--test|\bfloor\s+run\b/;
 /** The house CLI's own entry, run by node or by path: its verbs read through `laresHeavy`. */
@@ -256,7 +256,7 @@ function heavyAt(cmd, k, ctx) {
   if (n === 'docker') return dockerHeavy(after);
   if (LARES_BINS.has(n)) return laresHeavy(after);
   if (SHELLS.has(n)) { const script = after.find((w) => !w.startsWith('-')); if (script && /\.sh$/.test(script)) return scriptHeavy(script, after.slice(after.indexOf(script) + 1)); return null; }
-  // A script in command position: `tools/battery.sh …`, `./tools/witness-all.sh`.
+  // A script in command position: `tools/witness-all.sh …`, `./tools/browser-ci.sh`.
   if (/\.sh$/.test(cmd[k])) return scriptHeavy(cmd[k], after);
   return null;
 }

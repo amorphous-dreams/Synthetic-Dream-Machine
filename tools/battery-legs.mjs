@@ -1,27 +1,27 @@
 #!/usr/bin/env node
 /**
- * battery-legs — the heavy local battery as named legs, run through the one battery lock (tools/battery.sh,
+ * battery-legs — the heavy local battery as named legs, run on the work floor (`lares floor run`,
  * mixed-model-swarm#/the-battery) in the checkout this tool stands in.
  *
  *   node tools/battery-legs.mjs [--legs a,b,c] [--out <dir>]     run the chosen legs (all of them by default)
- *   node tools/battery-legs.mjs --list                           print each leg and its command; no lock
+ *   node tools/battery-legs.mjs --list                           print each leg and its command; no floor
  *
- * The run re-enters itself through `tools/battery.sh`, so no leg runs unlocked (an unopenable lock exits 64 and runs
- * nothing). Legs run in the table's order whatever order `--legs` names them, and every chosen leg runs past a red one.
+ * Outside a held run it re-enters itself through `lares floor run` (tools/floor-held.mjs `enterFloor`), so no leg runs
+ * unpaced. Legs run in the table's order whatever order `--legs` names them, and every chosen leg runs past a red one.
  * Each prints `== <leg>`, `rc=<code>` and up to three tally lines off its tail; its whole output lands in
  * `<out>/<leg>.out` (`--out` defaults to a fresh dir under the passwd home's `.lares-scratch`). Every leg runs with
  * LAR_BAGS unset and a per-run LAR_ROOT under os.tmpdir(); Vitest workers mint their own roots.
  *
- * Exit: 0 every leg green · 1 a leg red (named) · 2 usage or an unknown leg · 64 the lock refused.
+ * Exit: 0 every leg green · 1 a leg red (named) · 2 usage or an unknown leg · 64 the floor refused.
  */
 import { spawnSync } from "node:child_process";
 import { appendFileSync, closeSync, mkdirSync, mkdtempSync, openSync, readFileSync } from "node:fs";
 import { tmpdir, userInfo } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { enterFloor } from "./floor-held.mjs";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const SELF = fileURLToPath(import.meta.url);
 
 export const LEGS = [
   { name: "build", cmd: "bash", args: ["-c", "pnpm -r build && node tools/stamp-build.mjs ."] },
@@ -83,11 +83,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const { legs, unknown } = selectLegs(spec);
   if (unknown.length) { console.error(`battery-legs: unknown leg: ${unknown.join(", ")} (legs: ${LEGS.map((l) => l.name).join(",")})`); process.exit(2); }
   if (!legs.length) { console.error("battery-legs: no leg chosen"); process.exit(2); }
-  if (process.env.LARES_BATTERY_LEGS_HELD !== "1") {
-    // Re-enter through the one lock; battery.sh passes the held run's exit code through, or refuses with 64.
-    const r = spawnSync("bash", [join(ROOT, "tools/battery.sh"), process.execPath, SELF, ...raw], { stdio: "inherit", env: { ...process.env, LARES_BATTERY_LEGS_HELD: "1" } });
-    process.exit(r.status ?? 1);
-  }
+  // Outside a held run, re-enter on the floor; `lares floor run` passes the held run's exit code through.
+  enterFloor("battery-legs.mjs", raw);
   let out;
   if (outArg) { out = resolve(outArg); mkdirSync(out, { recursive: true }); }
   else { const base = join(userInfo().homedir, ".lares-scratch"); mkdirSync(base, { recursive: true }); out = mkdtempSync(join(base, "battery-legs-")); }

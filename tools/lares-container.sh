@@ -1178,48 +1178,31 @@ prune_rev_tags() {
     else printf 'lares-container: %s:%s could not prune; it stands\n' "$IMAGE_REPO" "$p_tag" >&2; fi
   done
 }
-# THE FLOOR TAKES IMAGE BUILDS TOO (mandate/floor-gate-1, operator Q4). An image build writes as much as a test battery (the
-# box's docker held ~54G, 22G of it build cache, the night the VHD died), so it takes the floor like any run: it takes
-# tools/battery.sh's door, waits until `bench-run.mjs --admit` reads headroom (C: bytes against the disk floor, the load
-# against the cores; no count of runs stands), and holds its own run lock (`.floor/run-<pid>.lock`) for the build. A build
-# already inside a held run (a kukulu run under tools/bench-run.mjs) runs on: tools/bench-lock.mjs reads an ancestor's lock
-# off the kernel's table. With no host node to read the table or the headroom, it takes its run lock unread. After each build
-# the build CACHE prunes (`docker builder prune --all`): cache only, never an image, so the kept revision tags still back
+# THE FLOOR TAKES IMAGE BUILDS TOO (mandate/floor-gate-1, operator Q4; floor-in-the-wiki#4). An image build writes as much as
+# a test battery (the box's docker held ~54G, 22G of it build cache, the night the VHD died), so the compose build asks the
+# work floor like any heavy run: `lares floor run holder=image-build -- <compose build>` (the herm's one judge admits it by
+# C: headroom and the load against the cores; the host gate meters C: and stops the build below the disk floor; a dark
+# house runs it as a metered lone run). A build already inside a held run (a kūkulu under `lares floor run`) runs on:
+# tools/floor-held.mjs reads the run's key off its ancestry. With no host node, or a host CLI not yet built (a cold clone's
+# first build), no floor answers, so the image builds unpaced and the line says so. After each build the build CACHE
+# prunes (`docker builder prune --all`): cache only, never an image, so the kept revision tags still back
 # `lares rite kukulu rollback=` (the image before) and `rollback=<rev>`.
-FLOOR_TAKEN=""
-FLOOR_RUN=""
-floor_take() {
-  f_door=$(bash "$HERE/battery.sh" --lock-path 2>/dev/null) || f_door=""
-  f_dir=$(bash "$HERE/battery.sh" --floor-dir 2>/dev/null) || f_dir=""
-  [ -n "$f_door" ] && [ -n "$f_dir" ] || die "build refuses: the floor lock reads nowhere (bash $HERE/battery.sh --lock-path failed); set an absolute LARES_BATTERY_LOCK"
-  if command -v node >/dev/null 2>&1 && node "$HERE/bench-lock.mjs" --held >/dev/null 2>&1; then
-    printf 'lares-container: the floor already stands held by this run; the image builds inside it\n' >&2; return 0
+floor_run() { # the command, run under its place on the work floor; answers the command's own exit code
+  if ! command -v node >/dev/null 2>&1; then
+    printf '%s\n' 'lares-container: no host node reads the work floor here, so the image builds unpaced' >&2
+    "$@"; return $?
   fi
-  # Probe every open in a subshell first: under a POSIX sh (dash), a failing redirection on the special builtin `exec` exits the
-  # whole shell at once, so a bare `exec 8>… || die` would die silent and never name the refusal.
-  (exec 8>"$f_door") 2>/dev/null || die "build refuses: the floor lock $f_door cannot open here; an image builds only on the floor"
-  mkdir -p "$f_dir" 2>/dev/null && (exec 7>"$f_dir/run-$$.lock") 2>/dev/null || die "build refuses: the floor $f_dir cannot open here; an image builds only on the floor"
-  printf 'lares-container: waiting for headroom on the floor\n' >&2
-  exec 8>"$f_door" || die "build refuses: the floor lock $f_door cannot open here; an image builds only on the floor"
-  # The door holds one admission read at a time (flock decides); the headroom read's pace only spaces its reads.
-  flock 8 || die "build refuses: flock on the floor lock $f_door failed"
-  if command -v node >/dev/null 2>&1; then
-    node "$HERE/bench-run.mjs" --admit "$f_dir" "$$" 4 || { exec 8>&-; die "build refuses: the floor's headroom read failed"; }
+  if node "$HERE/floor-held.mjs" >/dev/null 2>&1; then
+    printf '%s\n' 'lares-container: the floor already stands held by this run; the image builds inside it' >&2
+    "$@"; return $?
   fi
-  exec 7>"$f_dir/run-$$.lock" || die "build refuses: the floor $f_dir cannot open here; an image builds only on the floor"
-  flock -n 7 || die "build refuses: flock on $f_dir/run-$$.lock failed"
-  exec 8>&-
-  FLOOR_TAKEN=1
-  FLOOR_RUN=$f_dir/run-$$
-  printf 'lares-container: holding the floor for the image build (run %s)\n' "$$" >&2
-  return 0
-}
-floor_give() {
-  [ -n "$FLOOR_TAKEN" ] || return 0
-  exec 7>&-
-  rm -f "$FLOOR_RUN.lock" "$FLOOR_RUN.json"
-  FLOOR_TAKEN=""
-  FLOOR_RUN=""
+  fr_bin=${LARES_BIN:-$HERE/../packages/lares-cli/bin/lares.mjs}
+  if [ -z "${LARES_BIN:-}" ] && [ ! -f "$HERE/../packages/lares-cli/dist/src/bin/lares.js" ]; then
+    printf '%s\n' 'lares-container: the host CLI stands unbuilt (a cold clone), so no work floor answers; the image builds unpaced, and the next build asks the floor once `pnpm run build:host` lands' >&2
+    "$@"; return $?
+  fi
+  printf '%s\n' 'lares-container: the image build asks the floor (lares floor run holder=image-build)' >&2
+  node "$fr_bin" floor run holder=image-build -- "$@"
 }
 prune_build_cache() {
   if docker builder prune --all --force >/dev/null 2>&1; then printf 'lares-container: the build cache pruned (cache only; every image stands)\n' >&2
@@ -1276,10 +1259,8 @@ EOF
   tag_outgoing
   printf 'lares-container: building the vessel image (every package) from commit %s\n' "$b_short" >&2
   if [ -n "$ENV_ARGS" ]; then b_envf=$ENV_FILE; else b_envf=/dev/null; fi
-  floor_take
-  if docker compose --env-file "$b_envf" -f "$COMPOSE_FILE_PATH" -f "$b_ov" build "$@" lares forge; then b_rc=0; else b_rc=$?; fi
+  if floor_run docker compose --env-file "$b_envf" -f "$COMPOSE_FILE_PATH" -f "$b_ov" build "$@" lares forge; then b_rc=0; else b_rc=$?; fi
   prune_build_cache
-  floor_give
   rm -rf -- "$b_ctx" "$b_ov"
   [ "$b_rc" -eq 0 ] || die "the build failed (above); $IMAGE_REF stands as it stood"
   BUILT_REV=$b_rev
@@ -1826,7 +1807,7 @@ keeper_commit_lei() { # $1 = the revision, $2 = the branch whose kukulu lei lice
     differs) kl_bench_said="the bench verdict over another tree (annotated)"
       printf 'lares-container: name-successor --lei: the bench verdict at %s names another revision or tree than %s (keeper-lei-bench-differs); an annotation, never a gate: the live raise judges\n' "$kl_bench" "$kl_rev" >&2 ;;
     *) kl_bench_said="no bench verdict (annotated)"
-      printf 'lares-container: name-successor --lei: no bench verdict rests over %s at %s (keeper-lei-bench-unread); an annotation, never a gate: the live raise judges (the floor writes one: node tools/bench-run.mjs -- node tools/bench-gate.mjs --verdict %s)\n' "$kl_rev" "$kl_bench" "$kl_bench" >&2 ;;
+      printf 'lares-container: name-successor --lei: no bench verdict rests over %s at %s (keeper-lei-bench-unread); an annotation, never a gate: the live raise judges (the floor writes one: lares floor run -- node tools/bench-gate.mjs --verdict %s)\n' "$kl_rev" "$kl_bench" "$kl_bench" >&2 ;;
   esac
   # CI DEMOTES TO ANNOTATION: where gh answers, its conclusion rides beside the vest (a red one prints loudly); a gh absent or a
   # GitHub unreachable reads `unread`, and neither blocks.

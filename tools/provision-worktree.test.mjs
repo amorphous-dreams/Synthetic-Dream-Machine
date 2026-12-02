@@ -432,7 +432,7 @@ test('--source-only links the source node_modules (root and each package) into t
   assert.equal(lstatSync(join(bench, 'node_modules')).isSymbolicLink(), true);
   assert.equal(readlinkSync(join(bench, 'packages/a/node_modules')), join(realpathSync(source), 'packages/a/node_modules'));
   assert.equal(existsSync(join(bench, 'packages/b/node_modules')), false, 'a package with no modules in the source links none');
-  assert.ok(lines.some((l) => /WARN: .*pnpm-lock\.yaml differs.*bench-run\.mjs -- node tools\/provision-worktree\.mjs/.test(l)), lines.join('\n'));
+  assert.ok(lines.some((l) => /WARN: .*pnpm-lock\.yaml differs.*lares floor run -- node tools\/provision-worktree\.mjs/.test(l)), lines.join('\n'));
 });
 
 test('RED: --source-only with no branch adds a detached tree at the base; a bad branch name refuses before git runs', () => {

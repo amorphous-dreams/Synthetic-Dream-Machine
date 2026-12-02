@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { assertDisk } from './disk-guard.mjs';
 import { wasmStampBody } from './stamp-build.mjs';
 import { treeSharedInodes } from './module-inodes.mjs';
-import { enterFloor } from './bench-lock.mjs';
+import { enterFloor } from './floor-held.mjs';
 
 export const USAGE_EXISTING = 'usage: provision-worktree.mjs --existing <worktree>';
 export const USAGE_SOURCE_ONLY = 'usage: provision-worktree.mjs --source-only <empty-dir> [--branch <name>] [--base <ref>]';
@@ -211,7 +211,7 @@ function seatBuildInputs({ tree, run, log }) {
  * submodules, no install, no build: ~0.3G of source in place of ~0.5G of modules and 25-50k small files plus a whole build,
  * and no heavy write ever stands concurrent. It takes no floor lock, since it writes nothing heavy. The typecheck configs map
  * every workspace package to its `src` (tsconfig.base.json `paths`), so the linked third-party modules carry a typecheck; a
- * vitest run that imports a workspace package's dist wants a built bench (the floor: `node tools/bench-run.mjs -- node
+ * vitest run that imports a workspace package's dist wants a built bench (the floor: `lares floor run -- node
  * tools/provision-worktree.mjs <dir>`).
  */
 export function provisionSourceOnly({ source = ROOT, destination, branch, base = 'origin/develop', run = defaultRun, log = console.log, guard = assertDisk }) {
@@ -244,7 +244,7 @@ export function linkSourceModules(source, destination, log = console.log) {
   if (existsSync(packages)) for (const dir of readdirSync(packages).sort()) link(join('packages', dir, 'node_modules'));
   const lock = (root) => { try { return readFileSync(join(root, 'pnpm-lock.yaml'), 'utf8'); } catch { return null; } };
   if (linked.length && lock(source) !== lock(destination)) {
-    log(`WARN: the bench's pnpm-lock.yaml differs from the source's, so its linked node_modules may read stale types; a built bench: node tools/bench-run.mjs -- node tools/provision-worktree.mjs <dir>`);
+    log(`WARN: the bench's pnpm-lock.yaml differs from the source's, so its linked node_modules may read stale types; a built bench: lares floor run -- node tools/provision-worktree.mjs <dir>`);
   }
   return linked;
 }
@@ -370,7 +370,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     if (positional.length !== 1) { console.error(USAGE_SOURCE_ONLY); process.exitCode = 1; }
     else try { provisionSourceOnly({ destination: positional[0], branch: opt('--branch'), ...(opt('--base') ? { base: opt('--base') } : {}) }); } catch (error) { console.error(error.message); process.exitCode = 1; }
   }
-  // THE FLOOR (mandate/floor-gate-1): a built bench installs and builds, so it runs only inside the one floor lock.
+  // THE FLOOR (mandate/floor-gate-1): a built bench installs and builds, so it runs only on the work floor.
   else if (enterFloor('provision-worktree.mjs', argv) !== true) { /* enterFloor exits 64 with the cure */ }
   else if (process.argv[2] === '--existing') {
     try { provisionExisting({ worktree: process.argv[3] }); } catch (error) { console.error(error.message); process.exitCode = 1; }
