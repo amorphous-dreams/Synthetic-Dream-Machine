@@ -1,0 +1,134 @@
+/**
+ * memory-profile — one schema binds every memory-stage profile (working-memory-stage#/profiles, wave memory-stage-profile-roots):
+ * the face and realm records the house skin ships read through the same fold and differ in values alone; a missing, unbound or
+ * invalid profile faults with its runnable cure; a changed value moves the digest and leaves earlier previews stale; the
+ * appointments stay visible, and no shipped profile appoints anyone. RED-FIRST: written before the fold, by memory-stage#6.
+ *
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
+ */
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, test, beforeAll } from "vitest";
+import {
+  FACE_PROFILE, MEMORY_PROFILE_BINDING, MEMORY_SCHEMA, REALM_PROFILE, appointmentRows, profileOf, schemaOf, stageRead, stalePreviews,
+} from "../src/memory-profile.js";
+import { LARARIUM_MODULES, skinOfModule } from "../plugin-build/skins.js";
+import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
+import type { TW5Engine } from "../src/tw5-vm.js";
+
+const ISLAND = path.join(new URL("..", import.meta.url).pathname, "tiddlers-lararium");
+
+/** A shipped `.tid` record as fields: the header lines, then the text. */
+function tidFields(file: string): Record<string, string> {
+  const raw = readFileSync(path.join(ISLAND, file), "utf8");
+  const cut = raw.indexOf("\n\n");
+  const fields: Record<string, string> = {};
+  for (const line of raw.slice(0, cut).split("\n")) {
+    const at = line.indexOf(":");
+    fields[line.slice(0, at)] = line.slice(at + 1).trim();
+  }
+  fields["text"] = raw.slice(cut + 2);
+  return fields;
+}
+
+const SCHEMA = tidFields("memory-stage-schema.tid");
+const FACE = tidFields("memory-stage-profile-face.tid");
+const REALM = tidFields("memory-stage-profile-realm.tid");
+const schema = schemaOf(SCHEMA["text"]!);
+
+describe("the schema and the shipped profiles", () => {
+  test("RED 1: the schema names three tenses and every logical field of #/profiles, faultless", () => {
+    expect(SCHEMA["title"]).toBe(MEMORY_SCHEMA);
+    expect([...schema.kinds]).toEqual([["holding", "present"], ["working", "progressive"], ["log", "past"]]);
+    expect(schema.faults).toEqual([]);
+    for (const name of ["memory-profile", "version", "wiki", "keeper", "kinds", "log-home", "fold-events", "protected-kinds", "dissent-route", "scent-mode", "ash-home", "retention-root", "frontier-policy"]) {
+      expect(schema.fields.map((rule) => rule.name)).toContain(name);
+    }
+  });
+
+  test("RED 2: the face and the realm read through one fold, faultless, and differ in values alone", () => {
+    const face = profileOf(FACE_PROFILE, FACE, schema);
+    const realm = profileOf(REALM_PROFILE, REALM, schema);
+    expect(FACE["title"]).toBe(FACE_PROFILE);
+    expect(REALM["title"]).toBe(REALM_PROFILE);
+    expect(face.faults).toEqual([]);
+    expect(realm.faults).toEqual([]);
+    expect(Object.keys(face.values)).toEqual(Object.keys(realm.values));
+    expect(face.values["kinds"]).toBe("holding working log");
+    expect(realm.values["kinds"]).toBe("holding working");
+    expect(face.values["log-home"]).toBe("wiki");
+    expect(realm.values["log-home"]).toBe("git");
+    expect(realm.values["fold-events"]).toBe("never");
+    expect(face.digest).not.toBe(realm.digest);
+  });
+
+  test("RED 3: no shipped profile appoints anyone, and every appointment stays visible with its cure", () => {
+    for (const [title, fields] of [[FACE_PROFILE, FACE], [REALM_PROFILE, REALM]] as const) {
+      const rows = appointmentRows(profileOf(title, fields, schema), schema);
+      expect(rows.map((row) => row.split(" ").slice(0, 3).join(" "))).toEqual(["APPOINT keeper unappointed", "APPOINT familiar unappointed", "APPOINT dissent-route unappointed"]);
+      expect(rows[0]).toContain(`cure: lares put title=${title} fields='{"keeper":"<name>"}'`);
+    }
+    const appointed = profileOf(FACE_PROFILE, { ...FACE, keeper: "operator" }, schema);
+    expect(appointmentRows(appointed, schema)[0]).toBe("APPOINT keeper operator");
+  });
+});
+
+describe("fail closed", () => {
+  test("RED 4: an absent profile, an absent schema and an unbound wiki each fault with a cure", () => {
+    expect(profileOf(FACE_PROFILE, undefined, schema).faults.map((f) => f.code)).toEqual(["profile-absent"]);
+    expect(schemaOf(null).faults.map((f) => f.code)).toEqual(["schema-absent"]);
+    expect(profileOf(FACE_PROFILE, FACE, schemaOf(null)).faults.map((f) => f.code)).toContain("schema-absent");
+    const unbound = stageRead((title) => (title === MEMORY_SCHEMA ? SCHEMA : undefined), "");
+    expect(unbound.profile.faults.map((f) => f.code)).toEqual(["profile-unbound"]);
+    expect(unbound.profile.faults[0]!.cure).toContain(`lares put title=${MEMORY_PROFILE_BINDING}`);
+    const bound = stageRead((title) => (title === MEMORY_SCHEMA ? SCHEMA : title === MEMORY_PROFILE_BINDING ? { text: FACE_PROFILE } : title === FACE_PROFILE ? FACE : undefined), "");
+    expect(bound.profile.title).toBe(FACE_PROFILE);
+    expect(bound.profile.faults).toEqual([]);
+  });
+
+  test("RED 5: a blank required field, a value outside its set, an unknown kind and a stray line each fault", () => {
+    const codes = (fields: Record<string, string>): string[] => profileOf(FACE_PROFILE, fields, schema).faults.map((f) => `${f.code}:${f.detail.split(" ").slice(1, 2).join("")}`);
+    expect(codes({ ...FACE, "scent-mode": "" })).toEqual(["field-missing:carries"]);
+    expect(profileOf(FACE_PROFILE, { ...FACE, "scent-mode": "always" }, schema).faults[0]!.code).toBe("field-invalid");
+    expect(profileOf(FACE_PROFILE, { ...FACE, kinds: "holding dream" }, schema).faults[0]!.detail).toContain(`"dream"`);
+    expect(profileOf(FACE_PROFILE, { ...FACE, text: `${FACE["text"]}\nPIN everything\n` }, schema).faults[0]!.code).toBe("profile-line-invalid");
+    const bare = profileOf(FACE_PROFILE, { ...FACE, text: "" }, schema).faults.map((f) => f.code);
+    expect(bare).toEqual(["roots-absent", "reach-absent"]);
+    for (const fault of profileOf(FACE_PROFILE, { ...FACE, "scent-mode": "" }, schema).faults) expect(fault.cure).toMatch(/^lares (put|get) /);
+  });
+
+  test("RED 6: a changed value moves the digest and leaves an earlier preview stale; comments and blank lines move nothing", () => {
+    const face = profileOf(FACE_PROFILE, FACE, schema);
+    const preview = { title: "lar:///ha.ka.ba/kahua/memory/work/x#/preview", fields: { profile: FACE_PROFILE, "profile-digest": face.digest } };
+    expect(stalePreviews(face, [preview])).toEqual([]);
+    const moved = profileOf(FACE_PROFILE, { ...FACE, "scent-mode": "observe" }, schema);
+    expect(moved.digest).not.toBe(face.digest);
+    expect(stalePreviews(moved, [preview])).toEqual([preview.title]);
+    expect(stalePreviews(face, [{ title: "other", fields: { profile: REALM_PROFILE, "profile-digest": face.digest } }, { title: "bare", fields: undefined }])).toEqual(["other", "bare"]);
+    expect(profileOf(FACE_PROFILE, { ...FACE, text: `# a note\n\n${FACE["text"]}` }, schema).digest).toBe(face.digest);
+  });
+});
+
+describe("the house skin classes the operator", () => {
+  test("RED 7: filters/memory-stage rides the house skin", () => {
+    const title = "lar:///ha.ka.ba/lararium/tw5/filters/memory-stage";
+    expect(LARARIUM_MODULES).toContain(title);
+    expect(skinOfModule(title).name).toBe("lararium");
+  });
+});
+
+describe.skipIf(wikiSkip)(`the profile reads in a booted house wiki${skipNote}`, () => {
+  let e: TW5Engine;
+  beforeAll(async () => { e = await bootTestWiki(); }, 60_000);
+
+  test("RED 8: the skin ships the schema and both profiles; an unbound wiki faults; a binding reads the face faultless", () => {
+    expect(e.wiki.getTiddler(MEMORY_SCHEMA)).toBeDefined();
+    expect(e.wiki.filterTiddlers(`[lares.profile[faults],[${REALM_PROFILE}]]`)).toEqual([]);
+    expect(e.wiki.filterTiddlers("[lares.profile[]]").join("\n")).toContain("FAULT profile-unbound");
+    e.setTiddler({ title: MEMORY_PROFILE_BINDING, text: FACE_PROFILE });
+    expect(e.wiki.filterTiddlers("[lares.profile[]]")).toEqual([]);
+    expect(e.wiki.filterTiddlers("[lares.profile[digest]]")[0]).toMatch(/^[0-9a-f]{64}$/);
+    expect(e.wiki.filterTiddlers("[lares.profile[appointments]]")[0]).toMatch(/^APPOINT keeper unappointed/);
+    expect(() => e.wiki.filterTiddlers("[lares.profile[colour]]")).toThrow(/unknown view/);
+  });
+});
