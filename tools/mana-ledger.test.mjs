@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { aggregate, fileLines, loadReadings, parseArgs, project, usageRecords, weigh } from './mana-ledger.mjs';
+import { aggregate, armRows, fileLines, holderOfCwd, loadReadings, parseArgs, project, usageRecords, weigh } from './mana-ledger.mjs';
 import { reading, tee } from './mana-statusline.mjs';
 
 const line = (id, ts, model, u, extra = {}) => JSON.stringify({
@@ -177,4 +177,38 @@ test('the anchor names its source', () => {
   const { readings } = loadReadings(JSON.stringify({ t: '2026-11-26T20:00:00Z', seven_day: { used_percentage: 5, resets_at: RESET_NEXT / 1000 } }));
   assert.equal(readings[0].src, 'statusline');
   assert.equal(parseArgs(['--reading', '2026-11-26T20:00:00Z=5']).readings.find(r => r.src === 'operator')?.pct, 5);
+});
+
+test('RED: burn attributes per arm by the holder its bench card names, beside the total; unseated cwds read as their bench', () => {
+  const lines = [
+    line(1, '2026-12-02T10:00:00Z', 'm', { output_tokens: 100 }, { cwd: '/b/one' }),
+    line(2, '2026-12-02T10:05:00Z', 'm', { output_tokens: 300 }, { cwd: '/b/one/pkg' }),
+    line(3, '2026-12-02T10:10:00Z', 'm', { output_tokens: 200 }, { cwd: '/b/two' }),
+  ];
+  const holders = { '/b/one': 'ferry#1', '/b/one/pkg': 'ferry#1' };
+  const agg = aggregate([...usageRecords(lines)], { arm: (r) => holders[r.cwd] ?? `bench:${r.cwd.split('/').pop()}` });
+  assert.equal(agg.byArm['ferry#1'].requests, 2);
+  assert.equal(agg.byArm['ferry#1'].weighted, 400 * 5);
+  assert.equal(agg.byArm['bench:two'].weighted, 200 * 5);
+  assert.equal(agg.weighted, 600 * 5);
+  assert.ok(!JSON.stringify(agg).includes('SECRET'));
+});
+
+test('RED: the default arm reads the holder off the seat card standing at or above the cwd', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'arm-'));
+  mkdirSync(join(dir, '.lares'), { recursive: true }); mkdirSync(join(dir, 'pkg'));
+  writeFileSync(join(dir, '.lares', 'seat'), 'instance: weir#2\nholder: weir#2\n');
+  assert.equal(holderOfCwd(join(dir, 'pkg')), 'weir#2');
+  assert.equal(holderOfCwd('/nowhere/at/all'), 'bench:all');
+});
+
+test('RED: each arm prices its own percent per hour where the calibration stands', () => {
+  const recs = [...usageRecords([
+    line(1, '2026-12-02T00:00:00Z', 'm', { output_tokens: 200000 }, { cwd: '/b/a' }),
+    line(2, '2026-12-02T01:00:00Z', 'm', { output_tokens: 600000 }, { cwd: '/b/b' }),
+  ])];
+  const agg = aggregate(recs, { arm: (r) => r.cwd });
+  const rows = armRows(agg, { pct_per_mweighted: 1, window_hours: 2 });
+  assert.equal(rows['/b/a'].pct_per_hour, 0.5);
+  assert.equal(rows['/b/b'].pct_per_hour, 1.5);
 });
