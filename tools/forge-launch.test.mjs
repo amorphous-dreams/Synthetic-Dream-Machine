@@ -8,6 +8,10 @@ test("the forge answers its own health probe without launching", () => {
   equal(status, 200);
   deepStrictEqual(body, { ok: true });
 });
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { execFileSync } from "node:child_process";
 
 const ask = { cap: "claude-cli", prompt: "wake line", cwd: "/forge/benches/a", model: "model", allowedTools: "Bash", log: null };
 test("the forge carries every launch field as an argument, and returns the cap receipt", async () => {
@@ -44,4 +48,40 @@ test("a branch provisions before launch and uses the resulting cwd; refusal star
   const refused = await answer({ ...ask, branch: "spirit/a" }, async () => { called = true; }, async () => { throw new Error("no bench"); });
   equal(refused.code, "launch-bench-refused");
   equal(called, false);
+});
+
+test("library mirror cuts exclusive linked benches and fetches without moving held branches", async (t) => {
+  const { provisionBench, refreshMirror } = await import("./forge-launch.mjs");
+  const { rejects, match, notEqual } = await import("node:assert/strict");
+  const root = await mkdtemp(join(tmpdir(), "forge-mirror-test-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const remote = join(root, "remote.git"), source = join(root, "source"), checkout = join(root, "checkout");
+  const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  git("init", "--bare", remote);
+  git("init", "-b", "develop", source);
+  git("-C", source, "config", "user.email", "test@example.invalid");
+  git("-C", source, "config", "user.name", "test");
+  await writeFile(join(source, "file"), "first\n");
+  git("-C", source, "add", "file"); git("-C", source, "commit", "-m", "first");
+  git("-C", source, "remote", "add", "origin", remote); git("-C", source, "push", "origin", "develop");
+  git("clone", "--no-checkout", remote, checkout);
+  const benches = join(root, "benches"), repos = join(root, "library", "repos");
+  await mkdir(benches);
+  const opts = { checkout, repos, benches, provision: async () => {} };
+  const bench = await provisionBench("spirit/a", opts);
+  const mirror = await refreshMirror(opts);
+  equal(git("-C", bench, "rev-parse", "--git-common-dir"), mirror);
+  equal(git("-C", mirror, "rev-parse", "--is-bare-repository"), "true");
+  const before = git("-C", bench, "rev-parse", "HEAD");
+  await rejects(provisionBench("spirit/a", opts), (error) => { match(error.message, /bench-branch-held/); match(error.message, new RegExp(bench)); return true; });
+  await writeFile(join(source, "file"), "second\n");
+  git("-C", source, "commit", "-am", "second"); git("-C", source, "push", "origin", "develop");
+  await refreshMirror(opts);
+  equal(git("-C", bench, "rev-parse", "HEAD"), before);
+  notEqual(git("-C", mirror, "rev-parse", "refs/remotes/origin/develop"), before);
+  const other = await provisionBench("spirit/b", opts);
+  equal(git("-C", other, "rev-parse", "HEAD"), git("-C", source, "rev-parse", "HEAD"));
+  await rejects(provisionBench("spirit/fail", { ...opts, provision: async () => { throw new Error("provision failed"); } }), /provision failed/);
+  const recovered = await provisionBench("spirit/fail", opts);
+  match(recovered, /bench-/);
 });
