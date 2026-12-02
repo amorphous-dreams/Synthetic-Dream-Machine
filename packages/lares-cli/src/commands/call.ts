@@ -216,6 +216,11 @@ export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOU
         return exitFor("usage");
       }
       if (door !== null) return await door.run(args, (ran.output["params"] as Record<string, unknown> | undefined) ?? {}, carry);
+      // NO TERMINAL DOOR RUNS THIS ADDRESS: the vessel bound it as a host door and the terminal seats none, so the call says it
+      // ran nothing (a silent exit 0 would read as done).
+      const message = `${address} binds as a host door, and this terminal seats none for it, so the call ran nothing; run the door's own line (lares help ${address} names it)`;
+      emit(args, { ok: false, requestId: ran.requestId, error: { code: "host-door-unseated", message }, human: () => console.error(`lares ${address}: host-door-unseated: ${message}`) });
+      return exitFor("not-found");
     }
     switch (answeredBy(ran.output)) {
       case "engine.record.reads": return await printRead(prose, plan, ran);

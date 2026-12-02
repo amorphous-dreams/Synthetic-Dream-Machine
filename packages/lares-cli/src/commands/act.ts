@@ -170,6 +170,24 @@ export function seatHostDoor(address: string, door: HostDoor): void {
   SEATED_DOORS.set(address, door);
 }
 
+/** The pool commit's address: the host door that commits what the house agrees with, never a push. */
+export const POOL_COMMITS = "lar:///face.pool.commits";
+
+/**
+ * `lar:///face.pool.commits` AS A HOST DOOR: the address runs `lares surface commit` with the bound params as `name=value`
+ * (`face=` by index or pet name, `message=`, `realm=`), so the address form and the sub-verb answer alike. The bin seats it
+ * over its own dispatcher.
+ */
+export function surfaceCommitHostDoor(dispatch: (argv: readonly string[]) => Promise<number>): HostDoor {
+  return {
+    dry: false,
+    run: async (args, params) => {
+      const words = Object.entries(params).filter(([key, value]) => key !== "mu" && key !== "recipe" && value !== undefined && value !== null && value !== false).map(([key, value]) => `${key}=${String(value)}`);
+      return await dispatch(["surface", "commit", ...words, ...(args.flags["json"] === true ? ["json=true"] : [])]);
+    },
+  };
+}
+
 /**
  * THE HOST DOOR FOR AN ADDRESS, or null where the terminal runs none: each residency act through `cmdAct`, the draft pull
  * through `cmdDraft` (its `uri` the tiddler pulled), and any door the bin seated (`seatHostDoor`: the status door).

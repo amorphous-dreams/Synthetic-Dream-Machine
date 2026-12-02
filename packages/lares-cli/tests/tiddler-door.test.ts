@@ -48,7 +48,7 @@ vi.mock("../src/env.js", async (orig) => ({
 
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import { cmdCall, callPlan, type CallSources } from "../src/commands/call.js";
-import { actArgsOf } from "../src/commands/act.js";
+import { actArgsOf, surfaceCommitHostDoor } from "../src/commands/act.js";
 import { DoorUsage } from "../src/commands/door-call.js";
 import { cmdWiki, wikiRenderPlan } from "../src/commands/wiki.js";
 import { cmdKahua } from "../src/commands/kahua.js";
@@ -266,6 +266,26 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
         out.mockClear();
       }
     } finally { h.replyFor = null; err.mockRestore(); out.mockRestore(); }
+  });
+
+  test("RED: an address-form call of a host door no terminal door runs says plainly it did not run it, and exits non-zero", async () => {
+    const address = "lar:///no.door.stands";
+    h.replyFor = () => ({ has: "<<~ has name=`" + address + "`>>", handler: "host", address, params: {} });
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const out = vi.spyOn(process.stdout, "write").mockImplementation((() => true) as never);
+    try {
+      expect(await dispatch([address, "json=true"])).not.toBe(0);
+      expect(out.mock.calls.flat().join(" ")).toContain("host-door-unseated");
+      expect(out.mock.calls.flat().join(" ")).toContain("ran nothing");
+    } finally { h.replyFor = null; err.mockRestore(); out.mockRestore(); }
+  });
+
+  test("RED: lar:///face.pool.commits runs `lares surface commit` with the bound params (face= by pet name, message, realm)", async () => {
+    const lines: string[][] = [];
+    const door = surfaceCommitHostDoor(async (argv) => { lines.push([...argv]); return 0; });
+    expect(await door.run(argv("act", [], {}, {}), { face: "Wren", message: "sitting-close", realm: "notes" }, null)).toBe(0);
+    expect(lines).toEqual([["surface", "commit", "face=Wren", "message=sitting-close", "realm=notes", "json=true"]]);
+    expect(door.dry).toBe(false);
   });
 
   test("★ a preview rides the mu carry alone: a bound dry-run param (a row a layer added) never becomes the runner's flag; CONTROL: a _ carry does ★", () => {

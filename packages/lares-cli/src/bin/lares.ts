@@ -44,7 +44,7 @@ import { cmdWiki }                                from "../commands/wiki.js";
 import { cmdCall } from "../commands/call.js";
 import { KeywordUsage, isKeywordLine, readKeywords, type KeywordLine } from "../keywords.js";
 import { BARE_ADDRESS, cmdBare, liveReaders, statusHostDoor } from "../commands/bare.js";
-import { seatHostDoor } from "../commands/act.js";
+import { POOL_COMMITS, seatHostDoor, surfaceCommitHostDoor } from "../commands/act.js";
 import { cmdIngest }                  from "../commands/ingest.js";
 import { cmdExport }                  from "../commands/export.js";
 import { cmdImport }                  from "../commands/import.js";
@@ -497,6 +497,8 @@ async function bareDoor(params: Readonly<Record<string, string>>, args?: ParsedA
 // STATUS, ONE CALL ROAD: a call reaching the status address (`lares -` with <<~ lares>>, a sigil's act=) runs the bare door at
 // the terminal, as the bare line does; the bare line keeps its own road, which answers while the house stands dark.
 seatHostDoor(BARE_ADDRESS, statusHostDoor(bareDoor));
+// THE POOL COMMIT, ONE CALL ROAD: the address runs `lares surface commit` through this dispatcher.
+seatHostDoor(POOL_COMMITS, surfaceCommitHostDoor((argv) => dispatch(argv)));
 
 /** The set line a keyword call rode, echoed on stderr where it names any of the panel's own keywords. */
 function echoSet(line: KeywordLine): void {
