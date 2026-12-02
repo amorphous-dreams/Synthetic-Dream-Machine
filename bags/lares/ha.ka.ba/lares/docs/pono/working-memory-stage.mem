@@ -231,6 +231,23 @@ After #/alpha passes its acceptance, these ranked rows seed the fresh course. Ea
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/aftermath-cli`>>
+
+!! Run the first scoped Aftermath ladder
+
+''Adopt, never infer appointments.'' The bound memory profile names `keeper`, `familiar`, `dissent-route`, `human-reviewer` and `landing-stream`; `fold-events` carries `lane-landing`. `deterministic-families=duplicate-log` delegates the first complete predicate, never other log families. Shipped profiles delegate nothing. The wave writes `aftermath-invitation/<lane>` after its proved git landing; the ladder requires its exact `spirit/<lane>@<sha>` and matching landed entry on the appointed wave stream. A landing invites review, never disposal. Multiple landed heads invite their own lanes; a repeated head keeps its invitation. An interrupted notification can redeliver after msg but before its sent receipt; invitation and disposal keys remain stable.
+
+''Supply one bounded read.'' Write a plain request at `lar:///ha.ka.ba/kahua/memory/aftermath/<lane>` with fields `lane` and `landing` (the invitation title). Its text carries a JSON array; each unique row supplies `title`, `action` (`keep`, `distill`, `ash`), nonempty `reason`, and `sources` (live title strings). A duplicate row also names `duplicateOf`. A model or human may propose this array; no model output supplies authority or a complete lesson inventory. The touch graph supplies context only. Only the lane's work, touch, residue and exact-owner stream namespaces supply disposal scope.
+
+* `node tools/memory-ash.mjs preview request=<request>` reads `[<request>lares.aftermath[preview]]` without writing. Repeating unchanged inputs yields the same preview and digest. Changed request, candidate, source, profile, landing entry or stop invalidates a yes.
+* `node tools/memory-ash.mjs review request=<request> stream=<seat>` creates digest-keyed sourced offers under the request and routes open stops to the appointed resolver. Offers carry the original candidate plus every cited source/version, keep `status=pending-review`, and promote no holding meme. Pending offers and hum records retain their sources across requests. Normal retries duplicate neither offer nor routed stop; a crash between msg and route receipt may redeliver a stop, never clear it.
+* The delegated duplicate-log predicate requires an unprotected plain log leaf, whole semantic-field equality except title and engine stamps, and an explicitly cited living survivor outside the entire candidate set. Provenance differences defeat it. The structural gate, roots, citations, holds, ownership and declared offline frontier still run. This first vertical retains meme families and slots; no family transaction or unattended verdict/queue/Q&A family follows from it.
+* A request's `/stop/<id>` carries `candidate`, optional `candidate-version`, `reason` and `source`; omit candidate to stop the whole request. Its resolver comes from the profile, never a model vote. `/release/<id>` carries `resolves`, exact `stop-version`, `by` (the appointed resolver) and `reason`. A changed stop reopens the hold. Disputed candidates still require the appointed human after release.
+* A request's `/yes/<id>` carries `candidate`, `candidate-digest` (from preview), `action`, `by` and `reason`. Exactly one matching accountable familiar yes permits ordinary semantic ash; protected rulings, stories, hand-backs and disputed records require the appointed human. Multiple matching yes records retain rather than count a quorum. A yes overrides no structural hold or failed deterministic predicate.
+* `node tools/memory-ash.mjs burn request=<request> slug=<unique-ash> pool=<projection>` runs the host hand. It captures candidate fields and full source/decision evidence separately, commits and roots the ash, reads it back, drills restoration, then re-previews and CAS-deletes each approved leaf through the engine. Pending/complete per-title receipts permit the same slug/request/profile retry without repeating deletion. Changed candidates and changed scope/context refuse; concurrent live versions survive. Evidence never enters the disposal set. `drill` and `restore` keep their existing commands; restore never overwrites differing live state.
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/open`>>
 
 !! Keep the unproved choices named
@@ -245,5 +262,5 @@ After #/alpha passes its acceptance, these ranked rows seed the fresh course. Ea
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jGaSFjN9mlUc4TNAf7nRVYHN-_d2fNKlW1l8BRssu9I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4mGG3YnLgVPe2H02pXK3CCKln4WxTTyK-EP_zUH-6PQ`>>
 <<^ code=`&#x0004;` to=`?`>>
