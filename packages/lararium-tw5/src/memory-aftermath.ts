@@ -39,14 +39,14 @@ const words = (s: string): string[] => s.split(/\s+/).filter(Boolean);
 const text = (f: Fields | undefined, key: string): string => String(f?.[key] ?? "");
 const slug = /^[a-z0-9][a-z0-9.-]{0,79}$/;
 const recordVersion = (read: AftermathRead, title: string): string => { const f = read.fields(title); return f ? memoryVersion(f) : "absent"; };
-function protectedRecord(title: string, f: Fields, profile: MemoryProfile, lane: string): boolean {
+function protectedRecord(title: string, f: Fields, profile: MemoryProfile): boolean {
   // A profile may add protection, never silently strip the house's protected kinds.
   const protectedKinds = new Set(["ruling", "rulings", "story", "stories", "hand-back", "handback", "player", "referee", ...words(profile.values["protected-kinds"] ?? "")]);
   const markers = [...words(text(f, "tags")), text(f, "memory-class"), text(f, "memory-kind"), text(f, "memory-protection")];
-  // Hand-backs can live inside a work record; foreign stream authorship cannot be delegated by a lane.
+  // Hand-backs can live inside a work record; a stream lane does not establish the author of each entry.
   const handback = title.startsWith("lar:///ha.ka.ba/kahua/memory/work/") && /^!{1,6}\s+hand[ -]?back\b/im.test(text(f, "text"));
-  const foreignStream = title.startsWith("lar:///ha.ka.ba/kahua/memory/stream/") && !!text(f, "note") && !text(f, "stream").startsWith(`${lane}#`);
-  return handback || foreignStream || markers.some(m => protectedKinds.has(m) || protectedKinds.has(m.split("/").pop()!)) ||
+  const streamEntry = title.startsWith("lar:///ha.ka.ba/kahua/memory/stream/") && !!text(f, "note");
+  return handback || streamEntry || markers.some(m => protectedKinds.has(m) || protectedKinds.has(m.split("/").pop()!)) ||
     [...protectedKinds].some(k => title.includes(`/${k}/`)) || /\/spirit\/[^/]+-handback-[a-f0-9]{12}$/.test(title) || text(f, "memory-protection") === "human";
 }
 function parseCandidates(raw: string): AftermathCandidate[] {
@@ -117,7 +117,7 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
         openStops.set(stop, { title: stop, version: recordVersion(read, stop), resolver: profile.values["dissent-route"] || "", reason: text(read.fields(stop), "reason") || "stop needs a reason", source: text(read.fields(stop), "source") });
       }
     }
-    const human = !!f && (protectedRecord(c.title, f, profile, lane) || disputed);
+    const human = !!f && (protectedRecord(c.title, f, profile) || disputed);
     const digest = sha256HexSync(JSON.stringify({ request: recordVersion(read, request), profile: profile.digest, landing: recordVersion(read, landing), event: recordVersion(read, text(land, "landing")), candidate: version, sources, duplicate: c.duplicateOf ? recordVersion(read, c.duplicateOf) : "", stops: stops.map(t => [t, recordVersion(read, t)]).sort(), human }));
     let actor: string | undefined;
     // Complete exact-duplicate predicate: delegated family, unprotected log leaf, retained survivor OUTSIDE this burn set,

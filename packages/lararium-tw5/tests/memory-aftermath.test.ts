@@ -96,10 +96,11 @@ describe("scoped Aftermath ladder", () => {
     expect(f.preview().rows[0]!.decision).toBe("burn");
     expect(f.preview({ ...base, values: { ...base.values, "human-reviewer": "" } }).rows[0]!.decision).toBe("review");
   });
-  test("embedded hand-backs and foreign stream entries require the human", () => {
+  test("embedded hand-backs and stream entries require the human", () => {
     for (const [candidate, fields] of [
       [root + "work/ferry", { text: "! Work\n!!! Hand-back (ferry#1)\n* Whole report", "memory-kind": "working" }],
       [root + "stream/operator-1-12345678-note", { stream: "operator#1", note: "instruction", about: `spirit/ferry@${"a".repeat(40)}`, text: "operator words" }],
+      [root + "stream/ferry-1-12345678-note", { stream: "ferry#1", note: "instruction", text: "operator words on a lane stream" }],
     ] as const) {
       const f = fixture("ash", false);
       f.store.set(candidate, { title: candidate, ...fields });
