@@ -10,7 +10,7 @@
  *       vessel answered; none of them reads as usage (2).
  *   D4  the one frame rides the custody door, and no reach caveat rides the reading: no island stands outside it.
  *   D5  `face=N` names a lit sibling's shore: list and the answers carry the face, and the act reaches the daemon island
- *       alone (where every lit face's projector stands); a flush and a settle take no face.
+ *       alone (where every lit face's projector stands); a flush and a pending-resume settle take no face.
  */
 import { describe, expect, test } from "vitest";
 import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
@@ -74,12 +74,13 @@ describe("lares shore flush", () => {
     expect(Object.keys(reading).sort()).toEqual(["islands", "whole"]);
   });
 
-  test("RED D5 — `face=N` names a lit sibling's shore and reaches the daemon island alone; a flush and a settle take no face", async () => {
+  test("RED D5 — `face=N` selects a sibling's shore; flush and pending-resume settle take no face", async () => {
     expect(shoreArgs("list", parsed(["list"], { face: "2" }))).toEqual({ args: { op: "list", face: 2 } });
     expect(shoreArgs("restore", parsed(["restore", "lar:///a/x"], { face: "1" }))).toEqual({ args: { op: "restore", uris: ["lar:///a/x"], face: 1 } });
     expect(shoreArgs("list", parsed(["list"], { face: "h2" }))).toMatchObject({ usage: expect.stringMatching(/face= names a handle index/) });
     expect(shoreArgs("flush", parsed(["flush"], { face: "2" }))).toMatchObject({ usage: expect.stringMatching(/flush takes no face=/) });
-    expect(shoreArgs("settle", parsed(["settle"], { bag: "b", face: "2" }))).toMatchObject({ usage: expect.stringMatching(/settle takes no face=/) });
+    expect(shoreArgs("settle", parsed(["settle"], { bag: "b", face: "2" }))).toEqual({ args: { op: "settle", bag: "b", face: 2 } });
+    expect(shoreArgs("settle", { ...parsed(["settle"], { bag: "b", face: "2" }), flags: { pending: true } })).toMatchObject({ usage: expect.stringMatching(/settle takes no face=/) });
     // The face's list reaches the daemon island alone, and each row names its island.
     const asked: string[] = [];
     const run = async (name: string, args: Record<string, unknown>): Promise<SubmitResult> => {
