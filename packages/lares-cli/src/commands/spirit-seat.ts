@@ -51,9 +51,9 @@ export interface SeatSeams {
   /** The working directory a hand-back walks up from. */
   readonly cwd?: () => string;
   /**
-   * HUM AT LANDING, THE AFTERMATH WAVE'S SEAM: once the lane lands, the Aftermath lifts the instance's lessons into the shrine and
-   * folds the spent lines (`spirit hum`). The hand-back calls it and records what it answers on the mirror; until that wave
-   * fills it, it answers `owed`, and nothing folds at the exit.
+   * HUM AT LANDING: once the lane lands, the Aftermath lifts the instance's lessons into the shrine and folds the spent lines
+   * (`spirit hum`). The hand-back calls it and records what it answers on the mirror. The default reads the lane's own
+   * Aftermath review (`landingHum`): `folded` where that review leaves nothing owed, `owed` otherwise.
    */
   readonly landingHum?: (card: SeatCard, record: string) => Promise<"owed" | "folded">;
   /**
@@ -92,8 +92,50 @@ function argvOf(args: ParsedArgs, over: Readonly<Record<string, string>>, forceJ
   return [args.command ?? "spirit", ...args.positional, ...Object.entries(options).map(([k, v]) => `${k}=${v}`), ...Object.entries(args.flags).filter(([k]) => !forceJson || k !== "json").map(([k, v]) => `${k}=${v}`), ...(forceJson ? ["json=true"] : [])];
 }
 
-/** The seam's default until the Aftermath wave lands: the hum stays owed at landing. */
-const humOwed = async (): Promise<"owed"> => "owed";
+const AFTERMATH_STAGE = "lar:///ha.ka.ba/kahua/memory/aftermath/";
+const INVITATION_STAGE = "lar:///ha.ka.ba/kahua/memory/aftermath-invitation/";
+
+/** The slice of the Aftermath's exported preview this hum reads. */
+interface HumPreview { readonly rows?: ReadonlyArray<{ readonly decision: string }>; readonly stops?: readonly unknown[]; readonly offers?: readonly unknown[] }
+
+/**
+ * HUM AT LANDING: the lane's own Aftermath review answers it. The hum reads the landing's invitation and the lane's review request
+ * (`aftermath/<lane>`), reads the Aftermath's exported preview through the wiki filter, and, where the preview leaves offers or
+ * stops standing, calls the review hand once (`review`, the host's `memory-ash review`, idempotent) so each offer registers
+ * and each stop reaches its resolver. It answers `folded` only where the review leaves nothing owed: no row awaiting a yes
+ * or a burn, no open stop, no offer pending review. Every other state answers `owed`, and a read or hand that fails answers
+ * `owed` too, since a lesson never folds on a guess.
+ */
+export async function landingHum(ctx: Pick<SummonCtx, "door">, card: SeatCard, review?: (lane: string, request: string, stream: string) => Promise<void>): Promise<"owed" | "folded"> {
+  const lane = card.pet;
+  const request = `${AFTERMATH_STAGE}${lane}`;
+  try {
+    const invitation = fieldsAndHashOf(await ctx.door("hum", "tiddler-get", { recipe: RECIPE, title: `${INVITATION_STAGE}${lane}` }));
+    if (invitation.hash === null || invitation.fields["aftermath-status"] !== "landed") return "owed";
+    if (fieldsAndHashOf(await ctx.door("hum", "tiddler-get", { recipe: RECIPE, title: request })).hash === null) return "owed";
+    const read = async (): Promise<HumPreview | null> => {
+      const page = await ctx.door("hum", "wiki-filter", { recipe: RECIPE, filter: `[[${request}]] +[lares.aftermath[preview]]` });
+      const rows = (page as { titles?: unknown }).titles;
+      return Array.isArray(rows) && rows.length === 1 && typeof rows[0] === "string" ? JSON.parse(rows[0]) as HumPreview : null;
+    };
+    let plan = await read();
+    if (plan === null) return "owed";
+    if (((plan.offers?.length ?? 0) > 0 || (plan.stops?.length ?? 0) > 0) && review !== undefined) {
+      await review(lane, request, card.instance);
+      plan = await read();
+      if (plan === null) return "owed";
+    }
+    const standing = (plan.rows ?? []).some((r) => r.decision !== "retain") || (plan.stops?.length ?? 0) > 0 || (plan.offers?.length ?? 0) > 0;
+    return standing ? "owed" : "folded";
+  } catch {
+    return "owed";
+  }
+}
+
+/** The review hand's default: the host tool, run once for the lane (`node tools/memory-ash.mjs review`). */
+const reviewByTool = async (_lane: string, request: string, stream: string): Promise<void> => {
+  await exec(process.execPath, [join(repoRoot, "tools", "memory-ash.mjs"), "review", `request=${request}`, `stream=${stream}`]);
+};
 
 /** The seat a hand-back returns from: its card, its bench, and its strand (the exit from inside, the pipe where a summoner relays). */
 export interface SeatReturn { readonly card: SeatCard; readonly bench: string; readonly strand: "exit" | "pipe"; /** Read off the host half's word: the vessel holds no card file to find or revoke. */ readonly bridged?: true }
@@ -117,7 +159,7 @@ export function seatReturnOf(args: ParsedArgs, seams: SeatSeams = {}): SeatRetur
 
 /** Revoke the seat: the card leaves its bench, the mirror records the hand-back, its strand and the hum the landing owes. */
 export async function revokeSeat(ctx: Pick<SummonCtx, "door" | "now">, seat: SeatReturn, record: string, seams: SeatSeams = {}): Promise<{ revoked: true; strand: "exit" | "pipe"; hum: "owed" | "folded" }> {
-  const hum = await (seams.landingHum ?? humOwed)(seat.card, record);
+  const hum = await (seams.landingHum ?? ((card) => landingHum(ctx, card, reviewByTool)))(seat.card, record);
   if (seat.bridged !== true) revokeCard(seat.bench);
   await ctx.door("handback", "tiddler-put", { recipe: RECIPE, title: seat.card.mirror, fields: { status: "revoked", "revoked-at": ctx.now().toISOString(), handback: record, strand: seat.strand, hum } });
   return { revoked: true, strand: seat.strand, hum };
