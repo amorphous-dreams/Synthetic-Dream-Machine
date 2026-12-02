@@ -7,13 +7,13 @@ export function selectCourseRow(course: string, lead: string): CourseRowSelectio
   const starts: { start: number; end: number; lead: string }[] = [];
   const lines = course.match(/[^\n]*\n|[^\n]+$/g) ?? [];
   let offset = 0;
-  let current: { start: number; end: number; lead: string } | undefined;
+  let current: { start: number; end: number; lead: string; marker: string } | undefined;
   for (const line of lines) {
     const top = /^([#*])\s+([^\r\n]*)/.exec(line);
     if (top) {
-      current = { start: offset, end: offset + line.length, lead: top[2]!.replace(/^''/, '') };
+      current = { start: offset, end: offset + line.length, lead: top[2]!.replace(/^''/, ''), marker: top[1]! };
       starts.push(current);
-    } else if (current && /^(?:[#*]{2,}|[ \t]+\S)/.test(line)) {
+    } else if (current && line[0] === current.marker && /^[#*;:>]{2,}/.test(line)) {
       current.end = offset + line.length;
     } else {
       current = undefined;
