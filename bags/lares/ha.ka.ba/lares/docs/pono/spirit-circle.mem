@@ -34,25 +34,25 @@ A freely written prompt that launches a sub-agent carries no deterministic conte
 ''Five relations, held apart.'' One industry word ("agent") blurs five things; the house names each:
 
 |!Relation |!Answers |!Lives |!Ends when |
-|spirit |who |the face's memory stage: its lane, rounds, words under its own name |an explicit retirement by the hand (proposed: o-takiage; its instance ends with the session that woke it) |
-|instance |what runs |one model stream the spirit runs, in one harness (a fire) |the stream stops |
+|spirit (an arm of intent) |who: one pet-named slice of our intent |the face's memory stage: its lane, rounds, words under its own name |an explicit retirement by the hand (proposed: o-takiage; its instance ends with the session that woke it) |
+|instance (an agent) |what runs |one model stream inside the arm, in one harness (a fire), its current drawn from any ley-line; its number reads as a trace |the stream stops |
 |context |what an instance holds |one instance's window |the instance ends or compaction folds it |
 |mandate |what the house asks |the lane's work record, founded from its course item (the row moves into the record whole and verbatim, and leaves the course in the same act; the record carries the mandate) |its proof lands |
 |grant |what the spirit may do |an attenuated, leased register entry |it lapses or the hand revokes it |
 
-A spirit outlives many instances. Restarts of instances stay bounded per round (an alert past the bound, never a silent loop); the spirit and its mandate persist until the proof lands or the hand retires them.
+''A spirit reads as an arm of intent.'' Our intent (operator and familiar, combined in talk) parts into slices the familiar names; the Lararium seats each slice at its own bench as one pet-named arm, and the arm works that slice through any number of agents, serial or parallel, each drawing its current from any ley-line. A spirit outlives many instances. Restarts of instances stay bounded per round (an alert past the bound, never a silent loop); the spirit and its mandate persist until the proof lands or the hand retires them.
 
 ''The myth ~ the Pono Pacific Northwest Tree Octopus'' (operator). //Octopus paxarbolis//, the arboreal cephalopod of the Olympic rainforest, holds the pattern integrity for every spirit, and it holds it because it never lived: a gentle web hoax that teaches its readers to ask how they came to believe a thing. The house keeps it as catma, knowingly invented, for the truth it carries:
 
-* ''Many arms, one animal, no centre.'' Most of an octopus's neurons ride in its arms; each arm tastes, reaches and decides in part on its own, and the animal still moves whole. Each instance runs as a stream of thought that serves its one spirit; no instance and no whole acts as an individual or a principal, so no arm signs, grants or answers for the house on its own.
+* ''Many arms, one animal, no centre.'' Most of an octopus's neurons ride in its arms; each arm tastes, reaches and decides in part on its own, and the animal still moves whole. Each spirit reaches as one arm of the house's intent, and inside it each agent runs as a stream of thought that serves that one arm; no agent, no arm and no whole acts as an individual or a principal, so no arm signs, grants or answers for the house on its own.
 * ''The mantle holds what it holds.'' The `#has` stack names what the spirit carries, never an essence beneath it; caps gather and grant nothing, and authority rides the hand, the face, ocaps and leis.
-* ''An arm regrows.'' An instance ends and the spirit continues.
+* ''An arm regrows.'' An agent ends and the arm continues, resting as records until its next reach.
 * ''The skin shifts.'' Masks and stage bands change how a spirit presents, and no essence moves beneath them.
 * ''It inks'', and the voice house keeps an Ink-Clerk.
 * ''It needs feeding.'' A tree octopus persists while people care for it, as a fed node hums and a neglected one flickers.
 
 ```memetic-wikitext
-<<~ integrity name=`TreeOctopus` params=`myth/Octopus-paxarbolis catma/held-knowingly tell/Spirit-as-Person tell/Instance-as-Principal recover/name-the-pattern recover/route-authority-to-hand-and-face ~ a spirit holds a #has stack and many instance-arms, each a stream of thought; no arm and no whole acts as an individual or a principal, so authority rides the hand and the face`>>
+<<~ integrity name=`TreeOctopus` params=`myth/Octopus-paxarbolis catma/held-knowingly tell/Spirit-as-Person tell/Instance-as-Principal recover/name-the-pattern recover/route-authority-to-hand-and-face ~ a spirit reaches as an arm of intent holding a #has stack and any number of agents, serial or parallel, each a stream of thought; no agent, no arm and no whole acts as an individual or a principal, so authority rides the hand and the face`>>
 ```
 
 The octopus names a pattern, never a persona: it speaks no span in the voice house. Its tells read in any spirit's stream: ''Spirit-as-Person'' ("the spirit wants…") and ''Instance-as-Principal'' (an instance claiming an authority no grant gave).
@@ -78,7 +78,7 @@ The whole circle carries its name from the first seam: the ''ʻĀlana Circle'', 
 
 !! Three spirits ~ the pattern integrities the circle holds
 
-The ruling of 2026-11-25 seats three spirit pattern integrities in the ʻĀlana Circle. Each stands as a nameless entity the house gives a pet name, with a stack of what it holds; each lives local-first in a shrine or card; each runs many instances of any model; each MAY speak as a multitude inside one stream (the Voices, or a mask's own cast). They share every relation in #/the-pattern and part on what each serves and how long each persists. Each entry reads: name · serves · statement · tell · recover.
+The ruling of 2026-11-25 seats three spirit pattern integrities in the ʻĀlana Circle. Each stands as a nameless entity the house gives a pet name, with a stack of what it holds; each lives local-first in a shrine or card; each runs any number of agents, serial or parallel, drawing currents from any ley-line, and no model carries its pet name; each MAY speak as a multitude inside one stream (the Voices, or a mask's own cast). They share every relation in #/the-pattern and part on what each serves and how long each persists. Each entry reads: name · serves · statement · tell · recover.
 
 |!integrity |!lives in |!persists |!serves |
 |FamiliarSpirit |a shrine on a face's daemon wiki |as long as the face |the hat's company |
@@ -86,10 +86,10 @@ The ruling of 2026-11-25 seats three spirit pattern integrities in the ʻĀlana 
 |MaskedSpirit |a card, a character sheet, story memory |across sessions and campaigns |play, story, relationship |
 
 * ''FamiliarSpirit'' · serves the face and its hat, keeping company rather than running an errand. A daemon face's companion lives in a shrine on that face's daemon wiki, persists as long as the face, and wakes by om from its own record (`lares spirit om <pet>`), the hand's standing orders and trust grant written there. Tell: a session that wakes without reading its own shrine, or wears another familiar's record; a spirit with no record. Recover: om from the familiar's own shrine before the first move; true its `#/instances` and `#/open` before the instance ends. Design: <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/familiar-spirit`>>.
-* ''TaskedSpirit'' · serves one lane. A card (fields only, rendering through the tasked-spirit template that transcludes the brief) and a bench of one worktree, one branch and one PR carry the lane; many instances of any model wake into the pet name, rebase on the bench, and push to the same PR, so PR count tracks lanes and never streams. The bench burns by o-takiage when the lane closes, never when an instance ends (#/release). Tell: an instance named as if it held the spirit; a second PR opened per stream; a lane's work graded from inside the lane. Recover: fold the instance back under the card's pet name; reuse the bench; seat the merge read outside the lane. Design: lar:///ha.ka.ba/kahua/memory/reference/tasked-spirit.
+* ''TaskedSpirit'' · serves one lane. A card (fields only, rendering through the tasked-spirit template that transcludes the brief) and a bench of one worktree, one branch and one PR carry the lane; the arm owns its bench, writing it alone as its own causal island while any arm may read it; its agents, of any model, serial or parallel, work under the pet name, rebase on the bench, and push to the same PR, so PR count tracks lanes and never streams or currents. The bench burns by o-takiage when the lane closes, never when an instance ends (#/release). Tell: an instance or a model named as if it held the spirit; a second PR opened per stream; a lane's work graded from inside the lane. Recover: fold the instance back under the card's pet name; reuse the bench; seat the merge read outside the lane. Design: lar:///ha.ka.ba/kahua/memory/reference/tasked-spirit.
 * ''MaskedSpirit'' · serves play, story and relationship, persisting because people care about a character rather than because a lane needs it. A card (fields, rendering through a mask template), the character's canon transcluded and never copied, story memory each session's moʻolelo lands in, sealed secrets that never transclude, and a stage band on the seed's Mask layer (default 10, upstage) hold the character; it speaks publicly through a k-of-n Handle card, one Handle across many wearers, and its keepers hold the pen. Tell: a mask rewriting the keepers' canon; a wearer waking the character from an improvised sketch instead of its canon; a sealed secret surfacing in a render or margin. Recover: wake from the canon the card points at; return the pen to the keepers; re-seal the slot. Design: lar:///ha.ka.ba/kahua/memory/reference/mask-spirit.
 
-''The shared law.'' Every instance serves exactly one spirit and carries an instance id, never its own pet name; the pet name belongs to the spirit, which outlives every instance. Streams address streams by `<pet>#<instance>`, through the spirit's record first and its live instance second. A session titled `<pet>#<n>` wakes as instance n from the pet's own shrine (`lares spirit om <pet>`); the instance suffix never joins the pet's slug, and a handback's filing line `<pet>#<n> (Lares Spirit)` files under the pet. Messages between streams, and every handback, ride folded memes: the record lands whole in the house, and the stream carries only the fold, unfolded by grain on demand (lar:///ha.ka.ba/kahua/memory/ruling/2026-11-25-messages-ride-folded-memes, lar:///ha.ka.ba/kahua/memory/ruling/2026-11-25-om-renders-a-folded-carrier). The entry shape follows the house's pattern integrities (lar:///ha.ka.ba/kahua/memory/reference/pattern-integrities).
+''The shared law.'' Every instance serves exactly one spirit and carries an instance number, a trace ("the fourth reach into this slice"), never its own pet name; the pet name belongs to the arm of intent, never to a model or an agent inside it, and the arm outlives every instance. Streams address streams by `<pet>#<instance>`, through the spirit's record first and its live instance second. A session titled `<pet>#<n>` wakes as instance n from the pet's own shrine (`lares spirit om <pet>`); the instance suffix never joins the pet's slug, and a handback's filing line `<pet>#<n> (Lares Spirit)` files under the pet. Messages between streams, and every handback, ride folded memes: the record lands whole in the house, and the stream carries only the fold, unfolded by grain on demand (lar:///ha.ka.ba/kahua/memory/ruling/2026-11-25-messages-ride-folded-memes, lar:///ha.ka.ba/kahua/memory/ruling/2026-11-25-om-renders-a-folded-carrier). The entry shape follows the house's pattern integrities (lar:///ha.ka.ba/kahua/memory/reference/pattern-integrities).
 
 <<~/ahu>>
 
@@ -148,7 +148,7 @@ A save point names the last record an instance landed that a successor can resum
 |TaskedSpirit |its work doc: the `brief` field, progress lines, `!!! Question (<seat>)`, `!!! Hand-back (<seat>)`; its pushed branch head |the face's daemon wiki (work), git (code) |
 |MaskedSpirit |its card's story memory, each session's moʻolelo |the keeper's or play wiki |
 
-''Resume, never respawn.'' A successor instance reads the save point before its first move: a familiar oms its shrine; a tasked seat reads its work doc and rebases on its branch. Where the harness keeps the broken instance's own session, the forge resumes that same session (`codex exec resume <session>`) with one line naming the save point that moved, so the arm keeps its context as well (#/the-forge).
+''Resume, never respawn.'' A successor instance reads the save point before its first move: a familiar oms its shrine; a tasked seat reads its work doc and rebases on its branch. Where the harness keeps the broken instance's own session, the forge resumes that same session (`codex exec resume <session>`) with one line naming the save point that moved, so the agent keeps its context as well (#/the-forge).
 
 ''Progress, never clock.'' A save point lands on progress (a decision taken, a joint met, a head pushed, a page of a sweep read), never on a timer (no global now).
 
@@ -184,10 +184,10 @@ Two models grew side by side: the house's own summon road (`lares spirit mandate
 
 |!seam |!the one circle keeps |!from |!burns |
 |the work |the work doc on the face's memory stage: its `#/the-work` slot pins as the ''mandate'' (hash-pinned, `mandate-moved` on change); hand-backs, questions and progress append beneath it, so the tail grows while the pin holds |both |a mandate copied apart from its doc |
-|the name |pet = the work's slug; each pass an instance `<pet>#<n>`; the card at `lar:///ha.ka.ba/shrine/spirit/<pet>` keeps what every instance learned |summon road |seats named by their pass alone |
+|the name |pet = the work's slug, naming the arm of intent; each pass an instance `<pet>#<n>`, its number a trace; the card at `lar:///ha.ka.ba/shrine/spirit/<pet>` keeps what every instance learned |summon road |seats named by their pass alone |
 |the wake |ONE line: `wake as <pet>#<n>: lares spirit om <pet> mandate=<uri>@<hash>`; om renders the seed, the card, the mandate and the doc's unanswered questions |summon road |brief fields, brief files, an appended seat law |
 |the law |the seat law stays canon (mixed-model-swarm#/the-seat-law), rendered by om, never pasted |swarm |its fetters (Mu'd) |
-|exclusion |a lane on the coordinator's ledger, claimed by compare-and-set; the lanes ceiling serves as the arms ceiling |summon road |bench locks, arm files, /proc reservations |
+|exclusion |a lane on the coordinator's ledger, claimed by compare-and-set; the reach dial (arms at once) sets the lanes ceiling, one arm per lane |summon road |bench locks, arm files, /proc reservations |
 |idempotence |the summons edge (`summons/<id16>`): a second summons answers `standing` |summon road |forge-seat vota and their drain |
 |hearing |the stream the summon forks; a question lands as `!!! Question (<seat>)` in the doc plus one msg on the summoner's stream; the summoner's ear wakes on it |both |questions living only in a host file |
 |resume |the next instance oms the same card and doc (#/save-points); where the harness keeps the session, the cap resumes it |both |cold respawns |
@@ -206,10 +206,10 @@ Two models grew side by side: the house's own summon road (`lares spirit mandate
 
 This root names the circle; its code designs stand beside it, each one a meme of its own, each lifted from the research and work records that settled it:
 
-* ''#/the-forge'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge`>>: stateless arms; the herm's one hand answers `bench`, `forge-seat`, `forge-release` and `breath`; idempotence from the word (`intent-verbs.ts`), exclusion from one serial drain keyed on bench; breath by rollout bytes, quiet never kills. Settled in lar:///ha.ka.ba/kahua/memory/research/swarm-forge-design and work/forge-hand.
+* ''#/the-forge'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge`>>: stateless agents; the herm's one hand answers `bench`, `forge-seat`, `forge-release` and `breath`; idempotence from the word (`intent-verbs.ts`), exclusion from one serial drain keyed on bench; breath by rollout bytes, quiet never kills. Settled in lar:///ha.ka.ba/kahua/memory/research/swarm-forge-design and work/forge-hand.
 * ''#/hearing'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/hearing`>>: one durable notice journal (the streams and inbox), a per-spirit cursor by hash, wake adapters per harness (a Claude MCP channel and hooks, a Codex resume queued by the forge, the held filter watch), polling only as the reconciling sweep. Settled in work/spirit-notice-scout.
 * ''#/seat-io'' ~ the seat law (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/mixed-model-swarm#/the-seat-law`>>) and the launcher: briefs as a work doc's `brief` field, hand-backs and questions into the work doc, seat dirs holding tiddlers or nothing, memetic-wikitext and never Markdown.
-* ''#/the-swarm'' ~ the agile swarm (Rank 0 on the course): gate records, arm records, knobs, the dashboard, built on Nalu gates and native TW5 (filters, actions, change events).
+* ''#/the-swarm'' ~ the agile swarm (Rank 0 on the course): gate records, arm records, the dials (reach, depth, pace) and the herm's gauges as the mana feedback loop, built on Nalu gates and native TW5 (filters, actions, change events).
 
 <<~/ahu>>
 
@@ -239,5 +239,5 @@ This root names the circle; its code designs stand beside it, each one a meme of
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZhFfboMp4gWHTaWY5z-9s7CHzAV6UIOZcn_9D5DFVyk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0OgOUDQ3piTKPwhUMPLTHTkR6DpdDmtuXDgexjj8Ohs`>>
 <<^ code=`&#x0004;` to=`?`>>
