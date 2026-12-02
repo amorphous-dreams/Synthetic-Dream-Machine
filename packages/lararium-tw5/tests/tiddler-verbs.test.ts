@@ -3118,6 +3118,15 @@ const sealedReader: Cap = async (access, bag) => (bag === SEALED ? { ok: false, 
 const literally = (text: string): string => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
 describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`, () => {
+  test("RED: a bare pet name reads as the Spirit's weave (its first instance), so a bench writes `stream=weave` without the `#n`", async () => {
+    const r = await msgRig();
+    const first = await r.msg({ stream: "weave", note: "a beat by pet name" });
+    expect(first).toMatchObject({ decision: "put", stream: "weave#1", prev: null });
+    expect(r.fieldsOf(String(first["title"]))).toMatchObject({ stream: "weave#1", note: "a beat by pet name" });
+    const second = await r.msg({ stream: "weave#1", note: "a beat by full name" });
+    expect(second).toMatchObject({ prev: first["title"] });
+  });
+
   test("RED: a first msg founds its stream's root and lands one entry; a second names the first as prev", async () => {
     const r = await msgRig();
     const root = `${STREAM_STAGE}skein-1`;

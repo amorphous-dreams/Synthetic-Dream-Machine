@@ -46,6 +46,9 @@ export function readStream(raw: string): { readonly pet: string; readonly n: str
   return match === null ? null : { pet: match[1]!, n: match[2]! };
 }
 
+/** True where a name reads a bare pet (an entity, no `#n`): the Spirit's weave addresses its shared stream by it. */
+export const isPetName = (raw: string): boolean => ENTITY_NAME.test(raw.trim());
+
 /** True where a `to` names a repository's branch (`github.com/<owner>/<repo>@develop`): no stream writes as it (git-nalu). */
 export const isRepoAddress = (raw: string): boolean => REPO_BRANCH.test(raw);
 

@@ -44,7 +44,7 @@ import { makeTiddlerDeleteReactor, makeTiddlerPutReactor, readerViewOf, type Rea
 import { CallRefusal, cureCall, type CallSeat } from "./modules/call.js";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { hasLine, param } from "./has-line.js";
-import { NOTE_MAX, clueOf, chainOf, cluesOf, entryOf, entryTitleOf, headsOf, inboxOf, isAddress, isRepoAddress, noteFault, readStream, reOf, slugOf, streamRootOf, type StreamClue, type StreamEntry } from "./stream-entries.js";
+import { NOTE_MAX, clueOf, chainOf, cluesOf, entryOf, entryTitleOf, headsOf, inboxOf, isAddress, isPetName, isRepoAddress, noteFault, readStream, reOf, slugOf, streamRootOf, type StreamClue, type StreamEntry } from "./stream-entries.js";
 import { pointerStands, type PinWiki } from "./pointer-stands.js";
 
 /** The msg carrier's address. */
@@ -87,6 +87,8 @@ function streamOf(args: Readonly<Record<string, unknown>>): string {
   if (stream === null) {
     throw new CallRefusal("stream-unnamed", "a msg names the stream it writes as (`<pet>#<n>`, the summoned instance's name)", cureCall("msg", { stream: "<pet>#<n>", note: "<one line>" }));
   }
+  // A bare pet name names the Spirit's weave: its one shared stream, the first instance (`weave` reads `weave#1`).
+  if (isPetName(stream)) return `${stream}#1`;
   if (readStream(stream) === null) {
     throw new CallRefusal("stream-malformed", `"${stream}" reads no stream name: a stream reads <pet>#<n>, the pet lowercase and hyphen-joined, the instance lowercase letters and digits`, cureCall("msg", { stream: "<pet>#<n>", note: "<one line>" }));
   }
