@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ASH_SUBJECT_PREFIX, GHOST_PREFIX, ashManifest, burnGate, burnWithAsh, captureFamily, ghostAnswer, ghostRecords, ghostTitle, pinAsh, readAsh, restoreAsh, restoreCommand, restoreDrill, runGit } from "../src/index.js";
+import { ASH_SUBJECT_PREFIX, GHOST_PREFIX, ashManifest, burnWithAsh, captureFamily, ghostAnswer, ghostRecords, ghostTitle, pinAsh, readAsh, restoreAsh, restoreCommand, restoreDrill, runGit } from "../src/index.js";
 
 /** A pool with its own history and one committed plane, as `lares surface init` and a sitting's close leave it. */
 function pool(): string {
@@ -195,20 +195,10 @@ describe("reachability gates the burn", () => {
     const filters: string[] = [];
     return {
       ...w, removed, filters,
-      filter: (expr: string) => { filters.push(expr); return Object.keys(verdicts).filter((t) => expr.includes(`[${t}]`)).map((t) => verdicts[t]!); },
+      filter: (expr: string) => { filters.push(expr); const rows = Object.keys(verdicts).filter((t) => expr.includes(`[${t}]`)).map((t) => verdicts[t]!); const retained = rows.find(row => row.startsWith("RETAIN ")); return [JSON.stringify(retained ? { ok: false, code: "burn-retained", detail: retained, cure: "inspect" } : { ok: true })]; },
       remove: (title: string) => { removed.push(title); w.store.delete(title); },
     };
   }
-
-  it("reads the gate's RETAIN rows as refusals, naming what still reaches each title", () => {
-    const gate = burnGate([BASE], [`RETAIN ${BASE} · pinned reach:lar:///ha.ka.ba/kahua/memory/state/course (cure: …)`]);
-    expect(gate.ok === false && gate.code).toBe("burn-retained");
-    expect(gate.ok === false && gate.detail).toContain("pinned reach:lar:///ha.ka.ba/kahua/memory/state/course");
-    expect(burnGate([BASE], [`REVIEW ${BASE} · kind=working · owner=drill`]).ok).toBe(true);
-    const silent = burnGate([BASE, SLOT], [`REVIEW ${BASE} · kind=working · owner=drill`]);
-    expect(silent.ok === false && silent.code).toBe("burn-retained");
-    expect(silent.ok === false && silent.detail).toContain(`${SLOT} · no verdict`);
-  });
 
   it("refuses the burn while lares.retain reads RETAIN for any title of the family, pinning and removing nothing", async () => {
     const dir = pool();
@@ -216,7 +206,7 @@ describe("reachability gates the burn", () => {
     const burn = await burnWithAsh({ pool: dir, slug: "burn-1", titles: [BASE], tests: ["t"], day: "2026-12-02", wiki: live });
     expect(burn.ok === false && burn.code).toBe("burn-retained");
     expect(burn.ok === false && burn.detail).toContain("hold dissent");
-    expect(live.filters[0]).toContain("lares.retain[]");
+    expect(live.filters[0]).toContain("lares.burn-gate[]");
     expect(live.removed).toEqual([]);
     expect(runGit(["tag", "-l", "ash/*"], dir).stdout.trim()).toBe("");
   });
@@ -254,7 +244,7 @@ describe("Aftermath rechecks and resumes from the immutable ash", () => {
     let fail = true;
     const removed: string[] = [];
     return { ...w, removed, retry: () => { fail = false; },
-      filter: () => [first, second].map(t => `REVIEW ${t} · tested`),
+      filter: () => [JSON.stringify({ ok: true })],
       remove: (title: string, expected?: Readonly<Record<string, unknown>>) => {
         expect(expected).toEqual(w.fields(title));
         if (title === second && fail) throw new Error("temporary door refusal");
