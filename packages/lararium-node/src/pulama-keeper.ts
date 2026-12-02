@@ -102,7 +102,7 @@ function cosignsRefusal(at: { readonly next: string; readonly prev: string | nul
 }
 
 /** Handed links in a row before the vest refuses and the hand strikes the fire anew (the lei's explicit-confirm threshold). */
-export const KEEPER_STRUCK_EVERY = 12;
+export const KEEPER_STRUCK_EVERY = 23;
 /**
  * THE KEEPER LEI'S FLOOR (alpha: on). A code constant inside the pūlama closure, never an env var and never a tiddler: the pūlama
  * opens no document, and a flag the familiar could write would gate nothing. Turning it off moves D′, so the OFF switch itself lands
