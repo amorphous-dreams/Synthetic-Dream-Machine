@@ -1,0 +1,22 @@
+title: lar:///ha.ka.ba/lararium/tw5/memory-stage/profile/view
+tags: $:/tags/ViewTemplate
+list-after: $:/core/ui/ViewTemplate/title
+type: text/vnd.tiddlywiki
+caption: Memory profile rows and health
+
+\whitespace trim
+<$list filter="[<currentTiddler>has[memory-profile]has[list]]" variable="profile">
+<$let profile-list={{{ [<profile>get[list]] }}}>
+<div class="lar-memory-profile">
+<h3>Memory profile</h3>
+<table><thead><tr><th>Row</th><th>Kind</th><th>Fields</th></tr></thead><tbody>
+<$list filter="[enlist<profile-list>]" variable="row">
+<tr><td><$link to=<<row>>><$text text=<<row>>/></$link></td><td><$text text={{{ [<row>get[memory-row]] }}}/></td><td><$list filter="name kind filter prefix target field reason frontier" variable="key"><$list filter="[<row>get<key>!is[blank]]" variable="value"><div><$text text=<<key>>/>: <$text text=<<value>>/></div></$list></$list></td></tr>
+</$list>
+</tbody></table>
+<h4>Appointments</h4><ul><$list filter="[lares.profile[appointments],<profile>]" variable="appointment"><li><$text text=<<appointment>>/></li></$list></ul>
+<h4>Faults</h4><ul><$list filter="[lares.profile[faults],<profile>]" variable="fault" emptyMessage="<li>none</li>"><li><$text text=<<fault>>/></li></$list></ul>
+<$list filter="[lares.profile[faults],<profile>count[]match[0]]" variable="_"><p>Pins:&#32;<$text text={{{ [lares.pins[all],<profile>count[]] }}}/></p></$list>
+</div>
+</$let>
+</$list>

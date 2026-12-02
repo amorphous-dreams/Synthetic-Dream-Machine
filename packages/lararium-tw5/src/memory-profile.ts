@@ -53,6 +53,8 @@ export interface MemorySchema {
   /** Each kind's tense, in schema order. */
   readonly kinds: ReadonlyMap<string, string>;
   readonly fields: readonly FieldRule[];
+  /** Native row types and their required fields, in schema order. */
+  readonly rows: ReadonlyMap<string, readonly string[]>;
   readonly faults: readonly Fault[];
 }
 
@@ -109,14 +111,16 @@ const schemaCure = `lares get title=${MEMORY_SCHEMA} (the house skin ships it; a
 /** The schema the record's text carries; `null` text (no record) reads as one fault. */
 export function schemaOf(text: string | null): MemorySchema {
   if (text === null || text.trim() === "") {
-    return { kinds: new Map(), fields: [], faults: [{ code: "schema-absent", detail: `${MEMORY_SCHEMA} answers no text`, cure: "pnpm --filter @lararium/tw5 build:plugin, then lares vessel floor status grain=seed (the house skin carries the schema)" }] };
+    return { kinds: new Map(), fields: [], rows: new Map(), faults: [{ code: "schema-absent", detail: `${MEMORY_SCHEMA} answers no text`, cure: "pnpm --filter @lararium/tw5 build:plugin, then lares vessel floor status grain=seed (the house skin carries the schema)" }] };
   }
   const kinds = new Map<string, string>();
   const fields: FieldRule[] = [];
+  const rows = new Map<string, readonly string[]>();
   const faults: Fault[] = [];
   for (const { n, words } of linesOf(text)) {
     const [head, name, second, ...more] = words;
     if (head === "KIND" && name && second && more.length === 0) { kinds.set(name, second); continue; }
+    if (head === "ROW" && name && second && !rows.has(name)) { rows.set(name, [second, ...more]); continue; }
     if (head === "FIELD" && name && (second === "required" || second === "optional" || second === "appointment")) {
       let one: string[] | null = null;
       let list: "kind" | "names" | null = null;
@@ -131,7 +135,7 @@ export function schemaOf(text: string | null): MemorySchema {
     faults.push({ code: "schema-line-invalid", detail: `line ${n} of ${MEMORY_SCHEMA} reads "${words.join(" ")}"`, cure: schemaCure });
   }
   if (kinds.size === 0) faults.push({ code: "schema-kinds-absent", detail: `${MEMORY_SCHEMA} declares no KIND`, cure: schemaCure });
-  return { kinds, fields, faults };
+  return { kinds, fields, rows, faults };
 }
 
 const putCure = (profile: string, field: string, value: string): string => `lares put title=${profile} fields='{"${field}":"${value}"}'`;
@@ -268,6 +272,8 @@ export function profileOfRows(title: string, fields: Fields | undefined, schema:
     if (!row) { bad(); continue; }
     const tags = Array.isArray(row["tags"]) ? row["tags"].map(String) : String(row["tags"] ?? "").match(/\[\[[^\]]+\]\]|\S+/g)?.map(t => t.replace(/^\[\[|\]\]$/g, "")) ?? [];
     if (!tags.includes(title)) { bad(); continue; }
+    const rowRule = schema.rows.get(value(row, "memory-row"));
+    if (schema.rows.size > 0 && (!rowRule || rowRule.some(key => !value(row, key)))) { bad(); continue; }
     const type = value(row, "memory-row"), name = value(row, "name"), filter = value(row, "filter"), prefix = value(row, "prefix"), target = value(row, "target");
     if (type === "root" && name && filter) roots.push({ cls: name, filter });
     else if (type === "kindof" && value(row, "kind") && filter && schema.kinds.has(value(row, "kind"))) kindOf.push({ kind: value(row, "kind"), filter });

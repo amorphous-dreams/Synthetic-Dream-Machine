@@ -41,3 +41,13 @@ FIELD resurfacing optional
 FIELD deterministic-families optional one=duplicate-log
 FIELD human-reviewer optional
 FIELD landing-stream optional
+
+# Native profile row types and their required tiddler fields.
+ROW root name filter
+ROW kindof kind filter
+ROW owns prefix
+ROW outside name field filter
+ROW scan target
+ROW hold target reason
+ROW reach prefix
+ROW reader name frontier
