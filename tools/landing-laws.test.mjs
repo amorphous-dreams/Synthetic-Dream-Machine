@@ -59,7 +59,7 @@ test("takeLanding: one landing holds the file; a second waits for the release, a
   try {
     const release = takeLanding(file, "wave/aaa-1");
     let t = 0, slept = 0;
-    const waiter = { alive: () => true, now: () => t, sleep: (ms) => { t += ms; slept++; if (slept === 2) release(); }, waitMs: 60000, pollMs: 1000 };
+    const waiter = { alive: () => true, now: () => t, sleep: (ms) => { t += ms; slept++; if (slept === 2) release(); }, pollMs: 1000 };
     const second = takeLanding(file, "wave/bbb-1", waiter);
     assert.equal(slept, 2, "the second landing waited until the first released");
     assert.equal(JSON.parse(readFileSync(file, "utf8")).holder, "wave/bbb-1");
@@ -71,13 +71,15 @@ test("takeLanding: one landing holds the file; a second waits for the release, a
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("takeLanding: a holder that outlasts the wait refuses by name with its cure", () => {
+test("takeLanding: a living holder keeps the lock across any number of polls; its death frees it", () => {
   const dir = mkdtempSync(join(tmpdir(), "landing-lock-"));
   const file = join(dir, "wave-landing.lock");
   try {
-    const release = takeLanding(file, "wave/aaa-1");
-    let t = 0;
-    assert.throws(() => takeLanding(file, "wave/bbb-1", { alive: () => true, now: () => t, sleep: (ms) => { t += ms; }, waitMs: 3000, pollMs: 1000 }), /a landing runs already: wave\/aaa-1 .*cure/);
+    takeLanding(file, "wave/aaa-1");
+    let polls = 0;
+    const release = takeLanding(file, "wave/bbb-1", { alive: () => polls < 500, sleep: () => { polls++; }, pollMs: 1000 });
+    assert.equal(polls, 500, "the waiter polled while the holder lived, with no deadline");
+    assert.match(readFileSync(file, "utf8"), /wave\/bbb-1/);
     release();
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

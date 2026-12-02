@@ -51,11 +51,12 @@ export function resolveByStage(git, files) {
 /**
  * LAW 6, one landing at a time: the landing worktree and its wave ref belong to one landing until it closes; a second landing
  * waits its turn (resetting the worktree under a building landing drops that landing's merge). `file` holds `{ pid, holder }`
- * by exclusive create; a holder whose pid no longer lives forfeits it. Answers the release; throws naming the holder where the
- * wait outlasts `waitMs`. `sleep`, `now` and `alive` ride in for tests.
+ * by exclusive create; a holder whose pid no longer lives forfeits it. Answers the release. A living holder keeps the lock
+ * however long it builds: no clock decides. `sleep` and `alive` ride in for tests.
  */
-export function takeLanding(file, holder, { alive = defaultAlive, sleep = defaultSleep, now = Date.now, waitMs = 30 * 60 * 1000, pollMs = 2000 } = {}) {
-  const deadline = now() + waitMs;
+// The lock waits on its holder alone: a living holder keeps it, a dead one frees it. The poll paces the re-read and decides
+// nothing (waves, never timers: a clock never decides who lands).
+export function takeLanding(file, holder, { alive = defaultAlive, sleep = defaultSleep, pollMs = 2000 } = {}) {
   for (;;) {
     try {
       mkdirSync(dirname(file), { recursive: true });
@@ -68,7 +69,6 @@ export function takeLanding(file, holder, { alive = defaultAlive, sleep = defaul
     let held = null;
     try { held = JSON.parse(readFileSync(file, "utf8")); } catch { /* unreadable or gone: the next pass retakes */ }
     if (held && !alive(held.pid)) { try { unlinkSync(file); } catch { /* another landing cleared it */ } continue; }
-    if (now() >= deadline) throw new Error(`a landing runs already: ${held?.holder ?? "unread"} (pid ${held?.pid ?? "unread"}); wait for it to close, or read ${file} (cure: its holder lands or dies, then retry)`);
     sleep(pollMs);
   }
 }
