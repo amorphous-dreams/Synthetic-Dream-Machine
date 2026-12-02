@@ -94,7 +94,7 @@ test("preview never writes; review preserves sourced offers and routes a stop on
   assert.equal(f.run("preview").status, 0);
   assert.deepEqual(f.read(), before);
   f.update(s => {
-    s.offers = [{ title: f.candidate, reason: "lesson with source", sources: [{ title: f.candidate, version: ash.recordHash(s.records[f.candidate]) }], status: "pending-review" }];
+    s.offers = [{ title: f.candidate, reason: "lesson with source", lift: "Preserve provenance when folding logs", holding: "lar:///ha.ka.ba/kahua/memory/reference/practices", sources: [{ title: f.candidate, version: ash.recordHash(s.records[f.candidate]) }], status: "pending-review" }];
     s.stops = [{ title: f.request+"/stop/1", version: "sha256-stop-v1", resolver: "resolver#1", source: "source", reason: "missing evidence" }];
   });
   for (let i = 0; i < 2; i++) {
@@ -104,7 +104,12 @@ test("preview never writes; review preserves sourced offers and routes a stop on
   assert.equal(f.read().messages.length, 1);
   assert.deepEqual(f.read().deletes, []);
   assert.ok(f.read().records[f.candidate]);
-  assert.equal(f.read().records[f.request+"/offer/digest-v1"].status, "pending-review");
+  const holding = f.read().records[f.request+"/offer/digest-v1"];
+  assert.equal(holding.status, "pending-review");
+  assert.equal(holding["memory-kind"], "holding");
+  assert.equal(holding["offer-into"], "lar:///ha.ka.ba/kahua/memory/reference/practices");
+  assert.match(holding.text, /Preserve provenance/);
+  assert.match(holding.sources, /sha256-/);
 });
 
 test("the CLI drills and CAS-deletes once, retains evidence and repeats its rooted burn harmlessly", () => {

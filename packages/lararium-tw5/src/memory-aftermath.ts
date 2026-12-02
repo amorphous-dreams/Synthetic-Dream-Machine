@@ -21,7 +21,7 @@ export interface AftermathRead {
   gaps(): readonly string[];
 }
 export interface AftermathCandidate {
-  title: string; action: "keep" | "distill" | "ash"; reason: string; sources: string[]; duplicateOf?: string;
+  title: string; action: "keep" | "distill" | "ash"; reason: string; sources: string[]; duplicateOf?: string; lift?: string; holding?: string;
 }
 export interface AftermathRow {
   title: string; action: string; version: string; digest: string; decision: "retain" | "review" | "burn";
@@ -30,7 +30,7 @@ export interface AftermathRow {
 export interface AftermathPreview {
   lane: string; request: string; profile: string; profileDigest: string; rows: AftermathRow[];
   stops: Array<{ title: string; version: string; resolver: string; reason: string; source: string }>;
-  offers: Array<{ title: string; reason: string; sources: Array<{ title: string; version: string }>; status: "pending-review" }>;
+  offers: Array<{ title: string; reason: string; lift: string; holding: string; sources: Array<{ title: string; version: string }>; status: "pending-review" }>;
 }
 const volatile = new Set(["modified", "revision", "bag", "$origin-bag"]);
 /** Whole semantic fields, including provenance; identical to the host ash hash's canonical field ordering. */
@@ -48,7 +48,7 @@ function parseCandidates(raw: string): AftermathCandidate[] {
   if (!Array.isArray(value) || value.length === 0) throw new Error("aftermath: text must carry a nonempty JSON candidate array");
   const seen = new Set<string>();
   for (const c of value) {
-    if (!c || typeof c.title !== "string" || seen.has(c.title) || !["keep", "distill", "ash"].includes(c.action) || typeof c.reason !== "string" || !c.reason.trim() || !Array.isArray(c.sources) || c.sources.length === 0 || c.sources.some((s: unknown) => typeof s !== "string" || !s) || (c.duplicateOf !== undefined && typeof c.duplicateOf !== "string")) throw new Error("aftermath: each unique candidate needs title, action, reason and nonempty source titles");
+    if (!c || typeof c.title !== "string" || seen.has(c.title) || !["keep", "distill", "ash"].includes(c.action) || typeof c.reason !== "string" || !c.reason.trim() || !Array.isArray(c.sources) || c.sources.length === 0 || c.sources.some((s: unknown) => typeof s !== "string" || !s) || (c.duplicateOf !== undefined && typeof c.duplicateOf !== "string") || (c.lift !== undefined && (typeof c.lift !== "string" || !c.lift.trim())) || (c.holding !== undefined && (typeof c.holding !== "string" || !/^lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/reference\/[a-z0-9][a-z0-9.-]*$/.test(c.holding)))) throw new Error("aftermath: each unique candidate needs title, action, reason and nonempty source titles");
     seen.add(c.title);
   }
   return value as AftermathCandidate[];
@@ -86,7 +86,7 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
     if (!gates.some(r => r.startsWith(`REVIEW ${c.title} · `)) || gates.some(r => r.startsWith(`RETAIN ${c.title} · `))) reasons.push("structural proof retains; approval cannot override it");
     if (sources.some(s => s.version === "absent")) reasons.push("source absent");
     // A pending lift keeps its whole source even in another request. Neither a summary nor a newer proposal clears that hold.
-    for (const t of titles.filter(t => t.startsWith(AFTERMATH) && text(read.fields(t), "status") === "pending-review")) {
+    for (const t of titles.filter(t => (t.startsWith(AFTERMATH) || text(read.fields(t), "memory-kind") === "holding") && text(read.fields(t), "status") === "pending-review")) {
       const pending = read.fields(t);
       let anchors: unknown = [];
       try {
@@ -132,5 +132,5 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
     if (decision === "review") reasons.push(human ? `named human yes required: ${appointed || "unappointed"}` : `named familiar yes required: ${appointed || "unappointed"}`);
     rows.push({ title: c.title, action: c.action, version, digest, decision, reasons, sources, ...(actor ? { actor } : {}), ...(stops.length ? { route: profile.values["dissent-route"] } : {}) });
   }
-  return { lane, request, profile: profile.title, profileDigest: profile.digest, rows, stops: [...openStops.values()], offers: candidates.filter(c => c.action === "distill").map(c => ({ title: c.title, reason: c.reason, sources: [...new Map([{ title: c.title, version: recordVersion(read, c.title) }, ...rows.find(r => r.title === c.title)!.sources].map(s => [s.title, s])).values()], status: "pending-review" })) };
+  return { lane, request, profile: profile.title, profileDigest: profile.digest, rows, stops: [...openStops.values()], offers: candidates.filter(c => c.action === "distill").map(c => ({ title: c.title, reason: c.reason, lift: c.lift || c.reason, holding: c.holding || "lar:///ha.ka.ba/kahua/memory/reference/practices", sources: [...new Map([{ title: c.title, version: recordVersion(read, c.title) }, ...rows.find(r => r.title === c.title)!.sources].map(s => [s.title, s])).values()], status: "pending-review" })) };
 }

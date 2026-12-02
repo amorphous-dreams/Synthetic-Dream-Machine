@@ -46,7 +46,7 @@ describe("scoped Aftermath ladder", () => {
   });
   test("semantic lifts retain versioned sources as pending offers; no summary grants ash", () => {
     const f = fixture("distill", false);
-    expect(f.preview().offers).toEqual([{ title, reason: "duplicate preserved whole", sources: [{ title, version: memoryVersion(f.store.get(title)!) }, { title: copy, version: memoryVersion(f.store.get(copy)!) }], status: "pending-review" }]);
+    expect(f.preview().offers).toEqual([{ title, reason: "duplicate preserved whole", lift: "duplicate preserved whole", holding: root + "reference/practices", sources: [{ title, version: memoryVersion(f.store.get(title)!) }, { title: copy, version: memoryVersion(f.store.get(copy)!) }], status: "pending-review" }]);
     f.yes("familiar");
     expect(f.preview().rows[0]!.decision).toBe("retain");
   });
@@ -110,9 +110,9 @@ describe("scoped Aftermath ladder", () => {
     g.store.get("landing-entry")!.text = "landed spirit/ferry: changed proof";
     expect(g.preview().rows[0]!.decision).toBe("review");
     const h = fixture();
-    h.store.set(`${AFTERMATH}other/offer/1`, { status: "pending-review", sources: JSON.stringify([{ title, version: memoryVersion(h.store.get(title)!) }]) });
+    h.store.set(`${root}reference/pending-lesson`, { "memory-kind": "holding", status: "pending-review", sources: JSON.stringify([{ title, version: memoryVersion(h.store.get(title)!) }]) });
     expect(h.preview().rows[0]!.decision).toBe("retain");
-    h.store.get(`${AFTERMATH}other/offer/1`)!.sources = "{}";
+    h.store.get(`${root}reference/pending-lesson`)!.sources = "{}";
     expect(h.preview().rows[0]!.reasons.join(" ")).toContain("unreadable pending sources");
   });
 });

@@ -103,7 +103,7 @@ if (["preview", "review", "burn"].includes(verb)) {
       for (const offer of plan.offers) {
         const row = plan.rows.find(r => r.title === offer.title);
         const title = `${opts.request}/offer/${row.digest}`;
-        const data = answer(["put", `title=${title}`, "create=true", `fields=${JSON.stringify({ "memory-kind": "working", status: "pending-review", "offer-of": offer.title, "candidate-version": row.version, sources: JSON.stringify(offer.sources), "profile-digest": plan.profileDigest })}`, "file=-"], `!! Sourced lift awaiting review\n* ${offer.reason}\n${offer.sources.map(s => `* [[${s.title}]] at ${s.version}`).join("\n")}\n* No source disposal or reference promotion follows this offer.\n`);
+        const data = answer(["put", `title=${title}`, "create=true", `fields=${JSON.stringify({ "memory-kind": "holding", status: "pending-review", "offer-into": offer.holding, "offer-of": offer.title, "candidate-version": row.version, sources: JSON.stringify(offer.sources), "profile-digest": plan.profileDigest })}`, "file=-"], `!! Sourced holding offer awaiting review\n* Offer into [[${offer.holding}]].\n* ${offer.lift || offer.reason}\n* Scope: ${plan.lane}; reason: ${offer.reason}\n${offer.sources.map(s => `* [[${s.title}]] at ${s.version}`).join("\n")}\n* No source disposal or reference promotion follows this offer.\n`);
         if (!["put", "exists", "noop"].includes(data?.decision)) throw new Error(`offer refused: ${JSON.stringify(data)}`);
       }
       for (const stop of plan.stops) {
