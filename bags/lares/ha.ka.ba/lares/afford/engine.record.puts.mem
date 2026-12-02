@@ -75,7 +75,7 @@ The fences refuse by name: a family's `type` and carriage fields derive from its
 <<has entity=`arg` name=`cut-slot` params=`takes/slots ~ the slots that leave, each a rooted path #/name; absence never cuts`>>
 <<has entity=`arg` name=`slot` params=`takes/slot-path ~ folds into the title as <root>#/x`>>
 <<has entity=`arg` name=`because` params=`takes/word ~ with bag= alone: why this put writes below the engine (genesis, custody, canon-copy-up, realm-book or sibling-lane); the receipt echoes it, and a bag put naming none refuses bag-put-unreasoned (cure: recipe=<slug>)`>>
-<<has entity=`arg` name=`work` params=`takes/slug ~ the lane whose touch log (`lar:///ha.ka.ba/kahua/memory/touch/<slug>`) takes the written title as one `[[title]]` line, deduplicated, in the same step as the write; an argument only, the record gains no field; a seat's CLI line names its pet where none is given, and a record's `about=spirit/<slug>@…` names the lane where none is`>>
+<<has entity=`arg` name=`work` params=`takes/slug ~ the lane whose touch log (lar:///ha.ka.ba/kahua/memory/touch/<slug>) takes the written title as one `[[title]]` line, deduplicated, in the same step as the write; an argument only, the record gains no field; a seat's CLI line names its pet where none is given, and a record's `about=spirit/<slug>@…` names the lane where none is`>>
 <<has entity=`arg` name=`base` params=`takes/hash ~ the hash last read; a stale one answers conflict and nothing lands`>>
 <<has entity=`arg` name=`create` params=`kind/switch ~ land only where no record stands, a family's root included`>>
 ```
@@ -183,6 +183,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;EoNYn5v5Cja1wC8nuLa9vJaAyhR3EQo8ILDSd3DLheo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ULnAOon7vhk3zKonXWgslWjZ6hOEPu4xWbsjs01ainw`>>
 
 <<^ code=`&#x0004;` to=`?`>>
