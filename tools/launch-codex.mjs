@@ -48,10 +48,10 @@
  * may run under a scratch HOME, and the seat's own HOME names the passwd home. Every reader injects, so a test stands
  * nothing. The tool never writes `~/.codex`.
  */
-import { execFileSync, spawn as nodeSpawn } from "node:child_process";
+import { execFileSync, spawn as nodeSpawn, spawnSync } from "node:child_process";
 import { appendFileSync, closeSync, existsSync, readSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, rmdirSync, statSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
-import { userInfo } from "node:os";
+import { tmpdir, userInfo } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { leadStepBrief, peekStep, writeState } from "./lane-state.mjs";
@@ -492,6 +492,8 @@ export function realReaders(home = realHome(), repo = REPO) {
     realHome: home, repo: mainCheckout(repo),
     modelsCache: () => { try { return readFileSync(join(home, ".codex", "models_cache.json"), "utf8"); } catch { return null; } },
     rolloutLines: () => { try { return newestRolloutLines(home); } catch (error) { if (error.refused) throw error; return null; } },
+    // One bounded `codex exec` writes a fresh rollout; its own answer or failure never decides, the re-read does.
+    refreshProbe: (model) => { try { spawnSync("codex", ["exec", "--skip-git-repo-check", "-m", model, "reply ok"], { cwd: tmpdir(), env: { ...process.env, HOME: home }, stdio: "ignore", timeout: 90000 }); } catch { /* the re-read decides */ } },
     modulesPresent: (wt) => existsSync(join(wt, "node_modules")),
     floor: (args, cwd) => execFileSync(process.execPath, [join(REPO, "tools/bench-run.mjs"), ...args], { cwd, stdio: "inherit" }),
     distFresh: (wt) => { try { return distFresh(wt); } catch { return false; } },
@@ -519,7 +521,12 @@ export function preflight({ mode, model, seatDir, worktree, briefless }, readers
   if (!cache || !new RegExp(`"slug": *"${model.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`).test(cache)) throw refuse(`model ${model} is not in Codex's models cache`);
   // An empty read names itself and reads once more; it never stands in for a pool at zero.
   const table = parseSpendTable(readers.spendCarrier?.());
-  const pool = readPool(readers.rolloutLines(), mode, table) ?? readPool(readers.rolloutLines(), mode, table);
+  let pool = readPool(readers.rolloutLines(), mode, table) ?? readPool(readers.rolloutLines(), mode, table);
+  // A refusal in the newest record can outlive the credits that caused it; one tiny probe writes a fresh rollout, and the re-read decides.
+  if (pool?.signal && readers.refreshProbe) {
+    readers.refreshProbe(model);
+    pool = readPool(readers.rolloutLines(), mode, table) ?? pool;
+  }
   if (!pool) throw refuse("Codex pool line unreadable (no readable rate_limits record within the one-rollout fallback, read twice); read it by hand before launching");
   // A reached state and an exhausted window leave the seat nothing to spend: those refuse by their own names.
   if (pool.signal) throw refuse(`Codex reports a reached limit, ${pool.signal}: ${pool.summary}`);
