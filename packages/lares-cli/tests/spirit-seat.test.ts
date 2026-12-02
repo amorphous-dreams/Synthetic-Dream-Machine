@@ -78,6 +78,10 @@ let scratch = "";
 const bench = (name: string): string => { const dir = join(scratch, name); mkdirSync(dir, { recursive: true }); return dir; };
 /** The bench seams: every bench reads clean on `main` unless a test names it dirty. */
 const dirty = new Set<string>();
+/** The forge launcher's stub: each ask lands here, and its answer reads `launchAnswer` (a pid, unless a test refuses). */
+const asked: Array<Record<string, unknown>> = [];
+let launchAnswer: { ok: true; pid: number | null } | { ok: false; code: string; message: string } = { ok: true, pid: 4242 };
+const launch = async (ask: Record<string, unknown>) => { asked.push(ask); return launchAnswer; };
 const seatSeams = (extra: Record<string, unknown> = {}) => ({
   benchStatus: async (b: string) => (dirty.has(b) ? " M file\n" : ""),
   benchBranch: async () => "spirit/ferry",
@@ -93,14 +97,14 @@ async function run(args: ParsedArgs, seat: Record<string, unknown> = seatSeams()
   const log = vi.spyOn(console, "log").mockImplementation((...p: unknown[]) => { chunks.push(p.join(" ") + "\n"); });
   const err = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
-    const exit = await cmdSpirit(args, { now: NOW, hand: HAND, summoned: () => null, seat } as never);
+    const exit = await cmdSpirit(args, { now: NOW, hand: HAND, summoned: () => null, seat, launch } as never);
     return { exit, printed: JSON.parse(chunks.join("").trim().split("\n").at(-1)!) as Record<string, unknown> };
   } finally { out.mockRestore(); log.mockRestore(); err.mockRestore(); }
 }
 const data = (r: { printed: Record<string, unknown> }) => r.printed["data"] as Record<string, unknown>;
 const error = (r: { printed: Record<string, unknown> }) => r.printed["error"] as { code: string; message: string };
 
-beforeEach(() => { h.store.clear(); h.msgs = 0; dirty.clear(); scratch = mkdtempSync(join(tmpdir(), "seat-")); });
+beforeEach(() => { asked.length = 0; launchAnswer = { ok: true, pid: 4242 }; h.store.clear(); h.msgs = 0; dirty.clear(); scratch = mkdtempSync(join(tmpdir(), "seat-")); });
 afterEach(() => { rmSync(scratch, { recursive: true, force: true }); });
 
 describe("the card", () => {
@@ -274,6 +278,24 @@ describe("ah close=true closes the reach (the weave: nothing hands back)", () =>
   });
 });
 
+/** The vessel stand-in the host-bridge suites share: the forwarded argv runs through the same door in this process, past the real parameter gate. */
+const vesselBridge = async (argvLine: readonly string[]): Promise<{ code: number; out: string }> => {
+  const chunks: string[] = [];
+  const write = process.stdout.write, log = console.log, err = console.error;
+  process.stdout.write = ((c: unknown) => { chunks.push(String(c)); return true; }) as never;
+  console.log = (...p: unknown[]) => { chunks.push(p.join(" ") + "\n"); };
+  console.error = () => {};
+  try {
+    const { parseArgs } = await import("../src/parse-args.js");
+    const { COMMANDS, unknownParams } = await import("../src/bin/lares.js");
+    const parsed = parseArgs(argvLine);
+    const stray = unknownParams(COMMANDS.find((c) => c.name === "spirit")!, parsed);
+    if (stray.length) return { code: 2, out: `unknown params: ${stray.map((p) => p.name).join(", ")}` };
+    const code = await cmdSpirit(parseArgs(argvLine), { now: NOW, hand: HAND, summoned: () => null, seat: {}, launch } as never);
+    return { code, out: chunks.join("") };
+  } finally { process.stdout.write = write; console.log = log; console.error = err; }
+};
+
 describe("the seat stands on the host, the house in the vessel (host bridge)", () => {
   /**
    * THE VESSEL STAND-IN: the bridge seam runs the forwarded argv through the same door in this process, as the vessel's CLI would,
@@ -293,7 +315,7 @@ describe("the seat stands on the host, the house in the vessel (host bridge)", (
       const parsed = parseArgs(argvLine);
       const stray = unknownParams(COMMANDS.find((c) => c.name === "spirit")!, parsed);
       if (stray.length) return { code: 2, out: `unknown params: ${stray.map((p) => p.name).join(", ")}` };
-      const code = await cmdSpirit(parseArgs(argvLine), { now: NOW, hand: HAND, summoned: () => null, seat: {} } as never);
+      const code = await cmdSpirit(parseArgs(argvLine), { now: NOW, hand: HAND, summoned: () => null, seat: {}, launch } as never);
       return { code, out: chunks.join("") };
     } finally { process.stdout.write = write; console.log = log; console.error = err; }
   };
@@ -309,7 +331,7 @@ describe("the seat stands on the host, the house in the vessel (host bridge)", (
     expect(data(r)).toMatchObject({ instance: "ferry#1", bench: b });
     expect((data(r)["wake"] as { argv: string[] }).argv).toContain(`instructions=${JSON.stringify("SEED-BYTES")}`);
     expect(h.store.get(seatMirrorOf("ferry", "1"))?.fields).toMatchObject({ bench: b, status: "seated" });
-    expect(forwarded).toHaveLength(1);
+    expect(forwarded).toHaveLength(2);
     expect(forwarded[0]!.some((t) => t.startsWith("bridged="))).toBe(true);
   });
   test("a host bench that stands dirty or seated refuses by name on the host, before anything forwards", async () => {
@@ -492,5 +514,68 @@ describe("om trues the agent's own bearing", () => {
     expect(readCard(readFileSync(cardPathOf(b), "utf8"))!.bearing, JSON.stringify(ok.printed)).toBe("river.ford.reads");
     const bad = await run(argv(["om", "ferry"], { bearing: "bridge.ford.reads" }), seatSeams({ cwd: () => b }));
     expect(error(bad).code).toBe("steer-resummon");
+  });
+});
+
+describe("the card summons the body", () => {
+  const wakeLine = /^wake as ferry#1: lares spirit om ferry mandate=lar:\/\/\/\S+@[0-9a-f]{64} work=lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/work\/ferry$/;
+  test("RED: a cast asks the forge to start its current in the bench under the one wake line, and the mirror records the receipt", async () => {
+    const b = bench("bench1");
+    const r = await run(argv(["seat"], { work: "ferry", current: "claude/sonnet", gesture: "writer", bench: b }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toMatchObject({ cap: "claude-cli", model: "sonnet", cwd: b, allowedTools: null });
+    expect(String(asked[0]!["prompt"])).toMatch(wakeLine);
+    expect(data(r)["launch"]).toMatchObject({ ok: true, pid: 4242, gesture: "writer", current: "claude/sonnet", cap: "claude-cli" });
+    const mirror = h.store.get(seatMirrorOf("ferry", "1"))!.fields;
+    expect(mirror["currents"]).toMatch(/ writer claude\/sonnet started pid=4242$/);
+    expect(mirror["launch"]).toBe("started");
+  });
+  test("a bare model slug names its family, and a codex current rides the codex cap", async () => {
+    await run(argv(["seat"], { work: "ferry", current: "gpt-6.1-terra", bench: bench("bench1") }));
+    expect(asked[0]).toMatchObject({ cap: "codex-cli", model: "gpt-6.1-terra" });
+  });
+  test("a refused launch leaves the seat standing, says so on the answer and the mirror, and starts nothing else", async () => {
+    launchAnswer = { ok: false, code: "forge-relation-broken", message: "the forge did not answer" };
+    const b = bench("bench1");
+    const r = await run(argv(["seat"], { work: "ferry", current: "claude/sonnet", bench: b }));
+    expect(r.exit).toBe(0);
+    expect(existsSync(cardPathOf(b))).toBe(true);
+    expect(data(r)["launch"]).toMatchObject({ ok: false, code: "forge-relation-broken" });
+    expect(h.store.get(seatMirrorOf("ferry", "1"))?.fields).toMatchObject({ launch: "refused", status: "seated" });
+    expect(h.store.get(seatMirrorOf("ferry", "1"))?.fields["currents"]).toMatch(/ refused forge-relation-broken$/);
+  });
+  test("RED: a second cast, gesture=reader, on the same Spirit adds a second current to the same seat and stream; nothing new mints", async () => {
+    const b = bench("bench1");
+    await run(argv(["seat"], { work: "ferry", current: "claude/sonnet", gesture: "writer", bench: b }));
+    const before = [...h.store.keys()].filter((k) => k.includes("/mandate/") || k.includes("/seat/")).length;
+    const r = await run(argv(["seat"], { work: "ferry", current: "codex/gpt-6.1-luna", gesture: "reader", bench: b }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(data(r)).toMatchObject({ instance: "ferry#1", stream: "ferry#1" });
+    expect([...h.store.keys()].filter((k) => k.includes("/mandate/") || k.includes("/seat/")).length).toBe(before);
+    expect(asked).toHaveLength(2);
+    expect(asked[1]).toMatchObject({ cap: "codex-cli", model: "gpt-6.1-luna", cwd: b });
+    const lines = String(h.store.get(seatMirrorOf("ferry", "1"))!.fields["currents"]).split("\n");
+    expect(lines).toHaveLength(2);
+    expect(lines[1]).toMatch(/ reader codex\/gpt-6.1-luna started pid=4242$/);
+  });
+  test("a writer's cast onto a seated bench still refuses seat-standing; a reader for another work does too", async () => {
+    const b = bench("bench1");
+    await run(argv(["seat"], { work: "ferry", current: "claude/sonnet", bench: b }));
+    expect(error(await run(argv(["seat"], { work: "ferry", current: "claude/sonnet", gesture: "writer", bench: b }))).code).toBe("seat-standing");
+    expect(error(await run(argv(["seat"], { work: "other", current: "claude/sonnet", gesture: "reader", bench: b }))).code).toBe("seat-standing");
+    expect(asked).toHaveLength(1);
+  });
+  test("RED: the host half places the card, then asks the vessel to launch, and a reader joins across the same bridge", async () => {
+    const b = bench("bench17");
+    const first = await run(argv(["seat"], { work: "ferry", current: "claude/sonnet", bench: b }), seatSeams({ bridge: vesselBridge }));
+    expect(first.exit, JSON.stringify(first.printed)).toBe(0);
+    expect(existsSync(cardPathOf(b))).toBe(true);
+    expect(data(first)["launch"]).toMatchObject({ ok: true, current: "claude/sonnet" });
+    const second = await run(argv(["seat"], { work: "ferry", current: "codex/gpt-6.1-luna", gesture: "reader", bench: b }), seatSeams({ bridge: vesselBridge }));
+    expect(second.exit, JSON.stringify(second.printed)).toBe(0);
+    expect(data(second)["launch"]).toMatchObject({ ok: true, gesture: "reader" });
+    expect(asked.map((a) => a["cap"])).toEqual(["claude-cli", "codex-cli"]);
+    expect(String(h.store.get(seatMirrorOf("ferry", "1"))!.fields["currents"]).split("\n")).toHaveLength(2);
   });
 });
