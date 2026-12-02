@@ -87,15 +87,15 @@ test("RED verdictOf: one document over the revision and its tree, the gate's exi
 test("RED door plan: merge, build, the re-renders and commit-build each stop the gate, in that order, before witnesses-fast", () => {
   for (const tier of ["small", "whole"]) {
     const steps = plan({ tier, door: true, touched: [] });
-    const head = steps.slice(0, 8).map((s) => s.name);
-    assert.deepEqual(head, ["merge-develop", "build", "cli-verbs", "heleuma", "affordance-pack", "genesis-bake", "commit-build", "witnesses-fast"], tier);
+    const head = steps.slice(0, 9).map((s) => s.name);
+    assert.deepEqual(head, ["merge-develop", "build", "cli-verbs", "heleuma-commit", "heleuma", "affordance-pack", "genesis-bake", "commit-build", tier === "small" ? "typecheck" : "witnesses-fast"], tier);
     assert.equal(steps[0].check, "merge", "the door MERGES develop; the bench gate only checks it");
-    assert.ok(steps.slice(0, 7).every((s) => s.stop), `${tier}: a red prefix step must stop the gate`);
+    assert.ok(steps.slice(0, 8).every((s) => s.stop), `${tier}: a red prefix step must stop the gate`);
   }
   assert.throws(() => plan({ tier: "medium" }), /tier reads "medium"/);
 });
 
-test("RED small tier: the lane's touched test files per package, a named package whole, the door tool suites, the pytest pair; no swift sweep", () => {
+test("RED small tier: touched test files and a named package whole; no swift sweep", () => {
   const cli = treeTests("packages/lares-cli").slice(0, 2);
   assert.ok(cli.length > 0, "CONTROL: the cli package holds test files");
   const changed = ["tools/bench-gate.test.mjs", `tools/${VESSEL[0]}`, "tools/gone.test.mjs", "packages/lares-cli/src/x.ts", "packages/lares-cli/tests/gone.test.ts", ...cli.map((f) => `packages/lares-cli/${f}`)];
@@ -106,13 +106,41 @@ test("RED small tier: the lane's touched test files per package, a named package
   assert.deepEqual(by["touched-lares-cli"].args.slice(-cli.length), cli);
   assert.ok(by["whole-tests"], "whole=tests runs the harness whole");
   assert.equal(by["whole-tests"].args.filter((a) => /\.test\./.test(a)).length, 0, "a whole step names no files: the package's own test script runs whole");
-  assert.deepEqual(by["tool-tests"].args, ["--test", ...[...SMALL_TOOLS, "tools/bench-gate.test.mjs"].sort()], "the vessel suite and a deleted file stay out");
-  assert.equal(by.pytest.cmd, "py");
-  assert.deepEqual(by.pytest.args, ["-m", "pytest", "-q", ...SMALL_PYTEST]);
+  assert.deepEqual(by["tool-tests"].args, ["--test", ...["tools/bench-gate.test.mjs"]], "the vessel suite and a deleted file stay out");
+  assert.equal(by.pytest, undefined);
 });
 
 test("whole tier with whole=: the named package's heavy files ride even untouched", () => {
   const { heavy } = tiers(treeTests("packages/lares-cli"), readWeights()["packages/lares-cli"]);
   const steps = plan({ tier: "whole", touched: [], whole: ["packages/lares-cli"] });
   assert.equal(steps.some((s) => s.name === "heavy-lares-cli"), heavy.length > 0);
+});
+
+// The small landing tier pays for the changed tests, not a fixed unrelated suite.
+test("RED small door keeps typechecking and touched tests without the fixed sweep", () => {
+  const steps = plan({ tier: "small", door: true, changed: ["tools/bench-gate.test.mjs"] });
+  const names = steps.map((s) => s.name);
+  assert.ok(names.includes("typecheck"));
+  assert.ok(!names.includes("witnesses-fast"));
+  assert.ok(!names.includes("pytest"));
+  assert.deepEqual(steps.find((s) => s.name === "tool-tests").args, ["--test", "tools/bench-gate.test.mjs"]);
+});
+
+test("small tier runs touched Python tests and no untouched Python tests", () => {
+  const file = "packages/lararium-sensorium/scripts/test_lares_mcp.py";
+  const steps = plan({ tier: "small", changed: [file], python: "py" });
+  assert.deepEqual(steps.find((s) => s.name === "pytest").args, ["-m", "pytest", "-q", file]);
+});
+
+test("landing builds the host and both heleuma stages before packing and baking", () => {
+  for (const tier of ["small", "whole"]) {
+    const steps = plan({ tier, door: true });
+    const build = steps.find((s) => s.name === "build");
+    assert.deepEqual(build.args, ["build:host"]);
+    const commit = steps.findIndex((s) => s.name === "heleuma-commit");
+    const sync = steps.findIndex((s) => s.name === "heleuma");
+    assert.ok(commit > 0 && commit < sync);
+    assert.deepEqual(steps[commit].args, ["--filter", "@lararium/tw5", "build:heleuma:commit"]);
+    assert.ok(sync < steps.findIndex((s) => s.name === "affordance-pack"));
+  }
 });
