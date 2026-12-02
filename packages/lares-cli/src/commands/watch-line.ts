@@ -29,6 +29,33 @@ const WATCH_WAIT_SLACK_MS = 15_000;
 /** One held call's ask: the `call` verb's args, and how long this side waits for its answer. */
 export type WatchAsk = (args: Record<string, unknown>, timeoutMs: number) => Promise<SubmitResult>;
 
+/** Quote a single-line value without letting a field break the procedure. */
+function quote(value: unknown): string {
+  const line = String(value ?? "").split(/[\r\n]/, 1)[0]!.replace(/`/g, "&#96;");
+  return `\`${line}\``;
+}
+
+function renderWatch(out: Record<string, unknown>, band: WatchBand): void {
+  const rendered = Array.isArray(out["rendered"]) ? out["rendered"] : [];
+  if (band === "changed" && rendered.length > 0) {
+    for (const text of rendered) if (typeof text === "string") console.log(text);
+    return;
+  }
+  const rows = Array.isArray(out["rows"]) ? out["rows"] : [];
+  if (band === "changed" && rows.length > 0) {
+    for (const row of rows) {
+      if (typeof row !== "object" || row === null) continue;
+      const item = row as { title?: unknown; fields?: Record<string, unknown> };
+      const fields = item.fields ?? {};
+      const parts = [`title=${quote(item.title)}`];
+      for (const [name, value] of Object.entries(fields)) parts.push(`${name === "stream" ? "from" : name}=${quote(value)}`);
+      console.log(`<<~ heard ${parts.join(" ")}>>`);
+    }
+    return;
+  }
+  console.log(`<<~ ear band=${quote(band)}${typeof out["total"] === "number" ? ` total=${quote(out["total"])}` : ""}>>`);
+}
+
 /**
  * The asker a line rides: ONE session of the face it names, else of the face the vessel resolves (the worn face). A watch names
  * the face its session door verified as the one that bound it, so a line never rides a one-shot call (the vessel refuses one `watch-faceless`).
@@ -76,7 +103,8 @@ export async function watchLine(args: ParsedArgs, plan: DoorPlan, asker: { reado
       console.error(`watch ${id} stands on ${String(out["filter"] ?? params["filter"] ?? "")}; drop it with \`lares watch id=${id} mu=unask\``);
     }
     if (band === "changed" || band === "ended" || band === "removed" || band === "absent" || unask) {
-      emit(args, { ok: true, requestId: result.requestId, data: out, human: () => console.log(String(out["has"] ?? `band/${band} id/${id ?? "?"}`)) });
+      const outputArgs = params["form"] === "text" ? { ...args, flags: { ...args.flags, json: false } } : args;
+      emit(outputArgs, { ok: true, requestId: result.requestId, data: out, human: () => renderWatch(out, band) });
     }
     if (unask || band === "ended" || band === "removed" || band === "absent") return 0;
     if (id !== null) params["id"] = id;

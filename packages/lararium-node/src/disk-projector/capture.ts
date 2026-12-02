@@ -21,7 +21,7 @@ import type { SyncedBase } from "../synced-tree.js";
 import type { ProjectorCore } from "./core.js";
 import { sitedKey } from "./entries.js";
 import type { MovedFile, CaptureOutcome } from "./entries.js";
-import { otherDocument, pastRecords, ownBaseAt, headBaseAt, pin } from "./bases.js";
+import { otherDocument, pastRecords, ownBaseAt, headBaseAt, pin, observe } from "./bases.js";
 import { sweepLeftMirrors } from "./flush.js";
 import { _enterPending, _leavePending } from "./pending.js";
 import { diskCarrierText } from "./write.js";
@@ -50,6 +50,7 @@ export interface LegCarrier {
  */
 export async function captureMoved(core: ProjectorCore, given: MovedFile): Promise<boolean> {
   const { bagId, uri, path } = given;
+  observe(core, bagId, uri, path, given.disk);
   // HOUSEHOLD CANON AT ITS SOURCE: the file's words land as the bag's own save (`MovedFile.canon`).
   const canon = given.canon === true || core.mirrors.some((m) => m.bagId === bagId && m.canonSource === true);
   const moved: MovedFile = canon && given.canon !== true ? { ...given, canon: true } : given;
@@ -155,6 +156,11 @@ export async function projectingLeg(core: ProjectorCore, leg: LegCarrier): Promi
     weighed = weigh();
   }
   const { diskHash, behind, decision } = weighed;
+  // Missing or unread bytes supply no new evidence. A sidecar-only observation names a whole carrier only
+  // when no body stands; an unresolved pointer must not overwrite the observation of a body still on disk.
+  if (diskHash !== null && (onDisk !== null || (bodyPending && !existsSync(candidate) && loneHash !== null))) {
+    observe(core, bagId, tiddlerUri, candidate, diskHash);
+  }
   if (decision.kind === "pending-removal") {
     // THE FILE VANISHED WHERE A BASE STANDS: nothing writes back and nothing tombstones until a person answers.
     _enterPending(core, bagId, tiddlerUri, candidate);

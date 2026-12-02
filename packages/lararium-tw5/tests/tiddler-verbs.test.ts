@@ -3143,15 +3143,16 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
     const mandate = await r.msg({ stream: "lares-alpha#3", note: "the batched head, 14 15 16a" });
     const back = await r.msg({
       stream: "skein#1", to: "lares-alpha#3", re: mandate["title"], about: "lar:///ha.ka.ba/kahua/memory/x@sha256-ab", note: "built; floor ticket inside",
-      carry: "*!", mode: "draft", mood: "patient", stance: "philosopher satirist", aperture: "16/arc", "drift-ward": "the floor never ran it",
+      carry: "*!", mode: "draft", scent: "trail", topic: "floor-work", mood: "patient", stance: "philosopher satirist", aperture: "16/arc", "drift-ward": "the floor never ran it",
     });
     expect(back).toMatchObject({ decision: "put", stream: "skein#1", prev: null });
     expect(r.fieldsOf(String(back["title"]))).toMatchObject({
       stream: "skein#1", to: "lares-alpha#3", re: String(mandate["title"]), about: "lar:///ha.ka.ba/kahua/memory/x@sha256-ab", note: "built; floor ticket inside",
-      mu: "*!", mode: "draft", mood: "patient", stance: "philosopher satirist", aperture: "16/arc", "drift-ward": "the floor never ran it",
+      mu: "*!", mode: "draft", scent: "trail", topic: "floor-work", mood: "patient", stance: "philosopher satirist", aperture: "16/arc", "drift-ward": "the floor never ran it",
     });
     // CONTROL: the reply lands on the writer's stream alone; the addressee's entry keeps its own.
     expect(r.fieldsOf(String(mandate["title"]))?.["stream"]).toBe("lares-alpha#3");
+    await expect(r.msg({ stream: "skein#1", note: "wrong scent", scent: "draft" })).rejects.toThrow(/msg-scent-unknown.*draft.*recruit.*alarm.*trail.*gather.*prime.*gift/);
   });
 
   test("RED: an entry's title survives an edit of its note: the birth hash never recomputes, and the next msg still follows it", async () => {
@@ -3199,6 +3200,37 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
     expect(cure).toContain(`prev=\`${c}\``);
     await expect(r.msg({ stream: "skein#1", prev: "lar:///nowhere", note: "a stranger" })).rejects.toMatchObject({ reason: "prev-unknown" });
     expect(await r.msg({ stream: "skein#1", prev: b, note: "the merge" })).toMatchObject({ decision: "put", prev: b });
+  });
+
+  test("a forked stream mends by one act that states the heads' order; an unstated order refuses naming the heads", async () => {
+    const r = await msgRig();
+    const a = String((await r.msg({ stream: "skein#1", note: "the fork point" }))["title"]);
+    const b = String((await r.msg({ stream: "skein#1", note: "one branch" }))["title"]);
+    const c = String((await r.msg({ stream: "skein#1", prev: a, note: "another branch" }))["title"]);
+    const door = makeMsgReactor(r.opts);
+    await expect(door({ ...A, stream: "skein#1", mend: true }, ctx())).rejects.toMatchObject({ reason: "mend-order-unproven" });
+    await expect(door({ ...A, stream: "skein#1", mend: true, order: b }, ctx())).rejects.toMatchObject({ reason: "mend-order-unproven" });
+    const receipt = await door({ ...A, stream: "skein#1", mend: true, order: [b, c] }, ctx());
+    await r.landed();
+    expect(receipt["decision"], JSON.stringify(receipt)).toBe("mended");
+    expect(await r.titles("[lares.heads[skein#1]]")).toEqual([c]);
+    expect(r.fieldsOf(b)?.["prev"]).toBe(a);
+    expect(r.fieldsOf(c)?.["prev"]).toBe(b);
+  });
+
+  test.each(["middle", "head", "root"] as const)("deleting a stream %s splices its chain", async (part) => {
+    const r = await msgRig();
+    const a = String((await r.msg({ stream: "skein#1", note: "first" }))["title"]);
+    const b = String((await r.msg({ stream: "skein#1", note: "second" }))["title"]);
+    const c = String((await r.msg({ stream: "skein#1", note: "third" }))["title"]);
+    await r.hold(DAEMON, [a, b, c]);
+    const removed = part === "root" ? a : part === "middle" ? b : c;
+    const receipt = await makeTiddlerDeleteReactor(r.opts)({ ...A, title: removed }, ctx());
+    await r.landed();
+    expect(receipt["decision"], JSON.stringify(receipt)).toBe("removed");
+    expect(await r.titles("[lares.heads[skein#1]]")).toEqual([part === "head" ? b : c]);
+    if (part === "middle") expect(r.fieldsOf(c)?.["prev"]).toBe(a);
+    if (part === "root") expect(r.fieldsOf(b)?.["prev"]).toBeUndefined();
   });
 
   test("RED: a dry msg walks the entry's put to the last step and lands nothing, its root included", async () => {
@@ -3344,5 +3376,34 @@ describe.skipIf(wikiSkip)(`lares.clues[]: the clue view over drift-ward entries$
     // CONTROL: once contacted, the clue leaves the open read.
     await r.msg({ stream: "lares-alpha#3", re: mine, note: "read it: holds" });
     expect((await r.msg({ stream: "lares-alpha#3", mu: "?0" }))["clues"]).toEqual([]);
+  });
+});
+
+describe.skipIf(wikiSkip)("lane touch logs", () => {
+  const root = (slug: string) => `lar:///ha.ka.ba/kahua/memory/work/${slug}`;
+  test("put logs each title once per lane, never on the target, and leaves unassigned writes unlogged", async () => {
+    const r = await rig();
+    const put = makeTiddlerPutReactor(r.opts);
+    for (const lane of ["bridge", "road"]) await put({ ...A, title: root(lane), text: `! ${lane}` }, ctx());
+    await put({ ...A, title: "Shared note", text: "one", work: "bridge" }, ctx());
+    await put({ ...A, title: "Shared note", text: "two", work: "bridge" }, ctx());
+    await put({ ...A, title: "Shared note", text: "three", work: "road" }, ctx());
+    await put({ ...A, title: "Unassigned note", text: "four" }, ctx());
+    await r.landed();
+    for (const lane of ["bridge", "road"]) {
+      const log = r.engine.wiki.getTiddlerText(`lar:///ha.ka.ba/kahua/memory/touch/${lane}`) ?? "";
+      expect(log.match(/\[\[Shared note\]\]/g)).toHaveLength(1);
+      expect(log).not.toContain("Unassigned note");
+    }
+    expect(r.engine.wiki.getTiddler("Shared note")?.fields["work"]).toBeUndefined();
+  });
+  test("msg infers the lane from about and keeps work off its entry", async () => {
+    const r = await msgRig();
+    const put = makeTiddlerPutReactor(r.opts);
+    await put({ ...A, title: root("bridge"), text: "! bridge" }, ctx());
+    const entry = await r.msg({ stream: "skein#1", note: "one", about: "spirit/bridge@abc123" });
+    const title = String(entry["title"]);
+    expect(r.engine.wiki.getTiddlerText("lar:///ha.ka.ba/kahua/memory/touch/bridge")).toContain(`[[${title}]]`);
+    expect(r.fieldsOf(title)?.["work"]).toBeUndefined();
   });
 });

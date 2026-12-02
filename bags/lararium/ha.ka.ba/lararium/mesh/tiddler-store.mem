@@ -11,7 +11,7 @@ source-file   = "packages/lararium-mesh/src/tiddler-store.ts"
 title         = "lar:///ha.ka.ba/lararium/mesh/tiddler-store"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/tiddler-store"
-source-sha256 = "sha256:be2a7140cefba8c7b82508ed12392f5bb29079598f1cdf997c39f97163824c9b"
+source-sha256 = "sha256:ed0fb2e7562a9fe62171585d7fdcd0aff2be7ea2fdf3b58259b8ed854373f513"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -66,6 +66,6 @@ rather than an absence it must guess at.
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/docs/meme-provider`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/api/disk-projection`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Jq2RsJo98Jl6DR7h0MFpG_b1lXxYDcRJSYsjPjyhLY4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;S9BfldY3I139ucGpAUL371iYd2L8zQcpc1mSm2_CvL8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

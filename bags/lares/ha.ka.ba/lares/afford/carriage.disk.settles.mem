@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = true
 l-space   = "stable"
-role      = "resume a settle word that stalled, over the carriers its record names"
+role      = "settle the shore through one preview, one yes and a durable journal"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///carriage.disk.settles"]
 title     = "lar:///ha.ka.ba/lares/afford/carriage.disk.settles"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -15,17 +15,23 @@ uri-path  = "ha.ka.ba/lares/afford/carriage.disk.settles"
 
 <<~ ahu slot=`#/head`>>
 
-! carriage.disk.settles ~ a stalled settle word asked again, over its pending carriers alone
+! carriage.disk.settles ~ the shore settles by intent
 
-`lares ingest apply=true` leaves the carriers still waiting as the bag's record under the house's run dir (`settlePendingPath`) when no page settled within the stall window. `settle bag=<bag> pending=true` asks the word again over those carriers alone, then clears the record (settled whole) or rewrites it (still waiting). It reads no face, so `face=` refuses as usage, and it asks no confirmation.
+`lares shore settle` reads every page of both shores for the worn face (or `face=N`), then previews every title, path, island, disposition and reason with counts per bag. One terminal yes approves the whole preview; `yes=true` supplies it off a terminal or with JSON. The cast writes a durable journal at `lar:///ha.ka.ba/kahua/memory/state/shore-settlement/<h8>` before opening a removal door. Each family applies under its own final evidence guard; moved evidence refuses that row alone. A recast resumes unapplied journal rows, without rollback, and its receipt names applied, refused and pending.
+
+Matching last-observed bytes do not prove an unwatched deletion. Those rows stay in their own `deletion-unobserved` group unless the keeper adds `settle=unobserved` beside the yes: the journal carries that testimony. Changed, unread, lower-held or unread-lower rows stay pending with their reason; this cast never approves a kāpae. With no approved removals it answers `standing` and names any deferred rows. Restore stays explicit through `lares shore restore`; the cast never restores on its own.
+
+The old `lares ingest apply=true` stalled-resume still takes `lares shore settle bag=<bag> pending=true`: it asks again over the bag's recorded carriers, then clears or rewrites that run-dir record. This old path reads no face, refuses `face=`, and asks no confirmation.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/shows`>>
 
-!! shows ~ resume
+!! shows ~ settle · testimony · resume
 
 ```memetic-wikitext
+<<has entity=`example` name=`settle` params=`~ preview the whole shore and take one yes`>>
+<<has entity=`example` name=`testimony` params=`settle/unobserved yes/true ~ testify for unwatched deletions in the journal`>>
 <<has entity=`example` name=`resume` params=`bag/lares pending/true ~ ask the stalled word again over its recorded carriers`>>
 ```
 
@@ -33,11 +39,14 @@ uri-path  = "ha.ka.ba/lares/afford/carriage.disk.settles"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ bag · pending
+!! takes ~ bag · face · yes · settle · pending
 
 ```memetic-wikitext
-<<has entity=`arg` name=`bag` params=`takes/bag-uri-or-slug needs/required ~ the bag whose pending settle record to resume`>>
-<<has entity=`arg` name=`pending` params=`kind/switch needs/required ~ name the resume; settle takes no other posture`>>
+<<has entity=`arg` name=`bag` params=`takes/bag-uri-or-slug ~ narrow the cast; required for the old pending=true resume`>>
+<<has entity=`arg` name=`face` params=`takes/handle-index ~ a lit sibling shore; omitted reads the worn face`>>
+<<has entity=`arg` name=`yes` params=`kind/switch ~ approve the preview off a terminal or with JSON`>>
+<<has entity=`arg` name=`settle` params=`takes/unobserved ~ record the keeper testimony for an unwatched deletion beside yes`>>
+<<has entity=`arg` name=`pending` params=`kind/switch ~ select the old stalled-resume path: bag required, no face or confirmation`>>
 ```
 
 <<~/ahu>>
@@ -49,26 +58,29 @@ uri-path  = "ha.ka.ba/lares/afford/carriage.disk.settles"
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`write` params=`who/seat-or-hand ~ the word rides the island's settle gate, which checks the cap on the bag; the record under the run dir rewrites or clears`>>
+<<has entity=`gate` name=`write` params=`who/hand ~ the cast journals approval then opens each guarded family removal; the old pending=true word retains its seat-or-hand gate`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage
+!! refuses ~ usage · settlement-incomplete
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[carriage.disk.settles bag/<bag> pending/true]] ~ settle resumes a stalled settle word from its record, and needs the bag and pending=true`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[carriage.disk.settles yes/true]] ~ JSON and nonterminal casts need yes=true; unobserved deletion also needs settle=unobserved`>>
+<<has entity=`refusal` name=`settlement-incomplete` params=`cure/[[carriage.disk.settles]] ~ read the named journal and row refusal; a recast resumes unapplied rows`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/answers`>>
 
-!! answers ~ settled · waiting
+!! answers ~ standing · applied · settled · waiting
 
 ```memetic-wikitext
+<<has entity=`band` name=`standing` params=`exit/0 ~ no approved removals; deferred rows keep their reasons`>>
+<<has entity=`band` name=`applied` params=`exit/0 ~ the journal names applied families and rows still pending`>>
 <<has entity=`band` name=`settled` params=`exit/0 ~ every recorded carrier settled; the record cleared`>>
 <<has entity=`band` name=`waiting` params=`exit/0 ~ some carriers still wait; the record rewrote with those alone`>>
 ```
@@ -99,6 +111,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ygX-Dp-66i2IXmwFWrmzMmqIJD6kAlOdFLrJgJpHieI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;B5QoB3QPudqeOx10-rKgrBucQfB-Kp48_M1Xg6okh8E`>>
 
 <<^ code=`&#x0004;` to=`?`>>

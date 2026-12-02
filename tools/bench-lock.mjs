@@ -150,20 +150,14 @@ export function statusText(rows) {
   return rows.map((r) => `run ${r.key} held by pid ${r.holder.pid}${r.holder.cmd ? ` (${r.holder.cmd})` : ''}`).join('\n');
 }
 
-/** The refusal a heavy tool prints outside the floor: the cure names the floor runner around the same command. */
-export function floorRefusal(tool, argv = []) {
-  const line = ['node', `tools/${tool}`, ...argv].join(' ');
-  return `floor: refused — ${tool} runs only on the floor, each run admitted by measured headroom (mandate/floor-gate-1).\n` +
-    `pono: node tools/bench-run.mjs -- ${line}   (a tasked spirit pushes its branch and joins a wave instead: lares msg 'stream=<pet>#<n>' 'to=<host>/<owner>/<repo>@<branch>' 'about=<branch>@<sha>' 'note=wave: <branch>' recipe=default)`;
-}
-
-/** The wall a heavy tool's CLI entry calls first: exits 64 with the cure where the floor stands unheld by this process. */
-export function requireFloor(tool, argv = [], { env = process.env, held = ({ dir }) => heldRun({ dir }) !== null, exit = (code) => process.exit(code), say = (s) => console.error(s) } = {}) {
+/** Re-enter the same CLI under the one floor, preserving cwd, arguments and its exit status. */
+export function enterFloor(tool, argv = [], { env = process.env, held = ({ dir }) => heldRun({ dir }) !== null, run = spawnSync, exit = (code) => process.exit(code) } = {}) {
   let dir;
-  try { dir = floorDir(env); } catch (error) { say(`floor: refused — the floor lock reads nowhere (${error.message})`); return exit(FLOOR_EXIT); }
+  try { dir = floorDir(env); } catch (error) { console.error(`floor: cannot locate the lock (${error.message})`); return exit(FLOOR_EXIT); }
   if (held({ dir })) return true;
-  say(floorRefusal(tool, argv));
-  return exit(FLOOR_EXIT);
+  const result = run(process.execPath, [join(HERE, 'bench-run.mjs'), '--', process.execPath, join(HERE, tool), ...argv], { cwd: process.cwd(), env, stdio: 'inherit' });
+  if (result.error) console.error(`floor: cannot enter (${result.error.message})`);
+  return exit(result.status ?? (result.signal ? 128 : 1));
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

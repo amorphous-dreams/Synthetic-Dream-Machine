@@ -95,6 +95,8 @@ export interface WatchEntry extends WatchSpec {
   readonly title: string;
   digest: string;
   titles: string[];
+  /** Titles in the last answer, retained while the digest moves between calls. */
+  answeredTitles: string[];
   hashes: Map<string, string | null>;
   /** The filter runs this watch cost, counted. */
   runs: number;
@@ -151,9 +153,10 @@ export class WatchBook {
       }
     }
     if (prior !== undefined) this.entries.delete(spec.id);
-    const entry: WatchEntry = { ...spec, title: watchTitleOf(spec.id), digest: prior?.digest ?? "", titles: [], hashes: new Map(), runs: prior?.runs ?? 0, weighing: false, again: false };
+    const entry: WatchEntry = { ...spec, title: watchTitleOf(spec.id), digest: prior?.digest ?? "", titles: [], answeredTitles: prior?.answeredTitles ?? [], hashes: new Map(), runs: prior?.runs ?? 0, weighing: false, again: false };
     this.entries.set(spec.id, entry);
     this.rerun(entry, prior === undefined || prior.filter !== spec.filter || prior.until !== spec.until || prior.face !== spec.face);
+    if (prior === undefined) entry.answeredTitles = [...entry.titles];
     return entry;
   }
 

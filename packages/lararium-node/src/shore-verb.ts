@@ -63,12 +63,13 @@ import type { LarDiskProjector } from "./disk-projector.js";
 import { basePathsNamed } from "./ingest-scan.js";
 import { PENDING_UNREAD } from "./synced-tree.js";
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
+import { UNREAD_LAYER } from "./shore-remove-door.js";
 
 /** The verb an island answers at its disk shore. */
 export const SHORE_VERB = "shore";
 
 /** The acts the verb carries. */
-export const SHORE_OPS = ["list", "sense", "settle", "restore", "remove", "census", "flush", "base"] as const;
+export const SHORE_OPS = ["list", "sense", "settle", "settle-removal", "restore", "remove", "census", "flush", "base"] as const;
 export type ShoreOp = (typeof SHORE_OPS)[number];
 
 /**
@@ -97,8 +98,8 @@ const byCode = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 /**
  * What pends for a hand at this island's shore, optionally within one bag and optionally for named carriers alone, one
  * page at a time. The count names every row that pends, on every page, so a reader knows how many rows its pages owe it.
- * `mark` folds every row that pends (its cursor and its path), so two pages under one mark read one shore, and a shore
- * that moved between two pages answers another mark, even where its count held.
+ * `mark` folds every row's cursor, path and live agreement/observation, so evidence that moves between pages changes
+ * the mark even where membership and paths hold. This mark witnesses a read, never locks a removal.
  */
 export function shoreList(
   projector: LarDiskProjector, bag: string | null = null, uris: readonly string[] | null = null,
@@ -106,8 +107,20 @@ export function shoreList(
 ): { pending: PendingRow[]; pendingCount: number; mark: string; next: string | null } {
   const named = (uri: string): boolean => uris === null || uris.includes(uri);
   const pendingAll = projector.pendingRemovals().filter((p) => (bag === null || p.bagId === bag) && named(p.uri));
+  return pagePending(pendingAll, page);
+}
+
+/** Page the complete read, including lower facts when supplied. The mark grants no execution authority. */
+function pagePending<Row extends PendingRow & { readonly beneath?: readonly string[] }>(
+  pendingAll: readonly Row[], page: { readonly after?: string | null; readonly limit?: number },
+): { pending: Row[]; pendingCount: number; mark: string; next: string | null } {
   const rows = pendingAll.map((row) => ({ cursor: shoreCursorOf(row), pending: row })).sort((a, b) => byCode(a.cursor, b.cursor));
-  const mark = sha256HexBytesSync(new TextEncoder().encode(JSON.stringify(rows.map((r) => [r.cursor, r.pending.path])))).slice(0, 24);
+  const mark = sha256HexBytesSync(new TextEncoder().encode(JSON.stringify(rows.map(({ cursor, pending }) => {
+    const base = pending.base;
+    return [cursor, pending.path, base === null || base === undefined ? null
+      : [base.path, base.disk, base.records, base.observed ?? null, base.doc ?? null, [...(base.heads ?? [])].sort()],
+      [...(pending.beneath ?? [])].sort(), (pending as Row & { settlement?: unknown }).settlement ?? null];
+  })))).slice(0, 24);
   const after = page.after ?? null;
   const limit = Math.max(1, Math.min(page.limit ?? SHORE_LIST_PAGE, SHORE_LIST_PAGE));
   const behind = after === null ? rows : rows.filter((r) => r.cursor > after);
@@ -376,7 +389,7 @@ export const SHORE_HAND_OPS: ReadonlySet<string> = new Set([...handCodesOf("shor
  * the vessel's own waves ask it on the vessel's own road, past the socket, and a person's gesture asks it from a terminal. A
  * seat's line and an unread peer's refuse at the socket by the same code and sentence as a removal answer.
  */
-export const SHORE_SOCKET_HAND_OPS: ReadonlySet<string> = new Set([...SHORE_HAND_OPS, "base"]);
+export const SHORE_SOCKET_HAND_OPS: ReadonlySet<string> = new Set([...SHORE_HAND_OPS, "base", "settle-removal"]);
 /** The refusal a seat's hand act at the shore reads: the siblings' code, as every hand act answers an AI seat (the one hand table's shore rows). */
 export const SHORE_HAND_CODE = handCodesOf("shore").get("shore restore")!;
 
@@ -496,14 +509,27 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
     if (after === null) {
       await projector.sense([...new Set([...projector.pendingRemovals().map((p) => p.uri), ...projector.vanished(), ...(only ?? [])])]);
     }
-    // A PENDING ROW NAMES THE LAYERS BENEATH that hold its title (`beneath`), so the confirmation a person reads names
-    // the kāpae a removal would raise; a row with none beneath reads as it always did (its removal retracts to absent).
-    const listed = shoreList(projector, bag, only, { after });
-    const pending = await Promise.all(listed.pending.map(async (row) => {
-      const beneath = await projector.beneathOf(row.bagId, row.uri);
-      return beneath.length > 0 ? { ...row, beneath } : row;
+    // Read lower facts for the entire selection on every page: a changed first-page row must move the last
+    // page's mark too. Unknown lower reads remain named. Evidence moving during these awaits refuses the read.
+    const selected = () => projector.pendingRemovals().filter((row) => (bag === null || row.bagId === bag) && (only === null || only.includes(row.uri)));
+    const before = selected();
+    const mark = pagePending(before, {}).mark;
+    const pending = await Promise.all(before.map(async (row) => {
+      let beneath: readonly string[];
+      try { beneath = await projector.beneathOf(row.bagId, row.uri); }
+      catch { beneath = [UNREAD_LAYER]; }
+      return { ...row, ...(beneath.length > 0 ? { beneath } : {}), settlement: { action: "pending", reason: await projector.settlementReason(row, beneath) } };
     }));
-    return { ok: true, op, ...listed, pending };
+    if (pagePending(selected(), {}).mark !== mark) return { ok: false, op, refusal: "shore-list-moved", why: "pending membership or evidence moved while reading lower layers; read the shore again" };
+    return { ok: true, op, ...pagePending(pending, { after }) };
+  }
+  if (op === "settle-removal") {
+    if (asker === "seat") return { ok: false, op, refusal: "hand-act-only", why: "settlement waits on the keeper's own hand" };
+    const row = args["row"] as PendingRow | undefined;
+    if (!bag || !row || row.bagId !== bag || typeof row.uri !== "string" || typeof row.path !== "string" || !row.base) {
+      return { ok: false, op, refusal: "shore-answer-incomplete", why: "settlement names its bag and the whole approved row" };
+    }
+    return { op, bag, ...(await projector.settleRemoval(row, args["unobserved"] === true)) };
   }
   if (op === "sense") {
     // No carrier named = every carrier this island mirrors. The answer counts what stands; the rows ride

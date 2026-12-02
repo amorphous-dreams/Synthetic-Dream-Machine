@@ -94,7 +94,7 @@ export const HAND_ADMITS: Readonly<Record<string, HandAdmitRow>> = Object.freeze
   "kapae-raise": KAPAE, "kapae-lower": KAPAE,
   "swarm-cap-set": SWARM, "swarm-share-set": SWARM, "swarm-lei-kui": SWARM, "swarm-lei-unstring": SWARM, "swarm-lei-restring": SWARM,
   promote: SENSE, retire: SENSE, "un-retire": SENSE, purge: SENSE,
-  "shore restore": SHORE, "shore remove": SHORE,
+  "shore restore": SHORE, "shore remove": SHORE, "shore settle-removal": SHORE,
   "retire-wiki": row("retire", "retire-needs-hand"),
   "share-set": SHARE, "share-apply": SHARE,
   "floor-accept": row("floor", "floor-needs-hand"), "floor-adopt-apply": row("floor", "floor-needs-hand"),

@@ -1,0 +1,10 @@
+title: $:/config/lares/forge/node
+type: text/vnd.tiddlywiki
+capabilities: node
+image: lares-forge:local
+bench-volume: /forge/benches
+launch-caps: claude-cli codex-cli
+place: http://forge:4789
+terms: [tag[mandate]]
+
+The node forge serves the local compose launch door.

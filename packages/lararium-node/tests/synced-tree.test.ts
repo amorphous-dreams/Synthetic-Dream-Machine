@@ -44,6 +44,56 @@ const rowFiles = (dir: string): string[] => readdirSync(dir).filter((f) => /^[0-
 /** The path every base in this file stands at: the tree compares it and never reads it. */
 const AT = "/scratch/mirror/a.mem";
 
+describe("last observed disk bytes stay distinct from agreement", () => {
+  test("a refused capture's observation survives reload and sibling reread without moving the base", () => {
+    const dir = mkdtempSync(join(tmpdir(), "synced-observed-"));
+    try {
+      const t = new SyncedTree(dir), sibling = new SyncedTree(dir);
+      const agreed = carrierHash("agreed"), edited = carrierHash("a hand's words");
+      t.set("k", AT, agreed, agreed, "doc", ["head"]);
+      t.observe("k", AT, edited);
+      const expected = { path: AT, disk: agreed, records: agreed, doc: "doc", heads: ["head"], observed: edited };
+      expect(new SyncedTree(dir).baseAt("k", AT)).toEqual(expected);
+      sibling.reread("k");
+      expect(sibling.baseAt("k", AT)).toEqual(expected);
+      // A stale reader records bytes against the live agreement, never resurrects its old base.
+      t.set("k", AT, edited);
+      sibling.observe("k", AT, agreed);
+      expect(new SyncedTree(dir).baseAt("k", AT)).toMatchObject({ disk: edited, records: edited, observed: agreed });
+      t.deleteAt("k", AT);
+      sibling.observe("k", AT, edited);
+      expect(new SyncedTree(dir).baseAt("k", AT)).toBeNull();
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  test("legacy and malformed observations establish no evidence, while their agreements stay readable", () => {
+    const dir = mkdtempSync(join(tmpdir(), "synced-observed-"));
+    try {
+      const t = new SyncedTree(dir), disk = carrierHash("base");
+      t.set("k", AT, disk);
+      expect(new SyncedTree(dir).baseAt("k", AT)?.observed).toBeUndefined();
+      const file = join(dir, rowFiles(dir)[0]!);
+      const legacy = JSON.parse(readFileSync(file, "utf8"));
+      for (const observed of [null, "", "bare-hash", {}, 42]) {
+        writeFileSync(file, JSON.stringify({ ...legacy, observed }));
+        expect(new SyncedTree(dir).baseAt("k", AT)).toEqual({ path: AT, disk, records: disk });
+      }
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  test("observations move with their path and retire only with their own base", () => {
+    const t = new SyncedTree(null), disk = carrierHash("base"), edited = carrierHash("edited");
+    t.set("k", "/mirror/a.mem", disk);
+    t.set("k", "/holding/a.mem", disk);
+    t.observe("k", "/mirror/a.mem", edited);
+    t.movePaths("/mirror", "/moved");
+    expect(t.baseAt("k", "/moved/a.mem")?.observed).toBe(edited);
+    expect(t.baseAt("k", "/holding/a.mem")?.observed).toBeUndefined();
+    t.deleteAt("k", "/moved/a.mem");
+    expect(t.baseAt("k", "/holding/a.mem")?.disk).toBe(disk);
+  });
+});
+
 describe("synced-tree — observations persist atomically", () => {
   test("set → reload reads the same observation", () => {
     const dir = mkdtempSync(join(tmpdir(), "synced-"));

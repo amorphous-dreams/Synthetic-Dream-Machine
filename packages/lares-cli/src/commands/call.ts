@@ -36,6 +36,7 @@ import { ArgsError, CALL_VERBS, splitCall, type CallLine, type ParsedArgs } from
 import { cmdWatchLine } from "./watch-line.js";
 
 /** The heads that name the msg door: its verb word and its address. */
+const PUT_HEADS: ReadonlySet<string> = new Set(["put", "lar:///engine.record.puts"]);
 const MSG_HEADS: ReadonlySet<string> = new Set(["msg", "lar:///engine.msg.lands"]);
 
 export { CALL_VERBS };
@@ -130,7 +131,12 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
   // THE STREAM DEFAULTS FROM THE SUMMONS (comms-ux-enacts landing 17): a msg naming no stream, from a process a summons started,
   // writes as the summoned instance; a session no summons started meets the door's `stream-unnamed` with its cure.
   const summoned = MSG_HEADS.has(verb) && given["stream"] === undefined ? sources.summoned?.() ?? null : null;
-  return { plan: { verb: "call", args: { verb, params: await crossHost(summoned === null ? given : { ...given, stream: summoned }, sources), surface: "cli" } }, face: face ?? null };
+  // THE SEAT'S LANE: a put or msg from a summoned process, naming no `work`, carries its pet as the lane its touch log keeps
+  // (an argument only; the engine appends the written title to `touch/<pet>` and the target gains no field).
+  const lane = (PUT_HEADS.has(verb) || MSG_HEADS.has(verb)) && given["work"] === undefined ? sources.summoned?.() ?? null : null;
+  const laneSlug = lane === null ? null : lane.replace(/#.*$/, "");
+  const named = { ...given, ...(summoned === null ? {} : { stream: summoned }), ...(laneSlug === null || laneSlug === "" ? {} : { work: laneSlug }) };
+  return { plan: { verb: "call", args: { verb, params: await crossHost(named, sources), surface: "cli" } }, face: face ?? null };
 }
 
 /** The params a plan sent, by name. */

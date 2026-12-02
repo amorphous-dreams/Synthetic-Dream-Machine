@@ -35,7 +35,7 @@ import { checkoutTracking } from "./checkout-carriers.js";
 import { readBackTempCarriers, TempLayerHousekeeper } from "./temp-layer.js";
 import { daemonBagsDir, loadLaresConfig, tempExpiryDays, tempProjectionConsented } from "./lares-config.js";
 import { SHORE_VERB, answerShore } from "./shore-verb.js";
-import { layersBeneathOf, removeInOwnLayer, viewLeaves } from "./shore-remove-door.js";
+import { layersBeneathOf, removeInOwnLayer, guardedRemoveInOwnLayer, viewLeaves } from "./shore-remove-door.js";
 import { bagProjectedEvent } from "./journal-append-gate.js";
 
 export function hostEvent(wikiUri: string, listenable: string, payload: Record<string, string | number | boolean>) {
@@ -275,6 +275,7 @@ export function mountDiskProjection(
     await viewLeaves(ctx.tw5.$tw.wiki as unknown as Parameters<typeof viewLeaves>[0], uri, bagId);
   },
   layersBeneath: layersBeneathOf(ctx.composite),
+  removeCarrierGuarded: guardedRemoveInOwnLayer(ctx.composite, { kind: "lares-verb", requestId: "shore-settlement" }),
   // WHAT THE DISK BYTES SAY — `render(parse(disk))`, the `≈` seat the projecting gate
   // holds no parse of its own to compute. ONE door, the pure subpath (the
   // barrel drags wasm the plugin build cannot bundle, and this is the same congruence the

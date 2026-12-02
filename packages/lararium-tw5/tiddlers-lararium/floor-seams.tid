@@ -55,7 +55,7 @@ GUARDS ingest-gate path packages/lares-cli/tests/ingest-settles-every-row.test.t
 SEAM disk-shore
 MOVES disk-shore n shore-verb*
 MOVES disk-shore m shore-log* sensory-shore* parallel-drafts*
-MOVES disk-shore c shore-core* shore-retirement* commands/shore*
+MOVES disk-shore c shore-core* shore-retirement* shore-saga* commands/shore*
 MOVES disk-shore t shore-log-island* draft-book* wiki-draft-handlers*
 GUARDS disk-shore e2e watcher-cut-c ingest-quiescence herm-reshares-public-blob.e2e
 GUARDS disk-shore path packages/lararium-tw5/tests/wiki-shore*.test.ts
@@ -226,9 +226,13 @@ GUARDS intent-handle-social node-e2e fleet-join-dial
 SEAM swarm-spirit-floor-queue
 MOVES swarm-spirit-floor-queue m swarm-* spirit-* spirit-shrine/* oracle-cast* ddate* oracle-loop*
 MOVES swarm-spirit-floor-queue n swarm-wiki*
-MOVES swarm-spirit-floor-queue t floor-owes* oracle-cast-verb*
-MOVES swarm-spirit-floor-queue c commands/spirit* commands/lei* spirit-words*
-GUARDS swarm-spirit-floor-queue path packages/lararium-tw5/tests/floor-owes.test.ts
+MOVES swarm-spirit-floor-queue t floor-owes* floor-core* floor-ledger* modules/floor oracle-cast-verb*
+MOVES swarm-spirit-floor-queue c commands/spirit* commands/lei* spirit-words* floor-gate* commands/work-floor
+GUARDS swarm-spirit-floor-queue path packages/lararium-tw5/tests/floor-owes.test.ts packages/lararium-tw5/tests/floor-core.test.ts packages/lararium-tw5/tests/floor-ledger.test.ts packages/lares-cli/tests/floor-gate.test.ts
+
+SEAM memory-stage
+MOVES memory-stage t memory-profile* memory-kinds* memory-pins* memory-witness* filters/memory-stage*
+GUARDS memory-stage path packages/lararium-tw5/tests/memory-profile.test.ts packages/lararium-tw5/tests/memory-kinds.test.ts packages/lararium-tw5/tests/memory-pins.test.ts packages/lararium-tw5/tests/memory-witness.test.ts
 
 SEAM git-nalu-wave
 MOVES git-nalu-wave m git-nalu*

@@ -1,0 +1,38 @@
+title: lar:///ha.ka.ba/lararium/tw5/memory-stage/schema
+type: text/plain
+caption: Memory stage profile schema
+
+# THE SHARED SCHEMA every memory-stage profile reads (lar:///ha.ka.ba/lares/docs/pono/working-memory-stage#/profiles).
+# Grammar and fold: packages/lararium-tw5/src/memory-profile.ts. A face profile and a realm profile differ in values; this
+# record and the fold stay one. A required field left blank, a value outside its set or a line the grammar never names
+# faults the profile, and a faulted profile retains every candidate.
+
+# The tenses a stage may keep (#/kinds).
+KIND holding present
+KIND working progressive
+KIND log past
+
+# Identity and accountable appointments. An appointment left blank reads `unappointed`: no shipped profile appoints.
+FIELD memory-profile required
+FIELD version required
+FIELD wiki required
+FIELD keeper appointment
+FIELD familiar appointment
+FIELD dissent-route appointment
+
+# Tenses kept, log home and the fold's event.
+FIELD kinds required list=kind
+FIELD log-home required one=wiki,git
+FIELD fold-events required one=lane-landing,session-close,never
+FIELD protected-kinds optional list=names
+
+# Scent, ash and the reader frontier.
+FIELD scent-mode required one=off,observe,propose
+FIELD ash-home required one=projection-git,archive
+FIELD retention-root required
+FIELD frontier-policy required one=retain,declared
+
+# Keeper choices the later waves read.
+FIELD snapshots optional
+FIELD capture optional
+FIELD resurfacing optional

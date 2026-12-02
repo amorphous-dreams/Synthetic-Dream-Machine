@@ -11,6 +11,10 @@ test("the forge answers its own health probe without launching", () => {
   equal(status, 200);
   deepStrictEqual(body, { ok: true });
 });
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { execFileSync } from "node:child_process";
 
 const ask = { cap: "claude-cli", prompt: "wake line", cwd: "/forge/benches/a", model: "model", allowedTools: "Bash", log: null };
 test("forge forwards a summon through the seeded cap", async () => {
@@ -24,15 +28,52 @@ test("the forge carries every launch field as an argument, and returns the cap r
   const result = await answer(ask, async (args, deps) => {
     deepStrictEqual(args, ["--cap", "claude-cli", "--prompt", "wake line", "--cwd", "/forge/benches/a", "--model", "model", "--allowed-tools", "Bash"]);
     deps.out(JSON.stringify({ ok: true, pid: 42 }));
-  });
+  }, async () => ({ ok: true }));
   deepStrictEqual(result, { ok: true, pid: 42 });
 });
 test("malformed asks start nothing; a missing receipt keeps the outcome unknown", async () => {
   let called = false;
   const launch = async () => { called = true; };
-  equal((await answer({}, launch)).code, "launch-ask-malformed");
+  equal((await answer({}, launch, async () => ({ ok: true }))).code, "launch-ask-malformed");
   equal(called, false);
-  equal((await answer(ask, launch)).code, "launch-cap-failed");
+  equal((await answer(ask, launch, async () => ({ ok: true }))).code, "launch-cap-failed");
+});
+
+test("readiness names the first broken relation and stops before launch", async () => {
+  const { readiness } = await import("./forge-launch.mjs");
+  for (const broken of ["trust", "ground", "door", "launch caps"]) {
+    const seen = [];
+    const checks = Object.fromEntries(["trust", "ground", "door", "launch caps"].map(name => [name, async () => { seen.push(name); return name !== broken; }]));
+    const result = await readiness(checks);
+    equal(result.code, "forge-relation-broken");
+    equal(result.relation, broken);
+    equal(typeof result.cure, "string");
+    deepStrictEqual(seen, ["trust", "ground", "door", "launch caps"].slice(0, seen.length));
+    let launched = false;
+    equal((await answer(ask, async () => { launched = true; }, async () => result)).relation, broken);
+    equal(launched, false);
+  }
+});
+
+test("readiness permits a launch only after all four relations answer", async () => {
+  const { readiness } = await import("./forge-launch.mjs");
+  const checks = Object.fromEntries(["trust", "ground", "door", "launch caps"].map(name => [name, async () => true]));
+  deepStrictEqual(await readiness(checks), { ok: true });
+});
+
+test("a failed house read can identify the socket as the broken relation", async () => {
+  const { readiness } = await import("./forge-launch.mjs");
+  const calls = [];
+  const result = await readiness({ trust: async () => true, ground: async () => "door", door: async () => { calls.push("door"); return true; }, "launch caps": async () => true });
+  equal(result.relation, "door");
+  equal(calls.length, 0);
+});
+
+test("a thrown probe refuses instead of launching", async () => {
+  const { readiness } = await import("./forge-launch.mjs");
+  const result = await readiness({ trust: async () => { throw new Error("offline"); } });
+  equal(result.relation, "trust");
+  equal(result.code, "forge-relation-broken");
 });
 
 test("branch benches stay under their root and reject traversal or invalid refs", async () => {
@@ -48,10 +89,46 @@ test("a branch provisions before launch and uses the resulting cwd; refusal star
   const result = await answer({ ...ask, branch: "spirit/a" }, async (args, deps) => {
     equal(args[args.indexOf("--cwd") + 1], "/forge/benches/bench-a");
     deps.out(JSON.stringify({ ok: true, pid: 42 }));
-  }, provision);
+  }, async () => ({ ok: true }), provision);
   equal(result.ok, true);
   let called = false;
-  const refused = await answer({ ...ask, branch: "spirit/a" }, async () => { called = true; }, async () => { throw new Error("no bench"); });
+  const refused = await answer({ ...ask, branch: "spirit/a" }, async () => { called = true; }, async () => ({ ok: true }), async () => { throw new Error("no bench"); });
   equal(refused.code, "launch-bench-refused");
   equal(called, false);
+});
+
+test("library mirror cuts exclusive linked benches and fetches without moving held branches", async (t) => {
+  const { provisionBench, refreshMirror } = await import("./forge-launch.mjs");
+  const { rejects, match, notEqual } = await import("node:assert/strict");
+  const root = await mkdtemp(join(tmpdir(), "forge-mirror-test-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const remote = join(root, "remote.git"), source = join(root, "source"), checkout = join(root, "checkout");
+  const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  git("init", "--bare", remote);
+  git("init", "-b", "develop", source);
+  git("-C", source, "config", "user.email", "test@example.invalid");
+  git("-C", source, "config", "user.name", "test");
+  await writeFile(join(source, "file"), "first\n");
+  git("-C", source, "add", "file"); git("-C", source, "commit", "-m", "first");
+  git("-C", source, "remote", "add", "origin", remote); git("-C", source, "push", "origin", "develop");
+  git("clone", "--no-checkout", remote, checkout);
+  const benches = join(root, "benches"), repos = join(root, "library", "repos");
+  await mkdir(benches);
+  const opts = { checkout, repos, benches, provision: async () => {} };
+  const bench = await provisionBench("spirit/a", opts);
+  const mirror = await refreshMirror(opts);
+  equal(git("-C", bench, "rev-parse", "--git-common-dir"), mirror);
+  equal(git("-C", mirror, "rev-parse", "--is-bare-repository"), "true");
+  const before = git("-C", bench, "rev-parse", "HEAD");
+  await rejects(provisionBench("spirit/a", opts), (error) => { match(error.message, /bench-branch-held/); match(error.message, new RegExp(bench)); return true; });
+  await writeFile(join(source, "file"), "second\n");
+  git("-C", source, "commit", "-am", "second"); git("-C", source, "push", "origin", "develop");
+  await refreshMirror(opts);
+  equal(git("-C", bench, "rev-parse", "HEAD"), before);
+  notEqual(git("-C", mirror, "rev-parse", "refs/remotes/origin/develop"), before);
+  const other = await provisionBench("spirit/b", opts);
+  equal(git("-C", other, "rev-parse", "HEAD"), git("-C", source, "rev-parse", "HEAD"));
+  await rejects(provisionBench("spirit/fail", { ...opts, provision: async () => { throw new Error("provision failed"); } }), /provision failed/);
+  const recovered = await provisionBench("spirit/fail", opts);
+  match(recovered, /bench-/);
 });

@@ -17,7 +17,7 @@ uri-path  = "ha.ka.ba/lares/afford/face.mandate.lands"
 
 ! face.mandate.lands ~ mandate ~ the carrier the house starts an arm under
 
-`lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `work=` (the work document URI), `branch=` (a `spirit/<name>` forge bench), `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line.
+`lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `work=` (the work document URI), `branch=` (a `spirit/<name>` forge bench), `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape), `craft=` (defaults to node), `repo=` (defaults to the checkout origin), and `for=` (defaults to the forge platform). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line.
 
 <<~/ahu>>
 
@@ -33,7 +33,7 @@ uri-path  = "ha.ka.ba/lares/afford/face.mandate.lands"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ face · pet · file · text · parent · lanes · model · cap · allowed-tools · workdir · work · branch · log · reads · links · paths · caps · grants · handback
+!! takes ~ face · pet · file · text · parent · lanes · model · cap · allowed-tools · workdir · work · branch · log · reads · links · paths · caps · grants · handback · craft · repo · for
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
@@ -56,6 +56,9 @@ uri-path  = "ha.ka.ba/lares/afford/face.mandate.lands"
 <<has entity=`arg` name=`caps` params=`takes/list ~ the caps it holds`>>
 <<has entity=`arg` name=`grants` params=`takes/list ~ the grants it carries`>>
 <<has entity=`arg` name=`handback` params=`takes/shape ~ the hand-back shape it owes`>>
+<<has entity=`arg` name=`craft` params=`takes/words ~ the craft the forge must offer, default node`>>
+<<has entity=`arg` name=`repo` params=`takes/words ~ the repository, default the checkout origin`>>
+<<has entity=`arg` name=`for` params=`takes/words ~ the target platform, default on the selected forge`>>
 ```
 
 <<~/ahu>>
@@ -126,6 +129,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2BaSq7Ur91bN4C_yUJvAUeD7W6xVuAvjp6AcRtfItgU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KoZb3XKmcy8dgxsMabfFfDEGSrdBg_PnFeOZHF-JmMc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

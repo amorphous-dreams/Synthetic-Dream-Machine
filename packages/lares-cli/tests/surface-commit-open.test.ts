@@ -12,6 +12,7 @@ import { join, resolve } from "node:path";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { ensureRealmLabel, faceRoot, kapaeShadowBody, syncedTreeKey } from "@lararium/node";
 import { cmdSurface, LIVE_SURFACE_DOORS, SURFACE_EDITOR_FILE, SURFACE_EDITOR_TITLE } from "../src/commands/surface.js";
+import type { ParsedArgs } from "../src/parse-args.js";
 import { git, openSurfaceRig, plant, stubLaresOnPath, surfaceArgs, type SurfaceRig } from "./support/surface-rig.js";
 
 const BAG = "lar:///ha.ka.ba/wikis/daemon/working";
@@ -40,6 +41,23 @@ beforeEach(async () => {
 afterEach(() => { stub.restore(); rig.close(); });
 
 describe("lares surface commit", () => {
+  test("a shore refusal offers the cast with measured counts from the selected face", async () => {
+    const file = carrier("wiki/Gone.tid", "Gone", "title: Gone\n\ngone\n");
+    expect(await commit()).toBe(0);
+    rmSync(file);
+    const requests: ParsedArgs[] = [];
+    const doors = { ...rig.doors, shore: async (args: ParsedArgs) => {
+      requests.push(args);
+      return { ok: true as const, pending: [
+        { bagId: BAG, uri: "Gone", path: file, island: "daemon", settlement: { reason: "deletion-unobserved" } },
+      ] };
+    } };
+    expect(await cmdSurface(surfaceArgs(["commit"], { face: "2" }), doors)).toBe(0);
+    expect(requests[0]?.options["face"]).toBe("2");
+    expect(rig.said()).toContain("lares shore settle face=2");
+    expect(rig.said()).toContain(`${BAG} · 1 pending`);
+    expect(rig.said()).toContain("deletion-unobserved");
+  });
   test("★ stages only what the house agrees with; a conflict reads apart by name and stays unstaged ★", async () => {
     carrier("wiki/Room 4.tid", "Room 4", "title: Room 4\n\nbody\n", { meta: "tags: x\n" });
     carrier("canon/note.mem", "lar:///ha.ka.ba/notes/one", "a meme\n");
@@ -112,12 +130,31 @@ describe("lares surface commit", () => {
     const left = carrier("wiki/Left.tid", "Left", "title: Left\n\nl\n");
     expect(await commit()).toBe(0);
     rmSync(kept);                                            // vanished by hand: its base stands, so the shore holds it
+    rig.pending.push(resolve(kept));
     rmSync(left);
     rig.tree.deleteAt(syncedTreeKey(BAG, "Left"), resolve(left)); // removed by the projector: no base stands
     expect(await commit()).toBe(0);
     expect(git(heron, "show", "--name-status", "--format=", "HEAD").out.trim()).toBe("D\twiki/Left.tid");
     expect(git(heron, "status", "--porcelain").out).toContain(" D wiki/Kept.tid");
     expect(rig.said()).toContain("wiki/Kept.tid");
+  });
+
+  test("a vanished carrier with a stale base stages when the shore holds no pending removal", async () => {
+    const file = carrier("wiki/Old.tid", "Old", "title: Old\n\nbody\n");
+    expect(await commit()).toBe(0);
+    rmSync(file);
+    expect(await commit()).toBe(0);
+    expect(git(heron, "show", "--name-status", "--format=", "HEAD").out.trim()).toBe("D\twiki/Old.tid");
+    expect(lastMessage()).toContain("Removed: wiki/Old.tid");
+  });
+
+  test("an unread shore leaves a missing carrier unstaged", async () => {
+    const file = carrier("wiki/Old.tid", "Old", "title: Old\n\nbody\n");
+    expect(await commit()).toBe(0);
+    rmSync(file);
+    const doors = { ...rig.doors, pending: async () => { throw new Error("shore unavailable"); } };
+    await expect(cmdSurface(surfaceArgs(["commit"]), doors)).rejects.toThrow("shore unavailable");
+    expect(git(heron, "status", "--porcelain").out).toContain(" D wiki/Old.tid");
   });
 
   test("a path the operator staged by hand that stands off stays out of the commit", async () => {

@@ -1,0 +1,249 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/docs/pono/working-memory-stage`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = false
+l-space   = "adjacent"
+role      = "The keeper's working memory: three tenses, rooted trails, trace and dance, accountable folding, verified restore, and a profile for each causal island"
+status    = "draft"
+title     = "lar:///ha.ka.ba/lares/docs/pono/working-memory-stage"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/docs/pono/working-memory-stage"
+```
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+<<~ ahu slot=`#/head`>>
+
+! Working memory stage ~ remember for the keeper
+
+The stage remembers the keeper's own work, keeps live obligations within reach, integrates sourced lessons, and makes forgetting accountable. Alpha, kuleana and hospitality locate each decision with the keeper who carries it. Each wiki holds its own profile and causal frontier; no island presumes a global now, a complete graph or another island's consent. The face and realm share machinery while choosing their own values. (A3 · A4 · B12 · B13 · BS5 · CS5; work record #/direction and #/profiles.)
+
+''Design standing.'' This meme specifies the architecture; #/backlog names the implementation proofs it owes. A normative rule states the behavior a door SHALL carry, never a claim that the runtime already carries it. Missing proof retains the affected records and reports the missing relation. Scientific and historical rows warrant bounded engineering inferences; neither biological clearance nor a prototype's ambition grants a retention policy. (A9 · A18 · B18 · C2 · C15 · S6 · BS5.)
+
+''One flow.'' A write keeps its tense and records its lane's touch; a landing invites review; roots and readers constrain eligibility; a sourced read offers lessons; dissent finds its keeper; verified ash precedes any removal; a miss reopens recovery and review. (A1 · A3 · A16 · B3 · S2 · S3 · S6 · BS2 · BS3 · CS2.)
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/warrants`>>
+
+!! Read the warrant rows
+
+Inline row names point into [[the research record|lar:///ha.ka.ba/kahua/memory/work/memory-stage]]: A1–A18 and S1–S7 carry research-a and its synthesis; B1–B18 and BS1–BS5 carry research-b and its synthesis; C1–C20 and CS1–CS5 carry research-c and its synthesis. Row labels locate findings across the plain record's interleaved headings; C1–C5 read from the copy beneath `!!! #/research-c`. C20 supplies C8's repaired primary Chimera source. The rows retain their primary citations, confidence and limits. This architecture cites the supplied findings without upgrading them into independently verified facts. (C20 · S6 · CS3.)
+
+[[The touch-log contract|lar:///ha.ka.ba/kahua/memory/work/work-stamp]] supplies the separate plain record and lane precedence. [[The Aftermath contract|lar:///ha.ka.ba/kahua/memory/work/aftermath-burn]] supplies the per-landing invitation and division of mechanical check, read and decision. Where their sketches disagree, the touch-log contract governs lineage; #/lifecycles and #/decisions govern eligibility. [[The forge|lar:///ha.ka.ba/lares/docs/pono/the-forge]] supplies the house design's part-by-part carrier and the vocabulary of kuleana and hospitality.
+
+The source record and its companion contracts carry citation pins while this meme depends on their rows. A fold SHALL preserve row labels, source citations, dissent and a tested route from each citation to its archived version; an unresolved route retains the source. The archive and locator can carry that dependency without keeping the whole research record in every working view. (A3 · A13 · C3 · C5 · C8 · S3 · BS3 · CS2.)
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/kinds`>>
+
+!! Give each record its tense
+
+|Kind|Tense and work|Where it lives|
+|Holding meme|Speaks in the present: carries what holds, with scope, sources and meaningful exceptions; evidence trues it in place.|The wiki's holding store; its earlier versions remain recoverable.|
+|Working record|Speaks in the present progressive: holds an aim, plan, open question, dependency or owed act; an answer trues the live plan.|The work namespace and live course; its decision trail remains retrievable.|
+|Log entry|Speaks in the past: records an act, touch, dialogue, verdict or hand-back with its source and causal context.|The profile's chosen wiki log or archive; landing invites its eligibility review.|
+
+These three tenses separate current understanding, open work and evidence of acts. A holding meme integrates examples without erasing exceptions; a plan revision keeps its source and prior context; a log retains detail where replay, citations or obligations need it. Tense alone grants no disposal. (A1 · A11 · A12 · A14 · B7 · B8 · B16 · S1 · S2 · S3 · BS1 · BS2 · BS3.)
+
+''Derived view.'' A filter and template render inexpensive current status. A costly snapshot MAY persist with source identities and versions, derivation version, invalidation rule and a reproducibility check. Source movement invalidates it; a failed check regenerates it or reports unavailable inputs. A snapshot carries no authority to replace required events. (A13 · B11 · C4 · C13 · S4 · BS4.)
+
+''Authored trail.'' A trail holds an attributed route through sources under one of the three tenses: a maintained guide carries holding tense, an exploratory route carries working tense, and an account of a traversal carries log tense. Its purpose and keeper govern its life; proximity, visits and a chronological list supply no authorship by themselves. (C1 · C2 · C6 · C9 · C10 · C13 · C14 · CS1 · CS3.)
+
+''Ash.'' An archive carries preserved versions and recovery context; its manifest carries a log of a fold. A live locator and retention root keep that history discoverable. Ash inherits the holds and access obligations that still apply to its contents. (A3 · A5 · B9 · S3 · BS3 · CS5.)
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/lifecycles`>>
+
+!! Review eligibility at the event
+
+|Part|What changes it|What permits its next step|
+|Holding meme|New evidence, contradiction or a changed scope invites sourced trueing and witness checks.|Keep the prior version, reasons, citations and exceptions recoverable; recheck affected dependents. Holding membership excludes automatic lane burn. (A11 · A14 · B16 · S1 · BS1.)|
+|Working record|An answer revises the plan; landing, pressure or the configured session event invites review.|Close or transfer every owed act to an acknowledged live owner; satisfy dependent work and pins; verify restore and the profile's decision before folding. (A2 · A11 · A15 · B7 · S2 · BS2.)|
+|Log family|A proved landing or configured session close invites a scoped Aftermath.|Prove provenance, disposition and all pins; retain replay events, cited arguments and required causal ancestry even after landing. (A1 · A3 · A13 · B8 · B11 · C5 · S3 · BS3.)|
+|Trail|A source edit, missing anchor, changed permission or keeper revision invites validation.|Repair, fork or visibly mark each unresolved step; release a source pin only after a tested version-specific archive route preserves the needed passage and context. (C1 · C3 · C7 · C8 · CS1 · CS2.)|
+|Snapshot|Source or derivation movement invalidates it.|Reproduce it from declared inputs or report the gap; retain the history its consumers require. (A13 · S4 · BS4.)|
+|Ash|A restore request, missed retrieval, new dispute or proposed retirement invites review.|Restore through #/ash; retirement separately satisfies every retention root, reader, hold and keeper decision. No ordinary lane fold retires its archive. (A3 · A5 · S3 · BS3.)|
+
+''Candidate scope.'' A lane's own work record, its touch log and log entries demonstrably belonging to that lane form the fold scope. Branches and pet instances need an explicit work association where their names differ. Shared records reached through the touch graph receive review and trueing, never lane-burn membership merely from a touch. A namespace match alone cannot release another lane's live obligation. (A4 · A12 · C5 · S1 · BS1; touch-log contract.)
+
+''Eligibility conjunction.'' The candidate SHALL carry a known kind, valid profile, unambiguous owner and version; satisfy a named event predicate; resolve obligations and every applicable pin; preserve citations, replay and ancestry; pass the profile's decision ladder; and pass a verified restore. Any missing, stale, contested or unknown term retains the candidate and names the next evidence it needs. Elapsed time and low scent supply none of these terms. (A2 · A3 · A4 · A5 · B9 · B11 · B18 · S3 · S5 · S6 · BS3 · BS5 · CS2.)
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/pins`>>
+
+!! Keep roots and readers within reach
+
+The root inventory SHALL name holding memes, course, shrines, seed attractors, herm, open work and its transitive dependencies, unresolved questions, explicit keeper or legal holds, cited evidence, maintained trails and their source passages, required replay history, archive retention roots, readers and replica frontiers. Links and backlinks help discover dependencies; declared ownership, outside pointers and representative retrieval checks supplement that graph. An incomplete inventory pins the affected scope. (A2 · A3 · A4 · A6 · B10 · B12 · B18 · C3 · C5 · C8 · S7 · BS1 · CS2.)
+
+Each pin SHALL name its target and required version or span, reason, keeper, governing profile, evidence, dependent consumer and release condition. A known reader adds its observed causal frontier and the history it still requires. A clock reading never manufactures acknowledgment from an absent reader. The profile declares offline-reader policy; an undeclared or untested frontier retains the required history. (A2 · A3 · A4 · B11 · S3 · S7 · BS3.)
+
+Release follows evidence that satisfies the named condition, with the accountable keeper recorded. Unknown citations or outside pointers keep their targets and necessary dependencies pinned. A move from live storage to ash SHALL demonstrate that the reader can resolve and recover the version it needs; a git object hash alone supplies no such proof. (A3 · A6 · C3 · C7 · C8 · S3 · BS3 · CS2.)
+
+On a wrong revision or reopened obligation, restore the required version and context, reconnect dependents and renew its hold. Report missing ancestry or unavailable readers directly; successful local stream splicing never certifies synchronization with an untested replica. (A3 · A11 · B7 · S2 · BS2 · BS3.)
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/doors`>>
+
+!! Let the doors carry the relations
+
+These logical fields define the design contract; #/backlog carries their implementation and #/open holds unresolved storage bindings. A door SHALL preserve unrelated fields and distinguish declared semantics from derived views. Neither a field nor a backlink proves complete meaning or grants cross-island access. (A4 · B12 · C8 · C9 · C15 · S1 · BS1 · CS3.)
+
+|Door or record|What it carries and checks|
+|Read|Returns source identity, version and governing wiki; unfolds anchors and archive routes; names missing, stale or inaccessible spans. Only profile-selected meaningful reads feed scent. (A15 · C3 · C7 · C11 · S5.)|
+|Put and msg|Accept `work=<slug>` as an argument and record a deduplicated `[[title]]` link in plain `lar:///ha.ka.ba/kahua/memory/touch/<slug>` within the same successful act. Explicit work wins; otherwise use seat aim's work, then pet; otherwise msg's `about=spirit/<slug>@…`; otherwise add no touch. A touch-log write never touches itself. The target gains no lane field. (A4 · A12 · S1 · BS1; touch-log contract.)|
+|Managed record|Declares `kind`, governing `profile`, accountable `keeper`, source/version anchors, dependencies and holds where they apply. The wiki binding resolves the profile; a record override cannot weaken its governing safeguards. Unknown classification or ownership retains the record. (A4 · C3 · C15 · S1 · BS1.)|
+|Landing or session event|Names work or session, proved event source, local causal checkpoint and profile version. One collapse naming several lanes invites one Aftermath per lane. An idempotency identity binds event, scope and profile; a later changed candidate needs fresh review. (A1 · A3 · A13 · S3 · BS3; Aftermath contract.)|
+|Aftermath preview|Lists candidate identity/version, owning lane, predicate and evidence, obligations, pins, proposed disposition, source lift, dissent, required authority and restore proof. A read can inspect shared touches without adding them to disposal scope. (A4 · A16 · B3 · B15 · S6 · BS5.)|
+|Delete or fold|Checks the reviewed versions and current gates again; removes one eligible record through the house door. A stream removal relinks every affected successor from the removed entry to its predecessor, preserves valid forks and entry reachability, and creates no additional head. A concurrent change cancels that candidate's removal. (A1 · A3 · B9 · S3 · BS3.)|
+|Restore|Resolves the retained manifest, checks bytes and context, refuses to overwrite concurrent state, restores necessary dependencies and history, then checks retrieval, stream topology, replay and the declared frontier. (A2 · A3 · A5 · S2 · S3 · BS3.)|
+|Witness|Checks declared kinds/profiles, roots/pins, source and trail anchors, snapshot provenance, stream topology and archive routes when their inputs change. It reports a structural failure and its cure; it never certifies semantic completeness. (A4 · A12 · A16 · C15 · S1 · S6 · BS1 · CS3.)|
+
+The target write and its touch SHALL commit together or leave both unchanged. A retry SHALL add no duplicate touch and no duplicate completed Aftermath step. A failed write creates no touch. A missing profile, failed archive or dark check names the broken relation and retains the candidate; no refusal silently widens the burn scope. (A1 · A3 · A4 · B9 · S1 · S3 · BS1 · BS3; touch-log contract.)
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/channels`>>
+
+!! Carry trace and dance together
+
+''Trace leaves a mark.'' Scent, record shape, links and views persist in the environment and invite later attention. A trace can reveal a useful route or reinforce inherited mistakes. It carries local provenance and observation coverage; it supplies neither a request nor a decision on its own. (A5 · B5 · B10 · B12 · C14 · C18 · C19 · CS4.)
+
+''Dance addresses a receiver.'' Streams, the ear and the turn frame carry a destination, source/version, reason, request, uncertainty, urgency where warranted, and a response route. The receiver can inspect, acknowledge, decline, correct, raise dissent or report blocked capacity. A direct message carries a claim until its recipient checks the cited source; repetition supplies no independent evidence. (B3 · B15 · C11 · C16 · C17 · C18 · CS4.)
+
+The ear MAY offer a relevant, source-linked reminder or a named overload report. It SHALL respect the profile's capture and resurfacing choices, permit dismissal and correction, and preserve the source of a retained obligation. Silence proves no consent, empty queue or resolved question. A report of slow hand-back invites confirmation; low scent diagnoses no receiver's capacity. (A16 · B2 · C11 · C12 · C17 · CS4 · CS5.)
+
+Where trace and dance conflict, expose both claims and invite fresh inspection; keep unresolved dependencies pinned. The decision ladder records the disagreement rather than counting signals into a quorum. Bee odour, waggle and tremble, ant tandem guidance and termite construction illuminate different mechanisms; the architecture borrows the two-channel distinction without asserting chemical equivalence or guaranteed correction. (B3 · B5 · C16 · C17 · C18 · C19 · S6 · BS5 · CS4.)
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/trails`>>
+
+!! Give a route an author and a purpose
+
+A curated trail SHALL name its stable identity, tense, keeper, author or proposing model, purpose, audience, revision and ordered steps. Each step carries source identity, version, passage anchor, reason for inclusion, typed relation where asserted, and uncertainty or dissent. Branches retain their named alternatives and fork origin. A stream records acts and scent records use; a trail supplies the attributed selection and order that those records alone cannot supply. (A12 · C1 · C2 · C6 · C9 · C10 · C13 · C14 · CS1 · CS3.)
+
+The trail keeper accepts, revises or refuses a proposed route. Readers MAY propose a correction or fork through their own reachable house layer; editing or sharing another keeper's route needs that keeper's terms. A trail records its intended audience and follows source access when read or shared. A withheld step reports the gap without copying protected source material into the route. These choices enact kuleana and hospitality; the historic designs supply no universal sharing mandate. (B2 · C2 · C8 · C10 · C12 · C15 · CS3 · CS5.)
+
+An accepted maintained trail joins the explicit root inventory and pins the source context it requires. An exploratory trail follows its work's lifecycle; an archived traversal follows log eligibility. A source edit or changed permission triggers anchor validation in both directions. Missing anchors remain visibly unresolved until repaired or served by a verified version-specific archive route; inherited spatial arrangement never silently becomes a dependency. (A3 · A4 · C3 · C5 · C7 · C8 · C9 · C20 · CS1 · CS2.)
+
+Retrieval checks SHALL cover an ordinary task, a rare branch, an old version, a changed permission, a broken anchor, an absent reader's entry point and an unwanted reminder. Success means the intended reader reaches the needed context or receives a legible gap; a graph display alone cannot establish it. Exact representative cases belong to the keeper's profile. (A6 · A15 · B8 · C6 · C11 · C12 · C15 · CS2 · CS3 · CS5.)
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/scent`>>
+
+!! Let scent propose attention
+
+The profile chooses off, observe or propose, the qualifying reads, local observation coverage, candidate rule and pressure events. Scent reports local use alongside its coverage; it never pretends to count unknown readers. Landing, capacity pressure or changed demand can invite ranking. No count, age, evaporation formula or threshold gains a scientific warrant from these rows. (A5 · A8 · A15 · B4 · B5 · B17 · S5 · BS4.)
+
+The engineer face begins with visible observation after collapse-seven, before proposals; its keeper compares the observed nominations with root audits, retrieval misses and rare-task cases. The referee face and realms require their own profile choice. The observation span and acceptance threshold remain open until local evidence supplies them. Observe records no disposal decision; propose emits candidates into #/decisions. (A5 · A6 · B17 · B18 · S5 · S7 · BS4; work record #/prototype.)
+
+Explicit roots, pins, citations, live obligations, offline consumers and alternate paths constrain every nomination independently of scent. Low use releases none of them. Repeated automated inspection SHALL remain distinguishable from meaningful use so a sweeper cannot manufacture popularity. Restored items and missed rare queries feed a small, source-linked ghost record that corrects future ranking, under the profile's capture and retention choices. Cache recovery motivates that feedback; unique evidence loss demands the stronger archive gates. (A3 · A5 · A6 · B5 · B8 · B10 · B11 · B17 · C12 · C14 · S5 · BS4.)
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/decisions`>>
+
+!! Climb the ladder and keep the dissent
+
+# ''Mechanical gate.'' Prove the event, identity, ownership and reviewed versions; check roots, holds, obligations, citations, archive restore, replay and the declared reader frontier. A named deterministic family MAY proceed unattended only where the profile names its complete predicate and delegated authority. A verdict or queue entry needs a living source and every other eligibility term; the mere presence of a merged head proves no semantic release. Unknown or failed terms retain the candidate. (A1 · A3 · A4 · B9 · B11 · C5 · S3 · S6 · BS3.)
+# ''Sourced interpretation.'' One cheap read inspects the owned scope and touch graph, proposing keep, distill or ash for each record, with source anchors, reasons, exceptions and uncertainty. Lessons go as offers to holding stores; owed acts go to an acknowledged live course or work owner. Source review verifies a lift before any supporting detail can leave the live stage. A generated summary certifies no complete lesson set. (A7 · A14 · A16 · B16 · C10 · S1 · S6 · BS1 · BS5.)
+# ''Dissent and stop.'' A receiver, witness, keeper or reviewer can name a counter-source, missing context, rare use, broken anchor, blocked capacity or uncertain authority. The dissent record names the candidate/version, reason, source, accountable resolver and condition for release; it pins the affected scope and reaches the resolver by dance. Duplicate votes and correlated model reads cannot clear it. New evidence or a recorded accountable ruling resolves it; expiry or silence cannot. A deterministic predicate failure needs repaired proof before execution, even after a ruling. (B3 · B8 · B12 · B15 · C5 · C16 · C17 · S6 · BS5 · CS4.)
+# ''Accountable decision.'' The profile names the familiar who may approve ordinary spirit residue and the human keeper for rulings, stories, hand-backs and player/referee records. A protected kind, disputed semantic judgment or unknown delegation reaches that named human. The decision retains the reason, dissent and scope; uncertainty retains the record. Alpha, kuleana and hospitality carry this responsibility; swarm quorum and usage counts supply no substitute. (B2 · B3 · B15 · C12 · S6 · BS5 · CS5.)
+# ''Execute and verify.'' Bind approval and proof to the candidate versions, profile and event; recheck the live gates immediately before removal. Prepare verified ash first, then apply the splice-aware door per record and check retrieval and topology afterwards. A failure stops the affected operation, preserves unprocessed candidates and records partial completion for an idempotent retry. A restored miss reopens the ladder. (A1 · A3 · A5 · B9 · S3 · BS3.)
+
+The deterministic path can pass the interpretation and human rungs only through its explicit delegation and complete predicate; it still carries the dissent stop and verified restore. A substantive claim that the predicate omits a live dependency suspends that delegation for the affected scope until reviewed. The ladder cannot turn a model's confidence into a mechanical proof. (A4 · A16 · B3 · B15 · S6 · BS5.)
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/profiles`>>
+
+!! Bind one schema to each wiki
+
+A rooted, versioned profile binds the wiki's doors and Aftermath. The logical schema below carries required relations; serialized spellings and storage bindings remain an implementation contract under #/backlog. Absence, invalid values, unresolved authority or an untested archive chooses retain-and-report. Changes invalidate outstanding previews and approvals that depend on the old values. A second profile cannot grant reach into another face's records. (A3 · A4 · B13 · S1 · BS5 · CS5.)
+
+|Logical field|Face values: engineer, then referee|Realm values: keeper chooses|
+|`identity`, `version`, `wiki`, `keeper`|Bind the face wiki and accountable keeper.|Bind the realm or domain wiki and its keeper.|
+|`kinds`, `log-home`|Keep holding, working and log in the wiki.|Keep holding and working; choose wiki log or git log explicitly.|
+|`fold-events`, `owned-scope`|Invite review at proved lane landing; scope by owned work/log and explicit lane mapping.|Choose session close or never; name session ownership and log location.|
+|`decisions`, `protected-kinds`, `dissent-route`|Name deterministic predicates, ordinary-residue familiar and human keeper; protect rulings, stories and hand-backs.|Use the same ladder; additionally protect player/referee records and name their authority.|
+|`roots`, `holds`, `readers`, `frontier-policy`|Keep roots, citation/trail pins, obligations, known readers, ancestry and the offline policy explicit.|Keep realm roots, session obligations and local readers/frontiers under the same guards.|
+|`scent.mode`, `reads`, `candidate-rule`, `coverage`|Begin engineer observe after collapse-seven; enable proposals only against local evidence; referee chooses separately.|Default off; enable only with the keeper's own read and evaluation choices.|
+|`ash.home`, `retention-root`, `manifest`, `restore-checks`|Use projection git with immutable revisions and verified restore/replay/frontier checks.|Choose projection git or kept archive namespace with equivalent identity, reachability and recovery proofs.|
+|`snapshots`|Declare source/derivation versions, cost criterion, invalidation and reproducibility checks.|Use the same contract under the realm's costs and sources.|
+|`trails`, `capture`, `resurfacing`, `retrieval-cases`|Name trail stewardship, audience, voluntary reminders, non-capture choices and ordinary/rare/absent-reader cases.|Choose these values for realm, player and referee context; a session end grants no blanket capture or resurfacing.|
+
+These starting values carry design proposals for keeper adoption; no sample profile asserts an appointment or a completed frontier protocol. All profiles retain the same eligibility, dissent and restore safeguards. Technical rows ground replay, roots and derived views; keeper choices govern triggers, delegated authority and disclosure. (A3 · A4 · A5 · A13 · A18 · B8 · B13 · C11 · C12 · S3 · S4 · S7 · BS3 · BS4 · BS5 · CS5; work record #/profiles.)
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/ash`>>
+
+!! Prove a restore before the burn
+
+# ''Capture the candidate.'' Preserve original title, complete fields/text and content hash, required source versions, work association, dependencies, pins, stream neighbors and relevant causal history. The manifest also names event, profile/candidate versions, predicates and results, proposed lifts, dissent, approver and disposition. A byte copy without required context cannot pass. (A1 · A3 · A13 · B7 · B9 · C3 · C5 · S3 · BS3 · CS2.)
+# ''Keep the archive reachable.'' Write the preservation set to the configured projection git or kept archive, bind it to an immutable revision and a declared retention root, and retain a discoverable live manifest locator with its hash. Reachability survives the ordinary cleanup policy. A mutable branch name or an unretained object hash supplies insufficient proof. Archive retirement follows a separate keeper decision and the same outstanding obligations. (A3 · A4 · A5 · S3 · BS3.)
+# ''Read it back and restore.'' Read the archive independently of the outgoing copy, compare identity and hashes, and restore the actual candidate set into an isolated target. Check fields, source/trail anchors, dependencies and stream topology; replay required consumers and test synchronization against the declared offline frontier. The manifest records the checks actually run and unresolved readers. Any required unverified reader or failed check retains the affected candidate. (A1 · A3 · A6 · B9 · C3 · C7 · C8 · S3 · BS3 · CS2.)
+# ''Remove with a receipt.'' Revalidate the live versions, pins and approvals, then remove through the door. Persist per-record completion so a partial run can resume without destroying new state or repeating a splice. Preserve the manifest and retention root after the working records leave. (A1 · A3 · B9 · S3 · BS3.)
+# ''Recover and learn.'' A miss, dispute or reopened obligation resolves the locator, verifies integrity and restores necessary neighbors, source passages and ancestry. A concurrent live version takes a conflict path with explicit reconciliation rather than silent replacement. Reconnect obligations, rerun retrieval/replay/frontier checks, record the restore and renew its pin; feed the miss into the scent evaluation. (A2 · A3 · A5 · A11 · B7 · S2 · S3 · S5 · BS2 · BS3.)
+
+Verified restoration proves the declared cases against the declared archive and frontier. It cannot certify every future question. The decision retains rare evidence and explicit exceptions where those cases leave uncertainty; controlled non-capture and resurfacing remain distinct keeper choices. (A6 · A15 · B8 · C10 · C12 · S6 · BS5 · CS5.)
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/alpha`>>
+
+!! Set the alpha era aside without losing its doors
+
+''Choose a reversible view cut.'' Use `era/alpha` on a declared inventory of the old residue while preserving titles and direct routes. Live roots and their required dependencies stay in fresh views, either exempt from the tag or explicitly included by the view. The course, holding memes, shrines, seed attractors, herm and open work remain reachable. This set-aside classifies a bounded local inventory; it asserts no global epoch and authorizes no rename, fold or burn. (A4 · A18 · B12 · B18 · S7 · BS5; work record #/fresh-start.)
+
+''Audit before hiding.'' Record the inventory version/checkpoint, live roots, transitive dependencies, holds, known readers and coverage gaps. Audit pointers from briefs, git, projections, seed references, citations, trails and known external or offline consumers. Exercise old addresses, backlinks, transclusions, outside entry points and representative ordinary/rare work through both direct reads and proposed fresh views. An unknown or untestable pointer pins its target and required dependencies and keeps them visible. (A3 · A4 · A6 · A18 · B12 · B18 · C3 · C5 · C7 · C8 · S7 · CS2.)
+
+''Keep the undo and the roots.'' Retain a receipt of exact tag and view changes, test reversal, and check the root set again against writes that move during the cut. Changed roots return affected entries to the audit; a broken retrieval restores the view immediately. No item can enter later burn without #/lifecycles, #/decisions and #/ash. A title-prefix migration needs a separate outside-pointer and forwarding design; in-wiki relinking repairs no unknown external reference. (A3 · A18 · B18 · S7 · BS5.)
+
+''Seed the new course.'' After the set-aside receipt proves the root/outside-pointer audit and view reversal, #/backlog supplies a fresh course section. Keep unfulfilled alpha obligations explicitly rooted or transfer them to an acknowledged live row; the filter SHALL hide no debt. Existing doors can carry the audited tag/view operation while the backlog builds the subsystem. Slow review of alpha residue continues under capacity and keeper choice, with no calendar purge. (A4 · A8 · A18 · B18 · S2 · S7 · BS2 · BS5.)
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/backlog`>>
+
+!! Carry the waves in dependency order
+
+After #/alpha passes its acceptance, these ranked rows seed the fresh course. Each row names one work slug, its warrant and a reviewable acceptance line; a standing lane keeps its slug and receives only the remaining cure. All waves preserve history until recovery and decision proofs permit disposal. A dependency counts as satisfied only from its landed proof, never from its name or this plan. (A3 · A4 · S3 · S6 · S7 · BS3 · BS5.)
+
+# ''work-stamp'' — carry the separate lane touch log through put and msg. ''Warrant:'' A4 · A12 · S1 · BS1; touch-log contract. ''Acceptance:'' successful target write and deduplicated plain touch land atomically; failure lands neither; retries and self-writes add no duplicate; two lanes can touch one shared record without adding a target field; explicit/seat/about precedence and untagged writes pass focused door checks.
+# ''stream-splice'' — preserve stream topology through removal. ''Warrant:'' A1 · A3 · C5 · S3 · BS3. ''Acceptance:'' head, middle, tail and fork removals preserve every surviving entry's reachability and legitimate heads; a repeated or interrupted operation adds no head; concurrent-version conflict retains the affected record; causal consumers retain their required history. This proof alone enables no burn.
+# ''memory-stage-profile-roots'' — bind the shared schema, kind declarations, pin inventory and structural witness. ''Warrant:'' A2 · A3 · A4 · B12 · B13 · C3 · C15 · S1 · S7 · BS1 · BS5. ''Acceptance:'' one face and one realm fixture use the same schema; missing/invalid profile, unknown owner, unresolved citation, hold or frontier retains candidates; profile change invalidates previews; root/anchor failures name their runnable cure; explicit human appointments remain visible.
+# ''memory-stage-ash-restore'' — prove recoverable history before disposal. ''Needs:'' profile/roots and stream-splice. ''Warrant:'' A1 · A3 · A5 · A13 · B9 · C3 · C7 · C8 · S3 · BS3 · CS2. ''Acceptance:'' the actual candidate set survives archive read-back, retained immutable locator, isolated restore, fields/anchor/topology checks, required replay and a declared offline-frontier scenario; corrupt, unreachable or incomplete archives and newer live versions refuse destructive overwrite and removal.
+# ''memory-stage-aftermath'' — run scoped, idempotent previews and the full ladder. ''Needs:'' the first four waves. ''Warrant:'' A4 · A14 · A16 · B3 · B15 · C5 · C17 · S2 · S3 · S6 · BS2 · BS3 · BS5. ''Acceptance:'' a proved collapse invites one review per lane; shared touches never become burn scope; one named deterministic family passes its full predicate and restore, one semantic lift retains sources pending review, one dissent pins and reaches its resolver, and one protected hand-back waits for its named human; partial retry preserves completed and concurrent state.
+# ''memory-stage-trails'' — make authored paths and versioned passages usable. ''Needs:'' profile/roots and ash/restore; fold integration uses Aftermath. ''Warrant:'' A6 · C1 · C2 · C3 · C6 · C7 · C8 · C9 · C10 · C13 · C14 · C20 · CS1 · CS2 · CS3. ''Acceptance:'' a keeper can accept, revise and fork an attributed ordered route; ordinary and rare branches resolve exact source context; source edits and permission changes report gaps; export/import and archive recovery preserve versioned anchors; visits never silently author a route.
+# ''memory-stage-dance'' — carry direct requests, corrections, dissent and capacity feedback through streams, ear and turn frame. ''Needs:'' profile/roots; Aftermath and trails supply real examples. ''Warrant:'' B3 · B15 · C11 · C12 · C16 · C17 · C18 · CS4 · CS5. ''Acceptance:'' a source-linked request reaches its intended receiver and response route; a correction, capacity report and dissent remain distinguishable; dismissal respects reminder choices; conflicting trace/dance invites inspection; silence clears no pin or approval.
+# ''memory-stage-scent'' — observe engineer use, then evaluate proposals. ''Needs:'' collapse-seven and profile/roots; proposals also need ash/restore, Aftermath and dance. ''Warrant:'' A5 · A6 · B4 · B5 · B10 · B17 · B18 · C12 · C14 · C19 · S5 · BS4 · CS4. ''Acceptance:'' selected reads and coverage surface in observe mode with no disposal; sweeper reads remain distinguishable; rare-root and restored-miss cases expose ranking errors; the keeper records observation span, candidate rule and measured acceptance before propose mode; no scent value overrides a pin.
+# ''memory-stage-realm'' — exercise the same machinery across keeper-chosen profiles. ''Needs:'' profile/roots, recovery, Aftermath and the channel/trail proofs each profile enables. ''Warrant:'' A3 · B8 · B13 · C11 · C12 · S4 · S7 · BS4 · BS5 · CS5; work record #/profiles. ''Acceptance:'' engineer, referee and realm scenarios differ through profile values; session-close and never both work; a git-log realm restores its required context; player/referee protection, offline readers, voluntary reminders and snapshot invalidation hold without crossing another island's authority.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/open`>>
+
+!! Keep the unproved choices named
+
+* ''Profile binding and atomic landing.'' The profile/roots wave binds the serialization: the house skin carries the shared schema (`lar:///ha.ka.ba/lararium/tw5/memory-stage/schema`) and starting face and realm profiles (`…/memory-stage/profile/face`, `…/profile/realm`); a wiki names its profile in `$:/config/lares/memory-stage/profile`; a record declares its tense in `memory-kind`, or its stage's KINDOF line names it. Each wiki's keeper still adopts a profile and names its appointments; unclassified records stay unknown and retained until a declaration or a KINDOF line classifies them. Work-stamp proves one atomic boundary across target and touch for plain, family, bag and stream paths. Until then, unknown kind or partial lineage blocks burn. (A4 · A12 · S1 · BS1; touch-log contract.)
+* ''Offline frontier and archive life.'' Each keeper names required consumers, acknowledgment protocol, offline policy, archive durability and retirement authority. No retention interval or reader expiry follows from the research. Unknown requirements pin history; an archive test needs the actual declared frontier. (A3 · A13 · S3 · S7 · BS3.)
+* ''Root coverage and outside pointers.'' The alpha receipt names known entry points, rare retrieval cases and gaps that no local graph census can close. The keeper decides the needed coverage; unknowns remain visible and pinned. New roots can reopen the audit. (A4 · A6 · B12 · B18 · C3 · C8 · S7 · CS2.)
+* ''Deterministic families and decision appointments.'' The Aftermath wave supplies the exact predicates and evidence for each unattended family. Keepers name familiar and human authorities and the dissent resolver; a model read proves no complete lesson inventory and no automatic semantic quorum. (A16 · B3 · B15 · S6 · BS5.)
+* ''Scent evidence.'' The pilot chooses meaningful reads, observation span, candidate line, local load trigger, ghost retention and success measures against ordinary and rare tasks. The rows fix none of these numbers. Reinforcement and low use require independent root checks. (A5 · A6 · B5 · B17 · S5 · BS4.)
+* ''Trail anchors and hospitality.'' The trails wave chooses a durable span/version binding, an export/import contract and how withheld steps render for their audience. The keeper chooses representative rare/absent-reader cases, consent, non-capture and acceptable resurfacing. Recovery capability grants no blanket permission to resurface. (C1 · C3 · C7 · C8 · C11 · C12 · C20 · CS1 · CS2 · CS5.)
+* ''Snapshots and realm triggers.'' Each profile supplies the cost criterion, reproducibility/invalidation cases, session-close or never choice and log home. A realm's values prove themselves through the same gates rather than through analogy to a face. (A13 · B13 · S4 · BS4 · BS5.)
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jGaSFjN9mlUc4TNAf7nRVYHN-_d2fNKlW1l8BRssu9I`>>
+<<^ code=`&#x0004;` to=`?`>>

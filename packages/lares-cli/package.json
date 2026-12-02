@@ -8,7 +8,7 @@
     "lares": "./bin/lares.mjs"
   },
   "scripts": {
-    "clean": "node ../../tools/clean-output.mjs dist",
+    "clean": "node ../../tools/clean-output.mjs v+-",
     "build": "tsc -p tsconfig.build.json",
     "dev": "tsx src/bin/lares.ts",
     "test": "vitest run",

@@ -57,6 +57,51 @@ export function removeInOwnLayer(composite: CompositeStore, origin: ChangeOrigin
   };
 }
 
+/** Settlement admits plain retraction alone. Every await precedes the store's final evidence check. */
+export function guardedRemoveInOwnLayer(composite: CompositeStore, origin: ChangeOrigin) {
+  return async (uri: string, bagId: string, prepare: () => Promise<() => void>): Promise<void> => {
+    const ids = composite.layerIds;
+    const stores = ids.map(id => composite.storeForBag(id));
+    const store = composite.storeForBag(bagId);
+    if (!store?.guardsFamily || !store.writeFamily || stores.some(s => !s?.notifiesSynchronously || (s.getHeads && !s.headsNow))) {
+      throw new VerbRefusal("settlement-guard-unavailable", "settlement needs an atomic guarded family store and observable layers");
+    }
+    let moved = false;
+    const stops = stores.map(s => s!.subscribe(() => { moved = true; }));
+    try {
+      const versions = stores.map(s => s!.headsNow ? JSON.stringify(s!.headsNow!()) : undefined);
+      if (stores.some(s => s!.headsNow && s!.headsNow!() === null)) {
+        throw new VerbRefusal("settlement-guard-unavailable", "settlement needs hydrated causal snapshots");
+      }
+      if (await storeIsRetired(store, bagId)) throw new VerbRefusal("bag-retired", `${bagId} takes no settlement while retired`);
+      const check = await prepare();
+      const at = composite.layerIndexOf(bagId);
+      const sink = storeMemeSink(store, bagId, origin);
+      const answer = await removeMeme({ uri }, {
+        ...sink,
+        beneath: async title => {
+          if (composite.unknownBeneath(bagId) || (await composite.resolveAll(title)).some(r => composite.layerIndexOf(r.bagId) < at)) {
+            throw new VerbRefusal("settlement-lower-holder", `${title} holds a lower or unread layer; settlement never raises a kāpae`);
+          }
+          return false;
+        },
+        leaveFamily: async (tombstones, retracts) => {
+          if (tombstones.length) throw new VerbRefusal("settlement-lower-holder", "settlement never raises a kāpae");
+          await store.writeFamily!([], [], origin, { bag: bagId, retracts, guard: () => {
+            if (moved || JSON.stringify(composite.layerIds) !== JSON.stringify(ids)
+              || ids.some((id, i) => composite.storeForBag(id) !== stores[i]) || composite.unknownBeneath(bagId)
+              || stores.some((s, i) => s!.headsNow && JSON.stringify(s!.headsNow!()) !== versions[i])) {
+              throw new VerbRefusal("settlement-evidence-moved", "the composition moved during the guarded family read");
+            }
+            check();
+          } });
+        },
+      });
+      if (answer.decision !== "removed") throw new VerbRefusal("settlement-evidence-moved", `${uri} no longer holds the approved family`);
+    } finally { for (const stop of stops) stop(); }
+  };
+}
+
 /** The slice of a TW5 wiki the view wait reads. */
 interface ViewWiki {
   getTiddler?: (title: string) => { fields: Record<string, unknown> } | undefined | null;

@@ -159,6 +159,7 @@ export function sealedUnopened(handle: DocHandle<unknown>): string | undefined {
 
 export class AutomergeDocStore implements LarTiddlerStore {
   readonly notifiesSynchronously = true;
+  readonly guardsFamily = true;
   /** True while the handle stands in for a document the vessel has not read (`markStandIn`). */
   unknown(): boolean { return standsIn(this.handle); }
   protected readonly handle: DocHandle<LarDoc>;
@@ -439,7 +440,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
     puts:       readonly LarTiddlerRecord[],
     tombstones: readonly string[],
     origin:     ChangeOrigin,
-    options?:   { bag?: string; base?: readonly string[]; retracts?: readonly string[]; bare?: boolean },
+    options?:   { bag?: string; base?: readonly string[]; retracts?: readonly string[]; bare?: boolean; guard?: () => void },
   ): Promise<void> {
     // THE TITLE DOOR. Every durable title passes this write: a put, a family, a tombstone (a tombstone
     // against an absent title MINTS the key). A session-form URI never stands as one, so the whole family
@@ -490,7 +491,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
     });
     // A RETRACT drops the key (absent: the cascade falls through), inside the same change as the family's other members.
     const movedRetracts = (options?.retracts ?? []).filter((title) => ownEntry(current, title) !== undefined);
-    if (moved.length === 0 && movedTombstones.length === 0 && movedRetracts.length === 0) return;
+    if (moved.length === 0 && movedTombstones.length === 0 && movedRetracts.length === 0) { options?.guard?.(); return; }
 
     const based = requestedBase !== undefined && currentHeads !== null && !headsEqual(requestedBase, currentHeads);
     // A REMOVAL COUNTS AS A CHANGE. A based write removes, at its base, each field the hand's record no
@@ -536,6 +537,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
       for (const title of movedRetracts) delete tiddlers[title];
     };
     let madeAt: readonly string[] | undefined;
+    options?.guard?.();
     try {
       if (faceActor !== undefined) {
         // A WORN FACE'S WRITE lands under the face's actor, a stale base at its base (the isolation form of that actor).

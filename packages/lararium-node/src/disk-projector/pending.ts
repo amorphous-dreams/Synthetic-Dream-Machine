@@ -8,9 +8,19 @@ import { existsSync } from "fs";
 import { relative as relativePath, resolve as resolvePath } from "path";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { confineMirrorWrite } from "../bag-paths.js";
+import { syncedTreeKey } from "../synced-tree.js";
+import type { SyncedBase } from "../synced-tree.js";
 import type { ProjectorCore } from "./core.js";
 import { sitedKey, keepSpares } from "./entries.js";
 import { otherDocument } from "./bases.js";
+
+/** A vanished path and the agreement/evidence this reader still holds for it. No base supplies no evidence. */
+export interface PendingRemoval {
+  readonly bagId: string;
+  readonly uri: string;
+  readonly path: string;
+  readonly base: SyncedBase | null;
+}
 
 /** This carrier's file vanished from the path its base names: it stands pending until a person answers or the file returns. */
 export function _enterPending(core: ProjectorCore, bagId: string, uri: string, path: string): void {
@@ -62,9 +72,16 @@ export function _surfacePending(core: ProjectorCore): void {
   }
 }
 
-/** Every carrier that stands pending right now: its bag, its address and the path its file left. */
-export function pendingRemovals(core: ProjectorCore): Array<{ readonly bagId: string; readonly uri: string; readonly path: string }> {
-  return [...core.pending.values()].sort((a, b) => a.bagId.localeCompare(b.bagId) || a.uri.localeCompare(b.uri));
+/** Every pending carrier, with live evidence rather than the base that happened to stand when its file vanished.
+ * A sibling may replace or retire a base without moving pending membership. Never infer observation from agreement. */
+export function pendingRemovals(core: ProjectorCore): PendingRemoval[] {
+  if (core.pending.size > 0) core.syncedTree.reread();
+  return [...core.pending.values()].map((row) => {
+    const standing = core.syncedTree.baseAt(syncedTreeKey(row.bagId, row.uri), row.path);
+    const base = standing === null || otherDocument(core, row.bagId, standing) ? null
+      : { ...standing, ...(standing.heads !== undefined ? { heads: [...standing.heads] } : {}) };
+    return { ...row, base };
+  }).sort((a, b) => a.bagId.localeCompare(b.bagId) || a.uri.localeCompare(b.uri));
 }
 
 /**

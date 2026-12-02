@@ -6082,7 +6082,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.disk.logs"
     },
     "lar:///carriage.disk.reads": {
-      "bcc": "ni:///sha-256;TVJcDG1cYDPP6BxDMEn_P26q7nnUDqKLZjrD2ERj62E",
+      "bcc": "ni:///sha-256;0Dcj6-X-kKKCbTxQGM-s5W2zFdurrDh1mIva3Qd0k-Q",
       "calls": {
         "cli": [
           "lares shore list",
@@ -6132,6 +6132,7 @@
             "  what stands for a hand at the disk shore",
             "  The vessel looks at the disk first, so the list stands true to the bytes at that instant, then names every row the shore holds: each PENDING REMOVAL (a file vanished where a base stands; nothing writes back and nothing tombstones). A file a hand moved never waits here: the projector hands it to the island's capture door, which lands its words or stands them as parallel drafts. Both islands read as one shore, every page of each, each row naming its island (`wiki`, the active wiki's mirrors; `daemon`, the daemon wiki's and the crossroads). A bare `lares shore` lists.",
             "  `face=N` names a LIT SIBLING's shore by handle index: its own projector answers in the daemon island with no wear, and a face that stands no projection refuses `face-unprojected`. `bag=` narrows to one bag. The list refuses to state a shore nobody measured: rows with no count, a page with no mark, a cursor that stands still, or rows short of the counts refuse `shore-list-unpaged`, and a mark that moves mid-read refuses `shore-list-moved`. Where a commit took a pending removal's file from its checkout, the row names that commit beside it (short sha, subject, PR, and the ashes git keeps) as `retiredBy`.",
+            "  Start with `lares shore settle`: one whole preview, counts per bag and one yes. `lares shore list` names each deferred reason and current count; `settle=unobserved` beside yes records testimony for unwatched deletions. Restore and remove remain explicit steps.",
             "  A seat reads the shore through `shore`; the answers that settle a row stay a person's hand at a terminal, so a seat names the command for the operator."
           ],
           "#/loop": [],
@@ -6169,6 +6170,7 @@
             "  what stands for a hand at the disk shore",
             "  The vessel looks at the disk first, so the list stands true to the bytes at that instant, then names every row the shore holds: each PENDING REMOVAL (a file vanished where a base stands; nothing writes back and nothing tombstones). A file a hand moved never waits here: the projector hands it to the island's capture door, which lands its words or stands them as parallel drafts. Both islands read as one shore, every page of each, each row naming its island (`wiki`, the active wiki's mirrors; `daemon`, the daemon wiki's and the crossroads). A bare `lares shore` lists.",
             "  `face=N` names a LIT SIBLING's shore by handle index: its own projector answers in the daemon island with no wear, and a face that stands no projection refuses `face-unprojected`. `bag=` narrows to one bag. The list refuses to state a shore nobody measured: rows with no count, a page with no mark, a cursor that stands still, or rows short of the counts refuse `shore-list-unpaged`, and a mark that moves mid-read refuses `shore-list-moved`. Where a commit took a pending removal's file from its checkout, the row names that commit beside it (short sha, subject, PR, and the ashes git keeps) as `retiredBy`.",
+            "  Start with `lares shore settle`: one whole preview, counts per bag and one yes. `lares shore list` names each deferred reason and current count; `settle=unobserved` beside yes records testimony for unwatched deletions. Restore and remove remain explicit steps.",
             "  A seat reads the shore through `shore`; the answers that settle a row stay a person's hand at a terminal, so a seat names the command for the operator.",
             "",
             "Examples:",
@@ -6221,6 +6223,7 @@
             "  what stands for a hand at the disk shore",
             "  The vessel looks at the disk first, so the list stands true to the bytes at that instant, then names every row the shore holds: each PENDING REMOVAL (a file vanished where a base stands; nothing writes back and nothing tombstones). A file a hand moved never waits here: the projector hands it to the island's capture door, which lands its words or stands them as parallel drafts. Both islands read as one shore, every page of each, each row naming its island (`wiki`, the active wiki's mirrors; `daemon`, the daemon wiki's and the crossroads). A bare `lares shore` lists.",
             "  `face=N` names a LIT SIBLING's shore by handle index: its own projector answers in the daemon island with no wear, and a face that stands no projection refuses `face-unprojected`. `bag=` narrows to one bag. The list refuses to state a shore nobody measured: rows with no count, a page with no mark, a cursor that stands still, or rows short of the counts refuse `shore-list-unpaged`, and a mark that moves mid-read refuses `shore-list-moved`. Where a commit took a pending removal's file from its checkout, the row names that commit beside it (short sha, subject, PR, and the ashes git keeps) as `retiredBy`.",
+            "  Start with `lares shore settle`: one whole preview, counts per bag and one yes. `lares shore list` names each deferred reason and current count; `settle=unobserved` beside yes records testimony for unwatched deletions. Restore and remove remain explicit steps.",
             "  A seat reads the shore through `shore`; the answers that settle a row stay a person's hand at a terminal, so a seat names the command for the operator."
           ],
           "#/loop": [],
@@ -6258,6 +6261,7 @@
             "  what stands for a hand at the disk shore",
             "  The vessel looks at the disk first, so the list stands true to the bytes at that instant, then names every row the shore holds: each PENDING REMOVAL (a file vanished where a base stands; nothing writes back and nothing tombstones). A file a hand moved never waits here: the projector hands it to the island's capture door, which lands its words or stands them as parallel drafts. Both islands read as one shore, every page of each, each row naming its island (`wiki`, the active wiki's mirrors; `daemon`, the daemon wiki's and the crossroads). A bare `lares shore` lists.",
             "  `face=N` names a LIT SIBLING's shore by handle index: its own projector answers in the daemon island with no wear, and a face that stands no projection refuses `face-unprojected`. `bag=` narrows to one bag. The list refuses to state a shore nobody measured: rows with no count, a page with no mark, a cursor that stands still, or rows short of the counts refuse `shore-list-unpaged`, and a mark that moves mid-read refuses `shore-list-moved`. Where a commit took a pending removal's file from its checkout, the row names that commit beside it (short sha, subject, PR, and the ashes git keeps) as `retiredBy`.",
+            "  Start with `lares shore settle`: one whole preview, counts per bag and one yes. `lares shore list` names each deferred reason and current count; `settle=unobserved` beside yes records testimony for unwatched deletions. Restore and remove remain explicit steps.",
             "  A seat reads the shore through `shore`; the answers that settle a row stay a person's hand at a terminal, so a seat names the command for the operator.",
             "",
             "Examples:",
@@ -6304,6 +6308,7 @@
             "Read the disk shore: each pending removal",
             "The vessel looks at the disk first, so the list stands true to the bytes at that instant, then names every row the shore holds: each PENDING REMOVAL (a file vanished where a base stands; nothing writes back and nothing tombstones). A file a hand moved never waits here: the projector hands it to the island's capture door, which lands its words or stands them as parallel drafts. Both islands read as one shore, every page of each, each row naming its island (`wiki`, the active wiki's mirrors; `daemon`, the daemon wiki's and the crossroads). A bare `lares shore` lists.",
             "`face=N` names a LIT SIBLING's shore by handle index: its own projector answers in the daemon island with no wear, and a face that stands no projection refuses `face-unprojected`. `bag=` narrows to one bag. The list refuses to state a shore nobody measured: rows with no count, a page with no mark, a cursor that stands still, or rows short of the counts refuse `shore-list-unpaged`, and a mark that moves mid-read refuses `shore-list-moved`. Where a commit took a pending removal's file from its checkout, the row names that commit beside it (short sha, subject, PR, and the ashes git keeps) as `retiredBy`.",
+            "Start with `lares shore settle`: one whole preview, counts per bag and one yes. `lares shore list` names each deferred reason and current count; `settle=unobserved` beside yes records testimony for unwatched deletions. Restore and remove remain explicit steps.",
             "A seat reads the shore through `shore`; the answers that settle a row stay a person's hand at a terminal, so a seat names the command for the operator.",
             "Gate (the carrier's testimony; the door checks): read: a read: the vessel looks at the disk and names what stands; it writes nothing.",
             "Refuses: face-malformed · face-unprojected · shore-list-unpaged · shore-list-moved.",
@@ -6326,6 +6331,7 @@
             "  what stands for a hand at the disk shore",
             "  The vessel looks at the disk first, so the list stands true to the bytes at that instant, then names every row the shore holds: each PENDING REMOVAL (a file vanished where a base stands; nothing writes back and nothing tombstones). A file a hand moved never waits here: the projector hands it to the island's capture door, which lands its words or stands them as parallel drafts. Both islands read as one shore, every page of each, each row naming its island (`wiki`, the active wiki's mirrors; `daemon`, the daemon wiki's and the crossroads). A bare `lares shore` lists.",
             "  `face=N` names a LIT SIBLING's shore by handle index: its own projector answers in the daemon island with no wear, and a face that stands no projection refuses `face-unprojected`. `bag=` narrows to one bag. The list refuses to state a shore nobody measured: rows with no count, a page with no mark, a cursor that stands still, or rows short of the counts refuse `shore-list-unpaged`, and a mark that moves mid-read refuses `shore-list-moved`. Where a commit took a pending removal's file from its checkout, the row names that commit beside it (short sha, subject, PR, and the ashes git keeps) as `retiredBy`.",
+            "  Start with `lares shore settle`: one whole preview, counts per bag and one yes. `lares shore list` names each deferred reason and current count; `settle=unobserved` beside yes records testimony for unwatched deletions. Restore and remove remain explicit steps.",
             "  A seat reads the shore through `shore`; the answers that settle a row stay a person's hand at a terminal, so a seat names the command for the operator."
           ],
           "#/loop": [],
@@ -6363,6 +6369,7 @@
             "  what stands for a hand at the disk shore",
             "  The vessel looks at the disk first, so the list stands true to the bytes at that instant, then names every row the shore holds: each PENDING REMOVAL (a file vanished where a base stands; nothing writes back and nothing tombstones). A file a hand moved never waits here: the projector hands it to the island's capture door, which lands its words or stands them as parallel drafts. Both islands read as one shore, every page of each, each row naming its island (`wiki`, the active wiki's mirrors; `daemon`, the daemon wiki's and the crossroads). A bare `lares shore` lists.",
             "  `face=N` names a LIT SIBLING's shore by handle index: its own projector answers in the daemon island with no wear, and a face that stands no projection refuses `face-unprojected`. `bag=` narrows to one bag. The list refuses to state a shore nobody measured: rows with no count, a page with no mark, a cursor that stands still, or rows short of the counts refuse `shore-list-unpaged`, and a mark that moves mid-read refuses `shore-list-moved`. Where a commit took a pending removal's file from its checkout, the row names that commit beside it (short sha, subject, PR, and the ashes git keeps) as `retiredBy`.",
+            "  Start with `lares shore settle`: one whole preview, counts per bag and one yes. `lares shore list` names each deferred reason and current count; `settle=unobserved` beside yes records testimony for unwatched deletions. Restore and remove remain explicit steps.",
             "  A seat reads the shore through `shore`; the answers that settle a row stay a person's hand at a terminal, so a seat names the command for the operator.",
             "",
             "Examples:",
@@ -7069,26 +7076,37 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.disk.restores"
     },
     "lar:///carriage.disk.settles": {
-      "bcc": "ni:///sha-256;ygX-Dp-66i2IXmwFWrmzMmqIJD6kAlOdFLrJgJpHieI",
+      "bcc": "ni:///sha-256;B5QoB3QPudqeOx10-rKgrBucQfB-Kp48_M1Xg6okh8E",
       "calls": {
         "cli": [
+          "lares shore settle",
+          "lares shore settle settle=unobserved yes=true",
           "lares shore settle bag=lares pending=true",
-          "lares shore settle bag=<bag> pending=true"
+          "lares shore settle yes=true",
+          "lares shore settle"
         ]
       },
       "kinds": {
         "cli": {
           "bag": "bag-uri-or-slug",
-          "pending": "switch"
+          "face": "handle-index",
+          "pending": "switch",
+          "settle": "unobserved",
+          "yes": "switch"
         }
       },
       "params": {
-        "bag": "the bag whose pending settle record to resume",
-        "pending": "name the resume; settle takes no other posture"
+        "bag": "narrow the cast; required for the old pending=true resume",
+        "face": "a lit sibling shore; omitted reads the worn face",
+        "pending": "select the old stalled-resume path: bag required, no face or confirmation",
+        "settle": "record the keeper testimony for an unwatched deletion beside yes",
+        "yes": "approve the preview off a terminal or with JSON"
       },
       "renders": {
         "cli": {
           "#/answers": [
+            "  standing (exit 0)  no approved removals; deferred rows keep their reasons",
+            "  applied (exit 0)  the journal names applied families and rows still pending",
             "  settled (exit 0)  every recorded carrier settled; the record cleared",
             "  waiting (exit 0)  some carriers still wait; the record rewrote with those alone"
           ],
@@ -7096,53 +7114,73 @@
             "  lar:///ha.ka.ba/lares/api/pono/affordance"
           ],
           "#/gate": [
-            "  write: the word rides the island's settle gate, which checks the cap on the bag; the record under the run dir rewrites or clears"
+            "  write: the cast journals approval then opens each guarded family removal; the old pending=true word retains its seat-or-hand gate"
           ],
           "#/head": [
-            "  a stalled settle word asked again, over its pending carriers alone",
-            "  `lares ingest apply=true` leaves the carriers still waiting as the bag's record under the house's run dir (`settlePendingPath`) when no page settled within the stall window. `settle bag=<bag> pending=true` asks the word again over those carriers alone, then clears the record (settled whole) or rewrites it (still waiting). It reads no face, so `face=` refuses as usage, and it asks no confirmation."
+            "  the shore settles by intent",
+            "  `lares shore settle` reads every page of both shores for the worn face (or `face=N`), then previews every title, path, island, disposition and reason with counts per bag. One terminal yes approves the whole preview; `yes=true` supplies it off a terminal or with JSON. The cast writes a durable journal at `lar:///ha.ka.ba/kahua/memory/state/shore-settlement/<h8>` before opening a removal door. Each family applies under its own final evidence guard; moved evidence refuses that row alone. A recast resumes unapplied journal rows, without rollback, and its receipt names applied, refused and pending.",
+            "  Matching last-observed bytes do not prove an unwatched deletion. Those rows stay in their own `deletion-unobserved` group unless the keeper adds `settle=unobserved` beside the yes: the journal carries that testimony. Changed, unread, lower-held or unread-lower rows stay pending with their reason; this cast never approves a kāpae. With no approved removals it answers `standing` and names any deferred rows. Restore stays explicit through `lares shore restore`; the cast never restores on its own.",
+            "  The old `lares ingest apply=true` stalled-resume still takes `lares shore settle bag=<bag> pending=true`: it asks again over the bag's recorded carriers, then clears or rewrites that run-dir record. This old path reads no face, refuses `face=`, and asks no confirmation."
           ],
           "#/loop": [],
           "#/refuses": [
-            "  usage  settle resumes a stalled settle word from its record, and needs the bag and pending=true",
-            "    cure: lares shore settle bag=<bag> pending=true"
+            "  usage  JSON and nonterminal casts need yes=true; unobserved deletion also needs settle=unobserved",
+            "    cure: lares shore settle yes=true",
+            "  settlement-incomplete  read the named journal and row refusal; a recast resumes unapplied rows",
+            "    cure: lares shore settle"
           ],
           "#/shows": [
+            "  lares shore settle    # preview the whole shore and take one yes",
+            "  lares shore settle settle=unobserved yes=true    # testify for unwatched deletions in the journal",
             "  lares shore settle bag=lares pending=true    # ask the stalled word again over its recorded carriers"
           ],
           "#/skins": [
             "  cli: lares shore settle"
           ],
           "#/takes": [
-            "  bag <bag-uri-or-slug>  the bag whose pending settle record to resume",
-            "  pending  name the resume; settle takes no other posture"
+            "  bag <bag-uri-or-slug>  narrow the cast; required for the old pending=true resume",
+            "  face <handle-index>  a lit sibling shore; omitted reads the worn face",
+            "  yes  approve the preview off a terminal or with JSON",
+            "  settle <unobserved>  record the keeper testimony for an unwatched deletion beside yes",
+            "  pending  select the old stalled-resume path: bag required, no face or confirmation"
           ],
           "line": [
-            "lares shore settle — resume a settle word that stalled, over the carriers its record names"
+            "lares shore settle — settle the shore through one preview, one yes and a durable journal"
           ],
           "whole": [
-            "usage: lares shore settle bag=<bag-uri-or-slug> pending=<true>",
+            "usage: lares shore settle [bag=<bag-uri-or-slug>] [face=<handle-index>] [yes=<true>] [settle=<unobserved>] [pending=<true>]",
             "",
-            "lares shore settle — resume a settle word that stalled, over the carriers its record names",
+            "lares shore settle — settle the shore through one preview, one yes and a durable journal",
             "",
-            "  a stalled settle word asked again, over its pending carriers alone",
-            "  `lares ingest apply=true` leaves the carriers still waiting as the bag's record under the house's run dir (`settlePendingPath`) when no page settled within the stall window. `settle bag=<bag> pending=true` asks the word again over those carriers alone, then clears the record (settled whole) or rewrites it (still waiting). It reads no face, so `face=` refuses as usage, and it asks no confirmation.",
+            "  the shore settles by intent",
+            "  `lares shore settle` reads every page of both shores for the worn face (or `face=N`), then previews every title, path, island, disposition and reason with counts per bag. One terminal yes approves the whole preview; `yes=true` supplies it off a terminal or with JSON. The cast writes a durable journal at `lar:///ha.ka.ba/kahua/memory/state/shore-settlement/<h8>` before opening a removal door. Each family applies under its own final evidence guard; moved evidence refuses that row alone. A recast resumes unapplied journal rows, without rollback, and its receipt names applied, refused and pending.",
+            "  Matching last-observed bytes do not prove an unwatched deletion. Those rows stay in their own `deletion-unobserved` group unless the keeper adds `settle=unobserved` beside the yes: the journal carries that testimony. Changed, unread, lower-held or unread-lower rows stay pending with their reason; this cast never approves a kāpae. With no approved removals it answers `standing` and names any deferred rows. Restore stays explicit through `lares shore restore`; the cast never restores on its own.",
+            "  The old `lares ingest apply=true` stalled-resume still takes `lares shore settle bag=<bag> pending=true`: it asks again over the bag's recorded carriers, then clears or rewrites that run-dir record. This old path reads no face, refuses `face=`, and asks no confirmation.",
             "",
             "Examples:",
+            "  lares shore settle    # preview the whole shore and take one yes",
+            "  lares shore settle settle=unobserved yes=true    # testify for unwatched deletions in the journal",
             "  lares shore settle bag=lares pending=true    # ask the stalled word again over its recorded carriers",
             "",
             "Flags:",
-            "  bag <bag-uri-or-slug>  the bag whose pending settle record to resume",
-            "  pending  name the resume; settle takes no other posture",
+            "  bag <bag-uri-or-slug>  narrow the cast; required for the old pending=true resume",
+            "  face <handle-index>  a lit sibling shore; omitted reads the worn face",
+            "  yes  approve the preview off a terminal or with JSON",
+            "  settle <unobserved>  record the keeper testimony for an unwatched deletion beside yes",
+            "  pending  select the old stalled-resume path: bag required, no face or confirmation",
             "",
             "Gate (the carrier's testimony; the door checks):",
-            "  write: the word rides the island's settle gate, which checks the cap on the bag; the record under the run dir rewrites or clears",
+            "  write: the cast journals approval then opens each guarded family removal; the old pending=true word retains its seat-or-hand gate",
             "",
             "Refuses (each with its cure):",
-            "  usage  settle resumes a stalled settle word from its record, and needs the bag and pending=true",
-            "    cure: lares shore settle bag=<bag> pending=true",
+            "  usage  JSON and nonterminal casts need yes=true; unobserved deletion also needs settle=unobserved",
+            "    cure: lares shore settle yes=true",
+            "  settlement-incomplete  read the named journal and row refusal; a recast resumes unapplied rows",
+            "    cure: lares shore settle",
             "",
             "Answers:",
+            "  standing (exit 0)  no approved removals; deferred rows keep their reasons",
+            "  applied (exit 0)  the journal names applied families and rows still pending",
             "  settled (exit 0)  every recorded carrier settled; the record cleared",
             "  waiting (exit 0)  some carriers still wait; the record rewrote with those alone",
             "",
@@ -7158,6 +7196,8 @@
         },
         "console": {
           "#/answers": [
+            "  standing (exit 0)  no approved removals; deferred rows keep their reasons",
+            "  applied (exit 0)  the journal names applied families and rows still pending",
             "  settled (exit 0)  every recorded carrier settled; the record cleared",
             "  waiting (exit 0)  some carriers still wait; the record rewrote with those alone"
           ],
@@ -7165,53 +7205,73 @@
             "  lar:///ha.ka.ba/lares/api/pono/affordance"
           ],
           "#/gate": [
-            "  write: the word rides the island's settle gate, which checks the cap on the bag; the record under the run dir rewrites or clears"
+            "  write: the cast journals approval then opens each guarded family removal; the old pending=true word retains its seat-or-hand gate"
           ],
           "#/head": [
-            "  a stalled settle word asked again, over its pending carriers alone",
-            "  `lares ingest apply=true` leaves the carriers still waiting as the bag's record under the house's run dir (`settlePendingPath`) when no page settled within the stall window. `settle bag=<bag> pending=true` asks the word again over those carriers alone, then clears the record (settled whole) or rewrites it (still waiting). It reads no face, so `face=` refuses as usage, and it asks no confirmation."
+            "  the shore settles by intent",
+            "  `lares shore settle` reads every page of both shores for the worn face (or `face=N`), then previews every title, path, island, disposition and reason with counts per bag. One terminal yes approves the whole preview; `yes=true` supplies it off a terminal or with JSON. The cast writes a durable journal at `lar:///ha.ka.ba/kahua/memory/state/shore-settlement/<h8>` before opening a removal door. Each family applies under its own final evidence guard; moved evidence refuses that row alone. A recast resumes unapplied journal rows, without rollback, and its receipt names applied, refused and pending.",
+            "  Matching last-observed bytes do not prove an unwatched deletion. Those rows stay in their own `deletion-unobserved` group unless the keeper adds `settle=unobserved` beside the yes: the journal carries that testimony. Changed, unread, lower-held or unread-lower rows stay pending with their reason; this cast never approves a kāpae. With no approved removals it answers `standing` and names any deferred rows. Restore stays explicit through `lares shore restore`; the cast never restores on its own.",
+            "  The old `lares ingest apply=true` stalled-resume still takes `lares shore settle bag=<bag> pending=true`: it asks again over the bag's recorded carriers, then clears or rewrites that run-dir record. This old path reads no face, refuses `face=`, and asks no confirmation."
           ],
           "#/loop": [],
           "#/refuses": [
-            "  usage  settle resumes a stalled settle word from its record, and needs the bag and pending=true",
-            "    cure: $tw.lares.call(\"carriage.disk.settles\", {\"bag\": \"<bag>\", \"pending\": true})"
+            "  usage  JSON and nonterminal casts need yes=true; unobserved deletion also needs settle=unobserved",
+            "    cure: $tw.lares.call(\"carriage.disk.settles\", {\"yes\": true})",
+            "  settlement-incomplete  read the named journal and row refusal; a recast resumes unapplied rows",
+            "    cure: $tw.lares.call(\"carriage.disk.settles\", {})"
           ],
           "#/shows": [
+            "  $tw.lares.call(\"carriage.disk.settles\", {})    # preview the whole shore and take one yes",
+            "  $tw.lares.call(\"carriage.disk.settles\", {\"settle\": \"unobserved\", \"yes\": true})    # testify for unwatched deletions in the journal",
             "  $tw.lares.call(\"carriage.disk.settles\", {\"bag\": \"lares\", \"pending\": true})    # ask the stalled word again over its recorded carriers"
           ],
           "#/skins": [
             "  cli: lares shore settle"
           ],
           "#/takes": [
-            "  bag <bag-uri-or-slug>  the bag whose pending settle record to resume",
-            "  pending  name the resume; settle takes no other posture"
+            "  bag <bag-uri-or-slug>  narrow the cast; required for the old pending=true resume",
+            "  face <handle-index>  a lit sibling shore; omitted reads the worn face",
+            "  yes  approve the preview off a terminal or with JSON",
+            "  settle <unobserved>  record the keeper testimony for an unwatched deletion beside yes",
+            "  pending  select the old stalled-resume path: bag required, no face or confirmation"
           ],
           "line": [
-            " — resume a settle word that stalled, over the carriers its record names"
+            " — settle the shore through one preview, one yes and a durable journal"
           ],
           "whole": [
-            "carriage.disk.settles(bag=<bag-uri-or-slug>, pending)",
+            "carriage.disk.settles([bag=<bag-uri-or-slug>], [face=<handle-index>], [yes], [settle=<unobserved>], [pending])",
             "",
-            " — resume a settle word that stalled, over the carriers its record names",
+            " — settle the shore through one preview, one yes and a durable journal",
             "",
-            "  a stalled settle word asked again, over its pending carriers alone",
-            "  `lares ingest apply=true` leaves the carriers still waiting as the bag's record under the house's run dir (`settlePendingPath`) when no page settled within the stall window. `settle bag=<bag> pending=true` asks the word again over those carriers alone, then clears the record (settled whole) or rewrites it (still waiting). It reads no face, so `face=` refuses as usage, and it asks no confirmation.",
+            "  the shore settles by intent",
+            "  `lares shore settle` reads every page of both shores for the worn face (or `face=N`), then previews every title, path, island, disposition and reason with counts per bag. One terminal yes approves the whole preview; `yes=true` supplies it off a terminal or with JSON. The cast writes a durable journal at `lar:///ha.ka.ba/kahua/memory/state/shore-settlement/<h8>` before opening a removal door. Each family applies under its own final evidence guard; moved evidence refuses that row alone. A recast resumes unapplied journal rows, without rollback, and its receipt names applied, refused and pending.",
+            "  Matching last-observed bytes do not prove an unwatched deletion. Those rows stay in their own `deletion-unobserved` group unless the keeper adds `settle=unobserved` beside the yes: the journal carries that testimony. Changed, unread, lower-held or unread-lower rows stay pending with their reason; this cast never approves a kāpae. With no approved removals it answers `standing` and names any deferred rows. Restore stays explicit through `lares shore restore`; the cast never restores on its own.",
+            "  The old `lares ingest apply=true` stalled-resume still takes `lares shore settle bag=<bag> pending=true`: it asks again over the bag's recorded carriers, then clears or rewrites that run-dir record. This old path reads no face, refuses `face=`, and asks no confirmation.",
             "",
             "Examples:",
+            "  $tw.lares.call(\"carriage.disk.settles\", {})    # preview the whole shore and take one yes",
+            "  $tw.lares.call(\"carriage.disk.settles\", {\"settle\": \"unobserved\", \"yes\": true})    # testify for unwatched deletions in the journal",
             "  $tw.lares.call(\"carriage.disk.settles\", {\"bag\": \"lares\", \"pending\": true})    # ask the stalled word again over its recorded carriers",
             "",
             "Arguments:",
-            "  bag <bag-uri-or-slug>  the bag whose pending settle record to resume",
-            "  pending  name the resume; settle takes no other posture",
+            "  bag <bag-uri-or-slug>  narrow the cast; required for the old pending=true resume",
+            "  face <handle-index>  a lit sibling shore; omitted reads the worn face",
+            "  yes  approve the preview off a terminal or with JSON",
+            "  settle <unobserved>  record the keeper testimony for an unwatched deletion beside yes",
+            "  pending  select the old stalled-resume path: bag required, no face or confirmation",
             "",
             "Gate (the carrier's testimony; the door checks):",
-            "  write: the word rides the island's settle gate, which checks the cap on the bag; the record under the run dir rewrites or clears",
+            "  write: the cast journals approval then opens each guarded family removal; the old pending=true word retains its seat-or-hand gate",
             "",
             "Refuses (each with its cure):",
-            "  usage  settle resumes a stalled settle word from its record, and needs the bag and pending=true",
-            "    cure: $tw.lares.call(\"carriage.disk.settles\", {\"bag\": \"<bag>\", \"pending\": true})",
+            "  usage  JSON and nonterminal casts need yes=true; unobserved deletion also needs settle=unobserved",
+            "    cure: $tw.lares.call(\"carriage.disk.settles\", {\"yes\": true})",
+            "  settlement-incomplete  read the named journal and row refusal; a recast resumes unapplied rows",
+            "    cure: $tw.lares.call(\"carriage.disk.settles\", {})",
             "",
             "Answers:",
+            "  standing (exit 0)  no approved removals; deferred rows keep their reasons",
+            "  applied (exit 0)  the journal names applied families and rows still pending",
             "  settled (exit 0)  every recorded carrier settled; the record cleared",
             "  waiting (exit 0)  some carriers still wait; the record rewrote with those alone",
             "",
@@ -7227,20 +7287,24 @@
         },
         "mcp": {
           "line": [
-            "Resume a settle word that stalled, over the carriers its record names"
+            "Settle the shore through one preview, one yes and a durable journal"
           ],
           "whole": [
-            "Resume a settle word that stalled, over the carriers its record names",
-            "`lares ingest apply=true` leaves the carriers still waiting as the bag's record under the house's run dir (`settlePendingPath`) when no page settled within the stall window. `settle bag=<bag> pending=true` asks the word again over those carriers alone, then clears the record (settled whole) or rewrites it (still waiting). It reads no face, so `face=` refuses as usage, and it asks no confirmation.",
-            "Gate (the carrier's testimony; the door checks): write: the word rides the island's settle gate, which checks the cap on the bag; the record under the run dir rewrites or clears.",
-            "Refuses: usage.",
-            "Answers band: settled · waiting.",
+            "Settle the shore through one preview, one yes and a durable journal",
+            "`lares shore settle` reads every page of both shores for the worn face (or `face=N`), then previews every title, path, island, disposition and reason with counts per bag. One terminal yes approves the whole preview; `yes=true` supplies it off a terminal or with JSON. The cast writes a durable journal at `lar:///ha.ka.ba/kahua/memory/state/shore-settlement/<h8>` before opening a removal door. Each family applies under its own final evidence guard; moved evidence refuses that row alone. A recast resumes unapplied journal rows, without rollback, and its receipt names applied, refused and pending.",
+            "Matching last-observed bytes do not prove an unwatched deletion. Those rows stay in their own `deletion-unobserved` group unless the keeper adds `settle=unobserved` beside the yes: the journal carries that testimony. Changed, unread, lower-held or unread-lower rows stay pending with their reason; this cast never approves a kāpae. With no approved removals it answers `standing` and names any deferred rows. Restore stays explicit through `lares shore restore`; the cast never restores on its own.",
+            "The old `lares ingest apply=true` stalled-resume still takes `lares shore settle bag=<bag> pending=true`: it asks again over the bag's recorded carriers, then clears or rewrites that run-dir record. This old path reads no face, refuses `face=`, and asks no confirmation.",
+            "Gate (the carrier's testimony; the door checks): write: the cast journals approval then opens each guarded family removal; the old pending=true word retains its seat-or-hand gate.",
+            "Refuses: usage · settlement-incomplete.",
+            "Answers band: standing · applied · settled · waiting.",
             "Mirrors: lares shore settle (affordance carriage.disk.settles).",
             "Examples, cures, every band: tiddler_get(title=\"lar:///ha.ka.ba/lares/afford/carriage.disk.settles\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
           ]
         },
         "tw5": {
           "#/answers": [
+            "  standing (exit 0)  no approved removals; deferred rows keep their reasons",
+            "  applied (exit 0)  the journal names applied families and rows still pending",
             "  settled (exit 0)  every recorded carrier settled; the record cleared",
             "  waiting (exit 0)  some carriers still wait; the record rewrote with those alone"
           ],
@@ -7248,53 +7312,73 @@
             "  lar:///ha.ka.ba/lares/api/pono/affordance"
           ],
           "#/gate": [
-            "  write: the word rides the island's settle gate, which checks the cap on the bag; the record under the run dir rewrites or clears"
+            "  write: the cast journals approval then opens each guarded family removal; the old pending=true word retains its seat-or-hand gate"
           ],
           "#/head": [
-            "  a stalled settle word asked again, over its pending carriers alone",
-            "  `lares ingest apply=true` leaves the carriers still waiting as the bag's record under the house's run dir (`settlePendingPath`) when no page settled within the stall window. `settle bag=<bag> pending=true` asks the word again over those carriers alone, then clears the record (settled whole) or rewrites it (still waiting). It reads no face, so `face=` refuses as usage, and it asks no confirmation."
+            "  the shore settles by intent",
+            "  `lares shore settle` reads every page of both shores for the worn face (or `face=N`), then previews every title, path, island, disposition and reason with counts per bag. One terminal yes approves the whole preview; `yes=true` supplies it off a terminal or with JSON. The cast writes a durable journal at `lar:///ha.ka.ba/kahua/memory/state/shore-settlement/<h8>` before opening a removal door. Each family applies under its own final evidence guard; moved evidence refuses that row alone. A recast resumes unapplied journal rows, without rollback, and its receipt names applied, refused and pending.",
+            "  Matching last-observed bytes do not prove an unwatched deletion. Those rows stay in their own `deletion-unobserved` group unless the keeper adds `settle=unobserved` beside the yes: the journal carries that testimony. Changed, unread, lower-held or unread-lower rows stay pending with their reason; this cast never approves a kāpae. With no approved removals it answers `standing` and names any deferred rows. Restore stays explicit through `lares shore restore`; the cast never restores on its own.",
+            "  The old `lares ingest apply=true` stalled-resume still takes `lares shore settle bag=<bag> pending=true`: it asks again over the bag's recorded carriers, then clears or rewrites that run-dir record. This old path reads no face, refuses `face=`, and asks no confirmation."
           ],
           "#/loop": [],
           "#/refuses": [
-            "  usage  settle resumes a stalled settle word from its record, and needs the bag and pending=true",
-            "    cure: <$ bag=\"<bag>\" pending=\"yes\"/>"
+            "  usage  JSON and nonterminal casts need yes=true; unobserved deletion also needs settle=unobserved",
+            "    cure: <$ yes=\"yes\"/>",
+            "  settlement-incomplete  read the named journal and row refusal; a recast resumes unapplied rows",
+            "    cure: <$/>"
           ],
           "#/shows": [
+            "  <$/>    # preview the whole shore and take one yes",
+            "  <$ settle=\"unobserved\" yes=\"yes\"/>    # testify for unwatched deletions in the journal",
             "  <$ bag=\"lares\" pending=\"yes\"/>    # ask the stalled word again over its recorded carriers"
           ],
           "#/skins": [
             "  cli: lares shore settle"
           ],
           "#/takes": [
-            "  bag <bag-uri-or-slug>  the bag whose pending settle record to resume",
-            "  pending  name the resume; settle takes no other posture"
+            "  bag <bag-uri-or-slug>  narrow the cast; required for the old pending=true resume",
+            "  face <handle-index>  a lit sibling shore; omitted reads the worn face",
+            "  yes  approve the preview off a terminal or with JSON",
+            "  settle <unobserved>  record the keeper testimony for an unwatched deletion beside yes",
+            "  pending  select the old stalled-resume path: bag required, no face or confirmation"
           ],
           "line": [
-            " — resume a settle word that stalled, over the carriers its record names"
+            " — settle the shore through one preview, one yes and a durable journal"
           ],
           "whole": [
-            "carriage.disk.settles(bag=<bag-uri-or-slug>, pending)",
+            "carriage.disk.settles([bag=<bag-uri-or-slug>], [face=<handle-index>], [yes], [settle=<unobserved>], [pending])",
             "",
-            " — resume a settle word that stalled, over the carriers its record names",
+            " — settle the shore through one preview, one yes and a durable journal",
             "",
-            "  a stalled settle word asked again, over its pending carriers alone",
-            "  `lares ingest apply=true` leaves the carriers still waiting as the bag's record under the house's run dir (`settlePendingPath`) when no page settled within the stall window. `settle bag=<bag> pending=true` asks the word again over those carriers alone, then clears the record (settled whole) or rewrites it (still waiting). It reads no face, so `face=` refuses as usage, and it asks no confirmation.",
+            "  the shore settles by intent",
+            "  `lares shore settle` reads every page of both shores for the worn face (or `face=N`), then previews every title, path, island, disposition and reason with counts per bag. One terminal yes approves the whole preview; `yes=true` supplies it off a terminal or with JSON. The cast writes a durable journal at `lar:///ha.ka.ba/kahua/memory/state/shore-settlement/<h8>` before opening a removal door. Each family applies under its own final evidence guard; moved evidence refuses that row alone. A recast resumes unapplied journal rows, without rollback, and its receipt names applied, refused and pending.",
+            "  Matching last-observed bytes do not prove an unwatched deletion. Those rows stay in their own `deletion-unobserved` group unless the keeper adds `settle=unobserved` beside the yes: the journal carries that testimony. Changed, unread, lower-held or unread-lower rows stay pending with their reason; this cast never approves a kāpae. With no approved removals it answers `standing` and names any deferred rows. Restore stays explicit through `lares shore restore`; the cast never restores on its own.",
+            "  The old `lares ingest apply=true` stalled-resume still takes `lares shore settle bag=<bag> pending=true`: it asks again over the bag's recorded carriers, then clears or rewrites that run-dir record. This old path reads no face, refuses `face=`, and asks no confirmation.",
             "",
             "Examples:",
+            "  <$/>    # preview the whole shore and take one yes",
+            "  <$ settle=\"unobserved\" yes=\"yes\"/>    # testify for unwatched deletions in the journal",
             "  <$ bag=\"lares\" pending=\"yes\"/>    # ask the stalled word again over its recorded carriers",
             "",
             "Arguments:",
-            "  bag <bag-uri-or-slug>  the bag whose pending settle record to resume",
-            "  pending  name the resume; settle takes no other posture",
+            "  bag <bag-uri-or-slug>  narrow the cast; required for the old pending=true resume",
+            "  face <handle-index>  a lit sibling shore; omitted reads the worn face",
+            "  yes  approve the preview off a terminal or with JSON",
+            "  settle <unobserved>  record the keeper testimony for an unwatched deletion beside yes",
+            "  pending  select the old stalled-resume path: bag required, no face or confirmation",
             "",
             "Gate (the carrier's testimony; the door checks):",
-            "  write: the word rides the island's settle gate, which checks the cap on the bag; the record under the run dir rewrites or clears",
+            "  write: the cast journals approval then opens each guarded family removal; the old pending=true word retains its seat-or-hand gate",
             "",
             "Refuses (each with its cure):",
-            "  usage  settle resumes a stalled settle word from its record, and needs the bag and pending=true",
-            "    cure: <$ bag=\"<bag>\" pending=\"yes\"/>",
+            "  usage  JSON and nonterminal casts need yes=true; unobserved deletion also needs settle=unobserved",
+            "    cure: <$ yes=\"yes\"/>",
+            "  settlement-incomplete  read the named journal and row refusal; a recast resumes unapplied rows",
+            "    cure: <$/>",
             "",
             "Answers:",
+            "  standing (exit 0)  no approved removals; deferred rows keep their reasons",
+            "  applied (exit 0)  the journal names applied families and rows still pending",
             "  settled (exit 0)  every recorded carrier settled; the record cleared",
             "  waiting (exit 0)  some carriers still wait; the record rewrote with those alone",
             "",
@@ -7309,10 +7393,13 @@
           ]
         }
       },
-      "role": "resume a settle word that stalled, over the carriers its record names",
+      "role": "settle the shore through one preview, one yes and a durable journal",
       "takes": {
         "cli": [
           "bag",
+          "face",
+          "yes",
+          "settle",
           "pending"
         ]
       },
@@ -12435,7 +12522,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.filter.pages"
     },
     "lar:///engine.filter.watches": {
-      "bcc": "ni:///sha-256;NzOJu0XQrTq5SA27Wp3-3HRB-JTlBdb8O9KH_jTESLI",
+      "bcc": "ni:///sha-256;foZ5qUTqQSNskMRNYrOiClwHt9dknO2u_q2dGQ6v7Dg",
       "calls": {
         "cli": [
           "lares watch filter='[tag[memory]]' recipe=default",
@@ -12483,37 +12570,45 @@
         "cli": {
           "as-of": "digest",
           "face": "handle",
+          "fields": "text",
           "hold": "count",
           "id": "watch-id",
           "mu": "carry",
           "recipe": "slug",
+          "render": "text",
           "until": "filter"
         },
         "console": {
           "as-of": "digest",
           "face": "handle",
+          "fields": "text",
           "filter": "filter",
           "hold": "count",
           "id": "watch-id",
           "mu": "carry",
           "recipe": "slug",
+          "render": "text",
           "until": "filter"
         },
         "mcp": {
           "as_of": "digest",
+          "fields": "text",
           "filter": "filter",
           "hold": "count",
           "id": "watch-id",
           "recipe": "slug",
+          "render": "text",
           "until": "filter"
         }
       },
       "params": {
         "as_of": "the digest a prior answer named; a stale one answers at once",
+        "fields": "comma-separated fields carried by newly entered rows",
         "filter": "a TiddlyWiki filter, run by the wiki's own engine over the caller's view; every bind names it",
         "hold": "milliseconds one call holds before it answers unchanged, 1000 to 110000; 25000 by default",
         "id": "the watch a prior answer named; absent, the call starts one",
         "recipe": "the wiki whose engine runs the watch; default names the worn face's daemon wiki",
+        "render": "render each newly entered row through this template as plain text; an empty value selects $:/lares/templates/ear-arrival",
         "until": "the watch ends once this filter answers any title"
       },
       "renders": {
@@ -12577,6 +12672,8 @@
             "  until <filter>  the watch ends once this filter answers any title",
             "  id <watch-id>  the watch a prior answer named; absent, the call starts one",
             "  as-of <digest>  the digest a prior answer named; a stale one answers at once",
+            "  fields <text>  comma-separated fields carried by newly entered rows",
+            "  render <text>  render each newly entered row through this template as plain text; an empty value selects $:/lares/templates/ear-arrival",
             "  hold <count>  milliseconds one call holds before it answers unchanged, 1000 to 110000; 25000 by default",
             "  recipe <slug>  the wiki whose engine runs the watch; default names the worn face's daemon wiki",
             "  face <handle>  the lit face this call wears, by handle or pet name",
@@ -12586,7 +12683,7 @@
             "lares watch — watch a TiddlyWiki filter over the reader's view; the watch stands as a tiddler the wiki's own change event moves"
           ],
           "whole": [
-            "usage: lares watch [filter=<filter>] [until=<filter>] [id=<watch-id>] [as-of=<digest>] [hold=<count>] recipe=<slug> [face=<handle>] [mu=<carry>]",
+            "usage: lares watch [filter=<filter>] [until=<filter>] [id=<watch-id>] [as-of=<digest>] [fields=<text>] [render=<text>] [hold=<count>] recipe=<slug> [face=<handle>] [mu=<carry>]",
             "",
             "lares watch — watch a TiddlyWiki filter over the reader's view; the watch stands as a tiddler the wiki's own change event moves",
             "",
@@ -12609,6 +12706,8 @@
             "  until <filter>  the watch ends once this filter answers any title",
             "  id <watch-id>  the watch a prior answer named; absent, the call starts one",
             "  as-of <digest>  the digest a prior answer named; a stale one answers at once",
+            "  fields <text>  comma-separated fields carried by newly entered rows",
+            "  render <text>  render each newly entered row through this template as plain text; an empty value selects $:/lares/templates/ear-arrival",
             "  hold <count>  milliseconds one call holds before it answers unchanged, 1000 to 110000; 25000 by default",
             "  recipe <slug>  the wiki whose engine runs the watch; default names the worn face's daemon wiki",
             "  face <handle>  the lit face this call wears, by handle or pet name",
@@ -12716,6 +12815,8 @@
             "  until <filter>  the watch ends once this filter answers any title",
             "  id <watch-id>  the watch a prior answer named; absent, the call starts one",
             "  as-of <digest>  the digest a prior answer named; a stale one answers at once",
+            "  fields <text>  comma-separated fields carried by newly entered rows",
+            "  render <text>  render each newly entered row through this template as plain text; an empty value selects $:/lares/templates/ear-arrival",
             "  hold <count>  milliseconds one call holds before it answers unchanged, 1000 to 110000; 25000 by default",
             "  recipe <slug>  the wiki whose engine runs the watch; default names the worn face's daemon wiki",
             "  face <handle>  the lit face this call wears, by handle or pet name",
@@ -12725,7 +12826,7 @@
             "watch — watch a TiddlyWiki filter over the reader's view; the watch stands as a tiddler the wiki's own change event moves"
           ],
           "whole": [
-            "watch([filter=<filter>], [until=<filter>], [id=<watch-id>], [as-of=<digest>], [hold=<count>], recipe=<slug>, [face=<handle>], [mu=<carry>])",
+            "watch([filter=<filter>], [until=<filter>], [id=<watch-id>], [as-of=<digest>], [fields=<text>], [render=<text>], [hold=<count>], recipe=<slug>, [face=<handle>], [mu=<carry>])",
             "",
             "watch — watch a TiddlyWiki filter over the reader's view; the watch stands as a tiddler the wiki's own change event moves",
             "",
@@ -12748,6 +12849,8 @@
             "  until <filter>  the watch ends once this filter answers any title",
             "  id <watch-id>  the watch a prior answer named; absent, the call starts one",
             "  as-of <digest>  the digest a prior answer named; a stale one answers at once",
+            "  fields <text>  comma-separated fields carried by newly entered rows",
+            "  render <text>  render each newly entered row through this template as plain text; an empty value selects $:/lares/templates/ear-arrival",
             "  hold <count>  milliseconds one call holds before it answers unchanged, 1000 to 110000; 25000 by default",
             "  recipe <slug>  the wiki whose engine runs the watch; default names the worn face's daemon wiki",
             "  face <handle>  the lit face this call wears, by handle or pet name",
@@ -12866,6 +12969,8 @@
             "  until <filter>  the watch ends once this filter answers any title",
             "  id <watch-id>  the watch a prior answer named; absent, the call starts one",
             "  as-of <digest>  the digest a prior answer named; a stale one answers at once",
+            "  fields <text>  comma-separated fields carried by newly entered rows",
+            "  render <text>  render each newly entered row through this template as plain text; an empty value selects $:/lares/templates/ear-arrival",
             "  hold <count>  milliseconds one call holds before it answers unchanged, 1000 to 110000; 25000 by default",
             "  recipe <slug>  the wiki whose engine runs the watch; default names the worn face's daemon wiki",
             "  face <handle>  the lit face this call wears, by handle or pet name"
@@ -12874,7 +12979,7 @@
             " — watch a TiddlyWiki filter over the reader's view; the watch stands as a tiddler the wiki's own change event moves"
           ],
           "whole": [
-            "engine.filter.watches([filter=<filter>], [until=<filter>], [id=<watch-id>], [as-of=<digest>], [hold=<count>], recipe=<slug>, [face=<handle>])",
+            "engine.filter.watches([filter=<filter>], [until=<filter>], [id=<watch-id>], [as-of=<digest>], [fields=<text>], [render=<text>], [hold=<count>], recipe=<slug>, [face=<handle>])",
             "",
             " — watch a TiddlyWiki filter over the reader's view; the watch stands as a tiddler the wiki's own change event moves",
             "",
@@ -12894,6 +12999,8 @@
             "  until <filter>  the watch ends once this filter answers any title",
             "  id <watch-id>  the watch a prior answer named; absent, the call starts one",
             "  as-of <digest>  the digest a prior answer named; a stale one answers at once",
+            "  fields <text>  comma-separated fields carried by newly entered rows",
+            "  render <text>  render each newly entered row through this template as plain text; an empty value selects $:/lares/templates/ear-arrival",
             "  hold <count>  milliseconds one call holds before it answers unchanged, 1000 to 110000; 25000 by default",
             "  recipe <slug>  the wiki whose engine runs the watch; default names the worn face's daemon wiki",
             "  face <handle>  the lit face this call wears, by handle or pet name",
@@ -12945,6 +13052,8 @@
           "until",
           "id",
           "as-of",
+          "fields",
+          "render",
           "hold",
           "recipe",
           "face",
@@ -12955,6 +13064,8 @@
           "until",
           "id",
           "as-of",
+          "fields",
+          "render",
           "hold",
           "recipe",
           "face",
@@ -12965,11 +13076,349 @@
           "until",
           "id",
           "as_of",
+          "fields",
+          "render",
           "hold",
           "recipe"
         ]
       },
       "title": "lar:///ha.ka.ba/lares/afford/engine.filter.watches"
+    },
+    "lar:///engine.floor.paces": {
+      "bcc": "ni:///sha-256;o05qB9glCHOEVsj0x4NzsvqPr6BA93pAr4CDgC8Crqc",
+      "calls": {
+        "cli": [
+          "lares floor ledger",
+          "lares floor run holder=door",
+          "lares floor stop key=4242-1234567",
+          "lares floor"
+        ]
+      },
+      "kinds": {
+        "cli": {
+          "budget": "number",
+          "command": "argv",
+          "holder": "word",
+          "key": "word",
+          "ref": "word"
+        }
+      },
+      "params": {
+        "budget": "run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)",
+        "command": "run: the command, after a bare '--', riding as written",
+        "holder": "run: who holds the place (default: the user's name)",
+        "key": "stop: the held run's key",
+        "ref": "run: prove this ref in an ephemeral bench worktree, removed after",
+        "step": "ledger, run or stop; absent, the ledger read"
+      },
+      "renders": {
+        "cli": {
+          "#/answers": [
+            "  ledger (exit 0)  the holds, the waiting asks with their reasons, and each holder's last verdict",
+            "  ran (exit command)  the command's own exit code; the verdict line on stderr names GREEN, RED or STOPPED",
+            "  inside (exit command)  an ancestor already holds a place; the command runs at once under its hold",
+            "  dark (exit command)  no door answered; a metered lone run, its record written to the herm's projection"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/engine.floor.pins"
+          ],
+          "#/gate": [
+            "  host: a seat or a hand runs it in its own shell; the gate reads the host's disk and process table and spawns there"
+          ],
+          "#/head": [
+            "  the machine's work floor, judged in the wiki",
+            "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
+            "  The ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.",
+            "  This verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  usage  run names no command after '--', a budget reads no positive number, or stop names no key (exit 2)",
+            "    cure: lares floor",
+            "  floor-stopped  C: fell under the disk floor and the gate stopped the group (exit 65); free space on C: before running again"
+          ],
+          "#/shows": [
+            "  lares floor ledger    # read the holds, the waiting asks and each holder's last verdict",
+            "  lares floor run holder=door    # admit, run and meter the command after a bare '--'",
+            "  lares floor stop key=4242-1234567    # ask a held run to stop"
+          ],
+          "#/skins": [
+            "  cli: lares floor"
+          ],
+          "#/takes": [
+            "  <ledger|run|stop>  ledger, run or stop; absent, the ledger read",
+            "  holder <word>  run: who holds the place (default: the user's name)",
+            "  budget <number>  run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)",
+            "  ref <word>  run: prove this ref in an ephemeral bench worktree, removed after",
+            "  key <word>  stop: the held run's key",
+            "  command <argv>  run: the command, after a bare '--', riding as written"
+          ],
+          "line": [
+            "lares floor — pace heavy host work by disk headroom and cores: admit, meter, stop"
+          ],
+          "whole": [
+            "usage: lares floor [<ledger|run|stop>] [holder=<word>] [budget=<number>] [ref=<word>] [key=<word>] [command=<argv>]",
+            "",
+            "lares floor — pace heavy host work by disk headroom and cores: admit, meter, stop",
+            "",
+            "  the machine's work floor, judged in the wiki",
+            "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
+            "  The ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.",
+            "  This verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor.",
+            "",
+            "Examples:",
+            "  lares floor ledger    # read the holds, the waiting asks and each holder's last verdict",
+            "  lares floor run holder=door    # admit, run and meter the command after a bare '--'",
+            "  lares floor stop key=4242-1234567    # ask a held run to stop",
+            "",
+            "Flags:",
+            "  <ledger|run|stop>  ledger, run or stop; absent, the ledger read",
+            "  holder <word>  run: who holds the place (default: the user's name)",
+            "  budget <number>  run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)",
+            "  ref <word>  run: prove this ref in an ephemeral bench worktree, removed after",
+            "  key <word>  stop: the held run's key",
+            "  command <argv>  run: the command, after a bare '--', riding as written",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  host: a seat or a hand runs it in its own shell; the gate reads the host's disk and process table and spawns there",
+            "",
+            "Refuses (each with its cure):",
+            "  usage  run names no command after '--', a budget reads no positive number, or stop names no key (exit 2)",
+            "    cure: lares floor",
+            "  floor-stopped  C: fell under the disk floor and the gate stopped the group (exit 65); free space on C: before running again",
+            "",
+            "Answers:",
+            "  ledger (exit 0)  the holds, the waiting asks with their reasons, and each holder's last verdict",
+            "  ran (exit command)  the command's own exit code; the verdict line on stderr names GREEN, RED or STOPPED",
+            "  inside (exit command)  an ancestor already holds a place; the command runs at once under its hold",
+            "  dark (exit command)  no door answered; a metered lone run, its record written to the herm's projection",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares floor",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/engine.floor.pins",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  lares get title=lar:///ha.ka.ba/lares/afford/engine.floor.paces recipe=lares aperture=measure"
+          ]
+        },
+        "console": {
+          "#/answers": [
+            "  ledger (exit 0)  the holds, the waiting asks with their reasons, and each holder's last verdict",
+            "  ran (exit command)  the command's own exit code; the verdict line on stderr names GREEN, RED or STOPPED",
+            "  inside (exit command)  an ancestor already holds a place; the command runs at once under its hold",
+            "  dark (exit command)  no door answered; a metered lone run, its record written to the herm's projection"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/engine.floor.pins"
+          ],
+          "#/gate": [
+            "  host: a seat or a hand runs it in its own shell; the gate reads the host's disk and process table and spawns there"
+          ],
+          "#/head": [
+            "  the machine's work floor, judged in the wiki",
+            "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
+            "  The ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.",
+            "  This verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  usage  run names no command after '--', a budget reads no positive number, or stop names no key (exit 2)",
+            "    cure: $tw.lares.call(\"engine.floor.paces\", {})",
+            "  floor-stopped  C: fell under the disk floor and the gate stopped the group (exit 65); free space on C: before running again"
+          ],
+          "#/shows": [
+            "  $tw.lares.call(\"engine.floor.paces\", {\"step\": \"ledger\"})    # read the holds, the waiting asks and each holder's last verdict",
+            "  $tw.lares.call(\"engine.floor.paces\", {\"step\": \"run\", \"holder\": \"door\"})    # admit, run and meter the command after a bare '--'",
+            "  $tw.lares.call(\"engine.floor.paces\", {\"step\": \"stop\", \"key\": \"4242-1234567\"})    # ask a held run to stop"
+          ],
+          "#/skins": [
+            "  cli: lares floor"
+          ],
+          "#/takes": [
+            "  step <word>  ledger, run or stop; absent, the ledger read",
+            "  holder <word>  run: who holds the place (default: the user's name)",
+            "  budget <number>  run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)",
+            "  ref <word>  run: prove this ref in an ephemeral bench worktree, removed after",
+            "  key <word>  stop: the held run's key",
+            "  command <argv>  run: the command, after a bare '--', riding as written"
+          ],
+          "line": [
+            " — pace heavy host work by disk headroom and cores: admit, meter, stop"
+          ],
+          "whole": [
+            "engine.floor.paces([step=<word>], [holder=<word>], [budget=<number>], [ref=<word>], [key=<word>], [command=<argv>])",
+            "",
+            " — pace heavy host work by disk headroom and cores: admit, meter, stop",
+            "",
+            "  the machine's work floor, judged in the wiki",
+            "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
+            "  The ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.",
+            "  This verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor.",
+            "",
+            "Examples:",
+            "  $tw.lares.call(\"engine.floor.paces\", {\"step\": \"ledger\"})    # read the holds, the waiting asks and each holder's last verdict",
+            "  $tw.lares.call(\"engine.floor.paces\", {\"step\": \"run\", \"holder\": \"door\"})    # admit, run and meter the command after a bare '--'",
+            "  $tw.lares.call(\"engine.floor.paces\", {\"step\": \"stop\", \"key\": \"4242-1234567\"})    # ask a held run to stop",
+            "",
+            "Arguments:",
+            "  step <word>  ledger, run or stop; absent, the ledger read",
+            "  holder <word>  run: who holds the place (default: the user's name)",
+            "  budget <number>  run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)",
+            "  ref <word>  run: prove this ref in an ephemeral bench worktree, removed after",
+            "  key <word>  stop: the held run's key",
+            "  command <argv>  run: the command, after a bare '--', riding as written",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  host: a seat or a hand runs it in its own shell; the gate reads the host's disk and process table and spawns there",
+            "",
+            "Refuses (each with its cure):",
+            "  usage  run names no command after '--', a budget reads no positive number, or stop names no key (exit 2)",
+            "    cure: $tw.lares.call(\"engine.floor.paces\", {})",
+            "  floor-stopped  C: fell under the disk floor and the gate stopped the group (exit 65); free space on C: before running again",
+            "",
+            "Answers:",
+            "  ledger (exit 0)  the holds, the waiting asks with their reasons, and each holder's last verdict",
+            "  ran (exit command)  the command's own exit code; the verdict line on stderr names GREEN, RED or STOPPED",
+            "  inside (exit command)  an ancestor already holds a place; the command runs at once under its hold",
+            "  dark (exit command)  no door answered; a metered lone run, its record written to the herm's projection",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares floor",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/engine.floor.pins",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  $tw.lares.afford.whole(\"ha.ka.ba/lares/afford/engine.floor.paces\")"
+          ]
+        },
+        "mcp": {
+          "line": [
+            "Pace heavy host work by disk headroom and cores: admit, meter, stop"
+          ],
+          "whole": [
+            "Pace heavy host work by disk headroom and cores: admit, meter, stop",
+            "`lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
+            "The ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.",
+            "This verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor.",
+            "Gate (the carrier's testimony; the door checks): host: a seat or a hand runs it in its own shell; the gate reads the host's disk and process table and spawns there.",
+            "Refuses: usage · floor-stopped.",
+            "Answers band: ledger · ran · inside · dark.",
+            "Mirrors: lares floor (affordance engine.floor.paces).",
+            "Examples, cures, every band: tiddler_get(title=\"lar:///ha.ka.ba/lares/afford/engine.floor.paces\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
+          ]
+        },
+        "tw5": {
+          "#/answers": [
+            "  ledger (exit 0)  the holds, the waiting asks with their reasons, and each holder's last verdict",
+            "  ran (exit command)  the command's own exit code; the verdict line on stderr names GREEN, RED or STOPPED",
+            "  inside (exit command)  an ancestor already holds a place; the command runs at once under its hold",
+            "  dark (exit command)  no door answered; a metered lone run, its record written to the herm's projection"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/engine.floor.pins"
+          ],
+          "#/gate": [
+            "  host: a seat or a hand runs it in its own shell; the gate reads the host's disk and process table and spawns there"
+          ],
+          "#/head": [
+            "  the machine's work floor, judged in the wiki",
+            "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
+            "  The ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.",
+            "  This verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  usage  run names no command after '--', a budget reads no positive number, or stop names no key (exit 2)",
+            "    cure: <$/>",
+            "  floor-stopped  C: fell under the disk floor and the gate stopped the group (exit 65); free space on C: before running again"
+          ],
+          "#/shows": [
+            "  <$ step=\"ledger\"/>    # read the holds, the waiting asks and each holder's last verdict",
+            "  <$ step=\"run\" holder=\"door\"/>    # admit, run and meter the command after a bare '--'",
+            "  <$ step=\"stop\" key=\"4242-1234567\"/>    # ask a held run to stop"
+          ],
+          "#/skins": [
+            "  cli: lares floor"
+          ],
+          "#/takes": [
+            "  step <word>  ledger, run or stop; absent, the ledger read",
+            "  holder <word>  run: who holds the place (default: the user's name)",
+            "  budget <number>  run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)",
+            "  ref <word>  run: prove this ref in an ephemeral bench worktree, removed after",
+            "  key <word>  stop: the held run's key",
+            "  command <argv>  run: the command, after a bare '--', riding as written"
+          ],
+          "line": [
+            " — pace heavy host work by disk headroom and cores: admit, meter, stop"
+          ],
+          "whole": [
+            "engine.floor.paces([step=<word>], [holder=<word>], [budget=<number>], [ref=<word>], [key=<word>], [command=<argv>])",
+            "",
+            " — pace heavy host work by disk headroom and cores: admit, meter, stop",
+            "",
+            "  the machine's work floor, judged in the wiki",
+            "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
+            "  The ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.",
+            "  This verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor.",
+            "",
+            "Examples:",
+            "  <$ step=\"ledger\"/>    # read the holds, the waiting asks and each holder's last verdict",
+            "  <$ step=\"run\" holder=\"door\"/>    # admit, run and meter the command after a bare '--'",
+            "  <$ step=\"stop\" key=\"4242-1234567\"/>    # ask a held run to stop",
+            "",
+            "Arguments:",
+            "  step <word>  ledger, run or stop; absent, the ledger read",
+            "  holder <word>  run: who holds the place (default: the user's name)",
+            "  budget <number>  run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)",
+            "  ref <word>  run: prove this ref in an ephemeral bench worktree, removed after",
+            "  key <word>  stop: the held run's key",
+            "  command <argv>  run: the command, after a bare '--', riding as written",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  host: a seat or a hand runs it in its own shell; the gate reads the host's disk and process table and spawns there",
+            "",
+            "Refuses (each with its cure):",
+            "  usage  run names no command after '--', a budget reads no positive number, or stop names no key (exit 2)",
+            "    cure: <$/>",
+            "  floor-stopped  C: fell under the disk floor and the gate stopped the group (exit 65); free space on C: before running again",
+            "",
+            "Answers:",
+            "  ledger (exit 0)  the holds, the waiting asks with their reasons, and each holder's last verdict",
+            "  ran (exit command)  the command's own exit code; the verdict line on stderr names GREEN, RED or STOPPED",
+            "  inside (exit command)  an ancestor already holds a place; the command runs at once under its hold",
+            "  dark (exit command)  no door answered; a metered lone run, its record written to the herm's projection",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares floor",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/engine.floor.pins",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  [[lar:///ha.ka.ba/lares/afford/engine.floor.paces]]"
+          ]
+        }
+      },
+      "role": "pace heavy host work by disk headroom and cores: admit, meter, stop",
+      "takes": {
+        "cli": [
+          "holder",
+          "budget",
+          "ref",
+          "key",
+          "command"
+        ]
+      },
+      "title": "lar:///ha.ka.ba/lares/afford/engine.floor.paces"
     },
     "lar:///engine.floor.pins": {
       "bcc": "ni:///sha-256;x5TOhyqo7VujlgUhPa1AQc118C3sgTdSpwRPtaGM-UY",
@@ -17504,7 +17953,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.meme.sits"
     },
     "lar:///engine.msg.lands": {
-      "bcc": "ni:///sha-256;Epm0HJ6u4AO7IAA09ucljKUi93ExO1pDrstpXTy7V4M",
+      "bcc": "ni:///sha-256;pa0LvsGHHef1E7S0iIvsMOnlRdiab1EYg7clmeFq8Fw",
       "calls": {
         "cli": [
           "lares msg stream='lares-alpha#00003' note='the facet law keeps manufacturing exceptions'",
@@ -17561,12 +18010,16 @@
           "re": "list",
           "realm": "id",
           "recipe": "slug",
+          "scent": "words",
           "seat": "words",
           "slug": "words",
           "stance": "words",
           "stream": "stream",
+          "supersedes": "titles",
           "title": "title",
-          "to": "address"
+          "to": "address",
+          "topic": "words",
+          "work": "slug"
         },
         "console": {
           "about": "pointer",
@@ -17585,12 +18038,16 @@
           "re": "list",
           "realm": "id",
           "recipe": "slug",
+          "scent": "words",
           "seat": "words",
           "slug": "words",
           "stance": "words",
           "stream": "stream",
+          "supersedes": "titles",
           "title": "title",
-          "to": "address"
+          "to": "address",
+          "topic": "words",
+          "work": "slug"
         },
         "mcp": {
           "about": "pointer",
@@ -17606,12 +18063,16 @@
           "prev": "title",
           "re": "list",
           "recipe": "slug",
+          "scent": "words",
           "seat": "words",
           "slug": "words",
           "stance": "words",
           "stream": "stream",
+          "supersedes": "titles",
           "title": "title",
-          "to": "address"
+          "to": "address",
+          "topic": "words",
+          "work": "slug"
         }
       },
       "params": {
@@ -17628,12 +18089,16 @@
         "prev": "the entry this one follows in its stream; absent, the stream's one head",
         "re": "the entries it answers or braids, any stream, as TiddlyWiki writes a list",
         "recipe": "the wiki the act reads and writes; default names the worn face's daemon wiki",
+        "scent": "recruit, alarm, trail, gather, prime or gift",
         "seat": "the stream root's seat: the harness the body runs in",
         "slug": "the title's slug; absent, the note's first words",
         "stance": "the writer's set panel: the standpoints",
         "stream": "the stream the msg writes as, <pet>#<n>: the summoned instance's name, which a summoned process's skins fill from its summons (LARES_SUMMONED) where the call names none",
+        "supersedes": "entries this signal supersedes",
         "title": "beside mu=00, the entry withdrawn; absent, the stream's one head",
-        "to": "an entity, one instance, or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream"
+        "to": "an entity, one instance, or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream",
+        "topic": "a lowercase hyphen-joined topic slug",
+        "work": "the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it"
       },
       "renders": {
         "cli": {
@@ -17707,11 +18172,15 @@
             "  note <words>  one line, 300 characters or fewer; a landing needs it",
             "  to <address>  an entity, one instance, or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream",
             "  re <list>  the entries it answers or braids, any stream, as TiddlyWiki writes a list",
+            "  work <slug>  the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it",
             "  about <pointer>  a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists",
             "  slug <words>  the title's slug; absent, the note's first words",
             "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
             "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
             "  mode <words>  the writer's set panel: the form the exchange takes",
+            "  scent <words>  recruit, alarm, trail, gather, prime or gift",
+            "  topic <words>  a lowercase hyphen-joined topic slug",
+            "  supersedes <titles>  entries this signal supersedes",
             "  mood <words>  the writer's set panel: the weather",
             "  stance <words>  the writer's set panel: the standpoints",
             "  aperture <band>  the writer's set panel: N/rank",
@@ -17729,7 +18198,7 @@
             "lares msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry"
           ],
           "whole": [
-            "usage: lares msg [mu=<depth>] stream=<stream> [note=<words>] [to=<address>] [re=<list>] [about=<pointer>] [slug=<words>] [prev=<title>] [carry=<tool-carry>] [mode=<words>] [mood=<words>] [stance=<words>] [aperture=<band>] [drift-ward=<words>] [seat=<words>] [model=<words>] [mandate=<title>] [title=<title>] (recipe=<slug> | bag=<slug>) [realm=<id>] [face=<handle>]",
+            "usage: lares msg [mu=<depth>] stream=<stream> [note=<words>] [to=<address>] [re=<list>] [work=<slug>] [about=<pointer>] [slug=<words>] [prev=<title>] [carry=<tool-carry>] [mode=<words>] [scent=<words>] [topic=<words>] [supersedes=<titles>] [mood=<words>] [stance=<words>] [aperture=<band>] [drift-ward=<words>] [seat=<words>] [model=<words>] [mandate=<title>] [title=<title>] (recipe=<slug> | bag=<slug>) [realm=<id>] [face=<handle>]",
             "",
             "lares msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
             "",
@@ -17761,11 +18230,15 @@
             "  note <words>  one line, 300 characters or fewer; a landing needs it",
             "  to <address>  an entity, one instance, or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream",
             "  re <list>  the entries it answers or braids, any stream, as TiddlyWiki writes a list",
+            "  work <slug>  the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it",
             "  about <pointer>  a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists",
             "  slug <words>  the title's slug; absent, the note's first words",
             "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
             "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
             "  mode <words>  the writer's set panel: the form the exchange takes",
+            "  scent <words>  recruit, alarm, trail, gather, prime or gift",
+            "  topic <words>  a lowercase hyphen-joined topic slug",
+            "  supersedes <titles>  entries this signal supersedes",
             "  mood <words>  the writer's set panel: the weather",
             "  stance <words>  the writer's set panel: the standpoints",
             "  aperture <band>  the writer's set panel: N/rank",
@@ -17894,11 +18367,15 @@
             "  note <words>  one line, 300 characters or fewer; a landing needs it",
             "  to <address>  an entity, one instance, or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream",
             "  re <list>  the entries it answers or braids, any stream, as TiddlyWiki writes a list",
+            "  work <slug>  the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it",
             "  about <pointer>  a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists",
             "  slug <words>  the title's slug; absent, the note's first words",
             "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
             "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
             "  mode <words>  the writer's set panel: the form the exchange takes",
+            "  scent <words>  recruit, alarm, trail, gather, prime or gift",
+            "  topic <words>  a lowercase hyphen-joined topic slug",
+            "  supersedes <titles>  entries this signal supersedes",
             "  mood <words>  the writer's set panel: the weather",
             "  stance <words>  the writer's set panel: the standpoints",
             "  aperture <band>  the writer's set panel: N/rank",
@@ -17916,7 +18393,7 @@
             "msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry"
           ],
           "whole": [
-            "msg([mu=<depth>], stream=<stream>, [note=<words>], [to=<address>], [re=<list>], [about=<pointer>], [slug=<words>], [prev=<title>], [carry=<tool-carry>], [mode=<words>], [mood=<words>], [stance=<words>], [aperture=<band>], [drift-ward=<words>], [seat=<words>], [model=<words>], [mandate=<title>], [title=<title>], (recipe=<slug> | bag=<slug>), [realm=<id>], [face=<handle>])",
+            "msg([mu=<depth>], stream=<stream>, [note=<words>], [to=<address>], [re=<list>], [work=<slug>], [about=<pointer>], [slug=<words>], [prev=<title>], [carry=<tool-carry>], [mode=<words>], [scent=<words>], [topic=<words>], [supersedes=<titles>], [mood=<words>], [stance=<words>], [aperture=<band>], [drift-ward=<words>], [seat=<words>], [model=<words>], [mandate=<title>], [title=<title>], (recipe=<slug> | bag=<slug>), [realm=<id>], [face=<handle>])",
             "",
             "msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
             "",
@@ -17948,11 +18425,15 @@
             "  note <words>  one line, 300 characters or fewer; a landing needs it",
             "  to <address>  an entity, one instance, or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream",
             "  re <list>  the entries it answers or braids, any stream, as TiddlyWiki writes a list",
+            "  work <slug>  the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it",
             "  about <pointer>  a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists",
             "  slug <words>  the title's slug; absent, the note's first words",
             "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
             "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
             "  mode <words>  the writer's set panel: the form the exchange takes",
+            "  scent <words>  recruit, alarm, trail, gather, prime or gift",
+            "  topic <words>  a lowercase hyphen-joined topic slug",
+            "  supersedes <titles>  entries this signal supersedes",
             "  mood <words>  the writer's set panel: the weather",
             "  stance <words>  the writer's set panel: the standpoints",
             "  aperture <band>  the writer's set panel: N/rank",
@@ -18100,11 +18581,15 @@
             "  note <words>  one line, 300 characters or fewer; a landing needs it",
             "  to <address>  an entity, one instance, or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream",
             "  re <list>  the entries it answers or braids, any stream, as TiddlyWiki writes a list",
+            "  work <slug>  the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it",
             "  about <pointer>  a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists",
             "  slug <words>  the title's slug; absent, the note's first words",
             "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
             "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
             "  mode <words>  the writer's set panel: the form the exchange takes",
+            "  scent <words>  recruit, alarm, trail, gather, prime or gift",
+            "  topic <words>  a lowercase hyphen-joined topic slug",
+            "  supersedes <titles>  entries this signal supersedes",
             "  mood <words>  the writer's set panel: the weather",
             "  stance <words>  the writer's set panel: the standpoints",
             "  aperture <band>  the writer's set panel: N/rank",
@@ -18122,7 +18607,7 @@
             " — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry"
           ],
           "whole": [
-            "engine.msg.lands([mu=<depth>], stream=<stream>, [note=<words>], [to=<address>], [re=<list>], [about=<pointer>], [slug=<words>], [prev=<title>], [carry=<tool-carry>], [mode=<words>], [mood=<words>], [stance=<words>], [aperture=<band>], [drift-ward=<words>], [seat=<words>], [model=<words>], [mandate=<title>], [title=<title>], (recipe=<slug> | bag=<slug>), [realm=<id>], [face=<handle>])",
+            "engine.msg.lands([mu=<depth>], stream=<stream>, [note=<words>], [to=<address>], [re=<list>], [work=<slug>], [about=<pointer>], [slug=<words>], [prev=<title>], [carry=<tool-carry>], [mode=<words>], [scent=<words>], [topic=<words>], [supersedes=<titles>], [mood=<words>], [stance=<words>], [aperture=<band>], [drift-ward=<words>], [seat=<words>], [model=<words>], [mandate=<title>], [title=<title>], (recipe=<slug> | bag=<slug>), [realm=<id>], [face=<handle>])",
             "",
             " — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
             "",
@@ -18154,11 +18639,15 @@
             "  note <words>  one line, 300 characters or fewer; a landing needs it",
             "  to <address>  an entity, one instance, or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream",
             "  re <list>  the entries it answers or braids, any stream, as TiddlyWiki writes a list",
+            "  work <slug>  the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it",
             "  about <pointer>  a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists",
             "  slug <words>  the title's slug; absent, the note's first words",
             "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
             "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
             "  mode <words>  the writer's set panel: the form the exchange takes",
+            "  scent <words>  recruit, alarm, trail, gather, prime or gift",
+            "  topic <words>  a lowercase hyphen-joined topic slug",
+            "  supersedes <titles>  entries this signal supersedes",
             "  mood <words>  the writer's set panel: the weather",
             "  stance <words>  the writer's set panel: the standpoints",
             "  aperture <band>  the writer's set panel: N/rank",
@@ -18225,11 +18714,15 @@
           "note",
           "to",
           "re",
+          "work",
           "about",
           "slug",
           "prev",
           "carry",
           "mode",
+          "scent",
+          "topic",
+          "supersedes",
           "mood",
           "stance",
           "aperture",
@@ -18249,11 +18742,15 @@
           "note",
           "to",
           "re",
+          "work",
           "about",
           "slug",
           "prev",
           "carry",
           "mode",
+          "scent",
+          "topic",
+          "supersedes",
           "mood",
           "stance",
           "aperture",
@@ -18273,11 +18770,15 @@
           "note",
           "to",
           "re",
+          "work",
           "about",
           "slug",
           "prev",
           "carry",
           "mode",
+          "scent",
+          "topic",
+          "supersedes",
           "mood",
           "stance",
           "aperture",
@@ -19527,7 +20028,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.record.locates"
     },
     "lar:///engine.record.puts": {
-      "bcc": "ni:///sha-256;yFpIcBKOea7CEmEV6CP5BYxCUo1AMrgT5fXENB_lY9M",
+      "bcc": "ni:///sha-256;L372oT-KrL4LCSlqfbb9lYfzfjbgaSHOTmC7Bcvs_S8",
       "calls": {
         "cli": [
           "lares put title='Room 4' recipe=default fields='{\"todo\":\"done\"}' tag-add=reviewed base=<hash>",
@@ -43413,7 +43914,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.lei.unstrings"
     },
     "lar:///face.mandate.lands": {
-      "bcc": "ni:///sha-256;FuP2-PXSphkZr4B7EMqeNspdgudp22hO6CkzhBsZCAE",
+      "bcc": "ni:///sha-256;KoZb3XKmcy8dgxsMabfFfDEGSrdBg_PnFeOZHF-JmMc",
       "calls": {
         "cli": [
           "lares spirit mandate 'ferry-read#1' file=mandate.md cap=claude",
@@ -43426,8 +43927,10 @@
           "branch": "word",
           "cap": "cap",
           "caps": "list",
+          "craft": "words",
           "face": "handle",
           "file": "host-path",
+          "for": "words",
           "grants": "list",
           "handback": "shape",
           "lanes": "count",
@@ -43437,7 +43940,9 @@
           "parent": "ref",
           "paths": "list",
           "reads": "list",
+          "repo": "words",
           "text": "words",
+          "work": "uri",
           "workdir": "host-path"
         }
       },
@@ -43446,8 +43951,10 @@
         "branch": "a spirit branch provisioned under the forge benches before launch",
         "cap": "the launch cap",
         "caps": "the caps it holds",
+        "craft": "the craft the forge must offer, default node",
         "face": "the lit face this call wears, by handle or pet name",
         "file": "the mandate from a host file, or - for stdin",
+        "for": "the target platform, default on the selected forge",
         "grants": "the grants it carries",
         "handback": "the hand-back shape it owes",
         "lanes": "the arm-lane ceiling",
@@ -43458,7 +43965,9 @@
         "paths": "the paths it reaches",
         "pet": "the instance tag, <pet>#<n>",
         "reads": "what the instance reads",
+        "repo": "the repository, default the checkout origin",
         "text": "the mandate as words",
+        "work": "the work document the launch aim names",
         "workdir": "the launch's working directory"
       },
       "renders": {
@@ -43475,7 +43984,7 @@
           ],
           "#/head": [
             "  mandate ~ the carrier the house starts an arm under",
-            "  `lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `branch=` (a `spirit/<name>` forge bench), `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line."
+            "  `lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `work=` (the work document URI), `branch=` (a `spirit/<name>` forge bench), `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape), `craft=` (defaults to node), `repo=` (defaults to the checkout origin), and `for=` (defaults to the forge platform). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -43507,6 +44016,7 @@
             "  cap <cap>  the launch cap",
             "  allowed-tools <list>  the tools the launch allows",
             "  workdir <host-path>  the launch's working directory",
+            "  work <uri>  the work document the launch aim names",
             "  branch <word>  a spirit branch provisioned under the forge benches before launch",
             "  log <host-path>  an absolute file the instance's stream lands in",
             "  reads <list>  what the instance reads",
@@ -43515,18 +44025,21 @@
             "  caps <list>  the caps it holds",
             "  grants <list>  the grants it carries",
             "  handback <shape>  the hand-back shape it owes",
+            "  craft <words>  the craft the forge must offer, default node",
+            "  repo <words>  the repository, default the checkout origin",
+            "  for <words>  the target platform, default on the selected forge",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             "lares spirit mandate — land a summoned instance's mandate keyed by its own hash"
           ],
           "whole": [
-            "usage: lares spirit mandate <pet> [file=<host-path>] [text=<words>] [parent=<ref>] [lanes=<count>] [model=<model>] [cap=<cap>] [allowed-tools=<list>] [workdir=<host-path>] [branch=<word>] [log=<host-path>] [reads=<list>] [links=<list>] [paths=<list>] [caps=<list>] [grants=<list>] [handback=<shape>] [face=<handle>]",
+            "usage: lares spirit mandate <pet> [file=<host-path>] [text=<words>] [parent=<ref>] [lanes=<count>] [model=<model>] [cap=<cap>] [allowed-tools=<list>] [workdir=<host-path>] [work=<uri>] [branch=<word>] [log=<host-path>] [reads=<list>] [links=<list>] [paths=<list>] [caps=<list>] [grants=<list>] [handback=<shape>] [craft=<words>] [repo=<words>] [for=<words>] [face=<handle>]",
             "",
             "lares spirit mandate — land a summoned instance's mandate keyed by its own hash",
             "",
             "  mandate ~ the carrier the house starts an arm under",
-            "  `lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `branch=` (a `spirit/<name>` forge bench), `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line.",
+            "  `lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `work=` (the work document URI), `branch=` (a `spirit/<name>` forge bench), `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape), `craft=` (defaults to node), `repo=` (defaults to the checkout origin), and `for=` (defaults to the forge platform). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line.",
             "",
             "Examples:",
             "  lares spirit mandate 'ferry-read#1' file=mandate.md cap=claude    # land the mandate and print the summon line",
@@ -43541,6 +44054,7 @@
             "  cap <cap>  the launch cap",
             "  allowed-tools <list>  the tools the launch allows",
             "  workdir <host-path>  the launch's working directory",
+            "  work <uri>  the work document the launch aim names",
             "  branch <word>  a spirit branch provisioned under the forge benches before launch",
             "  log <host-path>  an absolute file the instance's stream lands in",
             "  reads <list>  what the instance reads",
@@ -43549,6 +44063,9 @@
             "  caps <list>  the caps it holds",
             "  grants <list>  the grants it carries",
             "  handback <shape>  the hand-back shape it owes",
+            "  craft <words>  the craft the forge must offer, default node",
+            "  repo <words>  the repository, default the checkout origin",
+            "  for <words>  the target platform, default on the selected forge",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -43594,7 +44111,7 @@
           ],
           "#/head": [
             "  mandate ~ the carrier the house starts an arm under",
-            "  `lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `branch=` (a `spirit/<name>` forge bench), `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line."
+            "  `lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `work=` (the work document URI), `branch=` (a `spirit/<name>` forge bench), `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape), `craft=` (defaults to node), `repo=` (defaults to the checkout origin), and `for=` (defaults to the forge platform). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -43626,6 +44143,7 @@
             "  cap <cap>  the launch cap",
             "  allowed-tools <list>  the tools the launch allows",
             "  workdir <host-path>  the launch's working directory",
+            "  work <uri>  the work document the launch aim names",
             "  branch <word>  a spirit branch provisioned under the forge benches before launch",
             "  log <host-path>  an absolute file the instance's stream lands in",
             "  reads <list>  what the instance reads",
@@ -43634,18 +44152,21 @@
             "  caps <list>  the caps it holds",
             "  grants <list>  the grants it carries",
             "  handback <shape>  the hand-back shape it owes",
+            "  craft <words>  the craft the forge must offer, default node",
+            "  repo <words>  the repository, default the checkout origin",
+            "  for <words>  the target platform, default on the selected forge",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             " — land a summoned instance's mandate keyed by its own hash"
           ],
           "whole": [
-            "face.mandate.lands(pet=<instance-tag>, [file=<host-path>], [text=<words>], [parent=<ref>], [lanes=<count>], [model=<model>], [cap=<cap>], [allowed-tools=<list>], [workdir=<host-path>], [branch=<word>], [log=<host-path>], [reads=<list>], [links=<list>], [paths=<list>], [caps=<list>], [grants=<list>], [handback=<shape>], [face=<handle>])",
+            "face.mandate.lands(pet=<instance-tag>, [file=<host-path>], [text=<words>], [parent=<ref>], [lanes=<count>], [model=<model>], [cap=<cap>], [allowed-tools=<list>], [workdir=<host-path>], [work=<uri>], [branch=<word>], [log=<host-path>], [reads=<list>], [links=<list>], [paths=<list>], [caps=<list>], [grants=<list>], [handback=<shape>], [craft=<words>], [repo=<words>], [for=<words>], [face=<handle>])",
             "",
             " — land a summoned instance's mandate keyed by its own hash",
             "",
             "  mandate ~ the carrier the house starts an arm under",
-            "  `lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `branch=` (a `spirit/<name>` forge bench), `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line.",
+            "  `lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `work=` (the work document URI), `branch=` (a `spirit/<name>` forge bench), `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape), `craft=` (defaults to node), `repo=` (defaults to the checkout origin), and `for=` (defaults to the forge platform). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line.",
             "",
             "Examples:",
             "  $tw.lares.call(\"face.mandate.lands\", {\"pet\": \"ferry-read#1\", \"file\": \"mandate.md\", \"cap\": \"claude\"})    # land the mandate and print the summon line",
@@ -43660,6 +44181,7 @@
             "  cap <cap>  the launch cap",
             "  allowed-tools <list>  the tools the launch allows",
             "  workdir <host-path>  the launch's working directory",
+            "  work <uri>  the work document the launch aim names",
             "  branch <word>  a spirit branch provisioned under the forge benches before launch",
             "  log <host-path>  an absolute file the instance's stream lands in",
             "  reads <list>  what the instance reads",
@@ -43668,6 +44190,9 @@
             "  caps <list>  the caps it holds",
             "  grants <list>  the grants it carries",
             "  handback <shape>  the hand-back shape it owes",
+            "  craft <words>  the craft the forge must offer, default node",
+            "  repo <words>  the repository, default the checkout origin",
+            "  for <words>  the target platform, default on the selected forge",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -43706,7 +44231,7 @@
           ],
           "whole": [
             "Land a summoned instance's mandate keyed by its own hash",
-            "`lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `branch=` (a `spirit/<name>` forge bench), `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line.",
+            "`lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `work=` (the work document URI), `branch=` (a `spirit/<name>` forge bench), `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape), `craft=` (defaults to node), `repo=` (defaults to the checkout origin), and `for=` (defaults to the forge platform). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line.",
             "Gate (the carrier's testimony; the door checks): seat: a seat names its coordinator's mandate; the tiddler door gates the put.",
             "Refuses: usage · spirit-secret-shaped · mandate-malformed · mandate-model-malformed · mandate-allowed-tools-malformed · mandate-path-malformed · launch-cap-unknown · mandate-unknown · mandate-moved · spirit-write-refused.",
             "Answers band: landed.",
@@ -43727,7 +44252,7 @@
           ],
           "#/head": [
             "  mandate ~ the carrier the house starts an arm under",
-            "  `lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `branch=` (a `spirit/<name>` forge bench), `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line."
+            "  `lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `work=` (the work document URI), `branch=` (a `spirit/<name>` forge bench), `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape), `craft=` (defaults to node), `repo=` (defaults to the checkout origin), and `for=` (defaults to the forge platform). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -43759,6 +44284,7 @@
             "  cap <cap>  the launch cap",
             "  allowed-tools <list>  the tools the launch allows",
             "  workdir <host-path>  the launch's working directory",
+            "  work <uri>  the work document the launch aim names",
             "  branch <word>  a spirit branch provisioned under the forge benches before launch",
             "  log <host-path>  an absolute file the instance's stream lands in",
             "  reads <list>  what the instance reads",
@@ -43767,18 +44293,21 @@
             "  caps <list>  the caps it holds",
             "  grants <list>  the grants it carries",
             "  handback <shape>  the hand-back shape it owes",
+            "  craft <words>  the craft the forge must offer, default node",
+            "  repo <words>  the repository, default the checkout origin",
+            "  for <words>  the target platform, default on the selected forge",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             " — land a summoned instance's mandate keyed by its own hash"
           ],
           "whole": [
-            "face.mandate.lands(pet=<instance-tag>, [file=<host-path>], [text=<words>], [parent=<ref>], [lanes=<count>], [model=<model>], [cap=<cap>], [allowed-tools=<list>], [workdir=<host-path>], [branch=<word>], [log=<host-path>], [reads=<list>], [links=<list>], [paths=<list>], [caps=<list>], [grants=<list>], [handback=<shape>], [face=<handle>])",
+            "face.mandate.lands(pet=<instance-tag>, [file=<host-path>], [text=<words>], [parent=<ref>], [lanes=<count>], [model=<model>], [cap=<cap>], [allowed-tools=<list>], [workdir=<host-path>], [work=<uri>], [branch=<word>], [log=<host-path>], [reads=<list>], [links=<list>], [paths=<list>], [caps=<list>], [grants=<list>], [handback=<shape>], [craft=<words>], [repo=<words>], [for=<words>], [face=<handle>])",
             "",
             " — land a summoned instance's mandate keyed by its own hash",
             "",
             "  mandate ~ the carrier the house starts an arm under",
-            "  `lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `branch=` (a `spirit/<name>` forge bench), `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line.",
+            "  `lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `work=` (the work document URI), `branch=` (a `spirit/<name>` forge bench), `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape), `craft=` (defaults to node), `repo=` (defaults to the checkout origin), and `for=` (defaults to the forge platform). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line.",
             "",
             "Examples:",
             "  <$ pet=\"ferry-read#1\" file=\"mandate.md\" cap=\"claude\"/>    # land the mandate and print the summon line",
@@ -43793,6 +44322,7 @@
             "  cap <cap>  the launch cap",
             "  allowed-tools <list>  the tools the launch allows",
             "  workdir <host-path>  the launch's working directory",
+            "  work <uri>  the work document the launch aim names",
             "  branch <word>  a spirit branch provisioned under the forge benches before launch",
             "  log <host-path>  an absolute file the instance's stream lands in",
             "  reads <list>  what the instance reads",
@@ -43801,6 +44331,9 @@
             "  caps <list>  the caps it holds",
             "  grants <list>  the grants it carries",
             "  handback <shape>  the hand-back shape it owes",
+            "  craft <words>  the craft the forge must offer, default node",
+            "  repo <words>  the repository, default the checkout origin",
+            "  for <words>  the target platform, default on the selected forge",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -43845,6 +44378,7 @@
           "cap",
           "allowed-tools",
           "workdir",
+          "work",
           "branch",
           "log",
           "reads",
@@ -43853,6 +44387,9 @@
           "caps",
           "grants",
           "handback",
+          "craft",
+          "repo",
+          "for",
           "face"
         ]
       },
@@ -85541,6 +86078,59 @@
         "Read one: lares help fleet <verb>"
       ]
     },
+    "floor": {
+      "addresses": [
+        "lar:///engine.floor.paces"
+      ],
+      "brief": "pace heavy host work by disk headroom and cores: admit, meter, stop",
+      "help": [
+        "usage: lares floor [<ledger|run|stop>] [holder=<word>] [budget=<number>] [ref=<word>] [key=<word>] [command=<argv>]",
+        "",
+        "lares floor — pace heavy host work by disk headroom and cores: admit, meter, stop",
+        "",
+        "  the machine's work floor, judged in the wiki",
+        "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
+        "  The ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.",
+        "  This verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor.",
+        "",
+        "Examples:",
+        "  lares floor ledger    # read the holds, the waiting asks and each holder's last verdict",
+        "  lares floor run holder=door    # admit, run and meter the command after a bare '--'",
+        "  lares floor stop key=4242-1234567    # ask a held run to stop",
+        "",
+        "Flags:",
+        "  <ledger|run|stop>  ledger, run or stop; absent, the ledger read",
+        "  holder <word>  run: who holds the place (default: the user's name)",
+        "  budget <number>  run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)",
+        "  ref <word>  run: prove this ref in an ephemeral bench worktree, removed after",
+        "  key <word>  stop: the held run's key",
+        "  command <argv>  run: the command, after a bare '--', riding as written",
+        "",
+        "Gate (the carrier's testimony; the door checks):",
+        "  host: a seat or a hand runs it in its own shell; the gate reads the host's disk and process table and spawns there",
+        "",
+        "Refuses (each with its cure):",
+        "  usage  run names no command after '--', a budget reads no positive number, or stop names no key (exit 2)",
+        "    cure: lares floor",
+        "  floor-stopped  C: fell under the disk floor and the gate stopped the group (exit 65); free space on C: before running again",
+        "",
+        "Answers:",
+        "  ledger (exit 0)  the holds, the waiting asks with their reasons, and each holder's last verdict",
+        "  ran (exit command)  the command's own exit code; the verdict line on stderr names GREEN, RED or STOPPED",
+        "  inside (exit command)  an ancestor already holds a place; the command runs at once under its hold",
+        "  dark (exit command)  no door answered; a metered lone run, its record written to the herm's projection",
+        "",
+        "Skins (one affordance, every door):",
+        "  cli: lares floor",
+        "",
+        "Law:",
+        "  lar:///ha.ka.ba/lares/api/pono/affordance",
+        "  lar:///ha.ka.ba/lares/afford/engine.floor.pins",
+        "",
+        "Read deeper (one slot: append #/takes, #/refuses, …):",
+        "  lares get title=lar:///ha.ka.ba/lares/afford/engine.floor.paces recipe=lares aperture=measure"
+      ]
+    },
     "flow": {
       "addresses": [
         "lar:///sense.record.flows"
@@ -86193,7 +86783,7 @@
       ],
       "brief": "land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
       "help": [
-        "usage: lares msg [mu=<depth>] stream=<stream> [note=<words>] [to=<address>] [re=<list>] [about=<pointer>] [slug=<words>] [prev=<title>] [carry=<tool-carry>] [mode=<words>] [mood=<words>] [stance=<words>] [aperture=<band>] [drift-ward=<words>] [seat=<words>] [model=<words>] [mandate=<title>] [title=<title>] (recipe=<slug> | bag=<slug>) [realm=<id>] [face=<handle>]",
+        "usage: lares msg [mu=<depth>] stream=<stream> [note=<words>] [to=<address>] [re=<list>] [work=<slug>] [about=<pointer>] [slug=<words>] [prev=<title>] [carry=<tool-carry>] [mode=<words>] [scent=<words>] [topic=<words>] [supersedes=<titles>] [mood=<words>] [stance=<words>] [aperture=<band>] [drift-ward=<words>] [seat=<words>] [model=<words>] [mandate=<title>] [title=<title>] (recipe=<slug> | bag=<slug>) [realm=<id>] [face=<handle>]",
         "",
         "lares msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
         "",
@@ -86225,11 +86815,15 @@
         "  note <words>  one line, 300 characters or fewer; a landing needs it",
         "  to <address>  an entity, one instance, or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream",
         "  re <list>  the entries it answers or braids, any stream, as TiddlyWiki writes a list",
+        "  work <slug>  the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it",
         "  about <pointer>  a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists",
         "  slug <words>  the title's slug; absent, the note's first words",
         "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
         "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
         "  mode <words>  the writer's set panel: the form the exchange takes",
+        "  scent <words>  recruit, alarm, trail, gather, prime or gift",
+        "  topic <words>  a lowercase hyphen-joined topic slug",
+        "  supersedes <titles>  entries this signal supersedes",
         "  mood <words>  the writer's set panel: the weather",
         "  stance <words>  the writer's set panel: the standpoints",
         "  aperture <band>  the writer's set panel: N/rank",
@@ -86814,7 +87408,7 @@
         "  lares shore list  read the disk shore: each pending removal",
         "  lares shore remove  take a vanished carrier out of its bag, leaving nothing in its place",
         "  lares shore restore  write a vanished file back from the records",
-        "  lares shore settle  resume a settle word that stalled, over the carriers its record names",
+        "  lares shore settle  settle the shore through one preview, one yes and a durable journal",
         "  lares shore lift-kahua  lift the kahua items a lay left pending, by the count, under each grant",
         "",
         "Read one: lares help shore <verb>"
@@ -86977,7 +87571,7 @@
       ],
       "brief": "watch a TiddlyWiki filter over the reader's view; the watch stands as a tiddler the wiki's own change event moves",
       "help": [
-        "usage: lares watch [filter=<filter>] [until=<filter>] [id=<watch-id>] [as-of=<digest>] [hold=<count>] recipe=<slug> [face=<handle>] [mu=<carry>]",
+        "usage: lares watch [filter=<filter>] [until=<filter>] [id=<watch-id>] [as-of=<digest>] [fields=<text>] [render=<text>] [hold=<count>] recipe=<slug> [face=<handle>] [mu=<carry>]",
         "",
         "lares watch — watch a TiddlyWiki filter over the reader's view; the watch stands as a tiddler the wiki's own change event moves",
         "",
@@ -87000,6 +87594,8 @@
         "  until <filter>  the watch ends once this filter answers any title",
         "  id <watch-id>  the watch a prior answer named; absent, the call starts one",
         "  as-of <digest>  the digest a prior answer named; a stale one answers at once",
+        "  fields <text>  comma-separated fields carried by newly entered rows",
+        "  render <text>  render each newly entered row through this template as plain text; an empty value selects $:/lares/templates/ear-arrival",
         "  hold <count>  milliseconds one call holds before it answers unchanged, 1000 to 110000; 25000 by default",
         "  recipe <slug>  the wiki whose engine runs the watch; default names the worn face's daemon wiki",
         "  face <handle>  the lit face this call wears, by handle or pet name",
@@ -87145,7 +87741,7 @@
       ]
     }
   },
-  "hash": "sha256-25b0e79a118261c69c2bdd942777370fc7905311f4b89cffc99fdfa1537edc4e",
+  "hash": "sha256-b6dca9cbd8372f036650a4bf2ddcbdcf33d2b8db50b045343522d0ee64361004",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -87171,7 +87767,7 @@
       "  lares shore list  read the disk shore: each pending removal",
       "  lares shore remove  take a vanished carrier out of its bag, leaving nothing in its place",
       "  lares shore restore  write a vanished file back from the records",
-      "  lares shore settle  resume a settle word that stalled, over the carriers its record names",
+      "  lares shore settle  settle the shore through one preview, one yes and a durable journal",
       "  lares shore lift-kahua  lift the kahua items a lay left pending, by the count, under each grant",
       "  lares lar:///carriage.draft.pulls  pull a tiddler from a lower bag into a writable draft",
       "  lares vessel fresher  name working copies that shadow fresher canon in one bag",
@@ -87190,6 +87786,7 @@
       "  lares wiki prune-stale  surface a wiki's stale draft tiddlers for action or prune",
       "  lares get  run a TiddlyWiki filter in the wiki's own engine, one bounded page",
       "  lares watch  watch a TiddlyWiki filter over the reader's view; the watch stands as a tiddler the wiki's own change event moves",
+      "  lares floor  pace heavy host work by disk headroom and cores: admit, meter, stop",
       "  lares vessel floor  read, accept, seed or adopt the vessel's pin on its floor",
       "  lares vessel release  end one quarantine hold with the vessel stopped",
       "  lares home read  read both diffs of the operator's homes's tunnel, writing nothing",
@@ -87669,7 +88266,7 @@
     "lar:///ha.ka.ba/lares/afford/carriage.disk.reads#/answers": "!! answers ~ listed\n\n```memetic-wikitext\n<<has entity=`band` name=`listed` params=`exit/0 fields/[[pending pendingCount face]] ~ every row, each naming its island; a pending removal names the commit that took its file, where one did`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.disk.reads#/edges": "!! edges ~ affordance\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>",
     "lar:///ha.ka.ba/lares/afford/carriage.disk.reads#/gate": "!! gate ~ read\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`read` params=`who/seat-or-hand ~ a read: the vessel looks at the disk and names what stands; it writes nothing`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/carriage.disk.reads#/head": "! carriage.disk.reads ~ what stands for a hand at the disk shore\n\nThe vessel looks at the disk first, so the list stands true to the bytes at that instant, then names every row the shore holds: each PENDING REMOVAL (a file vanished where a base stands; nothing writes back and nothing tombstones). A file a hand moved never waits here: the projector hands it to the island's capture door, which lands its words or stands them as parallel drafts. Both islands read as one shore, every page of each, each row naming its island (`wiki`, the active wiki's mirrors; `daemon`, the daemon wiki's and the crossroads). A bare `lares shore` lists.\n\n`face=N` names a LIT SIBLING's shore by handle index: its own projector answers in the daemon island with no wear, and a face that stands no projection refuses `face-unprojected`. `bag=` narrows to one bag. The list refuses to state a shore nobody measured: rows with no count, a page with no mark, a cursor that stands still, or rows short of the counts refuse `shore-list-unpaged`, and a mark that moves mid-read refuses `shore-list-moved`. Where a commit took a pending removal's file from its checkout, the row names that commit beside it (short sha, subject, PR, and the ashes git keeps) as `retiredBy`.\n\nA seat reads the shore through `shore`; the answers that settle a row stay a person's hand at a terminal, so a seat names the command for the operator.",
+    "lar:///ha.ka.ba/lares/afford/carriage.disk.reads#/head": "! carriage.disk.reads ~ what stands for a hand at the disk shore\n\nThe vessel looks at the disk first, so the list stands true to the bytes at that instant, then names every row the shore holds: each PENDING REMOVAL (a file vanished where a base stands; nothing writes back and nothing tombstones). A file a hand moved never waits here: the projector hands it to the island's capture door, which lands its words or stands them as parallel drafts. Both islands read as one shore, every page of each, each row naming its island (`wiki`, the active wiki's mirrors; `daemon`, the daemon wiki's and the crossroads). A bare `lares shore` lists.\n\n`face=N` names a LIT SIBLING's shore by handle index: its own projector answers in the daemon island with no wear, and a face that stands no projection refuses `face-unprojected`. `bag=` narrows to one bag. The list refuses to state a shore nobody measured: rows with no count, a page with no mark, a cursor that stands still, or rows short of the counts refuse `shore-list-unpaged`, and a mark that moves mid-read refuses `shore-list-moved`. Where a commit took a pending removal's file from its checkout, the row names that commit beside it (short sha, subject, PR, and the ashes git keeps) as `retiredBy`.\n\nStart with `lares shore settle`: one whole preview, counts per bag and one yes. `lares shore list` names each deferred reason and current count; `settle=unobserved` beside yes records testimony for unwatched deletions. Restore and remove remain explicit steps.\n\nA seat reads the shore through `shore`; the answers that settle a row stay a person's hand at a terminal, so a seat names the command for the operator.",
     "lar:///ha.ka.ba/lares/afford/carriage.disk.reads#/refuses": "!! refuses ~ face-malformed · face-unprojected · shore-list-unpaged · shore-list-moved\n\n```memetic-wikitext\n<<has entity=`refusal` name=`face-malformed` params=`cure/[[carriage.disk.reads face/2]] ~ face= names a handle index, a whole number from 0`>>\n<<has entity=`refusal` name=`face-unprojected` params=`cure/[[carriage.disk.reads]] ~ the named face stands no projection; read the worn face's shore`>>\n<<has entity=`refusal` name=`shore-list-unpaged` params=`cure/[[carriage.disk.reads]] ~ the island answered an unpaged list, a page with no mark, or rows short of its counts; read it again`>>\n<<has entity=`refusal` name=`shore-list-moved` params=`cure/[[carriage.disk.reads]] ~ the island's shore moved while the read walked its pages; read it again`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.disk.reads#/shows": "!! shows ~ what-stands · a-siblings-shore · one-bag\n\n```memetic-wikitext\n<<has entity=`example` name=`what-stands` params=`~ list every pending removal`>>\n<<has entity=`example` name=`a-siblings-shore` params=`face/2 ~ read a lit sibling's shore without wearing it`>>\n<<has entity=`example` name=`one-bag` params=`bag/lares ~ narrow the list to one bag`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.disk.reads#/skins": "!! skins ~ cli · mcp\n\n<<~ kahea ahu slot=`#/skins/cli`>>\n\n<<~ kahea ahu slot=`#/skins/mcp`>>",
@@ -87700,16 +88297,16 @@
     "lar:///ha.ka.ba/lares/afford/carriage.disk.restores#/skins/cli": "!!! lares shore restore\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares shore restore]] ~ the terminal`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.disk.restores#/takes": "!! takes ~ uri · all · count · bag · face · yes\n\n```memetic-wikitext\n<<has entity=`arg` name=`uri` params=`takes/lar-address seat/1 as/<uri>… ~ one or more carriers a pending removal names`>>\n<<has entity=`arg` name=`all` params=`kind/switch ~ every pending row of the named bag; rides count=`>>\n<<has entity=`arg` name=`count` params=`takes/number ~ the count that stands pending, read from lares shore; an answer over more than one carrier names it`>>\n<<has entity=`arg` name=`bag` params=`takes/bag-uri ~ narrow to one bag`>>\n<<has entity=`arg` name=`face` params=`takes/handle-index ~ a lit sibling's shore, by handle index`>>\n<<has entity=`arg` name=`yes` params=`kind/switch ~ name the intent for a call off a terminal; approves nothing by itself`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.disk.settles": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
-    "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/answers": "!! answers ~ settled · waiting\n\n```memetic-wikitext\n<<has entity=`band` name=`settled` params=`exit/0 ~ every recorded carrier settled; the record cleared`>>\n<<has entity=`band` name=`waiting` params=`exit/0 ~ some carriers still wait; the record rewrote with those alone`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/answers": "!! answers ~ standing · applied · settled · waiting\n\n```memetic-wikitext\n<<has entity=`band` name=`standing` params=`exit/0 ~ no approved removals; deferred rows keep their reasons`>>\n<<has entity=`band` name=`applied` params=`exit/0 ~ the journal names applied families and rows still pending`>>\n<<has entity=`band` name=`settled` params=`exit/0 ~ every recorded carrier settled; the record cleared`>>\n<<has entity=`band` name=`waiting` params=`exit/0 ~ some carriers still wait; the record rewrote with those alone`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/edges": "!! edges ~ affordance\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>",
-    "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/gate": "!! gate ~ write\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`write` params=`who/seat-or-hand ~ the word rides the island's settle gate, which checks the cap on the bag; the record under the run dir rewrites or clears`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/head": "! carriage.disk.settles ~ a stalled settle word asked again, over its pending carriers alone\n\n`lares ingest apply=true` leaves the carriers still waiting as the bag's record under the house's run dir (`settlePendingPath`) when no page settled within the stall window. `settle bag=<bag> pending=true` asks the word again over those carriers alone, then clears the record (settled whole) or rewrites it (still waiting). It reads no face, so `face=` refuses as usage, and it asks no confirmation.",
-    "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/refuses": "!! refuses ~ usage\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[carriage.disk.settles bag/<bag> pending/true]] ~ settle resumes a stalled settle word from its record, and needs the bag and pending=true`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/shows": "!! shows ~ resume\n\n```memetic-wikitext\n<<has entity=`example` name=`resume` params=`bag/lares pending/true ~ ask the stalled word again over its recorded carriers`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/gate": "!! gate ~ write\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`write` params=`who/hand ~ the cast journals approval then opens each guarded family removal; the old pending=true word retains its seat-or-hand gate`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/head": "! carriage.disk.settles ~ the shore settles by intent\n\n`lares shore settle` reads every page of both shores for the worn face (or `face=N`), then previews every title, path, island, disposition and reason with counts per bag. One terminal yes approves the whole preview; `yes=true` supplies it off a terminal or with JSON. The cast writes a durable journal at `lar:///ha.ka.ba/kahua/memory/state/shore-settlement/<h8>` before opening a removal door. Each family applies under its own final evidence guard; moved evidence refuses that row alone. A recast resumes unapplied journal rows, without rollback, and its receipt names applied, refused and pending.\n\nMatching last-observed bytes do not prove an unwatched deletion. Those rows stay in their own `deletion-unobserved` group unless the keeper adds `settle=unobserved` beside the yes: the journal carries that testimony. Changed, unread, lower-held or unread-lower rows stay pending with their reason; this cast never approves a kāpae. With no approved removals it answers `standing` and names any deferred rows. Restore stays explicit through `lares shore restore`; the cast never restores on its own.\n\nThe old `lares ingest apply=true` stalled-resume still takes `lares shore settle bag=<bag> pending=true`: it asks again over the bag's recorded carriers, then clears or rewrites that run-dir record. This old path reads no face, refuses `face=`, and asks no confirmation.",
+    "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/refuses": "!! refuses ~ usage · settlement-incomplete\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[carriage.disk.settles yes/true]] ~ JSON and nonterminal casts need yes=true; unobserved deletion also needs settle=unobserved`>>\n<<has entity=`refusal` name=`settlement-incomplete` params=`cure/[[carriage.disk.settles]] ~ read the named journal and row refusal; a recast resumes unapplied rows`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/shows": "!! shows ~ settle · testimony · resume\n\n```memetic-wikitext\n<<has entity=`example` name=`settle` params=`~ preview the whole shore and take one yes`>>\n<<has entity=`example` name=`testimony` params=`settle/unobserved yes/true ~ testify for unwatched deletions in the journal`>>\n<<has entity=`example` name=`resume` params=`bag/lares pending/true ~ ask the stalled word again over its recorded carriers`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/skins/cli": "!!! lares shore settle\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares shore settle]] ~ the terminal`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/takes": "!! takes ~ bag · pending\n\n```memetic-wikitext\n<<has entity=`arg` name=`bag` params=`takes/bag-uri-or-slug needs/required ~ the bag whose pending settle record to resume`>>\n<<has entity=`arg` name=`pending` params=`kind/switch needs/required ~ name the resume; settle takes no other posture`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/carriage.disk.settles#/takes": "!! takes ~ bag · face · yes · settle · pending\n\n```memetic-wikitext\n<<has entity=`arg` name=`bag` params=`takes/bag-uri-or-slug ~ narrow the cast; required for the old pending=true resume`>>\n<<has entity=`arg` name=`face` params=`takes/handle-index ~ a lit sibling shore; omitted reads the worn face`>>\n<<has entity=`arg` name=`yes` params=`kind/switch ~ approve the preview off a terminal or with JSON`>>\n<<has entity=`arg` name=`settle` params=`takes/unobserved ~ record the keeper testimony for an unwatched deletion beside yes`>>\n<<has entity=`arg` name=`pending` params=`kind/switch ~ select the old stalled-resume path: bag required, no face or confirmation`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.draft.lifts": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/carriage.draft.lifts#/answers": "!! answers ~ lifted · refused\n\n```memetic-wikitext\n<<has entity=`band` name=`lifted` params=`exit/0 ~ the pending items lifted under their faces' grants`>>\n<<has entity=`band` name=`refused` params=`~ the mirror leg refused by name; nothing lifted`>>\n```",
     "lar:///ha.ka.ba/lares/afford/carriage.draft.lifts#/edges": "!! edges ~ affordance · kahua-memory-stage\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage`>>",
@@ -87909,7 +88506,18 @@
     "lar:///ha.ka.ba/lares/afford/engine.filter.watches#/skins/cli": "!!! lares watch\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`spells/[[lares watch]] grammar/call ~ the terminal holds the line: held calls in a loop on one session, one has line per change`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.filter.watches#/skins/console": "!!! watch\n\n```memetic-wikitext\n<<has entity=`skin` name=`console` params=`spells/watch ~ the one call; one held call, its answer the band and the cursor`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.filter.watches#/skins/mcp": "!!! act lar:///engine.filter.watches\n\n```memetic-wikitext\n<<has entity=`skin` name=`mcp` params=`spells/[[act lar:///engine.filter.watches]] omits/face ~ the seat holds it on a session of its face, its wait above the hold; the vessel answers at the first change, or unchanged when the hold runs out, with the cursor to continue`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.filter.watches#/takes": "!! takes ~ filter · until · id · as-of · hold · recipe · face · mu\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>\n\n```memetic-wikitext\n<<has entity=`cell` name=`*0` params=`mu/wand implied/true ~ a watch reads a filter, many already`>>\n<<has entity=`cell` name=`00` params=`mu/rest ~ the caller withdraws its own watch: the one id names leaves with its record`>>\n<<has entity=`arg` name=`filter` params=`takes/filter seat/1 as/<filter> ~ a TiddlyWiki filter, run by the wiki's own engine over the caller's view; every bind names it`>>\n<<has entity=`arg` name=`until` params=`takes/filter ~ the watch ends once this filter answers any title`>>\n<<has entity=`arg` name=`id` params=`takes/watch-id ~ the watch a prior answer named; absent, the call starts one`>>\n<<has entity=`arg` name=`as-of` params=`takes/digest ~ the digest a prior answer named; a stale one answers at once`>>\n<<has entity=`arg` name=`hold` params=`takes/count ~ milliseconds one call holds before it answers unchanged, 1000 to 110000; 25000 by default`>>\n<<has entity=`arg` name=`recipe` params=`takes/slug needs/required default/default ~ the wiki whose engine runs the watch; default names the worn face's daemon wiki`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.filter.watches#/takes": "!! takes ~ filter · until · id · as-of · hold · recipe · face · mu\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>\n\n```memetic-wikitext\n<<has entity=`cell` name=`*0` params=`mu/wand implied/true ~ a watch reads a filter, many already`>>\n<<has entity=`cell` name=`00` params=`mu/rest ~ the caller withdraws its own watch: the one id names leaves with its record`>>\n<<has entity=`arg` name=`filter` params=`takes/filter seat/1 as/<filter> ~ a TiddlyWiki filter, run by the wiki's own engine over the caller's view; every bind names it`>>\n<<has entity=`arg` name=`until` params=`takes/filter ~ the watch ends once this filter answers any title`>>\n<<has entity=`arg` name=`id` params=`takes/watch-id ~ the watch a prior answer named; absent, the call starts one`>>\n<<has entity=`arg` name=`as-of` params=`takes/digest ~ the digest a prior answer named; a stale one answers at once`>>\n<<has entity=`arg` name=`fields` params=`takes/text ~ comma-separated fields carried by newly entered rows`>>\n<<has entity=`arg` name=`render` params=`takes/text ~ render each newly entered row through this template as plain text; an empty value selects $:/lares/templates/ear-arrival`>>\n<<has entity=`arg` name=`hold` params=`takes/count ~ milliseconds one call holds before it answers unchanged, 1000 to 110000; 25000 by default`>>\n<<has entity=`arg` name=`recipe` params=`takes/slug needs/required default/default ~ the wiki whose engine runs the watch; default names the worn face's daemon wiki`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.paces": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/answers": "!! answers ~ ledger · ran · inside · dark\n\n```memetic-wikitext\n<<has entity=`band` name=`ledger` params=`exit/0 ~ the holds, the waiting asks with their reasons, and each holder's last verdict`>>\n<<has entity=`band` name=`ran` params=`exit/command ~ the command's own exit code; the verdict line on stderr names GREEN, RED or STOPPED`>>\n<<has entity=`band` name=`inside` params=`exit/command ~ an ancestor already holds a place; the command runs at once under its hold`>>\n<<has entity=`band` name=`dark` params=`exit/command ~ no door answered; a metered lone run, its record written to the herm's projection`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/edges": "!! edges ~ affordance · floor-pin\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/afford/engine.floor.pins`>>",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/gate": "!! gate ~ host\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`host` params=`who/seat-or-hand ~ a seat or a hand runs it in its own shell; the gate reads the host's disk and process table and spawns there`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/head": "! engine.floor.paces ~ the machine's work floor, judged in the wiki\n\n`lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.\n\nThe ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.\n\nThis verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor.",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/refuses": "!! refuses ~ usage · floor-stopped\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[engine.floor.paces]] ~ run names no command after '--', a budget reads no positive number, or stop names no key (exit 2)`>>\n<<has entity=`refusal` name=`floor-stopped` params=`~ C: fell under the disk floor and the gate stopped the group (exit 65); free space on C: before running again`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/shows": "!! shows ~ ledger · run · stop\n\n```memetic-wikitext\n<<has entity=`example` name=`ledger` params=`step/ledger ~ read the holds, the waiting asks and each holder's last verdict`>>\n<<has entity=`example` name=`run` params=`step/run holder/door ~ admit, run and meter the command after a bare '--'`>>\n<<has entity=`example` name=`stop` params=`step/stop key/[[4242-1234567]] ~ ask a held run to stop`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/skins/$postamble": "\n\n",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/skins/cli": "!!! lares floor\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares floor]] ~ the terminal; a seat types it in its own shell`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/takes": "!! takes ~ step · holder · budget · ref · key · command\n\n```memetic-wikitext\n<<has entity=`arg` name=`step` params=`takes/word seat/1 as/<ledger|run|stop> ~ ledger, run or stop; absent, the ledger read`>>\n<<has entity=`arg` name=`holder` params=`takes/word ~ run: who holds the place (default: the user's name)`>>\n<<has entity=`arg` name=`budget` params=`takes/number ~ run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)`>>\n<<has entity=`arg` name=`ref` params=`takes/word ~ run: prove this ref in an ephemeral bench worktree, removed after`>>\n<<has entity=`arg` name=`key` params=`takes/word ~ stop: the held run's key`>>\n<<has entity=`arg` name=`command` params=`takes/argv as/[[[-- <command…>]]] ~ run: the command, after a bare '--', riding as written`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.floor.pins": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/engine.floor.pins#/answers": "!! answers ~ status · accepted\n\n```memetic-wikitext\n<<has entity=`band` name=`status` params=`exit/0 ~ the pin, the founding record, the seed and the drift`>>\n<<has entity=`band` name=`accepted` params=`exit/0 ~ the pin moved; each live wiki raises reboot-pending`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.floor.pins#/edges": "!! edges ~ affordance · vessel-door\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/cli/vessel-door`>>",
@@ -88096,7 +88704,7 @@
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/skins/cli": "!!! lares msg\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`spells/[[lares msg]] grammar/call ~ the terminal; quote a mu carry (mu='?0'), since a shell reads ? and ! itself`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/skins/console": "!!! msg\n\n```memetic-wikitext\n<<has entity=`skin` name=`console` params=`spells/msg ~ the one call; msg lands one entry in its stream`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/skins/mcp": "!!! act lar:///engine.msg.lands\n\n```memetic-wikitext\n<<has entity=`skin` name=`mcp` params=`spells/[[act lar:///engine.msg.lands]] omits/bag,realm,face ~ the seat; the vessel runs it and answers the entry's receipt, the inbox, or the retract`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/takes": "!! takes ~ stream · note · to · re · about · slug · prev · carry · mode · mood · stance · aperture · drift-ward · seat · model · mandate · title · container · face · mu\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`mu` params=`takes/depth ~ the depth: ?0 the inbox, 00 a retract, _ a dry landing; none lands the entry`>>\n<<has entity=`cell` name=`?0` params=`mu/cup ~ the inbox: entries addressed to the stream that no entry of it names in re, as has lines, beside the open clues (the stream's own, or with about every stream's on that title)`>>\n<<has entity=`cell` name=`00` params=`mu/rest ~ a retract: the caller's own entry leaves while no record names it in re`>>\n<<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry landing: the entry's put walks its law to the last step and answers the summary, landing nothing`>>\n<<has entity=`cell` name=`_?` params=`mu/overview ~ the dry summary: the title, the prev it takes, the bag and layer, landing nothing`>>\n<<has entity=`cell` name=`_!` params=`mu/precision ~ the dry diff: the summary and the entry's fields as they would land, landing nothing`>>\n<<has entity=`arg` name=`stream` params=`takes/stream needs/required ~ the stream the msg writes as, <pet>#<n>: the summoned instance's name, which a summoned process's skins fill from its summons (LARES_SUMMONED) where the call names none`>>\n<<has entity=`arg` name=`note` params=`takes/words ~ one line, 300 characters or fewer; a landing needs it`>>\n<<has entity=`arg` name=`to` params=`takes/address ~ an entity, one instance, or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream`>>\n<<has entity=`arg` name=`re` params=`takes/list ~ the entries it answers or braids, any stream, as TiddlyWiki writes a list`>>\n<<has entity=`arg` name=`about` params=`takes/pointer ~ a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists`>>\n<<has entity=`arg` name=`slug` params=`takes/words ~ the title's slug; absent, the note's first words`>>\n<<has entity=`arg` name=`prev` params=`takes/title ~ the entry this one follows in its stream; absent, the stream's one head`>>\n<<has entity=`arg` name=`carry` params=`takes/tool-carry ~ the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field`>>\n<<has entity=`arg` name=`mode` params=`takes/words ~ the writer's set panel: the form the exchange takes`>>\n<<has entity=`arg` name=`mood` params=`takes/words ~ the writer's set panel: the weather`>>\n<<has entity=`arg` name=`stance` params=`takes/words ~ the writer's set panel: the standpoints`>>\n<<has entity=`arg` name=`aperture` params=`takes/band ~ the writer's set panel: N/rank`>>\n<<has entity=`arg` name=`drift-ward` params=`takes/words ~ the writer's set panel: the ward, in prose`>>\n<<has entity=`arg` name=`seat` params=`takes/words ~ the stream root's seat: the harness the body runs in`>>\n<<has entity=`arg` name=`model` params=`takes/words ~ the stream root's model`>>\n<<has entity=`arg` name=`mandate` params=`takes/title ~ the stream root's mandate, where a summons named one`>>\n<<has entity=`arg` name=`title` params=`takes/title ~ beside mu=00, the entry withdrawn; absent, the stream's one head`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/takes": "!! takes ~ stream · note · to · re · about · slug · prev · carry · mode · scent · topic · supersedes · work · mood · stance · aperture · drift-ward · seat · model · mandate · title · container · face · mu\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`mu` params=`takes/depth ~ the depth: ?0 the inbox, 00 a retract, _ a dry landing; none lands the entry`>>\n<<has entity=`cell` name=`?0` params=`mu/cup ~ the inbox: entries addressed to the stream that no entry of it names in re, as has lines, beside the open clues (the stream's own, or with about every stream's on that title)`>>\n<<has entity=`cell` name=`00` params=`mu/rest ~ a retract: the caller's own entry leaves while no record names it in re`>>\n<<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry landing: the entry's put walks its law to the last step and answers the summary, landing nothing`>>\n<<has entity=`cell` name=`_?` params=`mu/overview ~ the dry summary: the title, the prev it takes, the bag and layer, landing nothing`>>\n<<has entity=`cell` name=`_!` params=`mu/precision ~ the dry diff: the summary and the entry's fields as they would land, landing nothing`>>\n<<has entity=`arg` name=`stream` params=`takes/stream needs/required ~ the stream the msg writes as, <pet>#<n>: the summoned instance's name, which a summoned process's skins fill from its summons (LARES_SUMMONED) where the call names none`>>\n<<has entity=`arg` name=`note` params=`takes/words ~ one line, 300 characters or fewer; a landing needs it`>>\n<<has entity=`arg` name=`to` params=`takes/address ~ an entity, one instance, or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream`>>\n<<has entity=`arg` name=`re` params=`takes/list ~ the entries it answers or braids, any stream, as TiddlyWiki writes a list`>>\n<<has entity=`arg` name=`work` params=`takes/slug ~ the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it`>>\n<<has entity=`arg` name=`about` params=`takes/pointer ~ a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists`>>\n<<has entity=`arg` name=`slug` params=`takes/words ~ the title's slug; absent, the note's first words`>>\n<<has entity=`arg` name=`prev` params=`takes/title ~ the entry this one follows in its stream; absent, the stream's one head`>>\n<<has entity=`arg` name=`carry` params=`takes/tool-carry ~ the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field`>>\n<<has entity=`arg` name=`mode` params=`takes/words ~ the writer's set panel: the form the exchange takes`>>\n<<has entity=`arg` name=`scent` params=`takes/words ~ recruit, alarm, trail, gather, prime or gift`>>\n<<has entity=`arg` name=`topic` params=`takes/words ~ a lowercase hyphen-joined topic slug`>>\n<<has entity=`arg` name=`supersedes` params=`takes/titles ~ entries this signal supersedes`>>\n<<has entity=`arg` name=`mood` params=`takes/words ~ the writer's set panel: the weather`>>\n<<has entity=`arg` name=`stance` params=`takes/words ~ the writer's set panel: the standpoints`>>\n<<has entity=`arg` name=`aperture` params=`takes/band ~ the writer's set panel: N/rank`>>\n<<has entity=`arg` name=`drift-ward` params=`takes/words ~ the writer's set panel: the ward, in prose`>>\n<<has entity=`arg` name=`seat` params=`takes/words ~ the stream root's seat: the harness the body runs in`>>\n<<has entity=`arg` name=`model` params=`takes/words ~ the stream root's model`>>\n<<has entity=`arg` name=`mandate` params=`takes/title ~ the stream root's mandate, where a summons named one`>>\n<<has entity=`arg` name=`title` params=`takes/title ~ beside mu=00, the entry withdrawn; absent, the stream's one head`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.recipe.adds": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/engine.recipe.adds#/answers": "!! answers ~ added\n\n```memetic-wikitext\n<<has entity=`band` name=`added` params=`exit/0 fields/[[slug stack]] ~ the recipe's stack after the add`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.recipe.adds#/edges": "!! edges ~ affordance · cabal-realm\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm`>>",
@@ -88164,7 +88772,7 @@
     "lar:///ha.ka.ba/lares/afford/engine.record.puts#/skins/cli": "!!! lares put\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`spells/[[lares put]] grammar/call ~ the terminal; file=<path> reads the text from a host file, and file=- or append=- from stdin`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.record.puts#/skins/console": "!!! put\n\n```memetic-wikitext\n<<has entity=`skin` name=`console` params=`spells/put ~ the one call; put patches one record and answers the receipt`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.record.puts#/skins/mcp": "!!! put\n\n```memetic-wikitext\n<<has entity=`skin` name=`mcp` params=`spells/put omits/realm,face ~ the seat; answers the receipt`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.record.puts#/takes": "!! takes ~ title · container · face · text · file · append · replace · with · fields · unset · tag-add · tag-remove · cut-slot · slot · base · create · mu\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`mu` params=`takes/carry skins/console,cli default/?0 ~ the lens; this door's default reads ?0 (cup), the receipt's has line`>>\n<<has entity=`cell` name=`?0` params=`mu/cup ~ the receipt: the put lands and answers its has line, the default`>>\n<<has entity=`cell` name=`!0` params=`mu/sword ~ the receipt asserted: the put lands and a terminal prints the machine answer verbatim`>>\n<<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry run: the put walks its law to the last step and answers the summary, landing nothing`>>\n<<has entity=`cell` name=`_?` params=`mu/overview ~ the dry summary: what the put would land, the bag and layer, the base it needs, landing nothing`>>\n<<has entity=`cell` name=`_!` params=`mu/precision ~ the dry diff: the summary and each record it would move, fields before and after and text line by line, landing nothing`>>\n<<has entity=`arg` name=`title` params=`takes/title needs/required seat/1 as/<title> ~ the record written, any right-intent string; a slot title <root>#/x names one slot`>>\n<<has entity=`arg` name=`text` params=`takes/words ~ the new text: on a root the whole carrier, on a slot its body`>>\n<<has entity=`arg` name=`file` params=`takes/host-path skins/cli ~ the new text from a host file, or - for stdin; a pointer kind stages its bytes and lands as a pointer`>>\n<<has entity=`arg` name=`append` params=`takes/words ~ words that land at the end of the standing text, no base; a terminal's append=- reads them from stdin`>>\n<<has entity=`arg` name=`replace` params=`takes/span needs/all-of:replace,with ~ one exact span of the standing text, taken as written`>>\n<<has entity=`arg` name=`with` params=`takes/words needs/all-of:replace,with ~ the words the span turns into; empty removes the span`>>\n<<has entity=`arg` name=`fields` params=`takes/json ~ field names to string values; a list rides as TiddlyWiki writes it`>>\n<<has entity=`arg` name=`unset` params=`takes/names ~ the fields that leave`>>\n<<has entity=`arg` name=`tag-add` params=`takes/list ~ tags to add, as TiddlyWiki writes a list; a repeat joins the earlier`>>\n<<has entity=`arg` name=`tag-remove` params=`takes/list ~ tags to remove`>>\n<<has entity=`arg` name=`cut-slot` params=`takes/slots ~ the slots that leave, each a rooted path #/name; absence never cuts`>>\n<<has entity=`arg` name=`slot` params=`takes/slot-path ~ folds into the title as <root>#/x`>>\n<<has entity=`arg` name=`base` params=`takes/hash ~ the hash last read; a stale one answers conflict and nothing lands`>>\n<<has entity=`arg` name=`create` params=`kind/switch ~ land only where no record stands, a family's root included`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.record.puts#/takes": "!! takes ~ title · container · face · text · file · append · replace · with · fields · unset · tag-add · tag-remove · cut-slot · slot · base · create · work · mu\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`mu` params=`takes/carry skins/console,cli default/?0 ~ the lens; this door's default reads ?0 (cup), the receipt's has line`>>\n<<has entity=`cell` name=`?0` params=`mu/cup ~ the receipt: the put lands and answers its has line, the default`>>\n<<has entity=`cell` name=`!0` params=`mu/sword ~ the receipt asserted: the put lands and a terminal prints the machine answer verbatim`>>\n<<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry run: the put walks its law to the last step and answers the summary, landing nothing`>>\n<<has entity=`cell` name=`_?` params=`mu/overview ~ the dry summary: what the put would land, the bag and layer, the base it needs, landing nothing`>>\n<<has entity=`cell` name=`_!` params=`mu/precision ~ the dry diff: the summary and each record it would move, fields before and after and text line by line, landing nothing`>>\n<<has entity=`arg` name=`title` params=`takes/title needs/required seat/1 as/<title> ~ the record written, any right-intent string; a slot title <root>#/x names one slot`>>\n<<has entity=`arg` name=`text` params=`takes/words ~ the new text: on a root the whole carrier, on a slot its body`>>\n<<has entity=`arg` name=`file` params=`takes/host-path skins/cli ~ the new text from a host file, or - for stdin; a pointer kind stages its bytes and lands as a pointer`>>\n<<has entity=`arg` name=`append` params=`takes/words ~ words that land at the end of the standing text, no base; a terminal's append=- reads them from stdin`>>\n<<has entity=`arg` name=`replace` params=`takes/span needs/all-of:replace,with ~ one exact span of the standing text, taken as written`>>\n<<has entity=`arg` name=`with` params=`takes/words needs/all-of:replace,with ~ the words the span turns into; empty removes the span`>>\n<<has entity=`arg` name=`fields` params=`takes/json ~ field names to string values; a list rides as TiddlyWiki writes it`>>\n<<has entity=`arg` name=`unset` params=`takes/names ~ the fields that leave`>>\n<<has entity=`arg` name=`tag-add` params=`takes/list ~ tags to add, as TiddlyWiki writes a list; a repeat joins the earlier`>>\n<<has entity=`arg` name=`tag-remove` params=`takes/list ~ tags to remove`>>\n<<has entity=`arg` name=`cut-slot` params=`takes/slots ~ the slots that leave, each a rooted path #/name; absence never cuts`>>\n<<has entity=`arg` name=`slot` params=`takes/slot-path ~ folds into the title as <root>#/x`>>\n<<has entity=`arg` name=`work` params=`takes/slug ~ the lane whose touch log (`lar:///ha.ka.ba/kahua/memory/touch/<slug>`) takes the written title as one `[[title]]` line, deduplicated, in the same step as the write; an argument only, the record gains no field; a seat's CLI line names its pet where none is given, and a record's `about=spirit/<slug>@…` names the lane where none is`>>\n<<has entity=`arg` name=`base` params=`takes/hash ~ the hash last read; a stale one answers conflict and nothing lands`>>\n<<has entity=`arg` name=`create` params=`kind/switch ~ land only where no record stands, a family's root included`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.record.reads": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/engine.record.reads#/answers": "!! answers ~ record · meme · families · not-found\n\n```memetic-wikitext\n<<has entity=`band` name=`record` params=`exit/0 fields/[[has recipe bag title lens tiddler grain next]] ~ the record on its gradient; tiddler names fields, hash, textHash, bag and position`>>\n<<has entity=`band` name=`meme` params=`exit/0 fields/[[has title lens meme grain next withheld]] ~ the carrier, whole within a page, its has-stack past it; canonicalHash rides as the base`>>\n<<has entity=`band` name=`families` params=`exit/0 fields/[[roots next]] ~ the family roots this view holds, a page at a time`>>\n<<has entity=`band` name=`not-found` params=`exit/3 ~ no record stands at the title in the reader's view`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.record.reads#/edges": "!! edges ~ affordance · wiki-surface-scout · has-stack\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/wiki-surface-scout`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/has-stack`>>",
@@ -89044,13 +89652,13 @@
     "lar:///ha.ka.ba/lares/afford/face.mandate.lands#/answers": "!! answers ~ landed\n\n```memetic-wikitext\n<<has entity=`band` name=`landed` params=`exit/0 fields/[[instance uri hash ref offerer face card decision family summon]] ~ decision reads put or standing; summon names the line that starts the arm`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.mandate.lands#/edges": "!! edges ~ affordance · spirit-circle\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>>",
     "lar:///ha.ka.ba/lares/afford/face.mandate.lands#/gate": "!! gate ~ seat\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`seat` params=`who/seat-or-hand ocap/write-on-the-daemon-wiki ~ a seat names its coordinator's mandate; the tiddler door gates the put`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/face.mandate.lands#/head": "! face.mandate.lands ~ mandate ~ the carrier the house starts an arm under\n\n`lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `branch=` (a `spirit/<name>` forge bench), `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line.",
+    "lar:///ha.ka.ba/lares/afford/face.mandate.lands#/head": "! face.mandate.lands ~ mandate ~ the carrier the house starts an arm under\n\n`lares spirit mandate <pet>#<n>` lands the mandate words (`file=<path|->` or `text=<words>`) as one record keyed by its own hash, so the same mandate twice finds itself standing; a framed carrier founds its family instead. The launch affordances ride as fields, each where no carrier meta names it: `model=`, `cap=` (the launch cap), `allowed-tools=`, `workdir=`, `work=` (the work document URI), `branch=` (a `spirit/<name>` forge bench), `log=`, `reads=`, `links=`, `paths=`, `caps=`, `grants=`, `lanes=` (the arm-lane ceiling), `handback=` (the hand-back shape), `craft=` (defaults to node), `repo=` (defaults to the checkout origin), and `for=` (defaults to the forge platform). A coordinator names its own mandate by `parent= <uri>@<hash>`; with none, the offerer reads as the hand. The answer hands back the summon line.",
     "lar:///ha.ka.ba/lares/afford/face.mandate.lands#/refuses": "!! refuses ~ usage · spirit-secret-shaped · mandate-malformed · mandate-model-malformed · mandate-allowed-tools-malformed · mandate-path-malformed · launch-cap-unknown · mandate-unknown · mandate-moved · spirit-write-refused\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[face.mandate.lands pet/ferry-read#1 file/mandate.md]] ~ no tag, no words, two sources, a malformed lanes or parent, or a seat with no parent`>>\n<<has entity=`refusal` name=`spirit-secret-shaped` params=`~ the words or an affordance hold secret-shaped strings`>>\n<<has entity=`refusal` name=`mandate-malformed` params=`~ the mandate reads malformed`>>\n<<has entity=`refusal` name=`mandate-model-malformed` params=`~ the model names no model`>>\n<<has entity=`refusal` name=`mandate-allowed-tools-malformed` params=`~ the allowed tools read malformed`>>\n<<has entity=`refusal` name=`mandate-path-malformed` params=`~ a path reads malformed`>>\n<<has entity=`refusal` name=`launch-cap-unknown` params=`~ the launch cap names no cap the house knows`>>\n<<has entity=`refusal` name=`mandate-unknown` params=`~ the parent names no mandate`>>\n<<has entity=`refusal` name=`mandate-moved` params=`~ the parent reads another hash`>>\n<<has entity=`refusal` name=`spirit-write-refused` params=`~ the tiddler door answered no put`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.mandate.lands#/shows": "!! shows ~ land\n\n```memetic-wikitext\n<<has entity=`example` name=`land` params=`pet/ferry-read#1 file/mandate.md cap/claude ~ land the mandate and print the summon line`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.mandate.lands#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/face.mandate.lands#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/face.mandate.lands#/skins/cli": "!!! lares spirit mandate\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit mandate]] ~ the terminal`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/face.mandate.lands#/takes": "!! takes ~ face · pet · file · text · parent · lanes · model · cap · allowed-tools · workdir · branch · log · reads · links · paths · caps · grants · handback\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`pet` params=`takes/instance-tag needs/required seat/1 as/<pet> ~ the instance tag, <pet>#<n>`>>\n<<has entity=`arg` name=`file` params=`takes/host-path ~ the mandate from a host file, or - for stdin`>>\n<<has entity=`arg` name=`text` params=`takes/words ~ the mandate as words`>>\n<<has entity=`arg` name=`parent` params=`takes/ref ~ the coordinator's mandate, <uri>@<hash>`>>\n<<has entity=`arg` name=`lanes` params=`takes/count ~ the arm-lane ceiling`>>\n<<has entity=`arg` name=`model` params=`takes/model ~ the model the launch names`>>\n<<has entity=`arg` name=`cap` params=`takes/cap ~ the launch cap`>>\n<<has entity=`arg` name=`allowed-tools` params=`takes/list ~ the tools the launch allows`>>\n<<has entity=`arg` name=`workdir` params=`takes/host-path ~ the launch's working directory`>>\n<<has entity=`arg` name=`branch` params=`takes/word ~ a spirit branch provisioned under the forge benches before launch`>>\n<<has entity=`arg` name=`log` params=`takes/host-path ~ an absolute file the instance's stream lands in`>>\n<<has entity=`arg` name=`reads` params=`takes/list ~ what the instance reads`>>\n<<has entity=`arg` name=`links` params=`takes/list ~ the links it follows`>>\n<<has entity=`arg` name=`paths` params=`takes/list ~ the paths it reaches`>>\n<<has entity=`arg` name=`caps` params=`takes/list ~ the caps it holds`>>\n<<has entity=`arg` name=`grants` params=`takes/list ~ the grants it carries`>>\n<<has entity=`arg` name=`handback` params=`takes/shape ~ the hand-back shape it owes`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.mandate.lands#/takes": "!! takes ~ face · pet · file · text · parent · lanes · model · cap · allowed-tools · workdir · work · branch · log · reads · links · paths · caps · grants · handback · craft · repo · for\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`pet` params=`takes/instance-tag needs/required seat/1 as/<pet> ~ the instance tag, <pet>#<n>`>>\n<<has entity=`arg` name=`file` params=`takes/host-path ~ the mandate from a host file, or - for stdin`>>\n<<has entity=`arg` name=`text` params=`takes/words ~ the mandate as words`>>\n<<has entity=`arg` name=`parent` params=`takes/ref ~ the coordinator's mandate, <uri>@<hash>`>>\n<<has entity=`arg` name=`lanes` params=`takes/count ~ the arm-lane ceiling`>>\n<<has entity=`arg` name=`model` params=`takes/model ~ the model the launch names`>>\n<<has entity=`arg` name=`cap` params=`takes/cap ~ the launch cap`>>\n<<has entity=`arg` name=`allowed-tools` params=`takes/list ~ the tools the launch allows`>>\n<<has entity=`arg` name=`workdir` params=`takes/host-path ~ the launch's working directory`>>\n<<has entity=`arg` name=`work` params=`takes/uri ~ the work document the launch aim names`>>\n<<has entity=`arg` name=`branch` params=`takes/word ~ a spirit branch provisioned under the forge benches before launch`>>\n<<has entity=`arg` name=`log` params=`takes/host-path ~ an absolute file the instance's stream lands in`>>\n<<has entity=`arg` name=`reads` params=`takes/list ~ what the instance reads`>>\n<<has entity=`arg` name=`links` params=`takes/list ~ the links it follows`>>\n<<has entity=`arg` name=`paths` params=`takes/list ~ the paths it reaches`>>\n<<has entity=`arg` name=`caps` params=`takes/list ~ the caps it holds`>>\n<<has entity=`arg` name=`grants` params=`takes/list ~ the grants it carries`>>\n<<has entity=`arg` name=`handback` params=`takes/shape ~ the hand-back shape it owes`>>\n<<has entity=`arg` name=`craft` params=`takes/words ~ the craft the forge must offer, default node`>>\n<<has entity=`arg` name=`repo` params=`takes/words ~ the repository, default the checkout origin`>>\n<<has entity=`arg` name=`for` params=`takes/words ~ the target platform, default on the selected forge`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.mount.wears": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/face.mount.wears#/answers": "!! answers ~ worn · refused\n\n```memetic-wikitext\n<<has entity=`band` name=`worn` params=`exit/0 fields/[[face standing already shore shares sharesWait sharesUnhanded]] ~ the vessel stands composed on the face; shore and shares name what the turn flushed and lifted`>>\n<<has entity=`band` name=`refused` params=`exit/1 ~ the vessel refused by name; the vessel's own refusal reason rides as the code`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.mount.wears#/edges": "!! edges ~ affordance · persona-policy\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/persona-policy`>>",
@@ -90692,6 +91300,7 @@
       "fleet join land": "lar:///face.fleet.lands",
       "fleet join offer": "lar:///face.fleet.offers",
       "fleet join request": "lar:///face.fleet.requests",
+      "floor": "lar:///engine.floor.paces",
       "flow": "lar:///sense.record.flows",
       "handle attest": "lar:///face.handle.attests",
       "handle burn": "lar:///face.handle.burns",
@@ -90996,6 +91605,7 @@
       "engine.draft.prunes": "lar:///engine.draft.prunes",
       "engine.filter.pages": "lar:///engine.filter.pages",
       "engine.filter.watches": "lar:///engine.filter.watches",
+      "engine.floor.paces": "lar:///engine.floor.paces",
       "engine.floor.pins": "lar:///engine.floor.pins",
       "engine.hold.releases": "lar:///engine.hold.releases",
       "engine.home.reads": "lar:///engine.home.reads",

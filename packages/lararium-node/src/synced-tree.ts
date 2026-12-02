@@ -125,6 +125,9 @@ export interface SyncedBase {
   readonly disk: string;
   /** Whole-carrier hash of the render the records carried. */
   readonly records: string;
+  /** Last successfully read/written whole-carrier digest; never inferred from the agreement's disk side.
+   * It proves one observation, never continuity across an interval without a reader. */
+  readonly observed?: string;
   /** The document whose records the agreement read, where the writer named one. */
   readonly doc?: string;
   /** The heads that document stood at when the agreement was read, where the writer held them. */
@@ -136,13 +139,19 @@ interface Row { readonly key: string; readonly base: SyncedBase }
 
 const filled = (v: unknown): v is string => typeof v === "string" && v !== "";
 
+function observedDigest(value: unknown): string | undefined {
+  if (!filled(value)) return undefined;
+  try { tagDigest(value); return value; } catch { return undefined; }
+}
+
 /** A row file reads as a row only in the one shape this tree writes; any other value names no base. */
 function rowOf(value: unknown): Row | null {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
-  const { key, path, disk, records, doc, heads } = value as Record<string, unknown>;
+  const { key, path, disk, records, doc, heads, observed } = value as Record<string, unknown>;
   if (!(filled(key) && filled(path) && filled(disk) && filled(records)) || (doc !== undefined && !filled(doc))) return null;
   if (heads !== undefined && !(Array.isArray(heads) && heads.length > 0 && heads.every(filled))) return null;
-  return { key, base: { path, disk, records, ...(doc !== undefined ? { doc } : {}), ...(heads !== undefined ? { heads: heads as string[] } : {}) } };
+  const observation = observedDigest(observed);
+  return { key, base: { path, disk, records, ...(observation !== undefined ? { observed: observation } : {}), ...(doc !== undefined ? { doc } : {}), ...(heads !== undefined ? { heads: heads as string[] } : {}) } };
 }
 
 const stem = (s: string): string => sha256HexSync(s).slice(0, 32);
@@ -171,7 +180,7 @@ function sameRow(a: Row | null | undefined, b: Row | null | undefined): boolean 
   if (a === null || b === null) return a === b;
   const heads = (r: Row): string => [...(r.base.heads ?? [])].sort().join(" ");
   return a.key === b.key && a.base.path === b.base.path && a.base.disk === b.base.disk && a.base.records === b.base.records
-    && a.base.doc === b.base.doc && heads(a) === heads(b);
+    && a.base.observed === b.base.observed && a.base.doc === b.base.doc && heads(a) === heads(b);
 }
 
 /** Read ONE row's file: the row, null where no file stands (or it reads as no row), undefined where the disk refuses the read. */
@@ -326,9 +335,11 @@ export class SyncedTree {
    * byte-identical skip). `doc` names the document whose records the agreement read, where the writer holds one, and
    * `heads` the heads it stood at then. The carrier's bases at other paths stand as they stood.
    */
-  set(key: string, file: string, diskHash: string, recordsHash: string = diskHash, doc?: string, heads?: readonly string[]): void {
+  set(key: string, file: string, diskHash: string, recordsHash: string = diskHash, doc?: string, heads?: readonly string[], observed?: string): void {
+    const observation = observedDigest(observed);
     const row: Row = { key, base: {
       path: syncedPath(file), disk: diskHash, records: recordsHash,
+      ...(observation !== undefined ? { observed: observation } : {}),
       ...(doc !== undefined && doc !== "" ? { doc } : {}),
       ...(heads !== undefined && heads.length > 0 ? { heads: [...heads] } : {}),
     } };
@@ -345,6 +356,17 @@ export class SyncedTree {
     }
     this.pendingRows.delete(id);
     if (!this.land(row)) this.takeBack(key, row.base.path, before);
+  }
+
+  /** Record bytes just read at an existing base without advancing either side of its agreement.
+   * Reread first so an old reader never resurrects a retired base or restores a sibling's old agreement.
+   * A pending base retains its seal gate; no observation makes unsealed heads durable. */
+  observe(key: string, file: string, diskHash: string): void {
+    if (observedDigest(diskHash) === undefined) return;
+    this.reread(key);
+    const base = this.baseAt(key, file);
+    if (base === null || base.observed === diskHash) return;
+    this.set(key, file, base.disk, base.records, base.doc, base.heads, diskHash);
   }
 
   /** How many pins stand in memory waiting on their seal. */
@@ -556,7 +578,7 @@ export class SyncedTree {
     for (const { key, base } of [...this.map.values()]) {
       if (base.path !== src && !base.path.startsWith(src + sep)) continue;
       // THE MOVE CARRIES THE AGREEMENT WHOLE, its heads with it: a moved base still names the history it vouches for.
-      this.set(key, dst + base.path.slice(src.length), base.disk, base.records, base.doc, base.heads);
+      this.set(key, dst + base.path.slice(src.length), base.disk, base.records, base.doc, base.heads, base.observed);
       this.deleteAt(key, base.path);
       moved++;
     }

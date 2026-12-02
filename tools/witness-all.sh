@@ -45,6 +45,9 @@ declare -A SLOW=(
   [contract-witness]="373s — founds vessels and walks the contract handshake end to end"
   [custody-census-witness]="69s — walks the custody census over every carrier"
   [law-mutants-witness]="134s — kills every mutant of the law tables"
+  [evergreen-boundary-witness]="guards wording (narration, history, version literals), never runtime; the long tier and CI hold it (operator ruling, 2026-12-02)"
+  [authoring-witness]="re-runs grammar-in-a-wiki, which round-trip-witness already runs per head; the long tier and CI hold it"
+  [ahu-sections-witness]="re-runs the carrier round trip round-trip-witness already guards per head; the long tier and CI hold it"
 )
 
 # Witnesses heavy enough to run in a CI cell of their own (`tools/ci-cells.mjs` names the cell of each). A bare run
