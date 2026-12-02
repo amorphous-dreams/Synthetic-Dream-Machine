@@ -37,7 +37,7 @@ A freely written prompt that launches a sub-agent carries no deterministic conte
 |spirit |who |the face's memory stage: its lane, rounds, words under its own name |an explicit retirement by the hand (proposed: o-takiage; its instance ends with the session that woke it) |
 |instance |what runs |one model stream the spirit runs, in one harness (a fire) |the stream stops |
 |context |what an instance holds |one instance's window |the instance ends or compaction folds it |
-|mandate |what the house asks |a course item and its mandate tiddler |its proof lands |
+|mandate |what the house asks |the lane's work record, founded from its course item (the row moves into the record whole and verbatim, and leaves the course in the same act; the record IS the mandate) |its proof lands |
 |grant |what the spirit may do |an attenuated, leased register entry |it lapses or the hand revokes it |
 
 A spirit outlives many instances. Restarts of instances stay bounded per round (an alert past the bound, never a silent loop); the spirit and its mandate persist until the proof lands or the hand retires them.
@@ -172,7 +172,7 @@ A train of thought that spans worlds lands each piece where it belongs and links
 
 !! Kairos ~ when crud and residue burn
 
-O-takiage fires at ''kairos'' moments, the right moment named by an event, never by chronos (a clock): a work doc's head lands (the doc's scratch, its seat dirs' text copies, its bench); a hand-back reaches its work doc (the seat dir's copies burn, `run.log` and markers stay); a lane closes (its card's bench, its grant); an aftermath closes a loop (held thoughts it settled fold into the course or burn). Each burn notes one ash line and distills its lessons into pattern integrities (#/release). Residue that no event claims waits for a named sweep, never for an age.
+O-takiage fires at ''kairos'' moments, the right moment named by an event, never by chronos (a clock): a work doc's head lands (the doc's scratch, its seat dirs' text copies, its bench, and the course row the doc consumed at its founding, which burns with the doc's residue); a hand-back reaches its work doc (the seat dir's copies burn, `run.log` and markers stay); a lane closes (its card's bench, its grant); an aftermath closes a loop (held thoughts it settled fold into the course or burn). Each burn notes one ash line and distills its lessons into pattern integrities (#/release). Residue that no event claims waits for a named sweep, never for an age.
 
 <<~/ahu>>
 
@@ -226,5 +226,5 @@ This root names the circle; its code designs stand beside it, each one a meme of
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;dD6MvGSv0WujuACRSrHSlZxaJZcgfE1buPF3iYCSQrw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_HXHoahMCkvGMJAWCXIzNL_Uz0Lg4uTNiNFHNraQSQA`>>
 <<^ code=`&#x0004;` to=`?`>>
