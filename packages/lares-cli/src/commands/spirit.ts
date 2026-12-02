@@ -102,7 +102,7 @@ import { parseTitleList } from "@lararium/mesh/field-form";
 import { stampCarrier } from "@lararium/memetic-frame";
 import { COMPACTION_DISPLAY, COMPACTION_WORD } from "../spirit-words.js";
 import { closeEdge, hostLaunch, landMandate, mandateWake, summonInstance, summonedStream, type Launch, type StreamLanding, type SummonCtx } from "./spirit-summon.js";
-import { handbackOnHost, hostSideOf, revokeSeat, seatLane, seatOnHost, seatReturnOf, steerOnHost, steerSeat, type SeatReturn, type SeatSeams } from "./spirit-seat.js";
+import { closeOnHost, handbackOnHost, hostSideOf, revokeSeat, seatLane, seatOnHost, seatReturnOf, steerOnHost, steerSeat, type SeatReturn, type SeatSeams } from "./spirit-seat.js";
 import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import { migrateShrines } from "./spirit-migrate.js";
@@ -881,6 +881,18 @@ async function foldLine(args: ParsedArgs, rec: Record_, slot: string, line: stri
   throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: ${rec.uri}${slot} kept moving under ${CAS_ROUNDS} reads, so nothing folded; run the fold again once the record settles`, 4);
 }
 
+/** The closing beat a close speaks, checked before anything lands or leaves: the seat named is this bench's, one source, a beat said. */
+async function closeBeatOf(args: ParsedArgs, back: SeatReturn): Promise<string> {
+  const named = args.positional[1];
+  if (named !== undefined && !seatNamed(back.card, named)) throw new DoorUsage(`close=true ends the seat this bench carries (${back.card.instance}), never ${named}'s`);
+  const file = wordOf(args.options["file"]);
+  const text = typeof args.options["text"] === "string" ? args.options["text"] : null;
+  if (Number(file !== null) + Number(text !== null) !== 1) throw new DoorUsage("a close speaks one closing beat: file=<path|-> or text=<words>; the card stays until it lands");
+  const beat = (file !== null ? await sourceText("file", file) : text!).trim();
+  if (beat === "") throw new DoorUsage("the closing beat names what the reach learned; the card stays until it lands");
+  return beat;
+}
+
 /**
  * `lares spirit ah [<pet>] close=true text=<beat>` ~ THE LAST AH CLOSES THE REACH. The weave carries the story, so nothing hands
  * back: the closing beat lands on the shrine's `#/instances` (strand-marked, as the hand-back's seat line does) and the seat's
@@ -890,13 +902,9 @@ async function foldLine(args: ParsedArgs, rec: Record_, slot: string, line: stri
 async function closeReach(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const back = seatReturnOf(args, ctx.seat);
   if ("nobody" in back) throw new DoorUsage(`a close names the seat it ends: run \`lares spirit ah close=true text=<beat>\` inside a seated bench (${back.nobody})`);
-  const named = args.positional[1];
-  if (named !== undefined && !seatNamed(back.card, named)) throw new DoorUsage(`close=true ends the seat this bench carries (${back.card.instance}), never ${named}'s`);
-  const file = wordOf(args.options["file"]);
-  const text = typeof args.options["text"] === "string" ? args.options["text"] : null;
-  if (Number(file !== null) + Number(text !== null) !== 1) throw new DoorUsage("a close speaks one closing beat: file=<path|-> or text=<words>; the card stays until it lands");
-  const beat = (file !== null ? await sourceText("file", file) : text!).trim();
-  if (beat === "") throw new DoorUsage("the closing beat names what the reach learned; the card stays until it lands");
+  const beat = await closeBeatOf(args, back);
+  // THE HOST HALF: the card and the beat's file stay on this side of the wall; the vessel lands the beat and the mirror, then the card leaves.
+  if (hostSideOf(args, ctx.seat)) return await closeOnHost(args, back, beat, ctx.seat);
   const first = redactedText(beat.split("\n").map((l) => l.trim()).find((l) => l !== "") ?? "").slice(0, 160);
   const relay = back.strand === "pipe" ? ` relayed-by/${ctx.summoned() ?? "the-summoner"}` : "";
   const line = `* ${back.card.instance} · body/${back.card.body} · strand/${back.strand}${relay} · closed · ${ctx.now().toISOString().slice(0, 10)}: ${first}`;
