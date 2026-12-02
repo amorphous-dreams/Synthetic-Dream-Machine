@@ -41,6 +41,7 @@ describe("the schema and the shipped profiles", () => {
     expect(SCHEMA["title"]).toBe(MEMORY_SCHEMA);
     expect([...schema.kinds]).toEqual([["holding", "present"], ["working", "progressive"], ["log", "past"]]);
     expect(schema.faults).toEqual([]);
+    expect([...schema.rows]).toContainEqual(["outside", ["name", "field", "filter"]]);
     for (const name of ["memory-profile", "version", "wiki", "keeper", "kinds", "log-home", "fold-events", "protected-kinds", "dissent-route", "scent-mode", "ash-home", "retention-root", "frontier-policy"]) {
       expect(schema.fields.map((rule) => rule.name)).toContain(name);
     }
@@ -189,4 +190,15 @@ describe.skipIf(wikiSkip)(`native profile view in a booted wiki${skipNote}`, () 
     expect(faulted).toContain("profile-row-invalid");
     expect(faulted).not.toContain("Pins:");
   }, 60_000);
+});
+
+
+test("the schema's native row requirements fail closed", async () => {
+  const { profileOfRows } = await import("../src/memory-profile.js");
+  const root = { title: "root", fields: { tags: [FACE_PROFILE], "memory-row": "root", name: "course", filter: "[[x]]" } };
+  const reach = { title: "reach", fields: { tags: [FACE_PROFILE], "memory-row": "reach", prefix: "lar:///" } };
+  const restricted = schemaOf(SCHEMA["text"]!.replace("ROW root name filter", "ROW root name filter reason"));
+  const invalid = profileOfRows(FACE_PROFILE, FACE, restricted, [root, reach]);
+  expect(invalid.faults.map(f => f.code)).toContain("profile-row-invalid");
+  expect(schemaOf(SCHEMA["text"]! + "\nROW root name\n").faults.map(f => f.code)).toContain("schema-line-invalid");
 });
