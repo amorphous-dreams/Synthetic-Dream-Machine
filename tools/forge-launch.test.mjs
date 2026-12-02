@@ -174,3 +174,16 @@ test("the forge cuts a bench for a branch and answers its path; a refusal names 
   equal((await benchAnswer({}, async () => ({ ok: true }), async () => "x")).code, "launch-ask-malformed");
   equal((await benchAnswer({ branch: "spirit/ferry" }, async () => ({ ok: false, code: "forge-relation-broken" }), async () => "x")).code, "forge-relation-broken");
 });
+
+test("provisioning runs through the image's lares and offline store, never the unbuilt bench's own", async () => {
+  const { provisionInvocation, imageLares } = await import("./forge-launch.mjs");
+  const none = () => false, some = () => true;
+  equal(imageLares({}, "/app/tools", some), "/app/packages/lares-cli/bin/lares.mjs");
+  equal(imageLares({}, "/app/tools", none), "/usr/local/bin/lares");
+  equal(imageLares({ LARES_BIN: "/x/lares" }, "/app/tools", none), "/x/lares");
+  const { args, env } = provisionInvocation("/forge/benches/bench-1", "spirit/a/b", { env: {}, here: "/app/tools", exists: some });
+  equal(env.LARES_BIN, "/app/packages/lares-cli/bin/lares.mjs");
+  equal(env.npm_config_store_dir, "/opt/forge-pnpm-store");
+  deepStrictEqual(args.slice(1, 3), ["--holder", "forge-a-b"]);
+  equal(args.at(-2), "--existing");
+});

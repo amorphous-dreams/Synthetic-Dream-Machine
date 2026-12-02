@@ -7,9 +7,11 @@ import { basename, join } from "node:path";
 import { promisify } from "node:util";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { existsSync } from "node:fs";
 import { run, LAUNCH_CAPS } from "./summon-launch.mjs";
 
 const exec = promisify(execFile);
+const HERE = fileURLToPath(new URL(".", import.meta.url));
 
 // Hash the whole branch: slashes never become paths and similarly named branches stay distinct.
 export function benchPrefix(branch, root = "/forge/benches") {
@@ -76,6 +78,22 @@ export async function refreshMirror({ checkout = "/checkout", repos = "/lar/libr
   return withMirrorLock(mirror, async () => { await refreshLocked(origin, mirror); return mirror; });
 }
 
+// A fresh bench holds no build, so its own `lares` refuses. Provisioning therefore runs through the forge image's installed
+// `lares` (the vessel layer links /app/packages/lares-cli/bin/lares.mjs; this file sits beside it at /app/tools) and the image's
+// offline pnpm store; the bench's tools/provision-worktree.mjs then installs and seats the inputs a first build reads.
+export function imageLares(env = process.env, here = HERE, exists = existsSync) {
+  const named = env.LARES_BIN?.trim();
+  if (named) return named;
+  const beside = join(here, "..", "packages/lares-cli/bin/lares.mjs");
+  return exists(beside) ? beside : "/usr/local/bin/lares";
+}
+export function provisionInvocation(bench, branch, { env = process.env, here = HERE, exists = existsSync } = {}) {
+  return {
+    args: [join(bench, "tools/bench-run.mjs"), "--holder", `forge-${branch.slice(7).replaceAll("/", "-")}`, "--", process.execPath, join(bench, "tools/provision-worktree.mjs"), "--existing", bench],
+    env: { ...env, LARES_BIN: imageLares(env, here, exists), npm_config_store_dir: env.npm_config_store_dir?.trim() || "/opt/forge-pnpm-store" },
+  };
+}
+
 export async function provisionBench(branch, { checkout = "/checkout", repos = "/lar/library/repos", benches = "/forge/benches", provision, from } = {}) {
   const prefix = benchPrefix(branch, benches);
   const { origin, mirror } = await mirrorPath(checkout, repos);
@@ -98,7 +116,10 @@ export async function provisionBench(branch, { checkout = "/checkout", repos = "
       await exec("git", ["-C", mirror, "worktree", "add", ...(local ? [bench, branch] : ["-b", branch, bench, remote ? `refs/remotes/origin/${branch}` : from ? (await hasRef(`refs/heads/${from}`) ? `refs/heads/${from}` : `refs/remotes/origin/${from}`) : "refs/remotes/origin/develop"])]);
       added = true;
       if (provision) await provision(bench);
-      else await exec(process.execPath, [join(bench, "tools/bench-run.mjs"), "--holder", `forge-${branch.slice(7).replaceAll("/", "-")}`, "--", process.execPath, join(bench, "tools/provision-worktree.mjs"), "--existing", bench], { maxBuffer: 16 * 1024 * 1024 });
+      else {
+        const { args, env } = provisionInvocation(bench, branch);
+        await exec(process.execPath, args, { env, maxBuffer: 16 * 1024 * 1024 });
+      }
       return bench;
     } catch (error) {
       if (added) await exec("git", ["-C", mirror, "worktree", "remove", "--force", bench]);
