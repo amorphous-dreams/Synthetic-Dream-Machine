@@ -45,6 +45,7 @@ async function stand() {
   const boot = (state: SyncedTree) => {
     projector = new LarDiskProjector({
       mirrors: [{ bagId: BAG, mirrorRoot: join(root, "mirror") }], syncedTree: state,
+      documentOf: () => "doc-one",
       carrierFileFn: async () => render,
       capture: async () => ({ kind: "refused", why: "keep the hand's words" }),
     });
@@ -74,6 +75,24 @@ describe("projector records the last whole carrier it read or wrote", () => {
     await p.idle();
     expect(p.pendingRemovals()).toHaveLength(1);
     expect(again.baseAt(s.key, s.file)).toMatchObject({ disk: agreed, observed });
+    expect(p.pendingRemovals()[0]).toMatchObject({ bagId: BAG, uri: URI, path: s.file, base: { disk: agreed, records: agreed, observed } });
+  });
+
+  test("a pending row reads a sibling's live evidence and names a retired or legacy base without inventing observation", async () => {
+    const s = await stand(), agreed = s.hash();
+    rmSync(s.file);
+    await s.p.sense([URI]);
+    expect(s.p.pendingRemovals()[0]).toMatchObject({ base: { disk: agreed, observed: agreed } });
+
+    const sibling = new SyncedTree(s.dir), edited = carrierHash("last bytes a sibling read");
+    sibling.observe(s.key, s.file, edited);
+    expect(s.p.pendingRemovals()[0]).toMatchObject({ base: { disk: agreed, observed: edited } });
+    sibling.set(s.key, s.file, agreed);
+    expect(s.p.pendingRemovals()[0]).toHaveProperty("base", { path: s.file, disk: agreed, records: agreed });
+    sibling.deleteAt(s.key, s.file);
+    expect(s.p.pendingRemovals()[0]).toHaveProperty("base", null);
+    sibling.set(s.key, s.file, agreed, agreed, "another-document", undefined, edited);
+    expect(s.p.pendingRemovals()[0]).toHaveProperty("base", null);
   });
 
   test("a failed read never records the unread bytes; a failed write never records the proposed render", async () => {

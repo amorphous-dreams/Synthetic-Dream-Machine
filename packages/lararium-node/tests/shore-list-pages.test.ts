@@ -15,6 +15,7 @@ import { mkdtempSync, rmSync, unlinkSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { MEME_EXT } from "@lararium/mesh/mirror-paths";
+import { carrierHash } from "@lararium/mesh/crypto";
 import { LarDiskProjector } from "../src/disk-projector.js";
 import { SyncedTree } from "../src/synced-tree.js";
 import { answerShore, shoreCursorOf, shoreList, SHORE_LIST_PAGE } from "../src/shore-verb.js";
@@ -107,6 +108,21 @@ describe("a mass vanish lists whole, a page at a time", () => {
     pending = rows(77);
     expect(shoreList(projector).pendingCount).toBe(3);
     expect(shoreList(projector).mark).not.toBe(before);
+  });
+
+  test("page marks bind agreement and observation evidence even when membership and paths hold", () => {
+    const disk = carrierHash("agreed"), observed = carrierHash("edited");
+    const base = { path: "/p/0", disk, records: disk, observed: disk, doc: "doc", heads: ["h1"] };
+    let pending: unknown[] = [{ bagId: BAG, uri: uriOf(0), path: base.path, base }];
+    const projector = { pendingRemovals: () => pending } as unknown as LarDiskProjector;
+    const before = shoreList(projector).mark;
+    for (const moved of [{ ...base, observed }, { ...base, records: observed }, { ...base, disk: observed }, { ...base, doc: "other-doc" }, { ...base, heads: ["h2"] }, { ...base, observed: undefined }, null]) {
+      pending = [{ bagId: BAG, uri: uriOf(0), path: base.path, base: moved }];
+      expect(shoreList(projector).pendingCount).toBe(1);
+      expect(shoreList(projector).mark).not.toBe(before);
+    }
+    pending = [{ bagId: BAG, uri: uriOf(0), path: base.path, base: { ...base } }];
+    expect(shoreList(projector).mark).toBe(before);
   });
 
   test("a restore over all 50 names the counts it reached, and the rows stay readable beside the cap", async () => {
