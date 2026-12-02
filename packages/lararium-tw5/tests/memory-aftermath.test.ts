@@ -140,6 +140,13 @@ describe("scoped Aftermath ladder", () => {
     const k = fixture(); k.gaps(["FAULT schema-absent · no text"]);
     expect(k.preview().rows[0]!.decision).toBe("retain");
   });
+  test("a profile's OWNS rows bring the lane's seat mirror into scope", () => {
+    const seat = root + "seat/ferry/4";
+    const f = fixture("ash", false); f.store.set(seat, { title: seat, text: "revoked", "memory-kind": "log" });
+    f.store.get(request)!.text = JSON.stringify([{ title: seat, action: "ash", sources: [copy], reason: "the seat stands revoked" }]);
+    expect(f.preview().rows[0]!.reasons.join(" ")).toContain("outside lane scope");
+    expect(f.preview({ ...base, owns: [root + "seat/"] }).rows[0]!.reasons.join(" ")).not.toContain("outside lane scope");
+  });
   test("unproved landing, a missing landing, structural holds and frontier gaps defeat every yes", () => {
     const f = fixture("ash", false); f.yes("ferry#1"); f.retain();
     expect(f.preview().rows[0]!.decision).toBe("retain");

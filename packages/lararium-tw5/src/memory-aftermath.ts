@@ -102,7 +102,7 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
     const sources = [...new Set(c.sources)].sort().map(title => ({ title, version: recordVersion(read, title) }));
     const reasons: string[] = [];
     if (!f) reasons.push("candidate absent");
-    if (!aftermathOwns(c.title, lane, f)) reasons.push("outside lane scope; touches grant no disposal scope");
+    if (!aftermathOwns(c.title, lane, f, profile.owns)) reasons.push("outside lane scope; touches grant no disposal scope");
     if (!landed || profile.values["fold-events"] !== "lane-landing") reasons.push("proved lane landing required");
     if (profile.faults.length || !face) reasons.push("profile incomplete or the wiki names no face");
     reasons.push(...reaching, ...gapRows.filter(g => gapNames(g, c.title)));
