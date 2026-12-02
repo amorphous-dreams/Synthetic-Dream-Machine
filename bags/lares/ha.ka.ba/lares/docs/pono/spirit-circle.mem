@@ -37,7 +37,7 @@ A freely written prompt that launches a sub-agent carries no deterministic conte
 |spirit |who |the face's memory stage: its lane, rounds, words under its own name |an explicit retirement by the hand (proposed: o-takiage; its instance ends with the session that woke it) |
 |instance |what runs |one model stream the spirit runs, in one harness (a fire) |the stream stops |
 |context |what an instance holds |one instance's window |the instance ends or compaction folds it |
-|mandate |what the house asks |the lane's work record, founded from its course item (the row moves into the record whole and verbatim, and leaves the course in the same act; the record IS the mandate) |its proof lands |
+|mandate |what the house asks |the lane's work record, founded from its course item (the row moves into the record whole and verbatim, and leaves the course in the same act; the record carries the mandate) |its proof lands |
 |grant |what the spirit may do |an attenuated, leased register entry |it lapses or the hand revokes it |
 
 A spirit outlives many instances. Restarts of instances stay bounded per round (an alert past the bound, never a silent loop); the spirit and its mandate persist until the proof lands or the hand retires them.
@@ -226,5 +226,5 @@ This root names the circle; its code designs stand beside it, each one a meme of
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_HXHoahMCkvGMJAWCXIzNL_Uz0Lg4uTNiNFHNraQSQA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gysLxhhF_X59T5X2iX3UECSigcuNauXHVM-SpV4SNbE`>>
 <<^ code=`&#x0004;` to=`?`>>
