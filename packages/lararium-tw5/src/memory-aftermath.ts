@@ -144,7 +144,7 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
     if (duplicate) actor = `deterministic:duplicate-log:${face}`;
     // The face's own human answers the human yes; any spirit seated under the face answers the familiar yes (one mind, many bodies).
     const named = human ? face : "";
-    const spirit = /^[a-z0-9][a-z0-9.-]*#\d+$/;
+    const spirit = /^(?:[a-z0-9][a-z0-9.-]*#\d+|lar:\/\/[a-z0-9][a-z0-9.-]*(?::[a-z0-9][a-z0-9.-]*)?@[a-z0-9][a-z0-9.-]*(?:\/\S*)?)$/;
     const yes = titles.filter(t => t.startsWith(`${request}/yes/`)).filter(t => {
       const a = read.fields(t);
       return text(a, "candidate") === c.title && text(a, "candidate-digest") === digest && text(a, "action") === c.action && (human ? !!named && text(a, "by") === named : spirit.test(text(a, "by"))) && !!text(a, "reason");

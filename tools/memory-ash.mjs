@@ -44,7 +44,7 @@ const [cmd, lead] = /\.(m?js)$/.test(bin) ? [process.execPath, [bin]] : [bin, []
 const lares = (argv, input) => spawnSync(cmd, [...lead, ...argv], { input: input ?? "", encoding: "utf8" });
 
 const answer = (argv, input) => {
-  const res = lares(argv, input);
+  const res = lares([...argv, "json=true"], input); // off-TTY a read answers prose; the envelope needs json=true
   if (res.status === 3 && argv[0] === "get" && argv.some(a => a.startsWith("title="))) return null;
   if (res.status !== 0) throw new Error(`lares ${argv[0]} refused: ${(res.stderr || res.stdout).trim().split("\n")[0]}`);
   const parsed = JSON.parse(res.stdout);

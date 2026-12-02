@@ -34,6 +34,11 @@ describe("scoped Aftermath ladder", () => {
     expect(f.preview().rows[0]!.reasons.join(" ")).toContain("predicate failed");
     expect(f.preview().rows[0]!.decision).toBe("retain");
   });
+  test("a spirit's session address answers the familiar yes as its pet#n does", () => {
+    const f = fixture("ash", false);
+    f.yes("lar://residue-pass:writer@bench18/residue.burns.landed");
+    expect(f.preview().rows[0]!.decision).toBe("burn");
+  });
   test("shared touches and near-prefix names never enlarge disposal scope", () => {
     for (const elsewhere of [root + "reference/shared", root + "residue/ferry-other/old"]) {
       const f = fixture();
