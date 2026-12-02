@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ASH_SUBJECT_PREFIX, ashManifest, captureFamily, pinAsh, readAsh, restoreAsh, restoreDrill, runGit } from "../src/index.js";
+import { ASH_SUBJECT_PREFIX, GHOST_PREFIX, ashManifest, captureFamily, ghostAnswer, ghostRecords, ghostTitle, pinAsh, readAsh, restoreAsh, restoreCommand, restoreDrill, runGit } from "../src/index.js";
 
 /** A pool with its own history and one committed plane, as `lares surface init` and a sitting's close leave it. */
 function pool(): string {
@@ -156,5 +156,30 @@ describe("verified restore", () => {
     pinAsh(dir, ashManifest("drill-6", RECORDS, ["t"]));
     const drilled = await restoreDrill(dir, "drill-6");
     expect(drilled.ok && drilled.verified).toEqual([BASE, SLOT]);
+  });
+});
+
+describe("ghosts", () => {
+  const BASE = RECORDS[0]!.title;
+
+  it("leaves one ghost entry per burned title, naming the day, the ash commit and the restore command", () => {
+    const manifest = ashManifest("ghost-1", RECORDS, ["t"]);
+    const ghosts = ghostRecords(manifest, "a".repeat(40), "2026-12-02");
+    expect(ghosts.map((g) => g.fields["ghost-of"])).toEqual(RECORDS.map((r) => r.title));
+    const first = ghosts[0]!;
+    expect(first.title).toBe(ghostTitle(BASE));
+    expect(first.title.startsWith(GHOST_PREFIX)).toBe(true);
+    expect(first.fields["ash"]).toBe("a".repeat(40));
+    expect(first.fields["ash-slug"]).toBe("ghost-1");
+    expect(first.fields["burned"]).toBe("2026-12-02");
+    expect(String(first.fields["text"])).toContain(restoreCommand("ghost-1", BASE));
+  });
+
+  it("answers a later reach for a burned title with \"burned on…, restore?\" instead of a bare not-found", () => {
+    const [ghost] = ghostRecords(ashManifest("ghost-2", RECORDS, ["t"]), "b".repeat(40), "2026-12-02");
+    const line = ghostAnswer(BASE, ghost!.fields);
+    expect(line).toBe(`${BASE} burned on 2026-12-02 into ash ghost-2 (${"b".repeat(12)}); restore? ${restoreCommand("ghost-2", BASE)}`);
+    expect(ghostAnswer(BASE, undefined)).toBeNull();
+    expect(ghostAnswer(BASE, { ...ghost!.fields, "ghost-of": "lar:///other" })).toBeNull();
   });
 });

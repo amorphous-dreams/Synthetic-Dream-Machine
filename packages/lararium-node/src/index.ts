@@ -221,7 +221,7 @@ export { drainSeat, isWatchNoise, cookieSelfTest, COOKIE_WINDOW_MS, armFacePoolW
   WATCHED_PLANES, SITTING_CLOSE_PREFIX, POOL_SETTLE_MS, type DrainSeat, type FacePoolWatch, type FacePoolPorts, type FacePoolWatchOptions, type SeamReading,
   type SittingClose, type StageEdit, type WatchState, type GitRun } from "./watch-core.js";
 export { ASH_SUBJECT_PREFIX, ASH_DIR, ASH_TAG_PREFIX, ashManifest, ashPath, canonicalFields, recordHash, pinAsh, VOLATILE_FIELDS,
-  readAsh, captureFamily, restoreAsh, restoreDrill,
+  readAsh, captureFamily, restoreAsh, restoreDrill, GHOST_PREFIX, ghostTitle, restoreCommand, ghostRecords, ghostAnswer,
   type AshRecord, type AshManifest, type AshFault, type PinReading, type AshRead, type AshWiki, type Capture, type Restore, type Drill } from "./memory-ash.js";
 // ONE TREE PER ENTITY: the face, realm and workspace pools' one init, the house's idempotent ensure, the re-stand's heal and lift (`pool-tree`).
 export { PoolTreeRefused, poolGit, POOL_PRE_COMMIT, poolPreCommit, IN_IMAGE_CLI, refreshPoolHook, faceEmailSlug, REALM_EMAIL_DOMAIN, realmAuthor, initFacePool, initRealmPool, initWorkspacePool, ensurePoolTree, poolTreeLine,

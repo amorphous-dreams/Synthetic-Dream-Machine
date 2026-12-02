@@ -231,3 +231,44 @@ export async function restoreDrill(pool: string, slug: string, git: GitRun = run
   if (!restored.ok) return restored;
   return { ok: true, sha: read.sha, verified: restored.restored };
 }
+
+// ── the ghosts ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Where ghost entries stand: one record per burned title, keyed by the title's hash (any title, brackets and all, keys it). */
+export const GHOST_PREFIX = "lar:///ha.ka.ba/kahua/memory/ghost/";
+
+/** The ghost entry a burned title leaves. */
+export const ghostTitle = (title: string): string => `${GHOST_PREFIX}${createHash("sha256").update(title).digest("hex").slice(0, 32)}`;
+
+/** The command that restores one burned title from its ash (the host tool that holds the projection git's hand). */
+export const restoreCommand = (slug: string, title: string, pool?: string): string =>
+  `node tools/memory-ash.mjs restore slug=${slug} title=${title}${pool !== undefined ? ` pool=${pool}` : ""}`;
+
+/**
+ * THE GHOSTS a burn leaves (research A5, B17: ARC's ghost list): each burned title's entry names it, the day, the ash slug and
+ * revision and the restore command, so a later reach answers "burned on…, restore?" and a restored miss can feed scent.
+ */
+export function ghostRecords(manifest: AshManifest, sha: string, day: string, pool?: string): Array<{ title: string; fields: Record<string, string> }> {
+  return manifest.records.map((record) => ({
+    title: ghostTitle(record.title),
+    fields: {
+      title: ghostTitle(record.title),
+      "ghost-of": record.title,
+      ash: sha,
+      "ash-slug": manifest.slug,
+      burned: day,
+      ...(pool !== undefined ? { "ash-pool": pool } : {}),
+      "memory-kind": "log",
+      text: `''Ghost.'' \`${record.title}\` burned on ${day} into the ash \`${manifest.slug}\` (projection-git ${sha}, root \`${ASH_TAG_PREFIX}${manifest.slug}\`).\n\nRestore: \`${restoreCommand(manifest.slug, record.title, pool)}\`\n`,
+    },
+  }));
+}
+
+/** The answer a reach for a burned title takes, read off its ghost entry; null where no ghost of that title stands. */
+export function ghostAnswer(title: string, ghost: Fields | undefined): string | null {
+  if (ghost === undefined || ghost["ghost-of"] !== title) return null;
+  const slug = String(ghost["ash-slug"] ?? "");
+  const sha = String(ghost["ash"] ?? "");
+  const pool = typeof ghost["ash-pool"] === "string" ? ghost["ash-pool"] : undefined;
+  return `${title} burned on ${String(ghost["burned"] ?? "?")} into ash ${slug} (${sha.slice(0, 12)}); restore? ${restoreCommand(slug, title, pool)}`;
+}
