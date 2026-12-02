@@ -223,7 +223,6 @@ export function retainRows(
     else if (!kept.has(kind.kind)) reasons.push(`kind ${kind.kind} unkept by ${profile.title} (cure: lares get title=${profile.title})`);
     const owner = ownerOf(title, fields, profile);
     if (owner === null) reasons.push(`owner unknown (cure: lares put title=${title} fields='{"keeper":"<lane or name>"}')`);
-    if ((profile.values["keeper"] ?? "") === "") reasons.push(`keeper unappointed (cure: lares put title=${profile.title} fields='{"keeper":"<name>"}')`);
     const base = title.split("#", 1)[0]!;
     const held = holds.get(title) ?? holds.get(base) ?? (String(fields?.["hold"] ?? "").trim() || null);
     if (held !== null) reasons.push(`hold ${held} (cure: the keeper releases it with a reason)`);

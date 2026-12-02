@@ -97,9 +97,9 @@ describe.skipIf(wikiSkip)(`the inventory and the verdict in a booted house wiki$
     expect(realm).not.toContain(`${M}stream/skein-1-bbbbbbbb-second`);
   });
 
-  test("RED 7: every term retains: the shipped profile's unappointed keeper and undeclared frontier, a pin, an unknown kind or owner", () => {
+  test("RED 7: every term retains: the shipped profile's undeclared frontier, a pin, an unknown kind or owner", () => {
     const rows = e.wiki.filterTiddlers(`[[${M}misc/orphan]] [[${M}work/lane-a]] [[${M}misc/nowhere]] +[lares.retain[${FACE_PROFILE}]]`);
-    expect(rows[0]).toMatch(new RegExp(`^RETAIN ${M}misc/orphan · kind unclassified .* ; owner unknown .* ; keeper unappointed .* ; frontier undeclared`));
+    expect(rows[0]).toMatch(new RegExp(`^RETAIN ${M}misc/orphan · kind unclassified .* ; owner unknown .* ; frontier undeclared`));
     expect(rows[1]).toContain(`pinned root:work`);
     expect(rows[2]).toMatch(/^RETAIN .*misc\/nowhere · record absent/);
     expect(e.wiki.filterTiddlers(`[[${M}misc/orphan]lares.retain[${M}state/no-such-profile]]`)[0]).toContain("profile profile-absent");

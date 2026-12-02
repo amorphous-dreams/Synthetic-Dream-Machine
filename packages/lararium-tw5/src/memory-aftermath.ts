@@ -19,6 +19,8 @@ export interface AftermathRead {
   /** The live structural gate; REVIEW grants eligibility only. */
   retain(titles: readonly string[]): readonly string[];
   gaps(): readonly string[];
+  /** The wiki's own face: its keeper and dissent route read off it, so no profile appoints either. */
+  face(): string;
 }
 export interface AftermathCandidate {
   title: string; action: "keep" | "distill" | "ash"; reason: string; sources: string[]; duplicateOf?: string; lift?: string; holding?: string;
@@ -76,6 +78,7 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
     !!profile.values["landing-stream"] && text(event, "stream") === profile.values["landing-stream"] &&
     text(event, "about") === about && text(event, "text").startsWith(`landed spirit/${lane}:`);
   const gaps = read.gaps();
+  const keeper = read.face();
   const gates = read.retain(candidates.map(c => c.title));
   const rows: AftermathRow[] = [];
   const openStops = new Map<string, { title: string; version: string; resolver: string; reason: string; source: string }>();
@@ -87,7 +90,7 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
     if (!f) reasons.push("candidate absent");
     if (!aftermathOwns(c.title, lane, f)) reasons.push("outside lane scope; touches grant no disposal scope");
     if (!landed || profile.values["fold-events"] !== "lane-landing") reasons.push("proved lane landing required");
-    if (profile.faults.length || !profile.values["keeper"] || !profile.values["familiar"] || !profile.values["dissent-route"]) reasons.push("profile or appointments incomplete");
+    if (profile.faults.length || !keeper) reasons.push("profile incomplete or the wiki names no face");
     if (gaps.length) reasons.push(...gaps);
     if (!gates.some(r => r.startsWith(`REVIEW ${c.title} · `)) || gates.some(r => r.startsWith(`RETAIN ${c.title} · `))) reasons.push("structural proof retains; approval cannot override it");
     if (sources.some(s => s.version === "absent")) reasons.push("source absent");
@@ -111,10 +114,10 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
     let disputed = false;
     for (const stop of stops) {
       disputed = true;
-      const resolved = titles.some(t => t.startsWith(`${request}/release/`) && text(read.fields(t), "resolves") === stop && text(read.fields(t), "stop-version") === recordVersion(read, stop) && text(read.fields(t), "by") === profile.values["dissent-route"] && !!text(read.fields(t), "reason"));
+      const resolved = titles.some(t => t.startsWith(`${request}/release/`) && text(read.fields(t), "resolves") === stop && text(read.fields(t), "stop-version") === recordVersion(read, stop) && text(read.fields(t), "by") === keeper && !!text(read.fields(t), "reason"));
       if (!resolved) {
-        reasons.push(`stop ${stop}; resolver ${profile.values["dissent-route"] || "unappointed"}`);
-        openStops.set(stop, { title: stop, version: recordVersion(read, stop), resolver: profile.values["dissent-route"] || "", reason: text(read.fields(stop), "reason") || "stop needs a reason", source: text(read.fields(stop), "source") });
+        reasons.push(`stop ${stop}; resolver ${keeper}`);
+        openStops.set(stop, { title: stop, version: recordVersion(read, stop), resolver: keeper || "", reason: text(read.fields(stop), "reason") || "stop needs a reason", source: text(read.fields(stop), "source") });
       }
     }
     const human = !!f && (protectedRecord(c.title, f, profile) || disputed);
@@ -126,17 +129,19 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
     const content = (fields: Fields): string => memoryVersion(Object.fromEntries(Object.entries(fields).filter(([k]) => k !== "title")));
     const duplicate = !human && words(profile.values["deterministic-families"] ?? "").includes("duplicate-log") && text(f, "memory-kind") === "log" && !!f && !!survivor && c.sources.includes(c.duplicateOf!) && !candidates.some(other => other.title === c.duplicateOf) && !titles.some(t => t.startsWith(`${c.duplicateOf}#`)) && content(f) === content(survivor);
     if (c.duplicateOf && !duplicate) reasons.push("duplicate-log predicate failed; no yes can override it");
-    if (duplicate) actor = `deterministic:duplicate-log:${profile.values["keeper"]}`;
-    const appointed = profile.values[human ? "human-reviewer" : "familiar"];
+    if (duplicate) actor = `deterministic:duplicate-log:${keeper}`;
+    // The face's keeper answers the human yes; any spirit seated under the face answers the familiar yes (one mind, many bodies).
+    const appointed = human ? keeper : "";
+    const spirit = /^[a-z0-9][a-z0-9.-]*#\d+$/;
     const yes = titles.filter(t => t.startsWith(`${request}/yes/`)).filter(t => {
       const a = read.fields(t);
-      return text(a, "candidate") === c.title && text(a, "candidate-digest") === digest && text(a, "action") === c.action && !!appointed && text(a, "by") === appointed && !!text(a, "reason");
+      return text(a, "candidate") === c.title && text(a, "candidate-digest") === digest && text(a, "action") === c.action && (human ? !!appointed && text(a, "by") === appointed : spirit.test(text(a, "by"))) && !!text(a, "reason");
     });
-    if (!actor && yes.length === 1) actor = appointed;
+    if (!actor && yes.length === 1) actor = text(read.fields(yes[0]!), "by");
     if (yes.length > 1) reasons.push("multiple yes records; name one accountable decision, not a quorum");
     const decision = c.action !== "ash" || reasons.length ? "retain" : actor ? "burn" : "review";
-    if (decision === "review") reasons.push(human ? `named human yes required: ${appointed || "unappointed"}` : `named familiar yes required: ${appointed || "unappointed"}`);
-    rows.push({ title: c.title, action: c.action, version, digest, decision, reasons, sources, ...(actor ? { actor } : {}), ...(stops.length ? { route: profile.values["dissent-route"] } : {}) });
+    if (decision === "review") reasons.push(human ? `named human yes required: ${appointed || "unappointed"}` : `named familiar yes required: any spirit of ${keeper}`);
+    rows.push({ title: c.title, action: c.action, version, digest, decision, reasons, sources, ...(actor ? { actor } : {}), ...(stops.length ? { route: keeper } : {}) });
   }
   return { lane, request, profile: profile.title, profileDigest: profile.digest, rows, stops: [...openStops.values()], offers: candidates.filter(c => c.action === "distill" && landed && !profile.faults.length && recordVersion(read, c.title) !== "absent" && !rows.find(r => r.title === c.title)!.sources.some(s => s.version === "absent")).map(c => ({ title: c.title, reason: c.reason, lift: c.lift || c.reason, holding: c.holding || "lar:///ha.ka.ba/kahua/memory/reference/practices", sources: [...new Map([{ title: c.title, version: recordVersion(read, c.title) }, ...rows.find(r => r.title === c.title)!.sources].map(s => [s.title, s])).values()], status: "pending-review" })) };
 }

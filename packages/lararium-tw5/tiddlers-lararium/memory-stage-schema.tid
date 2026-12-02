@@ -12,13 +12,10 @@ KIND holding present
 KIND working progressive
 KIND log past
 
-# Identity and accountable appointments. An appointment left blank reads `unappointed`: no shipped profile appoints.
+# Identity. No appointments: a face's keeper reads off the wiki's own face (its `wiki` field) and dissent routes to that keeper.
 FIELD memory-profile required
 FIELD version required
 FIELD wiki required
-FIELD keeper appointment
-FIELD familiar appointment
-FIELD dissent-route appointment
 
 # Tenses kept, log home and the fold's event.
 FIELD kinds required list=kind

@@ -42,9 +42,10 @@ describe("the schema and the shipped profiles", () => {
     expect([...schema.kinds]).toEqual([["holding", "present"], ["working", "progressive"], ["log", "past"]]);
     expect(schema.faults).toEqual([]);
     expect([...schema.rows]).toContainEqual(["outside", ["name", "field", "filter"]]);
-    for (const name of ["memory-profile", "version", "wiki", "keeper", "kinds", "log-home", "fold-events", "protected-kinds", "dissent-route", "scent-mode", "ash-home", "retention-root", "frontier-policy"]) {
+    for (const name of ["memory-profile", "version", "wiki", "kinds", "log-home", "fold-events", "protected-kinds", "scent-mode", "ash-home", "retention-root", "frontier-policy"]) {
       expect(schema.fields.map((rule) => rule.name)).toContain(name);
     }
+    for (const name of ["keeper", "familiar", "dissent-route"]) expect(schema.fields.map((rule) => rule.name)).not.toContain(name);
   });
 
   test("RED 2: the face and the realm read through one fold, faultless, and differ in values alone", () => {
@@ -63,14 +64,10 @@ describe("the schema and the shipped profiles", () => {
     expect(face.digest).not.toBe(realm.digest);
   });
 
-  test("RED 3: no shipped profile appoints anyone, and every appointment stays visible with its cure", () => {
+  test("RED 3: the appointments burn: no schema field appoints and no appointment row stands", () => {
     for (const [title, fields] of [[FACE_PROFILE, FACE], [REALM_PROFILE, REALM]] as const) {
-      const rows = appointmentRows(profileOf(title, fields, schema), schema);
-      expect(rows.map((row) => row.split(" ").slice(0, 3).join(" "))).toEqual(["APPOINT keeper unappointed", "APPOINT familiar unappointed", "APPOINT dissent-route unappointed"]);
-      expect(rows[0]).toContain(`cure: lares put title=${title} fields='{"keeper":"<name>"}'`);
+      expect(appointmentRows(profileOf(title, fields, schema), schema)).toEqual([]);
     }
-    const appointed = profileOf(FACE_PROFILE, { ...FACE, keeper: "operator" }, schema);
-    expect(appointmentRows(appointed, schema)[0]).toBe("APPOINT keeper operator");
   });
 });
 
@@ -129,7 +126,7 @@ describe.skipIf(wikiSkip)(`the profile reads in a booted house wiki${skipNote}`,
     e.setTiddler({ title: MEMORY_PROFILE_BINDING, text: FACE_PROFILE });
     expect(e.wiki.filterTiddlers("[lares.profile[]]")).toEqual([]);
     expect(e.wiki.filterTiddlers("[lares.profile[digest]]")[0]).toMatch(/^[0-9a-f]{64}$/);
-    expect(e.wiki.filterTiddlers("[lares.profile[appointments]]")[0]).toMatch(/^APPOINT keeper unappointed/);
+    expect(e.wiki.filterTiddlers("[lares.profile[appointments]]")).toEqual([]);
     expect(() => e.wiki.filterTiddlers("[lares.profile[colour]]")).toThrow(/unknown view/);
   });
 });
@@ -183,7 +180,6 @@ describe.skipIf(wikiSkip)(`native profile view in a booted wiki${skipNote}`, () 
     const render = (): string => e.wiki.renderTiddler("text/html", template["title"]!, { variables: { currentTiddler: title } });
     const html = render();
     expect(html.indexOf(root)).toBeLessThan(html.indexOf(reach));
-    expect(html).toContain("APPOINT keeper unappointed");
     expect(html).toContain("Pins: 1");
     e.wiki.deleteTiddler(root);
     const faulted = render();

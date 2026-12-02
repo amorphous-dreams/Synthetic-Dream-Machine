@@ -4,9 +4,6 @@ caption: Memory stage profile: realm
 memory-profile: realm
 version: 1
 wiki: realm
-keeper: 
-familiar: 
-dissent-route: 
 kinds: holding working
 log-home: git
 fold-events: never

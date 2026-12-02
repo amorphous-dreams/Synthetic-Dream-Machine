@@ -154,6 +154,7 @@ function aftermathOp(source: TW5FilterSource, operator: TW5FilterOperator, optio
     fields: read.fields, titles: read.titles,
     retain: titles => retainRows(read, profile, schema, titles, inventory, index),
     gaps: () => gapRows(profile, inventory),
+    face: () => profile.values["wiki"] ?? "",
   }, profile, title))));
   return out;
 }

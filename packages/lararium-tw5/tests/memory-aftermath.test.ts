@@ -9,7 +9,7 @@ const root = "lar:///ha.ka.ba/kahua/memory/";
 const title = root + "residue/ferry/old";
 const copy = root + "reference/kept";
 const landing = root + "aftermath-invitation/ferry";
-const base: MemoryProfile = { title: "profile", values: { keeper: "keeper", familiar: "familiar", "dissent-route": "resolver", "human-reviewer": "mara", "landing-stream": "wave#1", "deterministic-families": "duplicate-log", "fold-events": "lane-landing", "protected-kinds": "ruling story hand-back" }, roots: [], reach: [], outside: [], scans: [], kindOf: [], owns: [], holds: [], readers: [], digest: "profile-v1", faults: [] };
+const base: MemoryProfile = { title: "profile", values: { "landing-stream": "wave#1", "deterministic-families": "duplicate-log", "fold-events": "lane-landing", "protected-kinds": "ruling story hand-back" }, roots: [], reach: [], outside: [], scans: [], kindOf: [], owns: [], holds: [], readers: [], digest: "profile-v1", faults: [] };
 const fields = { text: "same log", "memory-kind": "log", source: "original" };
 function fixture(action = "ash", deterministic = true) {
   const candidate = { title, action, reason: "duplicate preserved whole", sources: [copy], ...(deterministic ? { duplicateOf: copy } : {}) };
@@ -21,7 +21,7 @@ function fixture(action = "ash", deterministic = true) {
   ]);
   let gaps: string[] = [];
   let retained = false;
-  const read = { fields: (t: string) => store.get(t), titles: () => [...store.keys()], gaps: () => gaps, retain: (ts: readonly string[]) => ts.map(t => `${retained ? "RETAIN" : "REVIEW"} ${t} · proof`) };
+  const read = { face: () => "mara", fields: (t: string) => store.get(t), titles: () => [...store.keys()], gaps: () => gaps, retain: (ts: readonly string[]) => ts.map(t => `${retained ? "RETAIN" : "REVIEW"} ${t} · proof`) };
   const preview = (profile = base) => aftermathPreview(read, profile, request);
   const yes = (by: string, digest = preview().rows[0]!.digest, suffix = "1") => store.set(`${request}/yes/${suffix}`, { candidate: title, "candidate-digest": digest, action, by, reason: "read the whole record and source" });
   return { store, preview, yes, gaps: (v: string[]) => { gaps = v; }, retain: () => { retained = true; } };
@@ -29,9 +29,9 @@ function fixture(action = "ash", deterministic = true) {
 describe("scoped Aftermath ladder", () => {
   test("a delegated exact duplicate alone burns; changed provenance defeats its complete predicate", () => {
     const f = fixture();
-    expect(f.preview().rows[0]).toMatchObject({ decision: "burn", actor: "deterministic:duplicate-log:keeper" });
+    expect(f.preview().rows[0]).toMatchObject({ decision: "burn", actor: "deterministic:duplicate-log:mara" });
     f.store.get(title)!["source"] = "unique provenance";
-    f.yes("familiar");
+    f.yes("ferry#1");
     expect(f.preview().rows[0]!.reasons.join(" ")).toContain("predicate failed");
     expect(f.preview().rows[0]!.decision).toBe("retain");
   });
@@ -47,7 +47,7 @@ describe("scoped Aftermath ladder", () => {
   test("semantic lifts retain versioned sources as pending offers; no summary grants ash", () => {
     const f = fixture("distill", false);
     expect(f.preview().offers).toEqual([{ title, reason: "duplicate preserved whole", lift: "duplicate preserved whole", holding: root + "reference/practices", sources: [{ title, version: memoryVersion(f.store.get(title)!) }, { title: copy, version: memoryVersion(f.store.get(copy)!) }], status: "pending-review" }]);
-    f.yes("familiar");
+    f.yes("ferry#1");
     expect(f.preview().rows[0]!.decision).toBe("retain");
   });
   test("one named familiar yes binds exact candidate, source, request, landing and profile versions", () => {
@@ -55,7 +55,7 @@ describe("scoped Aftermath ladder", () => {
     expect(f.preview().rows[0]!.decision).toBe("review");
     f.yes("wrong");
     expect(f.preview().rows[0]!.decision).toBe("review");
-    f.yes("familiar");
+    f.yes("ferry#1");
     expect(f.preview().rows[0]!.decision).toBe("burn");
     expect(f.preview({ ...base, digest: "changed" }).rows[0]!.decision).toBe("review");
     f.store.get(copy)!.text = "changed source";
@@ -64,12 +64,12 @@ describe("scoped Aftermath ladder", () => {
   test("a dissent pins only its version and names its resolver; release requires that resolver and exact stop version", () => {
     const f = fixture("ash", false);
     const stop = `${request}/stop/1`;
-    f.store.set(stop, { candidate: title, "candidate-version": memoryVersion(f.store.get(title)!), reason: "lost evidence", source: copy, resolver: "resolver" });
+    f.store.set(stop, { candidate: title, "candidate-version": memoryVersion(f.store.get(title)!), reason: "lost evidence", source: copy, resolver: "mara" });
     f.yes("mara");
-    expect(f.preview().rows[0]).toMatchObject({ decision: "retain", route: "resolver" });
+    expect(f.preview().rows[0]).toMatchObject({ decision: "retain", route: "mara" });
     f.store.set(`${request}/release/1`, { resolves: stop, "stop-version": memoryVersion(f.store.get(stop)!), by: "wrong", reason: "checked" });
     expect(f.preview().rows[0]!.decision).toBe("retain");
-    f.store.get(`${request}/release/1`)!.by = "resolver";
+    f.store.get(`${request}/release/1`)!.by = "mara";
     expect(f.preview().rows[0]!.decision).toBe("burn");
     f.store.get(stop)!.reason = "new objection";
     expect(f.preview().rows[0]!.decision).toBe("retain");
@@ -79,10 +79,10 @@ describe("scoped Aftermath ladder", () => {
     const stop = `${request}/stop/edited`;
     f.store.set(stop, { candidate: title, "candidate-version": memoryVersion(f.store.get(title)!), reason: "preserve evidence", source: copy });
     f.store.get(title)!.text = "edited after objection";
-    f.yes("familiar");
+    f.yes("ferry#1");
     expect(f.preview().rows[0]!.decision).toBe("retain");
     expect(f.preview().stops.map(s => s.title)).toContain(stop);
-    f.store.set(`${request}/release/edited`, { resolves: stop, "stop-version": memoryVersion(f.store.get(stop)!), by: "resolver", reason: "reviewed edit" });
+    f.store.set(`${request}/release/edited`, { resolves: stop, "stop-version": memoryVersion(f.store.get(stop)!), by: "mara", reason: "reviewed edit" });
     expect(f.preview().rows[0]!.decision).toBe("review");
     f.yes("mara");
     expect(f.preview().rows[0]!.decision).toBe("burn");
@@ -90,11 +90,10 @@ describe("scoped Aftermath ladder", () => {
   test("protected hand-back waits for its appointed human, never a familiar or deterministic family", () => {
     const f = fixture("ash", false);
     f.store.get(title)!["memory-class"] = "hand-back";
-    f.yes("familiar");
+    f.yes("ferry#1");
     expect(f.preview().rows[0]!.decision).toBe("review");
     f.yes("mara");
     expect(f.preview().rows[0]!.decision).toBe("burn");
-    expect(f.preview({ ...base, values: { ...base.values, "human-reviewer": "" } }).rows[0]!.decision).toBe("review");
   });
   test("embedded hand-backs and stream entries require the human", () => {
     for (const [candidate, fields] of [
@@ -106,7 +105,7 @@ describe("scoped Aftermath ladder", () => {
       f.store.set(candidate, { title: candidate, ...fields });
       f.store.get(request)!.text = JSON.stringify([{ title: candidate, action: "ash", sources: [copy], reason: "review" }]);
       const digest = f.preview().rows[0]!.digest;
-      f.store.set(`${request}/yes/foreign`, { candidate, "candidate-digest": digest, action: "ash", by: "familiar", reason: "read" });
+      f.store.set(`${request}/yes/foreign`, { candidate, "candidate-digest": digest, action: "ash", by: "ferry#1", reason: "read" });
       expect(f.preview().rows[0]!.reasons.join(" ")).toContain("named human yes required: mara");
     }
   });
@@ -115,7 +114,7 @@ describe("scoped Aftermath ladder", () => {
       const f = fixture("ash", false);
       f.store.get(title)!["memory-class"] = kind;
       const profile = { ...base, values: { ...base.values, "protected-kinds": "" } };
-      f.yes("familiar", f.preview(profile).rows[0]!.digest);
+      f.yes("ferry#1", f.preview(profile).rows[0]!.digest);
       expect(f.preview(profile).rows[0]!.decision).toBe("review");
     }
     const f = fixture("ash", false);
@@ -125,16 +124,17 @@ describe("scoped Aftermath ladder", () => {
     expect(f.preview().rows[0]!.reasons.join(" ")).toContain("named human yes required: mara");
   });
   test("unproved landing, absent appointments, structural holds and frontier gaps defeat every yes", () => {
-    const f = fixture("ash", false); f.yes("familiar"); f.retain();
+    const f = fixture("ash", false); f.yes("ferry#1"); f.retain();
     expect(f.preview().rows[0]!.decision).toBe("retain");
     const g = fixture(); g.gaps(["outside scan incomplete"]);
     expect(g.preview().rows[0]!.decision).toBe("retain");
     const h = fixture(); h.store.delete(landing);
     expect(h.preview().rows[0]!.decision).toBe("retain");
-    expect(fixture().preview({ ...base, values: { ...base.values, keeper: "" } }).rows[0]!.decision).toBe("retain");
+    // The appointments burn: a profile carrying none still burns; the face's keeper stands as keeper and dissent route.
+    expect(fixture().preview({ ...base, values: { ...base.values } }).rows[0]!.decision).toBe("burn");
   });
   test("family roots, slots, two yes records, malformed requests and absent sources fail closed", () => {
-    const f = fixture("ash", false); f.yes("familiar"); f.yes("familiar", undefined, "2");
+    const f = fixture("ash", false); f.yes("ferry#1"); f.yes("ferry#1", undefined, "2");
     expect(f.preview().rows[0]!.decision).toBe("retain");
     const g = fixture(); g.store.set(title + "#/entry", { text: "slot" });
     expect(g.preview().rows[0]!.decision).toBe("retain");
@@ -147,7 +147,7 @@ describe("scoped Aftermath ladder", () => {
     const f = fixture();
     f.store.get("landing-entry")!.stream = "other#1";
     expect(f.preview().rows[0]!.decision).toBe("retain");
-    const g = fixture("ash", false); g.yes("familiar");
+    const g = fixture("ash", false); g.yes("ferry#1");
     g.store.get("landing-entry")!.text = "landed spirit/ferry: changed proof";
     expect(g.preview().rows[0]!.decision).toBe("review");
     const h = fixture();
