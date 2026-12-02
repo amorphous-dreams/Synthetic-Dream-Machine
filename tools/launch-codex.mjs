@@ -255,12 +255,13 @@ export async function watchSeat({ seatDir, pid, ceiling, mode, tokens, advanced 
 export function realHome() { return userInfo().homedir; }
 
 /** A seat name the house reads as a stream: `<pet>#<n>`, lowercase letters and digits, the pet hyphen-joined (stream-entries' STREAM_NAME). */
-const SEAT_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*#[a-z0-9]+$/;
+// A trace reads <pet>#<n>, or <pet>#<n>.<k> for the k-th agent a Spirit runs at depth (flowstate dials).
+const SEAT_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*#[a-z0-9]+(?:\.[0-9]+)?$/;
 
 /** The seat's name: the one `--seat` names (refusing one the house cannot read as a stream), else `<lane>#1`, the lane lowercased and hyphen-joined. */
 export function seatName(named, lane) {
   if (named !== undefined) {
-    if (!SEAT_NAME.test(named)) throw refuse(`--seat must read <pet>#<n> (lowercase letters and digits, the pet hyphen-joined), got "${named}"`);
+    if (!SEAT_NAME.test(named)) throw refuse(`--seat must read <pet>#<n> or <pet>#<n>.<k> (lowercase letters and digits, the pet hyphen-joined), got "${named}"`);
     return named;
   }
   const pet = String(lane ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "codex-seat";
