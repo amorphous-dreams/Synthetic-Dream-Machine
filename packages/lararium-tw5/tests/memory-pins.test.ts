@@ -119,4 +119,23 @@ describe.skipIf(wikiSkip)(`the inventory and the verdict in a booted house wiki$
     adopt("", { "scent-mode": "always" });
     expect(e.wiki.filterTiddlers(`[[${M}misc/orphan]lares.retain[${PROFILE}]]`)[0]).toContain("profile field-invalid");
   });
+
+  test("RED 9: a version-pinned citation `title@hash` resolves to its title and checks the record's own version", () => {
+    const hash = "50441833ef123e3f4f2bd38c417110bda8c343a823c40e133895af8a3a9832a2";
+    e.setTiddler({ title: `${M}mandate/50441833ef123e3f`, text: "the summons", "mandate-hash": hash });
+    adopt();
+    e.setTiddler({ title: `${M}misc/orphan`, text: `ran under ${M}mandate/50441833ef123e3f@${hash}`, "memory-kind": "log", owner: "lane-done" });
+    expect(e.wiki.filterTiddlers(`[[${M}misc/orphan]lares.retain[${PROFILE}]]`)).toEqual([`REVIEW ${M}misc/orphan · kind=log · owner=lane-done`]);
+    e.setTiddler({ title: `${M}misc/orphan`, text: `ran under ${M}mandate/50441833ef123e3f@${"0".repeat(64)}`, "memory-kind": "log", owner: "lane-done" });
+    expect(e.wiki.filterTiddlers(`[[${M}misc/orphan]lares.retain[${PROFILE}]]`)[0]).toContain(`citation version differs ${M}mandate/50441833ef123e3f@${"0".repeat(64)}`);
+    e.setTiddler({ title: `${M}misc/orphan`, text: `ran under ${M}mandate/ffffffffffffffff@${hash}`, "memory-kind": "log", owner: "lane-done" });
+    expect(e.wiki.filterTiddlers(`[[${M}misc/orphan]lares.retain[${PROFILE}]]`)[0]).toContain(`citation unresolved ${M}mandate/ffffffffffffffff@${hash}`);
+  });
+
+  test("RED 10: a live lane's versioned pointer pins the record, never a missing-record gap", () => {
+    const hash = "50441833ef123e3f4f2bd38c417110bda8c343a823c40e133895af8a3a9832a2";
+    e.setTiddler({ title: `${M}work/lane-a`, text: `plan: ${M}mandate/50441833ef123e3f@${hash}`, brief: "", tags: "work/held" });
+    expect(pins("reasons")).toContain(`${M}mandate/50441833ef123e3f · reach:${M}work/lane-a`);
+    expect(pins("gaps").join("\n")).not.toContain("50441833ef123e3f@");
+  });
 });
