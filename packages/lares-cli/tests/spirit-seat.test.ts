@@ -244,6 +244,36 @@ describe("the exit files the hand-back", () => {
   });
 });
 
+describe("ah close=true closes the reach (the weave: nothing hands back)", () => {
+  const shrine = () => h.store.set(spiritOf("ferry"), { fields: { pet: "ferry", instances: "" }, rev: 1 });
+  test("RED: the last ah speaks its closing beat on the shrine, strand-marked, and revokes the card; no hand-back record lands", async () => {
+    shrine();
+    const b = bench("bench1");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }));
+    const before = [...h.store.keys()].filter((t) => t.includes("handback") || t.includes("residue")).length;
+    const r = await run({ ...argv(["ah"], { text: "Landed move 3; lesson: the close rides the weave." }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => join(b, "packages") }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(data(r)).toMatchObject({ instance: "ferry#1", closed: true, seat: { revoked: true, strand: "exit" } });
+    expect(existsSync(cardPathOf(b))).toBe(false);
+    expect(h.store.get(seatMirrorOf("ferry", "1"))?.fields).toMatchObject({ status: "revoked" });
+    const line = h.store.get(spiritOf("ferry"))!.fields["instances"]!;
+    expect(line).toContain("ferry#1");
+    expect(line).toContain("the close rides the weave");
+    expect([...h.store.keys()].filter((t) => t.includes("handback") || t.includes("residue")).length).toBe(before);
+  });
+  test("a close outside any bench refuses and says no seat stands; a close with no beat refuses before the card leaves", async () => {
+    const out = await run({ ...argv(["ah"], { text: "x" }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => scratch }));
+    expect(out.exit).not.toBe(0);
+    expect(error(out).message).toContain("no seat card");
+    shrine();
+    const b = bench("bench1");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }));
+    const bare = await run({ ...argv(["ah"]), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b }));
+    expect(bare.exit).not.toBe(0);
+    expect(existsSync(cardPathOf(b))).toBe(true);
+  });
+});
+
 describe("the seat stands on the host, the house in the vessel (host bridge)", () => {
   /**
    * THE VESSEL STAND-IN: the bridge seam runs the forwarded argv through the same door in this process, as the vessel's CLI would,

@@ -881,7 +881,37 @@ async function foldLine(args: ParsedArgs, rec: Record_, slot: string, line: stri
   throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: ${rec.uri}${slot} kept moving under ${CAS_ROUNDS} reads, so nothing folded; run the fold again once the record settles`, 4);
 }
 
+/**
+ * `lares spirit ah [<pet>] close=true text=<beat>` ~ THE LAST AH CLOSES THE REACH. The weave carries the story, so nothing hands
+ * back: the closing beat lands on the shrine's `#/instances` (strand-marked, as the hand-back's seat line does) and the seat's
+ * card leaves, its mirror revoked. A line naming no one closes the seat its bench carries; a bench holding none refuses before
+ * anything lands, and a close with no beat refuses before the card leaves.
+ */
+async function closeReach(args: ParsedArgs, ctx: Ctx): Promise<number> {
+  const back = seatReturnOf(args, ctx.seat);
+  if ("nobody" in back) throw new DoorUsage(`a close names the seat it ends: run \`lares spirit ah close=true text=<beat>\` inside a seated bench (${back.nobody})`);
+  const named = args.positional[1];
+  if (named !== undefined && !seatNamed(back.card, named)) throw new DoorUsage(`close=true ends the seat this bench carries (${back.card.instance}), never ${named}'s`);
+  const file = wordOf(args.options["file"]);
+  const text = typeof args.options["text"] === "string" ? args.options["text"] : null;
+  if (Number(file !== null) + Number(text !== null) !== 1) throw new DoorUsage("a close speaks one closing beat: file=<path|-> or text=<words>; the card stays until it lands");
+  const beat = (file !== null ? await sourceText("file", file) : text!).trim();
+  if (beat === "") throw new DoorUsage("the closing beat names what the reach learned; the card stays until it lands");
+  const first = redactedText(beat.split("\n").map((l) => l.trim()).find((l) => l !== "") ?? "").slice(0, 160);
+  const relay = back.strand === "pipe" ? ` relayed-by/${ctx.summoned() ?? "the-summoner"}` : "";
+  const line = `* ${back.card.instance} · body/${back.card.body} · strand/${back.strand}${relay} · closed · ${ctx.now().toISOString().slice(0, 10)}: ${first}`;
+  const rec = await foundedRecord(args, ctx, "ah", back.card.pet);
+  const merged = await mergeSlot(args, rec, "#/instances", { add: line });
+  const revoked = await revokeSeat({ door: (label, verb, verbArgs) => door(args, label, verb, verbArgs), now: ctx.now }, back, `${rec.uri}#/instances`, ctx.seat);
+  emit(args, {
+    ok: true, data: { pet: back.card.pet, instance: back.card.instance, uri: rec.uri, closed: true, ah: String(merged["decision"] ?? "put"), seat: revoked },
+    human: () => console.log(`closed: ${back.card.instance} spoke its last ah on ${rec.uri}#/instances; seat revoked (${back.bench}); hum at landing: ${revoked.hum}`),
+  });
+  return 0;
+}
+
 async function ah(args: ParsedArgs, ctx: Ctx): Promise<number> {
+  if (args.flags["close"] === true) return await closeReach(args, ctx);
   const pet = petOf(args, "ah");
   if (args.flags["new"] === true) return await newShrine(args, pet);
   if (args.flags["offer"] === true) return await summon(args, ctx, pet);
