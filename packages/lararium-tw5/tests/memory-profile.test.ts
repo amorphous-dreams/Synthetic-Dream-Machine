@@ -132,3 +132,20 @@ describe.skipIf(wikiSkip)(`the profile reads in a booted house wiki${skipNote}`,
     expect(() => e.wiki.filterTiddlers("[lares.profile[colour]]")).toThrow(/unknown view/);
   });
 });
+
+describe("native profile rows", () => {
+  test("ordered tiddlers fold without parsing the profile text, and every field or order change moves the digest", async () => {
+    const { profileOfRows } = await import("../src/memory-profile.js");
+    const root = { title: "row/root", fields: { tags: [FACE_PROFILE], "memory-row": "root", name: "course", filter: "[[a]] [tag[b]]" } };
+    const reach = { title: "row/reach", fields: { tags: [FACE_PROFILE], "memory-row": "reach", prefix: "lar:///" } };
+    const fields = { ...FACE, text: "A wikitext view, not a line grammar" };
+    const p = profileOfRows(FACE_PROFILE, fields, schema, [root, reach]);
+    expect(p.faults).toEqual([]);
+    expect(p.roots).toEqual([{ cls: "course", filter: "[[a]] [tag[b]]" }]);
+    expect(p.reach).toEqual(["lar:///"]);
+    expect(profileOfRows(FACE_PROFILE, fields, schema, [reach, root]).digest).not.toBe(p.digest);
+    expect(profileOfRows(FACE_PROFILE, fields, schema, [{ ...root, fields: { ...root.fields, filter: "[[c]]" } }, reach]).digest).not.toBe(p.digest);
+    expect(profileOfRows(FACE_PROFILE, fields, schema, [{ ...root, fields: undefined }, reach]).faults.map(f => f.code)).toContain("profile-row-invalid");
+    expect(profileOfRows(FACE_PROFILE, fields, schema, [{ ...root, fields: { ...root.fields, tags: [] } }, reach]).faults.map(f => f.code)).toContain("profile-row-invalid");
+  });
+});
