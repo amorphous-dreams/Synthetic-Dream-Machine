@@ -1,10 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { PACKAGES, ROOT, SMALL_PYTEST, SMALL_TOOLS, SWIFT_SECONDS, VERDICT_KIND, VESSEL, plan, readWeights, runGate, tiers, touchedPackages, touchedTests, treeTests, verdictOf, vitestStep } from "./bench-gate.mjs";
+import { PACKAGES, ROOT, SMALL_PYTEST, SMALL_TOOLS, SWIFT_SECONDS, VERDICT_KIND, VESSEL, plan, readWeights, runGate, tiers, touchedPackages, touchedTests, treeTests, verdictOf } from "./bench-gate.mjs";
 
 test("RED: a red step refuses by name and the later steps still run; CONTROL: all ok reads one green verdict line", () => {
   const ran = [];
@@ -116,15 +115,4 @@ test("whole tier with whole=: the named package's heavy files ride even untouche
   const { heavy } = tiers(treeTests("packages/lares-cli"), readWeights()["packages/lares-cli"]);
   const steps = plan({ tier: "whole", touched: [], whole: ["packages/lares-cli"] });
   assert.equal(steps.some((s) => s.name === "heavy-lares-cli"), heavy.length > 0);
-});
-
-test("vitestStep: a floor-entering script runs its quoted vitest words bare; RED: any other script still refuses by name", () => {
-  const root = mkdtempSync(join(tmpdir(), "bench-gate-"));
-  const pkg = (dir, test) => { mkdirSync(join(root, dir), { recursive: true }); writeFileSync(join(root, dir, "package.json"), JSON.stringify({ scripts: { test } })); };
-  pkg("a", "node ../../tools/floor-script.mjs 'vitest run'");
-  pkg("b", "vitest run");
-  pkg("c", "node ../../tools/floor-script.mjs 'jest'");
-  assert.deepEqual(vitestStep("a", "a", ["x.test.ts"], root).args, ["vitest", "run", "x.test.ts"]);
-  assert.deepEqual(vitestStep("b", "b", [], root).args, ["vitest", "run"]);
-  assert.throws(() => vitestStep("c", "c", [], root), /c's test script reads .*not a plain vitest run/);
 });

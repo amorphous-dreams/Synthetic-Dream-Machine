@@ -9,9 +9,9 @@
   },
   "scripts": {
     "clean": "node ../../tools/clean-output.mjs v+-",
-    "build": "node ../../tools/floor-script.mjs 'tsc -p tsconfig.build.json'",
+    "build": "tsc -p tsconfig.build.json",
     "dev": "tsx src/bin/lares.ts",
-    "test": "node ../../tools/floor-script.mjs 'vitest run'",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
     "typecheck:tests": "tsc --noEmit -p tsconfig.tests.json"
   },

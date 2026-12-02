@@ -61,9 +61,6 @@ COPY packages/ packages/
 COPY TiddlyWiki5/ TiddlyWiki5/
 COPY bags/       bags/
 COPY genesis/    genesis/
-# Package scripts enter the floor through tools/floor-script.mjs; an image build stands on no floor, so the script runs bare.
-COPY tools/floor-script.mjs tools/floor-script.mjs
-ENV LARES_IMAGE_BUILD=1
 
 # Build only the current Node host and its transitive workspace dependencies, then the web surface.
 # The deferred mcp-runtime stays outside this target's build graph.

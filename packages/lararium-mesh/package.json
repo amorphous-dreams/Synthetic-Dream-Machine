@@ -1561,10 +1561,10 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "clean": "node ../../tools/clean-output.mjs v+-",
-    "build": "node ../../tools/floor-script.mjs 'tsc -p tsconfig.build.json'",
+    "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
     "typecheck:tests": "tsc --noEmit -p tsconfig.tests.json",
-    "test": "node ../../tools/floor-script.mjs 'vitest run'",
+    "test": "vitest run",
     "dev": "tsx src/index.ts"
   },
   "devDependencies": {

@@ -17,14 +17,14 @@
   "types": "./dist/src/index.d.ts",
   "scripts": {
     "clean": "node ../../tools/clean-output.mjs v+-",
-    "build": "node ../../tools/floor-script.mjs 'tsc -p tsconfig.build.json'",
+    "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
     "typecheck:tests": "tsc --noEmit -p tsconfig.tests.json",
-    "test": "node ../../tools/floor-script.mjs 'vitest run'",
+    "test": "vitest run",
     "dev": "tsx src/main.ts",
     "start": "node dist/src/main.js",
-    "build:genesis": "node ../../tools/floor-script.mjs 'pnpm --filter @lararium/tw5 build:plugin && tsx scripts/build-genesis-island.ts'",
-    "build:genesis-release": "node ../../tools/floor-script.mjs 'pnpm --filter @lararium/tw5 build:plugin && tsx scripts/build-genesis-island.ts --release'",
+    "build:genesis": "pnpm --filter @lararium/tw5 build:plugin && tsx scripts/build-genesis-island.ts",
+    "build:genesis-release": "pnpm --filter @lararium/tw5 build:plugin && tsx scripts/build-genesis-island.ts --release",
     "test:quine": "tsx scripts/test-quine.ts"
   },
   "dependencies": {
