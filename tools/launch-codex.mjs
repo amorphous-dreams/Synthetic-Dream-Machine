@@ -4,6 +4,7 @@
  *
  *   node tools/launch-codex.mjs --seat-dir <dir> --model <slug> --effort <level> --mode build|lead|read|research [--worktree <dir>] [--seat <pet>#<n>] [--dry-run] [--canary]
  *   node tools/launch-codex.mjs --check-canary --seat-dir <dir>
+ *   node tools/launch-codex.mjs --probe --seat-dir <dir> --model <slug> --effort <level>  # before a batch
  *
  * One unwalled, marked `codex exec`, after a preflight. The brief is `<seat-dir>/brief.md`; the hand-back lands in `final.md`
  * (`-o`), the log in `run.log`, each attempt in `attempts.log`. The canon seat law or the lead law rides
@@ -370,16 +371,22 @@ const EXPECTED_SPANS = ["5h", "7d"];
  * A reported reached state (`rate_limit_reached_type`, or `spend_control_reached: true`) rides `signal` by its own name.
  */
 export function readPool(lines, mode = "build", table = null) {
-  let snapshot = null;
+  let snapshot = null, serverSignal = null;
   for (const line of lines ?? []) {
-    if (!line.includes('"rate_limits"')) continue;
     let d;
     try { d = JSON.parse(line); } catch { continue; }
     const s = d?.payload?.rate_limits ?? d?.payload?.info?.rate_limits;
     const reports = (w) => w && typeof w.used_percent === "number";
-    if (s && typeof s === "object" && (reports(s.primary) || reports(s.secondary) || s.rate_limit_reached_type || s.spend_control_reached === true)) snapshot = s;
+    if (s && typeof s === "object" && (reports(s.primary) || reports(s.secondary) || s.rate_limit_reached_type || s.spend_control_reached === true)) { snapshot = s; serverSignal = null; }
+    const error = d?.payload?.type === "error" ? d.payload : d?.type === "error" ? d : null;
+    const detail = error && JSON.stringify(error);
+    if (detail && /usage_limit_exceeded/.test(detail)) {
+      const credit = detail.match(/workspace_(?:owner|member)_credits_deplet(?:e|ed)/)?.[0];
+      serverSignal = `server refusal=usage_limit_exceeded${credit ? ` (${credit})` : ""}`;
+    }
   }
-  if (!snapshot) return null;
+  if (!snapshot && !serverSignal) return null;
+  snapshot ??= {};
   const base = table ? table.defaults[mode] : { maxUsed: MAX_USED[mode] ?? 100, floor: mode === "read" ? READ_FLOOR : FLOOR };
   const windows = [snapshot.primary, snapshot.secondary].filter((w) => w && typeof w.used_percent === "number").map((w) => {
     const reset = Number.isFinite(w.resets_at) ? w.resets_at : null;
@@ -389,10 +396,10 @@ export function readPool(lines, mode = "build", table = null) {
     const crossed = left <= floor ? "floor" : w.used_percent > maxUsed ? "ceiling" : null;
     return { span: windowSpan(w.window_minutes), used: w.used_percent, left, reset, floor, maxUsed, ruling, crossed, exhausted: w.used_percent >= 100 };
   });
-  const signal = snapshot.rate_limit_reached_type ? `rate_limit_reached_type=${snapshot.rate_limit_reached_type}` : snapshot.spend_control_reached === true ? "spend_control_reached=true" : null;
+  const signal = serverSignal ?? (snapshot.rate_limit_reached_type ? `rate_limit_reached_type=${snapshot.rate_limit_reached_type}` : snapshot.spend_control_reached === true ? "spend_control_reached=true" : null);
   const shown = windows.map((w) => {
     const reset = w.reset === null ? "unknown" : `${new Date(w.reset * 1000).toISOString().slice(0, 16)}Z`;
-    const verdict = w.exhausted ? "EXHAUSTED" : w.crossed === "floor" ? "AT OR BELOW FLOOR (WARNING)" : w.crossed === "ceiling" ? `PAST THE ${w.maxUsed}% USED CEILING (WARNING)` : "ABOVE FLOOR";
+    const verdict = serverSignal ? "PLAN WINDOW (server refused separately)" : w.exhausted ? "EXHAUSTED" : w.crossed === "floor" ? "AT OR BELOW FLOOR (WARNING)" : w.crossed === "ceiling" ? `PAST THE ${w.maxUsed}% USED CEILING (WARNING)` : "ABOVE FLOOR";
     const ruled = w.ruling ? `RULED (${w.ruling.date}, window ${w.ruling.window}): limits max-used=${w.ruling.maxUsed} floor=${w.ruling.floor}; ` : "";
     return `${w.span} ${w.used.toFixed(1)}% used, resets ${reset}; ${w.left.toFixed(1)}% left, floor ${w.floor}% -> ${ruled}${verdict}`;
   });
@@ -463,7 +470,7 @@ function newestRolloutLines(home) {
   // Only one just-started rollout may lack a reading. A burst cannot reuse an arbitrarily old record.
   for (const [index, [, file]] of files.slice(0, 2).entries()) {
     try {
-      const lines = readFileSync(file, 'utf8').split('\n').filter(line => line.includes('"rate_limits"'));
+      const lines = readFileSync(file, 'utf8').split('\n').filter(line => line.includes('"rate_limits"') || line.includes('usage_limit_exceeded'));
       if (readPool(lines)) return lines;
     } catch { /* an unreadable rollout carries no usable reading */ }
     if (index === 1) throw refuse("Codex pool unavailable: more than one newest rollout lacks a readable rate_limits record; wait for a recorded reading");
@@ -561,11 +568,16 @@ function parse(argv) {
     else if (argv[i] === "--") { o.rest = argv.slice(i + 1); break; }
     else if (argv[i] === "--lead-step") o.leadStep = true;
     else if (argv[i] === "--canary") o.canary = true;
+    else if (argv[i] === "--probe") o.probe = true;
     else if (argv[i] === "--check-canary") o.checkCanary = true;
     else if (keys[argv[i]]) { if (argv[i + 1] === undefined) throw new Error(`${argv[i]} wants a value`); o[keys[argv[i]]] = argv[++i]; }
     else throw new Error(`unknown option ${argv[i]}`);
   }
   if (o.supervise) return o;
+  if (o.probe) {
+    for (const k of ["seatDir", "model", "effort"]) if (!o[k]) throw new Error(`--probe needs --${k === "seatDir" ? "seat-dir" : k}`);
+    return o;
+  }
   if (o.checkCanary) {
     if (!o.seatDir) throw new Error("--seat-dir is required");
     return o;
@@ -696,10 +708,24 @@ function superviseMain(o) {
 }
 
 /** The launcher over injected readers, spawn and writers; returns the exit code. */
-export function run(argv, { readers, spawn = nodeSpawn, door = houseDoor, log = console.log, err = console.error } = {}) {
+export function run(argv, { readers, spawn = nodeSpawn, probe = execFileSync, door = houseDoor, log = console.log, err = console.error } = {}) {
   let o;
   try { o = parse(argv); } catch (e) { err(`[launch-codex] ${e.message}`); return 2; }
   if (o.supervise) return superviseMain(o);
+  if (o.probe) {
+    readers ??= realReaders();
+    try {
+      const scratch = real(join(readers.realHome, ".lares-scratch")), at = real(o.seatDir);
+      if (!at.startsWith(`${scratch}/`) || !existsSync(at)) throw new Error("probe seat directory must exist under .lares-scratch");
+      checkGrantedRoots(scratch, [at]);
+      if (o.model === "gpt-6-sol" || !readers.modelsCache()?.includes(`"${o.model}"`)) throw new Error(`model ${o.model} unavailable for probe`);
+      const seat = seatName(o.seat, basename(dirname(at)));
+      const answer = probe("codex", ["exec", "-m", o.model, "-c", `model_reasoning_effort=${o.effort}`, "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "read-only", "-C", at, "Reply with the one word OK."], { cwd: at, env: { ...process.env, ...seatMarks(seat, o.model), HOME: readers.realHome }, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 120000 });
+      if (String(answer).trim() !== "OK") throw new Error("probe did not answer OK");
+      log("PROBE OK: server answered; proceed with the batch");
+      return 0;
+    } catch (e) { err(`PROBE REFUSED: ${e.stderr?.toString().trim() || e.message}`); return 2; }
+  }
   if (o.checkCanary) {
     const seatDir = real(o.seatDir);
     readers ??= realReaders();

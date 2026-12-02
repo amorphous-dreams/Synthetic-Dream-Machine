@@ -254,6 +254,32 @@ test("RED: a reported reached limit or spend control refuses by its own name; an
   assert.ok(preflight(ask(w), { ...w.readers, rolloutLines: () => [calm] }), "CONTROL: spend_control_reached false refuses nothing");
 });
 
+test("server usage refusals read as their own limiter after a fresh plan window", () => {
+  const w = world();
+  const denied = JSON.stringify({ type: "event_msg", payload: { type: "error", code: "usage_limit_exceeded", message: "workspace_owner_credits_deplete" } });
+  const lines = [both(2, 3), denied];
+  const p = readPool(lines);
+  assert.match(p.signal, /usage_limit_exceeded.*workspace_owner_credits_deplete/);
+  assert.doesNotMatch(p.summary, /ABOVE FLOOR/);
+  refuses(w, {}, /workspace_owner_credits_deplete/, { ...w.readers, rolloutLines: () => lines });
+  assert.equal(readPool([denied, both(2, 3)]).signal, null, "a later reading clears the earlier refusal");
+  assert.equal(readPool([both(2, 3), JSON.stringify({ type: "message", text: "usage_limit_exceeded" })]).signal, null, "ordinary text never becomes a refusal");
+});
+
+test("a one-word server probe can precede a batch and fails closed on refusal", () => {
+  const w = world(), calls = [], out = [], errors = [];
+  const args = ["--probe", "--model", "gpt-6.1-terra", "--effort", "high", "--seat-dir", w.seatDir];
+  const probe = (cmd, argv, opts) => { calls.push({ cmd, argv, opts }); return "OK\n"; };
+  assert.equal(run(args, { readers: w.readers, probe, log: (s) => out.push(s), err: (s) => errors.push(s) }), 0);
+  assert.equal(calls[0].cmd, "codex");
+  assert.match(calls[0].argv.at(-1), /one word/i);
+  assert.ok(!calls[0].argv.includes("--ephemeral"));
+  assert.equal(calls[0].opts.stdio[0], "ignore");
+  assert.equal(run(args, { readers: w.readers, probe: () => { throw Error("usage_limit_exceeded: workspace_owner_credits_deplete"); }, log() {}, err: (s) => errors.push(s) }), 2);
+  assert.match(errors.at(-1), /workspace_owner_credits_deplete/);
+  assert.equal(run(args, { readers: w.readers, probe: () => "", log() {}, err() {} }), 2);
+});
+
 test("RED: a window past its floor prints a loud WARNING line and the seat STILL launches", () => {
   const w = world({ rolloutLines: () => [both(2, 95)] });
   const spawned = [], errs = [];
