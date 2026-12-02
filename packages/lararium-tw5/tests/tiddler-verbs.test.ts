@@ -2027,10 +2027,10 @@ describe.skipIf(wikiSkip)(`a bag read through the tiddler door${skipNote}`, () =
     await expect(makeWikiFilterReactor(r.opts)({ bag: "lares", filter: "[all[]]" }, ctx())).rejects.toMatchObject({ reason: "wiki-not-anchored", message: expect.stringMatching(/runs in a wiki's own engine.*lares get title=<title> bag=<slug>.*lares get meme=true bag=<slug>.*recipe=<slug>/s) });
     await expect(makeWikiRenderReactor(r.opts)({ bag: "lares", title: "x" }, ctx())).rejects.toMatchObject({ reason: "wiki-not-anchored" });
     await expect(makeWikiStatusReactor(r.opts)({ bag: "lares" }, ctx())).rejects.toMatchObject({ reason: "wiki-not-anchored" });
-    await expect(makeWikiFilterReactor(r.opts)({ bag: "lares", filter: "[all[]]" }, ctx())).rejects.toMatchObject({ message: expect.stringMatching(/lares put title=<title> bag=<slug>.*lares delete title=<title> bag=<slug>.*lares delete title=<root> bag=<slug> family=true/s) });
+    await expect(makeWikiFilterReactor(r.opts)({ bag: "lares", filter: "[all[]]" }, ctx())).rejects.toMatchObject({ message: expect.stringMatching(/lares put title=<title> bag=<slug>.*lares delete title=<title> bag=<slug> because=<reason>.*lares delete title=<root> bag=<slug> because=<reason> family=true/s) });
     // A bag the island mounts no writable layer for refuses a write by the bag's own name: nothing shadows up.
     await expect(makeTiddlerPutReactor(r.opts)({ bag: "lares", because: "custody", title: "x", text: "y" }, ctx())).rejects.toThrow(/bag "lar:\/\/\/ha\.ka\.ba\/bags\/lares" holds no writable layer/);
-    await expect(makeTiddlerDeleteReactor(r.opts)({ bag: "lares", title: "x" }, ctx())).rejects.toThrow(/holds no writable layer/);
+    await expect(makeTiddlerDeleteReactor(r.opts)({ bag: "lares", because: "custody", title: "x" }, ctx())).rejects.toThrow(/holds no writable layer/);
   });
 });
 
@@ -2257,7 +2257,7 @@ describe.skipIf(wikiSkip)(`a bag takes the plain put and the delete through its 
     // A root: the family act by name.
     const refused = await del({ ...BAG, title: MEME }, ctx());
     expect(refused).toMatchObject({ decision: "refused", refusal: "tiddler-delete-in-a-family", bag: DAEMON });
-    expect(String(refused["why"])).toMatch(/lares delete title="lar:\/\/\/t\/x" bag=daemon family=true.*Nothing moved\.$/);
+    expect(String(refused["why"])).toMatch(/lares delete title="lar:\/\/\/t\/x" bag=daemon because=<reason> family=true.*Nothing moved\.$/);
     expect(await live(MEME)).toBe(true);
     await expect(del({ ...BAG, title: MEME, family: true, mode: "kapae" }, ctx())).rejects.toMatchObject({ reason: "delete-mode-unread" });
     await expect(del({ ...BAG, title: MEME, family: true }, ctx(reader))).rejects.toThrow(/cap-denied: admin/);

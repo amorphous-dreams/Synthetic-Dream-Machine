@@ -36,14 +36,14 @@ A rendered tiddler (one carrying `rendered-from`) refuses `rendered-derives`: on
 <<has entity=`example` name=`a-family` params=`title/lar:///ha.ka.ba/kahua/memory/x recipe/default family/true ~ a meme root and its slots, one change`>>
 <<has entity=`example` name=`reveal` params=`title/[[Room 4]] recipe/default way/reveal ~ drop my copy; the layer beneath surfaces`>>
 <<has entity=`example` name=`kapae` params=`title/[[Room 4]] recipe/default way/kapae ~ hide the title; the layers beneath keep theirs`>>
-<<has entity=`example` name=`one-bag` params=`title/[[Old Note]] bag/notes ~ that one bag's record leaves through its store`>>
+<<has entity=`example` name=`one-bag` params=`title/[[Old Note]] bag/notes because/custody ~ that one bag's record leaves through its store`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ title · container · face · base · family · way · mu
+!! takes ~ title · container · because · face · base · family · way · mu
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
@@ -57,6 +57,7 @@ A rendered tiddler (one carrying `rendered-from`) refuses `rendered-derives`: on
 <<has entity=`cell` name=`_?` params=`mu/overview ~ the dry summary: what the delete would land, the bag and layer, the base it needs, landing nothing`>>
 <<has entity=`cell` name=`_!` params=`mu/precision ~ the dry diff: the summary and each record it would move, fields before and after and text line by line, landing nothing`>>
 <<has entity=`arg` name=`title` params=`takes/title needs/required seat/1 as/<title> ~ the record removed; a slot title <root>#/x leaves as the cut on its parent`>>
+<<has entity=`arg` name=`because` params=`takes/word ~ with bag= alone: why this delete writes below the engine (genesis, custody, canon-copy-up, realm-book or sibling-lane); the receipt echoes it, and a bag delete naming none refuses bag-delete-unreasoned (cure: recipe=<slug>)`>>
 <<has entity=`arg` name=`base` params=`takes/hash ~ the hash last read; a stale one answers conflict and nothing moves`>>
 <<has entity=`arg` name=`family` params=`kind/switch ~ name the family act: a meme root leaves with its slots, one change`>>
 <<has entity=`arg` name=`way` params=`takes/kapae-or-reveal ~ the delete's own choice (the set panel's mode stays the shared key); over a lower layer's record: kapae hides it, reveal surfaces it; none, a plain delete`>>
@@ -152,6 +153,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;sqjf4hjsLMsB4YnJNloPfAnBDfOy7wDed_eM0ruDEKg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;PppyQr6SwxRKQVa6IcaPxMUfH6MvjEkxjgo3PQdS_CU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

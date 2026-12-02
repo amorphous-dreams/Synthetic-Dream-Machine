@@ -58,7 +58,7 @@ describe("engineContainerArgs", () => {
     expect(read.message).toContain("`lares get title=<title> bag=<slug>`");
     expect(read.message).toContain("`lares get meme=true bag=<slug>`");
     const write = refusal(() => engineContainerArgs(args({ bag: "lares" }), "wiki render", "write"));
-    expect(write.message).toContain("`lares put title=<title> bag=<slug> because=<reason>` · `lares delete title=<title> bag=<slug>`");
+    expect(write.message).toContain("`lares put title=<title> bag=<slug> because=<reason>` · `lares delete title=<title> bag=<slug> because=<reason>`");
   });
 
   test("a realm beside a recipe refuses by name", () => {

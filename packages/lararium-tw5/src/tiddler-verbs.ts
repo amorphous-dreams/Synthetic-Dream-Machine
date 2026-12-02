@@ -303,7 +303,7 @@ function wikiOf(opts: TiddlerVerbOptions, args: Readonly<Record<string, unknown>
   const recipe = opts.wiki?.slug ?? "default";
   if (target.recipe !== recipe) {
     // A bag's own doors: one record reads, lands and leaves there with no engine running.
-    const door = "A bag takes one record through its own store: `lares get title=<title> bag=<slug>` · `lares put title=<title> bag=<slug> because=<reason>` (a put below the engine names why; `recipe=<slug>` rides the engine) · `lares delete title=<title> bag=<slug>` (a family: `lares delete title=<root> bag=<slug> family=true`); `lares get meme=true bag=<slug>` lists its roots.";
+    const door = "A bag takes one record through its own store: `lares get title=<title> bag=<slug>` · `lares put title=<title> bag=<slug> because=<reason>` (a put below the engine names why; `recipe=<slug>` rides the engine) · `lares delete title=<title> bag=<slug> because=<reason>` (a family: `lares delete title=<root> bag=<slug> because=<reason> family=true`); `lares get meme=true bag=<slug>` lists its roots.";
     const named = target.bag ? `bag "${target.bag}" names one bag and no wiki` : `wiki "${target.recipe}" names another engine than this one`;
     throw new VerbRefusal("wiki-not-anchored", `wiki-not-anchored: ${verb} runs in a wiki's own engine; ${named}. ${door} To use ${verb}, name the wiki: \`recipe=<slug>\` (\`recipe: "default"\` for the daemon wiki).`);
   }
@@ -1560,11 +1560,12 @@ function laneOf(args: Readonly<Record<string, unknown>>, about: unknown): string
 const BAG_PUT_REASONS: readonly string[] = ["genesis", "custody", "canon-copy-up", "realm-book", "sibling-lane"];
 
 /** The reason a bag put names, or a refusal that names the cure. */
-function bagPutReason(args: Readonly<Record<string, unknown>>, bag: string): string {
+function bagPutReason(args: Readonly<Record<string, unknown>>, bag: string, verb: "put" | "delete" = "put"): string {
   const named = args["because"];
   if (typeof named === "string" && BAG_PUT_REASONS.includes(named.trim())) return named.trim();
   const said = typeof named === "string" && named.trim() !== "" ? `because="${named.trim()}" names none of them` : "the call names no reason";
-  throw new VerbRefusal("bag-put-unreasoned", `bag-put-unreasoned: a put into bag "${bag}" writes its store below every wiki, past the engine's hooks and the touch log, and ${said}. Put through the wiki's engine with \`recipe=<slug>\` instead; a write that must stand below the engine names why: \`because=${BAG_PUT_REASONS.join("|")}\`. Nothing moved.`);
+  const refusal = `bag-${verb}-unreasoned`;
+  throw new VerbRefusal(refusal, `${refusal}: a ${verb} ${verb === "put" ? "into" : "from"} bag "${bag}" writes its store below every wiki, past the engine's hooks and the touch log, and ${said}. ${verb === "put" ? "Put" : "Delete"} through the wiki's engine with \`recipe=<slug>\` instead; a write that must stand below the engine names why: \`because=${BAG_PUT_REASONS.join("|")}\`. Nothing moved.`);
 }
 
 /** The seat a put names: the bag's own store where the call names a bag (a lit sibling's lane among them), else the wiki's engine. */
@@ -2573,7 +2574,7 @@ async function cutSlot(
   mode: string | null, ctx: VerbContext, read?: Consequence,
 ): Promise<Record<string, unknown>> {
   if (mode !== null) {
-    throw new VerbRefusal("delete-mode-unread", `delete-mode-unread: "${title}" stands as a slot, which leaves by a cut of its parent's text, and a cut names no layer for \`mode: "${mode}"\` to choose; drop the mode (\`lares delete title="${title}" ${seat.where}\`). Nothing moved.`);
+    throw new VerbRefusal("delete-mode-unread", `delete-mode-unread: "${title}" stands as a slot, which leaves by a cut of its parent's text, and a cut names no layer for \`mode: "${mode}"\` to choose; drop the mode (\`lares delete title="${title}" ${seat.where} because=<reason>\`). Nothing moved.`);
   }
   const slot = title.slice(rootAddressOf(title).length);
   const carrierBase = base !== null && base.startsWith("sha256:") ? base : null;
@@ -2613,8 +2614,9 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
   if (staysHome(title)) throw new VerbRefusal("tiddler-withheld", `tiddler-withheld: "${title}" stays in the live engine; delete it with recipe=default instead of a bag.`);
   refuseEffectLedgerWrite(title, "tiddler-delete");
   const mode = optionalStringArg(args, "mode");
-  const seat = await bagSeat(opts, container, "tiddler delete", ctx);
-  const from = { ...seat.landing };
+  const because = bagPutReason(args, container.bag!, "delete");
+  const seat = await bagSeat(opts, container, "tiddler delete", ctx, because);
+  const from = { ...seat.landing, because };
   const before = await seat.read(title);
   if (!before) return { ...from, title, decision: "absent", tombstoned: [], retracted: [] };
   if (entryOf(title, before)) throw new VerbRefusal("stream-delete-needs-wiki", `stream-delete-needs-wiki: a bag alone cannot prove where this entry's successors stand; delete through the wiki that composes the stream instead. Nothing moved.`);
@@ -2628,10 +2630,10 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
   const dry = dryOf(args);
   if (cutsAsSlot(reading, before)) return cutOrDry(opts, seat, from, title, reading.parent!, hash, base, mode, ctx, dry);
   if (mode !== null) {
-    throw new VerbRefusal("delete-mode-unread", `delete-mode-unread: a mode chooses between the layers of a wiki's stack (\`kapae\`, \`reveal\`), and a bag holds one layer; drop the mode (\`lares delete title="${title}" ${seat.where}\`), or name the wiki (\`recipe=<slug>\`). Nothing moved.`);
+    throw new VerbRefusal("delete-mode-unread", `delete-mode-unread: a mode chooses between the layers of a wiki's stack (\`kapae\`, \`reveal\`), and a bag holds one layer; drop the mode (\`lares delete title="${title}" ${seat.where} because=<reason>\`), or name the wiki (\`recipe=<slug>\`). Nothing moved.`);
   }
   if (reading.position !== "plain" && !flagOn(args["family"])) {
-    return refused("tiddler-delete-in-a-family", `"${title}" stands as a meme ${reading.position} of ${reading.root}, and this delete would move the family's records. Name the family act (\`family: true\`; \`lares delete title="${reading.root ?? title}" ${seat.where} family=true\`) to remove the root and its slots as one change. Nothing moved.`);
+    return refused("tiddler-delete-in-a-family", `"${title}" stands as a meme ${reading.position} of ${reading.root}, and this delete would move the family's records. Name the family act (\`family: true\`; \`lares delete title="${reading.root ?? title}" ${seat.where} because=<reason> family=true\`) to remove the root and its slots as one change. Nothing moved.`);
   }
   const carrierBase = base !== null && base.startsWith("sha256:") ? base : null;
   const conflict = { ...from, title, decision: "conflict", mode: "plain", tombstoned: [], retracted: [], hash };

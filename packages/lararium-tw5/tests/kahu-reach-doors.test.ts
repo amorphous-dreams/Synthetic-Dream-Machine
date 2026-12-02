@@ -151,22 +151,22 @@ describe("a family put and a family delete into a bag", () => {
     const r = await rig();
     try {
       const before = r.heads();
-      const put = (reach?: KahuReachSource) => makeTiddlerPutReactor(optsFor(r, reach))({ title: URI, bag: "lares", text: meme("/a") }, ctxOf(r.composite, "tiddler-put"));
+      const put = (reach?: KahuReachSource) => makeTiddlerPutReactor(optsFor(r, reach))({ title: URI, bag: "lares", because: "custody", text: meme("/a") }, ctxOf(r.composite, "tiddler-put"));
       expect(await reasonOf(async () => put(await strangerHand("joined-without-admission")))).toBe("kahu-reach");
       expect(await reasonOf(async () => put())).toBe("kahu-reach");
       expect(r.heads()).toEqual(before);
       expect((await put(await kahuHand()))["decision"]).toBe("put");
       // CONTROL: a user bag asks no source.
-      expect((await makeTiddlerPutReactor(optsFor(r))({ title: URI, bag: "garden", text: meme("/g") }, ctxOf(r.composite, "tiddler-put")))["decision"]).toBe("put");
+      expect((await makeTiddlerPutReactor(optsFor(r))({ title: URI, bag: "garden", because: "custody", text: meme("/g") }, ctxOf(r.composite, "tiddler-put")))["decision"]).toBe("put");
     } finally { await r.repo.shutdown(); }
   });
 
   test("a family delete --bag lararium refuses a stranger and removes for a Kahu hand (CONTROL)", async () => {
     const r = await rig();
     try {
-      await makeTiddlerPutReactor(optsFor(r, await kahuHand()))({ title: URI, bag: "lararium", text: meme("/a") }, ctxOf(r.composite, "tiddler-put"));
+      await makeTiddlerPutReactor(optsFor(r, await kahuHand()))({ title: URI, bag: "lararium", because: "custody", text: meme("/a") }, ctxOf(r.composite, "tiddler-put"));
       const before = r.heads();
-      const del = (reach?: KahuReachSource) => makeTiddlerDeleteReactor(optsFor(r, reach))({ title: URI, bag: "lararium", family: true }, ctxOf(r.composite, "tiddler-delete"));
+      const del = (reach?: KahuReachSource) => makeTiddlerDeleteReactor(optsFor(r, reach))({ title: URI, bag: "lararium", because: "custody", family: true }, ctxOf(r.composite, "tiddler-delete"));
       expect(await reasonOf(async () => del(await strangerHand("admitted-not-joined")))).toBe("kahu-reach");
       expect(await reasonOf(async () => del())).toBe("kahu-reach");
       expect(r.heads()).toEqual(before);
@@ -181,7 +181,7 @@ describe("a family put and a family delete into a bag", () => {
     try {
       const realm: LarTiddlerStore = new MemoryTiddlerStore(LARES);
       const opts = (reach?: KahuReachSource): MemeVerbOptions => ({ ...optsFor(r, reach), realmWritable: async (bag) => (bag === LARES ? realm : null) });
-      const put = (reach?: KahuReachSource) => makeTiddlerPutReactor(opts(reach))({ title: URI, bag: "lares", text: meme("/s") }, ctxOf(r.composite, "tiddler-put"));
+      const put = (reach?: KahuReachSource) => makeTiddlerPutReactor(opts(reach))({ title: URI, bag: "lares", because: "custody", text: meme("/s") }, ctxOf(r.composite, "tiddler-put"));
       expect(await reasonOf(async () => put(await strangerHand("removed")))).toBe("kahu-reach");
       expect(await reasonOf(async () => put())).toBe("kahu-reach");
       expect(await realm.get(URI)).toBeNull();
@@ -312,7 +312,7 @@ describe("house canon resolves the Kahu realm's standing document at the action 
       const composite = new CompositeStore();
       composite.addLayer({ bagId: bag, store: into, writable: true });
       const text = meme(slot).replaceAll(URI, uri).replace('uri-path = "t/ford"', `uri-path = "${uri.slice("lar:///".length)}"`);
-      await makeTiddlerPutReactor({ composite, tw5: { $tw: { wiki: { getTiddlerText: () => "" } } } as never, kahuReach: await kahuHand() })({ title: uri, bag, text }, ctxOf(composite, "tiddler-put"));
+      await makeTiddlerPutReactor({ composite, tw5: { $tw: { wiki: { getTiddlerText: () => "" } } } as never, kahuReach: await kahuHand() })({ title: uri, bag, because: "custody", text }, ctxOf(composite, "tiddler-put"));
     };
     // The floor carries the released page; live canon has moved past it, and holds a page no release carries yet.
     await lay(floorLararium, LARARIUM, "lar:///t/released", "/floor");
@@ -362,8 +362,8 @@ describe("house canon resolves the Kahu realm's standing document at the action 
       const before = [f.live.headsNow(), f.floor.headsNow()];
       const mounted = new CompositeStore();
       mounted.addLayer({ bagId: LARARIUM, store: f.live, writable: true });
-      expect(await reasonOf(async () => makeTiddlerPutReactor({ ...f.opts, composite: mounted })({ title: "lar:///t/released", bag: "lararium", text: meme("/x") }, f.ctx("tiddler-put")))).toBe("kahu-reach");
-      await expect(makeTiddlerPutReactor(f.opts)({ title: "lar:///t/released", bag: "lararium", text: meme("/x") }, f.ctx("tiddler-put"))).rejects.toThrow();
+      expect(await reasonOf(async () => makeTiddlerPutReactor({ ...f.opts, composite: mounted })({ title: "lar:///t/released", bag: "lararium", because: "custody", text: meme("/x") }, f.ctx("tiddler-put")))).toBe("kahu-reach");
+      await expect(makeTiddlerPutReactor(f.opts)({ title: "lar:///t/released", bag: "lararium", because: "custody", text: meme("/x") }, f.ctx("tiddler-put"))).rejects.toThrow();
       expect([f.live.headsNow(), f.floor.headsNow()]).toEqual(before);
       await expect(makeMemeListReactor(f.opts)({ bag: "lares" }, f.ctx("meme-list"))).rejects.toThrow(/cap-denied: read on lar:\/\/\/ha\.ka\.ba\/bags\/lares required \(bag not registered/);
       const held = await makeMemeListReactor(f.opts)({ bag: "lararium" }, { ...f.ctx("meme-list"), cap: async () => ({ ok: true }) });
