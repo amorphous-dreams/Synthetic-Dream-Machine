@@ -1,0 +1,58 @@
+#!/usr/bin/env node
+/**
+ * floor-held — THE TOOLS' READING OF THE WORK FLOOR (lar:///ha.ka.ba/lares/afford/engine.floor.paces;
+ * lar:///ha.ka.ba/kahua/memory/work/floor-in-the-wiki). `lares floor run` hands its command its own key (`LARES_FLOOR_KEY`,
+ * `<pid>-<starttime>`, the kernel's identity for the gate process); a heavy tool beneath it reads that key and counts itself
+ * inside only where the key names a live ancestor with the same start tick, so a marker a stray child inherits past its gate,
+ * or one a caller forges, never admits. The tools enter the floor through `floorRunArgv`, one spelling for every caller.
+ *
+ *   node tools/floor-held.mjs     prints the held run's key and exits 0 inside a `lares floor run`; exits 1 outside
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const FLOOR_KEY_ENV = "LARES_FLOOR_KEY";
+const CHECKOUT_BIN = fileURLToPath(new URL("../packages/lares-cli/bin/lares.mjs", import.meta.url));
+
+/** `/proc/<pid>/stat`'s ppid and start tick, read past a comm that may hold spaces and parens; null where none stands. */
+function statOf(pid, proc) {
+  let raw;
+  try { raw = readFileSync(join(proc, String(pid), "stat"), "utf8"); } catch { return null; }
+  const rest = raw.slice(raw.lastIndexOf(")") + 2).split(" ");
+  const ppid = Number(rest[1]);
+  return Number.isInteger(ppid) && rest[19] !== undefined ? { ppid, start: rest[19] } : null;
+}
+
+/** The held run this process rides inside (its key), or null: the key the environment names must stand among this
+ *  process's ancestors (its parent first, walked to pid 1) with the same start tick. */
+export function floorHeld({ env = process.env, pid = process.pid, proc = "/proc" } = {}) {
+  const key = env[FLOOR_KEY_ENV]?.trim();
+  if (!key) return null;
+  const seen = new Set();
+  let at = statOf(pid, proc)?.ppid ?? 0;
+  while (at > 1 && !seen.has(at)) {
+    seen.add(at);
+    const s = statOf(at, proc);
+    if (!s) return null;
+    if (`${at}-${s.start}` === key) return key;
+    at = s.ppid;
+  }
+  return null;
+}
+
+/** The `lares` a tool enters the floor through: LARES_BIN where named, else this checkout's own bin. */
+export function laresBin(env = process.env) {
+  return env.LARES_BIN?.trim() || CHECKOUT_BIN;
+}
+
+/** The argv (after node) that asks the floor for a run: `lares floor run holder=… [ref=…] [budget=…] -- <command…>`. */
+export function floorRunArgv({ holder, ref = "", budgetGb = 0, command }, bin = laresBin()) {
+  return [bin, "floor", "run", `holder=${holder}`, ...(ref ? [`ref=${ref}`] : []), ...(budgetGb ? [`budget=${budgetGb}`] : []), "--", ...command];
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const key = floorHeld();
+  if (key) console.log(key);
+  process.exit(key ? 0 : 1);
+}

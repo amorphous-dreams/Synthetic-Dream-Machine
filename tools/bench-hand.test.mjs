@@ -37,7 +37,7 @@ test("small: the heads merge onto one wave ref, the door runs once over it with 
   const a = answer({ repo: "r", branch: "develop", tier: "small", heads: [head("spirit/a", "aaaaaaaaaaaaaa"), head("spirit/b", "bbbb")] }, opts(f.run));
   assert.deepEqual(a, { green: true, sha: "d00d", note: "FLOOR GATE LANDED d00d on develop (was beef)" });
   const doors = f.calls.filter((c) => c.startsWith("node /t/door.mjs"));
-  assert.deepEqual(doors, ["node /t/door.mjs wave/aaaaaaaaaaaa-2 tier=small land=true"]);
+  assert.deepEqual(doors, ["node /t/door.mjs wave/aaaaaaaaaaaa-2 tier=small land=true holder=wave/aaaaaaaaaaaa-2"]);
   assert.ok(f.calls[0].startsWith("git fetch -q origin develop spirit/a spirit/b"));
   assert.ok(f.calls.includes("git worktree add --detach /tmp/wave origin/develop"));
   assert.ok(f.calls.includes("git update-ref refs/heads/wave/aaaaaaaaaaaa-2 HEAD"));
@@ -75,7 +75,7 @@ test("whole: the crest's sweep runs the door once over origin/<target>, tier who
   const f = fakeRun([[isDoor, { stdout: "FLOOR GATE HOLDS: green at abc, not landed (land=true lands)\n" }]]);
   const a = answer({ branch: "develop", tier: "whole", heads: [] }, opts(f.run));
   assert.equal(a.green, true);
-  assert.deepEqual(f.calls, ["git fetch -q origin develop", "node /t/door.mjs origin/develop tier=whole"]);
+  assert.deepEqual(f.calls, ["git fetch -q origin develop", "node /t/door.mjs origin/develop tier=whole holder=crest/develop"]);
 });
 
 test("a votum over another target refuses by name with its cure, and spawns nothing", () => {

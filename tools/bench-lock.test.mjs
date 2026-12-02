@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ancestry, flocksOf, floorHeld, heldRun, runLocks, runStatus, statusText, enterFloor } from './bench-lock.mjs';
 import { spawn } from 'node:child_process';
-import { existsSync, symlinkSync } from 'node:fs';
+import { existsSync, readFileSync, symlinkSync } from 'node:fs';
 import { exited, floorEnv, gone, FLOOR_MARKS } from './floor-test-kit.mjs';
 
 const TOOLS = fileURLToPath(new URL('.', import.meta.url));
@@ -248,4 +248,14 @@ test('RED: a floor case run NESTED under a held floor finishes: a parent holds a
   assert.match(out, /^# fail 0$/m, out);
   assert.match(out, /^# cancelled 0$/m, out);
   } finally { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* gone */ } }
+});
+
+test('enterFloor reads a `lares floor run` ancestor as held: its key names a live ancestor, so the tool runs on (floor-in-the-wiki#3)', () => {
+  const stat = readFileSync(`/proc/${process.ppid}/stat`, 'utf8');
+  const key = `${process.ppid}-${stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19]}`;
+  const env = { ...process.env, LARES_BATTERY_LOCK: join(dir(), 'lock'), LARES_FLOOR_KEY: key };
+  assert.equal(enterFloor('bench-gate.mjs', [], { env, run: () => { throw Error('re-entered'); } }), true);
+  let code;
+  enterFloor('bench-gate.mjs', [], { env: { ...env, LARES_FLOOR_KEY: `${process.ppid}-0` }, run: () => ({ status: 9 }), exit: (c) => { code = c; } });
+  assert.equal(code, 9);
 });
