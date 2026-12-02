@@ -900,10 +900,20 @@ if (!COMMIT) {
   if (modResult.drift > 0 || modResult.missing > 0) {
     console.warn(`[sync-modules] run with --sync-modules --commit to update source-sha256 fields`);
   }
-  const skinResult = runSkinCodeMemeSync(false);
+  // A drifted code-meme restamps itself from its source bytes, then the build carries on.
+  let skinResult = runSkinCodeMemeSync(false);
+  if (skinResult.drift > 0) {
+    console.log("[sync-modules] restamping the skin code-memes");
+    runSkinCodeMemeSync(true);
+    skinResult = runSkinCodeMemeSync(false);
+  }
   if (skinResult.drift > 0 || skinResult.missing > 0) process.exitCode = 1;
   const nodeResult = runNodeSourceSync(false);
-  if (nodeResult.drift > 0 || nodeResult.missing > 0) console.warn("[sync-modules] run build:heleuma:commit to restamp the node-package code-memes");
+  if (nodeResult.drift > 0) {
+    console.log("[sync-modules] restamping the node-package code-memes");
+    runNodeSourceSync(true);
+  }
+  if (nodeResult.missing > 0) console.warn("[sync-modules] a node code-meme names a missing source file");
 }
 
 // This Node source travels as a text tiddler, never as a TW5 module. Keep the
