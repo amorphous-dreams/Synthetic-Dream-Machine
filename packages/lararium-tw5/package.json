@@ -63,6 +63,10 @@
     "./floor-core": {
       "import": "./dist/floor-core.js",
       "types": "./dist/floor-core.d.ts"
+    },
+    "./flowstate-dials": {
+      "import": "./dist/flowstate-dials.js",
+      "types": "./dist/flowstate-dials.d.ts"
     }
   },
   "main": "./dist/index.js",

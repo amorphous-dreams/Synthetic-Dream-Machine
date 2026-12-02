@@ -341,4 +341,21 @@ describe("an arm admits several agents: depth and current", () => {
     expect(w.text).toContain("depth 3");
     expect(w.text).toContain("holder=ferry#1");
   });
+  test("RED: a cast naming no depth= reads the depth dial's row; depth= wins over the row; a blank row reads depth 1", async () => {
+    h.store.set("$:/config/lares/flowstate/dials/depth", { fields: { value: "4" }, rev: 1 });
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: bench("bench1") }));
+    expect(readCard(readFileSync(cardPathOf(bench("bench1")), "utf8"))).toMatchObject({ depth: "4" });
+    await run(argv(["seat"], { work: "weir", body: "codex", depth: "2", bench: bench("bench2") }));
+    expect(readCard(readFileSync(cardPathOf(bench("bench2")), "utf8"))).toMatchObject({ depth: "2" });
+  });
+  test("RED: each agent wakes under its own trace pet#n.k; every agent past the first reads the bench and writes nothing (an open tension, owed on the operator's ruling)", () => {
+    const c = { instance: "ferry#1", pet: "ferry", n: "1", work: "w", body: "codex", bench: "/b", branch: "x", stream: "ferry#1", holder: "ferry#1", mandate: "m@0", shrine: "s", mirror: "mm", seated: "t", depth: "3", current: "auto" } as SeatCard;
+    const first = wakeBundle(c, "SEED");
+    expect(first.text).toContain("trace ferry#1.1");
+    expect(first.text).not.toContain("READ-ONLY");
+    const third = wakeBundle(c, "SEED", 3);
+    expect(third.text).toContain("trace ferry#1.3");
+    expect(third.text).toContain("READ-ONLY");
+    expect(() => wakeBundle(c, "SEED", 4)).toThrow(/depth/);
+  });
 });

@@ -140,14 +140,19 @@ export function revokeCard(bench: string): void {
  */
 export interface WakeBundle { readonly body: SeatBody; readonly text: string; readonly prompt: string; readonly argv: readonly string[] | null }
 
-export function wakeBundle(card: SeatCard, seed: string): WakeBundle {
+export function wakeBundle(card: SeatCard, seed: string, agent = 1): WakeBundle {
+  if (!Number.isInteger(agent) || agent < 1 || agent > Number(card.depth)) throw new Error(`agent ${agent} stands outside the arm's depth ${card.depth}`);
+  const trace = `${card.instance}.${agent}`;
+  // OPEN TENSION, never law: several agents writing one bench collide, and the operator has not ruled how they share writes.
+  // Until the ruling lands, every agent past the first only reads the bench.
+  const readOnly = agent > 1 ? `; agent ${agent} of ${card.depth} stands READ-ONLY on this bench (agent 1 holds the pen until the operator rules how agents share writes): read, run checks, hand findings back, write no tracked file` : "";
   const text = [
     `<<~ set lares=\`aim\` from=\`${card.mandate}\` to=\`${card.work}\` ooda-ha=\`5/declare-glyphs\` drift-ward=\`the work doc names the task and the bench carries the seat\`>>`,
     `lares spirit om ${card.pet} mandate=${card.mandate} instance=${card.n}`,
     `lares get title=${card.work} form=text`,
     "lares get=lar:///ha.ka.ba/kahua/memory/state/operator-environment",
     `seat: ${card.instance} (${card.body}) on ${card.bench}; every lares call inside the bench stamps as ${card.instance} (work, floor holder, msg stream)`,
-    `depth ${card.depth}: up to ${card.depth} agents run at once in this arm, each drawing its own current (${card.current === "auto" ? "the house picks" : `default ${card.current}`}); every floor run of every agent carries holder=${card.holder}`,
+    `trace ${trace}; depth ${card.depth}: up to ${card.depth} agents run at once in this arm, each drawing its own current (${card.current === "auto" ? "the house picks" : `default ${card.current}`}); every floor run of every agent carries holder=${card.holder}${readOnly}`,
     `leave the bench: lares spirit ah ${card.pet} slot='#/entry' add='<one lesson, as ${card.instance}>', then hand back from inside it: lares spirit handback file=-`,
   ].join("\n");
   if (card.body === "codex") return { body: card.body, text, prompt: text, argv: ["exec", "-c", `instructions=${JSON.stringify(seed)}`, "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-C", card.bench, text] };

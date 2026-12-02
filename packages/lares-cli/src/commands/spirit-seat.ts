@@ -23,6 +23,7 @@ import { repoRoot } from "@lararium/mesh/node";
 import { PET_NAME, SHRINE_SLOTS, SpiritRefusal, fieldsAndHashOf, shq } from "@lararium/mesh/spirit-shrine";
 import { spiritOf } from "@lararium/mesh/spirit-stack";
 import { refLine, type MandateField } from "@lararium/mesh/spirit-summons";
+import { dialTitle, dialsOf, settleDials } from "@lararium/tw5/flowstate-dials";
 import { streamRootOf } from "@lararium/tw5/stream-entries";
 import { emit } from "../render.js";
 import { IN_CONTAINER_ENV } from "../surface-env.js";
@@ -251,7 +252,7 @@ async function pickBench(args: ParsedArgs, seams: SeatSeams): Promise<{ bench: s
 interface HostReads { readonly branch: string; readonly seed: string; readonly skipped: Array<{ bench: string; why: string }> }
 
 /** The cast's two checked words: the work slug and the body. */
-function castWords(args: ParsedArgs): { pet: string; body: SeatBody; depth: string; current: string } {
+function castWords(args: ParsedArgs): { pet: string; body: SeatBody; depth: string | null; current: string } {
   const pet = wordOf(args.options["work"]);
   if (pet === null || !PET_NAME.test(pet)) throw new DoorUsage(`work= names the work doc's slug (lower-case letters, digits, hyphens; got "${pet ?? ""}"): \`lares spirit seat work=<slug> body=${SEAT_BODIES.join("|")}\``);
   // `body=` keeps working alone; `current=<family>/<model>` names the default current (its family names the body where `body=` stands out).
@@ -260,8 +261,8 @@ function castWords(args: ParsedArgs): { pet: string; body: SeatBody; depth: stri
   if (family !== null && (CURRENT_FAMILIES[family] === undefined || !/^[a-z0-9]+\/[A-Za-z0-9._-]+$/.test(current))) throw new DoorUsage(`current= names a family and model as <family>/<model> (families: ${Object.keys(CURRENT_FAMILIES).join(", ")}), or auto (got "${current}")`);
   const body = wordOf(args.options["body"]) ?? (family === null ? null : CURRENT_FAMILIES[family]!);
   if (body === null || !(SEAT_BODIES as readonly string[]).includes(body)) throw new DoorUsage(`body= names the body the seat wakes in: ${SEAT_BODIES.join(", ")}, or current=<family>/<model> names it by its family (got "${body ?? ""}")`);
-  const depth = wordOf(args.options["depth"]) ?? "1";
-  if (!/^[1-9]\d?$/.test(depth) || Number(depth) > DEPTH_CEILING) throw new DoorUsage(`depth= names how many agents the arm admits at once, a whole number from 1 to ${DEPTH_CEILING} (got "${depth}")`);
+  const depth = wordOf(args.options["depth"]);
+  if (depth !== null && !/^[1-9]\d?$/.test(depth) || Number(depth) > DEPTH_CEILING) throw new DoorUsage(`depth= names how many agents the arm admits at once, a whole number from 1 to ${DEPTH_CEILING} (got "${depth}")`);
   return { pet, body: body as SeatBody, depth, current };
 }
 
@@ -272,8 +273,12 @@ interface SeatAnswer { readonly card: SeatCard; readonly skipped: Array<{ bench:
  * MINT ONE SEAT on the house's side of the wall: the instance, the mandate, the starter shrine, the stream's fork, the card (its
  * placing handed to `place`, which a host cast writes into the bench and a bridged cast leaves to the host half) and the mirror.
  */
-async function mintSeat(ctx: SeatCtx, pet: string, words: { body: SeatBody; depth: string; current: string }, bench: string, reads: HostReads, place: (card: SeatCard) => void): Promise<SeatAnswer> {
-  const { body, depth, current } = words;
+async function mintSeat(ctx: SeatCtx, pet: string, words: { body: SeatBody; depth: string | null; current: string }, bench: string, reads: HostReads, place: (card: SeatCard) => void): Promise<SeatAnswer> {
+  const { body, current } = words;
+  // DEPTH: the cast's own word, else the depth dial's row in the daemon-face wiki (`auto`, or no row, reads 1).
+  const depthRow = fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title: dialTitle("depth") })).fields;
+  const dialed = dialsOf({ get: (t) => (t === dialTitle("depth") ? { value: String(depthRow["value"] ?? "") } : undefined) }).depth;
+  const depth = words.depth ?? String(settleDials({ reach: "auto", depth: dialed, pace: "auto" }, {}).depth);
   const n = await nextInstance(ctx, pet);
   const tag = `${pet}#${n}`;
   const work = workOf(pet);
