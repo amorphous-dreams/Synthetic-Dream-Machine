@@ -57,6 +57,7 @@ import { InMemoryEventStore } from "@lararium/keyhive";
 import { runFoundTheFace, runFleetJoinOffer, runFleetJoinRequest, runFleetJoinAnswer, runFleetJoinLand } from "../../src/index.js";
 import { larSealHome } from "../../src/vessel-paths.js";
 import { ownedStore } from "../../src/owned-store.js";
+import { vesselHomeDirs } from "../../src/vessel-homes.js";
 import { openVesselSecretHome } from "../../src/secret-home-store.js";
 import { withLarRoot } from "../../../../tests/harness/with-lar-root.js";
 import { direct } from "../direct-store.js";
@@ -138,7 +139,7 @@ function readBootstrap(bootstrapPath: string): BootstrapTiddlers {
  * turns a silent empty read into a named failure.
  */
 async function openDaemonDocTiddlers(storageDir: string, daemonUrl: string): Promise<Record<string, unknown>> {
-  const repo   = new Repo({ storage: new NodeFSStorageAdapter(storageDir) });
+  const repo   = new Repo({ storage: new NodeFSStorageAdapter(vesselHomeDirs(storageDir).replica) });
   const handle = await Promise.race([
     repo.find(daemonUrl as AutomergeUrl),
     new Promise<never>((_, reject) =>
