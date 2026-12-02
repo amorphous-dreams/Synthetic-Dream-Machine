@@ -36,6 +36,7 @@ import { basename, dirname, join, posix, resolve } from "node:path";
 import { parseArgs, ArgsError, isCallWord, type ParsedArgs } from "./parse-args.js";
 import { envValue, IN_CONTAINER_ENV, surfaceEnvPath } from "./surface-env.js";
 import { ownPeerKind } from "@lararium/node";
+import { findSeat, seatStamp } from "./seat-card.js";
 type PeerKind = ReturnType<typeof ownPeerKind>;
 
 export { envValue, IN_CONTAINER_ENV, surfaceEnvPath };
@@ -159,6 +160,10 @@ export function decideRoute(input: RouteInput): Route {
   if (!SHIM_VERBS.has(name) && !called) {
     if (!input.commands.includes(name)) return "local";
     if (HOST_COMMANDS.has(name)) return "local";
+    // THE SEAT'S HOST HALF (seat-by-intent): a `spirit seat` or `spirit handback` names a bench on THIS disk, so its host half runs
+    // here (bench choice, the `.lares/seat` card, the walk-up) and forwards the bridged half (`bridged=`) to the vessel, where the
+    // mandate, instance, shrine and mirror ride the door.
+    if (name === "spirit" && (args.positional[0] === "seat" || args.positional[0] === "handback") && args.options["bridged"] === undefined) return "local";
     if (name === "meme" && memeLocal(args)) return "local";
     // kūkulu calls the shim, so it runs where the shim stands; its rows forward into the vessel. keep's host half runs git in
     // the operator's workspace clone the same way, and reaches its vessel half (`rite keep-cut`) as a row.
@@ -397,7 +402,8 @@ export function forwardToShim(shim: string, argv: readonly string[], env: NodeJS
  * The bridge as the entry point runs it: null when the verb runs in this process, else the exit code the forward
  * (or its refusal) answers.
  */
-export async function bridge(argv: readonly string[], commands: readonly string[]): Promise<number | null> {
+export async function bridge(argvIn: readonly string[], commands: readonly string[]): Promise<number | null> {
+  let argv: readonly string[] = argvIn;
   const shim = locateShim();
   const route = decideRoute({
     argv, env: process.env, commands, shim,
@@ -409,6 +415,8 @@ export async function bridge(argv: readonly string[], commands: readonly string[
     for (const line of route.error.lines) console.error(line);
     return route.error.code;
   }
+  const summoned = (process.env["LARES_SUMMONED"] ?? "").trim();
+  if (argv[0] === "put" || argv[0] === "msg") argv = seatStampArgv(argv, seatStamp(findSeat(process.cwd()), process.cwd()), summoned === "" ? null : summoned);
   const envFile = surfaceEnvPath(process.env);
   let envFileText: string | null = null;
   try { envFileText = envFile === null ? null : readFileSync(envFile, "utf8"); } catch { envFileText = null; }
@@ -423,6 +431,22 @@ export async function bridge(argv: readonly string[], commands: readonly string[
     return translated.error.code;
   }
   return await forwardToShim(shim as string, translated.argv, forwardEnvFor(process.env, ownPeerKind(process.env)));
+}
+
+/**
+ * THE PLACE STAMPS A FORWARDED CALL (seat-by-intent): inside the vessel the working directory reads `/`, so the walk-up to the
+ * seat card runs here on the host and its stamp rides the argv. A `put` carries `work=`, a `msg` `stream=` and `work=`; a name the
+ * call gives wins, a summons (`LARES_SUMMONED`) stamps ahead of the card, and a call outside any bench rides bare.
+ */
+export function seatStampArgv(argv: readonly string[], stamp: ReturnType<typeof seatStamp>, summoned: string | null): string[] {
+  const out = [...argv];
+  if (summoned !== null || "nobody" in stamp) return out;
+  const given = (key: string): boolean => out.slice(1).some((t) => t.startsWith(`${key}=`));
+  if (out[0] === "put" || out[0] === "msg") {
+    if (out[0] === "msg" && !given("stream")) out.push(`stream=${stamp.stream}`);
+    if (!given("work")) out.push(`work=${stamp.work}`);
+  }
+  return out;
 }
 
 /**

@@ -101,7 +101,7 @@ import { parseTitleList } from "@lararium/mesh/field-form";
 import { stampCarrier } from "@lararium/memetic-frame";
 import { COMPACTION_DISPLAY, COMPACTION_WORD } from "../spirit-words.js";
 import { closeEdge, hostLaunch, landMandate, mandateWake, summonInstance, summonedStream, type Launch, type StreamLanding, type SummonCtx } from "./spirit-summon.js";
-import { revokeSeat, seatLane, seatReturnOf, type SeatReturn, type SeatSeams } from "./spirit-seat.js";
+import { handbackOnHost, hostSideOf, revokeSeat, seatLane, seatOnHost, seatReturnOf, type SeatReturn, type SeatSeams } from "./spirit-seat.js";
 import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import { DoorUsage, guardDoor, runDoor, tryDoor, wordOf } from "./door-call.js";
@@ -1465,11 +1465,11 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
         case "hum":           return await hum(args, ctx);
         case COMPACTION_WORD: return await landCarry(args, ctx);
         case "residue":       return await residue(args, ctx);
-        case "handback":      return await handback(args, ctx);
+        case "handback":      return hostSideOf(args, ctx.seat) ? await handbackOnHost(args, ctx.seat) : await handback(args, ctx);
         case "otakiage":      return await otakiage(args, ctx);
         case "mandate":       return await landMandate(args, summonCtx(args, ctx));
         case "summon":        return await summonInstance(args, summonCtx(args, ctx));
-        case "seat":          return await seatLane(args, { ...summonCtx(args, ctx), landShrine: (pet, words) => landStarter(args, pet, words) }, ctx.seat);
+        case "seat":          return hostSideOf(args, ctx.seat) ? await seatOnHost(args, ctx.seat) : await seatLane(args, { ...summonCtx(args, ctx), landShrine: (pet, words) => landStarter(args, pet, words) }, ctx.seat);
         default:              return refuseUsage(args, "spirit", helpLines("spirit"), `unknown verb "${tableCovers(v)}"`);
       }
     } catch (e) {
