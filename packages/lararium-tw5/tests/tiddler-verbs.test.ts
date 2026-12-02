@@ -3202,6 +3202,37 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
     expect(await r.msg({ stream: "skein#1", prev: b, note: "the merge" })).toMatchObject({ decision: "put", prev: b });
   });
 
+  test("a forked stream mends by one act that states the heads' order; an unstated order refuses naming the heads", async () => {
+    const r = await msgRig();
+    const a = String((await r.msg({ stream: "skein#1", note: "the fork point" }))["title"]);
+    const b = String((await r.msg({ stream: "skein#1", note: "one branch" }))["title"]);
+    const c = String((await r.msg({ stream: "skein#1", prev: a, note: "another branch" }))["title"]);
+    const door = makeMsgReactor(r.opts);
+    await expect(door({ ...A, stream: "skein#1", mend: true }, ctx())).rejects.toMatchObject({ reason: "mend-order-unproven" });
+    await expect(door({ ...A, stream: "skein#1", mend: true, order: b }, ctx())).rejects.toMatchObject({ reason: "mend-order-unproven" });
+    const receipt = await door({ ...A, stream: "skein#1", mend: true, order: [b, c] }, ctx());
+    await r.landed();
+    expect(receipt["decision"], JSON.stringify(receipt)).toBe("mended");
+    expect(await r.titles("[lares.heads[skein#1]]")).toEqual([c]);
+    expect(r.fieldsOf(b)?.["prev"]).toBe(a);
+    expect(r.fieldsOf(c)?.["prev"]).toBe(b);
+  });
+
+  test.each(["middle", "head", "root"] as const)("deleting a stream %s splices its chain", async (part) => {
+    const r = await msgRig();
+    const a = String((await r.msg({ stream: "skein#1", note: "first" }))["title"]);
+    const b = String((await r.msg({ stream: "skein#1", note: "second" }))["title"]);
+    const c = String((await r.msg({ stream: "skein#1", note: "third" }))["title"]);
+    await r.hold(DAEMON, [a, b, c]);
+    const removed = part === "root" ? a : part === "middle" ? b : c;
+    const receipt = await makeTiddlerDeleteReactor(r.opts)({ ...A, title: removed }, ctx());
+    await r.landed();
+    expect(receipt["decision"], JSON.stringify(receipt)).toBe("removed");
+    expect(await r.titles("[lares.heads[skein#1]]")).toEqual([part === "head" ? b : c]);
+    if (part === "middle") expect(r.fieldsOf(c)?.["prev"]).toBe(a);
+    if (part === "root") expect(r.fieldsOf(b)?.["prev"]).toBeUndefined();
+  });
+
   test("RED: a dry msg walks the entry's put to the last step and lands nothing, its root included", async () => {
     const r = await msgRig();
     const dry = await r.msg({ stream: "skein#1", note: "only a preview", mu: "_" });

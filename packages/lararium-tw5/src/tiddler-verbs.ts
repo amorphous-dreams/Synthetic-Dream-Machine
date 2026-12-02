@@ -114,7 +114,8 @@ import { refuseEffectLedgerWrite } from "@lararium/mesh/effect-record";
 import { refuseRenderedWrite, renderedWriteFault, RENDERED_DERIVES_REASON } from "@lararium/mesh/rendered-derives";
 import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import { wikiSlotKindOf, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
-import { type ChangeOrigin, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
+import { toLarTiddlerRecord, type ChangeOrigin, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
+import { entryOf } from "./stream-entries.js";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
 import { parseTitleList, stringifyList } from "@lararium/mesh/field-form";
@@ -2564,6 +2565,7 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
   const from = { ...seat.landing };
   const before = await seat.read(title);
   if (!before) return { ...from, title, decision: "absent", tombstoned: [], retracted: [] };
+  if (entryOf(title, before)) throw new VerbRefusal("stream-delete-needs-wiki", `stream-delete-needs-wiki: a bag alone cannot prove where this entry's successors stand; delete through the wiki that composes the stream instead. Nothing moved.`);
   const hash = hashOf(before);
   const reading = await familyReadingIn(title, seat.sink);
   const refused = (refusal: string, why: string): Record<string, unknown> =>
@@ -2701,10 +2703,31 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
     if (unheld) return refused("reveal-top-unwritable", `no mounted layer holds a record of "${unheld.title}", so a reveal has nothing to retract; \`mode: "kapae"\` removes it. Nothing moved.`);
     const base = readBase(optionalStringArg(args, "base"), "tiddler-delete", false);
     if (base !== null && base !== hash) return { recipe: anchor.recipe, title, decision: "conflict", mode: modeName, tombstoned: [], retracted: [], hash };
+    const removedEntry = entryOf(title, fields);
+    const splices: Array<{ title: string; before: Record<string, string>; after: Record<string, string> }> = [];
+    if (removedEntry) {
+      const reach = await layerReach(opts, anchor, ctx.cap, mayRead, ctx.asker);
+      if (reach.readable.length !== opts.composite.layerIds.length || opts.composite.layerIds.some((id) => opts.composite.unknownBeneath?.(id) || opts.composite.storeForBag(id)?.unknown?.())) {
+        return refused("stream-splice-unread", "a layer of this wiki cannot be read completely, so it may hold a successor; open every layer and retry. Nothing moved.");
+      }
+      const target = read.acts.find((row) => row.title === title && (row.act === "retract" || row.act === "tombstone"));
+      if (!target?.bag || !reach.writable.has(target.bag)) return refused("stream-splice-layer", "the entry has no writable atomic landing; move the stream into one writable layer and retry. Nothing moved.");
+      for (const candidate of view.allTitles()) {
+        const t = view.getTiddler(candidate);
+        if (!t) continue;
+        const held = readRecord(t);
+        const entry = entryOf(candidate, held.fields);
+        if (entry?.stream !== removedEntry.stream || entry.prev !== title) continue;
+        if (held.bag !== target.bag) return refused("stream-splice-layer", `successor "${candidate}" stands in ${held.bag ?? "an unbound layer"}, outside ${target.bag}; move the stream into one writable layer and retry. Nothing moved.`);
+        const after = { ...held.fields };
+        if (removedEntry.prev === null) delete after["prev"]; else after["prev"] = removedEntry.prev;
+        splices.push({ title: candidate, before: held.fields, after });
+      }
+    }
     // A DRY DELETE (landing 7) stops here, every fence passed: the consequence, the split between kāpae and retract, landing none.
     const dry = dryOf(args);
     if (dry !== null) {
-      const answer = { recipe: anchor.recipe, title, decision: "removed", mode: modeName, tombstoned: tombstones, retracted: retracts, hash, consequence: read };
+      const answer = { recipe: anchor.recipe, title, decision: "removed", mode: modeName, tombstoned: tombstones, retracted: retracts, hash, consequence: read, splices: splices.map(({ title: successor }) => ({ title: successor, prev: removedEntry?.prev ?? null })) };
       return dryAnswer(answer, dry, { base: hash }, dry === "diff" ? removalsOf(view, [...tombstones, ...retracts]) : null);
     }
 
@@ -2725,11 +2748,13 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
       // them; any other delete digests nothing.
       const collecting = wikiCollectsAct(opts.tw5, actOf(ctx));
       const before = collecting ? new Map([...group.tombstones, ...group.retracts].map((member) => { const t = wiki.getTiddler(member); return [member, t ? hashOf(readRecord(t).fields) : null] as const; })) : null;
-      await opts.composite.writeFamily([], group.tombstones, origin, { bag: landing as never, ...(group.retracts.length > 0 ? { retracts: group.retracts } : {}) });
+      const puts = group.tombstones.includes(title) || group.retracts.includes(title) ? splices.map(({ after }) => toLarTiddlerRecord(after as { title: string })) : [];
+      await opts.composite.writeFamily(puts, group.tombstones, origin, { bag: landing as never, ...(group.retracts.length > 0 ? { retracts: group.retracts } : {}) });
       if (before) for (const [member, hashBefore] of before) wikiStampsReceipt(opts.tw5, { kind: "delete", title: member, face: wornOrigin(ctx.worn).face, before: hashBefore, after: null, bag: landing, act: actOf(ctx) });
+      if (before) for (const splice of splices) wikiStampsReceipt(opts.tw5, { kind: "save", title: splice.title, face: wornOrigin(ctx.worn).face, before: hashOf(splice.before), after: hashOf(splice.after), bag: landing, act: actOf(ctx) });
     }
     for (const member of byHand) { wikiWearsNext(opts.tw5, member, wornOrigin(ctx.worn).face, actOf(ctx)); wiki.deleteTiddler(member); }
-    return { recipe: anchor.recipe, title, decision: "removed", mode: modeName, tombstoned: tombstones, retracted: retracts, hash, consequence: read };
+    return { recipe: anchor.recipe, title, decision: "removed", mode: modeName, tombstoned: tombstones, retracted: retracts, hash, consequence: read, splices: splices.map(({ title: successor }) => ({ title: successor, prev: removedEntry?.prev ?? null })) };
   };
 });
 
