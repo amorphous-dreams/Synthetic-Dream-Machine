@@ -155,7 +155,7 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
     expect(existsSync(projection), "control: the fresh daemon wiki has no seat tiddler yet").toBe(false);
     const said = await speak(entry, harnessEnv(entry.env), [
       { name: "put", arguments: { title: URI, text: MEME, recipe: "default" } },
-      { name: "get", arguments: { title: URI, recipe: "default", mu: "assert" } },
+      { name: "get", arguments: { title: URI, recipe: "default", meme: "true" } },
     ]);
     expect(said.results.length, `the seat answered ${said.results.length} of 2 calls; stderr:\n${said.stderr.slice(-1500)}`).toBe(2);
     const put = payload(said.results[0]);

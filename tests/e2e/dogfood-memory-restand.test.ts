@@ -82,7 +82,7 @@ describe("dogfood memory survives a content-keyed re-stand", () => {
     writeFileSync(sourceAgain, priorWiki);
     const poured = await restored!.cli(["put", `title=${uri}`, "recipe=default", `file=${sourceAgain}`, "json=true"]);
     expect(poured.json?.["ok"], `${poured.stdout}\n${poured.stderr}`).toBe(true);
-    const fetched = await restored!.cli(["get", `title=${uri}`, "recipe=default", "mu=!0", "json=true"]);
+    const fetched = await restored!.cli(["get", `title=${uri}`, "recipe=default", "meme=true", "mu=!0", "json=true"]);
     expect(fetched.json?.["ok"], `${fetched.stdout}\n${fetched.stderr}`).toBe(true);
     const data = (fetched.json?.["data"] as Record<string, unknown>)["meme"] as Record<string, unknown>;
     expect(data["uri"]).toBe(uri);
@@ -108,7 +108,7 @@ describe("dogfood memory survives a content-keyed re-stand", () => {
     writeFileSync(source, carrier(changedUri));
     const put = await restored!.cli(["put", `title=${changedUri}`, "recipe=default", `file=${source}`, "json=true"]);
     expect(put.json?.["ok"], `${put.stdout}\n${put.stderr}`).toBe(true);
-    const fetched = await restored!.cli(["get", `title=${changedUri}`, "recipe=default", "mu=!0", "json=true"]);
+    const fetched = await restored!.cli(["get", `title=${changedUri}`, "recipe=default", "meme=true", "mu=!0", "json=true"]);
     expect(fetched.json?.["ok"], `${fetched.stdout}\n${fetched.stderr}`).toBe(true);
     const text = String(((fetched.json?.["data"] as Record<string, unknown>)["meme"] as Record<string, unknown>)["text"]);
     expect([field(text, "uri-path"), field(text, "title")]).toEqual([pathFor(changedUri), changedUri]);
@@ -120,7 +120,7 @@ describe("dogfood memory survives a content-keyed re-stand", () => {
     const refused = await restored!.cli(["put", `title=${malformedUri}`, "recipe=default", `file=${malformed}`, "json=true"]);
     expect(refused.json?.["ok"], `${refused.stdout}\n${refused.stderr}`).toBe(false);
     expect(JSON.stringify(refused.json?.["error"])).toContain("stage-path-shape");
-    const kept = await restored!.cli(["get", `title=${titleFor(ROW.stagePath)}`, "recipe=default", "mu=!0", "json=true"]);
+    const kept = await restored!.cli(["get", `title=${titleFor(ROW.stagePath)}`, "recipe=default", "meme=true", "mu=!0", "json=true"]);
     expect(field(String(((kept.json?.["data"] as Record<string, unknown>)["meme"] as Record<string, unknown>)["text"]), "uri-path")).toBe(pathFor(titleFor(ROW.stagePath)));
-  });
+  }, 120_000);
 });

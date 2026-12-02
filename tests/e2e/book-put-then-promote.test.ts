@@ -48,7 +48,7 @@ describe.skipIf(!stagedTarget)("a minted book takes a put and promotes it", () =
     expect(moved.json?.["ok"], `MOVE refused: ${JSON.stringify(moved.json)}`).toBe(true);
     expect(Number((moved.json?.["data"] as { moved?: unknown } | undefined)?.moved ?? 0)).toBeGreaterThan(0);
 
-    const got = await lar.cli(["get", `title=${URI}`, `bag=${BOOK}`, "mu=!0", "json=true"]);
+    const got = await lar.cli(["get", `title=${URI}`, `bag=${BOOK}`, "meme=true", "mu=!0", "json=true"]);
     expect(got.json?.["ok"], `canon read refused: ${JSON.stringify(got.json)}`).toBe(true);
     expect((got.json?.["data"] as { meme?: { canonicalHash?: string } } | undefined)?.meme?.canonicalHash).toBe(putData?.canonicalHash);
   }, 300_000);
