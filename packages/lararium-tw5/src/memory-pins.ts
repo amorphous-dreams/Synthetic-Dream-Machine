@@ -44,6 +44,12 @@ export interface PinRead {
 export interface PinInventory {
   /** Each pinned title with the first reason that reached it: `root:<class>`, `outside:<label>`, `reach:<title>`, `family:<root>`. */
   readonly pins: ReadonlyMap<string, string>;
+  /**
+   * The pinned titles whose every reach comes from the prose of a log or working record (`ghostable`): their burn leaves a ghost
+   * that answers such a pointer (kapae#/ash-sense), so the pin never holds them. A root, a holding record or a structural
+   * field (a mandate, a list, a tag) keeps its pin hard; a title absent here, or never pinned, reads as before.
+   */
+  readonly ghosted?: ReadonlySet<string>;
   readonly gaps: readonly Fault[];
 }
 
@@ -114,8 +120,23 @@ export function outsideScanText(reads: ReadonlyArray<{ label: string; sha256: st
   return `${lines.join("\n")}\n`;
 }
 
-/** The inventory a profile's lines name over a wiki read. */
-export function pinInventory(read: PinRead, profile: MemoryProfile): PinInventory {
+/** The pointers a field set carries, each marked prose where it rides in `text` (the one field a ghost answers for). */
+function edgesOf(fields: Fields | undefined): Array<{ ref: string; prose: boolean }> {
+  if (fields === undefined) return [];
+  const out: Array<{ ref: string; prose: boolean }> = [];
+  for (const [name, value] of Object.entries(fields)) {
+    if (SKIPPED_FIELDS.has(name)) continue;
+    const items = typeof value === "string" ? [value] : Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+    for (const item of items) for (const ref of referencesOf(item)) out.push({ ref, prose: name === "text" });
+  }
+  return out;
+}
+
+/**
+ * The inventory a profile's lines name over a wiki read. `ghostable` says whether a record's prose answers to ghosts (a log or
+ * working record); with it the inventory also names the `ghosted` pins, reached by such prose alone.
+ */
+export function pinInventory(read: PinRead, profile: MemoryProfile, ghostable?: (title: string) => boolean): PinInventory {
   const pins = new Map<string, string>();
   const gaps = new Map<string, Fault>();
   const gap = (fault: Fault): void => { const key = `${fault.code} ${fault.detail}`; if (!gaps.has(key)) gaps.set(key, fault); };
@@ -197,7 +218,26 @@ export function pinInventory(read: PinRead, profile: MemoryProfile): PinInventor
       }
     }
   }
-  return { pins, gaps: [...gaps.values()] };
+  if (ghostable === undefined) return { pins, gaps: [...gaps.values()] };
+  // The hard pass: seeds (roots, outside pointers, scans) and the edges a ghost cannot answer for: a structural field, a holding
+  // record's prose, a family slot. A pin outside this closure rests on log or working prose alone.
+  const hard = new Set<string>();
+  const hardQueue: string[] = [];
+  const harden = (title: string): void => { if (pins.has(title) && !hard.has(title)) { hard.add(title); hardQueue.push(title); } };
+  for (const [title, reason] of pins) if (reason.startsWith("root:") || reason.startsWith("outside:")) harden(title);
+  while (hardQueue.length > 0) {
+    const title = hardQueue.shift()!;
+    if (!title.includes("#")) for (const slot of family.get(title) ?? []) harden(slot);
+    const soft = ghostable(title);
+    for (const { ref, prose } of edgesOf(read.fields(title))) {
+      if (!inReach(ref) || (prose && soft)) continue;
+      const target = versionedRef(ref).title;
+      const base = target.split("#", 1)[0]!;
+      harden(base);
+      harden(target);
+    }
+  }
+  return { pins, ghosted: new Set([...pins.keys()].filter((title) => !hard.has(title))), gaps: [...gaps.values()] };
 }
 
 /** The candidates' owner: an `owner` field, a stream's entity, or the lane segment after an OWNS prefix; null where none reads. */
@@ -242,7 +282,8 @@ export function retainRows(
     if ((profile.values["frontier-policy"] ?? "") !== "declared") reasons.push(`frontier undeclared (cure: lares put title=${profile.title} fields='{"frontier-policy":"declared"}' beside a READER line per known reader)`);
     for (const reader of profile.readers) if (reader.frontier === null) reasons.push(`frontier unknown for reader ${reader.name} (cure: the READER ${reader.name} line names its observed frontier)`);
     const pinned = inventory.pins.get(title) ?? inventory.pins.get(base);
-    if (pinned !== undefined) reasons.push(`pinned ${pinned} (cure: lares get filter='[lares.pins[reasons],[${profile.title}]]')`);
+    const ghosted = inventory.ghosted?.has(title) === true || (!inventory.pins.has(title) && inventory.ghosted?.has(base) === true);
+    if (pinned !== undefined && !ghosted) reasons.push(`pinned ${pinned} (cure: lares get filter='[lares.pins[reasons],[${profile.title}]]')`);
     for (const ref of [...new Set(pointersOf(fields))]) {
       if (!profile.reach.some((p) => ref.startsWith(p) && ref.length > p.length)) continue;
       const { title: cited, version } = versionedRef(ref);
