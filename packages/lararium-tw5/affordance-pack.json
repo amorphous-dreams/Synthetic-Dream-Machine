@@ -13084,6 +13084,342 @@
       },
       "title": "lar:///ha.ka.ba/lares/afford/engine.filter.watches"
     },
+    "lar:///engine.floor.paces": {
+      "bcc": "ni:///sha-256;o05qB9glCHOEVsj0x4NzsvqPr6BA93pAr4CDgC8Crqc",
+      "calls": {
+        "cli": [
+          "lares floor ledger",
+          "lares floor run holder=door",
+          "lares floor stop key=4242-1234567",
+          "lares floor"
+        ]
+      },
+      "kinds": {
+        "cli": {
+          "budget": "number",
+          "command": "argv",
+          "holder": "word",
+          "key": "word",
+          "ref": "word"
+        }
+      },
+      "params": {
+        "budget": "run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)",
+        "command": "run: the command, after a bare '--', riding as written",
+        "holder": "run: who holds the place (default: the user's name)",
+        "key": "stop: the held run's key",
+        "ref": "run: prove this ref in an ephemeral bench worktree, removed after",
+        "step": "ledger, run or stop; absent, the ledger read"
+      },
+      "renders": {
+        "cli": {
+          "#/answers": [
+            "  ledger (exit 0)  the holds, the waiting asks with their reasons, and each holder's last verdict",
+            "  ran (exit command)  the command's own exit code; the verdict line on stderr names GREEN, RED or STOPPED",
+            "  inside (exit command)  an ancestor already holds a place; the command runs at once under its hold",
+            "  dark (exit command)  no door answered; a metered lone run, its record written to the herm's projection"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/engine.floor.pins"
+          ],
+          "#/gate": [
+            "  host: a seat or a hand runs it in its own shell; the gate reads the host's disk and process table and spawns there"
+          ],
+          "#/head": [
+            "  the machine's work floor, judged in the wiki",
+            "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
+            "  The ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.",
+            "  This verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  usage  run names no command after '--', a budget reads no positive number, or stop names no key (exit 2)",
+            "    cure: lares floor",
+            "  floor-stopped  C: fell under the disk floor and the gate stopped the group (exit 65); free space on C: before running again"
+          ],
+          "#/shows": [
+            "  lares floor ledger    # read the holds, the waiting asks and each holder's last verdict",
+            "  lares floor run holder=door    # admit, run and meter the command after a bare '--'",
+            "  lares floor stop key=4242-1234567    # ask a held run to stop"
+          ],
+          "#/skins": [
+            "  cli: lares floor"
+          ],
+          "#/takes": [
+            "  <ledger|run|stop>  ledger, run or stop; absent, the ledger read",
+            "  holder <word>  run: who holds the place (default: the user's name)",
+            "  budget <number>  run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)",
+            "  ref <word>  run: prove this ref in an ephemeral bench worktree, removed after",
+            "  key <word>  stop: the held run's key",
+            "  command <argv>  run: the command, after a bare '--', riding as written"
+          ],
+          "line": [
+            "lares floor — pace heavy host work by disk headroom and cores: admit, meter, stop"
+          ],
+          "whole": [
+            "usage: lares floor [<ledger|run|stop>] [holder=<word>] [budget=<number>] [ref=<word>] [key=<word>] [command=<argv>]",
+            "",
+            "lares floor — pace heavy host work by disk headroom and cores: admit, meter, stop",
+            "",
+            "  the machine's work floor, judged in the wiki",
+            "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
+            "  The ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.",
+            "  This verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor.",
+            "",
+            "Examples:",
+            "  lares floor ledger    # read the holds, the waiting asks and each holder's last verdict",
+            "  lares floor run holder=door    # admit, run and meter the command after a bare '--'",
+            "  lares floor stop key=4242-1234567    # ask a held run to stop",
+            "",
+            "Flags:",
+            "  <ledger|run|stop>  ledger, run or stop; absent, the ledger read",
+            "  holder <word>  run: who holds the place (default: the user's name)",
+            "  budget <number>  run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)",
+            "  ref <word>  run: prove this ref in an ephemeral bench worktree, removed after",
+            "  key <word>  stop: the held run's key",
+            "  command <argv>  run: the command, after a bare '--', riding as written",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  host: a seat or a hand runs it in its own shell; the gate reads the host's disk and process table and spawns there",
+            "",
+            "Refuses (each with its cure):",
+            "  usage  run names no command after '--', a budget reads no positive number, or stop names no key (exit 2)",
+            "    cure: lares floor",
+            "  floor-stopped  C: fell under the disk floor and the gate stopped the group (exit 65); free space on C: before running again",
+            "",
+            "Answers:",
+            "  ledger (exit 0)  the holds, the waiting asks with their reasons, and each holder's last verdict",
+            "  ran (exit command)  the command's own exit code; the verdict line on stderr names GREEN, RED or STOPPED",
+            "  inside (exit command)  an ancestor already holds a place; the command runs at once under its hold",
+            "  dark (exit command)  no door answered; a metered lone run, its record written to the herm's projection",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares floor",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/engine.floor.pins",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  lares get title=lar:///ha.ka.ba/lares/afford/engine.floor.paces recipe=lares aperture=measure"
+          ]
+        },
+        "console": {
+          "#/answers": [
+            "  ledger (exit 0)  the holds, the waiting asks with their reasons, and each holder's last verdict",
+            "  ran (exit command)  the command's own exit code; the verdict line on stderr names GREEN, RED or STOPPED",
+            "  inside (exit command)  an ancestor already holds a place; the command runs at once under its hold",
+            "  dark (exit command)  no door answered; a metered lone run, its record written to the herm's projection"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/engine.floor.pins"
+          ],
+          "#/gate": [
+            "  host: a seat or a hand runs it in its own shell; the gate reads the host's disk and process table and spawns there"
+          ],
+          "#/head": [
+            "  the machine's work floor, judged in the wiki",
+            "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
+            "  The ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.",
+            "  This verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  usage  run names no command after '--', a budget reads no positive number, or stop names no key (exit 2)",
+            "    cure: $tw.lares.call(\"engine.floor.paces\", {})",
+            "  floor-stopped  C: fell under the disk floor and the gate stopped the group (exit 65); free space on C: before running again"
+          ],
+          "#/shows": [
+            "  $tw.lares.call(\"engine.floor.paces\", {\"step\": \"ledger\"})    # read the holds, the waiting asks and each holder's last verdict",
+            "  $tw.lares.call(\"engine.floor.paces\", {\"step\": \"run\", \"holder\": \"door\"})    # admit, run and meter the command after a bare '--'",
+            "  $tw.lares.call(\"engine.floor.paces\", {\"step\": \"stop\", \"key\": \"4242-1234567\"})    # ask a held run to stop"
+          ],
+          "#/skins": [
+            "  cli: lares floor"
+          ],
+          "#/takes": [
+            "  step <word>  ledger, run or stop; absent, the ledger read",
+            "  holder <word>  run: who holds the place (default: the user's name)",
+            "  budget <number>  run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)",
+            "  ref <word>  run: prove this ref in an ephemeral bench worktree, removed after",
+            "  key <word>  stop: the held run's key",
+            "  command <argv>  run: the command, after a bare '--', riding as written"
+          ],
+          "line": [
+            " — pace heavy host work by disk headroom and cores: admit, meter, stop"
+          ],
+          "whole": [
+            "engine.floor.paces([step=<word>], [holder=<word>], [budget=<number>], [ref=<word>], [key=<word>], [command=<argv>])",
+            "",
+            " — pace heavy host work by disk headroom and cores: admit, meter, stop",
+            "",
+            "  the machine's work floor, judged in the wiki",
+            "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
+            "  The ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.",
+            "  This verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor.",
+            "",
+            "Examples:",
+            "  $tw.lares.call(\"engine.floor.paces\", {\"step\": \"ledger\"})    # read the holds, the waiting asks and each holder's last verdict",
+            "  $tw.lares.call(\"engine.floor.paces\", {\"step\": \"run\", \"holder\": \"door\"})    # admit, run and meter the command after a bare '--'",
+            "  $tw.lares.call(\"engine.floor.paces\", {\"step\": \"stop\", \"key\": \"4242-1234567\"})    # ask a held run to stop",
+            "",
+            "Arguments:",
+            "  step <word>  ledger, run or stop; absent, the ledger read",
+            "  holder <word>  run: who holds the place (default: the user's name)",
+            "  budget <number>  run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)",
+            "  ref <word>  run: prove this ref in an ephemeral bench worktree, removed after",
+            "  key <word>  stop: the held run's key",
+            "  command <argv>  run: the command, after a bare '--', riding as written",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  host: a seat or a hand runs it in its own shell; the gate reads the host's disk and process table and spawns there",
+            "",
+            "Refuses (each with its cure):",
+            "  usage  run names no command after '--', a budget reads no positive number, or stop names no key (exit 2)",
+            "    cure: $tw.lares.call(\"engine.floor.paces\", {})",
+            "  floor-stopped  C: fell under the disk floor and the gate stopped the group (exit 65); free space on C: before running again",
+            "",
+            "Answers:",
+            "  ledger (exit 0)  the holds, the waiting asks with their reasons, and each holder's last verdict",
+            "  ran (exit command)  the command's own exit code; the verdict line on stderr names GREEN, RED or STOPPED",
+            "  inside (exit command)  an ancestor already holds a place; the command runs at once under its hold",
+            "  dark (exit command)  no door answered; a metered lone run, its record written to the herm's projection",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares floor",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/engine.floor.pins",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  $tw.lares.afford.whole(\"ha.ka.ba/lares/afford/engine.floor.paces\")"
+          ]
+        },
+        "mcp": {
+          "line": [
+            "Pace heavy host work by disk headroom and cores: admit, meter, stop"
+          ],
+          "whole": [
+            "Pace heavy host work by disk headroom and cores: admit, meter, stop",
+            "`lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
+            "The ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.",
+            "This verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor.",
+            "Gate (the carrier's testimony; the door checks): host: a seat or a hand runs it in its own shell; the gate reads the host's disk and process table and spawns there.",
+            "Refuses: usage · floor-stopped.",
+            "Answers band: ledger · ran · inside · dark.",
+            "Mirrors: lares floor (affordance engine.floor.paces).",
+            "Examples, cures, every band: tiddler_get(title=\"lar:///ha.ka.ba/lares/afford/engine.floor.paces\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
+          ]
+        },
+        "tw5": {
+          "#/answers": [
+            "  ledger (exit 0)  the holds, the waiting asks with their reasons, and each holder's last verdict",
+            "  ran (exit command)  the command's own exit code; the verdict line on stderr names GREEN, RED or STOPPED",
+            "  inside (exit command)  an ancestor already holds a place; the command runs at once under its hold",
+            "  dark (exit command)  no door answered; a metered lone run, its record written to the herm's projection"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/engine.floor.pins"
+          ],
+          "#/gate": [
+            "  host: a seat or a hand runs it in its own shell; the gate reads the host's disk and process table and spawns there"
+          ],
+          "#/head": [
+            "  the machine's work floor, judged in the wiki",
+            "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
+            "  The ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.",
+            "  This verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  usage  run names no command after '--', a budget reads no positive number, or stop names no key (exit 2)",
+            "    cure: <$/>",
+            "  floor-stopped  C: fell under the disk floor and the gate stopped the group (exit 65); free space on C: before running again"
+          ],
+          "#/shows": [
+            "  <$ step=\"ledger\"/>    # read the holds, the waiting asks and each holder's last verdict",
+            "  <$ step=\"run\" holder=\"door\"/>    # admit, run and meter the command after a bare '--'",
+            "  <$ step=\"stop\" key=\"4242-1234567\"/>    # ask a held run to stop"
+          ],
+          "#/skins": [
+            "  cli: lares floor"
+          ],
+          "#/takes": [
+            "  step <word>  ledger, run or stop; absent, the ledger read",
+            "  holder <word>  run: who holds the place (default: the user's name)",
+            "  budget <number>  run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)",
+            "  ref <word>  run: prove this ref in an ephemeral bench worktree, removed after",
+            "  key <word>  stop: the held run's key",
+            "  command <argv>  run: the command, after a bare '--', riding as written"
+          ],
+          "line": [
+            " — pace heavy host work by disk headroom and cores: admit, meter, stop"
+          ],
+          "whole": [
+            "engine.floor.paces([step=<word>], [holder=<word>], [budget=<number>], [ref=<word>], [key=<word>], [command=<argv>])",
+            "",
+            " — pace heavy host work by disk headroom and cores: admit, meter, stop",
+            "",
+            "  the machine's work floor, judged in the wiki",
+            "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
+            "  The ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.",
+            "  This verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor.",
+            "",
+            "Examples:",
+            "  <$ step=\"ledger\"/>    # read the holds, the waiting asks and each holder's last verdict",
+            "  <$ step=\"run\" holder=\"door\"/>    # admit, run and meter the command after a bare '--'",
+            "  <$ step=\"stop\" key=\"4242-1234567\"/>    # ask a held run to stop",
+            "",
+            "Arguments:",
+            "  step <word>  ledger, run or stop; absent, the ledger read",
+            "  holder <word>  run: who holds the place (default: the user's name)",
+            "  budget <number>  run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)",
+            "  ref <word>  run: prove this ref in an ephemeral bench worktree, removed after",
+            "  key <word>  stop: the held run's key",
+            "  command <argv>  run: the command, after a bare '--', riding as written",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  host: a seat or a hand runs it in its own shell; the gate reads the host's disk and process table and spawns there",
+            "",
+            "Refuses (each with its cure):",
+            "  usage  run names no command after '--', a budget reads no positive number, or stop names no key (exit 2)",
+            "    cure: <$/>",
+            "  floor-stopped  C: fell under the disk floor and the gate stopped the group (exit 65); free space on C: before running again",
+            "",
+            "Answers:",
+            "  ledger (exit 0)  the holds, the waiting asks with their reasons, and each holder's last verdict",
+            "  ran (exit command)  the command's own exit code; the verdict line on stderr names GREEN, RED or STOPPED",
+            "  inside (exit command)  an ancestor already holds a place; the command runs at once under its hold",
+            "  dark (exit command)  no door answered; a metered lone run, its record written to the herm's projection",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares floor",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/engine.floor.pins",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  [[lar:///ha.ka.ba/lares/afford/engine.floor.paces]]"
+          ]
+        }
+      },
+      "role": "pace heavy host work by disk headroom and cores: admit, meter, stop",
+      "takes": {
+        "cli": [
+          "holder",
+          "budget",
+          "ref",
+          "key",
+          "command"
+        ]
+      },
+      "title": "lar:///ha.ka.ba/lares/afford/engine.floor.paces"
+    },
     "lar:///engine.floor.pins": {
       "bcc": "ni:///sha-256;x5TOhyqo7VujlgUhPa1AQc118C3sgTdSpwRPtaGM-UY",
       "calls": {
@@ -85720,6 +86056,59 @@
         "Read one: lares help fleet <verb>"
       ]
     },
+    "floor": {
+      "addresses": [
+        "lar:///engine.floor.paces"
+      ],
+      "brief": "pace heavy host work by disk headroom and cores: admit, meter, stop",
+      "help": [
+        "usage: lares floor [<ledger|run|stop>] [holder=<word>] [budget=<number>] [ref=<word>] [key=<word>] [command=<argv>]",
+        "",
+        "lares floor — pace heavy host work by disk headroom and cores: admit, meter, stop",
+        "",
+        "  the machine's work floor, judged in the wiki",
+        "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
+        "  The ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.",
+        "  This verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor.",
+        "",
+        "Examples:",
+        "  lares floor ledger    # read the holds, the waiting asks and each holder's last verdict",
+        "  lares floor run holder=door    # admit, run and meter the command after a bare '--'",
+        "  lares floor stop key=4242-1234567    # ask a held run to stop",
+        "",
+        "Flags:",
+        "  <ledger|run|stop>  ledger, run or stop; absent, the ledger read",
+        "  holder <word>  run: who holds the place (default: the user's name)",
+        "  budget <number>  run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)",
+        "  ref <word>  run: prove this ref in an ephemeral bench worktree, removed after",
+        "  key <word>  stop: the held run's key",
+        "  command <argv>  run: the command, after a bare '--', riding as written",
+        "",
+        "Gate (the carrier's testimony; the door checks):",
+        "  host: a seat or a hand runs it in its own shell; the gate reads the host's disk and process table and spawns there",
+        "",
+        "Refuses (each with its cure):",
+        "  usage  run names no command after '--', a budget reads no positive number, or stop names no key (exit 2)",
+        "    cure: lares floor",
+        "  floor-stopped  C: fell under the disk floor and the gate stopped the group (exit 65); free space on C: before running again",
+        "",
+        "Answers:",
+        "  ledger (exit 0)  the holds, the waiting asks with their reasons, and each holder's last verdict",
+        "  ran (exit command)  the command's own exit code; the verdict line on stderr names GREEN, RED or STOPPED",
+        "  inside (exit command)  an ancestor already holds a place; the command runs at once under its hold",
+        "  dark (exit command)  no door answered; a metered lone run, its record written to the herm's projection",
+        "",
+        "Skins (one affordance, every door):",
+        "  cli: lares floor",
+        "",
+        "Law:",
+        "  lar:///ha.ka.ba/lares/api/pono/affordance",
+        "  lar:///ha.ka.ba/lares/afford/engine.floor.pins",
+        "",
+        "Read deeper (one slot: append #/takes, #/refuses, …):",
+        "  lares get title=lar:///ha.ka.ba/lares/afford/engine.floor.paces recipe=lares aperture=measure"
+      ]
+    },
     "flow": {
       "addresses": [
         "lar:///sense.record.flows"
@@ -87329,7 +87718,7 @@
       ]
     }
   },
-  "hash": "sha256-a7970912e03c63fef6fa0c080e7487ae81163072356b0addc0a3e91ccc5943e9",
+  "hash": "sha256-0cee135a728224a0518e098ef3ae51ef7132ecbf859ab0f50e22802f3ca0d454",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -87374,6 +87763,7 @@
       "  lares wiki prune-stale  surface a wiki's stale draft tiddlers for action or prune",
       "  lares get  run a TiddlyWiki filter in the wiki's own engine, one bounded page",
       "  lares watch  watch a TiddlyWiki filter over the reader's view; the watch stands as a tiddler the wiki's own change event moves",
+      "  lares floor  pace heavy host work by disk headroom and cores: admit, meter, stop",
       "  lares vessel floor  read, accept, seed or adopt the vessel's pin on its floor",
       "  lares vessel release  end one quarantine hold with the vessel stopped",
       "  lares home read  read both diffs of the operator's homes's tunnel, writing nothing",
@@ -88094,6 +88484,17 @@
     "lar:///ha.ka.ba/lares/afford/engine.filter.watches#/skins/console": "!!! watch\n\n```memetic-wikitext\n<<has entity=`skin` name=`console` params=`spells/watch ~ the one call; one held call, its answer the band and the cursor`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.filter.watches#/skins/mcp": "!!! act lar:///engine.filter.watches\n\n```memetic-wikitext\n<<has entity=`skin` name=`mcp` params=`spells/[[act lar:///engine.filter.watches]] omits/face ~ the seat holds it on a session of its face, its wait above the hold; the vessel answers at the first change, or unchanged when the hold runs out, with the cursor to continue`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.filter.watches#/takes": "!! takes ~ filter · until · id · as-of · hold · recipe · face · mu\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>\n\n```memetic-wikitext\n<<has entity=`cell` name=`*0` params=`mu/wand implied/true ~ a watch reads a filter, many already`>>\n<<has entity=`cell` name=`00` params=`mu/rest ~ the caller withdraws its own watch: the one id names leaves with its record`>>\n<<has entity=`arg` name=`filter` params=`takes/filter seat/1 as/<filter> ~ a TiddlyWiki filter, run by the wiki's own engine over the caller's view; every bind names it`>>\n<<has entity=`arg` name=`until` params=`takes/filter ~ the watch ends once this filter answers any title`>>\n<<has entity=`arg` name=`id` params=`takes/watch-id ~ the watch a prior answer named; absent, the call starts one`>>\n<<has entity=`arg` name=`as-of` params=`takes/digest ~ the digest a prior answer named; a stale one answers at once`>>\n<<has entity=`arg` name=`fields` params=`takes/text ~ comma-separated fields carried by newly entered rows`>>\n<<has entity=`arg` name=`render` params=`takes/text ~ render each newly entered row through this template as plain text; an empty value selects $:/lares/templates/ear-arrival`>>\n<<has entity=`arg` name=`hold` params=`takes/count ~ milliseconds one call holds before it answers unchanged, 1000 to 110000; 25000 by default`>>\n<<has entity=`arg` name=`recipe` params=`takes/slug needs/required default/default ~ the wiki whose engine runs the watch; default names the worn face's daemon wiki`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.paces": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/answers": "!! answers ~ ledger · ran · inside · dark\n\n```memetic-wikitext\n<<has entity=`band` name=`ledger` params=`exit/0 ~ the holds, the waiting asks with their reasons, and each holder's last verdict`>>\n<<has entity=`band` name=`ran` params=`exit/command ~ the command's own exit code; the verdict line on stderr names GREEN, RED or STOPPED`>>\n<<has entity=`band` name=`inside` params=`exit/command ~ an ancestor already holds a place; the command runs at once under its hold`>>\n<<has entity=`band` name=`dark` params=`exit/command ~ no door answered; a metered lone run, its record written to the herm's projection`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/edges": "!! edges ~ affordance · floor-pin\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/afford/engine.floor.pins`>>",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/gate": "!! gate ~ host\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`host` params=`who/seat-or-hand ~ a seat or a hand runs it in its own shell; the gate reads the host's disk and process table and spawns there`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/head": "! engine.floor.paces ~ the machine's work floor, judged in the wiki\n\n`lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.\n\nThe ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.\n\nThis verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor.",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/refuses": "!! refuses ~ usage · floor-stopped\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[engine.floor.paces]] ~ run names no command after '--', a budget reads no positive number, or stop names no key (exit 2)`>>\n<<has entity=`refusal` name=`floor-stopped` params=`~ C: fell under the disk floor and the gate stopped the group (exit 65); free space on C: before running again`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/shows": "!! shows ~ ledger · run · stop\n\n```memetic-wikitext\n<<has entity=`example` name=`ledger` params=`step/ledger ~ read the holds, the waiting asks and each holder's last verdict`>>\n<<has entity=`example` name=`run` params=`step/run holder/door ~ admit, run and meter the command after a bare '--'`>>\n<<has entity=`example` name=`stop` params=`step/stop key/[[4242-1234567]] ~ ask a held run to stop`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/skins/$postamble": "\n\n",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/skins/cli": "!!! lares floor\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares floor]] ~ the terminal; a seat types it in its own shell`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/takes": "!! takes ~ step · holder · budget · ref · key · command\n\n```memetic-wikitext\n<<has entity=`arg` name=`step` params=`takes/word seat/1 as/<ledger|run|stop> ~ ledger, run or stop; absent, the ledger read`>>\n<<has entity=`arg` name=`holder` params=`takes/word ~ run: who holds the place (default: the user's name)`>>\n<<has entity=`arg` name=`budget` params=`takes/number ~ run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)`>>\n<<has entity=`arg` name=`ref` params=`takes/word ~ run: prove this ref in an ephemeral bench worktree, removed after`>>\n<<has entity=`arg` name=`key` params=`takes/word ~ stop: the held run's key`>>\n<<has entity=`arg` name=`command` params=`takes/argv as/[[[-- <command…>]]] ~ run: the command, after a bare '--', riding as written`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.floor.pins": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/engine.floor.pins#/answers": "!! answers ~ status · accepted\n\n```memetic-wikitext\n<<has entity=`band` name=`status` params=`exit/0 ~ the pin, the founding record, the seed and the drift`>>\n<<has entity=`band` name=`accepted` params=`exit/0 ~ the pin moved; each live wiki raises reboot-pending`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.floor.pins#/edges": "!! edges ~ affordance · vessel-door\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/cli/vessel-door`>>",
@@ -90876,6 +91277,7 @@
       "fleet join land": "lar:///face.fleet.lands",
       "fleet join offer": "lar:///face.fleet.offers",
       "fleet join request": "lar:///face.fleet.requests",
+      "floor": "lar:///engine.floor.paces",
       "flow": "lar:///sense.record.flows",
       "handle attest": "lar:///face.handle.attests",
       "handle burn": "lar:///face.handle.burns",
@@ -91180,6 +91582,7 @@
       "engine.draft.prunes": "lar:///engine.draft.prunes",
       "engine.filter.pages": "lar:///engine.filter.pages",
       "engine.filter.watches": "lar:///engine.filter.watches",
+      "engine.floor.paces": "lar:///engine.floor.paces",
       "engine.floor.pins": "lar:///engine.floor.pins",
       "engine.hold.releases": "lar:///engine.hold.releases",
       "engine.home.reads": "lar:///engine.home.reads",
