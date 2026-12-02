@@ -149,3 +149,22 @@ describe("native profile rows", () => {
     expect(profileOfRows(FACE_PROFILE, fields, schema, [{ ...root, fields: { ...root.fields, tags: [] } }, reach]).faults.map(f => f.code)).toContain("profile-row-invalid");
   });
 });
+
+
+test("stage reads listed native rows in order and fails closed on a missing row", () => {
+  const root = "row root", reach = "row/reach";
+  const records: Record<string, Record<string, unknown>> = {
+    [MEMORY_SCHEMA]: SCHEMA,
+    [FACE_PROFILE]: { ...FACE, text: "A view, not a grammar", list: `[[${root}]] ${reach}` },
+    [root]: { tags: [FACE_PROFILE], "memory-row": "root", name: "course", filter: "[[a]]" },
+    [reach]: { tags: [FACE_PROFILE], "memory-row": "reach", prefix: "lar:///" },
+  };
+  const read = () => stageRead(title => records[title], FACE_PROFILE).profile;
+  const first = read();
+  expect(first.faults).toEqual([]);
+  expect(first.roots[0]?.filter).toBe("[[a]]");
+  records[root] = { ...records[root], filter: "[[b]]" };
+  expect(read().digest).not.toBe(first.digest);
+  delete records[root];
+  expect(read().faults.map(f => f.code)).toContain("profile-row-invalid");
+});
