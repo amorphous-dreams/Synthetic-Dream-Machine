@@ -36,7 +36,25 @@ async function withMirrorLock(mirror, work) {
   try { return await work(); } finally { await rm(lock, { recursive: true, force: true }); }
 }
 
-async function refreshLocked(origin, mirror) {
+// Decision: the mirror fetches only when a head it cares about moved at the origin (trunk, or the branch a bench will cut or resume).
+// Pure over two ref->sha maps; a missing mirror head or a differing sha asks for the fetch.
+export function mirrorNeedsFetch(remoteHeads, mirrorHeads) {
+  return Object.entries(remoteHeads).some(([ref, sha]) => mirrorHeads[ref] !== sha);
+}
+
+// Shore effector: read the origin's heads for the named branches and the mirror's remembered copies.
+async function headsMoved(origin, mirror, branches) {
+  const want = [...new Set(["develop", ...branches])];
+  const remote = {}, local = {};
+  const out = (await exec("git", ["ls-remote", origin, ...want.map((b) => `refs/heads/${b}`)])).stdout;
+  for (const line of out.trim().split("\n").filter(Boolean)) { const [sha, ref] = line.split(/\s+/); remote[ref.slice("refs/heads/".length)] = sha; }
+  for (const b of Object.keys(remote)) {
+    try { local[b] = (await exec("git", ["-C", mirror, "rev-parse", "--verify", `refs/remotes/origin/${b}`])).stdout.trim(); } catch { /* no remembered head: moved */ }
+  }
+  return mirrorNeedsFetch(remote, local);
+}
+
+async function refreshLocked(origin, mirror, branches = []) {
   let exists = true;
   try { await stat(mirror); } catch (error) { if (error.code === "ENOENT") exists = false; else throw error; }
   if (!exists) {
@@ -46,8 +64,10 @@ async function refreshLocked(origin, mirror) {
     }
     catch (error) { await rm(mirror, { recursive: true, force: true }); throw error; }
   }
+  else if (!await headsMoved(origin, mirror, branches)) return false;
   // Never fetch into refs/heads: live worktrees hold those refs, including divergent local work.
   await exec("git", ["-C", mirror, "fetch", "--prune", "origin", "+refs/heads/*:refs/remotes/origin/*"]);
+  return true;
 }
 
 // The kairos trigger can call the same refresh without creating a bench.
@@ -56,11 +76,11 @@ export async function refreshMirror({ checkout = "/checkout", repos = "/lar/libr
   return withMirrorLock(mirror, async () => { await refreshLocked(origin, mirror); return mirror; });
 }
 
-export async function provisionBench(branch, { checkout = "/checkout", repos = "/lar/library/repos", benches = "/forge/benches", provision } = {}) {
+export async function provisionBench(branch, { checkout = "/checkout", repos = "/lar/library/repos", benches = "/forge/benches", provision, from } = {}) {
   const prefix = benchPrefix(branch, benches);
   const { origin, mirror } = await mirrorPath(checkout, repos);
   return withMirrorLock(mirror, async () => {
-    await refreshLocked(origin, mirror);
+    await refreshLocked(origin, mirror, [branch, ...(from ? [from] : [])]);
     const list = (await exec("git", ["-C", mirror, "worktree", "list", "--porcelain"])).stdout;
     for (const entry of list.trim().split("\n\n")) {
       const lines = entry.split("\n");
@@ -75,7 +95,7 @@ export async function provisionBench(branch, { checkout = "/checkout", repos = "
     const bench = await mkdtemp(prefix);
     let added = false;
     try {
-      await exec("git", ["-C", mirror, "worktree", "add", ...(local ? [bench, branch] : ["-b", branch, bench, remote ? `refs/remotes/origin/${branch}` : "refs/remotes/origin/develop"])]);
+      await exec("git", ["-C", mirror, "worktree", "add", ...(local ? [bench, branch] : ["-b", branch, bench, remote ? `refs/remotes/origin/${branch}` : from ? (await hasRef(`refs/heads/${from}`) ? `refs/heads/${from}` : `refs/remotes/origin/${from}`) : "refs/remotes/origin/develop"])]);
       added = true;
       if (provision) await provision(bench);
       else await exec(process.execPath, [join(bench, "tools/bench-run.mjs"), "--holder", `forge-${branch.slice(7).replaceAll("/", "-")}`, "--", process.execPath, join(bench, "tools/provision-worktree.mjs"), "--existing", bench], { maxBuffer: 16 * 1024 * 1024 });

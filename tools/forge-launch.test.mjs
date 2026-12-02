@@ -132,3 +132,34 @@ test("library mirror cuts exclusive linked benches and fetches without moving he
   const recovered = await provisionBench("spirit/fail", opts);
   match(recovered, /bench-/);
 });
+
+test("the mirror fetches when a watched head moved and rests when none moved", async (t) => {
+  const { mirrorNeedsFetch, refreshMirror } = await import("./forge-launch.mjs");
+  const { stat } = await import("node:fs/promises");
+  equal(mirrorNeedsFetch({ develop: "a" }, { develop: "a" }), false);
+  equal(mirrorNeedsFetch({ develop: "b" }, { develop: "a" }), true);
+  equal(mirrorNeedsFetch({ develop: "a", "spirit/x": "c" }, { develop: "a" }), true);
+  const root = await mkdtemp(join(tmpdir(), "forge-fetch-test-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const remote = join(root, "remote.git"), source = join(root, "source"), checkout = join(root, "checkout");
+  const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  git("init", "--bare", remote);
+  git("init", "-b", "develop", source);
+  git("-C", source, "config", "user.email", "test@example.invalid");
+  git("-C", source, "config", "user.name", "test");
+  await writeFile(join(source, "file"), "first\n");
+  git("-C", source, "add", "file"); git("-C", source, "commit", "-m", "first");
+  git("-C", source, "remote", "add", "origin", remote); git("-C", source, "push", "origin", "develop");
+  git("clone", "--no-checkout", remote, checkout);
+  const opts = { checkout, repos: join(root, "repos") };
+  const mirror = await refreshMirror(opts);
+  const stamp = async () => (await stat(join(mirror, "FETCH_HEAD"))).mtimeMs;
+  const first = await stamp();
+  await new Promise((done) => setTimeout(done, 20));
+  await refreshMirror(opts);
+  equal(await stamp(), first);
+  await writeFile(join(source, "file"), "second\n");
+  git("-C", source, "commit", "-am", "second"); git("-C", source, "push", "origin", "develop");
+  await refreshMirror(opts);
+  equal(git("-C", mirror, "rev-parse", "refs/remotes/origin/develop"), git("-C", source, "rev-parse", "HEAD"));
+});
