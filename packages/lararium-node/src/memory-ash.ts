@@ -148,6 +148,8 @@ export interface AshWiki {
   /** The `#`-slot titles standing under a base. */
   slotsOf?(base: string): readonly string[];
   put(title: string, fields: Fields): void | Promise<void>;
+  /** Where a wiki can remove a record: a restore lowers the ghost of each title it brings back (kāpae #/ash-sense). */
+  remove?(title: string, expected?: Fields): void | Promise<void>;
 }
 
 export type Capture = { readonly ok: true; readonly records: ReadonlyArray<{ title: string; fields: Fields }> } | AshFault;
@@ -217,6 +219,13 @@ export async function restoreAsh(manifest: AshManifest, titles: readonly string[
       return fault("restore-unverified", `${title} read back off its ash hash after the put (${restored.length} restored before it)`, `lares get title=${title} (compare against the ash ${manifest.slug})`);
     }
     restored.push(title);
+  }
+  // Restore lowers the kāpae: each title back in the wiki takes its own ghost down in the same act.
+  if (live.remove) {
+    for (const title of order) {
+      const ghost = live.fields(ghostTitle(title));
+      if (ghost !== undefined && ghost["ghost-of"] === title) await live.remove(ghostTitle(title), ghost);
+    }
   }
   return { ok: true, restored, standing };
 }
@@ -382,6 +391,12 @@ export async function burnWithAsh(opts: {
     return { title: ghost.title, fields: { ...ghost.fields, "ash-record-hash": record.hash, "burn-state": state } };
   };
   const burned: string[] = [];
+  // A ghost standing over a live record reads stale (a restore left it): the burn replaces it with its own.
+  for (const record of remaining) {
+    const old = opts.wiki.fields(ghostTitle(record.title));
+    const ownPending = old?.["ash"] === pinned.sha && old?.["burn-state"] === "pending"; // this burn's own interrupted receipt stands
+    if (old !== undefined && old["ghost-of"] === record.title && !ownPending) await opts.wiki.remove(ghostTitle(record.title), old);
+  }
   // Complete a receipt interrupted after delete. Never touch a completed title's live state on retry.
   for (const title of completed) {
     const ghost = ghostFor(manifest.records.find(r => r.title === title)!, "complete");
