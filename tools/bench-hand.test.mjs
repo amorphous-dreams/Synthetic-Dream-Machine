@@ -16,8 +16,29 @@ function fakeRun(rules = []) {
 }
 const isDoor = (cmd, args) => cmd === "node" && args[0] === "/t/door.mjs";
 const isMerge = (sha) => (cmd, args) => cmd === "git" && args.includes("merge") && args.at(-1) === sha;
-const opts = (run, extra = {}) => ({ run, cwd: "/repo", node: "node", door: "/t/door.mjs", say: () => {}, scratch: () => "/tmp/wave", remove: () => {}, ...extra });
+const opts = (run, extra = {}) => ({ run, cwd: "/repo", node: "node", door: "/t/door.mjs", say: () => {}, scratch: () => "/tmp/wave", remove: () => {}, landing: () => () => {}, ...extra });
 const head = (branch, sha) => ({ branch, sha, owner: `${branch}#1`, entry: `e-${branch}` });
+
+test("small: one landing at a time owns the wave; the lock rides around the whole landing and releases when it closes or throws", () => {
+  const events = [];
+  const landing = (holder) => { events.push(`take ${holder}`); return () => events.push("release"); };
+  const f = fakeRun([[isDoor, { stdout: "FLOOR GATE LANDED d00d on develop (was beef)\n" }]]);
+  const real = f.run;
+  const run = (cmd, args, o) => { events.push([cmd, ...args].slice(0, 3).join(" ")); return real(cmd, args, o); };
+  answer({ branch: "develop", tier: "small", heads: [head("spirit/a", "aaaaaaaaaaaaaa")] }, opts(run, { landing }));
+  assert.equal(events[0], "take wave/aaaaaaaaaaaa-1");
+  assert.equal(events.at(-1), "release");
+  assert.equal(events.filter((e) => e === "release").length, 1);
+  // a refused wait answers a green-less note naming the holder, blames no head, and runs nothing
+  const calls = [];
+  const busy = answer({ branch: "develop", tier: "small", heads: [head("spirit/a", "aaaa")] }, opts((c, a) => { calls.push(c); return { status: 0, stdout: "", stderr: "" }; }, { landing: () => { throw new Error("a landing runs already: wave/zzz-1 (pid 9); cure"); } }));
+  assert.deepEqual(busy, { green: false, red: [], note: "a landing runs already: wave/zzz-1 (pid 9); cure" });
+  assert.deepEqual(calls, []);
+  // a whole-tier sweep takes no landing lock
+  const whole = [];
+  answer({ branch: "develop", tier: "whole", heads: [] }, opts(f.run, { landing: () => { whole.push("take"); return () => {}; } }));
+  assert.deepEqual(whole, []);
+});
 
 test("parseVotum: names the field at fault; a small tier needs a head", () => {
   assert.throws(() => parseVotum("{}"), /no target branch/);

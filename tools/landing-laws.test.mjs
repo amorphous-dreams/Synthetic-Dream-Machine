@@ -2,10 +2,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { isGenerated, MERGE_CONFIG, resolveByStage, takeGenesisWhole } from "./landing-laws.mjs";
+import { isGenerated, MERGE_CONFIG, resolveByStage, takeGenesisWhole, takeLanding } from "./landing-laws.mjs";
 
 test("isGenerated: genesis, the plugin packs and the mesh memes read build-written; source reads not", () => {
   for (const p of ["genesis/cas/abc", "genesis/unbaked.json", "packages/lararium-tw5/affordance-pack.json", "bags/lararium/ha.ka.ba/lararium/mesh/x.mem"]) assert.ok(isGenerated(p), p);
@@ -51,4 +51,33 @@ test("resolveByStage: a path no side holds leaves by rm; a refusal names its com
   assert.deepEqual(calls, ["cat-file -e :3:gone.json", "cat-file -e :2:gone.json", "rm -q -- gone.json"]);
   const refuses = (a) => ({ status: a[0] === "checkout" ? 1 : 0 });
   assert.match(resolveByStage(refuses, ["a", "b"]), /checkout --theirs -- a refused over a/);
+});
+
+test("takeLanding: one landing holds the file; a second waits for the release, and a dead holder forfeits", () => {
+  const dir = mkdtempSync(join(tmpdir(), "landing-lock-"));
+  const file = join(dir, "sub", "wave-landing.lock");
+  try {
+    const release = takeLanding(file, "wave/aaa-1");
+    let t = 0, slept = 0;
+    const waiter = { alive: () => true, now: () => t, sleep: (ms) => { t += ms; slept++; if (slept === 2) release(); }, waitMs: 60000, pollMs: 1000 };
+    const second = takeLanding(file, "wave/bbb-1", waiter);
+    assert.equal(slept, 2, "the second landing waited until the first released");
+    assert.equal(JSON.parse(readFileSync(file, "utf8")).holder, "wave/bbb-1");
+    second();
+    assert.ok(!existsSync(file));
+    writeFileSync(file, JSON.stringify({ pid: 2 ** 22 + 7, holder: "dead/1" }));
+    takeLanding(file, "wave/ccc-1", { alive: () => false })();
+    assert.ok(!existsSync(file));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("takeLanding: a holder that outlasts the wait refuses by name with its cure", () => {
+  const dir = mkdtempSync(join(tmpdir(), "landing-lock-"));
+  const file = join(dir, "wave-landing.lock");
+  try {
+    const release = takeLanding(file, "wave/aaa-1");
+    let t = 0;
+    assert.throws(() => takeLanding(file, "wave/bbb-1", { alive: () => true, now: () => t, sleep: (ms) => { t += ms; }, waitMs: 3000, pollMs: 1000 }), /a landing runs already: wave\/aaa-1 .*cure/);
+    release();
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

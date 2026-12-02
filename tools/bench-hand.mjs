@@ -26,7 +26,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { MERGE_CONFIG, isGenerated, resolveByStage, takeGenesisWhole } from "./landing-laws.mjs";
+import { MERGE_CONFIG, isGenerated, resolveByStage, takeGenesisWhole, takeLanding } from "./landing-laws.mjs";
 
 export const SELF = fileURLToPath(import.meta.url);
 export const DOOR = fileURLToPath(new URL("./door.mjs", import.meta.url));
@@ -66,7 +66,21 @@ export function doorLine(log) {
  * Answer one votum. `run(cmd, args, { cwd })` spawns (tests inject it); `cwd` names the checkout the hand works in; `say`
  * carries the door's log (stderr by default).
  */
-export function answer(votum, { run = realRun, cwd = process.cwd(), node = process.execPath, door = DOOR, say = (s) => process.stderr.write(s), scratch = () => mkdtempSync(join(tmpdir(), "bench-hand-")), remove = (d) => rmSync(d, { recursive: true, force: true }) } = {}) {
+export function answer(votum, o = {}) {
+  const v = parseVotum(votum);
+  if (v.tier !== "small" || v.branch !== "develop") return answerHeld(votum, o);
+  // LAW 6: one landing at a time owns the landing worktree and its wave ref; the lock lives in the repository's common git dir.
+  const lockFile = () => {
+    const common = (o.run ?? realRun)("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd: o.cwd ?? process.cwd() }).stdout.trim();
+    return join(common || join(o.cwd ?? process.cwd(), ".git"), "wave-landing.lock");
+  };
+  const take = o.landing ?? ((holder) => takeLanding(lockFile(), holder));
+  let release;
+  try { release = take(`wave/${v.heads[0].sha.slice(0, 12)}-${v.heads.length}`); } catch (e) { return { green: false, red: [], note: e instanceof Error ? e.message : String(e) }; }
+  try { return answerHeld(votum, o); } finally { release(); }
+}
+
+function answerHeld(votum, { run = realRun, cwd = process.cwd(), node = process.execPath, door = DOOR, say = (s) => process.stderr.write(s), scratch = () => mkdtempSync(join(tmpdir(), "bench-hand-")), remove = (d) => rmSync(d, { recursive: true, force: true }) } = {}) {
   const v = parseVotum(votum);
   if (v.branch !== "develop") return { green: false, red: v.heads.map((h) => h.branch), note: `the door lands on develop alone; this votum names ${v.branch} (cure: offer the votum over develop)` };
   const git = (args, at = cwd) => run("git", args, { cwd: at });
