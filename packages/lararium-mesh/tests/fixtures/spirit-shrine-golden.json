@@ -204,10 +204,6 @@
   "PRESENCE_CAP": 16,
   "PRECOMPACT_CARD_CHARS": 4000,
   "ATTENTION_TITLES": 12,
-  "MEMORY_PREFIX": "lar:///ha.ka.ba/kahua/memory/",
-  "RECORD_KINDS": [
-   "familiar",
-   "spirit"
-  ]
+  "MEMORY_PREFIX": "lar:///ha.ka.ba/kahua/memory/"
  }
 }

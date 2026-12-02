@@ -50,6 +50,7 @@ import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import type { ParsedArgs } from "../src/parse-args.js";
 
 const LEGACY = `${MEMORY_PREFIX}familiar/lares-alpha`;
+const SHRINES = "lar:///ha.ka.ba/shrine/spirit/";
 const URI = "lar:///ha.ka.ba/shrine/spirit/lares-alpha";
 const SIDE = `${MEMORY_PREFIX}presence/lares-alpha`;
 const CARD_PREFIX = `${MEMORY_PREFIX}spirit-card/`;
@@ -117,10 +118,11 @@ function stage(opts: StageOpts = {}) {
     : kind === "none" ? false : title === (kind === "current" ? URI : `${MEMORY_PREFIX}${kind}/lares-alpha`);
   const other = (title: unknown): string | null => {
     const t = String(title);
-    const pet = t.startsWith(`${MEMORY_PREFIX}familiar/`) ? t.slice(`${MEMORY_PREFIX}familiar/`.length) : null;
+    const pet = t.startsWith(SHRINES) ? t.slice(SHRINES.length) : null;
     return pet !== null && opts.others?.[pet] ? pet : null;
   };
-  const standing = (title: unknown): boolean => own(title) || other(title) !== null;
+  const founded = new Set<string>();
+  const standing = (title: unknown): boolean => own(title) || other(title) !== null || founded.has(String(title));
   let conflicts = opts.conflicts ?? 0;
   const fields = { "spirit-id": ID, ...(opts.fields ?? {}) };
   let patchConflicts = opts.patchConflicts ?? 0;
@@ -163,8 +165,8 @@ function stage(opts: StageOpts = {}) {
     if (verb === "tiddler-get") {
       if (isSide(args["title"])) return { tiddler: opts.side ? { fields: { title: args["title"], ...opts.side }, hash: "sha256-side" } : null };
       const o = other(args["title"]);
-      if (o !== null) return { tiddler: { fields: { title: args["title"], "spirit-id": "fedcba987654", ...(opts.others![o]!.fields ?? {}) }, hash: "sha256-other" } };
-      if (standing(args["title"])) return { tiddler: { fields: { title: args["title"], ...fields, ...(args["title"] === URI ? { type: CARRIER_TYPE } : {}) }, hash: "sha256-rec" } };
+      if (o !== null) return { tiddler: { fields: { title: args["title"], type: CARRIER_TYPE, "spirit-id": "fedcba987654", ...(opts.others![o]!.fields ?? {}) }, hash: "sha256-other" } };
+      if (standing(args["title"])) return { tiddler: { fields: { title: args["title"], ...fields, ...(args["title"] === URI || founded.has(String(args["title"])) ? { type: CARRIER_TYPE } : {}) }, hash: "sha256-rec" } };
       if (String(args["title"]).startsWith("lar:///ha.ka.ba/shrine/spirit/")) return { tiddler: opts.stray ? { fields: { title: args["title"], ...opts.stray }, hash: "sha256-stray" } : null };
       return { tiddler: { fields: { title: args["title"], text: "first words\nmore", ...(opts.residue?.[String(args["title"])] ?? {}) }, textHash: "sha256-ab" } };
     }
@@ -176,6 +178,7 @@ function stage(opts: StageOpts = {}) {
       return { decision: opts.patch ?? "put", hash: `sha256-slot-${rev}`, canonicalHash: live() };
     }
     // A whole shrine rides as its root's text put; the family founds there and the answer names its carrier hash.
+    if (isShrinePut(verb, args)) founded.add(String(args["title"]));
     if (isShrinePut(verb, args)) return { decision: "put", created: true, hash: "sha256-shrine", canonicalHash: "sha256:" + "22".repeat(32) };
     if (verb === "tiddler-put" && args["title"] === CARD && opts.card) {
       if (args["base"] !== undefined && args["base"] !== `sha256-card-${cardRev}`) return { decision: "conflict" };
@@ -253,7 +256,7 @@ afterEach(() => { h.calls.length = 0; });
 describe("the spirit door stands in the command table", () => {
   test("its row names every verb and every option its handler reads", () => {
     const row = COMMANDS.find((c) => c.name === "spirit")!;
-    expect(row.verbs).toEqual(["help", "om", "ah", "hum", "otakiage", COMPACTION_WORD, "residue", "handback", "mandate", "summon", "seat"]);
+    expect(row.verbs).toEqual(["help", "om", "ah", "hum", "otakiage", COMPACTION_WORD, "residue", "handback", "mandate", "summon", "seat", "migrate"]);
     expect(doorTakes(row!.name)).toEqual(expect.arrayContaining(["add", "aperture", "base", "echo", "file", "fold", "grant", "key", "lane", "line", "mandate", "offer", "record", "slot", "text"]));
   });
 });
@@ -269,27 +272,25 @@ describe("the compaction's word stands in one place", () => {
 });
 
 describe("the pet name resolves the record", () => {
-  test("the one address reads first; with none standing, familiar/<pet> answers on the default recipe at skinny grain", async () => {
-    stage({ kind: "familiar" });
-    const r = await run(argv(["om", "lares-alpha"]));
-    expect(r.exit).toBe(0);
-    expect(h.calls[0]).toEqual({ verb: "tiddler-get", args: { recipe: "default", title: ONE } });
-    expect(h.calls[1]).toEqual({ verb: "tiddler-get", args: { recipe: "default", title: LEGACY, meme: true, grain: "skinny" } });
-    expect(data(r)["uri"]).toBe(LEGACY);
-  });
-
-  test("spirit/<pet> answers where no familiar stands", async () => {
-    stage({ kind: "spirit" });
-    const r = await run(argv(["om", "lares-alpha"]));
-    expect(data(r)["uri"]).toBe(`${MEMORY_PREFIX}spirit/lares-alpha`);
-  });
-
-  test("a name no record answers refuses spirit-unknown and names the listing", async () => {
+  test("a name no record answers refuses spirit-unknown on a read and names the listing", async () => {
     stage();
-    const r = await run(argv(["ah", "nobody"], { slot: "#/open", text: "y" }));
+    const r = await run(argv(["hum", "nobody"]));
     expect(r.exit).toBe(3);
     expect(error(r).code).toBe("spirit-unknown");
     expect(error(r).message).toContain("lares get filter=");
+  });
+
+  test("ah on a pet with no shrine founds the starter at the one root, then writes; no old root answers", async () => {
+    stage({ kind: "familiar" });
+    const r = await run(argv(["ah", "nobody"], { slot: "#/open", text: "y" }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    const founding = h.calls.find((c) => c.verb === "tiddler-put" && c.args["title"] === "lar:///ha.ka.ba/shrine/spirit/nobody");
+    expect(founding?.args["create"]).toBe(true);
+    expect(String(founding?.args["text"])).toContain("Founded by `lares spirit ah`");
+    expect(h.calls.some((c) => c.verb === "tiddler-get" && String(c.args["title"]).startsWith(`${MEMORY_PREFIX}familiar/`))).toBe(false);
+    stage({ kind: "familiar" });
+    const old = await run(argv(["om", "lares-alpha"]));
+    expect(data(old)["starter"]).toBe(true);
   });
 
   test("a malformed pet name refuses before any door opens", async () => {
@@ -764,13 +765,6 @@ describe("otakiage burns the residue and keeps the card", () => {
 });
 
 describe("the record resolves once, and a stable id keys its residue", () => {
-  test("familiar/<pet> and spirit/<pet> both standing refuses spirit-ambiguous, naming both", async () => {
-    stage({ kind: "both" });
-    const r = await run(argv(["hum", "lares-alpha"]));
-    expect(error(r).code).toBe("spirit-ambiguous");
-    expect(error(r).message).toContain(`${LEGACY} and ${MEMORY_PREFIX}spirit/lares-alpha`);
-  });
-
   test("a record with no spirit-id mints one once, from its address and base", async () => {
     stage({ fields: { "spirit-id": "" } });
     await run(argv(["om", "lares-alpha"]));
@@ -1808,16 +1802,6 @@ describe("one spirit record: a pet name answers at shrine/spirit/<pet>, holding 
     expect((data(r)["digests"] as Record<string, string>)["#/has"]).toBe(digest(`${LANE} read a PR cold and return PASS or FAIL`));
   });
 
-  test("a legacy shrine can be read but refuses a write until its hand moves it", async () => {
-    stage({ kind: "familiar" });
-    const read = await run(argv(["om", "lares-alpha"]));
-    expect(read.exit, JSON.stringify(read.printed)).toBe(0);
-    expect(data(read)["uri"]).toBe(LEGACY);
-    const write = await run(argv(["ah", "lares-alpha"], { slot: "#/open", add: "a new line" }));
-    expect(error(write).code).toBe("spirit-shrine-move-required");
-    expect(h.calls.filter((c) => c.verb === "tiddler-put" && String(c.args["title"]).startsWith(LEGACY))).toEqual([]);
-  });
-
   test("the one record answers ahead of a legacy shrine and a legacy card under the same pet name", async () => {
     stage({ kind: "familiar", one: one(), card: { pet: "lares-alpha", lane: "an older lane" } });
     const r = await run(argv(["om", "lares-alpha"]));
@@ -1827,10 +1811,9 @@ describe("one spirit record: a pet name answers at shrine/spirit/<pet>, holding 
   });
 
   test("the three kinds read through the one stack with no record moved: a shrine reads familiar, a card tasked, a mask card masked", async () => {
-    stage({ kind: "familiar" });
-    const familiar = await run(argv(["om", "lares-alpha"]));
-    expect(data(familiar)).toMatchObject({ uri: LEGACY, profiles: ["familiar"] });
-    expect(stackOf(familiar)).toEqual([FACE]);
+    stage();
+    const shrine = await run(argv(["om", "lares-alpha"]));
+    expect(data(shrine)).toMatchObject({ uri: ONE });
     stage({ kind: "none", card: { pet: "lares-alpha", lane: "read cold" } });
     const tasked = await run(argv(["om", "lares-alpha"]));
     expect(data(tasked)).toMatchObject({ uri: CARD, profiles: ["tasked"] });
