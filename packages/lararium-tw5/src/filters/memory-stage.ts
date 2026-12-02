@@ -48,7 +48,7 @@ const PROFILE_VIEWS = ["faults", "digest", "stale"] as const;
 function profileOp(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
   const view = operandAt(operator, 0) || "faults";
   if (!(PROFILE_VIEWS as readonly string[]).includes(view)) throw new Error(`lares.profile: unknown view "${view}"; views: ${PROFILE_VIEWS.join(" · ")}`);
-  const { schema, profile } = stageRead((title) => fieldsOf(options.wiki, title), operandAt(operator, 1));
+  const { profile } = stageRead((title) => fieldsOf(options.wiki, title), operandAt(operator, 1));
   if (view === "faults") return profile.faults.map((fault) => faultRow(fault));
   if (view === "digest") return [profile.digest];
   const previews: Array<{ title: string; fields: Fields | undefined }> = [];
