@@ -13,6 +13,9 @@ module-type: filteroperator
  *   [lares.profile[appointments]]              one `APPOINT <field> <name|unappointed>` row per appointment field
  *   [<previews>lares.profile[stale]]           the input previews the current profile leaves stale
  *   [<titles>lares.kind[working]]              the input titles carrying that tense (holding · working · log · unknown)
+ *   [lares.pins[]]                             THE PIN INVENTORY: every title the live roots and outside pointers keep live
+ *   [lares.pins[reasons|roots|outside|gaps]]   each pin's first reason · the direct roots · the outside targets · gaps + cures
+ *   [<candidates>lares.retain[<profile>]]      one RETAIN (with every reason and cure) or REVIEW row per candidate
  *
  * The second operand names a profile record; absent, the wiki's binding (`$:/config/lares/memory-stage/profile`) names it, and
  * an unbound wiki reads as one fault. A view the grammar does not name THROWS: an empty answer would read as a clean profile.
@@ -24,6 +27,7 @@ module-type: filteroperator
 import type { TW5FilterOperator, TW5FilterSource, TW5Wiki, TW5WidgetInstance } from "../types/tiddlywiki.js";
 import { appointmentRows, faultRow, stageRead, stalePreviews } from "../memory-profile.js";
 import { kindIndex, kindOf } from "../memory-kinds.js";
+import { gapRows, pinInventory, retainRows, type PinRead } from "../memory-pins.js";
 
 type Fields = Readonly<Record<string, unknown>>;
 const fieldsOf = (wiki: TW5Wiki, title: string): Fields | undefined => (wiki.getTiddler(title) as { fields?: Fields } | undefined)?.fields;
@@ -67,4 +71,48 @@ function kindOp(source: TW5FilterSource, operator: TW5FilterOperator, options: {
   return out;
 }
 
-export { profileOp as "lares.profile", kindOp as "lares.kind" };
+/** The wiki as the pin fold reads it: the caller's widget carries the house functions a ROOT filter may name. */
+const pinRead = (wiki: TW5Wiki, widget: TW5WidgetInstance | undefined): PinRead => ({
+  fields: (title) => fieldsOf(wiki, title),
+  filter: (expr) => wiki.filterTiddlers(expr, widget),
+  titles: () => wiki.allTitles(),
+});
+
+const PIN_VIEWS = ["all", "roots", "outside", "reasons", "gaps"] as const;
+
+/**
+ * THE PIN INVENTORY: `all` (the default) the pinned titles, sorted; `roots` and `outside` the titles a ROOT line or an outside
+ * pointer pinned directly; `reasons` one `<title> · <reason>` row each; `gaps` the profile's faults and the inventory's gaps,
+ * each with its cure. A faulted profile THROWS on a title view: an empty inventory would read as nothing live.
+ */
+function pinsOp(_source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki; widget?: TW5WidgetInstance }): string[] {
+  const view = operandAt(operator, 0) || "all";
+  if (!(PIN_VIEWS as readonly string[]).includes(view)) throw new Error(`lares.pins: unknown view "${view}"; views: ${PIN_VIEWS.join(" · ")}`);
+  const { profile } = stageRead((title) => fieldsOf(options.wiki, title), operandAt(operator, 1));
+  if (profile.faults.length > 0) {
+    if (view === "gaps") return gapRows(profile, null);
+    throw new Error(`lares.pins: ${profile.title} stands faulted, so no inventory reads (an empty one would read as nothing live): ${profile.faults.map((fault) => faultRow(fault)).join(" | ")}`);
+  }
+  const inventory = pinInventory(pinRead(options.wiki, options.widget), profile);
+  if (view === "gaps") return gapRows(profile, inventory);
+  const rows = [...inventory.pins].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  if (view === "reasons") return rows.map(([title, reason]) => `${title} · ${reason}`);
+  if (view === "roots") return rows.filter(([, reason]) => reason.startsWith("root:")).map(([title]) => title);
+  if (view === "outside") return rows.filter(([, reason]) => reason.startsWith("outside:")).map(([title]) => title);
+  return rows.map(([title]) => title);
+}
+
+/**
+ * THE RETAIN VERDICT: `[<candidates>lares.retain[<profile>]]` answers one row per input title, `RETAIN <title> · <reasons>` or
+ * `REVIEW <title> · kind=<k> · owner=<o>`. REVIEW invites the decision ladder; no row here grants disposal.
+ */
+function retainOp(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki; widget?: TW5WidgetInstance }): string[] {
+  const candidates: string[] = [];
+  source((_tiddler, title) => candidates.push(title));
+  const { schema, profile } = stageRead((title) => fieldsOf(options.wiki, title), operandAt(operator, 0));
+  const read = pinRead(options.wiki, options.widget);
+  if (profile.faults.length > 0) return retainRows(read, profile, schema, candidates, { pins: new Map(), gaps: [] }, new Map());
+  return retainRows(read, profile, schema, candidates, pinInventory(read, profile), kindIndex(profile, read.filter));
+}
+
+export { profileOp as "lares.profile", kindOp as "lares.kind", pinsOp as "lares.pins", retainOp as "lares.retain" };
