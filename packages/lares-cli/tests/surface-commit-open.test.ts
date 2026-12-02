@@ -45,6 +45,7 @@ describe("lares surface commit", () => {
     const file = carrier("wiki/Gone.tid", "Gone", "title: Gone\n\ngone\n");
     expect(await commit()).toBe(0);
     rmSync(file);
+    rig.pending.push(file);
     const requests: ParsedArgs[] = [];
     const doors = { ...rig.doors, shore: async (args: ParsedArgs) => {
       requests.push(args);

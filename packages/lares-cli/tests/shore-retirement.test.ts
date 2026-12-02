@@ -233,14 +233,17 @@ describe("the shore names the receipt wherever it names a pending removal", () =
     expect(withRetiredBy([row], receipts)).toEqual([{ ...row, retiredBy: { sha, subject: "retire voice into api/voices", pr: 419, ashes: `${sha}^:bags/voice.mem`, destination: "api/voices" } }]);
   });
 
-  plain("CONTROL: with no receipt every line and row reads as it did", () => {
+  plain("CONTROL: with no receipt the current shore lines carry no retirement", () => {
     const row = { uri: "lar:///ha.ka.ba/lares/docs/voice", bagId: BAG, path: "/nowhere/bags/voice.mem" };
     const none = pendingReceipts([row], { roots: ["/nowhere"] });
     expect(none.size).toBe(0);
     expect(shorePendingLines([row], none)).toEqual([
+      "  settle: `lares shore settle` previews every row, then asks one yes; `settle=unobserved` beside yes records your testimony for unwatched deletions",
       "1 pending removal(s): the file vanished where a base stands; nothing writes back and nothing tombstones",
-      `  ${row.uri}  bag ${BAG}  ${row.path}`,
-      "  answer: `lares shore restore <uri>` · `lares shore remove <uri>` · over all: `all=true count=<n>` with the count one bag holds (and bag= where more than one bag stands pending)",
+      `  ${BAG} · 1 pending`,
+      `  ${row.uri}  bag ${BAG}  ${row.path} · evidence-unread`,
+      "  steps: `lares shore restore <uri>` · `lares shore remove <uri>`",
+      `  bag steps: \`lares shore restore all=true count=1 bag=${BAG}\` · \`lares shore remove all=true count=1 bag=${BAG}\``,
     ]);
     expect(removeReceiptLines([row.uri], BAG, [row], none)).toEqual([`  ${row.uri}`]);
     expect(pendingRemovalLines([row], [BAG], none)).toEqual(pendingRemovalLines([row], [BAG]));
