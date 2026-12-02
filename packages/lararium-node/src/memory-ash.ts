@@ -46,9 +46,12 @@ export type PinReading = { readonly ok: true; readonly sha: string; readonly pat
 
 const SLUG = /^[a-z0-9][a-z0-9.-]{0,79}$/;
 
-/** The canonical byte form of a field set: keys sorted, values as they stand. */
+/** The fields the engine stamps on every write (and the layer that answered): a restore never carries them as identity. */
+export const VOLATILE_FIELDS: ReadonlySet<string> = new Set(["modified", "revision", "bag", "$origin-bag"]);
+
+/** The canonical byte form of a field set: keys sorted, values as they stand, the engine's own stamps left out. */
 export function canonicalFields(fields: Fields): string {
-  return JSON.stringify(Object.keys(fields).sort().map((key) => [key, fields[key]]));
+  return JSON.stringify(Object.keys(fields).filter((key) => !VOLATILE_FIELDS.has(key)).sort().map((key) => [key, fields[key]]));
 }
 
 /** The content hash a record carries into its ash and back out of it. */
@@ -101,4 +104,130 @@ export function pinAsh(pool: string, manifest: AshManifest, git: GitRun = runGit
   const tagged = git(["tag", tag, sha], pool);
   if (tagged.code !== 0) return fault("ash-root-refused", firstLine(tagged.stderr), `git -C ${pool} tag ${tag} ${sha}`);
   return { ok: true, sha, path, tag };
+}
+
+// ── the read-back and the restore ─────────────────────────────────────────────────────────────────────────────────────────
+
+export type AshRead = { readonly ok: true; readonly sha: string; readonly manifest: AshManifest } | AshFault;
+
+/**
+ * THE READ-BACK, independent of the outgoing copy: the tag resolves the revision (no tag: `ash-unreachable`), the manifest reads
+ * from that revision's tree, each record's hash recomputes (a moved byte: `ash-corrupt`), and the commit body's TITLE lines and
+ * the manifest name the same set (a title the body names and the manifest lacks: `ash-incomplete`).
+ */
+export function readAsh(pool: string, slug: string, git: GitRun = runGit): AshRead {
+  const tag = `${ASH_TAG_PREFIX}${slug}`;
+  const rev = git(["rev-parse", "-q", "--verify", `refs/tags/${tag}^{commit}`], pool);
+  if (rev.code !== 0) return fault("ash-unreachable", `no tag ${tag} roots an ash in ${pool}`, `git -C ${pool} tag -l '${ASH_TAG_PREFIX}*' (the ashes this pool roots)`);
+  const sha = rev.stdout.trim();
+  const blob = git(["show", `${sha}:${ashPath(slug)}`], pool);
+  if (blob.code !== 0) return fault("ash-incomplete", `${sha} holds no ${ashPath(slug)}: ${firstLine(blob.stderr)}`, `git -C ${pool} show --stat ${sha}`);
+  let manifest: AshManifest;
+  try { manifest = JSON.parse(blob.stdout) as AshManifest; }
+  catch (err) { return fault("ash-corrupt", `${ashPath(slug)} at ${sha} parses as no manifest: ${err instanceof Error ? err.message : String(err)}`, `git -C ${pool} show ${sha}:${ashPath(slug)}`); }
+  if (manifest?.slug !== slug || !Array.isArray(manifest.records)) return fault("ash-corrupt", `${ashPath(slug)} at ${sha} names slug ${String(manifest?.slug)}`, `git -C ${pool} show ${sha}:${ashPath(slug)}`);
+  const bent = manifest.records.filter((r) => recordHash(r.fields) !== r.hash || r.fields["title"] !== undefined && r.fields["title"] !== r.title);
+  if (bent.length > 0) return fault("ash-corrupt", `${bent.length} record(s) read back off their hash: ${bent.map((r) => r.title).slice(0, 3).join(", ")}`, `git -C ${pool} show ${sha}:${ashPath(slug)} (the ash cannot restore them; the live copy, if it stands, keeps them)`);
+  const body = git(["log", "-1", "--format=%B", sha], pool).stdout;
+  const named = body.split("\n").filter((l) => l.startsWith("TITLE ")).map((l) => l.slice(6).replace(/ sha256-[0-9a-f]{64}$/, ""));
+  const held = new Set(manifest.records.map((r) => r.title));
+  const lost = named.filter((t) => !held.has(t));
+  if (lost.length > 0 || named.length === 0) {
+    return fault("ash-incomplete", lost.length > 0 ? `the ash commit names ${lost.length} title(s) its manifest lacks: ${lost.slice(0, 3).join(", ")}` : `the ash commit ${sha} names no TITLE`, `git -C ${pool} log -1 ${sha}`);
+  }
+  return { ok: true, sha, manifest };
+}
+
+/** A wiki as the ash reads and writes it: the engine's read and its put door (a CLI hands the door; a drill hands a map). */
+export interface AshWiki {
+  fields(title: string): Fields | undefined;
+  /** The `#`-slot titles standing under a base. */
+  slotsOf?(base: string): readonly string[];
+  put(title: string, fields: Fields): void | Promise<void>;
+}
+
+export type Capture = { readonly ok: true; readonly records: ReadonlyArray<{ title: string; fields: Fields }> } | AshFault;
+
+/** THE CAPTURE: each named title whole, a base with every `#` slot standing under it; an absent record refuses the capture. */
+export function captureFamily(live: Pick<AshWiki, "fields" | "slotsOf">, titles: readonly string[]): Capture {
+  const out = new Map<string, Fields>();
+  for (const title of titles) {
+    const fields = live.fields(title);
+    if (fields === undefined) return fault("record-absent", `no record stands at ${title}`, `lares get title=${title}`);
+    out.set(title, fields);
+    if (title.includes("#")) continue;
+    for (const slot of [...(live.slotsOf?.(title) ?? [])].sort()) {
+      const slotFields = live.fields(slot);
+      if (slotFields !== undefined) out.set(slot, slotFields);
+    }
+  }
+  return { ok: true, records: [...out].map(([title, fields]) => ({ title, fields })) };
+}
+
+export type Restore = { readonly ok: true; readonly restored: readonly string[]; readonly standing: readonly string[] } | AshFault;
+
+const baseOf = (title: string): string => title.split("#", 1)[0]!;
+
+/**
+ * THE RESTORE: the asked titles widen to their family (a base brings its slots from the ash; a slot brings its base where the
+ * base stands burned), each live version reads first (a byte-equal one stands; a different one refuses `newer-live` before any
+ * write, since a concurrent version takes reconciliation, never a silent overwrite), then each record writes through the put
+ * door, base first, and reads back against its hash (`restore-unverified` names a write that came back moved).
+ */
+export async function restoreAsh(manifest: AshManifest, titles: readonly string[] | null, live: AshWiki): Promise<Restore> {
+  const byTitle = new Map(manifest.records.map((r) => [r.title, r]));
+  const want = new Set<string>();
+  for (const title of titles ?? [...byTitle.keys()]) {
+    if (!byTitle.has(title)) return fault("ash-lacks-title", `the ash ${manifest.slug} holds no ${title}`, `readAsh slug=${manifest.slug} (its manifest lists what it holds)`);
+    want.add(title);
+    if (!title.includes("#")) { for (const t of byTitle.keys()) if (baseOf(t) === title && t !== title) want.add(t); }
+    else {
+      const base = baseOf(title);
+      if (live.fields(base) === undefined) {
+        if (!byTitle.has(base)) return fault("family-incomplete", `${title} stands without its base ${base}, which neither the wiki nor the ash holds`, `restore ${base} from the ash that burned it first`);
+        want.add(base);
+      }
+    }
+  }
+  // Bases write before slots, so a slot never lands under an absent root.
+  const order = [...want].sort((a, b) => Number(a.includes("#")) - Number(b.includes("#")) || (a < b ? -1 : a > b ? 1 : 0));
+  const standing: string[] = [];
+  const conflicts: string[] = [];
+  for (const title of order) {
+    const now = live.fields(title);
+    if (now === undefined) continue;
+    if (recordHash(now) === byTitle.get(title)!.hash) standing.push(title);
+    else conflicts.push(title);
+  }
+  if (conflicts.length > 0) {
+    return fault("newer-live", `${conflicts.length} live record(s) differ from the ash and stay as they stand: ${conflicts.slice(0, 3).join(", ")}`,
+      `lares get title=${conflicts[0]} (reconcile by hand against the ash; nothing was written)`);
+  }
+  const restored: string[] = [];
+  for (const title of order) {
+    if (standing.includes(title)) continue;
+    const record = byTitle.get(title)!;
+    await live.put(title, record.fields);
+    const back = live.fields(title);
+    if (back === undefined || recordHash(back) !== record.hash) {
+      return fault("restore-unverified", `${title} read back off its ash hash after the put (${restored.length} restored before it)`, `lares get title=${title} (compare against the ash ${manifest.slug})`);
+    }
+    restored.push(title);
+  }
+  return { ok: true, restored, standing };
+}
+
+export type Drill = { readonly ok: true; readonly sha: string; readonly verified: readonly string[] } | AshFault;
+
+/**
+ * THE RESTORE DRILL: read the ash back from its rooted revision and restore the whole candidate set into an isolated target (an
+ * empty in-memory wiki), each record verified on its hash. A burn runs only after its drill reads ok: a pointer proves nothing.
+ */
+export async function restoreDrill(pool: string, slug: string, git: GitRun = runGit): Promise<Drill> {
+  const read = readAsh(pool, slug, git);
+  if (!read.ok) return read;
+  const target = new Map<string, Fields>();
+  const restored = await restoreAsh(read.manifest, null, { fields: (t) => target.get(t), put: (t, f) => { target.set(t, { ...f }); } });
+  if (!restored.ok) return restored;
+  return { ok: true, sha: read.sha, verified: restored.restored };
 }
