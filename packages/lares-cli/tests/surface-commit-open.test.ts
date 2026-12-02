@@ -11,6 +11,7 @@ import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "no
 import { join, resolve } from "node:path";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { ensureRealmLabel, faceRoot, kapaeShadowBody, syncedTreeKey } from "@lararium/node";
+import { writeFaceLabel } from "@lararium/node";
 import { cmdSurface, LIVE_SURFACE_DOORS, SURFACE_EDITOR_FILE, SURFACE_EDITOR_TITLE } from "../src/commands/surface.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import { git, openSurfaceRig, plant, stubLaresOnPath, surfaceArgs, type SurfaceRig } from "./support/surface-rig.js";
@@ -58,6 +59,20 @@ describe("lares surface commit", () => {
     expect(rig.said()).toContain("lares shore settle face=2");
     expect(rig.said()).toContain(`${BAG} · 1 pending`);
     expect(rig.said()).toContain("deletion-unobserved");
+  });
+  test("RED: face= takes a pet name (the pools key by pet name); the shore reads the index it settles to", async () => {
+    writeFaceLabel({ relation: "00000000-0000-4000-8000-000000000002", petname: "Wren", handleIndex: 2 }, rig.projections);
+    const file = carrier("wiki/Gone.tid", "Gone", "title: Gone\n\ngone\n");
+    expect(await commit()).toBe(0);
+    rmSync(file);
+    rig.pending.push(file);
+    const requests: ParsedArgs[] = [];
+    const doors = { ...rig.doors, shore: async (args: ParsedArgs) => { requests.push(args); return { ok: true as const, pending: [] }; } };
+    expect(await cmdSurface(surfaceArgs(["commit"], { face: "Wren" }), doors)).toBe(0);
+    expect(requests[0]?.options["face"]).toBe("2");
+    expect(await cmdSurface(surfaceArgs(["commit"], { face: "Nobody" }), doors)).toBe(1);
+    expect(rig.said()).toContain("Nobody");
+    expect(rig.said()).toContain("Wren");
   });
   test("★ stages only what the house agrees with; a conflict reads apart by name and stays unstaged ★", async () => {
     carrier("wiki/Room 4.tid", "Room 4", "title: Room 4\n\nbody\n", { meta: "tags: x\n" });

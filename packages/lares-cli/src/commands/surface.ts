@@ -199,6 +199,29 @@ export function labelledFace(projections: string, index?: number): SurfaceFace |
   return seen.size === 1 ? [...seen.values()][0]! : null;
 }
 
+/**
+ * A PET NAME FOR `face=`: the pools key by pet name, so `face=Wren` names the face the labels under `projections` settle for it
+ * (case-folded, NFC). The args come back with the index in its place, so every door below reads `face=N` as before. A word that
+ * reads as a whole number, or no `face=`, passes unchanged; a name no label answers refuses, listing the pet names standing.
+ */
+export function faceNamed(args: ParsedArgs, projections: string): ParsedArgs {
+  const word = args.options["face"];
+  if (word === undefined || /^(?:0|[1-9][0-9]*)$/.test(word)) return args;
+  const fold = (name: string): string => name.normalize("NFC").trim().toLowerCase();
+  const standing = new Map<string, number>();
+  for (const relation of labelledRelations(projections)) {
+    const label = readFaceLabel(relation, projections);
+    if (label !== null && label.petname.trim() !== "") standing.set(label.petname.normalize("NFC"), label.handleIndex);
+  }
+  const hits = [...standing].filter(([name]) => fold(name) === fold(word));
+  const indices = new Set(hits.map(([, index]) => index));
+  if (indices.size === 1) return { ...args, options: { ...args.options, face: String([...indices][0]) } };
+  const names = [...standing.keys()].sort().join(", ");
+  throw new SurfaceRefused("surface-face-unknown", indices.size > 1
+    ? `face=${word} names several faces (${hits.map(([n, i]) => `h${i} ${n}`).join(", ")}); name one by its index, as face=N`
+    : `face=${word} names no face's pet name here${names === "" ? " (no face label stands yet)" : `; the pet names standing: ${names}`}; name the face by its pet name or its index`);
+}
+
 /** One answer of the vessel's `surface face json=true`, as it rests on stdout's last line. */
 interface FaceAnswer { readonly ok?: boolean; readonly data?: { readonly face?: unknown; readonly petname?: unknown }; readonly error?: { readonly code?: unknown; readonly message?: unknown } }
 
@@ -1014,6 +1037,7 @@ export async function cmdSurface(args: ParsedArgs, doors: SurfaceDoors = liveSur
     return refuseUsage(args, "surface", helpLines("surface"), verb === undefined ? "name a sub-verb" : `unknown sub-verb "${verb}"`);
   }
   try {
+    args = faceNamed(args, doors.projections());
     const v = verb as (typeof SURFACE_VERBS)[number];
     switch (v) {
       case "init": return await cmdInit(args, doors);
