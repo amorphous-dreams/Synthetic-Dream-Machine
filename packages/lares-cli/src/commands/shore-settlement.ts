@@ -80,6 +80,11 @@ export async function cmdShoreSettlement(args: ParsedArgs): Promise<number> {
         if (latest.fields["text"] !== JSON.stringify({ scope, runs }) || !latest.hash) throw new Error("settlement journal did not read back the approved evidence");
         fields = latest.fields; hash = latest.hash;
       },
+      reconcile: async row => {
+        const now = await readShoreList(a => askShore(a, did), selected);
+        if (!now.ok) throw new Error(`settlement resume cannot read the shore: ${now.refusal}: ${now.why}`);
+        return now.pending.some(p => p["bagId"] === row["bagId"] && p["uri"] === row["uri"]) ? "pending" : "removed";
+      },
       apply: async row => {
         if (row["island"] !== "wiki" && row["island"] !== "daemon") return { status: "refused", reason: "journal-island-unread" };
         const answer = await askIsland(row["island"] as ShoreIsland, {
