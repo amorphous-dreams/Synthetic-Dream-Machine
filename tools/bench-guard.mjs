@@ -23,11 +23,13 @@
  *                  writes vitest's small cache and each worker's scratch house (tools/vitest-scratch-house.mjs).
  *   reads          `--list`, `--help`, `--version`, `--lock-path`, `provision-worktree.mjs --source-only`, and
  *                  `tree-clean-witness.sh --plan`/`--control`.
- * ── WHAT THE FLOOR PACES (refused here with the cure: `node tools/bench-run.mjs -- <command>`, or the landing door
+ * ── WHAT THE FLOOR PACES (refused here with the cure: `lares floor run -- <command>`, or the landing door
  *    `node tools/door.mjs <sha> land=true`) ──────────────────────────────────────────────────
  *   builds (`pnpm build`, `tsc` that emits, `vite`), installs (`pnpm install`, `npm ci`), whole-package or recursive suites
  *   (`pnpm test`, `vitest run` with no files, `pnpm -r typecheck`), e2e and playwright, `node --test` with no file or a VESSEL
- *   file, provisioning a whole worktree, the battery, the bench gate, `witness-all.sh`, image builds and kūkulu.
+ *   file, provisioning a whole worktree, the battery, the bench gate, `witness-all.sh`, image builds and kūkulu; and the
+ *   floor's own runner (`lares floor run … -- <command>`, `node tools/bench-run.mjs -- …` while it forwards there), whose
+ *   command churns under the floor's hold. The floor's reads (`lares floor`, `lares floor ledger`, `lares floor stop`) pass.
  *
  * ── WHO IT REFUSES ──────────────────────────────────────────────────────────────────────────────
  * Claude Code's hook input carries `agent_id` ONLY when the hook fires inside a sub-agent (an Agent-tool worker); the main
@@ -67,7 +69,9 @@ const HEAVY_BIN = new Set(['vitest', 'tsc', 'playwright', 'vite', 'tsx']);
 const HEAVY_TOOLS_MJS = new Set(['provision-worktree.mjs', 'bench-gate.mjs', 'door.mjs', 'battery-legs.mjs', 'bench-run.mjs']);
 const HEAVY_TOOLS_SH = new Set(['battery.sh', 'witness-all.sh', 'tree-clean-witness.sh', 'browser-ci.sh']);
 /** A raw command naming any of these, when the lexer cannot read it, refuses for a sub-agent. */
-const HEAVY_RAW = /\b(pnpm|npm|npx|vitest|tsc|playwright|docker|kukulu|provision-worktree|bench-gate|bench-run|battery|witness-all)\b|\bdoor\.mjs|node\s+--test/;
+const HEAVY_RAW = /\b(pnpm|npm|npx|vitest|tsc|playwright|docker|kukulu|provision-worktree|bench-gate|bench-run|battery|witness-all)\b|\bdoor\.mjs|node\s+--test|\bfloor\s+run\b/;
+/** The house CLI's own entry, run by node or by path: its verbs read through `laresHeavy`. */
+const LARES_BINS = new Set(['lares', 'lares.mjs', 'lares.js']);
 
 /** The most test files one spirit's vitest run names; past it the run reads as a suite and paces. */
 export const MAX_FILES = 10;
@@ -194,6 +198,7 @@ function nodeHeavy(words) {
     if (w === '-e' || w === '--eval' || w === '-p' || w === '--print') return null;
     if (w.startsWith('-')) continue;
     const script = name(w);
+    if (LARES_BINS.has(script)) return laresHeavy(words.slice(j + 1));
     if (!HEAVY_TOOLS_MJS.has(script)) return null;
     const args = words.slice(j + 1);
     if (hasRead(args)) return null;
@@ -224,6 +229,8 @@ function laresHeavy(words) {
   if (subs[0] === 'rite' && subs[1] === 'kukulu') return 'lares rite kukulu';
   if (subs[0] === 'rebuild') return 'lares rebuild';
   if (subs[0] === 'found') return 'lares found';
+  // The floor's runner holds a place and runs the command after `--` under it; its reads and `stop` write no disk.
+  if (subs[0] === 'floor' && subs[1] === 'run') return 'lares floor run';
   return null;
 }
 
@@ -247,7 +254,7 @@ function heavyAt(cmd, k, ctx) {
   if (n === 'tsc') return hasRead(after) || tscLight(after) ? null : 'tsc';
   if (n === 'node' || n === 'nodejs') return nodeHeavy(after);
   if (n === 'docker') return dockerHeavy(after);
-  if (n === 'lares' || n === 'lares.mjs' || n === 'lares.js') return laresHeavy(after);
+  if (LARES_BINS.has(n)) return laresHeavy(after);
   if (SHELLS.has(n)) { const script = after.find((w) => !w.startsWith('-')); if (script && /\.sh$/.test(script)) return scriptHeavy(script, after.slice(after.indexOf(script) + 1)); return null; }
   // A script in command position: `tools/battery.sh …`, `./tools/witness-all.sh`.
   if (/\.sh$/.test(cmd[k])) return scriptHeavy(cmd[k], after);
@@ -317,7 +324,7 @@ export const isSubAgent = (input) => typeof input?.agent_id === 'string' && inpu
 export function reasonFor(verb, input) {
   const cwd = input?.cwd || process.cwd();
   const command = String(input?.tool_input?.command ?? '').replace(/\s+/g, ' ').trim();
-  return `${REASON_HEAD}: ${verb}.\n${OWN_EYES}.\npono: commit and push your branch, then join a wave (lares msg 'stream=<pet>#<n>' 'to=<host>/<owner>/<repo>@<branch>' 'about=<branch>@<sha>' 'note=wave: <branch>' recipe=default); a heavy run through the door: node tools/bench-run.mjs -- ${command} · in: ${cwd} (a wave's door: node tools/door.mjs <sha> land=true)`;
+  return `${REASON_HEAD}: ${verb}.\n${OWN_EYES}.\npono: commit and push your branch, then join a wave (lares msg 'stream=<pet>#<n>' 'to=<host>/<owner>/<repo>@<branch>' 'about=<branch>@<sha>' 'note=wave: <branch>' recipe=default); a heavy run through the floor: lares floor run -- ${command} · in: ${cwd} (a wave's door: node tools/door.mjs <sha> land=true)`;
 }
 
 export function decide(_input) {

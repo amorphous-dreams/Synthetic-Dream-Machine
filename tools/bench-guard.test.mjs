@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { heavyVerb, decide, isSubAgent, REASON_HEAD, MAX_FILES, VESSEL } from './bench-guard.mjs';
+import { heavyVerb, decide, isSubAgent, reasonFor, REASON_HEAD, MAX_FILES, VESSEL } from './bench-guard.mjs';
 
 // A workspace root (a pnpm-workspace.yaml stands there) and one package inside it: a bare script reads its cwd.
 const WS = mkdtempSync(join(tmpdir(), 'bench-guard-ws-'));
@@ -49,6 +49,10 @@ const REFUSE = [
   ['the bench gate', 'node tools/bench-gate.mjs'],
   ['the battery legs', 'node tools/battery-legs.mjs --legs build'],
   ['the bench runner itself', 'node tools/bench-run.mjs -- pnpm build'],
+  ['the floor runner', 'lares floor run -- pnpm build'],
+  ['the floor runner with its keys', 'lares floor run holder=x#1 ref=abc123 -- sh -c "pnpm run build:host"'],
+  ['the floor runner by the bin path', 'node packages/lares-cli/bin/lares.mjs floor run -- pnpm build'],
+  ['the floor runner by the bin path alone', 'packages/lares-cli/bin/lares.mjs floor run -- npx vitest run tests/a.test.ts'],
   ['the landing door', 'node tools/door.mjs abc123 land=true'],
   ['the battery', 'bash tools/battery.sh pnpm -r build'],
   ['witness-all by path', './tools/witness-all.sh --fast'],
@@ -116,6 +120,9 @@ const PASS = [
   ['a node one-liner', "node -e 'console.log(1)'"],
   ['a docker read', 'docker ps -a'],
   ['kukulu receipts', 'lares rite receipts rite=kukulu'],
+  ['the floor ledger read', 'lares floor'],
+  ['the floor ledger read by name', 'lares floor ledger mu=!0'],
+  ['a stop asked of a held run', 'lares floor stop key=1-2'],
   ['a heredoc that stays data', 'cat > note.md <<EOF\npnpm -r build\nEOF'],
   ['an unreadable line naming no heavy program', "echo 'unterminated"],
 ];
@@ -143,6 +150,12 @@ test('RED: the harness marks a sub-agent by agent_id alone; agent_type without a
   assert.equal(isSubAgent(MAIN), false);
   assert.equal(isSubAgent({ agent_type: 'x' }), false);
   assert.equal(isSubAgent({ agent_id: '' }), false);
+});
+
+test('the cure names the floor verb: lares floor run -- <command>, never the retired bench-run spelling', () => {
+  const reason = reasonFor('pnpm build', SUB);
+  assert.match(reason, /lares floor run -- pnpm test/);
+  assert.doesNotMatch(reason, /bench-run\.mjs/);
 });
 
 test('heavy commands pass for every seat, including malformed hook input', () => {
