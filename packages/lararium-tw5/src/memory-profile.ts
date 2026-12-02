@@ -241,7 +241,16 @@ export function stageRead(fieldsOf: (title: string) => Fields | undefined, named
     const unbound: Fault = { code: "profile-unbound", detail: `${MEMORY_PROFILE_BINDING} names no profile`, cure: `lares put title=${MEMORY_PROFILE_BINDING} text=<profile title> (the house skin ships ${FACE_PROFILE} and ${REALM_PROFILE})` };
     return { schema, profile: { ...profile, faults: [...schema.faults, unbound] } };
   }
-  return { schema, profile: profileOf(bound, fieldsOf(bound), schema) };
+  const fields = fieldsOf(bound);
+  // A list field marks the native format, including an empty list: never fall
+  // back to interpreting wikitext as commands when a row disappears.
+  if (fields !== undefined && Object.prototype.hasOwnProperty.call(fields, "list")) {
+    const raw = fields["list"];
+    const titles = Array.isArray(raw) ? raw.map(String)
+      : String(raw ?? "").match(/\[\[[^\]]*\]\]|[^\s]+/g)?.map(item => item.startsWith("[[") && item.endsWith("]]") ? item.slice(2, -2) : item) ?? [];
+    return { schema, profile: profileOfRows(bound, fields, schema, titles.map(title => ({ title, fields: fieldsOf(title) }))) };
+  }
+  return { schema, profile: profileOf(bound, fields, schema) };
 }
 
 /** Fold ordered, independently stored profile rows without interpreting profile wikitext as a grammar.
