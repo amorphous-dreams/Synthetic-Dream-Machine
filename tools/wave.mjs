@@ -304,6 +304,28 @@ export function followLanding({ root, sh = realSh }) {
 function streamLine(door, params, line) {
   const entry = door.msg({ ...params, note: clip(line.replace(/\s*\n\s*/g, " "), 72) });
   door.put({ title: entry.title, text: line });
+  return entry;
+}
+
+/** One invitation per landed lane/head, separate from the touched graph and every disposal decision. */
+export function inviteAftermath(door, as, head, landing) {
+  const lane = /^spirit\/([a-z0-9][a-z0-9.-]{0,79})$/.exec(head.branch)?.[1];
+  if (!lane) return;
+  const title = `lar:///ha.ka.ba/kahua/memory/aftermath-invitation/${lane}`;
+  const about = `${head.branch}@${head.sha}`;
+  const exists = door.get({ filter: `[[${title}]]` }).titles?.includes(title);
+  const current = exists ? door.get({ title }).tiddler : null;
+  const same = current?.fields?.about === about;
+  if (same && current.fields["aftermath-notice"] === "sent") return;
+  if (!same) {
+    const fields = { "memory-kind": "working", "aftermath-lane": lane, "aftermath-status": "landed", "aftermath-notice": "owed", about, landing: landing.title, request: `lar:///ha.ka.ba/kahua/memory/aftermath/${lane}` };
+    const receipt = door.put({ title, fields: JSON.stringify(fields), text: `!! Aftermath owed\n* Lane ${lane} landed at ${about}.\n* Read its own residue and touched graph; shared touches grant no burn scope.\n* Keep lifts sourced and pending until the decision ladder grants one accountable yes.\n`, ...(exists ? { base: current?.hash } : { create: true }) });
+    if (receipt.decision === "exists" || receipt.decision === "conflict") return;
+  }
+  // Owed survives an interruption before msg. A crash after msg but before sent may redeliver, never authorize disposal twice.
+  streamLine(door, { stream: as, to: head.owner, re: same ? current.fields.landing : landing.title, about: title }, `aftermath owed: ${lane}`);
+  const fresh = door.get({ title }).tiddler;
+  if (fresh?.fields?.about === about) door.put({ title, base: fresh.hash, fields: JSON.stringify({ "aftermath-notice": "sent" }) });
 }
 
 /** The doors one repository's nalu runs on: vota through the bench hand, verdicts as entries through the msg door. */
@@ -313,7 +335,8 @@ export function doorsFor({ door, as, root, answer = benchAnswer, raise, say = co
     verdict: (v) => {
       const h = v.head;
       const line = `${v.kind} ${h ? h.branch : v.branch}: ${v.note}`;
-      streamLine(door, { stream: as, ...(h ? { to: h.owner, re: h.entries.join(" "), about: `${h.branch}@${h.sha}` } : {}) }, line);
+      const entry = streamLine(door, { stream: as, ...(h ? { to: h.owner, re: h.entries.join(" "), about: `${h.branch}@${h.sha}` } : {}) }, line);
+      if (v.kind === "landed" && h) inviteAftermath(door, as, h, entry);
       if (v.kind === "crest-red") {
         const alone = /(?:^| · )red alone: (.*)/.exec(v.note)?.[1];
         const steps = /gate refused \(([^)]*)\)/.exec(v.note)?.[1]?.split(", ").filter(Boolean) ?? [];

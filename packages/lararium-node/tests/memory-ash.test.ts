@@ -244,3 +244,81 @@ describe("reachability gates the burn", () => {
     expect(burn.ok === false && burn.code).toBe("title-unfilterable");
   });
 });
+
+describe("Aftermath rechecks and resumes from the immutable ash", () => {
+  const first = "lar:///ha.ka.ba/kahua/memory/residue/ferry/a";
+  const second = "lar:///ha.ka.ba/kahua/memory/residue/ferry/b";
+  const seed = [first, second].map(title => ({ title, fields: { title, text: "whole provenance", "memory-kind": "log" } }));
+  function staged() {
+    const w = wiki(seed);
+    let fail = true;
+    const removed: string[] = [];
+    return { ...w, removed, retry: () => { fail = false; },
+      filter: () => [first, second].map(t => `REVIEW ${t} · tested`),
+      remove: (title: string, expected?: Readonly<Record<string, unknown>>) => {
+        expect(expected).toEqual(w.fields(title));
+        if (title === second && fail) throw new Error("temporary door refusal");
+        removed.push(title); w.store.delete(title);
+      },
+    };
+  }
+  it("retries a partial burn without recapturing, deleting completed titles twice or losing a concurrent version", async () => {
+    const live = staged(); const dir = pool();
+    const opts = { pool: dir, slug: "resume-1", titles: [first, second], tests: ["ladder-and-restore"], day: "2026-12-02", wiki: live, resume: true, authorize: () => ({ ok: true as const }) };
+    const partial = await burnWithAsh(opts);
+    expect(partial.ok === false && partial.code).toBe("burn-partial");
+    expect(live.removed).toEqual([first]);
+    expect(live.fields(ghostTitle(first))?.["burn-state"]).toBe("complete");
+    live.store.get(second)!.text = "concurrent version";
+    live.retry();
+    const moved = await burnWithAsh(opts);
+    expect(moved.ok === false && moved.code).toBe("burn-moved");
+    expect(live.store.get(second)!.text).toBe("concurrent version");
+    expect(live.removed).toEqual([first]);
+  });
+  it("resumes untouched remainder and restores the whole deterministic family from its rooted ash", async () => {
+    const live = staged(); const dir = pool();
+    const opts = { pool: dir, slug: "resume-2", titles: [first, second], tests: ["ladder-and-restore"], day: "2026-12-02", wiki: live, resume: true };
+    expect((await burnWithAsh(opts)).ok).toBe(false);
+    live.retry();
+    expect((await burnWithAsh(opts)).ok).toBe(true);
+    expect((await burnWithAsh(opts)).ok).toBe(true);
+    expect(live.removed).toEqual([first, second]);
+    const read = readAsh(dir, opts.slug);
+    if (!read.ok) throw new Error(read.detail);
+    expect((await restoreAsh(read.manifest, null, live)).ok).toBe(true);
+    expect(live.fields(first)?.text).toBe("whole provenance");
+    expect(live.fields(second)?.text).toBe("whole provenance");
+  });
+  it("rechecks approval after the drill and refuses a fresh stop before remove", async () => {
+    const live = staged(); let checks = 0;
+    const result = await burnWithAsh({ pool: pool(), slug: "resume-3", titles: [first], tests: ["t"], day: "2026-12-02", wiki: live, resume: true,
+      authorize: () => ++checks === 1 ? { ok: true } : { ok: false, code: "dissent", detail: "stop received", cure: "route to resolver" },
+    });
+    expect(result.ok === false && result.code).toBe("dissent");
+    expect(live.removed).toEqual([]);
+  });
+  it("refuses a retry that widens scope or changes the context binding", async () => {
+    const live = staged(); const dir = pool();
+    const opts = { pool: dir, slug: "resume-4", titles: [first, second], tests: ["context-v1"], day: "2026-12-02", wiki: live, resume: true };
+    await burnWithAsh(opts);
+    const changed = await burnWithAsh({ ...opts, tests: ["context-v2"] });
+    expect(changed.ok === false && changed.code).toBe("burn-resume-scope");
+  });
+});
+
+describe("decision evidence stays separate from disposal", () => {
+  it("pins and verifies whole source snapshots but never burns or restores them over live sources", async () => {
+    const dir = pool();
+    const source = { title: "living-source", fields: { title: "living-source", text: "complete context", provenance: "original" } };
+    const manifest = ashManifest("evidence-1", RECORDS, ["restore-and-review"], [source]);
+    expect(pinAsh(dir, manifest).ok).toBe(true);
+    const read = readAsh(dir, "evidence-1");
+    if (!read.ok) throw new Error(read.detail);
+    expect(read.manifest.evidence?.[0]?.fields).toEqual(source.fields);
+    expect((await restoreDrill(dir, "evidence-1")).ok).toBe(true);
+    const restored = new Map();
+    expect((await restoreAsh(read.manifest, null, { fields: t => restored.get(t), put: (t, f) => { restored.set(t, f); } })).ok).toBe(true);
+    expect(restored.has(source.title)).toBe(false);
+  });
+});

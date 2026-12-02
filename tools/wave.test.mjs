@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DoorRefusal, PREF, addressOf, controlOf, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, followLanding, parseArgs, parseStat, readNap, readPrefs, repoPath, splitAddress, takeLock } from "./wave.mjs";
+import { DoorRefusal, PREF, addressOf, controlOf, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, followLanding, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock } from "./wave.mjs";
 
 const ADDR = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
 const AS = "lares-alpha#00001";
@@ -15,6 +15,7 @@ const P = "lar:///ha.ka.ba/kahua/memory/stream/";
 /** A fake house door: stream entries and config records in memory, answering msg, put and the inbox / prefix / title reads. */
 function fakeHouse({ noInbox = false, refuse = false, prefs = {} } = {}) {
   const entries = [];
+  const recordFields = new Map();
   const records = new Map(Object.entries(prefs).map(([k, v]) => [`${PREF}${k}`, v]));
   let seq = 0;
   const door = {
@@ -24,16 +25,17 @@ function fakeHouse({ noInbox = false, refuse = false, prefs = {} } = {}) {
       entries.push({ title, stream: p.stream, to: p.to ?? "", re: p.re ?? "", about: p.about ?? "", note: p.note });
       return { title };
     },
-    put(p) { records.set(p.title, p.append === undefined ? p.text : `${records.get(p.title) ?? ""}${p.append}`); return { title: p.title }; },
+    put(p) { if (p.create && records.has(p.title)) return { decision: "exists" }; if (p.fields) recordFields.set(p.title, { ...recordFields.get(p.title), ...JSON.parse(p.fields) }); records.set(p.title, p.append === undefined ? (p.text ?? records.get(p.title)) : `${records.get(p.title) ?? ""}${p.append}`); return { title: p.title, decision: "put" }; },
     get(p) {
       if (refuse) throw new DoorRefusal("read-refused");
       if (p.title?.startsWith(PREF)) {
         if (!records.has(p.title)) throw new DoorRefusal("absent");
         return { tiddler: { fields: { title: p.title, text: records.get(p.title) } } };
       }
-      if (p.title) return { tiddler: { fields: entries.find((e) => e.title === p.title) } };
+      if (p.title) return { tiddler: { fields: recordFields.get(p.title) ?? entries.find((e) => e.title === p.title), hash: "h" } };
       const f = p.filter;
       let m;
+      if ((m = /^\[\[(.+)\]\]$/.exec(f))) return { titles: records.has(m[1]) ? [m[1]] : [] };
       if ((m = /^\[lares\.inbox\[(.+)\]\]$/.exec(f))) {
         if (noInbox) throw new DoorRefusal("unknown-operator lares.inbox");
         const answered = new Set(entries.flatMap((e) => e.re.split(/\s+/)));
@@ -117,7 +119,7 @@ test("the verdict door names every entry the head's branch carried, to its owner
   doors.verdict({ kind: "landed", repo: "r", branch: "develop", head: { branch: "spirit/a", sha: "abc", owner: "lu#1", entry: "e2", entries: ["e1", "e2"] }, note: "landed" });
   doors.verdict({ kind: "crest-green", repo: "r", branch: "develop", note: "green" });
   doors.verdict({ kind: "crest-red", repo: "r", branch: "develop", note: "red alone: tests/a.test.ts: AssertionError: expected 1" });
-  assert.deepEqual(house.entries.map((e) => [e.note, e.to, e.re, e.about]), [["landed spirit/a: landed", "lu#1", "e1 e2", "spirit/a@abc"], ["crest-green develop: green", "", "", ""], ["crest-red develop: red alone: tests/a.test.ts: AssertionError: expected…", "", "", ""]]);
+  assert.deepEqual(house.entries.filter(e => !e.note.startsWith("aftermath owed:")).map((e) => [e.note, e.to, e.re, e.about]), [["landed spirit/a: landed", "lu#1", "e1 e2", "spirit/a@abc"], ["crest-green develop: green", "", "", ""], ["crest-red develop: red alone: tests/a.test.ts: AssertionError: expected…", "", "", ""]]);
   assert.match(house.records.get("lar:///ha.ka.ba/kahua/memory/state/course"), /Crest reds[\s\S]*tests\/a\.test\.ts: AssertionError: expected 1/);
   doors.verdict({ kind: "crest-red", repo: "r", branch: "develop", note: "FLOOR GATE HOLDS: not landed, the gate refused (test-a, test-b) · red alone: test-a: AssertionError: first; test-b: Error: second" });
   assert.match(house.records.get("lar:///ha.ka.ba/kahua/memory/state/course"), /\* test-a: AssertionError: first\n\* test-b: Error: second/);
@@ -333,4 +335,18 @@ test("raise failure keeps the first refusal line and its cure", async () => {
   const reason = "kūkulu: refused (cure: renew the lei)";
   const sh = () => ({ status: 1, stdout: "", stderr: `${reason}\ntrailing summary\n` });
   await assert.rejects(makeRaiser({ door: fakeHouse().door, root: "/r", sh, env: { LARES_BIN: "lares" } })(), /kūkulu: refused \(cure: renew the lei\)/);
+});
+
+
+test("proved landing invites a scoped review once per lane head; a retry emits no second invitation", () => {
+  const house = fakeHouse();
+  const head = { branch: "spirit/ferry", sha: "a".repeat(40), owner: "ferry#1" };
+  inviteAftermath(house.door, AS, head, { title: "landing-1" });
+  inviteAftermath(house.door, AS, head, { title: "landing-2" });
+  const notices = house.entries.filter(e => e.note === "aftermath owed: ferry");
+  assert.equal(notices.length, 1);
+  assert.equal(notices[0].re, "landing-1");
+  assert.match(house.records.get(notices[0].about), /shared touches grant no burn scope/);
+  inviteAftermath(house.door, AS, { ...head, sha: "b".repeat(40) }, { title: "landing-3" });
+  assert.equal(house.entries.filter(e => e.note === "aftermath owed: ferry").length, 2);
 });

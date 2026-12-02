@@ -36,3 +36,8 @@ FIELD frontier-policy required one=retain,declared
 FIELD snapshots optional
 FIELD capture optional
 FIELD resurfacing optional
+
+# Aftermath delegates no family and names no human by default. Both changes invalidate prior preview digests.
+FIELD deterministic-families optional one=duplicate-log
+FIELD human-reviewer optional
+FIELD landing-stream optional

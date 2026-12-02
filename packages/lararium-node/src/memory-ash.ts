@@ -39,6 +39,8 @@ export interface AshManifest {
   readonly slug: string;
   readonly tests: readonly string[];
   readonly records: readonly AshRecord[];
+  /** Read-only decision/source snapshots, never part of the disposal set. */
+  readonly evidence?: readonly AshRecord[];
 }
 
 export type AshFault = { readonly ok: false; readonly code: string; readonly detail: string; readonly cure: string };
@@ -58,11 +60,12 @@ export function canonicalFields(fields: Fields): string {
 export const recordHash = (fields: Fields): string => `sha256-${createHash("sha256").update(canonicalFields(fields)).digest("hex")}`;
 
 /** The manifest a disposal pins: a slug, the tests that prove its restore, and each record whole with its hash. */
-export function ashManifest(slug: string, records: ReadonlyArray<{ title: string; fields: Fields }>, tests: readonly string[]): AshManifest {
+export function ashManifest(slug: string, records: ReadonlyArray<{ title: string; fields: Fields }>, tests: readonly string[], evidence: ReadonlyArray<{ title: string; fields: Fields }> = []): AshManifest {
   if (!SLUG.test(slug)) throw new Error(`ash-slug-malformed: "${slug}" (a slug reads lowercase letters, digits, dots and hyphens, 80 at most)`);
   if (tests.length === 0) throw new Error("ash-untested: an ash names the tests that prove its restore (tests=<path>…)");
   if (records.length === 0) throw new Error("ash-empty: an ash names one record at least");
-  return { slug, tests: [...tests], records: records.map(({ title, fields }) => ({ title, fields: { ...fields }, hash: recordHash(fields) })) };
+  const snapshot = (rs: ReadonlyArray<{ title: string; fields: Fields }>) => rs.map(({ title, fields }) => ({ title, fields: { ...fields }, hash: recordHash(fields) }));
+  return { slug, tests: [...tests], records: snapshot(records), ...(evidence.length ? { evidence: snapshot(evidence) } : {}) };
 }
 
 /** The manifest's pool-relative path. */
@@ -95,6 +98,7 @@ export function pinAsh(pool: string, manifest: AshManifest, git: GitRun = runGit
   if (added.code !== 0) return fault("ash-commit-refused", firstLine(added.stderr), `git -C ${pool} add ${path}`);
   const body = [
     ...manifest.records.map((r) => `TITLE ${r.title} ${r.hash}`),
+    ...(manifest.evidence ?? []).map((r) => `EVIDENCE ${r.title} ${r.hash}`),
     ...manifest.tests.map((t) => `TEST ${t}`),
   ].join("\n");
   const subject = `${ASH_SUBJECT_PREFIX}${manifest.slug} — the ash of ${manifest.records.length} record(s), pinned before any burn`;
@@ -116,6 +120,7 @@ export type AshRead = { readonly ok: true; readonly sha: string; readonly manife
  * the manifest name the same set (a title the body names and the manifest lacks: `ash-incomplete`).
  */
 export function readAsh(pool: string, slug: string, git: GitRun = runGit): AshRead {
+  if (!SLUG.test(slug)) return fault("ash-slug-malformed", "the ash slug cannot name a revision or path", "name a lowercase ash slug, 80 characters at most");
   const tag = `${ASH_TAG_PREFIX}${slug}`;
   const rev = git(["rev-parse", "-q", "--verify", `refs/tags/${tag}^{commit}`], pool);
   if (rev.code !== 0) return fault("ash-unreachable", `no tag ${tag} roots an ash in ${pool}`, `git -C ${pool} tag -l '${ASH_TAG_PREFIX}*' (the ashes this pool roots)`);
@@ -125,15 +130,14 @@ export function readAsh(pool: string, slug: string, git: GitRun = runGit): AshRe
   let manifest: AshManifest;
   try { manifest = JSON.parse(blob.stdout) as AshManifest; }
   catch (err) { return fault("ash-corrupt", `${ashPath(slug)} at ${sha} parses as no manifest: ${err instanceof Error ? err.message : String(err)}`, `git -C ${pool} show ${sha}:${ashPath(slug)}`); }
-  if (manifest?.slug !== slug || !Array.isArray(manifest.records)) return fault("ash-corrupt", `${ashPath(slug)} at ${sha} names slug ${String(manifest?.slug)}`, `git -C ${pool} show ${sha}:${ashPath(slug)}`);
-  const bent = manifest.records.filter((r) => recordHash(r.fields) !== r.hash || r.fields["title"] !== undefined && r.fields["title"] !== r.title);
-  if (bent.length > 0) return fault("ash-corrupt", `${bent.length} record(s) read back off their hash: ${bent.map((r) => r.title).slice(0, 3).join(", ")}`, `git -C ${pool} show ${sha}:${ashPath(slug)} (the ash cannot restore them; the live copy, if it stands, keeps them)`);
+  if (manifest?.slug !== slug || !Array.isArray(manifest.records) || !manifest.records.length || !Array.isArray(manifest.tests) || !manifest.tests.length || (manifest.evidence !== undefined && !Array.isArray(manifest.evidence))) return fault("ash-corrupt", `${ashPath(slug)} at ${sha} lacks a complete manifest`, `git -C ${pool} show ${sha}:${ashPath(slug)}`);
+  const bent = [...manifest.records, ...(manifest.evidence ?? [])].filter((r) => !r || typeof r.title !== "string" || !r.fields || typeof r.fields !== "object" || recordHash(r.fields) !== r.hash || r.fields["title"] !== undefined && r.fields["title"] !== r.title);
+  if (bent.length > 0) return fault("ash-corrupt", `${bent.length} record(s) read back off their hash: ${bent.map((r) => r?.title).slice(0, 3).join(", ")}`, `git -C ${pool} show ${sha}:${ashPath(slug)} (the ash cannot restore them; the live copy, if it stands, keeps them)`);
   const body = git(["log", "-1", "--format=%B", sha], pool).stdout;
-  const named = body.split("\n").filter((l) => l.startsWith("TITLE ")).map((l) => l.slice(6).replace(/ sha256-[0-9a-f]{64}$/, ""));
-  const held = new Set(manifest.records.map((r) => r.title));
-  const lost = named.filter((t) => !held.has(t));
-  if (lost.length > 0 || named.length === 0) {
-    return fault("ash-incomplete", lost.length > 0 ? `the ash commit names ${lost.length} title(s) its manifest lacks: ${lost.slice(0, 3).join(", ")}` : `the ash commit ${sha} names no TITLE`, `git -C ${pool} log -1 ${sha}`);
+  const named = body.split("\n").filter((l) => /^(TITLE|EVIDENCE|TEST) /.test(l)).sort();
+  const held = [...manifest.records.map(r => `TITLE ${r.title} ${r.hash}`), ...(manifest.evidence ?? []).map(r => `EVIDENCE ${r.title} ${r.hash}`), ...manifest.tests.map(t => `TEST ${t}`)].sort();
+  if (JSON.stringify(named) !== JSON.stringify(held) || new Set(manifest.records.map(r => r.title)).size !== manifest.records.length) {
+    return fault("ash-incomplete", `the ash commit and its manifest disagree on titles, hashes, evidence or checks`, `git -C ${pool} log -1 ${sha}`);
   }
   return { ok: true, sha, manifest };
 }
@@ -229,6 +233,10 @@ export async function restoreDrill(pool: string, slug: string, git: GitRun = run
   const target = new Map<string, Fields>();
   const restored = await restoreAsh(read.manifest, null, { fields: (t) => target.get(t), put: (t, f) => { target.set(t, { ...f }); } });
   if (!restored.ok) return restored;
+  // Evidence restores into a separate isolated target: it proves source bytes without treating them as burned records.
+  const evidence = new Map<string, Fields>();
+  for (const record of read.manifest.evidence ?? []) evidence.set(record.title, { ...record.fields });
+  if ((read.manifest.evidence ?? []).some(r => recordHash(evidence.get(r.title)!) !== r.hash)) return fault("ash-corrupt", "evidence read-back moved", "retain the live sources and inspect the rooted ash");
   return { ok: true, sha: read.sha, verified: restored.restored };
 }
 
@@ -301,7 +309,7 @@ export function burnGate(titles: readonly string[], rows: readonly string[]): Ga
 /** The wiki a burn reads and writes: the engine's read, its filter, its put door and its splicing delete door. */
 export interface BurnWiki extends AshWiki {
   filter(expr: string): readonly string[] | Promise<readonly string[]>;
-  remove(title: string): void | Promise<void>;
+  remove(title: string, expected?: Fields): void | Promise<void>;
 }
 
 export type Burn = { readonly ok: true; readonly sha: string; readonly burned: readonly string[]; readonly ghosts: readonly string[] } | AshFault;
@@ -316,37 +324,99 @@ export type Burn = { readonly ok: true; readonly sha: string; readonly burned: r
 export async function burnWithAsh(opts: {
   readonly pool: string; readonly slug: string; readonly titles: readonly string[]; readonly tests: readonly string[];
   readonly day: string; readonly wiki: BurnWiki; readonly git?: GitRun;
+  /** Resume only this rooted manifest; receipts reconcile interruptions without recapturing concurrent state. */
+  readonly resume?: boolean;
+  /** The wiki decision ladder rechecks the exact record immediately before each deletion. REVIEW alone never supplies it. */
+  readonly authorize?: (record: AshRecord) => Gate | Promise<Gate>;
+  readonly evidence?: ReadonlyArray<{ title: string; fields: Fields }>;
 }): Promise<Burn> {
   const git = opts.git ?? runGit;
   const odd = opts.titles.find((t) => /[[\]]/.test(t));
   if (odd !== undefined) return fault("title-unfilterable", `${odd} carries a bracket the filter grammar cannot quote`, "rename the record first (lares rename), then burn it by its new title");
-  const captured = captureFamily(opts.wiki, opts.titles);
-  if (!captured.ok) return captured;
-  const family = captured.records.map((r) => r.title);
-  const odder = family.find((t) => /[[\]]/.test(t));
-  if (odder !== undefined) return fault("title-unfilterable", `${odder} carries a bracket the filter grammar cannot quote`, "rename the slot first (lares rename), then burn the family");
-  const rows = await opts.wiki.filter(`${family.map((t) => `[[${t}]]`).join(" ")} +[lares.retain[]]`);
-  const gate = burnGate(family, rows);
-  if (!gate.ok) return gate;
   let manifest: AshManifest;
-  try { manifest = ashManifest(opts.slug, captured.records, opts.tests); }
-  catch (err) { const [code, ...rest] = (err instanceof Error ? err.message : String(err)).split(": "); return fault(code!, rest.join(": "), "name a slug and the tests that prove the restore"); }
-  const pinned = pinAsh(opts.pool, manifest, git);
+  let pinned: PinReading;
+  const rooted = opts.resume && git(["rev-parse", "-q", "--verify", `refs/tags/${ASH_TAG_PREFIX}${opts.slug}`], opts.pool).code === 0;
+  if (rooted) {
+    const read = readAsh(opts.pool, opts.slug, git);
+    if (!read.ok) return read;
+    manifest = read.manifest;
+    const roots = (ts: readonly string[]) => [...new Set(ts.map(t => t.split("#", 1)[0]!))].sort();
+    if (JSON.stringify(roots(opts.titles)) !== JSON.stringify(roots(manifest.records.map(r => r.title))) || JSON.stringify(opts.tests) !== JSON.stringify(manifest.tests)) {
+      return fault("burn-resume-scope", "the requested scope or test/context binding differs from the rooted manifest", "resume with the original title set and tests; never reuse a slug for another burn");
+    }
+    pinned = { ok: true, sha: read.sha, tag: `${ASH_TAG_PREFIX}${opts.slug}`, path: ashPath(opts.slug) };
+  } else {
+    const captured = captureFamily(opts.wiki, opts.titles);
+    if (!captured.ok) return captured;
+    try { manifest = ashManifest(opts.slug, captured.records, opts.tests, opts.evidence); }
+    catch (err) { const [code, ...rest] = (err instanceof Error ? err.message : String(err)).split(": "); return fault(code!, rest.join(": "), "name a slug and the tests that prove the restore"); }
+    // The pin follows every preflight check below.
+    pinned = { ok: true, sha: "", tag: "", path: "" };
+  }
+  const family = manifest.records.map(r => r.title);
+  const odder = family.find(t => /[[\]]/.test(t));
+  if (odder !== undefined) return fault("title-unfilterable", `${odder} carries a bracket the filter grammar cannot quote`, "rename the slot first, then burn the family");
+  const completed: string[] = [];
+  const remaining: AshRecord[] = [];
+  for (const record of manifest.records) {
+    const live = opts.wiki.fields(record.title);
+    if (!live) {
+      const receipt = opts.wiki.fields(ghostTitle(record.title));
+      if (!rooted || receipt?.["ash"] !== pinned.sha || receipt?.["ash-record-hash"] !== record.hash) return fault("burn-unreceipted", `${record.title} disappeared without this burn's receipt`, "inspect the rooted ash and the live record before resuming");
+      completed.push(record.title);
+    } else if (recordHash(live) !== record.hash) {
+      return fault("burn-moved", `${record.title} moved since capture; no concurrent version gets removed`, "keep the live version and prepare a fresh preview");
+    } else remaining.push(record);
+    if (!record.title.includes("#") && (opts.wiki.slotsOf?.(record.title) ?? []).some(t => !family.includes(t))) return fault("burn-family-moved", `${record.title} gained a slot outside the ash`, "keep the family and prepare a fresh preview");
+  }
+  const gateNow = async (records: readonly AshRecord[]): Promise<Gate> => {
+    if (!records.length) return { ok: true };
+    const gate = burnGate(records.map(r => r.title), await opts.wiki.filter(`${records.map(r => `[[${r.title}]]`).join(" ")} +[lares.retain[]]`));
+    if (!gate.ok) return gate;
+    for (const record of records) {
+      const yes = await opts.authorize?.(record);
+      if (yes && !yes.ok) return yes;
+    }
+    return { ok: true };
+  };
+  const gate = await gateNow(remaining);
+  if (!gate.ok) return gate;
+  if (!rooted) pinned = pinAsh(opts.pool, manifest, git);
   if (!pinned.ok) return pinned;
   const drilled = await restoreDrill(opts.pool, opts.slug, git);
   if (!drilled.ok) return drilled;
   if (drilled.verified.length !== family.length) return fault("drill-short", `the drill verified ${drilled.verified.length} of ${family.length} record(s)`, `node tools/memory-ash.mjs drill slug=${opts.slug} pool=${opts.pool}`);
-  const order = [...family].sort((a, b) => Number(b.includes("#")) - Number(a.includes("#")));
-  const burned: string[] = [];
-  for (const title of order) {
-    try { await opts.wiki.remove(title); }
-    catch (err) {
-      return fault("burn-partial", `${burned.length} of ${order.length} removed before ${title} refused: ${err instanceof Error ? err.message : String(err)}`,
-        `node tools/memory-ash.mjs restore slug=${opts.slug} title=${title.split("#", 1)[0]} pool=${opts.pool} (the ash holds the whole family), or burn the rest again`);
-    }
-    burned.push(title);
-  }
   const ghosts = ghostRecords(manifest, pinned.sha, opts.day, opts.pool);
-  for (const ghost of ghosts) await opts.wiki.put(ghost.title, ghost.fields);
-  return { ok: true, sha: pinned.sha, burned, ghosts: ghosts.map((g) => g.title) };
+  const ghostFor = (record: AshRecord, state: string) => {
+    const ghost = ghosts.find(g => g.fields["ghost-of"] === record.title)!;
+    return { title: ghost.title, fields: { ...ghost.fields, "ash-record-hash": record.hash, "burn-state": state } };
+  };
+  const burned: string[] = [];
+  // Complete a receipt interrupted after delete. Never touch a completed title's live state on retry.
+  for (const title of completed) {
+    const ghost = ghostFor(manifest.records.find(r => r.title === title)!, "complete");
+    await opts.wiki.put(ghost.title, ghost.fields);
+  }
+  const order = [...remaining].sort((a, b) => Number(b.title.includes("#")) - Number(a.title.includes("#")));
+  for (const record of order) {
+    try {
+      if (opts.resume) {
+        const pending = ghostFor(record, "pending");
+        await opts.wiki.put(pending.title, pending.fields);
+      }
+      const fresh = await gateNow([record]);
+      if (!fresh.ok) return fresh;
+      const live = opts.wiki.fields(record.title);
+      if (!live || recordHash(live) !== record.hash) return fault("burn-moved", `${record.title} moved after the restore drill`, "keep the live version and prepare a fresh preview");
+      await opts.wiki.remove(record.title, record.fields);
+      if (opts.wiki.fields(record.title) !== undefined) return fault("burn-not-removed", `${record.title} still stands after delete`, "inspect the delete door's consequence; retain until its absence verifies");
+      burned.push(record.title);
+      const ghost = ghostFor(record, "complete");
+      await opts.wiki.put(ghost.title, ghost.fields);
+    } catch (err) {
+      return fault("burn-partial", `${completed.length + burned.length} of ${family.length} removed before ${record.title} refused: ${err instanceof Error ? err.message : String(err)}`,
+        `resume the same slug, scope and context, or ${restoreCommand(opts.slug, record.title.split("#", 1)[0]!, opts.pool)}`);
+    }
+  }
+  return { ok: true, sha: pinned.sha, burned, ghosts: ghosts.map(g => g.title) };
 }
