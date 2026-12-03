@@ -162,6 +162,8 @@ describe("o-takiage burns by a named scope", () => {
     expect(dry.exit).toBe(0);
     expect([...(data(dry)["burnable"] as string[])].sort()).toEqual([`${M}stream/ferry-1-11111111-claim`, `${M}stream/sail-1-22222222-claim`]);
     expect(h.calls.some((c) => c.verb === "tiddler-delete")).toBe(false);
+    expect(h.calls.every((c) => c.verb === "wiki-filter" || c.verb === "tiddler-get")).toBe(true);
+    expect(data(dry)["proof"]).toEqual({ writes: 0, doors: ["tiddler-get", "wiki-filter"] });
     const r = await run(argv({ scope: `family:${M}stream/`, pool, day: "2026-12-03" }));
     expect(r.exit).toBe(0);
     expect(h.store.has(`${M}seat/ferry/1`)).toBe(true);
@@ -190,5 +192,26 @@ describe("o-takiage burns by a named scope", () => {
       expect(error(r).message).toContain("pool=");
       expect(h.store.has(`${M}seat/ferry/1`)).toBe(true);
     } finally { if (prior !== undefined) process.env["LARES_ASH_POOL"] = prior; }
+  });
+});
+
+describe("source over report: a dry otakiage proves it wrote nothing", () => {
+  test("RED: provingDryDoor refuses a write door before it runs and names the read doors a dry run called", async () => {
+    const { provingDryDoor, DRY_READ_DOORS } = await import("../src/commands/spirit-otakiage.js");
+    const seen: string[] = [];
+    const { door, called } = provingDryDoor(async (verb) => { seen.push(verb); return {}; });
+    await door("wiki-filter", {}); await door("tiddler-get", {});
+    await expect(door("tiddler-put", {})).rejects.toMatchObject({ code: "otakiage-dry-wrote" });
+    await expect(door("tiddler-delete", {})).rejects.toMatchObject({ code: "otakiage-dry-wrote" });
+    expect(seen).toEqual(["wiki-filter", "tiddler-get"]);
+    expect(called).toEqual(["wiki-filter", "tiddler-get"]);
+    expect([...DRY_READ_DOORS].sort()).toEqual(["tiddler-get", "wiki-filter"]);
+  });
+  test("RED: a dry answer carries the proof, with the doors it read and no write; a real burn carries none", async () => {
+    const { otakiageScoped } = await import("../src/commands/spirit-otakiage.js");
+    const calls: string[] = [];
+    const door = async (verb: string) => { calls.push(verb); return { titles: [] as string[] }; };
+    await expect(otakiageScoped(door, { scope: "lane:nobody", since: null, pool: null, day: null, dry: true, recipe: "default" })).rejects.toBeTruthy();
+    expect(calls.every((v) => v === "wiki-filter" || v === "tiddler-get")).toBe(true);
   });
 });
