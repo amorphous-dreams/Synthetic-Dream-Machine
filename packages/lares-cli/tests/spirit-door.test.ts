@@ -263,7 +263,7 @@ afterEach(() => { h.calls.length = 0; });
 describe("the spirit door stands in the command table", () => {
   test("its row names every verb and every option its handler reads", () => {
     const row = COMMANDS.find((c) => c.name === "spirit")!;
-    expect(row.verbs).toEqual(["help", "om", "ah", "hum", "otakiage", COMPACTION_WORD, "residue", "handback", "mandate", "summon", "seat", "steer", "migrate", "found"]);
+    expect(row.verbs).toEqual(["help", "om", "ah", "hum", "otakiage", COMPACTION_WORD, "residue", "handback", "mandate", "summon", "seat", "steer", "found"]);
     expect(doorTakes(row!.name)).toEqual(expect.arrayContaining(["add", "aperture", "base", "echo", "file", "fold", "grant", "key", "lane", "line", "mandate", "offer", "record", "slot", "text"]));
   });
 });
@@ -293,10 +293,9 @@ describe("found: the course row founds a lane through the engine's one act", () 
     await run(typed);
     expect(h.calls.map((c) => [c.verb, c.args])).toEqual([["lane-found", { work: "ferry", lead: "Ferry", dry: true }]]);
   });
-  test("a typed dry=true on migrate previews too: the same flag read", async () => {
-    const typed = parseArgs(["spirit", "migrate", "dry=true", "json=true"]);
-    const r = await run(typed);
-    expect(data(r)["dry"]).toBe(true);
+  test("RED: no migrate verb stands: the one root holds every shrine, so `spirit migrate` refuses as an unknown verb and moves nothing", async () => {
+    const r = await run(parseArgs(["spirit", "migrate", "dry=true", "json=true"]));
+    expect(r.exit).not.toBe(0);
     expect(h.calls.some((c) => c.verb === "tiddler-put" || c.verb === "tiddler-delete" || c.verb === "tiddler-rename")).toBe(false);
   });
 });
