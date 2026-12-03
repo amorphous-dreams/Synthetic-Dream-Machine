@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { deriveWikiRecipe, wikiSlugOfBag } from "../src/surface-recipe.js";
 import { bagUri, expandRecipe, recipeUri, wikiBagUri, wikiSlotUri, type LarTiddlerRecord } from "../src/index.js";
 import {
-  HEARTH_WIKI_SLUG, canonFloorOf, floorUntrueLibraries, foreignDocsOf, isHearthWiki, recipeFloorStack, recipeFromRecord, recipeRecordFields,
+  HEARTH_WIKI_SLUG, canonFloorOf, foreignDocsOf, isHearthWiki, recipeFloorStack, recipeFromRecord, recipeRecordFields,
 } from "../src/wiki-recipe.js";
 import { floorRecordsFor, type ResolvedFloor } from "../src/floor-manifest.js";
 import { CANON_FLOOR_VECTOR, LARARIUM, LARES, ORACLE, TW5_DEV, TW5_DOCS } from "./canon-floor-vector.js";
@@ -94,10 +94,4 @@ describe("THE CANON FLOOR BY PLACE (ruling 2026-11-26-canon-floor-by-place)", ()
     expect(titles("lares")).toEqual(["ls", "sd"]);
   });
 
-  test("a record that stacks lararium outside the hearth reads untrue; lares and the hearth's own stack read true", () => {
-    expect(floorUntrueLibraries("lares", [LARARIUM])).toEqual([LARARIUM]);
-    expect(floorUntrueLibraries("plain", [LARES, LARARIUM, bagUri("elyncia")])).toEqual([LARARIUM]);
-    expect(floorUntrueLibraries(HEARTH_WIKI_SLUG, [LARES, LARARIUM])).toEqual([]);
-    expect(floorUntrueLibraries("lararium", [LARES])).toEqual([]);
-  });
 });

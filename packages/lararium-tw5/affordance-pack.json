@@ -19799,249 +19799,6 @@
       },
       "title": "lar:///ha.ka.ba/lares/afford/engine.recipe.rotates"
     },
-    "lar:///engine.recipe.trues": {
-      "bcc": "ni:///sha-256;GhVlhVm0XGvMaWZneL2fl4eXWqTVtXSag0tpuWuFdmY",
-      "calls": {
-        "cli": [
-          "lares wiki true-floor works",
-          "lares wiki true-floor works"
-        ]
-      },
-      "kinds": {
-        "cli": {}
-      },
-      "params": {
-        "slug": "the wiki slug"
-      },
-      "renders": {
-        "cli": {
-          "#/answers": [
-            "  trued (exit 0)  what dropped and the stack after; already-true moves nothing"
-          ],
-          "#/edges": [
-            "  lar:///ha.ka.ba/lares/api/pono/affordance",
-            "  lar:///ha.ka.ba/lares/api/pono/cabal-realm"
-          ],
-          "#/gate": [
-            "  vessel: the daemon verb runs under the vessel's own did; this handler checks no ocap of its own"
-          ],
-          "#/head": [
-            "  every wiki's floor stacks lares; the herm/hearth wiki's stacks lararium too",
-            "  `lares wiki true-floor <slug>` trues one recipe to the canon floor by place: every wiki's floor stacks `lares`, the herm/hearth wiki's stacks `lararium` and `lares`. The door drops the libraries the rule withholds and prints the receipt the record keeps (`floor-trued-from`); a recipe already true answers `already-true` and changes nothing."
-          ],
-          "#/loop": [],
-          "#/refuses": [
-            "  usage  name the slug",
-            "    cure: lares wiki true-floor works",
-            "  daemon-refused  the daemon's true-floor verb refused; its message rides the line, exit 4"
-          ],
-          "#/shows": [
-            "  lares wiki true-floor works    # true one recipe's floor"
-          ],
-          "#/skins": [
-            "  cli: lares wiki true-floor"
-          ],
-          "#/takes": [
-            "  <slug>  the wiki slug"
-          ],
-          "line": [
-            "lares wiki true-floor — true one recipe to the canon floor its place asks"
-          ],
-          "whole": [
-            "usage: lares wiki true-floor <slug>",
-            "",
-            "lares wiki true-floor — true one recipe to the canon floor its place asks",
-            "",
-            "  every wiki's floor stacks lares; the herm/hearth wiki's stacks lararium too",
-            "  `lares wiki true-floor <slug>` trues one recipe to the canon floor by place: every wiki's floor stacks `lares`, the herm/hearth wiki's stacks `lararium` and `lares`. The door drops the libraries the rule withholds and prints the receipt the record keeps (`floor-trued-from`); a recipe already true answers `already-true` and changes nothing.",
-            "",
-            "Examples:",
-            "  lares wiki true-floor works    # true one recipe's floor",
-            "",
-            "Flags:",
-            "  <slug>  the wiki slug",
-            "",
-            "Gate (the carrier's testimony; the door checks):",
-            "  vessel: the daemon verb runs under the vessel's own did; this handler checks no ocap of its own",
-            "",
-            "Refuses (each with its cure):",
-            "  usage  name the slug",
-            "    cure: lares wiki true-floor works",
-            "  daemon-refused  the daemon's true-floor verb refused; its message rides the line, exit 4",
-            "",
-            "Answers:",
-            "  trued (exit 0)  what dropped and the stack after; already-true moves nothing",
-            "",
-            "Skins (one affordance, every door):",
-            "  cli: lares wiki true-floor",
-            "",
-            "Law:",
-            "  lar:///ha.ka.ba/lares/api/pono/affordance",
-            "  lar:///ha.ka.ba/lares/api/pono/cabal-realm",
-            "",
-            "Read deeper (one slot: append #/takes, #/refuses, …):",
-            "  lares get title=lar:///ha.ka.ba/lares/afford/engine.recipe.trues recipe=lares aperture=measure"
-          ]
-        },
-        "console": {
-          "#/answers": [
-            "  trued (exit 0)  what dropped and the stack after; already-true moves nothing"
-          ],
-          "#/edges": [
-            "  lar:///ha.ka.ba/lares/api/pono/affordance",
-            "  lar:///ha.ka.ba/lares/api/pono/cabal-realm"
-          ],
-          "#/gate": [
-            "  vessel: the daemon verb runs under the vessel's own did; this handler checks no ocap of its own"
-          ],
-          "#/head": [
-            "  every wiki's floor stacks lares; the herm/hearth wiki's stacks lararium too",
-            "  `lares wiki true-floor <slug>` trues one recipe to the canon floor by place: every wiki's floor stacks `lares`, the herm/hearth wiki's stacks `lararium` and `lares`. The door drops the libraries the rule withholds and prints the receipt the record keeps (`floor-trued-from`); a recipe already true answers `already-true` and changes nothing."
-          ],
-          "#/loop": [],
-          "#/refuses": [
-            "  usage  name the slug",
-            "    cure: $tw.lares.call(\"engine.recipe.trues\", {\"slug\": \"works\"})",
-            "  daemon-refused  the daemon's true-floor verb refused; its message rides the line, exit 4"
-          ],
-          "#/shows": [
-            "  $tw.lares.call(\"engine.recipe.trues\", {\"slug\": \"works\"})    # true one recipe's floor"
-          ],
-          "#/skins": [
-            "  cli: lares wiki true-floor"
-          ],
-          "#/takes": [
-            "  slug <slug>  the wiki slug"
-          ],
-          "line": [
-            " — true one recipe to the canon floor its place asks"
-          ],
-          "whole": [
-            "engine.recipe.trues(slug=<slug>)",
-            "",
-            " — true one recipe to the canon floor its place asks",
-            "",
-            "  every wiki's floor stacks lares; the herm/hearth wiki's stacks lararium too",
-            "  `lares wiki true-floor <slug>` trues one recipe to the canon floor by place: every wiki's floor stacks `lares`, the herm/hearth wiki's stacks `lararium` and `lares`. The door drops the libraries the rule withholds and prints the receipt the record keeps (`floor-trued-from`); a recipe already true answers `already-true` and changes nothing.",
-            "",
-            "Examples:",
-            "  $tw.lares.call(\"engine.recipe.trues\", {\"slug\": \"works\"})    # true one recipe's floor",
-            "",
-            "Arguments:",
-            "  slug <slug>  the wiki slug",
-            "",
-            "Gate (the carrier's testimony; the door checks):",
-            "  vessel: the daemon verb runs under the vessel's own did; this handler checks no ocap of its own",
-            "",
-            "Refuses (each with its cure):",
-            "  usage  name the slug",
-            "    cure: $tw.lares.call(\"engine.recipe.trues\", {\"slug\": \"works\"})",
-            "  daemon-refused  the daemon's true-floor verb refused; its message rides the line, exit 4",
-            "",
-            "Answers:",
-            "  trued (exit 0)  what dropped and the stack after; already-true moves nothing",
-            "",
-            "Skins (one affordance, every door):",
-            "  cli: lares wiki true-floor",
-            "",
-            "Law:",
-            "  lar:///ha.ka.ba/lares/api/pono/affordance",
-            "  lar:///ha.ka.ba/lares/api/pono/cabal-realm",
-            "",
-            "Read deeper (one slot: append #/takes, #/refuses, …):",
-            "  $tw.lares.afford.whole(\"ha.ka.ba/lares/afford/engine.recipe.trues\")"
-          ]
-        },
-        "mcp": {
-          "line": [
-            "True one recipe to the canon floor its place asks"
-          ],
-          "whole": [
-            "True one recipe to the canon floor its place asks",
-            "`lares wiki true-floor <slug>` trues one recipe to the canon floor by place: every wiki's floor stacks `lares`, the herm/hearth wiki's stacks `lararium` and `lares`. The door drops the libraries the rule withholds and prints the receipt the record keeps (`floor-trued-from`); a recipe already true answers `already-true` and changes nothing.",
-            "Gate (the carrier's testimony; the door checks): vessel: the daemon verb runs under the vessel's own did; this handler checks no ocap of its own.",
-            "Refuses: usage · daemon-refused.",
-            "Answers band: trued.",
-            "Mirrors: lares wiki true-floor (affordance engine.recipe.trues).",
-            "Examples, cures, every band: tiddler_get(title=\"lar:///ha.ka.ba/lares/afford/engine.recipe.trues\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
-          ]
-        },
-        "tw5": {
-          "#/answers": [
-            "  trued (exit 0)  what dropped and the stack after; already-true moves nothing"
-          ],
-          "#/edges": [
-            "  lar:///ha.ka.ba/lares/api/pono/affordance",
-            "  lar:///ha.ka.ba/lares/api/pono/cabal-realm"
-          ],
-          "#/gate": [
-            "  vessel: the daemon verb runs under the vessel's own did; this handler checks no ocap of its own"
-          ],
-          "#/head": [
-            "  every wiki's floor stacks lares; the herm/hearth wiki's stacks lararium too",
-            "  `lares wiki true-floor <slug>` trues one recipe to the canon floor by place: every wiki's floor stacks `lares`, the herm/hearth wiki's stacks `lararium` and `lares`. The door drops the libraries the rule withholds and prints the receipt the record keeps (`floor-trued-from`); a recipe already true answers `already-true` and changes nothing."
-          ],
-          "#/loop": [],
-          "#/refuses": [
-            "  usage  name the slug",
-            "    cure: <$ slug=\"works\"/>",
-            "  daemon-refused  the daemon's true-floor verb refused; its message rides the line, exit 4"
-          ],
-          "#/shows": [
-            "  <$ slug=\"works\"/>    # true one recipe's floor"
-          ],
-          "#/skins": [
-            "  cli: lares wiki true-floor"
-          ],
-          "#/takes": [
-            "  slug <slug>  the wiki slug"
-          ],
-          "line": [
-            " — true one recipe to the canon floor its place asks"
-          ],
-          "whole": [
-            "engine.recipe.trues(slug=<slug>)",
-            "",
-            " — true one recipe to the canon floor its place asks",
-            "",
-            "  every wiki's floor stacks lares; the herm/hearth wiki's stacks lararium too",
-            "  `lares wiki true-floor <slug>` trues one recipe to the canon floor by place: every wiki's floor stacks `lares`, the herm/hearth wiki's stacks `lararium` and `lares`. The door drops the libraries the rule withholds and prints the receipt the record keeps (`floor-trued-from`); a recipe already true answers `already-true` and changes nothing.",
-            "",
-            "Examples:",
-            "  <$ slug=\"works\"/>    # true one recipe's floor",
-            "",
-            "Arguments:",
-            "  slug <slug>  the wiki slug",
-            "",
-            "Gate (the carrier's testimony; the door checks):",
-            "  vessel: the daemon verb runs under the vessel's own did; this handler checks no ocap of its own",
-            "",
-            "Refuses (each with its cure):",
-            "  usage  name the slug",
-            "    cure: <$ slug=\"works\"/>",
-            "  daemon-refused  the daemon's true-floor verb refused; its message rides the line, exit 4",
-            "",
-            "Answers:",
-            "  trued (exit 0)  what dropped and the stack after; already-true moves nothing",
-            "",
-            "Skins (one affordance, every door):",
-            "  cli: lares wiki true-floor",
-            "",
-            "Law:",
-            "  lar:///ha.ka.ba/lares/api/pono/affordance",
-            "  lar:///ha.ka.ba/lares/api/pono/cabal-realm",
-            "",
-            "Read deeper (one slot: append #/takes, #/refuses, …):",
-            "  [[lar:///ha.ka.ba/lares/afford/engine.recipe.trues]]"
-          ]
-        }
-      },
-      "role": "true one recipe to the canon floor its place asks",
-      "takes": {
-        "cli": []
-      },
-      "title": "lar:///ha.ka.ba/lares/afford/engine.recipe.trues"
-    },
     "lar:///engine.record.locates": {
       "bcc": "ni:///sha-256;Fg0V3Or_YCtDv3-siWx5F1cFYdNGLOdHpt0mK4SOItc",
       "calls": {
@@ -89433,11 +89190,10 @@
         "lar:///engine.layer.reads",
         "lar:///engine.wiki.switches",
         "lar:///engine.wiki.syncs",
-        "lar:///engine.recipe.trues",
         "lar:///engine.wiki.unkeeps",
         "lar:///engine.record.locates"
       ],
-      "brief": "compact · add-bag · init · keep · prune-stale · remove-bag · render · resolve · retire · rotate-recipe · share · status · switch · sync · true-floor · unkeep · which",
+      "brief": "compact · add-bag · init · keep · prune-stale · remove-bag · render · resolve · retire · rotate-recipe · share · status · switch · sync · unkeep · which",
       "help": [
         "  lares bag compact  snapshot-restart one bag to bound its history; lossy by design",
         "  lares wiki prune-stale  surface a wiki's stale draft tiddlers for action or prune",
@@ -89445,7 +89201,6 @@
         "  lares wiki add-bag  add a bag to a wiki's recipe at runtime",
         "  lares wiki remove-bag  remove a bag from a wiki's recipe, a soft remove",
         "  lares wiki rotate-recipe  mint a fresh canonical bag, keeping the old one as an underlay",
-        "  lares wiki true-floor  true one recipe to the canon floor its place asks",
         "  lares wiki which  list the bags holding one tiddler and the primary among them",
         "  lares wiki resolve  list every manifestation of a tiddler across bags, the winner marked",
         "  lares wiki keep  keep a wiki warm on the worn face's keep list",
@@ -89523,7 +89278,7 @@
       ]
     }
   },
-  "hash": "sha256-49b4111b3b22e1e01f483fa8f26764d06377d39d2c485f2984ca4fe8463381ed",
+  "hash": "sha256-3284bd9897914bd19fd865dc85746e59c52074d3ca3309d8b03601042cc5783d",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -89590,7 +89345,6 @@
       "  lares wiki add-bag  add a bag to a wiki's recipe at runtime",
       "  lares wiki remove-bag  remove a bag from a wiki's recipe, a soft remove",
       "  lares wiki rotate-recipe  mint a fresh canonical bag, keeping the old one as an underlay",
-      "  lares wiki true-floor  true one recipe to the canon floor its place asks",
       "  lares wiki which  list the bags holding one tiddler and the primary among them",
       "  lares put  patch one record's text, fields or tags; a meme root lands its family",
       "  lares get  read one record or meme by title, on a gradient, from a wiki or bag",
@@ -90534,17 +90288,6 @@
     "lar:///ha.ka.ba/lares/afford/engine.recipe.rotates#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/engine.recipe.rotates#/skins/cli": "!!! lares wiki rotate-recipe\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares wiki rotate-recipe]] ~ the terminal`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.recipe.rotates#/takes": "!! takes ~ slug\n\n```memetic-wikitext\n<<has entity=`arg` name=`slug` params=`takes/slug needs/required seat/1 as/<slug> ~ the wiki slug`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.recipe.trues": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
-    "lar:///ha.ka.ba/lares/afford/engine.recipe.trues#/answers": "!! answers ~ trued\n\n```memetic-wikitext\n<<has entity=`band` name=`trued` params=`exit/0 fields/[[dropped stack]] ~ what dropped and the stack after; already-true moves nothing`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.recipe.trues#/edges": "!! edges ~ affordance · cabal-realm\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm`>>",
-    "lar:///ha.ka.ba/lares/afford/engine.recipe.trues#/gate": "!! gate ~ vessel\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`vessel` params=`who/seat-or-hand ~ the daemon verb runs under the vessel's own did; this handler checks no ocap of its own`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.recipe.trues#/head": "! engine.recipe.trues ~ every wiki's floor stacks lares; the herm/hearth wiki's stacks lararium too\n\n`lares wiki true-floor <slug>` trues one recipe to the canon floor by place: every wiki's floor stacks `lares`, the herm/hearth wiki's stacks `lararium` and `lares`. The door drops the libraries the rule withholds and prints the receipt the record keeps (`floor-trued-from`); a recipe already true answers `already-true` and changes nothing.",
-    "lar:///ha.ka.ba/lares/afford/engine.recipe.trues#/refuses": "!! refuses ~ usage · daemon-refused\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[engine.recipe.trues slug/works]] ~ name the slug`>>\n<<has entity=`refusal` name=`daemon-refused` params=`~ the daemon's true-floor verb refused; its message rides the line, exit 4`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.recipe.trues#/shows": "!! shows ~ true\n\n```memetic-wikitext\n<<has entity=`example` name=`true` params=`slug/works ~ true one recipe's floor`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.recipe.trues#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
-    "lar:///ha.ka.ba/lares/afford/engine.recipe.trues#/skins/$postamble": "\n\n",
-    "lar:///ha.ka.ba/lares/afford/engine.recipe.trues#/skins/cli": "!!! lares wiki true-floor\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares wiki true-floor]] ~ the terminal`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.recipe.trues#/takes": "!! takes ~ slug\n\n```memetic-wikitext\n<<has entity=`arg` name=`slug` params=`takes/slug needs/required seat/1 as/<slug> ~ the wiki slug`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.record.locates": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/engine.record.locates#/answers": "!! answers ~ found · absent\n\n```memetic-wikitext\n<<has entity=`band` name=`found` params=`exit/0 fields/[[bags primaryBag]] ~ the bags and the primary`>>\n<<has entity=`band` name=`absent` params=`exit/5 ~ no bag holds the title`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.record.locates#/edges": "!! edges ~ affordance · cabal-realm\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm`>>",
@@ -93404,7 +93147,6 @@
       "wiki status": "lar:///engine.layer.reads",
       "wiki switch": "lar:///engine.wiki.switches",
       "wiki sync": "lar:///engine.wiki.syncs",
-      "wiki true-floor": "lar:///engine.recipe.trues",
       "wiki unkeep": "lar:///engine.wiki.unkeeps",
       "wiki which": "lar:///engine.record.locates",
       "work read": "lar:///engine.work.reads"
@@ -93475,7 +93217,6 @@
       "engine.recipe.adds": "lar:///engine.recipe.adds",
       "engine.recipe.drops": "lar:///engine.recipe.drops",
       "engine.recipe.rotates": "lar:///engine.recipe.rotates",
-      "engine.recipe.trues": "lar:///engine.recipe.trues",
       "engine.record.locates": "lar:///engine.record.locates",
       "engine.record.puts": "lar:///engine.record.puts",
       "engine.record.reads": "lar:///engine.record.reads",

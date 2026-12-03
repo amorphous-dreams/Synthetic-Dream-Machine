@@ -351,8 +351,7 @@ export const TW5_DEV_BAG:  SlotUri = bagUri(TW5_DEV_SLUG) as SlotUri;
  * No other wiki stacks `lararium` (or the TW5 docs) by default; a hand that wants them names them on its own recipe
  * (`lares wiki add-bag`). A wiki's OWN canon always rides its own floor (`floorAdmits`): the `lararium` quine wiki reads its own
  * snapshot. The oracle read-face lays exactly the house-canon snapshots this table admits (`floorAdmits`, read by
- * `floorRecordsFor` in `floor-manifest.ts`); a recipe record never names these rows (`structuralSlots`), so a record that still
- * stacks `lararium` where the table does not trues through `lares wiki true-floor`, by hand, with a receipt.
+ * `floorRecordsFor` in `floor-manifest.ts`); a recipe record never names these rows (`structuralSlots`).
  */
 export const CANON_FLOOR: {
   readonly every:  { readonly canon: readonly SlotUri[]; readonly foreign: readonly SlotUri[] };
@@ -389,17 +388,6 @@ export function recipeFloorStack(r: WikiRecipe): readonly SlotUri[] {
   const laid = expandRecipe(r);
   const live = new Set(laid);
   return laid.flatMap((slot) => (slot === ORACLE_BAG ? [...canonFloorOf(r.wikiSlug).filter((bag) => !live.has(bag)), ORACLE_BAG] : [slot]));
-}
-
-/**
- * The library bags a recipe record stacks against THE CANON FLOOR BY PLACE: a house-canon bag the table withholds from this wiki
- * (`lararium` outside the herm/hearth wiki), or a TW5 docs bag outside it. `lararium` rode the `lares` quine wiki's own record
- * as a library before the ruling; `lares wiki true-floor` drops exactly these, by hand, with a receipt. A `lares` library stays:
- * every wiki stacks `lares`, and a live `lares` document above its floor snapshot reads the same law, fresher.
- */
-export function floorUntrueLibraries(slug: string, libraryBags: readonly string[]): string[] {
-  const placed = new Set<string>([LARES_DOC_URI, LARARIUM_DOC_URI, TW5_DOCS_BAG, TW5_DEV_BAG]);
-  return libraryBags.filter((bag) => placed.has(bag) && !floorAdmits(slug, bag) && !foreignDocsOf(slug).includes(bag));
 }
 
 /**
