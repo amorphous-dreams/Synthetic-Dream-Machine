@@ -83,4 +83,11 @@ describe("aftermath trigger", () => {
     triggerPass(b.wiki);
     expect(b.store.has(REQUEST)).toBe(false);
   });
+  test("the request and the invitation carry the landing's created stamp, so the burn reads its day from the record", () => {
+    const h = house(); landed(h, JSON.stringify(ARRAY));
+    h.store.set(`${LANE_HEAD}ferry`, { ...h.store.get(`${LANE_HEAD}ferry`)!, created: "20261202101500000" });
+    triggerPass(h.wiki);
+    expect(h.store.get(REQUEST)).toMatchObject({ created: "20261202101500000" });
+    expect(h.store.get(`${INVITATION}ferry`)).toMatchObject({ created: "20261202101500000" });
+  });
 });

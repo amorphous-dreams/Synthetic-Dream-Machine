@@ -41,6 +41,8 @@ test("a slug no tag roots refuses ash-unreachable, naming its cure", () => {
 });
 
 // A process-shaped wiki door: the production tool still crosses get/put/msg/delete, including engine base hashes.
+const landedSha = spawnSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).stdout.trim();
+const landedDay = spawnSync("git", ["show", "-s", "--format=%cs", landedSha], { cwd: ROOT, encoding: "utf8" }).stdout.trim();
 function wikiFixture() {
   const dir = mkdtempSync(join(tmpdir(), "aftermath-cli-"));
   const request = "lar:///ha.ka.ba/kahua/memory/aftermath/ferry";
@@ -54,7 +56,7 @@ function wikiFixture() {
     profile: { title: "profile", text: "adopted profile" },
     invitation: { title: "invitation", landing: "event" },
     event: { title: "event", text: "landed spirit/ferry" },
-    "lar:///ha.ka.ba/kahua/memory/lane-head/ferry": { title: "lar:///ha.ka.ba/kahua/memory/lane-head/ferry", about: "spirit/ferry@" + "a".repeat(40), ancestry: "in-develop" },
+    "lar:///ha.ka.ba/kahua/memory/lane-head/ferry": { title: "lar:///ha.ka.ba/kahua/memory/lane-head/ferry", about: "spirit/ferry@" + landedSha, ancestry: "in-develop" },
   }, messages: [], deletes: [], offers: [], stops: [], decision: "burn", moveOnDelete: false }));
   writeFileSync(bin, `import { readFileSync, writeFileSync } from 'node:fs';
 import { recordHash } from ${JSON.stringify(join(ROOT, "packages/lararium-node/dist/src/memory-ash.js"))};
@@ -69,7 +71,7 @@ if (verb === 'get' && p.title) {
   if (p.json !== 'true') { console.log('lane: prose header\\n\\nthe quiet pipe answers prose unless json=true'); process.exit(0); }
   out({ tiddler: { fields: state.records[p.title], hash: recordHash(state.records[p.title]) } });
 } else if (verb === 'get') {
-  if (p.filter.includes('lares.aftermath')) out({ titles: [JSON.stringify({ lane: 'ferry', request: ${JSON.stringify(request)}, profile: 'profile', profileDigest: 'profile-v1', rows: [{ title: ${JSON.stringify(candidate)}, version: state.records[${JSON.stringify(candidate)}] ? 'wiki-shape-' + recordHash(state.records[${JSON.stringify(candidate)}]) : 'absent', digest: 'digest-v1', action: 'ash', decision: state.decision, reasons: ['test stop'], sources: [{ title: 'source', version: recordHash(state.records.source) }] }], offers: state.offers, stops: state.stops })] });
+  if (p.filter.includes('lares.aftermath')) out({ titles: [JSON.stringify({ lane: 'ferry', lanes: ['ferry'], paperwork: [], request: ${JSON.stringify(request)}, profile: 'profile', profileDigest: 'profile-v1', rows: [{ title: ${JSON.stringify(candidate)}, version: state.records[${JSON.stringify(candidate)}] ? 'wiki-shape-' + recordHash(state.records[${JSON.stringify(candidate)}]) : 'absent', digest: 'digest-v1', action: 'ash', decision: state.decision, reasons: ['test stop'], sources: [{ title: 'source', version: recordHash(state.records.source) }] }], offers: state.offers, stops: state.stops })] });
   else if (p.filter.includes('lares.burn-gate')) out({ titles: [JSON.stringify({ ok: true })] });
   else if (p.filter.includes('lares.retain')) out({ titles: [...p.filter.matchAll(/\\[\\[([^\\]]+)\\]\\]/g)].map(m => 'REVIEW '+m[1]+' · fixture') });
   else { const prefix = /prefix\\[([^\\]]*)\\]/.exec(p.filter)?.[1]; out({ titles: Object.keys(state.records).filter(t => prefix && t.startsWith(prefix)) }); }
@@ -164,4 +166,29 @@ test("the single confirmed cast previews without writes, burns once and then ans
   assert.equal(again.status, 0, again.stderr);
   assert.equal(JSON.parse(again.stdout).data.decision, "standing");
   assert.deepEqual(f.read().deletes, [f.candidate]);
+});
+
+// A request shaped like lar:///ha.ka.ba/kahua/memory/aftermath/seat-wake carries lane, memory-kind, title and text, with no stamp.
+const burnedDays = f => Object.values(f.read().records).map(r => r.burned).filter(Boolean);
+const burnWith = (f, extra = []) => f.run("aftermath", ["yes=true", "json=true", `pool=${pool()}`, ...extra]);
+
+test("a stampless request burns on the day its landing commit names, with no clock and no refusal", () => {
+  const f = wikiFixture();
+  f.update(s => { s.records[f.request] = { title: f.request, lane: "ferry", "memory-kind": "working", text: "request-v1" }; });
+  const run = burnWith(f);
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(burnedDays(f), [landedDay]);
+});
+
+test("the burn day reads created (TW5 form), else modified, then day=", () => {
+  const stamped = (fields, extra) => {
+    const f = wikiFixture();
+    f.update(s => { Object.assign(s.records[f.request], fields); });
+    const run = burnWith(f, extra);
+    assert.equal(run.status, 0, run.stderr);
+    return burnedDays(f);
+  };
+  assert.deepEqual(stamped({ created: "20261120101500123", modified: "20261121000000000" }, ["day=2026-11-22"]), ["2026-11-20"]);
+  assert.deepEqual(stamped({ modified: "20261121000000000" }, ["day=2026-11-22"]), ["2026-11-21"]);
+  assert.deepEqual(stamped({}, ["day=2026-11-22"]), ["2026-11-22"]);
 });
