@@ -2761,8 +2761,11 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
     const splices: Array<{ title: string; before: Record<string, string>; after: Record<string, string> }> = [];
     if (removedEntry) {
       const reach = await layerReach(opts, anchor, ctx.cap, mayRead, ctx.asker);
-      if (reach.readable.length !== opts.composite.layerIds.length || opts.composite.layerIds.some((id) => opts.composite.unknownBeneath?.(id) || opts.composite.storeForBag(id)?.unknown?.())) {
-        return refused("stream-splice-unread", "a layer of this wiki cannot be read completely, so it may hold a successor; open every layer and retry. Nothing moved.");
+      // A SUCCESSOR LANDS ONLY WHERE A MSG CAN WRITE: a read-only layer (canon, a library) holds no live stream entry, so the
+      // face's missing read grant there hides no successor. The layers that read short name themselves in the refusal.
+      const short = opts.composite.layerIds.filter((id) => opts.composite.unknownBeneath?.(id) || opts.composite.storeForBag(id)?.unknown?.() || (!reach.readable.includes(id) && opts.composite.hasWritableBag(id)));
+      if (short.length > 0) {
+        return refused("stream-splice-unread", `a layer of this wiki cannot be read completely (${short.join(", ")}), so it may hold a successor; open every layer and retry. Nothing moved.`);
       }
       const target = read.acts.find((row) => row.title === title && (row.act === "retract" || row.act === "tombstone"));
       if (!target?.bag || !reach.writable.has(target.bag)) return refused("stream-splice-layer", "the entry has no writable atomic landing; move the stream into one writable layer and retry. Nothing moved.");

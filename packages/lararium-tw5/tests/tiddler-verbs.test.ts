@@ -3242,6 +3242,23 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
     if (part === "root") expect(r.fieldsOf(b)?.["prev"]).toBeUndefined();
   });
 
+  test("a read-only layer the face cannot read leaves the splice standing; a writable one it cannot read refuses and names itself", async () => {
+    const readsNoCanon: Cap = async (access, bag) => (bag === CANON ? { ok: false, reason: "no-grant" } : { ok: true });
+    const r = await msgRig();
+    const a = String((await r.msg({ stream: "skein#1", note: "first" }))["title"]);
+    const b = String((await r.msg({ stream: "skein#1", note: "second" }))["title"]);
+    await r.hold(DAEMON, [a, b]);
+    const removed = await makeTiddlerDeleteReactor(r.opts)({ ...A, title: b }, ctx(readsNoCanon));
+    await r.landed();
+    expect(removed["decision"], JSON.stringify(removed)).toBe("removed");
+    const p = await msgRig();
+    const c = String((await p.msg({ stream: "skein#1", note: "only" }))["title"]);
+    await p.hold(DAEMON, [c]);
+    const readsNoDaemon: Cap = async (access, bag) => (bag === DAEMON && access === "read" ? { ok: false, reason: "no-grant" } : { ok: true });
+    const refused = await makeTiddlerDeleteReactor(p.opts)({ ...A, title: c }, ctx(readsNoDaemon)).then((x) => x, (e: unknown) => ({ why: String(e) }));
+    expect(JSON.stringify(refused)).toMatch(/stream-splice-unread|cap-denied/);
+  });
+
   test("RED: a dry msg walks the entry's put to the last step and lands nothing, its root included", async () => {
     const r = await msgRig();
     const dry = await r.msg({ stream: "skein#1", note: "only a preview", mu: "_" });
