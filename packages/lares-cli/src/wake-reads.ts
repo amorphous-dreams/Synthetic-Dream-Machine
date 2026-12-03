@@ -84,3 +84,27 @@ export function crestLine(stream: string, rows: readonly CrestRow[] | null, rank
   const more = rows.length > shown.length && shown.length > 0 ? `; ${rows.length - shown.length} more` : "";
   return `${rows.length} unread on ${stream} by crest${shown.length > 0 ? `: ${shown.join("; ")}${more}` : ""} · read them: lares get filter='${crestFilter(stream)}' recipe=default`;
 }
+
+/**
+ * WHO THIS STREAM STANDS AS (widened act 4): the seat card a seat founds (`seat/<pet>/<n>`) holds the stream's holder
+ * (pet:gesture), its current (the model or `auto`), its body, its place (the session's host), its bench and its branch. The wake
+ * names them in one line, so a brief need not; pulse keeps the holder and the seat alone. A seat that names no holder gives none.
+ */
+export const SEAT_PREFIX = "lar:///ha.ka.ba/kahua/memory/seat/";
+export function seatOf(stream: string): string | null {
+  const m = /^([a-z0-9][a-z0-9-]*)(?:#([0-9]+))?$/.exec(stream.trim());
+  return m === null ? null : `${SEAT_PREFIX}${m[1]}/${m[2] ?? "1"}`;
+}
+
+export function identityLine(seat: string, fields: Readonly<Record<string, unknown>> | null, rank: UnfoldRank): string | null {
+  const word = (k: string): string => String(fields?.[k] ?? "").trim();
+  const holder = word("holder");
+  if (holder === "") return null;
+  if (rank === "pulse") return `You stream as ${holder} · seat ${seat}`;
+  const place = /^lar:\/\/[^@/]*@([^/]+)/.exec(word("session"))?.[1] ?? "";
+  const parts = [
+    word("current") && `current ${word("current")}`, word("body") && `body ${word("body")}`, place && `at ${place}`,
+    word("bench") && `bench ${word("bench")}`, word("branch") && `branch ${word("branch")}`,
+  ].filter((p) => p !== "");
+  return `You stream as ${holder}${parts.length > 0 ? ` (${parts.join(" · ")})` : ""} · seat ${seat}`;
+}

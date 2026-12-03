@@ -1404,6 +1404,16 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(data(r)).toMatchObject({ crest: { stream: "lares-alpha", unread: 1 } });
   });
 
+  test("RED: om names the stream's identity from its seat card (widened act 4)", async () => {
+    const SEAT = `${MEMORY_PREFIX}seat/lares-alpha/1`;
+    stage({ carrier: "<<c>>", weave: "<<w>>", residue: { [SEAT]: { holder: "lares-alpha:writer", current: "auto", body: "agent", bench: "/b/bench9", branch: "spirit/x" } } });
+    const r = await run(argv(["om", "lares-alpha"]));
+    const text = String(data(r)["text"]);
+    expect(text).toContain("You stream as lares-alpha:writer");
+    expect(text).toContain("branch spirit/x");
+    expect(data(r)).toMatchObject({ seat: { uri: SEAT, holder: "lares-alpha:writer" } });
+  });
+
   test("a first wake reads the weave above its starter shrine", async () => {
     stage({ kind: "none", weave: "<<the weave at measure>>" });
     const r = await run(argv(["om", "lares-alpha"]));

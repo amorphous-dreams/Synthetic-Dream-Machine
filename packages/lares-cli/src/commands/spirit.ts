@@ -110,7 +110,7 @@ import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import { migrateShrines } from "./spirit-migrate.js";
 import { DoorUsage, guardDoor, runDoor, tryDoor, wordOf } from "./door-call.js";
-import { actsOf, crestFilter, crestLine, openActsLine, workOf } from "../wake-reads.js";
+import { actsOf, crestFilter, crestLine, identityLine, openActsLine, seatOf, workOf } from "../wake-reads.js";
 import { owedLine } from "../verb-result.js";
 import { tableCovers } from "../verb-table.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -312,6 +312,22 @@ async function weaveOf(args: ParsedArgs, rank: UnfoldRank, face: string | null):
   return { rank, text: `${why}; read it: lares get title=${WEAVE_URI} recipe=${RECIPE} aperture=arc`, folded: false };
 }
 const weaveData = (w: Weave): Record<string, unknown> => ({ weave: { uri: WEAVE_URI, aperture: w.rank, folded: w.folded } });
+
+/** The stream's seat as a wake read it: the seat, its holder, and the line; null where no seat answers. */
+interface SeatRead { readonly uri: string; readonly holder: string; readonly line: string }
+/** OM NAMES WHO THIS STREAM STANDS AS (widened act 4), from the seat card; a seat standing nowhere, or a refusal, leaves it out. */
+async function seatOfWake(args: ParsedArgs, stream: string, rank: UnfoldRank): Promise<SeatRead | null> {
+  const uri = seatOf(stream);
+  if (uri === null) return null;
+  try {
+    const answer = await tryDoor(args, { verb: "tiddler-get", args: { recipe: RECIPE, title: uri } });
+    const fields = answer.ok ? (answer.output["tiddler"] as { fields?: Record<string, unknown> } | null | undefined)?.fields ?? null : null;
+    const line = identityLine(uri, fields, rank);
+    return line === null ? null : { uri, holder: String(fields?.["holder"] ?? ""), line };
+  } catch {
+    return null;
+  }
+}
 
 /** The stream's unread partner beats as a wake heard them: the stream, how many stand unread, and the line; null where none answers. */
 interface CrestRead { readonly stream: string; readonly unread: number; readonly line: string }
@@ -884,8 +900,10 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   // The work's open acts ride beneath the weave: the weave tells how streams move, the work names what they carry.
   const work = await workOfWake(args, pet, bound.rank);
   // And the stream's unread partner beats by crest: what the cloth said since this seat last heard.
-  const crest = await crestOfWake(args, summoned !== null && readStream(summoned.mandate.tag) !== null ? summoned.mandate.tag : pet, bound.rank);
-  const below = [work?.line, crest?.line].filter((l): l is string => typeof l === "string");
+  const stream = summoned !== null && readStream(summoned.mandate.tag) !== null ? summoned.mandate.tag : pet;
+  const crest = await crestOfWake(args, stream, bound.rank);
+  const seat = await seatOfWake(args, stream, bound.rank);
+  const below = [seat?.line, work?.line, crest?.line].filter((l): l is string => typeof l === "string");
   const weave = below.length === 0 ? woven : { ...woven, text: [woven.text, ...below].join("\n\n") };
   const fixed = (leadText?.length ?? 0) + testimony.join("\n").length + weave.text.length + 600 + (answeredFace === null ? 0 : 240);
   const fold = await foldSpirit(args, pet, bound, ask.named ? null : Math.max(0, OM_CAP_CHARS - fixed));
@@ -894,7 +912,7 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
     : omText(rec, { open: open?.text ?? null, testimony: [...testimony, unfoldedLine(fold, rec.uri), weave.text], attention, lead: leadText }));
   const offered = offering === null ? {} : { mandate: { uri: offering.uri, hash: offering.hash, seq: offering.seq, lane: offering.lane, grant: offering.grant, offeredBy: offering.offeredBy, damaged: offering.damaged, echoed } };
   emit(args, {
-    ok: true, data: { ...data, ...offered, ...(summoned === null ? {} : { summons: { uri: summoned.mandate.uri, hash: summoned.mandate.hash, instance: summoned.mandate.tag, offerer: summoned.mandate.offerer, face: summoned.mandate.face } }), ...foldData(fold), ...weaveData(weave), ...(work === null ? {} : { work: { uri: work.uri, open: work.open } }), ...(crest === null ? {} : { crest: { stream: crest.stream, unread: crest.unread } }), latest: carry?.title ?? null, digests, chars: text.length, cap: OM_CAP_CHARS, text },
+    ok: true, data: { ...data, ...offered, ...(summoned === null ? {} : { summons: { uri: summoned.mandate.uri, hash: summoned.mandate.hash, instance: summoned.mandate.tag, offerer: summoned.mandate.offerer, face: summoned.mandate.face } }), ...foldData(fold), ...weaveData(weave), ...(work === null ? {} : { work: { uri: work.uri, open: work.open } }), ...(crest === null ? {} : { crest: { stream: crest.stream, unread: crest.unread } }), ...(seat === null ? {} : { seat: { uri: seat.uri, holder: seat.holder } }), latest: carry?.title ?? null, digests, chars: text.length, cap: OM_CAP_CHARS, text },
     human: () => console.log(text),
   });
   return 0;
