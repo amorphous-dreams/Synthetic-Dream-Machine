@@ -241,7 +241,7 @@ describe("wake is one bundle", () => {
   });
   test("RED: the wake hears its stream by crest from its own cursor, never a fixed tail (weave#/hearing)", () => {
     const w = wakeBundle(card("agent"), "SEED");
-    expect(w.text).toContain("lares get filter='[lares.crest[ferry#1]]'");
+    expect(w.text).toContain("lares get filter='[lares.heard[ferry#1]]'");
     expect(w.text).toContain("lares get filter='[lares.unanswered[ferry#1]]'");
     expect(w.text).not.toMatch(/limit\[\d+\]/);
   });

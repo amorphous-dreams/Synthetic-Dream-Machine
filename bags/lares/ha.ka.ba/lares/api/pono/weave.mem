@@ -79,7 +79,7 @@ No aperture binds to a layer. `$:/temp`, drafts and saved titles each take any a
 
 Operator, 2026-12-02: //"APPROVE all 4 leaps (and a 5th?)."// Leap 3, narrowed at pass 5: every run a wave entry, and every reader hears by crest.
 
-A stream reads the cloth since its own cursor, never a fixed tail: `[lares.since[<stream>]]` reads from the seat's `heard` cursor, and `[lares.crest[<stream>]]` answers unread beats sliced by writer family, whole families in order, their depth set by the reader's own pace. Because an `ah` carries its aperture, a reader MAY crest at the grain it needs.
+A stream reads the cloth since its own cursor, never a fixed tail: `[lares.since[<stream>]]` reads from the seat's `heard` cursor, and `[lares.heard[<stream>]]` answers unread beats sliced by writer family, whole families in order, their depth set by the reader's own pace. Because an `ah` carries its aperture, a reader MAY crest at the grain it needs.
 
 ''Standing:'' the two filters stand owed (course S6), not built; until they land a stream reads its stream through `lares get` and names what it skipped.
 
@@ -98,6 +98,6 @@ Operator, 2026-12-03: //"a crest lands fully from the Forge hands & the Aftermst
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;AEfVoHxJc34mDlWF5B1C9EDgXFkmG2F2KIPLJs0mRso`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;V0eukAoyqucQ-dDQS8o8YzwzXfCMq57FESz6Ejuou58`>>
 
 <<^ code=`&#x0004;` to=`?`>>
