@@ -39,7 +39,7 @@ function fixture() {
     }
     if (cmd === 'git' && args.includes('remove')) { rmSync(destination, { recursive: true, force: true }); return ''; }
     if (cmd === 'git' && args.includes('rev-parse')) return 'a'.repeat(40);
-    if (cmd === 'npm' && args.includes('build:tw5-vendor')) {
+    if (cmd === 'node' && args.some(a => a.endsWith('build-cache.mjs')) && args.includes('vendor')) {
       mkdirSync(join(destination, 'packages/lararium-tw5/tw5-core'), { recursive: true });
       writeFileSync(join(destination, 'packages/lararium-tw5/tw5-core/tiddlywikicore-5.5.0-prerelease.js'), 'rendered');
     }
@@ -77,7 +77,7 @@ test('fresh source builds pinned TW5 and web outputs, then stamps workspace', ()
     assert.equal(f.logs.some(line => /wasm/.test(line)), false);
     assert.equal(f.logs.some(line => /COPIED provenance packages\/lararium-web\/dist/.test(line)), false);
     assert.equal(f.logs.some(line => /COPIED.*dist-plugin/.test(line)), false);
-    const builds = f.calls.filter(([cmd]) => cmd === 'npm' || cmd.endsWith('/tsc'));
+    const builds = f.calls.filter(([cmd, args]) => cmd === 'npm' || cmd.endsWith('/tsc') || (cmd === 'node' && args.includes('vendor')));
     assert.deepEqual(builds.map(([, , cwd]) => cwd.slice(cwd.lastIndexOf('/') + 1)), ['lararium-tw5', 'lararium-mesh', 'lararium-tw5', 'lararium-web']);
     assert.equal(f.calls.filter(([, args]) => args.includes('--pkg')).length, 2);
     assert.deepEqual(f.calls.at(-1)[1], [join(f.destination, 'tools/stamp-build.mjs'), f.destination]);
@@ -317,7 +317,7 @@ function existingFixture() {
     if (cmd === 'git' && args.includes('--show-toplevel')) return worktree + '\n';
     if (cmd === 'git' && args.includes('--git-common-dir')) return join(base, 'main/.git') + '\n';
     if (cmd === 'pnpm' && args[0] === 'install') mkdirSync(join(worktree, 'node_modules/.bin'), { recursive: true });
-    if (cmd === 'npm' && args.includes('build:tw5-vendor')) { mkdirSync(join(worktree, 'packages/lararium-tw5/tw5-core'), { recursive: true }); writeFileSync(join(worktree, 'packages/lararium-tw5/tw5-core/tiddlywikicore.js'), 'rendered'); }
+    if (cmd === 'node' && args.some(a => a.endsWith('build-cache.mjs')) && args.includes('vendor')) { mkdirSync(join(worktree, 'packages/lararium-tw5/tw5-core'), { recursive: true }); writeFileSync(join(worktree, 'packages/lararium-tw5/tw5-core/tiddlywikicore.js'), 'rendered'); }
     return '';
   };
   return { base, worktree, calls, run, close: () => rmSync(base, { recursive: true, force: true }) };
@@ -401,8 +401,8 @@ test('RED: an existing floor bench renders the TW5 vendor after its install and 
     const wasm = join(f.worktree, 'packages/tree-sitter-memetic-wikitext/tree-sitter-memetic_wikitext.wasm');
     writeFileSync(wasm, 'committed');
     provisionExisting({ worktree: f.worktree, guard: noGuard, run: f.run, log: (line) => logs.push(line) });
-    const steps = f.calls.filter(([cmd]) => cmd === 'pnpm' || cmd === 'npm').map(([cmd, args, cwd]) => `${cmd} ${args[0] === 'run' ? args[1] : args[0]} @ ${relative(f.worktree, cwd) || '.'}`);
-    assert.deepEqual(steps, ['pnpm install @ .', 'npm build:tw5-vendor @ packages/lararium-tw5']);
+    const steps = f.calls.filter(([cmd]) => cmd === 'pnpm' || cmd === 'npm' || cmd === 'node').map(([cmd, args, cwd]) => `${cmd} ${cmd === 'node' ? args[1] : args[0] === 'run' ? args[1] : args[0]} @ ${relative(f.worktree, cwd) || '.'}`);
+    assert.deepEqual(steps, ['pnpm install @ .', 'node vendor @ packages/lararium-tw5']);
     assert.equal(readFileSync(wasm, 'utf8'), 'committed');
     assert.equal(existsSync(join(f.worktree, 'packages/lararium-tw5/tw5-core')), true);
     assert.equal(logs.some(line => /wasm/.test(line)), false);
