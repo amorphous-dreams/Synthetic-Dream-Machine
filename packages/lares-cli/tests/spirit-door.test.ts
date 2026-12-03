@@ -378,6 +378,26 @@ describe("ah trues one slot through the tiddler door's put on the slot's own tit
     expect((puts(SIDE).at(-1)!.args["fields"] as Record<string, string>)["writer-open"]).toBe("a hand at the terminal");
   });
 
+  test("RED: span= lands as a field beside the slot's last writer (the utterance's scale) and rides the answer; aperture= never stands in for it", async () => {
+    stage();
+    const r = await run(argv(["ah", "lares-alpha"], { slot: "#/open", text: "!! Open\n\n* trued", span: "beat", aperture: "theme" }));
+    expect(r.exit).toBe(0);
+    expect((puts(SIDE).at(-1)!.args["fields"] as Record<string, string>)["span-open"]).toBe("beat");
+    expect(data(r)["span"]).toBe("beat");
+    stage();
+    const plain = await run(argv(["ah", "lares-alpha"], { slot: "#/open", text: "!! Open\n\n* trued", aperture: "theme" }));
+    expect(plain.exit).toBe(0);
+    expect((puts(SIDE).at(-1)!.args["fields"] as Record<string, string>)["span-open"]).toBeUndefined();
+    expect(data(plain)["span"]).toBeUndefined();
+  });
+
+  test("RED: a span off the ladder refuses before any door opens", async () => {
+    stage();
+    const r = await run(argv(["ah", "lares-alpha"], { slot: "#/open", add: "* x", span: "wide" }));
+    expect(r.exit).not.toBe(0);
+    expect(slotPuts()).toEqual([]);
+  });
+
   test("--add lands one line at the slot's end", async () => {
     stage({ instances: "!! Instances\n\n* one" });
     await run(argv(["ah", "lares-alpha"], { slot: "#/instances", add: "* two" }));
