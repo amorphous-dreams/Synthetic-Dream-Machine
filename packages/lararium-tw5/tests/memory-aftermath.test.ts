@@ -247,6 +247,8 @@ describe("a burn takes its paperwork", () => {
     expect(f.preview().lanes).toEqual(["ferry", "quay"]);
     f.store.set(root + "aftermath-invitation/quay", { about: "x" });
     f.yes("ferry#1");
+    f.store.set(`${request}/yes/2`, { candidate: other, "candidate-digest": f.preview().rows[1]!.digest, action: "ash", by: "ferry#1", reason: "read the whole record" });
+    expect(f.preview().rows.map(r => r.decision)).toEqual(["burn", "burn"]);
     expect(f.preview().paperwork).toContain(root + "aftermath-invitation/quay");
   });
 });

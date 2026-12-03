@@ -14,6 +14,8 @@ import { type MemoryProfile } from "./memory-profile.js";
 export const AFTERMATH = "lar:///ha.ka.ba/kahua/memory/aftermath/";
 /** The ancestry gate's fact, one record per lane (`tools/lane-ancestry.mjs`). */
 export const LANE_HEAD = "lar:///ha.ka.ba/kahua/memory/lane-head/";
+/** The invitation a landed lane's stir writes (`memory-aftermath-trigger.ts`); a finished burn takes it with its request. */
+const INVITATION = "lar:///ha.ka.ba/kahua/memory/aftermath-invitation/";
 type Fields = Readonly<Record<string, unknown>>;
 export interface AftermathRead {
   fields(title: string): Fields | undefined;
@@ -32,7 +34,8 @@ export interface AftermathRow {
   reasons: string[]; sources: Array<{ title: string; version: string }>; actor?: string; route?: string;
 }
 export interface AftermathPreview {
-  lane: string; request: string; profile: string; profileDigest: string; rows: AftermathRow[];
+  lane: string; /** Every lane the request names: its own lane first, then the `lanes` field's. */ lanes: string[];
+  /** The records a finished burn ashes with its candidates (the request first, its yes records, each lane's invitation); empty while the request still carries work. */ paperwork: string[]; request: string; profile: string; profileDigest: string; rows: AftermathRow[];
   /** The GAP rows that name no candidate here: they report in the stage's own gap view (`lares.pins[gaps]`), not in this verdict. */
   gapsElsewhere: number;
   stops: Array<{ title: string; version: string; resolver: string; reason: string; source: string }>;
@@ -78,13 +81,16 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
   const req = read.fields(request);
   const lane = text(req, "lane");
   if (!slug.test(lane) || request !== `${AFTERMATH}${lane}`) throw new Error("aftermath: request must name aftermath/<lane> with its exact lane field");
+  const lanes = [...new Set([lane, ...words(text(req, "lanes"))])];
+  if (lanes.some(l => !slug.test(l))) throw new Error("aftermath: the lanes field names slugs only");
   const candidates = parseCandidates(text(req, "text"));
   const titles = read.titles();
   // THE LANDING PROOF: the fact the ancestry gate writes (`lane-head/<lane>`: the lane's head sits inside develop), read whole.
-  const landing = `${LANE_HEAD}${lane}`;
-  const land = read.fields(landing);
-  const about = text(land, "about");
-  const landed = text(land, "ancestry") === "in-develop" && new RegExp(`^(spirit/${lane.replace(/\./g, "\\.")}|develop)@[a-f0-9]{40,64}$`).test(about);
+  const landedLane = (l: string): boolean => {
+    const land = read.fields(`${LANE_HEAD}${l}`);
+    return text(land, "ancestry") === "in-develop" && new RegExp(`^(spirit/${l.replace(/\./g, "\\.")}|develop)@[a-f0-9]{40,64}$`).test(text(land, "about"));
+  };
+  const landed = lanes.every(landedLane);
   // A profile fault rides every candidate; a GAP row rides only the candidates it names.
   const gaps = read.gaps();
   const reaching = gaps.filter(g => !g.startsWith("GAP"));
@@ -100,7 +106,7 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
     const sources = [...new Set(c.sources)].sort().map(title => ({ title, version: recordVersion(read, title) }));
     const reasons: string[] = [];
     if (!f) reasons.push("candidate absent");
-    if (!aftermathOwns(c.title, lane, f, profile.owns)) reasons.push("outside lane scope; touches grant no disposal scope");
+    if (!lanes.some(l => aftermathOwns(c.title, l, f, profile.owns))) reasons.push("outside lane scope; touches grant no disposal scope");
     if (!landed || profile.values["fold-events"] !== "lane-landing") reasons.push("proved lane landing required");
     if (profile.faults.length || !face) reasons.push("profile incomplete or the wiki names no face");
     reasons.push(...reaching, ...gapRows.filter(g => gapNames(g, c.title)));
@@ -133,7 +139,7 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
       }
     }
     const human = !!f && (protectedRecord(c.title, f, profile) || disputed);
-    const digest = sha256HexSync(JSON.stringify({ request: recordVersion(read, request), profile: profile.digest, landing: recordVersion(read, landing), candidate: version, sources, duplicate: c.duplicateOf ? recordVersion(read, c.duplicateOf) : "", stops: stops.map(t => [t, recordVersion(read, t)]).sort(), human }));
+    const digest = sha256HexSync(JSON.stringify({ request: recordVersion(read, request), profile: profile.digest, landing: lanes.map(l => recordVersion(read, `${LANE_HEAD}${l}`)).join(" "), candidate: version, sources, duplicate: c.duplicateOf ? recordVersion(read, c.duplicateOf) : "", stops: stops.map(t => [t, recordVersion(read, t)]).sort(), human }));
     let actor: string | undefined;
     // Complete exact-duplicate predicate: delegated family, unprotected log leaf, retained survivor OUTSIDE this burn set,
     // whole semantic fields equal except title, live source explicitly cited. A similarity score never participates.
@@ -155,5 +161,9 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
     if (decision === "review") reasons.push(human ? `named human yes required: ${named}` : `named familiar yes required: any spirit of ${face}`);
     rows.push({ title: c.title, action: c.action, version, digest, decision, reasons, sources, ...(actor ? { actor } : {}), ...(stops.length ? { route: face } : {}) });
   }
-  return { lane, request, profile: profile.title, profileDigest: profile.digest, rows, gapsElsewhere: gapRows.length - named.size, stops: [...openStops.values()], offers: candidates.filter(c => c.action === "distill" && landed && !profile.faults.length && recordVersion(read, c.title) !== "absent" && !rows.find(r => r.title === c.title)!.sources.some(s => s.version === "absent")).map(c => ({ title: c.title, reason: c.reason, lift: c.lift || c.reason, holding: c.holding || "lar:///ha.ka.ba/kahua/memory/reference/practices", sources: [...new Map([{ title: c.title, version: recordVersion(read, c.title) }, ...rows.find(r => r.title === c.title)!.sources].map(s => [s.title, s])).values()], status: "pending-review" })) };
+  // THE PAPERWORK: a request that every row burns, with no pending offer, stop or release left under it, closes with its candidates.
+  const children = titles.filter(t => t.startsWith(`${request}/`));
+  const closes = rows.every(r => r.action === "ash" && r.decision === "burn") && children.every(t => t.startsWith(`${request}/yes/`));
+  const paperwork = closes ? [request, ...children.sort(), ...lanes.map(l => `${INVITATION}${l}`).filter(t => read.fields(t) !== undefined)] : [];
+  return { lane, lanes, paperwork, request, profile: profile.title, profileDigest: profile.digest, rows, gapsElsewhere: gapRows.length - named.size, stops: [...openStops.values()], offers: candidates.filter(c => c.action === "distill" && landed && !profile.faults.length && recordVersion(read, c.title) !== "absent" && !rows.find(r => r.title === c.title)!.sources.some(s => s.version === "absent")).map(c => ({ title: c.title, reason: c.reason, lift: c.lift || c.reason, holding: c.holding || "lar:///ha.ka.ba/kahua/memory/reference/practices", sources: [...new Map([{ title: c.title, version: recordVersion(read, c.title) }, ...rows.find(r => r.title === c.title)!.sources].map(s => [s.title, s])).values()], status: "pending-review" })) };
 }
