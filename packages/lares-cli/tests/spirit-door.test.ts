@@ -47,7 +47,7 @@ import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { MemoryTiddlerStore, makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiRenderReactor } from "@lararium/tw5";
 import { bootTestWiki, skipNote, wikiSkip } from "../../lararium-tw5/tests/test-wiki.js";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
-import type { ParsedArgs } from "../src/parse-args.js";
+import { parseArgs, type ParsedArgs } from "../src/parse-args.js";
 
 const LEGACY = `${MEMORY_PREFIX}familiar/lares-alpha`;
 const SHRINES = "lar:///ha.ka.ba/shrine/spirit/";
@@ -277,6 +277,20 @@ describe("found: the course row founds a lane through the engine's one act", () 
     const r = await run(argv(["found"], { work: "ferry" }));
     expect(error(r).code).toBe("spirit-found-unnamed");
     expect(h.calls).toEqual([]);
+  });
+  test("a typed dry=true previews: the parsed line lands in flags, and the door still asks lane-found to land nothing", async () => {
+    // The familiar's friction (work/final-clocks): the typed line `dry=true` founded for real, since parseArgs files a
+    // true/false value under flags and the door read options alone.
+    h.answer = (verb) => ({ verb, decision: "preview", work: "w", row: "# Ferry.\n" });
+    const typed = parseArgs(["spirit", "found", "work=ferry", "lead=Ferry", "dry=true", "json=true"]);
+    await run(typed);
+    expect(h.calls.map((c) => [c.verb, c.args])).toEqual([["lane-found", { work: "ferry", lead: "Ferry", dry: true }]]);
+  });
+  test("a typed dry=true on migrate previews too: the same flag read", async () => {
+    const typed = parseArgs(["spirit", "migrate", "dry=true", "json=true"]);
+    const r = await run(typed);
+    expect(data(r)["dry"]).toBe(true);
+    expect(h.calls.some((c) => c.verb === "tiddler-put" || c.verb === "tiddler-delete" || c.verb === "tiddler-rename")).toBe(false);
   });
 });
 

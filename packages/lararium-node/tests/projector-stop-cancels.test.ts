@@ -11,6 +11,7 @@ import { KeyedReconcileGate } from "@lararium/mesh/projection-nalu";
 import { stop } from "../src/disk-projector/start.js";
 import type { ProjectorCore } from "../src/disk-projector/core.js";
 import { reconcileCarrier } from "../src/disk-projector/reconcile.js";
+import { flush } from "../src/disk-projector/flush.js";
 
 const coreWith = (gate: KeyedReconcileGate<string>): ProjectorCore => ({
   stopping: false, gate, writing: new Set(["lar:///x"]), settleInboxes: new Set(), settleWakes: new Set(),
@@ -35,6 +36,38 @@ describe("the projector's stop ends the wait by cancellation, never by a clock",
     abort.abort();
     release();
     await running;
+    expect(writes).toEqual([]);
+  });
+  test("F1: the reconcile hands its signal to the flush it runs, so the cancellation reaches the write", async () => {
+    const seen: Array<AbortSignal | undefined> = [];
+    const core = {
+      _tw5: { $tw: { wiki: { getTiddler: () => ({ fields: { "$origin-bag": "winner" } }) } } },
+      mirrors: [{ bagId: "winner" }], topRecordFn: async () => null, pending: new Map(),
+      flush: async (_bag: string, _uri: string, _own?: boolean, signal?: AbortSignal) => { seen.push(signal); },
+    } as unknown as ProjectorCore;
+    const abort = new AbortController();
+    await reconcileCarrier(core, "lar:///test.root.moves", abort.signal);
+    expect(seen).toEqual([abort.signal]);
+  });
+  test("F2: a flush told to end while its render runs writes nothing after the render returns", async () => {
+    let release!: () => void;
+    let entered!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    const rendering = new Promise<void>((resolve) => { entered = resolve; });
+    const writes: string[] = [];
+    const core = {
+      mirrors: [{ bagId: "winner", mirrorRoot: "/nowhere" }],
+      _tw5: { $tw: { wiki: { getTiddler: () => undefined } } },
+      carrierFileFn: async () => { entered(); await held; return { ext: ".tid", body: "title: x\n\nbody\n", encoding: "utf8" }; },
+      atomicWrite: (path: string) => { writes.push(path); },
+      sited: new Map(), syncedTree: { baseAt: () => null }, pending: new Map(), writing: new Set(), projectedBags: new Set(), measure: { holdsSinceChange: 0 },
+    } as unknown as ProjectorCore;
+    const abort = new AbortController();
+    const running = flush(core, "winner", "lar:///ha.ka.ba/probe/flush-told", false, abort.signal);
+    await rendering;
+    abort.abort();
+    release();
+    await expect(running).resolves.toBeUndefined();
     expect(writes).toEqual([]);
   });
   test("B1/B2: a reconcile that never resolves: the stop cancels, names the root, and admits no later mark", async () => {

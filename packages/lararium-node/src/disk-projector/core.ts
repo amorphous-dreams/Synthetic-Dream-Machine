@@ -79,7 +79,7 @@ export interface ProjectorCore {
   readonly failedRoots: Set<string>;
 
   // ── instance methods the modules call through the instance ──
-  flush(bagId: string, tiddlerUri: string, ownRecord?: boolean): Promise<void>;
+  flush(bagId: string, tiddlerUri: string, ownRecord?: boolean, signal?: AbortSignal): Promise<void>;
   reconcile(rootUri: string, signal?: AbortSignal): Promise<void>;
   atomicWrite(candidate: string, body: string | Buffer): void;
   idle(): Promise<void>;

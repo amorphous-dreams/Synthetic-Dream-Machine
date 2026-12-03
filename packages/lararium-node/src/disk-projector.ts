@@ -363,6 +363,14 @@ export class LarDiskProjector {
   /** How many files this projector has written since it stood (a measure; `shoreFlush` reads its rise across one flush). */
   fileWrites(): number { return this.measure.writes; }
 
+  /** The reconcile drain's breath: reconciles ended and the longest span one ran (`shoreFlush` derives its still window here). */
+  reconcileBreath(): { readonly ended: number; readonly longestMs: number | null } {
+    return this.gate?.breath() ?? { ended: 0, longestMs: null };
+  }
+
+  /** Resolve when the next reconcile ends, or the drain goes idle: a wait's breath, with no timer. Null while no drain runs. */
+  nextReconcileEnded(): Promise<void> | null { return this.gate?.nextEnded() ?? null; }
+
   /** Mark each carrier whose latest reconcile threw for one more reconcile (a flush's retry); answers how many it marked. */
   retryFailed(): number {
     if (!this.gate || this.stopping) return 0;
@@ -376,7 +384,7 @@ export class LarDiskProjector {
   }
 
   /** Render, site and write one carrier into one bag's mirror (`flush.ts`). An instance method, so every internal flush reaches an instance's own. */
-  protected flush(bagId: string, tiddlerUri: string, ownRecord = false): Promise<void> {
-    return flushing.flush(core(this), bagId, tiddlerUri, ownRecord);
+  protected flush(bagId: string, tiddlerUri: string, ownRecord = false, signal?: AbortSignal): Promise<void> {
+    return flushing.flush(core(this), bagId, tiddlerUri, ownRecord, signal);
   }
 }

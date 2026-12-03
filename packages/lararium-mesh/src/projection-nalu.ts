@@ -288,7 +288,15 @@ export interface KeyedReconcileGateOptions<K> {
   readonly yieldFn?: () => Promise<void>;
   /** A reconcile that threw (with its key), or a host yield that rejected (no key). Default: `console.error`. */
   readonly onError?: (error: unknown, key: K | undefined) => void;
+  /** The clock the drain measures each reconcile's span with (ms); defaults to `performance.now`. It measures, never decides. */
+  readonly now?: () => number;
 }
+
+/**
+ * THE DRAIN'S BREATH: how many reconciles ended since the gate stood, and the longest span one ran (null until one ended). A
+ * wait on the drain reads progress off `ended` and derives any stall window from `longestMs`, so no caller guesses a window.
+ */
+export interface ReconcileBreath { readonly ended: number; readonly longestMs: number | null }
 
 interface ReconcileRecord {
   queued: boolean;
@@ -333,8 +341,13 @@ export class KeyedReconcileGate<K> {
   private readonly cancelled = new Promise<void>((resolve) => this.cancel.signal.addEventListener("abort", () => resolve(), { once: true }));
   /** Keys whose running reconcile the cancellation told and the drain left behind (it had not ended by the signal). */
   private abandoned: K[] = [];
+  private readonly now: () => number;
+  private endedCount = 0;
+  private longest: number | null = null;
+  private endWaiters: Array<() => void> = [];
 
   constructor(options: KeyedReconcileGateOptions<K>) {
+    this.now = options.now ?? (() => performance.now());
     this.reconcile = options.reconcile;
     this.yieldFn = options.yieldFn ?? yieldToHost;
     this.onError = options.onError ?? ((error, key) => console.error("[KeyedReconcileGate] reconcile failed", key, error));
@@ -359,6 +372,20 @@ export class KeyedReconcileGate<K> {
   idle(): Promise<void> {
     if (!this.draining) return Promise.resolve();
     return new Promise((resolve) => this.idleWaiters.push(resolve));
+  }
+
+  /** The drain's breath: reconciles ended, and the longest span one ran. */
+  breath(): ReconcileBreath {
+    return { ended: this.endedCount, longestMs: this.longest };
+  }
+
+  /**
+   * Resolve when the next reconcile ends (or the drain goes idle or settles), with no timer: a wait's breath. Null while no
+   * drain runs, since no reconcile will end until a mark arrives; a waiter that looped on an at-once answer would spin.
+   */
+  nextEnded(): Promise<void> | null {
+    if (!this.draining) return null;
+    return new Promise((resolve) => this.endWaiters.push(resolve));
   }
 
   /** The keys queued or running now, in no promised order: what a drain still owes. */
@@ -398,6 +425,7 @@ export class KeyedReconcileGate<K> {
         record.queued = false;
         record.running = true;
         this.reconciling = true;
+        const began = this.now();
         try {
           const run = Promise.resolve().then(() => this.reconcile(key, this.cancel.signal));
           let ended = false;
@@ -414,6 +442,10 @@ export class KeyedReconcileGate<K> {
         }
         record.running = false;
         this.reconciling = false;
+        const span = this.now() - began;
+        this.endedCount++;
+        if (Number.isFinite(span) && span >= 0 && (this.longest === null || span > this.longest)) this.longest = span;
+        for (const resolve of this.endWaiters.splice(0)) resolve();
         if (!this.stopped && record.dirty) {
           record.dirty = false;
           record.queued = true;
@@ -431,6 +463,7 @@ export class KeyedReconcileGate<K> {
       this.draining = false;
       for (const resolve of this.settleWaiters.splice(0)) resolve();
       for (const resolve of this.idleWaiters.splice(0)) resolve();
+      for (const resolve of this.endWaiters.splice(0)) resolve();
     }
   }
 }

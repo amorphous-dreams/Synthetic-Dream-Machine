@@ -436,3 +436,28 @@ describe("KeyedCoalesceGate maxWait — the auditTime progress-guarantee", () =>
     expect(reg.size()).toBe(1);           // no cap armed when maxWaitMs is absent
   });
 });
+
+describe("KeyedReconcileGate breath — the drain measures itself, so a wait reads progress and never guesses a window", () => {
+  test("each ended reconcile counts once and its span feeds the longest, read off the clock the gate was handed", async () => {
+    let now = 0;
+    const gate = new KeyedReconcileGate<string>({ now: () => now, yieldFn: async () => {}, reconcile: async (key) => { now += key === "slow" ? 40 : 5; } });
+    expect(gate.breath()).toEqual({ ended: 0, longestMs: null });
+    gate.mark("quick"); gate.mark("slow");
+    await gate.idle();
+    expect(gate.breath()).toEqual({ ended: 2, longestMs: 40 });
+  });
+  test("nextEnded resolves when the running reconcile ends, with no timer", async () => {
+    let release!: () => void;
+    const held = new Promise<void>((r) => { release = r; });
+    const gate = new KeyedReconcileGate<string>({ yieldFn: async () => {}, reconcile: async () => { await held; } });
+    gate.mark("a");
+    let ended = false;
+    expect(new KeyedReconcileGate<string>({ reconcile: () => {} }).nextEnded()).toBeNull();
+    const waiting = gate.nextEnded()!.then(() => { ended = true; });
+    await Promise.resolve(); await Promise.resolve();
+    expect(ended).toBe(false);
+    release();
+    await waiting;
+    expect(gate.breath().ended).toBe(1);
+  });
+});

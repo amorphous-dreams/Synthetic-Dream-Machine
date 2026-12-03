@@ -27,6 +27,14 @@ describe('the founding ground over a bag store', () => {
     expect((await store.get('lar:///ha.ka.ba/kahua/memory/touch/alpha'))!.tiddler['text']).toContain(`[[${COURSE}]]`);
     await repo.shutdown();
   });
+  it('a dry founding previews and leaves the course and the work title untouched', async () => {
+    const { repo, store } = await standing();
+    const a = await foundLane(storeGroundOf(store as unknown as FoundingStore, WORKING_BAG, origin), { slug: 'alpha', lead: 'A.', preview: true });
+    expect(a.decision).toBe('preview');
+    expect((await store.get(COURSE))!.tiddler['text']).toBe(course);
+    expect(await store.get(workTitleOf('alpha'))).toBeNull();
+    await repo.shutdown();
+  });
   it('refuses `moved` and leaves both untouched when another hand writes the course before the change', async () => {
     const { repo, store } = await standing();
     const ground = storeGroundOf(store as unknown as FoundingStore, WORKING_BAG, origin);
