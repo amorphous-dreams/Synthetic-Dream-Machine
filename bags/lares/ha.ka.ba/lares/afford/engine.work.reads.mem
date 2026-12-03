@@ -121,13 +121,14 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/edges`>>
 
-!! edges ~ affordance · work-door
+!! edges ~ affordance
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
-<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/work/work-door`>>
+
+The ruling that called this door rests on each face's memory stage, as the work record work-door; canon names it in prose, never by a link.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;OIWuznPAKAMrUz0E5X1dg0pb6LQAz592vVxhGli7Ifg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ShFpw7y2Q6vQ5x8kp3Zk04eT7sKa8RUfeVxOYQmxPQQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>
