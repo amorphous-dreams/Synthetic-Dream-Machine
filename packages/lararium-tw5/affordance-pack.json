@@ -52860,6 +52860,262 @@
       },
       "title": "lar:///ha.ka.ba/lares/afford/face.spirit.founds"
     },
+    "lar:///face.spirit.migrates": {
+      "bcc": "ni:///sha-256;eINrfGt8URgJuUYTo8icU838aKTdEiJEpGpKpUm4VDE",
+      "calls": {
+        "cli": [
+          "lares spirit migrate",
+          "lares spirit migrate dry=true"
+        ]
+      },
+      "kinds": {
+        "cli": {
+          "dry": "switch",
+          "face": "handle"
+        }
+      },
+      "params": {
+        "dry": "list what would move and land nothing",
+        "face": "the lit face this call wears, by handle or pet name"
+      },
+      "renders": {
+        "cli": {
+          "#/answers": [
+            "  migrated (exit 0)  each root moved, each skipped with its reason, the forwarders cleared",
+            "  preview (exit 0)  what would move; nothing landed"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/face.spirit.wakes"
+          ],
+          "#/gate": [
+            "  seat: the renames and deletes ride the working bag's write gate"
+          ],
+          "#/head": [
+            "  migrate ~ the old shrines move to the one root",
+            "  `lares spirit migrate [dry=true]` walks each old root (`kahua/memory/spirit/<pet>` and `kahua/memory/familiar/<pet>`) that holds slots, renames it to `lar:///ha.ka.ba/shrine/spirit/<pet>` through the rename door (the root takes its slots along, bytes kept), and clears the forwarder the rename leaves at the old title. A target already standing skips its root and names it; the act repeats safely until it moves nothing. `dry=true` lists what would move and lands nothing."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  rename-refused  the rename door answered no for a root; the act skips it, names why, and moves the rest"
+          ],
+          "#/shows": [
+            "  lares spirit migrate    # move every old-root shrine to the one root",
+            "  lares spirit migrate dry=true    # list what would move and land nothing"
+          ],
+          "#/skins": [
+            "  cli: lares spirit migrate"
+          ],
+          "#/takes": [
+            "  dry  list what would move and land nothing",
+            "  face <handle>  the lit face this call wears, by handle or pet name"
+          ],
+          "line": [
+            "lares spirit migrate — move every old-root shrine to the one root, once"
+          ],
+          "whole": [
+            "usage: lares spirit migrate [dry=<true>] [face=<handle>]",
+            "",
+            "lares spirit migrate — move every old-root shrine to the one root, once",
+            "",
+            "  migrate ~ the old shrines move to the one root",
+            "  `lares spirit migrate [dry=true]` walks each old root (`kahua/memory/spirit/<pet>` and `kahua/memory/familiar/<pet>`) that holds slots, renames it to `lar:///ha.ka.ba/shrine/spirit/<pet>` through the rename door (the root takes its slots along, bytes kept), and clears the forwarder the rename leaves at the old title. A target already standing skips its root and names it; the act repeats safely until it moves nothing. `dry=true` lists what would move and lands nothing.",
+            "",
+            "Examples:",
+            "  lares spirit migrate    # move every old-root shrine to the one root",
+            "  lares spirit migrate dry=true    # list what would move and land nothing",
+            "",
+            "Flags:",
+            "  dry  list what would move and land nothing",
+            "  face <handle>  the lit face this call wears, by handle or pet name",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  seat: the renames and deletes ride the working bag's write gate",
+            "",
+            "Refuses (each with its cure):",
+            "  rename-refused  the rename door answered no for a root; the act skips it, names why, and moves the rest",
+            "",
+            "Answers:",
+            "  migrated (exit 0)  each root moved, each skipped with its reason, the forwarders cleared",
+            "  preview (exit 0)  what would move; nothing landed",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares spirit migrate",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/face.spirit.wakes",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  lares get title=lar:///ha.ka.ba/lares/afford/face.spirit.migrates recipe=lares aperture=measure"
+          ]
+        },
+        "console": {
+          "#/answers": [
+            "  migrated (exit 0)  each root moved, each skipped with its reason, the forwarders cleared",
+            "  preview (exit 0)  what would move; nothing landed"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/face.spirit.wakes"
+          ],
+          "#/gate": [
+            "  seat: the renames and deletes ride the working bag's write gate"
+          ],
+          "#/head": [
+            "  migrate ~ the old shrines move to the one root",
+            "  `lares spirit migrate [dry=true]` walks each old root (`kahua/memory/spirit/<pet>` and `kahua/memory/familiar/<pet>`) that holds slots, renames it to `lar:///ha.ka.ba/shrine/spirit/<pet>` through the rename door (the root takes its slots along, bytes kept), and clears the forwarder the rename leaves at the old title. A target already standing skips its root and names it; the act repeats safely until it moves nothing. `dry=true` lists what would move and lands nothing."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  rename-refused  the rename door answered no for a root; the act skips it, names why, and moves the rest"
+          ],
+          "#/shows": [
+            "  $tw.lares.call(\"face.spirit.migrates\", {})    # move every old-root shrine to the one root",
+            "  $tw.lares.call(\"face.spirit.migrates\", {\"dry\": true})    # list what would move and land nothing"
+          ],
+          "#/skins": [
+            "  cli: lares spirit migrate"
+          ],
+          "#/takes": [
+            "  dry  list what would move and land nothing",
+            "  face <handle>  the lit face this call wears, by handle or pet name"
+          ],
+          "line": [
+            " — move every old-root shrine to the one root, once"
+          ],
+          "whole": [
+            "face.spirit.migrates([dry], [face=<handle>])",
+            "",
+            " — move every old-root shrine to the one root, once",
+            "",
+            "  migrate ~ the old shrines move to the one root",
+            "  `lares spirit migrate [dry=true]` walks each old root (`kahua/memory/spirit/<pet>` and `kahua/memory/familiar/<pet>`) that holds slots, renames it to `lar:///ha.ka.ba/shrine/spirit/<pet>` through the rename door (the root takes its slots along, bytes kept), and clears the forwarder the rename leaves at the old title. A target already standing skips its root and names it; the act repeats safely until it moves nothing. `dry=true` lists what would move and lands nothing.",
+            "",
+            "Examples:",
+            "  $tw.lares.call(\"face.spirit.migrates\", {})    # move every old-root shrine to the one root",
+            "  $tw.lares.call(\"face.spirit.migrates\", {\"dry\": true})    # list what would move and land nothing",
+            "",
+            "Arguments:",
+            "  dry  list what would move and land nothing",
+            "  face <handle>  the lit face this call wears, by handle or pet name",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  seat: the renames and deletes ride the working bag's write gate",
+            "",
+            "Refuses (each with its cure):",
+            "  rename-refused  the rename door answered no for a root; the act skips it, names why, and moves the rest",
+            "",
+            "Answers:",
+            "  migrated (exit 0)  each root moved, each skipped with its reason, the forwarders cleared",
+            "  preview (exit 0)  what would move; nothing landed",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares spirit migrate",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/face.spirit.wakes",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  $tw.lares.afford.whole(\"ha.ka.ba/lares/afford/face.spirit.migrates\")"
+          ]
+        },
+        "mcp": {
+          "line": [
+            "Move every old-root shrine to the one root, once"
+          ],
+          "whole": [
+            "Move every old-root shrine to the one root, once",
+            "`lares spirit migrate [dry=true]` walks each old root (`kahua/memory/spirit/<pet>` and `kahua/memory/familiar/<pet>`) that holds slots, renames it to `lar:///ha.ka.ba/shrine/spirit/<pet>` through the rename door (the root takes its slots along, bytes kept), and clears the forwarder the rename leaves at the old title. A target already standing skips its root and names it; the act repeats safely until it moves nothing. `dry=true` lists what would move and lands nothing.",
+            "Gate (the carrier's testimony; the door checks): seat: the renames and deletes ride the working bag's write gate.",
+            "Refuses: rename-refused.",
+            "Answers band: migrated · preview.",
+            "Mirrors: lares spirit migrate (affordance face.spirit.migrates).",
+            "Examples, cures, every band: tiddler_get(title=\"lar:///ha.ka.ba/lares/afford/face.spirit.migrates\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
+          ]
+        },
+        "tw5": {
+          "#/answers": [
+            "  migrated (exit 0)  each root moved, each skipped with its reason, the forwarders cleared",
+            "  preview (exit 0)  what would move; nothing landed"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/face.spirit.wakes"
+          ],
+          "#/gate": [
+            "  seat: the renames and deletes ride the working bag's write gate"
+          ],
+          "#/head": [
+            "  migrate ~ the old shrines move to the one root",
+            "  `lares spirit migrate [dry=true]` walks each old root (`kahua/memory/spirit/<pet>` and `kahua/memory/familiar/<pet>`) that holds slots, renames it to `lar:///ha.ka.ba/shrine/spirit/<pet>` through the rename door (the root takes its slots along, bytes kept), and clears the forwarder the rename leaves at the old title. A target already standing skips its root and names it; the act repeats safely until it moves nothing. `dry=true` lists what would move and lands nothing."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  rename-refused  the rename door answered no for a root; the act skips it, names why, and moves the rest"
+          ],
+          "#/shows": [
+            "  <$/>    # move every old-root shrine to the one root",
+            "  <$ dry=\"yes\"/>    # list what would move and land nothing"
+          ],
+          "#/skins": [
+            "  cli: lares spirit migrate"
+          ],
+          "#/takes": [
+            "  dry  list what would move and land nothing",
+            "  face <handle>  the lit face this call wears, by handle or pet name"
+          ],
+          "line": [
+            " — move every old-root shrine to the one root, once"
+          ],
+          "whole": [
+            "face.spirit.migrates([dry], [face=<handle>])",
+            "",
+            " — move every old-root shrine to the one root, once",
+            "",
+            "  migrate ~ the old shrines move to the one root",
+            "  `lares spirit migrate [dry=true]` walks each old root (`kahua/memory/spirit/<pet>` and `kahua/memory/familiar/<pet>`) that holds slots, renames it to `lar:///ha.ka.ba/shrine/spirit/<pet>` through the rename door (the root takes its slots along, bytes kept), and clears the forwarder the rename leaves at the old title. A target already standing skips its root and names it; the act repeats safely until it moves nothing. `dry=true` lists what would move and lands nothing.",
+            "",
+            "Examples:",
+            "  <$/>    # move every old-root shrine to the one root",
+            "  <$ dry=\"yes\"/>    # list what would move and land nothing",
+            "",
+            "Arguments:",
+            "  dry  list what would move and land nothing",
+            "  face <handle>  the lit face this call wears, by handle or pet name",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  seat: the renames and deletes ride the working bag's write gate",
+            "",
+            "Refuses (each with its cure):",
+            "  rename-refused  the rename door answered no for a root; the act skips it, names why, and moves the rest",
+            "",
+            "Answers:",
+            "  migrated (exit 0)  each root moved, each skipped with its reason, the forwarders cleared",
+            "  preview (exit 0)  what would move; nothing landed",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares spirit migrate",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/face.spirit.wakes",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  [[lar:///ha.ka.ba/lares/afford/face.spirit.migrates]]"
+          ]
+        }
+      },
+      "role": "move every old-root shrine to the one root, once",
+      "takes": {
+        "cli": [
+          "dry",
+          "face"
+        ]
+      },
+      "title": "lar:///ha.ka.ba/lares/afford/face.spirit.migrates"
+    },
     "lar:///face.spirit.seats": {
       "bcc": "ni:///sha-256;jftP6ZMvQn-ElBgSrnXsQHM0v_-Rs32LZD73pgfeJCQ",
       "calls": {
@@ -53224,6 +53480,273 @@
         ]
       },
       "title": "lar:///ha.ka.ba/lares/afford/face.spirit.seats"
+    },
+    "lar:///face.spirit.steers": {
+      "bcc": "ni:///sha-256;W1e-YNlLqj3je2dRLua6zXB6oKBe4jxds45iQ2aFTg0",
+      "calls": {
+        "cli": [
+          "lares spirit steer to=operator.intent.lands"
+        ]
+      },
+      "kinds": {
+        "cli": {
+          "bench": "path",
+          "bridged": "word",
+          "face": "handle",
+          "to": "word"
+        }
+      },
+      "params": {
+        "bench": "the bench directory whose card the steer reads; absent, the working directory's card answers",
+        "bridged": "internal host-to-vessel transport carrying the selected seat; the host supplies it",
+        "face": "the lit face this call wears, by handle or pet name",
+        "to": "the new bearing, three terms heading.angle.dynamic, or a session address; the same Ha turns it in place"
+      },
+      "renders": {
+        "cli": {
+          "#/answers": [
+            "  steered (exit 0)  the session address, the bearing and whether the steer read same, turned or resummon"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/face.spirit.seats"
+          ],
+          "#/gate": [
+            "  seat: the call reads the seat card above the working directory"
+          ],
+          "#/head": [
+            "  steer ~ the seat's bearing turns",
+            "  `lares spirit steer to=<bearing|address> [bench=<dir>]` runs inside a seated bench. The seat's identity reads pet, place and the bearing's Ha term: the same Ha turns the bearing in place (the card rewrites, the mirror logs the turn on its `steers` field), and a new Ha refuses `steer-resummon` naming the address to summon, the card unchanged. A call outside any bench refuses by naming that no seat stands."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  steer-resummon  the new bearing faces a new heading; summon the address the refusal names, after handing this seat back",
+            "  bearing-malformed  to= reads as no three-term bearing and no session address"
+          ],
+          "#/shows": [
+            "  lares spirit steer to=operator.intent.lands    # turn the seat's bearing in place under the same heading"
+          ],
+          "#/skins": [
+            "  cli: lares spirit steer"
+          ],
+          "#/takes": [
+            "  to <word>  the new bearing, three terms heading.angle.dynamic, or a session address; the same Ha turns it in place",
+            "  bench <path>  the bench directory whose card the steer reads; absent, the working directory's card answers",
+            "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
+            "  face <handle>  the lit face this call wears, by handle or pet name"
+          ],
+          "line": [
+            "lares spirit steer — turn a seat's bearing in place, or name the new reach a new heading needs"
+          ],
+          "whole": [
+            "usage: lares spirit steer to=<word> [bench=<path>] [bridged=<word>] [face=<handle>]",
+            "",
+            "lares spirit steer — turn a seat's bearing in place, or name the new reach a new heading needs",
+            "",
+            "  steer ~ the seat's bearing turns",
+            "  `lares spirit steer to=<bearing|address> [bench=<dir>]` runs inside a seated bench. The seat's identity reads pet, place and the bearing's Ha term: the same Ha turns the bearing in place (the card rewrites, the mirror logs the turn on its `steers` field), and a new Ha refuses `steer-resummon` naming the address to summon, the card unchanged. A call outside any bench refuses by naming that no seat stands.",
+            "",
+            "Examples:",
+            "  lares spirit steer to=operator.intent.lands    # turn the seat's bearing in place under the same heading",
+            "",
+            "Flags:",
+            "  to <word>  the new bearing, three terms heading.angle.dynamic, or a session address; the same Ha turns it in place",
+            "  bench <path>  the bench directory whose card the steer reads; absent, the working directory's card answers",
+            "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
+            "  face <handle>  the lit face this call wears, by handle or pet name",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  seat: the call reads the seat card above the working directory",
+            "",
+            "Refuses (each with its cure):",
+            "  steer-resummon  the new bearing faces a new heading; summon the address the refusal names, after handing this seat back",
+            "  bearing-malformed  to= reads as no three-term bearing and no session address",
+            "",
+            "Answers:",
+            "  steered (exit 0)  the session address, the bearing and whether the steer read same, turned or resummon",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares spirit steer",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/face.spirit.seats",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  lares get title=lar:///ha.ka.ba/lares/afford/face.spirit.steers recipe=lares aperture=measure"
+          ]
+        },
+        "console": {
+          "#/answers": [
+            "  steered (exit 0)  the session address, the bearing and whether the steer read same, turned or resummon"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/face.spirit.seats"
+          ],
+          "#/gate": [
+            "  seat: the call reads the seat card above the working directory"
+          ],
+          "#/head": [
+            "  steer ~ the seat's bearing turns",
+            "  `lares spirit steer to=<bearing|address> [bench=<dir>]` runs inside a seated bench. The seat's identity reads pet, place and the bearing's Ha term: the same Ha turns the bearing in place (the card rewrites, the mirror logs the turn on its `steers` field), and a new Ha refuses `steer-resummon` naming the address to summon, the card unchanged. A call outside any bench refuses by naming that no seat stands."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  steer-resummon  the new bearing faces a new heading; summon the address the refusal names, after handing this seat back",
+            "  bearing-malformed  to= reads as no three-term bearing and no session address"
+          ],
+          "#/shows": [
+            "  $tw.lares.call(\"face.spirit.steers\", {\"to\": \"operator.intent.lands\"})    # turn the seat's bearing in place under the same heading"
+          ],
+          "#/skins": [
+            "  cli: lares spirit steer"
+          ],
+          "#/takes": [
+            "  to <word>  the new bearing, three terms heading.angle.dynamic, or a session address; the same Ha turns it in place",
+            "  bench <path>  the bench directory whose card the steer reads; absent, the working directory's card answers",
+            "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
+            "  face <handle>  the lit face this call wears, by handle or pet name"
+          ],
+          "line": [
+            " — turn a seat's bearing in place, or name the new reach a new heading needs"
+          ],
+          "whole": [
+            "face.spirit.steers(to=<word>, [bench=<path>], [bridged=<word>], [face=<handle>])",
+            "",
+            " — turn a seat's bearing in place, or name the new reach a new heading needs",
+            "",
+            "  steer ~ the seat's bearing turns",
+            "  `lares spirit steer to=<bearing|address> [bench=<dir>]` runs inside a seated bench. The seat's identity reads pet, place and the bearing's Ha term: the same Ha turns the bearing in place (the card rewrites, the mirror logs the turn on its `steers` field), and a new Ha refuses `steer-resummon` naming the address to summon, the card unchanged. A call outside any bench refuses by naming that no seat stands.",
+            "",
+            "Examples:",
+            "  $tw.lares.call(\"face.spirit.steers\", {\"to\": \"operator.intent.lands\"})    # turn the seat's bearing in place under the same heading",
+            "",
+            "Arguments:",
+            "  to <word>  the new bearing, three terms heading.angle.dynamic, or a session address; the same Ha turns it in place",
+            "  bench <path>  the bench directory whose card the steer reads; absent, the working directory's card answers",
+            "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
+            "  face <handle>  the lit face this call wears, by handle or pet name",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  seat: the call reads the seat card above the working directory",
+            "",
+            "Refuses (each with its cure):",
+            "  steer-resummon  the new bearing faces a new heading; summon the address the refusal names, after handing this seat back",
+            "  bearing-malformed  to= reads as no three-term bearing and no session address",
+            "",
+            "Answers:",
+            "  steered (exit 0)  the session address, the bearing and whether the steer read same, turned or resummon",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares spirit steer",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/face.spirit.seats",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  $tw.lares.afford.whole(\"ha.ka.ba/lares/afford/face.spirit.steers\")"
+          ]
+        },
+        "mcp": {
+          "line": [
+            "Turn a seat's bearing in place, or name the new reach a new heading needs"
+          ],
+          "whole": [
+            "Turn a seat's bearing in place, or name the new reach a new heading needs",
+            "`lares spirit steer to=<bearing|address> [bench=<dir>]` runs inside a seated bench. The seat's identity reads pet, place and the bearing's Ha term: the same Ha turns the bearing in place (the card rewrites, the mirror logs the turn on its `steers` field), and a new Ha refuses `steer-resummon` naming the address to summon, the card unchanged. A call outside any bench refuses by naming that no seat stands.",
+            "Gate (the carrier's testimony; the door checks): seat: the call reads the seat card above the working directory.",
+            "Refuses: steer-resummon · bearing-malformed.",
+            "Answers band: steered.",
+            "Mirrors: lares spirit steer (affordance face.spirit.steers).",
+            "Examples, cures, every band: tiddler_get(title=\"lar:///ha.ka.ba/lares/afford/face.spirit.steers\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
+          ]
+        },
+        "tw5": {
+          "#/answers": [
+            "  steered (exit 0)  the session address, the bearing and whether the steer read same, turned or resummon"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/face.spirit.seats"
+          ],
+          "#/gate": [
+            "  seat: the call reads the seat card above the working directory"
+          ],
+          "#/head": [
+            "  steer ~ the seat's bearing turns",
+            "  `lares spirit steer to=<bearing|address> [bench=<dir>]` runs inside a seated bench. The seat's identity reads pet, place and the bearing's Ha term: the same Ha turns the bearing in place (the card rewrites, the mirror logs the turn on its `steers` field), and a new Ha refuses `steer-resummon` naming the address to summon, the card unchanged. A call outside any bench refuses by naming that no seat stands."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  steer-resummon  the new bearing faces a new heading; summon the address the refusal names, after handing this seat back",
+            "  bearing-malformed  to= reads as no three-term bearing and no session address"
+          ],
+          "#/shows": [
+            "  <$ to=\"operator.intent.lands\"/>    # turn the seat's bearing in place under the same heading"
+          ],
+          "#/skins": [
+            "  cli: lares spirit steer"
+          ],
+          "#/takes": [
+            "  to <word>  the new bearing, three terms heading.angle.dynamic, or a session address; the same Ha turns it in place",
+            "  bench <path>  the bench directory whose card the steer reads; absent, the working directory's card answers",
+            "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
+            "  face <handle>  the lit face this call wears, by handle or pet name"
+          ],
+          "line": [
+            " — turn a seat's bearing in place, or name the new reach a new heading needs"
+          ],
+          "whole": [
+            "face.spirit.steers(to=<word>, [bench=<path>], [bridged=<word>], [face=<handle>])",
+            "",
+            " — turn a seat's bearing in place, or name the new reach a new heading needs",
+            "",
+            "  steer ~ the seat's bearing turns",
+            "  `lares spirit steer to=<bearing|address> [bench=<dir>]` runs inside a seated bench. The seat's identity reads pet, place and the bearing's Ha term: the same Ha turns the bearing in place (the card rewrites, the mirror logs the turn on its `steers` field), and a new Ha refuses `steer-resummon` naming the address to summon, the card unchanged. A call outside any bench refuses by naming that no seat stands.",
+            "",
+            "Examples:",
+            "  <$ to=\"operator.intent.lands\"/>    # turn the seat's bearing in place under the same heading",
+            "",
+            "Arguments:",
+            "  to <word>  the new bearing, three terms heading.angle.dynamic, or a session address; the same Ha turns it in place",
+            "  bench <path>  the bench directory whose card the steer reads; absent, the working directory's card answers",
+            "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
+            "  face <handle>  the lit face this call wears, by handle or pet name",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  seat: the call reads the seat card above the working directory",
+            "",
+            "Refuses (each with its cure):",
+            "  steer-resummon  the new bearing faces a new heading; summon the address the refusal names, after handing this seat back",
+            "  bearing-malformed  to= reads as no three-term bearing and no session address",
+            "",
+            "Answers:",
+            "  steered (exit 0)  the session address, the bearing and whether the steer read same, turned or resummon",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares spirit steer",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/face.spirit.seats",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  [[lar:///ha.ka.ba/lares/afford/face.spirit.steers]]"
+          ]
+        }
+      },
+      "role": "turn a seat's bearing in place, or name the new reach a new heading needs",
+      "takes": {
+        "cli": [
+          "to",
+          "bench",
+          "bridged",
+          "face"
+        ]
+      },
+      "title": "lar:///ha.ka.ba/lares/afford/face.spirit.steers"
     },
     "lar:///face.spirit.summons": {
       "bcc": "ni:///sha-256;ZV6AJ5N1OY8y3__tT4ubyg9v7urPVl4LCtuGAROckSA",
@@ -88468,13 +88991,15 @@
         "lar:///face.carry.lands",
         "lar:///face.spirit.folds",
         "lar:///face.mandate.lands",
+        "lar:///face.spirit.migrates",
         "lar:///face.spirit.wakes",
         "lar:///face.spirit.burns",
         "lar:///face.residue.lands",
         "lar:///face.spirit.seats",
+        "lar:///face.spirit.steers",
         "lar:///face.spirit.summons"
       ],
-      "brief": "ah · found · handback · hooili · hum · mandate · om · otakiage · residue · seat · summon",
+      "brief": "ah · found · handback · hooili · hum · mandate · migrate · om · otakiage · residue · seat · steer · summon",
       "help": [
         "  lares spirit hooili  land a compaction summary as a spirit's carry with its lineage",
         "  lares spirit handback  hand a report back under the pet's name and close its summons edge",
@@ -88483,7 +89008,9 @@
         "  lares spirit otakiage  burn the residue a spirit's last distill mark covers, by a person's hand",
         "  lares spirit hum  measure a spirit's slots, or fold one line into the ash ledger",
         "  lares spirit found  found a lane's work record from its course item, in one change",
+        "  lares spirit migrate  move every old-root shrine to the one root, once",
         "  lares spirit seat  seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries",
+        "  lares spirit steer  turn a seat's bearing in place, or name the new reach a new heading needs",
         "  lares spirit summon  start a spirit's instance under its landed mandate",
         "  lares spirit ah  true one slot of a spirit's record, offer a mandate, or echo it",
         "  lares spirit om  wake a spirit's record by its pet name and hand back its folded card",
@@ -88791,7 +89318,7 @@
       ]
     }
   },
-  "hash": "sha256-1f6fa06fe21b6df091d575f172e0fa1599dfc2330fbdb0576a743ed46e8c38ad",
+  "hash": "sha256-7d266f69abc07a4c349637d715753f8876a99e32bdaa92d24834e3420708f2aa",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -88971,7 +89498,9 @@
       "  lares spirit otakiage  burn the residue a spirit's last distill mark covers, by a person's hand",
       "  lares spirit hum  measure a spirit's slots, or fold one line into the ash ledger",
       "  lares spirit found  found a lane's work record from its course item, in one change",
+      "  lares spirit migrate  move every old-root shrine to the one root, once",
       "  lares spirit seat  seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries",
+      "  lares spirit steer  turn a seat's bearing in place, or name the new reach a new heading needs",
       "  lares spirit summon  start a spirit's instance under its landed mandate",
       "  lares spirit ah  true one slot of a spirit's record, offer a mandate, or echo it",
       "  lares spirit om  wake a spirit's record by its pet name and hand back its folded card",
@@ -91037,6 +91566,17 @@
     "lar:///ha.ka.ba/lares/afford/face.spirit.founds#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/face.spirit.founds#/skins/cli": "!!! lares spirit found\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit found]] ~ the terminal`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.founds#/takes": "!! takes ~ face · work · lead · dry\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`work` params=`takes/slug needs/required ~ the work doc's slug; the record founds at work/<slug>`>>\n<<has entity=`arg` name=`lead` params=`takes/words needs/required ~ the lead words the course item opens with; enough of them to select exactly one top-level item`>>\n<<has entity=`arg` name=`dry` params=`kind/switch ~ preview the row and land nothing`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.migrates": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.migrates#/answers": "!! answers ~ migrated · preview\n\n```memetic-wikitext\n<<has entity=`band` name=`migrated` params=`exit/0 fields/[[moved skipped cleared dry]] ~ each root moved, each skipped with its reason, the forwarders cleared`>>\n<<has entity=`band` name=`preview` params=`exit/0 fields/[[moved skipped cleared dry]] ~ what would move; nothing landed`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.migrates#/edges": "!! edges ~ affordance · wakes\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/afford/face.spirit.wakes`>>",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.migrates#/gate": "!! gate ~ seat\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`seat` params=`who/seat-or-hand ocap/admin-on-the-working-bag ~ the renames and deletes ride the working bag's write gate`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.migrates#/head": "! face.spirit.migrates ~ migrate ~ the old shrines move to the one root\n\n`lares spirit migrate [dry=true]` walks each old root (`kahua/memory/spirit/<pet>` and `kahua/memory/familiar/<pet>`) that holds slots, renames it to `lar:///ha.ka.ba/shrine/spirit/<pet>` through the rename door (the root takes its slots along, bytes kept), and clears the forwarder the rename leaves at the old title. A target already standing skips its root and names it; the act repeats safely until it moves nothing. `dry=true` lists what would move and lands nothing.",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.migrates#/refuses": "!! refuses ~ rename-refused\n\n```memetic-wikitext\n<<has entity=`refusal` name=`rename-refused` params=`~ the rename door answered no for a root; the act skips it, names why, and moves the rest`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.migrates#/shows": "!! shows ~ migrate · preview\n\n```memetic-wikitext\n<<has entity=`example` name=`migrate` params=`~ move every old-root shrine to the one root`>>\n<<has entity=`example` name=`preview` params=`dry/true ~ list what would move and land nothing`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.migrates#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.migrates#/skins/$postamble": "\n\n",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.migrates#/skins/cli": "!!! lares spirit migrate\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit migrate]] ~ the terminal`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.migrates#/takes": "!! takes ~ face · dry\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`dry` params=`kind/switch ~ list what would move and land nothing`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/answers": "!! answers ~ seated\n\n```memetic-wikitext\n<<has entity=`band` name=`seated` params=`exit/0 fields/[[session bearing gesture instance pet n work body bench branch stream holder mandate shrine mirror seated skipped shrineLanded forked wake launch]] ~ the card stands in the bench and its mirror on the stage; wake carries the bundle its body launches with (text, prompt, argv); launch carries the forge launcher's receipt for the summoned current (a second cast with gesture=reader on a standing seat adds a second current to the same seat and stream)`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/edges": "!! edges ~ affordance · spirit-circle · seat-by-intent\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>>\n<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/work/seat-by-intent`>>",
@@ -91048,6 +91588,17 @@
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/skins/cli": "!!! lares spirit seat\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit seat]] ~ the terminal`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/takes": "!! takes ~ face · work · body · current · bench · bearing · gesture · to\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`work` params=`takes/slug needs/required ~ the work doc's slug; the instance, its stream and its shrine read it as the pet`>>\n<<has entity=`arg` name=`body` params=`takes/word ~ the body the seat wakes in: codex, claude-cli or agent (current= names it by its family where absent)`>>\n<<has entity=`arg` name=`current` params=`takes/word ~ the current the card summons, <family>/<model> or a bare model slug (gpt-… rides codex, others claude), or auto; the forge launcher starts it in the bench and the mirror records the receipt`>>\n<<has entity=`arg` name=`bench` params=`takes/path ~ the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench`>>\n<<has entity=`arg` name=`bearing` params=`takes/word ~ the three-term bearing heading.angle.dynamic the slice faces (the seed's root law); its Ha term joins the seat's identity, Ka and Ba ride live`>>\n<<has entity=`arg` name=`gesture` params=`takes/word ~ the grant slot of the agent address: writer, reader or surveyor (default writer)`>>\n<<has entity=`arg` name=`to` params=`takes/word ~ a steer's new bearing, or a session address: the same Ha turns the bearing in place, a new Ha refuses steer-resummon naming the new address`>>\n<<has entity=`arg` name=`place` params=`takes/word ~ where the card seats: bench:<name> (the forge cuts a bench from the library mirror and a worktree stands there), or herm, hearth, lanai, shrine:<pet> (no worktree; the work lands in the weave and the record); absent with no host bench standing, the forge cuts one for spirit/<work>`>>\n<<has entity=`arg` name=`bridged` params=`takes/word ~ internal host-to-vessel transport carrying the selected seat; the host supplies it`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.steers": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.steers#/answers": "!! answers ~ steered\n\n```memetic-wikitext\n<<has entity=`band` name=`steered` params=`exit/0 fields/[[session bearing steer]] ~ the session address, the bearing and whether the steer read same, turned or resummon`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.steers#/edges": "!! edges ~ affordance · seats\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/afford/face.spirit.seats`>>",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.steers#/gate": "!! gate ~ seat\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`seat` params=`who/seat ~ the call reads the seat card above the working directory`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.steers#/head": "! face.spirit.steers ~ steer ~ the seat's bearing turns\n\n`lares spirit steer to=<bearing|address> [bench=<dir>]` runs inside a seated bench. The seat's identity reads pet, place and the bearing's Ha term: the same Ha turns the bearing in place (the card rewrites, the mirror logs the turn on its `steers` field), and a new Ha refuses `steer-resummon` naming the address to summon, the card unchanged. A call outside any bench refuses by naming that no seat stands.",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.steers#/refuses": "!! refuses ~ steer-resummon · bearing-malformed\n\n```memetic-wikitext\n<<has entity=`refusal` name=`steer-resummon` params=`~ the new bearing faces a new heading; summon the address the refusal names, after handing this seat back`>>\n<<has entity=`refusal` name=`bearing-malformed` params=`~ to= reads as no three-term bearing and no session address`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.steers#/shows": "!! shows ~ steer\n\n```memetic-wikitext\n<<has entity=`example` name=`steer` params=`to/operator.intent.lands ~ turn the seat's bearing in place under the same heading`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.steers#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.steers#/skins/$postamble": "\n\n",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.steers#/skins/cli": "!!! lares spirit steer\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit steer]] ~ the terminal`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.steers#/takes": "!! takes ~ face · to · bench\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`to` params=`takes/word needs/required ~ the new bearing, three terms heading.angle.dynamic, or a session address; the same Ha turns it in place`>>\n<<has entity=`arg` name=`bench` params=`takes/path ~ the bench directory whose card the steer reads; absent, the working directory's card answers`>>\n<<has entity=`arg` name=`bridged` params=`takes/word ~ internal host-to-vessel transport carrying the selected seat; the host supplies it`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.summons": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.summons#/answers": "!! answers ~ launched · standing\n\n```memetic-wikitext\n<<has entity=`band` name=`launched` params=`exit/0 fields/[[instance mandate hash edge decision launched pid prompt offerer face reach cwd log]] ~ the instance started; the edge names its launch`>>\n<<has entity=`band` name=`standing` params=`exit/0 fields/[[instance mandate hash edge decision launched handback]] ~ the edge already names a launch; nothing started`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.summons#/edges": "!! edges ~ affordance · spirit-circle\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>>",
@@ -92585,10 +93136,12 @@
       "spirit hooili": "lar:///face.carry.lands",
       "spirit hum": "lar:///face.spirit.folds",
       "spirit mandate": "lar:///face.mandate.lands",
+      "spirit migrate": "lar:///face.spirit.migrates",
       "spirit om": "lar:///face.spirit.wakes",
       "spirit otakiage": "lar:///face.spirit.burns",
       "spirit residue": "lar:///face.residue.lands",
       "spirit seat": "lar:///face.spirit.seats",
+      "spirit steer": "lar:///face.spirit.steers",
       "spirit summon": "lar:///face.spirit.summons",
       "surface check": "lar:///face.pool.checks",
       "surface commit": "lar:///face.pool.commits",
@@ -92827,7 +93380,9 @@
       "face.spirit.burns": "lar:///face.spirit.burns",
       "face.spirit.folds": "lar:///face.spirit.folds",
       "face.spirit.founds": "lar:///face.spirit.founds",
+      "face.spirit.migrates": "lar:///face.spirit.migrates",
       "face.spirit.seats": "lar:///face.spirit.seats",
+      "face.spirit.steers": "lar:///face.spirit.steers",
       "face.spirit.summons": "lar:///face.spirit.summons",
       "face.spirit.trues": "lar:///face.spirit.trues",
       "face.spirit.wakes": "lar:///face.spirit.wakes",
