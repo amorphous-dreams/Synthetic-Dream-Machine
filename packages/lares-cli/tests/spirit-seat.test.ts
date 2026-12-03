@@ -59,7 +59,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cmdSpirit } from "../src/commands/spirit.js";
-import { agentOf, cardPathOf, cardText, findSeat, seatNamed, readCard, seatMirrorOf, seatStamp, wakeBundle, type SeatCard } from "../src/seat-card.js";
+import { SEAT_CARD_ENV, agentOf, cardPathOf, cardText, findSeat, seatHere, seatNamed, readCard, seatMirrorOf, seatStamp, wakeBundle, type SeatCard } from "../src/seat-card.js";
 import { spiritOf } from "@lararium/mesh/spirit-stack";
 import type { ParsedArgs } from "../src/parse-args.js";
 
@@ -136,6 +136,25 @@ describe("the card", () => {
     expect(stray).toMatchObject({ nobody: expect.stringContaining("another bench") });
     const none = seatStamp(findSeat(bench("bare")), "/x");
     expect(none).toMatchObject({ nobody: expect.stringContaining("stamps as nobody") });
+  });
+  test("THE ENV CARRIES THE SEAT: LARES_SEAT_CARD names the card and decides before the cwd walk, from any directory", () => {
+    const b = bench("bench1");
+    mkdirSync(join(b, ".lares")); writeFileSync(cardPathOf(b), cardText(card(b)));
+    const elsewhere = bench("elsewhere");
+    expect(SEAT_CARD_ENV).toBe("LARES_SEAT_CARD");
+    const found = seatHere(elsewhere, { [SEAT_CARD_ENV]: cardPathOf(b) });
+    expect(found).toMatchObject({ kind: "seat", bench: b });
+    expect(seatStamp(found, elsewhere)).toEqual({ work: "ferry", holder: "ferry:writer", stream: "ferry#1" });
+    // CONTROL: no env, or a blank one, walks the cwd as before.
+    expect(seatHere(join(b, "x"), {})).toEqual(findSeat(join(b, "x")));
+    expect(seatHere(elsewhere, { [SEAT_CARD_ENV]: "  " })).toBeNull();
+  });
+  test("the env wins over a card the cwd walk would find, and a named card that does not exist refuses loudly, never falling back", () => {
+    const b = bench("bench1"); const other = bench("bench2");
+    mkdirSync(join(b, ".lares")); writeFileSync(cardPathOf(b), cardText(card(b)));
+    mkdirSync(join(other, ".lares")); writeFileSync(cardPathOf(other), cardText({ ...card(other), pet: "other", holder: "other:writer", stream: "other#1" }));
+    expect(seatStamp(seatHere(other, { [SEAT_CARD_ENV]: cardPathOf(b) }), other)).toMatchObject({ holder: "ferry:writer" });
+    expect(() => seatHere(other, { [SEAT_CARD_ENV]: join(scratch, "nowhere", ".lares", "seat") })).toThrow(/seat-card-absent.*LARES_SEAT_CARD/);
   });
 });
 
