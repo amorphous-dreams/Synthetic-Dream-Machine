@@ -227,11 +227,11 @@ SEAM swarm-spirit-floor-queue
 MOVES swarm-spirit-floor-queue m swarm-* spirit-* spirit-shrine/* oracle-cast* ddate* oracle-loop*
 MOVES swarm-spirit-floor-queue n swarm-wiki*
 MOVES swarm-spirit-floor-queue t floor-owes* floor-core* floor-ledger* flowstate-* floor-judge-cap* modules/floor oracle-cast-verb*
-MOVES swarm-spirit-floor-queue c commands/spirit* seat-card* commands/lei* spirit-words* floor-gate* commands/work-floor
+MOVES swarm-spirit-floor-queue c commands/spirit* seat-card* commands/lei* spirit-words* floor-gate* commands/work-floor commands/work work-door*
 GUARDS swarm-spirit-floor-queue path packages/lararium-tw5/tests/floor-owes.test.ts packages/lararium-tw5/tests/floor-core.test.ts packages/lararium-tw5/tests/floor-ledger.test.ts packages/lararium-tw5/tests/flowstate-dials.test.ts packages/lararium-tw5/tests/flowstate-gauges.test.ts packages/lararium-tw5/tests/floor-judge-grant.test.ts packages/lares-cli/tests/floor-gate.test.ts
 
 SEAM memory-stage
-MOVES memory-stage t memory-aftermath* memory-profile* memory-kinds* memory-pins* memory-witness* filters/memory-stage* lane-course-row* memory-burn-gate* native-navigator*
+MOVES memory-stage t memory-aftermath* memory-profile* memory-kinds* memory-pins* memory-witness* filters/memory-stage* lane-course-row* memory-burn-gate* native-navigator* memory-close-fold*
 MOVES memory-stage n memory-ash*
 MOVES memory-stage c commands/memory
 GUARDS memory-stage path packages/lares-cli/tests/memory.test.ts packages/lararium-tw5/tests/memory-aftermath.test.ts packages/lararium-tw5/tests/memory-profile.test.ts packages/lararium-tw5/tests/memory-kinds.test.ts packages/lararium-tw5/tests/memory-pins.test.ts packages/lararium-tw5/tests/memory-witness.test.ts packages/lararium-node/tests/memory-ash.test.ts tools/memory-ash.test.mjs
