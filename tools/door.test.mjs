@@ -435,3 +435,17 @@ test("checkout re-seat uses the built head's CLI and precedes the commit and wit
   const witness = repo.calls.findIndex((c) => c.startsWith("bash tools/witness-all"));
   assert.ok(tend > repo.calls.indexOf("pnpm build") && tend < commit && commit < witness);
 });
+
+test("RED wrote gauge: with the meter on each step spawn rides /usr/bin/time and its output blocks print per step; CONTROL: meter off spawns bare", () => {
+  const repo = fakeRepo();
+  const timed = (cmd, args, o) => {
+    if (cmd !== "/usr/bin/time") return repo.sh(cmd, args, o);
+    writeFileSync(args[args.indexOf("-o") + 1], "4096\n");
+    return repo.sh(args[4], args.slice(5), o);
+  };
+  const on = run({ sh: timed }, { meter: true, sh: timed });
+  assert.match(on.said.join("\n"), /── build: ok \([\d.]+ s, wrote=2\.0M\) ──/);
+  assert.match(on.said.join("\n"), /BENCH GATE GREEN .*wrote=\d+\.\dM/);
+  const off = run(repo);
+  assert.ok(!/wrote=/.test(off.said.join("\n")));
+});
