@@ -64,6 +64,7 @@ class FakeTW5Engine {
         "[lar-kind[]match[personal]then{lar:///ha.ka.ba/lararium/config/current-wiki-personal}]",
         "[prefix[$:/state/]then{lar:///ha.ka.ba/lararium/config/current-wiki-temp}]",
         "[is[draft]then{lar:///ha.ka.ba/lararium/config/current-wiki-draft}]",
+        "[prefix[lar:///ha.ka.ba/herm/]then{lar:///ha.ka.ba/lararium/config/current-wiki-herm}]",
         "[prefix[lar:]then{lar:///ha.ka.ba/lararium/config/current-wiki-bag}]",
         "[regexp[.]then{lar:///ha.ka.ba/lararium/config/current-wiki-bag}]",
       ].join("\n"),
