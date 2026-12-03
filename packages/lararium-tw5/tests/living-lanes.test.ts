@@ -32,8 +32,12 @@ describe("the pure law", () => {
   test("RED 3: a landed head, every seat revoked, ends the lane", () => {
     expect(laneLives(world([head("a"), seat("a", 1, "revoked"), seat("a", 2, "revoked")]), "a")).toBe(false);
   });
-  test("RED 4: a landed head with no seat mirror at all stays living (no closed seat stands)", () => {
-    expect(laneLives(world([head("a")]), "a")).toBe(true);
+  test("RED 4: a landed head with no seat mirror at all reads ended (a lane seated before the card wrote mirrors)", () => {
+    expect(laneLives(world([head("a")]), "a")).toBe(false);
+  });
+  test("RED 4b: a head stated from develop's landing record (develop@sha) reads landed", () => {
+    expect(laneLives(world([{ ...head("a"), about: `develop@${SHA}` }, seat("a", 1, "revoked")]), "a")).toBe(false);
+    expect(laneLives(world([{ ...head("a"), about: `develop@${SHA}` }, seat("a", 1, "live")]), "a")).toBe(true);
   });
   test("RED 5: a head naming another lane's branch or a malformed sha never reads landed", () => {
     expect(laneLives(world([{ ...head("a"), about: `spirit/b@${SHA}` }, seat("a", 1, "revoked")]), "a")).toBe(true);
