@@ -317,12 +317,12 @@ A marker that outlives its work turns forgetting into a second heap. So a kāpae
 | sense | the kāpae works while | it folds when |
 |---|---|---|
 | (a) residency | a lower layer holds a copy | no lower layer holds the title |
-| (a′) disk shadow | a source file could re-ingest the title | the source can no longer re-ingest it |
+| (a′) disk shadow | a source file could re-ingest the title | the source cannot re-ingest it |
 | (b) membership, edges | the set-aside party could still act | the party's standing ends |
 | (c) ash | a pointer or reach names the title, or a vessel of the face has not synced past the burn | no pointer and no reach name it, and every vessel of the face has seen the burn |
 
 * ''Pack, never pile:'' the kāpae still at work in one fold cycle ride as rows of one ledger record (titles, reasons, the ash slug), never one record each.
-* ''The ash compacts too:'' an ash slug past its restore horizon (its burn seen everywhere, no pointer, no restore across its cycles) squashes into the pool's history: a git hand can still recover it, and it no longer stands as a live pin.
+* ''The ash compacts too:'' an ash slug past its restore horizon (its burn seen everywhere, no pointer, no restore across its cycles) squashes into the pool's history: a git hand can still recover it, and it stops standing as a live pin.
 * ''The rhythm watches:'' kāpae and ash count as flux in a wiki's rhythm band; markers growing past the band read as an incident (something burns faster than it folds), never as a refusal.
 
 <<~/ahu>>
@@ -367,6 +367,6 @@ Discordian catmas, never dogmas: each holds until a sharper one replaces it.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;POVw5tVBxvOOpwitp-2kDtE45P-_HjtFPTSx4LjCkyo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;eq8zPNY2UyLGUJoLrhCO1T--gY4y6wTQHFCISvAx5lw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

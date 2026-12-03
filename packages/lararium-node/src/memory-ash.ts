@@ -227,7 +227,7 @@ export async function restoreAsh(manifest: AshManifest, titles: readonly string[
   }
   if (conflicts.length > 0) {
     return fault("newer-live", `${conflicts.length} live record(s) differ from the ash and stay as they stand: ${conflicts.slice(0, 3).join(", ")}`,
-      `lares get title=${conflicts[0]} (reconcile by hand against the ash; nothing was written)`);
+      `lares get title=${conflicts[0]} (reconcile by hand against the ash; nothing landed)`);
   }
   // The paperwork rides back with the rows: each record absent from the wiki returns whole; a standing one (even a changed one) stays.
   const paper = (manifest.paperwork ?? []).map(t => (manifest.evidence ?? []).find(e => e.title === t)).filter((r): r is AshRecord => r !== undefined && live.fields(r.title) === undefined);

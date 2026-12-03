@@ -2765,7 +2765,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
       // face's missing read grant there hides no successor. The layers that read short name themselves in the refusal.
       const short = opts.composite.layerIds.filter((id) => opts.composite.unknownBeneath?.(id) || opts.composite.storeForBag(id)?.unknown?.() || (!reach.readable.includes(id) && opts.composite.hasWritableBag(id)));
       if (short.length > 0) {
-        return refused("stream-splice-unread", `a layer of this wiki cannot be read completely (${short.join(", ")}), so it may hold a successor; open every layer and retry. Nothing moved.`);
+        return refused("stream-splice-unread", `the wiki fails to read a layer completely (${short.join(", ")}), so it may hold a successor; open every layer and retry. Nothing moved.`);
       }
       const target = read.acts.find((row) => row.title === title && (row.act === "retract" || row.act === "tombstone"));
       if (!target?.bag || !reach.writable.has(target.bag)) return refused("stream-splice-layer", "the entry has no writable atomic landing; move the stream into one writable layer and retry. Nothing moved.");

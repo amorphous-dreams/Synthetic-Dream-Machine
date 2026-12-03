@@ -27,7 +27,7 @@ import { SPIRIT_PREFIX, maskCardOf, spiritOf } from "./spirit-stack.js";
 
 /** Where a spirit's card stands on the memory stage. */
 export const SPIRIT_CARD_PREFIX = "lar:///ha.ka.ba/kahua/memory/spirit-card/";
-/** Where a shrine stands: the one address alone (`lares spirit migrate` moved what stood under the old roots). */
+/** Where a shrine stands: the one address alone (`lares spirit migrate` moves what stands under the spirit/ and familiar/ roots). */
 export const SPIRIT_SHRINE_PREFIXES = [SPIRIT_PREFIX] as const;
 /** A pet name: lower-case letters, digits and hyphens (the spirit door's own shape). */
 const PET = /^[a-z0-9][a-z0-9-]{0,62}$/;

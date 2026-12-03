@@ -166,7 +166,7 @@ export function owedSteps({ owed, weights = {}, touched = [], root = ROOT, expan
 /** The bench tiers: `whole` runs the fixed floor, every package's swift tier and what the ticket rule owes; `small` runs the
  *  lane's own touched test files and any explicitly named packages whole. */
 export const TIERS = Object.freeze(["small", "whole"]);
-/** Legacy fixed small-tier tool roster, retained for consumers comparing prior plans. */
+/** The fixed small-tier tool roster, kept for consumers that compare plans. */
 export const SMALL_TOOLS = Object.freeze(["tools/lares-container.test.mjs", "tools/launch-codex.test.mjs"]);
 /** The holder's pytest pair every small bench runs (the venv that holds mempalace, as CI names it, else python3). */
 export const SMALL_PYTEST = Object.freeze(["packages/lararium-sensorium/scripts/test_lares_mcp.py", "packages/lararium-sensorium/scripts/test_affordance_skin.py"]);

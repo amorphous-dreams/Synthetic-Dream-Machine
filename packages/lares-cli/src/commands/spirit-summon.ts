@@ -115,7 +115,7 @@ export const forgeBench = (send: typeof fetch = fetch, place = "http://forge:478
       if (out.ok === false && "code" in out && typeof out.code === "string" && "message" in out && typeof out.message === "string") return { ok: false, code: out.code, message: out.message };
     }
   } catch { /* the forge never answered */ }
-  return { ok: false, code: "forge-bench-unanswered", message: "forge-bench-unanswered: the forge answered no usable bench; nothing was seated. Read the forge before retrying." };
+  return { ok: false, code: "forge-bench-unanswered", message: "forge-bench-unanswered: the forge answered no usable bench; nothing landed. Read the forge before retrying." };
 };
 export const hostBench: CutBench = forgeBench();
 

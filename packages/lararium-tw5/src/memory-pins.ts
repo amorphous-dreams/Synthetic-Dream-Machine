@@ -109,7 +109,7 @@ export function outsideScanOf(text: string): OutsideScan {
 /**
  * The scan record a host writes, as text: one POINT line per distinct pointer under the reach, a SOURCE line only for a source
  * that names one, a COUNT line tallying every read, and, given the prior record, a SINCE tally with one CHANGED line per pointing
- * source new or edited since and one GONE line per prior source no longer pointing. A source naming nothing writes no line: the
+ * source new or edited since and one GONE line per prior source that stopped pointing. A source naming nothing writes no line: the
  * full listing recomputes by running the scan, never by reading this record.
  */
 export function outsideScanText(reads: ReadonlyArray<{ label: string; sha256: string; text: string }>, prefixes: readonly string[], prior?: string): string {
