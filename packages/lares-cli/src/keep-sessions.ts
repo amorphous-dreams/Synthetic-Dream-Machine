@@ -13,13 +13,21 @@
  *   projects/<project>/      memory/ (mirrored, plain files); sessions/<rel>.jsonl.zst, each transcript zstd-compressed once it
  *                            has rested idle, and again whenever its source reads newer than the copy
  *
- * Nothing else of the home leaves it: no credentials, no caches, no shell snapshots, no raw `~/.claude.json`.
+ *   codex/                   the Codex home's chatter beside the Claude projects: history.jsonl (copied), and sessions/<rel>.jsonl.zst
+ *                            (each rollout compressed on the same idle and newer-source rules as a Claude transcript)
+ *
+ * Nothing else of the home leaves it: no credentials, no caches, no shell snapshots, no raw `~/.claude.json`. Of `~/.codex` the
+ * keep takes the two names above and no other: `auth.json` (and its `.lock`, `auth.lock`) holds the account's tokens;
+ * `config.toml` (and `.bak`) can hold MCP server env and keys; `installation_id` names the install; `*.sqlite` (state, logs,
+ * thread history, memories, queue, goals) hold bulk state and tool output; `session_index.jsonl`, `archived_sessions/`, `memories/`,
+ * `skills/`, `plugins/`, `rules/`, `AGENTS.md`, `attachments/`, `shell_snapshots/`, `worktrees/`, `tmp/`, `cache/`, `ipc/` and
+ * `app-server-*` hold caches, runtime state or operator files that no transcript mirror needs.
  *
  * THE DEVICE ID: a UUIDv5 (URL namespace) over `claude-backup:<machine-id>`, minted once and kept under the config home, so a
  * renamed host or a second machine of the same name never lands in another device's directory. A device dir whose DEVICE.json
  * names another uuid refuses.
  *
- * EVERY SOURCE RIDES A PORT (`SessionSources`): `sessionSources(env)` reads CLAUDE_HOME, CLAUDE_JSON, XDG_CONFIG_HOME, IDLE_MIN
+ * EVERY SOURCE RIDES A PORT (`SessionSources`): `sessionSources(env)` reads CLAUDE_HOME, CODEX_HOME, CLAUDE_JSON, XDG_CONFIG_HOME, IDLE_MIN
  * and LARES_MACHINE_ID_FILE over HOME, so a test stands the whole home on scratch.
  *
  * The bytes follow python's, since the script wrote its JSON through `json.dump`: `device.json` in mint order, `claude.json`
@@ -49,6 +57,8 @@ export const DEVICES_DIR = "devices";
 export interface SessionSources {
   /** The Claude Code home (`~/.claude`). */
   readonly claudeHome: string;
+  /** The Codex home (`~/.codex`); only its `sessions/` and `history.jsonl` ever mirror. */
+  readonly codexHome: string;
   /** The Claude Code store (`~/.claude.json`). */
   readonly claudeJson: string;
   /** The kept device identity (`<config>/claude-backup/device.json`). */
@@ -83,6 +93,7 @@ export function sessionSources(env: Readonly<Record<string, string | undefined>>
   const idle = Number(set("IDLE_MIN") ?? "10");
   return {
     claudeHome: set("CLAUDE_HOME") ?? under(".claude"),
+    codexHome: set("CODEX_HOME") ?? under(".codex"),
     claudeJson: set("CLAUDE_JSON") ?? under(".claude.json"),
     deviceFile: join(set("XDG_CONFIG_HOME") ?? under(".config"), "claude-backup", "device.json"),
     machineIdPaths: machineId !== undefined ? [machineId] : ["/etc/machine-id", "/var/lib/dbus/machine-id"],
@@ -436,23 +447,32 @@ export function mirrorSessions(src: SessionSources, workspace: string, device: K
 
   // ── Per project: memory as plain text; transcripts compressed once idle ────────────────────────────────────────
   const unpacked: string[] = [];
-  let projects: string[] = [];
-  try { projects = readdirSync(join(home, "projects")); } catch { projects = []; }
   const idleBefore = src.now() - src.idleMinutes * 60_000;
-  for (const name of projects.sort()) {
-    const p = join(home, "projects", name);
-    if (name.startsWith(".") || !isDir(p)) continue;
-    const out = join(dest, "projects", name);
-    if (isDir(join(p, "memory"))) { mkdirSync(join(out, "memory"), { recursive: true }); mirrorTree(join(p, "memory"), join(out, "memory")); }
-    for (const r of transcriptsUnder(p)) {
-      const f = join(p, ...r.split("/")), st = lstat(f);
+  /** Compress each idle rollout under `from` into `<to>/<rel>.jsonl.zst`, again where the source reads newer than the copy. */
+  const packTranscripts = (from: string, to: string): void => {
+    for (const r of transcriptsUnder(from)) {
+      const f = join(from, ...r.split("/")), st = lstat(f);
       if (st === null || !(st.mtimeMs < idleBefore)) continue;
-      const target = join(out, "sessions", ...`${r}.zst`.split("/")), kept = stat(target);
+      const target = join(to, ...`${r}.zst`.split("/")), kept = stat(target);
       if (kept?.isFile() === true && !(st.mtimeMs > kept.mtimeMs)) continue;
       mkdirSync(dirname(target), { recursive: true });
       if (src.zstd(f, `${target}.tmp`)) renameSync(`${target}.tmp`, target);
       else { rmSync(`${target}.tmp`, { force: true }); unpacked.push(f); }
     }
+  };
+  let projects: string[] = [];
+  try { projects = readdirSync(join(home, "projects")); } catch { projects = []; }
+  for (const name of projects.sort()) {
+    const p = join(home, "projects", name);
+    if (name.startsWith(".") || !isDir(p)) continue;
+    const out = join(dest, "projects", name);
+    if (isDir(join(p, "memory"))) { mkdirSync(join(out, "memory"), { recursive: true }); mirrorTree(join(p, "memory"), join(out, "memory")); }
+    packTranscripts(p, join(out, "sessions"));
   }
+
+  // ── The Codex home: its prompt history and rollouts, and nothing else of it (the credentials stay home) ───────────
+  const codex = join(dest, "codex");
+  if (isFile(join(src.codexHome, "history.jsonl"))) { mkdirSync(codex, { recursive: true }); copyKeeping(join(src.codexHome, "history.jsonl"), join(codex, "history.jsonl")); }
+  if (isDir(join(src.codexHome, "sessions"))) packTranscripts(join(src.codexHome, "sessions"), join(codex, "sessions"));
   return { device: device.dir, rel, unpacked };
 }
