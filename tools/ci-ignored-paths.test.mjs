@@ -206,7 +206,7 @@ test("RED: the scope prints the GITHUB_OUTPUT lines the cells read, and no cell 
 
 test("RED: CI alone rebuilds the grammar wasm and fails when it differs from the committed bytes or its stamp", () => {
   const ci = workflow("ci.yml");
-  const rebuilds = [...ci.matchAll(/run: pnpm (?:run|--filter \S+) build:wasm\b/g)];
+  const rebuilds = ci.split("\n").filter((line) => /^\s*(run: )?pnpm (run|--filter \S+) build:wasm\b/.test(line));
   assert.equal(rebuilds.length, 1, "exactly one CI step rebuilds the wasm; every other job reads the committed file");
   const step = ci.slice(ci.indexOf("- name: wasm rebuilds byte-identical"), ci.indexOf("- name: fold + parity gates (ts host)"));
   assert.match(step, /id: wasm/);
