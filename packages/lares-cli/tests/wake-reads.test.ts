@@ -5,7 +5,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/weave#/work-drives
  */
 import { describe, expect, test } from "vitest";
-import { actsOf, openActsLine, WORK_PREFIX, workOf } from "../src/wake-reads.js";
+import { actsOf, crestLine, openActsLine, WORK_PREFIX, workOf } from "../src/wake-reads.js";
 
 const INLINE = "! Weave lives\n\nFound 2026-12-03. Acts: (1) find why the meme never entered the live wiki and cure it; (2) om shows the stream's work record's OPEN ACTS; (3) om shows the stream's unread entries by crest (`lares.since`, S6). Red tests first.";
 const LISTED = "! Develop reads green\n\n!! Lane one\n# The RecordingStore test double overrides writeFamily.\n# ✓ Every bag= put lands.\n!! Lane two\n# ~~The ward reads green~~\n# The witness reads the head.";
@@ -43,5 +43,31 @@ describe("the work record's acts", () => {
     expect(openActsLine(workOf("x"), [], "measure")).toMatch(/names no numbered act/);
     expect(openActsLine(workOf("x"), [{ n: 1, text: "done", open: false }], "measure")).toMatch(/every act .* reads closed/);
     expect(openActsLine(workOf("x"), null, "measure")).toBeNull();
+  });
+});
+
+describe("the stream's unread entries by crest (weave#/hearing)", () => {
+  const rows = [
+    { title: "e1", fields: { note: "finding: the floor reads stale since 11-20, so canon never reaches h1", writer: "weave-lives:reader" } },
+    { title: "e2", fields: { note: "claims: act 3", writer: "weave-lives:surveyor" } },
+    { title: "e3", fields: { note: "beat three", writer: "weave-lives:surveyor" } },
+    { title: "e4", fields: { note: "beat four", writer: "weave-lives:surveyor" } },
+  ];
+
+  test("RED: the line names the unread count and each entry's writer and note, compact at the rank", () => {
+    const pulse = crestLine("weave-lives#1", rows, "pulse")!;
+    expect(pulse).toContain("4 unread on weave-lives#1 by crest");
+    expect(pulse).not.toContain("finding:");
+    expect(pulse).toContain("lares get filter='[lares.crest[weave-lives#1]]' recipe=default");
+    const beat = crestLine("weave-lives#1", rows, "beat")!;
+    expect(beat).toContain("weave-lives:reader: finding: the floor reads stale");
+    expect(beat).toContain("…");
+    expect(beat).toContain("1 more");
+    expect(crestLine("weave-lives#1", rows, "theme")).toContain("weave-lives:reader: finding: the floor reads stale since 11-20, so canon never reaches h1");
+  });
+
+  test("RED: nothing unread reads one short line; an unread crest (null) gives none", () => {
+    expect(crestLine("weave-lives#1", [], "measure")).toBe("Nothing unread on weave-lives#1 by crest: your seat's heard cursor holds every partner beat.");
+    expect(crestLine("weave-lives#1", null, "measure")).toBeNull();
   });
 });

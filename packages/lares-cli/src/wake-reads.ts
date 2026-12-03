@@ -60,3 +60,25 @@ export function openActsLine(uri: string, acts: readonly WorkAct[] | null, rank:
   const more = open.length > shown.length && shown.length > 0 ? `; ${open.length - shown.length} more` : "";
   return `${open.length} open act${open.length === 1 ? "" : "s"} in ${uri} (claim one with a beat \`claims: <act>\`)${shown.length > 0 ? `: ${shown.join("; ")}${more}` : ""} · read it whole: ${read}`;
 }
+
+/**
+ * HEARING BY CREST (lar:///ha.ka.ba/lares/api/pono/weave#/hearing): `[lares.crest[<stream>]]` answers the partner beats past the
+ * seat's `heard` cursor, sliced by writer family at the reader's own pace. The wake names how many stand unread and each one's
+ * writer and note, compact at the rank as the acts are; the read that shows them rides last. The read advances no cursor.
+ */
+export interface CrestRow { readonly title: string; readonly fields: Readonly<Record<string, unknown>> }
+
+export const crestFilter = (stream: string): string => `[lares.crest[${stream}]]`;
+
+export function crestLine(stream: string, rows: readonly CrestRow[] | null, rank: UnfoldRank): string | null {
+  if (rows === null) return null;
+  if (rows.length === 0) return `Nothing unread on ${stream} by crest: your seat's heard cursor holds every partner beat.`;
+  const grain = ACT_GRAIN[rank];
+  const shown = rows.slice(0, grain.acts).map((row) => {
+    const note = String(row.fields["note"] ?? "").replace(/\s+/g, " ").trim();
+    const writer = String(row.fields["writer"] ?? "").trim();
+    return `${writer === "" ? "" : `${writer}: `}${cut(note, grain.chars)}`;
+  });
+  const more = rows.length > shown.length && shown.length > 0 ? `; ${rows.length - shown.length} more` : "";
+  return `${rows.length} unread on ${stream} by crest${shown.length > 0 ? `: ${shown.join("; ")}${more}` : ""} · read them: lares get filter='${crestFilter(stream)}' recipe=default`;
+}

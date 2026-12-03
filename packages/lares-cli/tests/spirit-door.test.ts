@@ -1391,6 +1391,19 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(data(r)).toMatchObject({ work: { uri: WORK, open: 2 } });
   });
 
+  test("RED: om names the stream's unread entries by crest, compact at the wake's aperture (weave#/hearing)", async () => {
+    stage({ carrier: "<<c>>", weave: "<<w>>", rows: [{ title: "e1", fields: { title: "e1", note: "finding: the partner beat", writer: "lares-alpha:reader" } }] });
+    const r = await run(argv(["om", "lares-alpha"]));
+    expect(r.exit).toBe(0);
+    const crest = h.calls.find((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lares.crest"));
+    expect(crest?.args["filter"]).toBe("[lares.crest[lares-alpha]]");
+    const text = String(data(r)["text"]);
+    expect(text).toContain("1 unread on lares-alpha by crest");
+    expect(text).toContain("lares-alpha:reader: finding: the partner beat");
+    expect(text.indexOf("by crest")).toBeLessThan(text.indexOf("True a slot:"));
+    expect(data(r)).toMatchObject({ crest: { stream: "lares-alpha", unread: 1 } });
+  });
+
   test("a first wake reads the weave above its starter shrine", async () => {
     stage({ kind: "none", weave: "<<the weave at measure>>" });
     const r = await run(argv(["om", "lares-alpha"]));
