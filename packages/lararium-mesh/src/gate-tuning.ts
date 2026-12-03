@@ -63,6 +63,21 @@ export function adaptGate(
   return { ...current, depth, maxDepth: Math.max(current.maxDepth, depth * 2) };
 }
 
+/**
+ * THE DEADBAND every servo here shares, as a fraction of its set-point: an error inside it holds, so noise never steers. One
+ * number for the window servo and for every threshold banded by {@link bandHolds}.
+ */
+export const DEADBAND = 0.25;
+
+/**
+ * A Schmitt band on a level against a ceiling: a band not yet engaged engages (holds) at the ceiling; an engaged one releases
+ * only below ceiling·(1 − deadband). So a level that trails the work it measures (a load average) never flips a waiter between
+ * admit and wait on noise.
+ */
+export function bandHolds(level: number, ceiling: number, engaged: boolean, deadband = DEADBAND): boolean {
+  return level >= (engaged ? ceiling * (1 - deadband) : ceiling);
+}
+
 /** Self-regulation config for the COALESCE family — the window servo (see {@link adaptWindow}). */
 export interface WindowServo {
   /** the flush/reconcile-latency set-point (ms) the window servos toward. */
@@ -71,7 +86,7 @@ export interface WindowServo {
   readonly minMs: number;
   /** ceiling — the max staleness budget (beyond it, window buys latency with no throughput). */
   readonly maxMs: number;
-  /** deadband half-width (fraction of target): |error| within this HOLDS the window. Default 0.25. */
+  /** deadband half-width (fraction of target): |error| within this HOLDS the window. Default {@link DEADBAND}. */
   readonly hysteresis?: number;
   /** multiplicative GROW factor applied on overload (AIMD: back off fast). Default 1.5. */
   readonly growFactor?: number;
@@ -95,7 +110,7 @@ export interface WindowServo {
  */
 export function adaptWindow(currentMs: number, observedLatencyMs: number, servo: WindowServo): number {
   if (servo.targetMs <= 0) return currentMs;
-  const h = servo.hysteresis ?? 0.25;
+  const h = servo.hysteresis ?? DEADBAND;
   const grow = servo.growFactor ?? 1.5;
   const shrink = servo.shrinkStepMs ?? servo.minMs;
   const error = (observedLatencyMs - servo.targetMs) / servo.targetMs; // >0 = too slow

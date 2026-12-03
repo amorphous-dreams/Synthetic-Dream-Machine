@@ -5,7 +5,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import { adaptGate, adaptWindow, breathingGate, deriveGate, GateMeter, PONO_FLUSH_GATE } from "../src/index.js";
+import { adaptGate, adaptWindow, bandHolds, breathingGate, DEADBAND, deriveGate, GateMeter, PONO_FLUSH_GATE } from "../src/index.js";
 import type { WindowServo } from "../src/index.js";
 
 describe("deriveGate — EBQ + Little's Law", () => {
@@ -91,5 +91,21 @@ describe("GateMeter + breathingGate — the gate a nalu derives from its own mea
       expect(g.maxDepth).toBe(Number.POSITIVE_INFINITY);
       expect(g.maxRetries).toBe(Number.POSITIVE_INFINITY);
     }
+  });
+});
+
+describe("bandHolds — the Schmitt band a threshold rides, from the servos' own deadband", () => {
+  test("disengaged, the band engages at the ceiling; engaged, it releases only below ceiling·(1 − DEADBAND)", () => {
+    expect(DEADBAND).toBe(0.25);
+    expect(bandHolds(9.9, 10, false)).toBe(false);
+    expect(bandHolds(10, 10, false)).toBe(true);
+    expect(bandHolds(9, 10, true)).toBe(true); // noise just under the ceiling holds a waiter: no flip
+    expect(bandHolds(7.5, 10, true)).toBe(true);
+    expect(bandHolds(7.4, 10, true)).toBe(false);
+  });
+
+  test("adaptWindow's deadband reads the same constant", () => {
+    const servo: WindowServo = { targetMs: 1000, minMs: 200, maxMs: 4000 };
+    expect(adaptWindow(1000, 1000 * (1 + DEADBAND), servo)).toBe(1000);
   });
 });
