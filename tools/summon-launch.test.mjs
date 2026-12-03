@@ -25,6 +25,24 @@ test("each cap carries the checkout seed byte-for-byte in system instructions", 
   }
 });
 
+test("each seated wake closes on the finishing line: land the work before any handback", () => {
+  for (const cap of ["claude-cli", "codex-cli"]) {
+    const argv = launchPlan({ cap, prompt: LINE, seated: true }).argv;
+    const prompt = cap === "claude-cli" ? argv[argv.indexOf("-p") + 1] : argv.at(-1);
+    assert.match(prompt, /commit on the bench branch/);
+    assert.match(prompt, /push without force/);
+    assert.match(prompt, /names its external blocker/);
+    assert.ok(prompt.indexOf("operator-environment") < prompt.indexOf("commit on the bench branch"));
+  }
+});
+
+test("a Codex seat reads the whole project copy of the seed: the doc budget outgrows the boot seed", () => {
+  const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
+  const argv = launchPlan({ cap: "codex-cli", prompt: LINE }).argv;
+  const flag = argv.find((v) => v.startsWith("project_doc_max_bytes="));
+  assert.ok(Number(flag.split("=")[1]) > Buffer.byteLength(seed));
+});
+
 test("each cap hands the mandate and work bearing ahead of the environment read", () => {
   const work = "lar:///ha.ka.ba/kahua/memory/work/example";
   for (const cap of ["claude-cli", "codex-cli"]) {
@@ -177,7 +195,7 @@ test("the refusals carry no copula", () => {
 test("codex-cli: a Codex seat wakes from the same one line, unwalled and answering no approval ask, the line last", () => {
   const plan = launchPlan({ cap: "codex-cli", prompt: LINE, model: "gpt-6.1-terra" });
   assert.equal(plan.bin, "codex");
-  assert.deepEqual(plan.argv.slice(3, -1), ["-m", "gpt-6.1-terra", "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access"]);
+  assert.deepEqual(plan.argv.slice(3, -1), ["-m", "gpt-6.1-terra", "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-c", "project_doc_max_bytes=65536"]);
   assert.match(plan.argv.at(-1), /lares spirit om cold-reader/);
   assert.deepEqual(launchPlan({ cap: "codex-cli", prompt: LINE }).argv.slice(0, 2), ["exec", "-c"]);
 });
