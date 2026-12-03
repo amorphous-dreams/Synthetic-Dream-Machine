@@ -1118,6 +1118,7 @@ down_if_moved() {
 # context and the revision as the label. So an untracked or uncommitted file never rides an image; a dirty tree builds
 # from HEAD and names what it left out. A submodule whose checkout lacks the pinned commit is named and left out.
 IMAGE_REF=$(value_of LARES_IMAGE); [ -n "$IMAGE_REF" ] || IMAGE_REF=lares-surface:local
+FORGE_REF=$(value_of LARES_FORGE_IMAGE); [ -n "$FORGE_REF" ] || FORGE_REF=lares-forge:local
 case "${IMAGE_REF##*/}" in *:*) IMAGE_REPO=${IMAGE_REF%:*} ;; *) IMAGE_REPO=$IMAGE_REF ;; esac
 BUILT_REV=""
 
@@ -1254,12 +1255,31 @@ EOF
     b_closure=""
     printf '%s\n' 'lares-container: no pūlama code closure reads from this tree (no host node, or no pūlama entry), so the image carries none and a pūlama beside it reads as moved' >&2
   fi
-  printf "services:\n  lares:\n    build:\n      context: '%s'\n      args:\n        GIT_REV: '%s'\n        PULAMA_CLOSURE: '%s'\n  forge:\n    build:\n      context: '%s'\n" "$b_ctx" "$b_rev" "$b_closure" "$b_ctx" > "$b_ov"
+  # THE FORGE'S OWN CLOSURE rides its image as a label (`lares.forge.closure`): Dockerfile.forge and the context inputs it reads
+  # (tools/raise-plan.mjs). The forge copies the vessel's CLI tree too, yet a vessel-only change never rebuilds it: the forge
+  # builds where its own closure moved, where its image carries none, or where no closure reads (no host node, no tool), and
+  # otherwise its image keeps and its container stands through the raise. Its CLI then trails the vessel's until its own
+  # closure moves, or LARES_FORGE_REBUILD=yes builds it anyway.
+  b_forge=forge; b_fclosure=""
+  if command -v node >/dev/null 2>&1 && [ -f "$HERE/raise-plan.mjs" ]; then b_fclosure=$(node "$HERE/raise-plan.mjs" closure "$b_ctx" 2>/dev/null | tr -d '\r') || b_fclosure=""; fi
+  if printf '%s' "$b_fclosure" | grep -Eq '^sha256:[0-9a-f]{64}$'; then
+    b_fwas=$(docker image inspect --format '{{ index .Config.Labels "lares.forge.closure" }}' "$FORGE_REF" 2>/dev/null | tr -d '\r') || b_fwas=""
+    if [ "$b_fwas" = "$b_fclosure" ] && [ "$(value_of LARES_FORGE_REBUILD)" != yes ]; then
+      b_forge=""
+      printf "lares-container: the forge's own closure stands unmoved (%s); its image keeps, and the forge stands through this raise\n" "$(printf '%s' "$b_fclosure" | cut -c1-19)" >&2
+    else
+      printf "lares-container: the forge's own closure moved (%s -> %s); the forge builds too\n" "$(printf '%s' "${b_fwas:-none}" | cut -c1-19)" "$(printf '%s' "$b_fclosure" | cut -c1-19)" >&2
+    fi
+  else
+    b_fclosure=""
+    printf '%s\n' "lares-container: no forge closure reads from this tree (no host node, or no Dockerfile.forge input), so the forge builds beside the vessel" >&2
+  fi
+  printf "services:\n  lares:\n    build:\n      context: '%s'\n      args:\n        GIT_REV: '%s'\n        PULAMA_CLOSURE: '%s'\n  forge:\n    build:\n      context: '%s'\n      args:\n        FORGE_CLOSURE: '%s'\n" "$b_ctx" "$b_rev" "$b_closure" "$b_ctx" "$b_fclosure" > "$b_ov"
   GIT_REV=$b_rev; export GIT_REV
   tag_outgoing
   printf 'lares-container: building the vessel image (every package) from commit %s\n' "$b_short" >&2
   if [ -n "$ENV_ARGS" ]; then b_envf=$ENV_FILE; else b_envf=/dev/null; fi
-  if floor_run docker compose --env-file "$b_envf" -f "$COMPOSE_FILE_PATH" -f "$b_ov" build "$@" lares forge; then b_rc=0; else b_rc=$?; fi
+  if floor_run docker compose --env-file "$b_envf" -f "$COMPOSE_FILE_PATH" -f "$b_ov" build "$@" lares $b_forge; then b_rc=0; else b_rc=$?; fi
   prune_build_cache
   rm -rf -- "$b_ctx" "$b_ov"
   [ "$b_rc" -eq 0 ] || die "the build failed (above); $IMAGE_REF stands as it stood"

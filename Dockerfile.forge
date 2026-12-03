@@ -100,4 +100,8 @@ COPY --chown=node:node tools/summon-launch.mjs tools/forge-launch.mjs tools/forg
 RUN ln -s /opt/host-codex/bin/codex.js /usr/local/bin/codex \
     && ln -s /opt/host-copilot/npm-loader.js /usr/local/bin/copilot \
     && printf '#!/bin/sh\nARGV0=rg exec /opt/host-claude/bin/claude "$@"\n' > /usr/local/bin/rg && chmod 755 /usr/local/bin/rg
+# THE FORGE'S OWN CLOSURE (tools/raise-plan.mjs over the build's context): the shim compares it against the closure the next
+# build reads, so a vessel-only change leaves this image, and the forge container on it, standing through a raise.
+ARG FORGE_CLOSURE=
+LABEL lares.forge.closure="$FORGE_CLOSURE"
 USER node
