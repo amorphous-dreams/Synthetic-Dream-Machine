@@ -321,12 +321,15 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
  * THE CREST'S O-TAKIAGE (lar:///ha.ka.ba/kahua/memory/work/crest-otakiage): once a crest's raise naps, one run of
  * `lares spirit otakiage scope=crest:<rev> since=<last-good>` burns the ash-ready rows hum marked across the lanes the crest
  * landed (the rite resolves them off the wave's own landed verdicts). The burn day rides the crest commit's own day, never the
- * clock. It reports and never blocks: a refusal (an empty scope, an unnamed pool) rides the said line with its cure.
+ * clock; the ash's pool rides from LARES_ASH_POOL as `pool=`. It reports and never blocks: a refusal (an empty scope, an unnamed
+ * pool) rides the said line with its cure.
  */
 export function crestOtakiage({ sh = realSh, env = process.env, root, rev, since, say = console.log }) {
   const scope = `crest:${rev}`;
   const day = sh("git", ["show", "-s", "--format=%cs", rev], { cwd: root }).stdout.trim();
-  const words = ["spirit", "otakiage", `scope=${scope}`, ...(since && since !== rev ? [`since=${since}`] : []), ...(/^\d{4}-\d{2}-\d{2}$/.test(day) ? [`day=${day}`] : []), "json=true"];
+  const words = ["spirit", "otakiage", `scope=${scope}`, ...(since && since !== rev ? [`since=${since}`] : []), ...(/^\d{4}-\d{2}-\d{2}$/.test(day) ? [`day=${day}`] : []),
+    // The pool rides as a word: the host bridge translates a host path into the vessel's mount, where an env var never crosses.
+    ...(env.LARES_ASH_POOL ? [`pool=${env.LARES_ASH_POOL}`] : []), "json=true"];
   let body = null;
   try {
     const ran = laresRun(sh, words, { env, cwd: root });

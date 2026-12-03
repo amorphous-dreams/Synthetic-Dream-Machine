@@ -380,7 +380,7 @@ test("a napped crest burns by scope: o-takiage runs scoped to the crest since la
   const said = [];
   const body = crestOtakiage({ sh, env: { LARES_BIN: "lares", LARES_ASH_POOL: "/pool" }, root: "/r", rev, since, say: (l) => said.push(l) });
   const run = calls.find((c) => c.line.includes("otakiage"));
-  assert.equal(run.line, `lares spirit otakiage scope=crest:${rev} since=${since} day=2026-12-03 json=true`);
+  assert.equal(run.line, `lares spirit otakiage scope=crest:${rev} since=${since} day=2026-12-03 pool=/pool json=true`);
   assert.equal(run.cwd, "/r");
   assert.equal(run.env.LARES_ASH_POOL, "/pool");
   assert.equal(body.ok, true);
