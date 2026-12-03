@@ -215,4 +215,39 @@ describe.skipIf(wikiSkip)(`Aftermath through the packed wiki operator${skipNote}
     expect(preview().rows[0].decision).toBe("retain");
     expect(() => e.wiki.filterTiddlers(`[[${request}]lares.aftermath[execute],[${profile}]]`)).toThrow(/preview/);
   }, 60_000);
+
+describe("a burn takes its paperwork", () => {
+  const invite = root + "aftermath-invitation/ferry";
+  test("a fully burning request names its request, yes records and lane invitations as paperwork", () => {
+    const f = fixture("ash", false);
+    f.store.set(invite, { about: `spirit/ferry@${"a".repeat(40)}` });
+    f.yes("ferry#1");
+    expect(f.preview().rows[0]!.decision).toBe("burn");
+    expect(f.preview().paperwork).toEqual([request, `${request}/yes/1`, invite]);
+  });
+  test("paperwork stays empty while a keep row, a pending offer or a stop still needs the request", () => {
+    const f = fixture("ash", false);
+    f.yes("ferry#1");
+    f.store.set(`${request}/offer/x`, { status: "pending-review", sources: "[]" });
+    expect(f.preview().paperwork).toEqual([]);
+    const g = fixture("keep", false);
+    expect(g.preview().paperwork).toEqual([]);
+  });
+  test("one request names many lanes: each lane owns its candidates and proves its own landing", () => {
+    const f = fixture("ash", false);
+    const other = root + "residue/quay/old";
+    f.store.set(other, { ...fields, title: other });
+    const req = f.store.get(request)!;
+    req["lanes"] = "ferry quay";
+    req.text = JSON.stringify([{ title, action: "ash", reason: "r", sources: [copy] }, { title: other, action: "ash", reason: "r", sources: [copy] }]);
+    expect(f.preview().rows[1]!.reasons.join(" ")).toContain("proved lane landing required");
+    f.store.set(root + "lane-head/quay", { about: `spirit/quay@${"c".repeat(40)}`, ancestry: "in-develop" });
+    expect(f.preview().rows[1]!.reasons.join(" ")).not.toContain("outside lane scope");
+    expect(f.preview().rows[1]!.reasons.join(" ")).not.toContain("proved lane landing");
+    expect(f.preview().lanes).toEqual(["ferry", "quay"]);
+    f.store.set(root + "aftermath-invitation/quay", { about: "x" });
+    f.yes("ferry#1");
+    expect(f.preview().paperwork).toContain(root + "aftermath-invitation/quay");
+  });
+});
 });

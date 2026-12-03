@@ -373,3 +373,44 @@ describe("restore lowers its ghost; a burn reads a ghost over a live record as s
     expect(live.store.get(ghostTitle(BASE))?.["ash-slug"]).toBe("stale-2");
   });
 });
+
+describe("a burn takes its paperwork", () => {
+  const a = "lar:///ha.ka.ba/kahua/memory/residue/ferry/a";
+  const req = "lar:///ha.ka.ba/kahua/memory/aftermath/ferry";
+  const yes = `${req}/yes/1`;
+  const inv = "lar:///ha.ka.ba/kahua/memory/aftermath-invitation/ferry";
+  const rec = (title: string, text: string) => ({ title, fields: { title, text, "memory-kind": "log" } });
+  function staged() {
+    const w = wiki([rec(a, "leaf"), rec(req, "[]"), rec(yes, "yes"), rec(inv, "inv")]);
+    const live = { ...w, filter: () => [JSON.stringify({ ok: true })], remove: (t: string) => { w.store.delete(t); } };
+    return live;
+  }
+  it("ashes the request, yes records and invitations after the candidates, leaving one receipt on the request", async () => {
+    const dir = pool();
+    const live = staged();
+    const evidence = [req, yes, inv].map(t => ({ title: t, fields: live.fields(t)! }));
+    const burn = await burnWithAsh({ pool: dir, slug: "paper-1", titles: [a], tests: ["t"], day: "2026-12-02", wiki: live, evidence, paperwork: [req, yes, inv] });
+    expect(burn.ok).toBe(true);
+    for (const t of [a, req, yes, inv]) expect(live.store.has(t)).toBe(false);
+    expect(ghostAnswer(req, live.store.get(ghostTitle(req)))).toContain("burned on 2026-12-02 into ash paper-1");
+    expect(live.store.has(ghostTitle(yes))).toBe(false);
+    const read = readAsh(dir, "paper-1");
+    if (!read.ok) throw new Error(read.detail);
+    expect(read.manifest.paperwork).toEqual([req, yes, inv]);
+    const back = await restoreAsh(read.manifest, [a], live);
+    expect(back.ok).toBe(true);
+    for (const t of [a, req, yes, inv]) expect(live.store.has(t)).toBe(true);
+    expect(live.store.has(ghostTitle(req))).toBe(false);
+  });
+  it("leaves a paperwork record standing that moved after capture, and refuses paperwork outside the evidence", async () => {
+    const dir = pool();
+    const live = staged();
+    const evidence = [req, yes, inv].map(t => ({ title: t, fields: { ...live.fields(t)! } }));
+    live.store.set(yes, { ...live.store.get(yes)!, text: "changed" });
+    const burn = await burnWithAsh({ pool: dir, slug: "paper-2", titles: [a], tests: ["t"], day: "2026-12-02", wiki: live, evidence, paperwork: [req, yes, inv] });
+    expect(burn.ok).toBe(true);
+    expect(live.store.has(yes)).toBe(true);
+    const bad = await burnWithAsh({ pool: pool(), slug: "paper-3", titles: [a], tests: ["t"], day: "2026-12-02", wiki: staged(), evidence: [], paperwork: [req] });
+    expect(bad.ok === false && bad.code).toBe("paperwork-unevidenced");
+  });
+});
