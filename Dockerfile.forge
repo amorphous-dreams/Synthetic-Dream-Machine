@@ -91,5 +91,7 @@ COPY --from=forge-grammar --chown=node:node /opt/forge-grammar /opt/forge-gramma
 # (tools/provision-worktree.mjs); forge-launch points pnpm_config_store_dir at /forge/benches/.pnpm-store.
 ENV NODE_ENV=production LAR_ROOT=/lar LAR_ENGINE=host LARES_IN_CONTAINER=1 LAR_GENESIS=/app/genesis \
     LARES_FORGE_STORE_SEED=/opt/forge-pnpm-store pnpm_config_store_dir=/opt/forge-pnpm-store pnpm_config_cache_dir=/opt/forge-pnpm-cache
+# The summon reads the boot seed from ../bags beside its tools: the one file, never the bags tree.
+COPY --chown=node:node bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem /app/bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem
 COPY --chown=node:node tools/summon-launch.mjs tools/forge-launch.mjs tools/forge-reap.mjs tools/launch-codex.mjs tools/lane-state.mjs tools/held-dir.mjs tools/broker-root.mjs tools/module-inodes.mjs tools/stamp-build.mjs /app/tools/
 USER node
