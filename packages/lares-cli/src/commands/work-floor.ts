@@ -12,7 +12,7 @@ import { envValue, surfaceEnvPath } from "../surface-env.js";
 import { repoRoot } from "@lararium/mesh/node";
 import { floorLedger, floorLineOf, floorRun, floorStop, liveHouse } from "../floor-gate.js";
 import { helpLines } from "../command-help.js";
-import { findSeat, seatStamp } from "../seat-card.js";
+import { seatHere, seatStamp } from "../seat-card.js";
 import { refuseUsage } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
 
@@ -33,7 +33,11 @@ function houseRoot(): string | null {
 export async function cmdWorkFloor(args: ParsedArgs): Promise<number> {
   let line;
   // THE BENCH CARRIES THE SEAT: a run inside a seated bench holds as its seat; outside any bench it holds as the user, and says so.
-  const stamp = args.positional[0] === "run" && args.options["holder"] === undefined ? seatStamp(findSeat(process.cwd()), process.cwd()) : null;
+  let stamp: ReturnType<typeof seatStamp> | null = null;
+  if (args.positional[0] === "run" && args.options["holder"] === undefined) {
+    try { stamp = seatStamp(seatHere(process.cwd()), process.cwd()); }
+    catch (error) { console.error(`floor: ${(error as Error).message}`); return 2; }
+  }
   if (stamp !== null && "nobody" in stamp) console.error(`floor: ${stamp.nobody}; the run holds as the user`);
   try { line = floorLineOf(args.positional, args.options, undefined, stamp !== null && "holder" in stamp ? stamp.holder : null); }
   catch (err) { return refuseUsage(args, "floor", helpLines("floor"), (err as Error).message); }

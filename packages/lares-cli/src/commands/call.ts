@@ -33,7 +33,7 @@ import { stageBodyToCas } from "../cas-stage.js";
 import { landedFace } from "./meme-shared.js";
 import { actHostDoor } from "./act.js";
 import { summonedStream } from "../summoned-stream.js";
-import { findSeat, seatStamp, type SeatStamp } from "../seat-card.js";
+import { seatHere, seatStamp, type SeatStamp } from "../seat-card.js";
 import { ArgsError, CALL_VERBS, splitCall, type CallLine, type ParsedArgs } from "../parse-args.js";
 import { cmdWatchLine } from "./watch-line.js";
 
@@ -61,7 +61,7 @@ export interface CallSources {
 
 const LIVE_SOURCES: CallSources = {
   summoned: () => summonedStream(process.env),
-  seat: () => seatStamp(findSeat(process.cwd()), process.cwd()),
+  seat: () => { try { return seatStamp(seatHere(process.cwd()), process.cwd()); } catch (error) { throw new DoorUsage((error as Error).message); } },
   read: (path) => readFileSync(path),
   stdin: async () => {
     const chunks: Buffer[] = [];
