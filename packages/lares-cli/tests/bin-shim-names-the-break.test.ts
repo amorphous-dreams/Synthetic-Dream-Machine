@@ -14,6 +14,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SHIM = fileURLToPath(new URL("../bin/lares.mjs", import.meta.url));
+// The shim loads its sibling route module first, so the staged package root carries both files.
+const ROUTE = fileURLToPath(new URL("../bin/house-cli-route.mjs", import.meta.url));
 
 /** A scratch package root holding the shim, with `dist` shaped by `seed`. */
 function stage(seed: (root: string) => void): { code: number | null; err: string } {
@@ -21,6 +23,7 @@ function stage(seed: (root: string) => void): { code: number | null; err: string
   try {
     mkdirSync(join(root, "bin"));
     copyFileSync(SHIM, join(root, "bin", "lares.mjs"));
+    copyFileSync(ROUTE, join(root, "bin", "house-cli-route.mjs"));
     writeFileSync(join(root, "package.json"), JSON.stringify({ type: "module" }));
     seed(root);
     const r = spawnSync(process.execPath, [join(root, "bin", "lares.mjs"), "help"], { encoding: "utf8" });
