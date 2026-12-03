@@ -11,8 +11,10 @@
  *                  as a {@link FlushRefusal}; a refused head rests held until its branch's ref moves (the
  *                  Drain law): its owner's push decides each retry, so no count bounces it. The gate derives
  *                  from what the nalu measured ({@link breathingGate}): S, each small gate's span; λ, the heads'
- *                  arrivals. A wave slices by wave-crest families ({@link takeCrest}), one lane (branch) per
- *                  family; each slice's real span servos the next slice's depth ({@link adaptDepth} against S).
+ *                  arrivals. THE BACKLOG CREST: a wave takes every head it holds at once, split only by overlap
+ *                  ({@link overlapRounds} over the files each head touches against the target): disjoint heads ride one
+ *                  crest; heads sharing a file crest in sequence. A red crest bisects (halves, each gated, recursing on
+ *                  the red half) until the culprit stands alone; green halves land, the culprit alone bounces.
  *   crest@measure  COALESCE ({@link CoalesceGate}, promise crest): each landed wave owes a crest ("the
  *                  target moved"); the crest runs once the engine reads QUIET (no wave flies, the hot pool
  *                  drained or held), reads the newest target lazily and offers a whole-tier votum. One crest
@@ -31,7 +33,7 @@
 import { CaptureNalu, FlushRefusal } from "./capture-nalu.js";
 import type { FlushGate } from "./capture-nalu.js";
 import { breathingGate, GateMeter } from "./gate-tuning.js";
-import { adaptDepth, takeCrest } from "./wave-crest.js";
+import { overlapRounds } from "./wave-crest.js";
 import { CoalesceGate, KeyedReconcileGate } from "./projection-nalu.js";
 
 /** One stream entry the target's inbox answers: a head asking to land. */
@@ -114,6 +116,11 @@ export interface GitNaluDoors {
    * --is-ancestor), else undefined. A door left unwired judges nothing stale.
    */
   contained?(sha: string): string | undefined;
+  /**
+   * The files a head's sha changes against the target (git diff --name-only <target>...<sha>), build-written files left out;
+   * undefined where unread. Heads sharing a file crest in sequence. A door left unwired reads every head disjoint.
+   */
+  touches?(sha: string): readonly string[] | undefined;
 }
 
 /** What a fresh process needs to resume where the last one stood: the crest its landed weight owed, the raise a finished crest
@@ -164,8 +171,6 @@ export class GitNalu {
   private readonly now: () => number;
   /** S and λ, measured off this nalu's own gates and arrivals. */
   private readonly meter: GateMeter;
-  /** how many lanes the next slice takes: unseeded until a slice ran, then servoed by each slice's span against S. */
-  private sliceDepth: number | null = null;
   private readonly crest: CoalesceGate;
   private readonly raises: KeyedReconcileGate<string>;
   private held = false;
@@ -470,18 +475,14 @@ export class GitNalu {
         await gate(refused.slice(middle), true);
       }
     };
-    // THE SLICE RULE (wave-crest): whole families off the head, one lane each, up to the servoed depth. Unseeded, the whole
-    // wave rides one slice. Each slice's span against S servos the next: a red split runs several gates and shrinks it; a slice
-    // faster than S grows it, never past the wave in hand.
-    const rest = [...batch];
-    while (rest.length) {
-      const slice = takeCrest(rest, () => ({ count: 1 }), { count: this.sliceDepth ?? rest.length, bytes: Infinity, ops: Infinity });
-      const t0 = this.now();
-      await gate(slice, false);
-      const span = this.now() - t0;
-      const s = this.meter.measured(this.now())?.flushCostMs;
-      this.sliceDepth = s ? adaptDepth(slice.length, span, s, undefined, batch.length) : slice.length;
-    }
+    // THE BACKLOG CREST: every head the wave holds rides at once, split only where heads share a file (overlapRounds):
+    // each round gates whole, in order, so a head that shares a file with an earlier one crests on top of it.
+    const touches = this.doors.touches;
+    const touched = (h: GitHead): readonly string[] | undefined => {
+      const sha = this.refs.get(h.branch);
+      return touches && sha ? touches.call(this.doors, sha) : undefined;
+    };
+    for (const round of overlapRounds(batch, touched)) await gate(round, false);
     if (retry.length) throw new FlushRefusal(retry, "the wave read red");
     return count;
   }

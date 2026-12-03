@@ -433,6 +433,19 @@ test("doorsFor.contained: the target's sha where origin/<target> already holds t
   assert.deepEqual(calls, ["merge-base --is-ancestor old origin/develop", "rev-parse origin/develop", "merge-base --is-ancestor new origin/develop"]);
 });
 
+test("doorsFor.touches: the files a head changes against origin/<target>, build-written files left out; a refused diff reads unknown", () => {
+  const calls = [];
+  const sh = (cmd, args) => {
+    calls.push(args.join(" "));
+    if (args.at(-1) === "origin/develop...bad") return { status: 128, stdout: "", stderr: "bad object" };
+    return { status: 0, stdout: "tools/wave.mjs\ngenesis/seed.json\npackages/lararium-tw5/plugins/lares-lararium.json\npackages/lararium-mesh/src/git-nalu.ts\n", stderr: "" };
+  };
+  const doors = doorsFor({ door: fakeHouse().door, as: AS, root: "/r", say: () => {}, sh });
+  assert.deepEqual(doors.touches("abc"), ["tools/wave.mjs", "packages/lararium-mesh/src/git-nalu.ts"]);
+  assert.equal(doors.touches("bad"), undefined);
+  assert.deepEqual(calls, ["diff --name-only origin/develop...abc", "diff --name-only origin/develop...bad"]);
+});
+
 test("makeLoop: each tick fetches the target before the inbox is read", async () => {
   const house = fakeHouse(), log = [], seen = [];
   const loop = loopOf(house, log, { sh: (cmd, args) => { seen.push(args.join(" ")); return { status: 0, stdout: "", stderr: "" }; } });

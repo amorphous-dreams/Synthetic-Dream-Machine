@@ -6,7 +6,7 @@
  * `adaptDepth` lifts the accumulate servo's shrink (`adaptGate`): a wave that ran slow shrinks the next one.
  */
 import { describe, expect, test } from "vitest";
-import { adaptDepth, adaptGate, PONO_FLUSH_GATE, takeCrest, type WaveWeight } from "../src/index.js";
+import { adaptDepth, adaptGate, overlapRounds, PONO_FLUSH_GATE, takeCrest, type WaveWeight } from "../src/index.js";
 
 interface Fam { readonly id: string; readonly w: WaveWeight }
 const fam = (id: string, count: number, bytes = 0, ops = 0): Fam => ({ id, w: { count, bytes, ops } });
@@ -57,5 +57,26 @@ describe("adaptDepth — the accumulate servo's shrink, lifted", () => {
 
   test("adaptGate reads the same servo: one shrink rule, two engines", () => {
     expect(adaptGate(PONO_FLUSH_GATE, 4_000, 2_000).depth).toBe(adaptDepth(PONO_FLUSH_GATE.depth, 4_000, 2_000));
+  });
+});
+
+describe("overlapRounds — a backlog crests every disjoint family at once; families sharing a file crest in sequence", () => {
+  const files: Record<string, readonly string[] | undefined> = {
+    a: ["tools/a.mjs"], b: ["tools/b.mjs"], c: ["tools/a.mjs", "tools/c.mjs"], d: ["tools/d.mjs"], e: ["tools/c.mjs"], u: undefined,
+  };
+  const rounds = (ids: string[]) => overlapRounds(ids, (id) => files[id]).map((r) => r.join(""));
+
+  test("disjoint families ride one round, in queue order", () => {
+    expect(rounds(["a", "b", "d"])).toEqual(["abd"]);
+  });
+
+  test("a family sharing a file with an earlier one rides the round after it; the rest still ride the first", () => {
+    // c shares tools/a.mjs with a; e shares tools/c.mjs with c, so e follows c
+    expect(rounds(["a", "b", "c", "d", "e"])).toEqual(["abd", "c", "e"]);
+  });
+
+  test("a family whose files read unknown overlaps nothing; an empty queue answers no round", () => {
+    expect(rounds(["a", "u", "c"])).toEqual(["au", "c"]);
+    expect(rounds([])).toEqual([]);
   });
 });

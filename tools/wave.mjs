@@ -45,6 +45,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { answer as benchAnswer, SELF as BENCH_HAND } from "./bench-hand.mjs";
+import { isGenerated } from "./landing-laws.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
 const ROOT = join(dirname(SELF), "..");
@@ -412,6 +413,13 @@ export function doorsFor({ door, as, root, answer = benchAnswer, raise, say = co
       if (sh("git", ["merge-base", "--is-ancestor", sha, `origin/${branch}`], { cwd: root }).status !== 0) return undefined;
       const at = sh("git", ["rev-parse", `origin/${branch}`], { cwd: root });
       return at.status === 0 ? at.stdout.trim() : undefined;
+    },
+    // The files a head changes against the target (three-dot: from their merge base), so the nalu crests heads sharing a file in
+    // sequence. Build-written files re-render at the door's build and resolve by law, so they share nothing; a refused diff reads unknown.
+    touches: (sha) => {
+      const d = sh("git", ["diff", "--name-only", `origin/${branch}...${sha}`], { cwd: root });
+      if (d.status !== 0) return undefined;
+      return d.stdout.split("\n").map((l) => l.trim()).filter((p) => p && !isGenerated(p));
     },
     offer: async (votum) => answer(votum, { cwd: root }),
     verdict: (v) => {

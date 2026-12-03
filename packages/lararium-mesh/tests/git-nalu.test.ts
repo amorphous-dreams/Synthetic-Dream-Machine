@@ -12,7 +12,7 @@ import type { BenchAnswer, BenchVotum, GitInboxEntry, GitNaluState, GitVerdict }
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
 /** A fake clock the test moves by hand; each small-tier offer advances it by `cost(votum)` (the gate's span, which the nalu measures). */
-function harness(opts: { contained?: (sha: string) => string | undefined; answer?: (v: BenchVotum) => BenchAnswer; raise?: (repo: string) => Promise<void>; state?: GitNaluState; onState?: (s: GitNaluState) => void; cost?: (v: BenchVotum) => number } = {}) {
+function harness(opts: { contained?: (sha: string) => string | undefined; touches?: (sha: string) => readonly string[] | undefined; answer?: (v: BenchVotum) => BenchAnswer; raise?: (repo: string) => Promise<void>; state?: GitNaluState; onState?: (s: GitNaluState) => void; cost?: (v: BenchVotum) => number } = {}) {
   const clock = { t: 0 };
   const vota: BenchVotum[] = [];
   const verdicts: GitVerdict[] = [];
@@ -29,6 +29,7 @@ function harness(opts: { contained?: (sha: string) => string | undefined; answer
       verdict: (v) => verdicts.push(v),
       raise: opts.raise ?? (async (repo) => { raised.push(repo); }),
       ...(opts.contained ? { contained: opts.contained } : {}),
+      ...(opts.touches ? { touches: opts.touches } : {}),
     },
   });
   let n = 0;
@@ -103,19 +104,24 @@ describe("the wave gate derives from what the nalu measured (gate-tuning), never
   });
 });
 
-describe("waves slice by wave-crest families, one lane (branch) per family, servoed by each slice's real time", () => {
-  test("a slice that ran slower than S (a red split) shrinks the next slice; a green one holds it", async () => {
-    const h = harness({
-      cost: () => 100,
-      answer: (v) => (v.tier === "whole" || !v.heads.some((x) => x.branch === "spirit/c") ? { green: true } : { green: false, note: "c red" }),
-    });
-    h.nalu.ingest(["a", "b", "c", "d"].map((x) => h.entry(`${x}#1`, `spirit/${x}@${x}1`)));
-    expect(await h.nalu.tick()).toBe(3); // unseeded: the whole queue rides one slice; the split costs five gates (500 ms against S = 100)
-    h.nalu.ingest(["e", "f", "g", "h", "i"].map((x) => h.entry(`${x}#1`, `spirit/${x}@${x}1`)));
-    expect(await h.nalu.tick()).toBe(5);
+describe("a backlog crests at once: every family disjoint by touched files rides one crest; overlapping ones follow in sequence", () => {
+  test("disjoint heads ride one crest whatever S measured; a head sharing a file with an earlier one crests after it", async () => {
+    const touched: Record<string, readonly string[]> = { a1: ["tools/x.mjs"], b1: ["tools/y.mjs"], c1: ["tools/x.mjs"], d1: ["tools/z.mjs"], e1: ["tools/q.mjs"] };
+    const h = harness({ cost: () => 100, touches: (sha) => touched[sha] });
+    // a slow red wave first: under the old slice servo it would shrink the next wave's depth
+    h.nalu.ingest([h.entry("w#1", "spirit/w@w1")]);
+    await h.nalu.tick();
+    h.nalu.ingest(["a", "b", "c", "d", "e"].map((x) => h.entry(`${x}#1`, `spirit/${x}@${x}1`)));
+    expect(await h.nalu.tick(true)).toBe(5);
     const small = h.vota.filter((v) => v.tier === "small").map((v) => v.heads.map((x) => x.branch.slice(7)).join(""));
-    // adaptDepth(4, 500, 100) → 3: the next wave takes whole families three at a time, then the rest
-    expect(small).toEqual(["abcd", "ab", "cd", "c", "d", "efg", "hi"]);
+    expect(small).toEqual(["w", "abde", "c"]);
+  });
+
+  test("no touches door: every head rides one crest", async () => {
+    const h = harness({ cost: () => 100 });
+    h.nalu.ingest(["a", "b", "c", "d", "e", "f"].map((x) => h.entry(`${x}#1`, `spirit/${x}@${x}1`)));
+    expect(await h.nalu.tick()).toBe(6);
+    expect(h.vota.filter((v) => v.tier === "small").map((v) => v.heads.length)).toEqual([6]);
   });
 });
 
