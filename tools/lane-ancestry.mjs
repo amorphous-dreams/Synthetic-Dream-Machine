@@ -18,10 +18,16 @@ import { fileURLToPath } from "node:url";
 export const LANE_HEAD = "lar:///ha.ka.ba/kahua/memory/lane-head/";
 const SEAT_PREFIX = "lar:///ha.ka.ba/kahua/memory/seat/";
 
+/** A commit's ISO committer date in the TW5 stamp form (`YYYYMMDDHHMMSSmmm`, UTC), or "" where it names none. */
+export function twStamp(iso) {
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? new Date(t).toISOString().replace(/\D/g, "") : "";
+}
+
 /** One lane's fact, or null where its branch has no head to name. Idempotent: `known` holds the facts already standing. */
-export function laneFact(lane, sha, inDevelop) {
+export function laneFact(lane, sha, inDevelop, created = "") {
   if (!sha) return null;
-  return { title: `${LANE_HEAD}${lane}`, about: `spirit/${lane}@${sha}`, ancestry: inDevelop ? "in-develop" : "ahead" };
+  return { title: `${LANE_HEAD}${lane}`, about: `spirit/${lane}@${sha}`, ancestry: inDevelop ? "in-develop" : "ahead", ...(created ? { created } : {}) };
 }
 
 /** A landed lane whose branch is gone: its head stands in develop's own landing record, named by the merge that carried it. */
@@ -51,11 +57,11 @@ export function landingMerge(lane, git) {
  * Seams: `lanes()` the lane slugs, `head(lane)` the branch sha or "", `isAncestor(sha)` a boolean, `known(title)` the fact standing,
  * `put(fact)` the write. Answers the lanes it wrote.
  */
-export function ancestryGate({ lanes, head, isAncestor, known, put, landed = () => "" }) {
+export function ancestryGate({ lanes, head, isAncestor, known, put, landed = () => "", stamp = () => "" }) {
   const wrote = [];
   for (const lane of lanes()) {
     const sha = head(lane);
-    const fact = sha ? laneFact(lane, sha, isAncestor(sha)) : landedFact(lane, landed(lane));
+    const fact = sha ? laneFact(lane, sha, isAncestor(sha), stamp(sha)) : landedFact(lane, landed(lane));
     if (!fact) continue;
     const was = known(fact.title);
     if (was && was.about === fact.about && was.ancestry === fact.ancestry) continue;
@@ -78,6 +84,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     head: (lane) => { const r = git("rev-parse", "--verify", "--quiet", `origin/spirit/${lane}`); return r.status === 0 ? r.stdout.trim() : ""; },
     isAncestor: (sha) => git("merge-base", "--is-ancestor", sha, develop).status === 0,
     known: (title) => { try { return lares(["get", `title=${title}`]).tiddler?.fields; } catch { return undefined; } },
+    stamp: (sha) => twStamp(git("show", "-s", "--format=%cI", sha).stdout.trim()),
     landed: (lane) => landingMerge(lane, (...argv) => git(...argv).stdout || ""),
     put: (fact) => { const { title, ...fields } = fact; lares(["put", `title=${title}`, `fields=${JSON.stringify(fields)}`, "work=aftermath-trigger"]); },
   });
