@@ -151,3 +151,35 @@ export function crestOf(unread: readonly HeardEntry[], reader: string, depth: nu
   const limit = Number.isFinite(depth) && depth >= 1 ? Math.floor(depth) : 1;
   return takeCrest(queue, (family) => ({ count: family.length }), { count: limit, bytes: Number.POSITIVE_INFINITY, ops: Number.POSITIVE_INFINITY }).flat();
 }
+
+/**
+ * THE CLOSE'S DEBT (weave#/close). A finding opens its note with `finding:`; its id reads the eight hex its title carries
+ * (`<root>-<h8>-<slug>`). A partner's finding stands answered once any entry the closer writes, in any stream, names it in `re`
+ * or quotes its id or its whole title in the note.
+ */
+export const FINDING = /^\s*finding:/i;
+export const isFinding = (note: string): boolean => FINDING.test(note);
+
+/** An entry's id: the eight hex of its birth hash, read off its title; null where the title carries none. */
+export function entryIdOf(title: string): string | null {
+  const m = /\/kahua\/memory\/stream\/[a-z0-9-]+?-([0-9a-f]{8})-[a-z0-9-]+$/.exec(title);
+  return m === null ? null : m[1]!;
+}
+
+/** True where `answer` names `finding` in `re` or quotes its id or title. */
+const answers = (answer: HeardEntry, finding: HeardEntry): boolean => {
+  if (answer.re.includes(finding.title) || answer.note.includes(finding.title)) return true;
+  const id = entryIdOf(finding.title);
+  return id !== null && answer.note.includes(id);
+};
+
+/**
+ * THE UNANSWERED FINDINGS: each partner finding (written by anyone but `closer`) among the stream's entries since `cursor`, that
+ * no entry `closer` writes answers. In chain order. The closer's own findings never bind its close.
+ */
+export function unansweredOf(all: readonly HeardEntry[], stream: string, cursor: string | null, closer: string): HeardEntry[] {
+  const mine = all.filter((entry) => entry.writer === closer);
+  return sinceOf(all, stream, cursor)
+    .filter((entry) => entry.writer !== closer && isFinding(entry.note))
+    .filter((finding) => !mine.some((answer) => answers(answer, finding)));
+}

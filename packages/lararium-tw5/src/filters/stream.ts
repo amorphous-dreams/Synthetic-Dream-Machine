@@ -23,6 +23,7 @@ module-type: filteroperator
  *                                      order, no count (weave#/hearing); a second operand names the seat (`pet#n` or its record)
  *   [lares.crest[<stream>]]            the unread partner entries sliced by writer family through the nalu's crest, the depth
  *                                      the breathing gate sets at the reader's measured pace; the reader reads as the seat's holder
+ *   [lares.unanswered[<stream>]]       the partner findings since the seat's cursor no entry of the closer answers (weave#/close)
  *
  * Each reads its input titles (the whole wiki where the operator opens a run) as the candidates, and the whole wiki it runs on
  * as the graph, so a narrowed input (`[prefix[…]lares.heads[]]`) still reads every `prev` and `re` that names a candidate. At
@@ -40,7 +41,7 @@ import { CLUE_STATES, chainOf, clueOf, cluesOf, entryOf, headsOf, inboxOf, type 
 import { parseTitleList } from "@lararium/mesh/field-form";
 import { livingLanesOf } from "../living-lanes.js";
 import { pointerStands, type PinWiki } from "../pointer-stands.js";
-import { HEARD_FIELD, crestOf, depthOf, heardEntryOf, paceOf, seatNamed, seatOfStream, sinceOf, streamNamed, type HeardEntry } from "../stream-hearing.js";
+import { HEARD_FIELD, crestOf, depthOf, heardEntryOf, paceOf, seatNamed, unansweredOf, seatOfStream, sinceOf, streamNamed, type HeardEntry } from "../stream-hearing.js";
 
 type Fields = Readonly<Record<string, unknown>>;
 
@@ -230,4 +231,11 @@ function crest(source: TW5FilterSource, operator: TW5FilterOperator, options: { 
   return pickedFrom(source, crestOf(sinceOf(all, reading.stream, reading.cursor), reading.reader, depth).map((entry) => entry.title));
 }
 
-export { since as "lares.since", crest as "lares.crest", scent, heads as "lares.heads", inbox as "lares.inbox", chain as "lares.chain", clues as "lares.clues", livingLanes as "lares.living-lanes" };
+/** UNANSWERED: the partner findings since the cursor the closer (the seat's holder) has not answered, in chain order. */
+function unanswered(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
+  const reading = readingOf(operator, options.wiki);
+  if (reading === null) return [];
+  return pickedFrom(source, unansweredOf(heardGraphOf(options.wiki), reading.stream, reading.cursor, reading.reader).map((entry) => entry.title));
+}
+
+export { since as "lares.since", crest as "lares.crest", unanswered as "lares.unanswered", scent, heads as "lares.heads", inbox as "lares.inbox", chain as "lares.chain", clues as "lares.clues", livingLanes as "lares.living-lanes" };

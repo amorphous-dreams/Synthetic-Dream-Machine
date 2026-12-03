@@ -900,6 +900,24 @@ async function closeBeatOf(args: ParsedArgs, back: SeatReturn): Promise<string> 
 }
 
 /**
+ * A CLOSE ANSWERS ITS PARTNERS FIRST (lar:///ha.ka.ba/lares/api/pono/weave#/close): the wiki's own `[lares.unanswered[]]` reads
+ * the partner findings since the seat's heard cursor that no entry of the closer names in `re` or quotes; while one stands the
+ * close refuses before anything lands or leaves, naming each finding and the msg that answers it.
+ */
+async function refuseUnansweredFindings(args: ParsedArgs, back: SeatReturn): Promise<void> {
+  const page = await door(args, "ah", "wiki-filter", { recipe: RECIPE, filter: `[lares.unanswered[${back.card.stream}],[${back.card.mirror}]]` });
+  const titles = Array.isArray(page["titles"]) ? (page["titles"] as unknown[]).map(String) : [];
+  if (titles.length === 0) return;
+  const rows: string[] = [];
+  for (const title of titles) {
+    const note = String(fieldsAndHashOf(await door(args, "ah", "tiddler-get", { recipe: RECIPE, title })).fields["note"] ?? "").trim();
+    rows.push(`${title} (${redactedText(note).slice(0, 120)})`);
+  }
+  const cures = titles.map((title) => `lares msg stream=${back.card.stream} re='${title}' note='answer: <what you did with it>'`).join(" · ");
+  throw new SpiritRefusal("close-unanswered", `close-unanswered: ${titles.length} partner finding(s) since ${back.card.instance}'s cursor stand unanswered, so the close lands nothing and the card stays: ${rows.join("; ")}. cure: answer each, then close again: ${cures}`, 4);
+}
+
+/**
  * `lares spirit ah [<pet>] close=true text=<beat>` ~ THE LAST AH CLOSES THE REACH. The weave carries the story, so nothing hands
  * back: the closing beat lands on the shrine's `#/instances` (strand-marked, as the hand-back's seat line does) and the seat's
  * card leaves, its mirror revoked. A line naming no one closes the seat its bench carries; a bench holding none refuses before
@@ -909,6 +927,7 @@ async function closeReach(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const back = seatReturnOf(args, ctx.seat);
   if ("nobody" in back) throw new DoorUsage(`a close names the seat it ends: run \`lares spirit ah close=true text=<beat>\` inside a seated bench (${back.nobody})`);
   const beat = await closeBeatOf(args, back);
+  await refuseUnansweredFindings(args, back);
   // THE HOST HALF: the card and the beat's file stay on this side of the wall; the vessel lands the beat and the mirror, then the card leaves.
   if (hostSideOf(args, ctx.seat)) return await closeOnHost(args, back, beat, ctx.seat);
   const first = redactedText(beat.split("\n").map((l) => l.trim()).find((l) => l !== "") ?? "").slice(0, 160);

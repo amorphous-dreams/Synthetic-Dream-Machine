@@ -11,9 +11,11 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 const h = vi.hoisted(() => ({
   store: new Map<string, { fields: Record<string, string>; rev: number }>(),
   msgs: 0,
+  unanswered: null as unknown as (...a: unknown[]) => string[],
 }));
 vi.mock("../src/verb-call.js", async () => {
   const { entryOf, headsOf, streamRootOf } = await import("@lararium/tw5/stream-entries");
+  h.unanswered = ((await import("@lararium/tw5/filters/stream")) as unknown as Record<string, (...a: unknown[]) => string[]>)["lares.unanswered"]!;
   const { stringifyList } = await import("@lararium/mesh/field-form");
   const answer = (verb: string, args: Record<string, unknown>): Record<string, unknown> => {
     const title = String(args["title"] ?? "");
@@ -37,11 +39,19 @@ vi.mock("../src/verb-call.js", async () => {
       if (prev !== null) fields["prev"] = prev;
       const re = (args["re"] ?? []) as string[];
       if (re.length > 0) fields["re"] = stringifyList(re);
-      for (const key of ["to", "about"]) if (typeof args[key] === "string") fields[key] = args[key] as string;
+      for (const key of ["to", "about", "writer"]) if (typeof args[key] === "string") fields[key] = args[key] as string;
       h.store.set(entry, { fields, rev: 1 });
       return { title: entry, stream, prev, decision: "put" };
     }
     if (verb === "wiki-filter") {
+      // THE CLOSE'S READ runs the house operator itself over the stand-in stage (weave#/close).
+      const u = /^\[lares\.unanswered\[([^\]]+)\],\[([^\]]+)\]\]$/.exec(String(args["filter"]));
+      if (u) {
+        const records = new Map([...h.store].map(([t, r]) => [t, { fields: { title: t, ...r.fields } }]));
+        const wiki = { each: (f: (t: unknown, title: string) => void) => records.forEach((t, title) => f(t, title)), getTiddler: (title: string) => records.get(title) };
+        const source = (f: (t: unknown, title: string) => void) => records.forEach((t, title) => f(t, title));
+        return { titles: h.unanswered(source as never, { operand: u[1], operands: [u[1], u[2]] } as never, { wiki: wiki as never }) };
+      }
       const m = /^\[prefix\[([^\]]+)\]/.exec(String(args["filter"]));
       return { titles: m ? [...h.store.keys()].filter((t) => t.startsWith(m[1]!)) : [] };
     }
@@ -291,6 +301,27 @@ describe("ah close=true closes the reach (the weave: nothing hands back)", () =>
     expect(line).toContain("ferry#1");
     expect(line).toContain("the close rides the weave");
     expect([...h.store.keys()].filter((t) => t.includes("handback") || t.includes("residue")).length).toBe(before);
+  });
+  test("RED: a close refuses while a partner's finding since the closer's cursor stands unanswered, naming the finding and the cure; an answer frees it", async () => {
+    shrine();
+    const b = bench("bench1");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }));
+    const finding = "lar:///ha.ka.ba/kahua/memory/stream/ferry-1-0f0f0f0f-finding-the-test-never-runs";
+    const entries = [...h.store.keys()].filter((t) => t.startsWith("lar:///ha.ka.ba/kahua/memory/stream/ferry-1-"));
+    h.store.set(finding, { fields: { stream: "ferry#1", writer: "ferry:reader", note: "finding: the test never runs", ...(entries.length ? { prev: entries.at(-1)! } : {}) }, rev: 1 });
+    const refused = await run({ ...argv(["ah"], { text: "Landed; closing." }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b }));
+    expect(refused.exit).not.toBe(0);
+    expect(error(refused).code).toBe("close-unanswered");
+    expect(error(refused).message).toContain(finding);
+    expect(error(refused).message).toContain("the test never runs");
+    expect(error(refused).message).toContain(`lares msg stream=ferry#1 re='${finding}'`);
+    expect(existsSync(cardPathOf(b))).toBe(true);
+    // The closer's answer names it in re; the close then lands.
+    const answer = "lar:///ha.ka.ba/kahua/memory/stream/ferry-1-1a1a1a1a-answer";
+    h.store.set(answer, { fields: { stream: "ferry#1", writer: "ferry:writer", note: "answer: the test runs now", re: finding, prev: finding }, rev: 1 });
+    const closed = await run({ ...argv(["ah"], { text: "Landed; closing." }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b }));
+    expect(closed.exit, JSON.stringify(closed.printed)).toBe(0);
+    expect(existsSync(cardPathOf(b))).toBe(false);
   });
   test("a close outside any bench refuses and says no seat stands; a close with no beat refuses before the card leaves", async () => {
     const out = await run({ ...argv(["ah"], { text: "x" }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => scratch }));

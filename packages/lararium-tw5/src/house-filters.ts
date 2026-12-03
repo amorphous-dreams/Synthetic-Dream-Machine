@@ -33,7 +33,7 @@ export const HOUSE_FUNCTION_STEM = "lares.";
  * reads before any function of the same name. A layer re-seats one by seating a module tiddler at its title. This list only
  * names the cure: a filter reaches one where the wiki registers it (`registeredHouseOperatorsOf`), never by this list.
  */
-export const HOUSE_OPERATOR_NAMES: readonly string[] = ["lares.heads", "lares.inbox", "lares.clues", "lares.living-lanes", "lares.since", "lares.crest"];
+export const HOUSE_OPERATOR_NAMES: readonly string[] = ["lares.heads", "lares.inbox", "lares.clues", "lares.living-lanes", "lares.since", "lares.crest", "lares.unanswered"];
 
 /** The module that ships each house operator module, for the refusal's words. */
 const HOUSE_OPERATOR_MODULE = "lar:///ha.ka.ba/lararium/tw5/filters/stream";
