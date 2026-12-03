@@ -138,7 +138,19 @@ if (["preview", "review", "burn", "aftermath"].includes(verb)) {
     const evidence = rooted.ok ? [...(rooted.manifest.evidence ?? [])] : [...evidenceTitles].map(title => ({ title, fields: live.fields(title) }));
     if (evidence.some(r => !r.fields)) throw new Error("decision evidence disappeared before capture");
     if (!rooted.ok) evidence.push({ title: `${opts.request}/captured-preview`, fields: { title: `${opts.request}/captured-preview`, text: JSON.stringify(plan) } });
-    const burned = await ash.burnWithAsh({ pool, slug: opts.slug, titles, tests, evidence, day: new Date().toISOString().slice(0, 10), wiki: live, resume: true, paperwork: plan.paperwork,
+    // The burn day rides a recorded stamp, never a clock: the request's own created field, else its modified field (TW5 or ISO
+    // form), then a day=<YYYY-MM-DD> argument, then the day the lane's landing commit names (the lane-head record's sha, read
+    // from the checkout). A request shaped like aftermath/seat-wake carries no stamp and still burns on its landing's day.
+    const dayOf = v => { const m = /^(\d{4})-?(\d{2})-?(\d{2})/.exec(String(v ?? "")); return m ? `${m[1]}-${m[2]}-${m[3]}` : ""; };
+    const landingDay = () => {
+      const about = live.fields(`lar:///ha.ka.ba/kahua/memory/lane-head/${plan.lane}`)?.about ?? "";
+      const sha = /@([0-9a-f]{40,64})$/.exec(about)?.[1];
+      return sha ? dayOf(spawnSync("git", ["show", "-s", "--format=%cs", sha], { cwd: ROOT, encoding: "utf8" }).stdout.trim()) : "";
+    };
+    const asked = live.fields(opts.request);
+    const burnDay = dayOf(asked?.created) || dayOf(asked?.modified) || dayOf(opts.day) || landingDay();
+    if (!burnDay) throw new Error(`the request ${opts.request} carries no created or modified stamp, no day= was named, and its lane-head names no landing commit`);
+    const burned = await ash.burnWithAsh({ pool, slug: opts.slug, titles, tests, evidence, day: burnDay, wiki: live, resume: true, paperwork: plan.paperwork,
       authorize: record => {
         const row = preview().rows.find(r => r.title === record.title);
         // The preview's version hashes the wiki-side tiddler (tags as lists, dates); the door's record hash hashes the door's shape. Never one against the other: bind to the version this cast's own preview read, which the engine CAS then holds at delete.

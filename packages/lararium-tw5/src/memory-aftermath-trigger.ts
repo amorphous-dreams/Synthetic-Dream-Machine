@@ -43,19 +43,26 @@ export function candidateArrayOf(report: string): string | null {
   return null;
 }
 
+/** The `created` stamp a request and its invitation carry: the landing's own recorded stamp (the host gate writes it on `lane-head`), so the burn names its day from the record and no writer reads a clock. */
+function stampOf(wiki: TriggerWiki, lane: string): Record<string, string> {
+  const created = wiki.get(`${LANE_HEAD}${lane}`)?.["created"];
+  return created ? { created } : {};
+}
+
 /**
  * THE HAND-BACK PROPOSES, THE REQUEST FOLLOWS: the invited lane's own hand-back (the record its revoked seat mirror names) that
  * carries a valid candidate array writes `aftermath/<lane>`; a request already standing stays, so no later stir rewrites a decision.
  */
 function requestFollows(wiki: TriggerWiki, lane: string): void {
   const title = `${REQUEST}${lane}`;
+  const stamp = stampOf(wiki, lane);
   if (wiki.get(title) !== undefined) return;
   for (const seat of wiki.titles(`${SEAT}${lane}/`)) {
     const mirror = wiki.get(seat);
     if (mirror?.["status"] !== "revoked") continue;
     const record = (mirror["handback"] ?? "").replace(/@[0-9a-f]{16,64}$/, "");
     const text = record === "" ? null : candidateArrayOf(wiki.get(record)?.["text"] ?? "");
-    if (text !== null) { wiki.put({ title, lane, "memory-kind": "working", text }); return; }
+    if (text !== null) { wiki.put({ title, lane, "memory-kind": "working", ...stamp, text }); return; }
   }
 }
 
@@ -70,7 +77,7 @@ export function triggerLane(wiki: TriggerWiki, lane: string): TriggerAnswer {
   const current = wiki.get(title);
   if (current?.["about"] === about) { requestFollows(wiki, lane); return "standing"; }
   wiki.put({
-    ...(current ?? {}), title, "memory-kind": "working", "aftermath-lane": lane, "aftermath-status": "landed", "aftermath-notice": "owed", about,
+    ...(current ?? {}), title, "memory-kind": "working", "aftermath-lane": lane, "aftermath-status": "landed", "aftermath-notice": "owed", about, ...stampOf(wiki, lane),
     request: `${REQUEST}${lane}`,
     text: `!! Aftermath owed\n* Lane ${lane} landed at ${about}.\n* Read its own residue and touched graph; shared touches grant no burn scope.\n* Keep lifts sourced and pending until the decision ladder grants one accountable yes.\n`,
   });

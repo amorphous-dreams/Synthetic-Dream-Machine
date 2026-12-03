@@ -378,6 +378,28 @@ test('RED: the first bench seeds the volume store from the image once; a later b
   } finally { f.close(); }
 });
 
+test('RED: a volume store the seed never filled (pnpm minted it bare, or an older image seeded it) takes the seed whole; a stamped one stays', () => {
+  const f = existingFixture(); const logs = [];
+  try {
+    const seed = join(f.base, 'image-store'); mkdirSync(join(seed, 'v11/files/aa'), { recursive: true });
+    writeFileSync(join(seed, 'v11/files/aa/blob'), 'x'); writeFileSync(join(seed, 'v11/index.db'), 'index-one');
+    const store = join(f.base, 'benches/.pnpm-store');
+    mkdirSync(join(store, 'v11/files'), { recursive: true }); writeFileSync(join(store, 'v11/index.db'), 'bare');
+    provisionExisting({ worktree: f.worktree, guard: noGuard, run: f.run, log: (l) => logs.push(l), store, storeSeed: seed });
+    assert.equal(readFileSync(join(store, 'v11/files/aa/blob'), 'utf8'), 'x');
+    assert.equal(readFileSync(join(store, 'v11/index.db'), 'utf8'), 'index-one');
+    writeFileSync(join(store, 'marker'), 'kept');
+    provisionExisting({ worktree: f.worktree, guard: noGuard, run: f.run, log: (l) => logs.push(l), store, storeSeed: seed });
+    assert.equal(readFileSync(join(store, 'marker'), 'utf8'), 'kept');
+    writeFileSync(join(seed, 'v11/index.db'), 'index-two');
+    provisionExisting({ worktree: f.worktree, guard: noGuard, run: f.run, log: (l) => logs.push(l), store, storeSeed: seed });
+    assert.equal(existsSync(join(store, 'marker')), false);
+    assert.equal(readFileSync(join(store, 'v11/index.db'), 'utf8'), 'index-two');
+    assert.equal(logs.filter(l => /SEEDED/.test(l)).length, 2);
+    assert.deepEqual(readdirSync(join(f.base, 'benches')), ['.pnpm-store']);
+  } finally { f.close(); }
+});
+
 test('RED: no seed in the image leaves the store to pnpm (it fills the volume store from the lockfile cache or refuses offline)', () => {
   const f = existingFixture();
   try {

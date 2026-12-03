@@ -17,7 +17,7 @@ uri-path  = "ha.ka.ba/lares/afford/engine.floor.paces"
 
 ! engine.floor.paces ~ the machine's work floor, judged in the wiki
 
-`lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.
+`lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. `lares floor ledger` reads the ledger (a bare `lares floor` prints this help); `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.
 
 The ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.
 
@@ -27,22 +27,19 @@ This verb names the machine's work floor. `lares vessel floor` (lar:///engine.fl
 
 <<~ ahu slot=`#/shows`>>
 
-!! shows ~ ledger · run · stop
+!! shows ~ run
 
 ```memetic-wikitext
-<<has entity=`example` name=`ledger` params=`step/ledger ~ read the holds, the waiting asks and each holder's last verdict`>>
-<<has entity=`example` name=`run` params=`step/run holder/door ~ admit, run and meter the command after a bare '--'`>>
-<<has entity=`example` name=`stop` params=`step/stop key/[[4242-1234567]] ~ ask a held run to stop`>>
+<<has entity=`example` name=`run` params=`holder/door ~ admit, run and meter the command after a bare '--'`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ step · holder · budget · ref · key · command
+!! takes ~ holder · budget · ref · key · command
 
 ```memetic-wikitext
-<<has entity=`arg` name=`step` params=`takes/word seat/1 as/<ledger|run|stop> ~ ledger, run or stop; absent, the ledger read`>>
 <<has entity=`arg` name=`holder` params=`takes/word ~ run: who holds the place (default: the user's name)`>>
 <<has entity=`arg` name=`budget` params=`takes/number ~ run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)`>>
 <<has entity=`arg` name=`ref` params=`takes/word ~ run: prove this ref in an ephemeral bench worktree, removed after`>>
@@ -97,7 +94,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares floor
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares floor]] ~ the terminal; a seat types it in its own shell`>>
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares floor run]] also/[[lares floor ledger,lares floor stop]] ~ the terminal; a seat types it in its own shell`>>
 ```
 
 <<~/ahu>>
@@ -113,6 +110,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;o05qB9glCHOEVsj0x4NzsvqPr6BA93pAr4CDgC8Crqc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;preqKUSGnnOevzPy6Jj6kX5yImzZjfKKVhuWbjQh3Ag`>>
 
 <<^ code=`&#x0004;` to=`?`>>

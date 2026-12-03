@@ -1,0 +1,103 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` namespace=`⊙` from=`?` to=`lar:///ha.ka.ba/lares/api/pono/weave`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+l-space   = "stable"
+namespace = "&#x2299;"
+role      = "the weave: what every stream reads at om; the work drives, two hands carry the acts, a stream's life fills om | ah … | hum slots, layers stay free, readers hear by crest, and a close answers its partners before it lands"
+tags      = ["api/pono/meme"]
+title     = "lar:///ha.ka.ba/lares/api/pono/weave"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/api/pono/weave"
+```
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+<<~ ahu slot=`#/work-drives`>>
+
+! The Weave ~ how streams move through one Spirit
+
+''The work drives, never a stream.'' Operator, 2026-12-03: //"The streams dint drive each other, the work (the wiki entity) does."//
+
+A Spirit's work record holds its intent and its OPEN ACTS. Each stream wakes from that record, claims one act it can carry with a beat (`claims: <act>`), carries it, beats what happened, and leaves. A stream MUST NOT direct another stream or "drive" a harness: a stream runs as a current in a body, and bodies follow the acts the record holds open.
+
+The catmas this weave rests on, transcluded from the memory stage that keeps them:
+
+<<~ kahea uri=`lar:///ha.ka.ba/kahua/memory/reference/discordian-catmas`>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/two-hands`>>
+
+!! Two hands ~ the act chooses the hand
+
+Operator, 2026-12-02: //"we DO want \"hands inside the forge\" but also most things can use house affordances? HRM."// Amended the same night: //"I don't think we tie the `gesture` directy to the `crafter/reader/etc` roles, that pointed the pono way, but the hands in the forge/hands in the house model holds good patterns and catmas."//
+
+* ''CRAFT acts'' (native shell, search, edit, build, tests, scoped local git) ride the FORGE hand, where fluency and fast feedback live.
+* ''HOUSE acts'' (records, beats, seats, rulings, floor admission, review, canon offers, queued heads, accepted landings) ride the HOUSE hand through the doors, where durable authority and shared sight live.
+* Seating a stream starts by listing its acts. A stream whose acts all fall to the house MAY sit doors-only on the lanai; a stream with any craft act sits where the forge hand reaches. The gesture (writer, reader, surveyor) names a stream's part in the weave and never its place.
+* Shell access never grants authority to land: a head lands through the wave, canon through the offer.
+
+''Hospitality, never fetters.'' Operator, at pass 7 of the plan: the profile allow-list //"reads as anxiety fetters"//. A run door takes any argv; the floor refuses on load alone, before spawn; receipts make each run visible to every peer; only the human password gates a kapu act.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/slots`>>
+
+!! Slots ~ om | ah | ah | … | hum
+
+Operator, 2026-12-03: //"each one serves as an OODA-HA cycle slot, see om|ah|ah|ah|ah|ah|ah|hum. each slot with partial-one-or-more OODA-HA cycles occuring, like the chat turns."//
+
+A stream's life runs as a sequence of SLOTS, never phases: one ''om'', any number of ''ah'', one ''hum''.
+
+* ''om'' opens the cycle (✶ the arrival): it seats the card where the caller stands, reads this weave and the work record, and hears the cloth by crest (#/hearing).
+* ''ah'' fills each middle slot: one utterance at a named aperture (pulse claims, beat reports, measure findings, arc lessons, theme rulings), naming its phase marker (->⏿ ->◇ ->▶) as often as the work needs.
+* ''hum'' closes the cycle (↺ the aftermath, the forgetting) and hands back to the next om.
+
+Each slot holds one or more OODA-HA loops, whole or partial; a loop MAY suspend at a named phase and resume in the next slot.
+
+''Each slot carries the set panel.'' Operator, 2026-12-03: //"we're mapping the chat turn to internal tw5-thinking-space, and that feels pono"//. A slot lands as a record whose fields carry the keys a chat turn bears (`aperture`, `ooda-ha`, and optionally `mu`, `stance`, `mode`, `mood`, `drift-ward`, `from`/`to`): it opens as an aim and closes as a yield, and a suspended loop rides its `open Nφ<phase>:reason` into the next slot.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/layers`>>
+
+!! Layers stay free
+
+Operator, 2026-12-03: //"all apertures at all bags/layers of the recipe and direct writes freely where needed read pono."//
+
+No aperture binds to a layer. `$:/temp`, drafts and saved titles each take any aperture, and a stream writes directly wherever its act needs. Aperture rides as a field, so zoom, crest and hum read by aperture across every layer. Talk rests in `$:/temp` by default, and the memory stage grows only by earning.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/hearing`>>
+
+!! Hearing ~ by crest, at the reader's pace
+
+Operator, 2026-12-02: //"APPROVE all 4 leaps (and a 5th?)."// Leap 3, narrowed at pass 5: every run a wave entry, and every reader hears by crest.
+
+A stream reads the cloth since its own cursor, never a fixed tail: `[lares.since[<stream>]]` reads from the seat's `heard` cursor, and `[lares.crest[<stream>]]` answers unread beats sliced by writer family, whole families in order, their depth set by the reader's own pace. Because an `ah` carries its aperture, a reader MAY crest at the grain it needs.
+
+''Standing:'' the two filters stand owed (course S6), not built; until they land a stream reads its stream through `lares get` and names what it skipped.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/close`>>
+
+!! Close ~ answer your partners, then let the work traces burn
+
+Operator, 2026-12-03: //"a crest lands fully from the Forge hands & the Aftermsth burns its work traces from the memory stage."//
+
+* ''The weave joins the receipt law.'' A stream's closing `ah` reads its stream since its cursor and MUST refuse while a partner's finding stands unanswered (2026-12-02: a close landed over an unread finding). Intent lands before a side effect and completion after, keyed by request, actor, base and argv; an unknown outcome reconciles, never replays blind.
+* ''hum lifts, then ashes.'' The aftermath reads the lane's traces by scale, lifts what earned durability (rulings, catmas) into the memory stage first, then ashes the rest with its paperwork through the ash ladder; receipts keep the restore, and the bytes get measured before and after.
+
+''Standing:'' the close's refusal over an unanswered finding stands owed, not built; until it lands, each stream reads its partners' beats by hand before its closing `ah`.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;AEfVoHxJc34mDlWF5B1C9EDgXFkmG2F2KIPLJs0mRso`>>
+
+<<^ code=`&#x0004;` to=`?`>>

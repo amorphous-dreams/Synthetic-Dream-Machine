@@ -3433,3 +3433,26 @@ describe.skipIf(wikiSkip)("lane touch logs", () => {
     expect(r.fieldsOf(title)?.["work"]).toBeUndefined();
   });
 });
+
+describe.skipIf(wikiSkip)(`a beat advances its writer's seat cursor (weave#/hearing)${skipNote}`, () => {
+  const SEAT = "lar:///ha.ka.ba/kahua/memory/seat/skein/1";
+  test("RED: msg heard=<seat> lands the entry, then sets the seat's heard field to it; writer= rides as the entry's writer", async () => {
+    const r = await msgRig();
+    await makeTiddlerPutReactor(r.opts)({ ...A, title: SEAT, fields: { holder: "skein:writer", stream: "skein#1" }, text: "instance: skein#1" }, ctx());
+    await r.landed();
+    const partner = String((await r.msg({ stream: "skein#1", writer: "skein:reader", note: "finding: a partner's word" }))["title"]);
+    // CONTROL: a beat naming no seat moves no cursor.
+    expect(r.fieldsOf(SEAT)?.["heard"]).toBeUndefined();
+    const beat = String((await r.msg({ stream: "skein#1", writer: "skein:writer", heard: SEAT, note: "a beat heard past it" }))["title"]);
+    expect(r.fieldsOf(beat)).toMatchObject({ writer: "skein:writer", prev: partner });
+    expect(r.fieldsOf(partner)?.["writer"]).toBe("skein:reader");
+    expect(r.fieldsOf(SEAT)).toMatchObject({ heard: beat, holder: "skein:writer", text: "instance: skein#1" });
+    // A seat named by its instance reads the same record.
+    const next = String((await r.msg({ stream: "skein#1", heard: "skein#1", note: "the next beat" }))["title"]);
+    expect(r.fieldsOf(SEAT)?.["heard"]).toBe(next);
+    // A dry beat lands nothing and moves no cursor.
+    await r.msg({ stream: "skein#1", heard: SEAT, note: "a dry beat", mu: "_0" });
+    expect(r.fieldsOf(SEAT)?.["heard"]).toBe(next);
+    await expect(r.msg({ stream: "skein#1", heard: "nowhere at all", note: "x" })).rejects.toMatchObject({ reason: "heard-malformed" });
+  });
+});

@@ -1,20 +1,18 @@
-# The forge stands in three stages. `forge-tools` never reads the vessel: the pinned node image, apt debs, the global CLIs
-# and the pnpm store keyed by the lockfile cache across every kukulu that rebuilds the vessel. The final stage builds FROM
-# the same pinned node slim image and copies in only the lares CLI tree of the exact vessel image this compose project builds
-# (the CLI, the workspace packages it links and the root node_modules they resolve through; no daemon web surface, no Python
-# seat, no mempalace) plus the tools stage's outputs, with no network step.
-# The pin follows the vessel's node major (Dockerfile NODE_IMAGE).
+# The forge stands in three stages. `forge-tools` never reads the vessel: the pinned node image, the global CLIs and the pnpm
+# store keyed by the lockfile cache across every kukulu that rebuilds the vessel. The final stage builds FROM Ubuntu 24.04, the
+# host's own glibc (2.39), so the host's native claude binary, codex and copilot run in it; it takes git from the git-core PPA
+# (relative worktree links need git 2.48 or later) and Node 24 from nodejs.org, and carries the tools stage's outputs. It reads
+# no vessel image: the lares CLI tree reaches it at run time through the read-only checkout bind (links below).
+# The node pin follows the vessel's node major (Dockerfile NODE_IMAGE); the final stage's Node matches the host's (24.15.0).
 ARG NODE_IMAGE=node:24-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20
+ARG FORGE_BASE_IMAGE=ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+ARG FORGE_NODE_VERSION=24.15.0
+ARG FORGE_NODE_SHA256=472655581fb851559730c48763e0c9d3bc25975c59d518003fc0849d3e4ba0f6
 # The grammar stage's own pin (glibc 2.41, which the tree-sitter CLI needs).
 ARG GRAMMAR_NODE_IMAGE=node:24-trixie-slim@sha256:83079001d4ca6bf276035aa1c7b819b9542fc87a858a4fdc52ccc014bbf92143
 
 FROM ${NODE_IMAGE} AS forge-tools
 USER root
-# Download the debs and their dependencies; the final stage installs them offline.
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends --download-only ca-certificates git openssh-client time util-linux \
-    && mkdir -p /opt/forge-debs && cp /var/cache/apt/archives/*.deb /opt/forge-debs/ \
-    && rm -rf /var/lib/apt/lists/*
 RUN npm install -g --prefix /opt/forge-global pnpm@11.28.5
 # Provision uses a frozen offline install. Seed its private store and the matching registry metadata cache from the lockfile.
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json /tmp/forge-deps/
@@ -42,44 +40,34 @@ RUN cd /repo/packages/tree-sitter-memetic-wikitext \
     && cp tree-sitter-memetic_wikitext.wasm /opt/forge-grammar/ \
     && node -e "import('/repo/tools/stamp-build.mjs').then(m => process.stdout.write(m.wasmStampBody('/repo', 'tree-sitter-memetic-wikitext', 'tree-sitter-memetic_wikitext.wasm')))" > /opt/forge-grammar/stamp
 
-FROM ${NODE_IMAGE}
+FROM ${FORGE_BASE_IMAGE}
 USER root
-COPY --from=forge-tools /opt/forge-debs /tmp/forge-debs
-RUN dpkg -i --skip-same-version /tmp/forge-debs/*.deb && rm -rf /tmp/forge-debs
-# THE LARES CLI TREE, laid as the vessel lays it. `lares` reaches @lararium/{memetic-frame,mempalace,mesh,node,sensorium,tw5}
-# through pnpm links (packages/lares-cli/node_modules/@lararium/*), and node reaches keyhive; each link resolves through the root
-# node_modules/.pnpm farm, so the root farm and each package's dist, node_modules and package.json cross; the web surface, the
-# Python seat, mempalace sources, sensorium scripts and the Pronaos record stay in the vessel.
+ARG FORGE_NODE_VERSION
+ARG FORGE_NODE_SHA256
+# The debs the forge needs, and git from the git-core PPA (the PPA's signing key rides keyserver.ubuntu.com). The PPA's git
+# outranks the distro's 2.43 by version. The apt lists drop at the end of the layer.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl gnupg openssh-client time util-linux xz-utils \
+    && curl -fsSL "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xF911AB184317630C59970973E363C90F8F1B6217" | gpg --dearmor -o /usr/share/keyrings/git-core-ppa.gpg \
+    && echo "deb [signed-by=/usr/share/keyrings/git-core-ppa.gpg] https://ppa.launchpadcontent.net/git-core/ppa/ubuntu noble main" > /etc/apt/sources.list.d/git-core-ppa.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/*
+# Node 24 from nodejs.org, checked against its published digest; the tarball's docs and licence files stay out.
+RUN curl -fsSL -o /tmp/node.tar.xz "https://nodejs.org/dist/v${FORGE_NODE_VERSION}/node-v${FORGE_NODE_VERSION}-linux-x64.tar.xz" \
+    && echo "${FORGE_NODE_SHA256}  /tmp/node.tar.xz" | sha256sum -c - \
+    && tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 --exclude='*.md' --exclude=LICENSE --exclude=share \
+    && rm /tmp/node.tar.xz
+# The runtime user keeps the Debian image's name and uid 1000 (compose runs LARES_UID:LARES_GID, default 1000): Ubuntu's own
+# `ubuntu` account steps aside.
+RUN userdel -r ubuntu && groupadd --gid 1000 node && useradd --uid 1000 --gid node --create-home --shell /bin/bash node
+# THE LARES CLI TREE IS BORROWED, never baked: compose binds the checkout read-only at /checkout (the host's `build:host` keeps its
+# built tree in step with the vessel image), and the links below stand dangling until then, the way the host claude, codex and
+# copilot links do. `lares` reaches @lararium/{memetic-frame,mempalace,mesh,node,sensorium,tw5} through pnpm links under
+# packages/lares-cli/node_modules and the root node_modules farm, all relative, so each resolves inside /checkout. A CLI change
+# goes live here with no image build and no restart, and this image's closure covers only what the forge owns.
 WORKDIR /app
-COPY --from=vessel /app/node_modules ./node_modules
-COPY --from=vessel /app/package.json /app/pnpm-workspace.yaml ./
-COPY --from=vessel /app/genesis ./genesis
-COPY --from=vessel /app/packages/lararium-memetic-frame/node_modules ./packages/lararium-memetic-frame/node_modules
-COPY --from=vessel /app/packages/lararium-memetic-frame/dist         ./packages/lararium-memetic-frame/dist
-COPY --from=vessel /app/packages/lararium-memetic-frame/package.json ./packages/lararium-memetic-frame/package.json
-COPY --from=vessel /app/packages/lararium-mempalace/node_modules ./packages/lararium-mempalace/node_modules
-COPY --from=vessel /app/packages/lararium-mempalace/dist         ./packages/lararium-mempalace/dist
-COPY --from=vessel /app/packages/lararium-mempalace/package.json ./packages/lararium-mempalace/package.json
-COPY --from=vessel /app/packages/lararium-mesh/node_modules ./packages/lararium-mesh/node_modules
-COPY --from=vessel /app/packages/lararium-mesh/dist         ./packages/lararium-mesh/dist
-COPY --from=vessel /app/packages/lararium-mesh/package.json ./packages/lararium-mesh/package.json
-COPY --from=vessel /app/packages/lararium-tw5/node_modules ./packages/lararium-tw5/node_modules
-COPY --from=vessel /app/packages/lararium-tw5/dist         ./packages/lararium-tw5/dist
-COPY --from=vessel /app/packages/lararium-tw5/affordance-pack.json ./packages/lararium-tw5/affordance-pack.json
-COPY --from=vessel /app/packages/lararium-tw5/package.json ./packages/lararium-tw5/package.json
-COPY --from=vessel /app/packages/lararium-keyhive/node_modules ./packages/lararium-keyhive/node_modules
-COPY --from=vessel /app/packages/lararium-keyhive/dist         ./packages/lararium-keyhive/dist
-COPY --from=vessel /app/packages/lararium-keyhive/package.json ./packages/lararium-keyhive/package.json
-COPY --from=vessel /app/packages/lararium-node/node_modules ./packages/lararium-node/node_modules
-COPY --from=vessel /app/packages/lararium-node/dist         ./packages/lararium-node/dist
-COPY --from=vessel /app/packages/lararium-node/package.json ./packages/lararium-node/package.json
-COPY --from=vessel /app/packages/lararium-sensorium/node_modules ./packages/lararium-sensorium/node_modules
-COPY --from=vessel /app/packages/lararium-sensorium/dist         ./packages/lararium-sensorium/dist
-COPY --from=vessel /app/packages/lararium-sensorium/package.json ./packages/lararium-sensorium/package.json
-COPY --from=vessel /app/packages/lares-cli/node_modules ./packages/lares-cli/node_modules
-COPY --from=vessel /app/packages/lares-cli/dist         ./packages/lares-cli/dist
-COPY --from=vessel /app/packages/lares-cli/bin          ./packages/lares-cli/bin
-COPY --from=vessel /app/packages/lares-cli/package.json ./packages/lares-cli/package.json
+RUN ln -s /checkout/packages /app/packages && ln -s /checkout/genesis /app/genesis
 RUN ln -s /app/packages/lares-cli/bin/lares.mjs /usr/local/bin/lares
 COPY --from=forge-tools /opt/forge-global/ /usr/local/
 COPY --from=forge-tools /opt/forge-ssh/ssh_known_hosts /etc/ssh/ssh_known_hosts
@@ -100,4 +88,8 @@ COPY --chown=node:node tools/summon-launch.mjs tools/forge-launch.mjs tools/forg
 RUN ln -s /opt/host-codex/bin/codex.js /usr/local/bin/codex \
     && ln -s /opt/host-copilot/npm-loader.js /usr/local/bin/copilot \
     && printf '#!/bin/sh\nARGV0=rg exec /opt/host-claude/bin/claude "$@"\n' > /usr/local/bin/rg && chmod 755 /usr/local/bin/rg
+# THE FORGE'S OWN CLOSURE (tools/raise-plan.mjs over the build's context): the shim compares it against the closure the next
+# build reads, so a vessel-only change leaves this image, and the forge container on it, standing through a raise.
+ARG FORGE_CLOSURE=
+LABEL lares.forge.closure="$FORGE_CLOSURE"
 USER node

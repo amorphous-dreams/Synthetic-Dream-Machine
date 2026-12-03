@@ -6,8 +6,8 @@
  */
 import { describe, expect, it, afterEach } from "vitest";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { homedir, tmpdir } from "node:os";
+import { join, resolve, sep } from "node:path";
 import { sessionEphemeral, scratchRoots, transcriptCwd, partitionEphemeral, markedScratchRoot } from "../src/ephemeral.js";
 
 const cleanups: string[] = [];
@@ -26,8 +26,12 @@ function mkTranscript(dir: string, name: string, cwd: string): string {
 /** A transcript home OUTSIDE every scratch root (the "real project dir" stand-in). */
 function mkHome(): string {
   // tmpdir would read as scratch, and the tests dir lies in the tracked tree: the fixture homes in the
-  // package's own ignored cache, outside both.
-  const cache = join(__dirname, "..", "node_modules", ".cache");
+  // package's own ignored cache, outside both. A bench that stands under a scratch root (/tmp/floor-bench-*)
+  // carries that cache under scratch too, so the fixtures anchor at the operator's home cache instead and
+  // the test proves the same claim wherever the bench stands.
+  const packageCache = resolve(__dirname, "..", "node_modules", ".cache");
+  const underScratch = scratchRoots().some((r) => packageCache === r || packageCache.startsWith(r + sep));
+  const cache = underScratch ? join(homedir(), ".cache", "lares-cli-ephemeral-fixtures") : packageCache;
   mkdirSync(cache, { recursive: true });
   const d = mkdtempSync(join(cache, "eph-fixture-"));
   cleanups.push(d);

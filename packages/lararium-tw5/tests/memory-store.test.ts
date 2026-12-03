@@ -151,3 +151,46 @@ describe("MemoryTiddlerStore — session-local guard", () => {
     expect(rec?.tiddler.title.startsWith("$:/temp/")).toBe(true);
   });
 });
+
+// ---------------------------------------------------------------------------
+// A guarded family lands through the store's own doors (sweep-triage cause B)
+// ---------------------------------------------------------------------------
+
+describe("MemoryTiddlerStore — a guarded family rides the store's own doors", () => {
+  class WatchingStore extends MemoryTiddlerStore {
+    readonly seen: string[] = [];
+    override async put(...args: Parameters<MemoryTiddlerStore["put"]>): Promise<void> { this.seen.push(`put ${args[0].tiddler.title}`); return super.put(...args); }
+    override async tombstone(...args: Parameters<MemoryTiddlerStore["tombstone"]>): Promise<void> { this.seen.push(`tombstone ${args[0]}`); return super.tombstone(...args); }
+    override async remove(...args: Parameters<MemoryTiddlerStore["remove"]>): Promise<void> { this.seen.push(`remove ${args[0]}`); return super.remove(...args); }
+  }
+  const origin: ChangeOrigin = { kind: "tw-local", instanceId: "w1" };
+
+  test("the guard runs first, then each member lands through put, tombstone and remove, notified before the promise settles", async () => {
+    const store = new WatchingStore();
+    store._seed({ tiddler: { title: "lar:///gone", text: "x" } });
+    store._seed({ tiddler: { title: "lar:///retracted", text: "y" } });
+    const heard: string[] = [];
+    store.subscribe((c) => heard.push(c.title));
+    const order: string[] = [];
+    const landing = store.writeFamily([{ tiddler: { title: "lar:///kept", text: "z" } }], ["lar:///gone"], origin, {
+      retracts: ["lar:///retracted"], guard: () => { order.push("guard"); },
+    });
+    // Every member lands inside the call's synchronous stretch: the guard sees the last state before any mutation.
+    expect(order).toEqual(["guard"]);
+    expect(heard).toEqual(["lar:///kept", "lar:///gone", "lar:///retracted"]);
+    await landing;
+    expect(store.seen).toEqual(["put lar:///kept", "tombstone lar:///gone", "remove lar:///retracted"]);
+    expect((await store.get("lar:///gone"))?.meta?.deleted).toBe(true);
+    expect(await store.get("lar:///retracted")).toBeNull();
+  });
+
+  test("a guard refusal leaves every member untouched", async () => {
+    const store = new WatchingStore();
+    store._seed({ tiddler: { title: "lar:///gone", text: "x" } });
+    await expect(store.writeFamily([{ tiddler: { title: "lar:///kept" } }], ["lar:///gone"], origin, {
+      guard: () => { throw new Error("evidence moved"); },
+    })).rejects.toThrow("evidence moved");
+    expect(store.seen).toEqual([]);
+    expect((await store.get("lar:///gone"))?.meta?.deleted).toBeUndefined();
+  });
+});

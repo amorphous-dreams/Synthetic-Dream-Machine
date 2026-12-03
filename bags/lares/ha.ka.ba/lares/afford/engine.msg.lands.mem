@@ -49,7 +49,7 @@ Every write rides the put law: the root and the entry land through `engine.recor
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ stream · note · to · re · about · slug · prev · carry · mode · scent · topic · supersedes · work · mood · stance · aperture · drift-ward · seat · model · mandate · title · container · face · mu
+!! takes ~ stream · note · to · re · about · slug · prev · carry · mode · scent · topic · supersedes · work · writer · heard · mood · stance · aperture · drift-ward · seat · model · mandate · title · container · face · mu
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
@@ -71,6 +71,8 @@ Every write rides the put law: the root and the entry land through `engine.recor
 <<has entity=`arg` name=`prev` params=`takes/title ~ the entry this one follows in its stream; absent, the stream's one head`>>
 <<has entity=`arg` name=`carry` params=`takes/tool-carry ~ the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field`>>
 <<has entity=`arg` name=`mode` params=`takes/words ~ the writer's set panel: the form the exchange takes`>>
+<<has entity=`arg` name=`writer` params=`takes/words ~ who writes the entry, the seat's floor holder (<pet>:<gesture>); lands as the entry's writer field, the family a crest slices by; a seated bench stamps it`>>
+<<has entity=`arg` name=`heard` params=`takes/seat ~ the writer's seat (its record, or <pet>#<n>): once the entry lands, the seat's heard cursor names it (weave#/hearing); a seated bench stamps it`>>
 <<has entity=`arg` name=`scent` params=`takes/words ~ recruit, alarm, trail, gather, prime or gift`>>
 <<has entity=`arg` name=`topic` params=`takes/words ~ a lowercase hyphen-joined topic slug`>>
 <<has entity=`arg` name=`supersedes` params=`takes/titles ~ entries this signal supersedes`>>
@@ -100,11 +102,12 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ stream-unnamed · stream-malformed · stream-forked · prev-unknown · note-needed · note-one-line · note-too-long · to-malformed · field-one-line · msg-absent · msg-not-yours · msg-answered · msg-followed · wiki-not-anchored
+!! refuses ~ stream-unnamed · stream-malformed · heard-malformed · stream-forked · prev-unknown · note-needed · note-one-line · note-too-long · to-malformed · field-one-line · msg-absent · msg-not-yours · msg-answered · msg-followed · wiki-not-anchored
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`stream-unnamed` params=`cure/[[engine.msg.lands stream/<pet>#<n> note/<one-line>]] ~ a msg names the stream it writes as`>>
 <<has entity=`refusal` name=`stream-malformed` params=`cure/[[engine.msg.lands stream/<pet>#<n> note/<one-line>]] ~ a stream reads <pet>#<n>, lowercase and hyphen-joined`>>
+<<has entity=`refusal` name=`heard-malformed` params=`~ heard names a seat by its record (lar:///ha.ka.ba/kahua/memory/seat/<pet>/<n>) or its instance (<pet>#<n>)`>>
 <<has entity=`refusal` name=`stream-forked` params=`~ the stream shows two heads or more; the answer names each as a call with prev set`>>
 <<has entity=`refusal` name=`prev-unknown` params=`~ prev names no entry of the stream this view holds; read the stream's heads`>>
 <<has entity=`refusal` name=`note-needed` params=`cure/[[engine.msg.lands stream/<pet>#<n> note/<one-line>]] ~ a landing carries one line of note`>>
@@ -184,6 +187,6 @@ The intent door's `prev` keeps its own meaning, a chain head for a co-sign; this
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pa0LvsGHHef1E7S0iIvsMOnlRdiab1EYg7clmeFq8Fw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xtUUzviBBMMrOyHJrZnMLvi5oM2wDopgZufEWQi_v48`>>
 
 <<^ code=`&#x0004;` to=`?`>>

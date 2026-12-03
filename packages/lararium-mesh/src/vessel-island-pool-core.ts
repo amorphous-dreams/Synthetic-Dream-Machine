@@ -381,7 +381,7 @@ export interface VesselIslandPoolCoreOptions {
    */
   foundingRecord?: () => LarDoc | null | undefined;
   /** The blob rows the image's own genesis seed ships: the shadow read checks a floor's plugins against these (a followed
-   *  floor offers the image's bytes, which the founding record predates); absent or null, against the founding record's. */
+   *  floor offers the image's bytes, which the founding record lacks); absent or null, against the founding record's. */
   imageSeedBlobs?: () => LarDoc["blobs"] | null | undefined;
   /** Where the shadow tally rests between boots; absent, the tally lives for this pool alone. */
   floorShadow?: FloorShadowStore;

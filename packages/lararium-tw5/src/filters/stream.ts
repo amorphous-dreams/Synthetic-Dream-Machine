@@ -19,6 +19,12 @@ module-type: filteroperator
  *   [lares.living-lanes[]]             the input titles whose stream's lane lives: an open seat, or no landed `lane-head/<lane>` fact
  *                                      (`living-lanes`); a landed lane whose seat stands closed drops its streams from the profile's root
  *   [<head>lares.chain[]]              that head, then each entry its `prev` names, back to the stream's first (landing 18)
+ *   [lares.since[<stream>]]            that stream's entries past the reader's seat cursor (the seat's `heard` field), in chain
+ *                                      order, no count (weave#/hearing); a second operand names the seat (`pet#n` or its record)
+ *   [lares.crest[<stream>]]            the unread partner entries sliced by writer family through the nalu's crest, the depth
+ *                                      the breathing gate sets at the reader's measured pace; the reader reads as the seat's holder
+ *   [lares.unanswered[<stream>]]       the partner findings on the stream no entry of the closer answers (weave#/close); a
+ *                                      third operand names the closer, else the seat's holder closes
  *
  * Each reads its input titles (the whole wiki where the operator opens a run) as the candidates, and the whole wiki it runs on
  * as the graph, so a narrowed input (`[prefix[…]lares.heads[]]`) still reads every `prev` and `re` that names a candidate. At
@@ -36,6 +42,7 @@ import { CLUE_STATES, chainOf, clueOf, cluesOf, entryOf, headsOf, inboxOf, type 
 import { parseTitleList } from "@lararium/mesh/field-form";
 import { livingLanesOf } from "../living-lanes.js";
 import { pointerStands, type PinWiki } from "../pointer-stands.js";
+import { HEARD_FIELD, crestOf, depthOf, heardEntryOf, paceOf, seatNamed, unansweredOf, seatOfStream, sinceOf, streamNamed, type HeardEntry } from "../stream-hearing.js";
 
 type Fields = Readonly<Record<string, unknown>>;
 
@@ -175,4 +182,62 @@ function scent(source: TW5FilterSource, operator: TW5FilterOperator, options: { 
   return answered(operator, titles, sorted.map(e => e.title));
 }
 
-export { scent, heads as "lares.heads", inbox as "lares.inbox", chain as "lares.chain", clues as "lares.clues", livingLanes as "lares.living-lanes" };
+/** An operand by its place, resolved to text (TiddlyWiki hands each resolved, as a string; a spec object reads its value). */
+function operandAt(operator: TW5FilterOperator, i: number): string | null {
+  const raw = (operator.operands as unknown[] | undefined)?.[i] ?? (i === 0 ? operator.operand : undefined);
+  const text = (typeof raw === "string" ? raw : typeof raw === "object" && raw !== null ? String((raw as { value?: unknown; text?: unknown }).value ?? (raw as { text?: unknown }).text ?? "") : "").trim();
+  return text === "" ? null : text;
+}
+
+/** Every entry the wiki holds, read for hearing. */
+function heardGraphOf(wiki: TW5Wiki): HeardEntry[] {
+  const out: HeardEntry[] = [];
+  wiki.each((tiddler, title) => { const entry = heardEntryOf(title, tiddler.fields as Fields); if (entry !== null) out.push(entry); });
+  return out;
+}
+
+/** The reading a hearing operator names: its stream, the reader's seat record and that seat's cursor. Null where no stream reads. */
+function readingOf(operator: TW5FilterOperator, wiki: TW5Wiki): { stream: string; seat: string | null; cursor: string | null; reader: string } | null {
+  const stream = streamNamed(operandAt(operator, 0) ?? "");
+  if (stream === null) return null;
+  const named = operandAt(operator, 1);
+  const seat = named === null ? seatOfStream(stream) : seatNamed(named);
+  const fields = seat === null ? undefined : wiki.getTiddler(seat)?.fields;
+  const heard = String(fields?.[HEARD_FIELD] ?? "").trim();
+  // THE READER: the seat's floor holder, the writer its beats carry; a seat with none reads as the stream itself.
+  const holder = String(fields?.["holder"] ?? "").trim();
+  return { stream, seat, cursor: heard === "" ? null : heard, reader: holder === "" ? stream : holder };
+}
+
+/** The input titles, kept in the order `picked` names them. */
+function pickedFrom(source: TW5FilterSource, picked: readonly string[]): string[] {
+  const input = new Set<string>();
+  source((_tiddler, title) => { input.add(title); });
+  return picked.filter((title) => input.has(title));
+}
+
+/** SINCE: the stream's entries past the reader's cursor, in chain order. No stream named answers nothing. */
+function since(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
+  const reading = readingOf(operator, options.wiki);
+  if (reading === null) return [];
+  return pickedFrom(source, sinceOf(heardGraphOf(options.wiki), reading.stream, reading.cursor).map((entry) => entry.title));
+}
+
+/** CREST: the unread partner families the reader's pace admits, family by family. */
+function crest(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
+  const reading = readingOf(operator, options.wiki);
+  if (reading === null) return [];
+  const all = heardGraphOf(options.wiki);
+  const depth = depthOf(paceOf(all, reading.stream, reading.reader));
+  return pickedFrom(source, crestOf(sinceOf(all, reading.stream, reading.cursor), reading.reader, depth).map((entry) => entry.title));
+}
+
+/** UNANSWERED: the partner findings on the stream the closer has not answered, in chain order. The closer reads the third operand (the closing stream's holder), else the seat's holder. */
+function unanswered(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
+  const reading = readingOf(operator, options.wiki);
+  if (reading === null) return [];
+  const closer = operandAt(operator, 2) ?? reading.reader;
+  return pickedFrom(source, unansweredOf(heardGraphOf(options.wiki), reading.stream, closer).map((entry) => entry.title));
+}
+
+export { since as "lares.since", crest as "lares.crest", unanswered as "lares.unanswered", scent, heads as "lares.heads", inbox as "lares.inbox", chain as "lares.chain", clues as "lares.clues", livingLanes as "lares.living-lanes" };

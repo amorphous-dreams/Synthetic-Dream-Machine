@@ -166,7 +166,7 @@ export function owedSteps({ owed, weights = {}, touched = [], root = ROOT, expan
 /** The bench tiers: `whole` runs the fixed floor, every package's swift tier and what the ticket rule owes; `small` runs the
  *  lane's own touched test files and any explicitly named packages whole. */
 export const TIERS = Object.freeze(["small", "whole"]);
-/** Legacy fixed small-tier tool roster, retained for consumers comparing prior plans. */
+/** The fixed small-tier tool roster, kept for consumers that compare plans. */
 export const SMALL_TOOLS = Object.freeze(["tools/lares-container.test.mjs", "tools/launch-codex.test.mjs"]);
 /** The holder's pytest pair every small bench runs (the venv that holds mempalace, as CI names it, else python3). */
 export const SMALL_PYTEST = Object.freeze(["packages/lararium-sensorium/scripts/test_lares_mcp.py", "packages/lararium-sensorium/scripts/test_affordance_skin.py"]);
@@ -219,7 +219,9 @@ export function plan({ tier = "whole", door = false, weights = readWeights(), to
     ...(folds ? [{ name: "floor-owes", stop: true, check: "owes" }] : []),
     // LAW 3: the heleuma carriers commit BEFORE the host build reads them (the second commit after the build stays, for what the build moves).
     ...(door ? [{ name: "heleuma-precommit", stop: true, cmd: "pnpm", args: ["--filter", "@lararium/tw5", "build:heleuma:commit"], cwd: "." }] : []),
-    { name: "build", stop: true, cmd: "pnpm", args: [door ? "build:host" : "build"], cwd: "." },
+    // A small landing builds the host alone; a whole one runs every package's swift tier, and lararium-node's weld test reads
+    // lararium-web's built dist, so the whole tier builds every package.
+    { name: "build", stop: true, cmd: "pnpm", args: [door && tier === "small" ? "build:host" : "build"], cwd: "." },
     ...(door ? [{ name: "repo-tend", stop: true, check: "repo-tend" }] : []),
     ...(door ? REGEN.map((s) => ({ ...s, ...(s.args ? { args: [...s.args] } : {}) })) : []),
     ...(tier === "small" ? [{ name: "typecheck", cmd: "bash", args: ["tools/typecheck-witness.sh"], cwd: "." }, { name: "typecheck-tests", cmd: "bash", args: ["tools/typecheck-tests-witness.sh"], cwd: "." }] : [{ name: "witnesses-fast", cmd: "bash", args: ["tools/witness-all.sh", "--fast"], cwd: "." }]),

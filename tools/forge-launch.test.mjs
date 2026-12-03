@@ -194,3 +194,23 @@ test("provisioning runs through the image's lares and offline store, never the u
   deepStrictEqual(args.slice(1, 3), ["--holder", "forge-a-b"]);
   equal(args.at(-2), "--existing");
 });
+
+test("the forge carries doorsOnly and seatCard to the cap as --doors-only and --seat-card; a malformed pair starts nothing", async () => {
+  let seen = null;
+  const result = await answer({ ...ask, allowedTools: null, doorsOnly: true, seatCard: "/place/lanai/.lares/seat" }, async (args, deps) => {
+    seen = args;
+    deps.out(JSON.stringify({ ok: true, pid: 7 }));
+  }, async () => ({ ok: true }));
+  deepStrictEqual(seen, ["--cap", "claude-cli", "--prompt", "wake line", "--cwd", "/forge/benches/a", "--model", "model", "--doors-only", "--seat-card", "/place/lanai/.lares/seat"]);
+  equal(result.ok, true);
+  let called = false;
+  for (const bad of [{ doorsOnly: "yes" }, { seatCard: 5 }]) equal((await answer({ ...ask, ...bad }, async () => { called = true; }, async () => ({ ok: true }))).code, "launch-ask-malformed");
+  equal(called, false);
+});
+
+test("the forge carries seatCardText as --seat-card-text", async () => {
+  let seen = null;
+  await answer({ ...ask, allowedTools: null, doorsOnly: true, seatCard: "/home/forge/.lares-places/a/.lares/seat", seatCardText: "abc" }, async (args, deps) => { seen = args; deps.out(JSON.stringify({ ok: true, pid: 7 })); }, async () => ({ ok: true }));
+  equal(seen.slice(-2).join(" "), "--seat-card-text abc");
+  equal((await answer({ ...ask, seatCardText: 5 }, async () => {}, async () => ({ ok: true }))).code, "launch-ask-malformed");
+});
