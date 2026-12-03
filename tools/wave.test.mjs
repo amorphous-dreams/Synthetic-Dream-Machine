@@ -364,3 +364,19 @@ test("a multi-head collapse invites one review for each landed lane, not each qu
   assert.deepEqual(invites.map(e => e.to), ["ferry#1", "harbor#1"]);
   for (const invite of invites) assert.match(house.entries.find(e => e.title === invite.re).note, /^landed spirit\//);
 });
+
+test("doorsFor.contained: the target's sha where origin/<target> already holds the head, else undefined (an unfetched sha reads not contained)", () => {
+  const calls = [];
+  const sh = (cmd, args) => { calls.push(args.join(" ")); if (args[0] === "merge-base") return { status: args[2] === "old" ? 0 : 1, stdout: "", stderr: "" }; return { status: 0, stdout: "t9\n", stderr: "" }; };
+  const doors = doorsFor({ door: fakeHouse().door, as: AS, root: "/r", say: () => {}, sh });
+  assert.equal(doors.contained("old"), "t9");
+  assert.equal(doors.contained("new"), undefined);
+  assert.deepEqual(calls, ["merge-base --is-ancestor old origin/develop", "rev-parse origin/develop", "merge-base --is-ancestor new origin/develop"]);
+});
+
+test("makeLoop: each tick fetches the target before the inbox is read", async () => {
+  const house = fakeHouse(), log = [], seen = [];
+  const loop = loopOf(house, log, { sh: (cmd, args) => { seen.push(args.join(" ")); return { status: 0, stdout: "", stderr: "" }; } });
+  await loop.tick(ADDR);
+  assert.ok(seen.includes("fetch -q origin develop"));
+});

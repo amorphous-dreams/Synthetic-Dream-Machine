@@ -329,8 +329,14 @@ export function inviteAftermath(door, as, head, landing) {
 }
 
 /** The doors one repository's nalu runs on: vota through the bench hand, verdicts as entries through the msg door. */
-export function doorsFor({ door, as, root, answer = benchAnswer, raise, say = console.log }) {
+export function doorsFor({ door, as, root, answer = benchAnswer, raise, say = console.log, sh = realSh, branch = "develop" }) {
   return {
+    // The one git fact the nalu's law asks: the target's sha where it already holds `sha`, else undefined (a sha git never fetched reads not contained).
+    contained: (sha) => {
+      if (sh("git", ["merge-base", "--is-ancestor", sha, `origin/${branch}`], { cwd: root }).status !== 0) return undefined;
+      const at = sh("git", ["rev-parse", `origin/${branch}`], { cwd: root });
+      return at.status === 0 ? at.stdout.trim() : undefined;
+    },
     offer: async (votum) => answer(votum, { cwd: root }),
     verdict: (v) => {
       const h = v.head;
@@ -351,13 +357,13 @@ export function doorsFor({ door, as, root, answer = benchAnswer, raise, say = co
 }
 
 /** The loop's state: one nalu per tended address, built on first sight. */
-export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer = benchAnswer, raiserFor = (branch) => makeRaiser({ door, root, branch, say }), say = console.log, now = () => performance.now(), clock = () => new Date() }) {
+export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer = benchAnswer, raiserFor = (branch) => makeRaiser({ door, root, branch, say }), sh = realSh, say = console.log, now = () => performance.now(), clock = () => new Date() }) {
   const nalus = new Map();
   const naluFor = async (address, prefs) => {
     let n = nalus.get(address);
     if (!n) {
       const { repo, branch } = splitAddress(address);
-      n = new GitNalu({ repo, branch, crestK: prefs.crestK, gate: { depth: 5, maxWaitMs: prefs.cadence * 1000, maxDepth: 8, maxRetries: 2, backoffBaseMs: 0, backoffMaxMs: 0 }, doors: doorsFor({ door, as, root, answer, raise: raiserFor(branch), say }) });
+      n = new GitNalu({ repo, branch, crestK: prefs.crestK, gate: { depth: 5, maxWaitMs: prefs.cadence * 1000, maxDepth: 8, maxRetries: 2, backoffBaseMs: 0, backoffMaxMs: 0 }, doors: doorsFor({ door, as, root, answer, raise: raiserFor(branch), say, sh, branch }) });
       nalus.set(address, n);
     }
     return n;
@@ -370,6 +376,8 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
       const out = [];
       for (const address of prefs.tended) {
         const n = await naluFor(address, prefs);
+        // the target as it stands now, so the nalu judges each head against it (a failed fetch leaves the last-fetched target)
+        sh("git", ["fetch", "-q", "origin", splitAddress(address).branch], { cwd: root });
         const entries = inbox(door, as, address);
         const heads = entries.filter((e) => !controlOf(e) && e.about.includes("@"));
         n.ingest(heads.map((e) => ({ title: e.title, owner: e.stream, about: e.about })));
