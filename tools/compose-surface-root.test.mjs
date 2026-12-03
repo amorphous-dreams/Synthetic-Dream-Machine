@@ -306,7 +306,15 @@ test("the forge shares the vessel door and carries its benches, checkout and hou
   assert.match(forge, /\/forge\/benches\s+target: \/forge\/benches/);
   assert.match(forge, /target: \/checkout\s+read_only: true/);
   for (const target of ["/home/forge/.codex", "/home/forge/.gitconfig", "/home/forge/.ssh", "/ssh-agent"]) assert.ok(forge.includes(`target: ${target}`), target);
-  for (const option of ["init: true", "mem_limit:", "cpus:", "pids_limit:", "vessel: service:lares"]) assert.ok(forge.includes(option), option);
+  for (const option of ["init: true", "mem_limit:", "cpus:", "pids_limit:"]) assert.ok(forge.includes(option), option);
+});
+
+test("the forge borrows the house's lares CLI tree from the read-only checkout bind, so its build reads no vessel image", () => {
+  const text = readFileSync(COMPOSE, "utf8");
+  const forge = text.split("\n  forge:\n")[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
+  assert.doesNotMatch(forge, /additional_contexts|service:lares/, "the forge build holds no vessel context");
+  assert.match(forge, /source: \$\{LARES_FORGE_CHECKOUT:-\.\}\s+target: \/checkout\s+read_only: true/);
+  assert.doesNotMatch(readFileSync(COMPOSE, "utf8"), /LARES_FORGE_REBUILD/);
 });
 
 test("the forge borrows the host's claude-code and codex: read-only binds, compose variables with probed defaults, no installs", () => {

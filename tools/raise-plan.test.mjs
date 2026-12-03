@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -84,4 +84,15 @@ test('a missing input or a wildcard source refuses rather than under-reading', (
     assert.throws(() => forgeClosure(wild), /wildcard/);
     assert.notEqual(spawnSync(process.execPath, [TOOL, 'closure', dir]).status, 0);
   } finally { rmSync(dir, { recursive: true, force: true }); rmSync(wild, { recursive: true, force: true }); }
+});
+
+test("the forge borrows the house's CLI tree at run time: no env switch rebuilds it, and no copy from the vessel image bakes it", () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const shim = readFileSync(join(here, 'lares-container.sh'), 'utf8');
+  const forge = readFileSync(join(here, '..', 'Dockerfile.forge'), 'utf8');
+  assert.doesNotMatch(shim, /LARES_FORGE_REBUILD/, 'the operator struck the env var');
+  assert.doesNotMatch(forge, /COPY\s+(--\S+\s+)*--from=vessel/, 'the vessel image no longer feeds the forge image');
+  assert.match(forge, /ln -s \/checkout\/packages \/app\/packages/, 'the CLI tree reaches the forge through the read-only checkout bind');
+  assert.match(forge, /ln -s \/checkout\/genesis \/app\/genesis/);
+  assert.match(forge, /ln -s \/app\/packages\/lares-cli\/bin\/lares\.mjs \/usr\/local\/bin\/lares/);
 });
