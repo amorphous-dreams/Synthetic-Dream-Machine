@@ -35,7 +35,15 @@ export interface SeedRead {
  * The founding record as a house answers it; why a house that answers reads none (`unread`); or no house here at all
  * (`noHouse`: the one-shot image run at `up` mounts no hearth, so the record reads at the next boot, never as a fault).
  */
-export type FoundingRecordReading = { readonly record: GenesisDigests } | { readonly unread: string } | { readonly noHouse: true };
+export type FoundingRecordReading =
+  | { readonly record: GenesisDigests; readonly follow?: SeedFollowed; readonly shadow?: SeedShadow }
+  | { readonly unread: string }
+  | { readonly noHouse: true };
+
+/** The pin's local floor as `floor status` names it: the seed it followed (`receipt`), the floor it staged, and its state. */
+export interface SeedFollowed { readonly receipt: string; readonly manifest: string; readonly state: string }
+/** The shadow tally's current floor: the fields its first mismatch moved (none where it reads clean) and its clean boots. */
+export interface SeedShadow { readonly floor: string; readonly mismatched: readonly string[]; readonly cleanBoots: number }
 
 /** What `floor seed` answers. `seed` holds the one line (the pūlama frame's `seed`); `offer` pairs only where both read. */
 export interface FloorSeedRead {
@@ -47,6 +55,32 @@ export interface FloorSeedRead {
   /** True where no house answered here: the founding record reads at boot. */
   readonly noHouse?: true;
   readonly seed: string;
+}
+
+const str = (v: unknown): v is string => typeof v === "string" && v.length > 0;
+
+/** The pin's local floor off `floor status`'s `pinned`, where it names its receipt, manifest and state. */
+function followedOf(pinned: unknown): SeedFollowed | null {
+  const p = pinned as { manifest?: unknown; local?: { receipt?: unknown; state?: unknown } | null } | null | undefined;
+  const local = p?.local;
+  if (!local || !str(local.receipt) || !str(local.state) || !str(p?.manifest)) return null;
+  return { receipt: local.receipt, manifest: p.manifest, state: local.state };
+}
+
+/** The shadow tally's current floor off `floor status`'s `floorShadow`. */
+function shadowOf(tally: unknown): SeedShadow | null {
+  const c = (tally as { current?: { floor?: unknown; cleanBoots?: unknown; firstMismatch?: { moved?: unknown } | null } | null } | null | undefined)?.current;
+  if (!c || !str(c.floor) || typeof c.cleanBoots !== "number") return null;
+  const moved = Array.isArray(c.firstMismatch?.moved) ? (c.firstMismatch.moved as Array<{ field?: unknown }>) : [];
+  return { floor: c.floor, mismatched: [...new Set(moved.map((m) => m.field).filter(str))], cleanBoots: c.cleanBoots };
+}
+
+/** The line for a seed the vessel already followed: its pin state, then what the shadow read on the floor it staged. */
+function followedLine(cid: string, follow: SeedFollowed, shadow: SeedShadow | undefined): string {
+  const head = `seed ${cid}: followed, ${follow.state} on local floor ${follow.manifest}`;
+  if (!shadow || shadow.floor !== follow.manifest) return `${head}, shadow unread on that floor yet`;
+  if (shadow.mismatched.length > 0) return `${head}, shadow mismatch on ${shadow.mismatched.join(", ")}`;
+  return `${head}, shadow clean across ${shadow.cleanBoots} boot${shadow.cleanBoots === 1 ? "" : "s"}`;
 }
 
 /** The seed at `genesisDir`, or null where no seed.json reads in the genesis seed's shape. */
@@ -64,7 +98,11 @@ export function readSeedOffered(genesisDir: string): SeedRead | null {
 export function foundingRecordFromStatus(output: Record<string, unknown> | null, why: string): FoundingRecordReading {
   const g = output?.["genesis"] as { record?: GenesisDigests; unread?: string } | undefined;
   if (typeof g?.unread === "string") return { unread: g.unread };
-  if (g?.record) return { record: g.record };
+  if (g?.record) {
+    const follow = followedOf(output?.["pinned"]);
+    const shadow = shadowOf(output?.["floorShadow"]);
+    return { record: g.record, ...(follow ? { follow } : {}), ...(shadow ? { shadow } : {}) };
+  }
   return { unread: typeof output?.["refused"] === "string" ? output["refused"] as string : why };
 }
 
@@ -85,7 +123,9 @@ export async function floorSeedRead(opts: { readonly genesisDir: string; readonl
   const ratchets = ratchetWords(differences);
   return {
     genesis: opts.genesisDir, offered, offer: { record: reading.record, seed: offered }, ratchets,
-    seed: ratchetsDiffer(differences)
+    seed: reading.follow && reading.follow.receipt === offered.cid
+      ? followedLine(offered.cid, reading.follow, reading.shadow)
+      : ratchetsDiffer(differences)
       ? `seed ${offered.cid}: a newer seed waits: ${ratchets}; the founding record keeps serving`
       : `seed ${offered.cid}: same on every ratchet as the founding record`,
   };
