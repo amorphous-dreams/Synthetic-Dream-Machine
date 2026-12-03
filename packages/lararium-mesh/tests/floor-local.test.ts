@@ -1,6 +1,6 @@
 /**
  * floor-local (3d, follow-lei S2) — THE LOCAL FLOOR. The pin grows a local form over its base: the local manifest it mounts (the
- * base's engine and canon snapshots, the adopted seed's plugins offering), the base its descent walks from, a receipt (the adopted
+ * base's engine, the adopted seed's plugins offering and canon snapshots: canon flows with the image, work/canon-flows), the base its descent walks from, a receipt (the adopted
  * seed's CID) and the prior pin kept alive. An adopt moves forward only and never stacks on an uncommitted one; the engine never
  * adopts here (held). A commit lands at par; a revert lands the prior back as a forward row, never a deletion. A release accept
  * over a local floor moves (the let-go), never reads as held.
@@ -27,10 +27,15 @@ const ENGINE = "e".repeat(64);
 const SNAP_LARES = cutFloorSnapshot({ "lar:///t/lares": { tiddler: { title: "lar:///t/lares", text: "lares" } } });
 const SNAP_LARARIUM = cutFloorSnapshot({ "lar:///t/lararium": { tiddler: { title: "lar:///t/lararium", text: "lararium" } } });
 const SNAPS = { lares: SNAP_LARES.cid, lararium: SNAP_LARARIUM.cid };
+/** The image's own cut of canon: one lares meme moved since the base's cut. */
+const SNAP_LARES_2 = cutFloorSnapshot({ "lar:///t/lares": { tiddler: { title: "lar:///t/lares", text: "lares, moved on develop" } } });
+const SEED_SNAPS = { lares: SNAP_LARES_2.cid, lararium: SNAP_LARARIUM.cid };
 const manifestOf = (m: FloorManifest) => { const bytes = floorManifestBytes(m); return { m, bytes, cid: sha256HexBytesSync(bytes) }; };
 const BASE = manifestOf({ format: FLOOR_MANIFEST_FORMAT, engine: ENGINE, plugins: OFFER1.cid, snapshots: SNAPS });
-/** The seed's own floor: a newer offering, its own snapshots (never carried), the same engine. */
-const SEED = manifestOf({ format: FLOOR_MANIFEST_FORMAT, engine: ENGINE, plugins: OFFER2.cid, snapshots: { lares: "c".repeat(64), lararium: "d".repeat(64) } });
+/** The seed's own floor: a newer offering, its own cut of canon, the same engine. */
+const SEED = manifestOf({ format: FLOOR_MANIFEST_FORMAT, engine: ENGINE, plugins: OFFER2.cid, snapshots: SEED_SNAPS });
+/** A canon-only seed: the base's plugins offering, a fresh cut of canon (the lag weave-lives found: 174 canon changes, no plugin move). */
+const SEED_CANON_ONLY = manifestOf({ format: FLOOR_MANIFEST_FORMAT, engine: ENGINE, plugins: OFFER1.cid, snapshots: SEED_SNAPS });
 const SEED_ENGINE_MOVED = manifestOf({ ...SEED.m, engine: "f".repeat(64) });
 /** A later image's seed: a third offering over the same engine. */
 const SEED_NEXT = manifestOf({ ...SEED.m, plugins: OFFER3.cid });
@@ -42,7 +47,8 @@ function memoryHome(doc: LarDoc = emptyLarDoc()) { return { changes: 0, doc: () 
 function portsOver(home: ReturnType<typeof memoryHome>) {
   const cas = new Map<string, Uint8Array>([[BASE.cid, BASE.bytes], [SEED.cid, SEED.bytes], [SEED_ENGINE_MOVED.cid, SEED_ENGINE_MOVED.bytes],
     [OFFER1.cid, OFFER1.bytes], [OFFER2.cid, OFFER2.bytes], [G1.sha256, G1.bytes], [G2.sha256, G2.bytes],
-    [SEED_NEXT.cid, SEED_NEXT.bytes], [OFFER3.cid, OFFER3.bytes], [G3.sha256, G3.bytes], [SNAP_LARES.cid, SNAP_LARES.bytes], [SNAP_LARARIUM.cid, SNAP_LARARIUM.bytes]]);
+    [SEED_NEXT.cid, SEED_NEXT.bytes], [OFFER3.cid, OFFER3.bytes], [G3.sha256, G3.bytes], [SNAP_LARES.cid, SNAP_LARES.bytes], [SNAP_LARARIUM.cid, SNAP_LARARIUM.bytes],
+    [SNAP_LARES_2.cid, SNAP_LARES_2.bytes], [SEED_CANON_ONLY.cid, SEED_CANON_ONLY.bytes]]);
   const staged: string[] = []; const alerts: string[] = [];
   const ports: FloorPinPorts = {
     home, nexus: NEXUS, genesisManifest: BASE.cid, requiredBlobIds: [LARES_MEMETIC_WIKITEXT_PLUGIN_URI],
@@ -70,14 +76,22 @@ describe("the local floor's shape", () => {
 });
 
 describe("the adopt decision", () => {
-  test("RED: an adopt over the base carries the base's engine and snapshots, the seed's plugins, the receipt and the prior pin", () => {
+  test("RED: an adopt over the base carries the base's engine, the seed's plugins AND the seed's canon snapshots, the receipt and the prior pin", () => {
     const d = decideFloorAdopt({ pin: genesisPin, base: BASE.m, seed: { cid: RECEIPT, manifest: SEED.m } });
     expect(d.ok && d.moved).toBe(true);
     if (!d.ok || !d.moved) return;
-    expect(readFloorManifest(d.manifestBytes)).toEqual({ manifest: { format: FLOOR_MANIFEST_FORMAT, engine: ENGINE, plugins: OFFER2.cid, snapshots: SNAPS } });
+    expect(readFloorManifest(d.manifestBytes)).toEqual({ manifest: { format: FLOOR_MANIFEST_FORMAT, engine: ENGINE, plugins: OFFER2.cid, snapshots: SEED_SNAPS } });
     expect(d.pin).toEqual({ kind: FLOOR_PIN_KIND, nexus: NEXUS, release: null, manifest: sha256HexBytesSync(d.manifestBytes),
       local: { base: BASE.cid, receipt: RECEIPT, prior: { release: null, manifest: BASE.cid, base: null, receipt: null }, state: "staged" } });
-    expect(d.moves).toEqual(["plugins"]);
+    expect(d.moves).toEqual(["plugins", "snapshots"]);
+  });
+
+  test("RED: a canon-only seed (no plugin moved) adopts its canon snapshots; CONTROL: a seed naming the base's own canon and plugins lands nothing", () => {
+    const d = decideFloorAdopt({ pin: genesisPin, base: BASE.m, seed: { cid: RECEIPT, manifest: SEED_CANON_ONLY.m } });
+    expect(d).toMatchObject({ ok: true, moved: true, moves: ["snapshots"] });
+    if (!d.ok || !d.moved) return;
+    expect(readFloorManifest(d.manifestBytes)).toEqual({ manifest: { format: FLOOR_MANIFEST_FORMAT, engine: ENGINE, plugins: OFFER1.cid, snapshots: SEED_SNAPS } });
+    expect(decideFloorAdopt({ pin: genesisPin, base: BASE.m, seed: { cid: RECEIPT, manifest: BASE.m } })).toMatchObject({ ok: true, moved: false });
   });
 
   test("RED: the engine never adopts here; an uncommitted adopt refuses a second; a replay lands nothing", () => {
@@ -166,10 +180,10 @@ describe("the cold read's answers (#577, S2)", () => {
     expect(home.changes).toBe(before);
   });
 
-  test("RED: an adopt whose local manifest would not resolve whole (a base snapshot absent) refuses before the pin moves", async () => {
+  test("RED: an adopt whose local manifest would not resolve whole (a seed snapshot absent) refuses before the pin moves", async () => {
     const home = memoryHome();
     const { ports, cas } = portsOver(home);
-    cas.delete(SNAP_LARARIUM.cid);
+    cas.delete(SNAP_LARES_2.cid);
     const out = await adoptFloorSeed(ports, { seedCid: RECEIPT, seedFloor: SEED.cid, apply: true });
     expect(out).toMatchObject({ ok: false, refusal: "floor-bytes-absent" });
     expect(home.changes).toBe(0);
