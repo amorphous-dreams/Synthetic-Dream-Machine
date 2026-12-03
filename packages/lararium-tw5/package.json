@@ -28,6 +28,10 @@
       "import": "./dist/memory-close-fold.js",
       "types": "./dist/memory-close-fold.d.ts"
     },
+    "./otakiage-scope": {
+      "import": "./dist/otakiage-scope.js",
+      "types": "./dist/otakiage-scope.d.ts"
+    },
     "./root-meta": {
       "import": "./dist/root-meta.js",
       "types": "./dist/root-meta.d.ts"

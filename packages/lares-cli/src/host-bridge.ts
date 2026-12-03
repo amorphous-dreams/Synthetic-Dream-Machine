@@ -216,6 +216,7 @@ const PATH_OPTIONS: Readonly<Record<string, readonly string[]>> = {
   vessel:  ["genesis", "root", "restore", "storage"],
   sense:   ["sensorium-root", "trial-root", "model-home"],
   flow:    ["sensorium-root"],
+  spirit:  ["pool"],                                // otakiage pool=<the face's projection root>, where the ash pins
 };
 /**
  * THE CALL PARAMS THAT NAME PATHS, per call head: `lares lar:///carriage.bundle.repacks source=<bundle> out=<file>` and

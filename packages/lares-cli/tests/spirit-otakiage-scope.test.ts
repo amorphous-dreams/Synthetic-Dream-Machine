@@ -1,0 +1,194 @@
+/**
+ * spirit-otakiage-scope.test.ts — `lares spirit otakiage scope=<crest:<sha> | lane:<slug> | family:<prefix>>`: o-takiage burns
+ * by a named scope (lar:///ha.ka.ba/kahua/memory/work/crest-otakiage). A crest resolves its lanes off the wave's landed verdicts;
+ * only the ash-ready rows hum marked inside the scope burn, each pinned first in the projection git's ash (the restore's
+ * receipt), with a ghost left per title; the answer names the bytes before and after; an empty scope refuses with its cure.
+ */
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+
+type Fields = Record<string, string>;
+const h = vi.hoisted(() => ({
+  store: new Map<string, Record<string, string>>(),
+  retain: new Set<string>(),
+  calls: [] as Array<{ verb: string; args: Record<string, unknown> }>,
+}));
+
+/** The vessel's door over a map: the filters this rite reads, the get, the put and the base-checked delete. */
+function answer(verb: string, args: Record<string, unknown>): Record<string, unknown> {
+  const hashOf = (f: Fields) => `sha256-${createHash("sha256").update(JSON.stringify(Object.keys(f).sort().map((k) => [k, f[k]]))).digest("hex")}`;
+  const rowsFor = (titles: string[], fields: unknown) => ({ titles, ...(Array.isArray(fields) ? { rows: titles.map((t) => ({ title: t, fields: h.store.get(t) })) } : {}) });
+  if (verb === "wiki-filter") {
+    const f = String(args["filter"]);
+    const named = [...f.matchAll(/\[\[([^\]]+)\]\]/g)].map((m) => m[1]!);
+    if (f.endsWith("+[lares.retain[]]")) return { titles: named.map((t) => `${h.retain.has(t) ? "RETAIN" : "REVIEW"} ${t} · ${h.retain.has(t) ? "a link still reaches it" : "eligible"}`) };
+    if (f.endsWith("+[lares.burn-gate[]]")) {
+      const kept = named.filter((t) => h.retain.has(t));
+      return { titles: [JSON.stringify(kept.length ? { ok: false, code: "burn-retained", detail: kept.join(", "), cure: "read it" } : { ok: true })] };
+    }
+    if (f.includes("FLOOR GATE LANDED")) return rowsFor([...h.store.keys()].filter((t) => /FLOOR GATE LANDED/.test(`${h.store.get(t)!["note"] ?? ""} ${h.store.get(t)!["text"] ?? ""}`)), args["fields"]);
+    if (f === "[tag[ash-ready]]") return rowsFor([...h.store.keys()].filter((t) => (h.store.get(t)!["tags"] ?? "").split(" ").includes("ash-ready")), args["fields"]);
+    const prefixes = [...f.matchAll(/\[prefix\[([^\]]+)\]\]/g)].map((m) => m[1]!);
+    return rowsFor([...h.store.keys()].filter((t) => prefixes.some((p) => t.startsWith(p))), args["fields"]);
+  }
+  const title = String(args["title"]);
+  if (verb === "tiddler-get") {
+    const f = h.store.get(title);
+    return { title, tiddler: f === undefined ? null : { fields: { ...f }, hash: hashOf(f) } };
+  }
+  if (verb === "tiddler-put") {
+    const fields = Object.fromEntries(Object.entries((args["fields"] ?? {}) as Fields).map(([k, v]) => [k, String(v)]));
+    h.store.set(title, { ...(h.store.get(title) ?? {}), ...fields, title, ...(typeof args["text"] === "string" ? { text: args["text"] as string } : {}) });
+    return { title, decision: "put" };
+  }
+  if (verb === "tiddler-delete") {
+    const f = h.store.get(title);
+    if (f === undefined) return { title, decision: "absent" };
+    if (args["base"] !== hashOf(f)) return { title, decision: "conflict" };
+    h.store.delete(title);
+    return { title, decision: "removed" };
+  }
+  return { refuse: `unknown verb ${verb}` };
+}
+
+vi.mock("../src/verb-call.js", () => ({
+  DaemonUnreachable: class extends Error {},
+  verbFailure: (err: unknown) => ({ code: "error", message: err instanceof Error ? err.message : String(err) }),
+  runVerb: async (verb: string, args: Record<string, unknown>) => {
+    h.calls.push({ verb, args });
+    const output = answer(verb, args);
+    if (typeof output["refuse"] === "string") return { status: "error", requestId: "r", errorMessage: output["refuse"] };
+    return { status: "done", requestId: "r", results: { summary: { ok: true, output } } };
+  },
+  runVerbAsFace: async (verb: string, args: Record<string, unknown>) => {
+    h.calls.push({ verb, args });
+    return { status: "done", requestId: "r", results: { summary: { ok: true, output: answer(verb, args) } } };
+  },
+}));
+vi.mock("../src/env.js", async (orig) => ({ ...(await orig<typeof import("../src/env.js")>()), vesselDid: async () => "0x" + "ab".repeat(32) }));
+
+import { cmdSpirit } from "../src/commands/spirit.js";
+import { COMMANDS, doorTakes } from "../src/bin/lares.js";
+import type { ParsedArgs } from "../src/parse-args.js";
+
+const M = "lar:///ha.ka.ba/kahua/memory/";
+const A = "a".repeat(40), B = "b".repeat(40), C = "c".repeat(40);
+const AI = () => ({ refusal: "hand-act-only" }) as never;
+const argv = (options: Record<string, string>): ParsedArgs => ({ command: "spirit", positional: ["otakiage"], options, flags: { json: true } } as unknown as ParsedArgs);
+
+async function run(args: ParsedArgs): Promise<{ exit: number; printed: Record<string, unknown> }> {
+  const chunks: string[] = [];
+  const out = vi.spyOn(process.stdout, "write").mockImplementation(((c: unknown) => { chunks.push(String(c)); return true; }) as never);
+  const log = vi.spyOn(console, "log").mockImplementation((...p: unknown[]) => { chunks.push(p.join(" ") + "\n"); });
+  const err = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    // THE WAVE RUNS IT, no hand behind the line: the scoped rite burns only what hum marked, each title pinned for restore first.
+    const exit = await cmdSpirit(args, { now: () => new Date("2026-12-03T12:00:00Z"), hand: AI });
+    return { exit, printed: JSON.parse(chunks.join("").trim().split("\n").at(-1)!) as Record<string, unknown> };
+  } finally { out.mockRestore(); log.mockRestore(); err.mockRestore(); }
+}
+const data = (r: { printed: Record<string, unknown> }) => r.printed["data"] as Record<string, unknown>;
+const error = (r: { printed: Record<string, unknown> }) => r.printed["error"] as { code: string; message: string };
+
+const put = (title: string, f: Fields) => h.store.set(title, { title, ...f });
+let pool = "";
+beforeEach(() => {
+  h.store.clear(); h.retain.clear(); h.calls.length = 0;
+  pool = mkdtempSync(join(tmpdir(), "otakiage-pool-"));
+  const git = (...a: string[]) => execFileSync("git", ["-C", pool, ...a], { stdio: "ignore" });
+  git("init", "-q"); git("config", "user.email", "t@t"); git("config", "user.name", "t"); git("config", "commit.gpgsign", "false"); git("commit", "-q", "--allow-empty", "-m", "root");
+  // THE WAVE'S VERDICTS: ferry and oar landed at A over B; sail at B over C; keel at C (the crest before).
+  put(`${M}stream/lares-alpha-00001-00000001-landed`, { stream: "lares-alpha#00001", note: "landed spirit/ferry: FLOOR GATE LANDED…", text: `landed spirit/ferry: FLOOR GATE LANDED ${A.slice(0, 9)} on develop (was ${B.slice(0, 9)})` });
+  put(`${M}stream/lares-alpha-00001-00000002-landed`, { stream: "lares-alpha#00001", note: "landed spirit/oar.2: FLOOR GATE LANDED…", text: `landed spirit/oar.2: FLOOR GATE LANDED ${A.slice(0, 9)} on develop (was ${B.slice(0, 9)})` });
+  put(`${M}stream/lares-alpha-00001-00000003-landed`, { stream: "lares-alpha#00001", note: "landed spirit/sail: FLOOR GATE LANDED…", text: `landed spirit/sail: FLOOR GATE LANDED ${B.slice(0, 9)} on develop (was ${C.slice(0, 9)})` });
+  // hum marked these: ferry's claim and seat mirror, oar's touch, sail's claim (outside the crest at A since B), a ruling unmarked.
+  put(`${M}stream/ferry-1-11111111-claim`, { stream: "ferry#1", note: "claim: the fold lands", tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/ferry#/open", modified: "20261202101010000" });
+  put(`${M}seat/ferry/1`, { status: "revoked", tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/ferry#/open" });
+  put(`${M}touch/oar`, { text: "touched", tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/oar#/open" });
+  put(`${M}stream/sail-1-22222222-claim`, { stream: "sail#1", note: "claim: sail", tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/sail#/open" });
+  put(`${M}stream/ferry-1-33333333-ruling`, { stream: "ferry#1", note: "ruling: the fold rides hum" });
+});
+afterEach(() => { rmSync(pool, { recursive: true, force: true }); });
+
+describe("o-takiage burns by a named scope", () => {
+  test("RED: the door takes scope, since, pool, day and dry, and the pet rides optional", () => {
+    expect(doorTakes(COMMANDS.find((c) => c.name === "spirit")!.name)).toEqual(expect.arrayContaining(["scope", "since", "pool", "day", "dry"]));
+  });
+
+  test("RED: scope=crest:<sha> since=<prior crest> burns the crest's lanes' ash-ready rows alone, pinned in the ash with a ghost each", async () => {
+    const r = await run(argv({ scope: `crest:${A}`, since: B, pool }));
+    expect(r.exit).toBe(0);
+    const d = data(r);
+    expect(d["lanes"]).toEqual(["ferry", "oar"]);
+    expect([...(d["burned"] as string[])].sort()).toEqual([`${M}seat/ferry/1`, `${M}stream/ferry-1-11111111-claim`, `${M}touch/oar`]);
+    // Outside the scope (sail landed before since=) and never marked (the ruling): both stand.
+    expect(h.store.has(`${M}stream/sail-1-22222222-claim`)).toBe(true);
+    expect(h.store.has(`${M}stream/ferry-1-33333333-ruling`)).toBe(true);
+    // The receipt: the ash tag roots the manifest in the projection git, and a ghost per title names its restore.
+    const slug = String(d["slug"]);
+    expect(execFileSync("git", ["-C", pool, "tag", "--list", `ash/${slug}`], { encoding: "utf8" }).trim()).toBe(`ash/${slug}`);
+    const ghosts = [...h.store.values()].filter((f) => f["ghost-of"] !== undefined);
+    expect(ghosts.map((g) => g["ghost-of"]).sort()).toEqual([...(d["burned"] as string[])].sort());
+    expect(ghosts.every((g) => (g["text"] ?? "").includes(`node tools/memory-ash.mjs restore slug=${slug}`))).toBe(true);
+    // The causal day rides the rows' own recorded stamp, never the clock.
+    expect(ghosts[0]!["burned"]).toBe("2026-12-02");
+    const bytes = d["bytes"] as { before: number; after: number };
+    expect(bytes.before).toBeGreaterThan(0);
+    expect(typeof bytes.after).toBe("number");
+  });
+
+  test("RED: a row the house's retain law still reaches holds, and the rest burn", async () => {
+    h.retain.add(`${M}touch/oar`);
+    const r = await run(argv({ scope: "lane:oar", pool, day: "2026-12-03" }));
+    expect(r.exit).toBe(0);
+    expect(data(r)["burned"]).toEqual([]);
+    expect(String((data(r)["held"] as Array<{ why: string }>)[0]!.why)).toContain("a link still reaches it");
+    expect(h.store.has(`${M}touch/oar`)).toBe(true);
+    h.retain.clear();
+    put(`${M}stream/oar-1-44444444-claim`, { stream: "oar#1", note: "claim: oar", tags: "ash-ready" });
+    h.retain.add(`${M}stream/oar-1-44444444-claim`);
+    const r2 = await run(argv({ scope: "lane:oar", pool, day: "2026-12-03" }));
+    expect(r2.exit).toBe(0);
+    expect(data(r2)["burned"]).toEqual([`${M}touch/oar`]);
+    expect((data(r2)["held"] as Array<{ title: string }>).map((x) => x.title)).toEqual([`${M}stream/oar-1-44444444-claim`]);
+  });
+
+  test("RED: scope=family:<prefix> burns the family's ash-ready rows; dry=true names them and burns nothing", async () => {
+    const dry = await run(argv({ scope: `family:${M}stream/`, dry: "true" }));
+    expect(dry.exit).toBe(0);
+    expect([...(data(dry)["burnable"] as string[])].sort()).toEqual([`${M}stream/ferry-1-11111111-claim`, `${M}stream/sail-1-22222222-claim`]);
+    expect(h.calls.some((c) => c.verb === "tiddler-delete")).toBe(false);
+    const r = await run(argv({ scope: `family:${M}stream/`, pool, day: "2026-12-03" }));
+    expect(r.exit).toBe(0);
+    expect(h.store.has(`${M}seat/ferry/1`)).toBe(true);
+    expect(h.store.has(`${M}stream/sail-1-22222222-claim`)).toBe(false);
+  });
+
+  test("RED: a scope that resolves nothing refuses by name with its cure, and nothing burns", async () => {
+    const crest = await run(argv({ scope: `crest:${"e".repeat(40)}`, pool }));
+    expect(crest.exit).toBe(4);
+    expect(error(crest).code).toBe("otakiage-scope-empty");
+    expect(error(crest).message).toContain("FLOOR GATE LANDED");
+    const lane = await run(argv({ scope: "lane:keel", pool }));
+    expect(error(lane).code).toBe("otakiage-scope-empty");
+    expect(error(lane).message).toContain("lares spirit hum keel");
+    const bad = await run(argv({ scope: "wave:1", pool }));
+    expect(error(bad).code).toBe("otakiage-scope-malformed");
+    expect(h.calls.some((c) => c.verb === "tiddler-delete")).toBe(false);
+  });
+
+  test("RED: a burn names its pool, else refuses with the cure (no receipt, no burn)", async () => {
+    const prior = process.env["LARES_ASH_POOL"];
+    delete process.env["LARES_ASH_POOL"];
+    try {
+      const r = await run(argv({ scope: "lane:ferry", day: "2026-12-03" }));
+      expect(error(r).code).toBe("otakiage-pool-unnamed");
+      expect(error(r).message).toContain("pool=");
+      expect(h.store.has(`${M}seat/ferry/1`)).toBe(true);
+    } finally { if (prior !== undefined) process.env["LARES_ASH_POOL"] = prior; }
+  });
+});

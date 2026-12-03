@@ -32,7 +32,7 @@ const apply = (h: ReturnType<typeof house>, f: ReturnType<typeof laneFold>) => {
   for (const w of [f.findings, f.ask]) if (w) h.store.set(w.title, { ...w.fields });
 };
 
-describe("hum lane=true folds the lane by class", () => {
+describe("a bare hum folds the lane by class", () => {
   test("RED: plain talk and the other traces take ash-ready; rulings, hand-backs, operator words and open findings stay", () => {
     const f = fold(house());
     expect(f.classes).toMatchObject({ plain: 7, "finding-answered": 1, "finding-open": 1, ruling: 1, "operator-words": 1, "hand-back": 1, "lane-record": 1 });
@@ -59,15 +59,17 @@ describe("hum lane=true folds the lane by class", () => {
   });
 });
 
-describe("only a landed lane folds", () => {
-  test("RED: a lane whose head has not landed in develop (or names no head) folds nothing and says so", () => {
+describe("own talk folds always; the other traces fold only for a landed lane", () => {
+  test("RED: a lane whose head has not landed in develop (or names no head) folds its settled talk by class and no other trace", () => {
     for (const head of [{ about: `spirit/ferry@${"a".repeat(40)}`, ancestry: "ahead" }, { about: `spirit/other@${"a".repeat(40)}`, ancestry: "in-develop" }, null]) {
       const h = house();
       if (head === null) h.store.delete(`${root}lane-head/ferry`); else h.put(`${root}lane-head/ferry`, head);
       const f = fold(h);
       expect(f.landed).toBe(false);
-      expect([f.ashReady, f.lines, f.findings, f.ask]).toEqual([[], [], null, null]);
-      expect(f.bytes.after).toBe(f.bytes.before);
+      expect(f.ashReady).toEqual(expect.arrayContaining([s("11111111", "claim"), s("33333333", "answer"), s("22222222", "finding-the-test")]));
+      for (const trace of [`${root}seat/ferry/1`, `${root}touch/ferry`, `${root}stream/ferry-1`, `${root}aftermath-invitation/ferry`, `${root}aftermath/ferry`]) expect(f.ashReady).not.toContain(trace);
+      for (const kept of [s("44444444", "finding-open"), s("55555555", "ruling"), s("66666666", "operator"), s("77777777", "hand-back")]) expect(f.ashReady).not.toContain(kept);
+      expect(f.lines.some((l) => l.startsWith("* ferry traces"))).toBe(false);
     }
   });
   test("RED: develop's own landing merge proves the landing as the ladder reads it", () => {
@@ -97,5 +99,29 @@ describe("hum reports bytes", () => {
     const f = fold(house());
     expect(f.bytes.before).toBeGreaterThan(0);
     expect(f.bytes.after).toBeLessThan(f.bytes.before);
+  });
+});
+
+describe("span sets the scale of the lines a fold writes (aperture sets how much it reads)", () => {
+  const long = "claim: move 1 lands the fold and the long note keeps going past sixty characters of words";
+  const withLong = () => { const h = house(); h.put(s("11111111", "claim"), { stream: "ferry#1", writer: "ferry:writer", note: long }); return h; };
+  const at = (span: string) => laneFold(withLong().world, "ferry", { day: DAY, settled: ALL, span } as never);
+  test("RED: pulse writes the count and the last entry alone; beat cuts the note; measure and wider write it whole", () => {
+    expect(at("pulse").lines).toContain(`* ferry#1 · 3 folded through [[${s("33333333", "answer")}]]`);
+    const beat = at("beat").lines.find((l) => l.startsWith("* ferry#1"))!;
+    expect(beat).toContain(`3 folded through [[${s("33333333", "answer")}]] · answer: the test runs now`);
+    const cut = laneFold(withLong().world, "ferry", { day: DAY, settled: new Set([s("11111111", "claim")]), span: "beat" } as never).lines[0]!;
+    expect(cut.endsWith("…")).toBe(true);
+    expect(cut).not.toContain(long);
+    expect(laneFold(withLong().world, "ferry", { day: DAY, settled: new Set([s("11111111", "claim")]), span: "arc" } as never).lines[0]).toContain(long);
+    expect(at("measure").lines).toEqual(at("theme").lines);
+  });
+  test("RED: an unnamed span writes the lines whole, as measure does", () => {
+    expect(laneFold(withLong().world, "ferry", { day: DAY, settled: ALL }).lines).toEqual(at("measure").lines);
+  });
+  test("RED: the findings line follows the span: pulse names the id alone", () => {
+    const f = at("pulse").findings!.fields["text"]!;
+    expect(f).toContain("* 22222222 · answered");
+    expect(f).not.toContain("the test never runs");
   });
 });

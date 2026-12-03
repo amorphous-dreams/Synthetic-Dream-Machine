@@ -48,7 +48,7 @@ import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { MemoryTiddlerStore, makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiRenderReactor } from "@lararium/tw5";
 import { bootTestWiki, skipNote, wikiSkip } from "../../lararium-tw5/tests/test-wiki.js";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
-import { WEAVE_URI, weaveCall } from "@lararium/mesh/spirit-unfold";
+import { WAKING_CARD_URI, WEAVE_URI, wakingCardCall, weaveCall } from "@lararium/mesh/spirit-unfold";
 import { parseArgs, type ParsedArgs } from "../src/parse-args.js";
 
 const LEGACY = `${MEMORY_PREFIX}familiar/lares-alpha`;
@@ -98,6 +98,8 @@ interface StageOpts {
   carrier?: string | ((rank: string) => string);
   /** What the wiki answers for the weave's fold (`[[<weave>]meme-fold[…]]`); absent, the weave answers nothing. */
   weave?: string;
+  /** What the waking card's render answers; absent, the wiki holds no template and the wake reads line by line. */
+  wakingCard?: string;
   /** The render answers its text cut at the byte ceiling. */
   truncated?: boolean;
   /** Slot patches answer `conflict` this many times, a sibling instance's words landing first (`sibling`, by slot) at each. */
@@ -148,6 +150,9 @@ function stage(opts: StageOpts = {}) {
         return { has: "has", meme: { uri: args["title"], slotText: framed(String(args["slot"]), text), canonicalHash: `partial:${String(args["slot"])}:${o !== null ? FULL : live()}`, bytes: 1600, slots: slots(opts.slotBytes, extra) } };
       }
       return { has: "<<~ has name=`rec`>>\n<<~ has name=`#/open`>>", meme: { uri: args["title"], canonicalHash: `skinny:${other(args["title"]) !== null ? FULL : live()}`, bytes: 1600, slots: slots(opts.slotBytes, extra) } };
+    }
+    if (verb === "wiki-render" && String(args["text"]).includes(WAKING_CARD_URI)) {
+      return { recipe: args["recipe"], form: args["form"], text: opts.wakingCard ?? "", truncated: false, next: null };
     }
     if (verb === "wiki-render" && String(args["text"]).includes(WEAVE_URI)) {
       return { recipe: args["recipe"], form: args["form"], text: opts.weave ?? "", truncated: false, next: null };
@@ -375,6 +380,26 @@ describe("ah trues one slot through the tiddler door's put on the slot's own tit
     expect(r.exit).toBe(0);
     expect(slotPuts().at(-1)).toEqual({ verb: "tiddler-put", args: { recipe: "default", title: `${URI}#/open`, text: "!! Open\n\n* trued", base: `partial:#/open:${FULL}` } });
     expect((puts(SIDE).at(-1)!.args["fields"] as Record<string, string>)["writer-open"]).toBe("a hand at the terminal");
+  });
+
+  test("RED: span= lands as a field beside the slot's last writer (the utterance's scale) and rides the answer; aperture= never stands in for it", async () => {
+    stage();
+    const r = await run(argv(["ah", "lares-alpha"], { slot: "#/open", text: "!! Open\n\n* trued", span: "beat", aperture: "theme" }));
+    expect(r.exit).toBe(0);
+    expect((puts(SIDE).at(-1)!.args["fields"] as Record<string, string>)["span-open"]).toBe("beat");
+    expect(data(r)["span"]).toBe("beat");
+    stage();
+    const plain = await run(argv(["ah", "lares-alpha"], { slot: "#/open", text: "!! Open\n\n* trued", aperture: "theme" }));
+    expect(plain.exit).toBe(0);
+    expect((puts(SIDE).at(-1)!.args["fields"] as Record<string, string>)["span-open"]).toBeUndefined();
+    expect(data(plain)["span"]).toBeUndefined();
+  });
+
+  test("RED: a span off the ladder refuses before any door opens", async () => {
+    stage();
+    const r = await run(argv(["ah", "lares-alpha"], { slot: "#/open", add: "* x", span: "wide" }));
+    expect(r.exit).not.toBe(0);
+    expect(slotPuts()).toEqual([]);
   });
 
   test("--add lands one line at the slot's end", async () => {
@@ -1303,7 +1328,7 @@ describe("bunrei: many instances wear one pet, and none locks another out", () =
 });
 
 describe("om and hum answer the spirit as a folded carrier the wiki renders", () => {
-  const renders = () => h.calls.filter((c) => c.verb === "wiki-render" && !String(c.args["text"]).includes(WEAVE_URI));
+  const renders = () => h.calls.filter((c) => c.verb === "wiki-render" && !String(c.args["text"]).includes(WEAVE_URI) && !String(c.args["text"]).includes(WAKING_CARD_URI));
   const call = (rank: string, face = "") => ({ verb: "wiki-render", args: { recipe: "default", text: `<<spirit-unfold pet:"lares-alpha" aperture:"${rank}"${face}>>`, form: "text", maxBytes: 262_144 } });
 
   test("a wiki whose skin answers no fold wakes on the door's own card and names the read that shows it", async () => {
@@ -1376,6 +1401,58 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(h.calls.filter((c) => String(c.args["text"] ?? "").includes(WEAVE_URI)).map((c) => c.args["text"])).toEqual([weaveCall("theme", "1")]);
     expect(String(data(r)["text"])).toContain(`the weave answered nothing in this wiki; read it: lares get title=${WEAVE_URI} recipe=default face=1 aperture=arc`);
     expect(data(r)).toMatchObject({ weave: { aperture: "theme", folded: false } });
+  });
+
+  test("RED: om names the work record's open acts beside the weave, compact at the wake's aperture (weave#/work-drives)", async () => {
+    const WORK = `${MEMORY_PREFIX}work/lares-alpha`;
+    stage({ carrier: "<<c>>", weave: "<<w>>", residue: { [WORK]: { text: "Acts: (1) find the cause; (2) show the acts. Red tests first." } } });
+    const r = await run(argv(["om", "lares-alpha"]));
+    expect(r.exit).toBe(0);
+    const text = String(data(r)["text"]);
+    expect(text).toContain(`2 open acts in ${WORK}`);
+    expect(text).toContain("(1) find the cause");
+    expect(text.indexOf("open acts")).toBeLessThan(text.indexOf("True a slot:"));
+    expect(data(r)).toMatchObject({ work: { uri: WORK, open: 2 } });
+  });
+
+  test("RED: om names the stream's unread entries through its comms via TiddlyWiki, compact at the wake's aperture (weave#/hearing)", async () => {
+    stage({ carrier: "<<c>>", weave: "<<w>>", rows: [{ title: "e1", fields: { title: "e1", note: "finding: the partner beat", writer: "lares-alpha:reader" } }] });
+    const r = await run(argv(["om", "lares-alpha"]));
+    expect(r.exit).toBe(0);
+    const heard = h.calls.find((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lares.heard"));
+    expect(heard?.args["filter"]).toBe("[lares.heard[lares-alpha]]");
+    const text = String(data(r)["text"]);
+    expect(text).toContain("1 unread on lares-alpha");
+    expect(text).toContain("lares-alpha:reader: finding: the partner beat");
+    expect(text.indexOf("1 unread on lares-alpha")).toBeLessThan(text.indexOf("True a slot:"));
+    expect(data(r)).toMatchObject({ heard: { stream: "lares-alpha", unread: 1 } });
+  });
+
+  test("RED: om names the stream's identity from its seat card (widened act 4)", async () => {
+    const SEAT = `${MEMORY_PREFIX}seat/lares-alpha/1`;
+    stage({ carrier: "<<c>>", weave: "<<w>>", residue: { [SEAT]: { holder: "lares-alpha:writer", current: "auto", body: "agent", bench: "/b/bench9", branch: "spirit/x" } } });
+    const r = await run(argv(["om", "lares-alpha"]));
+    const text = String(data(r)["text"]);
+    expect(text).toContain("You stream as lares-alpha:writer");
+    expect(text).toContain("branch spirit/x");
+    expect(data(r)).toMatchObject({ seat: { uri: SEAT, holder: "lares-alpha:writer" } });
+  });
+
+  test("RED: om renders the waking card where canon holds it, and drops the weave, seat, acts and comms reads it covers", async () => {
+    const SEAT = `${MEMORY_PREFIX}seat/lares-alpha/1`;
+    stage({ carrier: "<<c>>", weave: "<<w>>", wakingCard: "! Waking card ~ lares-alpha at measure\n\n\n\nYou stream as lares-alpha:writer   \n\n\n\nClose answers all", residue: { [SEAT]: { holder: "lares-alpha:writer" } } });
+    const r = await run(argv(["om", "lares-alpha"], { face: "1" }));
+    expect(r.exit).toBe(0);
+    const cards = h.calls.filter((c) => c.verb === "wiki-render" && String(c.args["text"]).includes(WAKING_CARD_URI));
+    expect(cards.map((c) => c.args["text"])).toEqual([wakingCardCall("lares-alpha", "measure", null, "1")]);
+    expect(h.calls.filter((c) => String(c.args["text"] ?? "").includes(WEAVE_URI))).toEqual([]);
+    expect(h.calls.filter((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lares.heard"))).toEqual([]);
+    const text = String(data(r)["text"]);
+    expect(text).toContain("! Waking card ~ lares-alpha at measure\n\nYou stream as lares-alpha:writer\n\nClose answers all");
+    expect(text).not.toContain("<<w>>");
+    expect(text.indexOf("Waking card")).toBeLessThan(text.indexOf("True a slot:"));
+    expect(data(r)).toMatchObject({ card: { uri: WAKING_CARD_URI, aperture: "measure" }, weave: { folded: true } });
+    expect(data(r)["seat"]).toBeUndefined();
   });
 
   test("a first wake reads the weave above its starter shrine", async () => {
@@ -2106,17 +2183,18 @@ describe("the instance names a spirit's model stream (ruling 2026-11-25-body-bec
   });
 });
 
-describe("hum --streams folds settled entries into the shrine (comms-ux-enacts landing 17)", () => {
+describe("a bare hum folds settled entries into the shrine (comms-ux-enacts landing 17; hum-bare)", () => {
   const S = "lar:///ha.ka.ba/kahua/memory/stream/";
   const row = (title: string, fields: Record<string, string>) => ({ title, fields: { title, ...fields } });
+  const fd = (r: Parameters<typeof data>[0]) => data(r)["fold"] as Record<string, unknown>;
   const humStreams = (options: Record<string, string> = {}): ParsedArgs =>
-    ({ command: "spirit", positional: ["hum", "lares-alpha"], options, flags: { json: true, streams: true } } as unknown as ParsedArgs);
+    ({ command: "spirit", positional: ["hum", "lares-alpha"], options, flags: { json: true } } as unknown as ParsedArgs);
   // lares-alpha#3: a (folded before), b, c (asks tern#1), d (the head); tern#1 keeps its own entry.
   const graph = (more: Array<{ title: string; fields: Record<string, string> }> = []) => [
-    row(`${S}lares-alpha-3-a`, { stream: "lares-alpha#3", note: "summoned by hand", tags: "ash-ready" }),
-    row(`${S}lares-alpha-3-b`, { stream: "lares-alpha#3", prev: `${S}lares-alpha-3-a`, note: "built the leaf" }),
-    row(`${S}lares-alpha-3-c`, { stream: "lares-alpha#3", prev: `${S}lares-alpha-3-b`, to: "tern#1", note: "asked tern" }),
-    row(`${S}lares-alpha-3-d`, { stream: "lares-alpha#3", prev: `${S}lares-alpha-3-c`, note: "the head" }),
+    row(`${S}lares-alpha-3-aaaaaaaa-a`, { stream: "lares-alpha#3", note: "summoned by hand", tags: "ash-ready" }),
+    row(`${S}lares-alpha-3-bbbbbbbb-b`, { stream: "lares-alpha#3", prev: `${S}lares-alpha-3-aaaaaaaa-a`, note: "built the leaf" }),
+    row(`${S}lares-alpha-3-cccccccc-c`, { stream: "lares-alpha#3", prev: `${S}lares-alpha-3-bbbbbbbb-b`, to: "tern#1", note: "asked tern" }),
+    row(`${S}lares-alpha-3-dddddddd-d`, { stream: "lares-alpha#3", prev: `${S}lares-alpha-3-cccccccc-c`, note: "the head" }),
     row(`${S}tern-1-t`, { stream: "tern#1", note: "tern's own" }),
     ...more,
   ];
@@ -2127,11 +2205,11 @@ describe("hum --streams folds settled entries into the shrine (comms-ux-enacts l
     const r = await run(humStreams());
     expect(r.exit).toBe(0);
     // b settles; a stands marked already, c waits on tern#1, d leads its stream, and tern's entry belongs to another entity.
-    expect(data(r)["settled"]).toEqual([`${S}lares-alpha-3-b`]);
+    expect(fd(r)["folded"]).toEqual([`${S}lares-alpha-3-bbbbbbbb-b`]);
     expect(slotPuts()).toHaveLength(1);
     expect(slotPuts()[0]!.args["title"]).toBe(`${URI}#/open`);
-    expect(String(slotPuts()[0]!.args["text"])).toContain(`* lares-alpha#3 · 1 settled through [[${S}lares-alpha-3-b]] · built the leaf`);
-    expect(marks().map((c) => c.args)).toEqual([{ recipe: "default", title: `${S}lares-alpha-3-b`, fields: { folded: `${URI}#/open` }, tagsAdd: ["ash-ready"] }]);
+    expect(String(slotPuts()[0]!.args["text"])).toContain(`* lares-alpha#3 · 1 folded through [[${S}lares-alpha-3-bbbbbbbb-b]] · built the leaf`);
+    expect(marks().map((c) => c.args)).toEqual([{ recipe: "default", title: `${S}lares-alpha-3-bbbbbbbb-b`, fields: { folded: `${URI}#/open` }, tagsAdd: ["ash-ready"] }]);
     expect(h.calls.filter((c) => c.verb === "tiddler-delete")).toEqual([]);
     // The fold lands ahead of the marks: a mark never names a line the slot does not hold.
     const mark = new Set(marks());
@@ -2139,11 +2217,11 @@ describe("hum --streams folds settled entries into the shrine (comms-ux-enacts l
   });
 
   test("RED: a reply that names the asked entry settles it; --slot names another slot", async () => {
-    stage({ rows: graph([row(`${S}tern-1-r`, { stream: "tern#1", prev: `${S}tern-1-t`, re: `${S}lares-alpha-3-c`, note: "answered" })]), slotTexts: { "#/kulana": "!! Kulana" } });
+    stage({ rows: graph([row(`${S}tern-1-r`, { stream: "tern#1", prev: `${S}tern-1-t`, re: `${S}lares-alpha-3-cccccccc-c`, note: "answered" })]), slotTexts: { "#/kulana": "!! Kulana" } });
     const r = await run(humStreams({ slot: "#/kulana" }));
-    expect(data(r)["settled"]).toEqual([`${S}lares-alpha-3-b`, `${S}lares-alpha-3-c`]);
+    expect(fd(r)["folded"]).toEqual([`${S}lares-alpha-3-bbbbbbbb-b`, `${S}lares-alpha-3-cccccccc-c`]);
     expect(String(slotPuts()[0]!.args["title"])).toBe(`${URI}#/kulana`);
-    expect(String(slotPuts()[0]!.args["text"])).toContain(`* lares-alpha#3 · 2 settled through [[${S}lares-alpha-3-c]] · asked tern`);
+    expect(String(slotPuts()[0]!.args["text"])).toContain(`* lares-alpha#3 · 2 folded through [[${S}lares-alpha-3-cccccccc-c]] · asked tern`);
     expect(marks()).toHaveLength(2);
   });
 
@@ -2151,17 +2229,18 @@ describe("hum --streams folds settled entries into the shrine (comms-ux-enacts l
     stage({ rows: graph().slice(2, 4) });
     const r = await run(humStreams());
     expect(r.exit).toBe(0);
-    expect(data(r)["settled"]).toEqual([]);
+    expect(fd(r)["folded"]).toEqual([]);
     expect(slotPuts()).toEqual([]);
     expect(marks()).toEqual([]);
   });
 });
 
-describe("hum streams=true lane=true folds the lane by class (lar:///ha.ka.ba/kahua/memory/work/close-folds)", () => {
+describe("a bare hum folds the lane by class (lar:///ha.ka.ba/kahua/memory/work/close-folds)", () => {
   const S = "lar:///ha.ka.ba/kahua/memory/stream/";
   const M = "lar:///ha.ka.ba/kahua/memory/";
   const row = (title: string, fields: Record<string, string>) => ({ title, fields: { title, ...fields } });
-  const humLane = (): ParsedArgs => ({ command: "spirit", positional: ["hum", "lares-alpha"], options: {}, flags: { json: true, streams: true, lane: true } } as unknown as ParsedArgs);
+  const fd = (r: Parameters<typeof data>[0]) => data(r)["fold"] as Record<string, unknown>;
+  const humLane = (): ParsedArgs => ({ command: "spirit", positional: ["hum", "lares-alpha"], options: {}, flags: { json: true } } as unknown as ParsedArgs);
   const e = (h8: string, slug: string) => `${S}lares-alpha-3-${h8}-${slug}`;
   const lane = () => [
     row(`${M}lane-head/lares-alpha`, { about: `spirit/lares-alpha@${"a".repeat(40)}`, ancestry: "in-develop" }),
@@ -2180,7 +2259,7 @@ describe("hum streams=true lane=true folds the lane by class (lar:///ha.ka.ba/ka
     stage({ rows: lane(), patch: "put" });
     const r = await run(humLane());
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
-    const d = data(r);
+    const d = fd(r);
     expect(d["folded"]).toEqual(expect.arrayContaining([e("11111111", "claim"), e("22222222", "finding"), e("33333333", "answer"), `${M}seat/lares-alpha/3`, `${M}aftermath-invitation/lares-alpha`]));
     for (const kept of [e("44444444", "ruling"), e("55555555", "close"), `${M}touch/lares-alpha`]) expect(d["folded"]).not.toContain(kept);
     expect(d["asked"]).toEqual([`${M}touch/lares-alpha`]);
@@ -2194,5 +2273,55 @@ describe("hum streams=true lane=true folds the lane by class (lar:///ha.ka.ba/ka
     const order = h.calls.map((c) => (c.verb === "tiddler-put" && c.args["title"] === `${URI}#/open` ? "slot" : mark.has(c) ? "mark" : null)).filter(Boolean);
     expect(order[0]).toBe("slot");
     expect(order.filter((o) => o === "slot")).toHaveLength(1);
+  });
+
+  test("RED: a passed streams= or lane= answers a one-line note naming the bare form, then runs bare", async () => {
+    stage({ rows: lane(), patch: "put" });
+    const bare = await run(humLane());
+    stage({ rows: lane(), patch: "put" });
+    const r = await run({ command: "spirit", positional: ["hum", "lares-alpha"], options: { lane: "true" }, flags: { json: true, streams: true } } as unknown as ParsedArgs);
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(String(data(r)["note"])).toMatch(/streams= lane= retired.*bare `lares spirit hum lares-alpha`/);
+    expect(fd(r)["folded"]).toEqual(fd(bare)["folded"]);
+    expect(data(bare)["note"]).toBeUndefined();
+  });
+
+  const humWith = (options: Record<string, string>): ParsedArgs => ({ command: "spirit", positional: ["hum", "lares-alpha"], options, flags: { json: true } } as unknown as ParsedArgs);
+  const openLine = () => String(h.calls.find((c) => c.verb === "tiddler-put" && c.args["title"] === `${URI}#/open`)!.args["text"]);
+
+  test("RED: span sets the scale of the folded lines and aperture the lane it reads: a pulse span writes the count alone while the whole lane folds", async () => {
+    stage({ rows: lane(), patch: "put" });
+    const r = await run(humWith({ span: "pulse" }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(fd(r)).toMatchObject({ span: "pulse" });
+    expect(fd(r)["folded"]).toContain(`${M}seat/lares-alpha/3`);
+    expect(openLine()).toContain(`* lares-alpha#3 · 3 folded through [[${e("33333333", "answer")}]]\n`);
+    expect(openLine()).not.toContain("it runs now");
+  });
+
+  test("RED: an unnamed span follows the aperture a hand names; an aperture of beat or narrower reads the pet's own talk alone", async () => {
+    stage({ rows: lane(), patch: "put" });
+    const r = await run(humWith({ aperture: "beat" }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(fd(r)).toMatchObject({ span: "beat" });
+    expect(fd(r)["folded"]).toEqual(expect.arrayContaining([e("11111111", "claim"), e("33333333", "answer")]));
+    expect(fd(r)["folded"]).not.toContain(`${M}seat/lares-alpha/3`);
+  });
+
+  test("RED: a named span wins over the aperture; neither named folds the whole lane at measure", async () => {
+    stage({ rows: lane(), patch: "put" });
+    const r = await run(humWith({ aperture: "beat", span: "theme" }));
+    expect(fd(r)).toMatchObject({ span: "theme" });
+    expect(fd(r)["folded"]).not.toContain(`${M}seat/lares-alpha/3`);
+    stage({ rows: lane(), patch: "put" });
+    const bare = await run(humLane());
+    expect(fd(bare)).toMatchObject({ span: "measure" });
+  });
+
+  test("RED: a span naming no rank refuses before any door opens", async () => {
+    stage({ rows: lane(), patch: "put" });
+    const r = await run(humWith({ span: "wide" }));
+    expect(r.exit).not.toBe(0);
+    expect(h.calls).toEqual([]);
   });
 });

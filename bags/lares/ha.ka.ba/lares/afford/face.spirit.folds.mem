@@ -20,7 +20,7 @@ uri-path  = "ha.ka.ba/lares/afford/face.spirit.folds"
 Bare `lares spirit hum <pet>` measures each slot against its budget and prints the carrier the wiki folds at `aperture=` (default `pulse`), a shrine's or a lone card's. `fold='#/<slot>'` lists the slot's lines with each line's digest; `line=<n> expect=<digest>` moves that line to the month's ash ledger, found by content, so a sibling's write between the listing and the fold folds the line this instance chose or nothing. The fold burns the line only once the patch lands. `instance=` names the folding instance.
 
 
-`hum <pet> streams=` folds the pet's settled stream entries (no stream's head, seen by their addressee, answered by no unseen entry) into one line per stream on `slot=` (default `#/open`), then tags each `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted.
+A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds the pet's own talk by class always (a settled stream entry, no stream's head, seen by their addressee, answered by no unseen entry, reading plain or an answered finding), and folds the lane's other traces (seat mirrors, touch, invitation, aftermath request) where hum's own lane-head gate reads the lane landed in develop and no seat stands open. Plain talk lands as one line per stream on `slot=` (default `#/open`), each answered finding as its own line in the work record's `#/findings`, a row carrying a protection mark in the day's one ask record; rulings, hand-backs, operator words and open findings stay. Each folded row takes `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted. `span=` or `aperture=` shapes the fold's scale. The retired `streams=` and `lane=` answer a one-line note naming the bare form, then run bare.
 
 <<~/ahu>>
 
@@ -49,7 +49,7 @@ Bare `lares spirit hum <pet>` measures each slot against its budget and prints t
 <<has entity=`arg` name=`line` params=`takes/n ~ beside fold, the listed line to move`>>
 <<has entity=`arg` name=`expect` params=`takes/digest ~ beside line, the listed line's digest (16 hex)`>>
 <<has entity=`arg` name=`instance` params=`takes/session-id ~ the folding instance`>>
-<<has entity=`arg` name=`streams` params=`kind/switch ~ fold the pet's settled stream entries, one line per stream on slot= (default #/open), each tagged ash-ready`>>
+<<has entity=`arg` name=`span` params=`takes/rank ~ the scale the fold's lines speak at (pulse the count, beat a cut note, measure and wider the note whole); aperture= sets how much of the lane the fold reads (beat or narrower: the pet's own talk alone), and an unnamed span follows it`>>
 ```
 
 <<~/ahu>>
@@ -118,6 +118,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7bTW3QMdgFx1CsEX81T2n_yTTyS09lo2VOVc0FSSfNw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8jsEepEOt-ecgxW94MW0ey4Hor3ZI9Nda7Vi6GPUEDc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

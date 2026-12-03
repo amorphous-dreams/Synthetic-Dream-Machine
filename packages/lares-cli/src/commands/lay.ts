@@ -420,7 +420,7 @@ export async function cmdLayCanon(args: ParsedArgs, bagsDir: string = larBagsDir
     const row = await layHolding(applied, h);
     // A holding that takes no road (off disk, the TW5 docs name) follows nothing: canon follows the checkout's own holdings alone.
     if (row.gesture === "skip") continue;
-    holdings.push({ holding: row.holding, toBag: row.toBag, exitCode: row.exitCode, ...(row.reason !== undefined ? { reason: row.reason } : {}) });
+    holdings.push({ holding: row.holding, toBag: row.toBag, exitCode: row.exitCode, ...(row.reason !== undefined ? { reason: row.reason } : {}), ...(row.gesture === "floor" ? { floor: true as const } : {}) });
     if (row.gesture === "floor") { console.log(`· ${row.holding}: ${row.reason}`); continue; }
     fed.push(row.toBag);
     console.log(layHoldingLine(row, carriers, elapsedText(performance.now() - holdingStarted)));

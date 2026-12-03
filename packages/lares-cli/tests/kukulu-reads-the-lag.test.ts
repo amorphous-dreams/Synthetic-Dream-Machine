@@ -112,6 +112,15 @@ describe("kukulu: a household's canon follows the head the raise stood (wave/kuk
     expect(text).toContain("lares vessel lay canon=true runs again safely");
   });
 
+  it("RED: a holding that read the floor never counts as laid: the line names it apart, with the cut that carries its canon", async () => {
+    const f = fakes({ follow: { holdings: [{ holding: "lares", toBag: LARES, exitCode: 0, floor: true }, { holding: "crossroads", toBag: "lar:///ha.ka.ba/bags/crossroads", exitCode: 0 }], tombstoned: {}, refused: [] } });
+    const out = await riteKukulu(f.ports, {});
+    const text = f.said.join("\n");
+    expect(text).toMatch(/canon follows the checkout at this head: 1\/2 holding\(s\) laid from \/workspace\/bags/);
+    expect(text).toMatch(/lares: this face stands outside the Kahu cabal and reads the floor; the lay wrote nothing, so its canon waits on the floor's next cut \(`pnpm --filter @lararium\/node build:genesis-release`, then a raise\)/);
+    expect(out).toMatchObject({ code: 0, data: { canon: { followed: true, holdings: 2, failed: 0, floor: 1 } } });
+  });
+
   it("RED: a follow that answers no reading, and a rite that carries no follow port, each name the line that lays canon at this head", async () => {
     const silent = fakes({ follow: null });
     expect(await riteKukulu(silent.ports, {})).toMatchObject({ code: 0, data: { canon: { followed: false }, warnings: ["canon-follow-waits"] } });

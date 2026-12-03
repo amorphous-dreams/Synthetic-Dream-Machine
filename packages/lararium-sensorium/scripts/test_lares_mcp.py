@@ -1011,7 +1011,7 @@ def test_the_work_door_runs_the_read_verb_with_named_params_and_returns_its_body
     monkeypatch.setenv("LARES_BIN", _fake_cli(tmp_path, f'echo "$@" > {log}\necho \'{{"ok":true,"data":{{"kind":"diff","text":"+x"}}}}\'\n'))
     act = build_mcp(_coord(tmp_path)).seat_acts["lar:///engine.work.reads"]
     assert act(seat="ferry", path="a/b.ts", max_bytes=100) == {"kind": "diff", "text": "+x"}
-    assert log.read_text().split() == ["work", "read", "json=true", "seat=ferry", "path=a/b.ts", "max-bytes=100"]
+    assert log.read_text().split() == ["get", "work=ferry", "json=true", "path=a/b.ts", "max-bytes=100"]
 
 
 def test_the_work_door_raises_the_cli_refusal_by_name(tmp_path, monkeypatch):

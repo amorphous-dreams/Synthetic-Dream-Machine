@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DoorRefusal, PREF, addressOf, controlOf, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock } from "./wave.mjs";
+import { DoorRefusal, PREF, addressOf, controlOf, crestOtakiage, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock } from "./wave.mjs";
 
 const ADDR = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
 const AS = "lares-alpha#00001";
@@ -216,7 +216,9 @@ test("the raise door: a kūkulu that naps writes last-good; a missed nap throws 
   const env = { LARES_BIN: "lares", LAR_ROOT: "/lar" };
   await makeRaiser({ door: house.door, root: "/r", sh, env, nap: async () => ({ ok: true, why: "calm" }), say: () => {} })();
   assert.equal(house.records.get(`${PREF}last-good`), "e".repeat(40));
-  assert.deepEqual(calls, ["lares rite kukulu", "git rev-parse origin/develop"]);
+  // The napped crest runs its o-takiage behind the same nap read, scoped to the crest since the last good raise.
+  assert.deepEqual(calls.slice(0, 2), ["lares rite kukulu", "git rev-parse origin/develop"]);
+  assert.ok(calls.includes(`lares spirit otakiage scope=crest:${"e".repeat(40)} since=${"f".repeat(40)} json=true`), calls.join(" | "));
   calls.length = 0;
   await assert.rejects(makeRaiser({ door: house.door, root: "/r", sh, env, nap: async () => ({ ok: false, why: "CPU reads 60%" }), say: () => {} })(), /ALERT the spirit did not nap \(CPU reads 60%\); the raised image stands, last-good stays eeeeeeeeeeee/);
   assert.deepEqual(calls, ["lares rite kukulu", "git rev-parse origin/develop"], "a missed nap rolls nothing back");
@@ -360,6 +362,32 @@ test("red, bounced, refused and raise-failed verdicts keep their full text, what
     doors.verdict({ kind, branch: "develop", note: "short" });
     assert.equal(house.records.get(house.entries.at(-1).title), `${kind} develop: short`);
   }
+});
+
+test("a napped crest burns by scope: o-takiage runs scoped to the crest since last-good, on the crest's own day, and reports without blocking", async () => {
+  const rev = "e".repeat(40), since = "f".repeat(40);
+  const calls = [];
+  let answer = { ok: true, data: { scope: `crest:${rev}`, lanes: ["ferry", "oar"], burned: ["a", "b"], held: [{ title: "c", why: "a link" }], bytes: { before: 900, after: 300 }, slug: "otakiage-crest-1" } };
+  const sh = (cmd, args, o = {}) => {
+    calls.push({ line: [cmd, ...args].join(" "), env: o.env, cwd: o.cwd });
+    if (cmd === "git" && args[0] === "show") return { status: 0, stdout: "2026-12-03\n", stderr: "" };
+    if (args.includes("otakiage")) return { status: answer.ok ? 0 : 4, stdout: `${JSON.stringify(answer)}\n`, stderr: "" };
+    return { status: 0, stdout: "", stderr: "" };
+  };
+  const said = [];
+  const body = crestOtakiage({ sh, env: { LARES_BIN: "lares", LARES_ASH_POOL: "/pool" }, root: "/r", rev, since, say: (l) => said.push(l) });
+  const run = calls.find((c) => c.line.includes("otakiage"));
+  assert.equal(run.line, `lares spirit otakiage scope=crest:${rev} since=${since} day=2026-12-03 pool=/pool json=true`);
+  assert.equal(run.cwd, "/r");
+  assert.equal(run.env.LARES_ASH_POOL, "/pool");
+  assert.equal(body.ok, true);
+  assert.match(said[0], /^o-takiage crest:eeeeeeeeeeee: burned 2, held 1 \(lanes ferry, oar\); bytes 900 -> 300/);
+  // A refusal (an empty scope, an unnamed pool) reports its code and cure, and never throws.
+  answer = { ok: false, error: { code: "otakiage-scope-empty", message: "otakiage-scope-empty: no landed verdict names eeeeeeeeeeee; read the wave's landings" } };
+  said.length = 0;
+  assert.equal(crestOtakiage({ sh, env: { LARES_BIN: "lares" }, root: "/r", rev, since: rev, say: (l) => said.push(l) }).ok, false);
+  assert.match(said[0], /^o-takiage crest:eeeeeeeeeeee refused: otakiage-scope-empty: no landed verdict/);
+  assert.ok(!calls.at(-1).line.includes("since="), "a since that names the crest itself rides no since");
 });
 
 test("raise failure keeps the first refusal line and its cure", async () => {
