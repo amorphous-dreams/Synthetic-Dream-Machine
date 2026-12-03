@@ -85,3 +85,23 @@ describe("a forwarded call carries the stamp the host walk reads", () => {
     expect(decideRoute({ ...base, argv: ["spirit", "om", "ferry"] })).toBe("forward");
   });
 });
+
+describe("a stream card names its own stream (lar:///ha.ka.ba/kahua/memory/work/last-close)", () => {
+  test("RED: LARES_SEAT_CARD naming a stream card stamps that stream's holder; no gesture env reads", async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const { cardText, seatHere, seatStamp, streamCardOf, streamCardPathOf, writeStreamCard } = await import("../src/seat-card.js");
+    const b = mkdtempSync(join(tmpdir(), "stamp-"));
+    try {
+      const card = { instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/kahua/memory/work/ferry", body: "codex" as const, bench: b, branch: "", stream: "ferry#1", holder: "ferry:writer", mandate: "m@x", shrine: "s", mirror: "lar:///ha.ka.ba/kahua/memory/seat/ferry/1", seated: "t", depth: "1", current: "auto", bearing: "ferry.seated.carries", session: "lar://ferry@b/ferry.seated.carries", gesture: "writer" };
+      mkdirSync(join(b, ".lares")); writeFileSync(join(b, ".lares", "seat"), cardText(card));
+      expect(streamCardOf(card, "reader")).toMatchObject({ gesture: "reader", holder: "ferry:reader" });
+      const at = writeStreamCard(card, "reader");
+      expect(at).toBe(streamCardPathOf(card, "reader"));
+      expect(streamCardPathOf(card, "writer")).toBe(join(b, ".lares", "seat"));
+      expect(seatStamp(seatHere("/", { LARES_SEAT_CARD: at }), "/")).toMatchObject({ holder: "ferry:reader", stream: "ferry#1" });
+      expect(seatStamp(seatHere(b, { LARES_SEAT_GESTURE: "reader" }), b)).toMatchObject({ holder: "ferry:writer" });
+    } finally { rmSync(b, { recursive: true, force: true }); }
+  });
+});

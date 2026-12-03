@@ -69,7 +69,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cmdSpirit } from "../src/commands/spirit.js";
-import { SEAT_CARD_ENV, agentOf, cardPathOf, cardText, findSeat, seatHere, seatNamed, readCard, seatMirrorOf, seatStamp, wakeBundle, type SeatCard } from "../src/seat-card.js";
+import { SEAT_CARD_ENV, agentOf, cardPathOf, cardText, findSeat, seatHere, seatNamed, readCard, seatMirrorOf, seatStamp, streamCardPathOf, wakeBundle, type SeatCard } from "../src/seat-card.js";
 import { spiritOf } from "@lararium/mesh/spirit-stack";
 import type { ParsedArgs } from "../src/parse-args.js";
 
@@ -364,25 +364,65 @@ describe("ah close=true closes the reach (the weave: nothing hands back)", () =>
     expect(error(writer).message).toContain(finding);
     expect(existsSync(cardPathOf(b))).toBe(true);
   });
-  test("RED: the writer closing first leaves the reader's stream open; the reader's body names its gesture by LARES_SEAT_GESTURE and its close revokes", async () => {
+  test("RED: a joined reader's launch writes its stream card beside the seat card, its grant slot naming the reader, and LARES_SEAT_CARD names it", async () => {
+    shrine();
+    const b = bench("bench1");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }));
+    const joined = await run(argv(["seat"], { work: "ferry", current: "codex/gpt-6.1-luna", gesture: "reader", bench: b }));
+    expect(joined.exit, JSON.stringify(joined.printed)).toBe(0);
+    const at = join(b, ".lares", "seat.reader");
+    expect(streamCardPathOf(readCard(readFileSync(cardPathOf(b), "utf8"))!, "reader")).toBe(at);
+    const stream = readCard(readFileSync(at, "utf8"))!;
+    expect(stream).toMatchObject({ gesture: "reader", holder: "ferry:reader", instance: "ferry#1", bench: b });
+    expect(agentOf(stream)).toBe(`lar://ferry:reader@bench1/ferry.seated.carries`);
+    expect(asked.at(-1)).toMatchObject({ seatCard: at });
+    expect((data(joined)["wake"] as { text: string }).text).toContain(`export ${SEAT_CARD_ENV}=${at}`);
+    expect(seatStamp(seatHere(scratch, { [SEAT_CARD_ENV]: at }), scratch)).toMatchObject({ holder: "ferry:reader" });
+    // The seat card itself keeps the writer's stream.
+    expect(readCard(readFileSync(cardPathOf(b), "utf8"))).toMatchObject({ gesture: "writer", holder: "ferry:writer" });
+  });
+  test("RED: the writer closing first leaves the reader's stream open; the reader's body, seated by its stream card, closes last and both cards leave", async () => {
     shrine();
     const b = bench("bench1");
     await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }));
     await run(argv(["seat"], { work: "ferry", current: "codex/gpt-6.1-luna", gesture: "reader", bench: b }));
-    const first = await run({ ...argv(["ah"], { text: "Landed; the reader still reads." }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b }));
+    const first = await run({ ...argv(["ah"], { text: "Landed; the reader still reads." }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b, env: {} }));
     expect(data(first)).toMatchObject({ holder: "ferry:writer", seat: { revoked: false, open: ["ferry:reader"] } });
     expect(existsSync(cardPathOf(b))).toBe(true);
     // A second close of the same stream finds it closed already and refuses, the card standing.
-    const again = await run({ ...argv(["ah"], { text: "again" }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b }));
+    const again = await run({ ...argv(["ah"], { text: "again" }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b, env: {} }));
     expect(error(again).code).toBe("close-closed");
     expect(existsSync(cardPathOf(b))).toBe(true);
-    process.env["LARES_SEAT_GESTURE"] = "reader";
-    try {
-      const last = await run({ ...argv(["ah"], { text: "Read it whole." }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b }));
-      expect(last.exit, JSON.stringify(last.printed)).toBe(0);
-      expect(data(last)).toMatchObject({ holder: "ferry:reader", seat: { revoked: true } });
-    } finally { delete process.env["LARES_SEAT_GESTURE"]; }
+    const at = join(b, ".lares", "seat.reader");
+    const last = await run({ ...argv(["ah"], { text: "Read it whole." }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => scratch, env: { [SEAT_CARD_ENV]: at } }));
+    expect(last.exit, JSON.stringify(last.printed)).toBe(0);
+    expect(data(last)).toMatchObject({ holder: "ferry:reader", seat: { revoked: true } });
     expect(existsSync(cardPathOf(b))).toBe(false);
+    expect(existsSync(at)).toBe(false);
+  });
+  test("RED: no env names a gesture: LARES_SEAT_GESTURE reads as nothing, and the seat card's own stream closes", async () => {
+    expect(Object.keys(await import("../src/seat-card.js"))).not.toContain("SEAT_GESTURE_ENV");
+    shrine();
+    const b = bench("bench1");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }));
+    await run(argv(["seat"], { work: "ferry", current: "codex/gpt-6.1-luna", gesture: "reader", bench: b }));
+    const r = await run({ ...argv(["ah"], { text: "Landed." }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b, env: { LARES_SEAT_GESTURE: "reader" } }));
+    expect(data(r)).toMatchObject({ holder: "ferry:writer", seat: { revoked: false, open: ["ferry:reader"] } });
+  });
+  test("RED: a reader started by hand (current=hand) launches nothing, writes its current line and its stream card, so it holds the seat open", async () => {
+    shrine();
+    const b = bench("bench1");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }));
+    const before = asked.length;
+    const hand = await run(argv(["seat"], { work: "ferry", current: "hand", gesture: "reader", bench: b }));
+    expect(hand.exit, JSON.stringify(hand.printed)).toBe(0);
+    expect(asked.length).toBe(before);
+    expect(String(h.store.get(seatMirrorOf("ferry", "1"))!.fields["currents"])).toMatch(/ reader hand started\b/);
+    const at = join(b, ".lares", "seat.reader");
+    expect(readCard(readFileSync(at, "utf8"))).toMatchObject({ gesture: "reader", holder: "ferry:reader" });
+    expect((data(hand)["wake"] as { text: string }).text).toContain(`export ${SEAT_CARD_ENV}=${at}`);
+    const writer = await run({ ...argv(["ah"], { text: "Landed." }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b, env: {} }));
+    expect(data(writer)).toMatchObject({ holder: "ferry:writer", seat: { revoked: false, open: ["ferry:reader"] } });
   });
   test("a close outside any bench refuses and says no seat stands; a close with no beat refuses before the card leaves", async () => {
     const out = await run({ ...argv(["ah"], { text: "x" }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => scratch }));
@@ -606,6 +646,9 @@ describe("the card seats at a place: the forge cuts the bench, the rest seat wit
       const card = readCard(Buffer.from(String(ask["seatCardText"]), "base64url").toString("utf8"))!;
       expect(card.pet).toBe(work);
       expect(card.bench).toBe(`/home/forge/.lares-places/${work}-1`);
+      // The lanai card names its own stream, and the mirror's current line holds that stream open.
+      expect(card).toMatchObject({ gesture, holder: `${work}:${gesture}` });
+      expect(String(h.store.get(seatMirrorOf(work, "1"))!.fields["currents"])).toMatch(new RegExp(` ${gesture} claude/haiku started\\b`));
       expect(findSeat(card.bench, { read: (p) => (p === at ? Buffer.from(String(ask["seatCardText"]), "base64url").toString("utf8") : null) })).toMatchObject({ kind: "seat" });
     }
     await run(argv(["seat"], { work: "w1", current: "claude/haiku", place: "lanai", gesture: "writer" }), seams());

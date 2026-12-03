@@ -31,7 +31,7 @@ import { IN_CONTAINER_ENV } from "../surface-env.js";
 import { DoorUsage, wordOf } from "./door-call.js";
 import { hostBench, type CutBench } from "./spirit-summon.js";
 import { forkStream, mandateAt, writeMandate, type SummonCtx } from "./spirit-summon.js";
-import { BEARING, CURRENT_FAMILIES, DEFAULT_GESTURE, GESTURES, defaultBearing, holderOf, sessionOf, DEPTH_CEILING, SEAT_BODIES, cardPathOf, cardText, findSeat, bearingOfWord, revokeCard, rewriteCard, seatMirrorOf, steerCard, type Steer, seatNamed, seatStamp, wakeBundle, workOf, writeCard, type SeatBody, type SeatCard } from "../seat-card.js";
+import { BEARING, CURRENT_FAMILIES, DEFAULT_GESTURE, GESTURES, defaultBearing, holderOf, sessionOf, DEPTH_CEILING, SEAT_BODIES, cardPathOf, cardText, findSeat, bearingOfWord, revokeCard, revokeStreamCard, SEAT_CARD_ENV, seatHere, streamCardOf, streamCardPathOf, writeStreamCard, type SeatFound, rewriteCard, seatMirrorOf, steerCard, type Steer, seatNamed, seatStamp, wakeBundle, workOf, writeCard, type SeatBody, type SeatCard } from "../seat-card.js";
 import type { ParsedArgs } from "../parse-args.js";
 
 const exec = promisify(execFile);
@@ -53,6 +53,8 @@ export interface SeatSeams {
   readonly seed?: () => string;
   /** The working directory a hand-back walks up from. */
   readonly cwd?: () => string;
+  /** The env a hand-back or close reads its card name from (LARES_SEAT_CARD); absent reads the process's own. */
+  readonly env?: NodeJS.ProcessEnv;
   /**
    * HUM AT LANDING: once the lane lands, the Aftermath lifts the instance's lessons into the shrine and folds the spent lines
    * (`spirit hum`). The hand-back calls it and records what it answers on the mirror. The default reads the lane's own
@@ -177,7 +179,7 @@ const reviewByTool = async (_lane: string, request: string, stream: string): Pro
 };
 
 /** The seat a hand-back returns from: its card, its bench, and its strand (the exit from inside, the pipe where a summoner relays). */
-export interface SeatReturn { readonly card: SeatCard; readonly bench: string; readonly strand: "exit" | "pipe"; /** Read off the host half's word: the vessel holds no card file to find or revoke. */ readonly bridged?: true; /** The closing stream's holder the host half read (its env stays on the host); absent where the card's own speaks. */ readonly holder?: string }
+export interface SeatReturn { readonly card: SeatCard; readonly bench: string; readonly strand: "exit" | "pipe"; /** Read off the host half's word: the vessel holds no card file to find or revoke. */ readonly bridged?: true; /** The closing stream's holder the host half read (its card stays on the host); absent where the card's own speaks. */ readonly holder?: string; /** The card file the call read: the seat card, or a stream's card beside it. */ readonly at?: string }
 
 /**
  * WHICH SEAT HANDS BACK: `bench=` names it (a summoner relaying the body's last report reads as the pipe), else the walk from
@@ -188,18 +190,23 @@ export function seatReturnOf(args: ParsedArgs, seams: SeatSeams = {}): SeatRetur
   if (carried !== null) return { ...unpack<SeatReturn>(carried), bridged: true };
   const named = wordOf(args.options["bench"]);
   const from = named === null ? (seams.cwd ?? (() => process.cwd()))() : resolve(named);
-  const found = findSeat(from);
+  // THE BODY'S OWN CARD: from inside, LARES_SEAT_CARD decides before the walk, so a stream's card names the stream that closes.
+  const env = seams.env ?? process.env;
+  let found: SeatFound | null;
+  try { found = named === null ? seatHere(from, env) : findSeat(from); }
+  catch (e) { return { nobody: (e as Error).message }; }
   if (found === null || found.kind !== "seat" || (named !== null && found.bench !== from)) {
     const stamp = seatStamp(found !== null && found.kind === "seat" && named !== null && found.bench !== from ? null : found, from);
     return { nobody: "nobody" in stamp ? stamp.nobody : `no seat card stands at ${from}` };
   }
-  return { card: found.card, bench: found.bench, strand: named === null ? "exit" : "pipe" };
+  const card = (env[SEAT_CARD_ENV] ?? "").trim();
+  return { card: found.card, bench: found.bench, strand: named === null ? "exit" : "pipe", at: named === null && card !== "" ? resolve(card) : cardPathOf(found.bench) };
 }
 
 /** Revoke the seat: the card leaves its bench, the mirror records the hand-back, its strand and the hum the landing owes. */
 export async function revokeSeat(ctx: Pick<SummonCtx, "door" | "now">, seat: SeatReturn, record: string, seams: SeatSeams = {}): Promise<{ revoked: true; strand: "exit" | "pipe"; hum: "owed" | "folded" }> {
   const hum = await (seams.landingHum ?? ((card) => landingHum(ctx, card, reviewByTool)))(seat.card, record);
-  if (seat.bridged !== true) revokeCard(seat.bench);
+  if (seat.bridged !== true) { revokeCard(seat.bench); if (seat.at !== undefined) revokeStreamCard(seat.at); }
   await ctx.door("handback", "tiddler-put", { recipe: RECIPE, title: seat.card.mirror, fields: { status: "revoked", "revoked-at": ctx.now().toISOString(), handback: record, strand: seat.strand, hum } });
   return { revoked: true, strand: seat.strand, hum };
 }
@@ -324,10 +331,10 @@ function castWords(args: ParsedArgs): { pet: string; body: SeatBody; depth: stri
   if (pet === null || !PET_NAME.test(pet)) throw new DoorUsage(`work= names the work doc's slug (lower-case letters, digits, hyphens; got "${pet ?? ""}"): \`lares spirit seat work=<slug> body=${SEAT_BODIES.join("|")}\``);
   // `body=` keeps working alone; `current=<family>/<model>` names the default current (its family names the body where `body=` stands out).
   const asked = wordOf(args.options["current"]);
-  const current = asked === null ? "auto" : qualifyCurrent(asked) ?? asked;
-  const family = current === "auto" ? null : current.split("/")[0]!;
+  const current = asked === null ? "auto" : asked === HAND_CURRENT ? HAND_CURRENT : qualifyCurrent(asked) ?? asked;
+  const family = current === "auto" || current === HAND_CURRENT ? null : current.split("/")[0]!;
   if (family !== null && (CURRENT_FAMILIES[family] === undefined || !/^[a-z0-9]+\/[A-Za-z0-9._-]+$/.test(current))) throw new DoorUsage(`current= names a family and model as <family>/<model> (families: ${Object.keys(CURRENT_FAMILIES).join(", ")}), or auto (got "${current}")`);
-  const body = wordOf(args.options["body"]) ?? (family === null ? null : CURRENT_FAMILIES[family]!);
+  const body = wordOf(args.options["body"]) ?? (family === null ? (current === HAND_CURRENT ? "agent" : null) : CURRENT_FAMILIES[family]!);
   if (body === null || !(SEAT_BODIES as readonly string[]).includes(body)) throw new DoorUsage(`body= names the body the seat wakes in: ${SEAT_BODIES.join(", ")}, or current=<family>/<model> names it by its family (got "${body ?? ""}")`);
   const depth = wordOf(args.options["depth"]);
   if (depth !== null && !/^[1-9]\d?$/.test(depth) || Number(depth) > DEPTH_CEILING) throw new DoorUsage(`depth= names how many agents the arm admits at once, a whole number from 1 to ${DEPTH_CEILING} (got "${depth}")`);
@@ -361,7 +368,15 @@ const LANAI_CARDS = `${FORGE_HOME}/.lares-places`;
 export function doorsOnlyOf(card: SeatCard, gesture: string): { doorsOnly: true; seatCard: string; seatCardText: string } | Record<string, never> {
   if (card.bench !== placelessBench({ kind: "lanai" }) || (gesture !== "reader" && gesture !== "surveyor")) return {};
   const bench = `${LANAI_CARDS}/${card.instance.replace("#", "-")}`;
-  return { doorsOnly: true, seatCard: cardPathOf(bench), seatCardText: Buffer.from(cardText({ ...card, bench }), "utf8").toString("base64url") };
+  return { doorsOnly: true, seatCard: cardPathOf(bench), seatCardText: Buffer.from(cardText({ ...streamCardOf(card, gesture), bench }), "utf8").toString("base64url") };
+}
+
+/** The current a hand starts: no launch, the mirror's line alone (`<time> <gesture> hand started`). */
+export const HAND_CURRENT = "hand";
+
+/** A joined stream on a host bench launches under its own stream card, so LARES_SEAT_CARD names the stream it closes as. */
+export function streamLaunchOf(card: SeatCard, gesture: string): { seatCard: string } | Record<string, never> {
+  return gesture === card.gesture || isPlaceless(card.bench) ? {} : { seatCard: streamCardPathOf(card, gesture) };
 }
 
 /**
@@ -370,8 +385,10 @@ export function doorsOnlyOf(card: SeatCard, gesture: string): { doorsOnly: true;
  * seat standing and says so on the record; the body stands unstarted, never assumed.
  */
 export async function summonCurrent(ctx: Pick<SummonCtx, "door" | "now" | "launch">, card: SeatCard, gesture: string, current: string): Promise<SummonReceipt> {
-  const { cap, model } = launchOfCurrent(current, CAP_OF[card.body]);
-  const answer = await ctx.launch({ cap, prompt: wakeLineOf(card), model, allowedTools: null, cwd: isPlaceless(card.bench) ? FORGE_HOME : card.bench, log: null, ...doorsOnlyOf(card, gesture) });
+  // A HAND CURRENT launches nothing: the body stands already, started by a hand, and its line alone holds its stream open.
+  const { cap, model } = current === HAND_CURRENT ? { cap: HAND_CURRENT, model: null } : launchOfCurrent(current, CAP_OF[card.body]);
+  const answer = current === HAND_CURRENT ? { ok: true as const, pid: null }
+    : await ctx.launch({ cap, prompt: wakeLineOf(card), model, allowedTools: null, cwd: isPlaceless(card.bench) ? FORGE_HOME : card.bench, log: null, ...streamLaunchOf(card, gesture), ...doorsOnlyOf(card, gesture) });
   const prior = fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title: card.mirror })).fields["currents"] ?? "";
   await ctx.door("seat", "tiddler-put", { recipe: RECIPE, title: card.mirror, fields: { currents: appendCurrent(prior, currentLine(ctx.now().toISOString(), gesture, current, answer)), launch: answer.ok ? "started" : "refused" } });
   return answer.ok ? { gesture, current, cap, model, ok: true, pid: answer.pid } : { gesture, current, cap, model, ok: false, code: answer.code, message: answer.message };
@@ -514,8 +531,9 @@ export async function seatLane(args: ParsedArgs, ctx: SeatCtx, seams: SeatSeams 
   }
   const joined = joinOf(args, pet, words.gesture, seams);
   if (joined !== null) {
+    const at = writeStreamCard(joined.card, words.gesture);
     const launch = await summonCurrent(ctx, joined.card, words.gesture, words.current);
-    printSeat(args, { card: joined.card, skipped: [], shrineLanded: false, stream: joined.card.stream, forked: null, forkWhy: "a joined current shares the seat's stream", wake: wakeBundle({ ...joined.card, depth: String(Math.max(Number(joined.card.depth), 2)) }, (seams.seed ?? liveSeed)(), 2), launch });
+    printSeat(args, { card: joined.card, skipped: [], shrineLanded: false, stream: joined.card.stream, forked: null, forkWhy: "a joined current shares the seat's stream", wake: wakeBundle({ ...joined.card, depth: String(Math.max(Number(joined.card.depth), 2)) }, (seams.seed ?? liveSeed)(), 2, at), launch });
     return 0;
   }
   const target = await targetOf(args, pet, words.place, seams);
@@ -553,9 +571,11 @@ export async function seatOnHost(args: ParsedArgs, seams: SeatSeams = {}): Promi
   const { pet, ...words } = castWords(args);
   const joined = joinOf(args, pet, words.gesture, seams);
   if (joined !== null) {
+    // The stream's card lands on the host before the launch, so the body's LARES_SEAT_CARD names a card that stands.
+    const at = writeStreamCard(joined.card, words.gesture);
     const said = await bridgeSaid<{ launch: SummonReceipt }>(args, { bridged: pack({ launch: { card: joined.card, gesture: words.gesture, current: words.current } }) }, seams);
     if ("exit" in said) return said.exit;
-    printSeat(args, { card: joined.card, skipped: [], shrineLanded: false, stream: joined.card.stream, forked: null, forkWhy: "a joined current shares the seat's stream", wake: wakeBundle({ ...joined.card, depth: String(Math.max(Number(joined.card.depth), 2)) }, (seams.seed ?? liveSeed)(), 2), launch: said.data.launch });
+    printSeat(args, { card: joined.card, skipped: [], shrineLanded: false, stream: joined.card.stream, forked: null, forkWhy: "a joined current shares the seat's stream", wake: wakeBundle({ ...joined.card, depth: String(Math.max(Number(joined.card.depth), 2)) }, (seams.seed ?? liveSeed)(), 2, at), launch: said.data.launch });
     return 0;
   }
   const target = await targetOf(args, pet, words.place, seams);
@@ -601,6 +621,7 @@ export async function closeOnHost(args: ParsedArgs, back: SeatReturn, beat: stri
   if ("exit" in said) return said.exit;
   // THE LAST CLOSE ALONE TAKES THE CARD: while another stream of the Spirit stands open on it, the card stays in its bench.
   if (said.data.seat.revoked) revokeCard(back.bench);
+  if (back.at !== undefined) revokeStreamCard(back.at);
   emit(args, { ok: true, data: said.data as unknown as Record<string, unknown>, human: () => console.log(closeHuman(said.data, back.bench)) });
   return 0;
 }
