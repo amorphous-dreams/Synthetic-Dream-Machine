@@ -84,7 +84,7 @@ const argv = (positional: string[], options: Record<string, string> = {}): Parse
   ({ command: "spirit", positional, options, flags: { json: true } } as unknown as ParsedArgs);
 
 const baseCard = (b: string): SeatCard => ({
-  instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/kahua/memory/work/ferry", body: "codex", bench: b, branch: "spirit/ferry",
+  instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/kahua/memory/work/ferry", body: "codex", model: "unreported", bench: b, branch: "spirit/ferry",
   stream: "ferry#1", holder: "ferry:writer", mandate: "lar:///ha.ka.ba/kahua/memory/mandate/abc@" + "0".repeat(64), shrine: spiritOf("ferry"), mirror: seatMirrorOf("ferry", "1"), seated: "2026-12-02T12:00:00.000Z", depth: "1", current: "auto",
   bearing: "ferry.seated.carries", session: `lar://ferry@${b.split("/").pop()}/ferry.seated.carries`, gesture: "writer",
 });
@@ -233,7 +233,7 @@ describe("one cast seats a lane", () => {
 
 describe("wake is one bundle", () => {
   const card = (body: SeatCard["body"]): SeatCard => ({
-    instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/kahua/memory/work/ferry", body, bench: "/b", branch: "spirit/ferry",
+    instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/kahua/memory/work/ferry", body, model: "unreported", bench: "/b", branch: "spirit/ferry",
     stream: "ferry#1", holder: "ferry:writer", mandate: "lar:///ha.ka.ba/kahua/memory/mandate/abc@" + "0".repeat(64), shrine: spiritOf("ferry"), mirror: seatMirrorOf("ferry", "1"), seated: "2026-12-02T12:00:00.000Z", depth: "1", current: "auto",
     bearing: "ferry.seated.carries", session: "lar://ferry@bench1/ferry.seated.carries", gesture: "writer",
   });
