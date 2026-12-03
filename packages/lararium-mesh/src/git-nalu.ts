@@ -42,6 +42,8 @@ export interface GitInboxEntry {
   readonly owner: string;
   /** `<branch>@<sha>` — the head's branch and the ref it asks to land. */
   readonly about: string;
+  /** the small gate's verdict id the queue line carried (GateFirstInTheForge): the revision its bench proved, if any. */
+  readonly verdict?: string;
 }
 
 /** A queued head: keyed by its branch; the ref it lands reads lazily from the newest entry. */
@@ -61,6 +63,8 @@ export interface VotumHead {
   readonly entry: string;
   /** every entry naming this branch that no verdict has answered yet; a verdict names them all in `re`. */
   readonly entries: readonly string[];
+  /** the newest entry's verdict id, where its bench proved the head before it queued; the bench hand may land that proof. */
+  readonly verdict?: string;
 }
 
 /** The bench votum the carrier offers and the herm answers once. */
@@ -155,6 +159,8 @@ export class GitNalu {
   private readonly doors: GitNaluDoors;
   /** branch → the ref the newest entry names: the retryKey reads here. */
   private readonly refs = new Map<string, string>();
+  /** branch → the verdict id the newest entry carried; a newer entry carrying none clears it, so a moved head never reuses it. */
+  private readonly verdicts = new Map<string, string>();
   /** branch → the entries naming it that no verdict has answered yet (the newest last). */
   private readonly unanswered = new Map<string, string[]>();
   /** branch → its live head (queued, flying or held); a newer entry for it folds into `refs`. */
@@ -274,6 +280,8 @@ export class GitNalu {
       this.seen.add(e.title);
       this.meter.arrived(1);
       this.refs.set(about.branch, about.sha);
+      if (e.verdict) this.verdicts.set(about.branch, e.verdict);
+      else this.verdicts.delete(about.branch);
       this.unanswered.set(about.branch, [...(this.unanswered.get(about.branch) ?? []), e.title]);
       if (this.live.has(about.branch)) continue;
       const head: GitHead = { branch: about.branch, owner: e.owner, entry: e.title };
@@ -399,7 +407,8 @@ export class GitNalu {
 
   private votumHead(h: GitHead): VotumHead {
     const entries = this.unanswered.get(h.branch) ?? [];
-    return { branch: h.branch, sha: this.refs.get(h.branch) ?? "", owner: h.owner, entry: entries.at(-1) ?? h.entry, entries: entries.length ? [...entries] : [h.entry] };
+    const verdict = this.verdicts.get(h.branch);
+    return { branch: h.branch, sha: this.refs.get(h.branch) ?? "", owner: h.owner, entry: entries.at(-1) ?? h.entry, entries: entries.length ? [...entries] : [h.entry], ...(verdict ? { verdict } : {}) };
   }
 
   /** A verdict on one head: it names every unanswered entry of the branch, which then leave the inbox. */

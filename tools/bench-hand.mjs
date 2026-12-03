@@ -17,6 +17,10 @@
  *           (refs/heads/wave/<first-sha>-<count>), and the door runs once over it: `door.mjs <wave> tier=small land=true`. A green
  *           door lands the wave and the answer names develop's new sha; a red door answers every merged head red (the per-head
  *           blame rides the "rerun alone" control, never a second door run inside one answer).
+ *           REUSE (GateFirstInTheForge): a votum of ONE head carrying a verdict id (the queue line proved it in its bench) lands
+ *           that proof without a second gate where the verdict reads fresh: green, naming this head's sha and today's develop,
+ *           its revision standing with the tree the verdict names and holding both. The hand pushes that revision to develop
+ *           (never forced) and reads ls-remote back; any stale read or a refused push says why and the door gates the head again.
  *   whole   no heads: the door runs once over origin/<target> with tier=whole and no land (the crest's sweep).
  * The scratch worktree and the wave ref go away after, green or red. The door lands on develop alone, so a votum naming another
  * target refuses by name.
@@ -26,7 +30,9 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { existsSync, readFileSync } from "node:fs";
 import { MERGE_CONFIG, isGenerated, resolveByStage, takeGenesisWhole, takeLanding } from "./landing-laws.mjs";
+import { houseRoot, verdictPath } from "./door.mjs";
 
 export const SELF = fileURLToPath(import.meta.url);
 export const DOOR = fileURLToPath(new URL("./door.mjs", import.meta.url));
@@ -62,6 +68,46 @@ export function doorLine(log) {
   return { line, ...(landed ? { sha: landed[1] } : {}) };
 }
 
+/** The verdict document the door wrote over `id`, under the house root's bench cache; null where none reads. */
+export function readHouseVerdict(id, house = houseRoot()) {
+  if (!house || !/^[0-9a-f]{40}$/.test(id)) return null;
+  const file = verdictPath(house, id);
+  try { return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null; } catch { return null; }
+}
+
+/**
+ * THE FRESH PROOF: `{ rev, base }` where the head's verdict still proves it over develop as it stands, else `{ why }`. Fresh
+ * reads: a green verdict over this very id, its gate line naming this head's sha and develop's current sha, the revision
+ * standing with the verdict's tree and holding both the head and develop (so the push only moves develop forward).
+ */
+export function freshProof(h, { git, readVerdict, branch = "develop" }) {
+  const id = h.verdict;
+  const doc = readVerdict(id);
+  if (!doc || doc.kind !== "lares-bench-verdict" || doc.rev !== id) return { why: `no verdict over ${id.slice(0, 12)} reads in the house's bench cache` };
+  if (doc.code !== 0) return { why: `the verdict over ${id.slice(0, 12)} reads red (${String(doc.line ?? "").slice(0, 120)})` };
+  const m = /^BENCH GATE GREEN at (\S+) over develop (\S+)/.exec(String(doc.line ?? ""));
+  if (!m) return { why: `the verdict over ${id.slice(0, 12)} names no head and develop` };
+  if (!h.sha.startsWith(m[1])) return { why: `the head moved since its gate (${m[1]} proved, ${h.sha.slice(0, 9)} queued)` };
+  const base = git(["rev-parse", `origin/${branch}`]).stdout.trim();
+  if (!base || !base.startsWith(m[2])) return { why: `develop moved since the gate (${m[2]} proved, ${base.slice(0, 9) || "unread"} now)` };
+  const tree = git(["rev-parse", `${id}^{tree}`]);
+  if (tree.status !== 0 || tree.stdout.trim() !== doc.tree) return { why: `the proved revision ${id.slice(0, 12)} stands with no tree the verdict names` };
+  if (git(["merge-base", "--is-ancestor", h.sha, id]).status !== 0) return { why: `the proved revision ${id.slice(0, 12)} holds no ${h.sha.slice(0, 9)}` };
+  if (git(["merge-base", "--is-ancestor", base, id]).status !== 0) return { why: `the proved revision ${id.slice(0, 12)} holds no develop ${base.slice(0, 9)}` };
+  return { rev: id, base };
+}
+
+/** Land a fresh proof: push its revision to the target (never forced), then read the remote back. `{ green, sha, note }` or `{ why }`. */
+function landProof(h, { git, readVerdict, branch }) {
+  const p = freshProof(h, { git, readVerdict, branch });
+  if (!p.rev) return p;
+  const pushed = git(["push", "origin", `${p.rev}:refs/heads/${branch}`]);
+  if (pushed.status !== 0) return { why: `the push of ${p.rev.slice(0, 9)} to ${branch} refused (git exit ${pushed.status}): ${pushed.stderr.trim().split("\n")[0] ?? ""}` };
+  const remote = git(["ls-remote", "origin", `refs/heads/${branch}`]).stdout.trim().split(/\s+/)[0] ?? "";
+  if (remote !== p.rev) return { why: `the push read 0, yet origin's ${branch} reads ${remote.slice(0, 9) || "nothing"}, not ${p.rev.slice(0, 9)}` };
+  return { green: true, sha: p.rev.slice(0, 9), note: `FLOOR GATE LANDED ${p.rev.slice(0, 9)} on ${branch} (was ${p.base.slice(0, 9)}) · reused the queue's verdict ${p.rev.slice(0, 12)}: an unchanged head over an unchanged ${branch}, no second gate` };
+}
+
 /**
  * Answer one votum. `run(cmd, args, { cwd })` spawns (tests inject it); `cwd` names the checkout the hand works in; `say`
  * carries the door's log (stderr by default).
@@ -80,7 +126,7 @@ export function answer(votum, o = {}) {
   try { return answerHeld(votum, o); } finally { release(); }
 }
 
-function answerHeld(votum, { run = realRun, cwd = process.cwd(), node = process.execPath, door = DOOR, say = (s) => process.stderr.write(s), scratch = () => mkdtempSync(join(tmpdir(), "bench-hand-")), remove = (d) => rmSync(d, { recursive: true, force: true }) } = {}) {
+function answerHeld(votum, { run = realRun, cwd = process.cwd(), node = process.execPath, door = DOOR, say = (s) => process.stderr.write(s), scratch = () => mkdtempSync(join(tmpdir(), "bench-hand-")), remove = (d) => rmSync(d, { recursive: true, force: true }), readVerdict = readHouseVerdict } = {}) {
   const v = parseVotum(votum);
   if (v.branch !== "develop") return { green: false, red: v.heads.map((h) => h.branch), note: `the door lands on develop alone; this votum names ${v.branch} (cure: offer the votum over develop)` };
   const git = (args, at = cwd) => run("git", args, { cwd: at });
@@ -101,6 +147,12 @@ function answerHeld(votum, { run = realRun, cwd = process.cwd(), node = process.
   const red = [], notes = [];
   const f = git(["fetch", "-q", "origin", v.branch, ...new Set(v.heads.map((h) => h.branch))]);
   if (f.status !== 0) notes.push(`the fetch read exit ${f.status} (${f.stderr.trim()}); each head's sha decides below`);
+  // GATE FIRST IN THE FORGE: one head its bench already proved over today's develop lands that proof, never a second gate.
+  if (v.heads.length === 1 && typeof v.heads[0].verdict === "string" && v.heads[0].verdict !== "") {
+    const landed = landProof(v.heads[0], { git, readVerdict, branch: v.branch });
+    if (landed.green) { say(`bench-hand: ${landed.note}\n`); return { green: true, sha: landed.sha, note: [landed.note, ...notes].join("; ") }; }
+    say(`bench-hand: ${v.heads[0].branch}@${v.heads[0].sha.slice(0, 9)}: ${landed.why}; the door gates the head again\n`);
+  }
   const dir = scratch();
   const wave = `wave/${v.heads[0].sha.slice(0, 12)}-${v.heads.length}`;
   let merged = [];

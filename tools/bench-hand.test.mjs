@@ -158,3 +158,59 @@ test("generatedOnly: every conflicted path build-written, and at least one", () 
   assert.equal(generatedOnly(""), false);
   assert.equal(generatedOnly("genesis/cas/abc123\npackages/lararium-tw5/affordance-pack.json\n"), true);
 });
+
+// ── GateFirstInTheForge: a fresh verdict over an unchanged head and an unchanged develop lands without a second gate ──
+const HEAD_SHA = "0123456789abcdef0123456789abcdef01234567";
+const BASE = "be5c176dc0000000000000000000000000000000";
+const REV = "fedcba9876543210fedcba9876543210fedcba98";
+const TREE = "7".repeat(40);
+const proved = (over = {}) => ({ kind: "lares-bench-verdict", v: 1, rev: REV, tree: TREE, code: 0, line: `BENCH GATE GREEN at ${HEAD_SHA.slice(0, 9)} over develop ${BASE.slice(0, 9)} · 9 steps · 300 s`, steps: [], secs: 300, ...over });
+const isGit = (...words) => (cmd, args) => cmd === "git" && words.every((w) => args.includes(w));
+const provedRules = (over = []) => [
+  ...over,
+  [isGit("rev-parse", "origin/develop"), { stdout: `${BASE}\n` }],
+  [isGit("rev-parse", `${REV}^{tree}`), { stdout: `${TREE}\n` }],
+  [isGit("ls-remote"), { stdout: `${REV}\trefs/heads/develop\n` }],
+  [isDoor, { stdout: "FLOOR GATE LANDED d00d on develop (was beef)\n" }],
+];
+const provedHead = (extra = {}) => ({ ...head("spirit/gate-first", HEAD_SHA), verdict: REV, ...extra });
+const said = () => { const lines = []; return { lines, say: (s) => lines.push(s) }; };
+
+test("reuse: one head whose fresh verdict names it over today's develop lands that proof, and no door runs", () => {
+  const f = fakeRun(provedRules());
+  const s = said();
+  const a = answer({ branch: "develop", tier: "small", heads: [provedHead()] }, opts(f.run, { readVerdict: (id) => (id === REV ? proved() : null), say: s.say }));
+  assert.equal(a.green, true);
+  assert.equal(a.sha, REV.slice(0, 9));
+  assert.match(a.note, /reused/);
+  assert.equal(f.calls.filter((c) => c.startsWith("node /t/door.mjs")).length, 0);
+  assert.ok(f.calls.includes(`git push origin ${REV}:refs/heads/develop`));
+  assert.equal(f.calls.filter((c) => c.includes("worktree add")).length, 0);
+});
+
+for (const [why, over, rules] of [
+  ["develop moved since the gate", {}, [[isGit("rev-parse", "origin/develop"), { stdout: `${"9".repeat(40)}\n` }]]],
+  ["the head moved since the gate", { line: `BENCH GATE GREEN at 999999999 over develop ${BASE.slice(0, 9)} · 9 steps · 300 s` }, []],
+  ["the verdict reads red", { code: 1, line: "BENCH GATE REFUSES: build (exit 1) · 30 s" }, []],
+  ["the proved tree differs from the verdict's", { tree: "8".repeat(40) }, []],
+  ["the push refuses (develop moved under it)", {}, [[isGit("push"), { status: 1, stderr: "rejected" }]]],
+]) {
+  test(`reuse: ${why}, so the door gates the head again`, () => {
+    const f = fakeRun(provedRules(rules));
+    const s = said();
+    const a = answer({ branch: "develop", tier: "small", heads: [provedHead()] }, opts(f.run, { readVerdict: () => proved(over), say: s.say }));
+    assert.equal(f.calls.filter((c) => c.startsWith("node /t/door.mjs")).length, 1);
+    assert.equal(a.green, true);
+    assert.match(s.lines.join(""), /gates the head again/);
+  });
+}
+
+test("reuse: a votum of several heads, or a head with no verdict, gates through the door as before", () => {
+  for (const heads of [[provedHead(), head("spirit/b", "bbbb")], [head("spirit/a", "aaaa")]]) {
+    const f = fakeRun(provedRules());
+    let read = 0;
+    answer({ branch: "develop", tier: "small", heads }, opts(f.run, { readVerdict: () => { read++; return proved(); } }));
+    assert.equal(f.calls.filter((c) => c.startsWith("node /t/door.mjs")).length, 1);
+    assert.equal(read, 0);
+  }
+});
