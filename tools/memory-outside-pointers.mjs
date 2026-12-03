@@ -3,7 +3,7 @@
  * memory-outside-pointers — the HOST's hand on the pin inventory's outside reach (working-memory-stage#/pins, wave
  * memory-stage-profile-roots). Some pointers into the memory stage live where no wiki read reaches: the `~/.claude` memory
  * files a Claude seat wakes from, and the checkout's seed and agent seats. This tool reads those files, and only those, and
- * writes what it found as one record the wiki folds: `SOURCE <label> sha256=<hex> points=<n>` and `POINT <uri> <label>` lines
+ * writes what it found as one record the wiki folds: `POINT <uri> <label>` lines, `SOURCE <label> sha256=<hex> points=<n>` for a source naming a pointer, a `COUNT` tally and a `SINCE` diff against the prior record
  * (`outsideScanText` in packages/lararium-tw5/src/memory-pins.ts, the same pointer rule the in-wiki closure reads). The pins
  * themselves fold in the wiki VM (`[lares.pins[]]`); this tool holds no pin rule.
  *
@@ -60,14 +60,17 @@ for (const { label, path } of sources()) {
   if (text === null) { unread.push(label); continue; }
   reads.push({ label, sha256: createHash("sha256").update(text).digest("hex"), text });
 }
-const record = outsideScanText(reads, PREFIXES) + unread.map((label) => `SOURCE ${label} unread\n`).join("");
+// The prior record (a host fact: what the wiki holds now) feeds the SINCE tally; an absent one reads as a first scan.
+const bin = process.env.LARES_BIN || "lares";
+const [cmd, lead] = /\.(m?js)$/.test(bin) ? [process.execPath, [bin]] : [bin, []];
+const priorRead = spawnSync(cmd, [...lead, "get", `title=${OUTSIDE_SCAN}`, "form=text"], { encoding: "utf8", input: "" });
+const prior = priorRead.status === 0 && priorRead.stdout.includes("SOURCE ") ? priorRead.stdout : undefined;
+const record = outsideScanText(reads, PREFIXES, prior) + unread.map((label) => `SOURCE ${label} unread\n`).join("");
 
 if (!put) {
   process.stdout.write(record);
   process.exit(0);
 }
-const bin = process.env.LARES_BIN || "lares";
-const [cmd, lead] = /\.(m?js)$/.test(bin) ? [process.execPath, [bin]] : [bin, []];
 const res = spawnSync(cmd, [...lead, "put", `title=${OUTSIDE_SCAN}`, "file=-"], { input: record, encoding: "utf8" });
 process.stdout.write(res.stdout ?? "");
 process.stderr.write(res.stderr ?? "");

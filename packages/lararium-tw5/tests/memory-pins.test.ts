@@ -47,6 +47,31 @@ describe("the pointer rule and the scan record", () => {
   });
 });
 
+describe("the scan record stores what a reader acts on", () => {
+  const reads = [
+    { label: "a.md", sha256: "aa", text: `read ${M}state/course` },
+    { label: "b.md", sha256: "bb", text: "no pointers here" },
+    { label: "c.md", sha256: "cc", text: "none either" },
+  ];
+  test("RED 8: a source naming no pointer writes no SOURCE line; one COUNT line tallies every read", () => {
+    const text = outsideScanText(reads, [M]);
+    expect(text).not.toContain("b.md");
+    expect(text).toContain("COUNT sources=3 pointed=1 unpointed=2");
+    expect(outsideScanOf(text).sources).toEqual(["a.md"]);
+  });
+
+  test("RED 9: a prior record turns into CHANGED and GONE lines, the diff since the last scan", () => {
+    const prior = outsideScanText(reads, [M]);
+    expect(outsideScanText(reads, [M], prior)).toContain("SINCE changed=0 gone=0");
+    const next = [{ label: "a.md", sha256: "a2", text: `read ${M}state/course and ${M}work/new` }, { label: "d.md", sha256: "dd", text: `see ${M}misc/d` }];
+    const text = outsideScanText(next, [M], prior);
+    expect(text).toContain("SINCE changed=2 gone=0");
+    expect(text).toContain("CHANGED a.md");
+    expect(text).toContain("CHANGED d.md");
+    expect(outsideScanText([next[1]!], [M], prior)).toContain("GONE a.md");
+  });
+});
+
 describe.skipIf(wikiSkip)(`the inventory and the verdict in a booted house wiki${skipNote}`, () => {
   let e: TW5Engine;
   const PROFILE = `${M}state/test-profile`;
