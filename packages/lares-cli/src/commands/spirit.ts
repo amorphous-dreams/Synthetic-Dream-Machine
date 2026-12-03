@@ -1274,7 +1274,8 @@ async function humFinal(args: ParsedArgs, ctx: Ctx, pet: string, fold: HumFold):
   for (const l of out.lifts) lines.push(`    ${l.id} · ${l.kind} -> ${l.home}`);
   if (out.otakiage !== null) lines.push(`  o-takiage lane:${pet}: burned ${out.otakiage.burned.length}; held ${out.otakiage.held.length}; bytes ${out.otakiage.bytes.before} -> ${out.otakiage.bytes.after}${out.otakiage.ash === null ? "" : `; ash ${out.otakiage.slug} at ${out.otakiage.ash.slice(0, 12)}`}`);
   if (out.refused !== null) lines.push(`  o-takiage lane:${pet} refused: ${out.refused.message}`);
-  return { data: { lifts: out.lifts, list: out.list, homes: out.homes, otakiage: out.otakiage, refused: out.refused }, lines };
+  if (out.residue !== null) lines.push(`  residue ${pet}: ${out.residue.fields["standing-bytes"]} of ${out.residue.fields["written-bytes"]} bytes stand (ratio ${out.residue.fields["ratio"] || "none"}); ${out.residue.fields["gems"]} gem(s), ${out.residue.fields["gem-bytes"]} bytes lifted; row ${out.residue.title}`);
+  return { data: { lifts: out.lifts, list: out.list, homes: out.homes, otakiage: out.otakiage, refused: out.refused, residue: out.residue }, lines };
 }
 
 /** The flags hum once took to pick its fold; a passed one answers a note naming the bare form, then runs bare. */
