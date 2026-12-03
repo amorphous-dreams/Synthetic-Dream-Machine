@@ -50,16 +50,28 @@ describe("a close answers its partners' findings first", () => {
     expect(unansweredOf(entries(records), "weft#1", null, "me")).toEqual([]);
   });
 
-  test("RED: a finding the cursor already heard stays out; [lares.unanswered[<stream>]] reads the closer as the seat's holder", () => {
+  test("RED: a finding stays owed after any beat moves the shared cursor past it; [lares.unanswered[<stream>]] reads the closer as the seat's holder", () => {
     const records = streamOf([
       [F1, "luna", "finding: before the cursor"],
-      [T("00000001", "beat"), "me", "a beat that heard it"],
+      [T("00000001", "beat"), "me", "a beat that moved the cursor and answered nothing"],
       [F2, "luna", "finding: after the cursor"],
     ]);
     records.set(`${SEAT_STAGE}weft/1`, { fields: { holder: "me", heard: T("00000001", "beat") } });
     const wiki = { each: (f: (t: unknown, title: string) => void) => records.forEach((t, title) => f(t, title)), getTiddler: (title: string) => records.get(title) };
     const source = (f: (t: unknown, title: string) => void) => records.forEach((t, title) => f(t, title));
-    expect(unanswered(source as never, { operand: "weft" } as never, { wiki: wiki as never })).toEqual([F2]);
+    expect(unanswered(source as never, { operand: "weft" } as never, { wiki: wiki as never })).toEqual([F1, F2]);
     expect(unanswered(source as never, { operand: "weft#1", operands: ["weft#1", "nobody#1"] } as never, { wiki: wiki as never })).toEqual([F1, F2]);
+  });
+
+  test("RED: a third operand names the closing stream, so a reader sharing the seat never owes its own findings and owes the writer's", () => {
+    const records = streamOf([
+      [F1, "luna", "finding: the reader's own"],
+      [MINE, "me", "finding: the writer's, owed by the reader"],
+    ]);
+    records.set(`${SEAT_STAGE}weft/1`, { fields: { holder: "me" } });
+    const wiki = { each: (f: (t: unknown, title: string) => void) => records.forEach((t, title) => f(t, title)), getTiddler: (title: string) => records.get(title) };
+    const source = (f: (t: unknown, title: string) => void) => records.forEach((t, title) => f(t, title));
+    expect(unanswered(source as never, { operand: "weft#1", operands: ["weft#1", `${SEAT_STAGE}weft/1`, "luna"] } as never, { wiki: wiki as never })).toEqual([MINE]);
+    expect(unanswered(source as never, { operand: "weft#1", operands: ["weft#1", `${SEAT_STAGE}weft/1`] } as never, { wiki: wiki as never })).toEqual([F1]);
   });
 });
