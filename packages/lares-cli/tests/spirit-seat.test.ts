@@ -329,6 +329,44 @@ describe("ah close=true closes the reach (the weave: nothing hands back)", () =>
     expect(closed.exit, JSON.stringify(closed.printed)).toBe(0);
     expect(existsSync(cardPathOf(b))).toBe(false);
   });
+  test("RED: two streams on one card: the first close ends its own stream, keeps the card and names the stream still open; the last close revokes", async () => {
+    shrine();
+    const b = bench("bench1");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }));
+    await run(argv(["seat"], { work: "ferry", current: "codex/gpt-6.1-luna", gesture: "reader", bench: b }));
+    const first = await run({ ...argv(["ah", "ferry:reader"], { text: "Read the diff; two findings landed." }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b }));
+    expect(first.exit, JSON.stringify(first.printed)).toBe(0);
+    expect(data(first)).toMatchObject({ instance: "ferry#1", holder: "ferry:reader", closed: true, seat: { revoked: false, open: ["ferry:writer"] } });
+    expect(existsSync(cardPathOf(b))).toBe(true);
+    expect(h.store.get(seatMirrorOf("ferry", "1"))?.fields).toMatchObject({ status: "seated" });
+    expect(String(h.store.get(seatMirrorOf("ferry", "1"))!.fields["closed"])).toMatch(/ ferry:reader closed$/);
+    expect(h.store.get(spiritOf("ferry"))!.fields["instances"]).toContain("ferry:reader");
+    const last = await run({ ...argv(["ah"], { text: "Landed; closing the seat." }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b }));
+    expect(last.exit, JSON.stringify(last.printed)).toBe(0);
+    expect(data(last)).toMatchObject({ holder: "ferry:writer", closed: true, seat: { revoked: true, strand: "exit" } });
+    expect(existsSync(cardPathOf(b))).toBe(false);
+    expect(h.store.get(seatMirrorOf("ferry", "1"))?.fields).toMatchObject({ status: "revoked" });
+  });
+  test("RED: the writer closing first leaves the reader's stream open; the reader's body names its gesture by LARES_SEAT_GESTURE and its close revokes", async () => {
+    shrine();
+    const b = bench("bench1");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }));
+    await run(argv(["seat"], { work: "ferry", current: "codex/gpt-6.1-luna", gesture: "reader", bench: b }));
+    const first = await run({ ...argv(["ah"], { text: "Landed; the reader still reads." }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b }));
+    expect(data(first)).toMatchObject({ holder: "ferry:writer", seat: { revoked: false, open: ["ferry:reader"] } });
+    expect(existsSync(cardPathOf(b))).toBe(true);
+    // A second close of the same stream finds it closed already and refuses, the card standing.
+    const again = await run({ ...argv(["ah"], { text: "again" }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b }));
+    expect(error(again).code).toBe("close-closed");
+    expect(existsSync(cardPathOf(b))).toBe(true);
+    process.env["LARES_SEAT_GESTURE"] = "reader";
+    try {
+      const last = await run({ ...argv(["ah"], { text: "Read it whole." }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b }));
+      expect(last.exit, JSON.stringify(last.printed)).toBe(0);
+      expect(data(last)).toMatchObject({ holder: "ferry:reader", seat: { revoked: true } });
+    } finally { delete process.env["LARES_SEAT_GESTURE"]; }
+    expect(existsSync(cardPathOf(b))).toBe(false);
+  });
   test("a close outside any bench refuses and says no seat stands; a close with no beat refuses before the card leaves", async () => {
     const out = await run({ ...argv(["ah"], { text: "x" }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => scratch }));
     expect(out.exit).not.toBe(0);
@@ -441,6 +479,20 @@ describe("the seat stands on the host, the house in the vessel (host bridge)", (
     expect(existsSync(cardPathOf(b))).toBe(false);
     expect(h.store.get(seatMirrorOf("ferry", "1"))?.fields).toMatchObject({ status: "revoked", strand: "exit" });
     expect(h.store.get(spiritOf("ferry"))!.fields["instances"]).toContain("closed from the host bench");
+  });
+  test("RED: across the bridge, the first of two streams closes and the host keeps the card; the last close revokes it", async () => {
+    h.store.set(spiritOf("ferry"), { fields: { pet: "ferry", instances: "" }, rev: 1 });
+    const b = bench("bench17");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }), hostSeams());
+    await run(argv(["seat"], { work: "ferry", current: "codex/gpt-6.1-luna", gesture: "reader", bench: b }), hostSeams());
+    const first = await run({ ...argv(["ah", "ferry:reader"], { text: "read whole" }), flags: { json: true, close: true } } as never, hostSeams({ cwd: () => b }));
+    expect(first.exit, JSON.stringify(first.printed)).toBe(0);
+    expect(data(first)).toMatchObject({ holder: "ferry:reader", seat: { revoked: false, open: ["ferry:writer"] } });
+    expect(existsSync(cardPathOf(b))).toBe(true);
+    const last = await run({ ...argv(["ah"], { text: "landed" }), flags: { json: true, close: true } } as never, hostSeams({ cwd: () => b }));
+    expect(last.exit, JSON.stringify(last.printed)).toBe(0);
+    expect(data(last)).toMatchObject({ holder: "ferry:writer", seat: { revoked: true } });
+    expect(existsSync(cardPathOf(b))).toBe(false);
   });
   test("a close the vessel refuses leaves the card standing; a host bench with no card refuses before anything forwards", async () => {
     const b = bench("bench17");
