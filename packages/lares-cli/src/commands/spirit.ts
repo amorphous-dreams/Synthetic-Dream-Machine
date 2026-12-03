@@ -109,6 +109,7 @@ import { closeHuman, closedLine, openStreamsOf, type CloseAnswer, closeOnHost, h
 import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import { migrateShrines } from "./spirit-migrate.js";
+import { otakiageScoped } from "./spirit-otakiage.js";
 import { DoorUsage, guardDoor, runDoor, tryDoor, wordOf } from "./door-call.js";
 import { owedLine } from "../verb-result.js";
 import { tableCovers } from "../verb-table.js";
@@ -1543,6 +1544,8 @@ async function seatAh(args: ParsedArgs, ctx: Ctx, seat: SeatReturn, record: stri
 // ── otakiage ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
 async function otakiage(args: ParsedArgs, ctx: Ctx): Promise<number> {
+  const scope = wordOf(args.options["scope"]);
+  if (scope !== null) return await otakiageByScope(args, scope);
   const pet = petOf(args, "otakiage");
   releaseByHand(ctx.hand, `lares spirit otakiage ${pet}`);
   const rec = (await resolveRecord(args, "otakiage", pet))!;
@@ -1588,6 +1591,24 @@ async function otakiage(args: ParsedArgs, ctx: Ctx): Promise<number> {
       for (const h of held) console.log(`  held ${h.title}: ${h.why}`);
       if (ledger) console.log(`  ashes: ${ledger}`);
       console.log(`  distill what the residue taught into #/kulana (it sets the distill mark): lares spirit ah ${pet} slot='#/kulana' add='<tell>'`);
+    },
+  });
+  return 0;
+}
+
+/** `otakiage scope=…` — the rite by a named scope (`./spirit-otakiage.ts`): the wave runs it after a crest naps, or a hand does. */
+async function otakiageByScope(args: ParsedArgs, scope: string): Promise<number> {
+  const out = await otakiageScoped((verb, verbArgs) => door(args, "otakiage", verb, verbArgs), {
+    scope, since: wordOf(args.options["since"]), pool: wordOf(args.options["pool"]), day: wordOf(args.options["day"]), dry: switchOf(args, "dry"), recipe: RECIPE,
+  });
+  emit(args, {
+    ok: true, data: { ...out },
+    human: () => {
+      console.log(`lares spirit otakiage scope=${out.scope}${out.dry ? " dry=true" : ""}: ${out.dry ? `would burn ${out.burnable.length}` : `burned ${out.burned.length}`} ash-ready row(s); held ${out.held.length}; bytes ${out.bytes.before} -> ${out.bytes.after}`);
+      if (out.lanes.length > 0) console.log(`  lanes: ${out.lanes.join(", ")}`);
+      for (const title of out.dry ? out.burnable : out.burned) console.log(`  ${out.dry ? "would burn" : "burned"} ${title}`);
+      for (const h of out.held) console.log(`  held ${h.title}: ${h.why}`);
+      if (out.ash !== null) console.log(`  ash ${out.slug} at ${out.ash.slice(0, 12)}; restore one: ${out.restore}`);
     },
   });
   return 0;

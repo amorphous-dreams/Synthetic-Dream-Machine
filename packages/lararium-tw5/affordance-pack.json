@@ -52309,36 +52309,51 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.route.unbinds"
     },
     "lar:///face.spirit.burns": {
-      "bcc": "ni:///sha-256;6zy0wQRKXjNhSw6XSpotcBJvw9NHpeLxofWnrQhVgCM",
+      "bcc": "ni:///sha-256;axCjPTDZXs7l8IiHaVrYKqFyXgmRUULGPO_PPjJO2WM",
       "calls": {
         "cli": [
+          "lares spirit otakiage scope=crest:5c651d17b since=186b5084c",
+          "lares spirit otakiage scope=lane:crest-otakiage dry=true",
           "lares spirit otakiage lares-alpha",
           "lares spirit otakiage lares-alpha"
         ]
       },
       "kinds": {
         "cli": {
-          "face": "handle"
+          "day": "date",
+          "dry": "switch",
+          "face": "handle",
+          "pool": "host-path",
+          "scope": "scope",
+          "since": "commit"
         }
       },
       "params": {
+        "day": "the burn's causal day, YYYY-MM-DD (else the newest stamp the rows carry)",
+        "dry": "name what the scope would burn and hold; burn nothing",
         "face": "the lit face this call wears, by handle or pet name",
-        "pet": "the spirit's pet name"
+        "pet": "the spirit's pet name, whose residue burns by hand; absent beside scope=",
+        "pool": "the face's projection root, where the ash pins before any burn (else LARES_ASH_POOL)",
+        "scope": "crest:<develop sha> · lane:<slug> · family:<title prefix>: what this run may burn",
+        "since": "beside a crest scope, the crest raised before it (exclusive): the was-chain stops there"
       },
       "renders": {
         "cli": {
           "#/answers": [
-            "  burned (exit 0)  what burned, what holds and why, the ledger the lines landed in"
+            "  burned (exit 0)  what burned, what holds and why, the ledger the lines landed in",
+            "  scoped (exit 0)  the scope's lanes, what burned and held, the ash that keeps each restore, the bytes before and after"
           ],
           "#/edges": [
             "  lar:///ha.ka.ba/lares/api/pono/affordance",
             "  lar:///ha.ka.ba/lares/docs/pono/familiar-spirit"
           ],
           "#/gate": [
-            "  hand: the door reads the process chain; a seat's run refuses"
+            "  hand: beside a pet, the door reads the process chain; a seat's run refuses. A scope run reads no hand: what burns, hum already marked, and each burn keeps its restore"
           ],
           "#/head": [
             "  otakiage ~ write the ash lines ahead, then burn",
+            "  o-takiage stands apart from the breath: hum marks, o-takiage burns, each run inside a NAMED SCOPE (ruled 2026-12-03).",
+            "  `lares spirit otakiage scope=<scope>` burns the `ash-ready` rows hum marked inside the scope and nothing else. `crest:<develop sha>` resolves that crest's lanes off the wave's landed verdicts, back along each landing's was-chain to `since=` (the crest raised before it); `lane:<slug>` holds one lane's traces and the rows its own hum marked; `family:<prefix>` holds a title prefix. The house's retain law holds every row a link, pin or hold still reaches. Each burnable row pins whole into the face's projection git (`pool=`, else LARES_ASH_POOL) as one ash tagged `ash/<slug>`, the restore drills against it, and only then the row deletes under its base, leaving a ghost that names its restore. The answer names the scope's bytes before and after. The wave runs it once a crest's raise naps; a hand may run it too.",
             "  `lares spirit otakiage <pet>` runs on a person's hand alone. It lists the spirit's residue and carries, holds what the last distill mark leaves uncovered, a carry a standing carry names as parent, and anything a link or a mention still reaches, writes the ash lines for the rest to the month's ledger first, then burns them. The card stays. A re-run completes a burn that stopped halfway."
           ],
           "#/loop": [],
@@ -52347,38 +52362,58 @@
             "    cure: lares spirit otakiage lares-alpha",
             "  hand-act-only  an AI seat ran a hand's act; a person runs the line",
             "  hand-unattested  nothing attests the branch as a hand",
-            "  spirit-ashes-refused  the ash ledger refused the append; nothing burned"
+            "  spirit-ashes-refused  the ash ledger refused the append; nothing burned",
+            "  otakiage-scope-malformed  the scope word names no crest, lane or family",
+            "  otakiage-scope-empty  the scope resolves no lane or holds no ash-ready row; the cure names the wave's landings or the hum that marks",
+            "  otakiage-pool-unnamed  no projection pool rides for the ash; name pool= or LARES_ASH_POOL",
+            "  otakiage-day-unread  no row carries a stamp; name day="
           ],
           "#/shows": [
+            "  lares spirit otakiage scope=crest:5c651d17b since=186b5084c    # burn what hum marked across the lanes one crest landed",
+            "  lares spirit otakiage scope=lane:crest-otakiage dry=true    # name what one lane would burn, burning nothing",
             "  lares spirit otakiage lares-alpha    # burn what the distill mark covers"
           ],
           "#/skins": [
             "  cli: lares spirit otakiage"
           ],
           "#/takes": [
-            "  <pet>  the spirit's pet name",
+            "  <pet>  the spirit's pet name, whose residue burns by hand; absent beside scope=",
+            "  scope <scope>  crest:<develop sha> · lane:<slug> · family:<title prefix>: what this run may burn",
+            "  since <commit>  beside a crest scope, the crest raised before it (exclusive): the was-chain stops there",
+            "  pool <host-path>  the face's projection root, where the ash pins before any burn (else LARES_ASH_POOL)",
+            "  day <date>  the burn's causal day, YYYY-MM-DD (else the newest stamp the rows carry)",
+            "  dry  name what the scope would burn and hold; burn nothing",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
-            "lares spirit otakiage — burn the residue a spirit's last distill mark covers, by a person's hand"
+            "lares spirit otakiage — burn what hum marked ash-ready inside a named scope (a crest, a lane, a family), or a spirit's residue by a person's hand"
           ],
           "whole": [
-            "usage: lares spirit otakiage <pet> [face=<handle>]",
+            "usage: lares spirit otakiage [<pet>] [scope=<scope>] [since=<commit>] [pool=<host-path>] [day=<date>] [dry=<true>] [face=<handle>]",
             "",
-            "lares spirit otakiage — burn the residue a spirit's last distill mark covers, by a person's hand",
+            "lares spirit otakiage — burn what hum marked ash-ready inside a named scope (a crest, a lane, a family), or a spirit's residue by a person's hand",
             "",
             "  otakiage ~ write the ash lines ahead, then burn",
+            "  o-takiage stands apart from the breath: hum marks, o-takiage burns, each run inside a NAMED SCOPE (ruled 2026-12-03).",
+            "  `lares spirit otakiage scope=<scope>` burns the `ash-ready` rows hum marked inside the scope and nothing else. `crest:<develop sha>` resolves that crest's lanes off the wave's landed verdicts, back along each landing's was-chain to `since=` (the crest raised before it); `lane:<slug>` holds one lane's traces and the rows its own hum marked; `family:<prefix>` holds a title prefix. The house's retain law holds every row a link, pin or hold still reaches. Each burnable row pins whole into the face's projection git (`pool=`, else LARES_ASH_POOL) as one ash tagged `ash/<slug>`, the restore drills against it, and only then the row deletes under its base, leaving a ghost that names its restore. The answer names the scope's bytes before and after. The wave runs it once a crest's raise naps; a hand may run it too.",
             "  `lares spirit otakiage <pet>` runs on a person's hand alone. It lists the spirit's residue and carries, holds what the last distill mark leaves uncovered, a carry a standing carry names as parent, and anything a link or a mention still reaches, writes the ash lines for the rest to the month's ledger first, then burns them. The card stays. A re-run completes a burn that stopped halfway.",
             "",
             "Examples:",
+            "  lares spirit otakiage scope=crest:5c651d17b since=186b5084c    # burn what hum marked across the lanes one crest landed",
+            "  lares spirit otakiage scope=lane:crest-otakiage dry=true    # name what one lane would burn, burning nothing",
             "  lares spirit otakiage lares-alpha    # burn what the distill mark covers",
             "",
             "Flags:",
-            "  <pet>  the spirit's pet name",
+            "  <pet>  the spirit's pet name, whose residue burns by hand; absent beside scope=",
+            "  scope <scope>  crest:<develop sha> · lane:<slug> · family:<title prefix>: what this run may burn",
+            "  since <commit>  beside a crest scope, the crest raised before it (exclusive): the was-chain stops there",
+            "  pool <host-path>  the face's projection root, where the ash pins before any burn (else LARES_ASH_POOL)",
+            "  day <date>  the burn's causal day, YYYY-MM-DD (else the newest stamp the rows carry)",
+            "  dry  name what the scope would burn and hold; burn nothing",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
-            "  hand: the door reads the process chain; a seat's run refuses",
+            "  hand: beside a pet, the door reads the process chain; a seat's run refuses. A scope run reads no hand: what burns, hum already marked, and each burn keeps its restore",
             "",
             "Refuses (each with its cure):",
             "  spirit-pet-malformed  the word reads as no pet name",
@@ -52386,9 +52421,14 @@
             "  hand-act-only  an AI seat ran a hand's act; a person runs the line",
             "  hand-unattested  nothing attests the branch as a hand",
             "  spirit-ashes-refused  the ash ledger refused the append; nothing burned",
+            "  otakiage-scope-malformed  the scope word names no crest, lane or family",
+            "  otakiage-scope-empty  the scope resolves no lane or holds no ash-ready row; the cure names the wave's landings or the hum that marks",
+            "  otakiage-pool-unnamed  no projection pool rides for the ash; name pool= or LARES_ASH_POOL",
+            "  otakiage-day-unread  no row carries a stamp; name day=",
             "",
             "Answers:",
             "  burned (exit 0)  what burned, what holds and why, the ledger the lines landed in",
+            "  scoped (exit 0)  the scope's lanes, what burned and held, the ash that keeps each restore, the bytes before and after",
             "",
             "Skins (one affordance, every door):",
             "  cli: lares spirit otakiage",
@@ -52403,17 +52443,20 @@
         },
         "console": {
           "#/answers": [
-            "  burned (exit 0)  what burned, what holds and why, the ledger the lines landed in"
+            "  burned (exit 0)  what burned, what holds and why, the ledger the lines landed in",
+            "  scoped (exit 0)  the scope's lanes, what burned and held, the ash that keeps each restore, the bytes before and after"
           ],
           "#/edges": [
             "  lar:///ha.ka.ba/lares/api/pono/affordance",
             "  lar:///ha.ka.ba/lares/docs/pono/familiar-spirit"
           ],
           "#/gate": [
-            "  hand: the door reads the process chain; a seat's run refuses"
+            "  hand: beside a pet, the door reads the process chain; a seat's run refuses. A scope run reads no hand: what burns, hum already marked, and each burn keeps its restore"
           ],
           "#/head": [
             "  otakiage ~ write the ash lines ahead, then burn",
+            "  o-takiage stands apart from the breath: hum marks, o-takiage burns, each run inside a NAMED SCOPE (ruled 2026-12-03).",
+            "  `lares spirit otakiage scope=<scope>` burns the `ash-ready` rows hum marked inside the scope and nothing else. `crest:<develop sha>` resolves that crest's lanes off the wave's landed verdicts, back along each landing's was-chain to `since=` (the crest raised before it); `lane:<slug>` holds one lane's traces and the rows its own hum marked; `family:<prefix>` holds a title prefix. The house's retain law holds every row a link, pin or hold still reaches. Each burnable row pins whole into the face's projection git (`pool=`, else LARES_ASH_POOL) as one ash tagged `ash/<slug>`, the restore drills against it, and only then the row deletes under its base, leaving a ghost that names its restore. The answer names the scope's bytes before and after. The wave runs it once a crest's raise naps; a hand may run it too.",
             "  `lares spirit otakiage <pet>` runs on a person's hand alone. It lists the spirit's residue and carries, holds what the last distill mark leaves uncovered, a carry a standing carry names as parent, and anything a link or a mention still reaches, writes the ash lines for the rest to the month's ledger first, then burns them. The card stays. A re-run completes a burn that stopped halfway."
           ],
           "#/loop": [],
@@ -52422,38 +52465,58 @@
             "    cure: $tw.lares.call(\"face.spirit.burns\", {\"pet\": \"lares-alpha\"})",
             "  hand-act-only  an AI seat ran a hand's act; a person runs the line",
             "  hand-unattested  nothing attests the branch as a hand",
-            "  spirit-ashes-refused  the ash ledger refused the append; nothing burned"
+            "  spirit-ashes-refused  the ash ledger refused the append; nothing burned",
+            "  otakiage-scope-malformed  the scope word names no crest, lane or family",
+            "  otakiage-scope-empty  the scope resolves no lane or holds no ash-ready row; the cure names the wave's landings or the hum that marks",
+            "  otakiage-pool-unnamed  no projection pool rides for the ash; name pool= or LARES_ASH_POOL",
+            "  otakiage-day-unread  no row carries a stamp; name day="
           ],
           "#/shows": [
+            "  $tw.lares.call(\"face.spirit.burns\", {\"scope\": \"crest:5c651d17b\", \"since\": \"186b5084c\"})    # burn what hum marked across the lanes one crest landed",
+            "  $tw.lares.call(\"face.spirit.burns\", {\"scope\": \"lane:crest-otakiage\", \"dry\": true})    # name what one lane would burn, burning nothing",
             "  $tw.lares.call(\"face.spirit.burns\", {\"pet\": \"lares-alpha\"})    # burn what the distill mark covers"
           ],
           "#/skins": [
             "  cli: lares spirit otakiage"
           ],
           "#/takes": [
-            "  pet <pet-name>  the spirit's pet name",
+            "  pet <pet-name>  the spirit's pet name, whose residue burns by hand; absent beside scope=",
+            "  scope <scope>  crest:<develop sha> · lane:<slug> · family:<title prefix>: what this run may burn",
+            "  since <commit>  beside a crest scope, the crest raised before it (exclusive): the was-chain stops there",
+            "  pool <host-path>  the face's projection root, where the ash pins before any burn (else LARES_ASH_POOL)",
+            "  day <date>  the burn's causal day, YYYY-MM-DD (else the newest stamp the rows carry)",
+            "  dry  name what the scope would burn and hold; burn nothing",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
-            " — burn the residue a spirit's last distill mark covers, by a person's hand"
+            " — burn what hum marked ash-ready inside a named scope (a crest, a lane, a family), or a spirit's residue by a person's hand"
           ],
           "whole": [
-            "face.spirit.burns(pet=<pet-name>, [face=<handle>])",
+            "face.spirit.burns([pet=<pet-name>], [scope=<scope>], [since=<commit>], [pool=<host-path>], [day=<date>], [dry], [face=<handle>])",
             "",
-            " — burn the residue a spirit's last distill mark covers, by a person's hand",
+            " — burn what hum marked ash-ready inside a named scope (a crest, a lane, a family), or a spirit's residue by a person's hand",
             "",
             "  otakiage ~ write the ash lines ahead, then burn",
+            "  o-takiage stands apart from the breath: hum marks, o-takiage burns, each run inside a NAMED SCOPE (ruled 2026-12-03).",
+            "  `lares spirit otakiage scope=<scope>` burns the `ash-ready` rows hum marked inside the scope and nothing else. `crest:<develop sha>` resolves that crest's lanes off the wave's landed verdicts, back along each landing's was-chain to `since=` (the crest raised before it); `lane:<slug>` holds one lane's traces and the rows its own hum marked; `family:<prefix>` holds a title prefix. The house's retain law holds every row a link, pin or hold still reaches. Each burnable row pins whole into the face's projection git (`pool=`, else LARES_ASH_POOL) as one ash tagged `ash/<slug>`, the restore drills against it, and only then the row deletes under its base, leaving a ghost that names its restore. The answer names the scope's bytes before and after. The wave runs it once a crest's raise naps; a hand may run it too.",
             "  `lares spirit otakiage <pet>` runs on a person's hand alone. It lists the spirit's residue and carries, holds what the last distill mark leaves uncovered, a carry a standing carry names as parent, and anything a link or a mention still reaches, writes the ash lines for the rest to the month's ledger first, then burns them. The card stays. A re-run completes a burn that stopped halfway.",
             "",
             "Examples:",
+            "  $tw.lares.call(\"face.spirit.burns\", {\"scope\": \"crest:5c651d17b\", \"since\": \"186b5084c\"})    # burn what hum marked across the lanes one crest landed",
+            "  $tw.lares.call(\"face.spirit.burns\", {\"scope\": \"lane:crest-otakiage\", \"dry\": true})    # name what one lane would burn, burning nothing",
             "  $tw.lares.call(\"face.spirit.burns\", {\"pet\": \"lares-alpha\"})    # burn what the distill mark covers",
             "",
             "Arguments:",
-            "  pet <pet-name>  the spirit's pet name",
+            "  pet <pet-name>  the spirit's pet name, whose residue burns by hand; absent beside scope=",
+            "  scope <scope>  crest:<develop sha> · lane:<slug> · family:<title prefix>: what this run may burn",
+            "  since <commit>  beside a crest scope, the crest raised before it (exclusive): the was-chain stops there",
+            "  pool <host-path>  the face's projection root, where the ash pins before any burn (else LARES_ASH_POOL)",
+            "  day <date>  the burn's causal day, YYYY-MM-DD (else the newest stamp the rows carry)",
+            "  dry  name what the scope would burn and hold; burn nothing",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
-            "  hand: the door reads the process chain; a seat's run refuses",
+            "  hand: beside a pet, the door reads the process chain; a seat's run refuses. A scope run reads no hand: what burns, hum already marked, and each burn keeps its restore",
             "",
             "Refuses (each with its cure):",
             "  spirit-pet-malformed  the word reads as no pet name",
@@ -52461,9 +52524,14 @@
             "  hand-act-only  an AI seat ran a hand's act; a person runs the line",
             "  hand-unattested  nothing attests the branch as a hand",
             "  spirit-ashes-refused  the ash ledger refused the append; nothing burned",
+            "  otakiage-scope-malformed  the scope word names no crest, lane or family",
+            "  otakiage-scope-empty  the scope resolves no lane or holds no ash-ready row; the cure names the wave's landings or the hum that marks",
+            "  otakiage-pool-unnamed  no projection pool rides for the ash; name pool= or LARES_ASH_POOL",
+            "  otakiage-day-unread  no row carries a stamp; name day=",
             "",
             "Answers:",
             "  burned (exit 0)  what burned, what holds and why, the ledger the lines landed in",
+            "  scoped (exit 0)  the scope's lanes, what burned and held, the ash that keeps each restore, the bytes before and after",
             "",
             "Skins (one affordance, every door):",
             "  cli: lares spirit otakiage",
@@ -52478,31 +52546,36 @@
         },
         "mcp": {
           "line": [
-            "Burn the residue a spirit's last distill mark covers, by a person's hand"
+            "Burn what hum marked ash-ready inside a named scope (a crest, a lane, a family), or a spirit's residue by a person's hand"
           ],
           "whole": [
-            "Burn the residue a spirit's last distill mark covers, by a person's hand",
+            "Burn what hum marked ash-ready inside a named scope (a crest, a lane, a family), or a spirit's residue by a person's hand",
+            "o-takiage stands apart from the breath: hum marks, o-takiage burns, each run inside a NAMED SCOPE (ruled 2026-12-03).",
+            "`lares spirit otakiage scope=<scope>` burns the `ash-ready` rows hum marked inside the scope and nothing else. `crest:<develop sha>` resolves that crest's lanes off the wave's landed verdicts, back along each landing's was-chain to `since=` (the crest raised before it); `lane:<slug>` holds one lane's traces and the rows its own hum marked; `family:<prefix>` holds a title prefix. The house's retain law holds every row a link, pin or hold still reaches. Each burnable row pins whole into the face's projection git (`pool=`, else LARES_ASH_POOL) as one ash tagged `ash/<slug>`, the restore drills against it, and only then the row deletes under its base, leaving a ghost that names its restore. The answer names the scope's bytes before and after. The wave runs it once a crest's raise naps; a hand may run it too.",
             "`lares spirit otakiage <pet>` runs on a person's hand alone. It lists the spirit's residue and carries, holds what the last distill mark leaves uncovered, a carry a standing carry names as parent, and anything a link or a mention still reaches, writes the ash lines for the rest to the month's ledger first, then burns them. The card stays. A re-run completes a burn that stopped halfway.",
-            "Gate (the carrier's testimony; the door checks): hand: the door reads the process chain; a seat's run refuses.",
-            "Refuses: spirit-pet-malformed · hand-act-only · hand-unattested · spirit-ashes-refused.",
-            "Answers band: burned.",
+            "Gate (the carrier's testimony; the door checks): hand: beside a pet, the door reads the process chain; a seat's run refuses. A scope run reads no hand: what burns, hum already marked, and each burn keeps its restore.",
+            "Refuses: spirit-pet-malformed · hand-act-only · hand-unattested · spirit-ashes-refused · otakiage-scope-malformed · otakiage-scope-empty · otakiage-pool-unnamed · otakiage-day-unread.",
+            "Answers band: burned · scoped.",
             "Mirrors: lares spirit otakiage (affordance face.spirit.burns).",
             "Examples, cures, every band: tiddler_get(title=\"lar:///ha.ka.ba/lares/afford/face.spirit.burns\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
           ]
         },
         "tw5": {
           "#/answers": [
-            "  burned (exit 0)  what burned, what holds and why, the ledger the lines landed in"
+            "  burned (exit 0)  what burned, what holds and why, the ledger the lines landed in",
+            "  scoped (exit 0)  the scope's lanes, what burned and held, the ash that keeps each restore, the bytes before and after"
           ],
           "#/edges": [
             "  lar:///ha.ka.ba/lares/api/pono/affordance",
             "  lar:///ha.ka.ba/lares/docs/pono/familiar-spirit"
           ],
           "#/gate": [
-            "  hand: the door reads the process chain; a seat's run refuses"
+            "  hand: beside a pet, the door reads the process chain; a seat's run refuses. A scope run reads no hand: what burns, hum already marked, and each burn keeps its restore"
           ],
           "#/head": [
             "  otakiage ~ write the ash lines ahead, then burn",
+            "  o-takiage stands apart from the breath: hum marks, o-takiage burns, each run inside a NAMED SCOPE (ruled 2026-12-03).",
+            "  `lares spirit otakiage scope=<scope>` burns the `ash-ready` rows hum marked inside the scope and nothing else. `crest:<develop sha>` resolves that crest's lanes off the wave's landed verdicts, back along each landing's was-chain to `since=` (the crest raised before it); `lane:<slug>` holds one lane's traces and the rows its own hum marked; `family:<prefix>` holds a title prefix. The house's retain law holds every row a link, pin or hold still reaches. Each burnable row pins whole into the face's projection git (`pool=`, else LARES_ASH_POOL) as one ash tagged `ash/<slug>`, the restore drills against it, and only then the row deletes under its base, leaving a ghost that names its restore. The answer names the scope's bytes before and after. The wave runs it once a crest's raise naps; a hand may run it too.",
             "  `lares spirit otakiage <pet>` runs on a person's hand alone. It lists the spirit's residue and carries, holds what the last distill mark leaves uncovered, a carry a standing carry names as parent, and anything a link or a mention still reaches, writes the ash lines for the rest to the month's ledger first, then burns them. The card stays. A re-run completes a burn that stopped halfway."
           ],
           "#/loop": [],
@@ -52511,38 +52584,58 @@
             "    cure: <$ pet=\"lares-alpha\"/>",
             "  hand-act-only  an AI seat ran a hand's act; a person runs the line",
             "  hand-unattested  nothing attests the branch as a hand",
-            "  spirit-ashes-refused  the ash ledger refused the append; nothing burned"
+            "  spirit-ashes-refused  the ash ledger refused the append; nothing burned",
+            "  otakiage-scope-malformed  the scope word names no crest, lane or family",
+            "  otakiage-scope-empty  the scope resolves no lane or holds no ash-ready row; the cure names the wave's landings or the hum that marks",
+            "  otakiage-pool-unnamed  no projection pool rides for the ash; name pool= or LARES_ASH_POOL",
+            "  otakiage-day-unread  no row carries a stamp; name day="
           ],
           "#/shows": [
+            "  <$ scope=\"crest:5c651d17b\" since=\"186b5084c\"/>    # burn what hum marked across the lanes one crest landed",
+            "  <$ scope=\"lane:crest-otakiage\" dry=\"yes\"/>    # name what one lane would burn, burning nothing",
             "  <$ pet=\"lares-alpha\"/>    # burn what the distill mark covers"
           ],
           "#/skins": [
             "  cli: lares spirit otakiage"
           ],
           "#/takes": [
-            "  pet <pet-name>  the spirit's pet name",
+            "  pet <pet-name>  the spirit's pet name, whose residue burns by hand; absent beside scope=",
+            "  scope <scope>  crest:<develop sha> · lane:<slug> · family:<title prefix>: what this run may burn",
+            "  since <commit>  beside a crest scope, the crest raised before it (exclusive): the was-chain stops there",
+            "  pool <host-path>  the face's projection root, where the ash pins before any burn (else LARES_ASH_POOL)",
+            "  day <date>  the burn's causal day, YYYY-MM-DD (else the newest stamp the rows carry)",
+            "  dry  name what the scope would burn and hold; burn nothing",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
-            " — burn the residue a spirit's last distill mark covers, by a person's hand"
+            " — burn what hum marked ash-ready inside a named scope (a crest, a lane, a family), or a spirit's residue by a person's hand"
           ],
           "whole": [
-            "face.spirit.burns(pet=<pet-name>, [face=<handle>])",
+            "face.spirit.burns([pet=<pet-name>], [scope=<scope>], [since=<commit>], [pool=<host-path>], [day=<date>], [dry], [face=<handle>])",
             "",
-            " — burn the residue a spirit's last distill mark covers, by a person's hand",
+            " — burn what hum marked ash-ready inside a named scope (a crest, a lane, a family), or a spirit's residue by a person's hand",
             "",
             "  otakiage ~ write the ash lines ahead, then burn",
+            "  o-takiage stands apart from the breath: hum marks, o-takiage burns, each run inside a NAMED SCOPE (ruled 2026-12-03).",
+            "  `lares spirit otakiage scope=<scope>` burns the `ash-ready` rows hum marked inside the scope and nothing else. `crest:<develop sha>` resolves that crest's lanes off the wave's landed verdicts, back along each landing's was-chain to `since=` (the crest raised before it); `lane:<slug>` holds one lane's traces and the rows its own hum marked; `family:<prefix>` holds a title prefix. The house's retain law holds every row a link, pin or hold still reaches. Each burnable row pins whole into the face's projection git (`pool=`, else LARES_ASH_POOL) as one ash tagged `ash/<slug>`, the restore drills against it, and only then the row deletes under its base, leaving a ghost that names its restore. The answer names the scope's bytes before and after. The wave runs it once a crest's raise naps; a hand may run it too.",
             "  `lares spirit otakiage <pet>` runs on a person's hand alone. It lists the spirit's residue and carries, holds what the last distill mark leaves uncovered, a carry a standing carry names as parent, and anything a link or a mention still reaches, writes the ash lines for the rest to the month's ledger first, then burns them. The card stays. A re-run completes a burn that stopped halfway.",
             "",
             "Examples:",
+            "  <$ scope=\"crest:5c651d17b\" since=\"186b5084c\"/>    # burn what hum marked across the lanes one crest landed",
+            "  <$ scope=\"lane:crest-otakiage\" dry=\"yes\"/>    # name what one lane would burn, burning nothing",
             "  <$ pet=\"lares-alpha\"/>    # burn what the distill mark covers",
             "",
             "Arguments:",
-            "  pet <pet-name>  the spirit's pet name",
+            "  pet <pet-name>  the spirit's pet name, whose residue burns by hand; absent beside scope=",
+            "  scope <scope>  crest:<develop sha> · lane:<slug> · family:<title prefix>: what this run may burn",
+            "  since <commit>  beside a crest scope, the crest raised before it (exclusive): the was-chain stops there",
+            "  pool <host-path>  the face's projection root, where the ash pins before any burn (else LARES_ASH_POOL)",
+            "  day <date>  the burn's causal day, YYYY-MM-DD (else the newest stamp the rows carry)",
+            "  dry  name what the scope would burn and hold; burn nothing",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
-            "  hand: the door reads the process chain; a seat's run refuses",
+            "  hand: beside a pet, the door reads the process chain; a seat's run refuses. A scope run reads no hand: what burns, hum already marked, and each burn keeps its restore",
             "",
             "Refuses (each with its cure):",
             "  spirit-pet-malformed  the word reads as no pet name",
@@ -52550,9 +52643,14 @@
             "  hand-act-only  an AI seat ran a hand's act; a person runs the line",
             "  hand-unattested  nothing attests the branch as a hand",
             "  spirit-ashes-refused  the ash ledger refused the append; nothing burned",
+            "  otakiage-scope-malformed  the scope word names no crest, lane or family",
+            "  otakiage-scope-empty  the scope resolves no lane or holds no ash-ready row; the cure names the wave's landings or the hum that marks",
+            "  otakiage-pool-unnamed  no projection pool rides for the ash; name pool= or LARES_ASH_POOL",
+            "  otakiage-day-unread  no row carries a stamp; name day=",
             "",
             "Answers:",
             "  burned (exit 0)  what burned, what holds and why, the ledger the lines landed in",
+            "  scoped (exit 0)  the scope's lanes, what burned and held, the ash that keeps each restore, the bytes before and after",
             "",
             "Skins (one affordance, every door):",
             "  cli: lares spirit otakiage",
@@ -52566,9 +52664,14 @@
           ]
         }
       },
-      "role": "burn the residue a spirit's last distill mark covers, by a person's hand",
+      "role": "burn what hum marked ash-ready inside a named scope (a crest, a lane, a family), or a spirit's residue by a person's hand",
       "takes": {
         "cli": [
+          "scope",
+          "since",
+          "pool",
+          "day",
+          "dry",
           "face"
         ]
       },
@@ -89409,7 +89512,7 @@
         "  lares spirit handback  hand a report back under the pet's name and close its summons edge",
         "  lares spirit mandate  land a summoned instance's mandate keyed by its own hash",
         "  lares spirit residue  land a spirit's handback as residue once per key, or witness them",
-        "  lares spirit otakiage  burn the residue a spirit's last distill mark covers, by a person's hand",
+        "  lares spirit otakiage  burn what hum marked ash-ready inside a named scope (a crest, a lane, a family), or a spirit's residue by a person's hand",
         "  lares spirit hum  measure a spirit's slots, or fold one line into the ash ledger",
         "  lares spirit found  found a lane's work record from its course item, in one change",
         "  lares spirit migrate  move every old-root shrine to the one root, once",
@@ -89781,7 +89884,7 @@
       ]
     }
   },
-  "hash": "sha256-b32b25b0dc393cf5594875d49337b614adb0fcb83c6fc2c839221e9c977305ea",
+  "hash": "sha256-5b66574c60d753e6ac1ad685816800cf5f0a94fa644b17f572c50fa38944517f",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -89959,7 +90062,7 @@
       "  lares vessel roster  read who stands home: the vessel's seats, lanes and vota",
       "  lares vault bind  bind one more human route that opens the vessel key or a face",
       "  lares vault unbind  unbind one route's slot, rotating the key where asked",
-      "  lares spirit otakiage  burn the residue a spirit's last distill mark covers, by a person's hand",
+      "  lares spirit otakiage  burn what hum marked ash-ready inside a named scope (a crest, a lane, a family), or a spirit's residue by a person's hand",
       "  lares spirit hum  measure a spirit's slots, or fold one line into the ash ledger",
       "  lares spirit found  found a lane's work record from its course item, in one change",
       "  lares spirit migrate  move every old-root shrine to the one root, once",
@@ -92010,16 +92113,16 @@
     "lar:///ha.ka.ba/lares/afford/face.route.unbinds#/skins/cli": "!!! lares vault unbind\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares vault unbind]] ~ the terminal`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.route.unbinds#/takes": "!! takes ~ slot-id · face · rotate\n\n```memetic-wikitext\n<<has entity=`arg` name=`slot-id` params=`takes/slot needs/required seat/1 as/<slot-id> ~ the slot that leaves, as vault status names it`>>\n<<has entity=`arg` name=`face` params=`takes/handle-index ~ unbind from that face's own tree, by persona index`>>\n<<has entity=`arg` name=`rotate` params=`kind/switch ~ move the key itself in the same act`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.burns": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
-    "lar:///ha.ka.ba/lares/afford/face.spirit.burns#/answers": "!! answers ~ burned\n\n```memetic-wikitext\n<<has entity=`band` name=`burned` params=`exit/0 fields/[[pet uri kept burned held ledger]] ~ what burned, what holds and why, the ledger the lines landed in`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.burns#/answers": "!! answers ~ burned · scoped\n\n```memetic-wikitext\n<<has entity=`band` name=`burned` params=`exit/0 fields/[[pet uri kept burned held ledger]] ~ what burned, what holds and why, the ledger the lines landed in`>>\n<<has entity=`band` name=`scoped` params=`exit/0 fields/[[scope lanes landings burnable burned held slug ash ghosts bytes dry restore]] ~ the scope's lanes, what burned and held, the ash that keeps each restore, the bytes before and after`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.burns#/edges": "!! edges ~ affordance · familiar-spirit\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/familiar-spirit`>>",
-    "lar:///ha.ka.ba/lares/afford/face.spirit.burns#/gate": "!! gate ~ hand\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`hand` params=`who/hand ~ the door reads the process chain; a seat's run refuses`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/face.spirit.burns#/head": "! face.spirit.burns ~ otakiage ~ write the ash lines ahead, then burn\n\n`lares spirit otakiage <pet>` runs on a person's hand alone. It lists the spirit's residue and carries, holds what the last distill mark leaves uncovered, a carry a standing carry names as parent, and anything a link or a mention still reaches, writes the ash lines for the rest to the month's ledger first, then burns them. The card stays. A re-run completes a burn that stopped halfway.",
-    "lar:///ha.ka.ba/lares/afford/face.spirit.burns#/refuses": "!! refuses ~ spirit-pet-malformed · hand-act-only · hand-unattested · spirit-ashes-refused\n\n```memetic-wikitext\n<<has entity=`refusal` name=`spirit-pet-malformed` params=`cure/[[face.spirit.burns pet/lares-alpha]] ~ the word reads as no pet name`>>\n<<has entity=`refusal` name=`hand-act-only` params=`~ an AI seat ran a hand's act; a person runs the line`>>\n<<has entity=`refusal` name=`hand-unattested` params=`~ nothing attests the branch as a hand`>>\n<<has entity=`refusal` name=`spirit-ashes-refused` params=`~ the ash ledger refused the append; nothing burned`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/face.spirit.burns#/shows": "!! shows ~ burn\n\n```memetic-wikitext\n<<has entity=`example` name=`burn` params=`pet/lares-alpha ~ burn what the distill mark covers`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.burns#/gate": "!! gate ~ hand (the pet's residue)\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`hand` params=`who/hand ~ beside a pet, the door reads the process chain; a seat's run refuses. A scope run reads no hand: what burns, hum already marked, and each burn keeps its restore`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.burns#/head": "! face.spirit.burns ~ otakiage ~ write the ash lines ahead, then burn\n\no-takiage stands apart from the breath: hum marks, o-takiage burns, each run inside a NAMED SCOPE (ruled 2026-12-03).\n\n`lares spirit otakiage scope=<scope>` burns the `ash-ready` rows hum marked inside the scope and nothing else. `crest:<develop sha>` resolves that crest's lanes off the wave's landed verdicts, back along each landing's was-chain to `since=` (the crest raised before it); `lane:<slug>` holds one lane's traces and the rows its own hum marked; `family:<prefix>` holds a title prefix. The house's retain law holds every row a link, pin or hold still reaches. Each burnable row pins whole into the face's projection git (`pool=`, else LARES_ASH_POOL) as one ash tagged `ash/<slug>`, the restore drills against it, and only then the row deletes under its base, leaving a ghost that names its restore. The answer names the scope's bytes before and after. The wave runs it once a crest's raise naps; a hand may run it too.\n\n`lares spirit otakiage <pet>` runs on a person's hand alone. It lists the spirit's residue and carries, holds what the last distill mark leaves uncovered, a carry a standing carry names as parent, and anything a link or a mention still reaches, writes the ash lines for the rest to the month's ledger first, then burns them. The card stays. A re-run completes a burn that stopped halfway.",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.burns#/refuses": "!! refuses ~ spirit-pet-malformed · hand-act-only · hand-unattested · spirit-ashes-refused · otakiage-scope-malformed · otakiage-scope-empty · otakiage-pool-unnamed · otakiage-day-unread\n\n```memetic-wikitext\n<<has entity=`refusal` name=`spirit-pet-malformed` params=`cure/[[face.spirit.burns pet/lares-alpha]] ~ the word reads as no pet name`>>\n<<has entity=`refusal` name=`hand-act-only` params=`~ an AI seat ran a hand's act; a person runs the line`>>\n<<has entity=`refusal` name=`hand-unattested` params=`~ nothing attests the branch as a hand`>>\n<<has entity=`refusal` name=`spirit-ashes-refused` params=`~ the ash ledger refused the append; nothing burned`>>\n<<has entity=`refusal` name=`otakiage-scope-malformed` params=`~ the scope word names no crest, lane or family`>>\n<<has entity=`refusal` name=`otakiage-scope-empty` params=`~ the scope resolves no lane or holds no ash-ready row; the cure names the wave's landings or the hum that marks`>>\n<<has entity=`refusal` name=`otakiage-pool-unnamed` params=`~ no projection pool rides for the ash; name pool= or LARES_ASH_POOL`>>\n<<has entity=`refusal` name=`otakiage-day-unread` params=`~ no row carries a stamp; name day=`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.burns#/shows": "!! shows ~ burn\n\n```memetic-wikitext\n<<has entity=`example` name=`crest` params=`scope/crest:5c651d17b since/186b5084c ~ burn what hum marked across the lanes one crest landed`>>\n<<has entity=`example` name=`lane` params=`scope/lane:crest-otakiage dry/true ~ name what one lane would burn, burning nothing`>>\n<<has entity=`example` name=`burn` params=`pet/lares-alpha ~ burn what the distill mark covers`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.burns#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.burns#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/face.spirit.burns#/skins/cli": "!!! lares spirit otakiage\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit otakiage]] ~ the terminal`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/face.spirit.burns#/takes": "!! takes ~ face · pet\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`pet` params=`takes/pet-name needs/required seat/1 as/<pet> ~ the spirit's pet name`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.burns#/takes": "!! takes ~ face · pet · scope · since · pool · day · dry\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`pet` params=`takes/pet-name seat/1 as/<pet> ~ the spirit's pet name, whose residue burns by hand; absent beside scope=`>>\n<<has entity=`arg` name=`scope` params=`takes/scope ~ crest:<develop sha> · lane:<slug> · family:<title prefix>: what this run may burn`>>\n<<has entity=`arg` name=`since` params=`takes/commit ~ beside a crest scope, the crest raised before it (exclusive): the was-chain stops there`>>\n<<has entity=`arg` name=`pool` params=`takes/host-path ~ the face's projection root, where the ash pins before any burn (else LARES_ASH_POOL)`>>\n<<has entity=`arg` name=`day` params=`takes/date ~ the burn's causal day, YYYY-MM-DD (else the newest stamp the rows carry)`>>\n<<has entity=`arg` name=`dry` params=`kind/switch ~ name what the scope would burn and hold; burn nothing`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.folds": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/answers": "!! answers ~ measured · folded\n\n```memetic-wikitext\n<<has entity=`band` name=`measured` params=`exit/0 fields/[[pet uri kind]] ~ each slot's size and budget, or the folded carrier`>>\n<<has entity=`band` name=`folded` params=`exit/0 ~ the line rests in the ash ledger; what stays reads as the card`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/edges": "!! edges ~ affordance · familiar-spirit\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/familiar-spirit`>>",
