@@ -1,7 +1,8 @@
 /**
  * floor-drift — HOW FAR THE PINNED FLOOR TRAILS LIVE PUBLIC CANON, read and never written.
  *
- * Every recipe outside the Kahu cabal's `lares` stack reads house canon through the oracle floor alone: one history-free snapshot
+ * Off a household (a shared tier, DreamNet), every recipe outside the Kahu cabal's `lares` stack reads house canon through the
+ * oracle floor alone; a household reads its canon live (`householdCanonOf`, work/canon-flows). The floor: one history-free snapshot
  * per public canon bag, pinned at a release cut (genesis-island#/the-floor-rides-releases). Live canon moves on every lay, so a
  * carrier laid after the cut answers on the `lares` recipe and nowhere on the default one. `lay --lag` stays honest about its own
  * gap (disk against live canon) and never sees this one; this reading names it, apart, so lag keeps its meaning.
