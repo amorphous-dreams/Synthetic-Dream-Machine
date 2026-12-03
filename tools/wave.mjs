@@ -108,7 +108,9 @@ export function larCli({ env = process.env, sh = realSh, recipe = "default" } = 
     const argv = [verb, ...Object.entries({ recipe, ...params }).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}=${v}`)];
     const r = bin.endsWith(".mjs") || bin.endsWith(".js") ? sh(process.execPath, [bin, ...argv], { env }) : sh(bin, argv, { env });
     let body;
-    try { body = JSON.parse(r.stdout); } catch { throw new DoorRefusal(`lares ${verb}: no JSON answer (exit ${r.status}) ${(r.stderr || r.stdout).trim().slice(0, 200)}`); }
+    try { body = JSON.parse(r.stdout); } catch { const heard = (r.stderr || r.stdout).trim().slice(0, 200);
+      throw new DoorRefusal(`lares ${verb}: no JSON answer (exit ${r.status}); ran: ${bin} ${argv.join(" ")}; ${heard || "stdout and stderr stood empty"}`);
+    }
     if (r.status !== 0 || body.ok === false) throw new DoorRefusal(`lares ${verb}: ${JSON.stringify(body.error ?? body).slice(0, 300)}`);
     return body.data ?? body;
   };

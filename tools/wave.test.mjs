@@ -803,3 +803,12 @@ test("herm-logs: a call's own recipe rides over the door's default", () => {
   assert.ok(seen[0].includes("recipe=herm") && !seen[0].includes("recipe=default"), seen[0].join(" "));
   assert.ok(seen[1].includes("recipe=default"), seen[1].join(" "));
 });
+
+test("a door answer with no JSON names the argv it ran, the bin, and the stream it heard", () => {
+  const sh = () => ({ status: 1, stdout: "", stderr: "" });
+  const door = larCli({ env: { LARES_BIN: "lares" }, sh, recipe: "default" });
+  assert.throws(() => door.get({ title: "t1", fields: "text" }), (e) => e instanceof DoorRefusal
+    && /no JSON answer \(exit 1\)/.test(e.message)
+    && /ran: lares get recipe=default title=t1 fields=text/.test(e.message)
+    && /stdout and stderr stood empty/.test(e.message));
+});
