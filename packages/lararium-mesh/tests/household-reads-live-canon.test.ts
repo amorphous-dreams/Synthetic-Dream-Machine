@@ -15,7 +15,7 @@ import { seatHouseCanon, requireKahuReach } from "../src/kahu-canon-reach.js";
 import { DAEMON_WIKI_SLUG, ORACLE_BAG, expandRecipe, recipeFloorStack } from "../src/wiki-recipe.js";
 import { LARES_DOC_URI, LARARIUM_DOC_URI } from "../src/lar-uris.js";
 import { FLOOR_MANIFEST_FORMAT, floorRecordsFor, type ResolvedFloor } from "../src/floor-manifest.js";
-import { strangerHand } from "./kahu-reach-fixture.js";
+import { householdHand, strangerHand } from "./kahu-reach-fixture.js";
 
 afterEach(() => { seatHouseCanon([]); });
 
@@ -51,12 +51,18 @@ describe("a household's recipes read live canon", () => {
     expect(floorRecordsFor(floor, "engineer", new Set([LARES_DOC_URI]))).toEqual([]);
   });
 
-  test("RED: a household's disk wave lands its canon from a hand outside the cabal; CONTROL: a shared tier refuses it, and a hand's other writes still refuse", async () => {
+  // EDIT PARTS FROM PUBLISH (work/edit-not-publish): the household edit cap carries the checkout wave the seat's INGEST bridge once
+  // carried alone, on any tier; a hand outside the household refuses on both, and a household face's shape act still refuses.
+  test("a household face's disk wave lands its canon from outside the cabal; CONTROL: a stranger refuses on both tiers, and a shape act refuses", async () => {
     const stranger = await strangerHand("joined-without-admission");
-    seatHouseCanon([], { household: true });
-    await expect(requireKahuReach(LARES_DOC_URI, stranger, "INGEST", "cli")).resolves.toBeUndefined();
-    await expect(requireKahuReach(LARES_DOC_URI, stranger, "CLEAR", "cli")).rejects.toMatchObject({ reason: "kahu-reach" });
-    seatHouseCanon([]);
-    await expect(requireKahuReach(LARES_DOC_URI, stranger, "INGEST", "cli")).rejects.toMatchObject({ reason: "kahu-reach" });
+    const household = await householdHand();
+    try {
+      seatHouseCanon([], { household: true });
+      await expect(requireKahuReach(LARES_DOC_URI, household, "INGEST", "cli")).resolves.toBeUndefined();
+      await expect(requireKahuReach(LARES_DOC_URI, household, "DROP", "cli")).rejects.toMatchObject({ reason: "kahu-reach" });
+      await expect(requireKahuReach(LARES_DOC_URI, stranger, "INGEST", "cli")).rejects.toMatchObject({ reason: "kahu-reach" });
+      seatHouseCanon([]);
+      await expect(requireKahuReach(LARES_DOC_URI, stranger, "INGEST", "cli")).rejects.toMatchObject({ reason: "kahu-reach" });
+    } finally { seatHouseCanon([]); }
   });
 });

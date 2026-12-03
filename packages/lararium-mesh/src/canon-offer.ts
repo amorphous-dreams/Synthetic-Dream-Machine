@@ -33,7 +33,7 @@ import { ed25519 } from "@noble/curves/ed25519.js";
 import { hkdf } from "@noble/hashes/hkdf.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { CANON_OFFER_DOMAIN, CANON_OFFER_KEY_DOMAIN, CANON_OFFER_RETIRE_DOMAIN } from "./domains.js";
-import { canonicalJsonBytes, hex, sha256HexBytesSync, utf8Bytes } from "./crypto.js";
+import { canonicalJson, canonicalJsonBytes, hex, sha256HexBytesSync, utf8Bytes } from "./crypto.js";
 import { rootAddressOf } from "./family.js";
 import { verifyEd25519 } from "./ed25519-door.js";
 import { tiddlerText, type LarDoc } from "./base-doc.js";
@@ -794,9 +794,48 @@ export class FloorCutThin extends Error {
  * snapshot this CAS cannot answer for the weighing, refuses the whole cut by name (`FloorCutThin`) before anything stages,
  * unless `args.thin` names that slug: the steward's explicit word that the bag shrank on purpose.
  */
+/** One title a cut moved, with the hand its live record names (`modifier`, else its authority), or null where it names none. */
+export interface FloorCutEdit { readonly title: string; readonly by: string | null }
+
+/** What one moved slug publishes since the prior floor: each title added, changed and removed. */
+export interface FloorCutDiff {
+  readonly slug:    string;
+  readonly added:   readonly FloorCutEdit[];
+  readonly changed: readonly FloorCutEdit[];
+  readonly removed: readonly FloorCutEdit[];
+}
+
+/** The hand a live record names: its TW5 `modifier`, else the authority its meta carries; null where it names neither. */
+function editHandOf(record: LarTiddlerRecord | undefined): string | null {
+  const modifier = (record?.tiddler as Record<string, unknown> | undefined)?.["modifier"];
+  if (typeof modifier === "string" && modifier.trim() !== "") return modifier;
+  const authority = record?.meta?.authority;
+  return typeof authority === "string" && authority.trim() !== "" ? authority : null;
+}
+
+/**
+ * THE CUT'S DIFF (operator ruling 2026-12-03, work/edit-not-publish): the household realm edits canon and the Kahu publishes it, so
+ * the cut names what it publishes. Both sides read as snapshot rows (the prior's and the cut's own), so a field the floor never
+ * carries moves nothing here; the hand reads off the live record.
+ */
+function floorCutDiff(slug: string, before: Readonly<Record<string, LarTiddlerRecord>>, after: Readonly<Record<string, LarTiddlerRecord>>,
+  live: Readonly<Record<string, LarTiddlerRecord>>): FloorCutDiff {
+  const edit = (title: string): FloorCutEdit => ({ title, by: editHandOf(live[title]) });
+  const added: FloorCutEdit[] = [], changed: FloorCutEdit[] = [], removed: FloorCutEdit[] = [];
+  for (const title of Object.keys(after).sort()) {
+    const prior = before[title];
+    if (prior === undefined) added.push(edit(title));
+    else if (canonicalJson(prior) !== canonicalJson(after[title])) changed.push(edit(title));
+  }
+  for (const title of Object.keys(before).sort()) if (after[title] === undefined) removed.push(edit(title));
+  return { slug, added, changed, removed };
+}
+
 export async function cutReleaseFloor(ports: ReleaseFloorPorts, args: { readonly thin?: readonly string[] } = {}): Promise<{
   readonly manifestCid: string; readonly manifestBytes: Uint8Array; readonly prior: string;
   readonly cut: readonly string[]; readonly kept: readonly string[]; readonly moved: readonly string[]; readonly dropped: readonly string[];
+  /** Per moved slug, what this cut publishes since the prior floor; a slug whose prior snapshot this CAS cannot open names every row added. */
+  readonly diff: readonly FloorCutDiff[];
 }> {
   const prior = await ports.prior();
   if (prior === null) throw new Error("floor-cut refused: no prior floor stands here (no genesis floor and no release), so a cut has no engine to carry");
@@ -828,5 +867,14 @@ export async function cutReleaseFloor(ports: ReleaseFloorPorts, args: { readonly
   const cut = cutCanonFloor({ prior: opened.manifest, canon, drop: dropped, genesisEngine });
   await ports.stage([...Object.values(cut.snapshots).map((s) => ({ cid: s.cid, bytes: s.bytes })), { cid: cut.manifestCid, bytes: cut.manifestBytes }]);
   const moved = Object.keys(canon).filter((slug) => cut.manifest.snapshots[slug] !== opened.manifest.snapshots[slug]).sort();
-  return { manifestCid: cut.manifestCid, manifestBytes: cut.manifestBytes, prior: prior.manifestCid, cut: Object.keys(canon).sort(), kept, moved, dropped };
+  const diff: FloorCutDiff[] = [];
+  for (const slug of moved) {
+    const priorCid = opened.manifest.snapshots[slug];
+    const priorBytes = priorCid ? await ports.blob(priorCid) : null;
+    const before = priorCid && priorBytes ? openFloorSnapshot(priorBytes, priorCid) : null;
+    const after = openFloorSnapshot(cut.snapshots[slug]!.bytes, cut.snapshots[slug]!.cid);
+    if ("refusal" in after) throw new Error(`floor-cut refused: the cut's own ${slug} snapshot reads unread (${after.refusal}: ${after.reason})`);
+    diff.push(floorCutDiff(slug, before !== null && !("refusal" in before) ? before.rows : {}, after.rows, canon[slug]!));
+  }
+  return { manifestCid: cut.manifestCid, manifestBytes: cut.manifestBytes, prior: prior.manifestCid, cut: Object.keys(canon).sort(), kept, moved, dropped, diff };
 }
