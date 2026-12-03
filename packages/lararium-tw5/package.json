@@ -24,6 +24,10 @@
       "import": "./dist/stream-entries.js",
       "types": "./dist/stream-entries.d.ts"
     },
+    "./memory-close-fold": {
+      "import": "./dist/memory-close-fold.js",
+      "types": "./dist/memory-close-fold.d.ts"
+    },
     "./root-meta": {
       "import": "./dist/root-meta.js",
       "types": "./dist/root-meta.d.ts"
