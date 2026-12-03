@@ -786,7 +786,7 @@ describe("IslandAdaptor — the family write", () => {
     const tomb = store.tombstone.bind(store);
     store.tombstone = async (t, o) => { singles.push(`tombstone ${t}`); return tomb(t, o); };
 
-    const adaptor = new IslandAdaptor(tw5 as never, asIslandStore(store), INSTANCE_ID);
+    const adaptor = new IslandAdaptor(tw5 as never, asIslandStore(store, undefined, { preserveNativeFamily: true }), INSTANCE_ID);
     adaptor.start();
     const done = adaptor.saveTiddler({ fields: { title: LAR_URI, text: "<<~ ahu slot=`#/new`>>\n\nfresh\n\n<<~/ahu>>" } });
     await adaptor.boundary();
