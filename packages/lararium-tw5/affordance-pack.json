@@ -18185,7 +18185,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.memory.settles"
     },
     "lar:///engine.msg.lands": {
-      "bcc": "ni:///sha-256;pa0LvsGHHef1E7S0iIvsMOnlRdiab1EYg7clmeFq8Fw",
+      "bcc": "ni:///sha-256;xtUUzviBBMMrOyHJrZnMLvi5oM2wDopgZufEWQi_v48",
       "calls": {
         "cli": [
           "lares msg stream='lares-alpha#00003' note='the facet law keeps manufacturing exceptions'",
@@ -18232,6 +18232,7 @@
           "carry": "tool-carry",
           "drift-ward": "words",
           "face": "handle",
+          "heard": "seat",
           "mandate": "title",
           "mode": "words",
           "model": "words",
@@ -18251,7 +18252,8 @@
           "title": "title",
           "to": "address",
           "topic": "words",
-          "work": "slug"
+          "work": "slug",
+          "writer": "words"
         },
         "console": {
           "about": "pointer",
@@ -18260,6 +18262,7 @@
           "carry": "tool-carry",
           "drift-ward": "words",
           "face": "handle",
+          "heard": "seat",
           "mandate": "title",
           "mode": "words",
           "model": "words",
@@ -18279,13 +18282,15 @@
           "title": "title",
           "to": "address",
           "topic": "words",
-          "work": "slug"
+          "work": "slug",
+          "writer": "words"
         },
         "mcp": {
           "about": "pointer",
           "aperture": "band",
           "carry": "tool-carry",
           "drift_ward": "words",
+          "heard": "seat",
           "mandate": "title",
           "mode": "words",
           "model": "words",
@@ -18304,7 +18309,8 @@
           "title": "title",
           "to": "address",
           "topic": "words",
-          "work": "slug"
+          "work": "slug",
+          "writer": "words"
         }
       },
       "params": {
@@ -18312,6 +18318,7 @@
         "aperture": "the writer's set panel: N/rank",
         "carry": "the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
         "drift_ward": "the writer's set panel: the ward, in prose",
+        "heard": "the writer's seat (its record, or <pet>#<n>): once the entry lands, the seat's heard cursor names it (weave#/hearing); a seated bench stamps it",
         "mandate": "the stream root's mandate, where a summons named one",
         "mode": "the writer's set panel: the form the exchange takes",
         "model": "the stream root's model",
@@ -18330,7 +18337,8 @@
         "title": "beside mu=00, the entry withdrawn; absent, the stream's one head",
         "to": "an entity, one instance, or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream",
         "topic": "a lowercase hyphen-joined topic slug",
-        "work": "the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it"
+        "work": "the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it",
+        "writer": "who writes the entry, the seat's floor holder (<pet>:<gesture>); lands as the entry's writer field, the family a crest slices by; a seated bench stamps it"
       },
       "renders": {
         "cli": {
@@ -18365,6 +18373,7 @@
             "    cure: lares msg stream='<pet>#<n>' note=<one-line>",
             "  stream-malformed  a stream reads <pet>#<n>, lowercase and hyphen-joined",
             "    cure: lares msg stream='<pet>#<n>' note=<one-line>",
+            "  heard-malformed  heard names a seat by its record (lar:///ha.ka.ba/kahua/memory/seat/<pet>/<n>) or its instance (<pet>#<n>)",
             "  stream-forked  the stream shows two heads or more; the answer names each as a call with prev set",
             "  prev-unknown  prev names no entry of the stream this view holds; read the stream's heads",
             "  note-needed  a landing carries one line of note",
@@ -18410,6 +18419,8 @@
             "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
             "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
             "  mode <words>  the writer's set panel: the form the exchange takes",
+            "  writer <words>  who writes the entry, the seat's floor holder (<pet>:<gesture>); lands as the entry's writer field, the family a crest slices by; a seated bench stamps it",
+            "  heard <seat>  the writer's seat (its record, or <pet>#<n>): once the entry lands, the seat's heard cursor names it (weave#/hearing); a seated bench stamps it",
             "  scent <words>  recruit, alarm, trail, gather, prime or gift",
             "  topic <words>  a lowercase hyphen-joined topic slug",
             "  supersedes <titles>  entries this signal supersedes",
@@ -18430,7 +18441,7 @@
             "lares msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry"
           ],
           "whole": [
-            "usage: lares msg [mu=<depth>] stream=<stream> [note=<words>] [to=<address>] [re=<list>] [work=<slug>] [about=<pointer>] [slug=<words>] [prev=<title>] [carry=<tool-carry>] [mode=<words>] [scent=<words>] [topic=<words>] [supersedes=<titles>] [mood=<words>] [stance=<words>] [aperture=<band>] [drift-ward=<words>] [seat=<words>] [model=<words>] [mandate=<title>] [title=<title>] (recipe=<slug> | bag=<slug>) [realm=<id>] [face=<handle>]",
+            "usage: lares msg [mu=<depth>] stream=<stream> [note=<words>] [to=<address>] [re=<list>] [work=<slug>] [about=<pointer>] [slug=<words>] [prev=<title>] [carry=<tool-carry>] [mode=<words>] [writer=<words>] [heard=<seat>] [scent=<words>] [topic=<words>] [supersedes=<titles>] [mood=<words>] [stance=<words>] [aperture=<band>] [drift-ward=<words>] [seat=<words>] [model=<words>] [mandate=<title>] [title=<title>] (recipe=<slug> | bag=<slug>) [realm=<id>] [face=<handle>]",
             "",
             "lares msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
             "",
@@ -18468,6 +18479,8 @@
             "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
             "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
             "  mode <words>  the writer's set panel: the form the exchange takes",
+            "  writer <words>  who writes the entry, the seat's floor holder (<pet>:<gesture>); lands as the entry's writer field, the family a crest slices by; a seated bench stamps it",
+            "  heard <seat>  the writer's seat (its record, or <pet>#<n>): once the entry lands, the seat's heard cursor names it (weave#/hearing); a seated bench stamps it",
             "  scent <words>  recruit, alarm, trail, gather, prime or gift",
             "  topic <words>  a lowercase hyphen-joined topic slug",
             "  supersedes <titles>  entries this signal supersedes",
@@ -18492,6 +18505,7 @@
             "    cure: lares msg stream='<pet>#<n>' note=<one-line>",
             "  stream-malformed  a stream reads <pet>#<n>, lowercase and hyphen-joined",
             "    cure: lares msg stream='<pet>#<n>' note=<one-line>",
+            "  heard-malformed  heard names a seat by its record (lar:///ha.ka.ba/kahua/memory/seat/<pet>/<n>) or its instance (<pet>#<n>)",
             "  stream-forked  the stream shows two heads or more; the answer names each as a call with prev set",
             "  prev-unknown  prev names no entry of the stream this view holds; read the stream's heads",
             "  note-needed  a landing carries one line of note",
@@ -18560,6 +18574,7 @@
             "    cure: $tw.lares.call(\"msg\", {\"stream\": \"<pet>#<n>\", \"note\": \"<one-line>\"})",
             "  stream-malformed  a stream reads <pet>#<n>, lowercase and hyphen-joined",
             "    cure: $tw.lares.call(\"msg\", {\"stream\": \"<pet>#<n>\", \"note\": \"<one-line>\"})",
+            "  heard-malformed  heard names a seat by its record (lar:///ha.ka.ba/kahua/memory/seat/<pet>/<n>) or its instance (<pet>#<n>)",
             "  stream-forked  the stream shows two heads or more; the answer names each as a call with prev set",
             "  prev-unknown  prev names no entry of the stream this view holds; read the stream's heads",
             "  note-needed  a landing carries one line of note",
@@ -18605,6 +18620,8 @@
             "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
             "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
             "  mode <words>  the writer's set panel: the form the exchange takes",
+            "  writer <words>  who writes the entry, the seat's floor holder (<pet>:<gesture>); lands as the entry's writer field, the family a crest slices by; a seated bench stamps it",
+            "  heard <seat>  the writer's seat (its record, or <pet>#<n>): once the entry lands, the seat's heard cursor names it (weave#/hearing); a seated bench stamps it",
             "  scent <words>  recruit, alarm, trail, gather, prime or gift",
             "  topic <words>  a lowercase hyphen-joined topic slug",
             "  supersedes <titles>  entries this signal supersedes",
@@ -18625,7 +18642,7 @@
             "msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry"
           ],
           "whole": [
-            "msg([mu=<depth>], stream=<stream>, [note=<words>], [to=<address>], [re=<list>], [work=<slug>], [about=<pointer>], [slug=<words>], [prev=<title>], [carry=<tool-carry>], [mode=<words>], [scent=<words>], [topic=<words>], [supersedes=<titles>], [mood=<words>], [stance=<words>], [aperture=<band>], [drift-ward=<words>], [seat=<words>], [model=<words>], [mandate=<title>], [title=<title>], (recipe=<slug> | bag=<slug>), [realm=<id>], [face=<handle>])",
+            "msg([mu=<depth>], stream=<stream>, [note=<words>], [to=<address>], [re=<list>], [work=<slug>], [about=<pointer>], [slug=<words>], [prev=<title>], [carry=<tool-carry>], [mode=<words>], [writer=<words>], [heard=<seat>], [scent=<words>], [topic=<words>], [supersedes=<titles>], [mood=<words>], [stance=<words>], [aperture=<band>], [drift-ward=<words>], [seat=<words>], [model=<words>], [mandate=<title>], [title=<title>], (recipe=<slug> | bag=<slug>), [realm=<id>], [face=<handle>])",
             "",
             "msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
             "",
@@ -18663,6 +18680,8 @@
             "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
             "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
             "  mode <words>  the writer's set panel: the form the exchange takes",
+            "  writer <words>  who writes the entry, the seat's floor holder (<pet>:<gesture>); lands as the entry's writer field, the family a crest slices by; a seated bench stamps it",
+            "  heard <seat>  the writer's seat (its record, or <pet>#<n>): once the entry lands, the seat's heard cursor names it (weave#/hearing); a seated bench stamps it",
             "  scent <words>  recruit, alarm, trail, gather, prime or gift",
             "  topic <words>  a lowercase hyphen-joined topic slug",
             "  supersedes <titles>  entries this signal supersedes",
@@ -18687,6 +18706,7 @@
             "    cure: $tw.lares.call(\"msg\", {\"stream\": \"<pet>#<n>\", \"note\": \"<one-line>\"})",
             "  stream-malformed  a stream reads <pet>#<n>, lowercase and hyphen-joined",
             "    cure: $tw.lares.call(\"msg\", {\"stream\": \"<pet>#<n>\", \"note\": \"<one-line>\"})",
+            "  heard-malformed  heard names a seat by its record (lar:///ha.ka.ba/kahua/memory/seat/<pet>/<n>) or its instance (<pet>#<n>)",
             "  stream-forked  the stream shows two heads or more; the answer names each as a call with prev set",
             "  prev-unknown  prev names no entry of the stream this view holds; read the stream's heads",
             "  note-needed  a landing carries one line of note",
@@ -18736,7 +18756,7 @@
             "The clues stand as a view over the entries, never as a ledger of their own. A spirit turn's entry that carries `drift-ward` (the joint that breaks first on outside contact) beside `about` (the title at its hash) reads as a clue. It stands open while no entry names it in `re` and its `about` title still stands at the pinned hash; it reads contacted once some entry names it in `re`, and that entry's note carries the result; it reads moot where no entry names it and the title moved off the pinned hash or left, a condition the records decide and never a clock. A contact outranks a moved pin. The inbox read (`mu=?0`) answers the open clues beside the unseen entries: the stream's own, or, where the call names `about` (a title, its pin left off), every stream's clues pointing at that title. The filter reads each state: `lares get filter='[lares.clues[open]]'`, `[lares.clues[contacted]]`, `[lares.clues[moot]]`, with a stream as the second operand (`[lares.clues[open],[<pet>#<n>]]`) and an `about` title as the third.",
             "Every write rides the put law: the root and the entry land through `engine.record.puts` with `create`, under the face's write cap and the Kahu predicate, each with its receipt; a retract rides `engine.record.removes`. A dry carry walks the entry's put to the last step and lands nothing.",
             "Gate (the carrier's testimony; the door checks): write: each write rides the put law: the Kahu predicate, then the face's write cap on the bag the cascade lands in.",
-            "Refuses: stream-unnamed · stream-malformed · stream-forked · prev-unknown · note-needed · note-one-line · note-too-long · to-malformed · field-one-line · msg-absent · msg-not-yours · msg-answered · msg-followed · wiki-not-anchored.",
+            "Refuses: stream-unnamed · stream-malformed · heard-malformed · stream-forked · prev-unknown · note-needed · note-one-line · note-too-long · to-malformed · field-one-line · msg-absent · msg-not-yours · msg-answered · msg-followed · wiki-not-anchored.",
             "Answers band: landed · founded · inbox · retracted · exists · dry.",
             "Mirrors: lares msg (affordance engine.msg.lands).",
             "Examples, cures, every band: tiddler_get(title=\"lar:///ha.ka.ba/lares/afford/engine.msg.lands\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
@@ -18774,6 +18794,7 @@
             "    cure: <$ stream=\"<pet>#<n>\" note=\"<one-line>\"/>",
             "  stream-malformed  a stream reads <pet>#<n>, lowercase and hyphen-joined",
             "    cure: <$ stream=\"<pet>#<n>\" note=\"<one-line>\"/>",
+            "  heard-malformed  heard names a seat by its record (lar:///ha.ka.ba/kahua/memory/seat/<pet>/<n>) or its instance (<pet>#<n>)",
             "  stream-forked  the stream shows two heads or more; the answer names each as a call with prev set",
             "  prev-unknown  prev names no entry of the stream this view holds; read the stream's heads",
             "  note-needed  a landing carries one line of note",
@@ -18819,6 +18840,8 @@
             "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
             "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
             "  mode <words>  the writer's set panel: the form the exchange takes",
+            "  writer <words>  who writes the entry, the seat's floor holder (<pet>:<gesture>); lands as the entry's writer field, the family a crest slices by; a seated bench stamps it",
+            "  heard <seat>  the writer's seat (its record, or <pet>#<n>): once the entry lands, the seat's heard cursor names it (weave#/hearing); a seated bench stamps it",
             "  scent <words>  recruit, alarm, trail, gather, prime or gift",
             "  topic <words>  a lowercase hyphen-joined topic slug",
             "  supersedes <titles>  entries this signal supersedes",
@@ -18839,7 +18862,7 @@
             " — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry"
           ],
           "whole": [
-            "engine.msg.lands([mu=<depth>], stream=<stream>, [note=<words>], [to=<address>], [re=<list>], [work=<slug>], [about=<pointer>], [slug=<words>], [prev=<title>], [carry=<tool-carry>], [mode=<words>], [scent=<words>], [topic=<words>], [supersedes=<titles>], [mood=<words>], [stance=<words>], [aperture=<band>], [drift-ward=<words>], [seat=<words>], [model=<words>], [mandate=<title>], [title=<title>], (recipe=<slug> | bag=<slug>), [realm=<id>], [face=<handle>])",
+            "engine.msg.lands([mu=<depth>], stream=<stream>, [note=<words>], [to=<address>], [re=<list>], [work=<slug>], [about=<pointer>], [slug=<words>], [prev=<title>], [carry=<tool-carry>], [mode=<words>], [writer=<words>], [heard=<seat>], [scent=<words>], [topic=<words>], [supersedes=<titles>], [mood=<words>], [stance=<words>], [aperture=<band>], [drift-ward=<words>], [seat=<words>], [model=<words>], [mandate=<title>], [title=<title>], (recipe=<slug> | bag=<slug>), [realm=<id>], [face=<handle>])",
             "",
             " — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
             "",
@@ -18877,6 +18900,8 @@
             "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
             "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
             "  mode <words>  the writer's set panel: the form the exchange takes",
+            "  writer <words>  who writes the entry, the seat's floor holder (<pet>:<gesture>); lands as the entry's writer field, the family a crest slices by; a seated bench stamps it",
+            "  heard <seat>  the writer's seat (its record, or <pet>#<n>): once the entry lands, the seat's heard cursor names it (weave#/hearing); a seated bench stamps it",
             "  scent <words>  recruit, alarm, trail, gather, prime or gift",
             "  topic <words>  a lowercase hyphen-joined topic slug",
             "  supersedes <titles>  entries this signal supersedes",
@@ -18901,6 +18926,7 @@
             "    cure: <$ stream=\"<pet>#<n>\" note=\"<one-line>\"/>",
             "  stream-malformed  a stream reads <pet>#<n>, lowercase and hyphen-joined",
             "    cure: <$ stream=\"<pet>#<n>\" note=\"<one-line>\"/>",
+            "  heard-malformed  heard names a seat by its record (lar:///ha.ka.ba/kahua/memory/seat/<pet>/<n>) or its instance (<pet>#<n>)",
             "  stream-forked  the stream shows two heads or more; the answer names each as a call with prev set",
             "  prev-unknown  prev names no entry of the stream this view holds; read the stream's heads",
             "  note-needed  a landing carries one line of note",
@@ -18952,6 +18978,8 @@
           "prev",
           "carry",
           "mode",
+          "writer",
+          "heard",
           "scent",
           "topic",
           "supersedes",
@@ -18980,6 +19008,8 @@
           "prev",
           "carry",
           "mode",
+          "writer",
+          "heard",
           "scent",
           "topic",
           "supersedes",
@@ -19008,6 +19038,8 @@
           "prev",
           "carry",
           "mode",
+          "writer",
+          "heard",
           "scent",
           "topic",
           "supersedes",
@@ -88326,7 +88358,7 @@
       ],
       "brief": "land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
       "help": [
-        "usage: lares msg [mu=<depth>] stream=<stream> [note=<words>] [to=<address>] [re=<list>] [work=<slug>] [about=<pointer>] [slug=<words>] [prev=<title>] [carry=<tool-carry>] [mode=<words>] [scent=<words>] [topic=<words>] [supersedes=<titles>] [mood=<words>] [stance=<words>] [aperture=<band>] [drift-ward=<words>] [seat=<words>] [model=<words>] [mandate=<title>] [title=<title>] (recipe=<slug> | bag=<slug>) [realm=<id>] [face=<handle>]",
+        "usage: lares msg [mu=<depth>] stream=<stream> [note=<words>] [to=<address>] [re=<list>] [work=<slug>] [about=<pointer>] [slug=<words>] [prev=<title>] [carry=<tool-carry>] [mode=<words>] [writer=<words>] [heard=<seat>] [scent=<words>] [topic=<words>] [supersedes=<titles>] [mood=<words>] [stance=<words>] [aperture=<band>] [drift-ward=<words>] [seat=<words>] [model=<words>] [mandate=<title>] [title=<title>] (recipe=<slug> | bag=<slug>) [realm=<id>] [face=<handle>]",
         "",
         "lares msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
         "",
@@ -88364,6 +88396,8 @@
         "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
         "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
         "  mode <words>  the writer's set panel: the form the exchange takes",
+        "  writer <words>  who writes the entry, the seat's floor holder (<pet>:<gesture>); lands as the entry's writer field, the family a crest slices by; a seated bench stamps it",
+        "  heard <seat>  the writer's seat (its record, or <pet>#<n>): once the entry lands, the seat's heard cursor names it (weave#/hearing); a seated bench stamps it",
         "  scent <words>  recruit, alarm, trail, gather, prime or gift",
         "  topic <words>  a lowercase hyphen-joined topic slug",
         "  supersedes <titles>  entries this signal supersedes",
@@ -88388,6 +88422,7 @@
         "    cure: lares msg stream='<pet>#<n>' note=<one-line>",
         "  stream-malformed  a stream reads <pet>#<n>, lowercase and hyphen-joined",
         "    cure: lares msg stream='<pet>#<n>' note=<one-line>",
+        "  heard-malformed  heard names a seat by its record (lar:///ha.ka.ba/kahua/memory/seat/<pet>/<n>) or its instance (<pet>#<n>)",
         "  stream-forked  the stream shows two heads or more; the answer names each as a call with prev set",
         "  prev-unknown  prev names no entry of the stream this view holds; read the stream's heads",
         "  note-needed  a landing carries one line of note",
@@ -89294,7 +89329,7 @@
       ]
     }
   },
-  "hash": "sha256-75592289f61c4ca62bfe53b54213028dc000e1345c3fb487bef075d71fc55901",
+  "hash": "sha256-67da5e842620f794ce42f78b280c8f9c8332f91ae4ed58ada4bbe6f04dbeb37b",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -90264,14 +90299,14 @@
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/edges": "!! edges ~ affordance · engine.record.puts · filters · comms-ux\n\nThe intent door's `prev` keeps its own meaning, a chain head for a co-sign; this carrier's `prev` names an entry's place in its stream.\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/afford/engine.record.puts`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/filters`>>",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/gate": "!! gate ~ write\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`write` params=`who/seat-or-hand ocap/write-on-the-landing-bag ~ each write rides the put law: the Kahu predicate, then the face's write cap on the bag the cascade lands in`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/head": "! engine.msg.lands ~ one entry lands in its stream, pointers and a one-line note\n\nA msg lands one entry in the stream `stream` names (`<pet>#<n>`, one body's log). With no `to` it lands as a thought on the caller's own stream; with `to` it addresses an entity (`lares-alpha`) or one instance (`lares-alpha#00003`). The msg lands and only lands: a `watch` on the addressee's inbox wakes whoever holds it. The address stays a candidate until the operator reads the landing's list.\n\nThe first msg founds the stream's root at `lar:///ha.ka.ba/kahua/memory/stream/<pet>-<n>`, naming the stream's seat, face, model and mandate. Each entry lands at `<root>-<h8>-<slug>`: `h8` takes the first eight hex of the SHA-256 over the entry's birth fields (stream, prev, re, to, about, note) and never recomputes, so an edit of the note keeps the title; the slug comes from the note's first words, or from `slug`. The `#` of `pet#n` stays out of titles, and the `stream` and `to` fields carry it whole.\n\nAn entry carries two edges. `prev` names the one entry before it in its own stream, and the door takes the stream's one head for it; a stream showing two heads refuses `stream-forked` and names each head as a call. `re` names the entries it answers or braids, in any stream; a hand-back's `re` names its mandate. A msg carries pointers, never prose briefs: `about` names a title at its hash, `note` holds one line of 72 characters or fewer, and the entry's fields carry the writer's set panel (`mode`, `mood`, `stance`, `aperture`, `drift-ward`, and the tool-carry `carry`, which lands as the entry's `mu` field, since the call's own `mu` names its depth).\n\n`mu=?0` reads the stream's inbox as has lines: the entries addressed to the stream or its entity that no entry of the stream names directly in `re`, over the caller's view alone. `mu=00` withdraws the caller's own entry (`title`, else the stream's one head) while the view shows no record naming it in `re` and no later entry of the stream naming it as `prev`; the answer counts the records behind another face's wall that name it (`withheld`). Once answered, an entry stands in the history, and a reply corrects it. A stream's heads read `lares get filter='[lares.heads[<pet>#<n>]]'`, and its inbox `lares get filter='[lares.inbox[<pet>#<n>]]'`.\n\nThe clues stand as a view over the entries, never as a ledger of their own. A spirit turn's entry that carries `drift-ward` (the joint that breaks first on outside contact) beside `about` (the title at its hash) reads as a clue. It stands open while no entry names it in `re` and its `about` title still stands at the pinned hash; it reads contacted once some entry names it in `re`, and that entry's note carries the result; it reads moot where no entry names it and the title moved off the pinned hash or left, a condition the records decide and never a clock. A contact outranks a moved pin. The inbox read (`mu=?0`) answers the open clues beside the unseen entries: the stream's own, or, where the call names `about` (a title, its pin left off), every stream's clues pointing at that title. The filter reads each state: `lares get filter='[lares.clues[open]]'`, `[lares.clues[contacted]]`, `[lares.clues[moot]]`, with a stream as the second operand (`[lares.clues[open],[<pet>#<n>]]`) and an `about` title as the third.\n\nEvery write rides the put law: the root and the entry land through `engine.record.puts` with `create`, under the face's write cap and the Kahu predicate, each with its receipt; a retract rides `engine.record.removes`. A dry carry walks the entry's put to the last step and lands nothing.",
-    "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/refuses": "!! refuses ~ stream-unnamed · stream-malformed · stream-forked · prev-unknown · note-needed · note-one-line · note-too-long · to-malformed · field-one-line · msg-absent · msg-not-yours · msg-answered · msg-followed · wiki-not-anchored\n\n```memetic-wikitext\n<<has entity=`refusal` name=`stream-unnamed` params=`cure/[[engine.msg.lands stream/<pet>#<n> note/<one-line>]] ~ a msg names the stream it writes as`>>\n<<has entity=`refusal` name=`stream-malformed` params=`cure/[[engine.msg.lands stream/<pet>#<n> note/<one-line>]] ~ a stream reads <pet>#<n>, lowercase and hyphen-joined`>>\n<<has entity=`refusal` name=`stream-forked` params=`~ the stream shows two heads or more; the answer names each as a call with prev set`>>\n<<has entity=`refusal` name=`prev-unknown` params=`~ prev names no entry of the stream this view holds; read the stream's heads`>>\n<<has entity=`refusal` name=`note-needed` params=`cure/[[engine.msg.lands stream/<pet>#<n> note/<one-line>]] ~ a landing carries one line of note`>>\n<<has entity=`refusal` name=`note-one-line` params=`~ a note holds one line`>>\n<<has entity=`refusal` name=`note-too-long` params=`~ a note holds 300 characters or fewer; a longer thought rides about as a pointer`>>\n<<has entity=`refusal` name=`to-malformed` params=`~ to names an entity or one instance`>>\n<<has entity=`refusal` name=`field-one-line` params=`~ a panel or pointer field holds one line`>>\n<<has entity=`refusal` name=`msg-absent` params=`~ the retract names no entry this view holds, or the stream holds none`>>\n<<has entity=`refusal` name=`msg-not-yours` params=`~ a retract withdraws the caller's own entry; a reply answers another's`>>\n<<has entity=`refusal` name=`msg-answered` params=`~ a record names the entry in re, so it stands in the history; a reply corrects it`>>\n<<has entity=`refusal` name=`msg-followed` params=`~ a later entry of the stream names it as prev; withdraw the head first`>>\n<<has entity=`refusal` name=`wiki-not-anchored` params=`~ a msg reads its stream in a wiki's own engine; a bag names none`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/refuses": "!! refuses ~ stream-unnamed · stream-malformed · heard-malformed · stream-forked · prev-unknown · note-needed · note-one-line · note-too-long · to-malformed · field-one-line · msg-absent · msg-not-yours · msg-answered · msg-followed · wiki-not-anchored\n\n```memetic-wikitext\n<<has entity=`refusal` name=`stream-unnamed` params=`cure/[[engine.msg.lands stream/<pet>#<n> note/<one-line>]] ~ a msg names the stream it writes as`>>\n<<has entity=`refusal` name=`stream-malformed` params=`cure/[[engine.msg.lands stream/<pet>#<n> note/<one-line>]] ~ a stream reads <pet>#<n>, lowercase and hyphen-joined`>>\n<<has entity=`refusal` name=`heard-malformed` params=`~ heard names a seat by its record (lar:///ha.ka.ba/kahua/memory/seat/<pet>/<n>) or its instance (<pet>#<n>)`>>\n<<has entity=`refusal` name=`stream-forked` params=`~ the stream shows two heads or more; the answer names each as a call with prev set`>>\n<<has entity=`refusal` name=`prev-unknown` params=`~ prev names no entry of the stream this view holds; read the stream's heads`>>\n<<has entity=`refusal` name=`note-needed` params=`cure/[[engine.msg.lands stream/<pet>#<n> note/<one-line>]] ~ a landing carries one line of note`>>\n<<has entity=`refusal` name=`note-one-line` params=`~ a note holds one line`>>\n<<has entity=`refusal` name=`note-too-long` params=`~ a note holds 300 characters or fewer; a longer thought rides about as a pointer`>>\n<<has entity=`refusal` name=`to-malformed` params=`~ to names an entity or one instance`>>\n<<has entity=`refusal` name=`field-one-line` params=`~ a panel or pointer field holds one line`>>\n<<has entity=`refusal` name=`msg-absent` params=`~ the retract names no entry this view holds, or the stream holds none`>>\n<<has entity=`refusal` name=`msg-not-yours` params=`~ a retract withdraws the caller's own entry; a reply answers another's`>>\n<<has entity=`refusal` name=`msg-answered` params=`~ a record names the entry in re, so it stands in the history; a reply corrects it`>>\n<<has entity=`refusal` name=`msg-followed` params=`~ a later entry of the stream names it as prev; withdraw the head first`>>\n<<has entity=`refusal` name=`wiki-not-anchored` params=`~ a msg reads its stream in a wiki's own engine; a bag names none`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/shows": "!! shows ~ a-thought · a-msg · a-braid · a-hand-back · the-inbox · the-open-clues · a-retract\n\n```memetic-wikitext\n<<has entity=`example` name=`a-thought` params=`stream/lares-alpha#00003 note/[[the facet law keeps manufacturing exceptions]] ~ no to: the entry lands on the caller's own stream`>>\n<<has entity=`example` name=`a-msg` params=`stream/skein#1 to/lares-alpha#00003 about/<title>@<hash> note/[[landing 14 built; floor ticket inside]] ~ addressed to one instance; its inbox reads it until an entry of that stream names it in re`>>\n<<has entity=`example` name=`a-braid` params=`stream/lares-alpha#00003 re/[[<entry-a> <entry-b>]] note/[[decided: library.oracle.speaks]] ~ re names several entries; a braid needs no verb`>>\n<<has entity=`example` name=`a-hand-back` params=`stream/lares-alpha#00003 to/lares-alpha#00003 re/[[<mandate> <skein's-last-entry>]] about/<handback>@<hash> note/[[hand-back from skein#1]] ~ the hand-back door lands this on the summoner's stream: re names the mandate and the instance's last entry`>>\n<<has entity=`example` name=`the-inbox` params=`stream/lares-alpha#00003 mu/?0 ~ the inbox as has lines, unseen entries alone`>>\n<<has entity=`example` name=`the-open-clues` params=`stream/lares-alpha#00003 mu/?0 about/<title> ~ beside the inbox, the open clues pointing at that title from any stream; with no about, the stream's own open clues`>>\n<<has entity=`example` name=`a-retract` params=`stream/lares-alpha#00003 mu/00 ~ the stream's head leaves while no reply names it`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/skins": "!! skins ~ cli · mcp · console\n\n<<~ kahea ahu slot=`#/skins/cli`>>\n\n<<~ kahea ahu slot=`#/skins/mcp`>>\n\n<<~ kahea ahu slot=`#/skins/console`>>",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/skins/cli": "!!! lares msg\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`spells/[[lares msg]] grammar/call ~ the terminal; quote a mu carry (mu='?0'), since a shell reads ? and ! itself`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/skins/console": "!!! msg\n\n```memetic-wikitext\n<<has entity=`skin` name=`console` params=`spells/msg ~ the one call; msg lands one entry in its stream`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/skins/mcp": "!!! act lar:///engine.msg.lands\n\n```memetic-wikitext\n<<has entity=`skin` name=`mcp` params=`spells/[[act lar:///engine.msg.lands]] omits/bag,realm,face ~ the seat; the vessel runs it and answers the entry's receipt, the inbox, or the retract`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/takes": "!! takes ~ stream · note · to · re · about · slug · prev · carry · mode · scent · topic · supersedes · work · mood · stance · aperture · drift-ward · seat · model · mandate · title · container · face · mu\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`mu` params=`takes/depth ~ the depth: ?0 the inbox, 00 a retract, _ a dry landing; none lands the entry`>>\n<<has entity=`cell` name=`?0` params=`mu/cup ~ the inbox: entries addressed to the stream that no entry of it names in re, as has lines, beside the open clues (the stream's own, or with about every stream's on that title)`>>\n<<has entity=`cell` name=`00` params=`mu/rest ~ a retract: the caller's own entry leaves while no record names it in re`>>\n<<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry landing: the entry's put walks its law to the last step and answers the summary, landing nothing`>>\n<<has entity=`cell` name=`_?` params=`mu/overview ~ the dry summary: the title, the prev it takes, the bag and layer, landing nothing`>>\n<<has entity=`cell` name=`_!` params=`mu/precision ~ the dry diff: the summary and the entry's fields as they would land, landing nothing`>>\n<<has entity=`arg` name=`stream` params=`takes/stream needs/required ~ the stream the msg writes as, <pet>#<n>: the summoned instance's name, which a summoned process's skins fill from its summons (LARES_SUMMONED) where the call names none`>>\n<<has entity=`arg` name=`note` params=`takes/words ~ one line, 300 characters or fewer; a landing needs it`>>\n<<has entity=`arg` name=`to` params=`takes/address ~ an entity, one instance, or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream`>>\n<<has entity=`arg` name=`re` params=`takes/list ~ the entries it answers or braids, any stream, as TiddlyWiki writes a list`>>\n<<has entity=`arg` name=`work` params=`takes/slug ~ the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it`>>\n<<has entity=`arg` name=`about` params=`takes/pointer ~ a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists`>>\n<<has entity=`arg` name=`slug` params=`takes/words ~ the title's slug; absent, the note's first words`>>\n<<has entity=`arg` name=`prev` params=`takes/title ~ the entry this one follows in its stream; absent, the stream's one head`>>\n<<has entity=`arg` name=`carry` params=`takes/tool-carry ~ the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field`>>\n<<has entity=`arg` name=`mode` params=`takes/words ~ the writer's set panel: the form the exchange takes`>>\n<<has entity=`arg` name=`scent` params=`takes/words ~ recruit, alarm, trail, gather, prime or gift`>>\n<<has entity=`arg` name=`topic` params=`takes/words ~ a lowercase hyphen-joined topic slug`>>\n<<has entity=`arg` name=`supersedes` params=`takes/titles ~ entries this signal supersedes`>>\n<<has entity=`arg` name=`mood` params=`takes/words ~ the writer's set panel: the weather`>>\n<<has entity=`arg` name=`stance` params=`takes/words ~ the writer's set panel: the standpoints`>>\n<<has entity=`arg` name=`aperture` params=`takes/band ~ the writer's set panel: N/rank`>>\n<<has entity=`arg` name=`drift-ward` params=`takes/words ~ the writer's set panel: the ward, in prose`>>\n<<has entity=`arg` name=`seat` params=`takes/words ~ the stream root's seat: the harness the body runs in`>>\n<<has entity=`arg` name=`model` params=`takes/words ~ the stream root's model`>>\n<<has entity=`arg` name=`mandate` params=`takes/title ~ the stream root's mandate, where a summons named one`>>\n<<has entity=`arg` name=`title` params=`takes/title ~ beside mu=00, the entry withdrawn; absent, the stream's one head`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/takes": "!! takes ~ stream · note · to · re · about · slug · prev · carry · mode · scent · topic · supersedes · work · writer · heard · mood · stance · aperture · drift-ward · seat · model · mandate · title · container · face · mu\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`mu` params=`takes/depth ~ the depth: ?0 the inbox, 00 a retract, _ a dry landing; none lands the entry`>>\n<<has entity=`cell` name=`?0` params=`mu/cup ~ the inbox: entries addressed to the stream that no entry of it names in re, as has lines, beside the open clues (the stream's own, or with about every stream's on that title)`>>\n<<has entity=`cell` name=`00` params=`mu/rest ~ a retract: the caller's own entry leaves while no record names it in re`>>\n<<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry landing: the entry's put walks its law to the last step and answers the summary, landing nothing`>>\n<<has entity=`cell` name=`_?` params=`mu/overview ~ the dry summary: the title, the prev it takes, the bag and layer, landing nothing`>>\n<<has entity=`cell` name=`_!` params=`mu/precision ~ the dry diff: the summary and the entry's fields as they would land, landing nothing`>>\n<<has entity=`arg` name=`stream` params=`takes/stream needs/required ~ the stream the msg writes as, <pet>#<n>: the summoned instance's name, which a summoned process's skins fill from its summons (LARES_SUMMONED) where the call names none`>>\n<<has entity=`arg` name=`note` params=`takes/words ~ one line, 300 characters or fewer; a landing needs it`>>\n<<has entity=`arg` name=`to` params=`takes/address ~ an entity, one instance, or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream`>>\n<<has entity=`arg` name=`re` params=`takes/list ~ the entries it answers or braids, any stream, as TiddlyWiki writes a list`>>\n<<has entity=`arg` name=`work` params=`takes/slug ~ the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it`>>\n<<has entity=`arg` name=`about` params=`takes/pointer ~ a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists`>>\n<<has entity=`arg` name=`slug` params=`takes/words ~ the title's slug; absent, the note's first words`>>\n<<has entity=`arg` name=`prev` params=`takes/title ~ the entry this one follows in its stream; absent, the stream's one head`>>\n<<has entity=`arg` name=`carry` params=`takes/tool-carry ~ the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field`>>\n<<has entity=`arg` name=`mode` params=`takes/words ~ the writer's set panel: the form the exchange takes`>>\n<<has entity=`arg` name=`writer` params=`takes/words ~ who writes the entry, the seat's floor holder (<pet>:<gesture>); lands as the entry's writer field, the family a crest slices by; a seated bench stamps it`>>\n<<has entity=`arg` name=`heard` params=`takes/seat ~ the writer's seat (its record, or <pet>#<n>): once the entry lands, the seat's heard cursor names it (weave#/hearing); a seated bench stamps it`>>\n<<has entity=`arg` name=`scent` params=`takes/words ~ recruit, alarm, trail, gather, prime or gift`>>\n<<has entity=`arg` name=`topic` params=`takes/words ~ a lowercase hyphen-joined topic slug`>>\n<<has entity=`arg` name=`supersedes` params=`takes/titles ~ entries this signal supersedes`>>\n<<has entity=`arg` name=`mood` params=`takes/words ~ the writer's set panel: the weather`>>\n<<has entity=`arg` name=`stance` params=`takes/words ~ the writer's set panel: the standpoints`>>\n<<has entity=`arg` name=`aperture` params=`takes/band ~ the writer's set panel: N/rank`>>\n<<has entity=`arg` name=`drift-ward` params=`takes/words ~ the writer's set panel: the ward, in prose`>>\n<<has entity=`arg` name=`seat` params=`takes/words ~ the stream root's seat: the harness the body runs in`>>\n<<has entity=`arg` name=`model` params=`takes/words ~ the stream root's model`>>\n<<has entity=`arg` name=`mandate` params=`takes/title ~ the stream root's mandate, where a summons named one`>>\n<<has entity=`arg` name=`title` params=`takes/title ~ beside mu=00, the entry withdrawn; absent, the stream's one head`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.recipe.adds": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/engine.recipe.adds#/answers": "!! answers ~ added\n\n```memetic-wikitext\n<<has entity=`band` name=`added` params=`exit/0 fields/[[slug stack]] ~ the recipe's stack after the add`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.recipe.adds#/edges": "!! edges ~ affordance · cabal-realm\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm`>>",
