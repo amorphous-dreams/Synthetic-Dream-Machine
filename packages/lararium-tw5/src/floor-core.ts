@@ -2,15 +2,19 @@
  * floor-core — THE FLOOR'S JUDGMENT, folded in the wiki VM (lar:///ha.ka.ba/kahua/memory/work/floor-in-the-wiki #/design §4;
  * carrier lar:///ha.ka.ba/lares/afford/engine.floor.paces). The host gate (`lares floor run`) hands the facts in (C: free, the
  * load, the cores, its own ancestry as process keys, the keys whose processes have gone); this core hands the verdict out. It
- * reads no disk, no clock and no process, and imports nothing, so the daemon wiki's startup module and a test fold it alike.
+ * reads no disk, no clock and no process, and imports only the mesh's pure band (gate-tuning), so the daemon wiki's startup
+ * module and a test fold it alike.
  *
  * The headroom rule moves here word for word from tools/bench-run.mjs: a lone run always admits (its own stop reads the
  * floor); beside other runs, C: free less this budget and every live run's unspent budget must hold the disk floor, and the
  * load (each live run counting at least one core, since the load average trails a fresh run) must stand under the cores. No
- * count of runs decides.
+ * count of runs decides. THE LOAD RIDES A BAND (gate-tuning `bandHolds`): while an ask waits on the load, the floor reads
+ * engaged and re-admits only below the cores' lower edge, so a trailing load never flips a waiter on noise.
  *
  * A run's KEY reads `<pid>-<starttime>`: the kernel's identity for a process (a reused pid carries another start tick).
  */
+
+import { bandHolds, DEADBAND } from "@lararium/mesh/gate-tuning";
 
 const GB = 1024 ** 3;
 
@@ -31,23 +35,30 @@ export interface Reading {
   readonly others: readonly Reservation[];
   readonly load?: number;
   readonly cores?: number;
+  /** an ask waits on the load now: the band stands engaged. */
+  readonly engaged?: boolean;
 }
 
 /** What another run may still write: its budget less what C: has already lost since its take. */
 export const remainingOf = (other: Reservation, freeNow: number): number =>
   Math.max(0, other.budgetBytes - Math.max(0, other.free0 - freeNow));
 
-/** The headroom verdict: null where the run admits, else the reason it waits. */
-export function headroom({ freeNow, floorBytes, budgetBytes, others, load = 0, cores = Infinity }: Reading): string | null {
+/** The headroom verdict: null where the run admits, else what it waits on and why. */
+export function waitOf({ freeNow, floorBytes, budgetBytes, others, load = 0, cores = Infinity, engaged = false }: Reading): { readonly on: "disk" | "load"; readonly reason: string } | null {
   if (!others.length) return null;
   if (freeNow !== null) {
     const after = freeNow - budgetBytes - others.reduce((n, o) => n + remainingOf(o, freeNow), 0);
-    if (after < floorBytes) return `the live runs' unspent bytes plus this run's ${gb(budgetBytes)}G budget would carry C: to ${gb(after)}G, past the ${gb(floorBytes)}G floor`;
+    if (after < floorBytes) return { on: "disk", reason: `the live runs' unspent bytes plus this run's ${gb(budgetBytes)}G budget would carry C: to ${gb(after)}G, past the ${gb(floorBytes)}G floor` };
   }
   const busy = Math.max(load, others.length);
-  if (busy >= cores) return `the load reads ${busy.toFixed(2)} against ${cores} cores`;
+  if (bandHolds(busy, cores, engaged)) {
+    return { on: "load", reason: `the load reads ${busy.toFixed(2)} against ${cores} cores${engaged ? `; a waiter re-admits below ${(cores * (1 - DEADBAND)).toFixed(2)}` : ""}` };
+  }
   return null;
 }
+
+/** The headroom verdict: null where the run admits, else the reason it waits. */
+export const headroom = (reading: Reading): string | null => waitOf(reading)?.reason ?? null;
 
 /** True where the measurements admit the run. */
 export const admits = (reading: Reading): boolean => headroom(reading) === null;
@@ -123,6 +134,8 @@ export interface AskFacts {
   readonly load: number;
   readonly cores: number;
   readonly budgetBytes: number;
+  /** some ask waits on the load now (the ledger reads it): the load band stands engaged. */
+  readonly saturated?: boolean;
 }
 
 /** A live hold, keyed by its gate. */
@@ -134,16 +147,16 @@ export interface Hold extends Reservation {
 export type Judgment =
   | { readonly status: "inside"; readonly insideOf: string }
   | { readonly status: "admitted" }
-  | { readonly status: "waiting"; readonly reason: string };
+  | { readonly status: "waiting"; readonly reason: string; readonly on: "disk" | "load" };
 
 /** Judge one ask against the live holds: inside where an ancestor holds, else admitted or waiting by the headroom rule. */
 export function judge(ask: AskFacts, holds: readonly Hold[], config: FloorConfig): Judgment {
   const others = holds.filter((h) => h.key !== ask.key);
   const parent = insideOf(ask.ancestry, others.map((h) => h.key));
   if (parent !== null) return { status: "inside", insideOf: parent };
-  const reason = headroom({
+  const wait = waitOf({
     freeNow: ask.cFree, floorBytes: config.diskMinCGb * GB, budgetBytes: ask.budgetBytes, others,
-    load: ask.load, cores: coresOf(ask.cores, config.loadPerCore),
+    load: ask.load, cores: coresOf(ask.cores, config.loadPerCore), engaged: ask.saturated ?? false,
   });
-  return reason === null ? { status: "admitted" } : { status: "waiting", reason };
+  return wait === null ? { status: "admitted" } : { status: "waiting", reason: wait.reason, on: wait.on };
 }

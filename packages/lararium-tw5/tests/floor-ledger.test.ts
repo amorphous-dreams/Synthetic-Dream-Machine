@@ -48,6 +48,18 @@ describe("the ledger's moves", () => {
     expect(w.get(`${HOLD_PREFIX}3-3`)).toBeUndefined();
   });
 
+  test("a load waiter engages the band: a fresh ask inside it waits too, and both re-admit once the load falls below its lower edge", () => {
+    const w = mapWiki();
+    w.put(ask("1-1")); passAsk(w, `${ASK_PREFIX}1-1`);
+    w.put(ask("2-2", { load: "8.5" }));
+    expect(passAsk(w, `${ASK_PREFIX}2-2`)).toBe("waiting");
+    expect(w.get(`${ASK_PREFIX}2-2`)?.["waits-on"]).toBe("load");
+    w.put(ask("3-3", { load: "7.5" })); // under the 8 cores, inside the band
+    expect(passAsk(w, `${ASK_PREFIX}3-3`)).toBe("waiting");
+    w.put(ask("2-2", { load: "5.9", asked: "2" }));
+    expect(passAsk(w, `${ASK_PREFIX}2-2`)).toBe("admitted");
+  });
+
   test("the config record shadows the defaults", () => {
     const w = mapWiki();
     w.put({ title: FLOOR_CONFIG, "disk-min-c-gb": "40" });

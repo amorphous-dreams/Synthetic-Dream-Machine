@@ -9,7 +9,8 @@ caption: Landing waves
 <table>
 <tr><td>tended</td><td><$text text={{{ [{$:/config/lares/wave/tended}!is[blank]else[the checkout's origin at develop]] }}}/></td></tr>
 <tr><td>cadence</td><td><$text text={{$:/config/lares/wave/cadence}}/> s</td></tr>
-<tr><td>crest k</td><td><$text text={{$:/config/lares/wave/crest-k}}/></td></tr>
+<tr><td>crest owed</td><td><$text text={{{ [{$:/config/lares/wave/crest-owed}!is[blank]else[no]] }}}/></td></tr>
+<tr><td>raise owed</td><td><$text text={{{ [{$:/config/lares/wave/raise-owed}!is[blank]else[no]] }}}/></td></tr>
 <tr><td>raise window</td><td><$text text={{{ [{$:/config/lares/wave/raise-window}!is[blank]else[none named]] }}}/></td></tr>
 <tr><td>last good</td><td><$text text={{{ [{$:/config/lares/wave/last-good}!is[blank]else[no raise has napped yet]] }}}/></td></tr>
 <tr><td>hold</td><td><$text text={{$:/config/lares/wave/hold}}/></td></tr>

@@ -63,6 +63,21 @@ export function adaptGate(
   return { ...current, depth, maxDepth: Math.max(current.maxDepth, depth * 2) };
 }
 
+/**
+ * THE DEADBAND every servo here shares, as a fraction of its set-point: an error inside it holds, so noise never steers. One
+ * number for the window servo and for every threshold banded by {@link bandHolds}.
+ */
+export const DEADBAND = 0.25;
+
+/**
+ * A Schmitt band on a level against a ceiling: a band not yet engaged engages (holds) at the ceiling; an engaged one releases
+ * only below ceiling·(1 − deadband). So a level that trails the work it measures (a load average) never flips a waiter between
+ * admit and wait on noise.
+ */
+export function bandHolds(level: number, ceiling: number, engaged: boolean, deadband = DEADBAND): boolean {
+  return level >= (engaged ? ceiling * (1 - deadband) : ceiling);
+}
+
 /** Self-regulation config for the COALESCE family — the window servo (see {@link adaptWindow}). */
 export interface WindowServo {
   /** the flush/reconcile-latency set-point (ms) the window servos toward. */
@@ -71,7 +86,7 @@ export interface WindowServo {
   readonly minMs: number;
   /** ceiling — the max staleness budget (beyond it, window buys latency with no throughput). */
   readonly maxMs: number;
-  /** deadband half-width (fraction of target): |error| within this HOLDS the window. Default 0.25. */
+  /** deadband half-width (fraction of target): |error| within this HOLDS the window. Default {@link DEADBAND}. */
   readonly hysteresis?: number;
   /** multiplicative GROW factor applied on overload (AIMD: back off fast). Default 1.5. */
   readonly growFactor?: number;
@@ -95,7 +110,7 @@ export interface WindowServo {
  */
 export function adaptWindow(currentMs: number, observedLatencyMs: number, servo: WindowServo): number {
   if (servo.targetMs <= 0) return currentMs;
-  const h = servo.hysteresis ?? 0.25;
+  const h = servo.hysteresis ?? DEADBAND;
   const grow = servo.growFactor ?? 1.5;
   const shrink = servo.shrinkStepMs ?? servo.minMs;
   const error = (observedLatencyMs - servo.targetMs) / servo.targetMs; // >0 = too slow
@@ -103,4 +118,57 @@ export function adaptWindow(currentMs: number, observedLatencyMs: number, servo:
   if (error > h) next = currentMs * grow; // overload → multiplicative GROW (coalesce more)
   else if (error < -h) next = currentMs - shrink; // headroom → additive shrink (probe responsiveness)
   return Math.max(servo.minMs, Math.min(servo.maxMs, Math.round(next)));
+}
+
+/** What a nalu measured of itself: S, the mean span one flush ran, and λ, arrivals per ms since it woke. */
+export interface GateMeasure {
+  readonly flushCostMs: number;
+  readonly arrivalPerMs: number;
+}
+
+/**
+ * The nalu's own meter. The caller hands in spans and counts; the meter reads no clock. S averages every flush span it saw;
+ * λ divides the arrivals by the span since the meter woke. It answers null until one flush ran and time passed, so an
+ * unmeasured gate never claims a cost it never saw.
+ */
+export class GateMeter {
+  private runs = 0;
+  private runMs = 0;
+  private arrivals = 0;
+
+  constructor(private readonly bornMs: number) {}
+
+  arrived(count: number): void {
+    if (Number.isFinite(count) && count > 0) this.arrivals += count;
+  }
+
+  ran(spanMs: number): void {
+    if (!Number.isFinite(spanMs) || spanMs < 0) return;
+    this.runs++;
+    this.runMs += spanMs;
+  }
+
+  measured(nowMs: number): GateMeasure | null {
+    const span = nowMs - this.bornMs;
+    if (this.runs === 0 || this.arrivals === 0 || !(span > 0)) return null;
+    return { flushCostMs: this.runMs / this.runs, arrivalPerMs: this.arrivals / span };
+  }
+}
+
+/**
+ * THE BREATHING GATE: derived whole from what the nalu measured, for an instance whose reserve lives outside its hot pool and
+ * whose retry waits on a causal key (the git wave: the inbox holds every head no verdict answered; a held head waits on its
+ * owner's push).
+ *   depth      = √(2·λ·S)  EBQ with the holding cost read in the flush's own unit: a waiting head costs its ms as a flush costs its ms
+ *   maxWaitMs  = S         the ski-rental break-even: hold a head no longer than one flush costs, then flush
+ *   maxDepth   = ∞         the reserve outside holds the overflow, so the hot pool spills nowhere
+ *   maxRetries = ∞         each retry waits on its owner's own act (a moved key), so no count bounds it
+ * The backoff fields read 0: the clock path never runs under a causal retry key.
+ * Unmeasured (null): depth 1 and no wait. A nalu that knows nothing of its cost flushes what it holds, and that flush measures S.
+ */
+export function breathingGate(m: GateMeasure | null): FlushGate {
+  const outside = { maxDepth: Number.POSITIVE_INFINITY, maxRetries: Number.POSITIVE_INFINITY, backoffBaseMs: 0, backoffMaxMs: 0 };
+  if (!m) return { depth: 1, maxWaitMs: 0, ...outside };
+  const { depth } = deriveGate({ flushCostMs: m.flushCostMs, holdingCostPerMs: 1, arrivalPerMs: m.arrivalPerMs });
+  return { depth, maxWaitMs: m.flushCostMs, ...outside };
 }

@@ -107,7 +107,9 @@ export function passAsk(wiki: LedgerWiki, title: string): string | null {
   const budgetBytes = num(f["budget-bytes"]) ?? 0;
   let verdict;
   try {
-    verdict = judge({ key, ancestry: list(f["ancestry"]), cFree: num(f["c-free"]), load: num(f["load"]) ?? 0, cores: num(f["cores"]) ?? 1, budgetBytes }, holdsOf(wiki), configOf(wiki));
+    // the load band engages while any ask waits on the load (this one included), so a fresh ask never jumps a banded waiter
+    const saturated = wiki.titles(ASK_PREFIX).some((t) => { const a = wiki.get(t); return a?.["status"] === "waiting" && a["waits-on"] === "load"; });
+    verdict = judge({ key, ancestry: list(f["ancestry"]), cFree: num(f["c-free"]), load: num(f["load"]) ?? 0, cores: num(f["cores"]) ?? 1, budgetBytes, saturated }, holdsOf(wiki), configOf(wiki));
   } catch (err) {
     merge(wiki, title, { status: "refused", reason: err instanceof Error ? err.message : String(err), judged: asked, arrival });
     return "refused";
@@ -119,9 +121,9 @@ export function passAsk(wiki: LedgerWiki, title: string): string | null {
       title: `${HOLD_PREFIX}${key}`, holder: f["holder"] ?? "unnamed", command: f["command"] ?? "", ref: f["ref"] ?? "",
       "budget-bytes": String(budgetBytes), free0: f["c-free"] ?? "", gate: key,
     });
-    merge(wiki, title, { status: "admitted", reason: "", judged: asked, arrival });
+    merge(wiki, title, { status: "admitted", reason: "", "waits-on": "", judged: asked, arrival });
   } else {
-    merge(wiki, title, { status: "waiting", reason: verdict.reason, judged: asked, arrival });
+    merge(wiki, title, { status: "waiting", reason: verdict.reason, "waits-on": verdict.on, judged: asked, arrival });
   }
   return verdict.status;
 }

@@ -9,23 +9,29 @@
  *   wave@beat      ACCUMULATE ({@link CaptureNalu}): queued heads, conserved, flush as one wave; the SINK
  *                  offers a bench votum (small tier) and awaits the herm's one answer. Red heads come back
  *                  as a {@link FlushRefusal}; a refused head rests held until its branch's ref moves (the
- *                  Drain law), and past maxRetries dead-letters as a bounce entry.
- *   crest@measure  COALESCE ({@link CoalesceGate}, promise crest): each landed wave marks "the target
- *                  moved"; the crest reads the newest target lazily and offers a whole-tier votum. One
- *                  crest flies at a time; a red crest writes an alert entry and gets fixed forward.
- *   raise@arc      {@link KeyedReconcileGate} keyed by repo: one raise per crest in flight, a crest
- *                  that lands during a raise runs one more. The raise door (tools/wave.mjs) raises from the open house
- *                  inside the raise window, reads the nap after, and restands the last good image where the nap fails.
+ *                  Drain law): its owner's push decides each retry, so no count bounces it. The gate derives
+ *                  from what the nalu measured ({@link breathingGate}): S, each small gate's span; λ, the heads'
+ *                  arrivals. A wave slices by wave-crest families ({@link takeCrest}), one lane (branch) per
+ *                  family; each slice's real span servos the next slice's depth ({@link adaptDepth} against S).
+ *   crest@measure  COALESCE ({@link CoalesceGate}, promise crest): each landed wave owes a crest ("the
+ *                  target moved"); the crest runs once the engine reads QUIET (no wave flies, the hot pool
+ *                  drained or held), reads the newest target lazily and offers a whole-tier votum. One crest
+ *                  flies at a time; a landing during its flight owes one more. No count decides.
+ *   raise@arc      {@link KeyedReconcileGate} keyed by repo: a finished crest owes a raise, which runs once
+ *                  the engine reads quiet and no crest stays owed. The raise door (tools/wave.mjs) raises from the open
+ *                  house inside the raise window and reads the nap after.
  *
  * THE RESERVE = THE INBOX: an entry no verdict names in `re` stays in the inbox, so a head the hot pool
  * spills simply leaves this engine's memory and the next ingest reads it again. No second WAL file.
- * Clocks pace (the wave cadence), counts decide (depth, ceiling, maxRetries, crest k); no timer retries.
+ * The clock measures spans (S, λ) and paces; measured spans and counts decide; no timer retries.
  *
  * Every door rides injected (`GitNaluDoors`): the daemon-face wiki offers vota and writes verdict
  * entries, the herm answers bench vota, the pūlama raises. This module touches no git, no disk, no clock.
  */
 import { CaptureNalu, FlushRefusal } from "./capture-nalu.js";
 import type { FlushGate } from "./capture-nalu.js";
+import { breathingGate, GateMeter } from "./gate-tuning.js";
+import { adaptDepth, takeCrest } from "./wave-crest.js";
 import { CoalesceGate, KeyedReconcileGate } from "./projection-nalu.js";
 
 /** One stream entry the target's inbox answers: a head asking to land. */
@@ -110,22 +116,10 @@ export interface GitNaluDoors {
   contained?(sha: string): string | undefined;
 }
 
-/** The wave gate the git instance runs by default: a wave at 5 heads or one cadence, a ceiling of 8,
- *  a red head retries twice on a moved ref before it bounces. The backoff fields rest unused (retryKey). */
-export const GIT_WAVE_GATE: FlushGate = {
-  depth: 5,
-  maxWaitMs: 60_000,
-  maxDepth: 8,
-  maxRetries: 2,
-  backoffBaseMs: 0,
-  backoffMaxMs: 0,
-};
-
-/** What a fresh process needs to resume where the last one stood: the crest it owed, the landed waves since the last crest,
- *  the raise it owed. The host carries these as house preference fields. */
+/** What a fresh process needs to resume where the last one stood: the crest its landed weight owed, the raise a finished crest
+ *  owed. The host carries these as house preference fields. */
 export interface GitNaluState {
   readonly crestOwed: boolean;
-  readonly landedSinceCrest: number;
   readonly raiseOwed: boolean;
 }
 
@@ -139,12 +133,9 @@ export interface GitNaluOptions {
   /** the target branch (develop). */
   readonly branch: string;
   readonly doors: GitNaluDoors;
-  readonly gate?: FlushGate;
-  /** crest after this many landed waves, or when a landing empties the queue. Default 3. */
-  readonly crestK?: number;
-  /** the crest's coalesce window (ms). Default 0: the crest waits only on its own flight. */
-  readonly crestWindowMs?: number;
-  /** timer shore for the crest window (deterministic tests). */
+  /** the clock that measures each gate's span and the heads' arrival rate; it decides nothing alone. Default performance.now. */
+  readonly now?: () => number;
+  /** timer shore for the crest's turn (deterministic tests). */
   readonly setTimer?: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>;
   readonly clearTimer?: (h: ReturnType<typeof setTimeout>) => void;
   /** host yield between raises (tests). */
@@ -170,14 +161,25 @@ export class GitNalu {
   private readonly live = new Map<string, GitHead>();
   private readonly seen = new Set<string>();
   private readonly nalu: CaptureNalu<GitHead>;
+  private readonly now: () => number;
+  /** S and λ, measured off this nalu's own gates and arrivals. */
+  private readonly meter: GateMeter;
+  /** how many lanes the next slice takes: unseeded until a slice ran, then servoed by each slice's span against S. */
+  private sliceDepth: number | null = null;
   private readonly crest: CoalesceGate;
   private readonly raises: KeyedReconcileGate<string>;
-  private readonly crestK: number;
-  private landedWaves = 0;
   private held = false;
   private raiseHeld = false;
   private raiseOwed = false;
   private crestOwed = false;
+  /** each landing moves this; a crest clears the owed weight only where no landing moved it during its flight. */
+  private landings = 0;
+  /** a crest marked or flying. */
+  private crestFlying = false;
+  /** a wave gate flies (a tick's flush or a lone rerun). */
+  private flying = false;
+  /** an owed raise stands marked, or parked held. */
+  private raiseAsked = false;
   private readonly onState: ((state: GitNaluState) => void) | undefined;
   private crestWaiters: Array<() => void> = [];
 
@@ -185,8 +187,10 @@ export class GitNalu {
     this.repo = opts.repo;
     this.branch = opts.branch;
     this.doors = opts.doors;
-    this.crestK = opts.crestK ?? 3;
     this.onState = opts.onState;
+    // MEASURES only: a span's length and an arrival rate; the gate derives from them
+    this.now = opts.now ?? (() => performance.now());
+    this.meter = new GateMeter(this.now());
     this.nalu = new CaptureNalu<GitHead>(
       {
         flush: (batch) => this.wave(batch),
@@ -195,10 +199,11 @@ export class GitNalu {
         onDeadLetter: (heads) => { for (const h of heads) this.bounceOne(h, "red past its retries: bounced to its owner"); },
         retryKey: (h) => this.refs.get(h.branch) ?? "",
       },
-      opts.gate ?? GIT_WAVE_GATE,
+      breathingGate(null),
     );
     this.crest = new CoalesceGate({
-      windowMs: opts.crestWindowMs ?? 0,
+      // NO WINDOW: the crest self-clocks on its own flight, and the engine's quiet decides when it starts
+      windowMs: 0,
       onFlush: () => this.sweep(),
       ...(opts.setTimer ? { setTimer: opts.setTimer } : {}),
       ...(opts.clearTimer ? { clearTimer: opts.clearTimer } : {}),
@@ -208,16 +213,16 @@ export class GitNalu {
       ...(opts.yieldFn ? { yieldFn: opts.yieldFn } : {}),
     });
     if (opts.state) {
-      this.landedWaves = opts.state.landedSinceCrest;
-      // an owed raise rests held: the host's raise window decides when `release-raise` runs it
-      if (opts.state.raiseOwed) { this.raiseHeld = true; this.raiseOwed = true; }
-      if (opts.state.crestOwed) this.markCrest();
+      // an owed raise rests parked held: the host's raise window decides when `release-raise` runs it
+      if (opts.state.raiseOwed) { this.raiseHeld = true; this.raiseOwed = true; this.raiseAsked = true; }
+      this.crestOwed = opts.state.crestOwed;
+      this.breathe();
     }
   }
 
   /** The state a fresh process resumes from. */
   state(): GitNaluState {
-    return { crestOwed: this.crestOwed, landedSinceCrest: this.landedWaves, raiseOwed: this.raiseOwed };
+    return { crestOwed: this.crestOwed, raiseOwed: this.raiseOwed };
   }
 
   private emit(): void {
@@ -225,15 +230,33 @@ export class GitNalu {
   }
 
   private markCrest(): void {
-    this.crestOwed = true;
+    if (this.crestFlying) return;
+    this.crestFlying = true;
     this.crest.mark();
-    this.emit();
   }
 
-  /** Resolve when no crest is owed or flying and no raise runs or waits: the host may turn its image then. */
+  /**
+   * THE ENGINE'S QUIET: no wave flies, and the hot pool reads drained (or the waves hold). There an owed crest starts; once no
+   * crest stays owed, an owed raise starts. Every wave's end, every crest's end and a fresh process call it.
+   */
+  private breathe(): void {
+    if (this.flying || (!this.held && this.nalu.depth() > 0)) return;
+    if (this.crestOwed) { this.markCrest(); return; }
+    if (this.raiseOwed && !this.raiseAsked) {
+      this.raiseAsked = true;
+      this.raises.mark(this.repo);
+    }
+  }
+
+  /** Resolve when no crest stands owed or flying and no raise runs or waits: the host may turn its image then. The host turns its
+   *  image only here, so an owed crest runs now even where heads still queue (the next image re-reads them from the inbox). */
   async idle(): Promise<void> {
     for (;;) {
-      if (this.crestOwed) await new Promise<void>((resolve) => this.crestWaiters.push(resolve));
+      if (this.crestOwed) {
+        const done = new Promise<void>((resolve) => this.crestWaiters.push(resolve));
+        if (!this.flying) this.markCrest();
+        await done;
+      }
       await this.raises.idle();
       if (!this.crestOwed) return;
     }
@@ -249,6 +272,7 @@ export class GitNalu {
       const about = parseAbout(e.about);
       if (!about) continue;
       this.seen.add(e.title);
+      this.meter.arrived(1);
       this.refs.set(about.branch, about.sha);
       this.unanswered.set(about.branch, [...(this.unanswered.get(about.branch) ?? []), e.title]);
       if (this.live.has(about.branch)) continue;
@@ -258,15 +282,25 @@ export class GitNalu {
     }
   }
 
-  /** One beat: the wave gate crests on depth or cadence (or now, forced). A held nalu runs no wave. A refusal already wrote
-   *  its verdicts. */
-  async tick(nowMs: number, force = false): Promise<number> {
-    if (this.held) return 0;
+  /** The wave gate as it stands: derived from what this nalu measured so far (unmeasured: depth 1, no wait). */
+  gate(): FlushGate {
+    return breathingGate(this.meter.measured(this.now()));
+  }
+
+  /** One beat: the wave gate crests on its derived depth or wait (or now, forced). A held nalu runs no wave. A refusal
+   *  already wrote its verdicts. */
+  async tick(force = false): Promise<number> {
+    if (this.held) { this.breathe(); return 0; }
     this.clearLanded();
+    this.flying = true;
     try {
-      return await this.nalu.tick(nowMs, force);
+      this.nalu.setGate(this.gate());
+      return await this.nalu.tick(this.now(), force);
     } catch {
       return 0;
+    } finally {
+      this.flying = false;
+      this.breathe();
     }
   }
 
@@ -274,7 +308,7 @@ export class GitNalu {
    * One control, by its word; `branch` names the head for finish, alone and bounce. Answers one line saying what moved, or
    * throws naming why nothing could (a head no wave holds).
    */
-  async control(word: GitControl, opts: { readonly branch?: string; readonly nowMs?: number; readonly note?: string } = {}): Promise<string> {
+  async control(word: GitControl, opts: { readonly branch?: string; readonly note?: string } = {}): Promise<string> {
     const needHead = (): GitHead => {
       const h = opts.branch ? this.live.get(opts.branch) : undefined;
       if (!h) throw new Error(`${word}: no live head on ${opts.branch ?? "(no branch named)"}; name a branch the wave holds (cure: branch=<branch>)`);
@@ -284,7 +318,7 @@ export class GitNalu {
       case "hold": this.held = true; return "the waves hold";
       case "resume": this.held = false; return "the waves resume";
       case "take": {
-        const n = await this.tick(opts.nowMs ?? 0, true);
+        const n = await this.tick(true);
         return this.held ? "the waves hold: no wave taken (resume first)" : `a wave taken: ${n} landed`;
       }
       case "finish": {
@@ -295,13 +329,19 @@ export class GitNalu {
       case "alone": {
         const h = needHead();
         this.nalu.drop((x) => x.branch === h.branch);
-        const answer = await this.doors.offer({ repo: this.repo, branch: this.branch, tier: "small", heads: [this.votumHead(h)] });
-        if (answer.green) {
-          this.landedOne([h], answer);
-          return `${h.branch} landed alone`;
+        this.flying = true;
+        try {
+          const answer = await this.offerSmall([h]);
+          if (answer.green) {
+            this.landedOne([h], answer);
+            return `${h.branch} landed alone`;
+          }
+          this.bounceOne(h, answer.note ?? "red alone: bounced to its owner");
+          return `${h.branch} red alone: bounced`;
+        } finally {
+          this.flying = false;
+          this.breathe();
         }
-        this.bounceOne(h, answer.note ?? "red alone: bounced to its owner");
-        return `${h.branch} red alone: bounced`;
       }
       case "bounce": {
         const h = needHead();
@@ -309,11 +349,11 @@ export class GitNalu {
         this.bounceOne(h, opts.note ?? "bounced by a peer's control");
         return `${h.branch} bounced`;
       }
-      case "raise": this.raises.mark(this.repo); return `a raise of ${this.repo} marked`;
+      case "raise": this.raiseAsked = true; this.raises.mark(this.repo); return `a raise of ${this.repo} marked`;
       case "hold-raise": this.raiseHeld = true; return "raises hold";
       case "release-raise": {
         this.raiseHeld = false;
-        if (this.raiseOwed) { this.raises.mark(this.repo); return "raises resume: the owed raise runs"; }
+        if (this.raiseOwed) { this.raiseAsked = true; this.raises.mark(this.repo); return "raises resume: the owed raise runs"; }
         return "raises resume";
       }
     }
@@ -324,10 +364,10 @@ export class GitNalu {
     return { waves: this.held, raises: this.raiseHeld, raiseOwed: this.raiseOwed };
   }
 
-  /** Observability: the wave's counters, the live heads, the waves landed since the last crest. */
-  stats(): { readonly queued: number; readonly held: number; readonly bounced: number; readonly live: number; readonly landedWaves: number } {
+  /** Observability: the wave's counters and the live heads. */
+  stats(): { readonly queued: number; readonly held: number; readonly bounced: number; readonly live: number } {
     const s = this.nalu.stats();
-    return { queued: s.depth, held: s.held, bounced: s.deadLettered, live: this.live.size, landedWaves: this.landedWaves };
+    return { queued: s.depth, held: s.held, bounced: s.deadLettered, live: this.live.size };
   }
 
   /** Resolve when no raise runs or waits. */
@@ -373,18 +413,16 @@ export class GitNalu {
     this.live.delete(h.branch);
   }
 
-  /** Landed heads leave; the wave counts toward the crest, which marks every k landed waves or when the queue empties. */
+  /** Landed heads leave; their weight owes a crest, which runs once the engine reads quiet. */
   private landedOne(landed: readonly GitHead[], answer: BenchAnswer): void {
     for (const h of landed) {
       this.headVerdict("landed", h, answer.note ?? `landed on ${this.branch}${answer.sha ? `@${answer.sha}` : ""}`);
       this.live.delete(h.branch);
     }
     if (landed.length === 0) return;
-    this.landedWaves++;
-    if (this.landedWaves >= this.crestK || this.nalu.depth() === 0) {
-      this.landedWaves = 0;
-      this.markCrest();
-    } else this.emit();
+    this.landings++;
+    this.crestOwed = true;
+    this.emit();
   }
 
   private forget(h: GitHead): void {
@@ -393,12 +431,22 @@ export class GitNalu {
     this.unanswered.delete(h.branch);
   }
 
+  /** One small-tier gate; its span feeds the meter's S. */
+  private async offerSmall(heads: readonly GitHead[]): Promise<BenchAnswer> {
+    const t0 = this.now();
+    try {
+      return await this.doors.offer({ repo: this.repo, branch: this.branch, tier: "small", heads: heads.map((h) => this.votumHead(h)) });
+    } finally {
+      this.meter.ran(this.now() - t0);
+    }
+  }
+
   /** The wave SINK: split red batches through the same gate; a moved target keeps the causal retry. */
   private async wave(batch: readonly GitHead[]): Promise<number> {
     const retry: GitHead[] = [];
     let count = 0;
     const gate = async (heads: readonly GitHead[], isolated: boolean): Promise<void> => {
-      const answer = await this.doors.offer({ repo: this.repo, branch: this.branch, tier: "small", heads: heads.map((h) => this.votumHead(h)) });
+      const answer = await this.offerSmall(heads);
       const redBranches = answer.green ? new Set<string>() : new Set(answer.red ?? heads.map((h) => h.branch));
       const refused = heads.filter((h) => redBranches.has(h.branch));
       const landed = heads.filter((h) => !redBranches.has(h.branch));
@@ -422,13 +470,25 @@ export class GitNalu {
         await gate(refused.slice(middle), true);
       }
     };
-    await gate(batch, false);
+    // THE SLICE RULE (wave-crest): whole families off the head, one lane each, up to the servoed depth. Unseeded, the whole
+    // wave rides one slice. Each slice's span against S servos the next: a red split runs several gates and shrinks it; a slice
+    // faster than S grows it, never past the wave in hand.
+    const rest = [...batch];
+    while (rest.length) {
+      const slice = takeCrest(rest, () => ({ count: 1 }), { count: this.sliceDepth ?? rest.length, bytes: Infinity, ops: Infinity });
+      const t0 = this.now();
+      await gate(slice, false);
+      const span = this.now() - t0;
+      const s = this.meter.measured(this.now())?.flushCostMs;
+      this.sliceDepth = s ? adaptDepth(slice.length, span, s, undefined, batch.length) : slice.length;
+    }
     if (retry.length) throw new FlushRefusal(retry, "the wave read red");
     return count;
   }
 
-  /** The crest: the whole sweep over the target as it stands now; every verdict marks a raise for the repo. */
+  /** The crest: the whole sweep over the target as it stands now; every verdict owes a raise for the repo. */
   private async sweep(): Promise<void> {
+    const landings = this.landings;
     try {
       const answer = await this.doors.offer({ repo: this.repo, branch: this.branch, tier: "whole", heads: [] });
       try {
@@ -438,13 +498,15 @@ export class GitNalu {
           this.doors.verdict({ kind: "crest-red", repo: this.repo, branch: this.branch, note: answer.note ?? "the crest reads red: fix forward" });
         }
       } finally {
-        // the raise this crest owes stands marked before the crest reads done, so idle() never sees a gap between them
         this.raiseOwed = true;
-        this.raises.mark(this.repo);
       }
     } finally {
-      this.crestOwed = false;
+      // a landing during this flight leaves the crest owed: one more runs over it
+      if (this.landings === landings) this.crestOwed = false;
+      this.crestFlying = false;
       this.emit();
+      // the owed crest or raise stands marked before idle() wakes, so it never sees a gap between them
+      this.breathe();
       const waiters = this.crestWaiters;
       this.crestWaiters = [];
       for (const resolve of waiters) resolve();
@@ -453,6 +515,7 @@ export class GitNalu {
 
   private async raise(repo: string): Promise<void> {
     if (this.raiseHeld) {
+      // parked: raiseAsked stays set, so only release-raise (or raise) marks it again
       this.raiseOwed = true;
       this.doors.verdict({ kind: "raise-held", repo, branch: this.branch, note: "a crest owes a raise; raises hold (release-raise runs it)" });
       this.emit();
@@ -465,6 +528,7 @@ export class GitNalu {
       this.doors.verdict({ kind: "raise-failed", repo, branch: this.branch, note: `the raise failed: ${error instanceof Error ? error.message : String(error)}` });
     } finally {
       this.raiseOwed = false;
+      this.raiseAsked = false;
       this.emit();
     }
   }
