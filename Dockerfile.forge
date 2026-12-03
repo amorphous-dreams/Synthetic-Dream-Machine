@@ -12,10 +12,10 @@ RUN apt-get update \
     && mkdir -p /opt/forge-debs && cp /var/cache/apt/archives/*.deb /opt/forge-debs/ \
     && rm -rf /var/lib/apt/lists/*
 RUN npm install -g --prefix /opt/forge-global pnpm@11.28.5 @openai/codex @anthropic-ai/claude-code
-# Provision uses a frozen offline install. Seed its private store from the lockfile.
+# Provision uses a frozen offline install. Seed its private store and the matching registry metadata cache from the lockfile.
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json /tmp/forge-deps/
 COPY third-party/automerge/automerge-3.5.0-split-capacity.tgz /tmp/forge-deps/third-party/automerge/
-RUN cd /tmp/forge-deps && /opt/forge-global/bin/pnpm fetch --frozen-lockfile --store-dir=/opt/forge-pnpm-store \
+RUN cd /tmp/forge-deps && /opt/forge-global/bin/pnpm fetch --frozen-lockfile --store-dir=/opt/forge-pnpm-store --cache-dir=/opt/forge-pnpm-cache \
     && rm -rf /tmp/forge-deps
 # GitHub's published ssh host keys (SHA256 +DiY3wvv..., p2QAMXNI..., uNiVztks..., checked against the documented fingerprints).
 # The compose file binds the operator's ~/.ssh read-only over /home/forge/.ssh, so the pin rides the system-wide file.
@@ -28,6 +28,7 @@ RUN dpkg -i --skip-same-version /tmp/forge-debs/*.deb && rm -rf /tmp/forge-debs
 COPY --from=forge-tools /opt/forge-global/ /usr/local/
 COPY --from=forge-tools /opt/forge-ssh/ssh_known_hosts /etc/ssh/ssh_known_hosts
 COPY --from=forge-tools --chown=node:node /opt/forge-pnpm-store /opt/forge-pnpm-store
-ENV npm_config_store_dir=/opt/forge-pnpm-store
+COPY --from=forge-tools --chown=node:node /opt/forge-pnpm-cache /opt/forge-pnpm-cache
+ENV pnpm_config_store_dir=/opt/forge-pnpm-store pnpm_config_cache_dir=/opt/forge-pnpm-cache
 COPY --chown=node:node tools/summon-launch.mjs tools/forge-launch.mjs tools/forge-reap.mjs tools/launch-codex.mjs tools/lane-state.mjs tools/held-dir.mjs tools/broker-root.mjs tools/module-inodes.mjs tools/stamp-build.mjs /app/tools/
 USER node

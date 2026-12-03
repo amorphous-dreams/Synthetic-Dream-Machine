@@ -183,7 +183,8 @@ test("provisioning runs through the image's lares and offline store, never the u
   equal(imageLares({ LARES_BIN: "/x/lares" }, "/app/tools", none), "/x/lares");
   const { args, env } = provisionInvocation("/forge/benches/bench-1", "spirit/a/b", { env: {}, here: "/app/tools", exists: some });
   equal(env.LARES_BIN, "/app/packages/lares-cli/bin/lares.mjs");
-  equal(env.npm_config_store_dir, "/opt/forge-pnpm-store");
+  equal(env.pnpm_config_store_dir, "/opt/forge-pnpm-store");
+  equal(env.pnpm_config_cache_dir, "/opt/forge-pnpm-cache");
   deepStrictEqual(args.slice(1, 3), ["--holder", "forge-a-b"]);
   equal(args.at(-2), "--existing");
 });

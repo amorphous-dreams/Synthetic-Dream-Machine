@@ -80,7 +80,7 @@ export async function refreshMirror({ checkout = "/checkout", repos = "/lar/libr
 
 // A fresh bench holds no build, so its own `lares` refuses. Provisioning therefore runs through the forge image's installed
 // `lares` (the vessel layer links /app/packages/lares-cli/bin/lares.mjs; this file sits beside it at /app/tools) and the image's
-// offline pnpm store; the bench's tools/provision-worktree.mjs then installs and seats the inputs a first build reads.
+// offline pnpm store and metadata cache; the bench's tools/provision-worktree.mjs then installs and seats the inputs a first build reads.
 export function imageLares(env = process.env, here = HERE, exists = existsSync) {
   const named = env.LARES_BIN?.trim();
   if (named) return named;
@@ -90,7 +90,7 @@ export function imageLares(env = process.env, here = HERE, exists = existsSync) 
 export function provisionInvocation(bench, branch, { env = process.env, here = HERE, exists = existsSync } = {}) {
   return {
     args: [join(bench, "tools/bench-run.mjs"), "--holder", `forge-${branch.slice(7).replaceAll("/", "-")}`, "--", process.execPath, join(bench, "tools/provision-worktree.mjs"), "--existing", bench],
-    env: { ...env, LARES_BIN: imageLares(env, here, exists), npm_config_store_dir: env.npm_config_store_dir?.trim() || "/opt/forge-pnpm-store" },
+    env: { ...env, LARES_BIN: imageLares(env, here, exists), pnpm_config_store_dir: env.pnpm_config_store_dir?.trim() || "/opt/forge-pnpm-store", pnpm_config_cache_dir: env.pnpm_config_cache_dir?.trim() || "/opt/forge-pnpm-cache" },
   };
 }
 
