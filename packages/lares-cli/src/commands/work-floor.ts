@@ -30,6 +30,9 @@ function houseRoot(): string | null {
   return envValue("LARES_HOUSE", process.env, text) || null;
 }
 
+/** The verbs the floor door answers: the ledger it reads, a run it admits and meters, a stop of a held run. */
+export const FLOOR_VERBS = ["ledger", "run", "stop"] as const;
+
 export async function cmdWorkFloor(args: ParsedArgs): Promise<number> {
   let line;
   // THE BENCH CARRIES THE SEAT: a run inside a seated bench holds as its seat; outside any bench it holds as the user, and says so.
