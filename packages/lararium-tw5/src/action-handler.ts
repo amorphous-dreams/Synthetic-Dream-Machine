@@ -51,7 +51,7 @@ import type {
   CreateAction,
 } from "@lararium/mesh/residency-actions";
 import type { WikiSlotKind } from "@lararium/mesh/wiki-recipe";
-import { isHouseCanonBag, holdsKahuReach, houseCanonIsHousehold, requireKahuReach } from "@lararium/mesh/kahu-canon-reach";
+import { isHouseCanonBag, holdsKahuReach, houseCanonIsHousehold, houseCanonSource, requireKahuReach } from "@lararium/mesh/kahu-canon-reach";
 import { plainRecordOrNull, ownEntry } from "@lararium/mesh/stored-value";
 import { resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
 import {
@@ -76,7 +76,7 @@ import { sha256HexBytesSync, carrierHash } from "@lararium/mesh/crypto";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
-import { CATALOG_DOC_URI, ORACLE_DOC_URI, SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
+import { CATALOG_DOC_URI, ORACLE_DOC_URI, SECRET_HOME_ID, bagUri } from "@lararium/mesh/lar-uris";
 import {
   ORIGINAL_TIDDLER_PATHS,
   parseProvenance,
@@ -381,6 +381,21 @@ function normalizedAbsolutePath(path: string): string | null {
   return `${drive || "/"}${parts.join("/")}`.replace(/\/$/, drive ? "/" : "") || "/";
 }
 
+/**
+ * Whether a disk wave's source rests under the household checkout's own holding for `bag` (`<houseCanonSource()>/<slug>`). A seat
+ * with no source, a source that normalizes outside that dir, or a bag the canon prefix does not name answers false.
+ */
+function restsUnderSeatedHolding(sourceUri: string, bag: string): boolean {
+  const seated = houseCanonSource();
+  const prefix = bagUri("");
+  if (seated === null || !bag.startsWith(prefix)) return false;
+  const slug = bag.slice(prefix.length);
+  if (!slug || slug.includes("/")) return false;
+  const source = normalizedAbsolutePath(sourceUri);
+  const root = normalizedAbsolutePath(`${seated}/${slug}`);
+  return source !== null && root !== null && (source === root || source.startsWith(`${root}/`));
+}
+
 function assertDiskWavePlacement(action: IngestAction, mirrors: ActionHandlerOptions["diskMirrors"]): void {
   if (mirrors === undefined) return; // non-vessel unit callers carry no filesystem capability
   const source = normalizedAbsolutePath(action.sourceUri);
@@ -677,7 +692,10 @@ export function makeActionReactorFor(verb: ActionVerb, opts: ActionHandlerOption
     // cabal admission, which would refuse the worn face's own checkout (work/canon-live). Every other act still asks the cap.
     // It lands only where the vessel named a disk grant list (an empty list refuses at the placement check, and an absent one carries
     // no filesystem capability), so a wave with no grant list never skips the cap ask.
-    const householdWave = action.verb === "INGEST" && opts.diskMirrors !== undefined && houseCanonIsHousehold() && isHouseCanonBag(destBag);
+    // The daemon island's reactors carry no grant list (the checkout watch and `vessel lay` both submit there), so there the
+    // household's own seated checkout grants the wave: its source must rest under `<seated source>/<the destination's slug>`.
+    const householdWave = action.verb === "INGEST" && houseCanonIsHousehold() && isHouseCanonBag(destBag)
+      && (opts.diskMirrors !== undefined || restsUnderSeatedHolding(action.sourceUri, destBag));
     const destProof = householdWave ? { ok: true as const } : await ctx.cap("admin", destBag);
     if (!destProof.ok) throw new VerbRefusal("cap-denied", `cap-denied: admin on ${destBag} required (${destProof.reason ?? "no reason"})`);
 

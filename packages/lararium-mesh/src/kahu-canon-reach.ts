@@ -77,18 +77,28 @@ let SEATED: ReadonlySet<string> = new Set(houseCanonSlugs());
  */
 let HOUSEHOLD = false;
 
+/** The household checkout's canon source dir (its `bags/`), which the seat reads its holdings off; null for a shared tier. */
+let HOUSEHOLD_SOURCE: string | null = null;
+
 /**
- * Seat this process's house canon off its disk-sourced holdings, and whether those holdings come from a household's checkout.
- * Idempotent; returns the seated bag URIs.
+ * Seat this process's house canon off its disk-sourced holdings, whether those holdings come from a household's checkout, and
+ * that checkout's canon source dir. Idempotent; returns the seated bag URIs.
  */
-export function seatHouseCanon(sourcedSlugs: Iterable<string>, opts: { readonly household?: boolean } = {}): string[] {
+export function seatHouseCanon(sourcedSlugs: Iterable<string>, opts: { readonly household?: boolean; readonly source?: string | null } = {}): string[] {
   SEATED = new Set(houseCanonSlugs(sourcedSlugs));
   HOUSEHOLD = opts.household === true;
+  HOUSEHOLD_SOURCE = HOUSEHOLD && typeof opts.source === "string" && opts.source.length > 0 ? opts.source : null;
   return houseCanonBagsSeated();
 }
 
 /** Whether the seated house canon follows a household's checkout (`seatHouseCanon`'s `household`). */
 export function houseCanonIsHousehold(): boolean { return HOUSEHOLD; }
+
+/**
+ * The canon source dir a household's seat names (`seatHouseCanon`'s `source`): the vessel grants each holding's disk wave from
+ * `<source>/<slug>` into that holding's canon bag. Null where the seat follows no checkout or named no source.
+ */
+export function houseCanonSource(): string | null { return HOUSEHOLD_SOURCE; }
 
 /** The seated house canon's slugs (sorted). */
 export function houseCanonSlugsSeated(): string[] { return [...SEATED].sort(); }
