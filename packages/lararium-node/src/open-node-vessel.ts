@@ -247,7 +247,7 @@ import { ensureRealmLabel, realmPlacement, settleRealmMoves } from "./realm-labe
 import { ledgerWorkbenches, ledgerWorkbenchRealms, workbenchSeats } from "@lararium/mesh/workbench";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
 import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
-import { ensurePoolTree, faceShelvingLine, healPoolTrees, poolTreeLine, shelveFaceRoot } from "./pool-tree.js";
+import { ensurePoolTree, healPoolTrees, poolTreeLine } from "./pool-tree.js";
 import { checkoutIngestPorts, islandBaseDoor, islandIngestSubmit, openSyncedTree, poolIngestPorts, workspaceIngestPorts, type BaseRoad } from "./ingest-scan.js";
 import { poolHeads } from "./pool-head.js";
 import { newRequestId } from "@lararium/mesh/verb-tiddler";
@@ -1200,7 +1200,6 @@ async function prepareNodeBootOn(
     if (!petname) petname = await (await makeNodePersonaPetnameStore()).get(handleIndex).catch(() => undefined);
     const read = faceSiteOf({ relation, petname: petname ?? null, handleIndex }, projections);
     if ("refused" in read) { console.warn(`[faces] the face ${relation} makes no folder under ${FACES_PROJECTION_DIR}/ (${read.refused.code}: ${read.refused.why}); its private planes project nowhere until it does`); return null; }
-    shelveFace(projections, read.site.segment);
     return read.site.segment;
   };
   /**
@@ -1219,20 +1218,6 @@ async function prepareNodeBootOn(
       console.warn(`[faces] face h${entry.handleIndex} carries no mirror of its own (${e instanceof Error ? e.message : String(e)}); its writes rest unprojected until it is worn`);
       return entry;
     }
-  };
-  /** EVERY SHELF BEFORE ANY MIRROR (operator, 2026-11-20, "Approve model B"): a face root standing in the older shape (`wiki/`,
-   *  `canon/`, `stage/`) moves onto its shelves before a mirror composes over it, its Synced tree bases moving with each folder,
-   *  so no file reads as vanished from where it stood. The re-stand's heal runs the same act over every face root on disk. */
-  const shelveFace = (projections: string, segment: string): void => {
-    try {
-      const line = faceShelvingLine(shelveFaceRoot(faceRoot(projections, segment), segment, movedFaceFolder));
-      if (line !== null) console.log(`[faces] ${line}`);
-    } catch (err) { console.warn(`[faces] the face root ${segment} took no shelf: ${err instanceof Error ? err.message : String(err)}`); }
-  };
-  /** A face folder moved onto its shelf: the Synced tree's bases (and kāpae shadows) under it re-stand under the shelf. */
-  const movedFaceFolder = (from: string, to: string): void => {
-    const n = openSyncedTree().movePaths(from, to);
-    if (n > 0) console.log(`[faces] ${n} Synced tree base(s) move with ${from} -> ${to}`);
   };
   const siblingFaces = new Map<string, { readonly ordinal: number; readonly relation: string | null; readonly face: string | null }>();
   /** THE FACES WHOSE ISLAND LIGHT IS IN FLIGHT, by PersonaGroup, each with its light's own `live()`: proved open by that light's
@@ -5449,7 +5434,7 @@ async function prepareNodeBootOn(
     // ONE TREE PER ENTITY, HEALED AT THE RE-STAND: each face root and each realm root standing on disk takes its git tree where
     // none stands (the pools' one init, no remote), and a realm root lifts each tree nested below it with its history kept, so a
     // root laid before this step stood heals with no hand act; a standing tree's author, exclude and history stay as they stand.
-    healPoolTrees(projectionRoot, (line) => console.log(`[pools] ${line}`), { moved: movedFaceFolder });
+    healPoolTrees(projectionRoot, (line) => console.log(`[pools] ${line}`));
     readWorkbenches = () => workbenchFolders({ projectionRoot, workspaces, sourcedSlugs: projection.sourcedSlugs(), realms: realmPlacement(projectionRoot).realms() });
     // A realm root takes its one tree where the mount lays a wiki or bag folder in it (a wiki minted, moved into a realm, or shared
     // in since the re-stand); each realm root is read once a boot.

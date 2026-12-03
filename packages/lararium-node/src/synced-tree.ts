@@ -564,9 +564,8 @@ export class SyncedTree {
 
   /**
    * A FOLDER MOVED WHOLE, ITS AGREEMENTS WITH IT: every base standing at or below `from` (this tree's rows and its shadows')
-   * re-stands at the same place below `to`, its two hashes and its document kept, and leaves its old path. A heal that moves a
-   * face's folders onto their shelves (`shelveFaceRoot`) calls it, so no file reads as vanished from where it stood and none as
-   * never agreed where it now stands. Answers how many rows moved.
+   * re-stands at the same place below `to`, its two hashes and its document kept, and leaves its old path, so no file reads
+   * as vanished from where it stood and none as never agreed where it now stands. Answers how many rows moved.
    */
   movePaths(from: string, to: string): number {
     return this.moveOwnPaths(from, to) + this.shadows().moveOwnPaths(from, to);

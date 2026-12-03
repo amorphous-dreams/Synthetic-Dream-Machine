@@ -596,98 +596,23 @@ describe("W2g — the pool-check hook answers on both sides, and refuses where n
   });
 });
 
-describe("W2i — every shelf plural: the heal moves a face root's folders onto its shelves, one commit, history kept", () => {
-  const g = (root: string, ...args: string[]): string => {
-    const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")));
-    const r = spawnSync("git", ["-c", "core.quotepath=off", ...args], { cwd: root, env, encoding: "utf8" });
-    if (r.status !== 0) throw new Error(`git ${args.join(" ")} in ${root}: ${r.stderr}`);
-    return (r.stdout ?? "").trim();
-  };
+describe("W2i — a face root holds its shelves alone: the heal moves no older folder", () => {
+  let pool: string;
+  beforeEach(() => { pool = mkdtempSync(join(tmpdir(), "w2i-")); });
+  afterEach(() => { rmSync(pool, { recursive: true, force: true }); });
   const at = (root: string, rel: string): string => join(root, ...rel.split("/"));
   const lay = (root: string, rel: string, text: string): void => { mkdirSync(dirname(at(root, rel)), { recursive: true }); writeFileSync(at(root, rel), text); };
   const pt = (): Promise<typeof import("../src/pool-tree.js")> => import(/* @vite-ignore */ "../src/pool-tree.js");
 
-  test("★ a face root before its shelves (wiki/, canon/, stage/ committed, an edit uncommitted, a file untracked): one commit names each move, history follows, nothing uncommitted is lost ★", async () => {
-    const { healPoolTrees } = await pt();
-    const projections = join(dirname(pool), "projections");
+  test("RED: pool-tree exports no face shelving, and a face root's wiki/ folder stays where it stands through the heal", async () => {
+    const mod = await pt() as unknown as Record<string, unknown>;
+    expect(mod["shelveFaceRoot"]).toBeUndefined();
+    expect(mod["faceShelvingLine"]).toBeUndefined();
+    const projections = join(pool, "projections");
     const face = join(projections, "faces", "Heron");
-    mkdirSync(face, { recursive: true });
-    g(face, "init", "-q", "-b", "main"); g(face, "config", "user.name", "Heron"); g(face, "config", "user.email", "heron@face.invalid"); g(face, "config", "commit.gpgsign", "false");
-    lay(face, "wiki/My Notes.tid", tid("My Notes"));
-    lay(face, "wiki/temp/Scratch.tid", tid("Scratch"));
-    lay(face, "canon/ha.ka.ba/notes/pond.mem", "pond\n");
-    lay(face, "stage/memory/heron.tid", tid("memory/heron"));
-    lay(face, "personal/notes/Aside.tid", tid("Aside"));
-    g(face, "add", "-A", "--", "wiki/My Notes.tid", "canon", "stage", "personal"); g(face, "commit", "-q", "--no-verify", "-m", "the sitting before the shelves");
-    lay(face, "wiki/My Notes.tid", tid("My Notes", "a hand edit no commit holds yet"));
-    lay(face, "stage/memory/pond.tid", tid("memory/pond"));                      // untracked
-    const moved: Array<[string, string]> = [];
-    const lines: string[] = [];
-    healPoolTrees(projections, (l) => lines.push(l), { moved: (from, to) => moved.push([from, to]) });
-    for (const old of ["wiki", "canon", "stage"]) expect(existsSync(join(face, old)), `${old}/ leaves the face root`).toBe(false);
-    expect(readFileSync(join(face, "wikis", "daemon", "My Notes.tid"), "utf8")).toContain("a hand edit no commit holds yet");
-    expect(existsSync(at(face, "wikis/daemon/temp/Scratch.tid"))).toBe(true);
-    expect(existsSync(at(face, "bags/daemon/ha.ka.ba/notes/pond.mem"))).toBe(true);
-    expect(existsSync(at(face, "bags/kahua/memory/pond.tid"))).toBe(true);
-    expect(existsSync(at(face, "personal/notes/Aside.tid")), "personal/<slug>/ stays where it stands").toBe(true);
-    expect(g(face, "ls-tree", "-r", "--name-only", "HEAD").split("\n").sort()).toEqual([
-      "bags/daemon/ha.ka.ba/notes/pond.mem", "bags/kahua/memory/heron.tid", "personal/notes/Aside.tid", "wikis/daemon/My Notes.tid",
-    ]);
-    const message = g(face, "log", "-1", "--format=%B");
-    expect(message).toMatch(/^lar:\/\/\/face\.takes\.every-shelf\//);
-    for (const m of ["wiki/ -> wikis/daemon/", "canon/ -> bags/daemon/", "stage/ -> bags/kahua/"]) expect(message).toContain(m);
-    expect(g(face, "rev-list", "--count", "HEAD")).toBe("2");
-    expect(g(face, "log", "--follow", "--format=%s", "--", "bags/kahua/memory/heron.tid").split("\n")).toContain("the sitting before the shelves");
-    expect(g(face, "diff", "--name-only"), "the hand edit stays uncommitted, unstaged, at its new path").toBe("wikis/daemon/My Notes.tid");
-    expect(g(face, "diff", "--cached", "--name-only"), "nothing stands staged").toBe("");
-    expect(g(face, "ls-files", "--others").split("\n").sort(), "the untracked files stay untracked").toEqual(["bags/kahua/memory/pond.tid", "wikis/daemon/temp/Scratch.tid"]);
-    expect(moved).toEqual([[join(face, "wiki"), join(face, "wikis", "daemon")], [join(face, "canon"), join(face, "bags", "daemon")], [join(face, "stage"), join(face, "bags", "kahua")]]);
-    expect(lines.some((l) => l.includes("takes every shelf"))).toBe(true);
-    const head = g(face, "rev-parse", "HEAD");
-    const again: string[] = [];
-    healPoolTrees(projections, (l) => again.push(l), { moved: (from, to) => moved.push([from, to]) });
-    expect(g(face, "rev-parse", "HEAD"), "a second heal commits nothing").toBe(head);
-    expect(moved.length).toBe(3);
-    expect(again).toEqual([]);
-  });
-
-  test("a face root with no tree yet: the folders move on disk and the founded tree reads the shelves", async () => {
-    const { healPoolTrees } = await pt();
-    const projections = join(dirname(pool), "projections");
-    const face = join(projections, "faces", "Egret");
-    lay(face, "wiki/Page.tid", tid("Page"));
-    lay(face, "stage/memory/egret.tid", tid("memory/egret"));
-    healPoolTrees(projections, () => {});
-    expect(existsSync(at(face, "wikis/daemon/Page.tid"))).toBe(true);
-    expect(existsSync(at(face, "bags/kahua/memory/egret.tid"))).toBe(true);
-    expect(existsSync(join(face, "wiki"))).toBe(false);
-    expect(existsSync(join(face, ".git", "HEAD"))).toBe(true);
-  });
-
-  test("both shapes standing at once: that move refuses by name and nothing on either side moves or leaves", async () => {
-    const { healPoolTrees } = await pt();
-    const projections = join(dirname(pool), "projections");
-    const face = join(projections, "faces", "Ibis");
-    lay(face, "wiki/Old.tid", tid("Old"));
-    lay(face, "wikis/daemon/New.tid", tid("New"));
-    lay(face, "canon/ha.ka.ba/notes/pond.mem", "pond\n");
-    const lines: string[] = [];
-    healPoolTrees(projections, (l) => lines.push(l));
+    lay(face, "wiki/Old.tid", "title: Old\n\nold");
+    mod["healPoolTrees"] && (mod["healPoolTrees"] as (p: string, log: (l: string) => void) => unknown)(projections, () => {});
     expect(existsSync(at(face, "wiki/Old.tid"))).toBe(true);
-    expect(existsSync(at(face, "wikis/daemon/New.tid"))).toBe(true);
     expect(existsSync(at(face, "wikis/daemon/Old.tid"))).toBe(false);
-    expect(existsSync(at(face, "bags/daemon/ha.ka.ba/notes/pond.mem")), "a move with a clear landing still lands").toBe(true);
-    expect(lines.some((l) => l.includes("face-shelf-both-stand") && l.includes("wiki/"))).toBe(true);
-  });
-
-  test("a realm root stays untouched by the face heal", async () => {
-    const { healPoolTrees } = await pt();
-    const projections = join(dirname(pool), "projections");
-    const realm = join(projections, "realms", "kahu");
-    lay(realm, "wikis/kahu/Page.tid", tid("Page"));
-    lay(realm, "wiki/Stray.tid", tid("Stray"));
-    healPoolTrees(projections, () => {});
-    expect(existsSync(at(realm, "wiki/Stray.tid"))).toBe(true);
-    expect(existsSync(at(realm, "wikis/daemon"))).toBe(false);
   });
 });
