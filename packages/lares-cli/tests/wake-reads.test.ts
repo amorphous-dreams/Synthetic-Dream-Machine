@@ -19,6 +19,14 @@ describe("the work record's acts", () => {
     ]);
   });
 
+  test("RED: an inline act ends at its line and its sentence, so a later paragraph's acts never ride inside it", () => {
+    const widened = `${INLINE}\n\n!!! Widened\nBeyond acts 1-3: (4) the stream's identity; (5) the streams holding this card.`;
+    const acts = actsOf(widened);
+    expect(acts.map((a) => a.n)).toEqual([1, 2, 3, 4, 5]);
+    expect(acts[2]!.text).toBe("om shows the stream's unread entries by crest (`lares.since`, S6)");
+    expect(acts[4]!.text).toBe("the streams holding this card");
+  });
+
   test("RED: a work record names its acts as TW5 numbered lines; a ✓ or a struck act reads closed", () => {
     expect(actsOf(LISTED).map((a) => [a.n, a.open])).toEqual([[1, true], [2, false], [3, false], [4, true]]);
     expect(actsOf("! No acts here\n\nJust prose.")).toEqual([]);

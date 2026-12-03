@@ -3,7 +3,7 @@
  *
  * THE WORK DRIVES (lar:///ha.ka.ba/lares/api/pono/weave#/work-drives): a Spirit's work record holds its intent and its OPEN ACTS,
  * and each stream wakes from that record to claim one. The record names its acts in either of two shapes a hand already writes:
- * inline, `(1) … (2) … (3) …`, or as TiddlyWiki numbered lines (`# …`). An act whose text opens on `✓`, `✔`, `[x]`, `~~` (struck),
+ * inline, `(1) … (2) … (3) …` (each act ending at its line and its sentence), or as TiddlyWiki numbered lines (`# …`). An act whose text opens on `✓`, `✔`, `[x]`, `~~` (struck),
  * `done` or `landed` reads closed. The reader takes no clock and writes nothing; the line it gives back names the read that shows
  * the record whole.
  */
@@ -31,8 +31,10 @@ export function actsOf(text: string): WorkAct[] {
   for (let n = 1; at >= 0; n++) {
     const from = at + `(${n}) `.length;
     const next = text.indexOf(`(${n + 1}) `, from);
-    let body = next >= 0 ? text.slice(from, next) : text.slice(from);
-    if (next < 0) { const end = /\.(?:\s|$)/.exec(body); if (end) body = body.slice(0, end.index); }
+    // AN INLINE ACT ENDS AT ITS LINE AND ITS SENTENCE: a later paragraph's prose, and its own acts, never ride inside it.
+    let body = (next >= 0 ? text.slice(from, next) : text.slice(from)).split("\n")[0]!;
+    const end = /\.(?:\s|$)/.exec(body);
+    if (end) body = body.slice(0, end.index);
     acts.push(actOf(n, body));
     at = next;
   }
