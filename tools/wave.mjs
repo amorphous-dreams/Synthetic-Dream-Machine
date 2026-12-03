@@ -6,6 +6,7 @@
  * (tools/bench-hand.mjs, which runs tools/door.mjs once per answer).
  *
  *   node tools/wave.mjs [as=<pet>#<n>] [root=<checkout>] [recipe=default] [once=true]
+ *   node tools/wave.mjs dry=true      read and print what a tick would do (no gate, land, raise or entry)
  *
  * THE HOUSE CARRIES EVERY RECORD; the loop reaches it through the lares CLI alone (the door) and writes no house file. The one host
  * file stays the PID lock.
@@ -43,7 +44,7 @@ import { answer as benchAnswer, SELF as BENCH_HAND } from "./bench-hand.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
 const ROOT = join(dirname(SELF), "..");
-export const USAGE = "usage: node tools/wave.mjs [as=<pet>#<n>] [root=<checkout>] [recipe=default] [once=true] [restart=true]";
+export const USAGE = "usage: node tools/wave.mjs [as=<pet>#<n>] [root=<checkout>] [recipe=default] [once=true] [restart=true] [dry=true]";
 const STREAM_PREFIX = "lar:///ha.ka.ba/kahua/memory/stream/";
 export const PREF = "$:/config/lares/wave/";
 export const DEFAULTS = Object.freeze({ cadence: 60, crestK: 3, raiseWindow: "", hold: false });
@@ -97,14 +98,14 @@ export function larCli({ env = process.env, sh = realSh, recipe = "default" } = 
 
 /** Reads the words: `{ as, root, recipe, once }`. Throws a usage fault by name. */
 export function parseArgs(argv) {
-  const out = { as: "lares-alpha#00001", root: "", recipe: "default", once: false, restart: false };
+  const out = { as: "lares-alpha#00001", root: "", recipe: "default", once: false, restart: false, dry: false };
   for (const a of argv) {
     const m = /^([a-z]+)=(.*)$/.exec(a);
     if (!m) throw new Error(`unknown argument ${a}`);
     const [, k, v] = m;
     if (k === "root" || k === "as" || k === "recipe") out[k] = v;
-    else if (k === "once" || k === "restart") out[k] = v === "true";
-    else throw new Error(`unknown key ${k}= (takes as=, root=, recipe=, once=, restart=)`);
+    else if (k === "once" || k === "restart" || k === "dry") out[k] = v === "true";
+    else throw new Error(`unknown key ${k}= (takes as=, root=, recipe=, once=, restart=, dry=)`);
   }
   return out;
 }
@@ -390,6 +391,46 @@ export function doorsFor({ door, as, root, answer = benchAnswer, raise, say = co
   };
 }
 
+/**
+ * THE DRY TICK: read and report what one tick would do, run nothing. No fetch, no gate, no land, no raise, no entry, no record:
+ * the target reads as of the checkout's last fetch. The crest lists the heads that bring commits, in inbox order (the order the
+ * nalu enqueues them); heads the target already contains answer landed first and join no crest.
+ */
+export function dryReport({ door, as = "lares-alpha#00001", root, fallback, sh = realSh }) {
+  const prefs = readPrefs(door, fallback);
+  const addresses = prefs.tended.map((address) => {
+    const { branch: target } = splitAddress(address);
+    const entries = inbox(door, as, address);
+    const controls = entries.map(controlOf).filter(Boolean).map((c) => (c.branch ? `${c.word} ${c.branch}` : c.word));
+    const newest = new Map(); // branch -> newest sha, first sight fixing the order
+    for (const e of entries) {
+      if (controlOf(e) || !e.about.includes("@")) continue;
+      const at = e.about.lastIndexOf("@");
+      if (at <= 0) continue;
+      newest.set(e.about.slice(0, at), e.about.slice(at + 1));
+    }
+    const contained = [], crest = [];
+    for (const [branch, sha] of newest) {
+      const holds = sh("git", ["merge-base", "--is-ancestor", sha, `origin/${target}`], { cwd: root }).status === 0;
+      (holds ? contained : crest).push({ branch, sha });
+    }
+    return { address, inbox: entries.length, controls, contained, crest };
+  });
+  const dist = distStatus({ root });
+  const when = (ms) => (ms ? new Date(ms).toISOString() : "none");
+  const text = [
+    `wave dry: tended ${prefs.tended.join(" ") || "(none)"}`,
+    ...addresses.flatMap((a) => [
+      `${a.address}: inbox ${a.inbox}; controls [${a.controls.join(", ")}]`,
+      `  already contained (land without a crest): ${a.contained.map((h) => `${h.branch}@${h.sha.slice(0, 12)}`).join(", ") || "none"}`,
+      `  the crest would form (${a.crest.length} head${a.crest.length === 1 ? "" : "s"}, in order): ${a.crest.map((h) => `${h.branch}@${h.sha.slice(0, 12)}`).join(" -> ") || "none"}`,
+    ]),
+    `preferences: crest-k ${prefs.crestK}, cadence ${prefs.cadence}s, hold ${prefs.hold ? "yes" : "no"}, raise-window ${prefs.raiseWindow || "every hour"}, last-good ${prefs.lastGood ? prefs.lastGood.slice(0, 12) : "unset"}`,
+    `git-nalu dist: ${dist.state}; ${dist.dist} mtime ${when(dist.distMtimeMs)}; newest mesh src ${when(dist.srcMtimeMs)}${dist.state === "fresh" ? "" : `; the live tick builds first (${MESH_BUILD.join(" ")})`}`,
+  ].join("\n");
+  return { tended: prefs.tended, addresses, prefs, dist, text };
+}
+
 /** The loop's state: one nalu per tended address, built on first sight. */
 export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer = benchAnswer, raiserFor = (branch) => makeRaiser({ door, root, branch, say }), sh = realSh, say = console.log, now = () => performance.now(), clock = () => new Date() }) {
   const nalus = new Map();
@@ -461,6 +502,11 @@ if (process.argv[1] === SELF) {
   const url = realSh("git", ["remote", "get-url", "origin"], { cwd: root });
   let fallback;
   try { if (url.status !== 0) throw new Error(`git remote get-url origin: ${url.stderr.trim()}`); fallback = addressOf(url.stdout, "develop"); } catch (e) { console.error(`wave: ${e.message}`); process.exit(2); }
+  if (opts.dry) {
+    const report = dryReport({ door: larCli({ recipe: opts.recipe }), as: opts.as, root, fallback });
+    console.log(report.text);
+    process.exit(0);
+  }
   const lockFile = join(process.env.LAR_ROOT ? join(process.env.LAR_ROOT, "run") : tmpdir(), "wave.lock");
   const controller = new AbortController();
   const stop = () => controller.abort();

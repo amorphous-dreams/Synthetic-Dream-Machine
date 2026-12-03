@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DoorRefusal, PREF, addressOf, controlOf, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, followLanding, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock } from "./wave.mjs";
+import { DoorRefusal, PREF, addressOf, controlOf, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, followLanding, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock } from "./wave.mjs";
 
 const ADDR = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
 const AS = "lares-alpha#00001";
@@ -74,7 +74,7 @@ const steer = (house, pet, word, branch = "") => house.door.msg({ stream: pet, t
 const loopOf = (house, log, over = {}) => makeLoop({ door: house.door, as: AS, root: "/r", GitNalu: fakeNaluClass(log), raiserFor: () => async () => {}, say: () => {}, now: () => 7, ...over });
 
 test("parse: as defaults to lares-alpha#00001; keys validate", () => {
-  assert.deepEqual(parseArgs([]), { as: AS, root: "", recipe: "default", once: false, restart: false });
+  assert.deepEqual(parseArgs([]), { as: AS, root: "", recipe: "default", once: false, restart: false, dry: false });
   assert.equal(parseArgs(["once=true", "as=skein#1"]).as, "skein#1");
   assert.throws(() => parseArgs(["onto=main"]), /unknown key onto=/);
 });
@@ -402,6 +402,11 @@ function meshAt({ dist, src }) {
   return root;
 }
 
+test("parse: dry=true names the read-only tick", () => {
+  assert.equal(parseArgs(["dry=true"]).dry, true);
+  assert.equal(parseArgs([]).dry, false);
+});
+
 test("distStatus: stale where a source file stands newer than the dist, absent where no dist stands, fresh otherwise", () => {
   assert.equal(distStatus({ root: meshAt({ dist: 2000, src: 1000 }) }).state, "fresh");
   const stale = distStatus({ root: meshAt({ dist: 1000, src: 2000 }) });
@@ -425,4 +430,30 @@ test("ensureFreshDist: a stale or absent dist builds once with the mesh filter; 
 test("ensureFreshDist: a failed build refuses and names the command", () => {
   const sh = () => ({ status: 1, stdout: "", stderr: "tsc exploded" });
   assert.throws(() => ensureFreshDist({ root: meshAt({ dist: 1000, src: 2000 }), sh }), /pnpm --filter @lararium\/mesh build/);
+});
+
+test("dry=true reads what a tick would do and writes nothing: tended, inbox, contained heads, the crest, preferences, the dist", () => {
+  const house = fakeHouse({ prefs: { "crest-k": "2", hold: "no" } });
+  enqueue(house, "ferry#1", "spirit/ferry", "a".repeat(40));
+  enqueue(house, "harbor#1", "spirit/harbor", "b".repeat(40));
+  enqueue(house, "old#1", "spirit/old", "c".repeat(40));
+  steer(house, "peer#1", "hold");
+  const before = JSON.stringify([house.entries, [...house.records]]);
+  const sh = (cmd, args) => {
+    assert.notEqual(args[0], "fetch", "dry reads no network");
+    if (args[0] === "merge-base") return { status: args[2] === "c".repeat(40) ? 0 : 1, stdout: "", stderr: "" };
+    return { status: 0, stdout: "t9\n", stderr: "" };
+  };
+  const r = dryReport({ door: house.door, as: AS, root: meshAt({ dist: 1000, src: 2000 }), fallback: ADDR, sh });
+  assert.deepEqual(r.tended, [ADDR]);
+  const a = r.addresses[0];
+  assert.equal(a.inbox, 4);
+  assert.deepEqual(a.contained.map((h) => h.branch), ["spirit/old"]);
+  assert.deepEqual(a.crest.map((h) => h.branch), ["spirit/ferry", "spirit/harbor"]);
+  assert.deepEqual(a.controls, ["hold"]);
+  assert.equal(r.prefs.crestK, 2);
+  assert.equal(r.dist.state, "stale");
+  assert.match(r.text, /spirit\/ferry/);
+  assert.match(r.text, /stale/);
+  assert.equal(JSON.stringify([house.entries, [...house.records]]), before, "no entry, no record written");
 });
