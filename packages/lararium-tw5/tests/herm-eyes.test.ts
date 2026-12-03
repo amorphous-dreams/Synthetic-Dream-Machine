@@ -1,0 +1,80 @@
+/**
+ * herm-eyes: THE HERM WATCHES SEAT MIRRORS AND SPIRIT STREAMS AND PROPOSES (lar:///ha.ka.ba/kahua/memory/work/herm-eyes). Each
+ * proposal lands on the story river and no pass acts. Move 1: a free circle proposes the next Spirit from the held-out map.
+ * Driven over a Map for the law and over a booted wiki for the module's hearer and the river.
+ */
+import { describe, expect, test } from "vitest";
+import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
+import { hermPass, PROPOSAL, SEAT, LANE_HEAD, HELD_OUT_MAP, type HermWiki } from "../src/herm-eyes.js";
+import { standHerm, type HermTw5Wiki } from "../src/modules/herm-eyes.js";
+import { dialTitle } from "../src/flowstate-dials.js";
+
+const sha = "a".repeat(40);
+const MAP = [
+  "! The held-out map", "!! Waits a crest", "* not a row", "!! Held off, nearby",
+  "# [[lar:///ha.ka.ba/kahua/memory/work/weave]] -> burns a thing",
+  "# [[lar:///ha.ka.ba/kahua/memory/work/herm-eyes]]",
+  "# [[lar:///ha.ka.ba/kahua/memory/work/kukulu-seed]]",
+  "# [[lar:///ha.ka.ba/kahua/memory/work/lane-found]]",
+  "!! Held off, farther", "# [[lar:///ha.ka.ba/kahua/memory/work/never-this]]",
+].join("\n");
+
+export function house() {
+  const store = new Map<string, Record<string, string>>();
+  const river: string[] = [];
+  const wiki: HermWiki = {
+    get: (t) => store.get(t),
+    put: (f) => { store.set(f["title"]!, { ...f }); },
+    remove: (t) => { store.delete(t); },
+    titles: (p) => [...store.keys()].filter((t) => t.startsWith(p)).sort(),
+    open: (t) => { if (!river.includes(t)) river.push(t); },
+  };
+  const rec = (title: string, fields: Record<string, string>) => store.set(title, { title, ...fields });
+  rec(HELD_OUT_MAP, { text: MAP });
+  const seat = (lane: string, status = "live", n = 1) => rec(`${SEAT}${lane}/${n}`, { status });
+  const head = (lane: string, ancestry = "ahead") => rec(`${LANE_HEAD}${lane}`, { about: `spirit/${lane}@${sha}`, ancestry });
+  return { store, river, wiki, rec, seat, head };
+}
+const proposals = (h: ReturnType<typeof house>, kind: string) => [...h.store.keys()].filter((t) => t.startsWith(`${PROPOSAL}${kind}/`));
+
+describe("herm-eyes move 1: a free circle proposes the next Spirit", () => {
+  test("fewer seated Spirits than the reach dial proposes the first map row that stands unseated", () => {
+    const h = house(); h.seat("weave");
+    hermPass(h.wiki);
+    expect(proposals(h, "summon")).toEqual([`${PROPOSAL}summon/herm-eyes`]);
+    expect(h.store.get(`${PROPOSAL}summon/herm-eyes`)).toMatchObject({ kind: "summon", spirit: "herm-eyes", status: "proposed" });
+    expect(h.river).toEqual([`${PROPOSAL}summon/herm-eyes`]);
+  });
+  test("a full circle proposes nothing, and a filled slot withdraws a standing proposal", () => {
+    const h = house(); h.seat("weave"); hermPass(h.wiki);
+    h.seat("herm-eyes"); hermPass(h.wiki);
+    expect(proposals(h, "summon")).toEqual([]);
+  });
+  test("the reach dial widens the circle; a landed lane never re-proposes; a second pass writes nothing", () => {
+    const h = house(); h.rec(dialTitle("reach"), { value: "3" });
+    h.seat("weave"); h.head("herm-eyes", "in-develop"); h.seat("herm-eyes", "revoked");
+    hermPass(h.wiki);
+    expect(proposals(h, "summon")).toEqual([`${PROPOSAL}summon/kukulu-seed`]);
+    const seen = JSON.stringify([...h.store]);
+    hermPass(h.wiki);
+    expect(JSON.stringify([...h.store])).toBe(seen);
+  });
+  test("an answered proposal stays as the mind left it", () => {
+    const h = house(); hermPass(h.wiki);
+    const t = `${PROPOSAL}summon/weave`;
+    h.store.set(t, { ...h.store.get(t)!, status: "accepted" });
+    h.seat("weave"); hermPass(h.wiki);
+    expect(h.store.get(t)!["status"]).toBe("accepted");
+  });
+});
+
+describe.skipIf(wikiSkip)(`herm-eyes in a booted wiki${skipNote}`, () => {
+  test("the hearer proposes on a seat change and opens the proposal on the story river", async () => {
+    const e = await bootTestWiki({ tiddlers: [{ title: HELD_OUT_MAP, text: MAP }] });
+    standHerm(e.wiki as unknown as HermTw5Wiki);
+    e.wiki.addTiddler({ title: `${SEAT}weave/1`, status: "live" });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(e.wiki.tiddlerExists(`${PROPOSAL}summon/herm-eyes`)).toBe(true);
+    expect(e.wiki.filterTiddlers("[list[$:/StoryList]]")).toContain(`${PROPOSAL}summon/herm-eyes`);
+  });
+});
