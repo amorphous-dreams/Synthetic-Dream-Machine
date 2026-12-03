@@ -150,9 +150,6 @@ function shoreCounts(projector: LarDiskProjector, bag: string | null): { pending
 const uriList = (v: unknown): string[] | null =>
   Array.isArray(v) && v.every((u) => typeof u === "string" && u !== "") ? (v as string[]) : null;
 
-/** Polling interval used by shore flush. */
-export const CENSUS_SETTLE_MS = 5_000;
-
 /** One carrier the projector has not settled, as the census names it: its state, its title and its bag. */
 export interface CensusCarrier { readonly state: "pending" | "failed"; readonly uri: string; readonly bagId: string | null }
 
@@ -220,27 +217,55 @@ export interface ShoreFlush {
 }
 
 /**
- * THE FLUSH: write what this island's projector owes its mirrors, now. Each carrier whose reconcile threw marks again (one
- * retry); the wait rests on PROGRESS: while the owed count falls or a file write lands, it goes on, and it ends when the
- * queue drains or a whole `settleMs` window passes with no progress (time paces the windows and annotates the line, never
- * ends a wait that still advances); then the answer reads the projector as it stands. A carrier owed before
- * the flush that now neither waits nor fails reads `written`; each still owed reads `unwritten`, with why. Rows ride at most a
- * page each (the outcome's row cap), and the counts name every row.
+ * THE STILL WINDOW, derived and never guessed: twice the longest reconcile the gate measured. A reconcile that began just as
+ * the last one ended needs at most the longest span seen to end, and the second span holds the jitter; a still span past both
+ * reads as no progress. Null while the gate measured nothing: then no window decides, and the wait rests on the drain and the
+ * caller's signal.
  */
-export async function shoreFlush(projector: LarDiskProjector, settleMs = CENSUS_SETTLE_MS): Promise<ShoreFlush> {
+export const stillWindowMs = (longestMs: number | null): number | null =>
+  longestMs === null ? null : Math.max(1, Math.ceil(2 * longestMs));
+
+/**
+ * THE FLUSH: write what this island's projector owes its mirrors, now. Each carrier whose reconcile threw marks again (one
+ * retry); the wait rests on the drain's BREATH: each reconcile that ends wakes it (no timer), and it goes on while the owed
+ * count, the file writes or the reconciles ended move. It ends when the queue drains, when a still window derived from the
+ * gate's own measure (`stillWindowMs`) passes with nothing moving, or when the caller's `signal` tells it to end; then the
+ * answer reads the projector as it stands. A carrier owed before the flush that now neither waits nor fails reads `written`;
+ * each still owed reads `unwritten`, with why. Rows ride at most a page each (the outcome's row cap), and the counts name
+ * every row.
+ */
+export async function shoreFlush(projector: LarDiskProjector, opts: { readonly signal?: AbortSignal } = {}): Promise<ShoreFlush> {
+  const { signal } = opts;
   const owedBefore = projector.unsettled();
   const writesBefore = projector.fileWrites();
   projector.retryFailed();
   const began = Date.now();
-  const progressMark = (): string => `${projector.unsettled().pending.length}/${projector.unsettled().failed.length}/${projector.fileWrites()}`;
-  const idle = projector.idle().then(() => true as const);
-  let drained = false;
-  for (let mark = progressMark(); ; mark = progressMark()) {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const window = new Promise<false>((resolve) => { timer = setTimeout(() => resolve(false), settleMs); });
-    drained = await Promise.race([idle, window]).finally(() => { if (timer) clearTimeout(timer); });
-    if (drained || progressMark() === mark) break;
+  const progressMark = (): string => `${projector.unsettled().pending.length}/${projector.unsettled().failed.length}/${projector.fileWrites()}/${projector.reconcileBreath().ended}`;
+  let isIdle = false;
+  const idle = projector.idle().then(() => { isIdle = true; return "idle" as const; });
+  let told = signal?.aborted === true;
+  let cancel: (() => void) | undefined;
+  const aborted = new Promise<"told">((resolve) => {
+    if (!signal) return;
+    cancel = () => { told = true; resolve("told"); };
+    signal.addEventListener("abort", cancel, { once: true });
+  });
+  let still: { windowMs: number; longestMs: number } | null = null;
+  try {
+    for (let mark = progressMark(); !isIdle && !told; mark = progressMark()) {
+      const longestMs = projector.reconcileBreath().longestMs;
+      const windowMs = stillWindowMs(longestMs);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const window = windowMs === null ? null : new Promise<"still">((resolve) => { timer = setTimeout(() => resolve("still"), windowMs); });
+      const ended = projector.nextReconcileEnded();
+      const woke = await Promise.race([idle, aborted, ...(ended ? [ended.then(() => "breath" as const)] : []), ...(window ? [window] : [])])
+        .finally(() => { if (timer) clearTimeout(timer); });
+      if (woke === "still" && progressMark() === mark) { still = { windowMs: windowMs!, longestMs: longestMs! }; break; }
+    }
+  } finally {
+    if (signal && cancel) signal.removeEventListener("abort", cancel);
   }
+  const drained = isIdle;
   const waitedMs = Date.now() - began;
   const { pending, failed } = projector.unsettled();
   const left = new Set([...pending, ...failed].map((r) => r.uri));
@@ -251,7 +276,9 @@ export async function shoreFlush(projector: LarDiskProjector, settleMs = CENSUS_
   const failedUris = new Set(failed.map((f) => f.uri));
   const unwritten: FlushUnwritten[] = [
     ...failed.map((f) => ({ state: "failed" as const, ...f, why: "its reconcile threw again on the retry; the file stands as the failure left it" })),
-    ...pending.filter((p) => !failedUris.has(p.uri)).map((p) => ({ state: "pending" as const, ...p, why: `the queue made no progress across the last ${settleMs}ms (waited ${waitedMs}ms) and still owed it` })),
+    ...pending.filter((p) => !failedUris.has(p.uri)).map((p) => ({ state: "pending" as const, ...p, why: still !== null
+      ? `no reconcile ended across ${still.windowMs}ms, twice the longest reconcile this gate measured (${Math.round(still.longestMs)}ms); waited ${waitedMs}ms and still owed it`
+      : `the caller ended the wait before the queue drained; waited ${waitedMs}ms and still owed it` })),
   ].sort((a, b) => byCode(JSON.stringify([a.state, a.uri]), JSON.stringify([b.state, b.uri])));
   const pins = projector.pendingPins().sort((a, b) => byCode(JSON.stringify([a.bagId, a.uri, a.path]), JSON.stringify([b.bagId, b.uri, b.path])));
   return {
@@ -600,7 +627,7 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
     if (args["after"] !== undefined && after === null) return { ok: false, op, refusal: "shore-answer-incomplete", why: "census names the page behind by the cursor the page before answered (`after`), or none for the first page" };
     return { ok: true, op, ...(await shoreCensus(projector, after, signal)) };
   }
-  if (op === "flush") return { ok: true, op, ...(await shoreFlush(projector)) };
+  if (op === "flush") return { ok: true, op, ...(await shoreFlush(projector, signal ? { signal } : {})) };
   if (op === "base") {
     // A SEAT LANDS NO BASE: the socket refuses the act first (`shoreHandCode`); this door refuses the asker it booked too.
     if (asker === "seat") return { ok: false, op, refusal: "hand-act-only", why: "a seat lands no base at the disk shore: the projector pins each agreement it reads at its own reconcile, and a person's gesture asks from a terminal" };

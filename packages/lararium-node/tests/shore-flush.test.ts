@@ -3,7 +3,7 @@
  * not, and why.
  *
  *   S1  one projector: a carrier whose reconcile threw retries and lands (`written`); one that throws again reads
- *       `failed` with why; one the queue still owes when the bounded wait ends reads `pending` with why.
+ *       `failed` with why; one the queue still owes when the drain's breath stills (or the caller ends the wait) reads `pending` with why.
  *   S2  the flush rides the shore verb as its own op, beside census.
  *   S3  every island at once (`flushEveryShore`): each island answers for itself; an island that mounts no projection
  *       drops out; one that refuses, throws or stays silent reads unanswered, by name, and never as written.
@@ -69,7 +69,7 @@ describe("the shore's flush", () => {
     await projector.idle();
     expect(projector.unsettled().failed.map((f) => f.uri).sort()).toEqual([FAILS, RETRIES].sort());
     retryThrows = false;
-    const flushed = await shoreFlush(projector, 2_000);
+    const flushed = await shoreFlush(projector);
     expect(flushed.written).toEqual([{ uri: RETRIES, bagId: BAG }]);
     expect(flushed.writtenCount).toBe(1);
     expect(flushed.fileWrites).toBeGreaterThan(0);
@@ -78,10 +78,12 @@ describe("the shore's flush", () => {
     expect(flushed.drained).toBe(true);
     await projector.stop();
 
-    const waiting = stand([HANGS], async (uri) => { await held; return renders(uri); });
-    const owed = await shoreFlush(waiting, 100);
+    // THE WINDOW BREATHES: LANDS reconciles first and the gate measures its span; HANGS then holds, and a still span twice
+    // the longest reconcile the gate measured reads as no progress. No number the caller hands decides it.
+    const waiting = stand([LANDS, HANGS], async (uri) => { if (uri === HANGS) await held; return renders(uri); });
+    const owed = await shoreFlush(waiting);
     expect(owed.drained).toBe(false);
-    expect(owed.unwritten).toEqual([{ state: "pending", uri: HANGS, bagId: BAG, why: expect.stringMatching(/^the queue made no progress across the last 100ms \(waited \d+ms\) and still owed it$/) }]);
+    expect(owed.unwritten).toEqual([{ state: "pending", uri: HANGS, bagId: BAG, why: expect.stringMatching(/^no reconcile ended across \d+ms, twice the longest reconcile this gate measured \(\d+ms\); waited \d+ms and still owed it$/) }]);
     release();
     await waiting.idle();
     await waiting.stop();
@@ -90,9 +92,25 @@ describe("the shore's flush", () => {
   test("S1b — a queue that keeps advancing outlasts one window: the wait ends on drained, never on the clock", async () => {
     const uris = [LANDS, RETRIES, FAILS].map((u) => `${u}-adv`);
     const projector = stand(uris, async (uri) => { await new Promise((r) => setTimeout(r, 80)); return renders(uri); });
-    const flushed = await shoreFlush(projector, 100);
+    const flushed = await shoreFlush(projector);
     expect(flushed.drained).toBe(true);
     expect(flushed.unwrittenCount).toBe(0);
+    await projector.stop();
+  });
+
+  test("S1c — a gate that measured nothing yet decides no window: the wait rests on the drain or the caller's signal", async () => {
+    let release!: () => void;
+    const held = new Promise<void>((r) => { release = r; });
+    const projector = stand([HANGS], async (uri) => { await held; return renders(uri); });
+    const told = new AbortController();
+    const flushing = shoreFlush(projector, { signal: told.signal });
+    await new Promise((r) => setTimeout(r, 30));
+    told.abort();
+    const owed = await flushing;
+    expect(owed.drained).toBe(false);
+    expect(owed.unwritten).toEqual([{ state: "pending", uri: HANGS, bagId: BAG, why: expect.stringMatching(/^the caller ended the wait before the queue drained; waited \d+ms and still owed it$/) }]);
+    release();
+    await projector.idle();
     await projector.stop();
   });
 
@@ -221,7 +239,7 @@ describe("the shore's flush", () => {
     expect(await answerShore(projector, { op: "base", bag: BAG, bases: [{ uri: LANDS }] })).toMatchObject({ ok: false, refusal: "shore-answer-incomplete" });
 
     // NO BASE WAITS SILENT: the flush names every pin that waits, on one projector and across a daemon island's faces alike.
-    const flushed = await shoreFlush(projector, 100);
+    const flushed = await shoreFlush(projector);
     expect(flushed).toMatchObject({ pendingPinCount: 2, pendingPinUnreadCount: 2, waitingBaseCount: 1 });
     expect(flushed.pendingPins?.map((p) => p.path).sort()).toEqual([copy, file].sort());
     expect(await answerShoreSeats(seats, { op: "flush" })).toMatchObject({ ok: true, pendingPinCount: 2, pendingPinUnreadCount: 2, waitingBaseCount: 1 });
@@ -229,7 +247,7 @@ describe("the shore's flush", () => {
     expect(shoreFlushLines(reading).join("\n")).toMatch(/2 base pin\(s\) wait on their seal, 2 on a rest that answered nothing readable, and 1 wave base\(s\) wait with them/);
     // The rest answers: each pin lands with the island's document and heads, never the caller's, and the counts read zero.
     rest.reading = "rested";
-    expect(await shoreFlush(projector, 100)).toMatchObject({ pendingPinCount: 0, pendingPinUnreadCount: 0, waitingBaseCount: 0 });
+    expect(await shoreFlush(projector)).toMatchObject({ pendingPinCount: 0, pendingPinUnreadCount: 0, waitingBaseCount: 0 });
     const rows = new SyncedTree(dir).rows().map((r) => r.base);
     expect(rows.map((r) => r.path).sort()).toEqual([copy, file].sort());
     for (const row of rows) expect(row).toMatchObject({ doc: "doc-lares", heads: ["h1"] });

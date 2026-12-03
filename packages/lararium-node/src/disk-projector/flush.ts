@@ -23,11 +23,16 @@ import { neverOnDisk } from "./reconcile.js";
 import { mirrorCarrierFiles, mirrorCarrierFilesAt, siteBase } from "./siting.js";
 import { renderedOutput } from "./write.js";
 
-export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: string, ownRecord = false): Promise<void> {
+/**
+ * `signal`: the reconcile's own (the gate's settle aborts it). THE TOLD FLUSH TOUCHES NOTHING: each await may return after
+ * the stop told it to end, so the flush reads the signal after each one and before every settle, write and unlink; the
+ * record rests in the store, and the next start projects it.
+ */
+export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: string, ownRecord = false, signal?: AbortSignal): Promise<void> {
   const mirror = core.mirrors.find((m) => m.bagId === bagId);
-  if (!mirror) return;
+  if (!mirror || signal?.aborted) return;
 
-  if (await neverOnDisk(core, mirror, tiddlerUri)) return;
+  if (await neverOnDisk(core, mirror, tiddlerUri) || signal?.aborted) return;
 
   // Site the carrier by its own filetype — ONE render shore. The VM registry
   // hands back the chosen extension + bytes + any `.meta` sidecar, so a
@@ -36,7 +41,7 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
   // A shadowed own record renders off its bag's own fields (`recordFileFn`), never the resolved view that hides it.
   const file = ownRecord ? await core.recordFileFn?.(bagId, tiddlerUri) ?? null
     : await core.carrierFileFn(tiddlerUri);
-  if (file === null) return;
+  if (file === null || signal?.aborted) return;
   const base = siteBase(core, mirror, file, tiddlerUri);
   if (!base) return;
   const relPath  = base + file.ext;
@@ -46,6 +51,7 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
   // The whole file lands beside the `.meta`; a miss or a fault lands the `.meta` alone (the
   // content file neither written nor swept — a file the projector did not write is not its own).
   const { pointerBytes, bodyPending, output } = await renderedOutput(core, tiddlerUri, file);
+  if (signal?.aborted) return;
   const writeBytes: string | Buffer = pointerBytes ?? (isBinary ? Buffer.from(output, "base64") : output);
 
   // The disk ward — sovereign-island write confinement (bag-paths). Cascade
@@ -81,6 +87,7 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
   earlier.push(...basedHomes(core, mirror, tiddlerUri));
   const left = earlier.filter((home) => home !== candidate);
   if (left.length > 0 && !await settleHomes(core, bagId, tiddlerUri, left, bodyPending ? null : obsHash, candidate, `a siting moves ${tiddlerUri}`)) return;
+  if (signal?.aborted) return;
   core.sited.set(sitedKey(bagId, tiddlerUri), base);
   try {
     // The body-skip reads BYTES for a binary file (a utf8 read would mangle the
@@ -93,7 +100,7 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
       // Another document's file already says what these records render: its own base stays, and nothing writes.
       if (!otherDocument(core, bagId, core.syncedTree.baseAt(syncedTreeKey(bagId, tiddlerUri), candidate))) pin(core, bagId, tiddlerUri, candidate, obsHash);
       _leavePending(core, bagId, tiddlerUri);
-      await sweepLeftMirrors(core, bagId, tiddlerUri, candidate, bodyPending ? null : obsHash);
+      if (!signal?.aborted) await sweepLeftMirrors(core, bagId, tiddlerUri, candidate, bodyPending ? null : obsHash);
       return;
     }
   } catch { /* unreadable existing file — fall through to the gate */ }
@@ -105,7 +112,7 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
   // answer reads the file against the base at its path: a file a hand moved goes to capture, and nothing writes over it.
   // A POINTER WHOSE BYTES THE TIER LACKS projects its sidecar alone, and that sidecar meets the same read.
   const gateRecords = bodyPending ? carrierHash("", metaBody) : obsHash;
-  if (!await projectingLeg(core, { mirror, bagId, tiddlerUri, file, candidate, metaPath, isBinary, bodyPending, gateRecords, obsHash })) return;
+  if (!await projectingLeg(core, { mirror, bagId, tiddlerUri, file, candidate, metaPath, isBinary, bodyPending, gateRecords, obsHash }) || signal?.aborted) return;
 
   // ── A SIBLING AT AN EARLIER EXTENSION ───────────────────────────────────
   // A filetype change re-sites the carrier at a new extension (`.md` → `.tid`), and the file at the
@@ -113,6 +120,7 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
   // leaves; holding a hand's bytes, it goes to capture first, and nothing writes this reading.
   const siblings = (mirrorCarrierFilesAt(mirror, base) ?? []).map((f) => contentOf(f)).filter((home) => home !== candidate);
   if (siblings.length > 0 && !await settleHomes(core, bagId, tiddlerUri, siblings, bodyPending ? null : obsHash, candidate, `a filetype change moves ${tiddlerUri}`)) return;
+  if (signal?.aborted) return;
   core.writing.add(tiddlerUri);
   try {
     mkdirSync(dirname(candidate), { recursive: true });
@@ -158,7 +166,7 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
     core.writing.delete(tiddlerUri);
   }
 
-  await sweepLeftMirrors(core, bagId, tiddlerUri, candidate, bodyPending ? null : obsHash);
+  if (!signal?.aborted) await sweepLeftMirrors(core, bagId, tiddlerUri, candidate, bodyPending ? null : obsHash);
 }
 
 /**
