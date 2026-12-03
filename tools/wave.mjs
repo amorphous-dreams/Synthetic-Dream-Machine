@@ -334,10 +334,14 @@ export function followLanding({ root, sh = realSh }) {
   return { reload: diff.stdout.split("\n").some((p) => p.startsWith("tools/") || p.startsWith("packages/lararium-mesh/")), why: "" };
 }
 
-/** Keep a searchable lead in note and the complete line on its entry. */
-function streamLine(door, params, line) {
-  const entry = door.msg({ ...params, note: clip(line.replace(/\s*\n\s*/g, " "), 72) });
-  door.put({ title: entry.title, text: line });
+/** Verdict kinds that carry good news; their line rides the note alone when it fits. */
+const LEAN_KINDS = new Set(["landed", "crest-green", "raised"]);
+
+/** Keep a searchable lead in note; the complete line rides the entry's text, except a lean line the note already holds whole. */
+function streamLine(door, params, line, { lean = false } = {}) {
+  const note = clip(line.replace(/\s*\n\s*/g, " "), 72);
+  const entry = door.msg({ ...params, note });
+  if (!(lean && note === line)) door.put({ title: entry.title, text: line });
   return entry;
 }
 
@@ -376,7 +380,7 @@ export function doorsFor({ door, as, root, answer = benchAnswer, raise, say = co
     verdict: (v) => {
       const h = v.head;
       const line = `${v.kind} ${h ? h.branch : v.branch}: ${v.note}`;
-      const entry = streamLine(door, { stream: as, ...(h ? { to: h.owner, re: h.entries.join(" "), about: `${h.branch}@${h.sha}` } : {}) }, line);
+      const entry = streamLine(door, { stream: as, ...(h ? { to: h.owner, re: h.entries.join(" "), about: `${h.branch}@${h.sha}` } : {}) }, line, { lean: LEAN_KINDS.has(v.kind) });
       if (v.kind === "landed" && h) inviteAftermath(door, as, h, entry);
       if (v.kind === "crest-red") {
         const alone = /(?:^| · )red alone: (.*)/.exec(v.note)?.[1];

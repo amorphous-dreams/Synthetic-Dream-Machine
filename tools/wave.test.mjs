@@ -333,6 +333,28 @@ test("verdict entries carry the complete verdict in text and a short note", () =
   assert.equal(house.records.get(entry.title), `raise-failed develop: ${reason}`);
 });
 
+test("a green, landed or already-in-develop verdict that fits the note carries the note alone; one too long keeps its full text", () => {
+  const house = fakeHouse();
+  const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: () => {} });
+  const head = { branch: "spirit/a", sha: "abc", owner: "lu#1", entry: "e1", entries: ["e1"] };
+  doors.verdict({ kind: "crest-green", branch: "develop", note: "green" });
+  doors.verdict({ kind: "landed", branch: "develop", head, note: "already in develop@abc: nothing to merge" });
+  const lean = house.entries.filter((e) => !e.note.startsWith("aftermath owed:"));
+  assert.equal(lean.length, 2);
+  for (const e of lean) assert.equal(house.records.has(e.title), false, e.note);
+  doors.verdict({ kind: "crest-green", branch: "develop", note: "long green note ".repeat(10) });
+  assert.match(house.records.get(house.entries.at(-1).title), /^crest-green develop: long green note/);
+});
+
+test("red, bounced, refused and raise-failed verdicts keep their full text, whatever their length", () => {
+  const house = fakeHouse();
+  const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: () => {} });
+  for (const kind of ["crest-red", "red", "bounced", "refused", "raise-failed"]) {
+    doors.verdict({ kind, branch: "develop", note: "short" });
+    assert.equal(house.records.get(house.entries.at(-1).title), `${kind} develop: short`);
+  }
+});
+
 test("raise failure keeps the first refusal line and its cure", async () => {
   const reason = "kūkulu: refused (cure: renew the lei)";
   const sh = () => ({ status: 1, stdout: "", stderr: `${reason}\ntrailing summary\n` });
