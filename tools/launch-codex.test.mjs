@@ -375,6 +375,20 @@ test("RED: a lead or build worktree whose node_modules shares an inode with anot
   assert.ok(preflight(ask(w, { mode: "read" }), { ...readers, sharedInodes: () => { throw new Error("a read seat must not walk the farms"); } }));
 });
 
+test("RED: a module file linked into the bench store passes a build or lead; a link anywhere else still refuses", () => {
+  const w = world();
+  const store = join(w.home, "bench-store"); mkdirSync(store, { recursive: true });
+  writeFileSync(join(store, "blob"), "tooling"); mkdirSync(join(w.wt, "node_modules", "pkg"), { recursive: true });
+  linkSync(join(store, "blob"), join(w.wt, "node_modules", "pkg", "index.js"));
+  const before = process.env.pnpm_config_store_dir; process.env.pnpm_config_store_dir = store;
+  try {
+    const readers = { ...w.readers, sharedInodes: realReaders(w.home, w.repo).sharedInodes };
+    for (const mode of ["build", "lead"]) assert.ok(preflight(ask(w, { mode }), readers), `a store link passes a ${mode}`);
+    const other = join(w.home, "foreign"); writeFileSync(other, "y"); linkSync(other, join(w.wt, "node_modules", "pkg", "other.js"));
+    for (const mode of ["build", "lead"]) refuses(w, { mode }, /1 node_modules file\(s\) share an inode .*node_modules\/pkg\/other\.js/, readers);
+  } finally { if (before === undefined) delete process.env.pnpm_config_store_dir; else process.env.pnpm_config_store_dir = before; }
+});
+
 test("lead preflight lane passes stale", () => {
   const w = world({ distFresh: () => { throw new Error("lead must not check dist"); } });
   assert.match(preflight(ask(w, { mode: "lead" }), w.readers).pool, /ABOVE FLOOR/);
