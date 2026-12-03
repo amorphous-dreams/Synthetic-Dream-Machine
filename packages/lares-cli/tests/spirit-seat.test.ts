@@ -128,7 +128,7 @@ afterEach(() => { rmSync(scratch, { recursive: true, force: true }); });
 
 describe("the card", () => {
   const card = (b: string): SeatCard => ({
-    instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/kahua/memory/work/ferry", body: "codex", bench: b, branch: "spirit/ferry",
+    instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/kahua/memory/work/ferry", body: "codex", model: "unreported", bench: b, branch: "spirit/ferry",
     stream: "ferry#1", holder: "ferry:writer", mandate: "lar:///ha.ka.ba/kahua/memory/mandate/abc@" + "0".repeat(64), shrine: spiritOf("ferry"), mirror: seatMirrorOf("ferry", "1"), seated: "2026-12-02T12:00:00.000Z", depth: "1", current: "auto",
     bearing: "ferry.seated.carries", session: "lar://ferry@bench1/ferry.seated.carries", gesture: "writer",
   });
@@ -735,6 +735,15 @@ describe("an arm admits several agents: depth and current", () => {
     expect(deep.exit).toBe(0);
     expect(readCard(readFileSync(cardPathOf(bench("bench2")), "utf8"))).toMatchObject({ body: "agent", depth: "3", current: "claude/opus" });
     expect(h.store.get(seatMirrorOf("weir", "1"))?.fields).toMatchObject({ depth: "3", current: "claude/opus" });
+  });
+  test("RED: the card and its mirror name the body's model: model= for an agent body, current= for a forge body, unreported where none stands", async () => {
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: bench("bench1") }));
+    expect(readCard(readFileSync(cardPathOf(bench("bench1")), "utf8"))).toMatchObject({ model: "unreported" });
+    await run(argv(["seat"], { work: "weir", body: "agent", model: "claude/opus-4", bench: bench("bench2") }));
+    expect(readCard(readFileSync(cardPathOf(bench("bench2")), "utf8"))).toMatchObject({ model: "claude/opus-4" });
+    expect(h.store.get(seatMirrorOf("weir", "1"))?.fields).toMatchObject({ model: "claude/opus-4" });
+    await run(argv(["seat"], { work: "reed", current: "codex/gpt-5", bench: bench("bench3") }));
+    expect(h.store.get(seatMirrorOf("reed", "1"))?.fields).toMatchObject({ model: "codex/gpt-5" });
   });
   test("RED: current= alone names the body by its family; a lone body-less cast refuses", async () => {
     const r = await run(argv(["seat"], { work: "ferry", current: "codex/gpt-5", bench: bench("bench1") }));
