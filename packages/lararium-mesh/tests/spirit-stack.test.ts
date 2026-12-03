@@ -33,9 +33,11 @@ describe("the stack reads off the record", () => {
   test("a spirit holds several profiles at once, in the house's order", () => {
     expect(K.profilesOf(K.stackOf({ tags: `${LANE} ${FACE}`, face: "1", lane: "an errand" }, ONE))).toEqual(["familiar", "tasked"]);
   });
-  test("each legacy address signs its profile's cap, untagged, so the three kinds read through with no record moved", () => {
-    expect(K.profilesOf(K.stackOf({}, `${M}familiar/lares-alpha`))).toEqual(["familiar"]);
-    expect(K.profilesOf(K.stackOf({}, `${M}spirit/cold-reader`))).toEqual(["tasked"]);
+  test("RED: an old shrine root (familiar/, spirit/) signs no cap; the one root holds every shrine", () => {
+    expect(K.stackOf({}, `${M}familiar/lares-alpha`)).toEqual([]);
+    expect(K.stackOf({}, `${M}spirit/cold-reader`)).toEqual([]);
+  });
+  test("a lone card's address (spirit-card/, mask-card/) signs its profile's cap, untagged", () => {
     const card = K.stackOf({ pet: "cold-reader", lane: "read a PR cold" }, `${M}spirit-card/cold-reader`);
     expect(card).toMatchObject([{ cap: LANE, value: "read a PR cold", tagged: false, seated: true }]);
     expect(K.profilesOf(K.stackOf({ canon: "lar:///ha.ka.ba/elyncia/lindwyrm" }, K.maskCardOf("lindwyrm")))).toEqual(["masked"]);
