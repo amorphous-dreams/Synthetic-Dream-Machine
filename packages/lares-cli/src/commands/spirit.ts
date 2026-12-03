@@ -78,7 +78,8 @@
  * Meme: lar:///ha.ka.ba/kahua/memory/wave/spirit-om-ah-hum · research: lar:///ha.ka.ba/kahua/memory/research/spirit-lifecycle-code
  * · the ʻĀlana Circle: lar:///ha.ka.ba/lares/docs/pono/spirit-circle (ruling lar:///ha.ka.ba/kahua/memory/ruling/2026-11-25-alana-circle-code)
  */
-import { gestureNamed, holderOf, revokeStreamCard, seatNamed } from "../seat-card.js";
+import { gestureNamed, holderOf, revokeStreamCard, seatHere, seatNamed, seatStamp } from "../seat-card.js";
+import { ahTallyOf, liveResidueHouse, tallyWrite } from "../residue-gauge.js";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { stdin } from "node:process";
@@ -172,6 +173,15 @@ async function door(args: ParsedArgs, label: string, verb: string, verbArgs: Rec
   const ran = await runDoor(args, `spirit ${label}`, { verb, args: verbArgs }, { carryOwed: owedCarry !== null });
   if (!ran.ok) throw new Printed(ran.exit);
   if (typeof ran.output["face"] === "number") answeredFace = ran.output["face"];
+  // THE RESIDUE TALLY (work/residue-gauge act 1): an `ah` write by a seated stream lands its bytes on its lane's tally; the
+  // operator's own hand holds no seat and tallies none. A failed tally never refuses the write.
+  if (label === "ah") {
+    try {
+      const seat = (() => { try { return seatStamp(seatHere(process.cwd()), process.cwd()); } catch { return null; } })();
+      const tally = ahTallyOf(label, verb, verbArgs, seat);
+      if (tally !== null) await tallyWrite(liveResidueHouse(), tally);
+    } catch { /* the gauge never refuses a write */ }
+  }
   const owed = owedCarry !== null ? owedLine(ran.output) : null;
   if (owed !== null) owedCarry!.push(owed);
   return ran.output;
