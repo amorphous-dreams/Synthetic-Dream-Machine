@@ -123,7 +123,7 @@ export {
 } from "@lararium/mesh/spirit-shrine";
 
 /** Every verb the spirit door answers. */
-export const SPIRIT_VERBS = ["help", "om", "ah", "hum", "otakiage", COMPACTION_WORD, "residue", "handback", "mandate", "summon", "seat", "steer", "migrate"] as const;
+export const SPIRIT_VERBS = ["help", "om", "ah", "hum", "otakiage", COMPACTION_WORD, "residue", "handback", "mandate", "summon", "seat", "steer", "migrate", "found"] as const;
 type Verb = (typeof SPIRIT_VERBS)[number];
 
 const RECIPE = SPIRIT_RECIPE;
@@ -1491,6 +1491,31 @@ async function migrate(args: ParsedArgs): Promise<number> {
   return 0;
 }
 
+// ── found ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * `lares spirit found work=<slug> lead=<words> [dry=true]` — a lane's work record founds from its course item in the vessel's
+ * own engine, as one change: the item leaves `state/course` and lands whole in `work/<slug>` (`lane-found-verb.ts`). The
+ * CLI forwards the words and prints the answer; no host script reads or writes either record.
+ */
+async function found(args: ParsedArgs): Promise<number> {
+  const work = wordOf(args.options["work"]);
+  const lead = wordOf(args.options["lead"]);
+  if (work === null || lead === null) {
+    throw new SpiritRefusal("spirit-found-unnamed", "spirit-found-unnamed: name the lane and the course item: `lares spirit found work=<slug> lead=<words>` (add `dry=true` to preview). Nothing moved.", 2);
+  }
+  const dry = wordOf(args.options["dry"]) === "true";
+  const out = await door(args, "found", "lane-found", { work, lead, ...(dry ? { dry: true } : {}) });
+  emit(args, {
+    ok: true, data: { ...out },
+    human: () => {
+      console.log(`${dry ? "would found" : "founded"} ${String(out["work"])} from the course item (${String(out["row"] ?? "").length} bytes, moved whole)`);
+      if (dry) console.log(`  found it: lares spirit found work=${work} lead='${lead}'`);
+    },
+  });
+  return 0;
+}
+
 // ── the door ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Promise<number> {
@@ -1531,6 +1556,7 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
         case "seat":          return hostSideOf(args, ctx.seat) ? await seatOnHost(args, ctx.seat) : await seatLane(args, { ...summonCtx(args, ctx), landShrine: (pet, words) => landStarter(args, pet, words) }, ctx.seat);
         case "steer":         return hostSideOf(args, ctx.seat) ? await steerOnHost(args, ctx.seat) : await steerSeat(args, summonCtx(args, ctx), ctx.seat);
         case "migrate":       return await migrate(args);
+        case "found":         return await found(args);
         default:              return refuseUsage(args, "spirit", helpLines("spirit"), `unknown verb "${tableCovers(v)}"`);
       }
     } catch (e) {

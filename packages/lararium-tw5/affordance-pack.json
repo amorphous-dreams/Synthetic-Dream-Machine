@@ -52549,6 +52549,317 @@
       },
       "title": "lar:///ha.ka.ba/lares/afford/face.spirit.folds"
     },
+    "lar:///face.spirit.founds": {
+      "bcc": "ni:///sha-256;9XydXRGXHrtddicsgm_9MySrH0F-X8Kh2SdDpukdKaM",
+      "calls": {
+        "cli": [
+          "lares spirit found work=ferry-read lead='Ferry read'",
+          "lares spirit found work=ferry-read lead='Ferry read' dry=true",
+          "lares spirit found work=ferry-read lead=Ferry"
+        ]
+      },
+      "kinds": {
+        "cli": {
+          "dry": "switch",
+          "face": "handle",
+          "lead": "words",
+          "work": "slug"
+        }
+      },
+      "params": {
+        "dry": "preview the row and land nothing",
+        "face": "the lit face this call wears, by handle or pet name",
+        "lead": "the lead words the course item opens with; enough of them to select exactly one top-level item",
+        "work": "the work doc's slug; the record founds at work/<slug>"
+      },
+      "renders": {
+        "cli": {
+          "#/answers": [
+            "  founded (exit 0)  the course lost the item and the work record holds it",
+            "  preview (exit 0)  the row the lead selects; nothing landed"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/kahua/memory/work/lane-found"
+          ],
+          "#/gate": [
+            "  seat: the one change rides the working bag's write gate"
+          ],
+          "#/head": [
+            "  found ~ the course row becomes a work record",
+            "  `lares spirit found work=<slug> lead=<words>` reads `lar:///ha.ka.ba/kahua/memory/state/course`, selects the one top-level item whose lead words open with `lead=` (refusing `row-absent` or `row-ambiguous` with the count), and lands ONE Automerge change over the working bag: the course without the item, and `lar:///ha.ka.ba/kahua/memory/work/<slug>` carrying the item whole and verbatim under \"The course row this lane consumed\" (the record founds where none stands, and the item appends where it does). Both records' bases guard the change: where either moved since the read the door refuses `moved` naming which, and both stay as they stood. The lane's touch log appends after the change lands. `dry=true` previews the row and lands nothing."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  spirit-found-unnamed  no slug or no lead words",
+            "    cure: lares spirit found work=ferry-read lead=Ferry",
+            "  slug-malformed  the slug reads as no lowercase hyphenated words",
+            "  course-absent  the course record stands nowhere this face reads",
+            "  row-absent  no top-level course item opens with the lead words",
+            "  row-ambiguous  more than one item opens with the lead words; name more of them",
+            "  moved  the course or the work record changed since the read; nothing landed, read again and found once more"
+          ],
+          "#/shows": [
+            "  lares spirit found work=ferry-read lead='Ferry read'    # found the lane ferry-read from the course item that opens with those words",
+            "  lares spirit found work=ferry-read lead='Ferry read' dry=true    # show the row the lead selects and land nothing"
+          ],
+          "#/skins": [
+            "  cli: lares spirit found"
+          ],
+          "#/takes": [
+            "  work <slug>  the work doc's slug; the record founds at work/<slug>",
+            "  lead <words>  the lead words the course item opens with; enough of them to select exactly one top-level item",
+            "  dry  preview the row and land nothing",
+            "  face <handle>  the lit face this call wears, by handle or pet name"
+          ],
+          "line": [
+            "lares spirit found — found a lane's work record from its course item, in one change"
+          ],
+          "whole": [
+            "usage: lares spirit found work=<slug> lead=<words> [dry=<true>] [face=<handle>]",
+            "",
+            "lares spirit found — found a lane's work record from its course item, in one change",
+            "",
+            "  found ~ the course row becomes a work record",
+            "  `lares spirit found work=<slug> lead=<words>` reads `lar:///ha.ka.ba/kahua/memory/state/course`, selects the one top-level item whose lead words open with `lead=` (refusing `row-absent` or `row-ambiguous` with the count), and lands ONE Automerge change over the working bag: the course without the item, and `lar:///ha.ka.ba/kahua/memory/work/<slug>` carrying the item whole and verbatim under \"The course row this lane consumed\" (the record founds where none stands, and the item appends where it does). Both records' bases guard the change: where either moved since the read the door refuses `moved` naming which, and both stay as they stood. The lane's touch log appends after the change lands. `dry=true` previews the row and lands nothing.",
+            "",
+            "Examples:",
+            "  lares spirit found work=ferry-read lead='Ferry read'    # found the lane ferry-read from the course item that opens with those words",
+            "  lares spirit found work=ferry-read lead='Ferry read' dry=true    # show the row the lead selects and land nothing",
+            "",
+            "Flags:",
+            "  work <slug>  the work doc's slug; the record founds at work/<slug>",
+            "  lead <words>  the lead words the course item opens with; enough of them to select exactly one top-level item",
+            "  dry  preview the row and land nothing",
+            "  face <handle>  the lit face this call wears, by handle or pet name",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  seat: the one change rides the working bag's write gate",
+            "",
+            "Refuses (each with its cure):",
+            "  spirit-found-unnamed  no slug or no lead words",
+            "    cure: lares spirit found work=ferry-read lead=Ferry",
+            "  slug-malformed  the slug reads as no lowercase hyphenated words",
+            "  course-absent  the course record stands nowhere this face reads",
+            "  row-absent  no top-level course item opens with the lead words",
+            "  row-ambiguous  more than one item opens with the lead words; name more of them",
+            "  moved  the course or the work record changed since the read; nothing landed, read again and found once more",
+            "",
+            "Answers:",
+            "  founded (exit 0)  the course lost the item and the work record holds it",
+            "  preview (exit 0)  the row the lead selects; nothing landed",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares spirit found",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/kahua/memory/work/lane-found",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  lares get title=lar:///ha.ka.ba/lares/afford/face.spirit.founds recipe=lares aperture=measure"
+          ]
+        },
+        "console": {
+          "#/answers": [
+            "  founded (exit 0)  the course lost the item and the work record holds it",
+            "  preview (exit 0)  the row the lead selects; nothing landed"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/kahua/memory/work/lane-found"
+          ],
+          "#/gate": [
+            "  seat: the one change rides the working bag's write gate"
+          ],
+          "#/head": [
+            "  found ~ the course row becomes a work record",
+            "  `lares spirit found work=<slug> lead=<words>` reads `lar:///ha.ka.ba/kahua/memory/state/course`, selects the one top-level item whose lead words open with `lead=` (refusing `row-absent` or `row-ambiguous` with the count), and lands ONE Automerge change over the working bag: the course without the item, and `lar:///ha.ka.ba/kahua/memory/work/<slug>` carrying the item whole and verbatim under \"The course row this lane consumed\" (the record founds where none stands, and the item appends where it does). Both records' bases guard the change: where either moved since the read the door refuses `moved` naming which, and both stay as they stood. The lane's touch log appends after the change lands. `dry=true` previews the row and lands nothing."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  spirit-found-unnamed  no slug or no lead words",
+            "    cure: $tw.lares.call(\"face.spirit.founds\", {\"work\": \"ferry-read\", \"lead\": \"Ferry\"})",
+            "  slug-malformed  the slug reads as no lowercase hyphenated words",
+            "  course-absent  the course record stands nowhere this face reads",
+            "  row-absent  no top-level course item opens with the lead words",
+            "  row-ambiguous  more than one item opens with the lead words; name more of them",
+            "  moved  the course or the work record changed since the read; nothing landed, read again and found once more"
+          ],
+          "#/shows": [
+            "  $tw.lares.call(\"face.spirit.founds\", {\"work\": \"ferry-read\", \"lead\": \"Ferry read\"})    # found the lane ferry-read from the course item that opens with those words",
+            "  $tw.lares.call(\"face.spirit.founds\", {\"work\": \"ferry-read\", \"lead\": \"Ferry read\", \"dry\": true})    # show the row the lead selects and land nothing"
+          ],
+          "#/skins": [
+            "  cli: lares spirit found"
+          ],
+          "#/takes": [
+            "  work <slug>  the work doc's slug; the record founds at work/<slug>",
+            "  lead <words>  the lead words the course item opens with; enough of them to select exactly one top-level item",
+            "  dry  preview the row and land nothing",
+            "  face <handle>  the lit face this call wears, by handle or pet name"
+          ],
+          "line": [
+            " — found a lane's work record from its course item, in one change"
+          ],
+          "whole": [
+            "face.spirit.founds(work=<slug>, lead=<words>, [dry], [face=<handle>])",
+            "",
+            " — found a lane's work record from its course item, in one change",
+            "",
+            "  found ~ the course row becomes a work record",
+            "  `lares spirit found work=<slug> lead=<words>` reads `lar:///ha.ka.ba/kahua/memory/state/course`, selects the one top-level item whose lead words open with `lead=` (refusing `row-absent` or `row-ambiguous` with the count), and lands ONE Automerge change over the working bag: the course without the item, and `lar:///ha.ka.ba/kahua/memory/work/<slug>` carrying the item whole and verbatim under \"The course row this lane consumed\" (the record founds where none stands, and the item appends where it does). Both records' bases guard the change: where either moved since the read the door refuses `moved` naming which, and both stay as they stood. The lane's touch log appends after the change lands. `dry=true` previews the row and lands nothing.",
+            "",
+            "Examples:",
+            "  $tw.lares.call(\"face.spirit.founds\", {\"work\": \"ferry-read\", \"lead\": \"Ferry read\"})    # found the lane ferry-read from the course item that opens with those words",
+            "  $tw.lares.call(\"face.spirit.founds\", {\"work\": \"ferry-read\", \"lead\": \"Ferry read\", \"dry\": true})    # show the row the lead selects and land nothing",
+            "",
+            "Arguments:",
+            "  work <slug>  the work doc's slug; the record founds at work/<slug>",
+            "  lead <words>  the lead words the course item opens with; enough of them to select exactly one top-level item",
+            "  dry  preview the row and land nothing",
+            "  face <handle>  the lit face this call wears, by handle or pet name",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  seat: the one change rides the working bag's write gate",
+            "",
+            "Refuses (each with its cure):",
+            "  spirit-found-unnamed  no slug or no lead words",
+            "    cure: $tw.lares.call(\"face.spirit.founds\", {\"work\": \"ferry-read\", \"lead\": \"Ferry\"})",
+            "  slug-malformed  the slug reads as no lowercase hyphenated words",
+            "  course-absent  the course record stands nowhere this face reads",
+            "  row-absent  no top-level course item opens with the lead words",
+            "  row-ambiguous  more than one item opens with the lead words; name more of them",
+            "  moved  the course or the work record changed since the read; nothing landed, read again and found once more",
+            "",
+            "Answers:",
+            "  founded (exit 0)  the course lost the item and the work record holds it",
+            "  preview (exit 0)  the row the lead selects; nothing landed",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares spirit found",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/kahua/memory/work/lane-found",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  $tw.lares.afford.whole(\"ha.ka.ba/lares/afford/face.spirit.founds\")"
+          ]
+        },
+        "mcp": {
+          "line": [
+            "Found a lane's work record from its course item, in one change"
+          ],
+          "whole": [
+            "Found a lane's work record from its course item, in one change",
+            "`lares spirit found work=<slug> lead=<words>` reads `lar:///ha.ka.ba/kahua/memory/state/course`, selects the one top-level item whose lead words open with `lead=` (refusing `row-absent` or `row-ambiguous` with the count), and lands ONE Automerge change over the working bag: the course without the item, and `lar:///ha.ka.ba/kahua/memory/work/<slug>` carrying the item whole and verbatim under \"The course row this lane consumed\" (the record founds where none stands, and the item appends where it does). Both records' bases guard the change: where either moved since the read the door refuses `moved` naming which, and both stay as they stood. The lane's touch log appends after the change lands. `dry=true` previews the row and lands nothing.",
+            "Gate (the carrier's testimony; the door checks): seat: the one change rides the working bag's write gate.",
+            "Refuses: spirit-found-unnamed · slug-malformed · course-absent · row-absent · row-ambiguous · moved.",
+            "Answers band: founded · preview.",
+            "Mirrors: lares spirit found (affordance face.spirit.founds).",
+            "Examples, cures, every band: tiddler_get(title=\"lar:///ha.ka.ba/lares/afford/face.spirit.founds\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
+          ]
+        },
+        "tw5": {
+          "#/answers": [
+            "  founded (exit 0)  the course lost the item and the work record holds it",
+            "  preview (exit 0)  the row the lead selects; nothing landed"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/kahua/memory/work/lane-found"
+          ],
+          "#/gate": [
+            "  seat: the one change rides the working bag's write gate"
+          ],
+          "#/head": [
+            "  found ~ the course row becomes a work record",
+            "  `lares spirit found work=<slug> lead=<words>` reads `lar:///ha.ka.ba/kahua/memory/state/course`, selects the one top-level item whose lead words open with `lead=` (refusing `row-absent` or `row-ambiguous` with the count), and lands ONE Automerge change over the working bag: the course without the item, and `lar:///ha.ka.ba/kahua/memory/work/<slug>` carrying the item whole and verbatim under \"The course row this lane consumed\" (the record founds where none stands, and the item appends where it does). Both records' bases guard the change: where either moved since the read the door refuses `moved` naming which, and both stay as they stood. The lane's touch log appends after the change lands. `dry=true` previews the row and lands nothing."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  spirit-found-unnamed  no slug or no lead words",
+            "    cure: <$ work=\"ferry-read\" lead=\"Ferry\"/>",
+            "  slug-malformed  the slug reads as no lowercase hyphenated words",
+            "  course-absent  the course record stands nowhere this face reads",
+            "  row-absent  no top-level course item opens with the lead words",
+            "  row-ambiguous  more than one item opens with the lead words; name more of them",
+            "  moved  the course or the work record changed since the read; nothing landed, read again and found once more"
+          ],
+          "#/shows": [
+            "  <$ work=\"ferry-read\" lead=\"Ferry read\"/>    # found the lane ferry-read from the course item that opens with those words",
+            "  <$ work=\"ferry-read\" lead=\"Ferry read\" dry=\"yes\"/>    # show the row the lead selects and land nothing"
+          ],
+          "#/skins": [
+            "  cli: lares spirit found"
+          ],
+          "#/takes": [
+            "  work <slug>  the work doc's slug; the record founds at work/<slug>",
+            "  lead <words>  the lead words the course item opens with; enough of them to select exactly one top-level item",
+            "  dry  preview the row and land nothing",
+            "  face <handle>  the lit face this call wears, by handle or pet name"
+          ],
+          "line": [
+            " — found a lane's work record from its course item, in one change"
+          ],
+          "whole": [
+            "face.spirit.founds(work=<slug>, lead=<words>, [dry], [face=<handle>])",
+            "",
+            " — found a lane's work record from its course item, in one change",
+            "",
+            "  found ~ the course row becomes a work record",
+            "  `lares spirit found work=<slug> lead=<words>` reads `lar:///ha.ka.ba/kahua/memory/state/course`, selects the one top-level item whose lead words open with `lead=` (refusing `row-absent` or `row-ambiguous` with the count), and lands ONE Automerge change over the working bag: the course without the item, and `lar:///ha.ka.ba/kahua/memory/work/<slug>` carrying the item whole and verbatim under \"The course row this lane consumed\" (the record founds where none stands, and the item appends where it does). Both records' bases guard the change: where either moved since the read the door refuses `moved` naming which, and both stay as they stood. The lane's touch log appends after the change lands. `dry=true` previews the row and lands nothing.",
+            "",
+            "Examples:",
+            "  <$ work=\"ferry-read\" lead=\"Ferry read\"/>    # found the lane ferry-read from the course item that opens with those words",
+            "  <$ work=\"ferry-read\" lead=\"Ferry read\" dry=\"yes\"/>    # show the row the lead selects and land nothing",
+            "",
+            "Arguments:",
+            "  work <slug>  the work doc's slug; the record founds at work/<slug>",
+            "  lead <words>  the lead words the course item opens with; enough of them to select exactly one top-level item",
+            "  dry  preview the row and land nothing",
+            "  face <handle>  the lit face this call wears, by handle or pet name",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  seat: the one change rides the working bag's write gate",
+            "",
+            "Refuses (each with its cure):",
+            "  spirit-found-unnamed  no slug or no lead words",
+            "    cure: <$ work=\"ferry-read\" lead=\"Ferry\"/>",
+            "  slug-malformed  the slug reads as no lowercase hyphenated words",
+            "  course-absent  the course record stands nowhere this face reads",
+            "  row-absent  no top-level course item opens with the lead words",
+            "  row-ambiguous  more than one item opens with the lead words; name more of them",
+            "  moved  the course or the work record changed since the read; nothing landed, read again and found once more",
+            "",
+            "Answers:",
+            "  founded (exit 0)  the course lost the item and the work record holds it",
+            "  preview (exit 0)  the row the lead selects; nothing landed",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares spirit found",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/kahua/memory/work/lane-found",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  [[lar:///ha.ka.ba/lares/afford/face.spirit.founds]]"
+          ]
+        }
+      },
+      "role": "found a lane's work record from its course item, in one change",
+      "takes": {
+        "cli": [
+          "work",
+          "lead",
+          "dry",
+          "face"
+        ]
+      },
+      "title": "lar:///ha.ka.ba/lares/afford/face.spirit.founds"
+    },
     "lar:///face.spirit.seats": {
       "bcc": "ni:///sha-256;jftP6ZMvQn-ElBgSrnXsQHM0v_-Rs32LZD73pgfeJCQ",
       "calls": {
@@ -88152,6 +88463,7 @@
     "spirit": {
       "addresses": [
         "lar:///face.spirit.trues",
+        "lar:///face.spirit.founds",
         "lar:///face.handback.returns",
         "lar:///face.carry.lands",
         "lar:///face.spirit.folds",
@@ -88162,7 +88474,7 @@
         "lar:///face.spirit.seats",
         "lar:///face.spirit.summons"
       ],
-      "brief": "ah · handback · hooili · hum · mandate · om · otakiage · residue · seat · summon",
+      "brief": "ah · found · handback · hooili · hum · mandate · om · otakiage · residue · seat · summon",
       "help": [
         "  lares spirit hooili  land a compaction summary as a spirit's carry with its lineage",
         "  lares spirit handback  hand a report back under the pet's name and close its summons edge",
@@ -88170,6 +88482,7 @@
         "  lares spirit residue  land a spirit's handback as residue once per key, or witness them",
         "  lares spirit otakiage  burn the residue a spirit's last distill mark covers, by a person's hand",
         "  lares spirit hum  measure a spirit's slots, or fold one line into the ash ledger",
+        "  lares spirit found  found a lane's work record from its course item, in one change",
         "  lares spirit seat  seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries",
         "  lares spirit summon  start a spirit's instance under its landed mandate",
         "  lares spirit ah  true one slot of a spirit's record, offer a mandate, or echo it",
@@ -88478,7 +88791,7 @@
       ]
     }
   },
-  "hash": "sha256-42cda1d93c0463f7b60355ee2e8f2d23e965a6a5039ba96177371ecfc03d9c27",
+  "hash": "sha256-1f6fa06fe21b6df091d575f172e0fa1599dfc2330fbdb0576a743ed46e8c38ad",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -88657,6 +88970,7 @@
       "  lares vault unbind  unbind one route's slot, rotating the key where asked",
       "  lares spirit otakiage  burn the residue a spirit's last distill mark covers, by a person's hand",
       "  lares spirit hum  measure a spirit's slots, or fold one line into the ash ledger",
+      "  lares spirit found  found a lane's work record from its course item, in one change",
       "  lares spirit seat  seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries",
       "  lares spirit summon  start a spirit's instance under its landed mandate",
       "  lares spirit ah  true one slot of a spirit's record, offer a mandate, or echo it",
@@ -90712,6 +91026,17 @@
     "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/skins/cli": "!!! lares spirit hum\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit hum]] ~ the terminal`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/takes": "!! takes ~ face · pet · aperture · fold · line · expect · instance\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`pet` params=`takes/pet-name needs/required seat/1 as/<pet> ~ the spirit's pet name`>>\n<<has entity=`arg` name=`aperture` params=`takes/rank default/pulse ~ the fold's grain`>>\n<<has entity=`arg` name=`fold` params=`takes/slot-path ~ the slot whose lines list or fold`>>\n<<has entity=`arg` name=`line` params=`takes/n ~ beside fold, the listed line to move`>>\n<<has entity=`arg` name=`expect` params=`takes/digest ~ beside line, the listed line's digest (16 hex)`>>\n<<has entity=`arg` name=`instance` params=`takes/session-id ~ the folding instance`>>\n<<has entity=`arg` name=`streams` params=`kind/switch ~ fold the pet's settled stream entries, one line per stream on slot= (default #/open), each tagged ash-ready`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.founds": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.founds#/answers": "!! answers ~ founded · preview\n\n```memetic-wikitext\n<<has entity=`band` name=`founded` params=`exit/0 fields/[[verb bag decision work course row created]] ~ the course lost the item and the work record holds it`>>\n<<has entity=`band` name=`preview` params=`exit/0 fields/[[verb bag decision work course row created]] ~ the row the lead selects; nothing landed`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.founds#/edges": "!! edges ~ affordance · lane-found\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/work/lane-found`>>",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.founds#/gate": "!! gate ~ seat\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`seat` params=`who/seat-or-hand ocap/admin-on-the-working-bag ~ the one change rides the working bag's write gate`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.founds#/head": "! face.spirit.founds ~ found ~ the course row becomes a work record\n\n`lares spirit found work=<slug> lead=<words>` reads `lar:///ha.ka.ba/kahua/memory/state/course`, selects the one top-level item whose lead words open with `lead=` (refusing `row-absent` or `row-ambiguous` with the count), and lands ONE Automerge change over the working bag: the course without the item, and `lar:///ha.ka.ba/kahua/memory/work/<slug>` carrying the item whole and verbatim under \"The course row this lane consumed\" (the record founds where none stands, and the item appends where it does). Both records' bases guard the change: where either moved since the read the door refuses `moved` naming which, and both stay as they stood. The lane's touch log appends after the change lands. `dry=true` previews the row and lands nothing.",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.founds#/refuses": "!! refuses ~ spirit-found-unnamed · slug-malformed · course-absent · row-absent · row-ambiguous · moved\n\n```memetic-wikitext\n<<has entity=`refusal` name=`spirit-found-unnamed` params=`cure/[[face.spirit.founds work/ferry-read lead/Ferry]] ~ no slug or no lead words`>>\n<<has entity=`refusal` name=`slug-malformed` params=`~ the slug reads as no lowercase hyphenated words`>>\n<<has entity=`refusal` name=`course-absent` params=`~ the course record stands nowhere this face reads`>>\n<<has entity=`refusal` name=`row-absent` params=`~ no top-level course item opens with the lead words`>>\n<<has entity=`refusal` name=`row-ambiguous` params=`~ more than one item opens with the lead words; name more of them`>>\n<<has entity=`refusal` name=`moved` params=`~ the course or the work record changed since the read; nothing landed, read again and found once more`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.founds#/shows": "!! shows ~ found · preview\n\n```memetic-wikitext\n<<has entity=`example` name=`found` params=`work/ferry-read lead/[[Ferry read]] ~ found the lane ferry-read from the course item that opens with those words`>>\n<<has entity=`example` name=`preview` params=`work/ferry-read lead/[[Ferry read]] dry/true ~ show the row the lead selects and land nothing`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.founds#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.founds#/skins/$postamble": "\n\n",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.founds#/skins/cli": "!!! lares spirit found\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit found]] ~ the terminal`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.founds#/takes": "!! takes ~ face · work · lead · dry\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`work` params=`takes/slug needs/required ~ the work doc's slug; the record founds at work/<slug>`>>\n<<has entity=`arg` name=`lead` params=`takes/words needs/required ~ the lead words the course item opens with; enough of them to select exactly one top-level item`>>\n<<has entity=`arg` name=`dry` params=`kind/switch ~ preview the row and land nothing`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/answers": "!! answers ~ seated\n\n```memetic-wikitext\n<<has entity=`band` name=`seated` params=`exit/0 fields/[[session bearing gesture instance pet n work body bench branch stream holder mandate shrine mirror seated skipped shrineLanded forked wake launch]] ~ the card stands in the bench and its mirror on the stage; wake carries the bundle its body launches with (text, prompt, argv); launch carries the forge launcher's receipt for the summoned current (a second cast with gesture=reader on a standing seat adds a second current to the same seat and stream)`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/edges": "!! edges ~ affordance · spirit-circle · seat-by-intent\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>>\n<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/work/seat-by-intent`>>",
@@ -92255,6 +92580,7 @@
       "shore restore": "lar:///carriage.disk.restores",
       "shore settle": "lar:///carriage.disk.settles",
       "spirit ah": "lar:///face.spirit.trues",
+      "spirit found": "lar:///face.spirit.founds",
       "spirit handback": "lar:///face.handback.returns",
       "spirit hooili": "lar:///face.carry.lands",
       "spirit hum": "lar:///face.spirit.folds",
@@ -92500,6 +92826,7 @@
       "face.route.unbinds": "lar:///face.route.unbinds",
       "face.spirit.burns": "lar:///face.spirit.burns",
       "face.spirit.folds": "lar:///face.spirit.folds",
+      "face.spirit.founds": "lar:///face.spirit.founds",
       "face.spirit.seats": "lar:///face.spirit.seats",
       "face.spirit.summons": "lar:///face.spirit.summons",
       "face.spirit.trues": "lar:///face.spirit.trues",

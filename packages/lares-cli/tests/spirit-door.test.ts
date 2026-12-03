@@ -256,8 +256,27 @@ afterEach(() => { h.calls.length = 0; });
 describe("the spirit door stands in the command table", () => {
   test("its row names every verb and every option its handler reads", () => {
     const row = COMMANDS.find((c) => c.name === "spirit")!;
-    expect(row.verbs).toEqual(["help", "om", "ah", "hum", "otakiage", COMPACTION_WORD, "residue", "handback", "mandate", "summon", "seat", "steer", "migrate"]);
+    expect(row.verbs).toEqual(["help", "om", "ah", "hum", "otakiage", COMPACTION_WORD, "residue", "handback", "mandate", "summon", "seat", "steer", "migrate", "found"]);
     expect(doorTakes(row!.name)).toEqual(expect.arrayContaining(["add", "aperture", "base", "echo", "file", "fold", "grant", "key", "lane", "line", "mandate", "offer", "record", "slot", "text"]));
+  });
+});
+
+describe("found: the course row founds a lane through the engine's one act", () => {
+  test("the door forwards work and lead as lane-found, and prints the founding", async () => {
+    h.answer = (verb) => (verb === "lane-found" ? { verb, decision: "founded", work: "lar:///ha.ka.ba/kahua/memory/work/ferry", course: "c", row: "# Ferry.\n", created: true } : {});
+    const r = await run(argv(["found"], { work: "ferry", lead: "Ferry" }));
+    expect(r.exit).toBe(0);
+    expect(h.calls.map((c) => [c.verb, c.args])).toEqual([["lane-found", { work: "ferry", lead: "Ferry" }]]);
+    expect(data(r)["decision"]).toBe("founded");
+  });
+  test("dry rides as a preview, and a missing word refuses by name before any door call", async () => {
+    h.answer = (verb) => ({ verb, decision: "preview", work: "w", row: "# Ferry.\n" });
+    await run(argv(["found"], { work: "ferry", lead: "Ferry", dry: "true" }));
+    expect(h.calls[0]!.args).toEqual({ work: "ferry", lead: "Ferry", dry: true });
+    h.calls.length = 0;
+    const r = await run(argv(["found"], { work: "ferry" }));
+    expect(error(r).code).toBe("spirit-found-unnamed");
+    expect(h.calls).toEqual([]);
   });
 });
 

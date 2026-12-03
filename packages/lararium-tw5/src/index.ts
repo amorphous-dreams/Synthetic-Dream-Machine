@@ -227,6 +227,7 @@ export {
   makeFilterWatchReactor, WATCH_HOLD_MS, WATCH_HOLD_MAX_MS,
   TIDDLER_CALL_SEATS, tiddlerCallSource,
 } from "./tiddler-verbs.js";
+export { makeLaneFoundReactor } from "./lane-found-verb.js";
 export { WatchBook, watchBookOf, WATCH_PREFIX } from "./modules/watch.js";
 export type { NamedWikiEngine, TiddlerVerbOptions } from "./tiddler-verbs.js";
 // The msg door: one entry lands in its stream; the inbox reads and a retract withdraws (comms-ux-enacts landings 14 and 15).
