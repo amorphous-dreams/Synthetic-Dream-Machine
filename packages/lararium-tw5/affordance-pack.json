@@ -52800,7 +52800,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.spirit.folds"
     },
     "lar:///face.spirit.founds": {
-      "bcc": "ni:///sha-256;9XydXRGXHrtddicsgm_9MySrH0F-X8Kh2SdDpukdKaM",
+      "bcc": "ni:///sha-256;KOhNRzpHysDSVY30hR-ZkQ5Uuc2rkLlJepiRQOGQlas",
       "calls": {
         "cli": [
           "lares spirit found work=ferry-read lead='Ferry read'",
@@ -52813,6 +52813,7 @@
           "dry": "switch",
           "face": "handle",
           "lead": "words",
+          "touches": "words",
           "work": "slug"
         }
       },
@@ -52820,6 +52821,7 @@
         "dry": "preview the row and land nothing",
         "face": "the lit face this call wears, by handle or pet name",
         "lead": "the lead words the course item opens with; enough of them to select exactly one top-level item",
+        "touches": "the paths or globs the lane changes (blank- or comma-joined); lands on the work record's touches field, which seat and the backlog crest read",
         "work": "the work doc's slug; the record founds at work/<slug>"
       },
       "renders": {
@@ -52859,6 +52861,7 @@
           "#/takes": [
             "  work <slug>  the work doc's slug; the record founds at work/<slug>",
             "  lead <words>  the lead words the course item opens with; enough of them to select exactly one top-level item",
+            "  touches <words>  the paths or globs the lane changes (blank- or comma-joined); lands on the work record's touches field, which seat and the backlog crest read",
             "  dry  preview the row and land nothing",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
@@ -52866,7 +52869,7 @@
             "lares spirit found — found a lane's work record from its course item, in one change"
           ],
           "whole": [
-            "usage: lares spirit found work=<slug> lead=<words> [dry=<true>] [face=<handle>]",
+            "usage: lares spirit found work=<slug> lead=<words> [touches=<words>] [dry=<true>] [face=<handle>]",
             "",
             "lares spirit found — found a lane's work record from its course item, in one change",
             "",
@@ -52880,6 +52883,7 @@
             "Flags:",
             "  work <slug>  the work doc's slug; the record founds at work/<slug>",
             "  lead <words>  the lead words the course item opens with; enough of them to select exactly one top-level item",
+            "  touches <words>  the paths or globs the lane changes (blank- or comma-joined); lands on the work record's touches field, which seat and the backlog crest read",
             "  dry  preview the row and land nothing",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
@@ -52946,6 +52950,7 @@
           "#/takes": [
             "  work <slug>  the work doc's slug; the record founds at work/<slug>",
             "  lead <words>  the lead words the course item opens with; enough of them to select exactly one top-level item",
+            "  touches <words>  the paths or globs the lane changes (blank- or comma-joined); lands on the work record's touches field, which seat and the backlog crest read",
             "  dry  preview the row and land nothing",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
@@ -52953,7 +52958,7 @@
             " — found a lane's work record from its course item, in one change"
           ],
           "whole": [
-            "face.spirit.founds(work=<slug>, lead=<words>, [dry], [face=<handle>])",
+            "face.spirit.founds(work=<slug>, lead=<words>, [touches=<words>], [dry], [face=<handle>])",
             "",
             " — found a lane's work record from its course item, in one change",
             "",
@@ -52967,6 +52972,7 @@
             "Arguments:",
             "  work <slug>  the work doc's slug; the record founds at work/<slug>",
             "  lead <words>  the lead words the course item opens with; enough of them to select exactly one top-level item",
+            "  touches <words>  the paths or globs the lane changes (blank- or comma-joined); lands on the work record's touches field, which seat and the backlog crest read",
             "  dry  preview the row and land nothing",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
@@ -53047,6 +53053,7 @@
           "#/takes": [
             "  work <slug>  the work doc's slug; the record founds at work/<slug>",
             "  lead <words>  the lead words the course item opens with; enough of them to select exactly one top-level item",
+            "  touches <words>  the paths or globs the lane changes (blank- or comma-joined); lands on the work record's touches field, which seat and the backlog crest read",
             "  dry  preview the row and land nothing",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
@@ -53054,7 +53061,7 @@
             " — found a lane's work record from its course item, in one change"
           ],
           "whole": [
-            "face.spirit.founds(work=<slug>, lead=<words>, [dry], [face=<handle>])",
+            "face.spirit.founds(work=<slug>, lead=<words>, [touches=<words>], [dry], [face=<handle>])",
             "",
             " — found a lane's work record from its course item, in one change",
             "",
@@ -53068,6 +53075,7 @@
             "Arguments:",
             "  work <slug>  the work doc's slug; the record founds at work/<slug>",
             "  lead <words>  the lead words the course item opens with; enough of them to select exactly one top-level item",
+            "  touches <words>  the paths or globs the lane changes (blank- or comma-joined); lands on the work record's touches field, which seat and the backlog crest read",
             "  dry  preview the row and land nothing",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
@@ -53104,6 +53112,7 @@
         "cli": [
           "work",
           "lead",
+          "touches",
           "dry",
           "face"
         ]
@@ -53111,7 +53120,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.spirit.founds"
     },
     "lar:///face.spirit.seats": {
-      "bcc": "ni:///sha-256;jftP6ZMvQn-ElBgSrnXsQHM0v_-Rs32LZD73pgfeJCQ",
+      "bcc": "ni:///sha-256;RmpbG-iCbyzrRpLEkw0Ctosw_BW3ZzSw-mW0Pc33Pu4",
       "calls": {
         "cli": [
           "lares spirit seat work=ferry-read current=codex/gpt-6.1-terra",
@@ -53127,6 +53136,7 @@
           "current": "word",
           "face": "handle",
           "gesture": "word",
+          "overlap": "word",
           "place": "word",
           "to": "word",
           "work": "slug"
@@ -53140,6 +53150,7 @@
         "current": "the current the card summons, <family>/<model> or a bare model slug (gpt-… rides codex, others claude), or auto; the forge launcher starts it in the bench and the mirror records the receipt",
         "face": "the lit face this call wears, by handle or pet name",
         "gesture": "the grant slot of the agent address: writer, reader or surveyor (default writer)",
+        "overlap": "accept: seat past another seated stream whose work touches an overlapping path (absent, the seat refuses seat-overlap naming that seat and the shared path)",
         "place": "where the card seats: bench:<name> (the forge cuts a bench from the library mirror and a worktree stands there), or herm, hearth, lanai, shrine:<pet> (no worktree; the work lands in the weave and the record); absent with no host bench standing, the forge cuts one for spirit/<work>",
         "to": "a steer's new bearing, or a session address: the same Ha turns the bearing in place, a new Ha refuses steer-resummon naming the new address",
         "work": "the work doc's slug; the instance, its stream and its shrine read it as the pet"
@@ -53185,6 +53196,7 @@
             "  bench <path>  the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
             "  bearing <word>  the three-term bearing heading.angle.dynamic the slice faces (the seed's root law); its Ha term joins the seat's identity, Ka and Ba ride live",
             "  gesture <word>  the grant slot of the agent address: writer, reader or surveyor (default writer)",
+            "  overlap <word>  accept: seat past another seated stream whose work touches an overlapping path (absent, the seat refuses seat-overlap naming that seat and the shared path)",
             "  to <word>  a steer's new bearing, or a session address: the same Ha turns the bearing in place, a new Ha refuses steer-resummon naming the new address",
             "  place <word>  where the card seats: bench:<name> (the forge cuts a bench from the library mirror and a worktree stands there), or herm, hearth, lanai, shrine:<pet> (no worktree; the work lands in the weave and the record); absent with no host bench standing, the forge cuts one for spirit/<work>",
             "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
@@ -53194,7 +53206,7 @@
             "lares spirit seat — seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries"
           ],
           "whole": [
-            "usage: lares spirit seat work=<slug> [body=<word>] [current=<word>] [bench=<path>] [bearing=<word>] [gesture=<word>] [to=<word>] [place=<word>] [bridged=<word>] [face=<handle>]",
+            "usage: lares spirit seat work=<slug> [body=<word>] [current=<word>] [bench=<path>] [bearing=<word>] [gesture=<word>] [overlap=<word>] [to=<word>] [place=<word>] [bridged=<word>] [face=<handle>]",
             "",
             "lares spirit seat — seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries",
             "",
@@ -53212,6 +53224,7 @@
             "  bench <path>  the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
             "  bearing <word>  the three-term bearing heading.angle.dynamic the slice faces (the seed's root law); its Ha term joins the seat's identity, Ka and Ba ride live",
             "  gesture <word>  the grant slot of the agent address: writer, reader or surveyor (default writer)",
+            "  overlap <word>  accept: seat past another seated stream whose work touches an overlapping path (absent, the seat refuses seat-overlap naming that seat and the shared path)",
             "  to <word>  a steer's new bearing, or a session address: the same Ha turns the bearing in place, a new Ha refuses steer-resummon naming the new address",
             "  place <word>  where the card seats: bench:<name> (the forge cuts a bench from the library mirror and a worktree stands there), or herm, hearth, lanai, shrine:<pet> (no worktree; the work lands in the weave and the record); absent with no host bench standing, the forge cuts one for spirit/<work>",
             "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
@@ -53284,6 +53297,7 @@
             "  bench <path>  the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
             "  bearing <word>  the three-term bearing heading.angle.dynamic the slice faces (the seed's root law); its Ha term joins the seat's identity, Ka and Ba ride live",
             "  gesture <word>  the grant slot of the agent address: writer, reader or surveyor (default writer)",
+            "  overlap <word>  accept: seat past another seated stream whose work touches an overlapping path (absent, the seat refuses seat-overlap naming that seat and the shared path)",
             "  to <word>  a steer's new bearing, or a session address: the same Ha turns the bearing in place, a new Ha refuses steer-resummon naming the new address",
             "  place <word>  where the card seats: bench:<name> (the forge cuts a bench from the library mirror and a worktree stands there), or herm, hearth, lanai, shrine:<pet> (no worktree; the work lands in the weave and the record); absent with no host bench standing, the forge cuts one for spirit/<work>",
             "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
@@ -53293,7 +53307,7 @@
             " — seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries"
           ],
           "whole": [
-            "face.spirit.seats(work=<slug>, [body=<word>], [current=<word>], [bench=<path>], [bearing=<word>], [gesture=<word>], [to=<word>], [place=<word>], [bridged=<word>], [face=<handle>])",
+            "face.spirit.seats(work=<slug>, [body=<word>], [current=<word>], [bench=<path>], [bearing=<word>], [gesture=<word>], [overlap=<word>], [to=<word>], [place=<word>], [bridged=<word>], [face=<handle>])",
             "",
             " — seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries",
             "",
@@ -53311,6 +53325,7 @@
             "  bench <path>  the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
             "  bearing <word>  the three-term bearing heading.angle.dynamic the slice faces (the seed's root law); its Ha term joins the seat's identity, Ka and Ba ride live",
             "  gesture <word>  the grant slot of the agent address: writer, reader or surveyor (default writer)",
+            "  overlap <word>  accept: seat past another seated stream whose work touches an overlapping path (absent, the seat refuses seat-overlap naming that seat and the shared path)",
             "  to <word>  a steer's new bearing, or a session address: the same Ha turns the bearing in place, a new Ha refuses steer-resummon naming the new address",
             "  place <word>  where the card seats: bench:<name> (the forge cuts a bench from the library mirror and a worktree stands there), or herm, hearth, lanai, shrine:<pet> (no worktree; the work lands in the weave and the record); absent with no host bench standing, the forge cuts one for spirit/<work>",
             "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
@@ -53398,6 +53413,7 @@
             "  bench <path>  the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
             "  bearing <word>  the three-term bearing heading.angle.dynamic the slice faces (the seed's root law); its Ha term joins the seat's identity, Ka and Ba ride live",
             "  gesture <word>  the grant slot of the agent address: writer, reader or surveyor (default writer)",
+            "  overlap <word>  accept: seat past another seated stream whose work touches an overlapping path (absent, the seat refuses seat-overlap naming that seat and the shared path)",
             "  to <word>  a steer's new bearing, or a session address: the same Ha turns the bearing in place, a new Ha refuses steer-resummon naming the new address",
             "  place <word>  where the card seats: bench:<name> (the forge cuts a bench from the library mirror and a worktree stands there), or herm, hearth, lanai, shrine:<pet> (no worktree; the work lands in the weave and the record); absent with no host bench standing, the forge cuts one for spirit/<work>",
             "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
@@ -53407,7 +53423,7 @@
             " — seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries"
           ],
           "whole": [
-            "face.spirit.seats(work=<slug>, [body=<word>], [current=<word>], [bench=<path>], [bearing=<word>], [gesture=<word>], [to=<word>], [place=<word>], [bridged=<word>], [face=<handle>])",
+            "face.spirit.seats(work=<slug>, [body=<word>], [current=<word>], [bench=<path>], [bearing=<word>], [gesture=<word>], [overlap=<word>], [to=<word>], [place=<word>], [bridged=<word>], [face=<handle>])",
             "",
             " — seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries",
             "",
@@ -53425,6 +53441,7 @@
             "  bench <path>  the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench",
             "  bearing <word>  the three-term bearing heading.angle.dynamic the slice faces (the seed's root law); its Ha term joins the seat's identity, Ka and Ba ride live",
             "  gesture <word>  the grant slot of the agent address: writer, reader or surveyor (default writer)",
+            "  overlap <word>  accept: seat past another seated stream whose work touches an overlapping path (absent, the seat refuses seat-overlap naming that seat and the shared path)",
             "  to <word>  a steer's new bearing, or a session address: the same Ha turns the bearing in place, a new Ha refuses steer-resummon naming the new address",
             "  place <word>  where the card seats: bench:<name> (the forge cuts a bench from the library mirror and a worktree stands there), or herm, hearth, lanai, shrine:<pet> (no worktree; the work lands in the weave and the record); absent with no host bench standing, the forge cuts one for spirit/<work>",
             "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
@@ -53467,6 +53484,7 @@
           "bench",
           "bearing",
           "gesture",
+          "overlap",
           "to",
           "place",
           "bridged",
@@ -89318,7 +89336,7 @@
       ]
     }
   },
-  "hash": "sha256-c3b62dd918e87a953903f1e6597bf59646b32ab3e7a08003de1e8517b226b7c8",
+  "hash": "sha256-d7d6bc06feb1d15e8ee04b50711e71c8cafdf0c4e42194e714231e89f47dbbb2",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -91564,9 +91582,9 @@
     "lar:///ha.ka.ba/lares/afford/face.spirit.founds#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.founds#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/face.spirit.founds#/skins/cli": "!!! lares spirit found\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit found]] ~ the terminal`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/face.spirit.founds#/takes": "!! takes ~ face · work · lead · dry\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`work` params=`takes/slug needs/required ~ the work doc's slug; the record founds at work/<slug>`>>\n<<has entity=`arg` name=`lead` params=`takes/words needs/required ~ the lead words the course item opens with; enough of them to select exactly one top-level item`>>\n<<has entity=`arg` name=`dry` params=`kind/switch ~ preview the row and land nothing`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.founds#/takes": "!! takes ~ face · work · lead · touches · dry\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`work` params=`takes/slug needs/required ~ the work doc's slug; the record founds at work/<slug>`>>\n<<has entity=`arg` name=`lead` params=`takes/words needs/required ~ the lead words the course item opens with; enough of them to select exactly one top-level item`>>\n<<has entity=`arg` name=`touches` params=`takes/words ~ the paths or globs the lane changes (blank- or comma-joined); lands on the work record's touches field, which seat and the backlog crest read`>>\n<<has entity=`arg` name=`dry` params=`kind/switch ~ preview the row and land nothing`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
-    "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/answers": "!! answers ~ seated\n\n```memetic-wikitext\n<<has entity=`band` name=`seated` params=`exit/0 fields/[[session bearing gesture instance pet n work body bench branch stream holder mandate shrine mirror seated skipped shrineLanded forked wake launch]] ~ the card stands in the bench and its mirror on the stage; wake carries the bundle its body launches with (text, prompt, argv); launch carries the forge launcher's receipt for the summoned current (a second cast with gesture=reader on a standing seat adds a second current to the same seat and stream)`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/answers": "!! answers ~ seated\n\n```memetic-wikitext\n<<has entity=`band` name=`seated` params=`exit/0 fields/[[session bearing gesture instance pet n work body bench branch stream holder mandate shrine mirror seated skipped shrineLanded forked wake launch touches seats overlaps]] ~ the card stands in the bench and its mirror on the stage; wake carries the bundle its body launches with (text, prompt, argv); launch carries the forge launcher's receipt for the summoned current (a second cast with gesture=reader on a standing seat adds a second current to the same seat and stream)`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/edges": "!! edges ~ affordance · spirit-circle · seat-by-intent\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>>\n<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/work/seat-by-intent`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/gate": "!! gate ~ seat\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ a hand or a coordinator's seat casts a seat; the card binds to its bench path`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/head": "! face.spirit.seats ~ seat ~ the bench carries the seat\n\n`lares spirit seat work=<slug> body=<codex|claude-cli|agent> [bench=<dir>]` picks a bench (the one `bench=` names, else the first clean, provisioned, unseated host bench the selection seam `tools/seat-bench.mjs` answers, naming each it skipped and why), names the next free instance `<slug>#<n>`, mints the mandate keyed by its own hash (its workdir the bench, its work `lar:///ha.ka.ba/kahua/memory/work/<slug>`), lands a starter shrine where no record answers the pet, forks the instance's stream, writes the seat card into the bench (`.lares/seat`, bound to the bench path) and mirrors it at `lar:///ha.ka.ba/kahua/memory/seat/<slug>/<n>`.\n\nTHE CARD CARRIES OM: every later `lares` call inside the bench walks up from its working directory to the card and stamps as the seat (`work=` for the touch log, the floor's `holder=`, the msg `stream=`); a call outside any bench stamps as nobody and says so. One bench holds one seat: a bench whose card stands refuses `seat-standing` before anything mints. `lares spirit handback file=-` from inside the bench names the seat by its card (a summoner relaying the body's last report names `bench=` instead): the report lands, the edge closes, ah speaks one line on the shrine's `#/instances` strand-marked (instance, body, `strand/exit` or `strand/pipe`), then the card leaves the bench and its mirror reads `revoked`. Hum at landing stays the Aftermath wave's: the mirror records `hum=owed` until that seam (`landingHum`) folds the spent lines.",
@@ -91575,7 +91593,7 @@
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/skins/cli": "!!! lares spirit seat\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit seat]] ~ the terminal`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/takes": "!! takes ~ face · work · body · current · bench · bearing · gesture · to\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`work` params=`takes/slug needs/required ~ the work doc's slug; the instance, its stream and its shrine read it as the pet`>>\n<<has entity=`arg` name=`body` params=`takes/word ~ the body the seat wakes in: codex, claude-cli or agent (current= names it by its family where absent)`>>\n<<has entity=`arg` name=`current` params=`takes/word ~ the current the card summons, <family>/<model> or a bare model slug (gpt-… rides codex, others claude), or auto; the forge launcher starts it in the bench and the mirror records the receipt`>>\n<<has entity=`arg` name=`bench` params=`takes/path ~ the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench`>>\n<<has entity=`arg` name=`bearing` params=`takes/word ~ the three-term bearing heading.angle.dynamic the slice faces (the seed's root law); its Ha term joins the seat's identity, Ka and Ba ride live`>>\n<<has entity=`arg` name=`gesture` params=`takes/word ~ the grant slot of the agent address: writer, reader or surveyor (default writer)`>>\n<<has entity=`arg` name=`to` params=`takes/word ~ a steer's new bearing, or a session address: the same Ha turns the bearing in place, a new Ha refuses steer-resummon naming the new address`>>\n<<has entity=`arg` name=`place` params=`takes/word ~ where the card seats: bench:<name> (the forge cuts a bench from the library mirror and a worktree stands there), or herm, hearth, lanai, shrine:<pet> (no worktree; the work lands in the weave and the record); absent with no host bench standing, the forge cuts one for spirit/<work>`>>\n<<has entity=`arg` name=`bridged` params=`takes/word ~ internal host-to-vessel transport carrying the selected seat; the host supplies it`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/takes": "!! takes ~ face · work · body · current · bench · bearing · gesture · overlap · to\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`work` params=`takes/slug needs/required ~ the work doc's slug; the instance, its stream and its shrine read it as the pet`>>\n<<has entity=`arg` name=`body` params=`takes/word ~ the body the seat wakes in: codex, claude-cli or agent (current= names it by its family where absent)`>>\n<<has entity=`arg` name=`current` params=`takes/word ~ the current the card summons, <family>/<model> or a bare model slug (gpt-… rides codex, others claude), or auto; the forge launcher starts it in the bench and the mirror records the receipt`>>\n<<has entity=`arg` name=`bench` params=`takes/path ~ the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench`>>\n<<has entity=`arg` name=`bearing` params=`takes/word ~ the three-term bearing heading.angle.dynamic the slice faces (the seed's root law); its Ha term joins the seat's identity, Ka and Ba ride live`>>\n<<has entity=`arg` name=`gesture` params=`takes/word ~ the grant slot of the agent address: writer, reader or surveyor (default writer)`>>\n<<has entity=`arg` name=`overlap` params=`takes/word ~ accept: seat past another seated stream whose work touches an overlapping path (absent, the seat refuses seat-overlap naming that seat and the shared path)`>>\n<<has entity=`arg` name=`to` params=`takes/word ~ a steer's new bearing, or a session address: the same Ha turns the bearing in place, a new Ha refuses steer-resummon naming the new address`>>\n<<has entity=`arg` name=`place` params=`takes/word ~ where the card seats: bench:<name> (the forge cuts a bench from the library mirror and a worktree stands there), or herm, hearth, lanai, shrine:<pet> (no worktree; the work lands in the weave and the record); absent with no host bench standing, the forge cuts one for spirit/<work>`>>\n<<has entity=`arg` name=`bridged` params=`takes/word ~ internal host-to-vessel transport carrying the selected seat; the host supplies it`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.steers": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.steers#/answers": "!! answers ~ steered\n\n```memetic-wikitext\n<<has entity=`band` name=`steered` params=`exit/0 fields/[[session bearing steer]] ~ the session address, the bearing and whether the steer read same, turned or resummon`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.steers#/edges": "!! edges ~ affordance · seats\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/afford/face.spirit.seats`>>",

@@ -1691,6 +1691,10 @@ async function found(args: ParsedArgs): Promise<number> {
   }
   const dry = switchOf(args, "dry");
   const out = await door(args, "found", "lane-found", { work, lead, ...(dry ? { dry: true } : {}) });
+  // CLAIMS NAME THEIR FILES: `touches=<paths or globs>` lands on the founded work record's `touches` field, which `seat` reads to
+  // refuse an overlap and the crest reads to order its rounds. A dry run lands nothing.
+  const touches = wordOf(args.options["touches"]);
+  if (!dry && touches !== null) await door(args, "found", "tiddler-put", { recipe: RECIPE, title: String(out["work"]), fields: { touches } });
   emit(args, {
     ok: true, data: { ...out },
     human: () => {

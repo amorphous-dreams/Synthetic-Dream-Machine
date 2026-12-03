@@ -6,7 +6,7 @@
  * `adaptDepth` lifts the accumulate servo's shrink (`adaptGate`): a wave that ran slow shrinks the next one.
  */
 import { describe, expect, test } from "vitest";
-import { adaptDepth, adaptGate, overlapRounds, PONO_FLUSH_GATE, takeCrest, type WaveWeight } from "../src/index.js";
+import { adaptDepth, adaptGate, overlapRounds, pathsOverlap, sharedClaim, touchesOf, PONO_FLUSH_GATE, takeCrest, type WaveWeight } from "../src/index.js";
 
 interface Fam { readonly id: string; readonly w: WaveWeight }
 const fam = (id: string, count: number, bytes = 0, ops = 0): Fam => ({ id, w: { count, bytes, ops } });
@@ -78,5 +78,33 @@ describe("overlapRounds — a backlog crests every disjoint family at once; fami
   test("a family whose files read unknown overlaps nothing; an empty queue answers no round", () => {
     expect(rounds(["a", "u", "c"])).toEqual(["au", "c"]);
     expect(rounds([])).toEqual([]);
+  });
+});
+
+describe("claims name their files — a work record's touches field, read as paths and globs", () => {
+  test("touchesOf splits on blanks and commas and drops a leading ./", () => {
+    expect(touchesOf("tools/wave.mjs, ./packages/lares-cli/src/**  docs/")).toEqual(["tools/wave.mjs", "packages/lares-cli/src/**", "docs/"]);
+    expect(touchesOf(undefined)).toEqual([]);
+  });
+
+  test("pathsOverlap: one path, a glob over a path, a directory over its files, two globs on one stem", () => {
+    expect(pathsOverlap("a/b.ts", "a/b.ts")).toBe(true);
+    expect(pathsOverlap("a/b.ts", "a/c.ts")).toBe(false);
+    expect(pathsOverlap("a/*.ts", "a/b.ts")).toBe(true);
+    expect(pathsOverlap("a/*.ts", "a/x/b.ts")).toBe(false);
+    expect(pathsOverlap("a/**", "a/x/b.ts")).toBe(true);
+    expect(pathsOverlap("a/", "a/x/b.ts")).toBe(true);
+    expect(pathsOverlap("a/**", "b/**")).toBe(false);
+    expect(pathsOverlap("a/**", "a/x/*.ts")).toBe(true);
+  });
+
+  test("sharedClaim names the first overlapping pair; disjoint claims answer null", () => {
+    expect(sharedClaim(["x/y.ts", "a/**"], ["a/b.ts"])).toEqual({ mine: "a/**", theirs: "a/b.ts" });
+    expect(sharedClaim(["x"], ["y"])).toBeNull();
+  });
+
+  test("overlapRounds reads globs through a shares predicate: a glob family follows the family whose file it covers", () => {
+    const claims: Record<string, string[]> = { a: ["pkg/a.ts"], g: ["pkg/**"], z: ["other/z.ts"] };
+    expect(overlapRounds(["a", "g", "z"], (id) => claims[id], pathsOverlap).map((r) => r.join(""))).toEqual(["az", "g"]);
   });
 });

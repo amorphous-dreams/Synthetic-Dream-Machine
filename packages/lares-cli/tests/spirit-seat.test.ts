@@ -922,3 +922,39 @@ describe("the card summons the body", () => {
     expect(String(h.store.get(seatMirrorOf("ferry", "1"))!.fields["currents"]).split("\n")).toHaveLength(2);
   });
 });
+
+describe("claims name their files: a work record's touches gate the seat (ClaimsNameTheirFiles act 1)", () => {
+  const WORK = (slug: string) => `lar:///ha.ka.ba/kahua/memory/work/${slug}`;
+  const claim = (slug: string, touches: string) => h.store.set(WORK(slug), { fields: { text: `! ${slug}`, touches }, rev: 1 });
+
+  test("RED: a seat refuses, naming the other seat and the shared path, where another seated stream's work touches an overlapping path", async () => {
+    claim("ferry", "packages/lares-cli/src/commands/**");
+    claim("barge", "packages/lares-cli/src/commands/spirit.ts tools/barge.mjs");
+    expect((await run(argv(["seat"], { work: "ferry", body: "codex" }))).exit).toBe(0);
+    const before = h.store.size;
+    const r = await run(argv(["seat"], { work: "barge", body: "codex" }));
+    expect(error(r).code).toBe("seat-overlap");
+    expect(error(r).message).toContain("ferry#1");
+    expect(error(r).message).toContain("packages/lares-cli/src/commands/spirit.ts");
+    expect(error(r).message).toContain("overlap=accept");
+    expect(h.store.size).toBe(before);
+  });
+
+  const many = () => seatSeams({ benches: async () => ["b1", "b2", "b3", "b4", "b5"].map(bench) });
+  test("RED: overlap=accept seats past the overlap; disjoint claims, a revoked seat and an unclaimed work seat freely", async () => {
+    claim("ferry", "a/**");
+    claim("barge", "a/x.ts");
+    claim("skiff", "b/**");
+    claim("raft", "");
+    await run(argv(["seat"], { work: "ferry", body: "codex" }), many());
+    expect((await run(argv(["seat"], { work: "skiff", body: "codex" }), many())).exit).toBe(0);
+    expect((await run(argv(["seat"], { work: "raft", body: "codex" }), many())).exit).toBe(0);
+    const accepted = await run(argv(["seat"], { work: "barge", body: "codex", overlap: "accept" }), many());
+    expect(accepted.exit).toBe(0);
+    // a revoked seat holds no claim
+    h.store.get(seatMirrorOf("ferry", "1"))!.fields["status"] = "revoked";
+    h.store.get(seatMirrorOf("barge", "1"))!.fields["status"] = "revoked";
+    claim("cove", "a/y.ts");
+    expect((await run(argv(["seat"], { work: "cove", body: "codex" }), many())).exit).toBe(0);
+  });
+});
