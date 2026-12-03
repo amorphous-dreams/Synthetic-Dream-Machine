@@ -53,6 +53,14 @@ const SELF = fileURLToPath(import.meta.url);
 const ROOT = join(dirname(SELF), "..");
 export const USAGE = "usage: node tools/wave.mjs [as=<pet>#<n>] [root=<checkout>] [recipe=default] [once=true] [restart=true] [dry=true]";
 export const PREF = "$:/config/lares/wave/";
+/** The herm's verdict rows (work/herm-homeostasis: the herm keeps crest verdicts as `log` rows): the latest per branch. */
+export const HERM_VERDICT = "lar:///ha.ka.ba/herm/floor/verdict/";
+/** The herm's raise rows: the latest kūkulu's words per target branch. */
+export const HERM_RAISE = "lar:///ha.ka.ba/herm/floor/raise/";
+/** The herm wiki's slug: its records rest in its working layer, which the place holds (herm-working). */
+const HERM_RECIPE = "herm";
+/** How many of the kūkulu's last lines its raise row keeps. */
+const RAISE_WORDS = 60;
 export const DEFAULTS = Object.freeze({ cadence: 60, raiseWindow: "", hold: false });
 
 /** `host/owner/repo` from a git remote url: ssh `git@host:owner/repo.git`, `ssh://git@host[:port]/owner/repo`, `https://host/owner/repo(.git)`, a self-hosted host alike. */
@@ -92,7 +100,8 @@ export class DoorRefusal extends Error {}
 export function larCli({ env = process.env, sh = realSh, recipe = "default" } = {}) {
   const bin = env.LARES_BIN || "lares";
   const call = (verb, params) => {
-    const argv = [verb, ...Object.entries({ ...params, recipe }).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}=${v}`)];
+    // A call that names its own recipe (a herm row) keeps it; every other call rides the door's default.
+    const argv = [verb, ...Object.entries({ recipe, ...params }).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}=${v}`)];
     const r = bin.endsWith(".mjs") || bin.endsWith(".js") ? sh(process.execPath, [bin, ...argv], { env }) : sh(bin, argv, { env });
     let body;
     try { body = JSON.parse(r.stdout); } catch { throw new DoorRefusal(`lares ${verb}: no JSON answer (exit ${r.status}) ${(r.stderr || r.stdout).trim().slice(0, 200)}`); }
@@ -301,9 +310,13 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
     const lastGood = readPrefs(door, "").lastGood;
     const raised = kukulu();
     const tail = (r) => (r.stderr || r.stdout).trim().split("\n").find((line) => line.trim()) ?? "";
-    if (raised.status !== 0) throw new Error(`the kūkulu exits ${raised.status}: ${tail(raised)}`);
+    // THE KŪKULU'S WORDS rest in the herm (one row per target branch, the latest raise), never only in the runner's log.
+    const words = [raised.stdout, raised.stderr].filter((t) => t && t.trim()).join("\n").trim().split("\n").slice(-RAISE_WORDS).join("\n");
+    const keep = (fields) => hermRow(door, { what: "raise", title: `${HERM_RAISE}${encodeURIComponent(branch)}`, text: words, fields: JSON.stringify({ branch, code: String(raised.status), ...fields }) }, say);
+    if (raised.status !== 0) { keep({}); throw new Error(`the kūkulu exits ${raised.status}: ${tail(raised)}`); }
     const rev = sh("git", ["rev-parse", `origin/${branch}`], { cwd: root }).stdout.trim();
     const read = await nap({ sh, env: hostEnv(), root, revision: rev });
+    keep({ rev, nap: read.why ?? "" });
     if (read.ok) {
       if (rev) door.put({ title: `${PREF}last-good`, text: rev });
       say(`the spirit napped: ${read.why}`);
@@ -407,6 +420,15 @@ export function inviteAftermath(door, as, head, landing) {
   if (fresh?.fields?.about === about) door.put({ title, base: fresh.hash, fields: JSON.stringify({ "aftermath-notice": "sent" }) });
 }
 
+/**
+ * One row in the herm, through the record door (`recipe=herm`). The herm keeps the house's working metabolism, so a row
+ * replaces its own title and never accumulates; a refusal reports through `say` and never stops the tick.
+ */
+export function hermRow(door, { what, ...row }, say = console.log) {
+  try { door.put({ recipe: HERM_RECIPE, ...row }); }
+  catch (e) { say(`herm: the ${what} row could not land (${e instanceof DoorRefusal ? e.message.replace(/^lares put: /, "") : e.message})`); }
+}
+
 /** The doors one repository's nalu runs on: vota through the bench hand, verdicts as entries through the msg door. */
 export function doorsFor({ door, as, root, answer = benchAnswer, raise, say = console.log, sh = realSh, branch = "develop" }) {
   return {
@@ -437,6 +459,10 @@ export function doorsFor({ door, as, root, answer = benchAnswer, raise, say = co
       const h = v.head;
       const line = `${v.kind} ${h ? h.branch : v.branch}: ${v.note}`;
       const entry = streamLine(door, { stream: as, ...(h ? { to: h.owner, re: h.entries.join(" "), about: `${h.branch}@${h.sha}` } : {}) }, line, { lean: LEAN_KINDS.has(v.kind) });
+      // The entry speaks to the head's owner on the runner's stream; the herm keeps the verdict's row beside it.
+      const branchOf = h ? h.branch : v.branch;
+      hermRow(door, { what: "verdict", title: `${HERM_VERDICT}${encodeURIComponent(branchOf)}`, text: line,
+        fields: JSON.stringify({ kind: v.kind, branch: branchOf, ...(h ? { about: `${h.branch}@${h.sha}` } : {}), entry: entry.title }) }, say);
       if (v.kind === "landed" && h) inviteAftermath(door, as, h, entry);
       if (v.kind === "crest-red") {
         const alone = /(?:^| · )red alone: (.*)/.exec(v.note)?.[1];
