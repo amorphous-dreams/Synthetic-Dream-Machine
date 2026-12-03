@@ -9,7 +9,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cardPathOf, findSeat, seatHere, SEAT_CARD_ENV } from "../src/seat-card.js";
 
