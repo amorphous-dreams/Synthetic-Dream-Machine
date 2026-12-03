@@ -36,6 +36,9 @@
  *                A nap that holds writes the raised revision to last-good. A nap that fails throws the alert and rolls nothing back
  *                (`lares rite kukulu rollback=<last-good>`, or `rollback=true`, the image that ran before, where none rests) and
  *                the raise reads failed: its verdict entry, `raise-failed … ALERT`, names the nap's fault and the restand.
+ *   O-TAKIAGE    behind the same nap read, a napped crest burns by scope: `lares spirit otakiage scope=crest:<rev>
+ *                since=<last-good> day=<the crest's day>` takes the ash-ready rows hum marked across the lanes the crest landed
+ *                (read off these verdicts), each pinned first in the projection git's ash. It reports; it never blocks a raise.
  */
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -304,12 +307,39 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
     if (read.ok) {
       if (rev) door.put({ title: `${PREF}last-good`, text: rev });
       say(`the spirit napped: ${read.why}`);
+      // BEHIND THE SAME NAP READ: the crest's o-takiage burns what hum marked across the lanes this crest landed.
+      if (rev) crestOtakiage({ sh, env: hostEnv(), root, rev, since: lastGood, say });
       return;
     }
     // A missed nap reports and never rolls back (operator, 2026-11-30: the crest reports, never blocks): a vessel still busy
     // after its boot reads hot through its first readings, and a rollback to a stale last-good undoes landed raises.
     throw new Error(`ALERT the spirit did not nap (${read.why}); the raised image stands, last-good stays ${lastGood ? lastGood.slice(0, 12) : "unset"}`);
   };
+}
+
+/**
+ * THE CREST'S O-TAKIAGE (lar:///ha.ka.ba/kahua/memory/work/crest-otakiage): once a crest's raise naps, one run of
+ * `lares spirit otakiage scope=crest:<rev> since=<last-good>` burns the ash-ready rows hum marked across the lanes the crest
+ * landed (the rite resolves them off the wave's own landed verdicts). The burn day rides the crest commit's own day, never the
+ * clock. It reports and never blocks: a refusal (an empty scope, an unnamed pool) rides the said line with its cure.
+ */
+export function crestOtakiage({ sh = realSh, env = process.env, root, rev, since, say = console.log }) {
+  const scope = `crest:${rev}`;
+  const day = sh("git", ["show", "-s", "--format=%cs", rev], { cwd: root }).stdout.trim();
+  const words = ["spirit", "otakiage", `scope=${scope}`, ...(since && since !== rev ? [`since=${since}`] : []), ...(/^\d{4}-\d{2}-\d{2}$/.test(day) ? [`day=${day}`] : []), "json=true"];
+  let body = null;
+  try {
+    const ran = laresRun(sh, words, { env, cwd: root });
+    try { body = JSON.parse(ran.stdout.trim().split("\n").at(-1) ?? ""); } catch { body = { ok: false, error: { code: `exit-${ran.status}`, message: (ran.stderr || ran.stdout).trim().split("\n")[0] ?? "" } }; }
+  } catch (e) { body = { ok: false, error: { code: "spawn-failed", message: e instanceof Error ? e.message : String(e) } }; }
+  const named = `o-takiage crest:${rev.slice(0, 12)}`;
+  if (body?.ok) {
+    const d = body.data ?? {};
+    say(`${named}: burned ${(d.burned ?? []).length}, held ${(d.held ?? []).length} (lanes ${(d.lanes ?? []).join(", ") || "none"}); bytes ${d.bytes?.before ?? "?"} -> ${d.bytes?.after ?? "?"}${d.slug ? `; ash ${d.slug}` : ""}`);
+  } else {
+    say(`${named} refused: ${clip(String(body?.error?.message ?? body?.error?.code ?? "no answer"), 240)}`);
+  }
+  return body;
 }
 
 /** The queue: entries addressed to <address> that no entry names in re=. lares.inbox first, the field:to fallback where the house lacks it. */
