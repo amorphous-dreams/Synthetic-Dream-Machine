@@ -157,9 +157,9 @@ export function launch(plan, { cwd = process.cwd(), log = null, seatCard = null,
     catch (error) { done(); reject(new LaunchRefused("launch-cap-absent", `launch-cap-absent: \`${plan.bin}\` started nothing on this host (${String(error?.message ?? error)}). Check the binary: \`command -v ${plan.bin}\``)); return; }
     child.once("error", (error) => { done(); reject(new LaunchRefused("launch-cap-absent", `launch-cap-absent: \`${plan.bin}\` started nothing on this host (${String(error?.message ?? error)}). Check the binary: \`command -v ${plan.bin}\``)); });
     child.once("spawn", () => {
-      if (typeof out === "number") writeSync(out, `== body start ${plan.instance} cap=${plan.cap} pid=${child.pid ?? "unknown"} at ${new Date().toISOString()}\n`);
+      if (typeof out === "number") writeSync(out, `== body start ${plan.instance} cap=${plan.cap} pid=${child.pid ?? "unknown"}\n`);
       done();
-      if (log !== null) child.once("exit", (code, signal) => { try { appendFileSync(log, `== body exit ${plan.instance} code=${code ?? "none"} signal=${signal ?? "none"} at ${new Date().toISOString()}\n`); } catch { /* the log took no append; the stream above stands */ } });
+      if (log !== null) child.once("exit", (code, signal) => { try { appendFileSync(log, `== body exit ${plan.instance} code=${code ?? "none"} signal=${signal ?? "none"}\n`); } catch { /* the log took no append; the stream above stands */ } });
       child.unref?.();
       resolve({ pid: child.pid ?? null, log });
     });
