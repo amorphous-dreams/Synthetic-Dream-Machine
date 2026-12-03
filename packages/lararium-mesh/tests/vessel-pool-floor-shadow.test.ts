@@ -36,7 +36,7 @@ function founding(genesisFloor: string | null): LarDoc {
 }
 const spec: WikiMountSpec = { coreHash: CORE, recipe: { wikiSlug: "wiki" }, grants: { islandUrl: "automerge:fixture", wikiUrl: null } };
 
-function rig(opts: { pin: string | null; record: LarDoc; held: Array<{ cid: string; bytes: Uint8Array }>; tally?: { value: unknown }; hangLoad?: boolean; hangRead?: boolean }) {
+function rig(opts: { pin: string | null; record: LarDoc; held: Array<{ cid: string; bytes: Uint8Array }>; tally?: { value: unknown }; hangLoad?: boolean; hangRead?: boolean; image?: Record<string, LarBlobEntry> }) {
   const manifests: Array<Record<string, unknown>> = [];
   const listeners = new Set<(raw: unknown) => void>();
   const hear = (msg: unknown): void => { for (const fn of [...listeners]) fn(msg); };
@@ -56,6 +56,7 @@ function rig(opts: { pin: string | null; record: LarDoc; held: Array<{ cid: stri
     floorCid: () => opts.pin,
     readContent: (cid) => opts.hangRead ? new Promise<Uint8Array | null>(() => {}) : opts.held.find((m) => m.cid === cid)?.bytes ?? (cid === OFFERING.cid ? OFFERING.bytes : null),
     foundingRecord: () => opts.record,
+    ...(opts.image ? { imageSeedBlobs: () => opts.image } : {}),
     floorShadow: { load: () => opts.hangLoad ? new Promise<unknown>(() => {}) : tally.value, save: (t: FloorShadowTally) => { tally.value = JSON.parse(JSON.stringify(t)); } },
   });
   return { pool, manifests, tally };
@@ -86,6 +87,26 @@ describe("the floor shadow read rides each wiki mount and never moves serving", 
     const { pool, tally } = rig({ pin: same.cid, record: founding(null), held: [same], tally: { value: { current: { floor: same.cid, cleanBoots: 4, mismatchBoots: 0, unreadBoots: 0, firstMismatch: null }, prior: [] } } });
     await pool.mountWiki("wiki", spec);
     await vi.waitFor(() => expect((tally.value as FloorShadowTally).current?.cleanBoots).toBe(5));
+    expect(warn).not.toHaveBeenCalled();
+    await pool.disposeAll();
+  });
+
+  test("a floor followed from the image's seed counts clean beside the blobs the image ships, though the founding record's plugin bytes predate it", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const rebaked = "3".repeat(64);
+    const image: Record<string, LarBlobEntry> = { ...blobs, extra: { ...blobs["extra"]!, sha256: rebaked } };
+    const offered = await signFloorOffering({ seed: new Uint8Array(32).fill(2), blobs: [{
+      id: "$:/plugins/operator/extra", version: "1", sha256: rebaked,
+      provenance: { source: "https://example.test", commit: "0".repeat(40), path: "p.json", licence: "MIT" },
+    }] });
+    const followed = manifest({ plugins: offered.cid });
+    const { pool, tally } = rig({ pin: followed.cid, record: founding(null), held: [followed, offered], image });
+    await pool.mountWiki("wiki", spec);
+    await vi.waitFor(() => expect(tally.value).not.toBeNull());
+    const t = tally.value as FloorShadowTally;
+    expect(t.current?.cleanBoots).toBe(1);
+    expect(t.current?.mismatchBoots).toBe(0);
     expect(warn).not.toHaveBeenCalled();
     await pool.disposeAll();
   });

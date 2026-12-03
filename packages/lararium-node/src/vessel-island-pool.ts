@@ -83,6 +83,8 @@ export interface VesselIslandPoolOptions {
   floorCid?: () => string | null | Promise<string | null>;
   /** The founding record (the genesis island document): each wiki mount shadow-reads its floor beside it (`floor-shadow`). */
   foundingRecord?: () => LarDoc | null | undefined;
+  /** The blob rows the image's genesis seed ships: the shadow read checks a floor's plugins against these (`floor-shadow`). */
+  imageSeedBlobs?: () => LarDoc["blobs"] | null | undefined;
   /** Held disk-write capability: canon bag → mirror configs this pool MAY project. */
   diskMirrorGrant?: readonly { bagId: string; mirrorRoot: string; scope: string; perWikiSlug?: boolean; selfCanon?: boolean }[];
   /** Override the mount silence budget in ms (tests). */
@@ -115,6 +117,7 @@ export class VesselIslandPool extends VesselIslandPoolCore {
       ...(options.floorCid ? { floorCid: options.floorCid } : {}),
       // The shadow tally rests beside the vessel store, where `lares vessel read` prints it.
       ...(options.foundingRecord ? { foundingRecord: options.foundingRecord } : {}),
+      ...(options.imageSeedBlobs ? { imageSeedBlobs: options.imageSeedBlobs } : {}),
       ...(storageRoot ? { floorShadow: floorShadowFileStore(storageRoot) } : {}),
       ...(options.onWorkerEvent ? { onWorkerEvent: options.onWorkerEvent } : {}),
       ...(options.portPolicy ? { portPolicy: options.portPolicy } : {}),
