@@ -377,3 +377,7 @@ MOVES cli-door-table c commands/bare* keywords* summoned-stream*
 MOVES verb-dispatch t msg-verbs* stream-entries* pointer-stands* modules/watch* kairos-bridge* filters/stream* stream-frontier* stream-view* stream-glass* stream-inbox*
 MOVES island-vessel-boot t host-globals-now*
 MOVES disk-shore m shore-votum*
+MOVES swarm-spirit-floor-queue t herm-eyes* modules/herm-eyes*
+MOVES memory-stage t lane-found-verb* lane-founding* modules/lane-founding* living-lanes*
+MOVES verb-dispatch t stream-hearing*
+MOVES recovery-keep-backup c rite-board*
