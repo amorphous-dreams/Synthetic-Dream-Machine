@@ -1,20 +1,21 @@
 /**
- * `lares work read seat=<work slug | session> | branch=<pushed branch> [path=<file>] [against=<ref>] [max-bytes=<n>]` — the
- * read-only work door (carrier lar:///ha.ka.ba/lares/afford/engine.work.reads; ruling lar:///ha.ka.ba/kahua/memory/work/work-door).
+ * `lares lar:///engine.work.reads seat=<work slug | session> | branch=<pushed branch> [path=<file>] [against=<ref>] [max-bytes=<n>]`
+ * — the read-only work door (carrier lar:///ha.ka.ba/lares/afford/engine.work.reads; ruling lar:///ha.ka.ba/kahua/memory/work/work-door).
+ * It rides its address through the call door and holds no front-door verb: the bin seats it as a host door (`workHostDoor`).
  *
  * A reader on the lanai sees the writer's code: a seat's bench diff against its base, or one file's content at a path; a pushed
  * branch reads through the library mirror. The door writes nothing and refuses any write-shaped arg by name (`work-door.ts`).
- * The MCP seat's `act(address="lar:///engine.work.reads")` runs this same verb and carries its `json=true` body.
+ * The MCP seat's `act(address="lar:///engine.work.reads")` runs this same address and carries its `json=true` body.
  */
-import { emit, exitFor, proseFirst, refuseUsage } from "../render.js";
-import { helpLines } from "../command-help.js";
+import { emit, exitFor, proseFirst } from "../render.js";
 import { GLOBAL_PARAMS, type ParsedArgs } from "../parse-args.js";
 import { askOf, readWork, WorkRefusal, type WorkPorts } from "../work-door.js";
 import { liveWorkPorts, SEAT_MIRROR_FILTER } from "../work-door-live.js";
+import { actArgsOf, type HostDoor } from "./act.js";
 import { guardDoor, runDoor } from "./door-call.js";
 
-/** Every verb the work door answers. */
-export const WORK_VERBS = ["read"] as const;
+/** The work door's address: the call door binds it against the carrier's #/takes and answers `handler/host`. */
+export const WORK_READS = "lar:///engine.work.reads";
 
 /** The exit a refusal's code reads as: a malformed or write-shaped ask is usage; an absent subject is nothing found. */
 const exitOf = (code: string): number => (/-(absent|unknown)$/.test(code) ? exitFor("not-found") : exitFor("usage"));
@@ -37,9 +38,15 @@ async function seatTexts(args: ParsedArgs): Promise<string[]> {
   }
 }
 
+/**
+ * THE WORK DOOR AS A HOST DOOR: the vessel's bound params reach the read as the line's own (the panel's `mu` and `recipe`
+ * stay behind), so a write-shaped param the vessel bound refuses by name here too. It walks no dry path.
+ */
+export function workHostDoor(ports?: WorkPorts): HostDoor {
+  return { dry: false, run: async (args, params) => await cmdWork(actArgsOf(args, null, params, null), ports) };
+}
+
 export async function cmdWork(args: ParsedArgs, ports?: WorkPorts): Promise<number> {
-  const sub = args.positional[0];
-  if (sub !== "read") return refuseUsage(args, "work", helpLines("work"), sub ? `unknown verb "${sub}"` : undefined);
   return guardDoor(args, "work read", async () => {
     try {
       const ask = askOf(paramsOf(args));
@@ -55,7 +62,7 @@ export async function cmdWork(args: ParsedArgs, ports?: WorkPorts): Promise<numb
       return 0;
     } catch (e) {
       if (!(e instanceof WorkRefusal)) throw e;
-      emit(args, { ok: false, error: { code: e.code, message: e.message }, human: () => console.error(`lares work read: ${e.message}`) });
+      emit(args, { ok: false, error: { code: e.code, message: e.message }, human: () => console.error(`lares ${WORK_READS}: ${e.message}`) });
       return exitOf(e.code);
     }
   });

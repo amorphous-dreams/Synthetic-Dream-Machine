@@ -1692,7 +1692,7 @@ def build_mcp(coordinator: LaresCoordinator):
     def work_read(seat: "str | None" = None, branch: "str | None" = None, path: "str | None" = None,
                   against: "str | None" = None, max_bytes: "int | None" = None) -> dict:
         """Read a seat's bench diff against its base, one file's content at `path`, or a pushed branch through the library
-        mirror: the seat's own act for `lar:///engine.work.reads`, running `lares work read` (the one implementation the
+        mirror: the seat's own act for `lar:///engine.work.reads`, running `lares lar:///engine.work.reads` (the one implementation the
         terminal rides too, `packages/lares-cli/src/work-door.ts`). This signature carries the read args alone, so a write-shaped
         name the vessel might bind never reaches the verb, and the verb refuses each by name besides. Returns {kind, via, seat,
         branch, base, baseSha, headSha, path, text, bytes, truncated, untracked}."""
@@ -1706,7 +1706,7 @@ def build_mcp(coordinator: LaresCoordinator):
             if found is None:
                 raise SeatVerbOwed("work-door-cli-absent: no `lares` stands on this seat's path (set LARES_BIN to the built CLI). Nothing read.")
             cli = [found]
-        argv = [*cli, "work", "read", "json=true"]
+        argv = [*cli, "lar:///engine.work.reads", "json=true"]
         for name, value in (("seat", seat), ("branch", branch), ("path", path), ("against", against), ("max-bytes", max_bytes)):
             if value is not None and str(value).strip() != "":
                 argv.append(f"{name}={value}")
@@ -1721,7 +1721,7 @@ def build_mcp(coordinator: LaresCoordinator):
         if isinstance(body, dict) and body.get("ok") is True and isinstance(body.get("data"), dict):
             return body["data"]
         said = ((body or {}).get("error") or {}).get("message") if isinstance(body, dict) else None
-        raise uds.LaresVerbError(said or (ran.stderr or "").strip() or f"work-door-failed: `lares work read` answered {ran.returncode}")
+        raise uds.LaresVerbError(said or (ran.stderr or "").strip() or f"work-door-failed: `lares lar:///engine.work.reads` answered {ran.returncode}")
 
     # THE SEAT'S OWN ACTS, BY ADDRESS (fork 10): the vessel binds each against its carrier's #/takes and answers
     # `handler/seat` with the bound args; the seat runs the handler here, in its own process.

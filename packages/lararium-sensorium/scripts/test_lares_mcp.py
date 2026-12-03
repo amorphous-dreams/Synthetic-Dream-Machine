@@ -1006,12 +1006,12 @@ def test_the_work_door_holds_a_seat_act_that_takes_the_read_args_alone(tmp_path)
     assert sorted(inspect.signature(act).parameters) == ["against", "branch", "max_bytes", "path", "seat"]
 
 
-def test_the_work_door_runs_the_read_verb_with_named_params_and_returns_its_body(tmp_path, monkeypatch):
+def test_the_work_door_runs_the_address_with_named_params_and_returns_its_body(tmp_path, monkeypatch):
     log = tmp_path / "argv.log"
     monkeypatch.setenv("LARES_BIN", _fake_cli(tmp_path, f'echo "$@" > {log}\necho \'{{"ok":true,"data":{{"kind":"diff","text":"+x"}}}}\'\n'))
     act = build_mcp(_coord(tmp_path)).seat_acts["lar:///engine.work.reads"]
     assert act(seat="ferry", path="a/b.ts", max_bytes=100) == {"kind": "diff", "text": "+x"}
-    assert log.read_text().split() == ["work", "read", "json=true", "seat=ferry", "path=a/b.ts", "max-bytes=100"]
+    assert log.read_text().split() == ["lar:///engine.work.reads", "json=true", "seat=ferry", "path=a/b.ts", "max-bytes=100"]
 
 
 def test_the_work_door_raises_the_cli_refusal_by_name(tmp_path, monkeypatch):

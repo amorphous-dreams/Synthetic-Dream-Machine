@@ -53,7 +53,7 @@ async function mirrorDir(): Promise<string | null> {
   return held.length === 1 ? join(repos, held[0]!) : null;
 }
 
-/** The ports a live `lares work read` rides; `listSeatTexts` hands back each seat mirror's card text (the door call lives with the caller). */
+/** The ports a live `lares lar:///engine.work.reads` rides; `listSeatTexts` hands back each seat mirror's card text (the door call lives with the caller). */
 export function liveWorkPorts(listSeatTexts: () => Promise<readonly string[]>): WorkPorts {
   return {
     seats: async () => (await listSeatTexts()).map((t) => readCard(t)).filter((c): c is SeatCard => c !== null),

@@ -1,14 +1,16 @@
 /**
- * work-door-cli.test.ts — `lares work read` stands in the command table, prints the door's answer, and refuses a write-shaped
- * line by name before any port answers. The real git and the real mirror ride a scratch repository below.
+ * work-door-cli.test.ts — the work door rides its address (`lares lar:///engine.work.reads seat=…`), never a front-door verb:
+ * the bin seats it as a host door, which prints the door's answer and refuses a write-shaped param by name before any port
+ * answers. The real git and the real mirror ride a scratch repository below.
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { COMMANDS, doorTakes } from "../src/bin/lares.js";
-import { cmdWork, paramsOf } from "../src/commands/work.js";
+import { COMMANDS } from "../src/bin/lares.js";
+import { actHostDoor } from "../src/commands/act.js";
+import { cmdWork, paramsOf, WORK_READS, workHostDoor } from "../src/commands/work.js";
 import { liveWorkPorts } from "../src/work-door-live.js";
 import { askOf, readWork, type WorkPorts } from "../src/work-door.js";
 import { cardText } from "../src/seat-card.js";
@@ -31,11 +33,12 @@ afterEach(() => vi.restoreAllMocks());
 
 const sh = (cwd: string, ...a: string[]): string => execFileSync("git", a, { cwd, encoding: "utf8", env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" } });
 
-describe("the work door stands in the command table", () => {
-  test("its row names the read verb and every option its handler reads", () => {
-    const row = COMMANDS.find((c) => c.name === "work")!;
-    expect(row.verbs).toEqual(["read"]);
-    expect(doorTakes("work")).toEqual(expect.arrayContaining(["seat", "branch", "path", "against", "max-bytes"]));
+describe("the work door rides its address, never a front-door verb", () => {
+  test("no `work` row stands in the command table; the bin seats lar:///engine.work.reads as a host door that walks no dry path", () => {
+    expect(COMMANDS.map((c) => c.name)).not.toContain("work");
+    const door = actHostDoor(WORK_READS);
+    expect(door).not.toBeNull();
+    expect(door!.dry).toBe(false);
   });
 });
 
@@ -48,6 +51,18 @@ describe("a write-shaped line refuses before any port answers", () => {
     const b = await run(argv(["read"], { seat: "ferry" }, { create: true }), ports);
     expect((b.printed["error"] as { code: string }).code).toBe("work-door-write-shaped");
     expect(paramsOf(argv(["read"], { seat: "s" }, { create: true }))).toEqual({ seat: "s", create: true });
+  });
+  test("the host door hands the vessel's bound params to the read, so a write-shaped one refuses there too", async () => {
+    const chunks: string[] = [];
+    const out = vi.spyOn(process.stdout, "write").mockImplementation(((c: unknown) => { chunks.push(String(c)); return true; }) as never);
+    const log = vi.spyOn(console, "log").mockImplementation((...p: unknown[]) => { chunks.push(p.join(" ") + "\n"); });
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const exit = await workHostDoor(ports).run(argv([]), { seat: "ferry", text: "x", mu: "*0", recipe: "default" }, null);
+      expect(exit).toBe(2);
+      const printed = JSON.parse(chunks.join("").trim().split("\n").at(-1)!) as { error: { code: string } };
+      expect(printed.error.code).toBe("work-door-write-shaped");
+    } finally { out.mockRestore(); log.mockRestore(); err.mockRestore(); }
   });
 });
 

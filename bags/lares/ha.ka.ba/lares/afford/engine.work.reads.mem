@@ -99,10 +99,10 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/skins/cli`>>
 
-!!! lares work read
+!!! lares lar:///engine.work.reads
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares work read]] ~ the terminal; prints the text plainly, json=true carries the body`>>
+<<has entity=`skin` name=`cli` params=`handler/host grammar/call spells/[[lares lar:///engine.work.reads]] ~ the terminal; the read rides by its address through the call door and prints the text plainly, json=true carries the body`>>
 ```
 
 <<~/ahu>>
@@ -128,6 +128,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;EnX4kTk1E7xpAJn9F3LhIH98QFnurLMpr-pXdenqhcg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;OIWuznPAKAMrUz0E5X1dg0pb6LQAz592vVxhGli7Ifg`>>
 
 <<^ code=`&#x0004;` to=`?`>>
