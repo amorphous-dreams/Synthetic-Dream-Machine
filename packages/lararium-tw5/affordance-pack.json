@@ -13085,13 +13085,11 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.filter.watches"
     },
     "lar:///engine.floor.paces": {
-      "bcc": "ni:///sha-256;o05qB9glCHOEVsj0x4NzsvqPr6BA93pAr4CDgC8Crqc",
+      "bcc": "ni:///sha-256;preqKUSGnnOevzPy6Jj6kX5yImzZjfKKVhuWbjQh3Ag",
       "calls": {
         "cli": [
-          "lares floor ledger",
           "lares floor run holder=door",
-          "lares floor stop key=4242-1234567",
-          "lares floor"
+          "lares floor run"
         ]
       },
       "kinds": {
@@ -13108,8 +13106,7 @@
         "command": "run: the command, after a bare '--', riding as written",
         "holder": "run: who holds the place (default: the user's name)",
         "key": "stop: the held run's key",
-        "ref": "run: prove this ref in an ephemeral bench worktree, removed after",
-        "step": "ledger, run or stop; absent, the ledger read"
+        "ref": "run: prove this ref in an ephemeral bench worktree, removed after"
       },
       "renders": {
         "cli": {
@@ -13128,26 +13125,23 @@
           ],
           "#/head": [
             "  the machine's work floor, judged in the wiki",
-            "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
+            "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. `lares floor ledger` reads the ledger (a bare `lares floor` prints this help); `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
             "  The ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.",
             "  This verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor."
           ],
           "#/loop": [],
           "#/refuses": [
             "  usage  run names no command after '--', a budget reads no positive number, or stop names no key (exit 2)",
-            "    cure: lares floor",
+            "    cure: lares floor run",
             "  floor-stopped  C: fell under the disk floor and the gate stopped the group (exit 65); free space on C: before running again"
           ],
           "#/shows": [
-            "  lares floor ledger    # read the holds, the waiting asks and each holder's last verdict",
-            "  lares floor run holder=door    # admit, run and meter the command after a bare '--'",
-            "  lares floor stop key=4242-1234567    # ask a held run to stop"
+            "  lares floor run holder=door    # admit, run and meter the command after a bare '--'"
           ],
           "#/skins": [
-            "  cli: lares floor"
+            "  cli: lares floor run"
           ],
           "#/takes": [
-            "  <ledger|run|stop>  ledger, run or stop; absent, the ledger read",
             "  holder <word>  run: who holds the place (default: the user's name)",
             "  budget <number>  run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)",
             "  ref <word>  run: prove this ref in an ephemeral bench worktree, removed after",
@@ -13155,25 +13149,22 @@
             "  command <argv>  run: the command, after a bare '--', riding as written"
           ],
           "line": [
-            "lares floor — pace heavy host work by disk headroom and cores: admit, meter, stop"
+            "lares floor run — pace heavy host work by disk headroom and cores: admit, meter, stop"
           ],
           "whole": [
-            "usage: lares floor [<ledger|run|stop>] [holder=<word>] [budget=<number>] [ref=<word>] [key=<word>] [command=<argv>]",
+            "usage: lares floor run [holder=<word>] [budget=<number>] [ref=<word>] [key=<word>] [command=<argv>]",
             "",
-            "lares floor — pace heavy host work by disk headroom and cores: admit, meter, stop",
+            "lares floor run — pace heavy host work by disk headroom and cores: admit, meter, stop",
             "",
             "  the machine's work floor, judged in the wiki",
-            "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
+            "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. `lares floor ledger` reads the ledger (a bare `lares floor` prints this help); `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
             "  The ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.",
             "  This verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor.",
             "",
             "Examples:",
-            "  lares floor ledger    # read the holds, the waiting asks and each holder's last verdict",
             "  lares floor run holder=door    # admit, run and meter the command after a bare '--'",
-            "  lares floor stop key=4242-1234567    # ask a held run to stop",
             "",
             "Flags:",
-            "  <ledger|run|stop>  ledger, run or stop; absent, the ledger read",
             "  holder <word>  run: who holds the place (default: the user's name)",
             "  budget <number>  run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)",
             "  ref <word>  run: prove this ref in an ephemeral bench worktree, removed after",
@@ -13185,7 +13176,7 @@
             "",
             "Refuses (each with its cure):",
             "  usage  run names no command after '--', a budget reads no positive number, or stop names no key (exit 2)",
-            "    cure: lares floor",
+            "    cure: lares floor run",
             "  floor-stopped  C: fell under the disk floor and the gate stopped the group (exit 65); free space on C: before running again",
             "",
             "Answers:",
@@ -13195,7 +13186,7 @@
             "  dark (exit command)  no door answered; a metered lone run, its record written to the herm's projection",
             "",
             "Skins (one affordance, every door):",
-            "  cli: lares floor",
+            "  cli: lares floor run",
             "",
             "Law:",
             "  lar:///ha.ka.ba/lares/api/pono/affordance",
@@ -13221,7 +13212,7 @@
           ],
           "#/head": [
             "  the machine's work floor, judged in the wiki",
-            "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
+            "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. `lares floor ledger` reads the ledger (a bare `lares floor` prints this help); `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
             "  The ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.",
             "  This verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor."
           ],
@@ -13232,15 +13223,12 @@
             "  floor-stopped  C: fell under the disk floor and the gate stopped the group (exit 65); free space on C: before running again"
           ],
           "#/shows": [
-            "  $tw.lares.call(\"engine.floor.paces\", {\"step\": \"ledger\"})    # read the holds, the waiting asks and each holder's last verdict",
-            "  $tw.lares.call(\"engine.floor.paces\", {\"step\": \"run\", \"holder\": \"door\"})    # admit, run and meter the command after a bare '--'",
-            "  $tw.lares.call(\"engine.floor.paces\", {\"step\": \"stop\", \"key\": \"4242-1234567\"})    # ask a held run to stop"
+            "  $tw.lares.call(\"engine.floor.paces\", {\"holder\": \"door\"})    # admit, run and meter the command after a bare '--'"
           ],
           "#/skins": [
-            "  cli: lares floor"
+            "  cli: lares floor run"
           ],
           "#/takes": [
-            "  step <word>  ledger, run or stop; absent, the ledger read",
             "  holder <word>  run: who holds the place (default: the user's name)",
             "  budget <number>  run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)",
             "  ref <word>  run: prove this ref in an ephemeral bench worktree, removed after",
@@ -13251,22 +13239,19 @@
             " — pace heavy host work by disk headroom and cores: admit, meter, stop"
           ],
           "whole": [
-            "engine.floor.paces([step=<word>], [holder=<word>], [budget=<number>], [ref=<word>], [key=<word>], [command=<argv>])",
+            "engine.floor.paces([holder=<word>], [budget=<number>], [ref=<word>], [key=<word>], [command=<argv>])",
             "",
             " — pace heavy host work by disk headroom and cores: admit, meter, stop",
             "",
             "  the machine's work floor, judged in the wiki",
-            "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
+            "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. `lares floor ledger` reads the ledger (a bare `lares floor` prints this help); `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
             "  The ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.",
             "  This verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor.",
             "",
             "Examples:",
-            "  $tw.lares.call(\"engine.floor.paces\", {\"step\": \"ledger\"})    # read the holds, the waiting asks and each holder's last verdict",
-            "  $tw.lares.call(\"engine.floor.paces\", {\"step\": \"run\", \"holder\": \"door\"})    # admit, run and meter the command after a bare '--'",
-            "  $tw.lares.call(\"engine.floor.paces\", {\"step\": \"stop\", \"key\": \"4242-1234567\"})    # ask a held run to stop",
+            "  $tw.lares.call(\"engine.floor.paces\", {\"holder\": \"door\"})    # admit, run and meter the command after a bare '--'",
             "",
             "Arguments:",
-            "  step <word>  ledger, run or stop; absent, the ledger read",
             "  holder <word>  run: who holds the place (default: the user's name)",
             "  budget <number>  run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)",
             "  ref <word>  run: prove this ref in an ephemeral bench worktree, removed after",
@@ -13288,7 +13273,7 @@
             "  dark (exit command)  no door answered; a metered lone run, its record written to the herm's projection",
             "",
             "Skins (one affordance, every door):",
-            "  cli: lares floor",
+            "  cli: lares floor run",
             "",
             "Law:",
             "  lar:///ha.ka.ba/lares/api/pono/affordance",
@@ -13304,13 +13289,13 @@
           ],
           "whole": [
             "Pace heavy host work by disk headroom and cores: admit, meter, stop",
-            "`lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
+            "`lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. `lares floor ledger` reads the ledger (a bare `lares floor` prints this help); `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
             "The ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.",
             "This verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor.",
             "Gate (the carrier's testimony; the door checks): host: a seat or a hand runs it in its own shell; the gate reads the host's disk and process table and spawns there.",
             "Refuses: usage · floor-stopped.",
             "Answers band: ledger · ran · inside · dark.",
-            "Mirrors: lares floor (affordance engine.floor.paces).",
+            "Mirrors: lares floor run (affordance engine.floor.paces).",
             "Examples, cures, every band: tiddler_get(title=\"lar:///ha.ka.ba/lares/afford/engine.floor.paces\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
           ]
         },
@@ -13330,7 +13315,7 @@
           ],
           "#/head": [
             "  the machine's work floor, judged in the wiki",
-            "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
+            "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. `lares floor ledger` reads the ledger (a bare `lares floor` prints this help); `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
             "  The ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.",
             "  This verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor."
           ],
@@ -13341,15 +13326,12 @@
             "  floor-stopped  C: fell under the disk floor and the gate stopped the group (exit 65); free space on C: before running again"
           ],
           "#/shows": [
-            "  <$ step=\"ledger\"/>    # read the holds, the waiting asks and each holder's last verdict",
-            "  <$ step=\"run\" holder=\"door\"/>    # admit, run and meter the command after a bare '--'",
-            "  <$ step=\"stop\" key=\"4242-1234567\"/>    # ask a held run to stop"
+            "  <$ holder=\"door\"/>    # admit, run and meter the command after a bare '--'"
           ],
           "#/skins": [
-            "  cli: lares floor"
+            "  cli: lares floor run"
           ],
           "#/takes": [
-            "  step <word>  ledger, run or stop; absent, the ledger read",
             "  holder <word>  run: who holds the place (default: the user's name)",
             "  budget <number>  run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)",
             "  ref <word>  run: prove this ref in an ephemeral bench worktree, removed after",
@@ -13360,22 +13342,19 @@
             " — pace heavy host work by disk headroom and cores: admit, meter, stop"
           ],
           "whole": [
-            "engine.floor.paces([step=<word>], [holder=<word>], [budget=<number>], [ref=<word>], [key=<word>], [command=<argv>])",
+            "engine.floor.paces([holder=<word>], [budget=<number>], [ref=<word>], [key=<word>], [command=<argv>])",
             "",
             " — pace heavy host work by disk headroom and cores: admit, meter, stop",
             "",
             "  the machine's work floor, judged in the wiki",
-            "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
+            "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. `lares floor ledger` reads the ledger (a bare `lares floor` prints this help); `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
             "  The ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.",
             "  This verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor.",
             "",
             "Examples:",
-            "  <$ step=\"ledger\"/>    # read the holds, the waiting asks and each holder's last verdict",
-            "  <$ step=\"run\" holder=\"door\"/>    # admit, run and meter the command after a bare '--'",
-            "  <$ step=\"stop\" key=\"4242-1234567\"/>    # ask a held run to stop",
+            "  <$ holder=\"door\"/>    # admit, run and meter the command after a bare '--'",
             "",
             "Arguments:",
-            "  step <word>  ledger, run or stop; absent, the ledger read",
             "  holder <word>  run: who holds the place (default: the user's name)",
             "  budget <number>  run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)",
             "  ref <word>  run: prove this ref in an ephemeral bench worktree, removed after",
@@ -13397,7 +13376,7 @@
             "  dark (exit command)  no door answered; a metered lone run, its record written to the herm's projection",
             "",
             "Skins (one affordance, every door):",
-            "  cli: lares floor",
+            "  cli: lares floor run",
             "",
             "Law:",
             "  lar:///ha.ka.ba/lares/api/pono/affordance",
@@ -18206,7 +18185,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.memory.settles"
     },
     "lar:///engine.msg.lands": {
-      "bcc": "ni:///sha-256;pa0LvsGHHef1E7S0iIvsMOnlRdiab1EYg7clmeFq8Fw",
+      "bcc": "ni:///sha-256;xtUUzviBBMMrOyHJrZnMLvi5oM2wDopgZufEWQi_v48",
       "calls": {
         "cli": [
           "lares msg stream='lares-alpha#00003' note='the facet law keeps manufacturing exceptions'",
@@ -18253,6 +18232,7 @@
           "carry": "tool-carry",
           "drift-ward": "words",
           "face": "handle",
+          "heard": "seat",
           "mandate": "title",
           "mode": "words",
           "model": "words",
@@ -18272,7 +18252,8 @@
           "title": "title",
           "to": "address",
           "topic": "words",
-          "work": "slug"
+          "work": "slug",
+          "writer": "words"
         },
         "console": {
           "about": "pointer",
@@ -18281,6 +18262,7 @@
           "carry": "tool-carry",
           "drift-ward": "words",
           "face": "handle",
+          "heard": "seat",
           "mandate": "title",
           "mode": "words",
           "model": "words",
@@ -18300,13 +18282,15 @@
           "title": "title",
           "to": "address",
           "topic": "words",
-          "work": "slug"
+          "work": "slug",
+          "writer": "words"
         },
         "mcp": {
           "about": "pointer",
           "aperture": "band",
           "carry": "tool-carry",
           "drift_ward": "words",
+          "heard": "seat",
           "mandate": "title",
           "mode": "words",
           "model": "words",
@@ -18325,7 +18309,8 @@
           "title": "title",
           "to": "address",
           "topic": "words",
-          "work": "slug"
+          "work": "slug",
+          "writer": "words"
         }
       },
       "params": {
@@ -18333,6 +18318,7 @@
         "aperture": "the writer's set panel: N/rank",
         "carry": "the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
         "drift_ward": "the writer's set panel: the ward, in prose",
+        "heard": "the writer's seat (its record, or <pet>#<n>): once the entry lands, the seat's heard cursor names it (weave#/hearing); a seated bench stamps it",
         "mandate": "the stream root's mandate, where a summons named one",
         "mode": "the writer's set panel: the form the exchange takes",
         "model": "the stream root's model",
@@ -18351,7 +18337,8 @@
         "title": "beside mu=00, the entry withdrawn; absent, the stream's one head",
         "to": "an entity, one instance, or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream",
         "topic": "a lowercase hyphen-joined topic slug",
-        "work": "the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it"
+        "work": "the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it",
+        "writer": "who writes the entry, the seat's floor holder (<pet>:<gesture>); lands as the entry's writer field, the family a crest slices by; a seated bench stamps it"
       },
       "renders": {
         "cli": {
@@ -18386,6 +18373,7 @@
             "    cure: lares msg stream='<pet>#<n>' note=<one-line>",
             "  stream-malformed  a stream reads <pet>#<n>, lowercase and hyphen-joined",
             "    cure: lares msg stream='<pet>#<n>' note=<one-line>",
+            "  heard-malformed  heard names a seat by its record (lar:///ha.ka.ba/kahua/memory/seat/<pet>/<n>) or its instance (<pet>#<n>)",
             "  stream-forked  the stream shows two heads or more; the answer names each as a call with prev set",
             "  prev-unknown  prev names no entry of the stream this view holds; read the stream's heads",
             "  note-needed  a landing carries one line of note",
@@ -18431,6 +18419,8 @@
             "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
             "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
             "  mode <words>  the writer's set panel: the form the exchange takes",
+            "  writer <words>  who writes the entry, the seat's floor holder (<pet>:<gesture>); lands as the entry's writer field, the family a crest slices by; a seated bench stamps it",
+            "  heard <seat>  the writer's seat (its record, or <pet>#<n>): once the entry lands, the seat's heard cursor names it (weave#/hearing); a seated bench stamps it",
             "  scent <words>  recruit, alarm, trail, gather, prime or gift",
             "  topic <words>  a lowercase hyphen-joined topic slug",
             "  supersedes <titles>  entries this signal supersedes",
@@ -18451,7 +18441,7 @@
             "lares msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry"
           ],
           "whole": [
-            "usage: lares msg [mu=<depth>] stream=<stream> [note=<words>] [to=<address>] [re=<list>] [work=<slug>] [about=<pointer>] [slug=<words>] [prev=<title>] [carry=<tool-carry>] [mode=<words>] [scent=<words>] [topic=<words>] [supersedes=<titles>] [mood=<words>] [stance=<words>] [aperture=<band>] [drift-ward=<words>] [seat=<words>] [model=<words>] [mandate=<title>] [title=<title>] (recipe=<slug> | bag=<slug>) [realm=<id>] [face=<handle>]",
+            "usage: lares msg [mu=<depth>] stream=<stream> [note=<words>] [to=<address>] [re=<list>] [work=<slug>] [about=<pointer>] [slug=<words>] [prev=<title>] [carry=<tool-carry>] [mode=<words>] [writer=<words>] [heard=<seat>] [scent=<words>] [topic=<words>] [supersedes=<titles>] [mood=<words>] [stance=<words>] [aperture=<band>] [drift-ward=<words>] [seat=<words>] [model=<words>] [mandate=<title>] [title=<title>] (recipe=<slug> | bag=<slug>) [realm=<id>] [face=<handle>]",
             "",
             "lares msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
             "",
@@ -18489,6 +18479,8 @@
             "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
             "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
             "  mode <words>  the writer's set panel: the form the exchange takes",
+            "  writer <words>  who writes the entry, the seat's floor holder (<pet>:<gesture>); lands as the entry's writer field, the family a crest slices by; a seated bench stamps it",
+            "  heard <seat>  the writer's seat (its record, or <pet>#<n>): once the entry lands, the seat's heard cursor names it (weave#/hearing); a seated bench stamps it",
             "  scent <words>  recruit, alarm, trail, gather, prime or gift",
             "  topic <words>  a lowercase hyphen-joined topic slug",
             "  supersedes <titles>  entries this signal supersedes",
@@ -18513,6 +18505,7 @@
             "    cure: lares msg stream='<pet>#<n>' note=<one-line>",
             "  stream-malformed  a stream reads <pet>#<n>, lowercase and hyphen-joined",
             "    cure: lares msg stream='<pet>#<n>' note=<one-line>",
+            "  heard-malformed  heard names a seat by its record (lar:///ha.ka.ba/kahua/memory/seat/<pet>/<n>) or its instance (<pet>#<n>)",
             "  stream-forked  the stream shows two heads or more; the answer names each as a call with prev set",
             "  prev-unknown  prev names no entry of the stream this view holds; read the stream's heads",
             "  note-needed  a landing carries one line of note",
@@ -18581,6 +18574,7 @@
             "    cure: $tw.lares.call(\"msg\", {\"stream\": \"<pet>#<n>\", \"note\": \"<one-line>\"})",
             "  stream-malformed  a stream reads <pet>#<n>, lowercase and hyphen-joined",
             "    cure: $tw.lares.call(\"msg\", {\"stream\": \"<pet>#<n>\", \"note\": \"<one-line>\"})",
+            "  heard-malformed  heard names a seat by its record (lar:///ha.ka.ba/kahua/memory/seat/<pet>/<n>) or its instance (<pet>#<n>)",
             "  stream-forked  the stream shows two heads or more; the answer names each as a call with prev set",
             "  prev-unknown  prev names no entry of the stream this view holds; read the stream's heads",
             "  note-needed  a landing carries one line of note",
@@ -18626,6 +18620,8 @@
             "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
             "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
             "  mode <words>  the writer's set panel: the form the exchange takes",
+            "  writer <words>  who writes the entry, the seat's floor holder (<pet>:<gesture>); lands as the entry's writer field, the family a crest slices by; a seated bench stamps it",
+            "  heard <seat>  the writer's seat (its record, or <pet>#<n>): once the entry lands, the seat's heard cursor names it (weave#/hearing); a seated bench stamps it",
             "  scent <words>  recruit, alarm, trail, gather, prime or gift",
             "  topic <words>  a lowercase hyphen-joined topic slug",
             "  supersedes <titles>  entries this signal supersedes",
@@ -18646,7 +18642,7 @@
             "msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry"
           ],
           "whole": [
-            "msg([mu=<depth>], stream=<stream>, [note=<words>], [to=<address>], [re=<list>], [work=<slug>], [about=<pointer>], [slug=<words>], [prev=<title>], [carry=<tool-carry>], [mode=<words>], [scent=<words>], [topic=<words>], [supersedes=<titles>], [mood=<words>], [stance=<words>], [aperture=<band>], [drift-ward=<words>], [seat=<words>], [model=<words>], [mandate=<title>], [title=<title>], (recipe=<slug> | bag=<slug>), [realm=<id>], [face=<handle>])",
+            "msg([mu=<depth>], stream=<stream>, [note=<words>], [to=<address>], [re=<list>], [work=<slug>], [about=<pointer>], [slug=<words>], [prev=<title>], [carry=<tool-carry>], [mode=<words>], [writer=<words>], [heard=<seat>], [scent=<words>], [topic=<words>], [supersedes=<titles>], [mood=<words>], [stance=<words>], [aperture=<band>], [drift-ward=<words>], [seat=<words>], [model=<words>], [mandate=<title>], [title=<title>], (recipe=<slug> | bag=<slug>), [realm=<id>], [face=<handle>])",
             "",
             "msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
             "",
@@ -18684,6 +18680,8 @@
             "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
             "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
             "  mode <words>  the writer's set panel: the form the exchange takes",
+            "  writer <words>  who writes the entry, the seat's floor holder (<pet>:<gesture>); lands as the entry's writer field, the family a crest slices by; a seated bench stamps it",
+            "  heard <seat>  the writer's seat (its record, or <pet>#<n>): once the entry lands, the seat's heard cursor names it (weave#/hearing); a seated bench stamps it",
             "  scent <words>  recruit, alarm, trail, gather, prime or gift",
             "  topic <words>  a lowercase hyphen-joined topic slug",
             "  supersedes <titles>  entries this signal supersedes",
@@ -18708,6 +18706,7 @@
             "    cure: $tw.lares.call(\"msg\", {\"stream\": \"<pet>#<n>\", \"note\": \"<one-line>\"})",
             "  stream-malformed  a stream reads <pet>#<n>, lowercase and hyphen-joined",
             "    cure: $tw.lares.call(\"msg\", {\"stream\": \"<pet>#<n>\", \"note\": \"<one-line>\"})",
+            "  heard-malformed  heard names a seat by its record (lar:///ha.ka.ba/kahua/memory/seat/<pet>/<n>) or its instance (<pet>#<n>)",
             "  stream-forked  the stream shows two heads or more; the answer names each as a call with prev set",
             "  prev-unknown  prev names no entry of the stream this view holds; read the stream's heads",
             "  note-needed  a landing carries one line of note",
@@ -18757,7 +18756,7 @@
             "The clues stand as a view over the entries, never as a ledger of their own. A spirit turn's entry that carries `drift-ward` (the joint that breaks first on outside contact) beside `about` (the title at its hash) reads as a clue. It stands open while no entry names it in `re` and its `about` title still stands at the pinned hash; it reads contacted once some entry names it in `re`, and that entry's note carries the result; it reads moot where no entry names it and the title moved off the pinned hash or left, a condition the records decide and never a clock. A contact outranks a moved pin. The inbox read (`mu=?0`) answers the open clues beside the unseen entries: the stream's own, or, where the call names `about` (a title, its pin left off), every stream's clues pointing at that title. The filter reads each state: `lares get filter='[lares.clues[open]]'`, `[lares.clues[contacted]]`, `[lares.clues[moot]]`, with a stream as the second operand (`[lares.clues[open],[<pet>#<n>]]`) and an `about` title as the third.",
             "Every write rides the put law: the root and the entry land through `engine.record.puts` with `create`, under the face's write cap and the Kahu predicate, each with its receipt; a retract rides `engine.record.removes`. A dry carry walks the entry's put to the last step and lands nothing.",
             "Gate (the carrier's testimony; the door checks): write: each write rides the put law: the Kahu predicate, then the face's write cap on the bag the cascade lands in.",
-            "Refuses: stream-unnamed · stream-malformed · stream-forked · prev-unknown · note-needed · note-one-line · note-too-long · to-malformed · field-one-line · msg-absent · msg-not-yours · msg-answered · msg-followed · wiki-not-anchored.",
+            "Refuses: stream-unnamed · stream-malformed · heard-malformed · stream-forked · prev-unknown · note-needed · note-one-line · note-too-long · to-malformed · field-one-line · msg-absent · msg-not-yours · msg-answered · msg-followed · wiki-not-anchored.",
             "Answers band: landed · founded · inbox · retracted · exists · dry.",
             "Mirrors: lares msg (affordance engine.msg.lands).",
             "Examples, cures, every band: tiddler_get(title=\"lar:///ha.ka.ba/lares/afford/engine.msg.lands\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
@@ -18795,6 +18794,7 @@
             "    cure: <$ stream=\"<pet>#<n>\" note=\"<one-line>\"/>",
             "  stream-malformed  a stream reads <pet>#<n>, lowercase and hyphen-joined",
             "    cure: <$ stream=\"<pet>#<n>\" note=\"<one-line>\"/>",
+            "  heard-malformed  heard names a seat by its record (lar:///ha.ka.ba/kahua/memory/seat/<pet>/<n>) or its instance (<pet>#<n>)",
             "  stream-forked  the stream shows two heads or more; the answer names each as a call with prev set",
             "  prev-unknown  prev names no entry of the stream this view holds; read the stream's heads",
             "  note-needed  a landing carries one line of note",
@@ -18840,6 +18840,8 @@
             "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
             "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
             "  mode <words>  the writer's set panel: the form the exchange takes",
+            "  writer <words>  who writes the entry, the seat's floor holder (<pet>:<gesture>); lands as the entry's writer field, the family a crest slices by; a seated bench stamps it",
+            "  heard <seat>  the writer's seat (its record, or <pet>#<n>): once the entry lands, the seat's heard cursor names it (weave#/hearing); a seated bench stamps it",
             "  scent <words>  recruit, alarm, trail, gather, prime or gift",
             "  topic <words>  a lowercase hyphen-joined topic slug",
             "  supersedes <titles>  entries this signal supersedes",
@@ -18860,7 +18862,7 @@
             " — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry"
           ],
           "whole": [
-            "engine.msg.lands([mu=<depth>], stream=<stream>, [note=<words>], [to=<address>], [re=<list>], [work=<slug>], [about=<pointer>], [slug=<words>], [prev=<title>], [carry=<tool-carry>], [mode=<words>], [scent=<words>], [topic=<words>], [supersedes=<titles>], [mood=<words>], [stance=<words>], [aperture=<band>], [drift-ward=<words>], [seat=<words>], [model=<words>], [mandate=<title>], [title=<title>], (recipe=<slug> | bag=<slug>), [realm=<id>], [face=<handle>])",
+            "engine.msg.lands([mu=<depth>], stream=<stream>, [note=<words>], [to=<address>], [re=<list>], [work=<slug>], [about=<pointer>], [slug=<words>], [prev=<title>], [carry=<tool-carry>], [mode=<words>], [writer=<words>], [heard=<seat>], [scent=<words>], [topic=<words>], [supersedes=<titles>], [mood=<words>], [stance=<words>], [aperture=<band>], [drift-ward=<words>], [seat=<words>], [model=<words>], [mandate=<title>], [title=<title>], (recipe=<slug> | bag=<slug>), [realm=<id>], [face=<handle>])",
             "",
             " — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
             "",
@@ -18898,6 +18900,8 @@
             "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
             "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
             "  mode <words>  the writer's set panel: the form the exchange takes",
+            "  writer <words>  who writes the entry, the seat's floor holder (<pet>:<gesture>); lands as the entry's writer field, the family a crest slices by; a seated bench stamps it",
+            "  heard <seat>  the writer's seat (its record, or <pet>#<n>): once the entry lands, the seat's heard cursor names it (weave#/hearing); a seated bench stamps it",
             "  scent <words>  recruit, alarm, trail, gather, prime or gift",
             "  topic <words>  a lowercase hyphen-joined topic slug",
             "  supersedes <titles>  entries this signal supersedes",
@@ -18922,6 +18926,7 @@
             "    cure: <$ stream=\"<pet>#<n>\" note=\"<one-line>\"/>",
             "  stream-malformed  a stream reads <pet>#<n>, lowercase and hyphen-joined",
             "    cure: <$ stream=\"<pet>#<n>\" note=\"<one-line>\"/>",
+            "  heard-malformed  heard names a seat by its record (lar:///ha.ka.ba/kahua/memory/seat/<pet>/<n>) or its instance (<pet>#<n>)",
             "  stream-forked  the stream shows two heads or more; the answer names each as a call with prev set",
             "  prev-unknown  prev names no entry of the stream this view holds; read the stream's heads",
             "  note-needed  a landing carries one line of note",
@@ -18973,6 +18978,8 @@
           "prev",
           "carry",
           "mode",
+          "writer",
+          "heard",
           "scent",
           "topic",
           "supersedes",
@@ -19001,6 +19008,8 @@
           "prev",
           "carry",
           "mode",
+          "writer",
+          "heard",
           "scent",
           "topic",
           "supersedes",
@@ -19029,6 +19038,8 @@
           "prev",
           "carry",
           "mode",
+          "writer",
+          "heard",
           "scent",
           "topic",
           "supersedes",
@@ -52860,6 +52871,262 @@
       },
       "title": "lar:///ha.ka.ba/lares/afford/face.spirit.founds"
     },
+    "lar:///face.spirit.migrates": {
+      "bcc": "ni:///sha-256;eINrfGt8URgJuUYTo8icU838aKTdEiJEpGpKpUm4VDE",
+      "calls": {
+        "cli": [
+          "lares spirit migrate",
+          "lares spirit migrate dry=true"
+        ]
+      },
+      "kinds": {
+        "cli": {
+          "dry": "switch",
+          "face": "handle"
+        }
+      },
+      "params": {
+        "dry": "list what would move and land nothing",
+        "face": "the lit face this call wears, by handle or pet name"
+      },
+      "renders": {
+        "cli": {
+          "#/answers": [
+            "  migrated (exit 0)  each root moved, each skipped with its reason, the forwarders cleared",
+            "  preview (exit 0)  what would move; nothing landed"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/face.spirit.wakes"
+          ],
+          "#/gate": [
+            "  seat: the renames and deletes ride the working bag's write gate"
+          ],
+          "#/head": [
+            "  migrate ~ the old shrines move to the one root",
+            "  `lares spirit migrate [dry=true]` walks each old root (`kahua/memory/spirit/<pet>` and `kahua/memory/familiar/<pet>`) that holds slots, renames it to `lar:///ha.ka.ba/shrine/spirit/<pet>` through the rename door (the root takes its slots along, bytes kept), and clears the forwarder the rename leaves at the old title. A target already standing skips its root and names it; the act repeats safely until it moves nothing. `dry=true` lists what would move and lands nothing."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  rename-refused  the rename door answered no for a root; the act skips it, names why, and moves the rest"
+          ],
+          "#/shows": [
+            "  lares spirit migrate    # move every old-root shrine to the one root",
+            "  lares spirit migrate dry=true    # list what would move and land nothing"
+          ],
+          "#/skins": [
+            "  cli: lares spirit migrate"
+          ],
+          "#/takes": [
+            "  dry  list what would move and land nothing",
+            "  face <handle>  the lit face this call wears, by handle or pet name"
+          ],
+          "line": [
+            "lares spirit migrate — move every old-root shrine to the one root, once"
+          ],
+          "whole": [
+            "usage: lares spirit migrate [dry=<true>] [face=<handle>]",
+            "",
+            "lares spirit migrate — move every old-root shrine to the one root, once",
+            "",
+            "  migrate ~ the old shrines move to the one root",
+            "  `lares spirit migrate [dry=true]` walks each old root (`kahua/memory/spirit/<pet>` and `kahua/memory/familiar/<pet>`) that holds slots, renames it to `lar:///ha.ka.ba/shrine/spirit/<pet>` through the rename door (the root takes its slots along, bytes kept), and clears the forwarder the rename leaves at the old title. A target already standing skips its root and names it; the act repeats safely until it moves nothing. `dry=true` lists what would move and lands nothing.",
+            "",
+            "Examples:",
+            "  lares spirit migrate    # move every old-root shrine to the one root",
+            "  lares spirit migrate dry=true    # list what would move and land nothing",
+            "",
+            "Flags:",
+            "  dry  list what would move and land nothing",
+            "  face <handle>  the lit face this call wears, by handle or pet name",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  seat: the renames and deletes ride the working bag's write gate",
+            "",
+            "Refuses (each with its cure):",
+            "  rename-refused  the rename door answered no for a root; the act skips it, names why, and moves the rest",
+            "",
+            "Answers:",
+            "  migrated (exit 0)  each root moved, each skipped with its reason, the forwarders cleared",
+            "  preview (exit 0)  what would move; nothing landed",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares spirit migrate",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/face.spirit.wakes",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  lares get title=lar:///ha.ka.ba/lares/afford/face.spirit.migrates recipe=lares aperture=measure"
+          ]
+        },
+        "console": {
+          "#/answers": [
+            "  migrated (exit 0)  each root moved, each skipped with its reason, the forwarders cleared",
+            "  preview (exit 0)  what would move; nothing landed"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/face.spirit.wakes"
+          ],
+          "#/gate": [
+            "  seat: the renames and deletes ride the working bag's write gate"
+          ],
+          "#/head": [
+            "  migrate ~ the old shrines move to the one root",
+            "  `lares spirit migrate [dry=true]` walks each old root (`kahua/memory/spirit/<pet>` and `kahua/memory/familiar/<pet>`) that holds slots, renames it to `lar:///ha.ka.ba/shrine/spirit/<pet>` through the rename door (the root takes its slots along, bytes kept), and clears the forwarder the rename leaves at the old title. A target already standing skips its root and names it; the act repeats safely until it moves nothing. `dry=true` lists what would move and lands nothing."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  rename-refused  the rename door answered no for a root; the act skips it, names why, and moves the rest"
+          ],
+          "#/shows": [
+            "  $tw.lares.call(\"face.spirit.migrates\", {})    # move every old-root shrine to the one root",
+            "  $tw.lares.call(\"face.spirit.migrates\", {\"dry\": true})    # list what would move and land nothing"
+          ],
+          "#/skins": [
+            "  cli: lares spirit migrate"
+          ],
+          "#/takes": [
+            "  dry  list what would move and land nothing",
+            "  face <handle>  the lit face this call wears, by handle or pet name"
+          ],
+          "line": [
+            " — move every old-root shrine to the one root, once"
+          ],
+          "whole": [
+            "face.spirit.migrates([dry], [face=<handle>])",
+            "",
+            " — move every old-root shrine to the one root, once",
+            "",
+            "  migrate ~ the old shrines move to the one root",
+            "  `lares spirit migrate [dry=true]` walks each old root (`kahua/memory/spirit/<pet>` and `kahua/memory/familiar/<pet>`) that holds slots, renames it to `lar:///ha.ka.ba/shrine/spirit/<pet>` through the rename door (the root takes its slots along, bytes kept), and clears the forwarder the rename leaves at the old title. A target already standing skips its root and names it; the act repeats safely until it moves nothing. `dry=true` lists what would move and lands nothing.",
+            "",
+            "Examples:",
+            "  $tw.lares.call(\"face.spirit.migrates\", {})    # move every old-root shrine to the one root",
+            "  $tw.lares.call(\"face.spirit.migrates\", {\"dry\": true})    # list what would move and land nothing",
+            "",
+            "Arguments:",
+            "  dry  list what would move and land nothing",
+            "  face <handle>  the lit face this call wears, by handle or pet name",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  seat: the renames and deletes ride the working bag's write gate",
+            "",
+            "Refuses (each with its cure):",
+            "  rename-refused  the rename door answered no for a root; the act skips it, names why, and moves the rest",
+            "",
+            "Answers:",
+            "  migrated (exit 0)  each root moved, each skipped with its reason, the forwarders cleared",
+            "  preview (exit 0)  what would move; nothing landed",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares spirit migrate",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/face.spirit.wakes",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  $tw.lares.afford.whole(\"ha.ka.ba/lares/afford/face.spirit.migrates\")"
+          ]
+        },
+        "mcp": {
+          "line": [
+            "Move every old-root shrine to the one root, once"
+          ],
+          "whole": [
+            "Move every old-root shrine to the one root, once",
+            "`lares spirit migrate [dry=true]` walks each old root (`kahua/memory/spirit/<pet>` and `kahua/memory/familiar/<pet>`) that holds slots, renames it to `lar:///ha.ka.ba/shrine/spirit/<pet>` through the rename door (the root takes its slots along, bytes kept), and clears the forwarder the rename leaves at the old title. A target already standing skips its root and names it; the act repeats safely until it moves nothing. `dry=true` lists what would move and lands nothing.",
+            "Gate (the carrier's testimony; the door checks): seat: the renames and deletes ride the working bag's write gate.",
+            "Refuses: rename-refused.",
+            "Answers band: migrated · preview.",
+            "Mirrors: lares spirit migrate (affordance face.spirit.migrates).",
+            "Examples, cures, every band: tiddler_get(title=\"lar:///ha.ka.ba/lares/afford/face.spirit.migrates\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
+          ]
+        },
+        "tw5": {
+          "#/answers": [
+            "  migrated (exit 0)  each root moved, each skipped with its reason, the forwarders cleared",
+            "  preview (exit 0)  what would move; nothing landed"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/face.spirit.wakes"
+          ],
+          "#/gate": [
+            "  seat: the renames and deletes ride the working bag's write gate"
+          ],
+          "#/head": [
+            "  migrate ~ the old shrines move to the one root",
+            "  `lares spirit migrate [dry=true]` walks each old root (`kahua/memory/spirit/<pet>` and `kahua/memory/familiar/<pet>`) that holds slots, renames it to `lar:///ha.ka.ba/shrine/spirit/<pet>` through the rename door (the root takes its slots along, bytes kept), and clears the forwarder the rename leaves at the old title. A target already standing skips its root and names it; the act repeats safely until it moves nothing. `dry=true` lists what would move and lands nothing."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  rename-refused  the rename door answered no for a root; the act skips it, names why, and moves the rest"
+          ],
+          "#/shows": [
+            "  <$/>    # move every old-root shrine to the one root",
+            "  <$ dry=\"yes\"/>    # list what would move and land nothing"
+          ],
+          "#/skins": [
+            "  cli: lares spirit migrate"
+          ],
+          "#/takes": [
+            "  dry  list what would move and land nothing",
+            "  face <handle>  the lit face this call wears, by handle or pet name"
+          ],
+          "line": [
+            " — move every old-root shrine to the one root, once"
+          ],
+          "whole": [
+            "face.spirit.migrates([dry], [face=<handle>])",
+            "",
+            " — move every old-root shrine to the one root, once",
+            "",
+            "  migrate ~ the old shrines move to the one root",
+            "  `lares spirit migrate [dry=true]` walks each old root (`kahua/memory/spirit/<pet>` and `kahua/memory/familiar/<pet>`) that holds slots, renames it to `lar:///ha.ka.ba/shrine/spirit/<pet>` through the rename door (the root takes its slots along, bytes kept), and clears the forwarder the rename leaves at the old title. A target already standing skips its root and names it; the act repeats safely until it moves nothing. `dry=true` lists what would move and lands nothing.",
+            "",
+            "Examples:",
+            "  <$/>    # move every old-root shrine to the one root",
+            "  <$ dry=\"yes\"/>    # list what would move and land nothing",
+            "",
+            "Arguments:",
+            "  dry  list what would move and land nothing",
+            "  face <handle>  the lit face this call wears, by handle or pet name",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  seat: the renames and deletes ride the working bag's write gate",
+            "",
+            "Refuses (each with its cure):",
+            "  rename-refused  the rename door answered no for a root; the act skips it, names why, and moves the rest",
+            "",
+            "Answers:",
+            "  migrated (exit 0)  each root moved, each skipped with its reason, the forwarders cleared",
+            "  preview (exit 0)  what would move; nothing landed",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares spirit migrate",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/face.spirit.wakes",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  [[lar:///ha.ka.ba/lares/afford/face.spirit.migrates]]"
+          ]
+        }
+      },
+      "role": "move every old-root shrine to the one root, once",
+      "takes": {
+        "cli": [
+          "dry",
+          "face"
+        ]
+      },
+      "title": "lar:///ha.ka.ba/lares/afford/face.spirit.migrates"
+    },
     "lar:///face.spirit.seats": {
       "bcc": "ni:///sha-256;jftP6ZMvQn-ElBgSrnXsQHM0v_-Rs32LZD73pgfeJCQ",
       "calls": {
@@ -53224,6 +53491,273 @@
         ]
       },
       "title": "lar:///ha.ka.ba/lares/afford/face.spirit.seats"
+    },
+    "lar:///face.spirit.steers": {
+      "bcc": "ni:///sha-256;W1e-YNlLqj3je2dRLua6zXB6oKBe4jxds45iQ2aFTg0",
+      "calls": {
+        "cli": [
+          "lares spirit steer to=operator.intent.lands"
+        ]
+      },
+      "kinds": {
+        "cli": {
+          "bench": "path",
+          "bridged": "word",
+          "face": "handle",
+          "to": "word"
+        }
+      },
+      "params": {
+        "bench": "the bench directory whose card the steer reads; absent, the working directory's card answers",
+        "bridged": "internal host-to-vessel transport carrying the selected seat; the host supplies it",
+        "face": "the lit face this call wears, by handle or pet name",
+        "to": "the new bearing, three terms heading.angle.dynamic, or a session address; the same Ha turns it in place"
+      },
+      "renders": {
+        "cli": {
+          "#/answers": [
+            "  steered (exit 0)  the session address, the bearing and whether the steer read same, turned or resummon"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/face.spirit.seats"
+          ],
+          "#/gate": [
+            "  seat: the call reads the seat card above the working directory"
+          ],
+          "#/head": [
+            "  steer ~ the seat's bearing turns",
+            "  `lares spirit steer to=<bearing|address> [bench=<dir>]` runs inside a seated bench. The seat's identity reads pet, place and the bearing's Ha term: the same Ha turns the bearing in place (the card rewrites, the mirror logs the turn on its `steers` field), and a new Ha refuses `steer-resummon` naming the address to summon, the card unchanged. A call outside any bench refuses by naming that no seat stands."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  steer-resummon  the new bearing faces a new heading; summon the address the refusal names, after handing this seat back",
+            "  bearing-malformed  to= reads as no three-term bearing and no session address"
+          ],
+          "#/shows": [
+            "  lares spirit steer to=operator.intent.lands    # turn the seat's bearing in place under the same heading"
+          ],
+          "#/skins": [
+            "  cli: lares spirit steer"
+          ],
+          "#/takes": [
+            "  to <word>  the new bearing, three terms heading.angle.dynamic, or a session address; the same Ha turns it in place",
+            "  bench <path>  the bench directory whose card the steer reads; absent, the working directory's card answers",
+            "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
+            "  face <handle>  the lit face this call wears, by handle or pet name"
+          ],
+          "line": [
+            "lares spirit steer — turn a seat's bearing in place, or name the new reach a new heading needs"
+          ],
+          "whole": [
+            "usage: lares spirit steer to=<word> [bench=<path>] [bridged=<word>] [face=<handle>]",
+            "",
+            "lares spirit steer — turn a seat's bearing in place, or name the new reach a new heading needs",
+            "",
+            "  steer ~ the seat's bearing turns",
+            "  `lares spirit steer to=<bearing|address> [bench=<dir>]` runs inside a seated bench. The seat's identity reads pet, place and the bearing's Ha term: the same Ha turns the bearing in place (the card rewrites, the mirror logs the turn on its `steers` field), and a new Ha refuses `steer-resummon` naming the address to summon, the card unchanged. A call outside any bench refuses by naming that no seat stands.",
+            "",
+            "Examples:",
+            "  lares spirit steer to=operator.intent.lands    # turn the seat's bearing in place under the same heading",
+            "",
+            "Flags:",
+            "  to <word>  the new bearing, three terms heading.angle.dynamic, or a session address; the same Ha turns it in place",
+            "  bench <path>  the bench directory whose card the steer reads; absent, the working directory's card answers",
+            "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
+            "  face <handle>  the lit face this call wears, by handle or pet name",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  seat: the call reads the seat card above the working directory",
+            "",
+            "Refuses (each with its cure):",
+            "  steer-resummon  the new bearing faces a new heading; summon the address the refusal names, after handing this seat back",
+            "  bearing-malformed  to= reads as no three-term bearing and no session address",
+            "",
+            "Answers:",
+            "  steered (exit 0)  the session address, the bearing and whether the steer read same, turned or resummon",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares spirit steer",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/face.spirit.seats",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  lares get title=lar:///ha.ka.ba/lares/afford/face.spirit.steers recipe=lares aperture=measure"
+          ]
+        },
+        "console": {
+          "#/answers": [
+            "  steered (exit 0)  the session address, the bearing and whether the steer read same, turned or resummon"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/face.spirit.seats"
+          ],
+          "#/gate": [
+            "  seat: the call reads the seat card above the working directory"
+          ],
+          "#/head": [
+            "  steer ~ the seat's bearing turns",
+            "  `lares spirit steer to=<bearing|address> [bench=<dir>]` runs inside a seated bench. The seat's identity reads pet, place and the bearing's Ha term: the same Ha turns the bearing in place (the card rewrites, the mirror logs the turn on its `steers` field), and a new Ha refuses `steer-resummon` naming the address to summon, the card unchanged. A call outside any bench refuses by naming that no seat stands."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  steer-resummon  the new bearing faces a new heading; summon the address the refusal names, after handing this seat back",
+            "  bearing-malformed  to= reads as no three-term bearing and no session address"
+          ],
+          "#/shows": [
+            "  $tw.lares.call(\"face.spirit.steers\", {\"to\": \"operator.intent.lands\"})    # turn the seat's bearing in place under the same heading"
+          ],
+          "#/skins": [
+            "  cli: lares spirit steer"
+          ],
+          "#/takes": [
+            "  to <word>  the new bearing, three terms heading.angle.dynamic, or a session address; the same Ha turns it in place",
+            "  bench <path>  the bench directory whose card the steer reads; absent, the working directory's card answers",
+            "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
+            "  face <handle>  the lit face this call wears, by handle or pet name"
+          ],
+          "line": [
+            " — turn a seat's bearing in place, or name the new reach a new heading needs"
+          ],
+          "whole": [
+            "face.spirit.steers(to=<word>, [bench=<path>], [bridged=<word>], [face=<handle>])",
+            "",
+            " — turn a seat's bearing in place, or name the new reach a new heading needs",
+            "",
+            "  steer ~ the seat's bearing turns",
+            "  `lares spirit steer to=<bearing|address> [bench=<dir>]` runs inside a seated bench. The seat's identity reads pet, place and the bearing's Ha term: the same Ha turns the bearing in place (the card rewrites, the mirror logs the turn on its `steers` field), and a new Ha refuses `steer-resummon` naming the address to summon, the card unchanged. A call outside any bench refuses by naming that no seat stands.",
+            "",
+            "Examples:",
+            "  $tw.lares.call(\"face.spirit.steers\", {\"to\": \"operator.intent.lands\"})    # turn the seat's bearing in place under the same heading",
+            "",
+            "Arguments:",
+            "  to <word>  the new bearing, three terms heading.angle.dynamic, or a session address; the same Ha turns it in place",
+            "  bench <path>  the bench directory whose card the steer reads; absent, the working directory's card answers",
+            "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
+            "  face <handle>  the lit face this call wears, by handle or pet name",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  seat: the call reads the seat card above the working directory",
+            "",
+            "Refuses (each with its cure):",
+            "  steer-resummon  the new bearing faces a new heading; summon the address the refusal names, after handing this seat back",
+            "  bearing-malformed  to= reads as no three-term bearing and no session address",
+            "",
+            "Answers:",
+            "  steered (exit 0)  the session address, the bearing and whether the steer read same, turned or resummon",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares spirit steer",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/face.spirit.seats",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  $tw.lares.afford.whole(\"ha.ka.ba/lares/afford/face.spirit.steers\")"
+          ]
+        },
+        "mcp": {
+          "line": [
+            "Turn a seat's bearing in place, or name the new reach a new heading needs"
+          ],
+          "whole": [
+            "Turn a seat's bearing in place, or name the new reach a new heading needs",
+            "`lares spirit steer to=<bearing|address> [bench=<dir>]` runs inside a seated bench. The seat's identity reads pet, place and the bearing's Ha term: the same Ha turns the bearing in place (the card rewrites, the mirror logs the turn on its `steers` field), and a new Ha refuses `steer-resummon` naming the address to summon, the card unchanged. A call outside any bench refuses by naming that no seat stands.",
+            "Gate (the carrier's testimony; the door checks): seat: the call reads the seat card above the working directory.",
+            "Refuses: steer-resummon · bearing-malformed.",
+            "Answers band: steered.",
+            "Mirrors: lares spirit steer (affordance face.spirit.steers).",
+            "Examples, cures, every band: tiddler_get(title=\"lar:///ha.ka.ba/lares/afford/face.spirit.steers\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
+          ]
+        },
+        "tw5": {
+          "#/answers": [
+            "  steered (exit 0)  the session address, the bearing and whether the steer read same, turned or resummon"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/face.spirit.seats"
+          ],
+          "#/gate": [
+            "  seat: the call reads the seat card above the working directory"
+          ],
+          "#/head": [
+            "  steer ~ the seat's bearing turns",
+            "  `lares spirit steer to=<bearing|address> [bench=<dir>]` runs inside a seated bench. The seat's identity reads pet, place and the bearing's Ha term: the same Ha turns the bearing in place (the card rewrites, the mirror logs the turn on its `steers` field), and a new Ha refuses `steer-resummon` naming the address to summon, the card unchanged. A call outside any bench refuses by naming that no seat stands."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  steer-resummon  the new bearing faces a new heading; summon the address the refusal names, after handing this seat back",
+            "  bearing-malformed  to= reads as no three-term bearing and no session address"
+          ],
+          "#/shows": [
+            "  <$ to=\"operator.intent.lands\"/>    # turn the seat's bearing in place under the same heading"
+          ],
+          "#/skins": [
+            "  cli: lares spirit steer"
+          ],
+          "#/takes": [
+            "  to <word>  the new bearing, three terms heading.angle.dynamic, or a session address; the same Ha turns it in place",
+            "  bench <path>  the bench directory whose card the steer reads; absent, the working directory's card answers",
+            "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
+            "  face <handle>  the lit face this call wears, by handle or pet name"
+          ],
+          "line": [
+            " — turn a seat's bearing in place, or name the new reach a new heading needs"
+          ],
+          "whole": [
+            "face.spirit.steers(to=<word>, [bench=<path>], [bridged=<word>], [face=<handle>])",
+            "",
+            " — turn a seat's bearing in place, or name the new reach a new heading needs",
+            "",
+            "  steer ~ the seat's bearing turns",
+            "  `lares spirit steer to=<bearing|address> [bench=<dir>]` runs inside a seated bench. The seat's identity reads pet, place and the bearing's Ha term: the same Ha turns the bearing in place (the card rewrites, the mirror logs the turn on its `steers` field), and a new Ha refuses `steer-resummon` naming the address to summon, the card unchanged. A call outside any bench refuses by naming that no seat stands.",
+            "",
+            "Examples:",
+            "  <$ to=\"operator.intent.lands\"/>    # turn the seat's bearing in place under the same heading",
+            "",
+            "Arguments:",
+            "  to <word>  the new bearing, three terms heading.angle.dynamic, or a session address; the same Ha turns it in place",
+            "  bench <path>  the bench directory whose card the steer reads; absent, the working directory's card answers",
+            "  bridged <word>  internal host-to-vessel transport carrying the selected seat; the host supplies it",
+            "  face <handle>  the lit face this call wears, by handle or pet name",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  seat: the call reads the seat card above the working directory",
+            "",
+            "Refuses (each with its cure):",
+            "  steer-resummon  the new bearing faces a new heading; summon the address the refusal names, after handing this seat back",
+            "  bearing-malformed  to= reads as no three-term bearing and no session address",
+            "",
+            "Answers:",
+            "  steered (exit 0)  the session address, the bearing and whether the steer read same, turned or resummon",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares spirit steer",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/afford/face.spirit.seats",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  [[lar:///ha.ka.ba/lares/afford/face.spirit.steers]]"
+          ]
+        }
+      },
+      "role": "turn a seat's bearing in place, or name the new reach a new heading needs",
+      "takes": {
+        "cli": [
+          "to",
+          "bench",
+          "bridged",
+          "face"
+        ]
+      },
+      "title": "lar:///ha.ka.ba/lares/afford/face.spirit.steers"
     },
     "lar:///face.spirit.summons": {
       "bcc": "ni:///sha-256;ZV6AJ5N1OY8y3__tT4ubyg9v7urPVl4LCtuGAROckSA",
@@ -87089,22 +87623,19 @@
       ],
       "brief": "pace heavy host work by disk headroom and cores: admit, meter, stop",
       "help": [
-        "usage: lares floor [<ledger|run|stop>] [holder=<word>] [budget=<number>] [ref=<word>] [key=<word>] [command=<argv>]",
+        "usage: lares floor run [holder=<word>] [budget=<number>] [ref=<word>] [key=<word>] [command=<argv>]",
         "",
-        "lares floor — pace heavy host work by disk headroom and cores: admit, meter, stop",
+        "lares floor run — pace heavy host work by disk headroom and cores: admit, meter, stop",
         "",
         "  the machine's work floor, judged in the wiki",
-        "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
+        "  `lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. `lares floor ledger` reads the ledger (a bare `lares floor` prints this help); `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.",
         "  The ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.",
         "  This verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor.",
         "",
         "Examples:",
-        "  lares floor ledger    # read the holds, the waiting asks and each holder's last verdict",
         "  lares floor run holder=door    # admit, run and meter the command after a bare '--'",
-        "  lares floor stop key=4242-1234567    # ask a held run to stop",
         "",
         "Flags:",
-        "  <ledger|run|stop>  ledger, run or stop; absent, the ledger read",
         "  holder <word>  run: who holds the place (default: the user's name)",
         "  budget <number>  run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)",
         "  ref <word>  run: prove this ref in an ephemeral bench worktree, removed after",
@@ -87116,7 +87647,7 @@
         "",
         "Refuses (each with its cure):",
         "  usage  run names no command after '--', a budget reads no positive number, or stop names no key (exit 2)",
-        "    cure: lares floor",
+        "    cure: lares floor run",
         "  floor-stopped  C: fell under the disk floor and the gate stopped the group (exit 65); free space on C: before running again",
         "",
         "Answers:",
@@ -87126,7 +87657,7 @@
         "  dark (exit command)  no door answered; a metered lone run, its record written to the herm's projection",
         "",
         "Skins (one affordance, every door):",
-        "  cli: lares floor",
+        "  cli: lares floor run",
         "",
         "Law:",
         "  lar:///ha.ka.ba/lares/api/pono/affordance",
@@ -87827,7 +88358,7 @@
       ],
       "brief": "land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
       "help": [
-        "usage: lares msg [mu=<depth>] stream=<stream> [note=<words>] [to=<address>] [re=<list>] [work=<slug>] [about=<pointer>] [slug=<words>] [prev=<title>] [carry=<tool-carry>] [mode=<words>] [scent=<words>] [topic=<words>] [supersedes=<titles>] [mood=<words>] [stance=<words>] [aperture=<band>] [drift-ward=<words>] [seat=<words>] [model=<words>] [mandate=<title>] [title=<title>] (recipe=<slug> | bag=<slug>) [realm=<id>] [face=<handle>]",
+        "usage: lares msg [mu=<depth>] stream=<stream> [note=<words>] [to=<address>] [re=<list>] [work=<slug>] [about=<pointer>] [slug=<words>] [prev=<title>] [carry=<tool-carry>] [mode=<words>] [writer=<words>] [heard=<seat>] [scent=<words>] [topic=<words>] [supersedes=<titles>] [mood=<words>] [stance=<words>] [aperture=<band>] [drift-ward=<words>] [seat=<words>] [model=<words>] [mandate=<title>] [title=<title>] (recipe=<slug> | bag=<slug>) [realm=<id>] [face=<handle>]",
         "",
         "lares msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
         "",
@@ -87865,6 +88396,8 @@
         "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
         "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
         "  mode <words>  the writer's set panel: the form the exchange takes",
+        "  writer <words>  who writes the entry, the seat's floor holder (<pet>:<gesture>); lands as the entry's writer field, the family a crest slices by; a seated bench stamps it",
+        "  heard <seat>  the writer's seat (its record, or <pet>#<n>): once the entry lands, the seat's heard cursor names it (weave#/hearing); a seated bench stamps it",
         "  scent <words>  recruit, alarm, trail, gather, prime or gift",
         "  topic <words>  a lowercase hyphen-joined topic slug",
         "  supersedes <titles>  entries this signal supersedes",
@@ -87889,6 +88422,7 @@
         "    cure: lares msg stream='<pet>#<n>' note=<one-line>",
         "  stream-malformed  a stream reads <pet>#<n>, lowercase and hyphen-joined",
         "    cure: lares msg stream='<pet>#<n>' note=<one-line>",
+        "  heard-malformed  heard names a seat by its record (lar:///ha.ka.ba/kahua/memory/seat/<pet>/<n>) or its instance (<pet>#<n>)",
         "  stream-forked  the stream shows two heads or more; the answer names each as a call with prev set",
         "  prev-unknown  prev names no entry of the stream this view holds; read the stream's heads",
         "  note-needed  a landing carries one line of note",
@@ -88468,13 +89002,15 @@
         "lar:///face.carry.lands",
         "lar:///face.spirit.folds",
         "lar:///face.mandate.lands",
+        "lar:///face.spirit.migrates",
         "lar:///face.spirit.wakes",
         "lar:///face.spirit.burns",
         "lar:///face.residue.lands",
         "lar:///face.spirit.seats",
+        "lar:///face.spirit.steers",
         "lar:///face.spirit.summons"
       ],
-      "brief": "ah · found · handback · hooili · hum · mandate · om · otakiage · residue · seat · summon",
+      "brief": "ah · found · handback · hooili · hum · mandate · migrate · om · otakiage · residue · seat · steer · summon",
       "help": [
         "  lares spirit hooili  land a compaction summary as a spirit's carry with its lineage",
         "  lares spirit handback  hand a report back under the pet's name and close its summons edge",
@@ -88483,7 +89019,9 @@
         "  lares spirit otakiage  burn the residue a spirit's last distill mark covers, by a person's hand",
         "  lares spirit hum  measure a spirit's slots, or fold one line into the ash ledger",
         "  lares spirit found  found a lane's work record from its course item, in one change",
+        "  lares spirit migrate  move every old-root shrine to the one root, once",
         "  lares spirit seat  seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries",
+        "  lares spirit steer  turn a seat's bearing in place, or name the new reach a new heading needs",
         "  lares spirit summon  start a spirit's instance under its landed mandate",
         "  lares spirit ah  true one slot of a spirit's record, offer a mandate, or echo it",
         "  lares spirit om  wake a spirit's record by its pet name and hand back its folded card",
@@ -88791,7 +89329,7 @@
       ]
     }
   },
-  "hash": "sha256-1f6fa06fe21b6df091d575f172e0fa1599dfc2330fbdb0576a743ed46e8c38ad",
+  "hash": "sha256-67da5e842620f794ce42f78b280c8f9c8332f91ae4ed58ada4bbe6f04dbeb37b",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -88836,7 +89374,7 @@
       "  lares wiki prune-stale  surface a wiki's stale draft tiddlers for action or prune",
       "  lares get  run a TiddlyWiki filter in the wiki's own engine, one bounded page",
       "  lares watch  watch a TiddlyWiki filter over the reader's view; the watch stands as a tiddler the wiki's own change event moves",
-      "  lares floor  pace heavy host work by disk headroom and cores: admit, meter, stop",
+      "  lares floor run  pace heavy host work by disk headroom and cores: admit, meter, stop",
       "  lares vessel floor  read, accept, seed or adopt the vessel's pin on its floor",
       "  lares vessel release  end one quarantine hold with the vessel stopped",
       "  lares home read  read both diffs of the operator's homes's tunnel, writing nothing",
@@ -88971,7 +89509,9 @@
       "  lares spirit otakiage  burn the residue a spirit's last distill mark covers, by a person's hand",
       "  lares spirit hum  measure a spirit's slots, or fold one line into the ash ledger",
       "  lares spirit found  found a lane's work record from its course item, in one change",
+      "  lares spirit migrate  move every old-root shrine to the one root, once",
       "  lares spirit seat  seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries",
+      "  lares spirit steer  turn a seat's bearing in place, or name the new reach a new heading needs",
       "  lares spirit summon  start a spirit's instance under its landed mandate",
       "  lares spirit ah  true one slot of a spirit's record, offer a mandate, or echo it",
       "  lares spirit om  wake a spirit's record by its pet name and hand back its folded card",
@@ -89564,13 +90104,13 @@
     "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/answers": "!! answers ~ ledger · ran · inside · dark\n\n```memetic-wikitext\n<<has entity=`band` name=`ledger` params=`exit/0 ~ the holds, the waiting asks with their reasons, and each holder's last verdict`>>\n<<has entity=`band` name=`ran` params=`exit/command ~ the command's own exit code; the verdict line on stderr names GREEN, RED or STOPPED`>>\n<<has entity=`band` name=`inside` params=`exit/command ~ an ancestor already holds a place; the command runs at once under its hold`>>\n<<has entity=`band` name=`dark` params=`exit/command ~ no door answered; a metered lone run, its record written to the herm's projection`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/edges": "!! edges ~ affordance · floor-pin\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/afford/engine.floor.pins`>>",
     "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/gate": "!! gate ~ host\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`host` params=`who/seat-or-hand ~ a seat or a hand runs it in its own shell; the gate reads the host's disk and process table and spawns there`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/head": "! engine.floor.paces ~ the machine's work floor, judged in the wiki\n\n`lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. Bare `lares floor` (or `lares floor ledger`) reads the ledger; `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.\n\nThe ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.\n\nThis verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor.",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/head": "! engine.floor.paces ~ the machine's work floor, judged in the wiki\n\n`lares floor run [holder=<name>] [budget=<gb>] [ref=<ref>] -- <command…>` asks the floor for a place, waits until the headroom admits it, runs the command in its own process group, meters the bytes C: loses, and stops the group below the disk floor. `lares floor ledger` reads the ledger (a bare `lares floor` prints this help); `lares floor stop key=<key>` asks a held run to stop. The judgment (admission, the ledger, re-admission) folds in the daemon island's wiki VM (`floor-core`); the asking CLI process holds the body: it reads the host's facts, spawns, meters and kills.\n\nThe ledger rides the herm, host-wide: `lar:///ha.ka.ba/herm/floor/config`, `…/ask/<key>`, `…/hold/<key>` and `…/last/<holder>`, a key reading `<pid>-<starttime>`. Where no door answers (a kūkulu, a dark house), the run proceeds as a metered lone run marked `dark`: the gate keeps its C: stop and writes its record to the herm's projection, which the house ingests at its next stand.\n\nThis verb names the machine's work floor. `lares vessel floor` (lar:///engine.floor.pins) names another thing: the vessel's pin on its Nexus floor.",
     "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/refuses": "!! refuses ~ usage · floor-stopped\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[engine.floor.paces]] ~ run names no command after '--', a budget reads no positive number, or stop names no key (exit 2)`>>\n<<has entity=`refusal` name=`floor-stopped` params=`~ C: fell under the disk floor and the gate stopped the group (exit 65); free space on C: before running again`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/shows": "!! shows ~ ledger · run · stop\n\n```memetic-wikitext\n<<has entity=`example` name=`ledger` params=`step/ledger ~ read the holds, the waiting asks and each holder's last verdict`>>\n<<has entity=`example` name=`run` params=`step/run holder/door ~ admit, run and meter the command after a bare '--'`>>\n<<has entity=`example` name=`stop` params=`step/stop key/[[4242-1234567]] ~ ask a held run to stop`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/shows": "!! shows ~ run\n\n```memetic-wikitext\n<<has entity=`example` name=`run` params=`holder/door ~ admit, run and meter the command after a bare '--'`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/skins/$postamble": "\n\n",
-    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/skins/cli": "!!! lares floor\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares floor]] ~ the terminal; a seat types it in its own shell`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/takes": "!! takes ~ step · holder · budget · ref · key · command\n\n```memetic-wikitext\n<<has entity=`arg` name=`step` params=`takes/word seat/1 as/<ledger|run|stop> ~ ledger, run or stop; absent, the ledger read`>>\n<<has entity=`arg` name=`holder` params=`takes/word ~ run: who holds the place (default: the user's name)`>>\n<<has entity=`arg` name=`budget` params=`takes/number ~ run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)`>>\n<<has entity=`arg` name=`ref` params=`takes/word ~ run: prove this ref in an ephemeral bench worktree, removed after`>>\n<<has entity=`arg` name=`key` params=`takes/word ~ stop: the held run's key`>>\n<<has entity=`arg` name=`command` params=`takes/argv as/[[[-- <command…>]]] ~ run: the command, after a bare '--', riding as written`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/skins/cli": "!!! lares floor\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares floor run]] also/[[lares floor ledger,lares floor stop]] ~ the terminal; a seat types it in its own shell`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.floor.paces#/takes": "!! takes ~ holder · budget · ref · key · command\n\n```memetic-wikitext\n<<has entity=`arg` name=`holder` params=`takes/word ~ run: who holds the place (default: the user's name)`>>\n<<has entity=`arg` name=`budget` params=`takes/number ~ run: the bytes reserved at admission, in gigabytes (default 4, plus 2 with ref)`>>\n<<has entity=`arg` name=`ref` params=`takes/word ~ run: prove this ref in an ephemeral bench worktree, removed after`>>\n<<has entity=`arg` name=`key` params=`takes/word ~ stop: the held run's key`>>\n<<has entity=`arg` name=`command` params=`takes/argv as/[[[-- <command…>]]] ~ run: the command, after a bare '--', riding as written`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.floor.pins": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/engine.floor.pins#/answers": "!! answers ~ status · accepted\n\n```memetic-wikitext\n<<has entity=`band` name=`status` params=`exit/0 ~ the pin, the founding record, the seed and the drift`>>\n<<has entity=`band` name=`accepted` params=`exit/0 ~ the pin moved; each live wiki raises reboot-pending`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.floor.pins#/edges": "!! edges ~ affordance · vessel-door\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/cli/vessel-door`>>",
@@ -89759,14 +90299,14 @@
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/edges": "!! edges ~ affordance · engine.record.puts · filters · comms-ux\n\nThe intent door's `prev` keeps its own meaning, a chain head for a co-sign; this carrier's `prev` names an entry's place in its stream.\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/afford/engine.record.puts`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/filters`>>",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/gate": "!! gate ~ write\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`write` params=`who/seat-or-hand ocap/write-on-the-landing-bag ~ each write rides the put law: the Kahu predicate, then the face's write cap on the bag the cascade lands in`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/head": "! engine.msg.lands ~ one entry lands in its stream, pointers and a one-line note\n\nA msg lands one entry in the stream `stream` names (`<pet>#<n>`, one body's log). With no `to` it lands as a thought on the caller's own stream; with `to` it addresses an entity (`lares-alpha`) or one instance (`lares-alpha#00003`). The msg lands and only lands: a `watch` on the addressee's inbox wakes whoever holds it. The address stays a candidate until the operator reads the landing's list.\n\nThe first msg founds the stream's root at `lar:///ha.ka.ba/kahua/memory/stream/<pet>-<n>`, naming the stream's seat, face, model and mandate. Each entry lands at `<root>-<h8>-<slug>`: `h8` takes the first eight hex of the SHA-256 over the entry's birth fields (stream, prev, re, to, about, note) and never recomputes, so an edit of the note keeps the title; the slug comes from the note's first words, or from `slug`. The `#` of `pet#n` stays out of titles, and the `stream` and `to` fields carry it whole.\n\nAn entry carries two edges. `prev` names the one entry before it in its own stream, and the door takes the stream's one head for it; a stream showing two heads refuses `stream-forked` and names each head as a call. `re` names the entries it answers or braids, in any stream; a hand-back's `re` names its mandate. A msg carries pointers, never prose briefs: `about` names a title at its hash, `note` holds one line of 72 characters or fewer, and the entry's fields carry the writer's set panel (`mode`, `mood`, `stance`, `aperture`, `drift-ward`, and the tool-carry `carry`, which lands as the entry's `mu` field, since the call's own `mu` names its depth).\n\n`mu=?0` reads the stream's inbox as has lines: the entries addressed to the stream or its entity that no entry of the stream names directly in `re`, over the caller's view alone. `mu=00` withdraws the caller's own entry (`title`, else the stream's one head) while the view shows no record naming it in `re` and no later entry of the stream naming it as `prev`; the answer counts the records behind another face's wall that name it (`withheld`). Once answered, an entry stands in the history, and a reply corrects it. A stream's heads read `lares get filter='[lares.heads[<pet>#<n>]]'`, and its inbox `lares get filter='[lares.inbox[<pet>#<n>]]'`.\n\nThe clues stand as a view over the entries, never as a ledger of their own. A spirit turn's entry that carries `drift-ward` (the joint that breaks first on outside contact) beside `about` (the title at its hash) reads as a clue. It stands open while no entry names it in `re` and its `about` title still stands at the pinned hash; it reads contacted once some entry names it in `re`, and that entry's note carries the result; it reads moot where no entry names it and the title moved off the pinned hash or left, a condition the records decide and never a clock. A contact outranks a moved pin. The inbox read (`mu=?0`) answers the open clues beside the unseen entries: the stream's own, or, where the call names `about` (a title, its pin left off), every stream's clues pointing at that title. The filter reads each state: `lares get filter='[lares.clues[open]]'`, `[lares.clues[contacted]]`, `[lares.clues[moot]]`, with a stream as the second operand (`[lares.clues[open],[<pet>#<n>]]`) and an `about` title as the third.\n\nEvery write rides the put law: the root and the entry land through `engine.record.puts` with `create`, under the face's write cap and the Kahu predicate, each with its receipt; a retract rides `engine.record.removes`. A dry carry walks the entry's put to the last step and lands nothing.",
-    "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/refuses": "!! refuses ~ stream-unnamed · stream-malformed · stream-forked · prev-unknown · note-needed · note-one-line · note-too-long · to-malformed · field-one-line · msg-absent · msg-not-yours · msg-answered · msg-followed · wiki-not-anchored\n\n```memetic-wikitext\n<<has entity=`refusal` name=`stream-unnamed` params=`cure/[[engine.msg.lands stream/<pet>#<n> note/<one-line>]] ~ a msg names the stream it writes as`>>\n<<has entity=`refusal` name=`stream-malformed` params=`cure/[[engine.msg.lands stream/<pet>#<n> note/<one-line>]] ~ a stream reads <pet>#<n>, lowercase and hyphen-joined`>>\n<<has entity=`refusal` name=`stream-forked` params=`~ the stream shows two heads or more; the answer names each as a call with prev set`>>\n<<has entity=`refusal` name=`prev-unknown` params=`~ prev names no entry of the stream this view holds; read the stream's heads`>>\n<<has entity=`refusal` name=`note-needed` params=`cure/[[engine.msg.lands stream/<pet>#<n> note/<one-line>]] ~ a landing carries one line of note`>>\n<<has entity=`refusal` name=`note-one-line` params=`~ a note holds one line`>>\n<<has entity=`refusal` name=`note-too-long` params=`~ a note holds 300 characters or fewer; a longer thought rides about as a pointer`>>\n<<has entity=`refusal` name=`to-malformed` params=`~ to names an entity or one instance`>>\n<<has entity=`refusal` name=`field-one-line` params=`~ a panel or pointer field holds one line`>>\n<<has entity=`refusal` name=`msg-absent` params=`~ the retract names no entry this view holds, or the stream holds none`>>\n<<has entity=`refusal` name=`msg-not-yours` params=`~ a retract withdraws the caller's own entry; a reply answers another's`>>\n<<has entity=`refusal` name=`msg-answered` params=`~ a record names the entry in re, so it stands in the history; a reply corrects it`>>\n<<has entity=`refusal` name=`msg-followed` params=`~ a later entry of the stream names it as prev; withdraw the head first`>>\n<<has entity=`refusal` name=`wiki-not-anchored` params=`~ a msg reads its stream in a wiki's own engine; a bag names none`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/refuses": "!! refuses ~ stream-unnamed · stream-malformed · heard-malformed · stream-forked · prev-unknown · note-needed · note-one-line · note-too-long · to-malformed · field-one-line · msg-absent · msg-not-yours · msg-answered · msg-followed · wiki-not-anchored\n\n```memetic-wikitext\n<<has entity=`refusal` name=`stream-unnamed` params=`cure/[[engine.msg.lands stream/<pet>#<n> note/<one-line>]] ~ a msg names the stream it writes as`>>\n<<has entity=`refusal` name=`stream-malformed` params=`cure/[[engine.msg.lands stream/<pet>#<n> note/<one-line>]] ~ a stream reads <pet>#<n>, lowercase and hyphen-joined`>>\n<<has entity=`refusal` name=`heard-malformed` params=`~ heard names a seat by its record (lar:///ha.ka.ba/kahua/memory/seat/<pet>/<n>) or its instance (<pet>#<n>)`>>\n<<has entity=`refusal` name=`stream-forked` params=`~ the stream shows two heads or more; the answer names each as a call with prev set`>>\n<<has entity=`refusal` name=`prev-unknown` params=`~ prev names no entry of the stream this view holds; read the stream's heads`>>\n<<has entity=`refusal` name=`note-needed` params=`cure/[[engine.msg.lands stream/<pet>#<n> note/<one-line>]] ~ a landing carries one line of note`>>\n<<has entity=`refusal` name=`note-one-line` params=`~ a note holds one line`>>\n<<has entity=`refusal` name=`note-too-long` params=`~ a note holds 300 characters or fewer; a longer thought rides about as a pointer`>>\n<<has entity=`refusal` name=`to-malformed` params=`~ to names an entity or one instance`>>\n<<has entity=`refusal` name=`field-one-line` params=`~ a panel or pointer field holds one line`>>\n<<has entity=`refusal` name=`msg-absent` params=`~ the retract names no entry this view holds, or the stream holds none`>>\n<<has entity=`refusal` name=`msg-not-yours` params=`~ a retract withdraws the caller's own entry; a reply answers another's`>>\n<<has entity=`refusal` name=`msg-answered` params=`~ a record names the entry in re, so it stands in the history; a reply corrects it`>>\n<<has entity=`refusal` name=`msg-followed` params=`~ a later entry of the stream names it as prev; withdraw the head first`>>\n<<has entity=`refusal` name=`wiki-not-anchored` params=`~ a msg reads its stream in a wiki's own engine; a bag names none`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/shows": "!! shows ~ a-thought · a-msg · a-braid · a-hand-back · the-inbox · the-open-clues · a-retract\n\n```memetic-wikitext\n<<has entity=`example` name=`a-thought` params=`stream/lares-alpha#00003 note/[[the facet law keeps manufacturing exceptions]] ~ no to: the entry lands on the caller's own stream`>>\n<<has entity=`example` name=`a-msg` params=`stream/skein#1 to/lares-alpha#00003 about/<title>@<hash> note/[[landing 14 built; floor ticket inside]] ~ addressed to one instance; its inbox reads it until an entry of that stream names it in re`>>\n<<has entity=`example` name=`a-braid` params=`stream/lares-alpha#00003 re/[[<entry-a> <entry-b>]] note/[[decided: library.oracle.speaks]] ~ re names several entries; a braid needs no verb`>>\n<<has entity=`example` name=`a-hand-back` params=`stream/lares-alpha#00003 to/lares-alpha#00003 re/[[<mandate> <skein's-last-entry>]] about/<handback>@<hash> note/[[hand-back from skein#1]] ~ the hand-back door lands this on the summoner's stream: re names the mandate and the instance's last entry`>>\n<<has entity=`example` name=`the-inbox` params=`stream/lares-alpha#00003 mu/?0 ~ the inbox as has lines, unseen entries alone`>>\n<<has entity=`example` name=`the-open-clues` params=`stream/lares-alpha#00003 mu/?0 about/<title> ~ beside the inbox, the open clues pointing at that title from any stream; with no about, the stream's own open clues`>>\n<<has entity=`example` name=`a-retract` params=`stream/lares-alpha#00003 mu/00 ~ the stream's head leaves while no reply names it`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/skins": "!! skins ~ cli · mcp · console\n\n<<~ kahea ahu slot=`#/skins/cli`>>\n\n<<~ kahea ahu slot=`#/skins/mcp`>>\n\n<<~ kahea ahu slot=`#/skins/console`>>",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/skins/cli": "!!! lares msg\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`spells/[[lares msg]] grammar/call ~ the terminal; quote a mu carry (mu='?0'), since a shell reads ? and ! itself`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/skins/console": "!!! msg\n\n```memetic-wikitext\n<<has entity=`skin` name=`console` params=`spells/msg ~ the one call; msg lands one entry in its stream`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/skins/mcp": "!!! act lar:///engine.msg.lands\n\n```memetic-wikitext\n<<has entity=`skin` name=`mcp` params=`spells/[[act lar:///engine.msg.lands]] omits/bag,realm,face ~ the seat; the vessel runs it and answers the entry's receipt, the inbox, or the retract`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/takes": "!! takes ~ stream · note · to · re · about · slug · prev · carry · mode · scent · topic · supersedes · work · mood · stance · aperture · drift-ward · seat · model · mandate · title · container · face · mu\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`mu` params=`takes/depth ~ the depth: ?0 the inbox, 00 a retract, _ a dry landing; none lands the entry`>>\n<<has entity=`cell` name=`?0` params=`mu/cup ~ the inbox: entries addressed to the stream that no entry of it names in re, as has lines, beside the open clues (the stream's own, or with about every stream's on that title)`>>\n<<has entity=`cell` name=`00` params=`mu/rest ~ a retract: the caller's own entry leaves while no record names it in re`>>\n<<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry landing: the entry's put walks its law to the last step and answers the summary, landing nothing`>>\n<<has entity=`cell` name=`_?` params=`mu/overview ~ the dry summary: the title, the prev it takes, the bag and layer, landing nothing`>>\n<<has entity=`cell` name=`_!` params=`mu/precision ~ the dry diff: the summary and the entry's fields as they would land, landing nothing`>>\n<<has entity=`arg` name=`stream` params=`takes/stream needs/required ~ the stream the msg writes as, <pet>#<n>: the summoned instance's name, which a summoned process's skins fill from its summons (LARES_SUMMONED) where the call names none`>>\n<<has entity=`arg` name=`note` params=`takes/words ~ one line, 300 characters or fewer; a landing needs it`>>\n<<has entity=`arg` name=`to` params=`takes/address ~ an entity, one instance, or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream`>>\n<<has entity=`arg` name=`re` params=`takes/list ~ the entries it answers or braids, any stream, as TiddlyWiki writes a list`>>\n<<has entity=`arg` name=`work` params=`takes/slug ~ the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it`>>\n<<has entity=`arg` name=`about` params=`takes/pointer ~ a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists`>>\n<<has entity=`arg` name=`slug` params=`takes/words ~ the title's slug; absent, the note's first words`>>\n<<has entity=`arg` name=`prev` params=`takes/title ~ the entry this one follows in its stream; absent, the stream's one head`>>\n<<has entity=`arg` name=`carry` params=`takes/tool-carry ~ the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field`>>\n<<has entity=`arg` name=`mode` params=`takes/words ~ the writer's set panel: the form the exchange takes`>>\n<<has entity=`arg` name=`scent` params=`takes/words ~ recruit, alarm, trail, gather, prime or gift`>>\n<<has entity=`arg` name=`topic` params=`takes/words ~ a lowercase hyphen-joined topic slug`>>\n<<has entity=`arg` name=`supersedes` params=`takes/titles ~ entries this signal supersedes`>>\n<<has entity=`arg` name=`mood` params=`takes/words ~ the writer's set panel: the weather`>>\n<<has entity=`arg` name=`stance` params=`takes/words ~ the writer's set panel: the standpoints`>>\n<<has entity=`arg` name=`aperture` params=`takes/band ~ the writer's set panel: N/rank`>>\n<<has entity=`arg` name=`drift-ward` params=`takes/words ~ the writer's set panel: the ward, in prose`>>\n<<has entity=`arg` name=`seat` params=`takes/words ~ the stream root's seat: the harness the body runs in`>>\n<<has entity=`arg` name=`model` params=`takes/words ~ the stream root's model`>>\n<<has entity=`arg` name=`mandate` params=`takes/title ~ the stream root's mandate, where a summons named one`>>\n<<has entity=`arg` name=`title` params=`takes/title ~ beside mu=00, the entry withdrawn; absent, the stream's one head`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/takes": "!! takes ~ stream · note · to · re · about · slug · prev · carry · mode · scent · topic · supersedes · work · writer · heard · mood · stance · aperture · drift-ward · seat · model · mandate · title · container · face · mu\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`mu` params=`takes/depth ~ the depth: ?0 the inbox, 00 a retract, _ a dry landing; none lands the entry`>>\n<<has entity=`cell` name=`?0` params=`mu/cup ~ the inbox: entries addressed to the stream that no entry of it names in re, as has lines, beside the open clues (the stream's own, or with about every stream's on that title)`>>\n<<has entity=`cell` name=`00` params=`mu/rest ~ a retract: the caller's own entry leaves while no record names it in re`>>\n<<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry landing: the entry's put walks its law to the last step and answers the summary, landing nothing`>>\n<<has entity=`cell` name=`_?` params=`mu/overview ~ the dry summary: the title, the prev it takes, the bag and layer, landing nothing`>>\n<<has entity=`cell` name=`_!` params=`mu/precision ~ the dry diff: the summary and the entry's fields as they would land, landing nothing`>>\n<<has entity=`arg` name=`stream` params=`takes/stream needs/required ~ the stream the msg writes as, <pet>#<n>: the summoned instance's name, which a summoned process's skins fill from its summons (LARES_SUMMONED) where the call names none`>>\n<<has entity=`arg` name=`note` params=`takes/words ~ one line, 300 characters or fewer; a landing needs it`>>\n<<has entity=`arg` name=`to` params=`takes/address ~ an entity, one instance, or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream`>>\n<<has entity=`arg` name=`re` params=`takes/list ~ the entries it answers or braids, any stream, as TiddlyWiki writes a list`>>\n<<has entity=`arg` name=`work` params=`takes/slug ~ the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it`>>\n<<has entity=`arg` name=`about` params=`takes/pointer ~ a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists`>>\n<<has entity=`arg` name=`slug` params=`takes/words ~ the title's slug; absent, the note's first words`>>\n<<has entity=`arg` name=`prev` params=`takes/title ~ the entry this one follows in its stream; absent, the stream's one head`>>\n<<has entity=`arg` name=`carry` params=`takes/tool-carry ~ the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field`>>\n<<has entity=`arg` name=`mode` params=`takes/words ~ the writer's set panel: the form the exchange takes`>>\n<<has entity=`arg` name=`writer` params=`takes/words ~ who writes the entry, the seat's floor holder (<pet>:<gesture>); lands as the entry's writer field, the family a crest slices by; a seated bench stamps it`>>\n<<has entity=`arg` name=`heard` params=`takes/seat ~ the writer's seat (its record, or <pet>#<n>): once the entry lands, the seat's heard cursor names it (weave#/hearing); a seated bench stamps it`>>\n<<has entity=`arg` name=`scent` params=`takes/words ~ recruit, alarm, trail, gather, prime or gift`>>\n<<has entity=`arg` name=`topic` params=`takes/words ~ a lowercase hyphen-joined topic slug`>>\n<<has entity=`arg` name=`supersedes` params=`takes/titles ~ entries this signal supersedes`>>\n<<has entity=`arg` name=`mood` params=`takes/words ~ the writer's set panel: the weather`>>\n<<has entity=`arg` name=`stance` params=`takes/words ~ the writer's set panel: the standpoints`>>\n<<has entity=`arg` name=`aperture` params=`takes/band ~ the writer's set panel: N/rank`>>\n<<has entity=`arg` name=`drift-ward` params=`takes/words ~ the writer's set panel: the ward, in prose`>>\n<<has entity=`arg` name=`seat` params=`takes/words ~ the stream root's seat: the harness the body runs in`>>\n<<has entity=`arg` name=`model` params=`takes/words ~ the stream root's model`>>\n<<has entity=`arg` name=`mandate` params=`takes/title ~ the stream root's mandate, where a summons named one`>>\n<<has entity=`arg` name=`title` params=`takes/title ~ beside mu=00, the entry withdrawn; absent, the stream's one head`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.recipe.adds": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/engine.recipe.adds#/answers": "!! answers ~ added\n\n```memetic-wikitext\n<<has entity=`band` name=`added` params=`exit/0 fields/[[slug stack]] ~ the recipe's stack after the add`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.recipe.adds#/edges": "!! edges ~ affordance · cabal-realm\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm`>>",
@@ -91037,6 +91577,17 @@
     "lar:///ha.ka.ba/lares/afford/face.spirit.founds#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/face.spirit.founds#/skins/cli": "!!! lares spirit found\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit found]] ~ the terminal`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.founds#/takes": "!! takes ~ face · work · lead · dry\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`work` params=`takes/slug needs/required ~ the work doc's slug; the record founds at work/<slug>`>>\n<<has entity=`arg` name=`lead` params=`takes/words needs/required ~ the lead words the course item opens with; enough of them to select exactly one top-level item`>>\n<<has entity=`arg` name=`dry` params=`kind/switch ~ preview the row and land nothing`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.migrates": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.migrates#/answers": "!! answers ~ migrated · preview\n\n```memetic-wikitext\n<<has entity=`band` name=`migrated` params=`exit/0 fields/[[moved skipped cleared dry]] ~ each root moved, each skipped with its reason, the forwarders cleared`>>\n<<has entity=`band` name=`preview` params=`exit/0 fields/[[moved skipped cleared dry]] ~ what would move; nothing landed`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.migrates#/edges": "!! edges ~ affordance · wakes\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/afford/face.spirit.wakes`>>",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.migrates#/gate": "!! gate ~ seat\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`seat` params=`who/seat-or-hand ocap/admin-on-the-working-bag ~ the renames and deletes ride the working bag's write gate`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.migrates#/head": "! face.spirit.migrates ~ migrate ~ the old shrines move to the one root\n\n`lares spirit migrate [dry=true]` walks each old root (`kahua/memory/spirit/<pet>` and `kahua/memory/familiar/<pet>`) that holds slots, renames it to `lar:///ha.ka.ba/shrine/spirit/<pet>` through the rename door (the root takes its slots along, bytes kept), and clears the forwarder the rename leaves at the old title. A target already standing skips its root and names it; the act repeats safely until it moves nothing. `dry=true` lists what would move and lands nothing.",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.migrates#/refuses": "!! refuses ~ rename-refused\n\n```memetic-wikitext\n<<has entity=`refusal` name=`rename-refused` params=`~ the rename door answered no for a root; the act skips it, names why, and moves the rest`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.migrates#/shows": "!! shows ~ migrate · preview\n\n```memetic-wikitext\n<<has entity=`example` name=`migrate` params=`~ move every old-root shrine to the one root`>>\n<<has entity=`example` name=`preview` params=`dry/true ~ list what would move and land nothing`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.migrates#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.migrates#/skins/$postamble": "\n\n",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.migrates#/skins/cli": "!!! lares spirit migrate\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit migrate]] ~ the terminal`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.migrates#/takes": "!! takes ~ face · dry\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`dry` params=`kind/switch ~ list what would move and land nothing`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/answers": "!! answers ~ seated\n\n```memetic-wikitext\n<<has entity=`band` name=`seated` params=`exit/0 fields/[[session bearing gesture instance pet n work body bench branch stream holder mandate shrine mirror seated skipped shrineLanded forked wake launch]] ~ the card stands in the bench and its mirror on the stage; wake carries the bundle its body launches with (text, prompt, argv); launch carries the forge launcher's receipt for the summoned current (a second cast with gesture=reader on a standing seat adds a second current to the same seat and stream)`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/edges": "!! edges ~ affordance · spirit-circle · seat-by-intent\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>>\n<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/work/seat-by-intent`>>",
@@ -91048,6 +91599,17 @@
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/skins/cli": "!!! lares spirit seat\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit seat]] ~ the terminal`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.seats#/takes": "!! takes ~ face · work · body · current · bench · bearing · gesture · to\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`work` params=`takes/slug needs/required ~ the work doc's slug; the instance, its stream and its shrine read it as the pet`>>\n<<has entity=`arg` name=`body` params=`takes/word ~ the body the seat wakes in: codex, claude-cli or agent (current= names it by its family where absent)`>>\n<<has entity=`arg` name=`current` params=`takes/word ~ the current the card summons, <family>/<model> or a bare model slug (gpt-… rides codex, others claude), or auto; the forge launcher starts it in the bench and the mirror records the receipt`>>\n<<has entity=`arg` name=`bench` params=`takes/path ~ the bench directory; absent, the selection seam picks the first clean, provisioned, unseated host bench`>>\n<<has entity=`arg` name=`bearing` params=`takes/word ~ the three-term bearing heading.angle.dynamic the slice faces (the seed's root law); its Ha term joins the seat's identity, Ka and Ba ride live`>>\n<<has entity=`arg` name=`gesture` params=`takes/word ~ the grant slot of the agent address: writer, reader or surveyor (default writer)`>>\n<<has entity=`arg` name=`to` params=`takes/word ~ a steer's new bearing, or a session address: the same Ha turns the bearing in place, a new Ha refuses steer-resummon naming the new address`>>\n<<has entity=`arg` name=`place` params=`takes/word ~ where the card seats: bench:<name> (the forge cuts a bench from the library mirror and a worktree stands there), or herm, hearth, lanai, shrine:<pet> (no worktree; the work lands in the weave and the record); absent with no host bench standing, the forge cuts one for spirit/<work>`>>\n<<has entity=`arg` name=`bridged` params=`takes/word ~ internal host-to-vessel transport carrying the selected seat; the host supplies it`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.steers": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.steers#/answers": "!! answers ~ steered\n\n```memetic-wikitext\n<<has entity=`band` name=`steered` params=`exit/0 fields/[[session bearing steer]] ~ the session address, the bearing and whether the steer read same, turned or resummon`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.steers#/edges": "!! edges ~ affordance · seats\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/afford/face.spirit.seats`>>",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.steers#/gate": "!! gate ~ seat\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`seat` params=`who/seat ~ the call reads the seat card above the working directory`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.steers#/head": "! face.spirit.steers ~ steer ~ the seat's bearing turns\n\n`lares spirit steer to=<bearing|address> [bench=<dir>]` runs inside a seated bench. The seat's identity reads pet, place and the bearing's Ha term: the same Ha turns the bearing in place (the card rewrites, the mirror logs the turn on its `steers` field), and a new Ha refuses `steer-resummon` naming the address to summon, the card unchanged. A call outside any bench refuses by naming that no seat stands.",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.steers#/refuses": "!! refuses ~ steer-resummon · bearing-malformed\n\n```memetic-wikitext\n<<has entity=`refusal` name=`steer-resummon` params=`~ the new bearing faces a new heading; summon the address the refusal names, after handing this seat back`>>\n<<has entity=`refusal` name=`bearing-malformed` params=`~ to= reads as no three-term bearing and no session address`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.steers#/shows": "!! shows ~ steer\n\n```memetic-wikitext\n<<has entity=`example` name=`steer` params=`to/operator.intent.lands ~ turn the seat's bearing in place under the same heading`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.steers#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.steers#/skins/$postamble": "\n\n",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.steers#/skins/cli": "!!! lares spirit steer\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit steer]] ~ the terminal`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.steers#/takes": "!! takes ~ face · to · bench\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`to` params=`takes/word needs/required ~ the new bearing, three terms heading.angle.dynamic, or a session address; the same Ha turns it in place`>>\n<<has entity=`arg` name=`bench` params=`takes/path ~ the bench directory whose card the steer reads; absent, the working directory's card answers`>>\n<<has entity=`arg` name=`bridged` params=`takes/word ~ internal host-to-vessel transport carrying the selected seat; the host supplies it`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.summons": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.summons#/answers": "!! answers ~ launched · standing\n\n```memetic-wikitext\n<<has entity=`band` name=`launched` params=`exit/0 fields/[[instance mandate hash edge decision launched pid prompt offerer face reach cwd log]] ~ the instance started; the edge names its launch`>>\n<<has entity=`band` name=`standing` params=`exit/0 fields/[[instance mandate hash edge decision launched handback]] ~ the edge already names a launch; nothing started`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.summons#/edges": "!! edges ~ affordance · spirit-circle\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>>",
@@ -92384,7 +92946,9 @@
       "fleet join land": "lar:///face.fleet.lands",
       "fleet join offer": "lar:///face.fleet.offers",
       "fleet join request": "lar:///face.fleet.requests",
-      "floor": "lar:///engine.floor.paces",
+      "floor ledger": "lar:///engine.floor.paces",
+      "floor run": "lar:///engine.floor.paces",
+      "floor stop": "lar:///engine.floor.paces",
       "flow": "lar:///sense.record.flows",
       "handle attest": "lar:///face.handle.attests",
       "handle burn": "lar:///face.handle.burns",
@@ -92585,10 +93149,12 @@
       "spirit hooili": "lar:///face.carry.lands",
       "spirit hum": "lar:///face.spirit.folds",
       "spirit mandate": "lar:///face.mandate.lands",
+      "spirit migrate": "lar:///face.spirit.migrates",
       "spirit om": "lar:///face.spirit.wakes",
       "spirit otakiage": "lar:///face.spirit.burns",
       "spirit residue": "lar:///face.residue.lands",
       "spirit seat": "lar:///face.spirit.seats",
+      "spirit steer": "lar:///face.spirit.steers",
       "spirit summon": "lar:///face.spirit.summons",
       "surface check": "lar:///face.pool.checks",
       "surface commit": "lar:///face.pool.commits",
@@ -92827,7 +93393,9 @@
       "face.spirit.burns": "lar:///face.spirit.burns",
       "face.spirit.folds": "lar:///face.spirit.folds",
       "face.spirit.founds": "lar:///face.spirit.founds",
+      "face.spirit.migrates": "lar:///face.spirit.migrates",
       "face.spirit.seats": "lar:///face.spirit.seats",
+      "face.spirit.steers": "lar:///face.spirit.steers",
       "face.spirit.summons": "lar:///face.spirit.summons",
       "face.spirit.trues": "lar:///face.spirit.trues",
       "face.spirit.wakes": "lar:///face.spirit.wakes",

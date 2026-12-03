@@ -38,6 +38,26 @@ describe("a call inside a bench stamps as its seat", () => {
   });
 });
 
+describe("a beat inside a bench carries its writer and moves its seat's cursor (weave#/hearing)", () => {
+  const MIRRORED: SeatStamp = { work: "ferry", holder: "ferry:writer", stream: "ferry#1", mirror: "lar:///ha.ka.ba/kahua/memory/seat/ferry/1" };
+  const SEAT = "lar:///ha.ka.ba/kahua/memory/seat/ferry/1";
+  test("RED: a msg on the seat's own stream (named or not, by instance or bare pet) stamps writer=<holder> and heard=<mirror>", async () => {
+    expect((await callPlan(parseArgs(["msg", "note=n"]), sources(MIRRORED))).plan).toEqual(call("msg", { note: "n", stream: "ferry#1", work: "ferry", writer: "ferry:writer", heard: SEAT }));
+    expect((await callPlan(parseArgs(["msg", "stream=ferry", "note=n"]), sources(MIRRORED))).plan).toEqual(call("msg", { stream: "ferry", note: "n", work: "ferry", writer: "ferry:writer", heard: SEAT }));
+    const { seatStampArgv } = await import("../src/host-bridge.js");
+    expect(seatStampArgv(["msg", "note=n"], MIRRORED, null)).toEqual(["msg", "note=n", "stream=ferry#1", "work=ferry", "writer=ferry:writer", `heard=${SEAT}`]);
+    expect(seatStampArgv(["msg", "stream=ferry#1", "note=n"], MIRRORED, null)).toEqual(["msg", "stream=ferry#1", "note=n", "work=ferry", "writer=ferry:writer", `heard=${SEAT}`]);
+  });
+  test("RED: a msg on another stream carries the writer and moves no cursor; a named writer or heard wins; a put stamps neither", async () => {
+    expect((await callPlan(parseArgs(["msg", "stream=tern#2", "note=n"]), sources(MIRRORED))).plan).toEqual(call("msg", { stream: "tern#2", note: "n", work: "ferry", writer: "ferry:writer" }));
+    expect((await callPlan(parseArgs(["msg", "writer=own", "heard=ferry#1", "note=n"]), sources(MIRRORED))).plan).toEqual(call("msg", { writer: "own", heard: "ferry#1", note: "n", stream: "ferry#1", work: "ferry" }));
+    expect((await callPlan(parseArgs(["put", "title=T"]), sources(MIRRORED))).plan).toEqual(call("put", { title: "T", work: "ferry" }));
+    const { seatStampArgv } = await import("../src/host-bridge.js");
+    expect(seatStampArgv(["msg", "stream=tern#2", "note=n"], MIRRORED, null)).toEqual(["msg", "stream=tern#2", "note=n", "work=ferry", "writer=ferry:writer"]);
+    expect(seatStampArgv(["put", "title=T"], MIRRORED, null)).toEqual(["put", "title=T", "work=ferry"]);
+  });
+});
+
 describe("a floor run inside a bench holds as its seat", () => {
   test("RED: the seat's holder stands where the line names none; a named holder wins; no seat holds as the user", () => {
     expect(floorLineOf(["run", "x"], {}, "joshu", "ferry#1").holder).toBe("ferry#1");
@@ -63,5 +83,25 @@ describe("a forwarded call carries the stamp the host walk reads", () => {
     expect(decideRoute({ ...base, argv: ["spirit", "handback", "file=-"] })).toBe("local");
     expect(decideRoute({ ...base, argv: ["spirit", "seat", "work=x", "bridged=AAA"] })).toBe("forward");
     expect(decideRoute({ ...base, argv: ["spirit", "om", "ferry"] })).toBe("forward");
+  });
+});
+
+describe("a stream card names its own stream (lar:///ha.ka.ba/kahua/memory/work/last-close)", () => {
+  test("RED: LARES_SEAT_CARD naming a stream card stamps that stream's holder; no gesture env reads", async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const { cardText, seatHere, seatStamp, streamCardOf, streamCardPathOf, writeStreamCard } = await import("../src/seat-card.js");
+    const b = mkdtempSync(join(tmpdir(), "stamp-"));
+    try {
+      const card = { instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/kahua/memory/work/ferry", body: "codex" as const, bench: b, branch: "", stream: "ferry#1", holder: "ferry:writer", mandate: "m@x", shrine: "s", mirror: "lar:///ha.ka.ba/kahua/memory/seat/ferry/1", seated: "t", depth: "1", current: "auto", bearing: "ferry.seated.carries", session: "lar://ferry@b/ferry.seated.carries", gesture: "writer" };
+      mkdirSync(join(b, ".lares")); writeFileSync(join(b, ".lares", "seat"), cardText(card));
+      expect(streamCardOf(card, "reader")).toMatchObject({ gesture: "reader", holder: "ferry:reader" });
+      const at = writeStreamCard(card, "reader");
+      expect(at).toBe(streamCardPathOf(card, "reader"));
+      expect(streamCardPathOf(card, "writer")).toBe(join(b, ".lares", "seat"));
+      expect(seatStamp(seatHere("/", { LARES_SEAT_CARD: at }), "/")).toMatchObject({ holder: "ferry:reader", stream: "ferry#1" });
+      expect(seatStamp(seatHere(b, { LARES_SEAT_GESTURE: "reader" }), b)).toMatchObject({ holder: "ferry:writer" });
+    } finally { rmSync(b, { recursive: true, force: true }); }
   });
 });

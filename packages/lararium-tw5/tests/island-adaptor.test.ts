@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { IslandAdaptor }      from "../src/island-adaptor.js";
-import { asIslandStore } from "./island-store-double.js";
+import { asIslandStore, asIslandStoreThroughPut } from "./island-store-double.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { isPersonalTitle }  from "../src/filters/lar-kind.js";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
@@ -64,6 +64,7 @@ class FakeTW5Engine {
         "[lar-kind[]match[personal]then{lar:///ha.ka.ba/lararium/config/current-wiki-personal}]",
         "[prefix[$:/state/]then{lar:///ha.ka.ba/lararium/config/current-wiki-temp}]",
         "[is[draft]then{lar:///ha.ka.ba/lararium/config/current-wiki-draft}]",
+        "[prefix[lar:///ha.ka.ba/herm/]then{lar:///ha.ka.ba/lararium/config/current-wiki-herm}]",
         "[prefix[lar:]then{lar:///ha.ka.ba/lararium/config/current-wiki-bag}]",
         "[regexp[.]then{lar:///ha.ka.ba/lararium/config/current-wiki-bag}]",
       ].join("\n"),
@@ -354,7 +355,7 @@ describe("IslandAdaptor — outbound saveTiddler", () => {
     vi.useFakeTimers();
     tw5     = new FakeTW5Engine();
     store   = new MemoryTiddlerStore();
-    adaptor = new IslandAdaptor(tw5 as never, asIslandStore(store), INSTANCE_ID);
+    adaptor = new IslandAdaptor(tw5 as never, asIslandStoreThroughPut(store), INSTANCE_ID);
     adaptor.start();
   });
 
@@ -708,7 +709,7 @@ describe("IslandAdaptor — the apply flag does not classify a hand", () => {
     vi.useFakeTimers();
     const tw5     = new FakeTW5Engine();
     const store   = new MemoryTiddlerStore();
-    const adaptor = new IslandAdaptor(tw5 as never, asIslandStore(store), INSTANCE_ID);
+    const adaptor = new IslandAdaptor(tw5 as never, asIslandStoreThroughPut(store), INSTANCE_ID);
     adaptor.start();
 
     let putCount = 0;
@@ -729,7 +730,7 @@ describe("IslandAdaptor — the apply flag does not classify a hand", () => {
     vi.useFakeTimers();
     const tw5     = new FakeTW5Engine();
     const store   = new MemoryTiddlerStore();
-    const adaptor = new IslandAdaptor(tw5 as never, asIslandStore(store), INSTANCE_ID);
+    const adaptor = new IslandAdaptor(tw5 as never, asIslandStoreThroughPut(store), INSTANCE_ID);
     adaptor.start();
 
     await store.put({ tiddler: { title: LAR_URI, text: "exist" } }, crdtRemote());
@@ -786,7 +787,7 @@ describe("IslandAdaptor — the family write", () => {
     const tomb = store.tombstone.bind(store);
     store.tombstone = async (t, o) => { singles.push(`tombstone ${t}`); return tomb(t, o); };
 
-    const adaptor = new IslandAdaptor(tw5 as never, asIslandStore(store, undefined, { preserveNativeFamily: true }), INSTANCE_ID);
+    const adaptor = new IslandAdaptor(tw5 as never, asIslandStore(store), INSTANCE_ID);
     adaptor.start();
     const done = adaptor.saveTiddler({ fields: { title: LAR_URI, text: "<<~ ahu slot=`#/new`>>\n\nfresh\n\n<<~/ahu>>" } });
     await adaptor.boundary();
@@ -845,7 +846,7 @@ describe("IslandAdaptor — the family write", () => {
     const put = store.put.bind(store);
     store.put = async (rec, o, opts) => { titles.push(rec.tiddler.title); return put(rec, o, opts); };
 
-    const adaptor = new IslandAdaptor(tw5 as never, asIslandStore(store), INSTANCE_ID);
+    const adaptor = new IslandAdaptor(tw5 as never, asIslandStoreThroughPut(store), INSTANCE_ID);
     adaptor.start();
     const done = adaptor.saveTiddler({ fields: { title: DRAFT, "draft.of": LAR_URI, "draft.title": LAR_URI, text: body } });
     await adaptor.boundary();

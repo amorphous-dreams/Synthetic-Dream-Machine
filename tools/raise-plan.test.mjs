@@ -1,0 +1,98 @@
+// raise-plan.test — the raise's plan of which containers it recreates, read with no docker: a container recreates only where
+// its own image or its own service definition moved, and the forge's own closure moves only with the inputs Dockerfile.forge
+// reads from its context, never with a vessel-only change.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { forgeClosure, forgeInputs, planRaise } from './raise-plan.mjs';
+
+const TOOL = join(resolve(dirname(fileURLToPath(import.meta.url))), 'raise-plan.mjs');
+const A = `sha256:${'a'.repeat(64)}`, B = `sha256:${'b'.repeat(64)}`;
+
+test('a vessel-only raise recreates the vessel and leaves the forge standing', () => {
+  const plan = planRaise([
+    { service: 'lares', running: { image: A, hash: 'h1' }, target: { image: B, hash: 'h1' } },
+    { service: 'forge', running: { image: A, hash: 'f1' }, target: { image: A, hash: 'f1' } },
+  ]);
+  assert.deepEqual(plan.map((p) => [p.service, p.act]), [['lares', 'recreate'], ['forge', 'keep']]);
+  assert.match(plan[0].why, /its image moved/);
+  assert.match(plan[1].why, /image and service definition stand unmoved/);
+});
+
+test('a moved service definition recreates that service alone, and names why', () => {
+  const plan = planRaise([
+    { service: 'lares', running: { image: A, hash: 'h1' }, target: { image: A, hash: 'h1' } },
+    { service: 'forge', running: { image: A, hash: 'f1' }, target: { image: A, hash: 'f2' } },
+  ]);
+  assert.deepEqual(plan.map((p) => p.act), ['keep', 'recreate']);
+  assert.match(plan[1].why, /service definition moved/);
+});
+
+test('a service with no container standing gets created; a reading that failed hands the call to compose', () => {
+  const plan = planRaise([
+    { service: 'forge', running: null, target: { image: A, hash: 'f1' } },
+    { service: 'lares', running: { image: A, hash: '' }, target: { image: A, hash: 'h1' } },
+  ]);
+  assert.deepEqual(plan.map((p) => p.act), ['create', 'unread']);
+});
+
+test('the CLI prints the services to raise on stdout and one line per service on stderr', () => {
+  const r = spawnSync(process.execPath, [TOOL, 'plan', 'lares', A, 'h1', B, 'h1', 'forge', A, 'f1', A, 'f1'], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout.trim(), 'lares');
+  assert.match(r.stderr, /recreates lares: its image moved/);
+  assert.match(r.stderr, /forge stays standing/);
+  const none = spawnSync(process.execPath, [TOOL, 'plan', 'forge', '-', '-', A, 'f1'], { encoding: 'utf8' });
+  assert.equal(none.stdout.trim(), 'forge');
+  assert.match(none.stderr, /creates forge: no forge container stands/);
+});
+
+function plant(files) {
+  const dir = mkdtempSync(join(tmpdir(), 'raise-plan-'));
+  for (const [rel, text] of Object.entries(files)) { mkdirSync(dirname(join(dir, rel)), { recursive: true }); writeFileSync(join(dir, rel), text); }
+  return dir;
+}
+const FORGE = 'FROM node AS tools\nCOPY lock.yaml pkg.json /tmp/deps/\nCOPY grammar/src /repo/src\nFROM node\nCOPY --from=vessel /app/packages/lares-cli/dist ./dist\nCOPY --chown=node:node tools/launch.mjs /app/tools/\n';
+
+test('the forge reads its context inputs off Dockerfile.forge, skipping every --from copy', () => {
+  assert.deepEqual(forgeInputs(FORGE), ['lock.yaml', 'pkg.json', 'grammar/src', 'tools/launch.mjs']);
+});
+
+test("the forge's closure stands through a vessel-only change and moves with its own inputs", () => {
+  const base = { 'Dockerfile.forge': FORGE, 'lock.yaml': 'l1', 'pkg.json': '{}', 'grammar/src/a.c': 'int a;', 'tools/launch.mjs': 'x', 'packages/lares-cli/src/v.ts': 'v1', 'genesis/seed.json': 's1' };
+  const dirs = [plant(base), plant({ ...base, 'packages/lares-cli/src/v.ts': 'v2', 'genesis/seed.json': 's2' }), plant({ ...base, 'grammar/src/a.c': 'int b;' }), plant({ ...base, 'Dockerfile.forge': FORGE + 'RUN true\n' })];
+  try {
+    const [same, vesselOnly, input, file] = dirs.map((d) => forgeClosure(d));
+    assert.match(same, /^sha256:[0-9a-f]{64}$/);
+    assert.equal(vesselOnly, same, 'a vessel-only change keeps the closure');
+    assert.notEqual(input, same, 'a forge input moves it');
+    assert.notEqual(file, same, 'the Dockerfile itself moves it');
+    const cli = spawnSync(process.execPath, [TOOL, 'closure', dirs[0]], { encoding: 'utf8' });
+    assert.equal(cli.stdout.trim(), same);
+  } finally { for (const d of dirs) rmSync(d, { recursive: true, force: true }); }
+});
+
+test('a missing input or a wildcard source refuses rather than under-reading', () => {
+  const dir = plant({ 'Dockerfile.forge': 'FROM x\nCOPY gone.txt /a\n' });
+  const wild = plant({ 'Dockerfile.forge': 'FROM x\nCOPY *.txt /a\n', 'a.txt': 'a' });
+  try {
+    assert.throws(() => forgeClosure(dir), /gone\.txt/);
+    assert.throws(() => forgeClosure(wild), /wildcard/);
+    assert.notEqual(spawnSync(process.execPath, [TOOL, 'closure', dir]).status, 0);
+  } finally { rmSync(dir, { recursive: true, force: true }); rmSync(wild, { recursive: true, force: true }); }
+});
+
+test("the forge borrows the house's CLI tree at run time: no env switch rebuilds it, and no copy from the vessel image bakes it", () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const shim = readFileSync(join(here, 'lares-container.sh'), 'utf8');
+  const forge = readFileSync(join(here, '..', 'Dockerfile.forge'), 'utf8');
+  assert.doesNotMatch(shim, /LARES_FORGE_REBUILD/, 'the operator struck the env var');
+  assert.doesNotMatch(forge, /COPY\s+(--\S+\s+)*--from=vessel/, 'the vessel image no longer feeds the forge image');
+  assert.match(forge, /ln -s \/checkout\/packages \/app\/packages/, 'the CLI tree reaches the forge through the read-only checkout bind');
+  assert.match(forge, /ln -s \/checkout\/genesis \/app\/genesis/);
+  assert.match(forge, /ln -s \/app\/packages\/lares-cli\/bin\/lares\.mjs \/usr\/local\/bin\/lares/);
+});

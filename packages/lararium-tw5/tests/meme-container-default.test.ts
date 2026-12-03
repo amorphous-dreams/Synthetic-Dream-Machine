@@ -99,7 +99,7 @@ describe("the container law at the daemon door: naming neither reads the daemon 
   test("CONTROL: an explicit bag goes through unchanged", async () => {
     const r = rig();
     const bags: string[] = [];
-    const receipt = await makeTiddlerPutReactor(r.opts)({ bag: WORKING, title: URI, text: BODY }, ctx(bags));
+    const receipt = await makeTiddlerPutReactor(r.opts)({ bag: WORKING, because: "sibling-lane", title: URI, text: BODY }, ctx(bags));
     expect(receipt).toMatchObject({ decision: "put", bag: WORKING, layer: "working" });
     expect(bags).toEqual([WORKING]);
     expect((await r.composite.storeForBag(WORKING)!.get(URI))?.tiddler.title).toBe(URI);
