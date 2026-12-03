@@ -76,7 +76,8 @@ export const haOf = (bearing: string): string => bearing.split(".")[0] ?? "";
  * counters `<pet>#<n>` and `<pet>#<n>.<k>` (trace fields now, mapped here and nowhere else).
  */
 export function seatNamed(card: Pick<SeatCard, "pet" | "n" | "bench" | "bearing" | "gesture" | "session">, word: string): boolean {
-  if (word === card.session || word === agentOf(card)) return true;
+  // The bare pet names the bench's own seat: a bench carries one card, so the walk that found it already chose the instance.
+  if (word === card.session || word === agentOf(card) || word === card.pet) return true;
   const m = /^lar:\/\/([^:@/]+)(?::([^@/]+))?@([^/]+)\//.exec(word);
   if (m) return m[1] === card.pet && m[3] === basename(card.bench) && haOf(word.slice(m[0].length).split("#")[0] ?? "") === haOf(card.bearing) && (m[2] === undefined || m[2] === card.gesture || (GESTURES as readonly string[]).includes(m[2]));
   if (word === holderOf(card.pet, card.gesture)) return true;
