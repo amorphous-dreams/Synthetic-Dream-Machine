@@ -47,6 +47,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { answer as benchAnswer, SELF as BENCH_HAND } from "./bench-hand.mjs";
+import { isGenerated } from "./landing-laws.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
 const ROOT = join(dirname(SELF), "..");
@@ -414,6 +415,22 @@ export function doorsFor({ door, as, root, answer = benchAnswer, raise, say = co
       if (sh("git", ["merge-base", "--is-ancestor", sha, `origin/${branch}`], { cwd: root }).status !== 0) return undefined;
       const at = sh("git", ["rev-parse", `origin/${branch}`], { cwd: root });
       return at.status === 0 ? at.stdout.trim() : undefined;
+    },
+    // The paths a head claims, so the nalu crests heads sharing one in sequence (ClaimsNameTheirFiles): the `touches` field of the
+    // head's work record (`work/<slug>` for the branch `spirit/<slug>`) where it names any, else the files the head changes against
+    // the target (three-dot: from their merge base). A claim may read a glob; the nalu compares claims by overlap. Build-written
+    // files re-render at the door's build and resolve by law, so they share nothing; a refused diff reads unknown.
+    touches: (sha, branchName) => {
+      const slug = /^spirit\/([a-z0-9][a-z0-9-]*)$/.exec(branchName ?? "")?.[1];
+      if (slug !== undefined) {
+        let claimed = "";
+        try { claimed = String(door.get({ title: `lar:///ha.ka.ba/kahua/memory/work/${slug}` })?.tiddler?.fields?.touches ?? ""); } catch { /* a record that will not read names nothing */ }
+        const paths = claimed.split(/[\s,]+/).map((w) => w.replace(/^\.\//, "")).filter(Boolean);
+        if (paths.length > 0) return paths;
+      }
+      const d = sh("git", ["diff", "--name-only", `origin/${branch}...${sha}`], { cwd: root });
+      if (d.status !== 0) return undefined;
+      return d.stdout.split("\n").map((l) => l.trim()).filter((p) => p && !isGenerated(p));
     },
     offer: async (votum) => answer(votum, { cwd: root }),
     verdict: (v) => {

@@ -20,6 +20,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { repoRoot } from "@lararium/mesh/node";
+import { sharedClaim, touchesOf } from "@lararium/mesh/wave-crest";
 import { PET_NAME, SHRINE_SLOTS, SpiritRefusal, fieldsAndHashOf, shq } from "@lararium/mesh/spirit-shrine";
 import { spiritOf } from "@lararium/mesh/spirit-stack";
 import { refLine, type MandateField } from "@lararium/mesh/spirit-summons";
@@ -31,7 +32,7 @@ import { IN_CONTAINER_ENV, envValue, surfaceEnvPath } from "../surface-env.js";
 import { DoorUsage, wordOf } from "./door-call.js";
 import { hostBench, type CutBench } from "./spirit-summon.js";
 import { forkStream, mandateAt, writeMandate, type SummonCtx } from "./spirit-summon.js";
-import { BEARING, CURRENT_FAMILIES, DEFAULT_GESTURE, GESTURES, defaultBearing, holderOf, sessionOf, DEPTH_CEILING, SEAT_BODIES, cardPathOf, cardText, findSeat, bearingOfWord, revokeCard, revokeStreamCard, SEAT_CARD_ENV, seatHere, streamCardOf, streamCardPathOf, writeStreamCard, type SeatFound, rewriteCard, seatMirrorOf, steerCard, type Steer, seatNamed, seatStamp, wakeBundle, workOf, writeCard, type SeatBody, type SeatCard } from "../seat-card.js";
+import { BEARING, CURRENT_FAMILIES, DEFAULT_GESTURE, GESTURES, defaultBearing, holderOf, sessionOf, DEPTH_CEILING, SEAT_BODIES, cardPathOf, cardText, findSeat, bearingOfWord, revokeCard, revokeStreamCard, SEAT_CARD_ENV, seatHere, streamCardOf, streamCardPathOf, writeStreamCard, type SeatFound, rewriteCard, seatMirrorOf, SEAT_STAGE, steerCard, type Steer, seatNamed, seatStamp, wakeBundle, workOf, writeCard, type SeatBody, type SeatCard } from "../seat-card.js";
 import type { ParsedArgs } from "../parse-args.js";
 
 const exec = promisify(execFile);
@@ -337,7 +338,7 @@ async function pickBench(args: ParsedArgs, seams: SeatSeams): Promise<{ bench: s
 interface HostReads { readonly branch: string; readonly seed: string; readonly skipped: Array<{ bench: string; why: string }>; /** The branch the forge cuts a bench for (the vessel half asks it); absent where a host bench stands. */ readonly forge?: string; /** The place a seat takes with no worktree; absent otherwise. */ readonly placeless?: string }
 
 /** The cast's two checked words: the work slug and the body. */
-function castWords(args: ParsedArgs): { pet: string; body: SeatBody; depth: string | null; current: string; bearing: string; gesture: string; place: Place | null } {
+function castWords(args: ParsedArgs): { overlap: boolean; pet: string; body: SeatBody; depth: string | null; current: string; bearing: string; gesture: string; place: Place | null } {
   const pet = wordOf(args.options["work"]);
   if (pet === null || !PET_NAME.test(pet)) throw new DoorUsage(`work= names the work doc's slug (lower-case letters, digits, hyphens; got "${pet ?? ""}"): \`lares spirit seat work=<slug> body=${SEAT_BODIES.join("|")}\``);
   // `body=` keeps working alone; `current=<family>/<model>` names the default current (its family names the body where `body=` stands out).
@@ -357,11 +358,11 @@ function castWords(args: ParsedArgs): { pet: string; body: SeatBody; depth: stri
   const place = placed === null ? null : placeOf(placed);
   if (placed !== null && place === null) throw new DoorUsage(`place= names where the card seats: bench:<name>, herm, hearth, lanai or shrine:<pet> (got "${placed}")`);
   if (place !== null && wordOf(args.options["bench"]) !== null) throw new DoorUsage("place= and bench= name two seats; a host bench is bench=<dir>, a forge bench is place=bench:<name>");
-  return { pet, body: body as SeatBody, depth, current, bearing, gesture, place };
+  return { pet, overlap: wordOf(args.options["overlap"]) === "accept", body: body as SeatBody, depth, current, bearing, gesture, place };
 }
 
 /** What a cast answers, whole: the card, the skipped benches, the shrine's landing, the stream's fork and the wake. */
-interface SeatAnswer { readonly card: SeatCard; readonly skipped: Array<{ bench: string; why: string }>; readonly shrineLanded: boolean; readonly stream: string; readonly forked: string | null; readonly forkWhy: string | null; readonly wake: ReturnType<typeof wakeBundle>; /** What the forge answered the summons of the cast's current; absent where no launch ran. */ readonly launch?: SummonReceipt }
+interface SeatAnswer { readonly card: SeatCard; /** The paths this work claims, the seats standing with theirs, and the overlaps `overlap=accept` seated past. */ readonly claims?: Claims; readonly skipped: Array<{ bench: string; why: string }>; readonly shrineLanded: boolean; readonly stream: string; readonly forked: string | null; readonly forkWhy: string | null; readonly wake: ReturnType<typeof wakeBundle>; /** What the forge answered the summons of the cast's current; absent where no launch ran. */ readonly launch?: SummonReceipt }
 
 /** One current summoned into a seat: which, and what the forge launcher answered. */
 export interface SummonReceipt { readonly gesture: string; readonly current: string; readonly cap: string; readonly model: string | null; readonly ok: boolean; readonly pid?: number | null; readonly log?: string; readonly code?: string; readonly message?: string }
@@ -441,12 +442,46 @@ function placeForgeCard(card: SeatCard, seams: SeatSeams): void {
   }
 }
 
+/** The seats standing beside this cast, each with the paths its work record claims, and the claims this cast shares with them. */
+interface Claims { readonly touches: string[]; readonly seats: Array<{ instance: string; touches: string[] }>; readonly overlaps: Array<{ instance: string; mine: string; theirs: string }> }
+
+/**
+ * CLAIMS NAME THEIR FILES (lar:///ha.ka.ba/kahua/memory/work/claims-name-files): the work record's `touches` field names the paths
+ * or globs its lane changes. A seat reads every other pet's seated mirror, reads that seat's own work record, and where the two
+ * claims share a path it refuses `seat-overlap` naming the other seat and the path, unless `overlap=accept`. A work naming no
+ * touches claims nothing and refuses nothing; a revoked seat holds no claim; another instance of the same pet shares its work.
+ */
+async function claimsOf(ctx: SeatCtx, pet: string, accept: boolean): Promise<Claims> {
+  const mine = touchesOf(String(fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title: workOf(pet) })).fields["touches"] ?? ""));
+  const seats: Claims["seats"] = [];
+  const overlaps: Claims["overlaps"] = [];
+  const page = await ctx.door("seat", "wiki-filter", { recipe: RECIPE, filter: `[prefix[${SEAT_STAGE}]]` });
+  for (const title of Array.isArray(page["titles"]) ? (page["titles"] as string[]) : []) {
+    const m = /^([^/]+)\/(\d+)$/.exec(title.startsWith(SEAT_STAGE) ? title.slice(SEAT_STAGE.length) : "");
+    if (m === null || m[1] === pet) continue;
+    const mirror = fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title })).fields;
+    if (mirror["status"] !== "seated") continue;
+    const theirs = touchesOf(String(fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title: workOf(m[1]!) })).fields["touches"] ?? ""));
+    if (theirs.length === 0) continue;
+    const instance = String(mirror["instance"] ?? `${m[1]}#${m[2]}`);
+    seats.push({ instance, touches: theirs });
+    const shared = sharedClaim(mine, theirs);
+    if (shared !== null) overlaps.push({ instance, ...shared });
+  }
+  if (overlaps.length > 0 && !accept) {
+    const o = overlaps[0]!;
+    throw new SpiritRefusal("seat-overlap", `seat-overlap: ${o.instance}'s work touches ${o.theirs}, which this work's ${o.mine} shares; nothing seated. Narrow a record's touches, wait for that seat to close, or seat past it knowingly: lares spirit seat work=${pet} overlap=accept`, 4);
+  }
+  return { touches: mine, seats, overlaps };
+}
+
 /**
  * MINT ONE SEAT on the house's side of the wall: the instance, the mandate, the starter shrine, the stream's fork, the card (its
  * placing handed to `place`, which a host cast writes into the bench and a bridged cast leaves to the host half) and the mirror.
  */
-async function mintSeat(ctx: SeatCtx, pet: string, words: { body: SeatBody; depth: string | null; current: string; bearing: string; gesture: string; place?: Place | null }, bench: string, reads: HostReads, place: (card: SeatCard) => void): Promise<SeatAnswer> {
+async function mintSeat(ctx: SeatCtx, pet: string, words: { overlap?: boolean; body: SeatBody; depth: string | null; current: string; bearing: string; gesture: string; place?: Place | null }, bench: string, reads: HostReads, place: (card: SeatCard) => void): Promise<SeatAnswer> {
   const { body, current, bearing, gesture } = words;
+  const claims = await claimsOf(ctx, pet, words.overlap === true);
   // DEPTH: the cast's own word, else the depth dial's row in the daemon-face wiki (`auto`, or no row, reads 1).
   const depthRow = fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title: dialTitle("depth") })).fields;
   const dialed = dialsOf({ get: (t) => (t === dialTitle("depth") ? { value: String(depthRow["value"] ?? "") } : undefined) }).depth;
@@ -470,22 +505,25 @@ async function mintSeat(ctx: SeatCtx, pet: string, words: { body: SeatBody; dept
     mandate: refLine(minted.uri, minted.hash), shrine: spiritOf(pet), mirror: seatMirrorOf(pet, n), seated: at, depth, current, bearing, gesture, session: sessionOf(pet, bench, bearing),
   };
   place(card);
-  await ctx.door("seat", "tiddler-put", { recipe: RECIPE, title: card.mirror, text: cardText(card), fields: { ...card, tags: "seat", status: "seated", description: `seat ${tag}: ${work} on ${bench}` } });
+  await ctx.door("seat", "tiddler-put", { recipe: RECIPE, title: card.mirror, text: cardText(card), fields: { ...card, tags: "seat", status: "seated", description: `seat ${tag}: ${work} on ${bench}`, ...(claims.touches.length > 0 ? { touches: claims.touches.join(" ") } : {}) } });
   // WAKE IS ONE BUNDLE: the launcher hands it to its body as it stands; the familiar writes no brief.
-  return { card, skipped: reads.skipped, shrineLanded: shrine === "put", stream: fork.stream ?? tag, forked: fork.title, forkWhy: fork.why ?? null, wake: wakeBundle(card, reads.seed) };
+  return { card, claims, skipped: reads.skipped, shrineLanded: shrine === "put", stream: fork.stream ?? tag, forked: fork.title, forkWhy: fork.why ?? null, wake: wakeBundle(card, reads.seed) };
 }
 
 /** The cast's answer, in the words a terminal reads. */
 function printSeat(args: ParsedArgs, a: SeatAnswer): void {
   const { card, skipped, wake } = a;
   emit(args, {
-    ok: true, data: { ...card, skipped, shrineLanded: a.shrineLanded, stream: a.stream, forked: a.forked, wake, ...(a.launch === undefined ? {} : { launch: a.launch }) },
+    ok: true, data: { ...card, ...(a.claims === undefined ? {} : { touches: a.claims.touches, seats: a.claims.seats, overlaps: a.claims.overlaps }), skipped, shrineLanded: a.shrineLanded, stream: a.stream, forked: a.forked, wake, ...(a.launch === undefined ? {} : { launch: a.launch }) },
     human: () => console.log([
       `seated: ${card.session} (${card.body}; trace ${card.instance}) on ${card.bench}${card.branch ? ` @ ${card.branch}` : ""}`,
       ...skipped.map((s) => `  skipped ${s.bench}: ${s.why}`),
       `  mandate: ${card.mandate}`,
       `  card: ${cardPathOf(card.bench)} · mirror: ${card.mirror}`,
       `  shrine: ${card.shrine}${a.shrineLanded ? " (a starter landed)" : ""}`,
+      ...(a.claims === undefined || a.claims.touches.length === 0 ? [] : [`  touches: ${a.claims.touches.join(" ")}`]),
+      ...(a.claims?.seats ?? []).map((t) => `  beside ${t.instance}: ${t.touches.join(" ")}`),
+      ...(a.claims?.overlaps ?? []).map((o) => `  overlap accepted: ${o.instance} holds ${o.theirs}, shared with ${o.mine}`),
       `  stream: ${card.instance}${a.forked === null ? ` (no fork: ${a.forkWhy ?? "nothing landed"})` : ` forks at ${a.forked}`}`,
       ...(a.launch === undefined ? [] : [a.launch.ok ? `  summoned: ${a.launch.gesture} ${a.launch.current} (${a.launch.cap}${a.launch.model === null ? "" : ` ${a.launch.model}`}) pid ${a.launch.pid ?? "unknown"}${a.launch.log === undefined ? "" : `; its stream and exit code hold at ${a.launch.log}`}` : `  summon refused: ${a.launch.code}: ${a.launch.message ?? ""}`]),
       `  every lares call inside the bench stamps as ${card.instance}; the seat ends by: lares spirit handback file=- (from inside the bench)`,
