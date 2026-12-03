@@ -41,7 +41,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PACKAGES, TIERS, checkOwes, plan, runGate, scratchEnv, touchedPackages, verdictOf } from "./bench-gate.mjs";
+import { PACKAGES, TIERS, checkOwes, plan, runGate, scratchEnv, tmpfsScratch, touchedPackages, verdictOf } from "./bench-gate.mjs";
 import { enterFloor } from "./floor-held.mjs";
 import { floorRunArgv, laresBin } from "./floor-held.mjs";
 import { GENERATED, MERGE_CONFIG, isGenerated, resolveByStage, takeGenesisWhole } from "./landing-laws.mjs";
@@ -247,7 +247,7 @@ export function rerunAlone({ step, first, sh, cwd, envFor, say = console.log }) 
  * THE GATE, inside the bench: every git read and every step through `sh`, so a test hands it a fake. Answers
  * `{ code, line, landed, verdict, file }`; `code` reads 0 only where the gate read green and (where asked) develop took HEAD.
  */
-export function gate({ root, tier = "small", whole = [], land = false, sh = realSh, say = console.log, env = process.env, house = houseRoot(env), planFn = plan, owesFn = floorOwes, censusFn = floorCensus, meter = false, weights, write = (file, text) => { mkdirSync(join(file, ".."), { recursive: true }); writeFileSync(file, text); }, clock } = {}) {
+export function gate({ root, tier = "small", whole = [], land = false, sh = realSh, say = console.log, env = process.env, house = houseRoot(env), planFn = plan, owesFn = floorOwes, censusFn = floorCensus, meter = false, memScratch = false, weights, write = (file, text) => { mkdirSync(join(file, ".."), { recursive: true }); writeFileSync(file, text); }, clock } = {}) {
   const git = (args, extra = {}) => sh("git", args, { cwd: root, capture: true, ...extra });
   const out1 = (args) => git(args).stdout.trim();
   const fetched = git(["fetch", "-q", "origin", "develop"]);
@@ -329,7 +329,10 @@ export function gate({ root, tier = "small", whole = [], land = false, sh = real
     }
     const cwd = join(root, s.cwd);
     const stepSh = meteredSh(s.name);
-    const envFor = () => (s.scratch ? scratchEnv(s.name) : env);
+    // A `tmpfs` step's scratch rides memory (tmpfsScratch); the directory goes after the step and its reruns.
+    const mem = s.tmpfs && memScratch ? tmpfsScratch(s.name) : null;
+    const envFor = () => ({ ...(s.scratch ? scratchEnv(s.name) : env), ...(mem ? { TMPDIR: mem } : {}) });
+    try {
     if (!rerunKind(s)) return stepSh(s.cmd, s.args, { cwd, env: envFor() }).status;
     // A TEST STEP runs captured (its log names what failed), echoed whole, and a red reruns only its failing targets alone, once.
     const first = stepSh(s.cmd, s.args, { cwd, env: envFor(), capture: true });
@@ -340,6 +343,7 @@ export function gate({ root, tier = "small", whole = [], land = false, sh = real
     if (again.code === 0) reran.push(...again.files);
     else if (again.files.length) redAlone.push(`${s.name}: ${again.assertion}`);
     return again.code;
+    } finally { if (mem) rmSync(mem, { recursive: true, force: true }); }
   };
   const reran = [], redAlone = [];
   let seamsOwed = 0;
@@ -385,6 +389,6 @@ if (process.argv[1] === SELF) {
   if (top.status !== 0) { console.error("door: --inside runs in the bench worktree the floor stands; this directory stands in no checkout"); process.exit(2); }
   const root = top.stdout.trim();
   const weightsFile = join(root, "tools/unit-weights.json");
-  const r = gate({ root, meter: existsSync("/usr/bin/time"), tier: opts.tier, whole: opts.whole, land: opts.land, ...(existsSync(weightsFile) ? { weights: readWeights(weightsFile) } : {}) });
+  const r = gate({ root, meter: existsSync("/usr/bin/time"), memScratch: true, tier: opts.tier, whole: opts.whole, land: opts.land, ...(existsSync(weightsFile) ? { weights: readWeights(weightsFile) } : {}) });
   process.exit(r.code);
 }

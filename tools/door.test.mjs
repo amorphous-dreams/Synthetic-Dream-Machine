@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -448,4 +448,17 @@ test("RED wrote gauge: with the meter on each step spawn rides /usr/bin/time and
   assert.match(on.said.join("\n"), /BENCH GATE GREEN .*wrote=\d+\.\dM/);
   const off = run(repo);
   assert.ok(!/wrote=/.test(off.said.join("\n")));
+});
+
+test("RED tmpfs scratch: a tmpfs step runs with TMPDIR under /dev/shm and the directory goes after it; CONTROL: memScratch off leaves TMPDIR alone", () => {
+  const seen = [];
+  const repo = fakeRepo();
+  const sh = (cmd, args, o) => { if (cmd === "node") seen.push(o.env.TMPDIR ?? ""); return repo.sh(cmd, args, o); };
+  const plan1 = [{ name: "tool-tests", tmpfs: true, cmd: "node", args: ["--test", "tools/a.test.mjs"], cwd: "." }];
+  run({ sh }, { sh, planFn: () => plan1.map((s) => ({ ...s })), memScratch: true });
+  assert.match(seen[0], /^\/dev\/shm\/gate-tool-tests-/);
+  assert.equal(existsSync(seen[0]), false, "the scratch goes after the step");
+  seen.length = 0;
+  run({ sh }, { sh, planFn: () => plan1.map((s) => ({ ...s })) });
+  assert.equal(seen[0], "");
 });

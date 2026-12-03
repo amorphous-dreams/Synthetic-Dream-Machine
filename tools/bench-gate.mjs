@@ -47,7 +47,7 @@
  * runs (no lane diff names one); CI's full run, where it answers, rides beside the vest as annotation alone.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statfsSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -238,7 +238,7 @@ export function plan({ tier = "whole", door = false, weights = readWeights(), to
     }
     const own = changed.filter((p) => /^tools\/[^/]+\.test\.mjs$/.test(p) && !VESSEL.includes(p.slice("tools/".length)) && existsSync(join(root, p)));
     const tools = [...new Set(own)].sort();
-    if (tools.length) steps.push({ name: "tool-tests", cmd: "node", args: ["--test", ...tools], cwd: "." });
+    if (tools.length) steps.push({ name: "tool-tests", tmpfs: true, cmd: "node", args: ["--test", ...tools], cwd: "." });
     const py = changed.filter((t) => /^packages\/lararium-sensorium\/scripts\/test_[^/]+\.py$/.test(t) && existsSync(join(root, t))).sort();
     if (py.length) steps.push({ name: "pytest", cmd: python, args: ["-m", "pytest", "-q", ...py], cwd: "." });
     return steps;
@@ -246,7 +246,7 @@ export function plan({ tier = "whole", door = false, weights = readWeights(), to
   const tools = readdirSync(join(root, "tools")).filter((f) => f.endsWith(".test.mjs") && !VESSEL.includes(f)).sort().map((f) => `tools/${f}`);
   steps.push(
     { name: "carrier-pins", cmd: "node", args: ["tools/rite-walk.mjs", "--bind"], cwd: "." },
-    { name: "tool-tests", cmd: "node", args: ["--test", ...tools], cwd: "." },
+    { name: "tool-tests", tmpfs: true, cmd: "node", args: ["--test", ...tools], cwd: "." },
   );
   for (const dir of PACKAGES) {
     const { swift } = tiers(treeTests(dir, root), weights[dir]);
@@ -339,13 +339,28 @@ export function scratchEnv(name) {
   mkdirSync(env.LAR_ROOT, { recursive: true });
   return env;
 }
+/**
+ * THE SCRATCH ON MEMORY: a step marked `tmpfs` (the tool tests, whose scratch repos and shim copies wrote 1.5G of a gate's disk
+ * churn) takes a TMPDIR under the memory filesystem, where its scratch never reaches the VHD. Answers the directory, or null where
+ * no tmpfs stands, less than `minFree` bytes remain, or LARES_GATE_TMPFS=0 asks for the disk. The caller removes it after the step.
+ */
+export function tmpfsScratch(name, { shm = "/dev/shm", minFree = 2 * 2 ** 30, free = (p) => { const f = statfsSync(p); return f.bavail * f.bsize; }, env = process.env } = {}) {
+  if (env.LARES_GATE_TMPFS === "0") return null;
+  try {
+    if (!existsSync(shm) || free(shm) < minFree) return null;
+    return mkdtempSync(join(shm, `gate-${name}-`));
+  } catch { return null; }
+}
+
 /** Output blocks per step, as `/usr/bin/time -f %O` reports them for the step's waited-for process tree (the floor's own meter). */
 export const wroteBlocks = new Map();
 const exec = (s) => {
   const dir = mkdtempSync(join(tmpdir(), "bench-wrote-")), out = join(dir, "blocks");
   const metered = existsSync("/usr/bin/time");
+  const mem = s.tmpfs ? tmpfsScratch(s.name) : null;
   const [cmd, args] = metered ? ["/usr/bin/time", ["-f", "%O", "-o", out, s.cmd, ...s.args]] : [s.cmd, s.args];
-  const rc = spawnSync(cmd, args, { cwd: join(ROOT, s.cwd), stdio: "inherit", env: s.scratch ? scratchEnv(s.name) : process.env }).status ?? 1;
+  const rc = spawnSync(cmd, args, { cwd: join(ROOT, s.cwd), stdio: "inherit", env: { ...(s.scratch ? scratchEnv(s.name) : process.env), ...(mem ? { TMPDIR: mem } : {}) } }).status ?? 1;
+  if (mem) rmSync(mem, { recursive: true, force: true });
   try { const n = Number(readFileSync(out, "utf8").trim().split("\n").pop()); if (Number.isFinite(n)) wroteBlocks.set(s.name, n * 512); } catch { /* no time report */ }
   rmSync(dir, { recursive: true, force: true });
   return rc;

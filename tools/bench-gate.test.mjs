@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { PACKAGES, ROOT, SMALL_PYTEST, SMALL_TOOLS, SWIFT_SECONDS, VERDICT_KIND, VESSEL, plan, readWeights, runGate, tiers, touchedPackages, touchedTests, treeTests, verdictOf } from "./bench-gate.mjs";
+import { PACKAGES, ROOT, SMALL_PYTEST, SMALL_TOOLS, SWIFT_SECONDS, VERDICT_KIND, VESSEL, plan, readWeights, runGate, tiers, tmpfsScratch, touchedPackages, touchedTests, treeTests, verdictOf } from "./bench-gate.mjs";
 
 test("RED: a red step refuses by name and the later steps still run; CONTROL: all ok reads one green verdict line", () => {
   const ran = [];
@@ -171,4 +171,23 @@ test("RED wrote gauge: each step's output blocks ride its run line and the step 
   assert.match(r.line, /· wrote=1\.0M$/);
   const plain = runGate([{ name: "a" }], () => 0, () => {}, {});
   assert.ok(!/wrote=/.test(plain.line), "a run with no gauge names no wrote=");
+});
+
+test("RED tmpfs scratch: the tool tests ride memory in both tiers; the directory stands under the shm root, and a short or absent shm, or LARES_GATE_TMPFS=0, answers null", async () => {
+  const { mkdtempSync, existsSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  for (const tier of ["small", "whole"]) {
+    const steps = plan({ tier, door: true, changed: ["tools/x.test.mjs"], touched: [] });
+    const t = steps.find((s) => s.name === "tool-tests");
+    if (tier === "whole") assert.equal(t?.tmpfs, true);
+    else if (t) assert.equal(t.tmpfs, true);
+  }
+  const shm = mkdtempSync(join(tmpdir(), "shm-"));
+  try {
+    const at = tmpfsScratch("tool-tests", { shm, minFree: 0 });
+    assert.ok(at && at.startsWith(join(shm, "gate-tool-tests-")) && existsSync(at));
+    assert.equal(tmpfsScratch("x", { shm, free: () => 1, minFree: 10 }), null, "less than minFree answers null");
+    assert.equal(tmpfsScratch("x", { shm: join(shm, "absent") }), null, "no shm answers null");
+    assert.equal(tmpfsScratch("x", { shm, minFree: 0, env: { LARES_GATE_TMPFS: "0" } }), null, "the opt-out asks for the disk");
+  } finally { rmSync(shm, { recursive: true, force: true }); }
 });
