@@ -54,7 +54,7 @@ function fakeHouse({ noInbox = false, refuse = false, prefs = {} } = {}) {
 /** A recording stand-in for the mesh's GitNalu: the loop's calls, in order. */
 function fakeNaluClass(log) {
   return class {
-    constructor(opts) { this.opts = opts; this.raisesHeld = false; log.push(["new", opts.repo, opts.branch, opts.crestK, opts.gate]); this.opts = opts; }
+    constructor(opts) { this.opts = opts; this.raisesHeld = false; log.push(["new", opts.repo, opts.branch, Object.keys(opts).filter((k) => /crest|gate/i.test(k))]); this.opts = opts; }
     async idle() { log.push(["idle"]); }
     holds() { return { waves: false, raises: this.raisesHeld, raiseOwed: false }; }
     ingest(entries) { log.push(["ingest", entries.map((e) => e.about)]); }
@@ -66,7 +66,7 @@ function fakeNaluClass(log) {
       return `${word} done`;
     }
     async tick(...args) { log.push(["tick", ...args]); return 0; }
-    stats() { return { queued: 0, held: 0, bounced: 0, live: 0, landedWaves: 0 }; }
+    stats() { return { queued: 0, held: 0, bounced: 0, live: 0 }; }
   };
 }
 
@@ -81,10 +81,11 @@ test("parse: as defaults to lares-alpha#00001; keys validate", () => {
 });
 
 test("preferences: each config record read, each defaulted where none stands", () => {
-  assert.deepEqual(readPrefs(fakeHouse().door, ADDR), { tended: [ADDR], cadence: 60, crestK: 3, raiseWindow: "", hold: false, lastGood: "" });
+  assert.deepEqual(readPrefs(fakeHouse().door, ADDR), { tended: [ADDR], cadence: 60, raiseWindow: "", hold: false, lastGood: "" });
   const other = "git.example.org/studio/game@main";
   const p = readPrefs(fakeHouse({ prefs: { tended: `${ADDR} [[${other}]]`, cadence: "5", "crest-k": "2", "raise-window": "02:00-05:00", hold: "yes" } }).door, ADDR);
-  assert.deepEqual(p, { tended: [ADDR, other], cadence: 5, crestK: 2, raiseWindow: "02:00-05:00", hold: true, lastGood: "" });
+  // a crest-k record left in a house decides nothing: the engine's quiet crests
+  assert.deepEqual(p, { tended: [ADDR, other], cadence: 5, raiseWindow: "02:00-05:00", hold: true, lastGood: "" });
   assert.equal(readPrefs(fakeHouse({ prefs: { cadence: "zero" } }).door, ADDR).cadence, 60);
 });
 
@@ -95,7 +96,7 @@ test("a tick builds one nalu per tended address, hands it the heads, and ticks i
   const t = await loopOf(house, log).tick(ADDR);
   assert.equal(t.ran, true);
   assert.deepEqual(log, [
-    ["new", "github.com/amorphous-dreams/Synthetic-Dream-Machine", "develop", 3, undefined], // no second copy of the gate knobs: the nalu holds them
+    ["new", "github.com/amorphous-dreams/Synthetic-Dream-Machine", "develop", []], // no crest count, no gate knobs: the nalu derives its own
     ["ingest", [`spirit/a@${"1".repeat(40)}`]],
     ["control", "resume", ""],
     ["tick"], // no clock rides the tick: the nalu measures its own spans
@@ -482,7 +483,8 @@ test("dry=true reads what a tick would do and writes nothing: tended, inbox, con
   assert.deepEqual(a.contained.map((h) => h.branch), ["spirit/old"]);
   assert.deepEqual(a.crest.map((h) => h.branch), ["spirit/ferry", "spirit/harbor"]);
   assert.deepEqual(a.controls, ["hold"]);
-  assert.equal(r.prefs.crestK, 2);
+  assert.equal("crestK" in r.prefs, false);
+  assert.doesNotMatch(r.text, /crest-k/);
   assert.equal(r.dist.state, "stale");
   assert.match(r.text, /spirit\/ferry/);
   assert.match(r.text, /stale/);
@@ -490,17 +492,17 @@ test("dry=true reads what a tick would do and writes nothing: tended, inbox, con
 });
 
 test("the nalu state rides house preferences: a fresh loop reads it back, a change writes it", async () => {
-  const house = fakeHouse({ prefs: { "crest-owed": "yes", "landed-since-crest": "2", "raise-owed": "no" } });
-  assert.deepEqual(readState(house.door), { crestOwed: true, landedSinceCrest: 2, raiseOwed: false });
-  assert.deepEqual(readState(fakeHouse().door), { crestOwed: false, landedSinceCrest: 0, raiseOwed: false });
+  const house = fakeHouse({ prefs: { "crest-owed": "yes", "raise-owed": "no" } });
+  assert.deepEqual(readState(house.door), { crestOwed: true, raiseOwed: false });
+  assert.deepEqual(readState(fakeHouse().door), { crestOwed: false, raiseOwed: false });
   const log = [];
   const loop = loopOf(house, log);
   await loop.tick(ADDR);
   const n = [...loop.nalus.values()][0];
-  assert.deepEqual(n.opts.state, { crestOwed: true, landedSinceCrest: 2, raiseOwed: false });
-  n.opts.onState({ crestOwed: false, landedSinceCrest: 0, raiseOwed: true });
+  assert.deepEqual(n.opts.state, { crestOwed: true, raiseOwed: false });
+  n.opts.onState({ crestOwed: false, raiseOwed: true });
   assert.equal(house.records.get(`${PREF}crest-owed`), "no");
-  assert.equal(house.records.get(`${PREF}landed-since-crest`), "0");
+  assert.equal(house.records.has(`${PREF}landed-since-crest`), false, "no landed count rides the house");
   assert.equal(house.records.get(`${PREF}raise-owed`), "yes");
 });
 

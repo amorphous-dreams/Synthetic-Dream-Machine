@@ -12,7 +12,7 @@ import type { BenchAnswer, BenchVotum, GitInboxEntry, GitNaluState, GitVerdict }
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
 /** A fake clock the test moves by hand; each small-tier offer advances it by `cost(votum)` (the gate's span, which the nalu measures). */
-function harness(opts: { contained?: (sha: string) => string | undefined; answer?: (v: BenchVotum) => BenchAnswer; raise?: (repo: string) => Promise<void>; crestK?: number; state?: GitNaluState; onState?: (s: GitNaluState) => void; cost?: (v: BenchVotum) => number } = {}) {
+function harness(opts: { contained?: (sha: string) => string | undefined; answer?: (v: BenchVotum) => BenchAnswer; raise?: (repo: string) => Promise<void>; state?: GitNaluState; onState?: (s: GitNaluState) => void; cost?: (v: BenchVotum) => number } = {}) {
   const clock = { t: 0 };
   const vota: BenchVotum[] = [];
   const verdicts: GitVerdict[] = [];
@@ -20,7 +20,6 @@ function harness(opts: { contained?: (sha: string) => string | undefined; answer
   const nalu = new GitNalu({
     repo: "github.com/o/r",
     branch: "develop",
-    crestK: opts.crestK ?? 1,
     now: () => clock.t,
     ...(opts.state ? { state: opts.state } : {}),
     ...(opts.onState ? { onState: opts.onState } : {}),
@@ -200,14 +199,15 @@ describe("red heads — held until the ref moves (the Drain law), bounced past t
 });
 
 describe("crest and raise", () => {
-  test("crest k: a landing that leaves heads queued crests only at the k-th landed wave", async () => {
+  test("no crest count rides the module: a landing owes a crest, and the crest runs once the engine reads quiet", async () => {
     let release: () => void = () => {};
     let first = true;
     const vota: string[] = [];
-    const h = harness({ crestK: 2 });
+    let n = 0;
+    const entry = (owner: string, about: string): GitInboxEntry => ({ title: `q${++n}`, owner, about });
     // hold the first wave's answer open so a head arrives during its flight
     const nalu = new GitNalu({
-      repo: "github.com/o/r", branch: "develop", crestK: 2, yieldFn: async () => {},
+      repo: "github.com/o/r", branch: "develop", yieldFn: async () => {},
       doors: {
         offer: async (v) => {
           vota.push(v.tier);
@@ -218,17 +218,55 @@ describe("crest and raise", () => {
         raise: async () => {},
       },
     });
-    nalu.ingest([h.entry("a#1", "spirit/a@a1")]);
+    expect(nalu.state()).toEqual({ crestOwed: false, raiseOwed: false });
+    nalu.ingest([entry("a#1", "spirit/a@a1")]);
     const flight = nalu.tick();
     await settle();
-    nalu.ingest([h.entry("b#1", "spirit/b@b1")]);
+    nalu.ingest([entry("b#1", "spirit/b@b1")]);
     release();
     expect(await flight).toBe(1);
     await settle();
-    expect(vota).toEqual(["small"]); // one landed wave, a head still queued: no crest yet
+    expect(vota).toEqual(["small"]); // a landed wave, a head still queued: the crest stays owed, not run
+    expect(nalu.state().crestOwed).toBe(true);
     expect(await nalu.tick()).toBe(1);
     await settle();
-    expect(vota).toEqual(["small", "small", "whole"]); // the k-th landed wave crests
+    expect(vota).toEqual(["small", "small", "whole"]); // the pool drained: the engine reads quiet and the crest runs
+  });
+
+  test("a landing during a crest's flight owes one more crest; the raise waits for the last and runs once", async () => {
+    let releaseCrest: ((a: BenchAnswer) => void) | null = null;
+    const h = harness({ answer: (v) => (v.tier === "whole" && !releaseCrest ? (new Promise<BenchAnswer>((r) => { releaseCrest = r; }) as unknown as BenchAnswer) : { green: true }) });
+    h.nalu.ingest([h.entry("a#1", "spirit/a@a1")]);
+    await h.nalu.tick();
+    await settle(); await settle();
+    expect(h.vota.map((v) => v.tier)).toEqual(["small", "whole"]);
+    h.nalu.ingest([h.entry("b#1", "spirit/b@b1")]);
+    await h.nalu.tick(); // b lands while the crest flies
+    releaseCrest!({ green: true });
+    await h.nalu.idle();
+    expect(h.vota.map((v) => v.tier)).toEqual(["small", "whole", "small", "whole"]);
+    expect(h.kinds()).toEqual(["landed:spirit/a@a1", "landed:spirit/b@b1", "crest-green", "crest-green", "raised"]);
+    expect(h.raised).toEqual(["github.com/o/r"]);
+  });
+
+  test("a raise never starts while a wave flies: it follows the engine's quiet", async () => {
+    let releaseWave: (() => void) | null = null;
+    let waves = 0;
+    const h = harness({ answer: (v) => {
+      if (v.tier === "small" && ++waves === 2) return new Promise<BenchAnswer>((r) => { releaseWave = () => r({ green: false, red: ["spirit/b"], note: "b red" }); }) as unknown as BenchAnswer;
+      return { green: true };
+    } });
+    h.nalu.ingest([h.entry("a#1", "spirit/a@a1")]);
+    await h.nalu.tick();
+    h.nalu.ingest([h.entry("b#1", "spirit/b@b1")]);
+    const flight = h.nalu.tick(); // b's wave flies; a's crest runs meanwhile
+    await settle(); await settle(); await settle();
+    expect(h.kinds()).toEqual(["landed:spirit/a@a1", "crest-green"]);
+    expect(h.raised).toEqual([]); // the raise owed waits on the wave in flight
+    releaseWave!();
+    await flight;
+    await h.nalu.idle();
+    expect(h.kinds()).toEqual(["landed:spirit/a@a1", "crest-green", "red:spirit/b@b1", "raised"]);
   });
 
   test("a red crest reports and raises the repo", async () => {
@@ -347,18 +385,18 @@ describe("the wave keeps its crest across a re-exec", () => {
     await h.nalu.tick();
     await h.nalu.idle();
     expect(seen.map((s) => `${s.crestOwed ? "crest" : "-"}/${s.raiseOwed ? "raise" : "-"}`)).toEqual(["crest/-", "-/raise", "-/-"]);
-    expect(seen.at(-1)).toEqual({ crestOwed: false, landedSinceCrest: 0, raiseOwed: false });
+    expect(seen.at(-1)).toEqual({ crestOwed: false, raiseOwed: false });
   });
 
   test("a fresh nalu holding crestOwed runs the crest with no head ingested, then raises", async () => {
-    const h = harness({ state: { crestOwed: true, landedSinceCrest: 0, raiseOwed: false } });
+    const h = harness({ state: { crestOwed: true, raiseOwed: false } });
     await h.nalu.idle();
     expect(h.vota.map((v) => v.tier)).toEqual(["whole"]);
     expect(h.kinds()).toEqual(["crest-green", "raised"]);
   });
 
   test("a fresh nalu holding raiseOwed rests its raise held until release-raise runs it", async () => {
-    const h = harness({ state: { crestOwed: false, landedSinceCrest: 0, raiseOwed: true } });
+    const h = harness({ state: { crestOwed: false, raiseOwed: true } });
     await h.nalu.idle();
     expect(h.raised).toEqual([]);
     expect(h.nalu.holds()).toMatchObject({ raises: true, raiseOwed: true });
@@ -367,8 +405,13 @@ describe("the wave keeps its crest across a re-exec", () => {
     expect(h.raised).toEqual(["github.com/o/r"]);
   });
 
-  test("the landed-since-crest count restores from the state", () => {
-    const h = harness({ state: { crestOwed: false, landedSinceCrest: 2, raiseOwed: false } });
-    expect(h.nalu.stats().landedWaves).toBe(2);
+  test("idle() runs an owed crest even while heads still queue: the host turns its image only after", async () => {
+    const h = harness();
+    const g = new GitNalu({ repo: "github.com/o/r", branch: "develop", yieldFn: async () => {}, state: { crestOwed: true, raiseOwed: false },
+      doors: { offer: async (v) => { h.vota.push(v); return { green: true }; }, verdict: (v) => h.verdicts.push(v), raise: async () => {} } });
+    g.ingest([h.entry("c#1", "spirit/c@c1")]);
+    await g.idle();
+    expect(h.vota.map((v) => v.tier)).toEqual(["whole"]);
+    expect(g.state().crestOwed).toBe(false);
   });
 });
