@@ -145,29 +145,30 @@ async function socketAnswers() {
   return udsAlive();
 }
 const checks = {
-  trust: async () => {
+  trust: async ({ signal } = {}) => {
     await access("/etc/ssl/certs/ca-certificates.crt");
-    await fetch("https://api.openai.com/", { signal: AbortSignal.timeout(4000) });
+    await fetch("https://api.openai.com/", { signal });
     return true;
   },
-  ground: async () => {
+  ground: async ({ signal } = {}) => {
     if ((await readdir(`${process.env.LAR_ROOT || "/lar"}/hearth`)).length === 0) return false;
     try {
-      await exec("lares", ["get=lar:///ha.ka.ba/lares/api/noosphere-boot", "aperture=measure"], { timeout: 5000 });
+      await exec("lares", ["get=lar:///ha.ka.ba/lares/api/noosphere-boot", "aperture=measure"], { signal });
       return true;
     } catch { return await socketAnswers() ? false : "door"; }
   },
   door: socketAnswers,
-  "launch caps": async () => {
-    for (const { bin } of Object.values(LAUNCH_CAPS)) await exec(bin, ["--version"], { timeout: 4000 });
+  "launch caps": async ({ signal } = {}) => {
+    for (const { bin } of Object.values(LAUNCH_CAPS)) await exec(bin, ["--version"], { signal });
     return true;
   },
 };
 
-export async function readiness(probes = checks) {
+// A probe ends on its own answer or where the asker leaves (`signal`); no span bounds it.
+export async function readiness(probes = checks, signal = undefined) {
   for (const relation of Object.keys(cures)) {
     try {
-      const result = await probes[relation]();
+      const result = await probes[relation]({ signal });
       if (result !== true) return broken(result === "door" ? "door" : relation);
     } catch { return broken(relation); }
   }
@@ -238,7 +239,7 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
   if (!ask || typeof ask !== "object" || typeof ask.cap !== "string" || typeof ask.prompt !== "string" || typeof ask.cwd !== "string" || !optional(ask.model) || !optional(ask.allowedTools) || !optional(ask.log) || !(ask.doorsOnly === undefined || typeof ask.doorsOnly === "boolean") || !(ask.seatCard === undefined || optional(ask.seatCard)) || !(ask.seatCardText === undefined || optional(ask.seatCardText)) || !(ask.branch === undefined || optional(ask.branch))) {
     return { ok: false, code: "launch-ask-malformed", message: "launch-ask-malformed: the forge received no complete launch ask; nothing started." };
   }
-  const ready = await probe();
+  const ready = await probe(undefined, signal);
   if (!ready.ok) return ready;
   let cwd = ask.cwd;
   if (ask.branch != null) {
@@ -252,9 +253,9 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
 }
 
 // The forge cuts one bench from the library mirror (provisionBench) and answers its forge path: the card seats there before any current launches.
-export async function benchAnswer(ask, probe = readiness, provision = provisionBench) {
+export async function benchAnswer(ask, probe = readiness, provision = provisionBench, signal = undefined) {
   if (!ask || typeof ask !== "object" || typeof ask.branch !== "string") return { ok: false, code: "launch-ask-malformed", message: "launch-ask-malformed: a bench ask names the branch to cut; nothing started." };
-  const ready = await probe();
+  const ready = await probe(undefined, signal);
   if (!ready.ok) return ready;
   try { return { ok: true, bench: await provision(ask.branch) }; }
   catch (error) { return { ok: false, code: "launch-bench-refused", message: `launch-bench-refused: ${error.message}; no bench was cut.` }; }
@@ -273,7 +274,7 @@ export function handler(req, res) {
     try { ask = JSON.parse(body); } catch { reply(400, { ok: false, code: "launch-ask-malformed", message: "launch-ask-malformed: invalid JSON; nothing started." }); return; }
     const left = new AbortController();
     res.on("close", () => { if (!res.writableFinished) left.abort(); });
-    try { reply(200, cutting ? await benchAnswer(ask) : await answer(ask, run, readiness, provisionBench, witnessBody, left.signal)); }
+    try { reply(200, cutting ? await benchAnswer(ask, readiness, provisionBench, left.signal) : await answer(ask, run, readiness, provisionBench, witnessBody, left.signal)); }
     catch { reply(500, { ok: false, code: "launch-cap-failed", message: "launch-cap-failed: the forge lost the receipt; whether a process started stands unknown." }); }
   });
 }

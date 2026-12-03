@@ -278,3 +278,19 @@ test("armWatch rings when a file in the watched directory moves, and stop closes
     await gone.moved;
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
+
+// ONE ENGINE (forge-engine): the readiness probes keep no typed timeout; the asker's own leaving ends a probe that never answers.
+test("a probe that never answers ends where the asker leaves, naming its relation broken", async () => {
+  const { readiness } = await import("./forge-launch.mjs");
+  const left = new AbortController();
+  const never = ({ signal }) => new Promise((_, reject) => signal.addEventListener("abort", () => reject(new Error("left")), { once: true }));
+  const pending = readiness({ trust: never, ground: async () => true, door: async () => true, "launch caps": async () => true }, left.signal);
+  left.abort();
+  const out = await pending;
+  equal(out.code, "forge-relation-broken"); equal(out.relation, "trust");
+});
+test("the probes keep no typed timeout figure", () => {
+  const src = readFileSync(new URL("./forge-launch.mjs", import.meta.url), "utf8");
+  const probes = src.slice(src.indexOf("const checks = {"), src.indexOf("export async function readiness"));
+  ok(!/timeout|[0-9]{4}/.test(probes.replace(/"launch caps"/g, "")));
+});
