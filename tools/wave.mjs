@@ -422,7 +422,20 @@ export function controlOf(e) {
   return m ? { word: m[1], branch: e.about || m[2] || "" } : null;
 }
 
-/** Follow a landed develop without disturbing a dirty or diverged checkout. */
+/** The checkout's whole build (every workspace package but the web glass), the order pnpm's graph holds. */
+export const CHECKOUT_BUILD = ["pnpm", "-r", "--filter", "!@lararium/web", "build"];
+
+/** Build the checkout whole; answers null on green, else the refusal words (`checkout-build-red: ...`). */
+export function buildCheckout({ root, sh = realSh }) {
+  const [cmd, ...args] = CHECKOUT_BUILD;
+  const r = sh(cmd, args, { cwd: root });
+  if (r.status === 0) return null;
+  const line = (r.stderr || r.stdout).trim().split("\n").filter((l) => l.trim()).at(-1) ?? "";
+  return `checkout-build-red: ${CHECKOUT_BUILD.join(" ")} exits ${r.status} (cure: run it in ${root}): ${line}`;
+}
+
+/** Follow a landed develop without disturbing a dirty or diverged checkout. A fast-forward that moved HEAD builds the whole
+ *  checkout before any door call reads its dist; a red build answers `refused: "checkout-build-red"`. */
 export function followLanding({ root, sh = realSh }) {
   const git = (args) => sh("git", args, { cwd: root });
   const branch = git(["symbolic-ref", "--quiet", "--short", "HEAD"]);
@@ -434,6 +447,11 @@ export function followLanding({ root, sh = realSh }) {
   if (old.status !== 0) return { reload: false, why: `checkout revision refused: ${old.stderr.trim()}` };
   const merge = git(["merge", "--ff-only", "origin/develop"]);
   if (merge.status !== 0) return { reload: false, why: `develop fast-forward refused: ${(merge.stderr || merge.stdout).trim()}` };
+  const now = git(["rev-parse", "HEAD"]);
+  if (now.status === 0 && now.stdout.trim() !== old.stdout.trim()) {
+    const red = buildCheckout({ root, sh });
+    if (red) return { reload: false, refused: "checkout-build-red", why: red };
+  }
   const diff = git(["diff", "--name-only", old.stdout.trim(), "HEAD"]);
   if (diff.status !== 0) return { reload: true, why: `changed paths unreadable; reload conservatively: ${diff.stderr.trim()}` };
   return { reload: diff.stdout.split("\n").some((p) => p.startsWith("tools/") || p.startsWith("packages/lararium-mesh/")), why: "" };
@@ -571,14 +589,15 @@ export function dryReport({ door, as = "lares-alpha#00001", root, fallback, sh =
 }
 
 /** The loop's state: one nalu per tended address, built on first sight. */
-export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer = benchAnswer, mark = () => {}, raiserFor = (branch) => makeRaiser({ door, root, branch, say, mark }), sh = realSh, say = console.log, now = () => performance.now(), clock = () => new Date() }) {
+export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer = benchAnswer, mark = () => {}, raiserFor = (branch) => makeRaiser({ door, root, branch, say, mark }), sh = realSh, say = console.log, now = () => performance.now(), clock = () => new Date(), ready = () => null }) {
   const nalus = new Map();
+  let stateFault = null; // an onState door fault, held for the tick to name
   const naluFor = async (address) => {
     let n = nalus.get(address);
     if (!n) {
       const { repo, branch } = splitAddress(address);
       // the wave gate derives inside the nalu from what it measures (gate-tuning); the loop hands it the clock that measures
-      n = new GitNalu({ repo, branch, now, state: readState(door), onState: (state) => writeState(door, state), doors: doorsFor({ door, as, root, answer, raise: raiserFor(branch), say, sh, branch }) });
+      n = new GitNalu({ repo, branch, now, state: readState(door), onState: (state) => { try { writeState(door, state); } catch (e) { stateFault = e instanceof Error ? e.message : String(e); say(`wave: onState could not write the nalu state: ${stateFault}`); } }, doors: doorsFor({ door, as, root, answer, raise: raiserFor(branch), say, sh, branch }) });
       nalus.set(address, n);
     }
     return n;
@@ -587,6 +606,9 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
   /** One tick over every tended address. A door refusal stops the tick and names it. */
   async function tick(fallbackAddress) {
     try {
+      const refusal = ready();
+      if (refusal) { say(`wave: this tick stops: ${refusal}`); return { ran: false, refused: refusal }; }
+      stateFault = null;
       const prefs = readPrefs(door, fallbackAddress);
       const out = [];
       for (const address of prefs.tended) {
@@ -624,6 +646,7 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
         const landed = await n.tick();
         out.push({ address, landed, stats: n.stats() });
       }
+      if (stateFault) return { ran: false, refused: `onState: ${stateFault}`, out };
       return { ran: true, out };
     } catch (e) {
       if (!(e instanceof DoorRefusal)) throw e;
@@ -676,16 +699,25 @@ if (process.argv[1] === SELF) {
       const { GitNalu } = await import(pathToFileURL(join(root, "packages/lararium-mesh/dist/git-nalu.js")).href);
       const door = larCli({ recipe: opts.recipe });
       let reload = false;
+      let buildRed = null; // the checkout-build-red words while the checkout's dist stands unbuilt
       const answer = async (votum, { cwd }) => {
         const result = await interruptibleAnswer(votum, { cwd, signal: controller.signal });
         if (votum.tier === "small" && (result.green || (result.sha && result.red?.length < votum.heads.length))) {
           const followed = followLanding({ root });
-          if (followed.why) streamLine(door, { stream: opts.as }, `develop follow: ${followed.why}`);
+          if (followed.refused) buildRed = followed.why;
+          if (followed.why) { try { streamLine(door, { stream: opts.as }, `develop follow: ${followed.why}`); } catch (e) { console.error(`wave: develop follow: ${followed.why} (${e.message})`); } }
           reload ||= followed.reload;
         }
         return result;
       };
-      const loop = makeLoop({ door, as: opts.as, root, GitNalu, answer, mark: (on) => markRaise(lockFile, on) });
+      // A red build holds the tick; each tick retries the build, and a green one clears the hold (and reloads, the dist having moved).
+      const ready = () => {
+        if (!buildRed) return null;
+        buildRed = buildCheckout({ root });
+        if (!buildRed) reload = true;
+        return buildRed;
+      };
+      const loop = makeLoop({ door, as: opts.as, root, GitNalu, answer, ready, mark: (on) => markRaise(lockFile, on) });
       while (!controller.signal.aborted) {
         await loop.tick(fallback);
         if (reload && !controller.signal.aborted) {
