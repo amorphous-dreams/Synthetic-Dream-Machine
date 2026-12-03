@@ -2,7 +2,7 @@
  * msg-verbs — `msg`, THE DOOR THAT LANDS AN ENTRY (lar:///ha.ka.ba/kahua/memory/course/comms-ux-enacts landings 14 and 15; the
  * carrier lar:///ha.ka.ba/lares/afford/engine.msg.lands, address `lar:///engine.msg.lands`, a candidate).
  *
- *   msg { recipe, stream, note, to?, re?, about?, slug?, prev?, carry?, mode?, mood?, stance?, aperture?, driftWard?, seat?, model?, mandate?, dry? }
+ *   msg { recipe, stream, note, to?, re?, about?, slug?, prev?, carry?, mode?, mood?, stance?, aperture?, span?, driftWard?, seat?, model?, mandate?, dry? }
  *       → { recipe, stream, title, prev, root, founded, decision, … the put's receipt }       one entry lands
  *   msg { recipe, stream, read: "inbox", about? } → { recipe, stream, inbox: [{ title, has, … }], total, clues: [{ title, has, about, ward }] }   (`mu=?0`)
  *   msg { recipe, stream, retract: true, title? } → { recipe, stream, title, decision: "retracted", withheld }   (`mu=00`)
@@ -11,7 +11,7 @@
  * ONE AFFORDANCE. A msg with no `to` lands on the caller's own stream (a thought, a note to self); with `to`, it addresses an
  * entity or one instance. A braid needs no verb: `re` takes several entries. A msg carries pointers, never prose briefs:
  * `about` names a title at its hash, `note` holds one line of 300 characters or fewer, and the entry's fields carry the writer's
- * `set` panel (`mode`, `mood`, `mu`, `stance`, `aperture`, `drift-ward`). The panel's tool-carry rides the `carry` param and
+ * `set` panel (`mode`, `mood`, `mu`, `stance`, `aperture`, `span`, `drift-ward`). The panel's tool-carry rides the `carry` param and
  * lands as the entry's `mu` field, since the call's own `mu` names the depth of the call (inbox, retract, dry).
  *
  * THE LOG GRAPH (`stream-entries`). The stream's root stands at `lar:///ha.ka.ba/kahua/memory/stream/<pet>-<n>` and names its
@@ -43,6 +43,7 @@ import type { VerbContext, VerbReactor } from "./verb-dispatcher.js";
 import { makeTiddlerDeleteReactor, makeTiddlerPutReactor, readerViewOf, type ReaderViewWiki, type TiddlerVerbOptions } from "./tiddler-verbs.js";
 import { CallRefusal, cureCall, type CallSeat } from "./modules/call.js";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
+import { APERTURE_RANKS, isApertureFault, readAperture } from "./modules/aperture.js";
 import { hasLine, param } from "./has-line.js";
 import { NOTE_MAX, clueOf, chainOf, cluesOf, entryOf, entryTitleOf, headsOf, inboxOf, isAddress, isPetName, isRepoAddress, noteFault, readStream, reOf, slugOf, streamRootOf, type StreamClue, type StreamEntry } from "./stream-entries.js";
 import { pointerStands, type PinWiki } from "./pointer-stands.js";
@@ -59,7 +60,7 @@ const SCENT_MODES = ["recruit", "alarm", "trail", "gather", "prime", "gift"] as 
 
 /** The panel fields an entry carries, as the call names them and as the entry's fields hold them. */
 const PANEL: ReadonlyArray<readonly [arg: string, field: string]> = [
-  ["mode", "mode"], ["mood", "mood"], ["carry", "mu"], ["stance", "stance"], ["aperture", "aperture"], ["driftWard", "drift-ward"],
+  ["mode", "mode"], ["mood", "mood"], ["carry", "mu"], ["stance", "stance"], ["aperture", "aperture"], ["span", "span"], ["driftWard", "drift-ward"],
 ];
 /** The root fields a msg may name: the stream's seat, model and mandate (its face reads off the session). */
 const ROOT_FIELDS = ["seat", "model", "mandate"] as const;
@@ -247,6 +248,11 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   const scent = lineOf(args, "scent", "scent");
   if (scent !== null && !(SCENT_MODES as readonly string[]).includes(scent)) {
     throw new VerbRefusal("msg-scent-unknown", `msg-scent-unknown: unknown scent "${scent}"; scents: ${SCENT_MODES.join(" · ")}`);
+  }
+  // SPAN: the scale the entry speaks at, beside the aperture it took in; the ladder reads a rank, a level 0..20 or N/rank.
+  const span = lineOf(args, "span", "span");
+  if (span !== null && isApertureFault(readAperture(span))) {
+    throw new VerbRefusal("span-unknown", `span-unknown: span "${span}" stands off the ladder; it names one of ${APERTURE_RANKS.join(" · ")}, a level 0..20, or the pair (10/measure). Nothing landed`);
   }
   const supersedes = listArg(args["supersedes"]);
   const topic = lineOf(args, "topic", "topic");
