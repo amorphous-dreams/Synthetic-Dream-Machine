@@ -103,6 +103,12 @@ export interface LaidComposition {
   readonly tempStore: MemoryTiddlerStore | null;
   /** The slot the wiki's unrouted saves land in, "" where the composer handed no binding for it. */
   readonly writeLayer: string;
+  /**
+   * The slot the herm's own records (`lar:///ha.ka.ba/herm/…`) land in: the write layer where one stands, else the wiki's
+   * `personal` slot where the composer bound it, else "". A herm with no working layer (its floor key derives none) still
+   * keeps its gauges and ledger rows in the layer the vessel mounted for it.
+   */
+  readonly hermLayer: string;
 }
 
 /**
@@ -160,7 +166,9 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
 
   // A face that holds no writer's seat in the workbench routes its saves to its own `personal` slot, where that slot stands.
   const writeLayer = boundBySlot.has(defaultWritableSlot(slug, writeSlot)) ? defaultWritableSlot(slug, writeSlot) : "";
-  return { composite, recipe, stores, tempStore, writeLayer };
+  const personalSlot = wikiSlotUri(slug, "personal");
+  const hermLayer = writeLayer !== "" ? writeLayer : boundBySlot.has(personalSlot) ? personalSlot : "";
+  return { composite, recipe, stores, tempStore, writeLayer, hermLayer };
 }
 
 /**
@@ -173,7 +181,7 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
   adaptor: IslandAdaptor;
   stores: Array<{ slot: SlotUri; store: LarTiddlerStore }>;
 } {
-  const { composite, recipe, tempStore, writeLayer } = laid;
+  const { composite, recipe, tempStore, writeLayer, hermLayer } = laid;
   const stores = [...laid.stores];
   const slug = recipe.wikiSlug;
   // The titles TW5's own startup pass already ran over the preloads: these never run again.
@@ -208,6 +216,7 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
   if (tempStore) {
     const configSeed: Record<string, string> = {
       "lar:///ha.ka.ba/lararium/config/current-wiki-bag":      writeLayer,
+      "lar:///ha.ka.ba/lararium/config/current-wiki-herm":     hermLayer,
       "lar:///ha.ka.ba/lararium/config/current-wiki-temp":     wikiSlotUri(slug, "temp"),
       "lar:///ha.ka.ba/lararium/config/current-wiki-draft":    wikiSlotUri(slug, "draft"),
       "lar:///ha.ka.ba/lararium/config/current-wiki-personal": wikiSlotUri(slug, "personal"),

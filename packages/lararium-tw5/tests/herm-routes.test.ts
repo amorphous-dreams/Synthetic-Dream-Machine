@@ -40,7 +40,7 @@ describe.skipIf(wikiSkip)(`the herm's records find their bag${skipNote}`, () => 
     expect(wiki.getTiddlerText!("lar:///ha.ka.ba/lararium/config/current-wiki-herm", "")).toBe(personal);
     expect(routeBag(wiki, GAUGE)).toMatchObject({ kind: "slot", uri: personal });
     expect(wiki.getTiddlerText!("lar:///ha.ka.ba/lararium/config/current-wiki-bag", ""), "the working pointer stays empty").toBe("");
-    expect(routeBag(wiki, ORDINARY), "an ordinary title still routes through the empty working pointer").toMatchObject({ kind: "slot", uri: "" });
+    expect(routeBag(wiki, ORDINARY), "an ordinary title still routes through the empty working pointer").toMatchObject({ kind: "withheld" });
   }, 120_000);
 
   test("a herm holding a working layer routes its gauge there, as the working pointer does", async () => {
