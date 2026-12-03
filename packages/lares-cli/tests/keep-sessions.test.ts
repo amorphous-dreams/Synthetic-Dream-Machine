@@ -9,6 +9,9 @@
  *   KS3  the sanitize: account identity and every `cached*` key leave, each MCP server's env and headers read `<redacted>`,
  *        and the bytes match python's `json.dump(indent=2, sort_keys=True)` (ASCII escapes, floats, whole numbers);
  *   KS4  THE MIRROR, against a written expectation: the allow-list lands, and nothing outside it does;
+ *   KS6  THE CODEX HOME: `~/.codex/sessions` rests as `codex/sessions/<rel>.jsonl.zst` and `~/.codex/history.jsonl` as
+ *        `codex/history.jsonl`, beside the Claude projects; every other file of the Codex home stays home (auth.json and its
+ *        locks, config.toml, the sqlite stores, installation_id, AGENTS.md, the session index, logs, caches);
  *   KS5  PARITY: the same scratch home through the script's mirror half and through the keep's mirror reads byte-equal, tree
  *        for tree, over a first run and over a second one after the home moved (a file changed, one removed, a job's state
  *        gone, a transcript grown).
@@ -318,5 +321,80 @@ describe("the keep's session mirror", () => {
     expect(Object.keys(second)).toContain(`devices/${dev.dir}/projects/-home-me-proj/sessions/live.jsonl.zst`);
     expect(Object.keys(second)).not.toContain(`devices/${dev.dir}/state/jobs/j1/state.json`);
     expect(Object.keys(second)).toContain(`devices/${dev.dir}/config/settings.json.bak.2`);
+  });
+});
+
+describe("the keep's Codex chatter", () => {
+  /** A scratch `~/.codex`: the chatter the keep takes beside the files it never takes. */
+  function fakeCodex(home: string): string {
+    const codex = join(home, ".codex");
+    put(codex, "sessions/2026/12/02/rollout-2026-12-02T10-00-00-aaaa.jsonl", `${'{"type":"session_meta","text":"an idle rollout"}\n'.repeat(30)}`);
+    put(codex, "sessions/2026/12/02/rollout-2026-12-02T11-00-00-live.jsonl", '{"type":"event_msg","text":"mid-write"}\n', { ageSec: 5 });
+    put(codex, "sessions/2026/12/02/notes.txt", "not a rollout\n");
+    put(codex, "history.jsonl", '{"session_id":"s","ts":1,"text":"a prompt"}\n');
+    // never taken: credentials, config, stores, identity, and everything else of the home
+    put(codex, "auth.json", '{"OPENAI_API_KEY": "sk-never", "tokens": {"access_token": "never"}}\n', { mode: 0o600 });
+    put(codex, "auth.json.lock", "");
+    put(codex, "auth.lock", "");
+    put(codex, "config.toml", 'model = "x"\n[mcp_servers.a.env]\nTOKEN = "never"\n', { mode: 0o600 });
+    put(codex, "config.toml.bak", "never\n");
+    put(codex, "installation_id", "never\n");
+    put(codex, "AGENTS.md", "never\n");
+    put(codex, "session_index.jsonl", '{"id":"never"}\n');
+    for (const rel of ["state_5.sqlite", "logs_2.sqlite", "thread_history_1.sqlite", "memories_1.sqlite", "models_cache.json", "version.json", "archived_sessions/old.jsonl", "attachments/a.png", "skills/s/SKILL.md", "memories/m.md", "shell_snapshots/s.sh", "ipc/i", "app-server-control/c", "worktrees/w"]) put(codex, rel, "never\n");
+    return codex;
+  }
+
+  test("KS6 RED: the Codex home lands as codex/sessions/*.jsonl.zst and codex/history.jsonl, and no credential or other file follows", () => {
+    const { env, home } = fakeHome();
+    const codex = fakeCodex(home);
+    const src = sources(env), dev = readOrMintDevice(src), ws = join(scratch, "ws");
+    expect(src.codexHome).toBe(codex);
+    expect(sources({ ...env, CODEX_HOME: join(scratch, "elsewhere") }).codexHome).toBe(join(scratch, "elsewhere"));
+    mirrorSessions(src, ws, dev);
+    const dest = join(ws, "devices", dev.dir);
+    const kept = Object.keys(tree(join(dest, "codex"))).sort();
+    expect(kept).toEqual([
+      "history.jsonl",
+      "sessions/", "sessions/2026/", "sessions/2026/12/", "sessions/2026/12/02/",
+      "sessions/2026/12/02/rollout-2026-12-02T10-00-00-aaaa.jsonl.zst",
+    ]);
+    const rollout = "sessions/2026/12/02/rollout-2026-12-02T10-00-00-aaaa.jsonl";
+    expect(src.unzstd(join(dest, "codex", `${rollout}.zst`)).toString("utf8")).toBe(readFileSync(join(codex, rollout), "utf8"));
+    expect(readFileSync(join(dest, "codex", "history.jsonl"), "utf8")).toBe('{"session_id":"s","ts":1,"text":"a prompt"}\n');
+    // No credential bytes anywhere in the device dir, and the Claude half stands as before.
+    const everything = JSON.stringify(Object.values(tree(dest)).map((v) => Buffer.from(v.split(" ").pop()!, "base64").toString("latin1")));
+    for (const secret of ["sk-never", "access_token", "TOKEN = "]) expect(everything, secret).not.toContain(secret);
+    expect(existsSync(join(dest, "projects", "-home-me-proj", "sessions", "aaaa.jsonl.zst"))).toBe(true);
+    // A second mirror over an unmoved home changes nothing.
+    const t = tree(dest);
+    mirrorSessions(src, ws, dev);
+    expect(tree(dest)).toEqual(t);
+  });
+
+  test("KS7 RED: a rollout that read newer than its copy compresses again, one that rests idle later arrives, and history follows", () => {
+    const { env, home } = fakeHome();
+    const codex = fakeCodex(home);
+    const src = sources(env), dev = readOrMintDevice(src), ws = join(scratch, "ws");
+    mirrorSessions(src, ws, dev);
+    const dest = join(ws, "devices", dev.dir, "codex");
+    const rel = "sessions/2026/12/02/rollout-2026-12-02T10-00-00-aaaa.jsonl", live = "sessions/2026/12/02/rollout-2026-12-02T11-00-00-live.jsonl";
+    expect(existsSync(join(dest, `${live}.zst`))).toBe(false);
+    const then = Date.now() / 1000 - 2 * HOUR;
+    utimesSync(join(dest, `${rel}.zst`), then, then);
+    put(codex, rel, `${'{"type":"event_msg","text":"grown"}\n'.repeat(50)}`, { ageSec: HOUR / 2 });
+    put(codex, live, '{"type":"event_msg","text":"now idle"}\n', { ageSec: HOUR / 2 });
+    put(codex, "history.jsonl", '{"text":"a second prompt"}\n', { ageSec: 60 });
+    mirrorSessions(src, ws, dev);
+    expect(src.unzstd(join(dest, `${rel}.zst`)).toString("utf8")).toBe(readFileSync(join(codex, rel), "utf8"));
+    expect(existsSync(join(dest, `${live}.zst`))).toBe(true);
+    expect(readFileSync(join(dest, "history.jsonl"), "utf8")).toBe('{"text":"a second prompt"}\n');
+  });
+
+  test("KS8 RED: a home with no ~/.codex mirrors no codex/ directory", () => {
+    const { env } = fakeHome();
+    const src = sources(env), dev = readOrMintDevice(src), ws = join(scratch, "ws");
+    mirrorSessions(src, ws, dev);
+    expect(existsSync(join(ws, "devices", dev.dir, "codex"))).toBe(false);
   });
 });
