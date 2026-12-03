@@ -2,12 +2,13 @@
 // The forge's compose-network hand: accept one bounded launch ask and return the cap's receipt.
 import { createServer } from "node:http";
 import { execFile } from "node:child_process";
-import { access, readdir, mkdtemp, mkdir, rm, stat } from "node:fs/promises";
+import { access, readdir, mkdtemp, mkdir, readFile, rm, stat } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { existsSync } from "node:fs";
+import { homedir } from "node:os";
 import { run, LAUNCH_CAPS } from "./summon-launch.mjs";
 
 const exec = promisify(execFile);
@@ -173,7 +174,34 @@ export async function readiness(probes = checks) {
   return { ok: true };
 }
 
-export async function answer(ask, launch = run, probe = readiness, provision = provisionBench) {
+// SOURCE OVER REPORT: a body counts `running` only on evidence it wrote: a line of its own in its log (past the launcher's `== ` marks),
+// or a Claude session file under the cwd's project dir that moved at or after the launch. Pure over its readers, so a test starts no body.
+export const BODY_WITNESS_MS = 20000;
+export function bodyLine(text) { return String(text ?? "").split("\n").some((line) => line.trim() !== "" && !line.startsWith("== ")); }
+export function sessionDirOf(cwd, home = homedir()) { return join(home, ".claude", "projects", cwd.replace(/[^A-Za-z0-9]/g, "-")); }
+export async function bodyEvidence({ log, cwd, since }, readers = {}) {
+  const read = readers.readLog ?? ((file) => readFile(file, "utf8").catch(() => ""));
+  const sessions = readers.sessionMoved ?? (async (dir, at) => {
+    try { for (const name of await readdir(dir)) if (name.endsWith(".jsonl") && (await stat(join(dir, name))).mtimeMs >= at) return true; } catch { /* no session dir yet */ }
+    return false;
+  });
+  if (typeof log === "string" && bodyLine(await read(log))) return "log-line";
+  if (typeof cwd === "string" && await sessions(sessionDirOf(cwd), since)) return "session-file";
+  return null;
+}
+// Wait up to `timeoutMs` for evidence; the receipt then reads `running` with the evidence named, or `spawned` (a pid, no word from the body yet).
+export async function witnessBody(receipt, cwd, { timeoutMs = BODY_WITNESS_MS, pollMs = 250, now = Date.now, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), evidence = bodyEvidence } = {}) {
+  if (typeof receipt?.pid !== "number") return receipt;
+  const since = now();
+  for (;;) {
+    const found = await evidence({ log: receipt.log, cwd, since });
+    if (found !== null) return { ...receipt, state: "running", evidence: found };
+    if (now() - since >= timeoutMs) return { ...receipt, state: "spawned", evidence: null };
+    await sleep(pollMs);
+  }
+}
+
+export async function answer(ask, launch = run, probe = readiness, provision = provisionBench, witness = witnessBody) {
   const optional = (value) => value === null || typeof value === "string";
   if (!ask || typeof ask !== "object" || typeof ask.cap !== "string" || typeof ask.prompt !== "string" || typeof ask.cwd !== "string" || !optional(ask.model) || !optional(ask.allowedTools) || !optional(ask.log) || !(ask.doorsOnly === undefined || typeof ask.doorsOnly === "boolean") || !(ask.seatCard === undefined || optional(ask.seatCard)) || !(ask.seatCardText === undefined || optional(ask.seatCardText)) || !(ask.branch === undefined || optional(ask.branch))) {
     return { ok: false, code: "launch-ask-malformed", message: "launch-ask-malformed: the forge received no complete launch ask; nothing started." };
@@ -188,7 +216,7 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
   const args = ["--cap", ask.cap, "--prompt", ask.prompt, "--cwd", cwd, ...(ask.model === null ? [] : ["--model", ask.model]), ...(ask.allowedTools === null ? [] : ["--allowed-tools", ask.allowedTools]), ...(ask.log === null ? [] : ["--log", ask.log]), ...(ask.doorsOnly === true ? ["--doors-only"] : []), ...(ask.seatCard == null ? [] : ["--seat-card", ask.seatCard]), ...(ask.seatCardText == null ? [] : ["--seat-card-text", ask.seatCardText])];
   let receipt;
   await launch(args, { out: (line) => { receipt = JSON.parse(line); } });
-  return receipt ?? { ok: false, code: "launch-cap-failed", message: "launch-cap-failed: the cap answered no receipt; whether a process started stands unknown." };
+  return receipt ? (receipt.ok === true ? await witness(receipt, cwd) : receipt) : { ok: false, code: "launch-cap-failed", message: "launch-cap-failed: the cap answered no receipt; whether a process started stands unknown." };
 }
 
 // The forge cuts one bench from the library mirror (provisionBench) and answers its forge path: the card seats there before any current launches.
