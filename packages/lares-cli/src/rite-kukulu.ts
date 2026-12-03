@@ -151,9 +151,9 @@ export interface OfferVouch { readonly face?: string; readonly group: string; re
  * `begins` alone.
  */
 export type StandingAnswer =
-  | { readonly ok: true; readonly begins: readonly StandingBegin[]; readonly pending?: readonly PendingBegin[]; readonly offer?: readonly OfferVouch[] | null;
+  | { readonly ok: true; readonly begins: readonly StandingBegin[]; readonly pending: readonly PendingBegin[]; readonly offer: readonly OfferVouch[] | null;
       /** The resting offer's base (`sha256:<hex>`), null where none rests: an overwrite names it, or refuses `conflict`. */
-      readonly offerBase?: string | null }
+      readonly offerBase: string | null }
   | { readonly ok: false; readonly code: string; readonly message: string };
 
 /** The refusal a run answers where a begin stands unlanded at another head than the one it raises. */
@@ -696,23 +696,20 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
   const landCallOf = (faces: readonly StandingBegin[]): string =>
     faces.map((f) => `lares rite land tessera=${f.tessera} head=${f.head}${f.image === undefined || f.image === "" ? "" : ` image=${f.image}`}${f.ordinal === undefined ? "" : ` face=${f.ordinal}`}`).join("; ");
   /** The debt this run reads: what it resumes, or the refusal that names what it cannot (and the one line that clears it). */
-  const judge = (read: Extract<StandingAnswer, { ok: true }>, image: string = r.image): { resume: readonly StandingBegin[]; offerMatches: boolean; unread: boolean } | { refusal: string; stale: readonly PendingBegin[]; line: string } => {
-    // A READ THAT NAMES NO RAW DEBT reads the debt as UNKNOWN, never as empty: a half whose face stands shut or was rehived may rest
-    // where it never looked. The rite resumes what it sees and names the rest as unread.
-    const legacy = read.pending === undefined;
-    const pending: readonly PendingBegin[] = read.pending ?? read.begins.map((b) => ({ tessera: b.tessera, group: b.face, head: b.head, face: b.face, ...(b.image === undefined ? {} : { image: b.image }) }));
+  const judge = (read: Extract<StandingAnswer, { ok: true }>, image: string = r.image): { resume: readonly StandingBegin[]; offerMatches: boolean } | { refusal: string; stale: readonly PendingBegin[]; line: string } => {
+    const pending = read.pending;
     const landable = new Map(read.begins.map((b) => [b.tessera, b]));
     const why = (p: PendingBegin): string | null =>
       p.head !== head ? `another head than this run raises, ${short}`
       : !landable.has(p.tessera) ? "its face stands shut or rehived, so no lent face lands it"
-      : !legacy && (p.image ?? "") !== image ? `another image than this run raises, ${image === "" ? "no digest" : image}`
+      : (p.image ?? "") !== image ? `another image than this run raises, ${image === "" ? "no digest" : image}`
       : null;
     const off = pending.flatMap((p) => { const w = why(p); return w === null ? [] : [{ p, w }]; });
     if (off.length === 0) {
       const resume = pending.map((p) => landable.get(p.tessera)!);
       const vouches = read.offer ?? [];
-      const offerMatches = !legacy && resume.length > 0 && pending.every((p) => vouches.some((v) => v.group === p.group && v.branch === branch && v.head === head && v.image === image));
-      return { resume, offerMatches, unread: legacy };
+      const offerMatches = resume.length > 0 && pending.every((p) => vouches.some((v) => v.group === p.group && v.branch === branch && v.head === head && v.image === image));
+      return { resume, offerMatches };
     }
     const heads = [...new Set(off.map(({ p }) => p.head))];
     const allStale = off.every(({ p }) => p.head !== head);
@@ -876,7 +873,6 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
   let offerMatches = false;
   /** The resting offer's base as the standing read named it: the offer below overwrites only over it. */
   let offerBase: string | null | undefined;
-  let debtUnread = false;
   /** The stale halves this run's begin sets down (`supersedes`), where their landing never started. */
   let superseding: Array<PendingBegin & { readonly face: string }> = [];
   let readAfter = r.vessel === "down";
@@ -901,12 +897,6 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
         resume = j.resume;
         offerMatches = j.offerMatches;
         offerBase = read.offerBase;
-        if (j.unread) {
-          debtUnread = true;
-          ports.say("kūkulu: this vessel reads no raw debt, so a half whose face stands shut or was rehived reads nowhere; the rite resumes what it reads, and the debt beyond it stays unread");
-          // UNREAD DEBT NEVER AUTHORIZES A FRESH BEGIN: with nothing to resume, the rite raises and reads the debt in the new vessel.
-          if (resume.length === 0) readAfter = true;
-        }
       }
     }
   }
@@ -924,7 +914,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
   // A QUIET DAY: the vessel already runs the image under a pūlama that owes no light; nothing to raise, nothing to spend. A debt
   // matched at this head lands after the top-up: the vessel runs the image of the head it began at.
   if (r.current && !light) {
-    ports.say(resume.length > 0 ? resumeLine(resume) : debtUnread ? "kūkulu: no begin spends a return while the debt reads unread; the raise stands the new vessel, and the rite reads the debt there" : readAfter ? `kūkulu: the vessel already runs the image of ${short}; the restand opens it` : `kūkulu: the vessel already runs the image of ${short}; no rite spends a return`);
+    ports.say(resume.length > 0 ? resumeLine(resume) : readAfter ? `kūkulu: the vessel already runs the image of ${short}; the restand opens it` : `kūkulu: the vessel already runs the image of ${short}; no rite spends a return`);
     const code = await ports.raise(head);
     if (!(await raiseReady(code))) return { code: 1, data: { ...base, begun: false, quiet: true, stopped: "raise", ...(code === INTERRUPTED ? { interrupted: true } : {}) } };
     await readRan();
@@ -932,7 +922,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     if (resume.length === 0) return kept({ code: 0, data: { ...base, begun: false, quiet: true } });
     return landAll(resume, { ...base, tesserae: tesseraeOf(resume), quiet: true, resumed: true });
   }
-  const spent: Record<string, unknown> = debtUnread ? { debt: "unread" } : {};
+  const spent: Record<string, unknown> = {};
   if (prior !== null) {
     spent["prior"] = prior;
     ports.say(`kūkulu: the replaced image keeps the tag ${prior.tag} (revision ${prior.revision})`);
@@ -984,8 +974,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
       ports.say(`kūkulu: begun; each lent face's lei returned and its guest half rests (${begunFaces.map((f) => `${f.face} tessera ${f.tessera}`).join(", ")})`);
       for (const face of waits) ports.say(`kūkulu: ${face} carries no kukulu lei on this line and waits; the other faces' rite goes on`);
     }
-  } else if (r.vessel === "standing" && debtUnread) ports.say("kūkulu: no begin spends a return while the debt reads unread; the raise stands the new vessel, and the rite reads the debt there");
-  else if (r.vessel === "standing") ports.say("kūkulu: the vessel stands locked, so no rite begins; the raise opens it, and the rite lands what it reads then");
+  } else if (r.vessel === "standing") ports.say("kūkulu: the vessel stands locked, so no rite begins; the raise opens it, and the rite lands what it reads then");
   else ports.say("kūkulu: no vessel stands, so no rite begins; the raise reads the offer that rests, the admitted set, or your admit");
   const begun = begunFaces.length > 0;
   // THE ADMIT GATE: a new vessel under a pūlama enters on an admission, a kukulu offer, or the hand's admit (a route).

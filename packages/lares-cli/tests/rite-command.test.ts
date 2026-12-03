@@ -101,7 +101,7 @@ describe("kukulu-walks-the-whole-restand", () => {
     for (const [image, ok] of [[IMAGE, true], ["sha256:other", false], [null, false]] as const) {
       const f = fakes({ raise: 2 });
       f.ports.ranImage = async () => image;
-      f.ports.standing = async () => ({ ok: true, begins: [], pending: [], offer: null });
+      f.ports.standing = async () => ({ ok: true, begins: [], pending: [], offer: null, offerBase: null });
       const out = await riteKukulu(f.ports, {});
       expect(out.code).toBe(ok ? 0 : 1);
     }
@@ -918,8 +918,8 @@ describe("kukulu-survives-a-ctrl-c", () => {
   const BEGUN = (head = HEAD, image: string | undefined = IMAGE): Begin[] => [{ face: "h0", ordinal: 0, tessera: TESSERA, head, ...(image === undefined ? {} : { image }) }];
   const pendingOf = (begins: readonly Begin[]): Pending[] => begins.map((b) => ({ tessera: b.tessera, group: `g-${b.face}`, head: b.head, face: b.face, ...(b.image === undefined ? {} : { image: b.image }) }));
   const VOUCH = (over: Partial<Vouch> = {}): Vouch[] => [{ face: "h0", group: "g-h0", branch: "main", head: HEAD, image: IMAGE, ...over }];
-  type Read = { begins: readonly Begin[]; pending?: readonly Pending[]; offer?: readonly Vouch[] | null; offerBase?: string | null };
-  const read = (begins: readonly Begin[], more: Partial<Read> = {}): Read => ({ begins, pending: pendingOf(begins), offer: null, ...more });
+  type Read = { begins: readonly Begin[]; pending: readonly Pending[]; offer: readonly Vouch[] | null; offerBase: string | null };
+  const read = (begins: readonly Begin[], more: Partial<Read> = {}): Read => ({ begins, pending: pendingOf(begins), offer: null, offerBase: null, ...more });
   const STANDS = "standing main";
   const LANDI = `rite-land ${JSON.stringify({ tessera: TESSERA, head: HEAD, image: IMAGE, face: 0 })}`;
   /** The fake ports with a standing read: what the standing vessel answers before the raise, and what the new one answers after. */
@@ -1084,7 +1084,7 @@ describe("kukulu-survives-a-ctrl-c", () => {
     unlabeled.ports.prior = async () => ({ revision: "unlabeled", tag: "t" });
     unlabeled.ports.ranImage = async () => null;
     expect(await riteKukulu(unlabeled.ports, {})).toMatchObject({ code: 1, data: { refusal: "kukulu-begun-stale" } });
-    const shut = standingFakes({ begins: [], pending: [{ tessera: TESSERA, group: "old-group-h1", head: OLD, image: D2 }], offer: null });
+    const shut = standingFakes({ begins: [], pending: [{ tessera: TESSERA, group: "old-group-h1", head: OLD, image: D2 }], offer: null, offerBase: null });
     shut.ports.prior = async () => ({ revision: "9".repeat(40), tag: "t" });
     expect(await riteKukulu(shut.ports, {})).toMatchObject({ code: 1, data: { refusal: "kukulu-begun-stale" } });
     expect(shut.calls.some((c) => c.startsWith("rite-begin"))).toBe(false);
@@ -1095,7 +1095,7 @@ describe("kukulu-survives-a-ctrl-c", () => {
     expect(await riteKukulu(two.ports, {})).toMatchObject({ code: 1, data: { refusal: "kukulu-begun-stale" } });
     expect(two.said.join("\n")).toMatch(/clear it with: set each down by hand \(it spends nothing and records no par; conferre reads it abandoned\): lares rite land abandon=true tessera=c+ face=0; lares rite land abandon=true tessera=9+ face=1;/);
     expect(two.said.join("\n")).not.toMatch(/rollback=/);
-    const shut = standingFakes({ begins: [], pending: [{ tessera: TESSERA, group: "old-group-h1", head: HEAD, image: IMAGE }], offer: null });
+    const shut = standingFakes({ begins: [], pending: [{ tessera: TESSERA, group: "old-group-h1", head: HEAD, image: IMAGE }], offer: null, offerBase: null });
     expect(await riteKukulu(shut.ports, {})).toMatchObject({ code: 1, data: { refusal: "kukulu-begun-unmatched" } });
     expect(shut.said.join("\n")).toMatch(new RegExp(`old-group-h1 tessera ${TESSERA} \\(begun at aaaaaaaaaaaa over sha256:abab[0-9a-f]*: its face stands shut or rehived, so no lent face lands it\\)[\\s\\S]*old-group-h1 tessera ${TESSERA} waits for its face to stand again`));
   });
@@ -1174,7 +1174,7 @@ describe("kukulu-survives-a-ctrl-c", () => {
       standing: async () => {
         if (st.locked) return { ok: false, code: "vessel-locked", message: "this vessel's key rests unopened" };
         const open = st.vessel === "standing" ? st.guests.filter((t) => !st.landed.has(t)).map((tessera) => ({ face: "h0", ordinal: 0, tessera, head: HEAD, image: IMAGE })) : [];
-        return { ok: true, begins: open, pending: pendingOf(open), offer: st.offer ? VOUCH() : null };
+        return { ok: true, begins: open, pending: pendingOf(open), offer: st.offer ? VOUCH() : null, offerBase: null };
       },
       raise: async () => {
         st.raises++;
@@ -1214,16 +1214,14 @@ describe("kukulu-survives-a-ctrl-c", () => {
     });
   }
 
-  it("RED: the host's standing read takes the vessel's `standing`, `pending` and `offer` rows; an older vessel's receipts answer reads its conferre's unlanded kūkulu halves on the line and names no pending (the older shape)", () => {
+  it("RED: the host's standing read takes the vessel's `standing`, `pending`, `offer` and `offerBase`; an answer missing any of them refuses by name and reads no conferre", () => {
     const v = { face: "h2", group: "g2", branch: "main", head: HEAD, image: IMAGE };
-    expect(standingOf({ rite: "kukulu", standing: [{ face: "h2", ordinal: 2, tessera: TESSERA, branch: "main", head: HEAD, image: IMAGE }], pending: [{ tessera: TESSERA, group: "g2", branch: "main", head: HEAD, image: IMAGE, face: "h2", lei: "l", n: 1 }], offer: [v] }, "main"))
-      .toEqual({ begins: [{ face: "h2", ordinal: 2, tessera: TESSERA, head: HEAD, image: IMAGE }], pending: [{ tessera: TESSERA, group: "g2", head: HEAD, image: IMAGE, face: "h2" }], offer: [v] });
-    expect(standingOf({ receipts: [], conferre: { par: [], red: [
-      { tessera: TESSERA, rite: "kukulu", begun: "e", landed: null, branch: "main", head: HEAD, par: false, red: "landed-absent" },
-      { tessera: "d".repeat(64), rite: "kukulu", begun: "e", landed: null, branch: "other", head: HEAD, par: false, red: "landed-absent" },
-      { tessera: "f".repeat(64), rite: "kukulu", begun: "e", landed: "g", branch: "main", head: HEAD, par: false, red: "head-differs" },
-      { tessera: "9".repeat(64), rite: "keep", begun: "e", landed: null, branch: "main", head: HEAD, par: false, red: "landed-absent" },
-    ] } }, "main")).toEqual({ begins: [{ face: "the worn face", tessera: TESSERA, head: HEAD }] });
+    expect(standingOf({ rite: "kukulu", standing: [{ face: "h2", ordinal: 2, tessera: TESSERA, branch: "main", head: HEAD, image: IMAGE }], pending: [{ tessera: TESSERA, group: "g2", branch: "main", head: HEAD, image: IMAGE, face: "h2", lei: "l", n: 1 }], offer: [v], offerBase: null }, "main"))
+      .toEqual({ ok: true, begins: [{ face: "h2", ordinal: 2, tessera: TESSERA, head: HEAD, image: IMAGE }], pending: [{ tessera: TESSERA, group: "g2", head: HEAD, image: IMAGE, face: "h2" }], offer: [v], offerBase: null });
+    expect(standingOf({ receipts: [], conferre: { par: [], red: [{ tessera: TESSERA, rite: "kukulu", begun: "e", landed: null, branch: "main", head: HEAD, par: false, red: "landed-absent" }] } }, "main"))
+      .toMatchObject({ ok: false, code: "kukulu-standing-unshaped" });
+    expect(standingOf({ rite: "kukulu", standing: [], offer: null, offerBase: null }, "main")).toMatchObject({ ok: false, code: "kukulu-standing-unshaped" });
+    expect(standingOf({ rite: "kukulu", standing: [], pending: [], offer: null }, "main")).toMatchObject({ ok: false, code: "kukulu-standing-unshaped" });
     expect(hostRowLine("rite-receipts", { rite: "kukulu", branch: "main", face: 1 })).toEqual(["rite", "receipts", "rite=kukulu", "branch=main", "face=1"]);
     expect(plan("receipts", "rite=kukulu", "branch=main")).toEqual({ verb: "rite-receipts", args: { rite: "kukulu", branch: "main" } });
     expect(plan("begin", "rite=kukulu", "branch=main", `head=${HEAD}`, `image=${IMAGE}`)).toEqual({ verb: "rite-begin", args: { rite: "kukulu", branch: "main", head: HEAD, image: IMAGE } });
@@ -1266,25 +1264,9 @@ describe("kukulu-survives-a-ctrl-c", () => {
     expect(await riteKukulu(g.ports, {})).toMatchObject({ code: 1, data: { raised: true, refusal: "vessel-locked", awaits: "unlock" } });
   });
 
-  it("RED: a standing read that names no raw debt (a vessel of the shape before) reads the debt as UNKNOWN, never empty: it says so and names the data; its hand-landing line rides the worn face", async () => {
-    const f = standingFakes({ begins: [] });
-    const out = await riteKukulu(f.ports, {});
-    expect(out.data).toMatchObject({ debt: "unread" });
-    expect(f.said.join("\n")).toMatch(/this vessel reads no raw debt, so a half whose face stands shut or was rehived reads nowhere/);
-    // RED (the fourth read): UNREAD DEBT NEVER AUTHORIZES A FRESH BEGIN: the rite raises and reads the debt in the new vessel.
-    expect(f.calls).toEqual(["checkout", STAGE, STANDS, `raise ${HEAD}`, STANDS, "keep-owed"]);
-    expect(f.said.join("\n")).toMatch(/no begin spends a return while the debt reads unread; the raise stands the new vessel, and the rite reads the debt there/);
-    // CONTROL: the halves it does read, at this head, resume (they spend nothing).
-    const seen = standingFakes({ begins: BEGUN(HEAD, undefined) });
-    expect(await riteKukulu(seen.ports, {})).toMatchObject({ code: 0, data: { resumed: true, landed: true } });
-    expect(seen.calls.some((c) => c.startsWith("rite-begin"))).toBe(false);
+  it("RED: a whole standing answer reads back whole, its offerBase beside it", () => {
+    expect(standingOf({ rite: "kukulu", standing: [], pending: [], offer: null, offerBase: "sha256:" + "9".repeat(64) }, "main")).toEqual({ ok: true, begins: [], pending: [], offer: null, offerBase: "sha256:" + "9".repeat(64) });
   });
-
-  it("RED (the fourth read): a reply naming `standing` and no `pending` fills the debt from what it stands, read as unread, never as empty debt", () => {
-    expect(standingOf({ rite: "kukulu", standing: [], pending: [], offer: null, offerBase: "sha256:" + "9".repeat(64) }, "main")).toEqual({ begins: [], pending: [], offer: null, offerBase: "sha256:" + "9".repeat(64) });
-    expect(standingOf({ rite: "kukulu", standing: [{ face: "h2", ordinal: 2, tessera: TESSERA, branch: "main", head: HEAD }] }, "main")).toEqual({ begins: [{ face: "h2", ordinal: 2, tessera: TESSERA, head: HEAD }] });
-  });
-
   it("RED (the fourth read): an image the raised vessel runs that reads nowhere (a failed inspect) lands nothing and never falls back to the staged digest; the halves wait for the next run", async () => {
     const f = standingFakes(read([]));
     f.ports.ranImage = async () => null;
