@@ -271,3 +271,19 @@ test("a seat-card that names no absolute path refuses launch-seat-card-malformed
     assert.equal(calls.length, 0);
   }
 });
+
+test("--seat-card-text lands the card at the --seat-card path before the child starts; a card that cannot land refuses and starts nothing", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "seat-card-"));
+  const at = join(dir, "place", ".lares", "seat");
+  const text = "bench: " + join(dir, "place") + "\n";
+  const { calls, ...deps } = fakeSpawn();
+  const { exit } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", "/tmp", "--doors-only", "--seat-card", at, "--seat-card-text", Buffer.from(text).toString("base64url")], deps);
+  assert.equal(exit, 0);
+  assert.equal(readFileSync(at, "utf8"), text);
+  assert.equal(calls[0].opts.env.LARES_SEAT_CARD, at);
+  const blocked = fakeSpawn();
+  writeFileSync(join(dir, "file"), "x");
+  const refused = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", "/tmp", "--seat-card", join(dir, "file", ".lares", "seat"), "--seat-card-text", Buffer.from(text).toString("base64url")], { spawn: blocked.spawn, holdsDir: () => true });
+  assert.equal(refused.out.code, "launch-seat-card-unwritable");
+  assert.equal(blocked.calls.length, 0);
+});
