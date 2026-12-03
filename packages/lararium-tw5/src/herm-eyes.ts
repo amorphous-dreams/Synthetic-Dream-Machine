@@ -71,10 +71,19 @@ function circleWants(wiki: HermWiki, seated: string[], seen: Set<string>): Want[
   }];
 }
 
+/** MOVE 2: a lane whose every seat stands closed and whose branch names no pushed head reads as a stall; the herm proposes a re-summon. */
+function stallWants(wiki: HermWiki, seated: string[], revoked: Set<string>): Want[] {
+  const open = new Set(seated);
+  return [...revoked].filter((lane) => !open.has(lane) && wiki.get(`${LANE_HEAD}${lane}`) === undefined).map((lane) => ({
+    title: `${PROPOSAL}resummon/${lane}`,
+    fields: { kind: "resummon", spirit: lane, reason: `${lane} closed its reach and pushed no commit`, text: `Re-summon ${lane} with the fresh start: its reach closed and no head of spirit/${lane} stands pushed.` },
+  }));
+}
+
 /** One pass: the proposals the house's records call for stand, the ones whose cause left withdraw. Idempotent. */
 export function hermPass(wiki: HermWiki): string[] {
-  const { seated, seen } = seatsOf(wiki);
-  const wants: Want[] = [...circleWants(wiki, seated, seen)];
+  const { seated, seen, revoked } = seatsOf(wiki);
+  const wants: Want[] = [...circleWants(wiki, seated, seen), ...stallWants(wiki, seated, revoked)];
   const standing = new Set<string>();
   for (const want of wants) {
     standing.add(want.title);

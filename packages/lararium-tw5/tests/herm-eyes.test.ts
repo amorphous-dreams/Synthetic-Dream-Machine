@@ -68,6 +68,30 @@ describe("herm-eyes move 1: a free circle proposes the next Spirit", () => {
   });
 });
 
+describe("herm-eyes move 2: a closed reach with no pushed commit reads as a stall", () => {
+  test("a revoked seat and no lane-head proposes a re-summon naming the fresh start", () => {
+    const h = house(); h.seat("ferry", "revoked");
+    hermPass(h.wiki);
+    expect(proposals(h, "resummon")).toEqual([`${PROPOSAL}resummon/ferry`]);
+    expect(h.store.get(`${PROPOSAL}resummon/ferry`)).toMatchObject({ kind: "resummon", spirit: "ferry", status: "proposed" });
+    expect(h.store.get(`${PROPOSAL}resummon/ferry`)!["text"]).toMatch(/fresh start/);
+    expect(h.river).toContain(`${PROPOSAL}resummon/ferry`);
+  });
+  test("a pushed head, an open seat beside the closed one, or a landed lane reads as no stall", () => {
+    const a = house(); a.seat("ferry", "revoked"); a.head("ferry");
+    hermPass(a.wiki); expect(proposals(a, "resummon")).toEqual([]);
+    const b = house(); b.seat("ferry", "revoked", 1); b.seat("ferry", "live", 2);
+    hermPass(b.wiki); expect(proposals(b, "resummon")).toEqual([]);
+  });
+  test("the head arriving withdraws the proposal; a second pass writes nothing", () => {
+    const h = house(); h.seat("ferry", "revoked"); hermPass(h.wiki);
+    const seen = JSON.stringify([...h.store]);
+    hermPass(h.wiki); expect(JSON.stringify([...h.store])).toBe(seen);
+    h.head("ferry"); hermPass(h.wiki);
+    expect(proposals(h, "resummon")).toEqual([]);
+  });
+});
+
 describe.skipIf(wikiSkip)(`herm-eyes in a booted wiki${skipNote}`, () => {
   test("the hearer proposes on a seat change and opens the proposal on the story river", async () => {
     const e = await bootTestWiki({ tiddlers: [{ title: HELD_OUT_MAP, text: MAP }] });
