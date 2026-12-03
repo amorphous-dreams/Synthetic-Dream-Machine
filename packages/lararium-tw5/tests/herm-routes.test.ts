@@ -1,11 +1,11 @@
 /**
  * herm-routes — THE HERM'S RECORDS FIND THEIR BAG (lar:///ha.ka.ba/kahua/memory/work/herm-routes).
  *
- * The herm wiki stands with no working layer where its floor key derives none, so `current-wiki-bag` holds nothing and
- * herm-eyes' gauge saves under `lar:///ha.ka.ba/herm/…` refused (`unrouted-save`). The herm's records belong in the layer the
- * vessel mounts for the herm to write: its working layer where one stands, else its own `personal` slot. The cascade names that
- * layer through the pointer `current-wiki-herm`, which the composition seeds from the mounted bindings; no title alone grants it.
- * Every other `lar:` title keeps the old road: it refuses by name while no working layer mounts.
+ * The herm's records (`lar:///ha.ka.ba/herm/…`) belong in the herm's working layer, which the place holds under every face
+ * (herm-working: `floor/slot/herm/working`, lar:///ha.ka.ba/kahua/memory/work/herm-working). The cascade names that layer through
+ * the pointer `current-wiki-herm`, which the composition seeds from the mounted bindings; no title alone grants it. Where no
+ * working layer mounts, the pointer holds nothing and a herm record refuses by name with its cure: no face's `personal` layer
+ * stands in for the herm's working layer. Every other `lar:` title keeps its own road.
  */
 import { describe, test, expect } from "vitest";
 import { seedDrained } from "../src/island-recipe.js";
@@ -29,16 +29,19 @@ function fakeHandle(): DocHandle<LarDoc> {
 }
 
 describe.skipIf(wikiSkip)(`the herm's records find their bag${skipNote}`, () => {
-  test("a herm with no working layer routes its gauge into its personal slot; an ordinary title still has no bag", async () => {
+  test("a herm with no working layer refuses its gauge by name with the cure; its personal slot never stands in", async () => {
     const personal = wikiSlotUri("herm", "personal");
-    const { tw5 } = await standIslandOverSeed({
+    const { tw5, adaptor } = await standIslandOverSeed({
       composite: new CompositeStore(), recipe: { wikiSlug: "herm" },
       ready: [{ slot: personal, handle: fakeHandle() }],
     });
     await seedDrained(tw5);
     const wiki = tw5.$tw.wiki as never as CascadeWiki;
-    expect(wiki.getTiddlerText!("lar:///ha.ka.ba/lararium/config/current-wiki-herm", "")).toBe(personal);
-    expect(routeBag(wiki, GAUGE)).toMatchObject({ kind: "slot", uri: personal });
+    expect(wiki.getTiddlerText!("lar:///ha.ka.ba/lararium/config/current-wiki-herm", ""), "the herm pointer names no personal slot").toBe("");
+    expect(routeBag(wiki, GAUGE)).toMatchObject({ kind: "withheld" });
+    const settle = (adaptor as never as { _saveBag(title: string, probe: boolean): unknown })._saveBag.bind(adaptor);
+    expect(() => settle(GAUGE, true), "the refusal names the herm's working layer and its cure")
+      .toThrow(/lar:\/\/\/ha\.ka\.ba\/wikis\/herm\/working.*lares vault unlock/);
     expect(wiki.getTiddlerText!("lar:///ha.ka.ba/lararium/config/current-wiki-bag", ""), "the working pointer stays empty").toBe("");
     expect(routeBag(wiki, ORDINARY), "an ordinary title still routes through the empty working pointer").toMatchObject({ kind: "withheld" });
   }, 120_000);
