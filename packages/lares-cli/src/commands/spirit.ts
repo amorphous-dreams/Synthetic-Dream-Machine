@@ -22,7 +22,7 @@
  *                                   presence on the card's sibling record, stamps a wake epoch (an ordering stamp, never a
  *                                   fence), and hands back each slot's digest.
  *   ah        (true, Discord ⏿)     replace one slot (`file=<path|->` · `text=<words>`) or add one line (`add=<line>`),
- *                                   base-checked; only the waking slots (#/open, #/attention) hold a cap
+ *                                   base-checked; only the waking slots (#/open, #/attention) hold a cap; `span=` names the scale the write speaks at and lands as `span-<slot>` beside the last writer
  *   hum       (what remains after the fold, Confusion ◇)   measure each slot; `fold=<slot> line=<n>` moves one line to
  *                                   the ash ledger, and what stays reads as the card; a bare `hum <pet>` does the whole rest:
  *                                   it folds the pet's own talk by class (settled plain entries, one line per stream in `slot=`,
@@ -999,6 +999,8 @@ async function ah(args: ParsedArgs, ctx: Ctx): Promise<number> {
   if (args.flags["offer"] === true) return await summon(args, ctx, pet);
   const echoWord = wordOf(args.options["echo"]);
   if (echoWord !== null) return await echo(args, ctx, pet, echoWord);
+  // SPAN: the scale this utterance speaks at, validated before any door opens; the aperture a hand names never stands in for it.
+  const spoke = wordOf(args.options["span"]) === null ? null : spanOf(args, null);
   const slot = wordOf(args.options["slot"]);
   if (!slot || !/^#\/[^\s$]+$/.test(slot)) throw new DoorUsage(`slot='#/<name>' names the slot to true (\`lares spirit hum ${pet}\` lists them)`);
   const file = wordOf(args.options["file"]);
@@ -1033,11 +1035,11 @@ async function ah(args: ParsedArgs, ctx: Ctx): Promise<number> {
   if (receipt["decision"] === "put") {
     // The slot's last writer names a later clash's other side; a tell distilled into #/kulana sets the distill mark (otakiage burns
     // only residue that landed before it). Both ride the sibling record, so the card's base holds.
-    await writeSide(args, "ah", rec, { [writerField(slot)]: who, ...(slot === DISTILL_SLOT ? { distilled: ctx.now().toISOString() } : {}) });
+    await writeSide(args, "ah", rec, { [writerField(slot)]: who, ...(spoke === null ? {} : { [`span-${slot.slice(2)}`]: spoke }), ...(slot === DISTILL_SLOT ? { distilled: ctx.now().toISOString() } : {}) });
   }
   if (self !== null) await joinPresence(args, rec, self, ctx);
   emit(args, {
-    ok: true, data: { pet, uri: rec.uri, slot, ...receipt, ...(unechoed === null ? {} : { unechoed }) },
+    ok: true, data: { pet, uri: rec.uri, slot, ...(spoke === null ? {} : { span: spoke }), ...receipt, ...(unechoed === null ? {} : { unechoed }) },
     human: () => console.log(`${unechoed === null ? "" : `${unechoed}\n`}${String(receipt["decision"])}: ${rec.uri}${slot} (${String(receipt["bytes"])} bytes${wakingCap(rec.budgets, slot) === null ? "" : ` of ${wakingCap(rec.budgets, slot)}`})\n  base: ${String(receipt["canonicalHash"] ?? "")}`),
   });
   return 0;
