@@ -16,6 +16,8 @@ module-type: filteroperator
  *   [lares.clues[moot]]                unnamed clues whose `about` moved off its pinned hash, or left
  *   [lares.clues[open],[skein#1]]      one stream's open clues (an entity names every instance's)
  *   [lares.clues[open],[],[<title>]]   the open clues whose `about` names that title, any stream
+ *   [lares.living-lanes[]]             the input titles whose stream's lane lives: an open seat, or no landed `lane-head/<lane>` fact
+ *                                      (`living-lanes`); a landed lane whose seat stands closed drops its streams from the profile's root
  *   [<head>lares.chain[]]              that head, then each entry its `prev` names, back to the stream's first (landing 18)
  *
  * Each reads its input titles (the whole wiki where the operator opens a run) as the candidates, and the whole wiki it runs on
@@ -32,6 +34,7 @@ module-type: filteroperator
 import type { TW5FilterOperator, TW5FilterSource, TW5Wiki } from "../types/tiddlywiki.js";
 import { CLUE_STATES, chainOf, clueOf, cluesOf, entryOf, headsOf, inboxOf, type ClueState, type StreamClue, type StreamEntry } from "../stream-entries.js";
 import { parseTitleList } from "@lararium/mesh/field-form";
+import { livingLanesOf } from "../living-lanes.js";
 import { pointerStands, type PinWiki } from "../pointer-stands.js";
 
 type Fields = Readonly<Record<string, unknown>>;
@@ -118,6 +121,19 @@ function chain(source: TW5FilterSource, _operator: TW5FilterOperator, options: {
   return out;
 }
 
+/** The input titles whose stream's lane lives; `!` answers the input the operator would drop. */
+function livingLanes(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
+  const wiki = options.wiki;
+  const titles: string[] = [];
+  source((_tiddler, title) => { titles.push(title); });
+  const fieldsOf = (title: string): Fields | undefined => wiki.getTiddler(title)?.fields as Fields | undefined;
+  const world = {
+    get: fieldsOf,
+    titles: (prefix: string): string[] => wiki.filterTiddlers(`[prefix[${prefix}]]`),
+  };
+  return answered(operator, titles, livingLanesOf(titles, fieldsOf, world));
+}
+
 /** Topic entries read over the visible causal graph. A supersedes edge itself establishes succession. */
 function scent(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
   const wiki = options.wiki;
@@ -159,4 +175,4 @@ function scent(source: TW5FilterSource, operator: TW5FilterOperator, options: { 
   return answered(operator, titles, sorted.map(e => e.title));
 }
 
-export { scent, heads as "lares.heads", inbox as "lares.inbox", chain as "lares.chain", clues as "lares.clues" };
+export { scent, heads as "lares.heads", inbox as "lares.inbox", chain as "lares.chain", clues as "lares.clues", livingLanes as "lares.living-lanes" };
