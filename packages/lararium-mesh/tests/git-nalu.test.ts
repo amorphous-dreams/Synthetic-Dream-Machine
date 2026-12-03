@@ -104,6 +104,22 @@ describe("the wave gate derives from what the nalu measured (gate-tuning), never
   });
 });
 
+describe("waves slice by wave-crest families, one lane (branch) per family, servoed by each slice's real time", () => {
+  test("a slice that ran slower than S (a red split) shrinks the next slice; a green one holds it", async () => {
+    const h = harness({
+      cost: () => 100,
+      answer: (v) => (v.tier === "whole" || !v.heads.some((x) => x.branch === "spirit/c") ? { green: true } : { green: false, note: "c red" }),
+    });
+    h.nalu.ingest(["a", "b", "c", "d"].map((x) => h.entry(`${x}#1`, `spirit/${x}@${x}1`)));
+    expect(await h.nalu.tick()).toBe(3); // unseeded: the whole queue rides one slice; the split costs five gates (500 ms against S = 100)
+    h.nalu.ingest(["e", "f", "g", "h", "i"].map((x) => h.entry(`${x}#1`, `spirit/${x}@${x}1`)));
+    expect(await h.nalu.tick()).toBe(5);
+    const small = h.vota.filter((v) => v.tier === "small").map((v) => v.heads.map((x) => x.branch.slice(7)).join(""));
+    // adaptDepth(4, 500, 100) → 3: the next wave takes whole families three at a time, then the rest
+    expect(small).toEqual(["abcd", "ab", "cd", "c", "d", "efg", "hi"]);
+  });
+});
+
 describe("a head the target already contains", () => {
   test("answers landed naming the target sha and leaves the queue; the crest takes only heads that bring commits", async () => {
     const h = harness({ contained: (sha) => (sha.startsWith("old") ? "t9" : undefined) });

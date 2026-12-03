@@ -11,7 +11,8 @@
  *                  as a {@link FlushRefusal}; a refused head rests held until its branch's ref moves (the
  *                  Drain law): its owner's push decides each retry, so no count bounces it. The gate derives
  *                  from what the nalu measured ({@link breathingGate}): S, each small gate's span; λ, the heads'
- *                  arrivals.
+ *                  arrivals. A wave slices by wave-crest families ({@link takeCrest}), one lane (branch) per
+ *                  family; each slice's real span servos the next slice's depth ({@link adaptDepth} against S).
  *   crest@measure  COALESCE ({@link CoalesceGate}, promise crest): each landed wave marks "the target
  *                  moved"; the crest reads the newest target lazily and offers a whole-tier votum. One
  *                  crest flies at a time; a red crest writes an alert entry and gets fixed forward.
@@ -29,6 +30,7 @@
 import { CaptureNalu, FlushRefusal } from "./capture-nalu.js";
 import type { FlushGate } from "./capture-nalu.js";
 import { breathingGate, GateMeter } from "./gate-tuning.js";
+import { adaptDepth, takeCrest } from "./wave-crest.js";
 import { CoalesceGate, KeyedReconcileGate } from "./projection-nalu.js";
 
 /** One stream entry the target's inbox answers: a head asking to land. */
@@ -166,6 +168,8 @@ export class GitNalu {
   private readonly now: () => number;
   /** S and λ, measured off this nalu's own gates and arrivals. */
   private readonly meter: GateMeter;
+  /** how many lanes the next slice takes: unseeded until a slice ran, then servoed by each slice's span against S. */
+  private sliceDepth: number | null = null;
   private readonly crest: CoalesceGate;
   private readonly raises: KeyedReconcileGate<string>;
   private readonly crestK: number;
@@ -438,7 +442,18 @@ export class GitNalu {
         await gate(refused.slice(middle), true);
       }
     };
-    await gate(batch, false);
+    // THE SLICE RULE (wave-crest): whole families off the head, one lane each, up to the servoed depth. Unseeded, the whole
+    // wave rides one slice. Each slice's span against S servos the next: a red split runs several gates and shrinks it; a slice
+    // faster than S grows it, never past the wave in hand.
+    const rest = [...batch];
+    while (rest.length) {
+      const slice = takeCrest(rest, () => ({ count: 1 }), { count: this.sliceDepth ?? rest.length, bytes: Infinity, ops: Infinity });
+      const t0 = this.now();
+      await gate(slice, false);
+      const span = this.now() - t0;
+      const s = this.meter.measured(this.now())?.flushCostMs;
+      this.sliceDepth = s ? adaptDepth(slice.length, span, s, undefined, batch.length) : slice.length;
+    }
     if (retry.length) throw new FlushRefusal(retry, "the wave read red");
     return count;
   }
