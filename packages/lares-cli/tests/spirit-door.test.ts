@@ -2209,4 +2209,43 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/kahua/memory/work/
     expect(fd(r)["folded"]).toEqual(fd(bare)["folded"]);
     expect(data(bare)["note"]).toBeUndefined();
   });
+
+  const humWith = (options: Record<string, string>): ParsedArgs => ({ command: "spirit", positional: ["hum", "lares-alpha"], options, flags: { json: true } } as unknown as ParsedArgs);
+  const openLine = () => String(h.calls.find((c) => c.verb === "tiddler-put" && c.args["title"] === `${URI}#/open`)!.args["text"]);
+
+  test("RED: span sets the scale of the folded lines and aperture the lane it reads: a pulse span writes the count alone while the whole lane folds", async () => {
+    stage({ rows: lane(), patch: "put" });
+    const r = await run(humWith({ span: "pulse" }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(fd(r)).toMatchObject({ span: "pulse" });
+    expect(fd(r)["folded"]).toContain(`${M}seat/lares-alpha/3`);
+    expect(openLine()).toContain(`* lares-alpha#3 · 3 folded through [[${e("33333333", "answer")}]]\n`);
+    expect(openLine()).not.toContain("it runs now");
+  });
+
+  test("RED: an unnamed span follows the aperture a hand names; an aperture of beat or narrower reads the pet's own talk alone", async () => {
+    stage({ rows: lane(), patch: "put" });
+    const r = await run(humWith({ aperture: "beat" }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(fd(r)).toMatchObject({ span: "beat" });
+    expect(fd(r)["folded"]).toEqual(expect.arrayContaining([e("11111111", "claim"), e("33333333", "answer")]));
+    expect(fd(r)["folded"]).not.toContain(`${M}seat/lares-alpha/3`);
+  });
+
+  test("RED: a named span wins over the aperture; neither named folds the whole lane at measure", async () => {
+    stage({ rows: lane(), patch: "put" });
+    const r = await run(humWith({ aperture: "beat", span: "theme" }));
+    expect(fd(r)).toMatchObject({ span: "theme" });
+    expect(fd(r)["folded"]).not.toContain(`${M}seat/lares-alpha/3`);
+    stage({ rows: lane(), patch: "put" });
+    const bare = await run(humLane());
+    expect(fd(bare)).toMatchObject({ span: "measure" });
+  });
+
+  test("RED: a span naming no rank refuses before any door opens", async () => {
+    stage({ rows: lane(), patch: "put" });
+    const r = await run(humWith({ span: "wide" }));
+    expect(r.exit).not.toBe(0);
+    expect(h.calls).toEqual([]);
+  });
 });

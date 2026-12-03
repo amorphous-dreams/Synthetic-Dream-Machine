@@ -101,3 +101,27 @@ describe("hum reports bytes", () => {
     expect(f.bytes.after).toBeLessThan(f.bytes.before);
   });
 });
+
+describe("span sets the scale of the lines a fold writes (aperture sets how much it reads)", () => {
+  const long = "claim: move 1 lands the fold and the long note keeps going past sixty characters of words";
+  const withLong = () => { const h = house(); h.put(s("11111111", "claim"), { stream: "ferry#1", writer: "ferry:writer", note: long }); return h; };
+  const at = (span: string) => laneFold(withLong().world, "ferry", { day: DAY, settled: ALL, span } as never);
+  test("RED: pulse writes the count and the last entry alone; beat cuts the note; measure and wider write it whole", () => {
+    expect(at("pulse").lines).toContain(`* ferry#1 · 3 folded through [[${s("33333333", "answer")}]]`);
+    const beat = at("beat").lines.find((l) => l.startsWith("* ferry#1"))!;
+    expect(beat).toContain(`3 folded through [[${s("33333333", "answer")}]] · answer: the test runs now`);
+    const cut = laneFold(withLong().world, "ferry", { day: DAY, settled: new Set([s("11111111", "claim")]), span: "beat" } as never).lines[0]!;
+    expect(cut.endsWith("…")).toBe(true);
+    expect(cut).not.toContain(long);
+    expect(laneFold(withLong().world, "ferry", { day: DAY, settled: new Set([s("11111111", "claim")]), span: "arc" } as never).lines[0]).toContain(long);
+    expect(at("measure").lines).toEqual(at("theme").lines);
+  });
+  test("RED: an unnamed span writes the lines whole, as measure does", () => {
+    expect(laneFold(withLong().world, "ferry", { day: DAY, settled: ALL }).lines).toEqual(at("measure").lines);
+  });
+  test("RED: the findings line follows the span: pulse names the id alone", () => {
+    const f = at("pulse").findings!.fields["text"]!;
+    expect(f).toContain("* 22222222 · answered");
+    expect(f).not.toContain("the test never runs");
+  });
+});
