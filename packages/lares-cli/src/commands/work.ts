@@ -30,7 +30,7 @@ async function seatTexts(args: ParsedArgs): Promise<string[]> {
   const out: string[] = [];
   for (let after: string | null = null; ;) {
     const page = await runDoor(args, "work read", { verb: "wiki-filter", args: { recipe: "default", filter: SEAT_MIRROR_FILTER, fields: ["text"], ...(after ? { after } : {}) } });
-    if (!page.ok) throw new WorkRefusal("work-door-seats-unread", "the memory stage's seat mirrors could not be read through the vessel. Nothing read.");
+    if (!page.ok) throw new WorkRefusal("work-door-seats-unread", "the vessel answered no read of the memory stage's seat mirrors. Nothing read.");
     for (const row of (page.output["rows"] as Array<{ fields?: Record<string, string> }> | undefined) ?? []) if (typeof row.fields?.["text"] === "string") out.push(row.fields["text"]);
     const next = page.output["next"];
     if (typeof next !== "string" || next === "" || next === after) return out;

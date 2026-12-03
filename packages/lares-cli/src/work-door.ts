@@ -93,7 +93,7 @@ function pathOf(word: string): string {
 export function askOf(params: Readonly<Record<string, unknown>>): WorkAsk {
   for (const key of Object.keys(params)) {
     if (WRITE_SHAPED.has(key)) throw new WorkRefusal("work-door-write-shaped", `\`${key}\` shapes a write, and this door reads only: it takes ${WORK_ARGS.join(" · ")}. Nothing read.`);
-    if (!(WORK_ARGS as readonly string[]).includes(key)) throw new WorkRefusal("work-door-arg-unknown", `\`${key}\` is no arg of this door: it takes ${WORK_ARGS.join(" · ")}. Nothing read.`);
+    if (!(WORK_ARGS as readonly string[]).includes(key)) throw new WorkRefusal("work-door-arg-unknown", `this door takes no \`${key}\`: it takes ${WORK_ARGS.join(" · ")}. Nothing read.`);
   }
   const word = (key: string): string | undefined => {
     const raw = params[key];
@@ -134,7 +134,7 @@ export function seatOf(cards: readonly SeatCard[], word: string): SeatCard | nul
 }
 
 async function git(ports: WorkPorts, cwd: string, args: readonly string[]): Promise<WorkGit> {
-  if (!READ_GIT.has(args[0] ?? "")) throw new WorkRefusal("work-door-write-shaped", `git ${args[0] ?? ""} is no read; this door runs ${[...READ_GIT].join(" · ")} alone. Nothing read.`);
+  if (!READ_GIT.has(args[0] ?? "")) throw new WorkRefusal("work-door-write-shaped", `this door runs git ${[...READ_GIT].join(" · ")} alone, never git ${args[0] ?? ""}. Nothing read.`);
   if (args.some((a) => a === "-c" || a.startsWith("--output") || a === "--exec-path" || a.startsWith("--ext-diff"))) throw new WorkRefusal("work-door-write-shaped", "a git option that writes or runs a program never rides this door. Nothing read.");
   return ports.git(cwd, args);
 }
