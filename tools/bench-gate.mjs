@@ -342,10 +342,9 @@ export function scratchEnv(name) {
 /**
  * THE SCRATCH ON MEMORY: a step marked `tmpfs` (the tool tests, whose scratch repos and shim copies wrote 1.5G of a gate's disk
  * churn) takes a TMPDIR under the memory filesystem, where its scratch never reaches the VHD. Answers the directory, or null where
- * no tmpfs stands, less than `minFree` bytes remain, or LARES_GATE_TMPFS=0 asks for the disk. The caller removes it after the step.
+ * no tmpfs stands or less than `minFree` bytes remain. The caller removes it after the step.
  */
-export function tmpfsScratch(name, { shm = "/dev/shm", minFree = 2 * 2 ** 30, free = (p) => { const f = statfsSync(p); return f.bavail * f.bsize; }, env = process.env } = {}) {
-  if (env.LARES_GATE_TMPFS === "0") return null;
+export function tmpfsScratch(name, { shm = "/dev/shm", minFree = 2 * 2 ** 30, free = (p) => { const f = statfsSync(p); return f.bavail * f.bsize; } } = {}) {
   try {
     if (!existsSync(shm) || free(shm) < minFree) return null;
     return mkdtempSync(join(shm, `gate-${name}-`));

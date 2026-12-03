@@ -173,7 +173,7 @@ test("RED wrote gauge: each step's output blocks ride its run line and the step 
   assert.ok(!/wrote=/.test(plain.line), "a run with no gauge names no wrote=");
 });
 
-test("RED tmpfs scratch: the tool tests ride memory in both tiers; the directory stands under the shm root, and a short or absent shm, or LARES_GATE_TMPFS=0, answers null", async () => {
+test("RED tmpfs scratch: the tool tests ride memory in both tiers; the directory stands under the shm root, and a short or absent shm answers null, and no env var reads", async () => {
   const { mkdtempSync, existsSync, rmSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
   for (const tier of ["small", "whole"]) {
@@ -188,6 +188,7 @@ test("RED tmpfs scratch: the tool tests ride memory in both tiers; the directory
     assert.ok(at && at.startsWith(join(shm, "gate-tool-tests-")) && existsSync(at));
     assert.equal(tmpfsScratch("x", { shm, free: () => 1, minFree: 10 }), null, "less than minFree answers null");
     assert.equal(tmpfsScratch("x", { shm: join(shm, "absent") }), null, "no shm answers null");
-    assert.equal(tmpfsScratch("x", { shm, minFree: 0, env: { LARES_GATE_TMPFS: "0" } }), null, "the opt-out asks for the disk");
+    process.env.LARES_GATE_TMPFS = "0";
+    try { assert.ok(tmpfsScratch("x", { shm, minFree: 0 }), "no env var asks for the disk"); } finally { delete process.env.LARES_GATE_TMPFS; }
   } finally { rmSync(shm, { recursive: true, force: true }); }
 });
