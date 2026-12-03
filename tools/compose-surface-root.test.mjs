@@ -319,3 +319,13 @@ test("the forge borrows the host's claude-code and codex: read-only binds, compo
   assert.doesNotMatch(dockerfile, /@anthropic-ai\/claude-code|@openai\/codex/);
   assert.match(dockerfile, /\/opt\/host-codex\/bin\/codex\.js/);
 });
+
+test("the forge borrows the host's copilot CLI read-only, and its chatter home binds writable so its sessions rest on the host", () => {
+  const text = readFileSync(COMPOSE, "utf8");
+  const forge = text.split("\n  forge:\n")[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
+  assert.match(forge, /source: \$\{LARES_HOST_COPILOT_DIR:-\$\{HOME\}\/\.nvm\/versions\/node\/v[\d.]+\/lib\/node_modules\/@github\/copilot\}\s+target: \/opt\/host-copilot\s+read_only: true/);
+  assert.match(forge, /source: \$\{HOME\}\/\.copilot\s+target: \/home\/forge\/\.copilot\n/);
+  const dockerfile = readFileSync(DOCKERFILE.replace(/Dockerfile$/, "Dockerfile.forge"), "utf8");
+  assert.doesNotMatch(dockerfile, /@github\/copilot/);
+  assert.match(dockerfile, /\/opt\/host-copilot\/npm-loader\.js/);
+});
