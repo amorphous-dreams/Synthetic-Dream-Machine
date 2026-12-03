@@ -9,7 +9,7 @@
  * tag and its field in one write), `hum fold='#/has'` unstrings one, and om hands the whole stack as one `has` line. A cap names
  * what the spirit holds and grants nothing (tags gather, ocaps authorize), so any instance strings one. The records
  * that stood before the one address read through the same stack, none moved: `familiar/<pet>` or `spirit/<pet>` on the memory
- * stage (where both stand, the door names both and guesses neither), then a card at `spirit-card/<pet>` or `mask-card/<pet>`. Beneath the pet name a stable `spirit-id` keys
+ * stage (where both stand, the door names both and guesses neither). Beneath the pet name a stable `spirit-id` keys
  * the residue, so a rename keeps om, hum and otakiage finding it. Every read and write rides the tiddler door's own daemon
  * verbs (`tiddler-get`, `tiddler-put`, `tiddler-delete`, `wiki-filter`), so the doors' gates stand over each act; a shrine's slot
  * writes as the plain put of its own title (`<uri>#/x`), and a whole shrine as the root's text.
@@ -70,10 +70,10 @@
  * (`slot-budget`, `record-budget`, `true-up-every`), the constants below their defaults. Residue and carries pass the strict
  * secret-shape guard, read uncut, before they land.
  *
- * A CARD ANSWERS AS A RECORD. A spirit holding a card alone (`spirit-card/<pet>`, metadata as fields) wakes, trues and folds
- * through its fields: `#/<name>` names the card's field `<name>`, written under the card's live hash (reference/tasked-spirit:
- * the card holds "metadata as FIELDS only", and the brief bids each instance true `instances` and `open` there), so no shrine gets
- * minted beside a card. Its presence, echoes and writers ride the same sibling record a shrine's do.
+ * A FIELD-SHAPED RECORD ANSWERS AS A CARD. Where the one address holds fields and no carrier (metadata as fields, naming its own
+ * pet), the spirit wakes, trues and folds through those fields: `#/<name>` names the field `<name>`, written under the record's
+ * live hash. Its presence, echoes and writers ride the same sibling record a shrine's do. The lone cards that once stood apart
+ * (`spirit-card/<pet>`, `mask-card/<pet>`) came home into their shrines (work/lone-cards-home), and no door reads those seats.
  *
  * Meme: lar:///ha.ka.ba/kahua/memory/wave/spirit-om-ah-hum · research: lar:///ha.ka.ba/kahua/memory/research/spirit-lifecycle-code
  * · the ʻĀlana Circle: lar:///ha.ka.ba/lares/docs/pono/spirit-circle (ruling lar:///ha.ka.ba/kahua/memory/ruling/2026-11-25-alana-circle-code)
@@ -98,8 +98,8 @@ import {
   type SpiritOffering, type SideWrite, type SlotWrite, type SpiritAwake, type SpiritCarry, type SpiritRecord, type SpiritRow, type SpiritSource,
 } from "@lararium/mesh/spirit-shrine";
 import { transcriptHandbacks, unreadWitness, witnessLine, witnessOf, witnessTally, type Witnessed } from "@lararium/mesh/spirit-witness";
-import { STACK_SLOT, capHolder, capLine, maskCardOf, profilesOf, sealedOf, spiritOf, stackBody, stackLine, stackOf, stackWrite } from "@lararium/mesh/spirit-stack";
-import { FOLD_OPERATOR, UNFOLD_RANKS, WAKING_CARD_URI, WEAVE_URI, faceBound, narrowerRank, spiritCardOf, unfoldCall, unfoldRank, wakingCardCall, weaveCall, type UnfoldRank } from "@lararium/mesh/spirit-unfold";
+import { STACK_SLOT, capHolder, capLine, profilesOf, sealedOf, spiritOf, stackBody, stackLine, stackOf, stackWrite } from "@lararium/mesh/spirit-stack";
+import { FOLD_OPERATOR, UNFOLD_RANKS, WAKING_CARD_URI, WEAVE_URI, faceBound, narrowerRank, unfoldCall, unfoldRank, wakingCardCall, weaveCall, type UnfoldRank } from "@lararium/mesh/spirit-unfold";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import { ASH_READY, STREAM_STAGE, entryOf, readStream, settledOf, type StreamEntry } from "@lararium/tw5/stream-entries";
 import { ASK, laneFold, type FoldWrite } from "@lararium/tw5/memory-close-fold";
@@ -197,7 +197,7 @@ const fieldsOf = async (args: ParsedArgs, label: string, title: string): Promise
 
 /**
  * Resolve a pet name to its record. THE ONE RECORD answers (`shrine/spirit/<pet>`: a carrier with slots, or a field-shaped
- * record naming its own pet); else a card naming the pet at `spirit-card/<pet>` or `mask-card/<pet>`. Null where none answers and `soft`.
+ * record naming its own pet). No other seat answers a pet. Null where none answers and `soft`.
  */
 async function resolveRecord(args: ParsedArgs, label: string, pet: string, soft = false): Promise<Record_ | null> {
   const one = spiritOf(pet);
@@ -208,11 +208,6 @@ async function resolveRecord(args: ParsedArgs, label: string, pet: string, soft 
     if (out["meme"]) return spiritRecordOf({ pet, kind: "shrine", uri: one, out }, oneFields, await fieldsOf(args, label, sideOf(pet)));
   } else if (oneFields["pet"] === pet) return cardRecordOf(pet, one, stands, await fieldsOf(args, label, sideOf(pet)));
   // THE ONE ROOT ALONE: no other root answers a pet.
-  // A CARD ALONE answers as the record: its fields its slots (a card names its own pet, so a stray record never reads as one).
-  const card = await door(args, label, "tiddler-get", { recipe: RECIPE, title: spiritCardOf(pet) });
-  if (fieldsAndHashOf(card).fields["pet"] === pet) return cardRecordOf(pet, spiritCardOf(pet), card, await fieldsOf(args, label, sideOf(pet)));
-  const mask = await door(args, label, "tiddler-get", { recipe: RECIPE, title: maskCardOf(pet) });
-  if (fieldsAndHashOf(mask).fields["pet"] === pet) return cardRecordOf(pet, maskCardOf(pet), mask, await fieldsOf(args, label, sideOf(pet)));
   if (soft) return null;
   throw spiritUnknown(pet);
 }
@@ -672,17 +667,15 @@ async function newShrine(args: ParsedArgs, pet: string): Promise<number> {
     throw new DoorUsage(`new=true lands a whole shrine from one source: file=<path|-> or text=<words> (no slot=, no add=); \`lares spirit om ${pet}\` prints the skeleton`);
   }
   const standing = await resolveRecord(args, "ah", pet, true);
-  if (standing !== null && (standing.kind !== "card" || standing.uri === spiritOf(pet))) {
+  if (standing !== null) {
     throw new SpiritRefusal("spirit-exists", `spirit-exists: a record already answers "${pet}" at ${standing.uri}, so new=true lands nothing; true its slots instead: \`lares spirit ah ${pet} slot='#/<name>' file=<path>\``, 4);
   }
   // NO SHRINE LANDS OVER ANOTHER RECORD: a plain record at the one address that names another pet (or none) answers no spirit,
   // and a meme put there would bury it.
   const one = spiritOf(pet);
-  if (standing === null || standing.uri !== one) {
-    const at = (await recordOf(args, "ah", one)).fields;
-    if (Object.keys(at).length > 0) {
-      throw new SpiritRefusal("spirit-exists", `spirit-exists: a record already stands at ${one}${at["pet"] ? `, naming the pet "${at["pet"]}"` : ", naming no pet"}, so new=true lands nothing over it. Read it: \`lares get title=${shq(one)}\`, then rename it away (\`lares rename title=${shq(one)} to=<new title>\`) or choose another pet name`, 4);
-    }
+  const at = (await recordOf(args, "ah", one)).fields;
+  if (Object.keys(at).length > 0) {
+    throw new SpiritRefusal("spirit-exists", `spirit-exists: a record already stands at ${one}${at["pet"] ? `, naming the pet "${at["pet"]}"` : ", naming no pet"}, so new=true lands nothing over it. Read it: \`lares get title=${shq(one)}\`, then rename it away (\`lares rename title=${shq(one)} to=<new title>\`) or choose another pet name`, 4);
   }
   const words = file !== null ? await sourceText("file", file) : text!;
   const shapes = secretCount(words);
@@ -825,16 +818,6 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const bind = (text: string): string => faceBound(text, answeredFace);
   const bound: FoldAsk = { ...ask, face: ask.face ?? (answeredFace === null ? null : String(answeredFace)) };
   const faced = answeredFace === null ? {} : { face: answeredFace };
-  // A CARD WITH NO SHRINE wakes on the card alone: the wiki answers it as a carrier, and nothing writes (presence and the wake
-  // epoch rest on a shrine's sibling record). With no card either, the wiki answers nothing and the starter reads below.
-  if (seated === null && source !== "precompact") {
-    const alone = await foldSpirit(args, given, bound, null);
-    if (alone.carrier !== null) {
-      const text = bind(summoned === null ? alone.carrier : `${summoned.lead}\n\n${alone.carrier}`);
-      emit(args, { ok: true, data: { pet: given, uri: spiritCardOf(given), kind: "card", source, ...faced, ...foldData(alone), chars: text.length, text }, human: () => console.log(text) });
-      return 0;
-    }
-  }
   // The session's own counter decides held (`held=true`); the card's lease orders instances and decides nothing here.
   const held = args.flags["held"] === true ? "held" : instance === null ? null : "fresh";
   const turn = source === "precompact" ? { to: null, starter: null, line: null } : await readTitle(args, seated, given, title, held, source);
@@ -1272,16 +1255,9 @@ async function hum(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const fold = wordOf(args.options["fold"]);
   const lineWord = wordOf(args.options["line"]);
   if (lineWord !== null && fold === null) throw new DoorUsage(`line=<n> rides beside fold='#/<slot>' (\`lares spirit hum ${pet} fold='#/instances' line=3\`)`);
-  // A fold of a line needs the shrine it folds; a bare hum reads the carrier the wiki folds, a shrine's or a lone card's.
-  const found = await resolveRecord(args, "hum", pet, fold === null);
+  // Hum reads the pet's one record; where none answers, it refuses by name.
+  const rec = (await resolveRecord(args, "hum", pet))!;
   const folded = fold === null ? await foldSpirit(args, pet, ask, null) : null;
-  if (found === null) {
-    if (folded === null || folded.carrier === null) throw spiritUnknown(pet);
-    const carrier = folded.carrier;
-    emit(args, { ok: true, data: { pet, uri: spiritCardOf(pet), kind: "card", ...(note === null ? {} : { note }), ...foldData(folded) }, human: () => console.log(note === null ? carrier : `${note}\n${carrier}`) });
-    return 0;
-  }
-  const rec = found;
   if (fold === null) {
     const laneFolded = await humFold(args, pet, ctx, rec);
     const stack = stackOf(rec.fields, rec.uri);
