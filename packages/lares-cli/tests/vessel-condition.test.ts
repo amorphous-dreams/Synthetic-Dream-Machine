@@ -35,7 +35,7 @@
 import { describe, test, expect } from "vitest";
 import {
   vesselCondition, conditionOk, conditionExit,
-  type VesselCondition, type VesselState,
+  type VesselCondition,
 } from "../src/vessel-condition.js";
 
 describe("the readiness contract — four states, one derived verdict", () => {

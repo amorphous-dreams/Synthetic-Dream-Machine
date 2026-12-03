@@ -9,7 +9,6 @@ import {
   promotionApprovalBytes,
   signPromotionApproval,
   verifyPromotionApproval,
-  type PromotionApproval,
 } from "@lararium/mesh/promotion-approval";
 import { type KahuQuorumSeats } from "@lararium/mesh/kapae-antigen";
 import { promoteCarrier, type PromotionSeat } from "../src/commands/meme-promote.js";

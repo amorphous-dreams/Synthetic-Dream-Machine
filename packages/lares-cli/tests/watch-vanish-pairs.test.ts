@@ -11,7 +11,7 @@
  */
 import { describe, test, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { confirmedRenames, pairedDeletions } from "../src/commands/watch.js";
+import { confirmedRenames } from "../src/commands/watch.js";
 
 const arrived = (...hashes: string[]) => hashes.map((diskHash) => ({ diskHash, status: "new" }));
 

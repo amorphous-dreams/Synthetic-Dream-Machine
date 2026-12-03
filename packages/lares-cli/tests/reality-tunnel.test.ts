@@ -16,8 +16,7 @@ import { radiusLock } from "../src/reality-tunnel/lock.js";
 import { briefLine, cmdTunnelDoor, externalLines, indexReader, itemsFor, liftedLines } from "../src/commands/tunnel-door.js";
 import { parseArgs } from "../src/parse-args.js";
 import {
-  claudeHook, headLine, headPointer, jsonFloor, tomlHookForeign, jsonForeign, jsonIncludes, jsonListForeign, jsonSet, namesSeed, seedless, tomlHook, tomlMcpServer,
-  tomlTableKey, tomlTableUnset, tomlTopFloor,
+  claudeHook, headLine, headPointer, jsonFloor, tomlHookForeign, jsonForeign, jsonIncludes, jsonListForeign, namesSeed, seedless, tomlHook,
 } from "../src/reality-tunnel/kinds.js";
 import { CARRIER, declared, homeItems, repoItems } from "../src/reality-tunnel/catalog.js";
 import { finalHash, judgeLoads, verifyLoads } from "../src/reality-tunnel/verify.js";

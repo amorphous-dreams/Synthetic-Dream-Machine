@@ -33,11 +33,10 @@ vi.mock("../src/env.js", async (importOriginal) => {
   return { ...actual, vesselDid: vi.fn(async () => "did:test"), larSealHome: vi.fn(() => "/tmp/unused-seal") };
 });
 
-import { NexusKapaeError, StoreHeld } from "@lararium/node";
-import { invokeLocal, LocalWaitExpired } from "../src/local-connector.js";
+import { NexusKapaeError } from "@lararium/node";
+import { invokeLocal } from "../src/local-connector.js";
 import { openLocalSession } from "../src/session-connector.js";
-import { storeVerb, storeFailure, RoutedVerbRefused, SlowBootTimeout } from "../src/store-door.js";
-import { DaemonUnreachable } from "../src/verb-call.js";
+import { storeVerb, storeFailure, RoutedVerbRefused } from "../src/store-door.js";
 import { cmdKapae } from "../src/commands/nexus-kapae-cmd.js";
 import { dispatch } from "../src/bin/lares.js";
 import { parseArgs } from "../src/parse-args.js";
