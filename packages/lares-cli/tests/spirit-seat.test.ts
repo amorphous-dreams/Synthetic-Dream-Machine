@@ -489,6 +489,24 @@ describe("the card seats at a place: the forge cuts the bench, the rest seat wit
     expect(cutAsked).toHaveLength(0);
     expect(existsSync(join(scratch, "house-forge"))).toBe(false);
   });
+  test("RED: a reader or surveyor at place=lanai launches doors-only with its card text and card path; a writer, or another place, launches as before", async () => {
+    for (const gesture of ["reader", "surveyor"]) {
+      const work = `l-${gesture}`;
+      const r = await run(argv(["seat"], { work, current: "claude/haiku", place: "lanai", gesture }), seams());
+      expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+      const ask = asked.at(-1)!;
+      const at = `/home/forge/.lares-places/${work}-1/.lares/seat`;
+      expect(ask).toMatchObject({ doorsOnly: true, seatCard: at, cwd: "/home/forge" });
+      const card = readCard(Buffer.from(String(ask["seatCardText"]), "base64url").toString("utf8"))!;
+      expect(card.pet).toBe(work);
+      expect(card.bench).toBe(`/home/forge/.lares-places/${work}-1`);
+      expect(findSeat(card.bench, { read: (p) => (p === at ? Buffer.from(String(ask["seatCardText"]), "base64url").toString("utf8") : null) })).toMatchObject({ kind: "seat" });
+    }
+    await run(argv(["seat"], { work: "w1", current: "claude/haiku", place: "lanai", gesture: "writer" }), seams());
+    expect(asked.at(-1)).not.toHaveProperty("doorsOnly");
+    await run(argv(["seat"], { work: "h1", current: "claude/haiku", place: "hearth", gesture: "reader" }), seams());
+    expect(asked.at(-1)).not.toHaveProperty("doorsOnly");
+  });
   test("a place outside the ruling, or place= beside bench=, refuses before anything mints", async () => {
     for (const place of ["attic", "bench:", "bench:Up", "shrine:", "shrine:UP"]) expect((await run(argv(["seat"], { work: "ferry", current: "claude/sonnet", place }), seams())).exit).not.toBe(0);
     expect((await run(argv(["seat"], { work: "ferry", current: "claude/sonnet", place: "herm", bench: bench("b") }), seams())).exit).not.toBe(0);
