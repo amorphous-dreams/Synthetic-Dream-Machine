@@ -285,7 +285,7 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
         resolveDraftDoc: (slug) => r.resolver.draft(slug),
       })({ slug: "garden" }, { daemon: r.daemon, invocation: { requestId: "p" } as never, cap: async () => ({ ok: true }) });
       sites["prune-stale"] = String(prune["draftDocUrl"]);
-      // ⑤ a put into the wiki's draft slot, addressed as a bag, reaches the store over that doc
+      // ⑤ a put into the wiki's draft slot, addressed as a bag (it names its reason: b61d4966f), reaches the store over that doc
       const recipes = new Map<string, LarTiddlerRecord>([[
         "lar:///ha.ka.ba/bags/catalog/recipes/garden",
         { tiddler: { title: "lar:///ha.ka.ba/bags/catalog/recipes/garden", "bag-stack": `${wikiBagUri("garden")}`, "writable-bag": wikiSlotUri("garden", "draft") } },
@@ -304,7 +304,7 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
       };
       const text = `<<^ code=\`&#x0001;\` from=\`?\` to=\`lar:///t/x\`>>\n\`\`\`toml meta\nuri-path = "t/x"\n\`\`\`\n\n<<^ code=\`&#x0002;\`>>\n\n<<~ ahu slot=\`#a\`>>\n\n! a\n\n<<~/ahu>>\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` -> to=?>>\n`;
       // The witness reads which document the door reached; whatever the gate answers for the text rides beside it.
-      await makeTiddlerPutReactor(memeOpts)({ bag: wikiSlotUri("garden", "draft"), title: "lar:///t/x", text }, { daemon: r.daemon, invocation: { requestId: "m" } as never, cap: async () => ({ ok: true }) }).catch(() => undefined);
+      await makeTiddlerPutReactor(memeOpts)({ bag: wikiSlotUri("garden", "draft"), because: "custody", title: "lar:///t/x", text }, { daemon: r.daemon, invocation: { requestId: "m" } as never, cap: async () => ({ ok: true }) }).catch(() => undefined);
       sites["lares put bag=<draft slot>"] = reachedUrls[0] ?? "(none)";
 
       const urls = new Set(Object.values(sites));
