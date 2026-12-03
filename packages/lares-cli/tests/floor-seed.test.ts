@@ -12,7 +12,7 @@ import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
 import { foundingRecordDigests } from "@lararium/mesh/genesis-compare";
 import { type GenesisSeed } from "@lararium/mesh/genesis-doc";
 import { genesisSeedCid } from "@lararium/node";
-import { floorSeedRead, readSeedOffered } from "../src/seed-offered.js";
+import { floorSeedRead, foundingRecordFromStatus, readSeedOffered } from "../src/seed-offered.js";
 import { cmdFloor, floorSeedLines } from "../src/commands/floor.js";
 import { parseArgs } from "../src/parse-args.js";
 import { COMMANDS, unknownParams } from "../src/bin/lares.js";
@@ -125,6 +125,35 @@ describe("the seed a genesis dir offers, beside the founding record", () => {
     expect(read.offer?.seed.cid).toBe(cid);
     expect(read.ratchets).toBe("engine same · grammar moved · lararium same · plugins same · floor same");
     expect(read.seed).toBe(`seed ${cid}: a newer seed waits: engine same · grammar moved · lararium same · plugins same · floor same; the founding record keeps serving`);
+  });
+
+  test("RED: a seed the vessel already followed says followed and its pin state, and names the shadow field that mismatches; CONTROL: a clean shadow says so", async () => {
+    const bytes = grammarMovedBytes();
+    const dir = genesisDirWith(bytes);
+    const record = foundingRecordDigests(shipped());
+    const cid = genesisSeedCid(new TextEncoder().encode(bytes));
+    const floor = "2".repeat(64);
+    const follow = { receipt: cid, manifest: floor, state: "staged" };
+    const shadowed = await floorSeedRead({ genesisDir: dir, record: async () => ({ record, follow, shadow: { floor, mismatched: ["plugins"], cleanBoots: 0 } }) });
+    expect(shadowed.seed).toBe(`seed ${cid}: followed, staged on local floor ${floor}, shadow mismatch on plugins`);
+    expect(shadowed.seed).not.toContain("a newer seed waits");
+    expect(shadowed.offer?.seed.cid).toBe(cid);
+    const clean = await floorSeedRead({ genesisDir: dir, record: async () => ({ record, follow, shadow: { floor, mismatched: [], cleanBoots: 3 } }) });
+    expect(clean.seed).toBe(`seed ${cid}: followed, staged on local floor ${floor}, shadow clean across 3 boots`);
+    // A pin that followed another seed leaves this one waiting.
+    const other = await floorSeedRead({ genesisDir: dir, record: async () => ({ record, follow: { ...follow, receipt: "9".repeat(64) } }) });
+    expect(other.seed).toContain("a newer seed waits");
+  });
+
+  test("foundingRecordFromStatus carries the follow off the pin's local floor and the shadow off the current tally", () => {
+    const record = foundingRecordDigests(shipped());
+    const floor = "2".repeat(64);
+    const read = foundingRecordFromStatus({
+      genesis: { record },
+      pinned: { manifest: floor, local: { receipt: "a".repeat(64), state: "staged" } },
+      floorShadow: { current: { floor, cleanBoots: 0, mismatchBoots: 2, unreadBoots: 0, firstMismatch: { manifest: floor, moved: [{ field: "plugins", floor: "o", island: "x" }] } }, prior: [] },
+    }, "none");
+    expect(read).toEqual({ record, follow: { receipt: "a".repeat(64), manifest: floor, state: "staged" }, shadow: { floor, mismatched: ["plugins"], cleanBoots: 0 } });
   });
 
   test("CONTROL: no house answers: the seed still reads, the line names the founding record unread and its reason, and no offer pairs", async () => {
