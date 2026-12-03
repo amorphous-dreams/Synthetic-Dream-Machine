@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { run } from "./summon-launch.mjs";
 import { deepStrictEqual, equal, ok } from "node:assert";
-import { answer, handler } from "./forge-launch.mjs";
+import { answer, handler, witnessBody, bodyLine, bodyEvidence } from "./forge-launch.mjs";
 
 test("the forge answers its own health probe without launching", () => {
   let status, body;
@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 
+const quiet = async (receipt) => receipt;
 const ask = { cap: "claude-cli", prompt: "wake line", cwd: "/forge/benches/a", model: "model", allowedTools: "Bash", log: null };
 test("forge forwards a summon through the seeded cap", async () => {
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
@@ -34,7 +35,7 @@ test("the forge carries every launch field as an argument, and returns the cap r
   const result = await answer(ask, async (args, deps) => {
     deepStrictEqual(args, ["--cap", "claude-cli", "--prompt", "wake line", "--cwd", "/forge/benches/a", "--model", "model", "--allowed-tools", "Bash"]);
     deps.out(JSON.stringify({ ok: true, pid: 42 }));
-  }, async () => ({ ok: true }));
+  }, async () => ({ ok: true }), undefined, quiet);
   deepStrictEqual(result, { ok: true, pid: 42 });
 });
 test("malformed asks start nothing; a missing receipt keeps the outcome unknown", async () => {
@@ -95,7 +96,7 @@ test("a branch provisions before launch and uses the resulting cwd; refusal star
   const result = await answer({ ...ask, branch: "spirit/a" }, async (args, deps) => {
     equal(args[args.indexOf("--cwd") + 1], "/forge/benches/bench-a");
     deps.out(JSON.stringify({ ok: true, pid: 42 }));
-  }, async () => ({ ok: true }), provision);
+  }, async () => ({ ok: true }), provision, quiet);
   equal(result.ok, true);
   let called = false;
   const refused = await answer({ ...ask, branch: "spirit/a" }, async () => { called = true; }, async () => ({ ok: true }), async () => { throw new Error("no bench"); });
@@ -200,7 +201,7 @@ test("the forge carries doorsOnly and seatCard to the cap as --doors-only and --
   const result = await answer({ ...ask, allowedTools: null, doorsOnly: true, seatCard: "/place/lanai/.lares/seat" }, async (args, deps) => {
     seen = args;
     deps.out(JSON.stringify({ ok: true, pid: 7 }));
-  }, async () => ({ ok: true }));
+  }, async () => ({ ok: true }), undefined, quiet);
   deepStrictEqual(seen, ["--cap", "claude-cli", "--prompt", "wake line", "--cwd", "/forge/benches/a", "--model", "model", "--doors-only", "--seat-card", "/place/lanai/.lares/seat"]);
   equal(result.ok, true);
   let called = false;
@@ -210,7 +211,40 @@ test("the forge carries doorsOnly and seatCard to the cap as --doors-only and --
 
 test("the forge carries seatCardText as --seat-card-text", async () => {
   let seen = null;
-  await answer({ ...ask, allowedTools: null, doorsOnly: true, seatCard: "/home/forge/.lares-places/a/.lares/seat", seatCardText: "abc" }, async (args, deps) => { seen = args; deps.out(JSON.stringify({ ok: true, pid: 7 })); }, async () => ({ ok: true }));
+  await answer({ ...ask, allowedTools: null, doorsOnly: true, seatCard: "/home/forge/.lares-places/a/.lares/seat", seatCardText: "abc" }, async (args, deps) => { seen = args; deps.out(JSON.stringify({ ok: true, pid: 7 })); }, async () => ({ ok: true }), undefined, quiet);
   equal(seen.slice(-2).join(" "), "--seat-card-text abc");
   equal((await answer({ ...ask, seatCardText: 5 }, async () => {}, async () => ({ ok: true }))).code, "launch-ask-malformed");
+});
+
+// SOURCE OVER REPORT (act 2): the launch answer waits for the body's own first word, and reads `spawned` apart from `running`.
+const clock = () => { let t = 0; return { now: () => t, sleep: async (ms) => { t += ms; } }; };
+test("a launch whose body wrote no line within the wait answers spawned, never running", async () => {
+  const c = clock();
+  const out = await witnessBody({ ok: true, pid: 9, log: "/l/body.log" }, "/forge/benches/a", { ...c, timeoutMs: 1000, evidence: async () => null });
+  deepStrictEqual(out, { ok: true, pid: 9, log: "/l/body.log", state: "spawned", evidence: null });
+});
+test("a body's first log line or a moved session file answers running, naming the evidence", async () => {
+  const c = clock(); let reads = 0;
+  const out = await witnessBody({ ok: true, pid: 9, log: "/l/body.log" }, "/forge/benches/a", { ...c, timeoutMs: 1000, evidence: async () => (++reads < 3 ? null : "log-line") });
+  deepStrictEqual(out, { ok: true, pid: 9, log: "/l/body.log", state: "running", evidence: "log-line" });
+  equal((await witnessBody({ ok: true, pid: 9 }, "/x", { ...clock(), evidence: async () => "session-file" })).evidence, "session-file");
+});
+test("a receipt with no pid passes through unwitnessed", async () => {
+  deepStrictEqual(await witnessBody({ ok: true, pid: null }, "/x", { evidence: async () => { throw new Error("must not read"); } }), { ok: true, pid: null });
+});
+test("the launcher's own marks never count as the body's word; a line past them does", () => {
+  equal(bodyLine("== body start a#1 cap=x pid=5 at t\n"), false);
+  equal(bodyLine("== body start a#1\nhello\n"), true);
+  equal(bodyLine(""), false);
+});
+test("bodyEvidence reads the log first, then the session dir at the launch time", async () => {
+  equal(await bodyEvidence({ log: "/l", cwd: "/c", since: 5 }, { readLog: async () => "== body start\nword", sessionMoved: async () => false }), "log-line");
+  let asked;
+  equal(await bodyEvidence({ log: "/l", cwd: "/home/x/bench", since: 5 }, { readLog: async () => "== body start", sessionMoved: async (dir, at) => { asked = [dir, at]; return true; } }), "session-file");
+  ok(asked[0].endsWith("-home-x-bench")); equal(asked[1], 5);
+  equal(await bodyEvidence({ log: "/l", cwd: "/c", since: 5 }, { readLog: async () => "", sessionMoved: async () => false }), null);
+});
+test("answer carries the witness verdict into the launch receipt", async () => {
+  const out = await answer(ask, async (args, deps) => { deps.out(JSON.stringify({ ok: true, pid: 3, log: "/l" })); }, async () => ({ ok: true }), undefined, async (r) => ({ ...r, state: "spawned", evidence: null }));
+  equal(out.state, "spawned");
 });

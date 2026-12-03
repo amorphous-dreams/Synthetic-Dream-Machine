@@ -24,6 +24,8 @@
  *                  $:/config/lares/wave/hold          yes holds every wave, no lets them run (default no)
  *   HEADS        a spirit lands `lares msg stream=<pet>#<n> to=<host>/<owner>/<repo>@<branch> about=<branch>@<sha> note=…`;
  *                the loop reads `[lares.inbox[<address>]]` (entries no entry of any stream names in re); a door refusal stops the tick.
+ *                From a seated bench the line proves its head first (GateFirstInTheForge) and carries `verdict=<rev>`, which
+ *                rides to the nalu and the bench hand, so a fresh proof lands without a second gate.
  *   CONTROLS     every peer calls one act, `lares lar:///engine.wave.steers stream=… to=<address> control=<word> [branch=<b>]`,
  *                which lands an entry noted `control <word> [<branch>]`; the loop hands it to the nalu and answers it (re=) with
  *                what moved. `hold`/`resume` also write the hold preference, so the state rests readable in the house.
@@ -37,6 +39,8 @@
  *                A nap that holds writes the raised revision to last-good. A nap that fails throws the alert and rolls nothing back
  *                (`lares rite kukulu rollback=<last-good>`, or `rollback=true`, the image that ran before, where none rests) and
  *                the raise reads failed: its verdict entry, `raise-failed … ALERT`, names the nap's fault and the restand.
+ *                A kūkulu that ends `awaits: hand` keeps its last line and its hand: the verdict reads `raise-awaits-hand` (a hand act, not a failure), and no raise
+ *                runs the rite again until the vessel or the pūlama moves.
  *   O-TAKIAGE    behind the same nap read, a napped crest burns by scope: `lares spirit otakiage scope=crest:<rev>
  *                since=<last-good> day=<the crest's day>` takes the ash-ready rows hum marked across the lanes the crest landed
  *                (read off these verdicts), each pinned first in the projection git's ash. It reports; it never blocks a raise.
@@ -212,11 +216,11 @@ export function interruptibleAnswer(votum, { cwd, signal, hand = BENCH_HAND }) {
 }
 
 const words = (list) => (list ?? "").match(/\[\[[^\]]*\]\]|\S+/g)?.map((t) => t.replace(/^\[\[|\]\]$/g, "")).filter(Boolean) ?? [];
-const FIELDS = "about,stream,note,re,to";
+const FIELDS = "about,stream,note,re,to,verdict";
 const fieldsOf = (d) => d.tiddler?.fields ?? d.fields ?? {};
 const entryOf = (door, title) => {
   const f = fieldsOf(door.get({ title, fields: FIELDS }));
-  return { title, about: f.about ?? "", stream: f.stream ?? "", note: f.note ?? "", re: words(f.re), to: f.to ?? "" };
+  return { title, about: f.about ?? "", stream: f.stream ?? "", note: f.note ?? "", re: words(f.re), to: f.to ?? "", ...(f.verdict ? { verdict: f.verdict } : {}) };
 };
 
 /** One preference's text, or null where no record stands (a refused read reads as none: the default holds). */
@@ -302,6 +306,14 @@ export async function readNap({ sh = realSh, env = process.env, root = ROOT, rev
   return { ok: true, why: `vessel ready at ${id}/${started} for ${revision}; ${annotation}` };
 }
 
+/** The rite's answer JSON off its stdout (the last line that parses), its `data` where one stands; null where none reads. */
+function riteAnswer(stdout) {
+  for (const line of String(stdout ?? "").trim().split("\n").reverse()) {
+    try { const body = JSON.parse(line); return body?.data && typeof body.data === "object" ? body.data : body; } catch { /* the next line up */ }
+  }
+  return null;
+}
+
 /**
  * THE RAISE DOOR: one kūkulu from the open house, then the nap read. A nap that holds writes last-good; a nap that fails
  * throws the alert, which the nalu writes as a raise-failed verdict; the raised image stands (no rollback).
@@ -310,15 +322,37 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
   const hostEnv = () => { const e = { ...env }; delete e.LAR_ROOT; return e; };
   // the wave's own kūkulu descends from this pid, so the one-raise-holder hold lets it through by ancestry
   const kukulu = (words = []) => laresRun(sh, ["rite", "kukulu", ...words], { env: hostEnv(), cwd: root });
+  // THE HAND'S WAIT: a rite that ended `awaits: hand` keeps its words and the vessel/pūlama reading it stood under; no later raise
+  // runs the rite again until that reading moves (the hand act, or a restand, moves it).
+  let waiting = null;
+  const moveKey = () => {
+    const read = (args) => { const r = sh("docker", args, { env: hostEnv() }); return r.status === 0 ? r.stdout.trim() : "unread"; };
+    const vessel = read(["ps", "-q", "--filter", "label=com.docker.compose.service=lares", "--filter", "status=running"]);
+    const started = vessel === "unread" || vessel === "" ? "none" : read(["inspect", "--format", "{{.State.StartedAt}}", vessel.split(/\s+/)[0]]);
+    const pulama = read(["ps", "-q", "--status", "running", "pulama"]);
+    return `${vessel}|${started}|${pulama}`;
+  };
+  const handFault = (w) => Object.assign(new Error(`the kūkulu awaits hand: ${w.line}${w.hand ? ` (your hand: ${w.hand})` : ""}`), { awaitsHand: true, hand: w.hand });
   return async () => {
     mark(true);
-    try { await raiseOnce(); } finally { mark(false); }
+    try {
+      if (waiting && moveKey() === waiting.key) throw handFault(waiting);
+      waiting = null;
+      await raiseOnce();
+    } finally { mark(false); }
   };
   async function raiseOnce() {
     const lastGood = readPrefs(door, "").lastGood;
     const raised = kukulu();
     const tail = (r) => (r.stderr || r.stdout).trim().split("\n").find((line) => line.trim()) ?? "";
     if (raised.status !== 0) throw new Error(`the kūkulu exits ${raised.status}: ${tail(raised)}`);
+    const answer = riteAnswer(raised.stdout);
+    if (answer?.awaits === "hand") {
+      const said = (raised.stderr || "").trim().split("\n").filter((line) => line.trim());
+      const line = said.findLast((l) => /your hand:|awaits|owes/.test(l)) ?? said.at(-1) ?? "the rite stopped and named no line";
+      waiting = { key: moveKey(), line, hand: typeof answer.hand === "string" ? answer.hand : "" };
+      throw handFault(waiting);
+    }
     const rev = sh("git", ["rev-parse", `origin/${branch}`], { cwd: root }).stdout.trim();
     const read = await nap({ sh, env: hostEnv(), root, revision: rev });
     if (read.ok) {
@@ -517,7 +551,8 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
         sh("git", ["fetch", "-q", "origin", splitAddress(address).branch], { cwd: root });
         const entries = inbox(door, address);
         const heads = entries.filter((e) => !controlOf(e) && e.about.includes("@"));
-        n.ingest(heads.map((e) => ({ title: e.title, owner: e.stream, about: e.about })));
+        // a queue line's verdict id rides beside its about: the bench hand lands a fresh proof without a second gate
+        n.ingest(heads.map((e) => ({ title: e.title, owner: e.stream, about: e.about, ...(e.verdict ? { verdict: e.verdict } : {}) })));
         let hold = prefs.hold;
         for (const e of entries) {
           const c = controlOf(e);

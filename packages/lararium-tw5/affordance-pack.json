@@ -18185,7 +18185,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.memory.settles"
     },
     "lar:///engine.msg.lands": {
-      "bcc": "ni:///sha-256;PEqnEail39_9AI8FQshRpx7vANV5xTLw0b2hgru9-lE",
+      "bcc": "ni:///sha-256;7S9jtnhUdV5Y9LafFpBhkzsxPdrKJPhO5dzbDI1tQPY",
       "calls": {
         "cli": [
           "lares msg stream='lares-alpha#00003' note='the facet law keeps manufacturing exceptions'",
@@ -18253,6 +18253,7 @@
           "title": "title",
           "to": "address",
           "topic": "words",
+          "verdict": "words",
           "work": "slug",
           "writer": "words"
         },
@@ -18284,6 +18285,7 @@
           "title": "title",
           "to": "address",
           "topic": "words",
+          "verdict": "words",
           "work": "slug",
           "writer": "words"
         },
@@ -18312,6 +18314,7 @@
           "title": "title",
           "to": "address",
           "topic": "words",
+          "verdict": "words",
           "work": "slug",
           "writer": "words"
         }
@@ -18341,6 +18344,7 @@
         "title": "beside mu=00, the entry withdrawn; absent, the stream's one head",
         "to": "an entity, one instance, or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream",
         "topic": "a lowercase hyphen-joined topic slug",
+        "verdict": "a queue line's proof: the 40-hex revision the small gate wrote its verdict over (cache/bench/<rev>.json under the house root); a seated bench's queue line stamps it once the gate reads green, and the wave lands that proof without gating an unchanged head over an unchanged develop again",
         "work": "the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it",
         "writer": "who writes the entry, the seat's floor holder (<pet>:<gesture>); lands as the entry's writer field, the family a crest slices by; a seated bench stamps it"
       },
@@ -18419,6 +18423,7 @@
             "  re <list>  the entries it answers or braids, any stream, as TiddlyWiki writes a list",
             "  work <slug>  the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it",
             "  about <pointer>  a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists",
+            "  verdict <words>  a queue line's proof: the 40-hex revision the small gate wrote its verdict over (cache/bench/<rev>.json under the house root); a seated bench's queue line stamps it once the gate reads green, and the wave lands that proof without gating an unchanged head over an unchanged develop again",
             "  slug <words>  the title's slug; absent, the note's first words",
             "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
             "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
@@ -18446,7 +18451,7 @@
             "lares msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry"
           ],
           "whole": [
-            "usage: lares msg [mu=<depth>] stream=<stream> [note=<words>] [to=<address>] [re=<list>] [work=<slug>] [about=<pointer>] [slug=<words>] [prev=<title>] [carry=<tool-carry>] [mode=<words>] [writer=<words>] [heard=<seat>] [scent=<words>] [topic=<words>] [supersedes=<titles>] [mood=<words>] [stance=<words>] [aperture=<band>] [span=<band>] [drift-ward=<words>] [seat=<words>] [model=<words>] [mandate=<title>] [title=<title>] (recipe=<slug> | bag=<slug>) [realm=<id>] [face=<handle>]",
+            "usage: lares msg [mu=<depth>] stream=<stream> [note=<words>] [to=<address>] [re=<list>] [work=<slug>] [about=<pointer>] [verdict=<words>] [slug=<words>] [prev=<title>] [carry=<tool-carry>] [mode=<words>] [writer=<words>] [heard=<seat>] [scent=<words>] [topic=<words>] [supersedes=<titles>] [mood=<words>] [stance=<words>] [aperture=<band>] [span=<band>] [drift-ward=<words>] [seat=<words>] [model=<words>] [mandate=<title>] [title=<title>] (recipe=<slug> | bag=<slug>) [realm=<id>] [face=<handle>]",
             "",
             "lares msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
             "",
@@ -18480,6 +18485,7 @@
             "  re <list>  the entries it answers or braids, any stream, as TiddlyWiki writes a list",
             "  work <slug>  the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it",
             "  about <pointer>  a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists",
+            "  verdict <words>  a queue line's proof: the 40-hex revision the small gate wrote its verdict over (cache/bench/<rev>.json under the house root); a seated bench's queue line stamps it once the gate reads green, and the wave lands that proof without gating an unchanged head over an unchanged develop again",
             "  slug <words>  the title's slug; absent, the note's first words",
             "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
             "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
@@ -18622,6 +18628,7 @@
             "  re <list>  the entries it answers or braids, any stream, as TiddlyWiki writes a list",
             "  work <slug>  the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it",
             "  about <pointer>  a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists",
+            "  verdict <words>  a queue line's proof: the 40-hex revision the small gate wrote its verdict over (cache/bench/<rev>.json under the house root); a seated bench's queue line stamps it once the gate reads green, and the wave lands that proof without gating an unchanged head over an unchanged develop again",
             "  slug <words>  the title's slug; absent, the note's first words",
             "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
             "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
@@ -18649,7 +18656,7 @@
             "msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry"
           ],
           "whole": [
-            "msg([mu=<depth>], stream=<stream>, [note=<words>], [to=<address>], [re=<list>], [work=<slug>], [about=<pointer>], [slug=<words>], [prev=<title>], [carry=<tool-carry>], [mode=<words>], [writer=<words>], [heard=<seat>], [scent=<words>], [topic=<words>], [supersedes=<titles>], [mood=<words>], [stance=<words>], [aperture=<band>], [span=<band>], [drift-ward=<words>], [seat=<words>], [model=<words>], [mandate=<title>], [title=<title>], (recipe=<slug> | bag=<slug>), [realm=<id>], [face=<handle>])",
+            "msg([mu=<depth>], stream=<stream>, [note=<words>], [to=<address>], [re=<list>], [work=<slug>], [about=<pointer>], [verdict=<words>], [slug=<words>], [prev=<title>], [carry=<tool-carry>], [mode=<words>], [writer=<words>], [heard=<seat>], [scent=<words>], [topic=<words>], [supersedes=<titles>], [mood=<words>], [stance=<words>], [aperture=<band>], [span=<band>], [drift-ward=<words>], [seat=<words>], [model=<words>], [mandate=<title>], [title=<title>], (recipe=<slug> | bag=<slug>), [realm=<id>], [face=<handle>])",
             "",
             "msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
             "",
@@ -18683,6 +18690,7 @@
             "  re <list>  the entries it answers or braids, any stream, as TiddlyWiki writes a list",
             "  work <slug>  the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it",
             "  about <pointer>  a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists",
+            "  verdict <words>  a queue line's proof: the 40-hex revision the small gate wrote its verdict over (cache/bench/<rev>.json under the house root); a seated bench's queue line stamps it once the gate reads green, and the wave lands that proof without gating an unchanged head over an unchanged develop again",
             "  slug <words>  the title's slug; absent, the note's first words",
             "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
             "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
@@ -18844,6 +18852,7 @@
             "  re <list>  the entries it answers or braids, any stream, as TiddlyWiki writes a list",
             "  work <slug>  the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it",
             "  about <pointer>  a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists",
+            "  verdict <words>  a queue line's proof: the 40-hex revision the small gate wrote its verdict over (cache/bench/<rev>.json under the house root); a seated bench's queue line stamps it once the gate reads green, and the wave lands that proof without gating an unchanged head over an unchanged develop again",
             "  slug <words>  the title's slug; absent, the note's first words",
             "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
             "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
@@ -18871,7 +18880,7 @@
             " — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry"
           ],
           "whole": [
-            "engine.msg.lands([mu=<depth>], stream=<stream>, [note=<words>], [to=<address>], [re=<list>], [work=<slug>], [about=<pointer>], [slug=<words>], [prev=<title>], [carry=<tool-carry>], [mode=<words>], [writer=<words>], [heard=<seat>], [scent=<words>], [topic=<words>], [supersedes=<titles>], [mood=<words>], [stance=<words>], [aperture=<band>], [span=<band>], [drift-ward=<words>], [seat=<words>], [model=<words>], [mandate=<title>], [title=<title>], (recipe=<slug> | bag=<slug>), [realm=<id>], [face=<handle>])",
+            "engine.msg.lands([mu=<depth>], stream=<stream>, [note=<words>], [to=<address>], [re=<list>], [work=<slug>], [about=<pointer>], [verdict=<words>], [slug=<words>], [prev=<title>], [carry=<tool-carry>], [mode=<words>], [writer=<words>], [heard=<seat>], [scent=<words>], [topic=<words>], [supersedes=<titles>], [mood=<words>], [stance=<words>], [aperture=<band>], [span=<band>], [drift-ward=<words>], [seat=<words>], [model=<words>], [mandate=<title>], [title=<title>], (recipe=<slug> | bag=<slug>), [realm=<id>], [face=<handle>])",
             "",
             " — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
             "",
@@ -18905,6 +18914,7 @@
             "  re <list>  the entries it answers or braids, any stream, as TiddlyWiki writes a list",
             "  work <slug>  the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it",
             "  about <pointer>  a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists",
+            "  verdict <words>  a queue line's proof: the 40-hex revision the small gate wrote its verdict over (cache/bench/<rev>.json under the house root); a seated bench's queue line stamps it once the gate reads green, and the wave lands that proof without gating an unchanged head over an unchanged develop again",
             "  slug <words>  the title's slug; absent, the note's first words",
             "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
             "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
@@ -18984,6 +18994,7 @@
           "re",
           "work",
           "about",
+          "verdict",
           "slug",
           "prev",
           "carry",
@@ -19015,6 +19026,7 @@
           "re",
           "work",
           "about",
+          "verdict",
           "slug",
           "prev",
           "carry",
@@ -19046,6 +19058,7 @@
           "re",
           "work",
           "about",
+          "verdict",
           "slug",
           "prev",
           "carry",
@@ -88350,7 +88363,7 @@
       ],
       "brief": "land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
       "help": [
-        "usage: lares msg [mu=<depth>] stream=<stream> [note=<words>] [to=<address>] [re=<list>] [work=<slug>] [about=<pointer>] [slug=<words>] [prev=<title>] [carry=<tool-carry>] [mode=<words>] [writer=<words>] [heard=<seat>] [scent=<words>] [topic=<words>] [supersedes=<titles>] [mood=<words>] [stance=<words>] [aperture=<band>] [span=<band>] [drift-ward=<words>] [seat=<words>] [model=<words>] [mandate=<title>] [title=<title>] (recipe=<slug> | bag=<slug>) [realm=<id>] [face=<handle>]",
+        "usage: lares msg [mu=<depth>] stream=<stream> [note=<words>] [to=<address>] [re=<list>] [work=<slug>] [about=<pointer>] [verdict=<words>] [slug=<words>] [prev=<title>] [carry=<tool-carry>] [mode=<words>] [writer=<words>] [heard=<seat>] [scent=<words>] [topic=<words>] [supersedes=<titles>] [mood=<words>] [stance=<words>] [aperture=<band>] [span=<band>] [drift-ward=<words>] [seat=<words>] [model=<words>] [mandate=<title>] [title=<title>] (recipe=<slug> | bag=<slug>) [realm=<id>] [face=<handle>]",
         "",
         "lares msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
         "",
@@ -88384,6 +88397,7 @@
         "  re <list>  the entries it answers or braids, any stream, as TiddlyWiki writes a list",
         "  work <slug>  the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it",
         "  about <pointer>  a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists",
+        "  verdict <words>  a queue line's proof: the 40-hex revision the small gate wrote its verdict over (cache/bench/<rev>.json under the house root); a seated bench's queue line stamps it once the gate reads green, and the wave lands that proof without gating an unchanged head over an unchanged develop again",
         "  slug <words>  the title's slug; absent, the note's first words",
         "  prev <title>  the entry this one follows in its stream; absent, the stream's one head",
         "  carry <tool-carry>  the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field",
@@ -89318,7 +89332,7 @@
       ]
     }
   },
-  "hash": "sha256-c3b62dd918e87a953903f1e6597bf59646b32ab3e7a08003de1e8517b226b7c8",
+  "hash": "sha256-1dcb43de9dc458f3bd72bfe6d2289904d0d2980cd88cf61602f12706ddf08956",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -90294,7 +90308,7 @@
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/skins/cli": "!!! lares msg\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`spells/[[lares msg]] grammar/call ~ the terminal; quote a mu carry (mu='?0'), since a shell reads ? and ! itself`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/skins/console": "!!! msg\n\n```memetic-wikitext\n<<has entity=`skin` name=`console` params=`spells/msg ~ the one call; msg lands one entry in its stream`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/skins/mcp": "!!! act lar:///engine.msg.lands\n\n```memetic-wikitext\n<<has entity=`skin` name=`mcp` params=`spells/[[act lar:///engine.msg.lands]] omits/bag,realm,face ~ the seat; the vessel runs it and answers the entry's receipt, the inbox, or the retract`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/takes": "!! takes ~ stream · note · to · re · about · slug · prev · carry · mode · scent · topic · supersedes · work · writer · heard · mood · stance · aperture · span · drift-ward · seat · model · mandate · title · container · face · mu\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`mu` params=`takes/depth ~ the depth: ?0 the inbox, 00 a retract, _ a dry landing; none lands the entry`>>\n<<has entity=`cell` name=`?0` params=`mu/cup ~ the inbox: entries addressed to the stream that no entry of it names in re, as has lines, beside the open clues (the stream's own, or with about every stream's on that title)`>>\n<<has entity=`cell` name=`00` params=`mu/rest ~ a retract: the caller's own entry leaves while no record names it in re`>>\n<<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry landing: the entry's put walks its law to the last step and answers the summary, landing nothing`>>\n<<has entity=`cell` name=`_?` params=`mu/overview ~ the dry summary: the title, the prev it takes, the bag and layer, landing nothing`>>\n<<has entity=`cell` name=`_!` params=`mu/precision ~ the dry diff: the summary and the entry's fields as they would land, landing nothing`>>\n<<has entity=`arg` name=`stream` params=`takes/stream needs/required ~ the stream the msg writes as, <pet>#<n>: the summoned instance's name, which a summoned process's skins fill from its summons (LARES_SUMMONED) where the call names none`>>\n<<has entity=`arg` name=`note` params=`takes/words ~ one line, 300 characters or fewer; a landing needs it`>>\n<<has entity=`arg` name=`to` params=`takes/address ~ an entity, one instance, or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream`>>\n<<has entity=`arg` name=`re` params=`takes/list ~ the entries it answers or braids, any stream, as TiddlyWiki writes a list`>>\n<<has entity=`arg` name=`work` params=`takes/slug ~ the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it`>>\n<<has entity=`arg` name=`about` params=`takes/pointer ~ a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists`>>\n<<has entity=`arg` name=`slug` params=`takes/words ~ the title's slug; absent, the note's first words`>>\n<<has entity=`arg` name=`prev` params=`takes/title ~ the entry this one follows in its stream; absent, the stream's one head`>>\n<<has entity=`arg` name=`carry` params=`takes/tool-carry ~ the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field`>>\n<<has entity=`arg` name=`mode` params=`takes/words ~ the writer's set panel: the form the exchange takes`>>\n<<has entity=`arg` name=`writer` params=`takes/words ~ who writes the entry, the seat's floor holder (<pet>:<gesture>); lands as the entry's writer field, the family a crest slices by; a seated bench stamps it`>>\n<<has entity=`arg` name=`heard` params=`takes/seat ~ the writer's seat (its record, or <pet>#<n>): once the entry lands, the seat's heard cursor names it (weave#/hearing); a seated bench stamps it`>>\n<<has entity=`arg` name=`scent` params=`takes/words ~ recruit, alarm, trail, gather, prime or gift`>>\n<<has entity=`arg` name=`topic` params=`takes/words ~ a lowercase hyphen-joined topic slug`>>\n<<has entity=`arg` name=`supersedes` params=`takes/titles ~ entries this signal supersedes`>>\n<<has entity=`arg` name=`mood` params=`takes/words ~ the writer's set panel: the weather`>>\n<<has entity=`arg` name=`stance` params=`takes/words ~ the writer's set panel: the standpoints`>>\n<<has entity=`arg` name=`aperture` params=`takes/band ~ the writer's set panel: N/rank`>>\n<<has entity=`arg` name=`span` params=`takes/band ~ the scale the entry speaks at, beside the aperture it took in: pulse · beat · measure · arc · theme, a level 0..20 or N/rank`>>\n<<has entity=`arg` name=`drift-ward` params=`takes/words ~ the writer's set panel: the ward, in prose`>>\n<<has entity=`arg` name=`seat` params=`takes/words ~ the stream root's seat: the harness the body runs in`>>\n<<has entity=`arg` name=`model` params=`takes/words ~ the stream root's model`>>\n<<has entity=`arg` name=`mandate` params=`takes/title ~ the stream root's mandate, where a summons named one`>>\n<<has entity=`arg` name=`title` params=`takes/title ~ beside mu=00, the entry withdrawn; absent, the stream's one head`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/takes": "!! takes ~ stream · note · to · re · about · verdict · slug · prev · carry · mode · scent · topic · supersedes · work · writer · heard · mood · stance · aperture · span · drift-ward · seat · model · mandate · title · container · face · mu\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`mu` params=`takes/depth ~ the depth: ?0 the inbox, 00 a retract, _ a dry landing; none lands the entry`>>\n<<has entity=`cell` name=`?0` params=`mu/cup ~ the inbox: entries addressed to the stream that no entry of it names in re, as has lines, beside the open clues (the stream's own, or with about every stream's on that title)`>>\n<<has entity=`cell` name=`00` params=`mu/rest ~ a retract: the caller's own entry leaves while no record names it in re`>>\n<<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry landing: the entry's put walks its law to the last step and answers the summary, landing nothing`>>\n<<has entity=`cell` name=`_?` params=`mu/overview ~ the dry summary: the title, the prev it takes, the bag and layer, landing nothing`>>\n<<has entity=`cell` name=`_!` params=`mu/precision ~ the dry diff: the summary and the entry's fields as they would land, landing nothing`>>\n<<has entity=`arg` name=`stream` params=`takes/stream needs/required ~ the stream the msg writes as, <pet>#<n>: the summoned instance's name, which a summoned process's skins fill from its summons (LARES_SUMMONED) where the call names none`>>\n<<has entity=`arg` name=`note` params=`takes/words ~ one line, 300 characters or fewer; a landing needs it`>>\n<<has entity=`arg` name=`to` params=`takes/address ~ an entity, one instance, or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream`>>\n<<has entity=`arg` name=`re` params=`takes/list ~ the entries it answers or braids, any stream, as TiddlyWiki writes a list`>>\n<<has entity=`arg` name=`work` params=`takes/slug ~ the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it`>>\n<<has entity=`arg` name=`about` params=`takes/pointer ~ a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists`>>\n<<has entity=`arg` name=`verdict` params=`takes/words ~ a queue line's proof: the 40-hex revision the small gate wrote its verdict over (cache/bench/<rev>.json under the house root); a seated bench's queue line stamps it once the gate reads green, and the wave lands that proof without gating an unchanged head over an unchanged develop again`>>\n<<has entity=`arg` name=`slug` params=`takes/words ~ the title's slug; absent, the note's first words`>>\n<<has entity=`arg` name=`prev` params=`takes/title ~ the entry this one follows in its stream; absent, the stream's one head`>>\n<<has entity=`arg` name=`carry` params=`takes/tool-carry ~ the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field`>>\n<<has entity=`arg` name=`mode` params=`takes/words ~ the writer's set panel: the form the exchange takes`>>\n<<has entity=`arg` name=`writer` params=`takes/words ~ who writes the entry, the seat's floor holder (<pet>:<gesture>); lands as the entry's writer field, the family a crest slices by; a seated bench stamps it`>>\n<<has entity=`arg` name=`heard` params=`takes/seat ~ the writer's seat (its record, or <pet>#<n>): once the entry lands, the seat's heard cursor names it (weave#/hearing); a seated bench stamps it`>>\n<<has entity=`arg` name=`scent` params=`takes/words ~ recruit, alarm, trail, gather, prime or gift`>>\n<<has entity=`arg` name=`topic` params=`takes/words ~ a lowercase hyphen-joined topic slug`>>\n<<has entity=`arg` name=`supersedes` params=`takes/titles ~ entries this signal supersedes`>>\n<<has entity=`arg` name=`mood` params=`takes/words ~ the writer's set panel: the weather`>>\n<<has entity=`arg` name=`stance` params=`takes/words ~ the writer's set panel: the standpoints`>>\n<<has entity=`arg` name=`aperture` params=`takes/band ~ the writer's set panel: N/rank`>>\n<<has entity=`arg` name=`span` params=`takes/band ~ the scale the entry speaks at, beside the aperture it took in: pulse · beat · measure · arc · theme, a level 0..20 or N/rank`>>\n<<has entity=`arg` name=`drift-ward` params=`takes/words ~ the writer's set panel: the ward, in prose`>>\n<<has entity=`arg` name=`seat` params=`takes/words ~ the stream root's seat: the harness the body runs in`>>\n<<has entity=`arg` name=`model` params=`takes/words ~ the stream root's model`>>\n<<has entity=`arg` name=`mandate` params=`takes/title ~ the stream root's mandate, where a summons named one`>>\n<<has entity=`arg` name=`title` params=`takes/title ~ beside mu=00, the entry withdrawn; absent, the stream's one head`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.recipe.adds": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/engine.recipe.adds#/answers": "!! answers ~ added\n\n```memetic-wikitext\n<<has entity=`band` name=`added` params=`exit/0 fields/[[slug stack]] ~ the recipe's stack after the add`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.recipe.adds#/edges": "!! edges ~ affordance · cabal-realm\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm`>>",

@@ -10,7 +10,7 @@ import { describe, test, expect, beforeAll } from "vitest";
 import { stampCarrier } from "@lararium/memetic-frame";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { SHRINE_SLOTS, shrineSource } from "@lararium/mesh/spirit-shrine";
-import { UNFOLD_OPEN, UNFOLD_RANKS, cardRenderCommand, faceBound, narrowerRank, recordCommand, shellWord, slotCommand, spiritCardOf, unfoldCall, unfoldRank, wholeCommand } from "@lararium/mesh/spirit-unfold";
+import { UNFOLD_OPEN, UNFOLD_RANKS, cardRenderCommand, faceBound, narrowerRank, recordCommand, shellWord, slotCommand, unfoldCall, unfoldRank, wholeCommand } from "@lararium/mesh/spirit-unfold";
 import { commandLine, foldCarrier } from "../src/carrier-fold.js";
 import { memeticWikitextDeserializer } from "../src/deserializer.js";
 import { normalizeMemeSource } from "../src/meme-normalize.js";
@@ -27,6 +27,9 @@ const SHRINE = "lar:///ha.ka.ba/shrine/spirit/verb-wright";
 const LEGACY = `${MEM}familiar/old-familiar`;
 const LEGACY_CARRIER = stampCarrier(normalizeMemeSource(shrineSource("old-familiar", WORDS_OF(), CARRIER_TYPE).replaceAll("lar:///ha.ka.ba/shrine/spirit/old-familiar", LEGACY).replaceAll("ha.ka.ba/shrine/spirit/old-familiar", LEGACY.slice("lar:///".length))).text);
 const ONE_FIELDS = "lar:///ha.ka.ba/shrine/spirit/field-shaped";
+/** The lone-card seats that once stood beside the one address; no fold reads them (work/lone-cards-home). */
+const LONE_CARD = (pet: string): string => `${MEM}spirit-card/${pet}`;
+const LONE_MASK = (pet: string): string => `${MEM}mask-card/${pet}`;
 const SLOTS = SHRINE_SLOTS.map(([slot]) => slot);
 const WORDS = SHRINE_SLOTS.map(([slot, body]) => `<<~ ahu slot=\`${slot}\`>>\n\n${body}\n\n<<~/ahu>>`).join("\n\n");
 /** A shrine as the spirit door lands one: the house normalize, then the block check. */
@@ -50,7 +53,7 @@ describe.skipIf(wikiSkip)(`a spirit folds as a carrier by aperture${skipNote}`, 
       { title: "lar:///ha.ka.ba/shrine/spirit/sealed-mask", pet: "sealed-mask", canon: "lar:///ha.ka.ba/elyncia/lindwyrm", hoard: "the true name of the hoard", sealed: "hoard", text: "a mask" },
       { title: ONE_FIELDS, pet: "field-shaped", lane: "a lane on the one record", tags: "lar:///spirit.lane.holds", description: "field-shaped: the one record as fields", text: `{{||${TEMPLATE}}}` },
       { title: TEMPLATE, text: "!! <$text text={{!!pet}}/> ~ a tasked spirit\n\n''Lane:'' {{!!lane}}" },
-      { title: spiritCardOf("card-only"), pet: "card-only", lane: "a lane with no shrine", description: "card-only card: fields only", tags: "stage/spirit-card", text: `{{||${TEMPLATE}}}` },
+      { title: LONE_CARD("card-only"), pet: "card-only", lane: "a lane with no shrine", description: "card-only card: fields only", tags: "stage/spirit-card", text: `{{||${TEMPLATE}}}` },
     ] });
   }, 60_000);
   /** The render `wiki-render` gives a span: the global import, then the span, as plain text. */
@@ -127,21 +130,18 @@ describe.skipIf(wikiSkip)(`a spirit folds as a carrier by aperture${skipNote}`, 
     expect(text).toContain(commandLine(wholeCommand(SHRINE, "1")));
   });
 
-  test("a shrine whose pet holds a card names the card and the command that renders it", () => {
-    e.setTiddler({ title: spiritCardOf("verb-wright"), pet: "verb-wright", lane: "the verbs render", description: "verb-wright card: fields only", text: `{{||${TEMPLATE}}}` });
+  test("RED: a shrine whose pet a lone card still names folds the shrine alone: no spirit-card/ or mask-card/ seat rides its lead", () => {
+    e.setTiddler({ title: LONE_CARD("verb-wright"), pet: "verb-wright", lane: "the verbs render", description: "verb-wright card: fields only", text: `{{||${TEMPLATE}}}` });
+    e.setTiddler({ title: LONE_MASK("verb-wright"), pet: "verb-wright", canon: "lar:///ha.ka.ba/elyncia/lindwyrm", description: "verb-wright mask card", text: "a mask" });
     const text = unfold("verb-wright", "pulse");
     canonical(text);
-    expect(text).toContain(`<<~ has name=\`${spiritCardOf("verb-wright")}\` params=\`fields/3 ~ verb-wright card: fields only\`>>`);
-    expect(text).toContain(commandLine(cardRenderCommand(spiritCardOf("verb-wright"))));
+    expect(text).not.toContain(LONE_CARD("verb-wright"));
+    expect(text).not.toContain(LONE_MASK("verb-wright"));
+    expect(text).toContain(commandLine(wholeCommand(SHRINE)));
   });
 
-  test("a card with no shrine folds as a carrier: its fields in the meta, the transclusion and its render command in the body", () => {
-    const text = unfold("card-only", "measure");
-    canonical(text);
-    expect(text).toContain(`to=\`${spiritCardOf("card-only")}\``);
-    expect(text).toMatch(/^lane\s+= "a lane with no shrine"$/m);
-    expect(text).toMatch(/^pet\s+= "card-only"$/m);
-    expect(text).toContain(`\n{{||${TEMPLATE}}}\n\n${commandLine(cardRenderCommand(spiritCardOf("card-only")))}\n`);
+  test("RED: a lone card with no shrine folds nothing: the one address answers a pet alone", () => {
+    expect(unfold("card-only", "measure")).toBe("");
   });
 
   test("meme-fold folds any carrier by the slots its operand opens, and any plain record as a carrier", () => {

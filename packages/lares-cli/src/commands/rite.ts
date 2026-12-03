@@ -633,6 +633,8 @@ function hostPorts(shim: string, say: (line: string) => void): RitePorts {
     floorCard: async () => { const read = await cliVerb(["vessel", "floor", "status"]); const card = read.ok ? read.output["card"] as { title?: unknown } | undefined : undefined; return typeof card?.title === "string" ? { title: card.title } : null; },
     houseLag: async () => { const read = await cliVerb(["vessel", "lay", "lag=true"]); return read.ok ? houseLagOf(read.output) : null; },
     canonFollow: async () => { const read = await cliVerb(["vessel", "lay", "canon=true"]); return read.ok ? canonFollowOf(read.output) : null; },
+    // THE READ-BACK: a get of one known title; the answer names the tiddler, or null where the face holds none.
+    titleStands: async (title) => { const read = await cliVerb(["get", `title=${title}`, "aperture=pulse"]); return read.ok && read.output["tiddler"] != null; },
     say,
   };
 }
