@@ -1,0 +1,5 @@
+title: $:/config/lares/herm-eyes
+tags: $:/tags/BackgroundAction
+track-filter: [prefix[lar:///ha.ka.ba/kahua/memory/seat/]] [prefix[lar:///ha.ka.ba/kahua/memory/lane-head/]] [prefix[lar:///ha.ka.ba/kahua/memory/stream/]] [prefix[$:/config/lares/flowstate/dials/]]
+
+<$action-setfield $tiddler="$:/state/lares/herm-eyes" pass={{{ [{$:/state/lares/herm-eyes!!pass}add[1]] }}}/>
