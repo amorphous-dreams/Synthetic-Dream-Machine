@@ -174,12 +174,13 @@ const answers = (answer: HeardEntry, finding: HeardEntry): boolean => {
 };
 
 /**
- * THE UNANSWERED FINDINGS: each partner finding (written by anyone but `closer`) among the stream's entries since `cursor`, that
- * no entry `closer` writes answers. In chain order. The closer's own findings never bind its close.
+ * THE UNANSWERED FINDINGS: each partner finding (written by anyone but `closer`) anywhere on the stream that no entry `closer`
+ * writes answers. In chain order. The closer's own findings never bind its close. The cursor paces hearing and never clears a
+ * debt: streams sharing a seat share its cursor, so any beat moves it past a finding nobody answered (last-close, finding 420328b4).
  */
-export function unansweredOf(all: readonly HeardEntry[], stream: string, cursor: string | null, closer: string): HeardEntry[] {
+export function unansweredOf(all: readonly HeardEntry[], stream: string, closer: string): HeardEntry[] {
   const mine = all.filter((entry) => entry.writer === closer);
-  return sinceOf(all, stream, cursor)
+  return streamOrderOf(all, stream)
     .filter((entry) => entry.writer !== closer && isFinding(entry.note))
     .filter((finding) => !mine.some((answer) => answers(answer, finding)));
 }

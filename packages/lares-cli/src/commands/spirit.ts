@@ -901,11 +901,11 @@ async function closeBeatOf(args: ParsedArgs, back: SeatReturn): Promise<string> 
 
 /**
  * A CLOSE ANSWERS ITS PARTNERS FIRST (lar:///ha.ka.ba/lares/api/pono/weave#/close): the wiki's own `[lares.unanswered[]]` reads
- * the partner findings since the seat's heard cursor that no entry of the closer names in `re` or quotes; while one stands the
+ * the partner findings on the stream that no entry of the closing stream (`holder`) names in `re` or quotes; while one stands the
  * close refuses before anything lands or leaves, naming each finding and the msg that answers it.
  */
-async function refuseUnansweredFindings(args: ParsedArgs, back: SeatReturn): Promise<void> {
-  const page = await door(args, "ah", "wiki-filter", { recipe: RECIPE, filter: `[lares.unanswered[${back.card.stream}],[${back.card.mirror}]]` });
+async function refuseUnansweredFindings(args: ParsedArgs, back: SeatReturn, holder: string): Promise<void> {
+  const page = await door(args, "ah", "wiki-filter", { recipe: RECIPE, filter: `[lares.unanswered[${back.card.stream}],[${back.card.mirror}],[${holder}]]` });
   const titles = Array.isArray(page["titles"]) ? (page["titles"] as unknown[]).map(String) : [];
   if (titles.length === 0) return;
   const rows: string[] = [];
@@ -914,7 +914,7 @@ async function refuseUnansweredFindings(args: ParsedArgs, back: SeatReturn): Pro
     rows.push(`${title} (${redactedText(note).slice(0, 120)})`);
   }
   const cures = titles.map((title) => `lares msg stream=${back.card.stream} re='${title}' note='answer: <what you did with it>'`).join(" · ");
-  throw new SpiritRefusal("close-unanswered", `close-unanswered: ${titles.length} partner finding(s) since ${back.card.instance}'s cursor stand unanswered, so the close lands nothing and the card stays: ${rows.join("; ")}. cure: answer each, then close again: ${cures}`, 4);
+  throw new SpiritRefusal("close-unanswered", `close-unanswered: ${titles.length} partner finding(s) on ${back.card.instance} stand unanswered by ${holder}, so the close lands nothing and the card stays: ${rows.join("; ")}. cure: answer each, then close again: ${cures}`, 4);
 }
 
 /**
@@ -931,7 +931,7 @@ async function closeReach(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const named = args.positional[1];
   const gesture = (named === undefined ? null : gestureNamed(back.card, named)) ?? (back.holder === undefined ? gestureHere(back.card) : null);
   const holder = gesture !== null ? holderOf(back.card.pet, gesture) : back.holder!;
-  await refuseUnansweredFindings(args, back);
+  await refuseUnansweredFindings(args, back, holder);
   // THE HOST HALF: the card and the beat's file stay on this side of the wall; the vessel lands the beat and the mirror, and the card leaves only on the last close.
   if (hostSideOf(args, ctx.seat)) return await closeOnHost(args, back, beat, holder, ctx.seat);
   const seatDoor = { door: (label: string, verb: string, verbArgs: Record<string, unknown>) => door(args, label, verb, verbArgs), now: ctx.now };

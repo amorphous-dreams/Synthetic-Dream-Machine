@@ -45,12 +45,12 @@ vi.mock("../src/verb-call.js", async () => {
     }
     if (verb === "wiki-filter") {
       // THE CLOSE'S READ runs the house operator itself over the stand-in stage (weave#/close).
-      const u = /^\[lares\.unanswered\[([^\]]+)\],\[([^\]]+)\]\]$/.exec(String(args["filter"]));
+      const u = /^\[lares\.unanswered\[([^\]]+)\],\[([^\]]+)\](?:,\[([^\]]+)\])?\]$/.exec(String(args["filter"]));
       if (u) {
         const records = new Map([...h.store].map(([t, r]) => [t, { fields: { title: t, ...r.fields } }]));
         const wiki = { each: (f: (t: unknown, title: string) => void) => records.forEach((t, title) => f(t, title)), getTiddler: (title: string) => records.get(title) };
         const source = (f: (t: unknown, title: string) => void) => records.forEach((t, title) => f(t, title));
-        return { titles: h.unanswered(source as never, { operand: u[1], operands: [u[1], u[2]] } as never, { wiki: wiki as never }) };
+        return { titles: h.unanswered(source as never, { operand: u[1], operands: [u[1], u[2], ...(u[3] ? [u[3]] : [])] } as never, { wiki: wiki as never }) };
       }
       const m = /^\[prefix\[([^\]]+)\]/.exec(String(args["filter"]));
       return { titles: m ? [...h.store.keys()].filter((t) => t.startsWith(m[1]!)) : [] };
@@ -346,6 +346,23 @@ describe("ah close=true closes the reach (the weave: nothing hands back)", () =>
     expect(data(last)).toMatchObject({ holder: "ferry:writer", closed: true, seat: { revoked: true, strand: "exit" } });
     expect(existsSync(cardPathOf(b))).toBe(false);
     expect(h.store.get(seatMirrorOf("ferry", "1"))?.fields).toMatchObject({ status: "revoked" });
+  });
+  test("RED: a reader's own finding never binds its close; the writer owes it, even past a beat that moved the shared cursor", async () => {
+    shrine();
+    const b = bench("bench1");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }));
+    await run(argv(["seat"], { work: "ferry", current: "codex/gpt-6.1-luna", gesture: "reader", bench: b }));
+    const finding = "lar:///ha.ka.ba/kahua/memory/stream/ferry-1-0e0e0e0e-finding-the-revoke-runs-bare";
+    const beat = "lar:///ha.ka.ba/kahua/memory/stream/ferry-1-0d0d0d0d-beat-unrelated";
+    h.store.set(finding, { fields: { stream: "ferry#1", writer: "ferry:reader", note: "finding: the revoke runs bare" }, rev: 1 });
+    h.store.set(beat, { fields: { stream: "ferry#1", writer: "ferry:writer", note: "beat: unrelated", prev: finding }, rev: 1 });
+    h.store.set(seatMirrorOf("ferry", "1"), { fields: { ...h.store.get(seatMirrorOf("ferry", "1"))!.fields, heard: beat }, rev: 9 });
+    const reader = await run({ ...argv(["ah", "ferry:reader"], { text: "read whole" }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b }));
+    expect(reader.exit, JSON.stringify(reader.printed)).toBe(0);
+    const writer = await run({ ...argv(["ah"], { text: "landed" }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b }));
+    expect(error(writer).code).toBe("close-unanswered");
+    expect(error(writer).message).toContain(finding);
+    expect(existsSync(cardPathOf(b))).toBe(true);
   });
   test("RED: the writer closing first leaves the reader's stream open; the reader's body names its gesture by LARES_SEAT_GESTURE and its close revokes", async () => {
     shrine();

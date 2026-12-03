@@ -33,7 +33,7 @@ describe("a close answers its partners' findings first", () => {
     expect(entryIdOf("lar:///elsewhere")).toBeNull();
   });
 
-  test("RED: a partner finding since the cursor stands until the closer names it in re or quotes its id or title; the closer's own findings never bind it", () => {
+  test("RED: a partner finding stands until the closer names it in re or quotes its id or title; the closer's own findings never bind it", () => {
     const records = streamOf([
       [T("00000001", "start"), "me", "claims: the work"],
       [F1, "luna", "finding: one"],
@@ -44,10 +44,10 @@ describe("a close answers its partners' findings first", () => {
       [T("00000003", "answer-two"), "me", "aaaaaaa2 answered: cured in the next commit"],
       [T("00000004", "partner-quotes"), "luna", `re ${F3}: a partner naming it answers nothing for the closer`],
     ]);
-    expect(unansweredOf(entries(records), "weft#1", null, "me").map((e) => e.title)).toEqual([F3]);
+    expect(unansweredOf(entries(records), "weft#1", "me").map((e) => e.title)).toEqual([F3]);
     // a quote of the whole title answers too
     records.set(T("00000005", "answer-three"), { fields: { stream: "weft#1", writer: "me", note: `closed over ${F3}: moot`, prev: T("00000004", "partner-quotes") } });
-    expect(unansweredOf(entries(records), "weft#1", null, "me")).toEqual([]);
+    expect(unansweredOf(entries(records), "weft#1", "me")).toEqual([]);
   });
 
   test("RED: a finding stays owed after any beat moves the shared cursor past it; [lares.unanswered[<stream>]] reads the closer as the seat's holder", () => {
