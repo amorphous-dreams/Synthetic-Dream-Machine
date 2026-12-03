@@ -92,6 +92,36 @@ describe("herm-eyes move 2: a closed reach with no pushed commit reads as a stal
   });
 });
 
+const STREAMS = "lar:///ha.ka.ba/kahua/memory/stream/";
+describe("herm-eyes move 3: a beat marked question proposes an answer read from the Spirit's own record", () => {
+  const ask = (h: ReturnType<typeof house>, tail = "ferry-1-aaaa1111-where-does-the-bridge-stand", over: Record<string, string> = {}) =>
+    h.rec(`${STREAMS}${tail}`, { stream: "ferry#1", mode: "question", note: "where does the bridge stand on the far bank?", ...over });
+  test("the question proposes the record's lines that share its words, citing the beat and the record", () => {
+    const h = house(); ask(h);
+    h.rec("lar:///ha.ka.ba/kahua/memory/work/ferry", { text: "! Ferry\nThe bridge stands on the far bank, north of the ford.\nThe ferryman rests at dusk.\n!! Other\nNothing else." });
+    hermPass(h.wiki);
+    const t = `${PROPOSAL}answer/ferry-1-aaaa1111-where-does-the-bridge-stand`;
+    expect(proposals(h, "answer")).toEqual([t]);
+    expect(h.store.get(t)).toMatchObject({ kind: "answer", spirit: "ferry", about: `${STREAMS}ferry-1-aaaa1111-where-does-the-bridge-stand`, record: "lar:///ha.ka.ba/kahua/memory/work/ferry", status: "proposed" });
+    expect(h.store.get(t)!["text"]).toContain("The bridge stands on the far bank");
+    expect(h.store.get(t)!["text"]).not.toContain("ferryman rests");
+  });
+  test("a record with no matching line still proposes, naming that no line answers", () => {
+    const h = house(); ask(h); h.rec("lar:///ha.ka.ba/kahua/memory/work/ferry", { text: "Unrelated prose about tides." });
+    hermPass(h.wiki);
+    expect(h.store.get(`${PROPOSAL}answer/ferry-1-aaaa1111-where-does-the-bridge-stand`)!["text"]).toMatch(/No line of the record answers/);
+  });
+  test("a beat answered in a later entry's re, or a beat not marked question, proposes nothing and a standing proposal withdraws", () => {
+    const h = house(); ask(h); hermPass(h.wiki);
+    expect(proposals(h, "answer")).toHaveLength(1);
+    h.rec(`${STREAMS}ferry-1-bbbb2222-the-bridge-stands-north`, { stream: "ferry#1", note: "north", re: `${STREAMS}ferry-1-aaaa1111-where-does-the-bridge-stand` });
+    hermPass(h.wiki);
+    expect(proposals(h, "answer")).toEqual([]);
+    const k = house(); ask(k, "ferry-1-cccc3333-a-beat", { mode: "sketch" }); hermPass(k.wiki);
+    expect(proposals(k, "answer")).toEqual([]);
+  });
+});
+
 describe.skipIf(wikiSkip)(`herm-eyes in a booted wiki${skipNote}`, () => {
   test("the hearer proposes on a seat change and opens the proposal on the story river", async () => {
     const e = await bootTestWiki({ tiddlers: [{ title: HELD_OUT_MAP, text: MAP }] });

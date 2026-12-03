@@ -10,6 +10,8 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
+import { parseTitleList } from "@lararium/mesh/field-form";
+import { entityOf } from "./stream-entries.js";
 import { dialsOf, settleDials } from "./flowstate-dials.js";
 
 const ROOT = "lar:///ha.ka.ba/kahua/memory/";
@@ -80,10 +82,36 @@ function stallWants(wiki: HermWiki, seated: string[], revoked: Set<string>): Wan
   }));
 }
 
+const SHRINE = "lar:///ha.ka.ba/shrine/spirit/";
+const WORDS = (s: string): Set<string> => new Set((s.toLowerCase().match(/[a-z0-9]{4,}/g) ?? []));
+
+/** The lines of a Spirit's record that share the most words with a question (ties in record order), at most three; none sharing reads empty. */
+export function answerLines(question: string, record: string): string[] {
+  const asked = WORDS(question);
+  const scored = record.split("\n").map((line, i) => ({ line: line.trim(), i })).filter(({ line }) => line !== "" && !/^(!|<<|```|[a-z-]+\s*=)/.test(line))
+    .map(({ line, i }) => ({ line, i, hits: [...WORDS(line)].filter((w) => asked.has(w)).length })).filter((r) => r.hits > 0);
+  return scored.sort((a, b) => b.hits - a.hits || a.i - b.i).slice(0, 3).sort((a, b) => a.i - b.i).map((r) => r.line);
+}
+
+/** MOVE 3: a beat marked `question` that no entry names in its `re` proposes an answer read from its Spirit's own record. */
+function questionWants(wiki: HermWiki): Want[] {
+  const entries = wiki.titles(STREAM).map((title) => ({ title, f: wiki.get(title) })).filter((e): e is { title: string; f: Fields } => e.f !== undefined);
+  const answered = new Set(entries.flatMap((e) => parseTitleList(e.f["re"] ?? "")));
+  return entries.filter((e) => e.f["mode"] === "question" && !answered.has(e.title)).map(({ title, f }) => {
+    const spirit = entityOf((f["stream"] ?? "").trim());
+    const record = [`${ROOT}work/${spirit}`, `${SHRINE}${spirit}`].find((r) => wiki.get(r) !== undefined) ?? `${ROOT}work/${spirit}`;
+    const lines = answerLines(f["note"] ?? "", wiki.get(record)?.["text"] ?? "");
+    return {
+      title: `${PROPOSAL}answer/${title.slice(STREAM.length)}`,
+      fields: { kind: "answer", spirit, about: title, record, reason: `${spirit} asked: ${f["note"] ?? ""}`, text: lines.length > 0 ? lines.join("\n") : `No line of the record answers this; the familiar reads ${record}.` },
+    };
+  });
+}
+
 /** One pass: the proposals the house's records call for stand, the ones whose cause left withdraw. Idempotent. */
 export function hermPass(wiki: HermWiki): string[] {
   const { seated, seen, revoked } = seatsOf(wiki);
-  const wants: Want[] = [...circleWants(wiki, seated, seen), ...stallWants(wiki, seated, revoked)];
+  const wants: Want[] = [...circleWants(wiki, seated, seen), ...stallWants(wiki, seated, revoked), ...questionWants(wiki)];
   const standing = new Set<string>();
   for (const want of wants) {
     standing.add(want.title);
