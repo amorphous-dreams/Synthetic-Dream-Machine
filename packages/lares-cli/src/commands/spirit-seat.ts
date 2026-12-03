@@ -177,7 +177,7 @@ const reviewByTool = async (_lane: string, request: string, stream: string): Pro
 };
 
 /** The seat a hand-back returns from: its card, its bench, and its strand (the exit from inside, the pipe where a summoner relays). */
-export interface SeatReturn { readonly card: SeatCard; readonly bench: string; readonly strand: "exit" | "pipe"; /** Read off the host half's word: the vessel holds no card file to find or revoke. */ readonly bridged?: true }
+export interface SeatReturn { readonly card: SeatCard; readonly bench: string; readonly strand: "exit" | "pipe"; /** Read off the host half's word: the vessel holds no card file to find or revoke. */ readonly bridged?: true; /** The closing stream's holder the host half read (its env stays on the host); absent where the card's own speaks. */ readonly holder?: string }
 
 /**
  * WHICH SEAT HANDS BACK: `bench=` names it (a summoner relaying the body's last report reads as the pipe), else the walk from
@@ -203,6 +203,35 @@ export async function revokeSeat(ctx: Pick<SummonCtx, "door" | "now">, seat: Sea
   await ctx.door("handback", "tiddler-put", { recipe: RECIPE, title: seat.card.mirror, fields: { status: "revoked", "revoked-at": ctx.now().toISOString(), handback: record, strand: seat.strand, hum } });
   return { revoked: true, strand: seat.strand, hum };
 }
+
+/**
+ * HOW STREAMS COUNT ON A CARD (lar:///ha.ka.ba/kahua/memory/work/last-close): each stream reads as a holder, `<pet>:<gesture>`.
+ * The card's own holder stands one stream from the mint; each `started` line of the mirror's `currents` stands one more for its
+ * gesture (the mint's own line folds into the card's one); the closer always stands at least one, so a body summoned by hand
+ * still closes. Each `closed` line of the mirror ends one stream of its holder. Answers what still stands open once `closer`
+ * closes, in first-seen order, or null where the closer's streams all stand closed already.
+ */
+export function openStreamsOf(card: Pick<SeatCard, "pet" | "holder">, mirror: Readonly<Record<string, unknown>>, closer: string): string[] | null {
+  const counts = new Map<string, number>([[card.holder, 1]]);
+  const started = new Map<string, number>();
+  for (const line of String(mirror["currents"] ?? "").split("\n")) {
+    const m = /^\S+ (\S+) \S+ started\b/.exec(line.trim());
+    if (m) { const h = `${card.pet}:${m[1]}`; started.set(h, (started.get(h) ?? 0) + 1); }
+  }
+  for (const [h, n] of started) counts.set(h, Math.max(counts.get(h) ?? 0, n));
+  counts.set(closer, Math.max(counts.get(closer) ?? 0, 1));
+  const closed = new Map<string, number>();
+  for (const line of String(mirror["closed"] ?? "").split("\n")) {
+    const m = /^\S+ (\S+) closed$/.exec(line.trim());
+    if (m) closed.set(m[1]!, (closed.get(m[1]!) ?? 0) + 1);
+  }
+  if ((closed.get(closer) ?? 0) >= counts.get(closer)!) return null;
+  closed.set(closer, (closed.get(closer) ?? 0) + 1);
+  return [...counts].filter(([h, n]) => n - (closed.get(h) ?? 0) > 0).map(([h]) => h);
+}
+
+/** The mirror's `closed` field with one more line: `<time> <holder> closed`. */
+export const closedLine = (prior: unknown, at: string, holder: string): string => appendCurrent(String(prior ?? ""), `${at} ${holder} closed`);
 
 /** What the cast borrows from the spirit door beside the summons context: the starter shrine's landing. */
 export interface SeatCtx extends SummonCtx {
@@ -566,12 +595,27 @@ export async function handbackOnHost(args: ParsedArgs, seams: SeatSeams = {}): P
  * THE HOST HALF OF A CLOSE (`lares spirit ah close=true`): the card, read here, rides to the vessel with the closing beat as words (a host file
  * path names nothing there); the vessel lands the beat on the shrine and revokes the mirror, and the card leaves its bench only after it answers zero.
  */
-export async function closeOnHost(args: ParsedArgs, back: SeatReturn, beat: string, seams: SeatSeams = {}): Promise<number> {
+export async function closeOnHost(args: ParsedArgs, back: SeatReturn, beat: string, holder: string, seams: SeatSeams = {}): Promise<number> {
   const { file: _file, ...options } = args.options;
-  const answer = await (seams.bridge ?? liveBridge)(argvOf({ ...args, options: { ...options, text: beat } }, { bridged: pack({ card: back.card, bench: back.bench, strand: back.strand }) }, false), false);
-  if (answer.out !== "") process.stdout.write(answer.out);
-  if (answer.code === 0) revokeCard(back.bench);
-  return answer.code;
+  const said = await bridgeSaid<CloseAnswer>({ ...args, options: { ...options, text: beat } }, { bridged: pack({ card: back.card, bench: back.bench, strand: back.strand, holder }) }, seams);
+  if ("exit" in said) return said.exit;
+  // THE LAST CLOSE ALONE TAKES THE CARD: while another stream of the Spirit stands open on it, the card stays in its bench.
+  if (said.data.seat.revoked) revokeCard(back.bench);
+  emit(args, { ok: true, data: said.data as unknown as Record<string, unknown>, human: () => console.log(closeHuman(said.data, back.bench)) });
+  return 0;
+}
+
+/** What a close answers: the stream it ended, and the seat, revoked or standing with the streams still open. */
+export interface CloseAnswer {
+  readonly pet: string; readonly instance: string; readonly holder: string; readonly uri: string; readonly closed: true; readonly ah: string;
+  readonly seat: { readonly revoked: true; readonly strand: "exit" | "pipe"; readonly hum: "owed" | "folded" } | { readonly revoked: false; readonly open: readonly string[] };
+}
+
+/** The human line a close speaks, naming the streams still open where the card stands. */
+export function closeHuman(a: CloseAnswer, bench: string): string {
+  return a.seat.revoked
+    ? `closed: ${a.holder} spoke the last ah of ${a.instance} on ${a.uri}#/instances; seat revoked (${bench}); hum at landing: ${a.seat.hum}`
+    : `closed: ${a.holder}'s stream of ${a.instance} spoke its ah on ${a.uri}#/instances; the card stands (${bench}), still open: ${a.seat.open.join(", ")}`;
 }
 
 /**

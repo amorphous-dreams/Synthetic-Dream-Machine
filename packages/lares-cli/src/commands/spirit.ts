@@ -74,7 +74,7 @@
  * Meme: lar:///ha.ka.ba/kahua/memory/wave/spirit-om-ah-hum · research: lar:///ha.ka.ba/kahua/memory/research/spirit-lifecycle-code
  * · the ʻĀlana Circle: lar:///ha.ka.ba/lares/docs/pono/spirit-circle (ruling lar:///ha.ka.ba/kahua/memory/ruling/2026-11-25-alana-circle-code)
  */
-import { seatNamed } from "../seat-card.js";
+import { gestureHere, gestureNamed, holderOf, seatNamed } from "../seat-card.js";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { stdin } from "node:process";
@@ -102,7 +102,7 @@ import { parseTitleList } from "@lararium/mesh/field-form";
 import { stampCarrier } from "@lararium/memetic-frame";
 import { COMPACTION_DISPLAY, COMPACTION_WORD } from "../spirit-words.js";
 import { closeEdge, hostLaunch, landMandate, mandateWake, summonInstance, summonedStream, type Launch, type StreamLanding, type SummonCtx } from "./spirit-summon.js";
-import { closeOnHost, handbackOnHost, hostSideOf, revokeSeat, seatLane, seatOnHost, seatReturnOf, steerOnHost, steerSeat, type SeatReturn, type SeatSeams } from "./spirit-seat.js";
+import { closeHuman, closedLine, openStreamsOf, type CloseAnswer, closeOnHost, handbackOnHost, hostSideOf, revokeSeat, seatLane, seatOnHost, seatReturnOf, steerOnHost, steerSeat, type SeatReturn, type SeatSeams } from "./spirit-seat.js";
 import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import { migrateShrines } from "./spirit-migrate.js";
@@ -927,19 +927,27 @@ async function closeReach(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const back = seatReturnOf(args, ctx.seat);
   if ("nobody" in back) throw new DoorUsage(`a close names the seat it ends: run \`lares spirit ah close=true text=<beat>\` inside a seated bench (${back.nobody})`);
   const beat = await closeBeatOf(args, back);
+  // THE CALLER'S STREAM: the gesture its name carries, else the host half's word, else its own env, else the card's.
+  const named = args.positional[1];
+  const gesture = (named === undefined ? null : gestureNamed(back.card, named)) ?? (back.holder === undefined ? gestureHere(back.card) : null);
+  const holder = gesture !== null ? holderOf(back.card.pet, gesture) : back.holder!;
   await refuseUnansweredFindings(args, back);
-  // THE HOST HALF: the card and the beat's file stay on this side of the wall; the vessel lands the beat and the mirror, then the card leaves.
-  if (hostSideOf(args, ctx.seat)) return await closeOnHost(args, back, beat, ctx.seat);
+  // THE HOST HALF: the card and the beat's file stay on this side of the wall; the vessel lands the beat and the mirror, and the card leaves only on the last close.
+  if (hostSideOf(args, ctx.seat)) return await closeOnHost(args, back, beat, holder, ctx.seat);
+  const seatDoor = { door: (label: string, verb: string, verbArgs: Record<string, unknown>) => door(args, label, verb, verbArgs), now: ctx.now };
+  const mirror = fieldsAndHashOf(await door(args, "ah", "tiddler-get", { recipe: RECIPE, title: back.card.mirror })).fields;
+  const open = openStreamsOf(back.card, mirror, holder);
+  if (open === null) throw new SpiritRefusal("close-closed", `close-closed: ${holder}'s stream of ${back.card.instance} already closed, so nothing lands and the card stays; another stream closes by its own name: lares spirit ah <pet>:<gesture> close=true text=<beat>`, 4);
   const first = redactedText(beat.split("\n").map((l) => l.trim()).find((l) => l !== "") ?? "").slice(0, 160);
   const relay = back.strand === "pipe" ? ` relayed-by/${ctx.summoned() ?? "the-summoner"}` : "";
-  const line = `* ${back.card.instance} · body/${back.card.body} · strand/${back.strand}${relay} · closed · ${ctx.now().toISOString().slice(0, 10)}: ${first}`;
+  const line = `* ${back.card.instance} · ${holder} · body/${back.card.body} · strand/${back.strand}${relay} · closed · ${ctx.now().toISOString().slice(0, 10)}: ${first}`;
   const rec = await foundedRecord(args, ctx, "ah", back.card.pet);
   const merged = await mergeSlot(args, rec, "#/instances", { add: line });
-  const revoked = await revokeSeat({ door: (label, verb, verbArgs) => door(args, label, verb, verbArgs), now: ctx.now }, back, `${rec.uri}#/instances`, ctx.seat);
-  emit(args, {
-    ok: true, data: { pet: back.card.pet, instance: back.card.instance, uri: rec.uri, closed: true, ah: String(merged["decision"] ?? "put"), seat: revoked },
-    human: () => console.log(`closed: ${back.card.instance} spoke its last ah on ${rec.uri}#/instances; seat revoked (${back.bench}); hum at landing: ${revoked.hum}`),
-  });
+  await door(args, "ah", "tiddler-put", { recipe: RECIPE, title: back.card.mirror, fields: { closed: closedLine(mirror["closed"], ctx.now().toISOString(), holder) } });
+  // THE LAST CLOSE ENDS THE SEAT: while another stream of the Spirit stands open on the card, the card and its mirror stand.
+  const seat: CloseAnswer["seat"] = open.length > 0 ? { revoked: false, open } : await revokeSeat(seatDoor, back, `${rec.uri}#/instances`, ctx.seat);
+  const answer: CloseAnswer = { pet: back.card.pet, instance: back.card.instance, holder, uri: rec.uri, closed: true, ah: String(merged["decision"] ?? "put"), seat };
+  emit(args, { ok: true, data: answer as unknown as Record<string, unknown>, human: () => console.log(closeHuman(answer, back.bench)) });
   return 0;
 }
 
