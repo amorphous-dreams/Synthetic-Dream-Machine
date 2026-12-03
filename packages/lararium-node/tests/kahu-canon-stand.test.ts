@@ -110,3 +110,34 @@ describe("the house canon: every disk-sourced holding but the board rests in the
     } finally { seatHouseCanon([]); }
   });
 });
+
+/**
+ * A HOUSEHOLD'S RECIPES READ LIVE CANON (operator ruling 2026-11-28, disk as replica, fork 5; work/canon-flows). Every face of a
+ * household is the one operator's own hat, so the vessel stands the realm's live canon for whichever face it wears, h1's seat
+ * included: the Kahu admission keeps the steward's acts (landing a gained bag stays the admitted steward's), never the reading.
+ */
+describe("a household stands its live canon for every face it wears", () => {
+  const r = freshRoot("household");
+
+  test("RED: h1's seat (a group the cabal never admitted) stands the realm's documents in a household, and lands none; CONTROL: off a checkout it stands none", async () => {
+    await withLarRoot(r, () => foundHearthDirect({ storageDir: join(r, "hearth", "vessel"), genesisDir: join(r, "genesis") }));
+    try {
+      await withLarRoot(r, async () => {
+        const vesselKey = await loadVesselVerifyingKey();
+        await ownedStore(larDataDir(), async (repo) => {
+          const h1 = `0x${"cd".repeat(32)}`;
+          seatHouseCanon(["sdm"], { household: true });
+          const canon = await standKahuCanon({ repo, sealHome: larSealHome(), vesselKey, personaGroupId: h1 });
+          const aid = (await import("../src/nexus-doc.js")).readNexusDoc(larSealHome())!.sealLineage![0]!.epochCid;
+          const folded = await foldRealmBags((await materializeSharedLarDoc(repo, realmDocUrl(aid), "realm")).doc(), aid);
+          expect(canon.lares).toBe(folded.get(LARES_DOC_URI)?.docUrl);
+          expect(canon.lararium).toBe(folded.get(LARARIUM_DOC_URI)?.docUrl);
+          // The reading lands nothing: a bag the set gained waits on the admitted steward's boot.
+          expect(folded.has("lar:///ha.ka.ba/bags/sdm")).toBe(false);
+          seatHouseCanon([]);
+          expect(await standKahuCanon({ repo, sealHome: larSealHome(), vesselKey, personaGroupId: h1 })).toEqual({});
+        });
+      });
+    } finally { seatHouseCanon([]); }
+  });
+});

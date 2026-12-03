@@ -9,6 +9,7 @@ import { describe, test, expect } from "vitest";
 import { interpretAsDocumentId, type AutomergeUrl } from "@automerge/automerge-repo";
 import { deterministicDocUrl } from "@lararium/mesh/deterministic-doc";
 import { kahuCanonDocIds, kahuHandAtWire } from "../src/kahu-realm.js";
+import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
 
 const group = "0x" + "ab".repeat(32);
 const lares = deterministicDocUrl("kahu-hand-lares") as AutomergeUrl, lararium = deterministicDocUrl("kahu-hand-lararium") as AutomergeUrl;
@@ -30,6 +31,16 @@ describe("Kahu reach at the hearth's wire", () => {
   test("a vessel that stood no canon, or names no custody face, grants none", () => {
     expect(kahuHandAtWire({ session: sameOp(group), custodyGroup: group, faceProven: true, canon: {}, kahuStanding: true })).toBe(false);
     expect(kahuHandAtWire({ session: sameOp(group), custodyGroup: null, faceProven: true, canon, kahuStanding: true })).toBe(false);
+  });
+  test("RED: in a household the worn face's own proven session reads the canon whatever the cabal's standing (faces are one human); CONTROL: off a checkout the standing still decides", () => {
+    try {
+      seatHouseCanon([], { household: true });
+      expect(kahuHandAtWire({ session: sameOp(group), custodyGroup: group, faceProven: true, canon, kahuStanding: false })).toBe(true);
+      expect(kahuHandAtWire({ session: sameOp(group), custodyGroup: group, faceProven: false, canon, kahuStanding: false })).toBe(false);
+      expect(kahuHandAtWire({ session: { class: "contracted", face: null }, custodyGroup: group, faceProven: true, canon, kahuStanding: false })).toBe(false);
+      seatHouseCanon([]);
+      expect(kahuHandAtWire({ session: sameOp(group), custodyGroup: group, faceProven: true, canon, kahuStanding: false })).toBe(false);
+    } finally { seatHouseCanon([]); }
   });
   test("the canon's document ids are the two live documents, and nothing else", () => {
     expect([...kahuCanonDocIds(canon)].sort()).toEqual([String(interpretAsDocumentId(lares)), String(interpretAsDocumentId(lararium))].sort());
