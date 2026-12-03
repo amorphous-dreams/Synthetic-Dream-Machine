@@ -60,7 +60,6 @@ import { cmdMempalace, MEMPALACE_OWN_VERBS } from "../commands/mempalace.js";
 import { cmdHooks }                   from "../commands/hooks.js";
 import { cmdSpirit, SPIRIT_VERBS }    from "../commands/spirit.js";
 import { cmdMcp }                     from "../commands/mcp.js";
-import { WORK_READS, workHostDoor }   from "../commands/work.js";
 import { cmdLei }                     from "../commands/lei.js";
 import { cmdRite }                    from "../commands/rite.js";
 import { cmdSensorium }               from "../commands/sensorium.js";
@@ -500,9 +499,6 @@ async function bareDoor(params: Readonly<Record<string, string>>, args?: ParsedA
 seatHostDoor(BARE_ADDRESS, statusHostDoor(bareDoor));
 // THE POOL COMMIT, ONE CALL ROAD: the address runs `lares surface commit` through this dispatcher.
 seatHostDoor(POOL_COMMITS, surfaceCommitHostDoor((argv) => dispatch(argv)));
-// THE WORK DOOR, ONE CALL ROAD: `lares lar:///engine.work.reads seat=…` reads a seat's bench or a pushed branch; it holds no
-// front-door verb (the census in fewer-front-doors.test.ts holds the door count).
-seatHostDoor(WORK_READS, workHostDoor());
 
 /** The set line a keyword call rode, echoed on stderr where it names any of the panel's own keywords. */
 function echoSet(line: KeywordLine): void {

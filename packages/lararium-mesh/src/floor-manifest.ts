@@ -330,12 +330,15 @@ export function floorRecordsInOrder(floor: ResolvedFloor): Readonly<Record<strin
 /**
  * THE SNAPSHOTS ONE WIKI'S FLOOR LAYS, in the manifest's slug order: THE CANON FLOOR BY PLACE (`floorAdmits`, `wiki-recipe.ts`)
  * decides each system-canon snapshot (`lares` on every wiki, `lararium` on the herm/hearth wiki and its own quine wiki alone),
- * and every other house-canon snapshot rides as the floor carries it. Both vessels' islands lay their oracle read-face through
+ * and every other house-canon snapshot rides as the floor carries it. `live` names the bags the stack resolved live: each lays no
+ * snapshot (a household reads its canon live; the floor serves the rest of DreamNet). Both vessels' islands lay their oracle read-face through
  * this one call.
  */
-export function floorRecordsFor(floor: ResolvedFloor, wikiSlug: string): Readonly<Record<string, LarTiddlerRecord>>[] {
+export function floorRecordsFor(floor: ResolvedFloor, wikiSlug: string, live: ReadonlySet<string> = new Set()): Readonly<Record<string, LarTiddlerRecord>>[] {
   return floorSlugs(floor.manifest)
     .filter((slug) => !SYSTEM_CANON_SLUGS.includes(slug) || floorAdmits(wikiSlug, bagUri(slug)))
+    // A bag this wiki's stack reads LIVE (a household's canon, work/canon-flows) takes no frozen snapshot beneath it.
+    .filter((slug) => !live.has(bagUri(slug)))
     .map((slug) => floor.snapshots[slug]!);
 }
 

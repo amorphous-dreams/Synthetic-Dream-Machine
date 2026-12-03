@@ -176,8 +176,6 @@ export function namedBagMirror(
  *
  * THE SAME SHELF NAMES ON EVERY ENTITY (operator, 2026-11-20, "Approve model B"): a face, a realm and a workspace each hold one
  * plural shelf per kind of thing they hold, each holding slugs (`ENTITY_SHELVES`), so a face root reads as a realm root does.
- * A face root standing in the older shape (`wiki/`, `canon/`, `stage/`) moves onto its shelves at the next heal
- * (`FACE_SHELF_MOVES`, `shelveFaceRoot` in `pool-tree.ts`).
  *
  * A face root holds ONLY the face's private planes: a shared wiki's workbench and every domain bag rest in their realm pool
  * (`realms/<realm pet name>/wikis/<slug>/` and `/bags/<slug>/`, or the workspace a share row names), one disk copy whichever
@@ -227,13 +225,6 @@ export function facePlaneSiteDir(root: string, plane: FacePlane): string {
   const at = FACE_PLANES[plane];
   return joinPath(root, at.includes("/") ? at.slice(0, at.indexOf("/")) : at);
 }
-
-/** THE OLDER FACE SHAPE'S FOLDERS AND THE SHELF EACH MOVES ONTO, in the order the heal moves them (`shelveFaceRoot`). */
-export const FACE_SHELF_MOVES: ReadonlyArray<{ readonly from: string; readonly to: string }> = [
-  { from: "wiki", to: FACE_PLANES.wiki },
-  { from: "canon", to: FACE_PLANES.canon },
-  { from: "stage", to: FACE_PLANES.stage },
-];
 
 /** Why a pet name makes no face segment, by name. */
 export type FaceSegmentCode =

@@ -39,7 +39,7 @@ import { fileURLToPath } from "node:url";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { emitAnswer, exitFor, refuseUsage } from "../render.js";
-import { INTERRUPTED, priorImageRef, riteKukulu, type CanonFollowReading, type HouseLag, type PermanentMark, syncPlan, type PriorImage, type RefillPort, type RefillReq, type RitePorts, type RiteVerbAnswer, type OfferVouch, type PendingBegin, type StageTarget, type StandingBegin, type StandReading, type SyncAnswer } from "../rite-kukulu.js";
+import { INTERRUPTED, priorImageRef, riteKukulu, type CanonFollowReading, type HouseLag, type PermanentMark, syncPlan, type PriorImage, type RefillPort, type RefillReq, type RitePorts, type RiteVerbAnswer, type StandingAnswer, type StageTarget, type StandReading, type SyncAnswer } from "../rite-kukulu.js";
 import { liveBoardReaders, readBoard } from "../rite-board.js";
 import { foundingRecordFromStatus, hostSeedOfferPort } from "../seed-offered.js";
 import { storeFailure, storeVerb } from "../store-door.js";
@@ -407,29 +407,30 @@ export const hostRowLine = (verb: "rite-begin" | "rite-land" | "rite-abandon" | 
 export const standingRowLine = (branch: string, face?: number): string[] => hostRowLine("rite-receipts", { rite: "kukulu", branch, face: face ?? 0 });
 
 /**
- * THE BEGIN THAT STANDS, from the vessel's `rite receipts rite=kukulu` answer: its `standing` rows, each naming its face and
- * ordinal. A vessel of an older image answers its worn face's receipts and conferre instead, so the host reads that conferre's
- * kūkulu halves resting unlanded on the line (each lands under the worn face): the vessel standing during the very next run
- * is the one that stopped, and it never begins over a half it already rests.
+ * THE BEGIN THAT STANDS, from the vessel's `rite receipts rite=kukulu` answer: its `standing` rows (each naming its face and
+ * ordinal), its raw `pending` debt, the resting `offer` and that offer's `offerBase`. An answer missing any of the four refuses
+ * `kukulu-standing-unshaped`: the rite reads the debt whole or not at all.
  */
-export function standingOf(output: Record<string, unknown>, branch: string): { begins: StandingBegin[]; pending?: PendingBegin[]; offer?: OfferVouch[] | null; offerBase?: string | null } {
+export function standingOf(output: Record<string, unknown>, branch: string): StandingAnswer {
   const rows = (v: unknown): Array<Record<string, unknown>> => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => typeof x === "object" && x !== null) : []);
   const image = (r: Record<string, unknown>): { image?: string } => (typeof r["image"] === "string" ? { image: r["image"] } : {});
-  if (Array.isArray(output["standing"])) {
-    const begins = rows(output["standing"]).map((s) => ({ face: String(s["face"]), ...(Number.isSafeInteger(s["ordinal"]) ? { ordinal: s["ordinal"] as number } : {}), tessera: String(s["tessera"]), head: String(s["head"]), ...image(s) }));
-    // A REPLY NAMING NO `pending` reads its debt as unread (the rite fills it from what it stands), never as empty.
-    const pending = Array.isArray(output["pending"]) ? rows(output["pending"]).map((p) => ({ tessera: String(p["tessera"]), group: String(p["group"]), head: String(p["head"]), ...image(p), ...(typeof p["face"] === "string" ? { face: p["face"] } : {}) })) : undefined;
-    const offer = Array.isArray(output["offer"]) ? rows(output["offer"]).map((v) => ({ ...(typeof v["face"] === "string" ? { face: v["face"] } : {}), group: String(v["group"]), branch: String(v["branch"]), head: String(v["head"]), image: String(v["image"]) })) : null;
-    // THE BASE an overwrite of the resting offer names; a vessel of an older image names none.
-    const offerBase = typeof output["offerBase"] === "string" ? output["offerBase"] : output["offerBase"] === null ? null : undefined;
-    return { begins, ...(pending === undefined ? {} : { pending, offer }), ...(offerBase === undefined ? {} : { offerBase }) };
+  const missing = [
+    ...(Array.isArray(output["standing"]) ? [] : ["standing"]),
+    ...(Array.isArray(output["pending"]) ? [] : ["pending"]),
+    ...(Array.isArray(output["offer"]) || output["offer"] === null ? [] : ["offer"]),
+    ...(typeof output["offerBase"] === "string" || output["offerBase"] === null ? [] : ["offerBase"]),
+  ];
+  if (missing.length > 0) {
+    return { ok: false, code: STANDING_UNSHAPED, message: `${STANDING_UNSHAPED}: the vessel's kūkulu receipts on ${branch} name no ${missing.join(", ")}; raise the vessel on this checkout's image and read it again (\`lares rite receipts rite=kukulu branch=${branch}\`)` };
   }
-  // AN ANSWER THAT NAMES NO `standing` ROWS carries its worn face's receipts and conferre: its unlanded kūkulu halves on the line, with no raw debt read.
-  const conf = output["conferre"];
-  const red = typeof conf === "object" && conf !== null ? rows((conf as Record<string, unknown>)["red"]) : [];
-  return { begins: red.filter((t) => t["red"] === "landed-absent" && t["rite"] === "kukulu" && t["branch"] === branch && typeof t["head"] === "string")
-    .map((t) => ({ face: "the worn face", tessera: String(t["tessera"]), head: String(t["head"]) })) };
+  const begins = rows(output["standing"]).map((s) => ({ face: String(s["face"]), ...(Number.isSafeInteger(s["ordinal"]) ? { ordinal: s["ordinal"] as number } : {}), tessera: String(s["tessera"]), head: String(s["head"]), ...image(s) }));
+  const pending = rows(output["pending"]).map((p) => ({ tessera: String(p["tessera"]), group: String(p["group"]), head: String(p["head"]), ...image(p), ...(typeof p["face"] === "string" ? { face: p["face"] } : {}) }));
+  const offer = Array.isArray(output["offer"]) ? rows(output["offer"]).map((v) => ({ ...(typeof v["face"] === "string" ? { face: v["face"] } : {}), group: String(v["group"]), branch: String(v["branch"]), head: String(v["head"]), image: String(v["image"]) })) : null;
+  return { ok: true, begins, pending, offer, offerBase: output["offerBase"] as string | null };
 }
+
+/** The refusal a standing answer missing one of its four readings answers. */
+export const STANDING_UNSHAPED = "kukulu-standing-unshaped";
 
 /**
  * The founding record beside the seed the image offers, through the host's one seed read (`../seed-offered.ts`, the read
@@ -614,7 +615,7 @@ function hostPorts(shim: string, say: (line: string) => void): RitePorts {
     row: (verb, rowArgs) => cliVerb(hostRowLine(verb, rowArgs)),
     standing: async (branch, face) => {
       const read = await cliVerb(standingRowLine(branch, face));
-      return read.ok ? { ok: true, ...standingOf(read.output, branch) } : read;
+      return read.ok ? standingOf(read.output, branch) : read;
     },
     ranImage: () => shimRead(shim, ["vessel-image"]),
     // THE NEW VESSEL'S BREATH: the islands' own records, read in a process apart from the vessel's main thread (`vessel breath`,

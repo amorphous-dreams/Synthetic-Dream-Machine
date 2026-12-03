@@ -68,7 +68,7 @@ test("seat launch carries its checkout seed exactly in Codex instructions", () =
 test("seat launch carries an explicit mandate and work in its pointers", () => {
   const w = world(), spawned = [], mandate = `lar:///test.mandate.holds/one@${"a".repeat(64)}`, work = "lar:///ha.ka.ba/kahua/memory/work/example";
   const door = () => ({ ok: true, data: { tiddler: { fields: { brief: "Do the work." } } } });
-  assert.equal(run(["--mode", "build", "--model", "gpt-6.1-terra", "--effort", "high", "--seat-dir", w.seatDir, "--worktree", w.wt, "--seat", "example#2", "--work", work, "--mandate", mandate], { readers: w.readers, door, spawn: (cmd, args, opts) => { spawned.push({ cmd, args, opts }); return { pid: 42 }; }, log() {} }), 0);
+  assert.equal(run(["--mode", "build", "--model", "gpt-6.1-terra", "--effort", "high", "--seat-dir", w.seatDir, "--worktree", w.wt, "--seat", "example:writer", "--work", work, "--mandate", mandate], { readers: w.readers, door, spawn: (cmd, args, opts) => { spawned.push({ cmd, args, opts }); return { pid: 42 }; }, log() {} }), 0);
   const prompt = codexOf(spawned).args.at(-1);
   assert.ok(prompt.includes(`from=\`${mandate}\` to=\`${work}\``));
   assert.ok(prompt.includes(`lares spirit om example mandate=${mandate}\nlares get=lar:///ha.ka.ba/kahua/memory/state/operator-environment`));
@@ -132,14 +132,13 @@ test("THE MARK: a named seat rides shell_environment_policy.set (LARES_SEAT, LAR
   assert.deepEqual(seatMarks("a:writer", "m", "a#4"), { LARES_SEAT: "a:writer", LARES_SEAT_MODEL: "m", LARES_SUMMONED: "a#4" });
 });
 
-test("THE MARK: --seat names the session form or its alias:gesture; the old pet#n maps to pet:writer with n riding as the stream trace; the dotted agent trace burns", () => {
+test("THE MARK: --seat names the session form or its alias:gesture alone; a pet#n or a dotted agent trace refuses by name", () => {
   assert.equal(seatName("codex-unwalled:reader", "x"), "codex-unwalled:reader");
   assert.deepEqual(seatIdentity("lar://ferry:surveyor@bench14/river.crossing.holds", "x"), { seat: "ferry:surveyor", stream: "ferry#1", address: "lar://ferry:surveyor@bench14/river.crossing.holds" });
   assert.equal(seatName("lar://ferry@bench14/river.crossing.holds", "x"), "ferry:writer");
-  assert.deepEqual(seatIdentity("codex-unwalled#2", "x"), { seat: "codex-unwalled:writer", stream: "codex-unwalled#2", address: null });
   assert.equal(seatName(undefined, "Codex_Unwalled"), "codex-unwalled:writer");
   assert.equal(seatName(undefined, ""), "codex-seat:writer");
-  for (const bad of ["Codex#1", "codex", "codex#", "-x#1", "a b#1", "ferry#1.2", "ferry:tinker", "lar://ferry@b/two.terms", "lar://ferry:tinker@b/a.b.c"]) assert.throws(() => seatName(bad, "x"), /--seat/);
+  for (const bad of ["codex-unwalled#2", "Codex#1", "codex", "codex#", "-x#1", "a b#1", "ferry#1.2", "ferry:tinker", "lar://ferry@b/two.terms", "lar://ferry:tinker@b/a.b.c"]) assert.throws(() => seatName(bad, "x"), /--seat/);
 });
 
 test("lead argv exact", () => {

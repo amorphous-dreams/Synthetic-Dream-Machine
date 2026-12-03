@@ -21,7 +21,7 @@ module-type: filteroperator
  *   [<head>lares.chain[]]              that head, then each entry its `prev` names, back to the stream's first (landing 18)
  *   [lares.since[<stream>]]            that stream's entries past the reader's seat cursor (the seat's `heard` field), in chain
  *                                      order, no count (weave#/hearing); a second operand names the seat (`pet#n` or its record)
- *   [lares.crest[<stream>]]            the unread partner entries sliced by writer family through the nalu's crest, the depth
+ *   [lares.heard[<stream>]]            the unread partner entries sliced by writer family through the nalu's crest, the depth
  *                                      the breathing gate sets at the reader's measured pace; the reader reads as the seat's holder
  *   [lares.unanswered[<stream>]]       the partner findings on the stream no entry of the closer answers (weave#/close); a
  *                                      third operand names the closer, else the seat's holder closes
@@ -223,8 +223,8 @@ function since(source: TW5FilterSource, operator: TW5FilterOperator, options: { 
   return pickedFrom(source, sinceOf(heardGraphOf(options.wiki), reading.stream, reading.cursor).map((entry) => entry.title));
 }
 
-/** CREST: the unread partner families the reader's pace admits, family by family. */
-function crest(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
+/** HEARD: the unread partner families the reader's pace admits, family by family. */
+function heard(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
   const reading = readingOf(operator, options.wiki);
   if (reading === null) return [];
   const all = heardGraphOf(options.wiki);
@@ -240,4 +240,4 @@ function unanswered(source: TW5FilterSource, operator: TW5FilterOperator, option
   return pickedFrom(source, unansweredOf(heardGraphOf(options.wiki), reading.stream, closer).map((entry) => entry.title));
 }
 
-export { since as "lares.since", crest as "lares.crest", unanswered as "lares.unanswered", scent, heads as "lares.heads", inbox as "lares.inbox", chain as "lares.chain", clues as "lares.clues", livingLanes as "lares.living-lanes" };
+export { since as "lares.since", heard as "lares.heard", unanswered as "lares.unanswered", scent, heads as "lares.heads", inbox as "lares.inbox", chain as "lares.chain", clues as "lares.clues", livingLanes as "lares.living-lanes" };

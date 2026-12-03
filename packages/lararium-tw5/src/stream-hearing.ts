@@ -1,6 +1,6 @@
 /**
  * stream-hearing — HOW A STREAM HEARS (lar:///ha.ka.ba/lares/api/pono/weave#/hearing, course S6), the leaf the filter operators
- * (`filters/stream`: `[lares.since[]]`, `[lares.crest[]]`, `[lares.unanswered[]]`) and the msg door read alike.
+ * (`filters/stream`: `[lares.since[]]`, `[lares.heard[]]`, `[lares.unanswered[]]`) and the msg door read alike.
  *
  * THE CURSOR. A reader's seat record (`lar:///ha.ka.ba/kahua/memory/seat/<pet>/<n>`) carries a `heard` field naming the last
  * entry its reader heard. Every entry that entry's `prev` chain reaches counts as heard; the rest of the stream reads unread, in

@@ -3164,6 +3164,18 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
     await expect(r.msg({ stream: "skein#1", note: "wrong scent", scent: "draft" })).rejects.toThrow(/msg-scent-unknown.*draft.*recruit.*alarm.*trail.*gather.*prime.*gift/);
   });
 
+  test("RED: span lands as its own field on the entry, the utterance's scale beside the aperture it took in; a span off the ladder refuses with a cure and nothing lands", async () => {
+    const r = await msgRig();
+    const at = await r.msg({ stream: "skein#1", note: "a measured line", aperture: "16/arc", span: "beat" });
+    expect(r.fieldsOf(String(at["title"]))).toMatchObject({ aperture: "16/arc", span: "beat" });
+    const level = await r.msg({ stream: "skein#1", note: "a leveled line", span: "10/measure" });
+    expect(r.fieldsOf(String(level["title"]))).toMatchObject({ span: "10/measure" });
+    const bare = await r.msg({ stream: "skein#1", note: "an unspanned line" });
+    expect(r.fieldsOf(String(bare["title"]))?.["span"]).toBeUndefined();
+    await expect(r.msg({ stream: "skein#1", note: "wide", span: "wide" })).rejects.toMatchObject({ reason: "span-unknown", message: expect.stringMatching(/pulse.*beat.*measure.*arc.*theme/) });
+    await expect(r.msg({ stream: "skein#1", note: "off ladder", span: "21" })).rejects.toMatchObject({ reason: "span-unknown" });
+  });
+
   test("RED: an entry's title survives an edit of its note: the birth hash never recomputes, and the next msg still follows it", async () => {
     const r = await msgRig();
     const first = await r.msg({ stream: "skein#1", note: "a note to edit" });

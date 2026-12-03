@@ -101,9 +101,8 @@ export const DEPTH_CEILING = 16;
 export const CURRENT_FAMILIES: Readonly<Record<string, SeatBody>> = { claude: "claude-cli", codex: "codex" };
 
 const CARD_KEYS: readonly (keyof SeatCard)[] = ["instance", "pet", "n", "work", "body", "bench", "branch", "stream", "holder", "mandate", "shrine", "mirror", "seated", "depth", "current", "bearing", "session", "gesture"];
-/** The keys an older card may lack, with what its absence reads as. */
-const DERIVED: readonly string[] = ["bearing", "session", "gesture"];
-const CARD_DEFAULTS: Readonly<Record<string, string>> = { depth: "1", current: "auto", branch: "" };
+/** A key whose empty value the card writes and reads as itself: a seat with no branch. */
+const CARD_DEFAULTS: Readonly<Record<string, string>> = { branch: "" };
 
 export const seatMirrorOf = (pet: string, n: string): string => `${SEAT_STAGE}${pet}/${n}`;
 export const workOf = (slug: string): string => `${WORK_STAGE}${slug}`;
@@ -121,11 +120,7 @@ export function readCard(text: string): SeatCard | null {
     const m = /^([a-z]+):\s?(.*)$/.exec(line);
     if (m) fields[m[1]!] = m[2]!.trim();
   }
-  for (const key of CARD_KEYS) if (!fields[key]) { const d = CARD_DEFAULTS[key]; if (d === undefined) { if (!DERIVED.includes(key)) return null; continue; } fields[key] = d; }
-  // An older card lacks the session keys: derive them off the pet and the bench's own name.
-  fields["gesture"] ||= DEFAULT_GESTURE;
-  fields["bearing"] ||= defaultBearing(fields["pet"]!);
-  fields["session"] ||= sessionOf(fields["pet"]!, fields["bench"]!, fields["bearing"]);
+  for (const key of CARD_KEYS) if (!fields[key]) { const d = CARD_DEFAULTS[key]; if (d === undefined) return null; fields[key] = d; }
   if (!(SEAT_BODIES as readonly string[]).includes(fields["body"]!)) return null;
   return fields as unknown as SeatCard;
 }
@@ -294,7 +289,7 @@ export function wakeBundle(card: SeatCard, seed: string, agent = 1, cardAt: stri
     "lares get=lar:///ha.ka.ba/kahua/memory/state/operator-environment",
     `seat: ${address} (${card.body}) on ${card.bench}, bearing ${card.bearing}; every lares call inside the bench stamps as ${card.holder} (work, floor holder, msg stream ${card.stream})`,
     `trace ${trace}; depth ${card.depth}: up to ${card.depth} agents run at once in this arm, each drawing its own current (${card.current === "auto" ? "the house picks" : `default ${card.current}`}); every floor run of every agent carries holder=${card.holder}${readOnly}`,
-    `hear your stream by crest from your own cursor, never a fixed tail: lares get filter='[lares.crest[${card.stream}]]' (the whole unread: [lares.since[${card.stream}]]); each beat moves the cursor, and before the close answer every partner finding: lares get filter='[lares.unanswered[${card.stream}]]'`,
+    `comms via TiddlyWiki: hear your stream from your own cursor, never a fixed tail: lares get filter='[lares.heard[${card.stream}]]' (the whole unread: [lares.since[${card.stream}]]); each beat moves the cursor, and before the close answer every partner finding: lares get filter='[lares.unanswered[${card.stream}]]'`,
     `true your own bearing from your slice at your first act: lares spirit om ${card.pet} bearing=<heading.angle.dynamic> (the same Ha turns it; a new Ha re-summons)`,
     `leave the bench: lares spirit ah ${card.pet} slot='#/entry' add='<one lesson, as ${address}>', then hand back from inside it: lares spirit handback file=-`,
   ].join("\n");

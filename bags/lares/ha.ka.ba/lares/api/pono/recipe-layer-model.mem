@@ -104,9 +104,8 @@ The host mounts the wiki's working layer as its default writable (`mountWikiSlot
 * ''The floor carries the house rows.'' The oracle read-face lays exactly the system-canon snapshots the table admits for the wiki, plus the wiki's own canon (`floorAdmits`, read by `floorRecordsFor` in the island kernel); every other public house-canon snapshot rides as the floor carries it. A wiki that composes a live document for a bag keeps it at its own higher seat (`recipeFloorStack` reads the stack whole).
 * ''The docs ride code, lowest of all.'' Each docs bag reads a vendored TW5 wiki folder whole through TW5's own loader (`scripts/build-tw5-docs.ts`), never written: the canon of a foreign house. `expandRecipe` lays the two bags beneath the oracle in the herm/hearth wiki alone, and stacked there each withholds its edition's `$:/` configuration so the docs never re-skin the house (`tw5LibraryStackStore`); read by its own slug (`recipe=tw5-docs`, `recipe=tw5-dev`), a library answers whole.
 * ''A record names none of it.'' `structuralSlots` and `recipeRecordFields` keep the table's rows out of every `bag-stack`; the quine `lares` wiki's genesis record names no `lararium` library.
-* ''Migration by hand, with a receipt.'' A record written before the ruling may still stack `lararium` where the table withholds it, and a library outranks the floor. No boot moves it: `lares wiki true-floor <slug>` drops exactly those libraries (`floorUntrueLibraries`), answers a receipt (before, after, dropped) and leaves the prior stack on the record (`floor-trued-from`). A `lares` library stays; no recipe lacks `lares`, since the floor lays it under every wiki.
 
-Witnesses: `packages/lararium-mesh/tests/derive-wiki-recipe.test.ts` and `packages/lararium-browser/tests/browser-canon-floor.test.ts` run one vector (`packages/lararium-mesh/tests/canon-floor-vector.ts`) on two hosts; `packages/lararium-tw5/tests/wiki-compose-system-slug.test.ts` drives the door.
+Witnesses: `packages/lararium-mesh/tests/derive-wiki-recipe.test.ts` and `packages/lararium-browser/tests/browser-canon-floor.test.ts` run one vector (`packages/lararium-mesh/tests/canon-floor-vector.ts`) on two hosts; `packages/lararium-tw5/tests/wiki-compose-system-slug.test.ts` drives the compose doors.
 
 <<~/ahu>>
 
@@ -362,6 +361,6 @@ A meme's root and its component slots leave together (the family law, `packages/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mPxfmwqbTLNupxMAkRCXT0YjUUXNvcrY3mL7OOSMQY8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YkD_vBDYQ0MSOjfX-FNdQY0THAoGCW6-kEUzjJllRDk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

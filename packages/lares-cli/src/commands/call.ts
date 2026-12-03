@@ -36,6 +36,8 @@ import { summonedStream } from "../summoned-stream.js";
 import { beatStamp, seatHere, seatStamp, type SeatStamp } from "../seat-card.js";
 import { ArgsError, CALL_VERBS, splitCall, type CallLine, type ParsedArgs } from "../parse-args.js";
 import { cmdWatchLine } from "./watch-line.js";
+import { cmdWorkRead } from "./work.js";
+import type { WorkPorts } from "../work-door.js";
 
 /** The heads that name the msg door: its verb word and its address. */
 const PUT_HEADS: ReadonlySet<string> = new Set(["put", "lar:///engine.record.puts"]);
@@ -57,6 +59,8 @@ export interface CallSources {
   readonly summoned?: () => string | null;
   /** The seat the working directory's bench carries (`.lares/seat`), or nobody and why; absent: no walk. A test seats its own. */
   readonly seat?: () => SeatStamp;
+  /** The work read's ports (`get work=`); absent: the live host ports. A test seats its own. */
+  readonly work?: WorkPorts;
 }
 
 const LIVE_SOURCES: CallSources = {
@@ -189,6 +193,10 @@ export function reachesWholeRange(params: Record<string, unknown>): boolean {
 const titleWord = (title: string): string => (/[\s'"]/.test(title) ? `title='${title.replace(/'/g, "'\\''")}'` : `title=${title}`);
 
 export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOURCES): Promise<number> {
+  // THE WORK READ RIDES GET: `get work=<seat>` (or `get work= branch=<ref>`) reads a writer's bench or pushed branch on the host,
+  // where git and the bench live; the vessel's `call` never sees the line (commands/work.ts).
+  const head = given.command === "get" ? (() => { try { return callLineOf(given); } catch { return null; } })() : null;
+  if (head !== null && head.words.length === 1 && head.params["work"] !== undefined) return await cmdWorkRead(given, head.params, sources.work);
   return guardDoor(given, "call", async () => {
     const { plan, face, nobody } = await callPlan(given, sources);
     if (nobody) console.error(`lares: ${nobody}`);

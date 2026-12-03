@@ -23,8 +23,7 @@
  *                  $:/config/lares/wave/raise-owed    yes where a raise stands owed; it rests held until the raise window opens
  *                  $:/config/lares/wave/hold          yes holds every wave, no lets them run (default no)
  *   HEADS        a spirit lands `lares msg stream=<pet>#<n> to=<host>/<owner>/<repo>@<branch> about=<branch>@<sha> note=…`;
- *                the loop reads `[lares.inbox[<address>]]` (entries no entry of any stream names in re), FALLBACK the
- *                `field:to` rows less every entry the runner's stream names in re, where the live house serves no repo inbox yet.
+ *                the loop reads `[lares.inbox[<address>]]` (entries no entry of any stream names in re); a door refusal stops the tick.
  *   CONTROLS     every peer calls one act, `lares lar:///engine.wave.steers stream=… to=<address> control=<word> [branch=<b>]`,
  *                which lands an entry noted `control <word> [<branch>]`; the loop hands it to the nalu and answers it (re=) with
  *                what moved. `hold`/`resume` also write the hold preference, so the state rests readable in the house.
@@ -36,6 +35,9 @@
  *                A nap that holds writes the raised revision to last-good. A nap that fails throws the alert and rolls nothing back
  *                (`lares rite kukulu rollback=<last-good>`, or `rollback=true`, the image that ran before, where none rests) and
  *                the raise reads failed: its verdict entry, `raise-failed … ALERT`, names the nap's fault and the restand.
+ *   O-TAKIAGE    behind the same nap read, a napped crest burns by scope: `lares spirit otakiage scope=crest:<rev>
+ *                since=<last-good> day=<the crest's day>` takes the ash-ready rows hum marked across the lanes the crest landed
+ *                (read off these verdicts), each pinned first in the projection git's ash. It reports; it never blocks a raise.
  */
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -47,7 +49,6 @@ import { answer as benchAnswer, SELF as BENCH_HAND } from "./bench-hand.mjs";
 const SELF = fileURLToPath(import.meta.url);
 const ROOT = join(dirname(SELF), "..");
 export const USAGE = "usage: node tools/wave.mjs [as=<pet>#<n>] [root=<checkout>] [recipe=default] [once=true] [restart=true] [dry=true]";
-const STREAM_PREFIX = "lar:///ha.ka.ba/kahua/memory/stream/";
 export const PREF = "$:/config/lares/wave/";
 export const DEFAULTS = Object.freeze({ cadence: 60, raiseWindow: "", hold: false });
 
@@ -202,7 +203,6 @@ const entryOf = (door, title) => {
   const f = fieldsOf(door.get({ title, fields: FIELDS }));
   return { title, about: f.about ?? "", stream: f.stream ?? "", note: f.note ?? "", re: words(f.re), to: f.to ?? "" };
 };
-const prefixOf = (stream) => `${STREAM_PREFIX}${stream.replace("#", "-")}-`;
 
 /** One preference's text, or null where no record stands (a refused read reads as none: the default holds). */
 function prefText(door, key) {
@@ -304,6 +304,8 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
     if (read.ok) {
       if (rev) door.put({ title: `${PREF}last-good`, text: rev });
       say(`the spirit napped: ${read.why}`);
+      // BEHIND THE SAME NAP READ: the crest's o-takiage burns what hum marked across the lanes this crest landed.
+      if (rev) crestOtakiage({ sh, env: hostEnv(), root, rev, since: lastGood, say });
       return;
     }
     // A missed nap reports and never rolls back (operator, 2026-11-30: the crest reports, never blocks): a vessel still busy
@@ -312,18 +314,37 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
   };
 }
 
-/** The queue: entries addressed to <address> that no entry names in re=. lares.inbox first, the field:to fallback where the house lacks it. */
-export function inbox(door, as, address) {
-  let titles;
-  try { titles = door.get({ filter: `[lares.inbox[${address}]]` }).titles ?? []; }
-  catch (e) {
-    if (!(e instanceof DoorRefusal)) throw e;
-    // FALLBACK: the live house serves a repository inbox only after this tree's next raise; until then read the same rows by field.
-    const mine = (door.get({ filter: `[prefix[${prefixOf(as)}]]` }).titles ?? []).map((t) => entryOf(door, t));
-    const answered = new Set(mine.flatMap((e) => e.re));
-    titles = (door.get({ filter: `[prefix[${STREAM_PREFIX}]field:to[${address}]]` }).titles ?? []).filter((t) => !answered.has(t));
+/**
+ * THE CREST'S O-TAKIAGE (lar:///ha.ka.ba/kahua/memory/work/crest-otakiage): once a crest's raise naps, one run of
+ * `lares spirit otakiage scope=crest:<rev> since=<last-good>` burns the ash-ready rows hum marked across the lanes the crest
+ * landed (the rite resolves them off the wave's own landed verdicts). The burn day rides the crest commit's own day, never the
+ * clock; the ash's pool rides from LARES_ASH_POOL as `pool=`. It reports and never blocks: a refusal (an empty scope, an unnamed
+ * pool) rides the said line with its cure.
+ */
+export function crestOtakiage({ sh = realSh, env = process.env, root, rev, since, say = console.log }) {
+  const scope = `crest:${rev}`;
+  const day = sh("git", ["show", "-s", "--format=%cs", rev], { cwd: root }).stdout.trim();
+  const words = ["spirit", "otakiage", `scope=${scope}`, ...(since && since !== rev ? [`since=${since}`] : []), ...(/^\d{4}-\d{2}-\d{2}$/.test(day) ? [`day=${day}`] : []),
+    // The pool rides as a word: the host bridge translates a host path into the vessel's mount, where an env var never crosses.
+    ...(env.LARES_ASH_POOL ? [`pool=${env.LARES_ASH_POOL}`] : []), "json=true"];
+  let body = null;
+  try {
+    const ran = laresRun(sh, words, { env, cwd: root });
+    try { body = JSON.parse(ran.stdout.trim().split("\n").at(-1) ?? ""); } catch { body = { ok: false, error: { code: `exit-${ran.status}`, message: (ran.stderr || ran.stdout).trim().split("\n")[0] ?? "" } }; }
+  } catch (e) { body = { ok: false, error: { code: "spawn-failed", message: e instanceof Error ? e.message : String(e) } }; }
+  const named = `o-takiage crest:${rev.slice(0, 12)}`;
+  if (body?.ok) {
+    const d = body.data ?? {};
+    say(`${named}: burned ${(d.burned ?? []).length}, held ${(d.held ?? []).length} (lanes ${(d.lanes ?? []).join(", ") || "none"}); bytes ${d.bytes?.before ?? "?"} -> ${d.bytes?.after ?? "?"}${d.slug ? `; ash ${d.slug}` : ""}`);
+  } else {
+    say(`${named} refused: ${clip(String(body?.error?.message ?? body?.error?.code ?? "no answer"), 240)}`);
   }
-  return titles.map((t) => entryOf(door, t));
+  return body;
+}
+
+/** The queue: entries addressed to <address> that no entry names in re= (`lares.inbox`); a refusal rides out to the tick. */
+export function inbox(door, address) {
+  return (door.get({ filter: `[lares.inbox[${address}]]` }).titles ?? []).map((t) => entryOf(door, t));
 }
 
 /** A control entry's word and branch, or null where the entry carries no `control <word>` note. */
@@ -420,7 +441,7 @@ export function dryReport({ door, as = "lares-alpha#00001", root, fallback, sh =
   const prefs = readPrefs(door, fallback);
   const addresses = prefs.tended.map((address) => {
     const { branch: target } = splitAddress(address);
-    const entries = inbox(door, as, address);
+    const entries = inbox(door, address);
     const controls = entries.map(controlOf).filter(Boolean).map((c) => (c.branch ? `${c.word} ${c.branch}` : c.word));
     const newest = new Map(); // branch -> newest sha, first sight fixing the order
     for (const e of entries) {
@@ -474,7 +495,7 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
         const n = await naluFor(address);
         // the target as it stands now, so the nalu judges each head against it (a failed fetch leaves the last-fetched target)
         sh("git", ["fetch", "-q", "origin", splitAddress(address).branch], { cwd: root });
-        const entries = inbox(door, as, address);
+        const entries = inbox(door, address);
         const heads = entries.filter((e) => !controlOf(e) && e.about.includes("@"));
         n.ingest(heads.map((e) => ({ title: e.title, owner: e.stream, about: e.about })));
         let hold = prefs.hold;

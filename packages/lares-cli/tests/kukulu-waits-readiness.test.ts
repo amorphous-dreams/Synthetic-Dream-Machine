@@ -19,7 +19,7 @@ import { awaitVesselAnswer, breathOf } from "../src/vessel-readiness-wait.js";
 const HEAD = "a".repeat(40), IMAGE = "sha256:" + "ab".repeat(32);
 const DOWN: StandReading = { revision: HEAD, image: IMAGE, how: "built", vessel: "down", current: false, pulama: "off", lit: null, admitted: null, offer: false };
 const SILENT = { ok: false as const, code: "vessel-silent", message: "the vessel's custody door gave no answer: `lares vessel read` names what holds the store" };
-const NONE: StandingAnswer = { ok: true, begins: [], pending: [] };
+const NONE: StandingAnswer = { ok: true, begins: [], pending: [], offer: null, offerBase: null };
 const FACE = "lar:///ha.ka.ba/daemon/h0";
 
 /** One island mounting at `phase`, its progress `progress`, the process having spent `cpuUsec`. */

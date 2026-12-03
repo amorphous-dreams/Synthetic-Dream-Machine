@@ -152,6 +152,21 @@ describe("house canon: one realm document, no catalog row", () => {
     await repo.shutdown();
   }));
 
+  test("RED: in a household a CREATE from a face outside the cabal answers the realm's live document, never the floor (work/canon-flows)", async () => {
+    seatHouseCanon(["crossroads", ...HOUSE], { household: true });
+    try {
+      const realm: Record<string, string> = {};
+      const { repo, createAs, rowsNaming } = await threeFaces(realm);
+      const bag = "lar:///ha.ka.ba/bags/sdm";
+      realm[bag] = String(repo.create<LarDoc>(emptyLarDoc()).url);
+      const out = await createAs(1)({ bag }, ctx());
+      expect(out).toMatchObject({ alreadyStood: true, resolvedElsewhere: true, docUrl: realm[bag] });
+      expect(out.readsFloor).toBeUndefined();
+      expect(rowsNaming(bag)).toBe(0);
+      await repo.shutdown();
+    } finally { seatHouseCanon([]); }
+  });
+
   test("V3 — a steward whose realm registers nothing refuses by name and mints no row", () => seated(async () => {
     const { repo, createAs, rowsNaming } = await threeFaces();
     const bag = "lar:///ha.ka.ba/bags/elyncia";

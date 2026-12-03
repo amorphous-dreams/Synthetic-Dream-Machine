@@ -67,16 +67,14 @@ const kindOf = (cap: string): SpiritCapKind | undefined => SPIRIT_CAPS.find((k) 
 export const sealedOf = (fields: Readonly<Record<string, unknown>>): Set<string> => new Set(tagsOf(typeof fields["sealed"] === "string" ? fields["sealed"] : ""));
 export const capHolder = (cap: string): CapHolder => kindOf(cap)?.held ?? "instance";
 
-/** The memory-stage addresses that stood before the one record, each with the cap its address signs. */
+/** The lone-card addresses beside the one record, each with the cap its address signs. */
 const STAGE = "lar:///ha.ka.ba/kahua/memory/";
-export const LEGACY_SEATS: ReadonlyArray<{ readonly prefix: string; readonly signs: string }> = Object.freeze([
-  { prefix: `${STAGE}familiar/`, signs: "lar:///spirit.face.serves" },
-  { prefix: `${STAGE}spirit/`, signs: "lar:///spirit.lane.holds" },
+export const CARD_SEATS: ReadonlyArray<{ readonly prefix: string; readonly signs: string }> = Object.freeze([
   { prefix: `${STAGE}spirit-card/`, signs: "lar:///spirit.lane.holds" },
   { prefix: `${STAGE}mask-card/`, signs: "lar:///spirit.canon.transcludes" },
 ]);
-/** The cap a record's own address signs: a seat address signs its profile's; the one address signs none. */
-export const seatedCap = (uri: string): string | null => LEGACY_SEATS.find((s) => uri.startsWith(s.prefix))?.signs ?? null;
+/** The cap a record's own address signs: a card address signs its profile's; the one address signs none. */
+export const seatedCap = (uri: string): string | null => CARD_SEATS.find((s) => uri.startsWith(s.prefix))?.signs ?? null;
 /** The mask card a pet name's fields rest on, before the one record. */
 export const maskCardOf = (pet: string): string => `${STAGE}mask-card/${pet}`;
 

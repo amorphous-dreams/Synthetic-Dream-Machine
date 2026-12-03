@@ -51,7 +51,7 @@ import type {
   CreateAction,
 } from "@lararium/mesh/residency-actions";
 import type { WikiSlotKind } from "@lararium/mesh/wiki-recipe";
-import { isHouseCanonBag, holdsKahuReach, requireKahuReach } from "@lararium/mesh/kahu-canon-reach";
+import { isHouseCanonBag, holdsKahuReach, houseCanonIsHousehold, requireKahuReach } from "@lararium/mesh/kahu-canon-reach";
 import { plainRecordOrNull, ownEntry } from "@lararium/mesh/stored-value";
 import { resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
 import {
@@ -1002,7 +1002,9 @@ export const HOUSE_CANON_READS_FLOOR = "house canon, written by the Kahu steward
  */
 async function createHouseCanon(action: CreateAction, opts: ActionHandlerOptions): Promise<Record<string, unknown>> {
   const base = { bag: action.bag, plane: action.plane, alreadyStood: true, resolvedElsewhere: true };
-  if (!(await holdsKahuReach(opts.kahuReach))) return { ...base, readsFloor: true, houseCanon: HOUSE_CANON_READS_FLOOR, count: 0 };
+  // A HOUSEHOLD READS ITS CANON LIVE from every face (operator ruling 2026-11-28, fork 5): the realm's document answers whoever wears
+  // the face; the floor answers a face outside the cabal on a shared tier alone.
+  if (!houseCanonIsHousehold() && !(await holdsKahuReach(opts.kahuReach))) return { ...base, readsFloor: true, houseCanon: HOUSE_CANON_READS_FLOOR, count: 0 };
   const url = opts.reach?.systemCanonUrl ? await opts.reach.systemCanonUrl(action.bag).catch(() => null) : null;
   if (!url || !opts.reach) {
     throw new VerbRefusal("house-canon-unlanded", `house-canon-unlanded: ${action.bag} rests in the Kahu realm, and the realm registers no document for it yet; the steward's next boot lands it (standKahuCanon), and no catalog row ever mints canon`);
