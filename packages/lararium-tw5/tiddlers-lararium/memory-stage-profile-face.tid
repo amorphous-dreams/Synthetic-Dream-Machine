@@ -26,7 +26,7 @@ ROOT ruling [prefix[lar:///ha.ka.ba/kahua/memory/ruling/]!regexp[#]]
 ROOT familiar [prefix[lar:///ha.ka.ba/kahua/memory/familiar/]!regexp[#]]
 ROOT shrine [prefix[lar:///ha.ka.ba/shrine/spirit/]!regexp[#]]
 ROOT work [prefix[lar:///ha.ka.ba/kahua/memory/work/]!regexp[#]!tag[work/landed]!tag[work/rejected]]
-ROOT stream [prefix[lar:///ha.ka.ba/kahua/memory/stream/]lares.heads[]] [prefix[lar:///ha.ka.ba/kahua/memory/stream/]has[stream]!has[note]]
+ROOT stream [prefix[lar:///ha.ka.ba/kahua/memory/stream/]lares.living-lanes[]lares.heads[]] [prefix[lar:///ha.ka.ba/kahua/memory/stream/]has[stream]!has[note]lares.living-lanes[]]
 ROOT clue [lares.clues[open]]
 ROOT herm [prefix[lar:///ha.ka.ba/kahua/memory/]!regexp[#]regexp[/herm]]
 
