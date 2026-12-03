@@ -115,7 +115,10 @@ describe("disk shore gate projector", () => {
     await stop();
   });
 
-  test("teardown waits for the held reconcile to finish its file write", async () => {
+  // THE STOP TELLS THE RUNNING RECONCILE TO END (lar:///ha.ka.ba/lararium/node/the-disk-gate.holds.no-timer, trued by the
+  // stop-cancels landing): teardown still waits on a reconcile held inside its render, yet that reconcile writes nothing
+  // once the render returns, and the next start projects the record from the store.
+  test("teardown waits for the held reconcile, which writes nothing after it; the next start projects the record", async () => {
     const title = `${rootPrefix}/held-write`;
     let entered!: () => void;
     let release!: () => void;
@@ -136,6 +139,11 @@ describe("disk shore gate projector", () => {
     expect(stopped).toBe(false);
     release();
     await stopping;
+    expect(existsSync(diskPath(title))).toBe(false);
+    const again = new LarDiskProjector({ mirrors: [{ bagId: BAG, mirrorRoot: diskRoot }], carrierFileFn: async (uri) => carrierFile(uri) });
+    const stopAgain = again.start(engine);
+    await again.idle();
     expect(existsSync(diskPath(title))).toBe(true);
+    await stopAgain();
   });
 });
