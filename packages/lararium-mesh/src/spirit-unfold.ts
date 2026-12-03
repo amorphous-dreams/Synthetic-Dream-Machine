@@ -123,6 +123,24 @@ export function unfoldCall(pet: string, aperture: string, face?: string | null):
   return `<<${UNFOLD_MACRO} pet:"${pet}" aperture:"${rank}"${face ? ` face:"${face}"` : ""}>>`;
 }
 
+// ── THE WEAVE: the canon meme every wake tells ───────────────────────────────────────────────────────────────────
+
+/** The weave every stream reads at om: the work drives, two hands, the slots, free layers, hearing, the close. */
+export const WEAVE_URI = "lar:///ha.ka.ba/lares/api/pono/weave";
+/** The weave's slots each rank reads unfolded, widening as the spirit's own fold widens; `*` opens every slot. */
+export const WEAVE_OPEN: Readonly<Record<UnfoldRank, readonly string[]>> = Object.freeze({
+  pulse: [], beat: ["#/work-drives"], measure: ["#/work-drives", "#/two-hands", "#/close"],
+  arc: ["#/work-drives", "#/two-hands", "#/close", "#/slots", "#/hearing"], theme: ["*"],
+});
+/**
+ * The one render a wake sends for the weave at its rank: the skin's general `meme-fold` operator folds the canon meme, each slot
+ * the rank leaves out standing as its `has` line and the command that reads it. The face rides as the fold's second operand.
+ */
+export function weaveCall(rank: UnfoldRank, face?: string | null): string {
+  const named = face != null && FACE.test(face) ? face : "";
+  return `<$text text={{{ [[${WEAVE_URI}]meme-fold[${WEAVE_OPEN[rank].join(" ")}],[${named}]] }}}/>`;
+}
+
 const refusal = (line: string): string => `<$text text="""${line}"""/>`;
 
 /**
