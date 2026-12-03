@@ -25,7 +25,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { surfaceValue } from "./house-canon.mjs";
 
-export const FORMAT = "build-cache/1";
+export const FORMAT = "build-cache/2";
 const TOOLS = dirname(fileURLToPath(import.meta.url));
 
 /** The cache root the environment names, or null where none stands. */
@@ -102,11 +102,12 @@ export function linkTree(from, to) {
   return n;
 }
 
-/** The tracked files under a package a build moved, and the untracked ones it made outside dist and node_modules. */
+/** The files under a package a build moved or made, outside dist, node_modules and the vendor blob: tracked files it rewrote,
+ *  new files, and the IGNORED generated sources a typecheck later reads (`src/*.generated.ts` and the like). */
 export function movedFiles(repo, dir) {
-  const r = git(repo, ["status", "--porcelain", "-z", "--untracked-files=all", "--", `packages/${dir}`]);
+  const r = git(repo, ["status", "--porcelain", "-z", "--untracked-files=all", "--ignored=matching", "--", `packages/${dir}`]);
   if (r.status !== 0) return [];
-  return r.stdout.split("\0").filter(Boolean).map((l) => l.slice(3)).filter((f) => !/(^|\/)(dist|node_modules)\//.test(f) && existsSync(join(repo, f)));
+  return r.stdout.split("\0").filter(Boolean).map((l) => l.slice(3)).filter((f) => !/(^|\/)(dist|node_modules|tw5-core)\//.test(f) && !f.endsWith("/") && existsSync(join(repo, f)));
 }
 
 const entryOf = (root, dir, key) => join(root, dir, key);

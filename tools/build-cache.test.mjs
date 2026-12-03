@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -74,6 +74,17 @@ test("a tracked file a build rewrote replays on a hit", () => {
   spawnSync("git", ["checkout", "--", "packages/core/src/a.ts"], { cwd: f.repo });
   const keys = keysOf(f.repo, packages);
   assert.ok(existsSync(join(f.root, "core", keys.core, "files/packages/core/src/a.ts")));
+});
+
+test("an ignored generated source a build made replays on a hit (the typecheck reads it)", () => {
+  const f = fixture();
+  writeFileSync(join(f.repo, ".gitignore"), "*.generated.ts\n");
+  const exec = (p) => { mkdirSync(join(f.repo, "packages", p.dir, "dist"), { recursive: true }); writeFileSync(join(f.repo, "packages", p.dir, "dist/out.js"), "d"); if (p.dir === "core") writeFileSync(join(f.repo, "packages/core/src/docs.generated.ts"), "export {};"); return 0; };
+  const packages = workspacePackages(f.repo);
+  buildAll({ repo: f.repo, packages, root: f.root, exec, say: () => {} });
+  rmSync(join(f.repo, "packages/core/src/docs.generated.ts"));
+  buildAll({ repo: f.repo, packages, root: f.root, exec: () => 9, say: () => {} });
+  assert.equal(readFileSync(join(f.repo, "packages/core/src/docs.generated.ts"), "utf8"), "export {};");
 });
 
 test("a red build stops the run and saves nothing", () => {
