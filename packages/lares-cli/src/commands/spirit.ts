@@ -74,7 +74,7 @@
  * Meme: lar:///ha.ka.ba/kahua/memory/wave/spirit-om-ah-hum · research: lar:///ha.ka.ba/kahua/memory/research/spirit-lifecycle-code
  * · the ʻĀlana Circle: lar:///ha.ka.ba/lares/docs/pono/spirit-circle (ruling lar:///ha.ka.ba/kahua/memory/ruling/2026-11-25-alana-circle-code)
  */
-import { gestureHere, gestureNamed, holderOf, seatNamed } from "../seat-card.js";
+import { gestureNamed, holderOf, revokeStreamCard, seatNamed } from "../seat-card.js";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { stdin } from "node:process";
@@ -927,9 +927,9 @@ async function closeReach(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const back = seatReturnOf(args, ctx.seat);
   if ("nobody" in back) throw new DoorUsage(`a close names the seat it ends: run \`lares spirit ah close=true text=<beat>\` inside a seated bench (${back.nobody})`);
   const beat = await closeBeatOf(args, back);
-  // THE CALLER'S STREAM: the gesture its name carries, else the host half's word, else its own env, else the card's.
+  // THE CALLER'S STREAM: the gesture its name carries, else the host half's word, else the grant slot of the card it woke under.
   const named = args.positional[1];
-  const gesture = (named === undefined ? null : gestureNamed(back.card, named)) ?? (back.holder === undefined ? gestureHere(back.card) : null);
+  const gesture = (named === undefined ? null : gestureNamed(back.card, named)) ?? (back.holder === undefined ? back.card.gesture : null);
   const holder = gesture !== null ? holderOf(back.card.pet, gesture) : back.holder!;
   await refuseUnansweredFindings(args, back, holder);
   // THE HOST HALF: the card and the beat's file stay on this side of the wall; the vessel lands the beat and the mirror, and the card leaves only on the last close.
@@ -946,6 +946,8 @@ async function closeReach(args: ParsedArgs, ctx: Ctx): Promise<number> {
   await door(args, "ah", "tiddler-put", { recipe: RECIPE, title: back.card.mirror, fields: { closed: closedLine(mirror["closed"], ctx.now().toISOString(), holder) } });
   // THE LAST CLOSE ENDS THE SEAT: while another stream of the Spirit stands open on the card, the card and its mirror stand.
   const seat: CloseAnswer["seat"] = open.length > 0 ? { revoked: false, open } : await revokeSeat(seatDoor, back, `${rec.uri}#/instances`, ctx.seat);
+  // A STREAM'S OWN CARD leaves with its stream; the seat card waits for the last close.
+  if (!seat.revoked && back.bridged !== true && back.at !== undefined) revokeStreamCard(back.at);
   const answer: CloseAnswer = { pet: back.card.pet, instance: back.card.instance, holder, uri: rec.uri, closed: true, ah: String(merged["decision"] ?? "put"), seat };
   emit(args, { ok: true, data: answer as unknown as Record<string, unknown>, human: () => console.log(closeHuman(answer, back.bench)) });
   return 0;

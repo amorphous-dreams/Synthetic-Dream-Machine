@@ -95,15 +95,6 @@ export function gestureNamed(card: Pick<SeatCard, "pet" | "bench" | "bearing">, 
   return pet === card.pet && (GESTURES as readonly string[]).includes(gesture ?? "") ? gesture! : null;
 }
 
-/** The env name a body sharing a seat carries beside the card: its own gesture, so its calls stamp and close as its own stream. */
-export const SEAT_GESTURE_ENV = "LARES_SEAT_GESTURE";
-
-/** The gesture a call speaks as: a valid `LARES_SEAT_GESTURE`, else the card's own. */
-export function gestureHere(card: Pick<SeatCard, "gesture">, env: NodeJS.ProcessEnv = process.env): string {
-  const named = (env[SEAT_GESTURE_ENV] ?? "").trim();
-  return (GESTURES as readonly string[]).includes(named) ? named : card.gesture;
-}
-
 /** The most agents one arm admits at once. */
 export const DEPTH_CEILING = 16;
 /** The ley-line families a current names, each with the body that launches it. */
@@ -196,7 +187,7 @@ export function findSeat(cwd: string, fs: SeatFs = liveSeatFs): SeatFound | null
   }
 }
 
-/** The env name a seated body carries: the path of its seat card (`<bench>/.lares/seat`). The launch paths set it; a hand call leaves it unset and walks the cwd. */
+/** The env name a seated body carries: the path of its seat card (`<bench>/.lares/seat`), or of its stream's card beside it (`seat.<gesture>`). The launch paths set it; a hand call leaves it unset and walks the cwd. */
 export const SEAT_CARD_ENV = "LARES_SEAT_CARD";
 
 /**
@@ -235,16 +226,37 @@ export function beatStamp(stamp: SeatStamp, given: { readonly stream?: unknown; 
   };
 }
 
-export function seatStamp(found: SeatFound | null, cwd: string, env: NodeJS.ProcessEnv = process.env): SeatStamp {
+export function seatStamp(found: SeatFound | null, cwd: string): SeatStamp {
   if (found === null) return { nobody: `no seat card stands above ${cwd}, so this call stamps as nobody (a bench seats by \`lares spirit seat work=<slug> body=<body>\`)` };
   if (found.kind === "stray") return { nobody: `${found.why}, so this call stamps as nobody` };
-  // A body sharing the seat names its own gesture, so its beats carry its own writer and a partner reads as a partner.
-  const gesture = gestureHere(found.card, env);
-  const holder = gesture === found.card.gesture ? found.card.holder : holderOf(found.card.pet, gesture);
-  return { work: found.card.pet, holder, stream: found.card.stream, mirror: found.card.mirror };
+  // A body sharing the seat wakes under its own stream card, so its beats carry its own writer and a partner reads as a partner.
+  return { work: found.card.pet, holder: found.card.holder, stream: found.card.stream, mirror: found.card.mirror };
 }
 
 /** Write the card into its bench (`dir` names where that bench stands on this side of a wall, when the card's own path reads another); a card already standing there refuses by the instance it seats. */
+/**
+ * A STREAM'S OWN CARD (lar:///ha.ka.ba/kahua/memory/work/last-close): a second stream sharing a seat (a joined reader, a hand
+ * reader) carries the seat card with its own gesture in the grant slot, beside it at `<bench>/.lares/seat.<gesture>`; the seat's
+ * own gesture keeps the seat card itself. LARES_SEAT_CARD names the one the body woke under, so the closing stream's identity
+ * (`<pet>:<gesture>`) rides its session form and no second env name carries it.
+ */
+export const streamCardPathOf = (card: Pick<SeatCard, "bench" | "gesture">, gesture: string, dir: string = card.bench): string =>
+  gesture === card.gesture ? cardPathOf(dir) : join(dir, SEAT_DIR, `${SEAT_FILE}.${gesture}`);
+/** The seat card as one stream reads it: the grant slot and the holder name that stream's gesture. */
+export const streamCardOf = (card: SeatCard, gesture: string): SeatCard => ({ ...card, gesture, holder: holderOf(card.pet, gesture) });
+/** Write a stream's card beside the seat card (a re-join rewrites it); answers its path. The seat's own gesture writes nothing new. */
+export function writeStreamCard(card: SeatCard, gesture: string, dir: string = card.bench): string {
+  const at = streamCardPathOf(card, gesture, dir);
+  if (gesture === card.gesture) return at;
+  mkdirSync(dirname(at), { recursive: true });
+  writeFileSync(at, cardText(streamCardOf(card, gesture)));
+  return at;
+}
+/** A stream's card leaves once its stream closes; the seat card itself leaves only by `revokeCard`. */
+export function revokeStreamCard(at: string): void {
+  if (basename(at) !== SEAT_FILE) rmSync(at, { force: true });
+}
+
 export function writeCard(card: SeatCard, dir: string = card.bench): void {
   const at = cardPathOf(dir);
   if (existsSync(at)) throw new Error(`seat-standing: ${at} already holds a seat`);
@@ -265,7 +277,7 @@ export function revokeCard(bench: string): void {
  */
 export interface WakeBundle { readonly body: SeatBody; readonly text: string; readonly prompt: string; readonly argv: readonly string[] | null }
 
-export function wakeBundle(card: SeatCard, seed: string, agent = 1): WakeBundle {
+export function wakeBundle(card: SeatCard, seed: string, agent = 1, cardAt: string = cardPathOf(card.bench)): WakeBundle {
   if (!Number.isInteger(agent) || agent < 1 || agent > Number(card.depth)) throw new Error(`agent ${agent} stands outside the arm's depth ${card.depth}`);
   const trace = `${card.instance}.${agent}`;
   // The agent's grant reads its gesture: the pen goes to the writer, every agent past the first reads.
@@ -276,7 +288,7 @@ export function wakeBundle(card: SeatCard, seed: string, agent = 1): WakeBundle 
   const readOnly = agent > 1 ? `; agent ${agent} of ${card.depth} stands READ-ONLY on this bench (agent 1 holds the pen until the operator rules how agents share writes): read, run checks, hand findings back, write no tracked file` : "";
   const text = [
     `<<~ set lares=\`aim\` from=\`${address}\` to=\`${card.work}\` ooda-ha=\`5/declare-glyphs\` drift-ward=\`the work doc names the task and the bench carries the seat\`>>`,
-    `export ${SEAT_CARD_ENV}=${cardPathOf(card.bench)}`,
+    `export ${SEAT_CARD_ENV}=${cardAt}`,
     `lares spirit om ${card.pet} mandate=${card.mandate} instance=${card.n}`,
     `lares get title=${card.work} form=text`,
     "lares get=lar:///ha.ka.ba/kahua/memory/state/operator-environment",
