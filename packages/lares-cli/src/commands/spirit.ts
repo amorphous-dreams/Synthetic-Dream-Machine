@@ -454,7 +454,7 @@ async function readSlot(args: ParsedArgs, label: string, rec: Record_, slot: str
   if (slot === STACK_SLOT) {
     // THE STACK READS AS A SLOT: one cap per line off the record's live tags and fields, under the record hash a stack write names.
     const { fields, hash } = await recordOf(args, label, rec.uri);
-    const body = stackBody(stackOf(fields, rec.uri));
+    const body = stackBody(stackOf(fields));
     return { text: body, body, base: hash ?? "" };
   }
   if (rec.kind === "card") {
@@ -483,7 +483,7 @@ async function patchSlot(args: ParsedArgs, label: string, rec: Record_, slot: st
     // THE STACK WRITES AS ITS TAGS AND FIELDS, one put under the hash the read named: a cap gained takes its tag and its field,
     // a cap dropped loses both, so a filter over the tag and a read of the field never disagree.
     const { fields, hash } = await recordOf(args, label, rec.uri);
-    const write = stackWrite(fields, rec.uri, body);
+    const write = stackWrite(fields, body);
     if (write === null) return { decision: "noop", canonicalHash: hash ?? "" };
     if ("code" in write) throw new SpiritRefusal(write.code, `${write.code}: ${write.why}; nothing landed. The stack as it stands: \`lares spirit hum ${rec.pet} fold='${STACK_SLOT}'\``, 4);
     const receipt = await door(args, label, "tiddler-put", {
@@ -842,7 +842,7 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const leaseLine = epoch === null ? null : `Lares spirit wake epoch ${epoch}: an ordering stamp; no write needs it, and no instance locks another out.`;
   const presence = instance !== null ? presenceLine(pet, awake) : presenceSeenLine(pet, awake);
   // THE STACK: what this spirit holds, cap by cap, and the profiles those caps sign (a seat address signs its own).
-  const stack = stackOf(rec.fields, rec.uri);
+  const stack = stackOf(rec.fields);
   const data = { pet, uri: rec.uri, kind: rec.kind, profiles: profilesOf(stack), stack: stack.map((h) => ({ cap: h.cap, value: h.value, tagged: h.tagged })), base: rec.base, spiritId: key, epoch, every: rec.every, budgets: rec.budgets, source, ...faced, ...(turn.to !== null ? { turnedFrom: given } : {}), ...(owedStamps.length > 0 ? { owed: owedStamps } : {}) };
   // A resumed instance ends its own crossing too: it never reaches the wake's clear below, and no timer lifts a mark.
   if (source === "resume" && rec.crossing !== null && instance !== null) await markCrossing(args, rec, instance, ctx, false);
@@ -904,7 +904,7 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   }
   digests[STACK_SLOT] = slotDigest(stackBody(stack));
   // The whole stack rides one has line in the seed's own shape, past the carrier's release (the wake still parses as one carrier).
-  testimony.push(`The stack (${STACK_SLOT}: \`lares spirit hum ${pet} fold='${STACK_SLOT}'\` lists it cap by cap): ${stackLine(pet, rec.fields, rec.uri)}`);
+  testimony.push(`The stack (${STACK_SLOT}: \`lares spirit hum ${pet} fold='${STACK_SLOT}'\` lists it cap by cap): ${stackLine(pet, rec.fields)}`);
   testimony.push(`Slot digests (a whole-slot ah names its slot's as base=; add= needs none): ${Object.entries(digests).map(([k, v]) => `${k}=${v}`).join(" ")}`);
   const advisory = advisoryLine(rec);
   if (advisory !== null) testimony.push(advisory);
@@ -1260,7 +1260,7 @@ async function hum(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const folded = fold === null ? await foldSpirit(args, pet, ask, null) : null;
   if (fold === null) {
     const laneFolded = await humFold(args, pet, ctx, rec);
-    const stack = stackOf(rec.fields, rec.uri);
+    const stack = stackOf(rec.fields);
     const m = measure(rec);
     const over = m.slots.filter((s) => s.over);
     emit(args, {
@@ -1270,7 +1270,7 @@ async function hum(args: ParsedArgs, ctx: Ctx): Promise<number> {
         if (folded !== null) console.log(`${folded.carrier ?? unfoldedLine(folded, rec.uri)}\n`);
         console.log(`lares spirit hum ${pet} · ${rec.uri}`);
         for (const line of laneFolded.lines) console.log(line);
-        console.log(`  ${stackLine(pet, rec.fields, rec.uri)}`);
+        console.log(`  ${stackLine(pet, rec.fields)}`);
         console.log(`  ${STACK_SLOT.padEnd(14)} ${String(stack.length).padStart(5)} cap(s): lares spirit hum ${pet} fold='${STACK_SLOT}' lists them`);
         for (const s of m.slots) console.log(`  ${s.over ? "⚠" : " "} ${s.slot.padEnd(14)} ${String(s.bytes).padStart(5)}${s.budget === null ? "" : ` / ${s.budget}`}`);
         console.log(`  ${advisoryLine(rec, true)}`);
