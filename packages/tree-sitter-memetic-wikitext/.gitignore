@@ -1,5 +1,7 @@
 node_modules/
 *.so
 *.wasm
+# The grammar wasm rides committed with its stamp (wasm.stamp); only CI rebuilds it and fails on drift.
+!tree-sitter-memetic_wikitext.wasm
 __pycache__/
 dist/
