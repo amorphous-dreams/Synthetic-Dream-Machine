@@ -28,7 +28,8 @@ wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 \end
 
 \procedure waking-card.stand-the-house()
-<$text text={{{ [[lar:///ha.ka.ba/lares/api/pono/weave]meme-fold<waking-card.weave-open>,<face>] }}}/>
+<!-- the weave's laws alone: meme-fold folds the slots the aperture leaves shut, then the declaration, meta, slot frames and trailer fall away -->
+<$text text={{{ [[lar:///ha.ka.ba/lares/api/pono/weave]meme-fold<waking-card.weave-open>,<face>] :map[search-replace:g:regexp[^(?:.|\n)*?(?=<<~ ahu slot=)],[]] :map[search-replace:g:regexp[<<\^ code=`&#x0003;`(?:.|\n)*$],[]] :map[search-replace:g:regexp[<<~ ahu slot=`.*?`>>\s*],[]] :map[search-replace:g:regexp[<<~/ahu>>\s*],[]] }}}/>
 \end
 
 \procedure waking-card.card-speaks()
@@ -93,6 +94,6 @@ Close answers all: <$text text=`lares spirit ah close=true text='<template; shas
 
 <$transclude $variable="waking-card.close" stream=<<waking-card.stream>>/>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;C9GMWMenCPSXIrUE--69H8fa2xWfpxmaipnSwcvhZb8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Qk9l0oJL6DF7rDZdq3brt-RAXeQC5jriKxJo0ISYJxk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

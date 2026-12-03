@@ -71,7 +71,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     // CardSpeaks
     expect(card).toContain(`You stream as ${PET}:writer (current claude/opus · at bench99 · bench /benches/bench99 · branch spirit/${PET}) · seat ${SEAT}`);
     // StandTheHouse: the weave folded at measure
-    expect(card).toContain("to=`lar:///ha.ka.ba/lares/api/pono/weave`");
+    expect(card).toContain("<<~ has name=`#/slots`");
     expect(card).toContain("The work drives, never a stream.");
     // WorkDrives
     expect(card).toContain("# compose the card from transclusions");
