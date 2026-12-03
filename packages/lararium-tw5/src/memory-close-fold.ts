@@ -117,6 +117,8 @@ const tagged = (f: Fields | undefined): boolean => text(f?.["tags"]).split(/\s+/
 
 export interface LaneFold {
   readonly lane: string;
+  /** True where the lane's head sits inside develop (the ancestry gate's fact); an unlanded lane folds nothing. */
+  readonly landed: boolean;
   readonly classes: Partial<Record<FoldClass, number>>;
   /** True while a seat of the lane stands open: only settled stream entries fold then, never the other traces. */
   readonly open: boolean;
@@ -133,7 +135,8 @@ export interface LaneFold {
 }
 
 /**
- * THE LANE'S FOLD. `settled` names the stream entries hum's own law reads settled (`settledOf`): a plain or answered-finding
+ * THE LANE'S FOLD, for a landed lane alone (`lane-head/<lane>` reads `in-develop` on its own branch or develop's merge).
+ * `settled` names the stream entries hum's own law reads settled (`settledOf`): a plain or answered-finding
  * entry folds only once settled, and the other traces fold only once every seat of the lane stands revoked. Rows already
  * marked `ash-ready` count in the bytes and fold no second time. `bytes.after` reads what stands once o-takiage burns the
  * rows this fold marks: the lane's bytes, less the marked rows, plus the lines the fold writes.
@@ -145,6 +148,10 @@ export function laneFold(world: FoldWorld, lane: string, opts: { readonly day: s
   const classes: Partial<Record<FoldClass, number>> = {};
   for (const r of rows) classes[r.cls] = (classes[r.cls] ?? 0) + 1;
   const before = laneBytes(world, lane);
+  // THE LANDED GATE: the ruling folds a landed lane, so a head outside develop (or none) folds nothing and keeps every byte.
+  const head = world.get(`${ROOT}lane-head/${lane}`);
+  const landed = text(head?.["ancestry"]) === "in-develop" && new RegExp(`^(spirit/${esc(lane)}|develop)@[a-f0-9]{40,64}$`).test(text(head?.["about"]));
+  if (!landed) return { lane, landed, classes, open, lines: [], ashReady: [], findings: null, ask: null, asked: [], bytes: { before, after: before } };
   const ready = rows.filter((r) => ASHES.has(r.cls) && !tagged(world.get(r.title)) && (r.title.startsWith(STREAM) && text(world.get(r.title)?.["note"]).trim() !== "" ? opts.settled.has(r.title) : !open));
   const asked = ready.filter((r) => marked(world.get(r.title) ?? {})).map((r) => r.title);
   const ashReady = ready.filter((r) => !asked.includes(r.title));
@@ -186,5 +193,5 @@ export function laneFold(world: FoldWorld, lane: string, opts: { readonly day: s
   }
   const enc = (s: string): number => new TextEncoder().encode(s).length;
   const after = before - ashReady.reduce((n, r) => n + bytesOf(world.get(r.title)), 0) + enc(found.join("\n"));
-  return { lane, classes, open, lines, ashReady: ashReady.map((r) => r.title), findings, ask, asked, bytes: { before, after } };
+  return { lane, landed, classes, open, lines, ashReady: ashReady.map((r) => r.title), findings, ask, asked, bytes: { before, after } };
 }

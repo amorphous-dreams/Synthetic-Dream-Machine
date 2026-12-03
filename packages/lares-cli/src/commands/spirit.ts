@@ -1162,7 +1162,8 @@ async function foldPut(args: ParsedArgs, w: FoldWrite): Promise<string> {
  * `#/open`), each answered finding lands its own line, with its answer, in the work record's `#/findings`, a row carrying a
  * protection mark joins the day's one ask record, and rulings, hand-backs, operator words and open findings stay. Only once the
  * lines land does each folded row take `ash-ready` and a `folded` field: o-takiage stays the burn, and nothing here deletes.
- * The answer names the lane's bytes before, and after o-takiage burns what this hum marked.
+ * A lane whose head has not landed in develop folds nothing (the answer says so). The answer names the lane's bytes before,
+ * and after o-takiage burns what this hum marked.
  */
 async function humLane(args: ParsedArgs, pet: string, ctx: Ctx): Promise<number> {
   const rec = (await resolveRecord(args, "hum", pet))!;
@@ -1172,7 +1173,7 @@ async function humLane(args: ParsedArgs, pet: string, ctx: Ctx): Promise<number>
   const entries = rows.map((row) => entryOf(row.title, row.fields)).filter((entry): entry is StreamEntry => entry !== null);
   const settled = new Set(settledOf(entries, entries, pet));
   const M = "lar:///ha.ka.ba/kahua/memory/";
-  const listed = await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: `[prefix[${STREAM_STAGE}${pet}-]] [prefix[${M}seat/${pet}/]] [prefix[${M}touch/${pet}]] [prefix[${M}work/${pet}]] [prefix[${M}aftermath/${pet}]] [[${M}aftermath-invitation/${pet}]] [[${ASK}${day}]]`, fields: [...LANE_FIELDS] });
+  const listed = await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: `[prefix[${STREAM_STAGE}${pet}-]] [prefix[${M}seat/${pet}/]] [prefix[${M}touch/${pet}]] [prefix[${M}work/${pet}]] [prefix[${M}aftermath/${pet}]] [[${M}aftermath-invitation/${pet}]] [[${M}lane-head/${pet}]] [[${ASK}${day}]]`, fields: [...LANE_FIELDS] });
   const held = new Map<string, Record<string, string>>(rowsOf(listed).map((row) => [row.title, Object.fromEntries(Object.entries(row.fields).map(([k, v]) => [k, String(v)]))]));
   const world = { get: (t: string) => held.get(t), titles: (prefix: string) => [...held.keys()].filter((t) => t.startsWith(prefix)).sort() };
   const fold = laneFold(world, pet, { day, settled });
@@ -1189,13 +1190,14 @@ async function humLane(args: ParsedArgs, pet: string, ctx: Ctx): Promise<number>
   }
   emit(args, {
     // The slot's receipt rides first: its own `bytes` names the slot, and the lane's measure takes the key after it.
-    ok: true, data: { ...receipt, pet, uri: rec.uri, slot, lane: true, classes: fold.classes, lines: fold.lines, folded, unmarked, asked: fold.asked, ask: fold.ask?.title ?? null, findings: fold.findings?.title ?? null, open: fold.open, bytes: fold.bytes, ...(findings === null ? {} : { findingsPut: findings }), ...(ask === null ? {} : { askPut: ask }) },
+    ok: true, data: { ...receipt, pet, uri: rec.uri, slot, lane: true, classes: fold.classes, landed: fold.landed, lines: fold.lines, folded, unmarked, asked: fold.asked, ask: fold.ask?.title ?? null, findings: fold.findings?.title ?? null, open: fold.open, bytes: fold.bytes, ...(findings === null ? {} : { findingsPut: findings }), ...(ask === null ? {} : { askPut: ask }) },
     human: () => {
       console.log(`lares spirit hum ${pet} lane=true: ${folded.length} trace${folded.length === 1 ? "" : "s"} marked ${ASH_READY} for o-takiage into ${rec.uri}${slot}; bytes ${fold.bytes.before} -> ${fold.bytes.after} once o-takiage burns them`);
       console.log(`  classes: ${Object.entries(fold.classes).map(([k, n]) => `${k}/${n}`).join(" ")}`);
       for (const line of fold.lines) console.log(`  ${line}`);
       if (fold.findings !== null) console.log(`  answered findings folded into ${fold.findings.title}`);
       if (fold.asked.length > 0) console.log(`  ${fold.asked.length} row(s) wait on the face's named human yes in ${fold.ask?.title ?? `${ASK}${day}`}`);
+      if (!fold.landed) console.log(`  the lane has not landed (lar:///ha.ka.ba/kahua/memory/lane-head/${pet} reads no head inside develop), so nothing folded; hum again once it lands`);
       if (fold.open) console.log("  a seat of this lane stands open: only settled stream entries folded; hum again after the last close");
       if (unmarked.length > 0) console.log(`  ${unmarked.length} refused the mark (a re-run marks them): ${unmarked.slice(0, 3).join(", ")}`);
     },
