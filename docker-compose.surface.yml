@@ -282,6 +282,7 @@ services:
       LARES_FORGE_HOME: /home/forge
       LAR_ROOT: /lar
       SSH_AUTH_SOCK: /ssh-agent
+      PATH: /opt/host-claude/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     volumes:
       - *house-hearth
       - *house-sensoriums
@@ -289,6 +290,17 @@ services:
       - *house-library
       - *house-config
       - *house-workspace
+      # The forge borrows the host's own claude-code and codex (probed 2026-12-02: claude 2.1.334, codex 0.172.0). The claude
+      # build stands as one native binary, so the one version file binds as `claude` (it carries ripgrep inside; the image's
+      # `rg` wrapper calls it as ARGV0=rg); codex binds as its whole package root, which node in the image runs. Both read-only.
+      - type: bind
+        source: ${LARES_HOST_CLAUDE_BIN:-${HOME}/.local/share/claude/versions/2.1.334}
+        target: /opt/host-claude/bin/claude
+        read_only: true
+      - type: bind
+        source: ${LARES_HOST_CODEX_DIR:-${HOME}/.nvm/versions/node/v24.15.0/lib/node_modules/@openai/codex}
+        target: /opt/host-codex
+        read_only: true
       - type: bind
         source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/forge/benches
         target: /forge/benches

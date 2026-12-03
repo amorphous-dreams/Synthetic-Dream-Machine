@@ -308,3 +308,14 @@ test("the forge shares the vessel door and carries its benches, checkout and hou
   for (const target of ["/home/forge/.codex", "/home/forge/.gitconfig", "/home/forge/.ssh", "/ssh-agent"]) assert.ok(forge.includes(`target: ${target}`), target);
   for (const option of ["init: true", "mem_limit:", "cpus:", "pids_limit:", "vessel: service:lares"]) assert.ok(forge.includes(option), option);
 });
+
+test("the forge borrows the host's claude-code and codex: read-only binds, compose variables with probed defaults, no installs", () => {
+  const text = readFileSync(COMPOSE, "utf8");
+  const forge = text.split("\n  forge:\n")[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
+  assert.match(forge, /source: \$\{LARES_HOST_CLAUDE_BIN:-\$\{HOME\}\/\.local\/share\/claude\/versions\/[\d.]+\}\s+target: \/opt\/host-claude\/bin\/claude\s+read_only: true/);
+  assert.match(forge, /source: \$\{LARES_HOST_CODEX_DIR:-\$\{HOME\}\/\.nvm\/versions\/node\/v[\d.]+\/lib\/node_modules\/@openai\/codex\}\s+target: \/opt\/host-codex\s+read_only: true/);
+  assert.match(forge, /PATH: \/opt\/host-claude\/bin:/);
+  const dockerfile = readFileSync(DOCKERFILE.replace(/Dockerfile$/, "Dockerfile.forge"), "utf8");
+  assert.doesNotMatch(dockerfile, /@anthropic-ai\/claude-code|@openai\/codex/);
+  assert.match(dockerfile, /\/opt\/host-codex\/bin\/codex\.js/);
+});
