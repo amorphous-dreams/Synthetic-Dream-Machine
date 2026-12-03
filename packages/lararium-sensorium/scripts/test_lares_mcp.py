@@ -987,3 +987,42 @@ def test_msg_stream_defaults_from_the_summons(monkeypatch):
     monkeypatch.delenv("LARES_SUMMONED")
     act(address=address, args={"note": "built"})
     assert "stream" not in calls[-1][1]["params"]
+
+
+# ── THE WORK DOOR (lar:///engine.work.reads) — a doors-only reader sees the writer's code, and writes nothing ──
+
+
+def _fake_cli(tmp_path, body):
+    """A stand-in `lares` that echoes its argv as the door's own body, or answers a refusal."""
+    script = tmp_path / "fake-lares"
+    script.write_text("#!/bin/sh\n" + body)
+    script.chmod(0o755)
+    return str(script)
+
+
+def test_the_work_door_holds_a_seat_act_that_takes_the_read_args_alone(tmp_path):
+    import inspect
+    act = build_mcp(_coord(tmp_path)).seat_acts["lar:///engine.work.reads"]
+    assert sorted(inspect.signature(act).parameters) == ["against", "branch", "max_bytes", "path", "seat"]
+
+
+def test_the_work_door_runs_the_read_verb_with_named_params_and_returns_its_body(tmp_path, monkeypatch):
+    log = tmp_path / "argv.log"
+    monkeypatch.setenv("LARES_BIN", _fake_cli(tmp_path, f'echo "$@" > {log}\necho \'{{"ok":true,"data":{{"kind":"diff","text":"+x"}}}}\'\n'))
+    act = build_mcp(_coord(tmp_path)).seat_acts["lar:///engine.work.reads"]
+    assert act(seat="ferry", path="a/b.ts", max_bytes=100) == {"kind": "diff", "text": "+x"}
+    assert log.read_text().split() == ["work", "read", "json=true", "seat=ferry", "path=a/b.ts", "max-bytes=100"]
+
+
+def test_the_work_door_raises_the_cli_refusal_by_name(tmp_path, monkeypatch):
+    monkeypatch.setenv("LARES_BIN", _fake_cli(tmp_path, 'echo \'{"ok":false,"error":{"code":"work-door-seat-unknown","message":"work-door-seat-unknown: no seat"}}\'\nexit 3\n'))
+    act = build_mcp(_coord(tmp_path)).seat_acts["lar:///engine.work.reads"]
+    with pytest.raises(Exception, match="work-door-seat-unknown"):
+        act(seat="nobody")
+
+
+def test_the_work_door_reaches_no_write_param(tmp_path, monkeypatch):
+    # the seat act's signature carries no write-shaped name, so `_run_seat` drops any the vessel might bind
+    import inspect
+    names = set(inspect.signature(build_mcp(_coord(tmp_path)).seat_acts["lar:///engine.work.reads"]).parameters)
+    assert names.isdisjoint({"text", "append", "fields", "create", "family", "way", "to", "base", "file", "unset"})
