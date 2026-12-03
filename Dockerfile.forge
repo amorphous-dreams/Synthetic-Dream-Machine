@@ -1,19 +1,18 @@
-# The forge stands in three stages. `forge-tools` never reads the vessel: the pinned node image, apt debs, the global CLIs
-# and the pnpm store keyed by the lockfile cache across every kukulu that rebuilds the vessel. The final stage builds FROM
-# the same pinned node slim image and carries the tools stage's outputs, with no network step. It reads no vessel image: the
-# lares CLI tree reaches it at run time through the read-only checkout bind (links below).
-# The pin follows the vessel's node major (Dockerfile NODE_IMAGE).
+# The forge stands in three stages. `forge-tools` never reads the vessel: the pinned node image, the global CLIs and the pnpm
+# store keyed by the lockfile cache across every kukulu that rebuilds the vessel. The final stage builds FROM Ubuntu 24.04, the
+# host's own glibc (2.39), so the host's native claude binary, codex and copilot run in it; it takes git from the git-core PPA
+# (relative worktree links need git 2.48 or later) and Node 24 from nodejs.org, and carries the tools stage's outputs. It reads
+# no vessel image: the lares CLI tree reaches it at run time through the read-only checkout bind (links below).
+# The node pin follows the vessel's node major (Dockerfile NODE_IMAGE); the final stage's Node matches the host's (24.15.0).
 ARG NODE_IMAGE=node:24-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20
+ARG FORGE_BASE_IMAGE=ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+ARG FORGE_NODE_VERSION=24.15.0
+ARG FORGE_NODE_SHA256=472655581fb851559730c48763e0c9d3bc25975c59d518003fc0849d3e4ba0f6
 # The grammar stage's own pin (glibc 2.41, which the tree-sitter CLI needs).
 ARG GRAMMAR_NODE_IMAGE=node:24-trixie-slim@sha256:83079001d4ca6bf276035aa1c7b819b9542fc87a858a4fdc52ccc014bbf92143
 
 FROM ${NODE_IMAGE} AS forge-tools
 USER root
-# Download the debs and their dependencies; the final stage installs them offline.
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends --download-only ca-certificates git openssh-client time util-linux \
-    && mkdir -p /opt/forge-debs && cp /var/cache/apt/archives/*.deb /opt/forge-debs/ \
-    && rm -rf /var/lib/apt/lists/*
 RUN npm install -g --prefix /opt/forge-global pnpm@11.28.5
 # Provision uses a frozen offline install. Seed its private store and the matching registry metadata cache from the lockfile.
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json /tmp/forge-deps/
@@ -41,10 +40,27 @@ RUN cd /repo/packages/tree-sitter-memetic-wikitext \
     && cp tree-sitter-memetic_wikitext.wasm /opt/forge-grammar/ \
     && node -e "import('/repo/tools/stamp-build.mjs').then(m => process.stdout.write(m.wasmStampBody('/repo', 'tree-sitter-memetic-wikitext', 'tree-sitter-memetic_wikitext.wasm')))" > /opt/forge-grammar/stamp
 
-FROM ${NODE_IMAGE}
+FROM ${FORGE_BASE_IMAGE}
 USER root
-COPY --from=forge-tools /opt/forge-debs /tmp/forge-debs
-RUN dpkg -i --skip-same-version /tmp/forge-debs/*.deb && rm -rf /tmp/forge-debs
+ARG FORGE_NODE_VERSION
+ARG FORGE_NODE_SHA256
+# The debs the forge needs, and git from the git-core PPA (the PPA's signing key rides keyserver.ubuntu.com). The PPA's git
+# outranks the distro's 2.43 by version. The apt lists drop at the end of the layer.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl gnupg openssh-client time util-linux xz-utils \
+    && curl -fsSL "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xF911AB184317630C59970973E363C90F8F1B6217" | gpg --dearmor -o /usr/share/keyrings/git-core-ppa.gpg \
+    && echo "deb [signed-by=/usr/share/keyrings/git-core-ppa.gpg] https://ppa.launchpadcontent.net/git-core/ppa/ubuntu noble main" > /etc/apt/sources.list.d/git-core-ppa.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/*
+# Node 24 from nodejs.org, checked against its published digest; the tarball's docs and licence files stay out.
+RUN curl -fsSL -o /tmp/node.tar.xz "https://nodejs.org/dist/v${FORGE_NODE_VERSION}/node-v${FORGE_NODE_VERSION}-linux-x64.tar.xz" \
+    && echo "${FORGE_NODE_SHA256}  /tmp/node.tar.xz" | sha256sum -c - \
+    && tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 --exclude='*.md' --exclude=LICENSE --exclude=share \
+    && rm /tmp/node.tar.xz
+# The runtime user keeps the Debian image's name and uid 1000 (compose runs LARES_UID:LARES_GID, default 1000): Ubuntu's own
+# `ubuntu` account steps aside.
+RUN userdel -r ubuntu && groupadd --gid 1000 node && useradd --uid 1000 --gid node --create-home --shell /bin/bash node
 # THE LARES CLI TREE IS BORROWED, never baked: compose binds the checkout read-only at /checkout (the host's `build:host` keeps its
 # built tree in step with the vessel image), and the links below stand dangling until then, the way the host claude, codex and
 # copilot links do. `lares` reaches @lararium/{memetic-frame,mempalace,mesh,node,sensorium,tw5} through pnpm links under

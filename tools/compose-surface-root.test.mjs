@@ -337,3 +337,17 @@ test("the forge borrows the host's copilot CLI read-only, and its chatter home b
   assert.doesNotMatch(dockerfile, /@github\/copilot/);
   assert.match(dockerfile, /\/opt\/host-copilot\/npm-loader\.js/);
 });
+
+test("the forge's final stage stands on Ubuntu 24.04 by digest: the host's glibc, git from the git-core PPA at 2.48 or later, Node 24 from nodejs.org", () => {
+  const dockerfile = readFileSync(DOCKERFILE.replace(/Dockerfile$/, "Dockerfile.forge"), "utf8");
+  const finalStage = dockerfile.split(/^FROM /m).pop();
+  assert.match(finalStage, /^\$\{FORGE_BASE_IMAGE\}/, "the final stage builds FROM the Ubuntu base arg");
+  assert.match(dockerfile, /ARG FORGE_BASE_IMAGE=ubuntu:24\.04@sha256:[0-9a-f]{64}/, "the Ubuntu base rides a pinned digest");
+  assert.match(finalStage, /ppa\.launchpadcontent\.net\/git-core\/ppa/, "git comes from the git-core PPA");
+  assert.match(dockerfile, /ARG FORGE_NODE_VERSION=24\.\d+\.\d+/, "the Node pin names a 24 release");
+  assert.match(finalStage, /https:\/\/nodejs\.org\/dist\/v\$\{FORGE_NODE_VERSION\}\/node-v\$\{FORGE_NODE_VERSION\}-linux-x64\.tar\.xz/, "Node 24 comes from nodejs.org");
+  assert.match(finalStage, /sha256sum -c/, "the node tarball checks against a pinned digest");
+  assert.match(finalStage, /useradd[^\n]*--uid 1000[^\n]*node|useradd[^\n]*node[^\n]*--uid 1000/, "the runtime user node keeps uid 1000");
+  assert.doesNotMatch(finalStage, /\$\{NODE_IMAGE\}/, "the final stage no longer inherits the Debian node image");
+  for (const deb of ["openssh-client", "time", "util-linux", "ca-certificates"]) assert.match(finalStage, new RegExp(deb), `the forge keeps the ${deb} deb`);
+});
