@@ -9,7 +9,9 @@
  *   wave@beat      ACCUMULATE ({@link CaptureNalu}): queued heads, conserved, flush as one wave; the SINK
  *                  offers a bench votum (small tier) and awaits the herm's one answer. Red heads come back
  *                  as a {@link FlushRefusal}; a refused head rests held until its branch's ref moves (the
- *                  Drain law), and past maxRetries dead-letters as a bounce entry.
+ *                  Drain law): its owner's push decides each retry, so no count bounces it. The gate derives
+ *                  from what the nalu measured ({@link breathingGate}): S, each small gate's span; λ, the heads'
+ *                  arrivals.
  *   crest@measure  COALESCE ({@link CoalesceGate}, promise crest): each landed wave marks "the target
  *                  moved"; the crest reads the newest target lazily and offers a whole-tier votum. One
  *                  crest flies at a time; a red crest writes an alert entry and gets fixed forward.
@@ -19,13 +21,14 @@
  *
  * THE RESERVE = THE INBOX: an entry no verdict names in `re` stays in the inbox, so a head the hot pool
  * spills simply leaves this engine's memory and the next ingest reads it again. No second WAL file.
- * Clocks pace (the wave cadence), counts decide (depth, ceiling, maxRetries, crest k); no timer retries.
+ * The clock measures spans (S, λ) and paces; measured spans and counts decide; no timer retries.
  *
  * Every door rides injected (`GitNaluDoors`): the daemon-face wiki offers vota and writes verdict
  * entries, the herm answers bench vota, the pūlama raises. This module touches no git, no disk, no clock.
  */
 import { CaptureNalu, FlushRefusal } from "./capture-nalu.js";
 import type { FlushGate } from "./capture-nalu.js";
+import { breathingGate, GateMeter } from "./gate-tuning.js";
 import { CoalesceGate, KeyedReconcileGate } from "./projection-nalu.js";
 
 /** One stream entry the target's inbox answers: a head asking to land. */
@@ -110,17 +113,6 @@ export interface GitNaluDoors {
   contained?(sha: string): string | undefined;
 }
 
-/** The wave gate the git instance runs by default: a wave at 5 heads or one cadence, a ceiling of 8,
- *  a red head retries twice on a moved ref before it bounces. The backoff fields rest unused (retryKey). */
-export const GIT_WAVE_GATE: FlushGate = {
-  depth: 5,
-  maxWaitMs: 60_000,
-  maxDepth: 8,
-  maxRetries: 2,
-  backoffBaseMs: 0,
-  backoffMaxMs: 0,
-};
-
 /** What a fresh process needs to resume where the last one stood: the crest it owed, the landed waves since the last crest,
  *  the raise it owed. The host carries these as house preference fields. */
 export interface GitNaluState {
@@ -139,7 +131,8 @@ export interface GitNaluOptions {
   /** the target branch (develop). */
   readonly branch: string;
   readonly doors: GitNaluDoors;
-  readonly gate?: FlushGate;
+  /** the clock that measures each gate's span and the heads' arrival rate; it decides nothing alone. Default performance.now. */
+  readonly now?: () => number;
   /** crest after this many landed waves, or when a landing empties the queue. Default 3. */
   readonly crestK?: number;
   /** the crest's coalesce window (ms). Default 0: the crest waits only on its own flight. */
@@ -170,6 +163,9 @@ export class GitNalu {
   private readonly live = new Map<string, GitHead>();
   private readonly seen = new Set<string>();
   private readonly nalu: CaptureNalu<GitHead>;
+  private readonly now: () => number;
+  /** S and λ, measured off this nalu's own gates and arrivals. */
+  private readonly meter: GateMeter;
   private readonly crest: CoalesceGate;
   private readonly raises: KeyedReconcileGate<string>;
   private readonly crestK: number;
@@ -187,6 +183,9 @@ export class GitNalu {
     this.doors = opts.doors;
     this.crestK = opts.crestK ?? 3;
     this.onState = opts.onState;
+    // MEASURES only: a span's length and an arrival rate; the gate derives from them
+    this.now = opts.now ?? (() => performance.now());
+    this.meter = new GateMeter(this.now());
     this.nalu = new CaptureNalu<GitHead>(
       {
         flush: (batch) => this.wave(batch),
@@ -195,7 +194,7 @@ export class GitNalu {
         onDeadLetter: (heads) => { for (const h of heads) this.bounceOne(h, "red past its retries: bounced to its owner"); },
         retryKey: (h) => this.refs.get(h.branch) ?? "",
       },
-      opts.gate ?? GIT_WAVE_GATE,
+      breathingGate(null),
     );
     this.crest = new CoalesceGate({
       windowMs: opts.crestWindowMs ?? 0,
@@ -249,6 +248,7 @@ export class GitNalu {
       const about = parseAbout(e.about);
       if (!about) continue;
       this.seen.add(e.title);
+      this.meter.arrived(1);
       this.refs.set(about.branch, about.sha);
       this.unanswered.set(about.branch, [...(this.unanswered.get(about.branch) ?? []), e.title]);
       if (this.live.has(about.branch)) continue;
@@ -258,13 +258,19 @@ export class GitNalu {
     }
   }
 
-  /** One beat: the wave gate crests on depth or cadence (or now, forced). A held nalu runs no wave. A refusal already wrote
-   *  its verdicts. */
-  async tick(nowMs: number, force = false): Promise<number> {
+  /** The wave gate as it stands: derived from what this nalu measured so far (unmeasured: depth 1, no wait). */
+  gate(): FlushGate {
+    return breathingGate(this.meter.measured(this.now()));
+  }
+
+  /** One beat: the wave gate crests on its derived depth or wait (or now, forced). A held nalu runs no wave. A refusal
+   *  already wrote its verdicts. */
+  async tick(force = false): Promise<number> {
     if (this.held) return 0;
     this.clearLanded();
     try {
-      return await this.nalu.tick(nowMs, force);
+      this.nalu.setGate(this.gate());
+      return await this.nalu.tick(this.now(), force);
     } catch {
       return 0;
     }
@@ -274,7 +280,7 @@ export class GitNalu {
    * One control, by its word; `branch` names the head for finish, alone and bounce. Answers one line saying what moved, or
    * throws naming why nothing could (a head no wave holds).
    */
-  async control(word: GitControl, opts: { readonly branch?: string; readonly nowMs?: number; readonly note?: string } = {}): Promise<string> {
+  async control(word: GitControl, opts: { readonly branch?: string; readonly note?: string } = {}): Promise<string> {
     const needHead = (): GitHead => {
       const h = opts.branch ? this.live.get(opts.branch) : undefined;
       if (!h) throw new Error(`${word}: no live head on ${opts.branch ?? "(no branch named)"}; name a branch the wave holds (cure: branch=<branch>)`);
@@ -284,7 +290,7 @@ export class GitNalu {
       case "hold": this.held = true; return "the waves hold";
       case "resume": this.held = false; return "the waves resume";
       case "take": {
-        const n = await this.tick(opts.nowMs ?? 0, true);
+        const n = await this.tick(true);
         return this.held ? "the waves hold: no wave taken (resume first)" : `a wave taken: ${n} landed`;
       }
       case "finish": {
@@ -295,7 +301,7 @@ export class GitNalu {
       case "alone": {
         const h = needHead();
         this.nalu.drop((x) => x.branch === h.branch);
-        const answer = await this.doors.offer({ repo: this.repo, branch: this.branch, tier: "small", heads: [this.votumHead(h)] });
+        const answer = await this.offerSmall([h]);
         if (answer.green) {
           this.landedOne([h], answer);
           return `${h.branch} landed alone`;
@@ -393,12 +399,22 @@ export class GitNalu {
     this.unanswered.delete(h.branch);
   }
 
+  /** One small-tier gate; its span feeds the meter's S. */
+  private async offerSmall(heads: readonly GitHead[]): Promise<BenchAnswer> {
+    const t0 = this.now();
+    try {
+      return await this.doors.offer({ repo: this.repo, branch: this.branch, tier: "small", heads: heads.map((h) => this.votumHead(h)) });
+    } finally {
+      this.meter.ran(this.now() - t0);
+    }
+  }
+
   /** The wave SINK: split red batches through the same gate; a moved target keeps the causal retry. */
   private async wave(batch: readonly GitHead[]): Promise<number> {
     const retry: GitHead[] = [];
     let count = 0;
     const gate = async (heads: readonly GitHead[], isolated: boolean): Promise<void> => {
-      const answer = await this.doors.offer({ repo: this.repo, branch: this.branch, tier: "small", heads: heads.map((h) => this.votumHead(h)) });
+      const answer = await this.offerSmall(heads);
       const redBranches = answer.green ? new Set<string>() : new Set(answer.red ?? heads.map((h) => h.branch));
       const refused = heads.filter((h) => redBranches.has(h.branch));
       const landed = heads.filter((h) => !redBranches.has(h.branch));

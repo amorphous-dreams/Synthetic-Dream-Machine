@@ -13,7 +13,7 @@
  *   PREFERENCES  config tiddlers in the daemon-face wiki, each read every tick, each with a default where none stands:
  *                  $:/config/lares/wave/tended        the repository branches the loop tends (a TiddlyWiki list); default the
  *                                                     checkout's origin at develop
- *                  $:/config/lares/wave/cadence       seconds between ticks (default 60); the wave gate's own knobs ride the nalu (GIT_WAVE_GATE)
+ *                  $:/config/lares/wave/cadence       seconds between ticks (default 60); pacing only: the wave gate derives from the nalu's own measured S and λ
  *                  $:/config/lares/wave/crest-k       landed waves per crest (default 3)
  *                  $:/config/lares/wave/raise-window  `HH:MM-HH:MM`, host local time (it may wrap midnight); none names
  *                                                     every hour. Outside it a crest's raise rests owed (raise-held),
@@ -462,8 +462,8 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
     let n = nalus.get(address);
     if (!n) {
       const { repo, branch } = splitAddress(address);
-      // the wave gate rides the nalu's own default (GIT_WAVE_GATE): one source holds those knobs
-      n = new GitNalu({ repo, branch, crestK: prefs.crestK, state: readState(door), onState: (state) => writeState(door, state), doors: doorsFor({ door, as, root, answer, raise: raiserFor(branch), say, sh, branch }) });
+      // the wave gate derives inside the nalu from what it measures (gate-tuning); the loop hands it the clock that measures
+      n = new GitNalu({ repo, branch, now, crestK: prefs.crestK, state: readState(door), onState: (state) => writeState(door, state), doors: doorsFor({ door, as, root, answer, raise: raiserFor(branch), say, sh, branch }) });
       nalus.set(address, n);
     }
     return n;
@@ -491,7 +491,7 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
               hold = c.word === "hold";
               door.put({ title: `${PREF}hold`, text: hold ? "yes" : "no" });
             }
-            line = await n.control(c.word, { branch: c.branch, nowMs: now() });
+            line = await n.control(c.word, { branch: c.branch });
           } catch (err) {
             if (err instanceof DoorRefusal) throw err;
             line = `refused: ${err instanceof Error ? err.message : String(err)}`;
@@ -505,7 +505,7 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
         let open = true;
         try { open = inWindow(prefs.raiseWindow, clock()); } catch (err) { say(`wave: ${err.message}; the raise rests held (cure: $:/config/lares/wave/raise-window HH:MM-HH:MM)`); open = false; }
         if (open !== !n.holds().raises) await n.control(open ? "release-raise" : "hold-raise");
-        const landed = await n.tick(now());
+        const landed = await n.tick();
         out.push({ address, landed, stats: n.stats() });
       }
       return { ran: true, out };

@@ -65,7 +65,7 @@ function fakeNaluClass(log) {
       if (word === "bounce" && o.branch === "spirit/none") throw new Error("bounce: no live head on spirit/none; name a branch the wave holds (cure: branch=<branch>)");
       return `${word} done`;
     }
-    async tick() { log.push(["tick"]); return 0; }
+    async tick(...args) { log.push(["tick", ...args]); return 0; }
     stats() { return { queued: 0, held: 0, bounced: 0, live: 0, landedWaves: 0 }; }
   };
 }
@@ -98,8 +98,16 @@ test("a tick builds one nalu per tended address, hands it the heads, and ticks i
     ["new", "github.com/amorphous-dreams/Synthetic-Dream-Machine", "develop", 3, undefined], // no second copy of the gate knobs: the nalu holds them
     ["ingest", [`spirit/a@${"1".repeat(40)}`]],
     ["control", "resume", ""],
-    ["tick"],
+    ["tick"], // no clock rides the tick: the nalu measures its own spans
   ]);
+});
+
+test("the loop hands the nalu its clock, which measures gate spans and arrivals", async () => {
+  const house = fakeHouse();
+  const now = () => 7;
+  const loop = makeLoop({ door: house.door, as: AS, root: "/r", GitNalu: fakeNaluClass([]), raiserFor: () => async () => {}, say: () => {}, now });
+  await loop.tick(ADDR);
+  assert.equal([...loop.nalus.values()][0].opts.now, now);
 });
 
 test("a control entry reaches the nalu and a verdict answers it (re=); hold also writes the hold preference", async () => {
