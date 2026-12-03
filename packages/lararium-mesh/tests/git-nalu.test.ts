@@ -426,13 +426,43 @@ describe("the wave keeps its crest across a re-exec", () => {
     expect(h.raised).toEqual(["github.com/o/r"]);
   });
 
-  test("idle() runs an owed crest even while heads still queue: the host turns its image only after", async () => {
+  test("idle() leaves an owed crest owed while heads still queue: the state carries it, and the sweep waits for the drain", async () => {
     const h = harness();
-    const g = new GitNalu({ repo: "github.com/o/r", branch: "develop", yieldFn: async () => {}, state: { crestOwed: true, raiseOwed: false },
+    const seen: GitNaluState[] = [];
+    const g = new GitNalu({ repo: "github.com/o/r", branch: "develop", yieldFn: async () => {}, state: { crestOwed: true, raiseOwed: false }, onState: (st) => seen.push({ ...st }),
       doors: { offer: async (v) => { h.vota.push(v); return { green: true }; }, verdict: (v) => h.verdicts.push(v), raise: async () => {} } });
     g.ingest([h.entry("c#1", "spirit/c@c1")]);
     await g.idle();
-    expect(h.vota.map((v) => v.tier)).toEqual(["whole"]);
+    await settle(); await settle();
+    expect(h.vota).toEqual([]);
+    expect(g.state().crestOwed).toBe(true);
+    expect(await g.tick()).toBe(1);
+    await g.idle();
+    expect(h.vota.map((v) => v.tier)).toEqual(["small", "whole"]);
     expect(g.state().crestOwed).toBe(false);
+  });
+});
+
+describe("the whole-tier sweep runs once the backlog drains, never per crest", () => {
+  /** A bench hand whose small gate spans a macrotask, as a spawned door does. */
+  const slow = (v: BenchVotum): BenchAnswer => (v.tier === "small" ? (new Promise<BenchAnswer>((r) => setTimeout(() => r({ green: true, sha: "d1" }), 5)) as unknown as BenchAnswer) : { green: true });
+
+  test("a fresh nalu holding crestOwed waves its backlog first, then sweeps once", async () => {
+    const h = harness({ state: { crestOwed: true, raiseOwed: false }, answer: slow });
+    await settle();
+    h.nalu.ingest(["a", "b"].map((x) => h.entry(`${x}#1`, `spirit/${x}@${x}1`)));
+    expect(await h.nalu.tick()).toBe(2);
+    await h.nalu.idle();
+    expect(h.vota.map((v) => v.tier)).toEqual(["small", "whole"]);
+  });
+
+  test("a backlog cresting in several rounds (overlap and a bisect) sweeps once, after the last round", async () => {
+    const touched: Record<string, readonly string[]> = { a1: ["x"], b1: ["x"], c1: ["y"], d1: ["z"] };
+    const h = harness({ touches: (sha) => touched[sha], answer: (v) => (v.tier === "small" && v.heads.some((x) => x.branch === "spirit/d") ? { green: false, red: v.heads.map((x) => x.branch), note: "d red" } : slow(v)) });
+    h.nalu.ingest(["a", "b", "c", "d"].map((x) => h.entry(`${x}#1`, `spirit/${x}@${x}1`)));
+    expect(await h.nalu.tick()).toBe(3);
+    await h.nalu.idle();
+    const tiers = h.vota.map((v) => (v.tier === "whole" ? "W" : v.heads.map((x) => x.branch.slice(7)).join("")));
+    expect(tiers).toEqual(["acd", "a", "cd", "c", "d", "b", "W"]);
   });
 });

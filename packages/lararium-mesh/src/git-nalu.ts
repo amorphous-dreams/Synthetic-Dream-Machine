@@ -226,8 +226,8 @@ export class GitNalu {
     if (opts.state) {
       // an owed raise rests parked held: the host's raise window decides when `release-raise` runs it
       if (opts.state.raiseOwed) { this.raiseHeld = true; this.raiseOwed = true; this.raiseAsked = true; }
+      // an owed crest waits for the first tick's quiet: the backlog the inbox holds waves first, and the sweep follows its drain
       this.crestOwed = opts.state.crestOwed;
-      this.breathe();
     }
   }
 
@@ -251,7 +251,7 @@ export class GitNalu {
    * crest stays owed, an owed raise starts. Every wave's end, every crest's end and a fresh process call it.
    */
   private breathe(): void {
-    if (this.flying || (!this.held && this.nalu.depth() > 0)) return;
+    if (this.flying || !this.drained()) return;
     if (this.crestOwed) { this.markCrest(); return; }
     if (this.raiseOwed && !this.raiseAsked) {
       this.raiseAsked = true;
@@ -259,17 +259,25 @@ export class GitNalu {
     }
   }
 
-  /** Resolve when no crest stands owed or flying and no raise runs or waits: the host may turn its image then. The host turns its
-   *  image only here, so an owed crest runs now even where heads still queue (the next image re-reads them from the inbox). */
+  /** The backlog reads drained: the hot pool holds no head, or the waves hold (nothing will drain it). */
+  private drained(): boolean {
+    return this.held || this.nalu.depth() === 0;
+  }
+
+  /**
+   * Resolve when no crest flies, no raise runs or waits, and no crest stands owed over a drained backlog: the host may turn its
+   * image then. THE SWEEP FOLLOWS THE DRAIN: where heads still queue, an owed crest stays owed (the state carries it to the next
+   * image, whose first tick waves the backlog and sweeps once after); idle never starts a sweep ahead of the backlog.
+   */
   async idle(): Promise<void> {
     for (;;) {
-      if (this.crestOwed) {
+      if (this.crestOwed && (this.crestFlying || this.drained())) {
         const done = new Promise<void>((resolve) => this.crestWaiters.push(resolve));
         if (!this.flying) this.markCrest();
         await done;
       }
       await this.raises.idle();
-      if (!this.crestOwed) return;
+      if (!this.crestOwed || (!this.crestFlying && !this.drained())) return;
     }
   }
 
