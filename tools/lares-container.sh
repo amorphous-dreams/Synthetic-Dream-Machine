@@ -1294,15 +1294,15 @@ EOF
     printf '%s\n' 'lares-container: no pūlama code closure reads from this tree (no host node, or no pūlama entry), so the image carries none and a pūlama beside it reads as moved' >&2
   fi
   # THE FORGE'S OWN CLOSURE rides its image as a label (`lares.forge.closure`): Dockerfile.forge and the context inputs it reads
-  # (tools/raise-plan.mjs). The forge copies the vessel's CLI tree too, yet a vessel-only change never rebuilds it: the forge
-  # builds where its own closure moved, where its image carries none, or where no closure reads (no host node, no tool), and
-  # otherwise its image keeps and its container stands through the raise. Its CLI then trails the vessel's until its own
-  # closure moves, or LARES_FORGE_REBUILD=yes builds it anyway.
+  # (tools/raise-plan.mjs). The forge reads no vessel image: it borrows the house's lares CLI tree at run time through the
+  # read-only checkout bind (as it borrows the host's claude, codex and copilot), so a CLI change goes live there with no build and
+  # no restart. The forge builds where its own closure moved, where its image carries none, or where no closure reads (no host
+  # node, no tool), and otherwise its image keeps and its container stands through the raise.
   b_forge=forge; b_fclosure=""
   if command -v node >/dev/null 2>&1 && [ -f "$HERE/raise-plan.mjs" ]; then b_fclosure=$(node "$HERE/raise-plan.mjs" closure "$b_ctx" 2>/dev/null | tr -d '\r') || b_fclosure=""; fi
   if printf '%s' "$b_fclosure" | grep -Eq '^sha256:[0-9a-f]{64}$'; then
     b_fwas=$(docker image inspect --format '{{ index .Config.Labels "lares.forge.closure" }}' "$FORGE_REF" 2>/dev/null | tr -d '\r') || b_fwas=""
-    if [ "$b_fwas" = "$b_fclosure" ] && [ "$(value_of LARES_FORGE_REBUILD)" != yes ]; then
+    if [ "$b_fwas" = "$b_fclosure" ]; then
       b_forge=""
       printf "lares-container: the forge's own closure stands unmoved (%s); its image keeps, and the forge stands through this raise\n" "$(printf '%s' "$b_fclosure" | cut -c1-19)" >&2
     else
