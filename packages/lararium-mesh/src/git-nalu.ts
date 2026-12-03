@@ -33,7 +33,7 @@
 import { CaptureNalu, FlushRefusal } from "./capture-nalu.js";
 import type { FlushGate } from "./capture-nalu.js";
 import { breathingGate, GateMeter } from "./gate-tuning.js";
-import { overlapRounds } from "./wave-crest.js";
+import { overlapRounds, pathsOverlap } from "./wave-crest.js";
 import { CoalesceGate, KeyedReconcileGate } from "./projection-nalu.js";
 
 /** One stream entry the target's inbox answers: a head asking to land. */
@@ -117,10 +117,11 @@ export interface GitNaluDoors {
    */
   contained?(sha: string): string | undefined;
   /**
-   * The files a head's sha changes against the target (git diff --name-only <target>...<sha>), build-written files left out;
-   * undefined where unread. Heads sharing a file crest in sequence. A door left unwired reads every head disjoint.
+   * The paths a head claims: its work record's `touches` (paths or globs) where the record names any, else the files its sha
+   * changes against the target (git diff --name-only <target>...<sha>), build-written files left out; undefined where unread.
+   * Heads whose claims overlap ({@link pathsOverlap}) crest in sequence. A door left unwired reads every head disjoint.
    */
-  touches?(sha: string): readonly string[] | undefined;
+  touches?(sha: string, branch: string): readonly string[] | undefined;
 }
 
 /** What a fresh process needs to resume where the last one stood: the crest its landed weight owed, the raise a finished crest
@@ -496,9 +497,9 @@ export class GitNalu {
     const touches = this.doors.touches;
     const touched = (h: GitHead): readonly string[] | undefined => {
       const sha = this.refs.get(h.branch);
-      return touches && sha ? touches.call(this.doors, sha) : undefined;
+      return touches && sha ? touches.call(this.doors, sha, h.branch) : undefined;
     };
-    for (const round of overlapRounds(batch, touched)) await gate(round, false);
+    for (const round of overlapRounds(batch, touched, pathsOverlap)) await gate(round, false);
     if (retry.length) throw new FlushRefusal(retry, "the wave read red");
     return count;
   }

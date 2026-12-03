@@ -433,6 +433,20 @@ test("doorsFor.contained: the target's sha where origin/<target> already holds t
   assert.deepEqual(calls, ["merge-base --is-ancestor old origin/develop", "rev-parse origin/develop", "merge-base --is-ancestor new origin/develop"]);
 });
 
+test("doorsFor.touches: a head's work record names its touches (globs too) and they win; a record naming none reads the git diff", () => {
+  const calls = [];
+  const sh = (cmd, args) => { calls.push(args.join(" ")); return { status: 0, stdout: "tools/wave.mjs\n", stderr: "" }; };
+  const house = fakeHouse();
+  house.door.put({ title: "lar:///ha.ka.ba/kahua/memory/work/claims", fields: JSON.stringify({ touches: "./packages/lares-cli/src/**, tools/wave.mjs" }) });
+  house.door.put({ title: "lar:///ha.ka.ba/kahua/memory/work/bare", fields: JSON.stringify({ title: "bare" }) });
+  const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: () => {}, sh });
+  assert.deepEqual(doors.touches("abc", "spirit/claims"), ["packages/lares-cli/src/**", "tools/wave.mjs"]);
+  assert.deepEqual(calls, []);
+  assert.deepEqual(doors.touches("abc", "spirit/bare"), ["tools/wave.mjs"]);
+  assert.deepEqual(doors.touches("abc", "spirit/none"), ["tools/wave.mjs"]);
+  assert.deepEqual(calls, ["diff --name-only origin/develop...abc", "diff --name-only origin/develop...abc"]);
+});
+
 test("doorsFor.touches: the files a head changes against origin/<target>, build-written files left out; a refused diff reads unknown", () => {
   const calls = [];
   const sh = (cmd, args) => {

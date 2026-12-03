@@ -117,6 +117,14 @@ describe("a backlog crests at once: every family disjoint by touched files rides
     expect(small).toEqual(["w", "abde", "c"]);
   });
 
+  test("claimed globs overlap: a head whose work claims a directory crests after the head whose file it covers", async () => {
+    const touched: Record<string, readonly string[]> = { a1: ["pkg/a.ts"], b1: ["other/b.ts"], c1: ["pkg/**"] };
+    const h = harness({ cost: () => 100, touches: (sha) => touched[sha] });
+    h.nalu.ingest(["a", "b", "c"].map((x) => h.entry(`${x}#1`, `spirit/${x}@${x}1`)));
+    expect(await h.nalu.tick(true)).toBe(3);
+    expect(h.vota.filter((v) => v.tier === "small").map((v) => v.heads.map((x) => x.branch.slice(7)).join(""))).toEqual(["ab", "c"]);
+  });
+
   test("no touches door: every head rides one crest", async () => {
     const h = harness({ cost: () => 100 });
     h.nalu.ingest(["a", "b", "c", "d", "e", "f"].map((x) => h.entry(`${x}#1`, `spirit/${x}@${x}1`)));
