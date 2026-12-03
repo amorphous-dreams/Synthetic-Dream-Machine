@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { packageStampPath, sourceDigest, stampPackage, writeStamp } from './stamp-build.mjs';
+import { packageStampPath, sourceDigest, stampPackage, stampWasm, wasmStampBody, wasmStampPath, writeStamp } from './stamp-build.mjs';
 
 function scratch() {
   const root = mkdtempSync(join(tmpdir(), 'stamp-build-'));
@@ -53,4 +53,13 @@ test('a swapped stamp directory cannot redirect the write', (t) => {
     renameSync(dir, `${dir}-held`); symlinkSync(x.outside, dir);
   }});
   assert.deepEqual(readdirSync(x.outside), ['target']);
+});
+
+test('RED: a grammar wasm stamp lives beside its package, tracked, and stampWasm writes it there', (t) => {
+  const x = scratch(); t.after(() => rmSync(x.root, { recursive: true, force: true }));
+  writeFileSync(join(x.repo, 'packages', 'a', 'g.wasm'), 'wasm-bytes');
+  const body = stampWasm(x.repo, 'a');
+  assert.equal(wasmStampPath(x.repo, 'a'), join(x.repo, 'packages', 'a', 'wasm.stamp'));
+  assert.equal(readFileSync(wasmStampPath(x.repo, 'a'), 'utf8'), body);
+  assert.equal(wasmStampBody(x.repo, 'a', 'g.wasm'), body);
 });

@@ -131,14 +131,15 @@ export function sourceDigest(dir) {
 // source edit without a rebuild, or a wasm rebuilt from other bytes, both read stale.
 //
 // Struck only by the explicit `--wasm <dir>` act, which the grammar package's own `build:wasm` runs
-// right after it compiles — so every wasm the house builds carries its stamp, and one command builds
-// it everywhere. Never struck by the whole-tree stamp: `pnpm -r build` compiles no wasm, and a stamp
+// right after it compiles — so every wasm the house builds carries its stamp. Both files ride committed;
+// only CI rebuilds them and fails when the rebuild differs. Never struck by the whole-tree stamp: `pnpm -r build` compiles no wasm, and a stamp
 // struck over a build that never ran is a lie.
 // ---------------------------------------------------------------------------
 
-/** The one path a grammar-wasm stamp lives at, shared by the writer here and `corpus-read.mjs#assertWasmFresh`. */
+/** The one path a grammar-wasm stamp lives at, shared by the writer here and `corpus-read.mjs#assertWasmFresh`.
+ *  The wasm rides committed, so its stamp rides committed beside it: a tracked file, never a build-local one. */
 export function wasmStampPath(repo, dir) {
-  return join(resolve(repo), "node_modules", ".lares-build", "wasm", dir);
+  return join(resolve(repo), "packages", dir, "wasm.stamp");
 }
 
 /** Path + bytes of every C source and header under `<pkgDir>/src` — what `tree-sitter build --wasm` compiles. */
@@ -179,7 +180,7 @@ export function stampWasm(repo, dir) {
   const wasms = grammarWasms(repo, dir);
   if (wasms.length !== 1) throw new Error(`packages/${dir} holds ${wasms.length} root wasm files; a wasm stamp binds exactly one`);
   const body = wasmStampBody(repo, dir, wasms[0]);
-  writeStamp(repo, wasmStampPath(repo, dir), body);
+  writeFileSync(wasmStampPath(repo, dir), body);
   return body;
 }
 
