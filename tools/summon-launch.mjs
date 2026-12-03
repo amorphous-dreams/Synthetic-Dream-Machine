@@ -29,7 +29,7 @@
  * `--dry-run` prints the argv and spawns nothing. Every reader injects (`deps.spawn`), so a test starts no model.
  */
 import { spawn as nodeSpawn } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, statSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readPool, realReaders } from "./launch-codex.mjs";
@@ -117,7 +117,7 @@ export function seatCardEnv(cwd) {
  * (`launch-log-unwritable`) where the log takes no append. The child outlives this tool; its output appends to `log` where one
  * rides (its directory made where absent), else lands nowhere (the instance hands back through the house).
  */
-export function launch(plan, { cwd = process.cwd(), log = null, seatCard = null } = {}, deps = {}) {
+export function launch(plan, { cwd = process.cwd(), log = null, seatCard = null, seatCardText = null } = {}, deps = {}) {
   if (plan.cap === "codex-cli") {
     try { codexPreflight(plan.model, deps.codexReaders ?? realReaders(process.env.LARES_FORGE_HOME)); }
     catch (error) { return Promise.reject(error); }
@@ -126,6 +126,10 @@ export function launch(plan, { cwd = process.cwd(), log = null, seatCard = null 
   const holdsDir = deps.holdsDir ?? ((dir) => { try { return statSync(dir).isDirectory(); } catch { return false; } });
   const openLog = deps.openLog ?? ((file) => { mkdirSync(dirname(file), { recursive: true }); return openSync(file, "a"); });
   if (!holdsDir(cwd)) return Promise.reject(new LaunchRefused("launch-workdir-absent", `launch-workdir-absent: this host holds no directory at ${cwd}, so nothing started. Make it, or land the mandate again naming one that stands: \`lares spirit mandate <pet>#<n> file=<carrier> workdir=/absolute/path\``));
+  if (seatCard !== null && seatCardText !== null) {
+    try { mkdirSync(dirname(seatCard), { recursive: true }); writeFileSync(seatCard, Buffer.from(seatCardText, "base64url").toString("utf8")); }
+    catch (error) { return Promise.reject(new LaunchRefused("launch-seat-card-unwritable", `launch-seat-card-unwritable: the card ${seatCard} took no write (${String(error?.message ?? error)}), so nothing started. Name a path this host writes: --seat-card /absolute/path`)); }
+  }
   let out = "ignore";
   if (log !== null) {
     try { out = openLog(log); }
@@ -142,13 +146,13 @@ export function launch(plan, { cwd = process.cwd(), log = null, seatCard = null 
 }
 
 function parse(argv) {
-  const o = { cap: null, prompt: null, model: null, allowedTools: null, cwd: null, log: null, seatCard: null, doorsOnly: false, dryRun: false };
+  const o = { cap: null, prompt: null, model: null, allowedTools: null, cwd: null, log: null, seatCard: null, seatCardText: null, doorsOnly: false, dryRun: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--dry-run") { o.dryRun = true; continue; }
     if (a === "--doors-only") { o.doorsOnly = true; continue; }
-    const key = { "--cap": "cap", "--prompt": "prompt", "--model": "model", "--allowed-tools": "allowedTools", "--cwd": "cwd", "--log": "log", "--seat-card": "seatCard" }[a];
-    if (key === undefined || i + 1 >= argv.length) throw new LaunchRefused("usage", `usage: node tools/summon-launch.mjs --cap <cap> --prompt '<the one line>' [--model <slug>] [--allowed-tools <rules>] [--cwd <dir>] [--log <file>] [--doors-only] [--seat-card <path>] [--dry-run] (got "${a}")`);
+    const key = { "--cap": "cap", "--prompt": "prompt", "--model": "model", "--allowed-tools": "allowedTools", "--cwd": "cwd", "--log": "log", "--seat-card": "seatCard", "--seat-card-text": "seatCardText" }[a];
+    if (key === undefined || i + 1 >= argv.length) throw new LaunchRefused("usage", `usage: node tools/summon-launch.mjs --cap <cap> --prompt '<the one line>' [--model <slug>] [--allowed-tools <rules>] [--cwd <dir>] [--log <file>] [--doors-only] [--seat-card <path> [--seat-card-text <base64url>]] [--dry-run] (got "${a}")`);
     o[key] = argv[++i];
   }
   return o;
@@ -161,7 +165,7 @@ export async function run(argv, deps = {}) {
     if (o.seatCard !== null && !/^\/[^\s\n]*$/.test(o.seatCard)) throw new LaunchRefused("launch-seat-card-malformed", "launch-seat-card-malformed: --seat-card names an absolute path with no blank (`<bench>/.lares/seat`); nothing started. Name the card the seat holds: --seat-card /absolute/path");
     const plan = launchPlan(o);
     if (o.dryRun) { say(JSON.stringify({ ok: true, dryRun: true, cap: plan.cap, argv: [plan.bin, ...plan.argv] })); return 0; }
-    const started = await launch(plan, { cwd: o.cwd ?? process.cwd(), log: o.log, seatCard: o.seatCard }, deps);
+    const started = await launch(plan, { cwd: o.cwd ?? process.cwd(), log: o.log, seatCard: o.seatCard, seatCardText: o.seatCardText }, deps);
     say(JSON.stringify({ ok: true, cap: plan.cap, pid: started.pid, argv: [plan.bin, ...plan.argv] }));
     return 0;
   } catch (error) {
