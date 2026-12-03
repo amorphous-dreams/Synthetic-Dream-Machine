@@ -71,13 +71,25 @@ export function foldedIds(slot: string): Set<string> {
   return new Set([...slot.matchAll(/^\* ([0-9a-f]{8}) ·/gm)].map((m) => m[1]!));
 }
 
+/**
+ * ONE LAW FOR A LANE'S TRACE, read off the title and the record's own `stream` field: its streams (root and entries, the stream
+ * field naming the lane, so a neighbour whose name shares a prefix stays out), its seat mirrors, its touch, its work record, its
+ * aftermath request and invitation. The fold classes these; o-takiage's lane scope holds the same set (`otakiage-scope.ts`).
+ */
+export function isLaneTrace(title: string, f: Fields | undefined, lane: string): boolean {
+  if (!LANE.test(lane)) return false;
+  if (title.startsWith(`${STREAM}${lane}-`)) {
+    const own = new RegExp(`^${esc(STREAM)}${esc(lane)}-[a-z0-9]+(?:-[a-f0-9]{8}-[a-z0-9-]+)?$`);
+    return own.test(title) && text(f?.["stream"]).split("#")[0] === lane;
+  }
+  const under = (n: string): boolean => title === `${ROOT}${n}/${lane}` || title.startsWith(`${ROOT}${n}/${lane}/`) || title.startsWith(`${ROOT}${n}/${lane}#`);
+  return title.startsWith(`${SEAT}${lane}/`) || under("touch") || under("work") || under("aftermath") || title === `${ROOT}aftermath-invitation/${lane}`;
+}
+
 /** The lane's records the fold classes: its streams (root and entries), its seat mirrors, its touch, its work record. */
 function laneTitles(world: FoldWorld, lane: string): string[] {
-  const own = new RegExp(`^${esc(STREAM)}${esc(lane)}-[a-z0-9]+(?:-[a-f0-9]{8}-[a-z0-9-]+)?$`);
-  const streams = world.titles(`${STREAM}${lane}-`).filter((t) => own.test(t) && text(world.get(t)?.["stream"]).split("#")[0] === lane);
-  const under = (n: string): string[] => world.titles(`${ROOT}${n}/${lane}`).filter((t) => t === `${ROOT}${n}/${lane}` || t.startsWith(`${ROOT}${n}/${lane}/`) || t.startsWith(`${ROOT}${n}/${lane}#`));
-  const paper = [`${ROOT}aftermath-invitation/${lane}`, ...under("aftermath")].filter((t) => world.get(t) !== undefined);
-  return [...new Set([...streams, ...world.titles(`${SEAT}${lane}/`), ...under("touch"), ...under("work"), ...paper])].sort();
+  const near = [STREAM, SEAT, `${ROOT}touch/`, `${ROOT}work/`, `${ROOT}aftermath/`, `${ROOT}aftermath-invitation/`].flatMap((p) => world.titles(`${p}${lane}`));
+  return [...new Set(near)].filter((t) => world.get(t) !== undefined && isLaneTrace(t, world.get(t), lane)).sort();
 }
 
 interface Classed { readonly title: string; readonly cls: FoldClass; readonly answer?: { title: string; note: string } }
