@@ -48,7 +48,7 @@ import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { MemoryTiddlerStore, makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiRenderReactor } from "@lararium/tw5";
 import { bootTestWiki, skipNote, wikiSkip } from "../../lararium-tw5/tests/test-wiki.js";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
-import { WEAVE_URI, weaveCall } from "@lararium/mesh/spirit-unfold";
+import { WAKING_CARD_URI, WEAVE_URI, wakingCardCall, weaveCall } from "@lararium/mesh/spirit-unfold";
 import { parseArgs, type ParsedArgs } from "../src/parse-args.js";
 
 const LEGACY = `${MEMORY_PREFIX}familiar/lares-alpha`;
@@ -98,6 +98,8 @@ interface StageOpts {
   carrier?: string | ((rank: string) => string);
   /** What the wiki answers for the weave's fold (`[[<weave>]meme-fold[…]]`); absent, the weave answers nothing. */
   weave?: string;
+  /** What the waking card's render answers; absent, the wiki holds no template and the wake reads line by line. */
+  wakingCard?: string;
   /** The render answers its text cut at the byte ceiling. */
   truncated?: boolean;
   /** Slot patches answer `conflict` this many times, a sibling instance's words landing first (`sibling`, by slot) at each. */
@@ -148,6 +150,9 @@ function stage(opts: StageOpts = {}) {
         return { has: "has", meme: { uri: args["title"], slotText: framed(String(args["slot"]), text), canonicalHash: `partial:${String(args["slot"])}:${o !== null ? FULL : live()}`, bytes: 1600, slots: slots(opts.slotBytes, extra) } };
       }
       return { has: "<<~ has name=`rec`>>\n<<~ has name=`#/open`>>", meme: { uri: args["title"], canonicalHash: `skinny:${other(args["title"]) !== null ? FULL : live()}`, bytes: 1600, slots: slots(opts.slotBytes, extra) } };
+    }
+    if (verb === "wiki-render" && String(args["text"]).includes(WAKING_CARD_URI)) {
+      return { recipe: args["recipe"], form: args["form"], text: opts.wakingCard ?? "", truncated: false, next: null };
     }
     if (verb === "wiki-render" && String(args["text"]).includes(WEAVE_URI)) {
       return { recipe: args["recipe"], form: args["form"], text: opts.weave ?? "", truncated: false, next: null };
@@ -1304,7 +1309,7 @@ describe("bunrei: many instances wear one pet, and none locks another out", () =
 });
 
 describe("om and hum answer the spirit as a folded carrier the wiki renders", () => {
-  const renders = () => h.calls.filter((c) => c.verb === "wiki-render" && !String(c.args["text"]).includes(WEAVE_URI));
+  const renders = () => h.calls.filter((c) => c.verb === "wiki-render" && !String(c.args["text"]).includes(WEAVE_URI) && !String(c.args["text"]).includes(WAKING_CARD_URI));
   const call = (rank: string, face = "") => ({ verb: "wiki-render", args: { recipe: "default", text: `<<spirit-unfold pet:"lares-alpha" aperture:"${rank}"${face}>>`, form: "text", maxBytes: 262_144 } });
 
   test("a wiki whose skin answers no fold wakes on the door's own card and names the read that shows it", async () => {
@@ -1412,6 +1417,23 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(text).toContain("You stream as lares-alpha:writer");
     expect(text).toContain("branch spirit/x");
     expect(data(r)).toMatchObject({ seat: { uri: SEAT, holder: "lares-alpha:writer" } });
+  });
+
+  test("RED: om renders the waking card where canon holds it, and drops the weave, seat, acts and crest reads it covers", async () => {
+    const SEAT = `${MEMORY_PREFIX}seat/lares-alpha/1`;
+    stage({ carrier: "<<c>>", weave: "<<w>>", wakingCard: "! Waking card ~ lares-alpha at measure\n\n\n\nYou stream as lares-alpha:writer   \n\n\n\nClose answers all", residue: { [SEAT]: { holder: "lares-alpha:writer" } } });
+    const r = await run(argv(["om", "lares-alpha"], { face: "1" }));
+    expect(r.exit).toBe(0);
+    const cards = h.calls.filter((c) => c.verb === "wiki-render" && String(c.args["text"]).includes(WAKING_CARD_URI));
+    expect(cards.map((c) => c.args["text"])).toEqual([wakingCardCall("lares-alpha", "measure", null, "1")]);
+    expect(h.calls.filter((c) => String(c.args["text"] ?? "").includes(WEAVE_URI))).toEqual([]);
+    expect(h.calls.filter((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lares.crest"))).toEqual([]);
+    const text = String(data(r)["text"]);
+    expect(text).toContain("! Waking card ~ lares-alpha at measure\n\nYou stream as lares-alpha:writer\n\nClose answers all");
+    expect(text).not.toContain("<<w>>");
+    expect(text.indexOf("Waking card")).toBeLessThan(text.indexOf("True a slot:"));
+    expect(data(r)).toMatchObject({ card: { uri: WAKING_CARD_URI, aperture: "measure" }, weave: { folded: true } });
+    expect(data(r)["seat"]).toBeUndefined();
   });
 
   test("a first wake reads the weave above its starter shrine", async () => {
