@@ -260,12 +260,10 @@ const GESTURE = /^(?:writer|reader|surveyor)$/;
 const BEARING = new RegExp(`^${TERM}\\.${TERM}\\.${TERM}$`);
 /** A seat reads as the seed's session form: `lar://<pet>[:<gesture>]@<bench>/<bearing>`, or its `alias:gesture`. */
 const SESSION = new RegExp(`^lar://(${TERM})(?::([a-z]+))?@([A-Za-z0-9._-]+)/(${TERM}\\.${TERM}\\.${TERM})$`);
-const LEGACY = new RegExp(`^(${TERM})#([a-z0-9]+)$`);
 
 /**
  * THE SEAT'S NAME reads the session form (lar://<pet>:<gesture>@<bench>/<bearing>, or its alias:gesture; gesture writer by default).
- * One mapping keeps `<pet>#<n>` callers working: it reads as `<pet>:writer` with `<n>` riding as the trace (the stream).
- * The dotted agent trace `<pet>#<n>.<k>` burns: an agent speaks its gesture, never a counter.
+ * A seat names its gesture, never a counter: `<pet>#<n>` and `<pet>#<n>.<k>` refuse.
  * Answers { seat: "<pet>:<gesture>", stream: "<pet>#<n>" (the trace, `<pet>#1` where none rides), address: the full address or null }.
  */
 export function seatIdentity(named, lane) {
@@ -278,9 +276,7 @@ export function seatIdentity(named, lane) {
     }
     const alias = /^(.+):([a-z]+)$/.exec(named);
     if (alias && PET.test(alias[1]) && GESTURE.test(alias[2])) return { seat: named, stream: `${alias[1]}#1`, address: null };
-    const old = LEGACY.exec(named);
-    if (old) return { seat: `${old[1]}:writer`, stream: named, address: null };
-    throw refuse(`--seat must read lar://<pet>[:<gesture>]@<bench>/<bearing> or <pet>:<gesture> (gesture writer, reader or surveyor; pet lowercase letters and digits, hyphen-joined); the old <pet>#<n> still maps to <pet>:writer, an agent counter <pet>#<n>.<k> no longer reads; got "${named}"`);
+    throw refuse(`--seat must read lar://<pet>[:<gesture>]@<bench>/<bearing> or <pet>:<gesture> (gesture writer, reader or surveyor; pet lowercase letters and digits, hyphen-joined); a counter <pet>#<n> names a stream, never a seat; got "${named}"`);
   }
   const pet = String(lane ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "codex-seat";
   return { seat: `${pet}:writer`, stream: `${pet}#1`, address: null };
