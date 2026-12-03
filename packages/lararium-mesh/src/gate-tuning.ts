@@ -160,7 +160,7 @@ export class GateMeter {
  * whose retry waits on a causal key (the git wave: the inbox holds every head no verdict answered; a held head waits on its
  * owner's push).
  *   depth      = √(2·λ·S)  EBQ with the holding cost read in the flush's own unit: a waiting head costs its ms as a flush costs its ms
- *   maxWaitMs  = S         the ski-rental break-even: hold a head no longer than one flush costs, then flush
+ *   maxWaitMs  = S         the ski-rental break-even: hold a head for at most one flush cost, then flush
  *   maxDepth   = ∞         the reserve outside holds the overflow, so the hot pool spills nowhere
  *   maxRetries = ∞         each retry waits on its owner's own act (a moved key), so no count bounds it
  * The backoff fields read 0: the clock path never runs under a causal retry key.

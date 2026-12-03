@@ -5,7 +5,7 @@
  * A shrine stood under `kahua/memory/spirit/<pet>` or `kahua/memory/familiar/<pet>` before the one root
  * (`lar:///ha.ka.ba/shrine/spirit/<pet>`) took every spirit. This act walks each old root that holds slots (a handback record holds
  * none, a plain note under `familiar/` holds none), renames it through the rename door (the root takes its slots along, bytes
- * kept), then deletes the forwarder the rename leaves at the old title, so no old title answers after the act. A target already
+ * kept), then deletes the forwarder the rename leaves at the source title, so no source title answers after the act. A target already
  * standing skips its root and names it; the act repeats safely until it moves nothing.
  *
  * The door seam arrives as an argument, so the suite drives the walk without a wiki.
@@ -16,7 +16,7 @@ import { spiritOf } from "@lararium/mesh/spirit-stack";
 /** One door call the act makes: the verb and its args; the answer rides back as the door's output. */
 export type MigrateDoor = (verb: string, args: Record<string, unknown>) => Promise<Record<string, unknown>>;
 
-/** The old roots a shrine stood under. */
+/** The roots a shrine may still stand under before the move. */
 export const OLD_ROOTS = [`${MEMORY_PREFIX}spirit/`, `${MEMORY_PREFIX}familiar/`] as const;
 
 /** What the act answers: each root moved, each skipped with its reason, and the forwarders it cleared. */
@@ -71,7 +71,7 @@ export async function migrateShrines(door: MigrateDoor, dry: boolean): Promise<M
     const decision = String(renamed["decision"] ?? "");
     if (decision !== "renamed") { skipped.push({ from, why: `the rename door answered ${decision || "nothing"}${renamed["refusal"] ? ` (${String(renamed["refusal"])})` : ""}` }); continue; }
     moved.push({ from, to });
-    // The forwarder leaves in the same act, with any slot title the rename left standing at the old root.
+    // The forwarder leaves in the same act, with any slot title the rename left standing at the source root.
     for (const title of [from, ...(await titlesUnder(door, `${from}#`))]) {
       const gone = await door("tiddler-delete", { recipe: SPIRIT_RECIPE, title });
       if (String(gone["decision"] ?? "") === "removed") cleared++;

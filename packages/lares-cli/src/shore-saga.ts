@@ -3,7 +3,7 @@ export interface SettlementRow extends Record<string, unknown> {
   status: "approved" | "applying" | "applied" | "refused";
   reason?: string;
 }
-export interface SettlementJournal { version: 1; testimony: "unobserved" | "observed"; rows: SettlementRow[] }
+export interface SettlementJournal { testimony: "unobserved" | "observed"; rows: SettlementRow[] }
 export interface SettlementPorts {
   save(journal: SettlementJournal): Promise<void>;
   apply(row: SettlementRow): Promise<{ status: "applied" | "refused"; reason?: string }>;
@@ -19,7 +19,7 @@ export async function runSettlement(
   rows: readonly Record<string, unknown>[], prior: SettlementJournal | null, unobserved: boolean, ports: SettlementPorts,
 ): Promise<SettlementJournal> {
   const journal: SettlementJournal = prior ? structuredClone(prior)
-    : { version: 1, testimony: unobserved ? "unobserved" : "observed", rows: rows.filter(r => approvable(r, unobserved)).map(r => ({ ...r, status: "approved" })) };
+    : { testimony: unobserved ? "unobserved" : "observed", rows: rows.filter(r => approvable(r, unobserved)).map(r => ({ ...r, status: "approved" })) };
   await ports.save(journal);
   for (const row of journal.rows) {
     if (row.status === "applied") continue;

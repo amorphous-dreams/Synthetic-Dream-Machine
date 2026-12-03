@@ -264,7 +264,7 @@ const LEGACY = new RegExp(`^(${TERM})#([a-z0-9]+)$`);
 
 /**
  * THE SEAT'S NAME reads the session form (lar://<pet>:<gesture>@<bench>/<bearing>, or its alias:gesture; gesture writer by default).
- * One mapping keeps the old `<pet>#<n>` callers working: it reads as `<pet>:writer` with `<n>` riding as the trace (the stream).
+ * One mapping keeps `<pet>#<n>` callers working: it reads as `<pet>:writer` with `<n>` riding as the trace (the stream).
  * The dotted agent trace `<pet>#<n>.<k>` burns: an agent speaks its gesture, never a counter.
  * Answers { seat: "<pet>:<gesture>", stream: "<pet>#<n>" (the trace, `<pet>#1` where none rides), address: the full address or null }.
  */

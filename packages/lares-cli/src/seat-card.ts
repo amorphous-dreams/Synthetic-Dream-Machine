@@ -72,7 +72,7 @@ export const holderOf = (pet: string, gesture: string): string => `${pet}:${gest
 export const haOf = (bearing: string): string => bearing.split(".")[0] ?? "";
 
 /**
- * THE ONE READ PATH from every name a caller may give onto the seat: its session or agent address, `<pet>:<gesture>`, or the old
+ * THE ONE READ PATH from every name a caller may give onto the seat: its session or agent address, `<pet>:<gesture>`, or the
  * counters `<pet>#<n>` and `<pet>#<n>.<k>` (trace fields now, mapped here and nowhere else).
  */
 export function seatNamed(card: Pick<SeatCard, "pet" | "n" | "bench" | "bearing" | "gesture" | "session">, word: string): boolean {

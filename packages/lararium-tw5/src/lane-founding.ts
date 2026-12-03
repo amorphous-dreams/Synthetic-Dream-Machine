@@ -1,7 +1,7 @@
 /**
  * lane-founding — the one-change founding act: a lane's work record founds from its course item.
  *
- * The course row moves whole and verbatim into `work/<slug>` under "The course row this lane consumed" and leaves the course in
+ * The course row moves whole and verbatim into `work/<slug>` under its consumed-course heading and leaves the course in
  * the same act. Both records rest in one bag, and the store keeps one document per bag, so the ground lands the course without
  * the item and the work record with it as ONE change: both land or neither. Each record's base guards the change at its final
  * synchronous step (`FoundingGround.change` runs `guard` last): a record that moved since the read refuses `moved` naming it, and
