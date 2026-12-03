@@ -208,6 +208,14 @@ The cadence the house keeps while an operator and a familiar move one intent thr
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/the-floor`>>
+
+!! The floor ~ a spirit runs light checks, the floor admits the heavy ones
+
+A spirit checks its own work with the light runs, each writing little or nothing: one package's typecheck, `node --check`, `node --test tools/<file>.test.mjs` over named files, and `npx vitest run <files>` over at most ten named files inside one package. Every heavy run (a build, an install, a whole suite, e2e, an image build) asks the floor first, under the seat's own holder: <$text text={{{ [<holder>!is[blank]else[<pet>:<gesture>]addprefix[lares floor run holder=]addsuffix[ -- <command>]] }}}/>. The floor admits by measured headroom, stops a run below the disk minimum and names the hand act it needs (`lar:///ha.ka.ba/lares/afford/engine.floor.paces`).
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/forks`>>
 
 !! Forks ~ how a fork settles
@@ -267,6 +275,6 @@ git config merge.mem-seal.driver "node tools/mem-merge-driver.mjs %O %A %B %P %L
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9dFvL-m7Pec6RlgNaJMyC-bD4s46jY8tYIOPIRstcAA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Y1B1NSd3Qf-_4JSDiA0lVuZSp5-D398FMq3sPWFGpdA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

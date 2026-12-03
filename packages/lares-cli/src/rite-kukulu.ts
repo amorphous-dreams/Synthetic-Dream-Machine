@@ -284,7 +284,11 @@ export interface HouseLag {
 }
 
 /** One holding the canon follow laid: its canon bag and the lay's verdict (0: landed, or level already), with why it took no road. */
-export interface CanonFollowHolding { readonly holding: string; readonly toBag: string; readonly exitCode: number; readonly reason?: string }
+/** `floor`: the face stands outside the Kahu cabal, so the lay read the floor and wrote nothing (lay.ts `HOUSE_CANON_FLOOR_REASON`). */
+export interface CanonFollowHolding { readonly holding: string; readonly toBag: string; readonly exitCode: number; readonly reason?: string; readonly floor?: true }
+
+/** The cut that carries house canon to a face reading the floor: develop bakes carry the floor byte for byte, a release bake re-cuts it. */
+export const FLOOR_CUT_LINE = "pnpm --filter @lararium/node build:genesis-release";
 /**
  * What the canon follow did at the head the raise stood: each holding it laid, the carriers it tombstoned per canon bag (the files
  * the head switch carried off), and each line a step refused with.
@@ -543,12 +547,15 @@ export async function lagAfterRaise(ports: RitePorts, out: { code: number; data:
     return { ...out, data: { ...out.data, lag, canon: { followed: false }, warnings: [...warnings, "canon-follow-waits"] } };
   }
   const failed = f.holdings.filter((h) => h.exitCode !== 0);
+  // A FLOOR READ LAYS NOTHING: the holding's canon reaches this face only through the floor's next cut, so the line never counts it laid.
+  const floorRead = f.holdings.filter((h) => h.exitCode === 0 && h.floor === true);
   const tombstoned = Object.values(f.tombstoned).reduce((n, c) => n + c, 0);
-  ports.say(`kūkulu: canon follows the checkout at this head: ${f.holdings.length - failed.length}/${f.holdings.length} holding(s) laid from ${read.source}${read.lag > 0 ? ` (${fresh} new, ${moved} changed before the lay)` : ""}${tombstoned > 0 ? ` · ${tombstoned} carrier(s) the head switch carried off tombstone` : ""}`);
+  ports.say(`kūkulu: canon follows the checkout at this head: ${f.holdings.length - failed.length - floorRead.length}/${f.holdings.length} holding(s) laid from ${read.source}${read.lag > 0 ? ` (${fresh} new, ${moved} changed before the lay)` : ""}${tombstoned > 0 ? ` · ${tombstoned} carrier(s) the head switch carried off tombstone` : ""}`);
+  for (const h of floorRead) ports.say(`kūkulu:   ${h.holding}: this face stands outside the Kahu cabal and reads the floor; the lay wrote nothing, so its canon waits on the floor's next cut (\`${FLOOR_CUT_LINE}\`, then a raise)`);
   for (const h of failed) ports.say(`kūkulu:   ${h.holding}: the lay answered ${h.exitCode}${h.reason !== undefined ? ` (${h.reason})` : ""}`);
   for (const [bag, n] of Object.entries(f.tombstoned).sort(([a], [b]) => (a < b ? -1 : 1))) if (n > 0) ports.say(`kūkulu:   ${bag}: ${n} tombstoned`);
   for (const line of f.refused) ports.say(`kūkulu:   ${line}`);
-  const canon = { followed: failed.length === 0 && f.refused.length === 0, holdings: f.holdings.length, failed: failed.length, tombstoned };
+  const canon = { followed: failed.length === 0 && f.refused.length === 0, holdings: f.holdings.length, failed: failed.length, tombstoned, ...(floorRead.length > 0 ? { floor: floorRead.length } : {}) };
   if (!canon.followed) {
     ports.say(`kūkulu: the house stands, the lines above name what the lay refused, and the lay reads diff-gated, so ${CANON_FOLLOW_LINE} runs again safely`);
     return { ...out, data: { ...out.data, lag, canon, warnings: [...warnings, "canon-follow-waits"] } };
