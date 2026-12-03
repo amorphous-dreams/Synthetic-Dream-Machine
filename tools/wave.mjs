@@ -13,12 +13,15 @@
  *   PREFERENCES  config tiddlers in the daemon-face wiki, each read every tick, each with a default where none stands:
  *                  $:/config/lares/wave/tended        the repository branches the loop tends (a TiddlyWiki list); default the
  *                                                     checkout's origin at develop
- *                  $:/config/lares/wave/cadence       seconds between ticks, and a wave's longest wait (default 60)
+ *                  $:/config/lares/wave/cadence       seconds between ticks (default 60); the wave gate's own knobs ride the nalu (GIT_WAVE_GATE)
  *                  $:/config/lares/wave/crest-k       landed waves per crest (default 3)
  *                  $:/config/lares/wave/raise-window  `HH:MM-HH:MM`, host local time (it may wrap midnight); none names
  *                                                     every hour. Outside it a crest's raise rests owed (raise-held),
  *                                                     and the first tick inside it runs the owed raise
  *                  $:/config/lares/wave/last-good     the revision whose raise last napped (the loop writes it)
+ *                  $:/config/lares/wave/crest-owed    yes where a crest stands owed; a fresh process resumes it (the nalu writes it)
+ *                  $:/config/lares/wave/landed-since-crest  landed waves since the last crest (the nalu writes it)
+ *                  $:/config/lares/wave/raise-owed    yes where a raise stands owed; it rests held until the raise window opens
  *                  $:/config/lares/wave/hold          yes holds every wave, no lets them run (default no)
  *   HEADS        a spirit lands `lares msg stream=<pet>#<n> to=<host>/<owner>/<repo>@<branch> about=<branch>@<sha> note=…`;
  *                the loop reads `[lares.inbox[<address>]]` (entries no entry of any stream names in re), FALLBACK the
@@ -225,6 +228,23 @@ export function readPrefs(door, fallbackAddress) {
     hold: /^(yes|true|on)$/i.test(prefText(door, "hold") ?? ""),
     lastGood: prefText(door, "last-good") ?? "",
   };
+}
+
+/** The nalu's resumable state as the house holds it (crest-owed, landed-since-crest, raise-owed), each defaulted where none stands. */
+export function readState(door) {
+  const n = Number(prefText(door, "landed-since-crest"));
+  return {
+    crestOwed: /^(yes|true|on)$/i.test(prefText(door, "crest-owed") ?? ""),
+    landedSinceCrest: Number.isInteger(n) && n >= 0 ? n : 0,
+    raiseOwed: /^(yes|true|on)$/i.test(prefText(door, "raise-owed") ?? ""),
+  };
+}
+
+/** Write the nalu's state to the house, so a fresh process resumes the crest and raise the last one owed. */
+function writeState(door, state) {
+  door.put({ title: `${PREF}crest-owed`, text: state.crestOwed ? "yes" : "no" });
+  door.put({ title: `${PREF}landed-since-crest`, text: String(state.landedSinceCrest) });
+  door.put({ title: `${PREF}raise-owed`, text: state.raiseOwed ? "yes" : "no" });
 }
 
 /** True where `at` (a Date, host local time) falls inside the window `HH:MM-HH:MM` (wrapping midnight where the end comes
@@ -442,7 +462,8 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
     let n = nalus.get(address);
     if (!n) {
       const { repo, branch } = splitAddress(address);
-      n = new GitNalu({ repo, branch, crestK: prefs.crestK, gate: { depth: 5, maxWaitMs: prefs.cadence * 1000, maxDepth: 8, maxRetries: 2, backoffBaseMs: 0, backoffMaxMs: 0 }, doors: doorsFor({ door, as, root, answer, raise: raiserFor(branch), say, sh, branch }) });
+      // the wave gate rides the nalu's own default (GIT_WAVE_GATE): one source holds those knobs
+      n = new GitNalu({ repo, branch, crestK: prefs.crestK, state: readState(door), onState: (state) => writeState(door, state), doors: doorsFor({ door, as, root, answer, raise: raiserFor(branch), say, sh, branch }) });
       nalus.set(address, n);
     }
     return n;
@@ -494,7 +515,22 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
       return { ran: false, refused: e.message };
     }
   }
-  return { tick, nalus };
+  /** Resolve when no nalu holds a crest or raise in flight or owed. */
+  const idle = async () => { await Promise.all([...nalus.values()].map((n) => n.idle())); };
+  return { tick, nalus, idle };
+}
+
+/**
+ * A reload turns the process image, and a crest in flight dies with the image it ran in. So wait on the loop's idle first,
+ * then free the lock and exec. A stop signal while it waits leaves the image standing (answers false).
+ */
+export async function reexecAfterIdle({ loop, release, exec, signal }) {
+  const stopped = new Promise((resolve) => { if (signal.aborted) resolve(false); else signal.addEventListener("abort", () => resolve(false), { once: true }); });
+  const idled = await Promise.race([loop.idle().then(() => true), stopped]);
+  if (!idled || signal.aborted) return false;
+  await release();
+  exec();
+  return true;
 }
 
 if (process.argv[1] === SELF) {
@@ -537,9 +573,13 @@ if (process.argv[1] === SELF) {
       while (!controller.signal.aborted) {
         await loop.tick(fallback);
         if (reload && !controller.signal.aborted) {
-          await release();
-          release = null;
-          process.execve(process.execPath, [process.execPath, ...process.execArgv, ...process.argv.slice(1)], process.env);
+          const gone = release;
+          const turned = await reexecAfterIdle({
+            loop, signal: controller.signal,
+            release: async () => { release = null; await gone(); },
+            exec: () => process.execve(process.execPath, [process.execPath, ...process.execArgv, ...process.argv.slice(1)], process.env),
+          });
+          if (!turned) break;
         }
         if (opts.once || controller.signal.aborted) break;
         const prefs = readPrefs(door, fallback);

@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DoorRefusal, PREF, addressOf, controlOf, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, followLanding, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock } from "./wave.mjs";
+import { DoorRefusal, PREF, addressOf, controlOf, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock } from "./wave.mjs";
 
 const ADDR = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
 const AS = "lares-alpha#00001";
@@ -54,7 +54,8 @@ function fakeHouse({ noInbox = false, refuse = false, prefs = {} } = {}) {
 /** A recording stand-in for the mesh's GitNalu: the loop's calls, in order. */
 function fakeNaluClass(log) {
   return class {
-    constructor(opts) { this.opts = opts; this.raisesHeld = false; log.push(["new", opts.repo, opts.branch, opts.crestK, opts.gate.maxWaitMs]); }
+    constructor(opts) { this.opts = opts; this.raisesHeld = false; log.push(["new", opts.repo, opts.branch, opts.crestK, opts.gate]); this.opts = opts; }
+    async idle() { log.push(["idle"]); }
     holds() { return { waves: false, raises: this.raisesHeld, raiseOwed: false }; }
     ingest(entries) { log.push(["ingest", entries.map((e) => e.about)]); }
     async control(word, o = {}) {
@@ -94,7 +95,7 @@ test("a tick builds one nalu per tended address, hands it the heads, and ticks i
   const t = await loopOf(house, log).tick(ADDR);
   assert.equal(t.ran, true);
   assert.deepEqual(log, [
-    ["new", "github.com/amorphous-dreams/Synthetic-Dream-Machine", "develop", 3, 60000],
+    ["new", "github.com/amorphous-dreams/Synthetic-Dream-Machine", "develop", 3, undefined], // no second copy of the gate knobs: the nalu holds them
     ["ingest", [`spirit/a@${"1".repeat(40)}`]],
     ["control", "resume", ""],
     ["tick"],
@@ -478,4 +479,50 @@ test("dry=true reads what a tick would do and writes nothing: tended, inbox, con
   assert.match(r.text, /spirit\/ferry/);
   assert.match(r.text, /stale/);
   assert.equal(JSON.stringify([house.entries, [...house.records]]), before, "no entry, no record written");
+});
+
+test("the nalu state rides house preferences: a fresh loop reads it back, a change writes it", async () => {
+  const house = fakeHouse({ prefs: { "crest-owed": "yes", "landed-since-crest": "2", "raise-owed": "no" } });
+  assert.deepEqual(readState(house.door), { crestOwed: true, landedSinceCrest: 2, raiseOwed: false });
+  assert.deepEqual(readState(fakeHouse().door), { crestOwed: false, landedSinceCrest: 0, raiseOwed: false });
+  const log = [];
+  const loop = loopOf(house, log);
+  await loop.tick(ADDR);
+  const n = [...loop.nalus.values()][0];
+  assert.deepEqual(n.opts.state, { crestOwed: true, landedSinceCrest: 2, raiseOwed: false });
+  n.opts.onState({ crestOwed: false, landedSinceCrest: 0, raiseOwed: true });
+  assert.equal(house.records.get(`${PREF}crest-owed`), "no");
+  assert.equal(house.records.get(`${PREF}landed-since-crest`), "0");
+  assert.equal(house.records.get(`${PREF}raise-owed`), "yes");
+});
+
+test("the loop's idle() waits on every nalu's idle", async () => {
+  const house = fakeHouse();
+  const log = [];
+  const loop = loopOf(house, log);
+  await loop.tick(ADDR);
+  log.length = 0;
+  await loop.idle();
+  assert.deepEqual(log, [["idle"]]);
+});
+
+test("a reload re-execs only after the loop reads idle, and releases the lock before the image turns", async () => {
+  const order = [];
+  let finish;
+  const loop = { idle: () => new Promise((r) => { finish = () => { order.push("idle"); r(); }; }) };
+  const p = reexecAfterIdle({ loop, release: async () => { order.push("release"); }, exec: () => { order.push("exec"); }, signal: new AbortController().signal });
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(order, []); // a crest flies: nothing moves
+  finish();
+  assert.equal(await p, true);
+  assert.deepEqual(order, ["idle", "release", "exec"]);
+});
+
+test("a stop signal while the crest flies leaves the image standing", async () => {
+  const ctl = new AbortController();
+  const order = [];
+  const p = reexecAfterIdle({ loop: { idle: () => new Promise(() => {}) }, release: async () => order.push("release"), exec: () => order.push("exec"), signal: ctl.signal });
+  ctl.abort();
+  assert.equal(await p, false);
+  assert.deepEqual(order, []);
 });
