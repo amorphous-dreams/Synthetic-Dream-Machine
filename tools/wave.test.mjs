@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DoorRefusal, PREF, addressOf, controlOf, crestOtakiage, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock } from "./wave.mjs";
+import { DoorRefusal, PREF, addressOf, controlOf, crestOtakiage, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, buildCheckout, CHECKOUT_BUILD, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock } from "./wave.mjs";
 
 const ADDR = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
 const AS = "lares-alpha#00001";
@@ -579,4 +579,73 @@ test("ingest: a queue entry's verdict id rides to the nalu beside its about (Gat
   const Nalu = class extends fakeNaluClass([]) { ingest(entries) { seen.push(...entries); } };
   await loopOf(house, [], { GitNalu: Nalu }).tick(ADDR);
   assert.deepEqual(seen.map((e) => [e.about.split("@")[0], e.verdict ?? null]), [["spirit/a", rev], ["spirit/b", null]]);
+});
+
+/** A fake sh for a checkout on develop whose fast-forward moves HEAD from `old` to `new`; `build` answers the build command. */
+function ffSh(calls, { build = { status: 0, stdout: "", stderr: "" }, heads = ["old\n", "new\n"] } = {}) {
+  let revs = 0;
+  return (cmd, args, o = {}) => {
+    calls.push([cmd, ...args].join(" "));
+    if (args[0] === "symbolic-ref") return { status: 0, stdout: "develop\n", stderr: "" };
+    if (args[0] === "status") return { status: 0, stdout: "", stderr: "" };
+    if (args[0] === "rev-parse") return { status: 0, stdout: heads[Math.min(revs++, heads.length - 1)], stderr: "" };
+    if (args[0] === "diff") return { status: 0, stdout: "packages/lararium-tw5/x.ts\n", stderr: "" };
+    if (cmd === "pnpm") return build;
+    return { status: 0, stdout: "", stderr: "" };
+  };
+}
+
+test("followLanding builds the whole checkout after the fast-forward moved HEAD, before it answers", () => {
+  const calls = [];
+  const r = followLanding({ root: "/r", sh: ffSh(calls) });
+  const merge = calls.findIndex((c) => c === "git merge --ff-only origin/develop");
+  const build = calls.findIndex((c) => c === `pnpm ${CHECKOUT_BUILD.slice(1).join(" ")}`);
+  assert.deepEqual(CHECKOUT_BUILD, ["pnpm", "-r", "--filter", "!@lararium/web", "build"]);
+  assert.ok(merge >= 0 && build > merge, "the build follows the merge");
+  assert.equal(r.refused, undefined);
+});
+
+test("followLanding builds nothing where the fast-forward left HEAD standing", () => {
+  const calls = [];
+  followLanding({ root: "/r", sh: ffSh(calls, { heads: ["same\n"] }) });
+  assert.equal(calls.some((c) => c.startsWith("pnpm")), false);
+});
+
+test("a red build refuses by name: checkout-build-red, no reload, the failing line in why", () => {
+  const r = followLanding({ root: "/r", sh: ffSh([], { build: { status: 1, stdout: "", stderr: "src/spirit.ts: no maskCardOf\n" } }) });
+  assert.equal(r.refused, "checkout-build-red");
+  assert.equal(r.reload, false);
+  assert.match(r.why, /checkout-build-red/);
+  assert.match(r.why, /maskCardOf/);
+});
+
+test("buildCheckout answers null on green and the refusal words on red", () => {
+  assert.equal(buildCheckout({ root: "/r", sh: () => ({ status: 0, stdout: "", stderr: "" }) }), null);
+  assert.match(buildCheckout({ root: "/r", sh: () => ({ status: 2, stdout: "", stderr: "boom\n" }) }), /checkout-build-red.*boom/);
+});
+
+test("the tick refuses by name while the checkout build stands red, and calls no nalu", async () => {
+  const house = fakeHouse();
+  const log = [], said = [];
+  const loop = loopOf(house, log, { say: (l) => said.push(l), ready: () => "checkout-build-red: pnpm build exit 1" });
+  const r = await loop.tick(ADDR);
+  assert.equal(r.ran, false);
+  assert.match(r.refused, /^checkout-build-red/);
+  assert.deepEqual(log, []);
+  assert.ok(said.some((l) => /checkout-build-red/.test(l)));
+});
+
+test("an onState door fault ends the tick with its words and never hangs", async () => {
+  const house = fakeHouse();
+  const log = [], said = [];
+  const Nalu = class extends fakeNaluClass(log) {
+    async tick() { this.opts.onState({ crestOwed: true, raiseOwed: false }); return 0; }
+  };
+  const door = { ...house.door, put: (p) => { if (p.title.startsWith(PREF) && /owed$/.test(p.title)) throw new DoorRefusal("lares put: no JSON answer (exit 1)"); return house.door.put(p); } };
+  const loop = makeLoop({ door, as: AS, root: "/r", GitNalu: Nalu, raiserFor: () => async () => {}, say: (l) => said.push(l), now: () => 7 });
+  const r = await Promise.race([loop.tick(ADDR), new Promise((res) => setTimeout(() => res("hung"), 2000))]);
+  assert.notEqual(r, "hung");
+  assert.equal(r.ran, false);
+  assert.match(r.refused, /onState.*no JSON answer/);
+  assert.ok(said.some((l) => /onState/.test(l)));
 });
