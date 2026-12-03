@@ -206,11 +206,9 @@ export function refuseSeatCanonReach(bag: string, act: string, asker: Hand | und
 export async function requireKahuReach(bag: string, source: KahuReachSource | undefined, act: string, asker?: Hand): Promise<void> {
   if (!isHouseCanonBag(bag)) return;
   refuseSeatCanonReach(bag, act, asker);
-  // A HOUSEHOLD'S DISK WAVE LANDS WHOEVER'S HAND CARRIES IT (operator ruling 2026-11-28, fork 1): its canon follows the checkout at
-  // every raise, from any face the one operator wears; every other act on house canon still asks the cabal's reach.
-  if (act === "INGEST" && HOUSEHOLD) return;
   const facts = source === undefined ? null : await source();
-  // EDIT PARTS FROM PUBLISH (operator ruling 2026-12-03): a household face edits an existing canon bag; shape stays the Kahu's.
+  // EDIT PARTS FROM PUBLISH (operator ruling 2026-12-03): a household face edits an existing canon bag; shape stays the Kahu's. A
+  // household's checkout wave (ruling 2026-11-28, fork 1) lands through this cap from whichever face the one operator wears.
   if (facts?.household === true && editsCanon(act)) return;
   const access = facts === null ? STRANGER : kahuCabalCanonAccess(facts);
   if (access.held) return;

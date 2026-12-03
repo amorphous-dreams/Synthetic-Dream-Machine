@@ -45,6 +45,15 @@ describe("the household realm edits canon; the Kahu shapes it (work/edit-not-pub
     await expect(requireKahuReach(LARES, await kahuHand(), "DROP")).resolves.toBeUndefined();
   });
 
+  test("RED: canon-flows' bridge burns: a stranger's INGEST on a household seat refuses by kahu-reach; the household cap carries the wave", async () => {
+    try {
+      seatHouseCanon([...seated, "lares"], { household: true });
+      await expect(requireKahuReach(LARES, await strangerHand("joined-without-admission"), "INGEST")).rejects.toMatchObject({ reason: "kahu-reach" });
+      await expect(requireKahuReach(LARES, undefined, "INGEST")).rejects.toMatchObject({ reason: "kahu-reach" });
+      await expect(requireKahuReach(LARES, await householdHand(), "INGEST")).resolves.toBeUndefined();
+    } finally { seatHouseCanon(seated); }
+  });
+
   test("CONTROL: a seat asker still refuses a put into canon, household mark or none", async () => {
     await expect(requireKahuReach(LARES, await householdHand(), "tiddler put", "seat")).rejects.toMatchObject({ reason: "seat-canon-reach" });
   });
