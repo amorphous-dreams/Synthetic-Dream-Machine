@@ -106,18 +106,40 @@ export function outsideScanOf(text: string): OutsideScan {
   return { sources, points };
 }
 
-/** The scan record a host writes, as text: one SOURCE line per read source, one POINT line per distinct pointer in it. */
-export function outsideScanText(reads: ReadonlyArray<{ label: string; sha256: string; text: string }>, prefixes: readonly string[]): string {
+/**
+ * The scan record a host writes, as text: one POINT line per distinct pointer under the reach, a SOURCE line only for a source
+ * that names one, a COUNT line tallying every read, and, given the prior record, a SINCE tally with one CHANGED line per pointing
+ * source new or edited since and one GONE line per prior source no longer pointing. A source naming nothing writes no line: the
+ * full listing recomputes by running the scan, never by reading this record.
+ */
+export function outsideScanText(reads: ReadonlyArray<{ label: string; sha256: string; text: string }>, prefixes: readonly string[], prior?: string): string {
   const lines = [
     "# THE OUTSIDE-POINTER SCAN (tools/memory-outside-pointers.mjs): lar: pointers named outside the wiki, under the stage's reach.",
     "# The pin inventory (lar:///ha.ka.ba/lararium/tw5/filters/memory-stage, [lares.pins[]]) keeps each target live. Regenerate; never hand-edit.",
   ];
+  const kept = new Map<string, string>();
+  const body: string[] = [];
   for (const read of reads) {
     const refs = [...new Set(referencesOf(read.text).filter((ref) => prefixes.some((p) => ref.startsWith(p) && ref.length > p.length)))].sort();
-    lines.push(`SOURCE ${read.label} sha256=${read.sha256} points=${refs.length}`);
-    for (const ref of refs) lines.push(`POINT ${ref} ${read.label}`);
+    if (refs.length === 0) continue;
+    kept.set(read.label, read.sha256);
+    body.push(`SOURCE ${read.label} sha256=${read.sha256} points=${refs.length}`);
+    for (const ref of refs) body.push(`POINT ${ref} ${read.label}`);
   }
-  return `${lines.join("\n")}\n`;
+  lines.push(`COUNT sources=${reads.length} pointed=${kept.size} unpointed=${reads.length - kept.size}`);
+  if (prior !== undefined) {
+    const before = new Map<string, string>();
+    for (const raw of prior.replace(/\r\n?/g, "\n").split("\n")) {
+      const words = raw.trim().split(/\s+/);
+      if (words[0] === "SOURCE" && words[1]) before.set(words[1], (words[2] ?? "").replace(/^sha256=/, ""));
+    }
+    const changed = [...kept].filter(([label, sha]) => before.get(label) !== sha).map(([label]) => label);
+    const gone = [...before.keys()].filter((label) => !kept.has(label));
+    lines.push(`SINCE changed=${changed.length} gone=${gone.length}`);
+    for (const label of changed) lines.push(`CHANGED ${label}`);
+    for (const label of gone) lines.push(`GONE ${label}`);
+  }
+  return `${[...lines, ...body].join("\n")}\n`;
 }
 
 /** The pointers a field set carries, each marked prose where it rides in `text` (the one field a ghost answers for). */
