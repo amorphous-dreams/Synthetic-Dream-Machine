@@ -101,9 +101,8 @@ export const DEPTH_CEILING = 16;
 export const CURRENT_FAMILIES: Readonly<Record<string, SeatBody>> = { claude: "claude-cli", codex: "codex" };
 
 const CARD_KEYS: readonly (keyof SeatCard)[] = ["instance", "pet", "n", "work", "body", "bench", "branch", "stream", "holder", "mandate", "shrine", "mirror", "seated", "depth", "current", "bearing", "session", "gesture"];
-/** The keys an older card may lack, with what its absence reads as. */
-const DERIVED: readonly string[] = ["bearing", "session", "gesture"];
-const CARD_DEFAULTS: Readonly<Record<string, string>> = { depth: "1", current: "auto", branch: "" };
+/** A key whose empty value the card writes and reads as itself: a seat with no branch. */
+const CARD_DEFAULTS: Readonly<Record<string, string>> = { branch: "" };
 
 export const seatMirrorOf = (pet: string, n: string): string => `${SEAT_STAGE}${pet}/${n}`;
 export const workOf = (slug: string): string => `${WORK_STAGE}${slug}`;
@@ -121,11 +120,7 @@ export function readCard(text: string): SeatCard | null {
     const m = /^([a-z]+):\s?(.*)$/.exec(line);
     if (m) fields[m[1]!] = m[2]!.trim();
   }
-  for (const key of CARD_KEYS) if (!fields[key]) { const d = CARD_DEFAULTS[key]; if (d === undefined) { if (!DERIVED.includes(key)) return null; continue; } fields[key] = d; }
-  // An older card lacks the session keys: derive them off the pet and the bench's own name.
-  fields["gesture"] ||= DEFAULT_GESTURE;
-  fields["bearing"] ||= defaultBearing(fields["pet"]!);
-  fields["session"] ||= sessionOf(fields["pet"]!, fields["bench"]!, fields["bearing"]);
+  for (const key of CARD_KEYS) if (!fields[key]) { const d = CARD_DEFAULTS[key]; if (d === undefined) return null; fields[key] = d; }
   if (!(SEAT_BODIES as readonly string[]).includes(fields["body"]!)) return null;
   return fields as unknown as SeatCard;
 }

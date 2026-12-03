@@ -136,6 +136,12 @@ describe("the card", () => {
     expect(readCard(cardText(card("/b")))).toEqual(card("/b"));
     expect(readCard("instance: x#1\n")).toBeNull();
   });
+  test("RED: a card missing its bearing, session, gesture, depth or current reads as no card; nothing derives them on read", () => {
+    for (const key of ["bearing", "session", "gesture", "depth", "current"]) {
+      const text = cardText(card("/b")).split("\n").filter((line) => !line.startsWith(`${key}:`)).join("\n");
+      expect(readCard(text), key).toBeNull();
+    }
+  });
   test("the walk climbs from a nested directory to the card bound to its bench, and stamps its work, holder and stream", () => {
     const b = bench("bench1");
     mkdirSync(join(b, ".lares")); writeFileSync(cardPathOf(b), cardText(card(b)));
@@ -739,11 +745,6 @@ describe("an arm admits several agents: depth and current", () => {
   test("RED: depth= must be a whole number from 1 to 16", async () => {
     for (const depth of ["0", "17", "two", "1.5"]) expect((await run(argv(["seat"], { work: "ferry", body: "codex", depth, bench: bench("bench1") }))).exit).not.toBe(0);
   });
-  test("RED: a card of an older cast, with no depth or current, reads as depth 1 and current auto", () => {
-    const old = cardText({ instance: "ferry#1", pet: "ferry", n: "1", work: "w", body: "codex", bench: "/b", branch: "x", stream: "ferry#1", holder: "ferry#1", mandate: "m", shrine: "s", mirror: "mm", seated: "t", depth: "1", current: "auto" })
-      .split("\n").filter((l) => !/^(depth|current):/.test(l)).join("\n");
-    expect(readCard(old)).toMatchObject({ depth: "1", current: "auto" });
-  });
   test("RED: the wake names the depth and says each agent's floor runs carry the arm's holder", () => {
     const w = wakeBundle({ ...baseCard("/b"), depth: "3", current: "codex/gpt-5", holder: "ferry#1" }, "SEED");
     expect(w.text).toContain("depth 3");
@@ -810,12 +811,6 @@ describe("names speak the seed's session form", () => {
     const r = await run(argv(["handback", "ferry#1"], { text: "old caller", bench: b }), seatSeams({ cwd: () => scratch }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(existsSync(cardPathOf(b))).toBe(false);
-  });
-  test("RED: a card of an older cast (no bearing, session or gesture) reads with the derived session", () => {
-    const old = cardText(baseCard("/x/bench9")).split("\n").filter((l) => !/^(bearing|session|gesture):/.test(l)).join("\n");
-    const card = readCard(old)!;
-    expect(card.gesture).toBe("writer");
-    expect(card.session).toBe(`lar://ferry@bench9/${card.bearing}`);
   });
 });
 
