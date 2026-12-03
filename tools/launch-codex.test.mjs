@@ -100,6 +100,15 @@ test("NO WALL (operator ruling 2026-11-29): every mode runs danger-full-access, 
   assert.match(seatArgs({ mode: "build", model: "m", effort: "high", seatDir: "/s", worktree: "/w" }).join(" "), /-C \/w$/);
 });
 
+test("THE SEAT CARD RIDES: a seat whose worktree holds .lares/seat carries LARES_SEAT_CARD in every shell; CONTROL: a worktree with no card carries none", () => {
+  const bench = mkdtempSync(join(tmpdir(), "codex-card-"));
+  mkdirSync(join(bench, ".lares")); writeFileSync(join(bench, ".lares", "seat"), "pet: x\n");
+  const a = seatArgs({ mode: "build", model: "m", effort: "low", seatDir: "/s", worktree: bench, seat: "x:writer" });
+  const i = a.indexOf(`shell_environment_policy.set.LARES_SEAT_CARD=${JSON.stringify(join(bench, ".lares", "seat"))}`);
+  assert.ok(i > 0 && a[i - 1] === "-c");
+  assert.ok(!seatArgs({ mode: "build", model: "m", effort: "low", seatDir: "/s", worktree: "/w", seat: "x:writer" }).some((x) => x.includes("LARES_SEAT_CARD")));
+});
+
 test("THE MARK: a named seat rides shell_environment_policy.set (LARES_SEAT, LARES_SEAT_MODEL, LARES_SUMMONED) in every mode; CONTROL: an unnamed seat carries none", () => {
   for (const mode of ["build", "lead", "read", "research"]) {
     const a = seatArgs({ mode, model: "gpt-6-luna", effort: "low", seatDir: "/s", worktree: "/w", seat: "codex-unwalled:writer" });

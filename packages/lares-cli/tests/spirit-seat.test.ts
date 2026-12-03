@@ -149,6 +149,10 @@ describe("the card", () => {
     expect(seatHere(join(b, "x"), {})).toEqual(findSeat(join(b, "x")));
     expect(seatHere(elsewhere, { [SEAT_CARD_ENV]: "  " })).toBeNull();
   });
+  test("the wake a Claude body reads carries the export that seats it: LARES_SEAT_CARD=<its card path>", () => {
+    const b = bench("bench1");
+    expect(wakeBundle(card(b), "SEED").text).toContain(`export ${SEAT_CARD_ENV}=${cardPathOf(b)}`);
+  });
   test("the env wins over a card the cwd walk would find, and a named card that does not exist refuses loudly, never falling back", () => {
     const b = bench("bench1"); const other = bench("bench2");
     mkdirSync(join(b, ".lares")); writeFileSync(cardPathOf(b), cardText(card(b)));
