@@ -57,7 +57,7 @@ import type { EdgeAsk, EdgeClosed } from "./spirit.js";
 
 /** What a launch asks of the host: the cap, the one line, the model, the reach the instance holds (the guest's, or as its mandate shaped it; null: no permission flag), where the process stands, and where its stream lands (null: nowhere). */
 export interface LaunchAsk { readonly cap: string; readonly prompt: string; readonly model: string | null; readonly allowedTools: string | null; readonly cwd: string; readonly branch?: string | null; readonly place?: string; readonly log: string | null; /** The lanai launch: the body starts with the lares door alone, its card named by `seatCard` and landed from `seatCardText`. */ readonly doorsOnly?: boolean; readonly seatCard?: string; readonly seatCardText?: string }
-export type LaunchAnswer = { readonly ok: true; readonly pid: number | null } | { readonly ok: false; readonly code: string; readonly message: string };
+export type LaunchAnswer = { readonly ok: true; readonly pid: number | null; /** The log holding the body's stream and exit code, where the forge keeps one beside the seat. */ readonly log?: string } | { readonly ok: false; readonly code: string; readonly message: string };
 /** The launch seam: the host tool by default; a suite names a stub, so no test starts a model. */
 export type Launch = (ask: LaunchAsk) => Promise<LaunchAnswer>;
 
@@ -93,7 +93,7 @@ export const forgeLaunch = (send: typeof fetch = fetch): Launch => async (ask) =
     const response = await send(`${place}/launch`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(launchAsk), signal: AbortSignal.timeout(1_800_000) });
     const out: unknown = await response.json();
     if (typeof out === "object" && out !== null && "ok" in out) {
-      if (out.ok === true && "pid" in out && (typeof out.pid === "number" || out.pid === null)) return { ok: true, pid: out.pid };
+      if (out.ok === true && "pid" in out && (typeof out.pid === "number" || out.pid === null)) return { ok: true, pid: out.pid, ...("log" in out && typeof out.log === "string" ? { log: out.log } : {}) };
       if (out.ok === false && "code" in out && typeof out.code === "string" && "message" in out && typeof out.message === "string" && out.code !== "launch-cap-failed") return { ok: false, code: out.code, message: out.message };
     }
   } catch { /* A request may have reached the forge even when its answer did not return. */ }

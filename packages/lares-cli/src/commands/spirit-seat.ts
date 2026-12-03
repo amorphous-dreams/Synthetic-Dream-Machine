@@ -364,7 +364,7 @@ function castWords(args: ParsedArgs): { pet: string; body: SeatBody; depth: stri
 interface SeatAnswer { readonly card: SeatCard; readonly skipped: Array<{ bench: string; why: string }>; readonly shrineLanded: boolean; readonly stream: string; readonly forked: string | null; readonly forkWhy: string | null; readonly wake: ReturnType<typeof wakeBundle>; /** What the forge answered the summons of the cast's current; absent where no launch ran. */ readonly launch?: SummonReceipt }
 
 /** One current summoned into a seat: which, and what the forge launcher answered. */
-export interface SummonReceipt { readonly gesture: string; readonly current: string; readonly cap: string; readonly model: string | null; readonly ok: boolean; readonly pid?: number | null; readonly code?: string; readonly message?: string }
+export interface SummonReceipt { readonly gesture: string; readonly current: string; readonly cap: string; readonly model: string | null; readonly ok: boolean; readonly pid?: number | null; readonly log?: string; readonly code?: string; readonly message?: string }
 
 /** What the host half asks of the vessel after it places a card (or finds one standing): launch this current in that seat. */
 interface LaunchWord { readonly card: SeatCard; readonly gesture: string; readonly current: string }
@@ -402,7 +402,7 @@ export async function summonCurrent(ctx: Pick<SummonCtx, "door" | "now" | "launc
     : await ctx.launch({ cap, prompt: wakeLineOf(card), model, allowedTools: null, cwd: isPlaceless(card.bench) ? FORGE_HOME : card.bench, log: null, ...streamLaunchOf(card, gesture), ...doorsOnlyOf(card, gesture) });
   const prior = fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title: card.mirror })).fields["currents"] ?? "";
   await ctx.door("seat", "tiddler-put", { recipe: RECIPE, title: card.mirror, fields: { currents: appendCurrent(prior, currentLine(ctx.now().toISOString(), gesture, current, answer)), launch: answer.ok ? "started" : "refused" } });
-  return answer.ok ? { gesture, current, cap, model, ok: true, pid: answer.pid } : { gesture, current, cap, model, ok: false, code: answer.code, message: answer.message };
+  return answer.ok ? { gesture, current, cap, model, ok: true, pid: answer.pid, ...("log" in answer && answer.log !== undefined ? { log: answer.log } : {}) } : { gesture, current, cap, model, ok: false, code: answer.code, message: answer.message };
 }
 
 /** Where a cast seats: a host bench, a bench the forge cuts, or a place with no worktree. */
@@ -487,7 +487,7 @@ function printSeat(args: ParsedArgs, a: SeatAnswer): void {
       `  card: ${cardPathOf(card.bench)} · mirror: ${card.mirror}`,
       `  shrine: ${card.shrine}${a.shrineLanded ? " (a starter landed)" : ""}`,
       `  stream: ${card.instance}${a.forked === null ? ` (no fork: ${a.forkWhy ?? "nothing landed"})` : ` forks at ${a.forked}`}`,
-      ...(a.launch === undefined ? [] : [a.launch.ok ? `  summoned: ${a.launch.gesture} ${a.launch.current} (${a.launch.cap}${a.launch.model === null ? "" : ` ${a.launch.model}`}) pid ${a.launch.pid ?? "unknown"}` : `  summon refused: ${a.launch.code}: ${a.launch.message ?? ""}`]),
+      ...(a.launch === undefined ? [] : [a.launch.ok ? `  summoned: ${a.launch.gesture} ${a.launch.current} (${a.launch.cap}${a.launch.model === null ? "" : ` ${a.launch.model}`}) pid ${a.launch.pid ?? "unknown"}${a.launch.log === undefined ? "" : `; its stream and exit code hold at ${a.launch.log}`}` : `  summon refused: ${a.launch.code}: ${a.launch.message ?? ""}`]),
       `  every lares call inside the bench stamps as ${card.instance}; the seat ends by: lares spirit handback file=- (from inside the bench)`,
       `  wake (${card.body}${wake.argv === null ? ", the prompt below carries the seed ahead of it" : ", the seed rides the launch"}):`,
       ...wake.text.split("\n").map((l) => `    ${l}`),
