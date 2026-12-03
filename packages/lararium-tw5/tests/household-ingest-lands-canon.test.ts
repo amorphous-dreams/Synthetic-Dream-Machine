@@ -30,16 +30,18 @@ const meme = `<<^ code=\`&#x0001;\` from=\`?\` to=\`${URI}\`>>\n<<^ code=\`&#x00
 const capOutsideCabal = async (access: string, bag: string) =>
   access === "admin" && isHouseCanonBag(bag) ? { ok: false, reason: "kahu-reach: house canon takes a hand in the Kahu cabal (joined-without-admission)" } : { ok: true };
 
-async function wave(verb: "INGEST" | "LOAD") {
+const GRANT = [{ bagId: LARES, mirrorRoot: "/workspace/bags/lares", scope: "canon" }];
+
+async function wave(verb: "INGEST" | "LOAD", diskMirrors?: { bagId: string; mirrorRoot: string; scope: string }[]) {
   const composite = new CompositeStore();
   const store = new MemoryTiddlerStore();
   composite.addLayer({ bagId: LARES, store, writable: true, defaultWritable: true });
   const invocation = { requestId: "r", title: "t", action: verb, args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "h1", requestedAt: "" } as unknown as Verb;
   const ctx = { daemon: composite, invocation, cap: capOutsideCabal } as unknown as VerbContext;
   const args = verb === "INGEST"
-    ? { "source-uri": "file:///workspace/bags/lares", "to-bag": LARES, "change-id": "c1", writer: "disk", carriers: [{ uri: URI, text: meme, diskHash: "sha256:00", syncedHash: null }] }
+    ? { "source-uri": "/workspace/bags/lares/ha.ka.ba/lares/api/pono/weave-red.mem", "to-bag": LARES, "change-id": "c1", writer: "disk", carriers: [{ uri: URI, text: meme, diskHash: "sha256:00", syncedHash: null }] }
     : { title: URI, "to-bag": LARES, "change-id": "c1" };
-  const run = makeActionReactorFor(verb, { composite, kahuReach: await strangerHand("joined-without-admission") });
+  const run = makeActionReactorFor(verb, { composite, kahuReach: await strangerHand("joined-without-admission"), ...(diskMirrors ? { diskMirrors } : {}) });
   try { await run(args, ctx); return { store, refusal: null as string | null }; }
   catch (e) { return { store, refusal: isVerbRefusal(e) ? e.reason : `(${e instanceof Error ? e.message : String(e)})` }; }
 }
@@ -50,9 +52,18 @@ describe("a household's disk wave lands in its canon from the face it wears (wor
   test("RED: a household's INGEST into house canon lands from a face outside the cabal, past a verifier that refuses its admin", async () => {
     try {
       seatHouseCanon([...seated, "lares"], { household: true });
-      const { store, refusal } = await wave("INGEST");
+      const { store, refusal } = await wave("INGEST", GRANT);
       expect(refusal).toBeNull();
       expect(await store.get(URI)).not.toBeNull();
+    } finally { seatHouseCanon(seated); }
+  });
+
+  test("RED: a household's INGEST with no disk grant refuses by cap, and lands nothing (an empty grant closes canon INGEST)", async () => {
+    try {
+      seatHouseCanon([...seated, "lares"], { household: true });
+      const { store, refusal } = await wave("INGEST");
+      expect(refusal).toMatch(/cap-denied/);
+      expect(await store.get(URI)).toBeNull();
     } finally { seatHouseCanon(seated); }
   });
 
