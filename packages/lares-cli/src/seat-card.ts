@@ -237,6 +237,7 @@ export function wakeBundle(card: SeatCard, seed: string, agent = 1): WakeBundle 
   const readOnly = agent > 1 ? `; agent ${agent} of ${card.depth} stands READ-ONLY on this bench (agent 1 holds the pen until the operator rules how agents share writes): read, run checks, hand findings back, write no tracked file` : "";
   const text = [
     `<<~ set lares=\`aim\` from=\`${address}\` to=\`${card.work}\` ooda-ha=\`5/declare-glyphs\` drift-ward=\`the work doc names the task and the bench carries the seat\`>>`,
+    `export ${SEAT_CARD_ENV}=${cardPathOf(card.bench)}`,
     `lares spirit om ${card.pet} mandate=${card.mandate} instance=${card.n}`,
     `lares get title=${card.work} form=text`,
     "lares get=lar:///ha.ka.ba/kahua/memory/state/operator-environment",

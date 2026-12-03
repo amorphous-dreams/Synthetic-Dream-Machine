@@ -29,8 +29,8 @@
  * `--dry-run` prints the argv and spawns nothing. Every reader injects (`deps.spawn`), so a test starts no model.
  */
 import { spawn as nodeSpawn } from "node:child_process";
-import { closeSync, mkdirSync, openSync, readFileSync, statSync } from "node:fs";
-import { dirname } from "node:path";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, statSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readPool, realReaders } from "./launch-codex.mjs";
 
@@ -86,6 +86,13 @@ export function codexPreflight(model, readers) {
   if (pool.signal || low) throw new LaunchRefused("codex-pool-floor", `codex-pool-floor: ${pool.summary}; nothing started. Wait for the affected window to reset.`);
 }
 
+
+/** The seat card a bench holds (`<bench>/.lares/seat`), named as the env a seated body carries (LARES_SEAT_CARD); none where the cwd holds no card. */
+export function seatCardEnv(cwd) {
+  const card = join(cwd, ".lares", "seat");
+  return existsSync(card) ? { LARES_SEAT_CARD: card } : {};
+}
+
 /**
  * Start the process, detached, and answer once it stands or fails to: `{pid}` on the child's `spawn` event, a refusal
  * (`launch-cap-absent`) where the host holds no such binary, (`launch-workdir-absent`) where it holds no such directory,
@@ -109,7 +116,7 @@ export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}
   return new Promise((resolve, reject) => {
     let child;
     const done = () => { if (typeof out === "number") closeSync(out); };
-    try { child = spawn(plan.bin, plan.argv, { cwd, detached: true, stdio: ["ignore", out, out], env: { ...process.env, LARES_SUMMONED: plan.instance } }); }
+    try { child = spawn(plan.bin, plan.argv, { cwd, detached: true, stdio: ["ignore", out, out], env: { ...process.env, LARES_SUMMONED: plan.instance, ...seatCardEnv(cwd) } }); }
     catch (error) { done(); reject(new LaunchRefused("launch-cap-absent", `launch-cap-absent: \`${plan.bin}\` started nothing on this host (${String(error?.message ?? error)}). Check the binary: \`command -v ${plan.bin}\``)); return; }
     child.once("error", (error) => { done(); reject(new LaunchRefused("launch-cap-absent", `launch-cap-absent: \`${plan.bin}\` started nothing on this host (${String(error?.message ?? error)}). Check the binary: \`command -v ${plan.bin}\``)); });
     child.once("spawn", () => { done(); child.unref?.(); resolve({ pid: child.pid ?? null }); });
