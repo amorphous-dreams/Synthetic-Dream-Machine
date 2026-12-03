@@ -301,6 +301,11 @@ services:
         source: ${LARES_HOST_CODEX_DIR:-${HOME}/.nvm/versions/node/v24.15.0/lib/node_modules/@openai/codex}
         target: /opt/host-codex
         read_only: true
+      # copilot (probed on the host 2026-12-02: GitHub Copilot CLI 1.0.118) binds as its whole package root, like codex.
+      - type: bind
+        source: ${LARES_HOST_COPILOT_DIR:-${HOME}/.nvm/versions/node/v24.15.0/lib/node_modules/@github/copilot}
+        target: /opt/host-copilot
+        read_only: true
       - type: bind
         source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/forge/benches
         target: /forge/benches
@@ -314,6 +319,10 @@ services:
       - type: bind
         source: ${HOME}/.claude
         target: /home/forge/.claude
+      # copilot's home carries its sessions and history: writable, so a forge body's chatter rests on the host beside Claude's and Codex's.
+      - type: bind
+        source: ${HOME}/.copilot
+        target: /home/forge/.copilot
       - type: bind
         source: ${HOME}/.gitconfig
         target: /home/forge/.gitconfig
