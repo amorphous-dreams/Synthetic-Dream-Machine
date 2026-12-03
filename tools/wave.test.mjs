@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DoorRefusal, HERM_RAISE, HERM_VERDICT, PREF, larCli, addressOf, controlOf, crestOtakiage, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock, markRaise } from "./wave.mjs";
+import { DoorRefusal, HERM_RAISE, HERM_VERDICT, PREF, larCli, addressOf, controlOf, crestOtakiage, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock, markRaise, alive } from "./wave.mjs";
 
 const ADDR = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
 const AS = "lares-alpha#00001";
@@ -733,4 +733,32 @@ test("herm-logs: a call's own recipe rides over the door's default", () => {
   door.put({ title: "u" });
   assert.ok(seen[0].includes("recipe=herm") && !seen[0].includes("recipe=default"), seen[0].join(" "));
   assert.ok(seen[1].includes("recipe=default"), seen[1].join(" "));
+});
+
+test("a zombie pid reads dead: the process ended and awaits its parent's reap", async () => {
+  const py = "import os,sys,time\npid=os.fork()\nif pid==0: os._exit(0)\nprint(pid,flush=True)\ntime.sleep(8)";
+  const parent = spawn("python3", ["-c", py], { stdio: ["ignore", "pipe", "inherit"] });
+  try {
+    const pid = Number(await new Promise((resolve, reject) => { parent.stdout.once("data", (d) => resolve(String(d).trim())); parent.once("error", reject); }));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    assert.equal(alive(pid), false);
+    assert.equal(alive(parent.pid), true);
+  } finally { parent.kill("SIGKILL"); }
+});
+
+test("a SIGTERM that ends the holder clears its record", async () => {
+  const file = join(mkdtempSync(join(tmpdir(), "wv-")), "wave.lock");
+  const source = `import { takeLock } from ${JSON.stringify(new URL("./wave.mjs", import.meta.url).href)};
+    const release = await takeLock(process.argv[1], { as: "old#1" });
+    process.on("SIGTERM", async () => { await release(); process.exit(0); });
+    console.log("ready");`;
+  const child = spawn(process.execPath, ["--input-type=module", "-e", source, file], { stdio: ["ignore", "pipe", "inherit"] });
+  try {
+    await new Promise((resolve, reject) => { child.stdout.once("data", resolve); child.once("error", reject); });
+    assert.equal(JSON.parse(readFileSync(file, "utf8")).as, "old#1");
+    const exit = new Promise((resolve) => child.once("exit", resolve));
+    child.kill("SIGTERM");
+    await exit;
+    assert.equal(readFileSync(file, "utf8").trim(), "");
+  } finally { child.kill("SIGKILL"); }
 });
