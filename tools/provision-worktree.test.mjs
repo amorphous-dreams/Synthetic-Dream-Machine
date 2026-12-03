@@ -481,3 +481,11 @@ test('RED: --source-only with no branch adds a detached tree at the base; a bad 
   assert.ok(calls[0].includes('worktree add --detach'), calls[0]);
   assert.throws(() => provisionSourceOnly({ source, destination: join(base, 'b'), branch: 'bad name', run: () => { throw new Error('git ran'); }, log: () => {}, guard: noGuard }), /--branch wants/);
 });
+
+test('a built tree stands at the base it names: the house CLI builds at the served revision, not the source HEAD', () => {
+  const f = fixture();
+  const rev = 'a'.repeat(40);
+  try { provision({ source: f.source, destination: f.destination, base: rev, run: f.run, log: () => {}, guard: noGuard }); } catch { /* the fixture's later steps may refuse; the add reads first */ }
+  const add = f.calls.find(([cmd, args]) => cmd === 'git' && args.includes('worktree') && args.includes('add'));
+  assert.deepEqual(add[1].slice(-3), ['--detach', f.destination, rev]);
+});

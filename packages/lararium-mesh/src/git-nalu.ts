@@ -89,7 +89,7 @@ export interface BenchAnswer {
   readonly note?: string;
 }
 
-export type GitVerdictKind = "landed" | "red" | "bounced" | "crest-green" | "crest-red" | "raised" | "raise-failed" | "raise-held";
+export type GitVerdictKind = "landed" | "red" | "bounced" | "crest-green" | "crest-red" | "raised" | "raise-failed" | "raise-awaits-hand" | "raise-held";
 
 /**
  * THE CONTROLS every peer calls through one act carrier (lar:///ha.ka.ba/lares/afford/house.wave.steers): each lands as an entry
@@ -552,7 +552,10 @@ export class GitNalu {
       await this.doors.raise(repo);
       this.doors.verdict({ kind: "raised", repo, branch: this.branch, note: "raised from the crest" });
     } catch (error) {
-      this.doors.verdict({ kind: "raise-failed", repo, branch: this.branch, note: `the raise failed: ${error instanceof Error ? error.message : String(error)}` });
+      const why = error instanceof Error ? error.message : String(error);
+      // A rite that stopped at the hand reads as a hand act waiting, never as a failure: its door carries `awaitsHand` on the fault.
+      if (error instanceof Error && (error as Error & { awaitsHand?: unknown }).awaitsHand === true) this.doors.verdict({ kind: "raise-awaits-hand", repo, branch: this.branch, note: `the raise awaits the hand: ${why}` });
+      else this.doors.verdict({ kind: "raise-failed", repo, branch: this.branch, note: `the raise failed: ${why}` });
     } finally {
       this.raiseOwed = false;
       this.raiseAsked = false;

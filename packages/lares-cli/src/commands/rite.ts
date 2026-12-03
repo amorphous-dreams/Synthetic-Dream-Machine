@@ -39,6 +39,7 @@ import { fileURLToPath } from "node:url";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { emitAnswer, exitFor, refuseUsage } from "../render.js";
+import { hostRaiseHoldReads, WAVE_HOLDS_EXIT, waveRaiseHold } from "../wave-raise-hold.js";
 import { INTERRUPTED, priorImageRef, riteKukulu, type CanonFollowReading, type HouseLag, type PermanentMark, syncPlan, type PriorImage, type RefillPort, type RefillReq, type RitePorts, type RiteVerbAnswer, type StandingAnswer, type StageTarget, type StandReading, type SyncAnswer } from "../rite-kukulu.js";
 import { liveBoardReaders, readBoard } from "../rite-board.js";
 import { foundingRecordFromStatus, hostSeedOfferPort } from "../seed-offered.js";
@@ -729,6 +730,12 @@ export async function cmdRite(args: ParsedArgs): Promise<number> {
     const branch = typeof args.options["branch"] === "string" && args.options["branch"].trim() !== "" ? args.options["branch"].trim() : undefined;
     const faceWord = typeof args.options["face"] === "string" ? args.options["face"].trim() : undefined;
     if (faceWord !== undefined && !/^(?:0|[1-9][0-9]*)$/.test(faceWord)) throw new RiteUsage("face= takes a whole persona index from 0");
+    // ONE RAISE HOLDER: while the wave loop lives and holds a raise (flying or owed), the hand's kūkulu refuses by name.
+    const hold = await waveRaiseHold(hostRaiseHoldReads(BIN), "lares rite kukulu");
+    if (hold.holds) {
+      emitAnswer(args, { ok: false, error: { code: hold.code, message: hold.message }, human: () => console.error(`lares rite: ${hold.message}`) }, `lares rite: ${hold.message}`);
+      return WAVE_HOLDS_EXIT;
+    }
     const out = await riteKukulu(hostPorts(shim, (line) => console.error(line)), { ...(branch === undefined ? {} : { branch }), ...(faceWord === undefined ? {} : { face: Number(faceWord) }), ...rollbackOf(args) });
     const kukuluMessage = "the kūkulu rite did not complete; the lines above name where it stopped";
     const settled = out.data["awaits"] === "hand" ? `lares rite kukulu: the house waits on your hand: ${String(out.data["hand"])} on a terminal` : out.data["awaits"] === "unlock" ? "lares rite kukulu: the house stands; the landing waits on the unlock" : "lares rite kukulu: the house stands";

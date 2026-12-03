@@ -32,17 +32,21 @@
  *   VERDICTS     land on the runner's stream (`as=`, default lares-alpha#00001): re= every entry the head's branch carried,
  *                to= its owner, about=<branch>@<sha>; a crest or raise verdict lands as a thought on the runner's stream.
  *   THE RAISE    one kūkulu per crest, from the open house (HandOffWhileLit: no stop before it): `lares rite kukulu` on the
- *                host with LAR_ROOT unset. Then THE NAP READ ("did the spirit nap?", TheSpiritNaps): the bare `lares` answers,
+ *                host with LAR_ROOT unset; ONE RAISE HOLDER: the loop marks its PID lock `raising` around it, and its kūkulu
+ *                stands among its descendants (the hold walks its own ancestry for the lock's pid), so a hand raise (`lares rite kukulu`, `lares up`) refuses while the wave
+ *                raises or owes a raise (packages/lares-cli/src/wave-raise-hold.ts) and the wave's own passes. Then THE NAP READ ("did the spirit nap?", TheSpiritNaps): the bare `lares` answers,
  *                and the raised vessel's own readiness face answers ready at its current container boot. CPU and memory annotate only.
  *                A nap that holds writes the raised revision to last-good. A nap that fails throws the alert and rolls nothing back
  *                (`lares rite kukulu rollback=<last-good>`, or `rollback=true`, the image that ran before, where none rests) and
  *                the raise reads failed: its verdict entry, `raise-failed … ALERT`, names the nap's fault and the restand.
+ *                A kūkulu that ends `awaits: hand` keeps its last line and its hand: the verdict reads `raise-awaits-hand` (a hand act, not a failure), and no raise
+ *                runs the rite again until the vessel or the pūlama moves.
  *   O-TAKIAGE    behind the same nap read, a napped crest burns by scope: `lares spirit otakiage scope=crest:<rev>
  *                since=<last-good> day=<the crest's day>` takes the ash-ready rows hum marked across the lanes the crest landed
  *                (read off these verdicts), each pinned first in the projection git's ash. It reports; it never blocks a raise.
  */
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -190,6 +194,19 @@ export async function takeLock(file, { as = "lares-alpha#00001", restart = false
   return null;
 }
 
+/**
+ * ONE RAISE HOLDER: the wave marks its own lock `raising` around its kūkulu, so a hand raise (`lares rite kukulu`, `lares up`)
+ * reads that a raise flies even while the vessel stands down. The rewrite keeps the inode (flock holds it), and the holder
+ * record stands as it stood; a lock this process no longer holds takes no mark.
+ */
+export function markRaise(file, raising) {
+  let held;
+  try { held = JSON.parse(readFileSync(file, "utf8")); } catch { return; }
+  if (held?.pid !== process.pid) return;
+  const { raising: _was, ...holder } = held;
+  writeFileSync(file, `${JSON.stringify(raising ? { ...holder, raising: true } : holder)}\n`);
+}
+
 /** Run the blocking bench hand in its own process group, so shutdown reaches its door and descendants. */
 export function interruptibleAnswer(votum, { cwd, signal, hand = BENCH_HAND }) {
   if (signal.aborted) return Promise.reject(new Error("wave stopped"));
@@ -299,14 +316,42 @@ export async function readNap({ sh = realSh, env = process.env, root = ROOT, rev
   return { ok: true, why: `vessel ready at ${id}/${started} for ${revision}; ${annotation}` };
 }
 
+/** The rite's answer JSON off its stdout (the last line that parses), its `data` where one stands; null where none reads. */
+function riteAnswer(stdout) {
+  for (const line of String(stdout ?? "").trim().split("\n").reverse()) {
+    try { const body = JSON.parse(line); return body?.data && typeof body.data === "object" ? body.data : body; } catch { /* the next line up */ }
+  }
+  return null;
+}
+
 /**
  * THE RAISE DOOR: one kūkulu from the open house, then the nap read. A nap that holds writes last-good; a nap that fails
  * throws the alert, which the nalu writes as a raise-failed verdict; the raised image stands (no rollback).
  */
-export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = readNap, env = process.env, say = console.log }) {
+export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = readNap, env = process.env, say = console.log, mark = () => {} }) {
   const hostEnv = () => { const e = { ...env }; delete e.LAR_ROOT; return e; };
+  // the wave's own kūkulu descends from this pid, so the one-raise-holder hold lets it through by ancestry
   const kukulu = (words = []) => laresRun(sh, ["rite", "kukulu", ...words], { env: hostEnv(), cwd: root });
+  // THE HAND'S WAIT: a rite that ended `awaits: hand` keeps its words and the vessel/pūlama reading it stood under; no later raise
+  // runs the rite again until that reading moves (the hand act, or a restand, moves it).
+  let waiting = null;
+  const moveKey = () => {
+    const read = (args) => { const r = sh("docker", args, { env: hostEnv() }); return r.status === 0 ? r.stdout.trim() : "unread"; };
+    const vessel = read(["ps", "-q", "--filter", "label=com.docker.compose.service=lares", "--filter", "status=running"]);
+    const started = vessel === "unread" || vessel === "" ? "none" : read(["inspect", "--format", "{{.State.StartedAt}}", vessel.split(/\s+/)[0]]);
+    const pulama = read(["ps", "-q", "--status", "running", "pulama"]);
+    return `${vessel}|${started}|${pulama}`;
+  };
+  const handFault = (w) => Object.assign(new Error(`the kūkulu awaits hand: ${w.line}${w.hand ? ` (your hand: ${w.hand})` : ""}`), { awaitsHand: true, hand: w.hand });
   return async () => {
+    mark(true);
+    try {
+      if (waiting && moveKey() === waiting.key) throw handFault(waiting);
+      waiting = null;
+      await raiseOnce();
+    } finally { mark(false); }
+  };
+  async function raiseOnce() {
     const lastGood = readPrefs(door, "").lastGood;
     const raised = kukulu();
     const tail = (r) => (r.stderr || r.stdout).trim().split("\n").find((line) => line.trim()) ?? "";
@@ -314,6 +359,14 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
     const words = [raised.stdout, raised.stderr].filter((t) => t && t.trim()).join("\n").trim().split("\n").slice(-RAISE_WORDS).join("\n");
     const keep = (fields) => hermRow(door, { what: "raise", title: `${HERM_RAISE}${encodeURIComponent(branch)}`, text: words, fields: JSON.stringify({ branch, code: String(raised.status), ...fields }) }, say);
     if (raised.status !== 0) { keep({}); throw new Error(`the kūkulu exits ${raised.status}: ${tail(raised)}`); }
+    const answer = riteAnswer(raised.stdout);
+    if (answer?.awaits === "hand") {
+      const said = (raised.stderr || "").trim().split("\n").filter((line) => line.trim());
+      const line = said.findLast((l) => /your hand:|awaits|owes/.test(l)) ?? said.at(-1) ?? "the rite stopped and named no line";
+      waiting = { key: moveKey(), line, hand: typeof answer.hand === "string" ? answer.hand : "" };
+      keep({ awaits: "hand" });
+      throw handFault(waiting);
+    }
     const rev = sh("git", ["rev-parse", `origin/${branch}`], { cwd: root }).stdout.trim();
     const read = await nap({ sh, env: hostEnv(), root, revision: rev });
     keep({ rev, nap: read.why ?? "" });
@@ -327,7 +380,7 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
     // A missed nap reports and never rolls back (operator, 2026-11-30: the crest reports, never blocks): a vessel still busy
     // after its boot reads hot through its first readings, and a rollback to a stale last-good undoes landed raises.
     throw new Error(`ALERT the spirit did not nap (${read.why}); the raised image stands, last-good stays ${lastGood ? lastGood.slice(0, 12) : "unset"}`);
-  };
+  }
 }
 
 /**
@@ -518,7 +571,7 @@ export function dryReport({ door, as = "lares-alpha#00001", root, fallback, sh =
 }
 
 /** The loop's state: one nalu per tended address, built on first sight. */
-export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer = benchAnswer, raiserFor = (branch) => makeRaiser({ door, root, branch, say }), sh = realSh, say = console.log, now = () => performance.now(), clock = () => new Date() }) {
+export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer = benchAnswer, mark = () => {}, raiserFor = (branch) => makeRaiser({ door, root, branch, say, mark }), sh = realSh, say = console.log, now = () => performance.now(), clock = () => new Date() }) {
   const nalus = new Map();
   const naluFor = async (address) => {
     let n = nalus.get(address);
@@ -632,7 +685,7 @@ if (process.argv[1] === SELF) {
         }
         return result;
       };
-      const loop = makeLoop({ door, as: opts.as, root, GitNalu, answer });
+      const loop = makeLoop({ door, as: opts.as, root, GitNalu, answer, mark: (on) => markRaise(lockFile, on) });
       while (!controller.signal.aborted) {
         await loop.tick(fallback);
         if (reload && !controller.signal.aborted) {

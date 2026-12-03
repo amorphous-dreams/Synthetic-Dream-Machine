@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DoorRefusal, HERM_RAISE, HERM_VERDICT, PREF, larCli, addressOf, controlOf, crestOtakiage, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock } from "./wave.mjs";
+import { DoorRefusal, HERM_RAISE, HERM_VERDICT, PREF, larCli, addressOf, controlOf, crestOtakiage, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock, markRaise } from "./wave.mjs";
 
 const ADDR = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
 const AS = "lares-alpha#00001";
@@ -397,6 +397,60 @@ test("raise failure keeps the first refusal line and its cure", async () => {
 });
 
 
+// A fake rite: the kūkulu that ends `awaits: hand` exits 0, prints its answer JSON and says its struck-fire line on stderr.
+const STRUCK = "kūkulu: the pūlama's code closure moved and the keeper's handed run owes the struck fire; the house stands as it stood, the image waits built, and nothing spent; your hand: lares rite kukulu on a terminal";
+const handRite = (calls, vessel = { id: "v1", started: "t1", pulama: "p1" }) => (cmd, args) => {
+  calls.push([cmd, ...args]);
+  if (cmd === "git") return { status: 0, stdout: `${"e".repeat(40)}\n`, stderr: "" };
+  if (args[0] === "rite") return { status: 0, stdout: JSON.stringify({ ok: true, data: { begun: false, awaits: "hand", hand: "lares rite kukulu" } }) + "\n", stderr: `${STRUCK}\n` };
+  if (cmd === "docker" && args[0] === "ps" && args.includes("pulama")) return { status: 0, stdout: `${vessel.pulama}\n`, stderr: "" };
+  if (cmd === "docker" && args[0] === "ps") return { status: 0, stdout: `${vessel.id}\n`, stderr: "" };
+  if (cmd === "docker" && args[0] === "inspect") return { status: 0, stdout: `true|${vessel.started}|rev\n`, stderr: "" };
+  return { status: 0, stdout: "", stderr: "" };
+};
+
+test("a kūkulu that awaits the hand throws an awaits-hand fault carrying the rite's last line, never the nap's", async () => {
+  const calls = [];
+  let napped = false;
+  const raise = makeRaiser({ door: fakeHouse().door, root: "/r", sh: handRite(calls), env: { LARES_BIN: "lares" }, nap: async () => { napped = true; return { ok: true, why: "calm" }; }, say: () => {} });
+  const err = await raise().then(() => null, (e) => e);
+  assert.ok(err, "the raise reads as a fault, not a raise");
+  assert.equal(err.awaitsHand, true);
+  assert.equal(err.hand, "lares rite kukulu");
+  assert.match(err.message, /owes the struck fire/);
+  assert.match(err.message, /awaits hand/);
+  assert.equal(napped, false, "no nap read follows a rite that stopped at the hand");
+});
+
+test("a raise that awaits the hand never retries until the vessel or the pūlama moves", async () => {
+  const calls = [];
+  const vessel = { id: "v1", started: "t1", pulama: "p1" };
+  const raise = makeRaiser({ door: fakeHouse().door, root: "/r", sh: handRite(calls, vessel), env: { LARES_BIN: "lares" }, nap: async () => ({ ok: true, why: "calm" }), say: () => {} });
+  const rites = () => calls.filter((c) => c[1] === "rite" || c[0] === "lares").filter((c) => c.includes("rite")).length;
+  await assert.rejects(raise(), (e) => e.awaitsHand === true);
+  assert.equal(rites(), 1);
+  const again = await raise().then(() => null, (e) => e);
+  assert.equal(again.awaitsHand, true, "the second ask still reads awaits-hand");
+  assert.match(again.message, /struck fire/, "and it keeps the rite's words");
+  assert.equal(rites(), 1, "the rite never ran a second time");
+  vessel.pulama = "p2";
+  await assert.rejects(raise(), (e) => e.awaitsHand === true);
+  assert.equal(rites(), 2, "a moved pūlama frees the retry");
+  vessel.started = "t2";
+  await assert.rejects(raise(), (e) => e.awaitsHand === true);
+  assert.equal(rites(), 3, "a moved vessel frees the retry");
+});
+
+test("an awaits-hand verdict lands as raise-awaits-hand with the rite's last line and its hand, and keeps its full text", () => {
+  const house = fakeHouse();
+  const note = `the raise awaits the hand (${STRUCK}) · hand: lares rite kukulu`;
+  doorsFor({ door: house.door, as: AS, root: "/r", say: () => {} }).verdict({ kind: "raise-awaits-hand", branch: "develop", note });
+  const entry = house.entries.at(-1);
+  assert.ok(entry.note.length <= 72);
+  assert.equal(house.records.get(entry.title), `raise-awaits-hand develop: ${note}`);
+});
+
+
 test("proved landing invites a scoped review once per lane head; a retry emits no second invitation", () => {
   const house = fakeHouse();
   const head = { branch: "spirit/ferry", sha: "a".repeat(40), owner: "ferry#1" };
@@ -595,6 +649,32 @@ test("a sub-branch spirit/<pet>.<k> invites its Spirit's aftermath under the pet
   const notices = house.entries.filter((e) => e.note === "aftermath owed: ferry");
   assert.equal(notices.length, 1);
   assert.equal(notices[0].about, "lar:///ha.ka.ba/kahua/memory/aftermath-invitation/ferry");
+});
+
+test("one raise holder: the wave marks its lock raising around its kūkulu, and its own kūkulu descends from it", async () => {
+  const file = join(mkdtempSync(join(tmpdir(), "wv-")), "wave.lock");
+  const release = await takeLock(file, { as: "raiser#1" });
+  try {
+    const house = fakeHouse();
+    const seen = [];
+    const sh = (cmd, args, o = {}) => {
+      if (cmd === "git") return { status: 0, stdout: `${"e".repeat(40)}\n`, stderr: "" };
+      if (args[0] === "rite") seen.push({ raising: JSON.parse(readFileSync(file, "utf8")).raising });
+      return { status: 0, stdout: "", stderr: "" };
+    };
+    const mark = (on) => markRaise(file, on);
+    await makeRaiser({ door: house.door, root: "/r", sh, env: { LARES_BIN: "lares" }, mark, nap: async () => ({ ok: true, why: "calm" }), say: () => {} })();
+    assert.deepEqual(seen, [{ raising: true }]);
+    const after = JSON.parse(readFileSync(file, "utf8"));
+    assert.equal(after.raising, undefined, "the mark clears once the raise ends");
+    assert.equal(after.as, "raiser#1", "the holder record stands");
+    // a failed kūkulu clears the mark too
+    const failing = (cmd, args, o) => (args[0] === "rite" ? (seen.push("x"), { status: 1, stdout: "", stderr: "boom" }) : sh(cmd, args, o));
+    await assert.rejects(makeRaiser({ door: house.door, root: "/r", sh: failing, env: {}, mark, nap: async () => ({ ok: true }), say: () => {} })(), /exits 1/);
+    assert.equal(JSON.parse(readFileSync(file, "utf8")).raising, undefined);
+    // the lock still holds after the rewrite: the inode stays and flock still excludes a contender
+    await assert.rejects(takeLock(file, { as: "second#1" }), /raiser#1/);
+  } finally { await release(); }
 });
 
 test("ingest: a queue entry's verdict id rides to the nalu beside its about (GateFirstInTheForge)", async () => {
