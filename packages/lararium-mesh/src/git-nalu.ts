@@ -121,7 +121,19 @@ export const GIT_WAVE_GATE: FlushGate = {
   backoffMaxMs: 0,
 };
 
+/** What a fresh process needs to resume where the last one stood: the crest it owed, the landed waves since the last crest,
+ *  the raise it owed. The host carries these as house preference fields. */
+export interface GitNaluState {
+  readonly crestOwed: boolean;
+  readonly landedSinceCrest: number;
+  readonly raiseOwed: boolean;
+}
+
 export interface GitNaluOptions {
+  /** the state a prior process left: an owed crest runs at once; an owed raise rests held until `release-raise` runs it. */
+  readonly state?: GitNaluState;
+  /** told on each change of the state, so the host writes it to the house. */
+  readonly onState?: (state: GitNaluState) => void;
   /** `<host>/<owner>/<repo>` */
   readonly repo: string;
   /** the target branch (develop). */
@@ -165,12 +177,16 @@ export class GitNalu {
   private held = false;
   private raiseHeld = false;
   private raiseOwed = false;
+  private crestOwed = false;
+  private readonly onState: ((state: GitNaluState) => void) | undefined;
+  private crestWaiters: Array<() => void> = [];
 
   constructor(opts: GitNaluOptions) {
     this.repo = opts.repo;
     this.branch = opts.branch;
     this.doors = opts.doors;
     this.crestK = opts.crestK ?? 3;
+    this.onState = opts.onState;
     this.nalu = new CaptureNalu<GitHead>(
       {
         flush: (batch) => this.wave(batch),
@@ -191,6 +207,36 @@ export class GitNalu {
       reconcile: (repo) => this.raise(repo),
       ...(opts.yieldFn ? { yieldFn: opts.yieldFn } : {}),
     });
+    if (opts.state) {
+      this.landedWaves = opts.state.landedSinceCrest;
+      // an owed raise rests held: the host's raise window decides when `release-raise` runs it
+      if (opts.state.raiseOwed) { this.raiseHeld = true; this.raiseOwed = true; }
+      if (opts.state.crestOwed) this.markCrest();
+    }
+  }
+
+  /** The state a fresh process resumes from. */
+  state(): GitNaluState {
+    return { crestOwed: this.crestOwed, landedSinceCrest: this.landedWaves, raiseOwed: this.raiseOwed };
+  }
+
+  private emit(): void {
+    this.onState?.(this.state());
+  }
+
+  private markCrest(): void {
+    this.crestOwed = true;
+    this.crest.mark();
+    this.emit();
+  }
+
+  /** Resolve when no crest is owed or flying and no raise runs or waits: the host may turn its image then. */
+  async idle(): Promise<void> {
+    for (;;) {
+      if (this.crestOwed) await new Promise<void>((resolve) => this.crestWaiters.push(resolve));
+      await this.raises.idle();
+      if (!this.crestOwed) return;
+    }
   }
 
   /**
@@ -267,7 +313,7 @@ export class GitNalu {
       case "hold-raise": this.raiseHeld = true; return "raises hold";
       case "release-raise": {
         this.raiseHeld = false;
-        if (this.raiseOwed) { this.raiseOwed = false; this.raises.mark(this.repo); return "raises resume: the owed raise runs"; }
+        if (this.raiseOwed) { this.raises.mark(this.repo); return "raises resume: the owed raise runs"; }
         return "raises resume";
       }
     }
@@ -337,8 +383,8 @@ export class GitNalu {
     this.landedWaves++;
     if (this.landedWaves >= this.crestK || this.nalu.depth() === 0) {
       this.landedWaves = 0;
-      this.crest.mark();
-    }
+      this.markCrest();
+    } else this.emit();
   }
 
   private forget(h: GitHead): void {
@@ -383,15 +429,25 @@ export class GitNalu {
 
   /** The crest: the whole sweep over the target as it stands now; every verdict marks a raise for the repo. */
   private async sweep(): Promise<void> {
-    const answer = await this.doors.offer({ repo: this.repo, branch: this.branch, tier: "whole", heads: [] });
     try {
-      if (answer.green) {
-        this.doors.verdict({ kind: "crest-green", repo: this.repo, branch: this.branch, note: answer.note ?? "the crest reads green" });
-      } else {
-        this.doors.verdict({ kind: "crest-red", repo: this.repo, branch: this.branch, note: answer.note ?? "the crest reads red: fix forward" });
+      const answer = await this.doors.offer({ repo: this.repo, branch: this.branch, tier: "whole", heads: [] });
+      try {
+        if (answer.green) {
+          this.doors.verdict({ kind: "crest-green", repo: this.repo, branch: this.branch, note: answer.note ?? "the crest reads green" });
+        } else {
+          this.doors.verdict({ kind: "crest-red", repo: this.repo, branch: this.branch, note: answer.note ?? "the crest reads red: fix forward" });
+        }
+      } finally {
+        // the raise this crest owes stands marked before the crest reads done, so idle() never sees a gap between them
+        this.raiseOwed = true;
+        this.raises.mark(this.repo);
       }
     } finally {
-      this.raises.mark(this.repo);
+      this.crestOwed = false;
+      this.emit();
+      const waiters = this.crestWaiters;
+      this.crestWaiters = [];
+      for (const resolve of waiters) resolve();
     }
   }
 
@@ -399,6 +455,7 @@ export class GitNalu {
     if (this.raiseHeld) {
       this.raiseOwed = true;
       this.doors.verdict({ kind: "raise-held", repo, branch: this.branch, note: "a crest owes a raise; raises hold (release-raise runs it)" });
+      this.emit();
       return;
     }
     try {
@@ -406,6 +463,9 @@ export class GitNalu {
       this.doors.verdict({ kind: "raised", repo, branch: this.branch, note: "raised from the crest" });
     } catch (error) {
       this.doors.verdict({ kind: "raise-failed", repo, branch: this.branch, note: `the raise failed: ${error instanceof Error ? error.message : String(error)}` });
+    } finally {
+      this.raiseOwed = false;
+      this.emit();
     }
   }
 }
