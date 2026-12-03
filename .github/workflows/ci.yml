@@ -267,13 +267,16 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         working-directory: packages/tree-sitter-memetic-wikitext
         run: pnpm run gate:fold
-      # THE TS HOST LOADS THE WASM, SO THE WASM BUILDS FIRST. `*.wasm` is gitignored; a runner holds none until `build:wasm`
-      # emits it. The contract witness below needs the same wasm and the stamp this strikes.
-      - name: wasm builds under the pinned CLI
+      # THE WASM RIDES COMMITTED, AND CI ALONE REBUILDS IT. Every other job and every bench reads the tracked file and its
+      # `wasm.stamp`; this step compiles it again under the pinned CLI and fails when the bytes or the stamp differ from the
+      # commit, so a grammar source edit lands only with its rebuilt wasm. The contract witness below reads the same pair.
+      - name: wasm rebuilds byte-identical to the committed file
         id: wasm
         if: ${{ !cancelled() }}
         working-directory: packages/tree-sitter-memetic-wikitext
-        run: pnpm run build:wasm
+        run: |
+          pnpm run build:wasm
+          git diff --exit-code -- tree-sitter-memetic_wikitext.wasm wasm.stamp
       - name: fold + parity gates (ts host)
         if: ${{ !cancelled() && steps.wasm.outcome == 'success' }}
         working-directory: packages/tree-sitter-memetic-wikitext
@@ -619,14 +622,6 @@ jobs:
       - name: Build (the fleet measures the built tree)
         id: build
         run: pnpm build
-      # `ahu-pair-parity` reads the grammar wasm, which `pnpm build` never compiles: `*.wasm` stays
-      # gitignored and the whole-tree build leaves it out. ONE COMMAND BUILDS IT EVERYWHERE — the
-      # package's `build:wasm`, which `grammar-artifact` runs too and which strikes the wasm stamp the
-      # witness's freshness door reads. The fleet runs whatever this answers, so a failed wasm build
-      # reads as the witness naming the missing grammar rather than as a skipped fleet.
-      - name: Build the grammar wasm (ahu-pair-parity reads it)
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: pnpm --filter ./packages/tree-sitter-memetic-wikitext build:wasm
       # The cell runs its witnesses through `witness-all`, which never short-circuits: the worst exit wins. The rest
       # cell's log must carry the held-out roll call, and the gate reads it there: a held-out witness that stops
       # naming itself has become an unmeasured gate wearing a green check. The self-tests are each

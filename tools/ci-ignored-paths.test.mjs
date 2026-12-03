@@ -203,3 +203,13 @@ test("RED: the scope prints the GITHUB_OUTPUT lines the cells read, and no cell 
   assert.equal(scopeLines(lanePush(["packages/lares-cli/src/x.ts"])), "canon=false\npackages=@lares/cli\ncells=cli-mesh\nwitnesses=false");
   for (const a of ALL_CELLS) for (const b of ALL_CELLS) if (a !== b) assert.ok(!b.includes(a), `${a} hides inside ${b}`);
 });
+
+test("RED: CI alone rebuilds the grammar wasm and fails when it differs from the committed bytes or its stamp", () => {
+  const ci = workflow("ci.yml");
+  const rebuilds = [...ci.matchAll(/run: pnpm (?:run|--filter \S+) build:wasm\b/g)];
+  assert.equal(rebuilds.length, 1, "exactly one CI step rebuilds the wasm; every other job reads the committed file");
+  const step = ci.slice(ci.indexOf("- name: wasm rebuilds byte-identical"), ci.indexOf("- name: fold + parity gates (ts host)"));
+  assert.match(step, /id: wasm/);
+  assert.match(step, /pnpm run build:wasm/);
+  assert.match(step, /git diff --exit-code -- tree-sitter-memetic_wikitext\.wasm wasm\.stamp/, "a drifted wasm or stamp fails the step");
+});
