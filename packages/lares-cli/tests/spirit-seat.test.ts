@@ -11,9 +11,11 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 const h = vi.hoisted(() => ({
   store: new Map<string, { fields: Record<string, string>; rev: number }>(),
   msgs: 0,
+  unanswered: null as unknown as (...a: unknown[]) => string[],
 }));
 vi.mock("../src/verb-call.js", async () => {
   const { entryOf, headsOf, streamRootOf } = await import("@lararium/tw5/stream-entries");
+  h.unanswered = ((await import("@lararium/tw5/filters/stream")) as unknown as Record<string, (...a: unknown[]) => string[]>)["lares.unanswered"]!;
   const { stringifyList } = await import("@lararium/mesh/field-form");
   const answer = (verb: string, args: Record<string, unknown>): Record<string, unknown> => {
     const title = String(args["title"] ?? "");
@@ -37,11 +39,19 @@ vi.mock("../src/verb-call.js", async () => {
       if (prev !== null) fields["prev"] = prev;
       const re = (args["re"] ?? []) as string[];
       if (re.length > 0) fields["re"] = stringifyList(re);
-      for (const key of ["to", "about"]) if (typeof args[key] === "string") fields[key] = args[key] as string;
+      for (const key of ["to", "about", "writer"]) if (typeof args[key] === "string") fields[key] = args[key] as string;
       h.store.set(entry, { fields, rev: 1 });
       return { title: entry, stream, prev, decision: "put" };
     }
     if (verb === "wiki-filter") {
+      // THE CLOSE'S READ runs the house operator itself over the stand-in stage (weave#/close).
+      const u = /^\[lares\.unanswered\[([^\]]+)\],\[([^\]]+)\](?:,\[([^\]]+)\])?\]$/.exec(String(args["filter"]));
+      if (u) {
+        const records = new Map([...h.store].map(([t, r]) => [t, { fields: { title: t, ...r.fields } }]));
+        const wiki = { each: (f: (t: unknown, title: string) => void) => records.forEach((t, title) => f(t, title)), getTiddler: (title: string) => records.get(title) };
+        const source = (f: (t: unknown, title: string) => void) => records.forEach((t, title) => f(t, title));
+        return { titles: h.unanswered(source as never, { operand: u[1], operands: [u[1], u[2], ...(u[3] ? [u[3]] : [])] } as never, { wiki: wiki as never }) };
+      }
       const m = /^\[prefix\[([^\]]+)\]/.exec(String(args["filter"]));
       return { titles: m ? [...h.store.keys()].filter((t) => t.startsWith(m[1]!)) : [] };
     }
@@ -127,7 +137,7 @@ describe("the card", () => {
     mkdirSync(join(b, "packages", "x"), { recursive: true });
     const found = findSeat(join(b, "packages", "x"));
     expect(found).toMatchObject({ kind: "seat", bench: b });
-    expect(seatStamp(found, b)).toEqual({ work: "ferry", holder: "ferry:writer", stream: "ferry#1" });
+    expect(seatStamp(found, b)).toEqual({ work: "ferry", holder: "ferry:writer", stream: "ferry#1", mirror: seatMirrorOf("ferry", "1") });
   });
   test("a card bound to another bench seats nobody and says why; no card stamps as nobody and says so", () => {
     const b = bench("bench1");
@@ -144,7 +154,7 @@ describe("the card", () => {
     expect(SEAT_CARD_ENV).toBe("LARES_SEAT_CARD");
     const found = seatHere(elsewhere, { [SEAT_CARD_ENV]: cardPathOf(b) });
     expect(found).toMatchObject({ kind: "seat", bench: b });
-    expect(seatStamp(found, elsewhere)).toEqual({ work: "ferry", holder: "ferry:writer", stream: "ferry#1" });
+    expect(seatStamp(found, elsewhere)).toEqual({ work: "ferry", holder: "ferry:writer", stream: "ferry#1", mirror: seatMirrorOf("ferry", "1") });
     // CONTROL: no env, or a blank one, walks the cwd as before.
     expect(seatHere(join(b, "x"), {})).toEqual(findSeat(join(b, "x")));
     expect(seatHere(elsewhere, { [SEAT_CARD_ENV]: "  " })).toBeNull();
@@ -224,6 +234,12 @@ describe("wake is one bundle", () => {
     expect(w.text).toContain("lares spirit ah ferry slot='#/entry' add=");
     expect(w.text).toContain("lares spirit handback file=-");
   });
+  test("RED: the wake hears its stream by crest from its own cursor, never a fixed tail (weave#/hearing)", () => {
+    const w = wakeBundle(card("agent"), "SEED");
+    expect(w.text).toContain("lares get filter='[lares.crest[ferry#1]]'");
+    expect(w.text).toContain("lares get filter='[lares.unanswered[ferry#1]]'");
+    expect(w.text).not.toMatch(/limit\[\d+\]/);
+  });
   test("each body carries the seed whole its own way: Codex instructions, claude -p's appended system prompt, the Agent prompt verbatim", () => {
     const codex = wakeBundle(card("codex"), "SEED");
     expect(codex.argv).toEqual(["exec", "-c", `instructions=${JSON.stringify("SEED")}`, "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-C", "/b", codex.text]);
@@ -291,6 +307,82 @@ describe("ah close=true closes the reach (the weave: nothing hands back)", () =>
     expect(line).toContain("ferry#1");
     expect(line).toContain("the close rides the weave");
     expect([...h.store.keys()].filter((t) => t.includes("handback") || t.includes("residue")).length).toBe(before);
+  });
+  test("RED: a close refuses while a partner's finding since the closer's cursor stands unanswered, naming the finding and the cure; an answer frees it", async () => {
+    shrine();
+    const b = bench("bench1");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }));
+    const finding = "lar:///ha.ka.ba/kahua/memory/stream/ferry-1-0f0f0f0f-finding-the-test-never-runs";
+    const entries = [...h.store.keys()].filter((t) => t.startsWith("lar:///ha.ka.ba/kahua/memory/stream/ferry-1-"));
+    h.store.set(finding, { fields: { stream: "ferry#1", writer: "ferry:reader", note: "finding: the test never runs", ...(entries.length ? { prev: entries.at(-1)! } : {}) }, rev: 1 });
+    const refused = await run({ ...argv(["ah"], { text: "Landed; closing." }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b }));
+    expect(refused.exit).not.toBe(0);
+    expect(error(refused).code).toBe("close-unanswered");
+    expect(error(refused).message).toContain(finding);
+    expect(error(refused).message).toContain("the test never runs");
+    expect(error(refused).message).toContain(`lares msg stream=ferry#1 re='${finding}'`);
+    expect(existsSync(cardPathOf(b))).toBe(true);
+    // The closer's answer names it in re; the close then lands.
+    const answer = "lar:///ha.ka.ba/kahua/memory/stream/ferry-1-1a1a1a1a-answer";
+    h.store.set(answer, { fields: { stream: "ferry#1", writer: "ferry:writer", note: "answer: the test runs now", re: finding, prev: finding }, rev: 1 });
+    const closed = await run({ ...argv(["ah"], { text: "Landed; closing." }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b }));
+    expect(closed.exit, JSON.stringify(closed.printed)).toBe(0);
+    expect(existsSync(cardPathOf(b))).toBe(false);
+  });
+  test("RED: two streams on one card: the first close ends its own stream, keeps the card and names the stream still open; the last close revokes", async () => {
+    shrine();
+    const b = bench("bench1");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }));
+    await run(argv(["seat"], { work: "ferry", current: "codex/gpt-6.1-luna", gesture: "reader", bench: b }));
+    const first = await run({ ...argv(["ah", "ferry:reader"], { text: "Read the diff; two findings landed." }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b }));
+    expect(first.exit, JSON.stringify(first.printed)).toBe(0);
+    expect(data(first)).toMatchObject({ instance: "ferry#1", holder: "ferry:reader", closed: true, seat: { revoked: false, open: ["ferry:writer"] } });
+    expect(existsSync(cardPathOf(b))).toBe(true);
+    expect(h.store.get(seatMirrorOf("ferry", "1"))?.fields).toMatchObject({ status: "seated" });
+    expect(String(h.store.get(seatMirrorOf("ferry", "1"))!.fields["closed"])).toMatch(/ ferry:reader closed$/);
+    expect(h.store.get(spiritOf("ferry"))!.fields["instances"]).toContain("ferry:reader");
+    const last = await run({ ...argv(["ah"], { text: "Landed; closing the seat." }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b }));
+    expect(last.exit, JSON.stringify(last.printed)).toBe(0);
+    expect(data(last)).toMatchObject({ holder: "ferry:writer", closed: true, seat: { revoked: true, strand: "exit" } });
+    expect(existsSync(cardPathOf(b))).toBe(false);
+    expect(h.store.get(seatMirrorOf("ferry", "1"))?.fields).toMatchObject({ status: "revoked" });
+  });
+  test("RED: a reader's own finding never binds its close; the writer owes it, even past a beat that moved the shared cursor", async () => {
+    shrine();
+    const b = bench("bench1");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }));
+    await run(argv(["seat"], { work: "ferry", current: "codex/gpt-6.1-luna", gesture: "reader", bench: b }));
+    const finding = "lar:///ha.ka.ba/kahua/memory/stream/ferry-1-0e0e0e0e-finding-the-revoke-runs-bare";
+    const beat = "lar:///ha.ka.ba/kahua/memory/stream/ferry-1-0d0d0d0d-beat-unrelated";
+    h.store.set(finding, { fields: { stream: "ferry#1", writer: "ferry:reader", note: "finding: the revoke runs bare" }, rev: 1 });
+    h.store.set(beat, { fields: { stream: "ferry#1", writer: "ferry:writer", note: "beat: unrelated", prev: finding }, rev: 1 });
+    h.store.set(seatMirrorOf("ferry", "1"), { fields: { ...h.store.get(seatMirrorOf("ferry", "1"))!.fields, heard: beat }, rev: 9 });
+    const reader = await run({ ...argv(["ah", "ferry:reader"], { text: "read whole" }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b }));
+    expect(reader.exit, JSON.stringify(reader.printed)).toBe(0);
+    const writer = await run({ ...argv(["ah"], { text: "landed" }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b }));
+    expect(error(writer).code).toBe("close-unanswered");
+    expect(error(writer).message).toContain(finding);
+    expect(existsSync(cardPathOf(b))).toBe(true);
+  });
+  test("RED: the writer closing first leaves the reader's stream open; the reader's body names its gesture by LARES_SEAT_GESTURE and its close revokes", async () => {
+    shrine();
+    const b = bench("bench1");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }));
+    await run(argv(["seat"], { work: "ferry", current: "codex/gpt-6.1-luna", gesture: "reader", bench: b }));
+    const first = await run({ ...argv(["ah"], { text: "Landed; the reader still reads." }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b }));
+    expect(data(first)).toMatchObject({ holder: "ferry:writer", seat: { revoked: false, open: ["ferry:reader"] } });
+    expect(existsSync(cardPathOf(b))).toBe(true);
+    // A second close of the same stream finds it closed already and refuses, the card standing.
+    const again = await run({ ...argv(["ah"], { text: "again" }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b }));
+    expect(error(again).code).toBe("close-closed");
+    expect(existsSync(cardPathOf(b))).toBe(true);
+    process.env["LARES_SEAT_GESTURE"] = "reader";
+    try {
+      const last = await run({ ...argv(["ah"], { text: "Read it whole." }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => b }));
+      expect(last.exit, JSON.stringify(last.printed)).toBe(0);
+      expect(data(last)).toMatchObject({ holder: "ferry:reader", seat: { revoked: true } });
+    } finally { delete process.env["LARES_SEAT_GESTURE"]; }
+    expect(existsSync(cardPathOf(b))).toBe(false);
   });
   test("a close outside any bench refuses and says no seat stands; a close with no beat refuses before the card leaves", async () => {
     const out = await run({ ...argv(["ah"], { text: "x" }), flags: { json: true, close: true } } as never, seatSeams({ cwd: () => scratch }));
@@ -404,6 +496,20 @@ describe("the seat stands on the host, the house in the vessel (host bridge)", (
     expect(existsSync(cardPathOf(b))).toBe(false);
     expect(h.store.get(seatMirrorOf("ferry", "1"))?.fields).toMatchObject({ status: "revoked", strand: "exit" });
     expect(h.store.get(spiritOf("ferry"))!.fields["instances"]).toContain("closed from the host bench");
+  });
+  test("RED: across the bridge, the first of two streams closes and the host keeps the card; the last close revokes it", async () => {
+    h.store.set(spiritOf("ferry"), { fields: { pet: "ferry", instances: "" }, rev: 1 });
+    const b = bench("bench17");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }), hostSeams());
+    await run(argv(["seat"], { work: "ferry", current: "codex/gpt-6.1-luna", gesture: "reader", bench: b }), hostSeams());
+    const first = await run({ ...argv(["ah", "ferry:reader"], { text: "read whole" }), flags: { json: true, close: true } } as never, hostSeams({ cwd: () => b }));
+    expect(first.exit, JSON.stringify(first.printed)).toBe(0);
+    expect(data(first)).toMatchObject({ holder: "ferry:reader", seat: { revoked: false, open: ["ferry:writer"] } });
+    expect(existsSync(cardPathOf(b))).toBe(true);
+    const last = await run({ ...argv(["ah"], { text: "landed" }), flags: { json: true, close: true } } as never, hostSeams({ cwd: () => b }));
+    expect(last.exit, JSON.stringify(last.printed)).toBe(0);
+    expect(data(last)).toMatchObject({ holder: "ferry:writer", seat: { revoked: true } });
+    expect(existsSync(cardPathOf(b))).toBe(false);
   });
   test("a close the vessel refuses leaves the card standing; a host bench with no card refuses before anything forwards", async () => {
     const b = bench("bench17");

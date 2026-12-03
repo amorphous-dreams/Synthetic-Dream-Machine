@@ -33,7 +33,7 @@ import { stageBodyToCas } from "../cas-stage.js";
 import { landedFace } from "./meme-shared.js";
 import { actHostDoor } from "./act.js";
 import { summonedStream } from "../summoned-stream.js";
-import { seatHere, seatStamp, type SeatStamp } from "../seat-card.js";
+import { beatStamp, seatHere, seatStamp, type SeatStamp } from "../seat-card.js";
 import { ArgsError, CALL_VERBS, splitCall, type CallLine, type ParsedArgs } from "../parse-args.js";
 import { cmdWatchLine } from "./watch-line.js";
 
@@ -148,7 +148,9 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
   // keeps (an argument only; the engine appends the written title to `touch/<pet>` and the target gains no field).
   const lane = writes && given["work"] === undefined ? bySummons ?? (seated === null ? null : `${seated.work}#`) : null;
   const laneSlug = lane === null ? null : lane.replace(/#.*$/, "");
-  const named = { ...given, ...(summoned === null ? {} : { stream: summoned }), ...(laneSlug === null || laneSlug === "" ? {} : { work: laneSlug }) };
+  // THE BEAT'S WRITER AND CURSOR (weave#/hearing): a seated msg names its writer, and on the seat's own stream its seat as heard.
+  const beat = MSG_HEADS.has(verb) && seated !== null ? beatStamp(seated, given) : {};
+  const named = { ...given, ...(summoned === null ? {} : { stream: summoned }), ...(laneSlug === null || laneSlug === "" ? {} : { work: laneSlug }), ...beat };
   const nobody = seat !== null && "nobody" in seat ? seat.nobody : null;
   return { plan: { verb: "call", args: { verb, params: await crossHost(named, sources), surface: "cli" } }, face: face ?? null, nobody };
 }

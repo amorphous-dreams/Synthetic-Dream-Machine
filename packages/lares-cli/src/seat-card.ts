@@ -79,9 +79,29 @@ export function seatNamed(card: Pick<SeatCard, "pet" | "n" | "bench" | "bearing"
   if (word === card.session || word === agentOf(card)) return true;
   const m = /^lar:\/\/([^:@/]+)(?::([^@/]+))?@([^/]+)\//.exec(word);
   if (m) return m[1] === card.pet && m[3] === basename(card.bench) && haOf(word.slice(m[0].length).split("#")[0] ?? "") === haOf(card.bearing) && (m[2] === undefined || m[2] === card.gesture || (GESTURES as readonly string[]).includes(m[2]));
-  if (word === holderOf(card.pet, card.gesture)) return true;
+  if (gestureNamed(card, word) !== null) return true;
   const old = /^(.+)#([a-z0-9]+)(?:\.\d+)?$/.exec(word);
   return old !== null && old[1] === card.pet && old[2] === card.n;
+}
+
+/**
+ * THE GESTURE A NAME CARRIES: `<pet>:<gesture>`, or an agent address with its grant slot filled, names one stream of the seat;
+ * null where the word names none (a bare session, an old counter, another pet).
+ */
+export function gestureNamed(card: Pick<SeatCard, "pet" | "bench" | "bearing">, word: string): string | null {
+  const grant = /^lar:\/\/([^:@/]+):([^@/]+)@([^/]+)\//.exec(word);
+  const holder = /^([^:@/]+):([a-z]+)$/.exec(word);
+  const [pet, gesture] = grant !== null && grant[3] === basename(card.bench) && haOf(word.slice(grant[0].length).split("#")[0] ?? "") === haOf(card.bearing) ? [grant[1], grant[2]] : holder !== null ? [holder[1], holder[2]] : [null, null];
+  return pet === card.pet && (GESTURES as readonly string[]).includes(gesture ?? "") ? gesture! : null;
+}
+
+/** The env name a body sharing a seat carries beside the card: its own gesture, so its calls stamp and close as its own stream. */
+export const SEAT_GESTURE_ENV = "LARES_SEAT_GESTURE";
+
+/** The gesture a call speaks as: a valid `LARES_SEAT_GESTURE`, else the card's own. */
+export function gestureHere(card: Pick<SeatCard, "gesture">, env: NodeJS.ProcessEnv = process.env): string {
+  const named = (env[SEAT_GESTURE_ENV] ?? "").trim();
+  return (GESTURES as readonly string[]).includes(named) ? named : card.gesture;
 }
 
 /** The most agents one arm admits at once. */
@@ -197,12 +217,31 @@ export function seatHere(cwd: string, env: NodeJS.ProcessEnv = process.env, fs: 
 }
 
 /** What a call stamps: the seat's work slug, floor holder and msg stream, or nobody (null) and the line that says so. */
-export type SeatStamp = { readonly work: string; readonly holder: string; readonly stream: string } | { readonly nobody: string };
+export type SeatStamp = { readonly work: string; readonly holder: string; readonly stream: string; readonly mirror?: string } | { readonly nobody: string };
 
-export function seatStamp(found: SeatFound | null, cwd: string): SeatStamp {
+/**
+ * WHAT A BEAT CARRIES (lar:///ha.ka.ba/lares/api/pono/weave#/hearing): a msg from a seated bench names its writer, the seat's
+ * floor holder, so a crest slices it by family; a msg on the seat's own stream (named by instance, by bare pet, or not named)
+ * also names the seat's record as `heard`, so the cursor moves to the beat once it lands. A beat on another stream moves no
+ * cursor, and a value the call names wins. A stamp with no mirror carries neither.
+ */
+export function beatStamp(stamp: SeatStamp, given: { readonly stream?: unknown; readonly writer?: unknown; readonly heard?: unknown }): { writer?: string; heard?: string } {
+  if ("nobody" in stamp || stamp.mirror === undefined) return {};
+  const named = typeof given.stream === "string" ? given.stream.trim() : null;
+  const own = named === null || named === "" || named === stamp.stream || `${named}#1` === stamp.stream;
+  return {
+    ...(given.writer === undefined ? { writer: stamp.holder } : {}),
+    ...(own && given.heard === undefined ? { heard: stamp.mirror } : {}),
+  };
+}
+
+export function seatStamp(found: SeatFound | null, cwd: string, env: NodeJS.ProcessEnv = process.env): SeatStamp {
   if (found === null) return { nobody: `no seat card stands above ${cwd}, so this call stamps as nobody (a bench seats by \`lares spirit seat work=<slug> body=<body>\`)` };
   if (found.kind === "stray") return { nobody: `${found.why}, so this call stamps as nobody` };
-  return { work: found.card.pet, holder: found.card.holder, stream: found.card.stream };
+  // A body sharing the seat names its own gesture, so its beats carry its own writer and a partner reads as a partner.
+  const gesture = gestureHere(found.card, env);
+  const holder = gesture === found.card.gesture ? found.card.holder : holderOf(found.card.pet, gesture);
+  return { work: found.card.pet, holder, stream: found.card.stream, mirror: found.card.mirror };
 }
 
 /** Write the card into its bench (`dir` names where that bench stands on this side of a wall, when the card's own path reads another); a card already standing there refuses by the instance it seats. */
@@ -243,6 +282,7 @@ export function wakeBundle(card: SeatCard, seed: string, agent = 1): WakeBundle 
     "lares get=lar:///ha.ka.ba/kahua/memory/state/operator-environment",
     `seat: ${address} (${card.body}) on ${card.bench}, bearing ${card.bearing}; every lares call inside the bench stamps as ${card.holder} (work, floor holder, msg stream ${card.stream})`,
     `trace ${trace}; depth ${card.depth}: up to ${card.depth} agents run at once in this arm, each drawing its own current (${card.current === "auto" ? "the house picks" : `default ${card.current}`}); every floor run of every agent carries holder=${card.holder}${readOnly}`,
+    `hear your stream by crest from your own cursor, never a fixed tail: lares get filter='[lares.crest[${card.stream}]]' (the whole unread: [lares.since[${card.stream}]]); each beat moves the cursor, and before the close answer every partner finding: lares get filter='[lares.unanswered[${card.stream}]]'`,
     `true your own bearing from your slice at your first act: lares spirit om ${card.pet} bearing=<heading.angle.dynamic> (the same Ha turns it; a new Ha re-summons)`,
     `leave the bench: lares spirit ah ${card.pet} slot='#/entry' add='<one lesson, as ${address}>', then hand back from inside it: lares spirit handback file=-`,
   ].join("\n");
