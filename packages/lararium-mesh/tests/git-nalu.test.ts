@@ -6,13 +6,13 @@
 import { describe, expect, test } from "vitest";
 
 import { GitNalu, parseAbout } from "../src/index.js";
-import type { BenchAnswer, BenchVotum, FlushGate, GitInboxEntry, GitVerdict } from "../src/index.js";
+import type { BenchAnswer, BenchVotum, FlushGate, GitInboxEntry, GitNaluState, GitVerdict } from "../src/index.js";
 
 const GATE: FlushGate = { depth: 1, maxWaitMs: 60_000, maxDepth: 8, maxRetries: 1, backoffBaseMs: 0, backoffMaxMs: 0 };
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
-function harness(opts: { contained?: (sha: string) => string | undefined; answer?: (v: BenchVotum) => BenchAnswer; raise?: (repo: string) => Promise<void>; crestK?: number; gate?: FlushGate } = {}) {
+function harness(opts: { contained?: (sha: string) => string | undefined; answer?: (v: BenchVotum) => BenchAnswer; raise?: (repo: string) => Promise<void>; crestK?: number; gate?: FlushGate; state?: GitNaluState; onState?: (s: GitNaluState) => void } = {}) {
   const vota: BenchVotum[] = [];
   const verdicts: GitVerdict[] = [];
   const raised: string[] = [];
@@ -21,6 +21,8 @@ function harness(opts: { contained?: (sha: string) => string | undefined; answer
     branch: "develop",
     gate: opts.gate ?? GATE,
     crestK: opts.crestK ?? 1,
+    ...(opts.state ? { state: opts.state } : {}),
+    ...(opts.onState ? { onState: opts.onState } : {}),
     yieldFn: async () => {},
     doors: {
       offer: async (v) => { vota.push(v); return (opts.answer ?? (() => ({ green: true, sha: "d1" })))(v); },
@@ -270,5 +272,62 @@ describe("the controls — one word each, any peer (house.wave.steers)", () => {
     await h.nalu.control("raise");
     await settle(); await h.nalu.raisesIdle();
     expect(h.raised).toEqual(["github.com/o/r", "github.com/o/r"]);
+  });
+});
+
+describe("the wave keeps its crest across a re-exec", () => {
+  test("idle() waits on the crest in flight and the raise it marks, then resolves", async () => {
+    let release!: (a: BenchAnswer) => void;
+    const h = harness({ answer: (v) => (v.tier === "whole" ? (new Promise<BenchAnswer>((r) => { release = r; }) as unknown as BenchAnswer) : { green: true, sha: "d1" }) });
+    h.nalu.ingest([h.entry("a#1", "spirit/a@a1")]);
+    await h.nalu.tick(0);
+    let idle = false;
+    void h.nalu.idle().then(() => { idle = true; });
+    await settle(); await settle();
+    expect(h.vota.map((v) => v.tier)).toEqual(["small", "whole"]);
+    expect(idle).toBe(false); // the crest flies: the host must not turn its image
+    release({ green: true });
+    await h.nalu.idle();
+    expect(h.kinds()).toEqual(["landed:spirit/a@a1", "crest-green", "raised"]);
+  });
+
+  test("idle() counts a crest marked this tick, before its timer fires", async () => {
+    const h = harness();
+    h.nalu.ingest([h.entry("a#1", "spirit/a@a1")]);
+    await h.nalu.tick(0); // the landing marked the crest; no timer has run yet
+    await h.nalu.idle();
+    expect(h.kinds()).toEqual(["landed:spirit/a@a1", "crest-green", "raised"]);
+  });
+
+  test("onState reports the owed crest, then the owed raise, then neither", async () => {
+    const seen: GitNaluState[] = [];
+    const h = harness({ onState: (s) => seen.push({ ...s }) });
+    h.nalu.ingest([h.entry("a#1", "spirit/a@a1")]);
+    await h.nalu.tick(0);
+    await h.nalu.idle();
+    expect(seen.map((s) => `${s.crestOwed ? "crest" : "-"}/${s.raiseOwed ? "raise" : "-"}`)).toEqual(["crest/-", "-/raise", "-/-"]);
+    expect(seen.at(-1)).toEqual({ crestOwed: false, landedSinceCrest: 0, raiseOwed: false });
+  });
+
+  test("a fresh nalu holding crestOwed runs the crest with no head ingested, then raises", async () => {
+    const h = harness({ state: { crestOwed: true, landedSinceCrest: 0, raiseOwed: false } });
+    await h.nalu.idle();
+    expect(h.vota.map((v) => v.tier)).toEqual(["whole"]);
+    expect(h.kinds()).toEqual(["crest-green", "raised"]);
+  });
+
+  test("a fresh nalu holding raiseOwed rests its raise held until release-raise runs it", async () => {
+    const h = harness({ state: { crestOwed: false, landedSinceCrest: 0, raiseOwed: true } });
+    await h.nalu.idle();
+    expect(h.raised).toEqual([]);
+    expect(h.nalu.holds()).toMatchObject({ raises: true, raiseOwed: true });
+    await h.nalu.control("release-raise");
+    await h.nalu.idle();
+    expect(h.raised).toEqual(["github.com/o/r"]);
+  });
+
+  test("the landed-since-crest count restores from the state", () => {
+    const h = harness({ state: { crestOwed: false, landedSinceCrest: 2, raiseOwed: false } });
+    expect(h.nalu.stats().landedWaves).toBe(2);
   });
 });
