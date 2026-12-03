@@ -106,6 +106,22 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     expect(render("theme")).toContain("!! Layers stay free");
   });
 
+  test("RED: the card folds the weave's laws and never its envelope, at every rank", () => {
+    // each weave slot's heading, as the canon meme writes it
+    const heads = ["The Weave ~ how streams move through one Spirit", "Two hands ~ the act chooses the hand", "Slots ~ om | ah | ah", "Layers stay free", "Hearing ~ by crest", "Close ~ answer your partners"];
+    for (const rank of UNFOLD_RANKS) {
+      const card = render(rank);
+      expect(card, rank).not.toContain("<<!DOCTYPE");
+      expect(card, rank).not.toContain("<<^ code=");
+      expect(card, rank).not.toContain("toml meta");
+      for (const head of heads) expect(card, `${rank}: ${head}`).toContain(head);
+    }
+    const pulse = render("pulse");
+    expect(pulse).toContain("<<~ has name=`#/two-hands`");
+    expect(pulse).not.toContain("* CRAFT acts");
+    expect(render("measure")).toContain("CRAFT acts");
+  });
+
   test("RED: the template's weave ranks read the code's own (WEAVE_OPEN), rank by rank", () => {
     for (const rank of UNFOLD_RANKS) {
       const open = e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", `\\import [[${WAKING_CARD_URI}]]\n<$let aperture="${rank}"><$text text=<<waking-card.weave-open>>/></$let>`);
