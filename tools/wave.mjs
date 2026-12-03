@@ -58,6 +58,8 @@ export const HERM_VERDICT = "lar:///ha.ka.ba/herm/floor/verdict/";
 export const HERM_RAISE = "lar:///ha.ka.ba/herm/floor/raise/";
 /** The herm wiki's slug: its records rest in its working layer, which the place holds (herm-working). */
 const HERM_RECIPE = "herm";
+/** How many of the kūkulu's last lines its raise row keeps. */
+const RAISE_WORDS = 60;
 export const DEFAULTS = Object.freeze({ cadence: 60, raiseWindow: "", hold: false });
 
 /** `host/owner/repo` from a git remote url: ssh `git@host:owner/repo.git`, `ssh://git@host[:port]/owner/repo`, `https://host/owner/repo(.git)`, a self-hosted host alike. */
@@ -307,9 +309,13 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
     const lastGood = readPrefs(door, "").lastGood;
     const raised = kukulu();
     const tail = (r) => (r.stderr || r.stdout).trim().split("\n").find((line) => line.trim()) ?? "";
-    if (raised.status !== 0) throw new Error(`the kūkulu exits ${raised.status}: ${tail(raised)}`);
+    // THE KŪKULU'S WORDS rest in the herm (one row per target branch, the latest raise), never only in the runner's log.
+    const words = [raised.stdout, raised.stderr].filter((t) => t && t.trim()).join("\n").trim().split("\n").slice(-RAISE_WORDS).join("\n");
+    const keep = (fields) => hermRow(door, { what: "raise", title: `${HERM_RAISE}${encodeURIComponent(branch)}`, text: words, fields: JSON.stringify({ branch, code: String(raised.status), ...fields }) }, say);
+    if (raised.status !== 0) { keep({}); throw new Error(`the kūkulu exits ${raised.status}: ${tail(raised)}`); }
     const rev = sh("git", ["rev-parse", `origin/${branch}`], { cwd: root }).stdout.trim();
     const read = await nap({ sh, env: hostEnv(), root, revision: rev });
+    keep({ rev, nap: read.why ?? "" });
     if (read.ok) {
       if (rev) door.put({ title: `${PREF}last-good`, text: rev });
       say(`the spirit napped: ${read.why}`);
