@@ -234,6 +234,12 @@ describe("wake is one bundle", () => {
     expect(w.text).toContain("lares spirit ah ferry slot='#/entry' add=");
     expect(w.text).toContain("lares spirit handback file=-");
   });
+  test("RED: the wake hears its stream by crest from its own cursor, never a fixed tail (weave#/hearing)", () => {
+    const w = wakeBundle(card("agent"), "SEED");
+    expect(w.text).toContain("lares get filter='[lares.crest[ferry#1]]'");
+    expect(w.text).toContain("lares get filter='[lares.unanswered[ferry#1]]'");
+    expect(w.text).not.toMatch(/limit\[\d+\]/);
+  });
   test("each body carries the seed whole its own way: Codex instructions, claude -p's appended system prompt, the Agent prompt verbatim", () => {
     const codex = wakeBundle(card("codex"), "SEED");
     expect(codex.argv).toEqual(["exec", "-c", `instructions=${JSON.stringify("SEED")}`, "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-C", "/b", codex.text]);
