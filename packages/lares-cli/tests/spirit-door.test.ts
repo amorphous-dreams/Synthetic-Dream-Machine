@@ -4,7 +4,6 @@
  * Wave: lar:///ha.ka.ba/kahua/memory/wave/spirit-om-ah-hum
  */
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
@@ -48,6 +47,7 @@ import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { MemoryTiddlerStore, makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiRenderReactor } from "@lararium/tw5";
 import { bootTestWiki, skipNote, wikiSkip } from "../../lararium-tw5/tests/test-wiki.js";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
+import { stampCarrier } from "@lararium/memetic-frame";
 import { WEAVE_URI, weaveCall } from "@lararium/mesh/spirit-unfold";
 import { parseArgs, type ParsedArgs } from "../src/parse-args.js";
 
@@ -1471,11 +1471,31 @@ describe.skipIf(wikiSkip)(`the fold renders through the real wiki-render verb${s
   const canonical = (text: string): boolean => { const read = normalizeMemeSource(text); return read.faults.length === 0 && read.text === text; };
   const slotCommands = (text: string): string[] => [...text.matchAll(/^`lares get title=\S+ recipe=default face=1 slot='([^']+)' aperture=arc`$/gm)].map((m) => m[1]!);
 
+  /**
+   * A WEAVE OF THE CANON WEAVE'S SHAPE, its words the test's own: the six slots the fold ranks name, each body a line this test
+   * can find. The fold's behaviour (which slots a rank opens) rides here; the canon weave's prose stays canon's to change.
+   */
+  const WEAVE_SLOTS: readonly (readonly [string, string])[] = [
+    ["#/work-drives", "''The work drives the weave.''\n\n<<~ kahea uri=`lar:///ha.ka.ba/kahua/memory/reference/weave-probe`>>"],
+    ["#/two-hands", "!! Two hands ~ the act chooses the hand"],
+    ["#/slots", "!! Slots ~ om"],
+    ["#/layers", "!! Layers ~ free"],
+    ["#/hearing", "!! Hearing ~ by crest"],
+    ["#/close", "!! Close ~ answer your partners"],
+  ];
+  const weaveCarrier = (): string => stampCarrier(normalizeMemeSource([
+    "<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>", "",
+    `<<^ code=\`&#x0001;\` from=\`?\` to=\`${WEAVE_URI}\`>>`, "<<^ code=`&#x0002;`>>", "",
+    "```toml meta", `title     = "${WEAVE_URI}"`, `type      = "${CARRIER_TYPE}"`, `uri-path  = "${WEAVE_URI.slice("lar:///".length)}"`, "```", "",
+    WEAVE_SLOTS.map(([slot, body]) => framed(slot, body)).join("\n").trim(), "",
+    "<<^ code=`&#x0003;`>>", "", "<<^ code=`&#x0004;` to=`?`>>", "",
+  ].join("\n")).text);
+
   async function realRender(weave = false) {
     const DAEMON = bagUri("daemon");
     const engine = await bootTestWiki({ tiddlers: [{ title: "lar:///ha.ka.ba/lararium/config/current-wiki-bag", text: DAEMON }] });
-    // The canon weave lands as the shadow bag's file reads, split the same way.
-    if (weave) for (const record of engine.wiki.deserializeTiddlers("text/memetic-wikitext+tiddlywiki", readFileSync(new URL("../../../bags/lares/ha.ka.ba/lares/api/pono/weave.mem", import.meta.url), "utf8"), { title: WEAVE_URI })) engine.setTiddler(record as never);
+    // A weave lands as the shadow bag's file reads, split the same way.
+    if (weave) for (const record of engine.wiki.deserializeTiddlers("text/memetic-wikitext+tiddlywiki", weaveCarrier(), { title: WEAVE_URI })) engine.setTiddler(record as never);
     // The shrine lands as the wiki's own deserializer splits a carrier: the root and one record per slot.
     for (const record of engine.wiki.deserializeTiddlers("text/memetic-wikitext+tiddlywiki", shrineCarrier("lares-alpha", SHRINE_WORDS), { title: ONE })) engine.setTiddler(record as never);
     const composite = new CompositeStore();
@@ -1502,7 +1522,7 @@ describe.skipIf(wikiSkip)(`the fold renders through the real wiki-render verb${s
     expect(text).toContain("Slot digests");
   });
 
-  test("om folds the canon weave at the wake's rank: measure opens the work, the hands and the close, and the wake stays canonical", async () => {
+  test("om folds the weave at the wake's rank: measure opens the work, the hands and the close, and the wake stays canonical", async () => {
     await realRender(true);
     const r = await run(argv(["om", "lares-alpha"], { face: "1", instance: "s-1" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
@@ -1510,11 +1530,12 @@ describe.skipIf(wikiSkip)(`the fold renders through the real wiki-render verb${s
     expect(canonical(text), "lares meme check reads the wake's text as canonical").toBe(true);
     expect(data(r)).toMatchObject({ weave: { aperture: "measure", folded: true } });
     expect(text).toContain("to=`lar:///ha.ka.ba/lares/api/pono/weave`");
-    expect(text).toContain("''The work drives, never a stream.''");
-    expect(text).toContain("<<~ kahea uri=`lar:///ha.ka.ba/kahua/memory/reference/discordian-catmas`>>");
+    expect(text).toContain("''The work drives the weave.''");
+    expect(text).toContain("<<~ kahea uri=`lar:///ha.ka.ba/kahua/memory/reference/weave-probe`>>");
+    expect(text).toContain("!! Two hands ~ the act chooses the hand");
     expect(text).toContain("!! Close ~ answer your partners");
-    expect(text).toContain(`lares get title=${WEAVE_URI} recipe=default face=1 slot='#/slots' aperture=arc`);
-    expect(text).not.toContain("!! Slots ~ om");
+    for (const slot of ["#/slots", "#/layers", "#/hearing"]) expect(text).toContain(`lares get title=${WEAVE_URI} recipe=default face=1 slot='${slot}' aperture=arc`);
+    for (const folded of ["!! Slots ~ om", "!! Layers ~ free", "!! Hearing ~ by crest"]) expect(text).not.toContain(folded);
   });
 
   test("hum's carrier folds every slot at pulse, canonical, one command each", async () => {
