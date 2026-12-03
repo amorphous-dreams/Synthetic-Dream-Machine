@@ -78,10 +78,17 @@ describe("oracle-loop", () => {
     const q = quotedReadings(READINGS);
     expect(q).toHaveLength(1);
     expect(q[0]!.credits).toEqual(["DOA · Kopyleft", "e-jing · (K)opyLeft"]);
+    // THE CAST POINTS AT THE LIBRARY: no reading's prose or credit copies into the cast; each rides a transclusion.
     const t = readingsText(READINGS);
-    expect(t.split("Second paragraph").length - 1).toBe(1);
-    expect(t).toContain("DOA · Kopyleft");
-    expect(t).toContain("e-jing · (K)opyLeft");
+    const doa = "lar:///ha.ka.ba/lares/library/oracles/doa/hexagram-15";
+    const ejing = "lar:///ha.ka.ba/lares/library/oracles/e-jing/hexagram-15";
+    expect(t).not.toContain("Second paragraph");
+    expect(t).not.toContain("Kopyleft");
+    expect(t.split("#/reading}}").length - 1).toBe(1);
+    expect(t).toContain(`{{${doa}#/reading}}`);
+    expect(t).toContain(`''{{${doa}!!caption}}''`);
+    expect(t).toContain(`//{{${doa}!!attribution}} · {{${doa}!!license}}//`);
+    expect(t).toContain(`//{{${ejing}!!attribution}} · {{${ejing}!!license}}//`);
     expect(t).toContain("this wiki holds none of: lar:///ha.ka.ba/lares/library/oracles/doa/hexagram-16");
   });
 
