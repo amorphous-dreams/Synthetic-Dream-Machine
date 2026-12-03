@@ -167,9 +167,9 @@ describe.skipIf(wikiSkip)(`wave zero: the seed boots as preloads through the nal
       await seedDrained(engine);
       await adaptor.awaitWikiDispatch();
       await adaptor.landingIdle();
-      // The temp layer's four slot pointers alone land as rows; CONTROL: the seed carries hundreds of titles.
+      // The temp layer's five config pointers (the write layer, herm, temp, draft, personal) alone land as rows; CONTROL: the seed carries hundreds of titles.
       expect(seed.titles.size).toBeGreaterThan(300);
-      expect(rows, "the mount lands the slot pointers alone, never a seed title").toBeLessThanOrEqual(4);
+      expect(rows, "the mount lands the slot pointers alone, never a seed title").toBeLessThanOrEqual(5);
       const wiki = engine.$tw.wiki as unknown as { getTiddler(title: string): unknown };
       for (const title of seed.titles) {
         expect(adaptor.isFoam(title, wiki.getTiddler(title) ?? null), `${title} reads as landed`).toBe(true);
