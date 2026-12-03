@@ -26,7 +26,9 @@
  *   hum       (what remains after the fold, Confusion ◇)   measure each slot; `fold=<slot> line=<n>` moves one line to
  *                                   the ash ledger, and what stays reads as the card; `streams=true [slot='#/x']` folds the
  *                                   pet's settled stream entries into one line per stream (default `#/open`) and marks each
- *                                   `ash-ready` for o-takiage, deleting none (comms-ux-enacts landing 17)
+ *                                   `ash-ready` for o-takiage, deleting none (comms-ux-enacts landing 17); `lane=true` beside it
+ *                                   folds the lane's other traces too, by class (`@lararium/tw5/memory-close-fold`), and reads
+ *                                   the lane's bytes before and after: the stream's closing slot runs it once the close lands
  *   hooili    (the carry, hoʻoili)  land a compaction summary as `hooili/<spirit-id>-<hash12>` with its lineage (`parent`,
  *                                   `record-base`, `depth`, `instance`); it writes nothing to the card and hands back the #/instances
  *                                   line (`<pet>#<instance8>`) the next instance files through `ah`
@@ -98,6 +100,7 @@ import { STACK_SLOT, capHolder, capLine, maskCardOf, profilesOf, sealedOf, spiri
 import { FOLD_OPERATOR, UNFOLD_RANKS, WEAVE_URI, faceBound, narrowerRank, spiritCardOf, unfoldCall, unfoldRank, weaveCall, type UnfoldRank } from "@lararium/mesh/spirit-unfold";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import { ASH_READY, STREAM_STAGE, entryOf, readStream, settledOf, type StreamEntry } from "@lararium/tw5/stream-entries";
+import { ASK, laneFold, type FoldWrite } from "@lararium/tw5/memory-close-fold";
 import { parseTitleList } from "@lararium/mesh/field-form";
 import { stampCarrier } from "@lararium/memetic-frame";
 import { COMPACTION_DISPLAY, COMPACTION_WORD } from "../spirit-words.js";
@@ -1096,7 +1099,8 @@ async function streamRows(args: ParsedArgs): Promise<Row[]> {
  * sibling's write stand as for any `ah add=`. Only once the line lands does each entry take the `ash-ready` tag and a
  * `folded` field naming the slot: marked for o-takiage, never deleted, and a second hum folds none of them again.
  */
-async function humStreams(args: ParsedArgs, pet: string): Promise<number> {
+async function humStreams(args: ParsedArgs, pet: string, ctx: Ctx): Promise<number> {
+  if (args.flags["lane"] === true || args.options["lane"] === "true") return await humLane(args, pet, ctx);
   const rec = (await resolveRecord(args, "hum", pet))!;
   const slot = wordOf(args.options["slot"]) ?? STREAM_FOLD_SLOT;
   const rows = await streamRows(args);
@@ -1141,9 +1145,67 @@ async function humStreams(args: ParsedArgs, pet: string): Promise<number> {
   return 0;
 }
 
+/** The fields the lane's fold reads off each trace: the log graph's edges, its note and writer, its marks, its text. */
+const LANE_FIELDS = ["title", "stream", "prev", "re", "to", "note", "writer", "tags", "status", "text", "memory-kind", "memory-class", "memory-protection", "seat", "lane", "about", "aftermath-status", "asks", "ask-day"] as const;
+
+/** One whole-record put the fold asks for: its text rides as text, the rest as fields. */
+async function foldPut(args: ParsedArgs, w: FoldWrite): Promise<string> {
+  const { text, title: _title, ...fields } = w.fields;
+  const answer = await door(args, "hum", "tiddler-put", { recipe: RECIPE, title: w.title, fields, ...(typeof text === "string" ? { text } : {}) });
+  return String(answer["decision"] ?? "");
+}
+
+/**
+ * `hum <pet> streams=true lane=true` — HUM FOLDS THE LANE (lar:///ha.ka.ba/kahua/memory/work/close-folds; the close only closes).
+ * The lane's traces (its streams, seat mirrors, touch, invitation, aftermath request) read through the doors; the island's leaf
+ * (`laneFold`) classes each: plain talk folds to one line per stream (and one for the other traces) in `slot=` (default
+ * `#/open`), each answered finding lands its own line, with its answer, in the work record's `#/findings`, a row carrying a
+ * protection mark joins the day's one ask record, and rulings, hand-backs, operator words and open findings stay. Only once the
+ * lines land does each folded row take `ash-ready` and a `folded` field: o-takiage stays the burn, and nothing here deletes.
+ * The answer names the lane's bytes before, and after o-takiage burns what this hum marked.
+ */
+async function humLane(args: ParsedArgs, pet: string, ctx: Ctx): Promise<number> {
+  const rec = (await resolveRecord(args, "hum", pet))!;
+  const slot = wordOf(args.options["slot"]) ?? STREAM_FOLD_SLOT;
+  const day = ctx.now().toISOString().slice(0, 10);
+  const rows = await streamRows(args);
+  const entries = rows.map((row) => entryOf(row.title, row.fields)).filter((entry): entry is StreamEntry => entry !== null);
+  const settled = new Set(settledOf(entries, entries, pet));
+  const M = "lar:///ha.ka.ba/kahua/memory/";
+  const listed = await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: `[prefix[${STREAM_STAGE}${pet}-]] [prefix[${M}seat/${pet}/]] [prefix[${M}touch/${pet}]] [prefix[${M}work/${pet}]] [prefix[${M}aftermath/${pet}]] [[${M}aftermath-invitation/${pet}]] [[${ASK}${day}]]`, fields: [...LANE_FIELDS] });
+  const held = new Map<string, Record<string, string>>(rowsOf(listed).map((row) => [row.title, Object.fromEntries(Object.entries(row.fields).map(([k, v]) => [k, String(v)]))]));
+  const world = { get: (t: string) => held.get(t), titles: (prefix: string) => [...held.keys()].filter((t) => t.startsWith(prefix)).sort() };
+  const fold = laneFold(world, pet, { day, settled });
+  crossingHolds(rec, wordOf(args.options["instance"]));
+  // THE LINES FIRST: a mark never names a line the slot does not hold.
+  const receipt = fold.lines.length > 0 ? await mergeSlot(args, rec, slot, { add: fold.lines.join("\n") }) : {};
+  const findings = fold.findings === null ? null : await foldPut(args, fold.findings);
+  const ask = fold.ask === null ? null : await foldPut(args, fold.ask);
+  const folded: string[] = [];
+  const unmarked: string[] = [];
+  for (const title of fold.ashReady) {
+    const marked = await door(args, "hum", "tiddler-put", { recipe: RECIPE, title, fields: { folded: `${rec.uri}${slot}` }, tagsAdd: [ASH_READY] });
+    (["put", "noop"].includes(String(marked["decision"] ?? "")) ? folded : unmarked).push(title);
+  }
+  emit(args, {
+    // The slot's receipt rides first: its own `bytes` names the slot, and the lane's measure takes the key after it.
+    ok: true, data: { ...receipt, pet, uri: rec.uri, slot, lane: true, classes: fold.classes, lines: fold.lines, folded, unmarked, asked: fold.asked, ask: fold.ask?.title ?? null, findings: fold.findings?.title ?? null, open: fold.open, bytes: fold.bytes, ...(findings === null ? {} : { findingsPut: findings }), ...(ask === null ? {} : { askPut: ask }) },
+    human: () => {
+      console.log(`lares spirit hum ${pet} lane=true: ${folded.length} trace${folded.length === 1 ? "" : "s"} marked ${ASH_READY} for o-takiage into ${rec.uri}${slot}; bytes ${fold.bytes.before} -> ${fold.bytes.after} once o-takiage burns them`);
+      console.log(`  classes: ${Object.entries(fold.classes).map(([k, n]) => `${k}/${n}`).join(" ")}`);
+      for (const line of fold.lines) console.log(`  ${line}`);
+      if (fold.findings !== null) console.log(`  answered findings folded into ${fold.findings.title}`);
+      if (fold.asked.length > 0) console.log(`  ${fold.asked.length} row(s) wait on the face's named human yes in ${fold.ask?.title ?? `${ASK}${day}`}`);
+      if (fold.open) console.log("  a seat of this lane stands open: only settled stream entries folded; hum again after the last close");
+      if (unmarked.length > 0) console.log(`  ${unmarked.length} refused the mark (a re-run marks them): ${unmarked.slice(0, 3).join(", ")}`);
+    },
+  });
+  return 0;
+}
+
 async function hum(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const pet = petOf(args, "hum");
-  if (args.flags["streams"] === true) return await humStreams(args, pet);
+  if (args.flags["streams"] === true) return await humStreams(args, pet, ctx);
   const ask = foldAsk(args, "pulse");
   const fold = wordOf(args.options["fold"]);
   const lineWord = wordOf(args.options["line"]);
