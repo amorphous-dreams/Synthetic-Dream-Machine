@@ -151,7 +151,7 @@ describe("herm-eyes move 4: one gauge row per Spirit per cycle", () => {
 describe.skipIf(wikiSkip)(`herm-eyes in a booted wiki${skipNote}`, () => {
   test("the hearer proposes on a seat change and opens the proposal on the story river", async () => {
     const e = await bootTestWiki({ tiddlers: [{ title: HELD_OUT_MAP, text: MAP }] });
-    standHerm(e.wiki as unknown as HermTw5Wiki);
+    standHerm(e.wiki as unknown as HermTw5Wiki, () => true);
     e.wiki.addTiddler({ title: `${SEAT}weave/1`, status: "live" });
     await new Promise((r) => setTimeout(r, 20));
     expect(e.wiki.tiddlerExists(`${PROPOSAL}summon/herm-eyes`)).toBe(true);
@@ -159,12 +159,21 @@ describe.skipIf(wikiSkip)(`herm-eyes in a booted wiki${skipNote}`, () => {
   });
   test("a question beat and a stall land as proposals and a gauge row stands for each Spirit, in the booted wiki", async () => {
     const e = await bootTestWiki({ tiddlers: [{ title: HELD_OUT_MAP, text: MAP }, { title: "lar:///ha.ka.ba/kahua/memory/work/ferry", text: "The bridge stands on the far bank." }] });
-    standHerm(e.wiki as unknown as HermTw5Wiki);
+    standHerm(e.wiki as unknown as HermTw5Wiki, () => true);
     e.wiki.addTiddler({ title: `${STREAMS}ferry-1-aaaa1111-q`, stream: "ferry#1", mode: "question", note: "where does the bridge stand?" });
     e.wiki.addTiddler({ title: `${SEAT}ghost/1`, status: "revoked" });
     await new Promise((r) => setTimeout(r, 20));
     expect(e.wiki.getTiddler(`${PROPOSAL}answer/ferry-1-aaaa1111-q`)?.fields["text"]).toContain("far bank");
     expect(e.wiki.tiddlerExists(`${PROPOSAL}resummon/ghost`)).toBe(true);
     expect(e.wiki.getTiddler(gaugeTitle("ferry"))?.fields["beats"]).toBe("1");
+  });
+  test("a wiki that judges no floor hears nothing: no gauge row and no proposal lands in a face's wiki by fallback", async () => {
+    const e = await bootTestWiki({ tiddlers: [{ title: HELD_OUT_MAP, text: MAP }] });
+    standHerm(e.wiki as unknown as HermTw5Wiki, () => false);
+    e.wiki.addTiddler({ title: `${SEAT}weave/1`, status: "live" });
+    e.wiki.addTiddler({ title: `${STREAMS}ferry-1-aaaa1111-q`, stream: "ferry#1", mode: "question", note: "where?" });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(e.wiki.tiddlerExists(`${PROPOSAL}summon/herm-eyes`)).toBe(false);
+    expect(e.wiki.tiddlerExists(gaugeTitle("ferry"))).toBe(false);
   });
 });
