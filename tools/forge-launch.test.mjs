@@ -217,17 +217,33 @@ test("the forge carries seatCardText as --seat-card-text", async () => {
 });
 
 // SOURCE OVER REPORT (act 2): the launch answer waits for the body's own first word, and reads `spawned` apart from `running`.
-const clock = () => { let t = 0; return { now: () => t, sleep: async (ms) => { t += ms; } }; };
-test("a launch whose body wrote no line within the wait answers spawned, never running", async () => {
-  const c = clock();
-  const out = await witnessBody({ ok: true, pid: 9, log: "/l/body.log" }, "/forge/benches/a", { ...c, timeoutMs: 1000, evidence: async () => null });
-  deepStrictEqual(out, { ok: true, pid: 9, log: "/l/body.log", state: "spawned", evidence: null });
+// ONE ENGINE (forge-engine): the wait holds no typed span. It ends on the body's word, the body's end, or the asker leaving;
+// a file-change event wakes each read, so no poll interval paces it.
+const bell = () => { const rungs = []; return { arm: () => { let ring; const moved = new Promise((r) => { ring = r; rungs.push(r); }); return { moved, stop: () => ring() }; }, ring: () => rungs.splice(0).forEach((r) => r()) }; };
+test("a body that ended with no line answers spawned, ended named, never running", async () => {
+  const out = await witnessBody({ ok: true, pid: 9, log: "/l/body.log" }, "/forge/benches/a", { ...bell(), evidence: async () => null, ended: async () => true });
+  deepStrictEqual(out, { ok: true, pid: 9, log: "/l/body.log", state: "spawned", evidence: null, ended: "body-ended" });
+});
+test("a body still silent holds the wait until a change event wakes the next read", async () => {
+  const b = bell(); let reads = 0; let done = false;
+  const pending = witnessBody({ ok: true, pid: 9, log: "/l/body.log" }, "/forge/benches/a", { arm: b.arm, evidence: async () => (++reads < 3 ? null : "log-line"), ended: async () => false }).then((v) => { done = true; return v; });
+  await new Promise((r) => setImmediate(r)); equal(done, false); equal(reads, 1);
+  b.ring(); await new Promise((r) => setImmediate(r)); equal(done, false); equal(reads, 2);
+  b.ring();
+  deepStrictEqual(await pending, { ok: true, pid: 9, log: "/l/body.log", state: "running", evidence: "log-line" });
+});
+test("the asker leaving ends the wait with spawned, asker-left", async () => {
+  const b = bell(); const left = new AbortController();
+  const pending = witnessBody({ ok: true, pid: 9 }, "/x", { arm: b.arm, evidence: async () => null, ended: async () => false, signal: left.signal });
+  await new Promise((r) => setImmediate(r)); left.abort(); b.ring();
+  deepStrictEqual(await pending, { ok: true, pid: 9, state: "spawned", evidence: null, ended: "asker-left" });
 });
 test("a body's first log line or a moved session file answers running, naming the evidence", async () => {
-  const c = clock(); let reads = 0;
-  const out = await witnessBody({ ok: true, pid: 9, log: "/l/body.log" }, "/forge/benches/a", { ...c, timeoutMs: 1000, evidence: async () => (++reads < 3 ? null : "log-line") });
-  deepStrictEqual(out, { ok: true, pid: 9, log: "/l/body.log", state: "running", evidence: "log-line" });
-  equal((await witnessBody({ ok: true, pid: 9 }, "/x", { ...clock(), evidence: async () => "session-file" })).evidence, "session-file");
+  equal((await witnessBody({ ok: true, pid: 9 }, "/x", { ...bell(), evidence: async () => "session-file", ended: async () => false })).evidence, "session-file");
+});
+test("the wait keeps no typed span: no clock reads, no sleep, no timeout figure", () => {
+  const src = readFileSync(new URL("./forge-launch.mjs", import.meta.url), "utf8");
+  ok(!/BODY_WITNESS_MS|pollMs|timeoutMs|setTimeout/.test(src.slice(src.indexOf("export async function witnessBody"), src.indexOf("export async function answer"))));
 });
 test("a receipt with no pid passes through unwitnessed", async () => {
   deepStrictEqual(await witnessBody({ ok: true, pid: null }, "/x", { evidence: async () => { throw new Error("must not read"); } }), { ok: true, pid: null });
@@ -247,4 +263,18 @@ test("bodyEvidence reads the log first, then the session dir at the launch time"
 test("answer carries the witness verdict into the launch receipt", async () => {
   const out = await answer(ask, async (args, deps) => { deps.out(JSON.stringify({ ok: true, pid: 3, log: "/l" })); }, async () => ({ ok: true }), undefined, async (r) => ({ ...r, state: "spawned", evidence: null }));
   equal(out.state, "spawned");
+});
+
+test("armWatch rings when a file in the watched directory moves, and stop closes the watch", async () => {
+  const { armWatch } = await import("./forge-launch.mjs");
+  const dir = await mkdtemp(join(tmpdir(), "witness-"));
+  try {
+    const w = armWatch([dir]);
+    await writeFile(join(dir, "body.log"), "word\n");
+    await w.moved;
+    w.stop();
+    const gone = armWatch([join(dir, "absent")]);
+    gone.stop();
+    await gone.moved;
+  } finally { await rm(dir, { recursive: true, force: true }); }
 });
