@@ -132,12 +132,13 @@ if (["preview", "review", "burn", "aftermath"].includes(verb)) {
     if (cast && !pool) throw new Error("the reviewed ash cast needs pool=<projection> or LARES_ASH_POOL");
     const tests = ["packages/lararium-node/tests/memory-ash.test.ts", "packages/lararium-tw5/tests/memory-aftermath.test.ts", `aftermath:${opts.request}`, `request:${ash.recordHash(live.fields(opts.request))}`, `profile:${plan.profileDigest}`];
     const rooted = ash.readAsh(pool, opts.slug);
-    const landingHead = `lar:///ha.ka.ba/kahua/memory/lane-head/${plan.lane}`;
-    const evidenceTitles = new Set([opts.request, plan.profile, landingHead, ...plan.rows.flatMap(r => r.sources.map(s => s.title)), ...filter(`[prefix[${opts.request}/]]`)].filter(Boolean));
+    // The island's preview names the request's paperwork and every lane it carries; this tool only captures them as evidence.
+    const landingHeads = plan.lanes.map(l => `lar:///ha.ka.ba/kahua/memory/lane-head/${l}`);
+    const evidenceTitles = new Set([opts.request, plan.profile, ...landingHeads, ...plan.paperwork, ...plan.rows.flatMap(r => r.sources.map(s => s.title)), ...filter(`[prefix[${opts.request}/]]`)].filter(Boolean));
     const evidence = rooted.ok ? [...(rooted.manifest.evidence ?? [])] : [...evidenceTitles].map(title => ({ title, fields: live.fields(title) }));
     if (evidence.some(r => !r.fields)) throw new Error("decision evidence disappeared before capture");
     if (!rooted.ok) evidence.push({ title: `${opts.request}/captured-preview`, fields: { title: `${opts.request}/captured-preview`, text: JSON.stringify(plan) } });
-    const burned = await ash.burnWithAsh({ pool, slug: opts.slug, titles, tests, evidence, day: new Date().toISOString().slice(0, 10), wiki: live, resume: true,
+    const burned = await ash.burnWithAsh({ pool, slug: opts.slug, titles, tests, evidence, day: new Date().toISOString().slice(0, 10), wiki: live, resume: true, paperwork: plan.paperwork,
       authorize: record => {
         const row = preview().rows.find(r => r.title === record.title);
         // The preview's version hashes the wiki-side tiddler (tags as lists, dates); the door's record hash hashes the door's shape. Never one against the other: bind to the version this cast's own preview read, which the engine CAS then holds at delete.
@@ -161,7 +162,7 @@ const read = ash.readAsh(pool, opts.slug);
 if (!read.ok) report(read);
 try {
   report(await ash.restoreAsh(read.manifest, [opts.title], live),
-    (r) => `memory-ash restore: ${r.restored.length} restored, ${r.standing.length} standing, from ${read.sha}${r.restored.length > 0 ? `\n  ${r.restored.join("\n  ")}` : ""}`);
+    (r) => `memory-ash restore: ${r.restored.length} restored${r.paperwork.length ? ` with ${r.paperwork.length} paperwork record(s)` : ""}, ${r.standing.length} standing, from ${read.sha}${r.restored.length > 0 ? `\n  ${r.restored.join("\n  ")}` : ""}`);
 } catch (err) {
   report({ ok: false, code: "wiki-refused", detail: err instanceof Error ? err.message : String(err), cure: `lares get title=${opts.title}` });
 }

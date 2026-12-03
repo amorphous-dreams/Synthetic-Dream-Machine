@@ -41,6 +41,8 @@ export interface AshManifest {
   readonly records: readonly AshRecord[];
   /** Read-only decision/source snapshots, never part of the disposal set. */
   readonly evidence?: readonly AshRecord[];
+  /** Evidence titles a finished burn ashes with its records (the request, its yes records, the lanes' invitations): restore brings them back. */
+  readonly paperwork?: readonly string[];
 }
 
 export type AshFault = { readonly ok: false; readonly code: string; readonly detail: string; readonly cure: string };
@@ -60,12 +62,14 @@ export function canonicalFields(fields: Fields): string {
 export const recordHash = (fields: Fields): string => `sha256-${createHash("sha256").update(canonicalFields(fields)).digest("hex")}`;
 
 /** The manifest a disposal pins: a slug, the tests that prove its restore, and each record whole with its hash. */
-export function ashManifest(slug: string, records: ReadonlyArray<{ title: string; fields: Fields }>, tests: readonly string[], evidence: ReadonlyArray<{ title: string; fields: Fields }> = []): AshManifest {
+export function ashManifest(slug: string, records: ReadonlyArray<{ title: string; fields: Fields }>, tests: readonly string[], evidence: ReadonlyArray<{ title: string; fields: Fields }> = [], paperwork: readonly string[] = []): AshManifest {
   if (!SLUG.test(slug)) throw new Error(`ash-slug-malformed: "${slug}" (a slug reads lowercase letters, digits, dots and hyphens, 80 at most)`);
   if (tests.length === 0) throw new Error("ash-untested: an ash names the tests that prove its restore (tests=<path>…)");
   if (records.length === 0) throw new Error("ash-empty: an ash names one record at least");
   const snapshot = (rs: ReadonlyArray<{ title: string; fields: Fields }>) => rs.map(({ title, fields }) => ({ title, fields: { ...fields }, hash: recordHash(fields) }));
-  return { slug, tests: [...tests], records: snapshot(records), ...(evidence.length ? { evidence: snapshot(evidence) } : {}) };
+  const unevidenced = paperwork.find(t => !evidence.some(e => e.title === t));
+  if (unevidenced !== undefined) throw new Error(`paperwork-unevidenced: ${unevidenced} stands in no captured evidence`);
+  return { slug, tests: [...tests], records: snapshot(records), ...(evidence.length ? { evidence: snapshot(evidence) } : {}), ...(paperwork.length ? { paperwork: [...paperwork] } : {}) };
 }
 
 /** The manifest's pool-relative path. */
@@ -114,6 +118,7 @@ export function pinAsh(pool: string, manifest: AshManifest, git: GitRun = runGit
   const body = [
     ...manifest.records.map((r) => `TITLE ${r.title} ${r.hash}`),
     ...(manifest.evidence ?? []).map((r) => `EVIDENCE ${r.title} ${r.hash}`),
+    ...(manifest.paperwork ?? []).map((t) => `PAPERWORK ${t}`),
     ...manifest.tests.map((t) => `TEST ${t}`),
   ].join("\n");
   const subject = `${ASH_SUBJECT_PREFIX}${manifest.slug} — the ash of ${manifest.records.length} record(s), pinned before any burn`;
@@ -145,12 +150,12 @@ export function readAsh(pool: string, slug: string, git: GitRun = runGit): AshRe
   let manifest: AshManifest;
   try { manifest = JSON.parse(blob.stdout) as AshManifest; }
   catch (err) { return fault("ash-corrupt", `${ashPath(slug)} at ${sha} parses as no manifest: ${err instanceof Error ? err.message : String(err)}`, `git -C ${pool} show ${sha}:${ashPath(slug)}`); }
-  if (manifest?.slug !== slug || !Array.isArray(manifest.records) || !manifest.records.length || !Array.isArray(manifest.tests) || !manifest.tests.length || (manifest.evidence !== undefined && !Array.isArray(manifest.evidence))) return fault("ash-corrupt", `${ashPath(slug)} at ${sha} lacks a complete manifest`, `git -C ${pool} show ${sha}:${ashPath(slug)}`);
+  if (manifest?.slug !== slug || !Array.isArray(manifest.records) || !manifest.records.length || !Array.isArray(manifest.tests) || !manifest.tests.length || (manifest.evidence !== undefined && !Array.isArray(manifest.evidence)) || (manifest.paperwork !== undefined && (!Array.isArray(manifest.paperwork) || manifest.paperwork.some(t => !(manifest.evidence ?? []).some(e => e.title === t))))) return fault("ash-corrupt", `${ashPath(slug)} at ${sha} lacks a complete manifest`, `git -C ${pool} show ${sha}:${ashPath(slug)}`);
   const bent = [...manifest.records, ...(manifest.evidence ?? [])].filter((r) => !r || typeof r.title !== "string" || !r.fields || typeof r.fields !== "object" || recordHash(r.fields) !== r.hash || r.fields["title"] !== undefined && r.fields["title"] !== r.title);
   if (bent.length > 0) return fault("ash-corrupt", `${bent.length} record(s) read back off their hash: ${bent.map((r) => r?.title).slice(0, 3).join(", ")}`, `git -C ${pool} show ${sha}:${ashPath(slug)} (the ash cannot restore them; the live copy, if it stands, keeps them)`);
   const body = git(["log", "-1", "--format=%B", sha], pool).stdout;
-  const named = body.split("\n").filter((l) => /^(TITLE|EVIDENCE|TEST) /.test(l)).sort();
-  const held = [...manifest.records.map(r => `TITLE ${r.title} ${r.hash}`), ...(manifest.evidence ?? []).map(r => `EVIDENCE ${r.title} ${r.hash}`), ...manifest.tests.map(t => `TEST ${t}`)].sort();
+  const named = body.split("\n").filter((l) => /^(TITLE|EVIDENCE|PAPERWORK|TEST) /.test(l)).sort();
+  const held = [...manifest.records.map(r => `TITLE ${r.title} ${r.hash}`), ...(manifest.evidence ?? []).map(r => `EVIDENCE ${r.title} ${r.hash}`), ...(manifest.paperwork ?? []).map(t => `PAPERWORK ${t}`), ...manifest.tests.map(t => `TEST ${t}`)].sort();
   if (JSON.stringify(named) !== JSON.stringify(held) || new Set(manifest.records.map(r => r.title)).size !== manifest.records.length) {
     return fault("ash-incomplete", `the ash commit and its manifest disagree on titles, hashes, evidence or checks`, `git -C ${pool} log -1 ${sha}`);
   }
@@ -185,7 +190,7 @@ export function captureFamily(live: Pick<AshWiki, "fields" | "slotsOf">, titles:
   return { ok: true, records: [...out].map(([title, fields]) => ({ title, fields })) };
 }
 
-export type Restore = { readonly ok: true; readonly restored: readonly string[]; readonly standing: readonly string[] } | AshFault;
+export type Restore = { readonly ok: true; readonly restored: readonly string[]; readonly standing: readonly string[]; /** The paperwork records the restore brought back beside the rows. */ readonly paperwork: readonly string[] } | AshFault;
 
 const baseOf = (title: string): string => title.split("#", 1)[0]!;
 
@@ -224,7 +229,16 @@ export async function restoreAsh(manifest: AshManifest, titles: readonly string[
     return fault("newer-live", `${conflicts.length} live record(s) differ from the ash and stay as they stand: ${conflicts.slice(0, 3).join(", ")}`,
       `lares get title=${conflicts[0]} (reconcile by hand against the ash; nothing was written)`);
   }
+  // The paperwork rides back with the rows: each record absent from the wiki returns whole; a standing one (even a changed one) stays.
+  const paper = (manifest.paperwork ?? []).map(t => (manifest.evidence ?? []).find(e => e.title === t)).filter((r): r is AshRecord => r !== undefined && live.fields(r.title) === undefined);
   const restored: string[] = [];
+  const brought: string[] = [];
+  for (const record of paper) {
+    await live.put(record.title, record.fields);
+    const back = live.fields(record.title);
+    if (back === undefined || recordHash(back) !== record.hash) return fault("restore-unverified", `${record.title} (paperwork) read back off its ash hash after the put`, `lares get title=${record.title} (compare against the ash ${manifest.slug})`);
+    brought.push(record.title);
+  }
   for (const title of order) {
     if (standing.includes(title)) continue;
     const record = byTitle.get(title)!;
@@ -237,12 +251,12 @@ export async function restoreAsh(manifest: AshManifest, titles: readonly string[
   }
   // Restore lowers the kāpae: each title back in the wiki takes its own ghost down in the same act.
   if (live.remove) {
-    for (const title of order) {
+    for (const title of [...order, ...(manifest.paperwork ?? [])]) {
       const ghost = live.fields(ghostTitle(title));
       if (ghost !== undefined && ghost["ghost-of"] === title) await live.remove(ghostTitle(title), ghost);
     }
   }
-  return { ok: true, restored, standing };
+  return { ok: true, restored, standing, paperwork: brought };
 }
 
 export type Drill = { readonly ok: true; readonly sha: string; readonly verified: readonly string[] } | AshFault;
@@ -332,6 +346,8 @@ export async function burnWithAsh(opts: {
   /** The wiki decision ladder rechecks the exact record immediately before each deletion. REVIEW alone never supplies it. */
   readonly authorize?: (record: AshRecord) => Gate | Promise<Gate>;
   readonly evidence?: ReadonlyArray<{ title: string; fields: Fields }>;
+  /** The request's paperwork (first the request itself): evidence titles the burn ashes after its candidates, leaving one receipt on the first. */
+  readonly paperwork?: readonly string[];
 }): Promise<Burn> {
   const git = opts.git ?? runGit;
   const odd = opts.titles.find((t) => /[[\]]/.test(t));
@@ -351,7 +367,7 @@ export async function burnWithAsh(opts: {
   } else {
     const captured = captureFamily(opts.wiki, opts.titles);
     if (!captured.ok) return captured;
-    try { manifest = ashManifest(opts.slug, captured.records, opts.tests, opts.evidence); }
+    try { manifest = ashManifest(opts.slug, captured.records, opts.tests, opts.evidence, opts.paperwork); }
     catch (err) { const [code, ...rest] = (err instanceof Error ? err.message : String(err)).split(": "); return fault(code!, rest.join(": "), "name a slug and the tests that prove the restore"); }
     // The pin follows every preflight check below.
     pinned = { ok: true, sha: "", tag: "", path: "" };
@@ -438,6 +454,26 @@ export async function burnWithAsh(opts: {
         `resume the same slug, scope and context, or ${restoreCommand(opts.slug, record.title.split("#", 1)[0]!, opts.pool)}`);
     }
   }
-  if (!pinGhosts(opts.pool, [...family, ...ghosts.map(g => g.title)], opts.slug, git)) return fault("burn-ghosts-unsettled", "the ghosts stand in the wiki but their paths did not commit", `git -C ${opts.pool} status`);
+  // THE PAPERWORK: only once every candidate stands burned. A record that moved since capture stays; the first (the request) takes the one receipt.
+  const taken: string[] = [];
+  for (const title of manifest.paperwork ?? []) {
+    const held = (manifest.evidence ?? []).find(e => e.title === title);
+    const now = opts.wiki.fields(title);
+    if (!held || !now || recordHash(now) !== held.hash) continue;
+    try { await opts.wiki.remove(title, held.fields); } catch (err) {
+      return fault("burn-partial", `the candidates burned; paperwork ${title} refused: ${err instanceof Error ? err.message : String(err)}`, `resume the same slug, scope and context`);
+    }
+    taken.push(title);
+  }
+  const receipt = (manifest.paperwork ?? [])[0];
+  if (receipt !== undefined && taken.includes(receipt)) {
+    const held = (manifest.evidence ?? []).find(e => e.title === receipt)!;
+    const fields = { title: ghostTitle(receipt), "ghost-of": receipt, ash: pinned.sha, "ash-slug": manifest.slug, "ash-record-hash": held.hash, "ash-paperwork": String(manifest.paperwork!.length), burned: opts.day, "burn-state": "complete", "ash-pool": opts.pool, "memory-kind": "log",
+      text: `''Ghost.'' The paperwork \`${receipt}\` (with ${manifest.paperwork!.length - 1} more record(s)) burned on ${opts.day} into the ash \`${manifest.slug}\` (projection-git ${pinned.sha}).\n\nRestore: \`${restoreCommand(manifest.slug, receipt, opts.pool)}\`\n` };
+    const old = opts.wiki.fields(fields.title);
+    if (old !== undefined) await opts.wiki.remove(fields.title, old);
+    await opts.wiki.put(fields.title, fields);
+  }
+  if (!pinGhosts(opts.pool, [...family, ...ghosts.map(g => g.title), ...(manifest.paperwork ?? [])], opts.slug, git)) return fault("burn-ghosts-unsettled", "the ghosts stand in the wiki but their paths did not commit", `git -C ${opts.pool} status`);
   return { ok: true, sha: pinned.sha, burned, ghosts: ghosts.map(g => g.title) };
 }
