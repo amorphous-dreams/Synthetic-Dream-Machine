@@ -207,3 +207,10 @@ test("the forge carries doorsOnly and seatCard to the cap as --doors-only and --
   for (const bad of [{ doorsOnly: "yes" }, { seatCard: 5 }]) equal((await answer({ ...ask, ...bad }, async () => { called = true; }, async () => ({ ok: true }))).code, "launch-ask-malformed");
   equal(called, false);
 });
+
+test("the forge carries seatCardText as --seat-card-text", async () => {
+  let seen = null;
+  await answer({ ...ask, allowedTools: null, doorsOnly: true, seatCard: "/home/forge/.lares-places/a/.lares/seat", seatCardText: "abc" }, async (args, deps) => { seen = args; deps.out(JSON.stringify({ ok: true, pid: 7 })); }, async () => ({ ok: true }));
+  equal(seen.slice(-2).join(" "), "--seat-card-text abc");
+  equal((await answer({ ...ask, seatCardText: 5 }, async () => {}, async () => ({ ok: true }))).code, "launch-ask-malformed");
+});
