@@ -155,7 +155,7 @@ describe("the chore mark rests in the durable outcome", () => {
       const s = await stand((r) => r.register("tiddler-put", makeTiddlerPutReactor(opts)));
       for (const slug of ["notes", "works"]) {
         const uri = `lar:///t/${slug}-page`;
-        const outcome = await s.place(`put-${slug}`, "tiddler-put", { title: uri, bag: working(slug), text: meme(uri, "/a") }, MARK);
+        const outcome = await s.place(`put-${slug}`, "tiddler-put", { title: uri, bag: working(slug), because: "sibling-lane", text: meme(uri, "/a") }, MARK);
         expect(outcome?.tiddler["status"], slug).toBe("done");
         expect(markOf(outcome), slug).toEqual(MARK);
         const output = (JSON.parse(String(outcome?.tiddler["results"])) as Record<string, { output?: Record<string, unknown> }>)["summary"]?.output;

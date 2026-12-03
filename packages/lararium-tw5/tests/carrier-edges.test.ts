@@ -12,7 +12,7 @@ import { describe, expect, test } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { homedInTheKahuWorkbench, readCarrierEdges } from "../src/carrier-edges.js";
+import { homedInTheKahuWorkbench, homedInTheMemoryStage, readCarrierEdges } from "../src/carrier-edges.js";
 import { carrierFiles } from "../src/carrier-files.js";
 import { REPO } from "./test-wiki.js";
 
@@ -101,11 +101,15 @@ describe("carrier-edges — every address a carrier points at", () => {
     }
     const unheld = texts.flatMap(readCarrierEdges).filter((e) => !held.has(e.address));
     const workbench = unheld.filter((e) => homedInTheKahuWorkbench(e.address));
-    const dangling = unheld.filter((e) => !homedInTheKahuWorkbench(e.address));
+    const stage = unheld.filter((e) => homedInTheMemoryStage(e.address));
+    const dangling = unheld.filter((e) => !homedInTheKahuWorkbench(e.address) && !homedInTheMemoryStage(e.address));
     expect(files.length).toBeGreaterThan(500);
     // The workbench class holds its own ceiling, so a canon link into the road still reads as a count
     // that moves by a deliberate act: 143 edges across 72 carriers when the road left canon.
     expect(workbench.length, "a canon link into the founding road grew — name it, or write the road's name as prose").toBeLessThanOrEqual(143);
+    // The memory stage lives in each face's daemon wiki, never in `bags/`: canon names its records by address.
+    // Its ceiling holds a count that moves by a deliberate act (7 edges when the stage joined canon's reach).
+    expect(stage.length, "a canon link into the memory stage grew — name it, or write the record's name as prose").toBeLessThanOrEqual(7);
     // A CEILING ONLY EVER LOWERS, and it lowers by the same measurement either side of a change:
     // `lares meme check edges=true` before and after. A broken edge gets repaired, never absorbed.
     //
@@ -114,7 +118,22 @@ describe("carrier-edges — every address a carrier points at", () => {
     // `live-equivocation.mem` names `elyncia/characters/primary-characters/telarus`,
     // `lararium/mesh/ahi-ka` and `lares/api/pono/recovery-registration`, carriers nobody has written
     // yet. A FORWARD REFERENCE IS INTENT RECORDED AHEAD OF ITS CARRIER.
-    expect(dangling.length, "an edge broke — run `lares meme check edges=true` to name it").toBeLessThanOrEqual(121);
+    expect(dangling.length, "an edge broke — run `lares meme check edges=true` to name it").toBeLessThanOrEqual(120);
+  });
+
+  test("the memory-stage class reads one stage record alone, never a neighbour that shares its letters", () => {
+    for (const a of [
+      "ha.ka.ba/kahua/memory/work/memory-stage",
+      "ha.ka.ba/kahua/memory/reference/discordian-catmas",
+      "ha.ka.ba/kahua/memory/research/keeper-tessera",
+    ]) expect(homedInTheMemoryStage(a), a).toBe(true);
+    for (const a of [
+      "ha.ka.ba/kahua/memory",
+      "ha.ka.ba/kahua/memory/work",
+      "ha.ka.ba/kahua/memory/work/a/b",
+      "ha.ka.ba/kahua/memoryx/work/a",
+      "ha.ka.ba/lares/memory/build-leverage-ledger",
+    ]) expect(homedInTheMemoryStage(a), a).toBe(false);
   });
 
   test("the workbench class reads the founding road alone, never a neighbour that shares its letters", () => {

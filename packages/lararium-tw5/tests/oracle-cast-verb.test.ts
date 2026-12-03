@@ -250,8 +250,11 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     const slotText = (name: string): string => String(r.engine.wiki.getTiddler(`${title}${name}`)?.fields["text"] ?? "");
     expect(slotText(SLOT_NAMES[0]!)).toContain("lar:///ha.ka.ba/kahua/memory/plan/x");
     expect(slotText(SLOT_NAMES[1]!)).toContain("two leans, neither grounded");
-    expect(slotText(SLOT_NAMES[2]!)).toContain("A reading.");
-    expect(slotText(SLOT_NAMES[2]!)).toContain("Kopyleft 2022");
+    // The cast points at the library (2a1945b3b): the reading and its credit ride transclusions, never copies.
+    const doa15 = "lar:///ha.ka.ba/lares/library/oracles/doa/hexagram-15";
+    expect(slotText(SLOT_NAMES[2]!)).toContain(`{{${doa15}#/reading}}`);
+    expect(slotText(SLOT_NAMES[2]!)).toContain(`{{${doa15}!!license}}`);
+    expect(slotText(SLOT_NAMES[2]!)).not.toContain("A reading.");
     expect(slotText(SLOT_NAMES[3]!)).toContain("(owed:");
     expect(String((out["next"] as Record<string, unknown>)["append"])).toContain("append='<your words>'");
   }, 60_000);
