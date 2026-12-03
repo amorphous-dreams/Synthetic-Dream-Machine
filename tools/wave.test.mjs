@@ -35,7 +35,9 @@ function fakeHouse({ noInbox = false, refuse = false, prefs = {} } = {}) {
       if (p.title) return { tiddler: { fields: recordFields.get(p.title) ?? entries.find((e) => e.title === p.title), hash: "h" } };
       const f = p.filter;
       let m;
-      if ((m = /^\[\[(.+)\]\]$/.exec(f))) return { titles: records.has(m[1]) ? [m[1]] : [] };
+      // TW5: `[[t]]` names t whether a tiddler stands there or not; `is[tiddler]` reads existence.
+      if ((m = /^\[\[(.+)\]is\[tiddler\]\]$/.exec(f))) return { titles: records.has(m[1]) ? [m[1]] : [] };
+      if ((m = /^\[\[(.+)\]\]$/.exec(f))) return { titles: [m[1]] };
       if ((m = /^\[lares\.inbox\[(.+)\]\]$/.exec(f))) {
         if (noInbox) throw new DoorRefusal("unknown-operator lares.inbox");
         const answered = new Set(entries.flatMap((e) => e.re.split(/\s+/)));
@@ -379,4 +381,15 @@ test("makeLoop: each tick fetches the target before the inbox is read", async ()
   const loop = loopOf(house, log, { sh: (cmd, args) => { seen.push(args.join(" ")); return { status: 0, stdout: "", stderr: "" }; } });
   await loop.tick(ADDR);
   assert.ok(seen.includes("fetch -q origin develop"));
+});
+
+test("a first invitation for a lane reads no missing record: the live door refuses a get on an absent title", () => {
+  const house = fakeHouse();
+  const get = house.door.get;
+  house.door.get = (p) => {
+    if (p.title && !house.records.has(p.title) && !house.entries.some((e) => e.title === p.title)) throw new DoorRefusal(`not-found no tiddler at ${p.title}`);
+    return get(p);
+  };
+  assert.doesNotThrow(() => inviteAftermath(house.door, AS, { branch: "spirit/fresh.2", sha: "c".repeat(40), owner: "fresh#1" }, { title: "landing-9" }));
+  assert.equal(house.entries.filter((e) => e.note === "aftermath owed: fresh.2").length, 1);
 });

@@ -313,7 +313,8 @@ export function inviteAftermath(door, as, head, landing) {
   if (!lane) return;
   const title = `lar:///ha.ka.ba/kahua/memory/aftermath-invitation/${lane}`;
   const about = `${head.branch}@${head.sha}`;
-  const exists = door.get({ filter: `[[${title}]]` }).titles?.includes(title);
+  // `[[t]]` names t whether or not a tiddler stands there; `is[tiddler]` reads existence.
+  const exists = door.get({ filter: `[[${title}]is[tiddler]]` }).titles?.includes(title);
   const current = exists ? door.get({ title }).tiddler : null;
   const same = current?.fields?.about === about;
   if (same && current.fields["aftermath-notice"] === "sent") return;
