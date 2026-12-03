@@ -248,7 +248,7 @@ export class GitNalu {
     }
   }
 
-  /** Resolve when no crest is owed or flying and no raise runs or waits: the host may turn its image then. The host turns its
+  /** Resolve when no crest stands owed or flying and no raise runs or waits: the host may turn its image then. The host turns its
    *  image only here, so an owed crest runs now even where heads still queue (the next image re-reads them from the inbox). */
   async idle(): Promise<void> {
     for (;;) {
