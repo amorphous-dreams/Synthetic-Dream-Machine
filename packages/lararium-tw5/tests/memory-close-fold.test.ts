@@ -9,6 +9,7 @@ function house() {
   const store = new Map<string, Record<string, string>>();
   const world: FoldWorld = { get: (t) => store.get(t), titles: (p) => [...store.keys()].filter((t) => t.startsWith(p)).sort() };
   const put = (title: string, f: Record<string, string>) => store.set(title, { title, ...f });
+  put(`${root}lane-head/ferry`, { about: `spirit/ferry@${"a".repeat(40)}`, ancestry: "in-develop" });
   put(`${root}seat/ferry/1`, { status: "revoked" });
   put(`${root}stream/ferry-1`, { stream: "ferry#1", seat: "codex-cli" });
   put(s("11111111", "claim"), { stream: "ferry#1", writer: "ferry:writer", note: "claim: move 1 lands the fold" });
@@ -55,6 +56,23 @@ describe("hum lane=true folds the lane by class", () => {
     const f = fold(h, new Set([s("11111111", "claim")]));
     expect(f.open).toBe(true);
     expect(f.ashReady).toEqual([s("11111111", "claim")]);
+  });
+});
+
+describe("only a landed lane folds", () => {
+  test("RED: a lane whose head has not landed in develop (or names no head) folds nothing and says so", () => {
+    for (const head of [{ about: `spirit/ferry@${"a".repeat(40)}`, ancestry: "ahead" }, { about: `spirit/other@${"a".repeat(40)}`, ancestry: "in-develop" }, null]) {
+      const h = house();
+      if (head === null) h.store.delete(`${root}lane-head/ferry`); else h.put(`${root}lane-head/ferry`, head);
+      const f = fold(h);
+      expect(f.landed).toBe(false);
+      expect([f.ashReady, f.lines, f.findings, f.ask]).toEqual([[], [], null, null]);
+      expect(f.bytes.after).toBe(f.bytes.before);
+    }
+  });
+  test("RED: develop's own landing merge proves the landing as the ladder reads it", () => {
+    const h = house(); h.put(`${root}lane-head/ferry`, { about: `develop@${"b".repeat(40)}`, ancestry: "in-develop" });
+    expect(fold(h).landed).toBe(true);
   });
 });
 

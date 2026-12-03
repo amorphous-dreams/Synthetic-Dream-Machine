@@ -2165,6 +2165,7 @@ describe("hum streams=true lane=true folds the lane by class (lar:///ha.ka.ba/ka
   const humLane = (): ParsedArgs => ({ command: "spirit", positional: ["hum", "lares-alpha"], options: {}, flags: { json: true, streams: true, lane: true } } as unknown as ParsedArgs);
   const e = (h8: string, slug: string) => `${S}lares-alpha-3-${h8}-${slug}`;
   const lane = () => [
+    row(`${M}lane-head/lares-alpha`, { about: `spirit/lares-alpha@${"a".repeat(40)}`, ancestry: "in-develop" }),
     row(`${M}seat/lares-alpha/3`, { status: "revoked" }),
     row(e("11111111", "claim"), { stream: "lares-alpha#3", writer: "lares-alpha:writer", note: "claim: built the leaf" }),
     row(e("22222222", "finding"), { stream: "lares-alpha#3", writer: "lares-alpha:reader", prev: e("11111111", "claim"), note: "finding: the test never runs" }),
