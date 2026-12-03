@@ -103,14 +103,14 @@ import { STACK_SLOT, capHolder, capLine, profilesOf, sealedOf, spiritOf, stackBo
 import { FOLD_OPERATOR, UNFOLD_RANKS, WAKING_CARD_URI, WEAVE_URI, faceBound, narrowerRank, unfoldCall, unfoldRank, wakingCardCall, weaveCall, type UnfoldRank } from "@lararium/mesh/spirit-unfold";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import { ASH_READY, STREAM_STAGE, entryOf, readStream, settledOf, type StreamEntry } from "@lararium/tw5/stream-entries";
-import { ASK, laneFold, type FoldWrite } from "@lararium/tw5/memory-close-fold";
+import { ASK, laneFold, type FoldWorld, type FoldWrite } from "@lararium/tw5/memory-close-fold";
 import { stampCarrier } from "@lararium/memetic-frame";
 import { COMPACTION_DISPLAY, COMPACTION_WORD } from "../spirit-words.js";
 import { closeEdge, hostLaunch, landMandate, mandateWake, summonInstance, summonedStream, type Launch, type StreamLanding, type SummonCtx } from "./spirit-summon.js";
 import { closeHuman, closedLine, openStreamsOf, type CloseAnswer, closeOnHost, handbackOnHost, hostSideOf, revokeSeat, seatLane, seatOnHost, seatReturnOf, steerOnHost, steerSeat, type SeatReturn, type SeatSeams } from "./spirit-seat.js";
 import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
-import { otakiageScoped } from "./spirit-otakiage.js";
+import { finalHum, otakiageScoped } from "./spirit-otakiage.js";
 import { DoorUsage, guardDoor, runDoor, tryDoor, wordOf } from "./door-call.js";
 import { actsOf, heardFilter, heardLine, identityLine, openActsLine, seatOf, workOf } from "../wake-reads.js";
 import { owedLine } from "../verb-result.js";
@@ -1200,7 +1200,7 @@ async function foldPut(args: ParsedArgs, w: FoldWrite): Promise<string> {
 }
 
 /** What a fold of the lane answers: its data for the answer, and its human lines for the terminal. */
-interface HumFold { readonly data: Record<string, unknown>; readonly lines: string[] }
+interface HumFold { readonly data: Record<string, unknown>; readonly lines: string[]; /** The lane as the fold read it, for the final hum's lifts. */ readonly world: FoldWorld; /** True on the lane's final hum: its crest landed, its seats all revoked, the whole lane read. */ readonly final: boolean; readonly span: string }
 
 /**
  * THE WHOLE REST OF A BARE `hum <pet>` (lar:///ha.ka.ba/kahua/memory/work/hum-bare; close-folds before it: the close only closes).
@@ -1246,7 +1246,25 @@ async function humFold(args: ParsedArgs, pet: string, ctx: Ctx, rec: SpiritRecor
   if (!fold.landed) out.push(`  the lane has not landed (lar:///ha.ka.ba/kahua/memory/lane-head/${pet} reads no head inside develop): its own talk folded, its other traces wait; hum again once it lands`);
   else if (fold.open) out.push("  a seat of this lane stands open: only settled stream entries folded; hum again after the last close");
   if (unmarked.length > 0) out.push(`  ${unmarked.length} refused the mark (a re-run marks them): ${unmarked.slice(0, 3).join(", ")}`);
-  return { data, lines: out };
+  return { data, lines: out, world, final: fold.landed && !fold.open && reach !== "pulse" && reach !== "beat", span: fold.span };
+}
+
+/**
+ * THE FINAL HUM (`./spirit-otakiage.ts` `finalHum`): once the lane's crest landed and its seats stand revoked, the hum lifts the
+ * lane's gems into their homes, writes the lift list, and hands the residue to o-takiage in the same scope. The pool reads as
+ * the scoped rite reads it (`pool=`, LARES_ASH_POOL, else the face's own root).
+ */
+async function humFinal(args: ParsedArgs, ctx: Ctx, pet: string, fold: HumFold): Promise<{ data: Record<string, unknown>; lines: string[] }> {
+  const named = wordOf(args.options["face"]);
+  const out = await finalHum((verb, verbArgs) => door(args, "hum", verb, verbArgs), {
+    lane: pet, world: fold.world, recipe: RECIPE, pool: wordOf(args.options["pool"]), span: fold.span,
+    facePool: async () => ctx.facePool(named !== null && /^\d+$/.test(named) ? Number(named) : answeredFace),
+  });
+  const lines = [`  final: ${out.lifts.length} gem(s) lifted${out.homes.length === 0 ? "" : ` into ${out.homes.join(", ")}`}; lift list ${out.list}`];
+  for (const l of out.lifts) lines.push(`    ${l.id} · ${l.kind} -> ${l.home}`);
+  if (out.otakiage !== null) lines.push(`  o-takiage lane:${pet}: burned ${out.otakiage.burned.length}; held ${out.otakiage.held.length}; bytes ${out.otakiage.bytes.before} -> ${out.otakiage.bytes.after}${out.otakiage.ash === null ? "" : `; ash ${out.otakiage.slug} at ${out.otakiage.ash.slice(0, 12)}`}`);
+  if (out.refused !== null) lines.push(`  o-takiage lane:${pet} refused: ${out.refused.message}`);
+  return { data: { lifts: out.lifts, list: out.list, homes: out.homes, otakiage: out.otakiage, refused: out.refused }, lines };
 }
 
 /** The flags hum once took to pick its fold; a passed one answers a note naming the bare form, then runs bare. */
@@ -1269,16 +1287,18 @@ async function hum(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const folded = fold === null ? await foldSpirit(args, pet, ask, null) : null;
   if (fold === null) {
     const laneFolded = await humFold(args, pet, ctx, rec);
+    const final = laneFolded.final ? await humFinal(args, ctx, pet, laneFolded) : null;
     const stack = stackOf(rec.fields);
     const m = measure(rec);
     const over = m.slots.filter((s) => s.over);
     emit(args, {
-      ok: true, data: { pet, uri: rec.uri, profiles: profilesOf(stack), stack: stack.map((h) => ({ cap: h.cap, value: h.value, tagged: h.tagged })), ...m, advisory: advisoryLine(rec), every: rec.every, oversize: over.map((s) => s.slot), fold: laneFolded.data, ...(note === null ? {} : { note }), ...(folded === null ? {} : foldData(folded)) },
+      ok: true, data: { pet, uri: rec.uri, profiles: profilesOf(stack), stack: stack.map((h) => ({ cap: h.cap, value: h.value, tagged: h.tagged })), ...m, advisory: advisoryLine(rec), every: rec.every, oversize: over.map((s) => s.slot), fold: laneFolded.data, ...(final === null ? {} : { final: final.data }), ...(note === null ? {} : { note }), ...(folded === null ? {} : foldData(folded)) },
       human: () => {
         if (note !== null) console.log(note);
         if (folded !== null) console.log(`${folded.carrier ?? unfoldedLine(folded, rec.uri)}\n`);
         console.log(`lares spirit hum ${pet} · ${rec.uri}`);
         for (const line of laneFolded.lines) console.log(line);
+        for (const line of final?.lines ?? []) console.log(line);
         console.log(`  ${stackLine(pet, rec.fields)}`);
         console.log(`  ${STACK_SLOT.padEnd(14)} ${String(stack.length).padStart(5)} cap(s): lares spirit hum ${pet} fold='${STACK_SLOT}' lists them`);
         for (const s of m.slots) console.log(`  ${s.over ? "⚠" : " "} ${s.slot.padEnd(14)} ${String(s.bytes).padStart(5)}${s.budget === null ? "" : ` / ${s.budget}`}`);

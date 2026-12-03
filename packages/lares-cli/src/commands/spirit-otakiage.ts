@@ -25,6 +25,8 @@ import { createHash } from "node:crypto";
 import { burnWithAsh, ghostTitle, recordHash, restoreCommand, type BurnWiki } from "@lararium/node";
 import { LANDING_FILTER, crestLanes, inScope, landingOf, parseScope, scopeWord, type Landing } from "@lararium/tw5/otakiage-scope";
 import { ASH_READY } from "@lararium/tw5/stream-entries";
+import { liftListOf, liftsOf, type FoldWorld, type Lift } from "@lararium/tw5/memory-close-fold";
+import { stringifyDate } from "@lararium/mesh/field-form";
 import { SpiritRefusal, fieldsAndHashOf, rowsOf, titlesOf } from "@lararium/mesh/spirit-shrine";
 
 /** One door call, as the spirit door carries it. */
@@ -175,4 +177,66 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
   });
   if (!burn.ok) throw new SpiritRefusal(burn.code, `${burn.code}: ${burn.detail}; cure: ${burn.cure}`, 1);
   return answer({ burned: [...burn.burned].filter((t) => !t.includes("#")), slug, ash: burn.sha, ghosts: [...burn.ghosts], bytes: { before, after: standing() }, restore: restoreCommand(slug, "<title>", pool) });
+}
+
+// ── the final hum (lar:///ha.ka.ba/kahua/memory/work/otakiage-lands) ────────────────────────────────────────────────────
+
+export interface FinalHumAsk {
+  readonly lane: string; readonly world: FoldWorld; readonly recipe: string; readonly pool: string | null;
+  readonly facePool: (() => Promise<string>) | undefined; readonly span: string;
+}
+export interface FinalHumAnswer {
+  readonly lifts: Lift[]; readonly list: string | null; readonly homes: string[];
+  readonly otakiage: OtakiageAnswer | null; readonly refused: { readonly code: string; readonly message: string } | null;
+}
+
+/**
+ * THE FINAL HUM LIFTS, THEN THE RITE BURNS (operator design, 2026-12-03: "gem lifting … should come as part of the final hum
+ * that triggers o-takiage"). A lane's last hum, once its crest landed and its seats revoked:
+ *
+ *   GATHER   the lane's records, as hum already read them.
+ *   PROPOSE  the leaf (`liftsOf`) names each gem and its home: rulings and open findings to the work record's `#/findings`,
+ *            catmas to the catma store, lessons to the lane's lessons record; an id a home already holds lifts no line twice.
+ *   LAND     each home takes its lines, then the lift list (`lift/<lane>`) lands stamped by its writer: the burn day reads off it.
+ *   MARK     each lifted row takes `ash-ready`, folded into its home.
+ *   BURN     o-takiage takes the residue in the same scope (`lane:<lane>`), the lifted rows with it; a refusal rides the answer.
+ */
+export async function finalHum(door: OtakiageDoor, ask: FinalHumAsk): Promise<FinalHumAnswer> {
+  const R = ask.recipe;
+  const read = async (title: string): Promise<Fields | null> => {
+    const got = await door("tiddler-get", { recipe: R, title });
+    return got["tiddler"] ? stringy(fieldsAndHashOf(got).fields) : null;
+  };
+  const standing = new Map<string, string>();
+  const homeText = (home: string): string => standing.get(home) ?? "";
+  const lifts0 = liftsOf(ask.world, ask.lane);
+  for (const home of new Set(lifts0.map((l) => l.home))) standing.set(home, (await read(home))?.["text"] ?? "");
+  const lifts = liftsOf(ask.world, ask.lane, homeText);
+  const putOk = async (title: string, args: Record<string, unknown>): Promise<void> => {
+    const put = await door("tiddler-put", { recipe: R, title, ...args });
+    if (!["put", "noop"].includes(String(put["decision"] ?? ""))) throw new SpiritRefusal("final-hum-lift-refused", `final-hum-lift-refused: ${title} answered ${String(put["decision"] ?? "nothing")}, so no row was marked and nothing burned; read it: \`lares get title=${title}\``, 4);
+  };
+  // LAND: each home takes its fresh lines under the words it already holds.
+  const homes = [...new Set(lifts.map((l) => l.home))];
+  for (const home of homes) {
+    const was = homeText(home).trimEnd();
+    const lines = lifts.filter((l) => l.home === home).map((l) => l.line);
+    await putOk(home, { text: `${was === "" ? `!! Lifted · ${ask.lane}` : was}\n${lines.join("\n")}\n`, ...(was === "" ? { fields: { "memory-kind": "working" } } : {}) });
+  }
+  // THE LIFT LIST, stamped by its writer: what lifted and where it landed (no link to a burned row).
+  const stamp = stringifyDate(new Date());
+  const listTitle = liftListOf(ask.lane);
+  const listWas = (await read(listTitle))?.["text"]?.trimEnd() ?? "";
+  const listLines = lifts.map((l) => `* ${l.id} · ${l.kind} -> ${l.home}`);
+  await putOk(listTitle, { text: `${listWas === "" ? `!! Lifts · ${ask.lane}` : listWas}\n${listLines.length === 0 ? "* nothing lifted" : listLines.join("\n")}\n`, fields: { "memory-kind": "working", created: stamp, modified: stamp } });
+  // MARK: each lifted row folds into its home.
+  for (const l of lifts) await putOk(l.title, { fields: { folded: l.home }, tagsAdd: [ASH_READY] });
+  // BURN: the residue, the lifted rows with it; the day reads off the lift list's stamp.
+  try {
+    const otakiage = await otakiageScoped(door, { scope: `lane:${ask.lane}`, since: null, pool: ask.pool, day: `${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}`, dry: false, recipe: R, ...(ask.facePool === undefined ? {} : { facePool: ask.facePool }) });
+    return { lifts, list: listTitle, homes, otakiage, refused: null };
+  } catch (e) {
+    if (!(e instanceof SpiritRefusal)) throw e;
+    return { lifts, list: listTitle, homes, otakiage: null, refused: { code: e.code, message: e.message } };
+  }
 }
