@@ -338,6 +338,16 @@ test("the forge borrows the host's copilot CLI read-only, and its chatter home b
   assert.match(dockerfile, /\/opt\/host-copilot\/npm-loader\.js/);
 });
 
+test("the forge user's home and its .cache stand in the image, owned by the uid:gid compose runs the forge as, so a borrowed CLI unpacks into ~/.cache", () => {
+  const text = readFileSync(COMPOSE, "utf8");
+  const forge = text.split("\n  forge:\n")[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
+  assert.match(forge, /user: "\$\{LARES_UID:-1000\}:\$\{LARES_GID:-1000\}"/, "compose runs the forge as the default 1000:1000");
+  assert.match(forge, /HOME: \/home\/forge/, "compose names /home/forge the forge's home");
+  const dockerfile = readFileSync(DOCKERFILE.replace(/Dockerfile$/, "Dockerfile.forge"), "utf8");
+  const finalStage = dockerfile.split(/^FROM /m).pop();
+  assert.match(finalStage, /mkdir -p \/home\/forge\/\.cache\s*\\?\s*&&\s*chown -R 1000:1000 \/home\/forge/, "the image creates /home/forge/.cache and hands it to 1000:1000");
+});
+
 test("the forge's final stage stands on Ubuntu 24.04 by digest: the host's glibc, git from the git-core PPA at 2.48 or later, Node 24 from nodejs.org", () => {
   const dockerfile = readFileSync(DOCKERFILE.replace(/Dockerfile$/, "Dockerfile.forge"), "utf8");
   const finalStage = dockerfile.split(/^FROM /m).pop();

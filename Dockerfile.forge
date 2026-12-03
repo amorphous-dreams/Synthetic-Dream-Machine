@@ -44,6 +44,11 @@ RUN curl -fsSL -o /tmp/node.tar.xz "https://nodejs.org/dist/v${FORGE_NODE_VERSIO
 # The runtime user keeps the Debian image's name and uid 1000 (compose runs LARES_UID:LARES_GID, default 1000): Ubuntu's own
 # `ubuntu` account steps aside.
 RUN userdel -r ubuntu && groupadd --gid 1000 node && useradd --uid 1000 --gid node --create-home --shell /bin/bash node
+# The forge's home stands in the image: compose sets HOME=/home/forge and binds only .claude/.codex/.copilot/.gitconfig/.ssh into it,
+# so a borrowed CLI (copilot) that unpacks into ~/.cache finds the home and its .cache owned by the uid:gid compose runs the forge as
+# (LARES_UID:LARES_GID, default 1000:1000).
+RUN mkdir -p /home/forge/.cache \
+    && chown -R 1000:1000 /home/forge
 # THE LARES CLI TREE IS BORROWED, never baked: compose binds the checkout read-only at /checkout (the host's `build:host` keeps its
 # built tree in step with the vessel image), and the links below stand dangling until then, the way the host claude, codex and
 # copilot links do. `lares` reaches @lararium/{memetic-frame,mempalace,mesh,node,sensorium,tw5} through pnpm links under
