@@ -1,0 +1,98 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/templates/waking-card`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+l-space   = "stable"
+role      = "the waking card: om renders it for a Spirit's stream, eight pattern integrities composed of transclusions and procedure calls, each folding by the wake's aperture"
+title     = "lar:///ha.ka.ba/lares/templates/waking-card"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/templates/waking-card"
+wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
+```
+
+\parameters(pet, aperture:"measure", stream:"", face:"")
+\function waking-card.rank() [<aperture>match[pulse]] [<aperture>match[beat]] [<aperture>match[measure]] [<aperture>match[arc]] [<aperture>match[theme]] ~[[measure]]
+\function waking-card.grain() [waking-card.rank[]match[pulse]then[0]] ~[waking-card.rank[]match[beat]then[3]] ~[waking-card.rank[]match[measure]then[5]] ~[waking-card.rank[]match[arc]then[8]] ~[[999]]
+\function waking-card.weave-open() [waking-card.rank[]match[beat]then[#/work-drives]] ~[waking-card.rank[]match[measure]then[#/work-drives #/two-hands #/close]] ~[waking-card.rank[]match[arc]then[#/work-drives #/two-hands #/close #/slots #/hearing]] ~[waking-card.rank[]match[theme]then[*]]
+\function waking-card.wave() [[lar:///ha.ka.ba/lares/templates/waking-card]get[wave]]
+\function waking-card.stream() [<stream>!is[blank]] ~[<pet>addsuffix[#1]]
+\function waking-card.seat() [waking-card.stream[]split[#]count[]match[1]then<waking-card.stream>addsuffix[/1]] ~[waking-card.stream[]split[#]join[/]] +[addprefix[lar:///ha.ka.ba/kahua/memory/seat/]]
+\function waking-card.holder() [waking-card.seat[]get[holder]] ~[<pet>addsuffix[:writer]]
+\function waking-card.branch() [waking-card.seat[]get[branch]] ~[<pet>addprefix[spirit/]]
+
+\procedure waking-card.read(title, slot:"")
+<$text text={{{ [<slot>!is[blank]addprefix[ slot=']addsuffix[']] ~[[]] +[addprefix<title>addprefix[lares get title=]addsuffix[ recipe=default aperture=arc]] }}}/>
+\end
+
+\procedure waking-card.stand-the-house()
+<$text text={{{ [[lar:///ha.ka.ba/lares/api/pono/weave]meme-fold<waking-card.weave-open>,<face>] }}}/>
+\end
+
+\procedure waking-card.card-speaks()
+<$let seat=<<waking-card.seat>> place={{{ [waking-card.seat[]get[session]split[@]nth[2]split[/]first[]] }}}>
+<$list filter="[<seat>get[holder]]" variable="holder" emptyMessage="""No seat card answers at <$text text=<<seat>>/>; this stream wakes unseated (`lares spirit seat` founds one).""">
+<$list filter="[waking-card.rank[]match[pulse]]" emptyMessage="""You stream as <$text text=<<holder>>/> (<$text text={{{ [<seat>get[current]addprefix[current ]] [<place>!is[blank]addprefix[at ]] [<seat>get[bench]addprefix[bench ]] [<seat>get[branch]addprefix[branch ]] +[join[ · ]] }}}/>) · seat <$text text=<<seat>>/>""">You stream as <$text text=<<holder>>/> · seat <$text text=<<seat>>/></$list>
+</$list>
+</$let>
+\end
+
+\procedure waking-card.work-drives()
+<$let work={{{ [<pet>addprefix[lar:///ha.ka.ba/kahua/memory/work/]] }}} acts={{{ [<pet>addprefix[lar:///ha.ka.ba/kahua/memory/work/]addsuffix[#/open-acts]] }}}>
+<$list filter="[<acts>is[tiddler]] :filter[<waking-card.rank>!match[pulse]]" emptyMessage="""The work drives: read its open acts and claim one with a beat (claims: &lt;act&gt;): <$transclude $variable="waking-card.read" title=<<work>>/>""">The work drives; its open acts (claim one with a beat, claims: &lt;act&gt;):
+<$transclude $tiddler=<<acts>> $mode="inline"/></$list>
+</$let>
+\end
+
+\procedure waking-card.hear-by-crest()
+<$let stream=<<waking-card.stream>> crest={{{ [all[tiddlers]lares.crest<waking-card.stream>format:titlelist[]join[ ]] }}} open={{{ [all[tiddlers]lares.unanswered<waking-card.stream>format:titlelist[]join[ ]] }}}>
+Hear by crest: <$text text={{{ [enlist<crest>count[]] }}}/> unread on <$text text=<<stream>>/>, <$text text={{{ [enlist<open>count[]] }}}/> unanswered (⚠) · read them: <$text text=`lares get filter='[lares.crest[$(stream)$]]' recipe=default`/><$list filter="[enlist<crest>limit<waking-card.grain>]">
+<$list filter="[enlist<open>match<currentTiddler>]">⚠ </$list><$text text={{{ [<currentTiddler>get[writer]else[?]] }}}/>: <$text text={{{ [<currentTiddler>get[note]] }}}/></$list>
+</$let>
+\end
+
+\procedure waking-card.land(pet, branch, wave)
+Land through the wave (push without force, then queue the head; the wave's door judges it):
+<$text text=`git push origin $(branch)$`/>
+<$text text=`git ls-remote origin $(branch)$`/> (the remote names your sha)
+<$text text=`lares msg stream=$(pet)$ to=$(wave)$ about=$(branch)$@<sha> note='crest: <one line>' recipe=default`/>
+\end
+
+\procedure waking-card.floor-runs-tests(holder)
+<$list filter="[waking-card.rank[]match[pulse]] [waking-card.rank[]match[beat]]" emptyMessage="""<$transclude $tiddler="lar:///ha.ka.ba/lares/api/pono/working-procedures#/the-floor" $mode="inline"/>""">The floor runs the heavy tests: <$text text=`lares floor run holder=$(holder)$ -- <command>`/> · read why: <$transclude $variable="waking-card.read" title="lar:///ha.ka.ba/lares/api/pono/working-procedures" slot="#/the-floor"/></$list>
+\end
+
+\procedure waking-card.hand-acts-stay-human()
+<$let grant={{{ [<pet>addprefix[lar:///ha.ka.ba/shrine/spirit/]addsuffix[#/grant]] }}}>
+<$list filter="[<grant>is[tiddler]] :filter[<waking-card.rank>!match[pulse]]" emptyMessage="""The grant: <$transclude $variable="waking-card.read" title={{{ [<pet>addprefix[lar:///ha.ka.ba/shrine/spirit/]] }}} slot="#/grant"/>"""><$transclude $tiddler=<<grant>> $mode="inline"/></$list>
+The hand acts stay the human's: the passphrase, the keeper's fire and a named yes; a raise, docker and git stash too, unless the grant names them.
+</$let>
+\end
+
+\procedure waking-card.close(stream)
+Close answers all: <$text text=`lares spirit ah close=true text='<template; shas; tests>'`/> inside your bench. The close refuses while a partner's finding stands unanswered (weave #/close, course S6: <$text text=`[lares.unanswered[$(stream)$]]`/>); answer each with a beat first.
+\end
+
+! Waking card ~ <$text text=<<pet>>/> at <$text text=<<waking-card.rank>>/>
+
+<<waking-card.card-speaks>>
+
+<<waking-card.stand-the-house>>
+
+<<waking-card.work-drives>>
+
+<<waking-card.hear-by-crest>>
+
+<$transclude $variable="waking-card.land" pet=<<pet>> branch=<<waking-card.branch>> wave=<<waking-card.wave>>/>
+
+<$transclude $variable="waking-card.floor-runs-tests" holder=<<waking-card.holder>>/>
+
+<<waking-card.hand-acts-stay-human>>
+
+<$transclude $variable="waking-card.close" stream=<<waking-card.stream>>/>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;C9GMWMenCPSXIrUE--69H8fa2xWfpxmaipnSwcvhZb8`>>
+
+<<^ code=`&#x0004;` to=`?`>>
