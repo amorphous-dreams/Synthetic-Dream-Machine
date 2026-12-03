@@ -83,7 +83,7 @@ describe("a seat's bench answers its diff against its base, and a file at a path
     const r = rig({ benchStands: false });
     const a = await readWork(askOf({ seat: "ferry" }), r.ports);
     expect(a).toMatchObject({ kind: "diff", via: "mirror", branch: "spirit/ferry" });
-    expect(r.gits.every((g) => g[0].endsWith(".git"))).toBe(true);
+    expect(r.gits.every((g) => (g[0] ?? "").endsWith(".git"))).toBe(true);
   });
   test("a seat no card names refuses seat-unknown, and a bench with no mirror refuses mirror-absent with its cure", async () => {
     await expect(readWork(askOf({ seat: "nobody" }), rig().ports)).rejects.toThrow(/work-door-seat-unknown/);
@@ -102,8 +102,8 @@ describe("a pushed branch reads through the library mirror", () => {
   });
   test("a ref the mirror lacks refuses branch-absent naming the cure (push, then ask once the mirror refreshes)", async () => {
     const r = rig();
-    r.ports.git = async () => ({ code: 128, out: "", err: "fatal: bad revision" });
-    await expect(readWork(askOf({ branch: "spirit/none" }), r.ports)).rejects.toThrow(/work-door-branch-absent/);
+    const ports: WorkPorts = { ...r.ports, git: async () => ({ code: 128, out: "", err: "fatal: bad revision" }) };
+    await expect(readWork(askOf({ branch: "spirit/none" }), ports)).rejects.toThrow(/work-door-branch-absent/);
   });
 });
 
