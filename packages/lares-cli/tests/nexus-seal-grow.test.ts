@@ -17,15 +17,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cmdNexus } from "../src/commands/nexus.js";
 import type { ParsedArgs } from "../src/parse-args.js";
-import { larSealHome, larDataDir } from "../src/env.js";
+import { larSealHome } from "../src/env.js";
 import {
-  generateOrLoadPersonaGroupRoot, makeNodePersonaPetnameStore, makeNodePersonaDeclarationStore, readNexusDoc, readCustodyRecord,
+  generateOrLoadPersonaGroupRoot, makeNodePersonaPetnameStore, makeNodePersonaDeclarationStore, readNexusDoc,
   type ReserveTransition,
 } from "@lararium/node";
 import { renameOwnPersona } from "@lararium/mesh/persona-petname";
 import { declarePersonaHandle, standForKahuSeat } from "@lararium/mesh/persona-declare";
 import { sealLineageHead } from "@lararium/mesh/nexus-seal-seed";
-import { readSCarrier } from "@lararium/mesh/s-envelope";
 import { seatScratchCustody, type ScratchCustody } from "./support/scratch-custody.js";
 import { sealRite, type SealRite } from "./seal-rite-fixture.js";
 

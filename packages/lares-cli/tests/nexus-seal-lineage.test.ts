@@ -27,7 +27,7 @@ import { cmdNexus } from "../src/commands/nexus.js";
 import { dispatch } from "../src/bin/lares.js";
 import { sealRite, type SealRite } from "./seal-rite-fixture.js";
 import type { ParsedArgs } from "../src/parse-args.js";
-import { larSealHome, larDataDir } from "../src/env.js";
+import { larSealHome } from "../src/env.js";
 import {
   generateOrLoadPersonaGroupRoot, makeNodePersonaPetnameStore, makeNodePersonaDeclarationStore, readNexusDoc, nexusCharterDocPath,
   heldSeatKey, listSeatKeys, seatReadBackStandIn, signAsSeat, writeNexusDoc,

@@ -18,7 +18,7 @@ import { cmdNexus } from "../src/commands/nexus.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import { larSealHome } from "../src/env.js";
 import { carriedCharterHome, generateOrLoadPersonaGroupRoot, listSeatKeys, readNexusDoc } from "@lararium/node";
-import { cidV1Sha256, cidV1Sha256FromHex } from "@lararium/mesh/crypto";
+import { cidV1Sha256 } from "@lararium/mesh/crypto";
 import { seatFingerprint } from "@lararium/mesh/nexus-seal-seed";
 import { seatScratchCustody, type ScratchCustody } from "./support/scratch-custody.js";
 
