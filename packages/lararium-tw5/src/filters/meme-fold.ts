@@ -17,10 +17,9 @@ module-type: filteroperator
  * its `has` line and the command that reads the record. So one render serves a shrine, a card, a handback record and any
  * message one stream of thought sends another.
  *
- * `spirit-fold` folds a pet's shrine (the one record `shrine/spirit/<pet>`) at the rank
- * its operand names, naming the pet's field-shaped record (the one address, `spirit-card/<pet>` or `mask-card/<pet>`) and its
- * render command in the lead where one stands; a pet holding a card and no shrine answers the
- * card as a carrier, its render command beneath the transclusion.
+ * `spirit-fold` folds a pet's shrine (the one record `shrine/spirit/<pet>`) at the rank its operand names; where the one
+ * address holds a field-shaped record instead, it answers that record as a carrier, its render command beneath the
+ * transclusion. The one address answers a pet alone: no lone card beside it (`spirit-card/`, `mask-card/`) folds.
  *
  * The second operand names the face the commands carry (`face=<n>`); empty, they name none. A title no record answers yields
  * nothing; a `spirit-fold` operand naming no rank THROWS (an operator answering empty for a typo would read as no record).
@@ -31,8 +30,8 @@ module-type: filteroperator
 import type { TW5FilterOperator, TW5FilterSource, TW5Wiki } from "../types/tiddlywiki.js";
 import { CARRIER_TYPE, isCarrierType } from "@lararium/mesh/carrier-type";
 import {
-  FOLD_OPERATOR, UNFOLD_RANKS, cardRenderCommand, isFaceWord, isPetName, recordCommand, slotCommand, spiritCardOf, spiritCardsOf, spiritShrinesOf,
-  unfoldRank, unfoldsSlot, wholeCommand,
+  FOLD_OPERATOR, UNFOLD_RANKS, cardRenderCommand, isFaceWord, isPetName, recordCommand, slotCommand, spiritShrinesOf, unfoldRank, unfoldsSlot,
+  wholeCommand,
 } from "@lararium/mesh/spirit-unfold";
 import { commandLine, foldCarrier } from "../carrier-fold.js";
 import { expandMemeRefs, type TiddlerFields } from "../deserializer.js";
@@ -120,19 +119,16 @@ export function spiritFold(source: TW5FilterSource, operator: TW5FilterOperator,
   const results: string[] = [];
   source((_tiddler, pet: string) => {
     if (!isPetName(pet)) return;
-    // The field-shaped record that answers the pet: the one address first, then a tasked spirit's card, then a mask's.
-    const card = spiritCardsOf(pet).find((uri) => { const fields = reader(uri); return fields !== undefined && !isCarrierType(fields.type); }) ?? spiritCardOf(pet);
-    const held = reader(card);
-    const render = commandLine(cardRenderCommand(card, face));
-    const names = held ? Object.keys(held).filter((k) => k !== "title" && k !== "text" && k.charAt(0) !== "$") : [];
-    const cardLead = held ? [hasLine(card, [param("fields", names.length)], word(held, "description")), render] : [];
     const open = (slot: string): boolean => unfoldsSlot(rank, slot);
     let folded: string | null = null;
     for (const uri of spiritShrinesOf(pet)) {
-      folded = foldMeme(reader, uri, { open, face, more: cardLead });
+      // The one address answers as a shrine (a carrier) or, holding fields alone, as a field-shaped record and its render command.
+      const fields = reader(uri);
+      folded = fields !== undefined && !isCarrierType(fields.type)
+        ? foldPlain(reader, uri, { open, face, more: [commandLine(cardRenderCommand(uri, face))] })
+        : foldMeme(reader, uri, { open, face });
       if (folded !== null) break;
     }
-    folded ??= held ? foldPlain(reader, card, { open, face, more: [render] }) : null;
     if (folded !== null) results.push(folded);
   });
   return results;
