@@ -22,7 +22,7 @@ function fakeHouse({ noInbox = false, refuse = false, prefs = {} } = {}) {
     msg(p) {
       if (refuse) throw new DoorRefusal("write-cap-missing");
       const title = `${P}${p.stream.replace("#", "-")}-${String(++seq).padStart(8, "0")}`;
-      entries.push({ title, stream: p.stream, to: p.to ?? "", re: p.re ?? "", about: p.about ?? "", note: p.note });
+      entries.push({ title, stream: p.stream, to: p.to ?? "", re: p.re ?? "", about: p.about ?? "", note: p.note, ...(p.verdict ? { verdict: p.verdict } : {}) });
       return { title };
     },
     put(p) { if (p.create && records.has(p.title)) return { decision: "exists" }; if (p.fields) recordFields.set(p.title, { ...recordFields.get(p.title), ...JSON.parse(p.fields) }); records.set(p.title, p.append === undefined ? (p.text ?? records.get(p.title)) : `${records.get(p.title) ?? ""}${p.append}`); return { title: p.title, decision: "put" }; },
@@ -595,4 +595,15 @@ test("a sub-branch spirit/<pet>.<k> invites its Spirit's aftermath under the pet
   const notices = house.entries.filter((e) => e.note === "aftermath owed: ferry");
   assert.equal(notices.length, 1);
   assert.equal(notices[0].about, "lar:///ha.ka.ba/kahua/memory/aftermath-invitation/ferry");
+});
+
+test("ingest: a queue entry's verdict id rides to the nalu beside its about (GateFirstInTheForge)", async () => {
+  const house = fakeHouse();
+  const rev = "e".repeat(40);
+  house.door.msg({ stream: "a#1", to: ADDR, about: `spirit/a@${"1".repeat(40)}`, note: "wave: spirit/a", verdict: rev });
+  enqueue(house, "b#1", "spirit/b", "2".repeat(40));
+  const seen = [];
+  const Nalu = class extends fakeNaluClass([]) { ingest(entries) { seen.push(...entries); } };
+  await loopOf(house, [], { GitNalu: Nalu }).tick(ADDR);
+  assert.deepEqual(seen.map((e) => [e.about.split("@")[0], e.verdict ?? null]), [["spirit/a", rev], ["spirit/b", null]]);
 });

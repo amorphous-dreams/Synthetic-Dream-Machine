@@ -148,7 +148,7 @@ test("landing builds and both heleuma stages lead packing and baking; the small 
     const steps = plan({ tier, door: true });
     const build = steps.find((s) => s.name === "build");
     // The whole tier runs every package's swift tier, and lararium-node's weld test reads lararium-web's built dist: it builds whole.
-    assert.deepEqual(build.args, [tier === "small" ? "build:host" : "build"]);
+    assert.deepEqual([build.cmd, ...build.args], ["node", "tools/build-cache.mjs", "build", ...(tier === "small" ? ["--host"] : [])]);
     const commit = steps.findIndex((s) => s.name === "heleuma-commit");
     const sync = steps.findIndex((s) => s.name === "heleuma");
     assert.ok(commit > 0 && commit < sync);

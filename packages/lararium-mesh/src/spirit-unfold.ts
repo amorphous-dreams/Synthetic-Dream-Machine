@@ -12,8 +12,8 @@
  *   arc      measure plus #/instances, the path across turns: a reader sees the spirit's lineage (ruling 2026-11-25-the-open-items-decided)
  *   theme    the whole carrier
  *
- * A spirit holding a card alone (`spirit-card/<pet>`: fields, and a text that transcludes the card template) folds the same way:
- * its fields ride the meta, and its body holds the transclusion and the command that renders it.
+ * A field-shaped record at the one address (fields, and a text that transcludes the card template) folds the same way: its
+ * fields ride the meta, and its body holds the transclusion and the command that renders it.
  *
  * ONE MODULE, TWO CONTEXTS. The lares-lararium skin bundles this core into its fold filter and its `<<spirit-unfold>>` macro, so
  * the wiki VM folds its own records from its loaded plugin; the host door reads the same core for the aperture it names and the
@@ -23,10 +23,8 @@
  * Meme: lar:///ha.ka.ba/kahua/memory/reference/tasked-spirit
  */
 
-import { SPIRIT_PREFIX, maskCardOf, spiritOf } from "./spirit-stack.js";
+import { SPIRIT_PREFIX } from "./spirit-stack.js";
 
-/** Where a spirit's card stands on the memory stage. */
-export const SPIRIT_CARD_PREFIX = "lar:///ha.ka.ba/kahua/memory/spirit-card/";
 /** Where a shrine stands: the one address alone. */
 export const SPIRIT_SHRINE_PREFIXES = [SPIRIT_PREFIX] as const;
 /** A pet name: lower-case letters, digits and hyphens (the spirit door's own shape). */
@@ -53,10 +51,6 @@ export function narrowerRank(rank: UnfoldRank): UnfoldRank | null {
   return rank === "theme" ? "arc" : rank === "arc" ? "measure" : rank === "measure" ? "beat" : rank === "beat" ? "pulse" : null;
 }
 
-/** The card a pet name's fields rest on. */
-export const spiritCardOf = (pet: string): string => `${SPIRIT_CARD_PREFIX}${pet}`;
-/** Where a field-shaped record may answer a pet name, in the door's order: the one address, a tasked spirit's card, a mask's card. */
-export const spiritCardsOf = (pet: string): string[] => [spiritOf(pet), spiritCardOf(pet), maskCardOf(pet)];
 /** The shrines a pet name may stand under. */
 export const spiritShrinesOf = (pet: string): string[] => SPIRIT_SHRINE_PREFIXES.map((prefix) => `${prefix}${pet}`);
 export const isPetName = (pet: string): boolean => PET.test(pet);

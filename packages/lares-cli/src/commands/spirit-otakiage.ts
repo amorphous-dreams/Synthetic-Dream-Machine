@@ -28,6 +28,25 @@ import { SpiritRefusal, fieldsAndHashOf, rowsOf, titlesOf } from "@lararium/mesh
 /** One door call, as the spirit door carries it. */
 export type OtakiageDoor = (verb: string, args: Record<string, unknown>) => Promise<Record<string, unknown>>;
 
+/** The doors a dry run may call: reads alone. A door outside this set moves a record, so a dry run refuses it before it runs. */
+export const DRY_READ_DOORS: ReadonlySet<string> = new Set(["wiki-filter", "tiddler-get"]);
+
+/**
+ * SOURCE OVER REPORT: a dry run proves it wrote nothing by the doors it called. The wrapper refuses a door outside the read set
+ * before it runs, and names each door the run called, so the answer's proof reads from the calls and never from the word "dry".
+ */
+export function provingDryDoor(door: OtakiageDoor): { door: OtakiageDoor; called: string[] } {
+  const called: string[] = [];
+  return {
+    called,
+    door: async (verb, args) => {
+      if (!DRY_READ_DOORS.has(verb)) throw new SpiritRefusal("otakiage-dry-wrote", `otakiage-dry-wrote: a dry run reached for the ${verb} door, which moves a record; a dry run lands nothing, so it stopped before the call. Nothing moved.`, 4);
+      called.push(verb);
+      return await door(verb, args);
+    },
+  };
+}
+
 export interface OtakiageAsk {
   readonly scope: string; readonly since: string | null; readonly pool: string | null; readonly day: string | null; readonly dry: boolean; readonly recipe: string;
 }
@@ -35,6 +54,8 @@ export interface OtakiageAnswer {
   readonly scope: string; readonly lanes: string[]; readonly landings: string[]; readonly burnable: string[]; readonly burned: string[];
   readonly held: Array<{ title: string; why: string }>; readonly slug: string | null; readonly ash: string | null; readonly ghosts: string[];
   readonly bytes: { before: number; after: number }; readonly dry: boolean; readonly restore: string | null;
+  /** A dry run's proof: the doors it called (reads alone) and the writes it made (none). */
+  readonly proof?: { readonly writes: 0; readonly doors: string[] };
 }
 
 type Fields = Record<string, string>;
@@ -45,7 +66,9 @@ const stringy = (f: Record<string, unknown>): Fields => Object.fromEntries(Objec
 /** THE TESTS each ash names as the proof of its restore. */
 const TESTS = ["packages/lares-cli/tests/spirit-otakiage-scope.test.ts", "packages/lararium-node/tests/memory-ash.test.ts"];
 
-export async function otakiageScoped(door: OtakiageDoor, ask: OtakiageAsk): Promise<OtakiageAnswer> {
+export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): Promise<OtakiageAnswer> {
+  const proving = ask.dry ? provingDryDoor(realDoor) : null;
+  const door: OtakiageDoor = proving === null ? realDoor : proving.door;
   const scope = parseScope(ask.scope, ask.since);
   if ("refusal" in scope) throw new SpiritRefusal("otakiage-scope-malformed", scope.refusal, 2);
   const word = scopeWord(scope);
@@ -98,7 +121,7 @@ export async function otakiageScoped(door: OtakiageDoor, ask: OtakiageAsk): Prom
     else burnable.push(title);
   }
   const answer = (over: Partial<OtakiageAnswer>): OtakiageAnswer => ({
-    scope: word, lanes, landings: landings.map((l) => l.title), burnable, burned: [], held, slug: null, ash: null, ghosts: [], bytes: { before, after: before }, dry: ask.dry, restore: null, ...over,
+    scope: word, lanes, landings: landings.map((l) => l.title), burnable, burned: [], held, slug: null, ash: null, ghosts: [], bytes: { before, after: before }, dry: ask.dry, restore: null, ...(proving === null ? {} : { proof: { writes: 0 as const, doors: [...new Set(proving.called)].sort() } }), ...over,
   });
   if (ask.dry || burnable.length === 0) return answer({});
 
