@@ -2,11 +2,11 @@
 // The git nalu itself rides its own suite (packages/lararium-mesh/tests/git-nalu.test.ts); a recording fake stands in for it here.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DoorRefusal, PREF, addressOf, controlOf, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, followLanding, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock } from "./wave.mjs";
+import { DoorRefusal, PREF, addressOf, controlOf, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, followLanding, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock } from "./wave.mjs";
 
 const ADDR = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
 const AS = "lares-alpha#00001";
@@ -392,4 +392,37 @@ test("a first invitation for a lane reads no missing record: the live door refus
   };
   assert.doesNotThrow(() => inviteAftermath(house.door, AS, { branch: "spirit/fresh.2", sha: "c".repeat(40), owner: "fresh#1" }, { title: "landing-9" }));
   assert.equal(house.entries.filter((e) => e.note === "aftermath owed: fresh.2").length, 1);
+});
+
+/** A mesh package on disk: dist/git-nalu.js and src/a.ts, each stamped at the named second (null leaves the file out). */
+function meshAt({ dist, src }) {
+  const root = mkdtempSync(join(tmpdir(), "wave-mesh-"));
+  const put = (rel, at) => { if (at === null) return; const f = join(root, "packages/lararium-mesh", rel); mkdirSync(join(f, ".."), { recursive: true }); writeFileSync(f, "x"); utimesSync(f, at, at); };
+  put("dist/git-nalu.js", dist); put("src/a.ts", src); put("src/deep/b.ts", src === null ? null : 1);
+  return root;
+}
+
+test("distStatus: stale where a source file stands newer than the dist, absent where no dist stands, fresh otherwise", () => {
+  assert.equal(distStatus({ root: meshAt({ dist: 2000, src: 1000 }) }).state, "fresh");
+  const stale = distStatus({ root: meshAt({ dist: 1000, src: 2000 }) });
+  assert.equal(stale.state, "stale");
+  assert.equal(stale.srcMtimeMs, 2000000);
+  assert.equal(stale.distMtimeMs, 1000000);
+  assert.equal(distStatus({ root: meshAt({ dist: null, src: 1000 }) }).state, "absent");
+});
+
+test("ensureFreshDist: a stale or absent dist builds once with the mesh filter; a fresh one builds nothing", () => {
+  const calls = [];
+  const sh = (cmd, args, o) => { calls.push([cmd, ...args].join(" ")); return { status: 0, stdout: "", stderr: "" }; };
+  ensureFreshDist({ root: meshAt({ dist: 2000, src: 1000 }), sh });
+  assert.deepEqual(calls, []);
+  const stale = meshAt({ dist: 1000, src: 2000 });
+  ensureFreshDist({ root: stale, sh });
+  ensureFreshDist({ root: meshAt({ dist: null, src: 1000 }), sh });
+  assert.deepEqual(calls, ["pnpm --filter @lararium/mesh build", "pnpm --filter @lararium/mesh build"]);
+});
+
+test("ensureFreshDist: a failed build refuses and names the command", () => {
+  const sh = () => ({ status: 1, stdout: "", stderr: "tsc exploded" });
+  assert.throws(() => ensureFreshDist({ root: meshAt({ dist: 1000, src: 2000 }), sh }), /pnpm --filter @lararium\/mesh build/);
 });

@@ -35,7 +35,7 @@
  *                the raise reads failed: its verdict entry, `raise-failed … ALERT`, names the nap's fault and the restand.
  */
 import { spawn, spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -107,6 +107,39 @@ export function parseArgs(argv) {
     else throw new Error(`unknown key ${k}= (takes as=, root=, recipe=, once=, restart=)`);
   }
   return out;
+}
+
+/** The newest mtime (ms) under `dir`, recursively; 0 where none stands. */
+function newestMtime(dir) {
+  let newest = 0;
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    newest = Math.max(newest, e.isDirectory() ? newestMtime(p) : statSync(p).mtimeMs);
+  }
+  return newest;
+}
+
+/** The mesh dist against its source: `fresh`, `stale` (a source file stands newer), or `absent` (no dist). */
+export function distStatus({ root }) {
+  const mesh = join(root, "packages/lararium-mesh");
+  const dist = join(mesh, "dist/git-nalu.js");
+  const srcMtimeMs = existsSync(join(mesh, "src")) ? newestMtime(join(mesh, "src")) : 0;
+  if (!existsSync(dist)) return { state: "absent", dist, srcMtimeMs, distMtimeMs: 0 };
+  const distMtimeMs = statSync(dist).mtimeMs;
+  return { state: srcMtimeMs > distMtimeMs ? "stale" : "fresh", dist, srcMtimeMs, distMtimeMs };
+}
+
+export const MESH_BUILD = ["pnpm", "--filter", "@lararium/mesh", "build"];
+
+/** The judge never runs stale: a stale or absent dist builds once before import; a failed build refuses, naming the command. */
+export function ensureFreshDist({ root, sh = realSh, say = console.log }) {
+  const status = distStatus({ root });
+  if (status.state === "fresh") return status;
+  say(`wave: the mesh dist reads ${status.state}; building (${MESH_BUILD.join(" ")})`);
+  const [cmd, ...args] = MESH_BUILD;
+  const r = sh(cmd, args, { cwd: root });
+  if (r.status !== 0) throw new Error(`the mesh dist reads ${status.state} and its build failed (cure: ${MESH_BUILD.join(" ")}): ${(r.stderr || r.stdout).trim().split("\n").find((l) => l.trim()) ?? ""}`);
+  return distStatus({ root });
 }
 
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; } };
@@ -437,6 +470,7 @@ if (process.argv[1] === SELF) {
     release = await takeLock(lockFile, { as: opts.as, restart: opts.restart, signal: controller.signal });
     if (!release) process.exitCode = 0;
     else {
+      ensureFreshDist({ root });
       const { GitNalu } = await import(pathToFileURL(join(root, "packages/lararium-mesh/dist/git-nalu.js")).href);
       const door = larCli({ recipe: opts.recipe });
       let reload = false;
