@@ -37,10 +37,11 @@
  * Exit: 0 green (and landed, where asked) · 1 a red step, a moved develop, a failed push · 2 usage · 64/65 the floor's own.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { isAbsolute, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PACKAGES, TIERS, checkOwes, plan, runGate, scratchEnv, touchedPackages, verdictOf } from "./bench-gate.mjs";
+import { PACKAGES, TIERS, checkOwes, plan, runGate, scratchEnv, tmpfsScratch, touchedPackages, verdictOf } from "./bench-gate.mjs";
 import { enterFloor } from "./floor-held.mjs";
 import { floorRunArgv, laresBin } from "./floor-held.mjs";
 import { GENERATED, MERGE_CONFIG, isGenerated, resolveByStage, takeGenesisWhole } from "./landing-laws.mjs";
@@ -246,7 +247,7 @@ export function rerunAlone({ step, first, sh, cwd, envFor, say = console.log }) 
  * THE GATE, inside the bench: every git read and every step through `sh`, so a test hands it a fake. Answers
  * `{ code, line, landed, verdict, file }`; `code` reads 0 only where the gate read green and (where asked) develop took HEAD.
  */
-export function gate({ root, tier = "small", whole = [], land = false, sh = realSh, say = console.log, env = process.env, house = houseRoot(env), planFn = plan, owesFn = floorOwes, censusFn = floorCensus, weights, write = (file, text) => { mkdirSync(join(file, ".."), { recursive: true }); writeFileSync(file, text); }, clock } = {}) {
+export function gate({ root, tier = "small", whole = [], land = false, sh = realSh, say = console.log, env = process.env, house = houseRoot(env), planFn = plan, owesFn = floorOwes, censusFn = floorCensus, meter = false, memScratch = false, weights, write = (file, text) => { mkdirSync(join(file, ".."), { recursive: true }); writeFileSync(file, text); }, clock } = {}) {
   const git = (args, extra = {}) => sh("git", args, { cwd: root, capture: true, ...extra });
   const out1 = (args) => git(args).stdout.trim();
   const fetched = git(["fetch", "-q", "origin", "develop"]);
@@ -268,6 +269,17 @@ export function gate({ root, tier = "small", whole = [], land = false, sh = real
   const owed = tier === "whole" ? owesFn({ root, base, head: "HEAD" }) : undefined;
   const steps = planFn({ tier, door: true, changed, whole, root, touched: touchedPackages(changed), ...(owed ? { owed } : {}), ...(weights ? { weights } : {}) });
   const larBin = join(root, "packages/lares-cli/bin/lares.mjs");
+  // THE WROTE GAUGE: with `meter` on, each step's spawn rides `/usr/bin/time -f %O` (the floor's own meter), so the step's waited-for
+  // process tree names its output blocks; the gate prints them per step and the line sums them.
+  const wrote = new Map();
+  const meteredSh = (name) => (cmd, args, o) => {
+    if (!meter) return sh(cmd, args, o);
+    const dir = mkdtempSync(join(tmpdir(), "door-wrote-")), out = join(dir, "blocks");
+    const r = sh("/usr/bin/time", ["-f", "%O", "-o", out, cmd, ...args], o);
+    try { const n = Number(readFileSync(out, "utf8").trim().split("\n").pop()); if (Number.isFinite(n)) wrote.set(name, (wrote.get(name) ?? 0) + n * 512); } catch { /* no time report */ }
+    rmSync(dir, { recursive: true, force: true });
+    return r;
+  };
   const run = (s) => {
     if (s.check === "merge") {
       const merged = git([...MERGE_CONFIG, "merge", "--no-edit", base], { capture: false });
@@ -316,10 +328,14 @@ export function gate({ root, tier = "small", whole = [], land = false, sh = real
       return git(["commit", "-q", "-m", msg], { capture: false, env: { ...env, ...(existsSync(larBin) ? { LARES_BIN: larBin } : {}) } }).status;
     }
     const cwd = join(root, s.cwd);
-    const envFor = () => (s.scratch ? scratchEnv(s.name) : env);
-    if (!rerunKind(s)) return sh(s.cmd, s.args, { cwd, env: envFor() }).status;
+    const stepSh = meteredSh(s.name);
+    // A `tmpfs` step's scratch rides memory (tmpfsScratch); the directory goes after the step and its reruns.
+    const mem = s.tmpfs && memScratch ? tmpfsScratch(s.name) : null;
+    const envFor = () => ({ ...(s.scratch ? scratchEnv(s.name) : env), ...(mem ? { TMPDIR: mem } : {}) });
+    try {
+    if (!rerunKind(s)) return stepSh(s.cmd, s.args, { cwd, env: envFor() }).status;
     // A TEST STEP runs captured (its log names what failed), echoed whole, and a red reruns only its failing targets alone, once.
-    const first = sh(s.cmd, s.args, { cwd, env: envFor(), capture: true });
+    const first = stepSh(s.cmd, s.args, { cwd, env: envFor(), capture: true });
     const log = `${first.stdout ?? ""}\n${first.stderr ?? ""}`;
     if (log.trim()) say(log.replace(/\s+$/, ""));
     if (first.status === 0) return 0;
@@ -327,10 +343,11 @@ export function gate({ root, tier = "small", whole = [], land = false, sh = real
     if (again.code === 0) reran.push(...again.files);
     else if (again.files.length) redAlone.push(`${s.name}: ${again.assertion}`);
     return again.code;
+    } finally { if (mem) rmSync(mem, { recursive: true, force: true }); }
   };
   const reran = [], redAlone = [];
   let seamsOwed = 0;
-  const ran = runGate(steps, run, say, { head: out1(["rev-parse", "--short", "HEAD"]), base: base.slice(0, 9), ...(owed?.digest ? { owes: owed.digest.slice(0, 16) } : {}), ...(clock ? { clock } : {}) });
+  const ran = runGate(steps, run, say, { head: out1(["rev-parse", "--short", "HEAD"]), base: base.slice(0, 9), ...(owed?.digest ? { owes: owed.digest.slice(0, 16) } : {}), ...(clock ? { clock } : {}), ...(meter ? { wrote: (st) => wrote.get(st.name) } : {}) });
   // THE RERUN'S RECORD rides the gate line, so the verdict carries it: what passed alone, and each real red's first assertion.
   const notes = [...(seamsOwed ? [`seams owed: ${seamsOwed}`] : []), ...(reran.length ? [`reran-alone: ${reran.join(", ")}`] : []), ...(redAlone.length ? [`red alone: ${redAlone.join("; ")}`] : [])];
   const r = notes.length ? { ...ran, line: `${ran.line} · ${notes.join(" · ")}` } : ran;
@@ -372,6 +389,6 @@ if (process.argv[1] === SELF) {
   if (top.status !== 0) { console.error("door: --inside runs in the bench worktree the floor stands; this directory stands in no checkout"); process.exit(2); }
   const root = top.stdout.trim();
   const weightsFile = join(root, "tools/unit-weights.json");
-  const r = gate({ root, tier: opts.tier, whole: opts.whole, land: opts.land, ...(existsSync(weightsFile) ? { weights: readWeights(weightsFile) } : {}) });
+  const r = gate({ root, meter: existsSync("/usr/bin/time"), memScratch: true, tier: opts.tier, whole: opts.whole, land: opts.land, ...(existsSync(weightsFile) ? { weights: readWeights(weightsFile) } : {}) });
   process.exit(r.code);
 }
