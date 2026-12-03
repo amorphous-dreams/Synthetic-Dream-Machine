@@ -1097,7 +1097,9 @@ keep_stand_down() { # $1 = the stopped vessel's container id
 }
 
 # THE DOWN PATH (`down`, and every act that must stop the vessel first): the keep while the vessel stands, the census,
-# the refusal of a silent stop, the vessel's log; then the vessel alone stops where a pūlama runs, or the whole project downs.
+# the refusal of a silent stop, the vessel's log; then the vessel alone stops where a pūlama runs or a raise stops it, or the
+# whole project downs.
+D_VESSEL_ONLY=""
 down_vessel() { # $@ = compose-down options
   # A pūlama that reads unknown stops nothing: a full down would take a lit pūlama with it.
   d_pulama=$(pulama_state)
@@ -1118,7 +1120,12 @@ down_vessel() { # $@ = compose-down options
   else
     KEEP_SAID="no vessel stood, so no keep ran"
   fi
-  if [ "$d_pulama" = running ]; then
+  # A RAISE STOPS THE VESSEL ALONE (forge-survives-raise): under the rite (`rebuild`), and in an `up` over a moved image, the
+  # forge and whatever crafts inside it stand through; only the operator's own `down` takes the whole project down.
+  if [ "$d_pulama" != running ] && { [ -n "$IN_REBUILD" ] || [ -n "$D_VESSEL_ONLY" ]; }; then
+    printf '%s\n' 'lares-container: the raise stops the vessel alone; the forge stands' >&2
+  fi
+  if [ "$d_pulama" = running ] || [ -n "$IN_REBUILD" ] || [ -n "$D_VESSEL_ONLY" ]; then
     # The pūlama keeps the hearth lit through the rebuild: the vessel alone stops (with down's options) and leaves.
     compose stop "$@" lares && { keep_stand_down "${down_id:-}"; compose rm -f lares; }
   else
@@ -1140,7 +1147,7 @@ vessel_moved() {
 down_if_moved() {
   vessel_moved || return 0
   printf 'lares-container: the vessel runs image %s, and %s stands at %s; the down path runs first (keep, census), never a silent recreate\n' "$m_ran" "$IMAGE_REF" "$m_stands" >&2
-  down_vessel || die "the down path did not complete (above); the vessel stands on its older image"
+  D_VESSEL_ONLY=yes; down_vessel || die "the down path did not complete (above); the vessel stands on its older image"
 }
 
 # THE IMAGE BUILDS FROM A COMMIT (road rank 4l, RD2), never from the live tree. `git archive <rev>`, and each submodule's
