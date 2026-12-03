@@ -436,6 +436,18 @@ export const DAEMON_WIKI_SLUG = "daemon";
 /** The herm/hearth wiki's slug (`isHearthWiki`): the daemon wiki's, until a place-named slug swaps in. */
 export const HEARTH_WIKI_SLUG: string = DAEMON_WIKI_SLUG;
 
+/**
+ * THE HERM WIKI: the work floor's own wiki, whose island judges the floor ledger (`floorJudgeSlugs`) and holds the herm's records
+ * (`lar:///ha.ka.ba/herm/…`). Its realm stands a working layer the way a daemon face stands its own: the PLACE holds it (the floor's
+ * own document, `floor/slot/herm/working`), granted by the vessel under every face and under none, never gated on a realm seat.
+ */
+export const HERM_WIKI_SLUG = "herm";
+
+/** Whether `slug` names the herm wiki, whose working layer the place holds ({@link HERM_WIKI_SLUG}). */
+export function isHermWiki(slug: string): boolean {
+  return slug === HERM_WIKI_SLUG;
+}
+
 export function daemonFaceCanonBag(faceRelation: string): SlotUri {
   if (!FACE_RELATION.test(faceRelation)) throw new Error(`daemon face canon: invalid relation ${JSON.stringify(faceRelation)}`);
   return bagUri(`daemon-${faceRelation}`);

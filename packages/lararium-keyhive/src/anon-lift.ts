@@ -83,6 +83,8 @@ export interface LiftArgs {
   readonly working?: {
     readonly floor: FloorRegistry;
     readonly workbench: (slug: string) => Promise<string>;
+    /** The wikis whose floor working layer the place keeps (the herm's, `placeScoped`): no seat's lift carries it off. */
+    readonly keeps?: (slug: string) => boolean;
   };
   /**
    * THE FLOOR'S DRAFT AND PERSONAL LAYER (`floor/slot/<slug>/draft`, `…/personal`): the floor registry that names them, and
@@ -356,6 +358,7 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
       const fields = fieldsOf(record);
       const floorUrl = tiddlerText(record);
       if (!named || named.kind !== "working" || !fields || !floorUrl || fields["face-reach"] !== "vessel-only" || !mintedHere(args, fields["minted-by"])) continue;
+      if (working.keeps?.(named.slug) === true) continue;
       try { await carryFloor(working.floor, title, floorUrl, await working.workbench(named.slug), named.slug); }
       catch (error) { if (error instanceof FloorDocumentUnavailable) { held(error, title); continue; } throw error; }
     }
