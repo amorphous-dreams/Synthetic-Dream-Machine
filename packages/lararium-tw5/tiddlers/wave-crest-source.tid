@@ -14,6 +14,8 @@ type: text/plain
  * its target shrinks the next depth; a fast one grows it back, each step bounded, the depth never below one. The caller
  * measures and decides when to step; this module reads no clock.
  *
+ * THE OVERLAP: `overlapRounds` splits a backlog by the files each family touches, so disjoint families crest together.
+ *
  * Pure and dependency-free, so a module that reaches mesh by subpath alone can import it.
  */
 
@@ -81,4 +83,27 @@ export function adaptDepth(current: number, observedMs: number, targetMs: number
   // A SMALL DEPTH STILL CLIMBS: where rounding would hold a growing depth in place (one stays one), it grows by one.
   // THE CEILING HOLDS: a depth grows back up to the caller's budget, never past it.
   return Math.min(Math.max(1, ceiling), factor > 1 && next <= current ? current + 1 : next);
+}
+
+/**
+ * THE OVERLAP RULE (BacklogCrest, ClaimsNameTheirFiles): split a backlog into rounds, each a crest that rides whole. A family
+ * rides the round after the last round holding an earlier family it shares a file with, else the first; so every disjoint
+ * family crests at once, and families sharing a file crest in sequence, in queue order, never together. `touches` answers the
+ * files a family changes; an unknown answer (undefined) shares no file. An empty queue answers no round.
+ */
+export function overlapRounds<F>(families: readonly F[], touches: (family: F) => readonly string[] | undefined): F[][] {
+  const rounds: F[][] = [];
+  // file → the latest round a family touching it rides
+  const lastRound = new Map<string, number>();
+  for (const family of families) {
+    const files = touches(family) ?? [];
+    let round = 0;
+    for (const file of files) {
+      const at = lastRound.get(file);
+      if (at !== undefined) round = Math.max(round, at + 1);
+    }
+    (rounds[round] ??= []).push(family);
+    for (const file of files) lastRound.set(file, Math.max(round, lastRound.get(file) ?? -1));
+  }
+  return rounds;
 }

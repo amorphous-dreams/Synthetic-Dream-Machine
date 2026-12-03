@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/wave-crest"
 role          = "code-meme: the shared nalu crest slices whole families and adapts wave depth"
 source-file   = "packages/lararium-mesh/src/wave-crest.ts"
-source-sha256 = "sha256:3cd2322b39e4b51ee7d57078f87824f1713665145f8482627c1fd7f11a95e53b"
+source-sha256 = "sha256:f7dafd797ad845aa6a914e4b17dbaeee98133112f5c311c8657a24f5632fbf67"
 title         = "lar:///ha.ka.ba/lararium/mesh/wave-crest"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/wave-crest"
@@ -63,6 +63,6 @@ The caller supplies count, byte and operation caps; an oversized first family tr
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;S5aC8yu-YUZjPOZ7sBRu2UpD-LuouPCOMGgrZ9ZLrG0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;G8nYSiIpW3VlyT4_qgl5k0PeqFmOwp_WWahqe91gZug`>>
 
 <<^ code=`&#x0004;` to=`?`>>
