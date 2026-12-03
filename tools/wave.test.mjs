@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DoorRefusal, PREF, addressOf, controlOf, crestOtakiage, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock, markRaise } from "./wave.mjs";
+import { DoorRefusal, HERM_RAISE, HERM_VERDICT, PREF, larCli, addressOf, controlOf, crestOtakiage, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock, markRaise } from "./wave.mjs";
 
 const ADDR = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
 const AS = "lares-alpha#00001";
@@ -487,6 +487,33 @@ test("doorsFor.contained: the target's sha where origin/<target> already holds t
   assert.deepEqual(calls, ["merge-base --is-ancestor old origin/develop", "rev-parse origin/develop", "merge-base --is-ancestor new origin/develop"]);
 });
 
+test("doorsFor.touches: a head's work record names its touches (globs too) and they win; a record naming none reads the git diff", () => {
+  const calls = [];
+  const sh = (cmd, args) => { calls.push(args.join(" ")); return { status: 0, stdout: "tools/wave.mjs\n", stderr: "" }; };
+  const house = fakeHouse();
+  house.door.put({ title: "lar:///ha.ka.ba/kahua/memory/work/claims", fields: JSON.stringify({ touches: "./packages/lares-cli/src/**, tools/wave.mjs" }) });
+  house.door.put({ title: "lar:///ha.ka.ba/kahua/memory/work/bare", fields: JSON.stringify({ title: "bare" }) });
+  const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: () => {}, sh });
+  assert.deepEqual(doors.touches("abc", "spirit/claims"), ["packages/lares-cli/src/**", "tools/wave.mjs"]);
+  assert.deepEqual(calls, []);
+  assert.deepEqual(doors.touches("abc", "spirit/bare"), ["tools/wave.mjs"]);
+  assert.deepEqual(doors.touches("abc", "spirit/none"), ["tools/wave.mjs"]);
+  assert.deepEqual(calls, ["diff --name-only origin/develop...abc", "diff --name-only origin/develop...abc"]);
+});
+
+test("doorsFor.touches: the files a head changes against origin/<target>, build-written files left out; a refused diff reads unknown", () => {
+  const calls = [];
+  const sh = (cmd, args) => {
+    calls.push(args.join(" "));
+    if (args.at(-1) === "origin/develop...bad") return { status: 128, stdout: "", stderr: "bad object" };
+    return { status: 0, stdout: "tools/wave.mjs\ngenesis/seed.json\npackages/lararium-tw5/plugins/lares-lararium.json\npackages/lararium-mesh/src/git-nalu.ts\n", stderr: "" };
+  };
+  const doors = doorsFor({ door: fakeHouse().door, as: AS, root: "/r", say: () => {}, sh });
+  assert.deepEqual(doors.touches("abc"), ["tools/wave.mjs", "packages/lararium-mesh/src/git-nalu.ts"]);
+  assert.equal(doors.touches("bad"), undefined);
+  assert.deepEqual(calls, ["diff --name-only origin/develop...abc", "diff --name-only origin/develop...bad"]);
+});
+
 test("makeLoop: each tick fetches the target before the inbox is read", async () => {
   const house = fakeHouse(), log = [], seen = [];
   const loop = loopOf(house, log, { sh: (cmd, args) => { seen.push(args.join(" ")); return { status: 0, stdout: "", stderr: "" }; } });
@@ -659,4 +686,51 @@ test("ingest: a queue entry's verdict id rides to the nalu beside its about (Gat
   const Nalu = class extends fakeNaluClass([]) { ingest(entries) { seen.push(...entries); } };
   await loopOf(house, [], { GitNalu: Nalu }).tick(ADDR);
   assert.deepEqual(seen.map((e) => [e.about.split("@")[0], e.verdict ?? null]), [["spirit/a", rev], ["spirit/b", null]]);
+});
+
+test("herm-logs: each verdict leaves one row in the herm (recipe=herm), the latest per branch; a refused herm put never stops the tick", () => {
+  const house = fakeHouse(), puts = [], log = [];
+  const put = house.door.put;
+  house.door.put = (p) => { puts.push(p); return put(p); };
+  const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: (s) => log.push(s) });
+  doors.verdict({ kind: "landed", repo: "r", branch: "develop", head: { branch: "spirit/a", sha: "abc", owner: "lu#1", entries: ["e1"] }, note: "landed" });
+  doors.verdict({ kind: "crest-green", repo: "r", branch: "develop", note: "green" });
+  const herm = puts.filter((p) => p.recipe === "herm");
+  assert.deepEqual(herm.map((p) => p.title), [`${HERM_VERDICT}spirit%2Fa`, `${HERM_VERDICT}develop`]);
+  assert.deepEqual(JSON.parse(herm[0].fields), { kind: "landed", branch: "spirit/a", about: "spirit/a@abc", entry: house.entries[0].title });
+  assert.equal(herm[1].text, "crest-green develop: green");
+  // The herm's door refuses: the verdict still lands on the stream and the tick goes on, the refusal said.
+  house.door.put = (p) => { if (p.recipe === "herm") throw new DoorRefusal("bag not registered"); return put(p); };
+  doors.verdict({ kind: "crest-red", repo: "r", branch: "develop", note: "red alone: x" });
+  assert.match(house.entries.at(-1).note, /^crest-red develop/);
+  assert.ok(log.some((s) => /herm: the verdict row could not land \(bag not registered\)/.test(s)), log.join(" | "));
+});
+
+test("herm-logs: the raise door keeps the kūkulu's words in the herm, napped or failed", async () => {
+  const house = fakeHouse(), puts = [];
+  const put = house.door.put;
+  house.door.put = (p) => { puts.push(p); return put(p); };
+  const sh = (cmd) => (cmd === "git" ? { status: 0, stdout: `${"e".repeat(40)}\n`, stderr: "" } : { status: 0, stdout: "kūkulu: the house stands\nkūkulu: canon follows", stderr: "" });
+  await makeRaiser({ door: house.door, root: "/r", sh, env: { LARES_BIN: "lares" }, nap: async () => ({ ok: true, why: "calm" }), say: () => {} })();
+  const raised = puts.filter((p) => p.recipe === "herm");
+  assert.deepEqual(raised.map((p) => p.title), [`${HERM_RAISE}develop`]);
+  assert.match(raised[0].text, /kūkulu: the house stands\nkūkulu: canon follows/);
+  assert.deepEqual(JSON.parse(raised[0].fields), { branch: "develop", code: "0", rev: "e".repeat(40), nap: "calm" });
+  puts.length = 0;
+  const failing = (cmd, args, o) => (cmd === "lares" ? { status: 1, stdout: "", stderr: "kukulu-checkout-stops" } : sh(cmd, args, o));
+  await assert.rejects(makeRaiser({ door: house.door, root: "/r", sh: failing, env: { LARES_BIN: "lares" }, nap: async () => ({ ok: true }), say: () => {} })(), /the kūkulu exits 1/);
+  const failed = puts.filter((p) => p.recipe === "herm");
+  assert.equal(failed.length, 1);
+  assert.match(failed[0].text, /kukulu-checkout-stops/);
+  assert.equal(JSON.parse(failed[0].fields).code, "1");
+});
+
+test("herm-logs: a call's own recipe rides over the door's default", () => {
+  const seen = [];
+  const sh = (_bin, argv) => { seen.push(argv); return { status: 0, stdout: JSON.stringify({ ok: true, data: {} }), stderr: "" }; };
+  const door = larCli({ env: { LARES_BIN: "lares" }, sh, recipe: "default" });
+  door.put({ title: "t", recipe: "herm" });
+  door.put({ title: "u" });
+  assert.ok(seen[0].includes("recipe=herm") && !seen[0].includes("recipe=default"), seen[0].join(" "));
+  assert.ok(seen[1].includes("recipe=default"), seen[1].join(" "));
 });

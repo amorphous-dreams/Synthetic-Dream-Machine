@@ -57,7 +57,7 @@ import type { EdgeAsk, EdgeClosed } from "./spirit.js";
 
 /** What a launch asks of the host: the cap, the one line, the model, the reach the instance holds (the guest's, or as its mandate shaped it; null: no permission flag), where the process stands, and where its stream lands (null: nowhere). */
 export interface LaunchAsk { readonly cap: string; readonly prompt: string; readonly model: string | null; readonly allowedTools: string | null; readonly cwd: string; readonly branch?: string | null; readonly place?: string; readonly log: string | null; /** The lanai launch: the body starts with the lares door alone, its card named by `seatCard` and landed from `seatCardText`. */ readonly doorsOnly?: boolean; readonly seatCard?: string; readonly seatCardText?: string }
-export type LaunchAnswer = { readonly ok: true; readonly pid: number | null; /** The log holding the body's stream and exit code, where the forge keeps one beside the seat. */ readonly log?: string } | { readonly ok: false; readonly code: string; readonly message: string };
+export type LaunchAnswer = { readonly ok: true; readonly pid: number | null; /** The log holding the body's stream and exit code, where the forge keeps one beside the seat. */ readonly log?: string; /** What the forge read of the body: `spawned` (a process stands, no sign of the body yet) apart from `running` (the body's own log line or session file), and the evidence it read. */ readonly state?: "spawned" | "running"; readonly evidence?: string | null } | { readonly ok: false; readonly code: string; readonly message: string };
 /** The launch seam: the host tool by default; a suite names a stub, so no test starts a model. */
 export type Launch = (ask: LaunchAsk) => Promise<LaunchAnswer>;
 
@@ -93,7 +93,7 @@ export const forgeLaunch = (send: typeof fetch = fetch): Launch => async (ask) =
     const response = await send(`${place}/launch`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(launchAsk), signal: AbortSignal.timeout(1_800_000) });
     const out: unknown = await response.json();
     if (typeof out === "object" && out !== null && "ok" in out) {
-      if (out.ok === true && "pid" in out && (typeof out.pid === "number" || out.pid === null)) return { ok: true, pid: out.pid, ...("log" in out && typeof out.log === "string" ? { log: out.log } : {}) };
+      if (out.ok === true && "pid" in out && (typeof out.pid === "number" || out.pid === null)) return { ok: true, pid: out.pid, ...("log" in out && typeof out.log === "string" ? { log: out.log } : {}), ...("state" in out && (out.state === "spawned" || out.state === "running") ? { state: out.state } : {}), ...("evidence" in out && (typeof out.evidence === "string" || out.evidence === null) ? { evidence: out.evidence } : {}) };
       if (out.ok === false && "code" in out && typeof out.code === "string" && "message" in out && typeof out.message === "string" && out.code !== "launch-cap-failed") return { ok: false, code: out.code, message: out.message };
     }
   } catch { /* A request may have reached the forge even when its answer did not return. */ }
@@ -497,14 +497,14 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   const live = await fieldsAt(ctx, "summon", edge.uri);
   await ctx.door("summon", "tiddler-put", {
     recipe: RECIPE, title: edge.uri, ...(live.hash !== null ? { base: live.hash } : {}),
-    fields: { launched, "launched-at": ctx.now().toISOString(), "launched-in": cwd, "launched-reach": reach, ...(mandate.log === null ? {} : { "launched-log": mandate.log }), ...(started.pid === null ? {} : { "launched-pid": String(started.pid) }) },
+    fields: { launched, "launched-at": ctx.now().toISOString(), "launched-in": cwd, "launched-reach": reach, ...(mandate.log === null ? {} : { "launched-log": mandate.log }), ...(started.pid === null ? {} : { "launched-pid": String(started.pid) }), ...(started.state === undefined ? {} : { "launched-state": started.state }) },
   });
   const log = mandate.log === null
     ? `its log lands nowhere (the mandate names no log; a mandate landed with \`log=/absolute/file\` keeps it)`
     : `its log: ${mandate.log}`;
   emit(args, {
-    ok: true, data: { instance: mandate.tag, mandate: mandate.uri, hash: mandate.hash, edge: edge.uri, decision: "launched", launched, pid: started.pid, prompt, offerer: mandate.offerer, face: mandate.face, reach, cwd, log: mandate.log, stream: fork.stream, summoner, fork },
-    human: () => console.log(`summoned: ${mandate.tag} under ${refLine(mandate.uri, mandate.hash)}\n  launched: ${launched}${started.pid === null ? "" : ` (pid ${started.pid})`} in ${cwd}\n  reach: ${reach.split(",").join(" ")}\n  ${log}\n  ${streamLine(fork, summoner)}\n  edge: ${edge.uri}\n  the lane frees at its hand-back: lares spirit handback ${shq(mandate.tag)} record=<uri>`),
+    ok: true, data: { instance: mandate.tag, mandate: mandate.uri, hash: mandate.hash, edge: edge.uri, decision: "launched", launched, pid: started.pid, ...(started.state === undefined ? {} : { state: started.state, evidence: started.evidence ?? null }), prompt, offerer: mandate.offerer, face: mandate.face, reach, cwd, log: mandate.log, stream: fork.stream, summoner, fork },
+    human: () => console.log(`summoned: ${mandate.tag} under ${refLine(mandate.uri, mandate.hash)}\n  launched: ${launched}${started.pid === null ? "" : ` (pid ${started.pid})`}${started.state === undefined ? "" : `, ${started.state}`} in ${cwd}\n  reach: ${reach.split(",").join(" ")}\n  ${log}\n  ${streamLine(fork, summoner)}\n  edge: ${edge.uri}\n  the lane frees at its hand-back: lares spirit handback ${shq(mandate.tag)} record=<uri>`),
   });
   return 0;
 }

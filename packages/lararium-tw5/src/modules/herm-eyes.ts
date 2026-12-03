@@ -52,13 +52,13 @@ export function hermWikiOf(wiki: HermTw5Wiki): HermWiki {
   };
 }
 
-/** Stand the herm's eyes on one wiki; answers the hearer. */
-export function standHerm(wiki: HermTw5Wiki): (changes: Record<string, unknown>) => void {
+/** Stand the herm's eyes on one wiki; they open only while `judges()` answers true (the herm wiki's island holds the floor judge's grant), so a face's own wiki never takes the herm's records by fallback. Answers the hearer. */
+export function standHerm(wiki: HermTw5Wiki, judges: () => boolean): (changes: Record<string, unknown>) => void {
   const view = hermWikiOf(wiki);
   let busy = false;
   const hear = (changes: Record<string, unknown>): void => {
     // The pass's own proposals and river moves raise changes of their own; the next tick hears them and answers standing.
-    if (busy) return;
+    if (busy || !judges()) return;
     const heard = Object.keys(changes).some((t) => t.startsWith(SEAT) || t.startsWith(LANE_HEAD) || t.startsWith(STREAM) || t.startsWith(DIALS_ROOT) || t === HELD_OUT_MAP || t === HERM_STATE);
     if (!heard) return;
     busy = true;
@@ -74,5 +74,6 @@ export const synchronous = true;
 
 export function startup(): void {
   if (!$tw?.wiki) return;
-  standHerm($tw.wiki as unknown as HermTw5Wiki);
+  const tw = $tw;
+  standHerm(tw.wiki as unknown as HermTw5Wiki, () => tw.lares?.floorJudge === true);
 }

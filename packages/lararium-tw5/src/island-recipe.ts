@@ -24,6 +24,7 @@ import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import {
   defaultWritableSlot,
   expandRecipe,
+  isHermWiki,
   slotLayerFlags,
   wikiSlotKindOf,
   wikiSlotUri,
@@ -104,7 +105,7 @@ export interface LaidComposition {
   /** The slot the wiki's unrouted saves land in, "" where the composer handed no binding for it. */
   readonly writeLayer: string;
   /**
-   * The slot the herm's own records (`lar:///ha.ka.ba/herm/…`) land in: the wiki's working layer where the wiki writes it, else "".
+   * The slot the herm's own records (`lar:///ha.ka.ba/herm/…`) land in: the wiki's working layer where the wiki writes it, else "". Only the herm wiki names one: a face's own wiki never takes the herm's records into its working layer.
    * The place holds the herm's working layer under every face (herm-working, `floor/slot/herm/working`); where none mounts
    * (a shut floor) a herm record refuses by name with its cure, and no face's `personal` layer stands in for it.
    */
@@ -166,7 +167,7 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
 
   // A face that holds no writer's seat in the workbench routes its saves to its own `personal` slot, where that slot stands.
   const writeLayer = boundBySlot.has(defaultWritableSlot(slug, writeSlot)) ? defaultWritableSlot(slug, writeSlot) : "";
-  const hermLayer = writeLayer === wikiSlotUri(slug, "working") ? writeLayer : "";
+  const hermLayer = isHermWiki(slug) && writeLayer === wikiSlotUri(slug, "working") ? writeLayer : "";
   return { composite, recipe, stores, tempStore, writeLayer, hermLayer };
 }
 

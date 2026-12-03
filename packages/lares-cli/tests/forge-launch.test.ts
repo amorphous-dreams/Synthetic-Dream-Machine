@@ -18,6 +18,12 @@ describe("forge launch seam", () => {
     const send = vi.fn(async () => new Response(JSON.stringify({ ok: true, pid: 42, log: "/forge/benches/a/.lares/body-ferry-1.log" })));
     expect(await forgeLaunch(send)(ask)).toEqual({ ok: true, pid: 42, log: "/forge/benches/a/.lares/body-ferry-1.log" });
   });
+  test("carries the forge's state and evidence: spawned reads apart from running", async () => {
+    const spawned = new Response(JSON.stringify({ ok: true, pid: 42, state: "spawned", evidence: null }));
+    expect(await forgeLaunch(async () => spawned)(ask)).toEqual({ ok: true, pid: 42, state: "spawned", evidence: null });
+    const running = new Response(JSON.stringify({ ok: true, pid: 42, log: "/l/b.log", state: "running", evidence: "log-line" }));
+    expect(await forgeLaunch(async () => running)(ask)).toEqual({ ok: true, pid: 42, log: "/l/b.log", state: "running", evidence: "log-line" });
+  });
   test("keeps an explicit refusal and treats a lost receipt as unknown", async () => {
     expect(await forgeLaunch(async () => new Response(JSON.stringify({ ok: false, code: "launch-workdir-absent", message: "nothing started" })))(ask)).toEqual({ ok: false, code: "launch-workdir-absent", message: "nothing started" });
     expect(await forgeLaunch(async () => { throw new Error("disconnected"); })(ask)).toMatchObject({ ok: false, code: "launch-cap-failed" });

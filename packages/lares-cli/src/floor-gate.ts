@@ -401,10 +401,13 @@ export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> 
       try { say(`floor: the dark run's record lands at ${writeProjected(deps.houseRoot, record)}`); } catch (err) { say(`floor: the dark run's record could not land (${(err as Error).message})`); }
     }
   }
-  // THE GAUGE: every run, lit or dark, leaves its bytes-written as one record in the herm's projection, so a later read can
-  // compare gates run over run. A failed write says so and never changes the run's verdict.
-  if (deps.houseRoot) {
-    const gauge = { title: gaugeTitleOf(key), holder: line.holder, key, command: line.command.join(" "), ref: line.ref, verdict, code: done.code, "wrote-bytes": done["wrote-bytes"], "c-drop-bytes": done["c-drop-bytes"] };
+  // THE GAUGE: every run leaves its bytes-written as one record in the herm, so a later read can compare gates run over run.
+  // An admitted run puts it through the record door into the herm's working layer; only where no door takes it does it fall to the
+  // herm's projection, as the dark record does. A failed write says so and never changes the run's verdict.
+  const gauge = { title: gaugeTitleOf(key), holder: line.holder, key, command: line.command.join(" "), ref: line.ref, verdict, code: done.code, "wrote-bytes": done["wrote-bytes"], "c-drop-bytes": done["c-drop-bytes"] };
+  const { title: gaugeTitle, ...gaugeFields } = gauge;
+  const doorTook = band === "admitted" && await house.put(gaugeTitle, gaugeFields).catch(() => false);
+  if (!doorTook && deps.houseRoot) {
     try { writeProjected(deps.houseRoot, gauge); } catch (err) { say(`floor: the gauge could not land (${(err as Error).message})`); }
   }
   say(verdictLine(key, r, line, band));

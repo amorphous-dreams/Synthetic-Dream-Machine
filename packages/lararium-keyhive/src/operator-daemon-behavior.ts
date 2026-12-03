@@ -250,7 +250,7 @@ import {
 import { seatDutiesAskRefusal } from "@lararium/mesh/seat-duties";
 import { hex as memoryHex } from "@lararium/mesh/crypto";
 import { KeyhiveProvider, PrekeySecretAbsent } from "./keyhive-provider.js";
-import { makeFaceBagDoor, faceOwnerVerifier } from "./face-bag-door.js";
+import { makeFaceBagDoor, faceOwnerVerifier, placeHeldVerifier } from "./face-bag-door.js";
 import { answerKahuaCap } from "./kahua-cap.js";
 import { proposeDraftsToKahua, pageTitleList } from "./kahua-page-propose.js";
 import type { ProviderChunkRest } from "./capability-provider.js";
@@ -2612,13 +2612,15 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         });
       }
       // The Kahu predicate stands in the verifier as well: a verb routed into a wiki island clears its cap HERE.
+      // The herm's working layer rests in the place's own floor document, so no face's provider registers it: a face lit
+      // here clears it at the place's grant (`placeHeldVerifier`), and every other bag asks that face's own provider.
       const mountedKahuVerifier = withKahuReach(
-        { verify: async (args) => {
+        placeHeldVerifier({ verify: async (args) => {
           const key = bareKey(args.presenter);
           const face = providers.get(key);
           if (!face) return { ok: false, reason: `no provider for face ${key}` };
           return holding(face.provider, faceOwnerVerifier({ face: face.provider, mount: { atomKey: key, placeKey: daemonAuth.placeVerifyingKey } }).verify(args));
-        } },
+        } }, { lit: (presenter) => providers.has(bareKey(presenter)) }),
         kahuReachOf(ctx),
       );
       intentVerifier = {
