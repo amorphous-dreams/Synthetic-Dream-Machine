@@ -12,6 +12,7 @@
  */
 import { parseTitleList } from "@lararium/mesh/field-form";
 import { entityOf } from "./stream-entries.js";
+import { gaugeTitle } from "./flowstate-gauges.js";
 import { dialsOf, settleDials } from "./flowstate-dials.js";
 
 const ROOT = "lar:///ha.ka.ba/kahua/memory/";
@@ -108,10 +109,39 @@ function questionWants(wiki: HermWiki): Want[] {
   });
 }
 
+/**
+ * MOVE 4: one gauge row per Spirit per cycle (beats, commits, closes) beside the ledger's own fields. A cycle reads as the closes
+ * the house holds (kairos: no clock), so a pass that moves nothing writes nothing. The row's other fields (burn, pace) stay.
+ */
+function gaugeRows(wiki: HermWiki): void {
+  const beats = new Map<string, number>(), closes = new Map<string, number>(), commits = new Map<string, number>();
+  for (const title of wiki.titles(STREAM)) {
+    const f = wiki.get(title);
+    const stream = (f?.["stream"] ?? "").trim();
+    if (stream !== "" && (f?.["note"] ?? "").trim() !== "") { const pet = entityOf(stream); beats.set(pet, (beats.get(pet) ?? 0) + 1); }
+  }
+  for (const title of wiki.titles(SEAT)) {
+    const lane = laneOf(title);
+    closes.set(lane, (closes.get(lane) ?? 0) + (wiki.get(title)?.["status"] === "revoked" ? 1 : 0));
+  }
+  for (const title of wiki.titles(LANE_HEAD)) {
+    const n = Number(wiki.get(title)?.["commits"]);
+    commits.set(title.slice(LANE_HEAD.length), Number.isInteger(n) && n > 0 ? n : 1);
+  }
+  const cycle = [...closes.values()].reduce((a, b) => a + b, 0);
+  for (const pet of new Set([...beats.keys(), ...closes.keys(), ...commits.keys()])) {
+    const row = { arm: pet, beats: String(beats.get(pet) ?? 0), commits: String(commits.get(pet) ?? 0), closes: String(closes.get(pet) ?? 0), cycle: String(cycle) };
+    const title = gaugeTitle(pet), was = wiki.get(title);
+    if (was && Object.entries(row).every(([k, v]) => was[k] === v)) continue;
+    wiki.put({ ...(was ?? {}), ...row, title });
+  }
+}
+
 /** One pass: the proposals the house's records call for stand, the ones whose cause left withdraw. Idempotent. */
 export function hermPass(wiki: HermWiki): string[] {
   const { seated, seen, revoked } = seatsOf(wiki);
   const wants: Want[] = [...circleWants(wiki, seated, seen), ...stallWants(wiki, seated, revoked), ...questionWants(wiki)];
+  gaugeRows(wiki);
   const standing = new Set<string>();
   for (const want of wants) {
     standing.add(want.title);

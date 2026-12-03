@@ -7,6 +7,7 @@ import { describe, expect, test } from "vitest";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 import { hermPass, PROPOSAL, SEAT, LANE_HEAD, HELD_OUT_MAP, type HermWiki } from "../src/herm-eyes.js";
 import { standHerm, type HermTw5Wiki } from "../src/modules/herm-eyes.js";
+import { gaugeTitle } from "../src/flowstate-gauges.js";
 import { dialTitle } from "../src/flowstate-dials.js";
 
 const sha = "a".repeat(40);
@@ -122,6 +123,31 @@ describe("herm-eyes move 3: a beat marked question proposes an answer read from 
   });
 });
 
+describe("herm-eyes move 4: one gauge row per Spirit per cycle", () => {
+  const beat = (h: ReturnType<typeof house>, pet: string, k: number) => h.rec(`${STREAMS}${pet}-1-${String(k).padStart(8, "0")}-b`, { stream: `${pet}#1`, note: `beat ${k}` });
+  test("each Spirit's row counts its beats, commits and closes, and reads the cycle as the closes the house holds", () => {
+    const h = house(); beat(h, "ferry", 1); beat(h, "ferry", 2); beat(h, "weave", 3);
+    h.seat("ferry", "revoked", 1); h.seat("ferry", "live", 2); h.seat("weave", "revoked"); h.head("ferry");
+    hermPass(h.wiki);
+    expect(h.store.get(gaugeTitle("ferry"))).toMatchObject({ arm: "ferry", beats: "2", commits: "1", closes: "1", cycle: "2" });
+    expect(h.store.get(gaugeTitle("weave"))).toMatchObject({ arm: "weave", beats: "1", commits: "0", closes: "1", cycle: "2" });
+  });
+  test("a head's own commit count wins; the burn the ledger wrote beside it stays; a second pass writes nothing", () => {
+    const h = house(); beat(h, "ferry", 1); h.head("ferry"); h.store.get(`${LANE_HEAD}ferry`)!["commits"] = "4";
+    h.rec(gaugeTitle("ferry"), { arm: "ferry", burn: "0.3", pace: "0.55" });
+    hermPass(h.wiki);
+    expect(h.store.get(gaugeTitle("ferry"))).toMatchObject({ burn: "0.3", pace: "0.55", commits: "4", beats: "1" });
+    const seen = JSON.stringify([...h.store]);
+    hermPass(h.wiki);
+    expect(JSON.stringify([...h.store])).toBe(seen);
+  });
+  test("a question's own entry counts as a beat; a root record with no note counts none", () => {
+    const h = house(); h.rec(`${STREAMS}ferry-1`, { stream: "ferry#1" }); beat(h, "ferry", 1);
+    hermPass(h.wiki);
+    expect(h.store.get(gaugeTitle("ferry"))!["beats"]).toBe("1");
+  });
+});
+
 describe.skipIf(wikiSkip)(`herm-eyes in a booted wiki${skipNote}`, () => {
   test("the hearer proposes on a seat change and opens the proposal on the story river", async () => {
     const e = await bootTestWiki({ tiddlers: [{ title: HELD_OUT_MAP, text: MAP }] });
@@ -130,5 +156,15 @@ describe.skipIf(wikiSkip)(`herm-eyes in a booted wiki${skipNote}`, () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(e.wiki.tiddlerExists(`${PROPOSAL}summon/herm-eyes`)).toBe(true);
     expect(e.wiki.filterTiddlers("[list[$:/StoryList]]")).toContain(`${PROPOSAL}summon/herm-eyes`);
+  });
+  test("a question beat and a stall land as proposals and a gauge row stands for each Spirit, in the booted wiki", async () => {
+    const e = await bootTestWiki({ tiddlers: [{ title: HELD_OUT_MAP, text: MAP }, { title: "lar:///ha.ka.ba/kahua/memory/work/ferry", text: "The bridge stands on the far bank." }] });
+    standHerm(e.wiki as unknown as HermTw5Wiki);
+    e.wiki.addTiddler({ title: `${STREAMS}ferry-1-aaaa1111-q`, stream: "ferry#1", mode: "question", note: "where does the bridge stand?" });
+    e.wiki.addTiddler({ title: `${SEAT}ghost/1`, status: "revoked" });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(e.wiki.getTiddler(`${PROPOSAL}answer/ferry-1-aaaa1111-q`)?.fields["text"]).toContain("far bank");
+    expect(e.wiki.tiddlerExists(`${PROPOSAL}resummon/ghost`)).toBe(true);
+    expect(e.wiki.getTiddler(gaugeTitle("ferry"))?.fields["beats"]).toBe("1");
   });
 });
