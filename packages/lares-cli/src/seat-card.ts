@@ -176,6 +176,26 @@ export function findSeat(cwd: string, fs: SeatFs = liveSeatFs): SeatFound | null
   }
 }
 
+/** The env name a seated body carries: the path of its seat card (`<bench>/.lares/seat`). The launch paths set it; a hand call leaves it unset and walks the cwd. */
+export const SEAT_CARD_ENV = "LARES_SEAT_CARD";
+
+/**
+ * The seat a call holds: the card `LARES_SEAT_CARD` names decides before the cwd walk (a body outside its bench keeps its seat);
+ * an unset or blank name walks the cwd as hand use does. A named card that stands nowhere refuses, never falling back to the walk.
+ */
+export function seatHere(cwd: string, env: NodeJS.ProcessEnv = process.env, fs: SeatFs = liveSeatFs): SeatFound | null {
+  const named = (env[SEAT_CARD_ENV] ?? "").trim();
+  if (named === "") return findSeat(cwd, fs);
+  const at = resolve(named);
+  const text = fs.read(at);
+  if (text === null) throw new Error(`seat-card-absent: ${SEAT_CARD_ENV} names ${at} and no card stands there, so this call refuses rather than walk the cwd. Unset it for hand use, or name the card your bench holds (\`<bench>/.lares/seat\`)`);
+  const card = readCard(text);
+  if (card === null) return { kind: "stray", at, why: `the card at ${at} (named by ${SEAT_CARD_ENV}) reads malformed` };
+  const bench = dirname(dirname(at));
+  if (resolve(card.bench) !== bench) return { kind: "stray", at, why: `the card at ${at} (named by ${SEAT_CARD_ENV}) binds to ${card.bench}, another bench than the one holding it` };
+  return { kind: "seat", card, bench };
+}
+
 /** What a call stamps: the seat's work slug, floor holder and msg stream, or nobody (null) and the line that says so. */
 export type SeatStamp = { readonly work: string; readonly holder: string; readonly stream: string } | { readonly nobody: string };
 
@@ -217,6 +237,7 @@ export function wakeBundle(card: SeatCard, seed: string, agent = 1): WakeBundle 
   const readOnly = agent > 1 ? `; agent ${agent} of ${card.depth} stands READ-ONLY on this bench (agent 1 holds the pen until the operator rules how agents share writes): read, run checks, hand findings back, write no tracked file` : "";
   const text = [
     `<<~ set lares=\`aim\` from=\`${address}\` to=\`${card.work}\` ooda-ha=\`5/declare-glyphs\` drift-ward=\`the work doc names the task and the bench carries the seat\`>>`,
+    `export ${SEAT_CARD_ENV}=${cardPathOf(card.bench)}`,
     `lares spirit om ${card.pet} mandate=${card.mandate} instance=${card.n}`,
     `lares get title=${card.work} form=text`,
     "lares get=lar:///ha.ka.ba/kahua/memory/state/operator-environment",

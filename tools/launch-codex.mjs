@@ -290,14 +290,16 @@ export function seatIdentity(named, lane) {
 export const seatName = (named, lane) => seatIdentity(named, lane).seat;
 
 /** The marks a seat carries, by name: the seat (`LARES_SEAT`, which the house's seat readers read), its model, and its stream (`LARES_SUMMONED`, a bare `lares msg`'s default, the trace `<pet>#<n>`). */
-export function seatMarks(seat, model, stream = `${seat.split(":")[0]}#1`) {
-  return { LARES_SEAT: seat, LARES_SEAT_MODEL: model, LARES_SUMMONED: stream };
+export function seatMarks(seat, model, stream = `${seat.split(":")[0]}#1`, worktree = null) {
+  // LARES_SEAT_CARD names the bench's card, so a call from any directory still stamps as the seat (the CLI reads it before the cwd walk).
+  const card = worktree === null || worktree === undefined ? null : join(worktree, ".lares", "seat");
+  return { LARES_SEAT: seat, LARES_SEAT_MODEL: model, LARES_SUMMONED: stream, ...(card !== null && existsSync(card) ? { LARES_SEAT_CARD: card } : {}) };
 }
 
 /** The argument array after `codex` and before the brief. `seat` names the seat's mark, set on every shell the seat spawns. */
 export function seatArgs({ mode, model, effort, seatDir, worktree, compactLimit, seat, stream }) {
   if (!MODES.includes(mode)) throw new Error(`mode must be build, lead, read or research (got "${mode}")`);
-  const marks = seat ? Object.entries(seatMarks(seat, model, stream)).flatMap(([k, v]) => ["-c", `shell_environment_policy.set.${k}=${JSON.stringify(v)}`]) : [];
+  const marks = seat ? Object.entries(seatMarks(seat, model, stream, worktree)).flatMap(([k, v]) => ["-c", `shell_environment_policy.set.${k}=${JSON.stringify(v)}`]) : [];
   const common = ["exec", "-m", model, "-c", `model_reasoning_effort=${effort}`, "-c", 'approval_policy="never"', "--skip-git-repo-check", "-o", join(seatDir, "final.txt"), "-c", `model_auto_compact_token_limit=${compactLimit ?? COMPACT_LIMIT}`, "-c", `tool_output_token_limit=${TOOL_OUTPUT_LIMIT}`, ...marks, "-s", "danger-full-access"];
   if (mode === "build" || mode === "lead") {
     if (!worktree) throw new Error(`a ${mode === "lead" ? "lead" : "builder"} needs its worktree`);
@@ -874,7 +876,7 @@ export function run(argv, { readers, spawn = nodeSpawn, probe = execFileSync, do
       const promptBrief = `${pointers}\n\n${brief}`;
       const tid = `title: ${o.work ?? `lar:///seat.brief.holds/${seat.seat}`}#/brief\ntype: text/vnd.tiddlywiki\n\n${brief}`;
       guard(() => writeHeld(held, "attempts.log", `attempt model=${o.model} effort=${o.effort} mode=${o.mode}\n`, "a"));
-      const env = { ...process.env, ...seatMarks(seat.seat, o.model, seat.stream), HOME: readers.realHome, TMPDIR: join(bsdPath, ".tmp"), TMPPREFIX: join(bsdPath, ".tmp", "zsh") };
+      const env = { ...process.env, ...seatMarks(seat.seat, o.model, seat.stream, worktree), HOME: readers.realHome, TMPDIR: join(bsdPath, ".tmp"), TMPPREFIX: join(bsdPath, ".tmp", "zsh") };
       const snapshot = JSON.stringify(listRollouts(readers.realHome));
       const marker = `SEAT-MARKER ${randomUUID()}`;
       const tooLarge = argvPromptRefusal(`${marker}\n\n${promptBrief}\nWrite every hand-back, question and progress line in memetic-wikitext (\`!!\` headings, \`*\` lists, \`''bold''\`, \`<<~ …>>\` sigils), never Markdown.`);

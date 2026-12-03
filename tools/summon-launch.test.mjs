@@ -4,7 +4,9 @@
  * mesh core: this suite imports the built core's patterns (`@lararium/mesh/spirit-summons`, from dist) and holds the tool's to them.
  */
 import { test } from "node:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
@@ -193,4 +195,15 @@ test("codex preflight checks the model and each reported pool window before spaw
   const fake = fakeSpawn();
   assert.equal((await answer(["--cap", "codex-cli", "--prompt", LINE, "--model", "gpt-6.1-terra"], { ...fake, codexReaders: readers(10) })).exit, 0);
   assert.equal(fake.calls.length, 1);
+});
+
+test("a bench holding its seat card starts its body with LARES_SEAT_CARD naming it; CONTROL: a cwd with no card carries none", async () => {
+  const bench = mkdtempSync(join(tmpdir(), "seat-env-"));
+  mkdirSync(join(bench, ".lares")); writeFileSync(join(bench, ".lares", "seat"), "pet: x\n");
+  const seated = fakeSpawn();
+  assert.equal((await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", bench], seated)).exit, 0);
+  assert.equal(seated.calls[0].opts.env.LARES_SEAT_CARD, join(bench, ".lares", "seat"));
+  const bare = fakeSpawn();
+  await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", mkdtempSync(join(tmpdir(), "seat-env-"))], bare);
+  assert.equal(bare.calls[0].opts.env.LARES_SEAT_CARD, undefined);
 });
