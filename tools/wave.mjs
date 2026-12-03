@@ -23,8 +23,7 @@
  *                  $:/config/lares/wave/raise-owed    yes where a raise stands owed; it rests held until the raise window opens
  *                  $:/config/lares/wave/hold          yes holds every wave, no lets them run (default no)
  *   HEADS        a spirit lands `lares msg stream=<pet>#<n> to=<host>/<owner>/<repo>@<branch> about=<branch>@<sha> note=…`;
- *                the loop reads `[lares.inbox[<address>]]` (entries no entry of any stream names in re), FALLBACK the
- *                `field:to` rows less every entry the runner's stream names in re, where the live house serves no repo inbox yet.
+ *                the loop reads `[lares.inbox[<address>]]` (entries no entry of any stream names in re); a door refusal stops the tick.
  *   CONTROLS     every peer calls one act, `lares lar:///engine.wave.steers stream=… to=<address> control=<word> [branch=<b>]`,
  *                which lands an entry noted `control <word> [<branch>]`; the loop hands it to the nalu and answers it (re=) with
  *                what moved. `hold`/`resume` also write the hold preference, so the state rests readable in the house.
@@ -47,7 +46,6 @@ import { answer as benchAnswer, SELF as BENCH_HAND } from "./bench-hand.mjs";
 const SELF = fileURLToPath(import.meta.url);
 const ROOT = join(dirname(SELF), "..");
 export const USAGE = "usage: node tools/wave.mjs [as=<pet>#<n>] [root=<checkout>] [recipe=default] [once=true] [restart=true] [dry=true]";
-const STREAM_PREFIX = "lar:///ha.ka.ba/kahua/memory/stream/";
 export const PREF = "$:/config/lares/wave/";
 export const DEFAULTS = Object.freeze({ cadence: 60, raiseWindow: "", hold: false });
 
@@ -202,7 +200,6 @@ const entryOf = (door, title) => {
   const f = fieldsOf(door.get({ title, fields: FIELDS }));
   return { title, about: f.about ?? "", stream: f.stream ?? "", note: f.note ?? "", re: words(f.re), to: f.to ?? "" };
 };
-const prefixOf = (stream) => `${STREAM_PREFIX}${stream.replace("#", "-")}-`;
 
 /** One preference's text, or null where no record stands (a refused read reads as none: the default holds). */
 function prefText(door, key) {
@@ -312,18 +309,9 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
   };
 }
 
-/** The queue: entries addressed to <address> that no entry names in re=. lares.inbox first, the field:to fallback where the house lacks it. */
-export function inbox(door, as, address) {
-  let titles;
-  try { titles = door.get({ filter: `[lares.inbox[${address}]]` }).titles ?? []; }
-  catch (e) {
-    if (!(e instanceof DoorRefusal)) throw e;
-    // FALLBACK: the live house serves a repository inbox only after this tree's next raise; until then read the same rows by field.
-    const mine = (door.get({ filter: `[prefix[${prefixOf(as)}]]` }).titles ?? []).map((t) => entryOf(door, t));
-    const answered = new Set(mine.flatMap((e) => e.re));
-    titles = (door.get({ filter: `[prefix[${STREAM_PREFIX}]field:to[${address}]]` }).titles ?? []).filter((t) => !answered.has(t));
-  }
-  return titles.map((t) => entryOf(door, t));
+/** The queue: entries addressed to <address> that no entry names in re= (`lares.inbox`); a refusal rides out to the tick. */
+export function inbox(door, address) {
+  return (door.get({ filter: `[lares.inbox[${address}]]` }).titles ?? []).map((t) => entryOf(door, t));
 }
 
 /** A control entry's word and branch, or null where the entry carries no `control <word>` note. */
@@ -420,7 +408,7 @@ export function dryReport({ door, as = "lares-alpha#00001", root, fallback, sh =
   const prefs = readPrefs(door, fallback);
   const addresses = prefs.tended.map((address) => {
     const { branch: target } = splitAddress(address);
-    const entries = inbox(door, as, address);
+    const entries = inbox(door, address);
     const controls = entries.map(controlOf).filter(Boolean).map((c) => (c.branch ? `${c.word} ${c.branch}` : c.word));
     const newest = new Map(); // branch -> newest sha, first sight fixing the order
     for (const e of entries) {
@@ -474,7 +462,7 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
         const n = await naluFor(address);
         // the target as it stands now, so the nalu judges each head against it (a failed fetch leaves the last-fetched target)
         sh("git", ["fetch", "-q", "origin", splitAddress(address).branch], { cwd: root });
-        const entries = inbox(door, as, address);
+        const entries = inbox(door, address);
         const heads = entries.filter((e) => !controlOf(e) && e.about.includes("@"));
         n.ingest(heads.map((e) => ({ title: e.title, owner: e.stream, about: e.about })));
         let hold = prefs.hold;

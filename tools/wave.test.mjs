@@ -43,7 +43,6 @@ function fakeHouse({ noInbox = false, refuse = false, prefs = {} } = {}) {
         const answered = new Set(entries.flatMap((e) => e.re.split(/\s+/)));
         return { titles: entries.filter((e) => e.to === m[1] && !answered.has(e.title)).map((e) => e.title) };
       }
-      if ((m = /^\[prefix\[(.+)\]field:to\[(.+)\]\]$/.exec(f))) return { titles: entries.filter((e) => e.title.startsWith(m[1]) && e.to === m[2]).map((e) => e.title) };
       if ((m = /^\[prefix\[(.+)\]\]$/.exec(f))) return { titles: entries.filter((e) => e.title.startsWith(m[1])).map((e) => e.title) };
       throw new Error(`fake door: ${f}`);
     },
@@ -229,12 +228,10 @@ test("the raise door: a kūkulu that naps writes last-good; a missed nap throws 
   await assert.rejects(makeRaiser({ door: none.door, root: "/r", sh: failing, env, nap: async () => ({ ok: true }), say: () => {} })(), /the kūkulu exits 1: kukulu-checkout-stops/);
 });
 
-test("the fallback reads field:to and drops entries the runner's stream answered, where lares.inbox is not served", () => {
+test("a house that serves no lares.inbox refuses the tick by name: no field:to read stands in", () => {
   const house = fakeHouse({ noInbox: true });
-  const a = enqueue(house, "lu#1", "spirit/a", "1".repeat(40)).title;
-  enqueue(house, "ka#2", "spirit/b", "2".repeat(40));
-  house.door.msg({ stream: AS, re: a, note: "landed spirit/a" });
-  assert.deepEqual(inbox(house.door, AS, ADDR).map((e) => e.about), [`spirit/b@${"2".repeat(40)}`]);
+  enqueue(house, "lu#1", "spirit/a", "1".repeat(40));
+  assert.throws(() => inbox(house.door, ADDR), /unknown-operator lares\.inbox/);
 });
 
 test("a door refusal stops the tick and names the refusal", async () => {
