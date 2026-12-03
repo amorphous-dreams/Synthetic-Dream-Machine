@@ -1,21 +1,23 @@
 /**
- * work-door-cli.test.ts — `lares work read` stands in the command table, prints the door's answer, and refuses a write-shaped
- * line by name before any port answers. The real git and the real mirror ride a scratch repository below.
+ * work-door-cli.test.ts — `lares get work=<seat>` carries the work read (no top-level `work` verb stands), prints the door's answer,
+ * and refuses a write-shaped line by name before any port answers. The real git and the real mirror ride a scratch repository below.
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { COMMANDS, doorTakes } from "../src/bin/lares.js";
-import { cmdWork, paramsOf } from "../src/commands/work.js";
+import { COMMANDS } from "../src/bin/lares.js";
+import { cmdCall, type CallSources } from "../src/commands/call.js";
+import { paramsOf } from "../src/commands/work.js";
 import { liveWorkPorts } from "../src/work-door-live.js";
 import { askOf, readWork, type WorkPorts } from "../src/work-door.js";
 import { cardText } from "../src/seat-card.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 
-const argv = (positional: string[], options: Record<string, string> = {}, flags: Record<string, boolean> = {}): ParsedArgs =>
-  ({ command: "work", positional, options, flags: { json: true, ...flags } } as unknown as ParsedArgs);
+/** A `get` call line as the terminal parses it: its params ride in positional as written; `json` lifts into flags. */
+const argv = (params: Record<string, string>, flags: Record<string, boolean> = {}): ParsedArgs =>
+  ({ command: "get", positional: Object.entries(params).map(([k, v]) => `${k}=${v}`), options: {}, flags: { json: true, ...flags } } as unknown as ParsedArgs);
 
 async function run(args: ParsedArgs, ports: WorkPorts): Promise<{ exit: number; printed: Record<string, unknown> }> {
   const chunks: string[] = [];
@@ -23,7 +25,8 @@ async function run(args: ParsedArgs, ports: WorkPorts): Promise<{ exit: number; 
   const log = vi.spyOn(console, "log").mockImplementation((...p: unknown[]) => { chunks.push(p.join(" ") + "\n"); });
   const err = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
-    const exit = await cmdWork(args, ports);
+    const sources: CallSources = { read: () => { throw new Error("no file"); }, stdin: async () => { throw new Error("no stdin"); }, work: ports };
+    const exit = await cmdCall(args, sources);
     return { exit, printed: JSON.parse(chunks.join("").trim().split("\n").at(-1)!) as Record<string, unknown> };
   } finally { out.mockRestore(); log.mockRestore(); err.mockRestore(); }
 }
@@ -31,23 +34,30 @@ afterEach(() => vi.restoreAllMocks());
 
 const sh = (cwd: string, ...a: string[]): string => execFileSync("git", a, { cwd, encoding: "utf8", env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" } });
 
-describe("the work door stands in the command table", () => {
-  test("its row names the read verb and every option its handler reads", () => {
-    const row = COMMANDS.find((c) => c.name === "work")!;
-    expect(row.verbs).toEqual(["read"]);
-    expect(doorTakes("work")).toEqual(expect.arrayContaining(["seat", "branch", "path", "against", "max-bytes"]));
+describe("the work read folds into get", () => {
+  test("no top-level work verb stands, and get still rides the call head", () => {
+    expect(COMMANDS.find((c) => c.name === "work")).toBeUndefined();
+    expect(COMMANDS.find((c) => c.name === "get")).toBeDefined();
+  });
+  test("work=<seat> reads through the ports", async () => {
+    const seen: unknown[] = [];
+    const ports: WorkPorts = { seats: async () => { seen.push("seats"); return []; }, benchStands: () => false, mirror: async () => null, git: async () => { throw new Error("no"); }, readFile: async () => { throw new Error("no"); } };
+    const out = await run(argv({ work: "ferry", path: "a.txt" }), ports);
+    expect(seen).toContain("seats");
+    expect((out.printed["error"] as { code: string }).code).toBe("work-door-seat-unknown");
   });
 });
 
 describe("a write-shaped line refuses before any port answers", () => {
   const ports: WorkPorts = { seats: async () => { throw new Error("no read"); }, benchStands: () => { throw new Error("no read"); }, mirror: async () => { throw new Error("no read"); }, git: async () => { throw new Error("no read"); }, readFile: async () => { throw new Error("no read"); } };
   test("an option, and a true/false flag, each refuse work-door-write-shaped", async () => {
-    const a = await run(argv(["read"], { seat: "ferry", text: "x" }), ports);
+    const a = await run(argv({ work: "ferry", text: "x" }), ports);
     expect((a.printed["error"] as { code: string }).code).toBe("work-door-write-shaped");
     expect(a.exit).toBe(2);
-    const b = await run(argv(["read"], { seat: "ferry" }, { create: true }), ports);
+    const b = await run(argv({ work: "ferry" }, { create: true }), ports);
     expect((b.printed["error"] as { code: string }).code).toBe("work-door-write-shaped");
-    expect(paramsOf(argv(["read"], { seat: "s" }, { create: true }))).toEqual({ seat: "s", create: true });
+    expect(paramsOf({ work: "s", path: "p" }, { create: true })).toEqual({ seat: "s", path: "p", create: true });
+    expect(paramsOf({ work: "", branch: "b" }, {})).toEqual({ branch: "b" });
   });
 });
 
