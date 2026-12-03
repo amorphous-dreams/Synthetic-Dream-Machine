@@ -27,7 +27,7 @@ import { dialTitle, dialsOf, settleDials } from "@lararium/tw5/flowstate-dials";
 import { appendCurrent, currentLine, launchOfCurrent, qualifyCurrent, wakeLineOf } from "@lararium/tw5/seat-wake";
 import { streamRootOf } from "@lararium/tw5/stream-entries";
 import { emit } from "../render.js";
-import { IN_CONTAINER_ENV } from "../surface-env.js";
+import { IN_CONTAINER_ENV, envValue, surfaceEnvPath } from "../surface-env.js";
 import { DoorUsage, wordOf } from "./door-call.js";
 import { hostBench, type CutBench } from "./spirit-summon.js";
 import { forkStream, mandateAt, writeMandate, type SummonCtx } from "./spirit-summon.js";
@@ -97,12 +97,23 @@ export function placeOf(word: string): Place | null {
 export const placelessBench = (place: Place): string => `${PLACELESS_ROOT}/${place.kind === "shrine" ? `shrine-${place.pet}` : place.kind}`;
 export const isPlaceless = (bench: string): boolean => bench.startsWith(`${PLACELESS_ROOT}/`);
 
+/** The surface env file's text (`~/.lares/lares-surface.env`, the file the shim reads); null where none stands. */
+function surfaceEnvText(env: NodeJS.ProcessEnv): string | null {
+  const file = surfaceEnvPath(env);
+  try { return file ? readFileSync(file, "utf8") : null; } catch { return null; }
+}
+
+/** The host house the forge binds: LARES_HOUSE from the environment, else from the surface env file; none named refuses with its cure. */
+export function forgeHouseOf(env: NodeJS.ProcessEnv = process.env, envText: string | null = surfaceEnvText(env), forgePath = "a bench"): string {
+  const house = envValue("LARES_HOUSE", env, envText);
+  if (house === "") throw new SpiritRefusal("seat-forge-unplaced", `seat-forge-unplaced: the forge cuts ${forgePath} this host cannot find; name the house the forge binds: export LARES_HOUSE=<host house root>, or set it in ~/.lares/lares-surface.env (its forge/benches holds the forge's /forge/benches)`, 4);
+  return house;
+}
+
 /** The host path of a forge bench: its `/forge/benches` root swaps for the house's `forge/benches`; no house named refuses with its cure. */
-export function hostBenchOf(forgePath: string, env: NodeJS.ProcessEnv = process.env): string {
+export function hostBenchOf(forgePath: string, env: NodeJS.ProcessEnv = process.env, envText: string | null = surfaceEnvText(env)): string {
   if (!forgePath.startsWith(`${FORGE_BENCHES}/`)) return forgePath;
-  const house = (env["LARES_HOUSE"] ?? "").trim();
-  if (house === "") throw new SpiritRefusal("seat-forge-unplaced", `seat-forge-unplaced: the forge cut ${forgePath} and this host cannot find it; name the house the forge binds: export LARES_HOUSE=<host house root> (its forge/benches holds the forge's /forge/benches)`, 4);
-  return join(house, "forge", "benches", forgePath.slice(FORGE_BENCHES.length + 1));
+  return join(forgeHouseOf(env, envText, forgePath), "forge", "benches", forgePath.slice(FORGE_BENCHES.length + 1));
 }
 
 /** One forwarded call: its exit code and its stdout where `capture` was asked (a hand-back lets the vessel's words pass through). */
@@ -353,7 +364,7 @@ function castWords(args: ParsedArgs): { pet: string; body: SeatBody; depth: stri
 interface SeatAnswer { readonly card: SeatCard; readonly skipped: Array<{ bench: string; why: string }>; readonly shrineLanded: boolean; readonly stream: string; readonly forked: string | null; readonly forkWhy: string | null; readonly wake: ReturnType<typeof wakeBundle>; /** What the forge answered the summons of the cast's current; absent where no launch ran. */ readonly launch?: SummonReceipt }
 
 /** One current summoned into a seat: which, and what the forge launcher answered. */
-export interface SummonReceipt { readonly gesture: string; readonly current: string; readonly cap: string; readonly model: string | null; readonly ok: boolean; readonly pid?: number | null; readonly code?: string; readonly message?: string }
+export interface SummonReceipt { readonly gesture: string; readonly current: string; readonly cap: string; readonly model: string | null; readonly ok: boolean; readonly pid?: number | null; readonly log?: string; readonly code?: string; readonly message?: string }
 
 /** What the host half asks of the vessel after it places a card (or finds one standing): launch this current in that seat. */
 interface LaunchWord { readonly card: SeatCard; readonly gesture: string; readonly current: string }
@@ -391,7 +402,7 @@ export async function summonCurrent(ctx: Pick<SummonCtx, "door" | "now" | "launc
     : await ctx.launch({ cap, prompt: wakeLineOf(card), model, allowedTools: null, cwd: isPlaceless(card.bench) ? FORGE_HOME : card.bench, log: null, ...streamLaunchOf(card, gesture), ...doorsOnlyOf(card, gesture) });
   const prior = fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title: card.mirror })).fields["currents"] ?? "";
   await ctx.door("seat", "tiddler-put", { recipe: RECIPE, title: card.mirror, fields: { currents: appendCurrent(prior, currentLine(ctx.now().toISOString(), gesture, current, answer)), launch: answer.ok ? "started" : "refused" } });
-  return answer.ok ? { gesture, current, cap, model, ok: true, pid: answer.pid } : { gesture, current, cap, model, ok: false, code: answer.code, message: answer.message };
+  return answer.ok ? { gesture, current, cap, model, ok: true, pid: answer.pid, ...("log" in answer && answer.log !== undefined ? { log: answer.log } : {}) } : { gesture, current, cap, model, ok: false, code: answer.code, message: answer.message };
 }
 
 /** Where a cast seats: a host bench, a bench the forge cuts, or a place with no worktree. */
@@ -476,7 +487,7 @@ function printSeat(args: ParsedArgs, a: SeatAnswer): void {
       `  card: ${cardPathOf(card.bench)} · mirror: ${card.mirror}`,
       `  shrine: ${card.shrine}${a.shrineLanded ? " (a starter landed)" : ""}`,
       `  stream: ${card.instance}${a.forked === null ? ` (no fork: ${a.forkWhy ?? "nothing landed"})` : ` forks at ${a.forked}`}`,
-      ...(a.launch === undefined ? [] : [a.launch.ok ? `  summoned: ${a.launch.gesture} ${a.launch.current} (${a.launch.cap}${a.launch.model === null ? "" : ` ${a.launch.model}`}) pid ${a.launch.pid ?? "unknown"}` : `  summon refused: ${a.launch.code}: ${a.launch.message ?? ""}`]),
+      ...(a.launch === undefined ? [] : [a.launch.ok ? `  summoned: ${a.launch.gesture} ${a.launch.current} (${a.launch.cap}${a.launch.model === null ? "" : ` ${a.launch.model}`}) pid ${a.launch.pid ?? "unknown"}${a.launch.log === undefined ? "" : `; its stream and exit code hold at ${a.launch.log}`}` : `  summon refused: ${a.launch.code}: ${a.launch.message ?? ""}`]),
       `  every lares call inside the bench stamps as ${card.instance}; the seat ends by: lares spirit handback file=- (from inside the bench)`,
       `  wake (${card.body}${wake.argv === null ? ", the prompt below carries the seed ahead of it" : ", the seed rides the launch"}):`,
       ...wake.text.split("\n").map((l) => `    ${l}`),
@@ -579,6 +590,8 @@ export async function seatOnHost(args: ParsedArgs, seams: SeatSeams = {}): Promi
     return 0;
   }
   const target = await targetOf(args, pet, words.place, seams);
+  // The card lands through the house the forge binds: a host that cannot name it refuses before the forge cuts or anything mints.
+  if (target.kind === "forge" && seams.hostPath === undefined) forgeHouseOf();
   const seed = (seams.seed ?? liveSeed)();
   // THE VESSEL HALF ASKS THE FORGE where a forge bench is wanted: the host reaches no compose network, and the forge answers the path it sees.
   const reads: HostReads = target.kind === "host" ? { branch: await (seams.benchBranch ?? liveBranch)(target.bench), seed, skipped: target.skipped }
