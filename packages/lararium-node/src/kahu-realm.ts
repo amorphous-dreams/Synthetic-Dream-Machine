@@ -27,7 +27,7 @@ import { LARARIUM_DOC_URI, LARES_DOC_URI } from "@lararium/mesh/lar-uris";
 import { deterministicDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { kahuCabalStanding, kahuCabalActsFromBoard } from "@lararium/mesh/kahu-cabal-admission";
-import { kahuRealmGroup, houseCanonBagsSeated, houseCanonSlugsSeated, seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
+import { kahuRealmGroup, houseCanonBagsSeated, houseCanonIsHousehold, houseCanonSlugsSeated, seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
 import { canonicalJson } from "@lararium/mesh/crypto";
 import {
   parseRealmBagRegistration,
@@ -334,6 +334,10 @@ async function landUnstood(opts: {
  * for the Kahu realm's group, and the realm doc carries a standing registration for the bag. Everything else reads
  * none, and the keel then mounts no layer for it. `personaGroupId` is the face pin the bootstrap carries (null for a
  * place with no face).
+ *
+ * A HOUSEHOLD STANDS ITS CANON FOR EVERY FACE IT WEARS (operator ruling 2026-11-28, disk as replica, fork 5: a household's own
+ * recipes read live canon). Where the house canon follows a checkout, the admission keeps the steward's acts alone (landing a
+ * bag the set gained), never the reading: h1's seat names the realm's standing documents as the steward's does.
  */
 export async function standKahuCanon(opts: {
   readonly repo: Repo; readonly sealHome: string; readonly vesselKey: string; readonly personaGroupId: string | null;
@@ -344,7 +348,8 @@ export async function standKahuCanon(opts: {
   catch (err) { if (err instanceof NexusCabalError) return {}; throw err; }
   let group: string;
   try { group = kahuRealmGroup(opts.personaGroupId); } catch { return {}; }
-  if (kahuCabalStanding(kahuCabalActsFromBoard(core.handle.doc()), group, core.roster, core.nexus).standing !== "admitted") return {};
+  const admitted = kahuCabalStanding(kahuCabalActsFromBoard(core.handle.doc()), group, core.roster, core.nexus).standing === "admitted";
+  if (!admitted && !houseCanonIsHousehold()) return {};
   const realm = await materializeSharedLarDoc(opts.repo, realmDocUrl(core.nexus), "realm");
   const line = await kahuStewardLine(opts.sealHome, core.nexus, core.handle.doc());
   if (line === null) return {};
@@ -355,7 +360,7 @@ export async function standKahuCanon(opts: {
   // hearth keeps a registration file for (a file that fails to verify stands none, never re-minted over), never an
   // equivocal one.
   const skip = kahuRealmBags().filter((bag) => bag === LARES_DOC_URI || bag === LARARIUM_DOC_URI || first.equivocal.includes(bag) || existsSync(keptRegistrationPath(opts.sealHome, core.nexus, bag)));
-  const gained = kahuRealmBags().some((bag) => !first.standing.has(bag) && !skip.includes(bag))
+  const gained = admitted && kahuRealmBags().some((bag) => !first.standing.has(bag) && !skip.includes(bag))
     ? await landUnstood({ repo: opts.repo, sealHome: opts.sealHome, nexus: core.nexus, realm, standing: first.standing, line, skip })
     : [];
   if (gained.length > 0) console.log(`[kahu-realm] the steward landed house canon ${gained.join(", ")} in the realm at contract`);
@@ -428,7 +433,8 @@ export function kahuHandAtWire(input: {
   /** The custody group's Kahu admission as the board reads NOW (`watchKahuStanding`), never the boot's snapshot. */
   readonly kahuStanding: boolean;
 }): boolean {
-  if (!input.kahuStanding || !input.faceProven || input.custodyGroup === null) return false;
+  // A household's worn face reads its own canon whatever the cabal's standing: every face stands the one operator's hat (fork 5).
+  if ((!input.kahuStanding && !houseCanonIsHousehold()) || !input.faceProven || input.custodyGroup === null) return false;
   if (!input.canon.lares && !input.canon.lararium && Object.keys(input.canon.bags ?? {}).length === 0) return false;
   const session = input.session;
   if (!session || session.class !== "same-operator" || !session.face) return false;

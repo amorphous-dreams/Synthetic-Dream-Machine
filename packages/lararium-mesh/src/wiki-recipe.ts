@@ -33,6 +33,9 @@
  * which the `lares` wiki's own stack composes as its canon slot on a vessel the Kahu cabal admitted, and
  * which a hand in that cabal alone writes (a promotion; the seed's INGEST). The lares wiki-recipe = oracle floor + its own live
  * lares canon; a vessel outside the cabal holds neither live document and reads the floor.
+ * A HOUSEHOLD'S RECIPES READ LIVE CANON (operator ruling 2026-11-28, disk as replica, fork 5): where the house canon follows a
+ * checkout (`houseCanonIsHousehold`), every wiki composes the live house-canon documents its place admits (`householdCanonOf`)
+ * just above the oracle, and the oracle lays no snapshot beneath them; the floor cut stays for DreamNet publication.
  * The memetic-wikitext plugin rides the oracle island (CID-frozen), so it is universal.
  *
  * Above-stack projections defer (separate concern). When they land they will
@@ -46,6 +49,7 @@ import { ORACLE_DOC_URI, LARARIUM_DOC_URI, LARES_DOC_URI, CROSSROADS_DOC_URI, KA
 import { bagStackFromRec } from "./bag-stack-from-rec.js";
 import { requireLarDid, type LarDid } from "./lar-did.js";
 import { TW5_DOCS_SLUG, TW5_DEV_SLUG } from "./tw5-docs-name.js";
+import { houseCanonIsHousehold } from "./kahu-canon-reach.js";
 
 /** A slot URI in the lar:///ha.ka.ba/{bags,wikis}/@<name> namespace. */
 export type SlotUri = string;
@@ -312,6 +316,9 @@ export function expandRecipe(r: WikiRecipe): readonly SlotUri[] {
     // A wiki whose canon follows its face keeps its own bag beneath the libraries, below every canon: the daemon
     // document, the vessel's own state, in no canon role.
     ...(r.canonBag !== undefined ? [wikiBagUri(slug)] : []),
+    // A HOUSEHOLD READS ITS CANON LIVE: the house-canon documents this wiki's place admits, above the oracle (a bag the stack
+    // already composes keeps its higher seat). A slot the vessel holds no document for resolves nothing and lays no layer.
+    ...householdCanonOf(slug),
     // oracle = the universal floor (engine + grammar + bag-oracle, and the house-canon snapshots its
     // read-face lays by CID). The LIVE lares and lararium documents never stand as the floor — each rides its own
     // house-canon wiki's stack as that wiki's canon. Which snapshots the read-face lays follows THE CANON FLOOR BY PLACE
@@ -362,6 +369,11 @@ export const CANON_FLOOR: {
 };
 
 const floorRowOf = (slug: string) => (isHearthWiki(slug) ? CANON_FLOOR.hearth : CANON_FLOOR.every);
+
+/** The live house-canon bags a household's `slug` composes above its oracle (its place's row, `canonFloorOf`); none off a checkout. */
+export function householdCanonOf(slug: string): readonly SlotUri[] {
+  return houseCanonIsHousehold() ? canonFloorOf(slug) : [];
+}
 
 /** The house-canon bags `slug`'s floor stacks, top first. */
 export function canonFloorOf(slug: string): readonly SlotUri[] {
@@ -485,7 +497,7 @@ export const WIKI_SLOT_KINDS: readonly WikiSlotKind[] = ["temp", "draft", "perso
  * `recipeRecordFields` and recipe-watch all read.
  */
 export function structuralSlots(slug: string): ReadonlySet<SlotUri> {
-  return new Set<SlotUri>([...WIKI_SLOT_KINDS.map((k) => wikiSlotUri(slug, k)), wikiBagUri(slug), ORACLE_BAG, ...foreignDocsOf(slug)]);
+  return new Set<SlotUri>([...WIKI_SLOT_KINDS.map((k) => wikiSlotUri(slug, k)), wikiBagUri(slug), ...householdCanonOf(slug), ORACLE_BAG, ...foreignDocsOf(slug)]);
 }
 
 /**
