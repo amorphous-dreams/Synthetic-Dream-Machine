@@ -1,0 +1,62 @@
+/**
+ * wake-reads — what om reads beside the card, each compact at the wake's own aperture.
+ *
+ * THE WORK DRIVES (lar:///ha.ka.ba/lares/api/pono/weave#/work-drives): a Spirit's work record holds its intent and its OPEN ACTS,
+ * and each stream wakes from that record to claim one. The record names its acts in either of two shapes a hand already writes:
+ * inline, `(1) … (2) … (3) …`, or as TiddlyWiki numbered lines (`# …`). An act whose text opens on `✓`, `✔`, `[x]`, `~~` (struck),
+ * `done` or `landed` reads closed. The reader takes no clock and writes nothing; the line it gives back names the read that shows
+ * the record whole.
+ */
+import type { UnfoldRank } from "@lararium/mesh/spirit-unfold";
+
+/** Where a Spirit's work record stands on the memory stage: `work/<pet>`, the record `lares spirit seat work=<slug>` names. */
+export const WORK_PREFIX = "lar:///ha.ka.ba/kahua/memory/work/";
+export const workOf = (pet: string): string => `${WORK_PREFIX}${pet}`;
+
+export interface WorkAct { readonly n: number; readonly text: string; readonly open: boolean }
+
+const CLOSED = /^(?:~~|✓|✔|\[x\]|done\b|landed\b)/i;
+const actOf = (n: number, raw: string): WorkAct => {
+  const text = raw.replace(/\s+/g, " ").replace(/[;,]\s*$/, "").trim();
+  return { n, text, open: !CLOSED.test(text) };
+};
+
+/** The acts a work record's text names: its numbered lines where it carries any, else its inline `(n)` run. */
+export function actsOf(text: string): WorkAct[] {
+  const listed = text.split("\n").flatMap((line) => { const m = /^#\s+(.+)$/.exec(line); return m ? [m[1]!] : []; });
+  if (listed.length > 0) return listed.map((line, i) => actOf(i + 1, line));
+  // THE INLINE RUN: `(1)` opens it, and each next number in order opens the next act; the last runs to its sentence's end.
+  const acts: WorkAct[] = [];
+  let at = text.indexOf("(1) ");
+  for (let n = 1; at >= 0; n++) {
+    const from = at + `(${n}) `.length;
+    const next = text.indexOf(`(${n + 1}) `, from);
+    let body = next >= 0 ? text.slice(from, next) : text.slice(from);
+    if (next < 0) { const end = /\.(?:\s|$)/.exec(body); if (end) body = body.slice(0, end.index); }
+    acts.push(actOf(n, body));
+    at = next;
+  }
+  return acts;
+}
+
+/** How many acts each rank names, and how many characters each act keeps; theme names every act whole. */
+const ACT_GRAIN: Readonly<Record<UnfoldRank, { readonly acts: number; readonly chars: number }>> = Object.freeze({
+  pulse: { acts: 0, chars: 0 }, beat: { acts: 3, chars: 60 }, measure: { acts: 5, chars: 120 }, arc: { acts: 8, chars: 240 }, theme: { acts: Infinity, chars: Infinity },
+});
+const cut = (text: string, chars: number): string => (text.length <= chars ? text : `${text.slice(0, Math.max(0, chars - 1)).trimEnd()}…`);
+
+/**
+ * The wake's one line for the work record: its open acts, compact at the rank, and the read that shows it whole. A record that
+ * names no act, or holds every act closed, says so; no record (`null`) gives no line.
+ */
+export function openActsLine(uri: string, acts: readonly WorkAct[] | null, rank: UnfoldRank): string | null {
+  if (acts === null) return null;
+  const read = `lares get title=${uri} recipe=default aperture=arc`;
+  if (acts.length === 0) return `The work record ${uri} names no numbered act ((1) … or # lines); read its intent: ${read}`;
+  const open = acts.filter((a) => a.open);
+  if (open.length === 0) return `In ${uri} every act (${acts.length}) reads closed; read what remains: ${read}`;
+  const grain = ACT_GRAIN[rank];
+  const shown = open.slice(0, grain.acts).map((a) => `(${a.n}) ${cut(a.text, grain.chars)}`);
+  const more = open.length > shown.length && shown.length > 0 ? `; ${open.length - shown.length} more` : "";
+  return `${open.length} open act${open.length === 1 ? "" : "s"} in ${uri} (claim one with a beat \`claims: <act>\`)${shown.length > 0 ? `: ${shown.join("; ")}${more}` : ""} · read it whole: ${read}`;
+}

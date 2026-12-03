@@ -1379,6 +1379,18 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(data(r)).toMatchObject({ weave: { aperture: "theme", folded: false } });
   });
 
+  test("RED: om names the work record's open acts beside the weave, compact at the wake's aperture (weave#/work-drives)", async () => {
+    const WORK = `${MEMORY_PREFIX}work/lares-alpha`;
+    stage({ carrier: "<<c>>", weave: "<<w>>", residue: { [WORK]: { text: "Acts: (1) find the cause; (2) show the acts. Red tests first." } } });
+    const r = await run(argv(["om", "lares-alpha"]));
+    expect(r.exit).toBe(0);
+    const text = String(data(r)["text"]);
+    expect(text).toContain(`2 open acts in ${WORK}`);
+    expect(text).toContain("(1) find the cause");
+    expect(text.indexOf("open acts")).toBeLessThan(text.indexOf("True a slot:"));
+    expect(data(r)).toMatchObject({ work: { uri: WORK, open: 2 } });
+  });
+
   test("a first wake reads the weave above its starter shrine", async () => {
     stage({ kind: "none", weave: "<<the weave at measure>>" });
     const r = await run(argv(["om", "lares-alpha"]));
