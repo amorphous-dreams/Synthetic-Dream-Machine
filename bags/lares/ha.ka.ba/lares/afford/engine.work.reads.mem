@@ -1,0 +1,133 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/afford/engine.work.reads`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+l-space   = "stable"
+role      = "read a seat's bench diff or a pushed branch's code, writing nothing"
+tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.work.reads", "candidate"]
+title     = "lar:///ha.ka.ba/lares/afford/engine.work.reads"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/afford/engine.work.reads"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! engine.work.reads ~ a reader on the lanai sees the writer's code, and writes nothing
+
+One subject per ask. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.
+
+The door writes nothing. Any write-shaped arg (`text`, `append`, `fields`, `to`, `base`, `file`, `family`, `way`, `create`, `unset`, `tag-add`) refuses `work-door-write-shaped` before a read runs; an arg it does not take refuses `work-door-arg-unknown`; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).
+
+An answer carries `kind` (diff or file), `via` (bench or mirror), `seat`, `branch`, `base`, `baseSha`, `headSha`, `path`, `text`, `bytes` and `truncated` (the text cuts at `max-bytes`, 200000 by default), and a bench diff names `untracked`.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/shows`>>
+
+!! shows ~ bench-diff · bench-file · branch-diff · branch-file
+
+```memetic-wikitext
+<<has entity=`example` name=`bench-diff` params=`seat/work-door ~ the seat's bench diff against its base`>>
+<<has entity=`example` name=`bench-file` params=`seat/work-door path/packages/lares-cli/src/work-door.ts ~ one file's content in the seat's bench`>>
+<<has entity=`example` name=`branch-diff` params=`branch/spirit/work-door ~ a pushed branch's diff against the mirror's develop`>>
+<<has entity=`example` name=`branch-file` params=`branch/spirit/work-door path/tools/forge-launch.mjs ~ one file at the branch head`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/takes`>>
+
+!! takes ~ seat · branch · path · against · max-bytes
+
+```memetic-wikitext
+<<has entity=`arg` name=`seat` params=`takes/words ~ the seat to read: its work slug, instance tag or session address; give this or branch, never both`>>
+<<has entity=`arg` name=`branch` params=`takes/ref ~ a pushed branch to read through the library mirror; give this or seat, never both`>>
+<<has entity=`arg` name=`path` params=`takes/path ~ one file beneath the repository root; with it the answer carries that file's content, without it the diff`>>
+<<has entity=`arg` name=`against` params=`takes/ref ~ the base ref to read against; default origin/develop, else develop`>>
+<<has entity=`arg` name=`max-bytes` params=`takes/count ~ cut the answer's text at this many bytes; default 200000`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gate`>>
+
+!! gate ~ read
+
+Testimony: the door checks; this slot grants nothing.
+
+```memetic-wikitext
+<<has entity=`gate` name=`read` params=`who/seat-or-hand ~ a read: git read words over a bench or the library mirror, and the seat mirrors on the memory stage; it writes no record and no file`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ work-door-write-shaped · work-door-arg-unknown · work-door-subject-unnamed · work-door-subject-doubled · work-door-ref-malformed · work-door-path-malformed · work-door-seat-unknown · work-door-branch-absent · work-door-mirror-absent
+
+```memetic-wikitext
+<<has entity=`refusal` name=`work-door-write-shaped` params=`~ the ask carries an arg that shapes a write; this door reads only`>>
+<<has entity=`refusal` name=`work-door-arg-unknown` params=`~ the ask carries an arg the door does not take`>>
+<<has entity=`refusal` name=`work-door-subject-unnamed` params=`cure/[[engine.work.reads seat/work-door]] ~ name seat= or branch=`>>
+<<has entity=`refusal` name=`work-door-subject-doubled` params=`~ name one subject, never both`>>
+<<has entity=`refusal` name=`work-door-ref-malformed` params=`~ a ref reads as letters, digits and . _ / - alone`>>
+<<has entity=`refusal` name=`work-door-path-malformed` params=`~ a path stands beneath the repository root: no leading slash or dash, no .. segment`>>
+<<has entity=`refusal` name=`work-door-seat-unknown` params=`~ no seat card on the memory stage names the word`>>
+<<has entity=`refusal` name=`work-door-branch-absent` params=`~ the mirror holds no such branch; push it and ask once the mirror refreshes`>>
+<<has entity=`refusal` name=`work-door-mirror-absent` params=`~ no library mirror stands and the bench stands beyond this reader`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ diff · file
+
+```memetic-wikitext
+<<has entity=`band` name=`diff` params=`exit/0 fields/[[kind via seat branch base baseSha headSha text bytes truncated untracked]] ~ the diff against the base, cut at max-bytes`>>
+<<has entity=`band` name=`file` params=`exit/0 fields/[[kind via seat branch base baseSha headSha path text bytes truncated]] ~ the file's content at the path, cut at max-bytes`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins`>>
+
+!! skins ~ cli · mcp
+
+<<~ ahu slot=`#/skins/cli`>>
+
+!!! lares work read
+
+```memetic-wikitext
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares work read]] ~ the terminal; prints the text plainly, json=true carries the body`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act lar:///engine.work.reads
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///engine.work.reads]] omits/face ~ the seat; answers the body`>>
+```
+
+<<~/ahu>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance · work-door
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/work/work-door`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EnX4kTk1E7xpAJn9F3LhIH98QFnurLMpr-pXdenqhcg`>>
+
+<<^ code=`&#x0004;` to=`?`>>
