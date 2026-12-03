@@ -23,7 +23,7 @@ describe("the keeper's command journals through the real receipt reader before a
     });
     fake.list.mockResolvedValueOnce({ ok: true, pending: [row] }).mockResolvedValue({ ok: true, pending: [] });
     fake.apply.mockImplementation(async () => {
-      expect(JSON.parse(text!).runs[0].rows[0]).toMatchObject({ ...row, status: "approved" });
+      expect(JSON.parse(text!).runs[0].rows[0]).toMatchObject({ ...row, status: "applying" });
       return { ok: true };
     });
     expect(await cmdShoreSettlement(args())).toBe(0);

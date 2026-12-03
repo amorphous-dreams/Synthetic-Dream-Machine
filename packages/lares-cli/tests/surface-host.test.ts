@@ -136,7 +136,8 @@ describe("lares surface commit, on the host", () => {
     expect(await cmdSurface(surfaceArgs(["commit"]), hostDoors())).toBe(0);
     expect(git(root, "show", "--name-only", "--format=", "HEAD").out.trim()).toBe("wiki/Room 4.tid");
     expect(git(root, "status", "--porcelain").out).toContain("?? wiki/Drifted.tid");
-    expect(asked).toEqual([]);
+    // The commit consults the shore once (caf086f02: a missing carrier stays apart where the shore holds it pending).
+    expect(asked).toEqual([["shore", "list", "json=true"]]);
   });
 });
 
