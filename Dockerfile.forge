@@ -3,6 +3,8 @@
 # the exact vessel image built by this compose project and copies the tools stage's outputs in with no network step.
 # The pin follows the vessel's node major (Dockerfile NODE_IMAGE).
 ARG NODE_IMAGE=node:24-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20
+# The grammar stage's own pin (glibc 2.41, which the tree-sitter CLI needs).
+ARG GRAMMAR_NODE_IMAGE=node:24-trixie-slim@sha256:83079001d4ca6bf276035aa1c7b819b9542fc87a858a4fdc52ccc014bbf92143
 
 FROM ${NODE_IMAGE} AS forge-tools
 USER root
@@ -21,6 +23,23 @@ RUN cd /tmp/forge-deps && /opt/forge-global/bin/pnpm fetch --frozen-lockfile --s
 # The compose file binds the operator's ~/.ssh read-only over /home/forge/.ssh, so the pin rides the system-wide file.
 COPY tools/forge-github-known-hosts /opt/forge-ssh/ssh_known_hosts
 
+# The grammar wasm builds once, here, on a glibc the tree-sitter CLI fits (node:24-trixie-slim carries 2.41; the vessel's
+# bookworm base 2.36 cannot run the CLI) with curl for the wasi-sdk download. Only the wasm and the stamp that binds it to
+# the grammar's C sources cross into the forge: provisioning seats the pair in a bench whose sources digest the same, and a
+# bench that edits the grammar builds its own wasm where its toolchain fits.
+FROM ${GRAMMAR_NODE_IMAGE} AS forge-grammar
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && rm -rf /var/lib/apt/lists/*
+RUN npm install -g tree-sitter-cli@0.27.1
+COPY tools/stamp-build.mjs /repo/tools/stamp-build.mjs
+COPY packages/tree-sitter-memetic-wikitext/src /repo/packages/tree-sitter-memetic-wikitext/src
+COPY packages/tree-sitter-memetic-wikitext/tree-sitter.json /repo/packages/tree-sitter-memetic-wikitext/tree-sitter.json
+RUN cd /repo/packages/tree-sitter-memetic-wikitext \
+    && tree-sitter build --wasm -o tree-sitter-memetic_wikitext.wasm \
+    && mkdir -p /opt/forge-grammar \
+    && cp tree-sitter-memetic_wikitext.wasm /opt/forge-grammar/ \
+    && node -e "import('/repo/tools/stamp-build.mjs').then(m => process.stdout.write(m.wasmStampBody('/repo', 'tree-sitter-memetic-wikitext', 'tree-sitter-memetic_wikitext.wasm')))" > /opt/forge-grammar/stamp
+
 FROM vessel
 USER root
 COPY --from=forge-tools /opt/forge-debs /tmp/forge-debs
@@ -29,6 +48,7 @@ COPY --from=forge-tools /opt/forge-global/ /usr/local/
 COPY --from=forge-tools /opt/forge-ssh/ssh_known_hosts /etc/ssh/ssh_known_hosts
 COPY --from=forge-tools --chown=node:node /opt/forge-pnpm-store /opt/forge-pnpm-store
 COPY --from=forge-tools --chown=node:node /opt/forge-pnpm-cache /opt/forge-pnpm-cache
+COPY --from=forge-grammar --chown=node:node /opt/forge-grammar /opt/forge-grammar
 ENV pnpm_config_store_dir=/opt/forge-pnpm-store pnpm_config_cache_dir=/opt/forge-pnpm-cache
 COPY --chown=node:node tools/summon-launch.mjs tools/forge-launch.mjs tools/forge-reap.mjs tools/launch-codex.mjs tools/lane-state.mjs tools/held-dir.mjs tools/broker-root.mjs tools/module-inodes.mjs tools/stamp-build.mjs /app/tools/
 USER node

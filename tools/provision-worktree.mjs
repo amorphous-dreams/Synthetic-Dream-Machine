@@ -5,7 +5,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { assertDisk } from './disk-guard.mjs';
-import { wasmStampBody } from './stamp-build.mjs';
+import { stampWasm, wasmStampBody } from './stamp-build.mjs';
 import { treeSharedInodes } from './module-inodes.mjs';
 import { enterFloor } from './floor-held.mjs';
 
@@ -160,7 +160,7 @@ function assertNoLinkedModules(tree) {
 /** Provision a branch worktree that already exists (`git worktree add`): seat its submodules, fill its OWN node_modules from the
  *  pnpm store, offline and frozen, then seat the grammar wasm and the TW5 vendor its first build reads. It refuses a
  *  node_modules that links elsewhere, and it never hand-links another tree's modules. */
-export function provisionExisting({ worktree, run = defaultRun, log = console.log, guard = assertDisk }) {
+export function provisionExisting({ worktree, run = defaultRun, log = console.log, guard = assertDisk, grammarSeed = process.env.LARES_FORGE_GRAMMAR?.trim() || '/opt/forge-grammar' }) {
   if (!worktree) throw new Error(USAGE_EXISTING);
   if (!existsSync(worktree) || !statSync(worktree).isDirectory()) throw new Error(`${worktree} is no directory; create it first: git worktree add <path> -b <branch> origin/develop`);
   worktree = realpathSync(worktree);
@@ -175,20 +175,39 @@ export function provisionExisting({ worktree, run = defaultRun, log = console.lo
   assertNoLinkedModules(worktree);
   assertNoSharedInodes(worktree);
   if (!existsSync(join(worktree, 'node_modules'))) throw new Error('pnpm install left no root node_modules');
-  seatBuildInputs({ tree: worktree, run, log });
+  seatBuildInputs({ tree: worktree, run, log, grammarSeed });
   return { worktree };
+}
+
+/** The forge image carries the grammar wasm built once on a glibc that fits the tree-sitter CLI (Dockerfile.forge, stage
+ *  forge-grammar), with the stamp body that binds it to the grammar's C sources. A bench whose own sources digest to the same
+ *  `src` line takes the wasm and stamps it, so provisioning never runs build:wasm; a bench that edited the grammar, or an
+ *  image holding no seed, returns false and builds where its toolchain fits. */
+function seatGrammarSeed({ tree, grammar, grammarSeed }) {
+  if (!grammarSeed) return false;
+  const seedWasm = join(grammarSeed, 'tree-sitter-memetic_wikitext.wasm');
+  let seedStamp;
+  try { seedStamp = readFileSync(join(grammarSeed, 'stamp'), 'utf8'); } catch { return false; }
+  if (!existsSync(seedWasm)) return false;
+  const target = join(tree, grammar, 'tree-sitter-memetic_wikitext.wasm');
+  for (const name of readdirSync(join(tree, grammar)).filter(n => n.endsWith('.wasm'))) rmSync(join(tree, grammar, name), { force: true });
+  copyFileSync(seedWasm, target);
+  if (wasmStampBody(tree, WASM, 'tree-sitter-memetic_wikitext.wasm') !== seedStamp) { rmSync(target, { force: true }); return false; }
+  stampWasm(tree, WASM);
+  return true;
 }
 
 /** THE INPUTS A FIRST BUILD READS AND NO PACKAGE BUILD MAKES: the grammar wasm (kept where its stamp still binds it to the
  *  grammar's sources, built otherwise) and the TW5 vendor blob, rendered from the tree's own submodule. A floor bench
  *  provisioned whole then builds whole on its first run. */
-function seatBuildInputs({ tree, run, log }) {
+function seatBuildInputs({ tree, run, log, grammarSeed }) {
   const grammar = `packages/${WASM}`;
   const stamp = join(tree, `node_modules/.lares-build/wasm/${WASM}`);
   const wasms = () => readdirSync(join(tree, grammar)).filter(name => name.endsWith('.wasm'));
   const standing = wasms();
   const stamped = standing.length === 1 && existsSync(stamp) && readFileSync(stamp, 'utf8') === wasmStampBody(tree, WASM, standing[0]);
   if (stamped) log(`KEPT ${grammar} wasm (its stamp binds it to the grammar's sources)`);
+  else if (seatGrammarSeed({ tree, grammar, grammarSeed })) log(`SEATED ${grammar} wasm from the image's seed ${grammarSeed} (its stamp binds it to this tree's grammar sources); build:wasm skipped`);
   else {
     for (const name of standing) rmSync(join(tree, grammar, name), { force: true });
     run('pnpm', ['run', 'build:wasm'], join(tree, grammar));

@@ -4,7 +4,7 @@ import { realpathSync, cpSync, existsSync, linkSync, lstatSync, mkdirSync, mkdte
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { assertDestination, provision, provisionExisting, provisionSourceOnly } from './provision-worktree.mjs';
-import { stampWasm } from './stamp-build.mjs';
+import { stampWasm, wasmStampBody } from './stamp-build.mjs';
 
 const noGuard = () => {};
 
@@ -378,6 +378,49 @@ test('RED: an existing floor bench builds the grammar wasm and the TW5 vendor af
     assert.equal(f.calls.some(([, args]) => args.includes('build:wasm')), false);
     assert.equal(f.calls.some(([, args]) => args.includes('build:tw5-vendor')), true);
     assert.equal(logs.some(line => /KEPT packages\/tree-sitter-memetic-wikitext wasm/.test(line)), true);
+  } finally { f.close(); }
+});
+
+function seedFor(f, { sources = 'c' } = {}) {
+  const seed = join(f.base, 'seed'); mkdirSync(seed, { recursive: true });
+  writeFileSync(join(seed, 'tree-sitter-memetic_wikitext.wasm'), 'imagewasm');
+  // The image stage stamps its wasm from the same layout the bench holds: packages/<dir>/{src,wasm}.
+  const repo = join(f.base, 'seedrepo'); const dir = join(repo, 'packages/tree-sitter-memetic-wikitext');
+  mkdirSync(join(dir, 'src'), { recursive: true }); writeFileSync(join(dir, 'src/parser.c'), sources); writeFileSync(join(dir, 'tree-sitter-memetic_wikitext.wasm'), 'imagewasm');
+  writeFileSync(join(seed, 'stamp'), wasmStampBody(repo, 'tree-sitter-memetic-wikitext', 'tree-sitter-memetic_wikitext.wasm'));
+  return seed;
+}
+
+test('RED: a bench whose grammar sources match the image seed takes its wasm, stamps it, and never runs build:wasm', () => {
+  const f = existingFixture(); const logs = [];
+  try {
+    const grammarSeed = seedFor(f);
+    provisionExisting({ worktree: f.worktree, guard: noGuard, run: f.run, log: (l) => logs.push(l), grammarSeed });
+    assert.equal(f.calls.some(([, args]) => args.includes('build:wasm')), false);
+    assert.equal(readFileSync(join(f.worktree, 'packages/tree-sitter-memetic-wikitext/tree-sitter-memetic_wikitext.wasm'), 'utf8'), 'imagewasm');
+    assert.equal(existsSync(join(f.worktree, 'node_modules/.lares-build/wasm/tree-sitter-memetic-wikitext')), true);
+    assert.equal(logs.some(l => /SEATED .*image's seed/.test(l)), true);
+    f.calls.length = 0; logs.length = 0;
+    provisionExisting({ worktree: f.worktree, guard: noGuard, run: f.run, log: (l) => logs.push(l), grammarSeed });
+    assert.equal(logs.some(l => /KEPT .*wasm/.test(l)), true);
+  } finally { f.close(); }
+});
+
+test('a bench that edited the grammar sources refuses the image seed and builds its own wasm', () => {
+  const f = existingFixture(); const logs = [];
+  try {
+    const grammarSeed = seedFor(f, { sources: 'other grammar' });
+    provisionExisting({ worktree: f.worktree, guard: noGuard, run: f.run, log: (l) => logs.push(l), grammarSeed });
+    assert.equal(f.calls.some(([, args]) => args.includes('build:wasm')), true);
+    assert.equal(logs.some(l => /BUILT .*wasm/.test(l)), true);
+  } finally { f.close(); }
+});
+
+test('an image holding no seed builds the wasm', () => {
+  const f = existingFixture();
+  try {
+    provisionExisting({ worktree: f.worktree, guard: noGuard, run: f.run, log: () => {}, grammarSeed: join(f.base, 'absent') });
+    assert.equal(f.calls.some(([, args]) => args.includes('build:wasm')), true);
   } finally { f.close(); }
 });
 
