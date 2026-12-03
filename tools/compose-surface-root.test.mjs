@@ -354,7 +354,11 @@ test("the forge's final stage stands on Ubuntu 24.04 by digest: the host's glibc
   assert.match(finalStage, /^\$\{FORGE_BASE_IMAGE\}/, "the final stage builds FROM the Ubuntu base arg");
   assert.match(dockerfile, /ARG FORGE_BASE_IMAGE=ubuntu:24\.04@sha256:[0-9a-f]{64}/, "the Ubuntu base rides a pinned digest");
   assert.match(finalStage, /ppa\.launchpadcontent\.net\/git-core\/ppa/, "git comes from the git-core PPA");
-  assert.match(dockerfile, /ARG FORGE_NODE_VERSION=24\.\d+\.\d+/, "the Node pin names a 24 release");
+  // THE FORGE'S NODE FOLLOWS THE CHECKOUT'S FLOOR: the pin's major reads against package.json engines.node, never a number here.
+  const floor = /(\d+)/.exec(JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).engines.node)?.[1];
+  const pin = /^ARG FORGE_NODE_VERSION=(\d+)\.\d+\.\d+$/m.exec(dockerfile);
+  assert.ok(pin, "the forge pins one whole Node release");
+  assert.equal(pin[1], floor, "the forge's Node pin names the major the checkout's engines.node floor names");
   assert.match(finalStage, /https:\/\/nodejs\.org\/dist\/v\$\{FORGE_NODE_VERSION\}\/node-v\$\{FORGE_NODE_VERSION\}-linux-x64\.tar\.xz/, "Node 24 comes from nodejs.org");
   assert.match(finalStage, /sha256sum -c/, "the node tarball checks against a pinned digest");
   assert.match(finalStage, /useradd[^\n]*--uid 1000[^\n]*node|useradd[^\n]*node[^\n]*--uid 1000/, "the runtime user node keeps uid 1000");
