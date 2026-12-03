@@ -221,7 +221,8 @@ export function plan({ tier = "whole", door = false, weights = readWeights(), to
     ...(door ? [{ name: "heleuma-precommit", stop: true, cmd: "pnpm", args: ["--filter", "@lararium/tw5", "build:heleuma:commit"], cwd: "." }] : []),
     // A small landing builds the host alone; a whole one runs every package's swift tier, and lararium-node's weld test reads
     // lararium-web's built dist, so the whole tier builds every package.
-    { name: "build", stop: true, cmd: "pnpm", args: [door && tier === "small" ? "build:host" : "build"], cwd: "." },
+    // The build rides the incremental cache (tools/build-cache.mjs): a package whose sources did not move skips its build.
+    { name: "build", stop: true, cmd: "node", args: ["tools/build-cache.mjs", "build", ...(door && tier === "small" ? ["--host"] : [])], cwd: "." },
     ...(door ? [{ name: "repo-tend", stop: true, check: "repo-tend" }] : []),
     ...(door ? REGEN.map((s) => ({ ...s, ...(s.args ? { args: [...s.args] } : {}) })) : []),
     ...(tier === "small" ? [{ name: "typecheck", cmd: "bash", args: ["tools/typecheck-witness.sh"], cwd: "." }, { name: "typecheck-tests", cmd: "bash", args: ["tools/typecheck-tests-witness.sh"], cwd: "." }] : [{ name: "witnesses-fast", cmd: "bash", args: ["tools/witness-all.sh", "--fast"], cwd: "." }]),

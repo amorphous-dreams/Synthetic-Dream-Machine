@@ -264,6 +264,11 @@ export interface RitePorts {
    * reading. Absent, the rite names the line that does it.
    */
   canonFollow?(): Promise<CanonFollowReading | null>;
+  /**
+   * THE READ-BACK (source over report): whether one known title stands in the face's canon, read by a get of that title after the
+   * lay. The follow's line counts a holding `laid` only on this read; absent, no holding reads back and the line says so.
+   */
+  titleStands?(title: string): Promise<boolean>;
 }
 
 /** One holding's lag: the titles its canon source holds that its canon bag lacks (`new`) or holds in other bytes (`changed`). */
@@ -549,13 +554,36 @@ export async function lagAfterRaise(ports: RitePorts, out: { code: number; data:
   const failed = f.holdings.filter((h) => h.exitCode !== 0);
   // A FLOOR READ LAYS NOTHING: the holding's canon reaches this face only through the floor's next cut, so the line never counts it laid.
   const floorRead = f.holdings.filter((h) => h.exitCode === 0 && h.floor === true);
+  // SOURCE OVER REPORT: a holding the lay answered 0 counts laid only where a get of one known title reads it back. The known title is
+  // the first the lag read named new or changed for that holding; a holding that stood level names none, so the fresh lag read must
+  // show it level.
+  const answered = f.holdings.filter((h) => h.exitCode === 0 && h.floor !== true);
+  const unread: string[] = [];
+  const laid: CanonFollowHolding[] = [];
+  const titleOf = (name: string): string | undefined => { const l = read.holdings.find((x) => x.holding === name); return l ? (l.new[0] ?? l.changed[0]) : undefined; };
+  const after = ports.titleStands && answered.some((h) => titleOf(h.holding) === undefined) ? await ports.houseLag().catch(() => null) : null;
+  for (const h of answered) {
+    const title = titleOf(h.holding);
+    if (!ports.titleStands) { unread.push(`${h.holding}: the lay answered 0, and this rite carries no read-back, so it counts nothing laid`); continue; }
+    if (title !== undefined) {
+      const stands = await ports.titleStands(title).catch(() => false);
+      if (stands) laid.push(h); else unread.push(`${h.holding}: the lay answered 0, yet a get of ${title} read nothing back, so it counts nothing laid`);
+    } else {
+      // A holding the fresh lag read lists no title behind (or lists not at all) stands level; a lag that reads nowhere proves nothing.
+      const left = after?.holdings.find((l) => l.holding === h.holding);
+      const behind = left === undefined ? 0 : left.new.length + left.changed.length;
+      if (after !== null && behind === 0) laid.push(h);
+      else unread.push(`${h.holding}: the lay answered 0, yet ${after === null ? "the fresh lag read answered nothing" : `the fresh lag read still names ${behind} title(s) behind`}, so it counts nothing laid`);
+    }
+  }
   const tombstoned = Object.values(f.tombstoned).reduce((n, c) => n + c, 0);
-  ports.say(`kūkulu: canon follows the checkout at this head: ${f.holdings.length - failed.length - floorRead.length}/${f.holdings.length} holding(s) laid from ${read.source}${read.lag > 0 ? ` (${fresh} new, ${moved} changed before the lay)` : ""}${tombstoned > 0 ? ` · ${tombstoned} carrier(s) the head switch carried off tombstone` : ""}`);
+  ports.say(`kūkulu: canon follows the checkout at this head: ${laid.length}/${f.holdings.length} holding(s) laid and read back from ${read.source}${read.lag > 0 ? ` (${fresh} new, ${moved} changed before the lay)` : ""}${tombstoned > 0 ? ` · ${tombstoned} carrier(s) the head switch carried off tombstone` : ""}`);
   for (const h of floorRead) ports.say(`kūkulu:   ${h.holding}: this face stands outside the Kahu cabal and reads the floor; the lay wrote nothing, so its canon waits on the floor's next cut (\`${FLOOR_CUT_LINE}\`, then a raise)`);
+  for (const line of unread) ports.say(`kūkulu:   ${line}`);
   for (const h of failed) ports.say(`kūkulu:   ${h.holding}: the lay answered ${h.exitCode}${h.reason !== undefined ? ` (${h.reason})` : ""}`);
   for (const [bag, n] of Object.entries(f.tombstoned).sort(([a], [b]) => (a < b ? -1 : 1))) if (n > 0) ports.say(`kūkulu:   ${bag}: ${n} tombstoned`);
   for (const line of f.refused) ports.say(`kūkulu:   ${line}`);
-  const canon = { followed: failed.length === 0 && f.refused.length === 0, holdings: f.holdings.length, failed: failed.length, tombstoned, ...(floorRead.length > 0 ? { floor: floorRead.length } : {}) };
+  const canon = { followed: failed.length === 0 && unread.length === 0 && f.refused.length === 0, holdings: f.holdings.length, failed: failed.length, tombstoned, laid: laid.length, ...(unread.length > 0 ? { unread: unread.length } : {}), ...(floorRead.length > 0 ? { floor: floorRead.length } : {}) };
   if (!canon.followed) {
     ports.say(`kūkulu: the house stands, the lines above name what the lay refused, and the lay reads diff-gated, so ${CANON_FOLLOW_LINE} runs again safely`);
     return { ...out, data: { ...out.data, lag, canon, warnings: [...warnings, "canon-follow-waits"] } };

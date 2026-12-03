@@ -72,6 +72,25 @@ describe("the wave — heads keyed by branch, one small-tier votum", () => {
   });
 });
 
+describe("a queue entry's verdict rides the votum (GateFirstInTheForge)", () => {
+  test("the newest entry's verdict id rides its head; a newer entry carrying none clears it, so a moved head never reuses an old proof", async () => {
+    const h = harness();
+    const rev = "f".repeat(40);
+    h.nalu.ingest([{ ...h.entry("a#1", "spirit/a@a1"), verdict: rev }, h.entry("b#1", "spirit/b@b1")]);
+    await h.nalu.tick();
+    expect(h.vota[0]!.heads).toEqual([
+      { branch: "spirit/a", sha: "a1", owner: "a#1", entry: "e1", entries: ["e1"], verdict: rev },
+      { branch: "spirit/b", sha: "b1", owner: "b#1", entry: "e2", entries: ["e2"] },
+    ]);
+    const g = harness({ answer: () => ({ green: false, red: ["spirit/a"] }) });
+    g.nalu.ingest([{ ...g.entry("a#1", "spirit/a@a1"), verdict: rev }]);
+    await g.nalu.tick();
+    g.nalu.ingest([g.entry("a#1", "spirit/a@a2")]);
+    await g.nalu.tick(true);
+    expect(g.vota.at(-1)!.heads[0]).not.toHaveProperty("verdict");
+  });
+});
+
 describe("the wave gate derives from what the nalu measured (gate-tuning), never a hand-typed number", () => {
   test("no hand-typed gate rides the module", () => {
     expect(mesh).not.toHaveProperty("GIT_WAVE_GATE");

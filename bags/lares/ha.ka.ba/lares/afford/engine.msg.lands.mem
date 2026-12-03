@@ -49,7 +49,7 @@ Every write rides the put law: the root and the entry land through `engine.recor
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ stream · note · to · re · about · slug · prev · carry · mode · scent · topic · supersedes · work · writer · heard · mood · stance · aperture · span · drift-ward · seat · model · mandate · title · container · face · mu
+!! takes ~ stream · note · to · re · about · verdict · slug · prev · carry · mode · scent · topic · supersedes · work · writer · heard · mood · stance · aperture · span · drift-ward · seat · model · mandate · title · container · face · mu
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
@@ -67,6 +67,7 @@ Every write rides the put law: the root and the entry land through `engine.recor
 <<has entity=`arg` name=`re` params=`takes/list ~ the entries it answers or braids, any stream, as TiddlyWiki writes a list`>>
 <<has entity=`arg` name=`work` params=`takes/slug ~ the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it`>>
 <<has entity=`arg` name=`about` params=`takes/pointer ~ a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists`>>
+<<has entity=`arg` name=`verdict` params=`takes/words ~ a queue line's proof: the 40-hex revision the small gate wrote its verdict over (cache/bench/<rev>.json under the house root); a seated bench's queue line stamps it once the gate reads green, and the wave lands that proof without gating an unchanged head over an unchanged develop again`>>
 <<has entity=`arg` name=`slug` params=`takes/words ~ the title's slug; absent, the note's first words`>>
 <<has entity=`arg` name=`prev` params=`takes/title ~ the entry this one follows in its stream; absent, the stream's one head`>>
 <<has entity=`arg` name=`carry` params=`takes/tool-carry ~ the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field`>>
@@ -188,6 +189,6 @@ The intent door's `prev` keeps its own meaning, a chain head for a co-sign; this
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;PEqnEail39_9AI8FQshRpx7vANV5xTLw0b2hgru9-lE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7S9jtnhUdV5Y9LafFpBhkzsxPdrKJPhO5dzbDI1tQPY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

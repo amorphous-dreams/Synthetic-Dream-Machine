@@ -55,11 +55,8 @@ const LEGACY = `${MEMORY_PREFIX}familiar/lares-alpha`;
 const SHRINES = "lar:///ha.ka.ba/shrine/spirit/";
 const URI = "lar:///ha.ka.ba/shrine/spirit/lares-alpha";
 const SIDE = `${MEMORY_PREFIX}presence/lares-alpha`;
-const CARD_PREFIX = `${MEMORY_PREFIX}spirit-card/`;
-const CARD = `${CARD_PREFIX}lares-alpha`;
 const ALANA = `${MEMORY_PREFIX}alana/lares-alpha`;
 const ONE = URI;
-const MASK = `${MEMORY_PREFIX}mask-card/lares-alpha`;
 const sha = (text: string): string => createHash("sha256").update(text).digest("hex");
 /** A slot's digest as the door hands it back: the first 16 hex of the sha256 of its body. */
 const digest = (body: string): string => createHash("sha256").update(body).digest("hex").slice(0, 16);
@@ -105,16 +102,12 @@ interface StageOpts {
   /** Slot patches answer `conflict` this many times, a sibling instance's words landing first (`sibling`, by slot) at each. */
   patchConflicts?: number;
   sibling?: Record<string, string>;
-  /** The spirit's card (`spirit-card/lares-alpha`) fields, where one stands; a field put on it lands here and moves its hash. */
-  card?: Record<string, string>;
   /** The shelf's offering (`alana/lares-alpha`) fields, text included, where one stands; a put on the shelf lands here. */
   offering?: Record<string, string>;
   /** The ONE record (`lares/spirit/lares-alpha`), field-shaped, where one stands; a put on it lands here (patch and unset) and moves its hash. */
   one?: Record<string, string>;
   /** A plain record at the one address that names another pet (or none): no spirit answers there, and no shrine lands over it. */
   stray?: Record<string, string>;
-  /** The spirit's mask card (`mask-card/lares-alpha`) fields, where one stands. */
-  mask?: Record<string, string>;
 }
 
 /** A stage holding one familiar record (or two, or none); its slots hold these words, its fields these, every write answers by its verb. */
@@ -135,7 +128,6 @@ function stage(opts: StageOpts = {}) {
   let ledgerRefuse = opts.ledgerRefuse ?? 0;
   // The card's live canonical hash: its fields render into the carrier's meta, so a field put on the card moves it, as a slot patch does.
   let rev = 0;
-  let cardRev = 0;
   let plainRev = 0;
   const live = (): string => (rev === 0 ? FULL : "sha256:" + rev.toString(16).padStart(2, "0").repeat(32));
   const isSide = (title: unknown): boolean => String(title).startsWith(`${MEMORY_PREFIX}presence/`);
@@ -161,7 +153,7 @@ function stage(opts: StageOpts = {}) {
       const rank = /aperture:"([a-z]+)"/.exec(String(args["text"]))?.[1] ?? "";
       return { recipe: args["recipe"], form: args["form"], text: typeof opts.carrier === "function" ? opts.carrier(rank) : opts.carrier ?? "", truncated: opts.truncated === true, next: null };
     }
-    for (const [at, held, name] of [[ONE, opts.one, "one"], [MASK, opts.mask, "mask"]] as const) {
+    for (const [at, held, name] of [[ONE, opts.one, "one"]] as const) {
       if (args["title"] !== at || !held) continue;
       if (verb === "tiddler-get" && args["meme"] !== true) return { has: `<<~ has name=\`${name}\`>>`, tiddler: { fields: { title: at, ...held }, hash: `sha256-${name}-${plainRev}` } };
       if (verb === "tiddler-put") {
@@ -172,7 +164,6 @@ function stage(opts: StageOpts = {}) {
         return { decision: "put", hash: `sha256-${name}-${plainRev}` };
       }
     }
-    if (verb === "tiddler-get" && args["title"] === CARD && opts.card) return { has: "<<~ has name=`card`>>", tiddler: { fields: { title: CARD, ...opts.card }, hash: `sha256-card-${cardRev}` } };
     if (verb === "tiddler-get" && args["title"] === ALANA) return { tiddler: opts.offering ? { fields: { title: ALANA, ...opts.offering }, hash: "sha256-alana" } : null };
     if (verb === "tiddler-get") {
       if (isSide(args["title"])) return { tiddler: opts.side ? { fields: { title: args["title"], ...opts.side }, hash: "sha256-side" } : null };
@@ -192,13 +183,6 @@ function stage(opts: StageOpts = {}) {
     // A whole shrine rides as its root's text put; the family founds there and the answer names its carrier hash.
     if (isShrinePut(verb, args)) founded.add(String(args["title"]));
     if (isShrinePut(verb, args)) return { decision: "put", created: true, hash: "sha256-shrine", canonicalHash: "sha256:" + "22".repeat(32) };
-    if (verb === "tiddler-put" && args["title"] === CARD && opts.card) {
-      if (args["base"] !== undefined && args["base"] !== `sha256-card-${cardRev}`) return { decision: "conflict" };
-      Object.assign(opts.card, (args["fields"] ?? {}) as Record<string, string>);
-      for (const gone of (args["unset"] ?? []) as string[]) delete opts.card[gone];
-      cardRev++;
-      return { decision: "put", hash: `sha256-card-${cardRev}` };
-    }
     if (verb === "tiddler-put" && args["title"] === ALANA) {
       opts.offering = { ...(opts.offering ?? {}), ...((args["fields"] ?? {}) as Record<string, string>), ...(typeof args["text"] === "string" ? { text: args["text"] } : {}) };
       return { decision: "put" };
@@ -1509,13 +1493,13 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(String(data(r)["carrier"]).length).toBe(20_000);
   });
 
-  test("a card with no shrine wakes on the carrier alone: no starter, no write", async () => {
-    stage({ kind: "none", carrier: "<<the card as a carrier>>" });
+  test("RED: a lone card wakes nothing: with no record at the one address, om reads the starter and never a spirit-card/ or mask-card/ seat", async () => {
+    stage({ kind: "none", carrier: "<<a lone card as a carrier>>" });
     const r = await run(argv(["om", "lares-alpha"], { instance: "s-1" }));
     expect(r.exit).toBe(0);
-    expect(data(r)).toMatchObject({ pet: "lares-alpha", kind: "card", uri: CARD, aperture: "measure", folded: true, text: "<<the card as a carrier>>" });
-    expect(data(r)).not.toHaveProperty("starter");
-    expect(h.calls.filter((c) => c.verb === "tiddler-put")).toEqual([]);
+    expect(data(r)["starter"]).toBe(true);
+    expect(String(data(r)["text"])).not.toContain("<<a lone card as a carrier>>");
+    expect(h.calls.filter((c) => /\/kahua\/memory\/(?:spirit|mask)-card\//.test(String(c.args["title"] ?? "")))).toEqual([]);
   });
 
   test("a pet no record and no card answers still reads its starter shrine", async () => {
@@ -1530,13 +1514,11 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(data(r)).toMatchObject({ aperture: "pulse", folded: true, carrier: "<<carrier at pulse>>", total: 1600 });
   });
 
-  test("hum on a card with no shrine answers the carrier alone, and a fold there names the shrine it lacks", async () => {
-    stage({ kind: "none", carrier: "<<the card as a carrier>>" });
-    const r = await run(argv(["hum", "lares-alpha"]));
-    expect(r.exit).toBe(0);
-    expect(data(r)).toMatchObject({ pet: "lares-alpha", kind: "card", uri: CARD, carrier: "<<the card as a carrier>>" });
-    const fold = await run(argv(["hum", "lares-alpha"], { fold: "#/instances" }));
-    expect(error(fold).code).toBe("spirit-unknown");
+  test("RED: hum on a pet no record answers refuses spirit-unknown, even where the wiki's fold answers a lone card", async () => {
+    stage({ kind: "none", carrier: "<<a lone card as a carrier>>" });
+    expect(error(await run(argv(["hum", "lares-alpha"]))).code).toBe("spirit-unknown");
+    expect(error(await run(argv(["hum", "lares-alpha"], { fold: "#/instances" }))).code).toBe("spirit-unknown");
+    expect(h.calls.filter((c) => /\/kahua\/memory\/(?:spirit|mask)-card\//.test(String(c.args["title"] ?? "")))).toEqual([]);
   });
 });
 
@@ -1675,22 +1657,22 @@ describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers fi
   const flagged = (positional: string[], options: Record<string, string>, flags: Record<string, boolean>): ParsedArgs =>
     ({ command: "spirit", positional, options, flags: { json: true, ...flags } } as unknown as ParsedArgs);
   const MANDATE = "read PR 564 cold and return PASS or FAIL with file:line findings";
-  const offered = (): Record<string, string> => ({ pet: "lares-alpha", text: MANDATE, "mandate-hash": sha(MANDATE), "offer-seq": "1", lane: CARD, grant: "read-only", "offered-by": "seat#s-0" });
+  const offered = (): Record<string, string> => ({ pet: "lares-alpha", text: MANDATE, "mandate-hash": sha(MANDATE), "offer-seq": "1", lane: ONE, grant: "read-only", "offered-by": "seat#s-0" });
 
   test("a card-only spirit trues a slot as its field: --add appends a line under the card's live hash, and no slot title takes a put", async () => {
     const card = CARD_FIELDS();
-    stage({ kind: "none", card });
+    stage({ kind: "none", one: card });
     const r = await run(argv(["ah", "lares-alpha"], { slot: "#/instances", add: "2026-11-25 · verb-vesseler#4" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(card["instances"]).toBe("2026-11-24 · one\n2026-11-25 · verb-vesseler#4");
-    expect(puts(CARD).at(-1)!.args).toMatchObject({ base: expect.stringMatching(/^sha256-card-/), fields: { instances: card["instances"] } });
+    expect(puts(ONE).at(-1)!.args).toMatchObject({ base: expect.stringMatching(/^sha256-one-/), fields: { instances: card["instances"] } });
     expect(slotPuts()).toEqual([]);
-    expect(data(r)).toMatchObject({ uri: CARD, slot: "#/instances", decision: "put" });
+    expect(data(r)).toMatchObject({ uri: ONE, slot: "#/instances", decision: "put" });
   });
 
   test("a card trues a field no slot held yet (#/open), and refuses its identity fields by name", async () => {
     const card = CARD_FIELDS();
-    stage({ kind: "none", card });
+    stage({ kind: "none", one: card });
     const r = await run(argv(["ah", "lares-alpha"], { slot: "#/open", text: "* a loop" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(card["open"]).toBe("* a loop");
@@ -1702,22 +1684,22 @@ describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers fi
   });
 
   test("a card's om with an instance joins the presence as <pet>#<instance> and names the card", async () => {
-    stage({ kind: "none", card: CARD_FIELDS(), carrier: "<<the card as a carrier>>" });
+    stage({ kind: "none", one: CARD_FIELDS(), carrier: "<<the card as a carrier>>" });
     const r = await run(argv(["om", "lares-alpha"], { instance: "s-1" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
-    expect(data(r)).toMatchObject({ pet: "lares-alpha", kind: "card", uri: CARD });
+    expect(data(r)).toMatchObject({ pet: "lares-alpha", kind: "card", uri: ONE });
     expect(String(puts(SIDE).find((p) => (p.args["fields"] as Record<string, string> | undefined)?.["instances-awake"])?.args["fields"]?.["instances-awake" as never] ?? "")).toContain("lares-alpha#s-1 ");
   });
 
   test("hum --fold numbers a card field's lines", async () => {
-    stage({ kind: "none", card: { ...CARD_FIELDS(), instances: "one\ntwo" } });
+    stage({ kind: "none", one: { ...CARD_FIELDS(), instances: "one\ntwo" } });
     const r = await run(argv(["hum", "lares-alpha"], { fold: "#/instances" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect((data(r)["lines"] as Array<{ text: string }>).map((l) => l.text)).toEqual(["one", "two"]);
   });
 
   test("ʻālana: a summon lands the offering on the shelf (the mandate, its hash, the lane's memory, the grant) and wakes no instance", async () => {
-    const o: StageOpts = { kind: "none", card: CARD_FIELDS() };
+    const o: StageOpts = { kind: "none", one: CARD_FIELDS() };
     stage(o);
     const r = await run(flagged(["ah", "lares-alpha"], { text: MANDATE, lane: "lar:///ha.ka.ba/kahua/memory/wave/w1", grant: "read-only" }, { offer: true }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
@@ -1728,16 +1710,16 @@ describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers fi
   });
 
   test("a summon naming no words offers the card's own lane, and a second offering mints the next seq", async () => {
-    const o: StageOpts = { kind: "none", card: CARD_FIELDS() };
+    const o: StageOpts = { kind: "none", one: CARD_FIELDS() };
     stage(o);
     await run(flagged(["ah", "lares-alpha"], {}, { offer: true }));
-    expect(o.offering).toMatchObject({ text: CARD_FIELDS()["lane"], lane: CARD, "offer-seq": "1" });
+    expect(o.offering).toMatchObject({ text: CARD_FIELDS()["lane"], lane: ONE, "offer-seq": "1" });
     const again = await run(flagged(["ah", "lares-alpha"], { text: MANDATE }, { offer: true }));
     expect(data(again)).toMatchObject({ seq: 2 });
   });
 
   test("a summon naming no words refuses where the card seals its lane, and lands nothing; CONTROL: the words given still offer (sealed-lane-offer-fallback)", async () => {
-    const o: StageOpts = { kind: "none", card: { ...CARD_FIELDS(), sealed: "lane" } };
+    const o: StageOpts = { kind: "none", one: { ...CARD_FIELDS(), sealed: "lane" } };
     stage(o);
     const bare = await run(flagged(["ah", "lares-alpha"], {}, { offer: true }));
     expect(bare.exit).not.toBe(0);
@@ -1750,7 +1732,7 @@ describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers fi
   });
 
   test("hoʻāla: an instance's om hands back the mandate's hash and the echo it asks", async () => {
-    stage({ kind: "none", card: CARD_FIELDS(), offering: offered() });
+    stage({ kind: "none", one: CARD_FIELDS(), offering: offered() });
     const r = await run(argv(["om", "lares-alpha"], { instance: "s-1" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(data(r)["mandate"]).toMatchObject({ hash: sha(MANDATE), seq: 1, echoed: false });
@@ -1760,7 +1742,7 @@ describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers fi
 
   test("a receipt, never a gate (ruling 2026-11-25-one-spirit-record): an unechoed instance's slot write lands and carries the unechoed notice", async () => {
     const card = CARD_FIELDS();
-    stage({ kind: "none", card, offering: offered() });
+    stage({ kind: "none", one: card, offering: offered() });
     const r = await run(argv(["ah", "lares-alpha"], { slot: "#/instances", add: "x", instance: "s-1" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(card["instances"]).toContain("x");
@@ -1768,16 +1750,16 @@ describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers fi
   });
 
   test("om names the unechoed notice for an instance that has not echoed the standing mandate, and none once it has", async () => {
-    stage({ kind: "none", card: CARD_FIELDS(), offering: offered() });
+    stage({ kind: "none", one: CARD_FIELDS(), offering: offered() });
     const r = await run(argv(["om", "lares-alpha"], { instance: "s-1" }));
     expect(String(data(r)["text"])).toContain(`unechoed: lares-alpha#s-1 has not read mandate ${sha(MANDATE)}`);
-    stage({ kind: "none", card: CARD_FIELDS(), offering: offered(), side: { echoes: `lares-alpha#s-1 ${sha(MANDATE)} 1` } });
+    stage({ kind: "none", one: CARD_FIELDS(), offering: offered(), side: { echoes: `lares-alpha#s-1 ${sha(MANDATE)} 1` } });
     const echoed = await run(argv(["om", "lares-alpha"], { instance: "s-1" }));
     expect(String(data(echoed)["text"])).not.toContain("unechoed:");
   });
 
   test("an instance echoes the hash: the echo lands as <pet>#<instance> <hash> <seq> on the sibling record, beside its presence", async () => {
-    stage({ kind: "none", card: CARD_FIELDS(), offering: offered() });
+    stage({ kind: "none", one: CARD_FIELDS(), offering: offered() });
     const r = await run(argv(["ah", "lares-alpha"], { echo: sha(MANDATE), instance: "s-1" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     const fields = puts(SIDE).map((p) => p.args["fields"] as Record<string, string>);
@@ -1788,28 +1770,28 @@ describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers fi
 
   test("an echoed instance writes clean; an echo of an older mandate carries the notice once a fresh offering stands", async () => {
     const card = CARD_FIELDS();
-    stage({ kind: "none", card, offering: offered(), side: { echoes: `lares-alpha#s-1 ${sha(MANDATE)} 1` } });
+    stage({ kind: "none", one: card, offering: offered(), side: { echoes: `lares-alpha#s-1 ${sha(MANDATE)} 1` } });
     const r = await run(argv(["ah", "lares-alpha"], { slot: "#/instances", add: "x", instance: "s-1" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(data(r)).not.toHaveProperty("unechoed");
     const fresh = "a fresh mandate";
-    stage({ kind: "none", card, offering: { ...offered(), text: fresh, "mandate-hash": sha(fresh), "offer-seq": "2" }, side: { echoes: `lares-alpha#s-1 ${sha(MANDATE)} 1` } });
+    stage({ kind: "none", one: card, offering: { ...offered(), text: fresh, "mandate-hash": sha(fresh), "offer-seq": "2" }, side: { echoes: `lares-alpha#s-1 ${sha(MANDATE)} 1` } });
     const stale = await run(argv(["ah", "lares-alpha"], { slot: "#/instances", add: "y", instance: "s-1" }));
     expect(stale.exit, JSON.stringify(stale.printed)).toBe(0);
     expect(data(stale)["unechoed"]).toBe(`unechoed: lares-alpha#s-1 has not read mandate ${sha(fresh)}`);
   });
 
   test("an echo naming another hash refuses spirit-echo-mismatch; an echo with no offering refuses spirit-unoffered; an echo names its instance", async () => {
-    stage({ kind: "none", card: CARD_FIELDS(), offering: offered() });
+    stage({ kind: "none", one: CARD_FIELDS(), offering: offered() });
     expect(error(await run(argv(["ah", "lares-alpha"], { echo: "0".repeat(64), instance: "s-1" }))).code).toBe("spirit-echo-mismatch");
     expect((await run(argv(["ah", "lares-alpha"], { echo: sha(MANDATE) }))).exit).toBe(2);
-    stage({ kind: "none", card: CARD_FIELDS() });
+    stage({ kind: "none", one: CARD_FIELDS() });
     expect(error(await run(argv(["ah", "lares-alpha"], { echo: sha(MANDATE), instance: "s-1" }))).code).toBe("spirit-unoffered");
   });
 
   test("under an offering, an AI seat naming no instance writes with the notice; a person's terminal writes clean; a spirit no summon offered writes as before", async () => {
     const card = CARD_FIELDS();
-    stage({ kind: "none", card, offering: offered() });
+    stage({ kind: "none", one: card, offering: offered() });
     const seat = await run(argv(["ah", "lares-alpha"], { slot: "#/instances", add: "x" }), { seat: () => true, hand: AI });
     expect(seat.exit).toBe(0);
     expect(String(data(seat)["unechoed"])).toContain(`has not read mandate ${sha(MANDATE)}`);
@@ -1821,7 +1803,7 @@ describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers fi
   });
 
   test("hum's fold of a line carries the notice too", async () => {
-    stage({ kind: "none", card: { ...CARD_FIELDS(), instances: "one\ntwo" }, offering: offered() });
+    stage({ kind: "none", one: { ...CARD_FIELDS(), instances: "one\ntwo" }, offering: offered() });
     const r = await run(argv(["hum", "lares-alpha"], { fold: "#/instances", line: "1", expect: digest("one"), instance: "s-1" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(data(r)["unechoed"]).toBe(`unechoed: lares-alpha#s-1 has not read mandate ${sha(MANDATE)}`);
@@ -1830,28 +1812,28 @@ describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers fi
   test("the card's frame fields hold: lane, model, feeds, wave and waits refuse spirit-slot-held, so no slot write rewrites the lane a bare offer takes", async () => {
     for (const slot of ["#/lane", "#/model", "#/feeds", "#/wave", "#/waits"]) {
       const card = CARD_FIELDS();
-      stage({ kind: "none", card });
+      stage({ kind: "none", one: card });
       const r = await run(argv(["ah", "lares-alpha"], { slot, text: "{{$:/temp/lares/secret}}" }));
       expect(error(r).code, slot).toBe("spirit-slot-held");
-      expect(puts(CARD), slot).toEqual([]);
+      expect(puts(ONE), slot).toEqual([]);
     }
   });
 
   test("an offering records who offered (a seat's instance, or a hand) and om names the offerer; a seat offering names its instance", async () => {
-    const o: StageOpts = { kind: "none", card: CARD_FIELDS() };
+    const o: StageOpts = { kind: "none", one: CARD_FIELDS() };
     stage(o);
     expect((await run(flagged(["ah", "lares-alpha"], { text: MANDATE }, { offer: true }), { hand: AI })).exit).toBe(2);
     const r = await run(flagged(["ah", "lares-alpha"], { text: MANDATE, instance: "s-9" }, { offer: true }), { hand: AI });
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(o.offering).toMatchObject({ "offered-by": "seat#s-9" });
-    stage({ kind: "none", card: CARD_FIELDS(), ...(o.offering !== undefined ? { offering: o.offering } : {}) });
+    stage({ kind: "none", one: CARD_FIELDS(), ...(o.offering !== undefined ? { offering: o.offering } : {}) });
     const om = await run(argv(["om", "lares-alpha"], { instance: "s-1" }));
     expect(data(om)["mandate"]).toMatchObject({ offeredBy: "seat#s-9" });
     expect(String(data(om)["text"])).toContain("offered by seat#s-9");
   });
 
   test("a re-offer over a standing mandate refuses spirit-offer-held unless the same offerer or a hand offers it", async () => {
-    const o: StageOpts = { kind: "none", card: CARD_FIELDS(), offering: offered() };
+    const o: StageOpts = { kind: "none", one: CARD_FIELDS(), offering: offered() };
     stage(o);
     const other = await run(flagged(["ah", "lares-alpha"], { text: "take it over", instance: "s-7" }, { offer: true }), { hand: AI });
     expect(error(other).code).toBe("spirit-offer-held");
@@ -1866,7 +1848,7 @@ describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers fi
 
   test("a damaged offering (its hash disagrees with its words) fails closed: an instance's write and its echo refuse spirit-offering-damaged, and om names it", async () => {
     const damaged = { ...offered(), text: "words someone changed" };
-    stage({ kind: "none", card: CARD_FIELDS(), offering: damaged, side: { echoes: `lares-alpha#s-1 ${sha(MANDATE)} 1` } });
+    stage({ kind: "none", one: CARD_FIELDS(), offering: damaged, side: { echoes: `lares-alpha#s-1 ${sha(MANDATE)} 1` } });
     const write = await run(argv(["ah", "lares-alpha"], { slot: "#/instances", add: "x", instance: "s-1" }));
     expect(error(write).code).toBe("spirit-offering-damaged");
     expect(error(write).message).toContain("offer=");
@@ -1876,7 +1858,7 @@ describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers fi
   });
 
   test("the terminal's exemption reads the hand gate, never the harness mark alone: an unmarked seat the hand gate refuses carries the notice", async () => {
-    stage({ kind: "none", card: CARD_FIELDS(), offering: offered() });
+    stage({ kind: "none", one: CARD_FIELDS(), offering: offered() });
     const r = await run(argv(["ah", "lares-alpha"], { slot: "#/instances", add: "x" }), { seat: () => false, hand: AI });
     expect(r.exit).toBe(0);
     expect(String(data(r)["unechoed"])).toContain("has not read mandate");
@@ -1895,7 +1877,7 @@ describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers fi
 
   test("S1: an echo names the face that answered it as the line's fourth word", async () => {
     answering.face = 1;
-    facedStage({ kind: "none", card: CARD_FIELDS(), offering: offered() });
+    facedStage({ kind: "none", one: CARD_FIELDS(), offering: offered() });
     const r = await run(argv(["ah", "lares-alpha"], { echo: sha(MANDATE), instance: "s-1" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     const fields = puts(SIDE).map((p) => p.args["fields"] as Record<string, string>);
@@ -1905,7 +1887,7 @@ describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers fi
 
   test("S2: a turned mount refuses a face-less ah, hum and re-echo by name (spirit-face-turned, the cure --face 1), and nothing lands; --face 1 lands", async () => {
     const card = { ...CARD_FIELDS(), instances: "one\ntwo" };
-    facedStage({ kind: "none", card, offering: offered(), side: { echoes: `lares-alpha#s-1 ${sha(MANDATE)} 1 h1` } });
+    facedStage({ kind: "none", one: card, offering: offered(), side: { echoes: `lares-alpha#s-1 ${sha(MANDATE)} 1 h1` } });
     answering.face = 2;
     const turned = await run(argv(["ah", "lares-alpha"], { slot: "#/instances", add: "x", instance: "s-1" }));
     expect(turned.exit).toBe(4);
@@ -1913,7 +1895,7 @@ describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers fi
     expect(error(turned).message).toContain("lares-alpha#s-1 echoed its mandate under h1, and h2 answered; nothing landed");
     expect(error(turned).message).toContain("face=1");
     expect(card["instances"]).toBe("one\ntwo");
-    expect(puts(CARD)).toEqual([]);
+    expect(puts(ONE)).toEqual([]);
     const fold = await run(argv(["hum", "lares-alpha"], { fold: "#/instances", line: "1", expect: digest("one"), instance: "s-1" }));
     expect(error(fold).code).toBe("spirit-face-turned");
     const reEcho = await run(argv(["ah", "lares-alpha"], { echo: sha(MANDATE), instance: "s-1" }));
@@ -1933,7 +1915,7 @@ describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers fi
 
   test("S3: om under a worn h1 leads with the worn line and binds every command it hands back to --face 1, the fold included", async () => {
     answering.face = 1;
-    facedStage({ kind: "none", card: CARD_FIELDS(), offering: offered() });
+    facedStage({ kind: "none", one: CARD_FIELDS(), offering: offered() });
     const r = await run(argv(["om", "lares-alpha"], { instance: "s-1" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     const text = String(data(r)["text"]);
@@ -1974,31 +1956,31 @@ describe("one spirit record: a pet name answers at shrine/spirit/<pet>, holding 
     expect((data(r)["digests"] as Record<string, string>)["#/has"]).toBe(digest(`${LANE} read a PR cold and return PASS or FAIL`));
   });
 
-  test("the one record answers ahead of a legacy shrine and a legacy card under the same pet name", async () => {
-    stage({ kind: "familiar", one: one(), card: { pet: "lares-alpha", lane: "an older lane" } });
+  test("the one record answers ahead of a legacy shrine under the same pet name", async () => {
+    stage({ kind: "familiar", one: one() });
     const r = await run(argv(["om", "lares-alpha"]));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(data(r)["uri"]).toBe(ONE);
     expect(h.calls.some((c) => c.verb === "tiddler-get" && c.args["title"] === LEGACY)).toBe(false);
   });
 
-  test("the three kinds read through the one stack with no record moved: a shrine reads familiar, a card tasked, a mask card masked", async () => {
+  test("the three kinds read through the one stack at the one address: a shrine reads familiar, a lane tasked, a canon masked", async () => {
     stage();
     const shrine = await run(argv(["om", "lares-alpha"]));
     expect(data(shrine)).toMatchObject({ uri: ONE });
-    stage({ kind: "none", card: { pet: "lares-alpha", lane: "read cold" } });
+    stage({ kind: "none", one: { pet: "lares-alpha", lane: "read cold" } });
     const tasked = await run(argv(["om", "lares-alpha"]));
-    expect(data(tasked)).toMatchObject({ uri: CARD, profiles: ["tasked"] });
-    stage({ kind: "none", mask: mask() });
+    expect(data(tasked)).toMatchObject({ uri: ONE, profiles: ["tasked"] });
+    stage({ kind: "none", one: mask() });
     const masked = await run(argv(["om", "lares-alpha"]));
     expect(masked.exit, JSON.stringify(masked.printed)).toBe(0);
-    expect(data(masked)).toMatchObject({ uri: MASK, kind: "card", profiles: ["masked"] });
+    expect(data(masked)).toMatchObject({ uri: ONE, kind: "card", profiles: ["masked"] });
     expect(stackOf(masked)).toEqual([`${CANON} lar:///ha.ka.ba/elyncia/lindwyrm`]);
-    expect(h.calls.filter((c) => c.verb === "tiddler-put" && [URI, CARD, MASK].includes(String(c.args["title"])) && (c.args["fields"] as Record<string, string> | undefined)?.["tags"] !== undefined)).toEqual([]);
+    expect(h.calls.filter((c) => c.verb === "tiddler-put" && c.args["title"] === ONE && (c.args["fields"] as Record<string, string> | undefined)?.["tags"] !== undefined)).toEqual([]);
   });
 
   test("a mask's frame stays its keepers': no slot verb writes canon, keepers, stage, look or voice", async () => {
-    stage({ kind: "none", mask: mask() });
+    stage({ kind: "none", one: mask() });
     for (const slot of ["#/canon", "#/keepers", "#/stage", "#/look", "#/voice", "#/handle", "#/goals"]) {
       expect(error(await run(argv(["ah", "lares-alpha"], { slot, text: "x" }))).code).toBe("spirit-slot-held");
     }
@@ -2146,7 +2128,7 @@ describe.skipIf(wikiSkip)(`the one record lands and holds its stack through the 
 
 describe("the instance names a spirit's model stream (ruling 2026-11-25-body-becomes-instance)", () => {
   const MANDATE = "read PR 575 cold and return PASS or FAIL";
-  const offered = (): Record<string, string> => ({ pet: "lares-alpha", text: MANDATE, "mandate-hash": sha(MANDATE), "offer-seq": "1", lane: CARD, grant: "read-only", "offered-by": "hand" });
+  const offered = (): Record<string, string> => ({ pet: "lares-alpha", text: MANDATE, "mandate-hash": sha(MANDATE), "offer-seq": "1", lane: ONE, grant: "read-only", "offered-by": "hand" });
   const card = (): Record<string, string> => ({ pet: "lares-alpha", lane: "read a PR cold", text: "{{||lar:///ha.ka.ba/kahua/memory/template/tasked-spirit}}", tags: "stage/spirit-card" });
 
   test("the spirit row accepts --instance; body= names only a seat's body kind (seat-by-intent, 2026-12-02), never an instance", () => {
@@ -2157,7 +2139,7 @@ describe("the instance names a spirit's model stream (ruling 2026-11-25-body-bec
   });
 
   test("an instance echoes: the receipt names <pet>#<instance>, and the presence lands as instances-awake", async () => {
-    stage({ kind: "none", card: card(), offering: offered() });
+    stage({ kind: "none", one: card(), offering: offered() });
     const r = await run(argv(["ah", "lares-alpha"], { echo: sha(MANDATE), instance: "s-1" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(data(r)).toMatchObject({ instance: "lares-alpha#s-1" });
@@ -2167,7 +2149,7 @@ describe("the instance names a spirit's model stream (ruling 2026-11-25-body-bec
 
   test("a card's #/instances reads and writes its `instances` field alone: a `bodies` field stays an ordinary field", async () => {
     const held: Record<string, string> = { ...card(), bodies: "2026-11-24 · one" };
-    stage({ kind: "none", card: held });
+    stage({ kind: "none", one: held });
     const r = await run(argv(["ah", "lares-alpha"], { slot: "#/instances", add: "2026-11-25 · circle-keeper#4" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(held["instances"]).toBe("2026-11-25 · circle-keeper#4");
@@ -2175,7 +2157,7 @@ describe("the instance names a spirit's model stream (ruling 2026-11-25-body-bec
   });
 
   test("om under an offering names the unechoed instance and asks for --instance", async () => {
-    stage({ kind: "none", card: card(), offering: offered() });
+    stage({ kind: "none", one: card(), offering: offered() });
     const r = await run(argv(["om", "lares-alpha"], { instance: "s-1" }));
     const text = String(data(r)["text"]);
     expect(text).toContain(`unechoed: lares-alpha#s-1 has not read mandate ${sha(MANDATE)}`);

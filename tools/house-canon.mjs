@@ -222,6 +222,8 @@ export function main(argv = process.argv.slice(2)) {
   }
 }
 
-if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))) {
+// THE MAIN GUARD NEVER THROWS ON IMPORT: under `node -e`, argv[1] names whatever the script took (a path that may not stand yet).
+const asMain = () => { try { return realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; } };
+if (process.argv[1] && asMain()) {
   process.exit(main());
 }
