@@ -21,6 +21,8 @@ module-type: filteroperator
  *   [<head>lares.chain[]]              that head, then each entry its `prev` names, back to the stream's first (landing 18)
  *   [lares.since[<stream>]]            that stream's entries past the reader's seat cursor (the seat's `heard` field), in chain
  *                                      order, no count (weave#/hearing); a second operand names the seat (`pet#n` or its record)
+ *   [lares.crest[<stream>]]            the unread partner entries sliced by writer family through the nalu's crest, the depth
+ *                                      the breathing gate sets at the reader's measured pace; the reader reads as the seat's holder
  *
  * Each reads its input titles (the whole wiki where the operator opens a run) as the candidates, and the whole wiki it runs on
  * as the graph, so a narrowed input (`[prefix[…]lares.heads[]]`) still reads every `prev` and `re` that names a candidate. At
@@ -38,7 +40,7 @@ import { CLUE_STATES, chainOf, clueOf, cluesOf, entryOf, headsOf, inboxOf, type 
 import { parseTitleList } from "@lararium/mesh/field-form";
 import { livingLanesOf } from "../living-lanes.js";
 import { pointerStands, type PinWiki } from "../pointer-stands.js";
-import { HEARD_FIELD, heardEntryOf, seatNamed, seatOfStream, sinceOf, streamNamed, type HeardEntry } from "../stream-hearing.js";
+import { HEARD_FIELD, crestOf, depthOf, heardEntryOf, paceOf, seatNamed, seatOfStream, sinceOf, streamNamed, type HeardEntry } from "../stream-hearing.js";
 
 type Fields = Readonly<Record<string, unknown>>;
 
@@ -193,13 +195,16 @@ function heardGraphOf(wiki: TW5Wiki): HeardEntry[] {
 }
 
 /** The reading a hearing operator names: its stream, the reader's seat record and that seat's cursor. Null where no stream reads. */
-function readingOf(operator: TW5FilterOperator, wiki: TW5Wiki): { stream: string; seat: string | null; cursor: string | null } | null {
+function readingOf(operator: TW5FilterOperator, wiki: TW5Wiki): { stream: string; seat: string | null; cursor: string | null; reader: string } | null {
   const stream = streamNamed(operandAt(operator, 0) ?? "");
   if (stream === null) return null;
   const named = operandAt(operator, 1);
   const seat = named === null ? seatOfStream(stream) : seatNamed(named);
-  const heard = seat === null ? "" : String(wiki.getTiddler(seat)?.fields[HEARD_FIELD] ?? "").trim();
-  return { stream, seat, cursor: heard === "" ? null : heard };
+  const fields = seat === null ? undefined : wiki.getTiddler(seat)?.fields;
+  const heard = String(fields?.[HEARD_FIELD] ?? "").trim();
+  // THE READER: the seat's floor holder, the writer its beats carry; a seat with none reads as the stream itself.
+  const holder = String(fields?.["holder"] ?? "").trim();
+  return { stream, seat, cursor: heard === "" ? null : heard, reader: holder === "" ? stream : holder };
 }
 
 /** The input titles, kept in the order `picked` names them. */
@@ -216,4 +221,13 @@ function since(source: TW5FilterSource, operator: TW5FilterOperator, options: { 
   return pickedFrom(source, sinceOf(heardGraphOf(options.wiki), reading.stream, reading.cursor).map((entry) => entry.title));
 }
 
-export { since as "lares.since", scent, heads as "lares.heads", inbox as "lares.inbox", chain as "lares.chain", clues as "lares.clues", livingLanes as "lares.living-lanes" };
+/** CREST: the unread partner families the reader's pace admits, family by family. */
+function crest(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
+  const reading = readingOf(operator, options.wiki);
+  if (reading === null) return [];
+  const all = heardGraphOf(options.wiki);
+  const depth = depthOf(paceOf(all, reading.stream, reading.reader));
+  return pickedFrom(source, crestOf(sinceOf(all, reading.stream, reading.cursor), reading.reader, depth).map((entry) => entry.title));
+}
+
+export { since as "lares.since", crest as "lares.crest", scent, heads as "lares.heads", inbox as "lares.inbox", chain as "lares.chain", clues as "lares.clues", livingLanes as "lares.living-lanes" };

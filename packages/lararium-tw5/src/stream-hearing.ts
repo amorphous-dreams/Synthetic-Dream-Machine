@@ -9,11 +9,20 @@
  * THE WRITER. An entry's `writer` field names who wrote it (the seat's floor holder, `<pet>:<gesture>`); an entry with none reads
  * as written by its stream. Two bodies on one shared stream so read as two families.
  *
+ * THE CREST. Unread entries group into families by writer, each family ordered by its first entry; the nalu's own crest
+ * (`wave-crest`'s `takeCrest`) takes whole families off the head while the next still fits the depth, so no crest cuts inside a
+ * family and the first family rides whatever it weighs. The depth comes from the breathing gate (`gate-tuning`) at the reader's
+ * measured pace, read off the stream in entries rather than milliseconds: the entries that pass between the reader's own beats
+ * stand as its flush cost, and its partners' entries since its first beat stand as the arrivals. A reader with fewer than two
+ * beats measures nothing yet and crests one family.
+ *
  * Pure over the records a caller hands it.
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/weave
  */
 import { parseTitleList } from "@lararium/mesh/field-form";
+import { GateMeter, breathingGate, type GateMeasure } from "@lararium/mesh/gate-tuning";
+import { takeCrest } from "@lararium/mesh/wave-crest";
 import { chainOf, isPetName, readStream } from "./stream-entries.js";
 
 /** Where the wiki mirrors each seat card: the memory stage's seat class. */
@@ -97,4 +106,48 @@ export function sinceOf(all: readonly HeardEntry[], stream: string, cursor: stri
   if (cursor === null || !byTitle.has(cursor)) return order;
   const heard = new Set(chainOf(cursor, (t) => { const prev = byTitle.get(t)?.prev ?? null; return prev !== null && byTitle.has(prev) ? prev : null; }));
   return order.filter((entry) => !heard.has(entry.title));
+}
+
+/**
+ * THE FAMILIES: `entries` grouped by writer, each family in the order its entries came, the families ordered by each one's
+ * first entry.
+ */
+export function familiesOf(entries: readonly HeardEntry[]): HeardEntry[][] {
+  const byWriter = new Map<string, HeardEntry[]>();
+  for (const entry of entries) {
+    const family = byWriter.get(entry.writer);
+    if (family === undefined) byWriter.set(entry.writer, [entry]); else family.push(entry);
+  }
+  return [...byWriter.values()];
+}
+
+/**
+ * THE READER'S PACE, measured off the stream through the nalu's own meter (`GateMeter`), one entry standing as one unit of time:
+ * each gap between two of the reader's beats runs as a flush span, every partner entry after its first beat arrives, and the
+ * span runs from that first beat to the stream's end. Null where the reader has beaten fewer than twice, or heard no partner.
+ */
+export function paceOf(all: readonly HeardEntry[], stream: string, reader: string): GateMeasure | null {
+  const order = streamOrderOf(all, stream);
+  const born = order.findIndex((entry) => entry.writer === reader);
+  if (born < 0) return null;
+  const meter = new GateMeter(born);
+  let last = born;
+  order.forEach((entry, i) => {
+    if (i <= born) return;
+    if (entry.writer === reader) { meter.ran(i - last); last = i; } else meter.arrived(1);
+  });
+  return meter.measured(order.length);
+}
+
+/** The depth a reader crests at: the breathing gate's depth at its pace (one, unmeasured). */
+export const depthOf = (pace: GateMeasure | null): number => breathingGate(pace).depth;
+
+/**
+ * THE CREST: whole partner families off the head of `unread` (the reader's own beats left out), while the running count with the
+ * next family still fits `depth`; the first family always rides. Answers the crest's entries, family by family.
+ */
+export function crestOf(unread: readonly HeardEntry[], reader: string, depth: number): HeardEntry[] {
+  const queue = familiesOf(unread.filter((entry) => entry.writer !== reader));
+  const limit = Number.isFinite(depth) && depth >= 1 ? Math.floor(depth) : 1;
+  return takeCrest(queue, (family) => ({ count: family.length }), { count: limit, bytes: Number.POSITIVE_INFINITY, ops: Number.POSITIVE_INFINITY }).flat();
 }
