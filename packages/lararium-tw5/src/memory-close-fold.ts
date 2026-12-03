@@ -219,3 +219,39 @@ export function laneFold(world: FoldWorld, lane: string, opts: { readonly day: s
   const after = before - ashReady.reduce((n, r) => n + bytesOf(world.get(r.title)), 0) + enc(found.join("\n"));
   return { lane, landed, classes, open, lines, ashReady: ashReady.map((r) => r.title), findings, ask, asked, bytes: { before, after }, span };
 }
+
+// ── the final hum's lifts (lar:///ha.ka.ba/kahua/memory/work/otakiage-lands) ─────────────────────────────────────────────
+
+/** The catma store's slot, where a lifted catma lands its line. */
+export const CATMAS = `${ROOT}reference/discordian-catmas#/entry`;
+/** A lane's lessons record, where a lifted lesson lands its line. */
+export const lessonsOf = (lane: string): string => `${ROOT}lesson/${lane}`;
+/** The lift list the final hum writes for a lane: what lifted, and where it landed. */
+export const liftListOf = (lane: string): string => `${ROOT}lift/${lane}`;
+
+export type LiftKind = "ruling" | "finding" | "catma" | "lesson";
+/** One gem the final hum lifts: its row, its id, its kind, its home, and the line it lands there. */
+export interface Lift { readonly title: string; readonly id: string; readonly kind: LiftKind; readonly home: string; readonly line: string }
+
+/**
+ * THE GEMS A LANE HOLDS (the final hum's lift proposal). A ruling and a finding nobody answered land in the work record's
+ * `#/findings`; a `catma:` entry in the catma store; a `lesson:` entry in the lane's lessons record. Each line carries the
+ * entry's id and its note whole (a gem keeps its words at every span) and never links its row, so the burn that follows finds
+ * no link holding it. Hand-backs and operator words lift nowhere: they stay. A home that already holds the id lifts no line twice.
+ */
+export function liftsOf(world: FoldWorld, lane: string, homes: (home: string) => string = () => ""): Lift[] {
+  const out: Lift[] = [];
+  for (const row of classesOf(world, lane)) {
+    if (!row.title.startsWith(STREAM)) continue;
+    const id = entryIdOf(row.title);
+    const note = text(world.get(row.title)?.["note"]).trim();
+    if (id === null || note === "") continue;
+    const gem = /^\s*(catma|lesson)s?\s*:/i.exec(note)?.[1]?.toLowerCase() as "catma" | "lesson" | undefined;
+    const kind: LiftKind | null = gem ?? (row.cls === "ruling" ? "ruling" : row.cls === "finding-open" ? "finding" : null);
+    if (kind === null) continue;
+    const home = kind === "catma" ? CATMAS : kind === "lesson" ? lessonsOf(lane) : findingsOf(lane);
+    if (foldedIds(homes(home)).has(id)) continue;
+    out.push({ title: row.title, id, kind, home, line: `* ${id} · ${note}${kind === "catma" ? ` (lane/${lane})` : ""}` });
+  }
+  return out;
+}

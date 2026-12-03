@@ -2776,9 +2776,11 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
     const splices: Array<{ title: string; before: Record<string, string>; after: Record<string, string> }> = [];
     if (removedEntry) {
       const reach = await layerReach(opts, anchor, ctx.cap, mayRead, ctx.asker);
-      // A SUCCESSOR LANDS ONLY WHERE A MSG CAN WRITE: a read-only layer (canon, a library) holds no live stream entry, so the
-      // face's missing read grant there hides no successor. The layers that read short name themselves in the refusal.
-      const short = opts.composite.layerIds.filter((id) => opts.composite.unknownBeneath?.(id) || opts.composite.storeForBag(id)?.unknown?.() || (!reach.readable.includes(id) && opts.composite.hasWritableBag(id)));
+      // A SUCCESSOR LANDS ONLY WHERE A MSG CAN WRITE: a read-only layer (canon, a library) holds no live stream entry, so neither
+      // the face's missing read grant there nor a stand-in or an unreached slot there hides a successor (the live refusal of
+      // 2026-12-03 named two read-only libraries, tw5-dev and tw5-docs, and held every burn). A writable layer this wiki reads
+      // short (its store stands in for an unread document, or the face holds no read grant there) names itself in the refusal.
+      const short = opts.composite.layerIds.filter((id) => opts.composite.hasWritableBag(id) && (opts.composite.storeForBag(id)?.unknown?.() === true || !reach.readable.includes(id)));
       if (short.length > 0) {
         return refused("stream-splice-unread", `the wiki fails to read a layer completely (${short.join(", ")}), so it may hold a successor; open every layer and retry. Nothing moved.`);
       }
