@@ -1940,7 +1940,7 @@ describe.skipIf(wikiSkip)(`the reader's view: a filter and a render compute over
   test("a fold reads through the reader's view: a record in a bag the face may not read and a withheld title fold to nothing, no body, tagline or command; CONTROL: a reader of the bag reads the fold", async () => {
     const r = await rig();
     const SEALED = bagUri("sealed");
-    const SHRINE = "lar:///ha.ka.ba/kahua/memory/spirit/sealed-pet";
+    const SHRINE = "lar:///ha.ka.ba/shrine/spirit/sealed-pet";
     r.engine.wiki.addTiddler({ title: "Sealed report", description: "the sealed tagline", text: `sealed body ${"x".repeat(400)}`, "$origin-bag": SEALED });
     r.engine.wiki.addTiddler({ title: SHRINE, type: "text/memetic-wikitext+tiddlywiki", role: "the sealed role", text: "<<~ kahea ahu slot=`#/open`>>", "$origin-bag": SEALED });
     r.engine.wiki.addTiddler({ title: `${SHRINE}#/open`, type: "text/memetic-wikitext+tiddlywiki", "$fragment-parent": SHRINE, "$slot": "#/open", text: "!! Sealed loops\n\n* a sealed line", "$origin-bag": SEALED });
