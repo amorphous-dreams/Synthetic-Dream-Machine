@@ -38,6 +38,26 @@ describe("a call inside a bench stamps as its seat", () => {
   });
 });
 
+describe("a beat inside a bench carries its writer and moves its seat's cursor (weave#/hearing)", () => {
+  const MIRRORED: SeatStamp = { work: "ferry", holder: "ferry:writer", stream: "ferry#1", mirror: "lar:///ha.ka.ba/kahua/memory/seat/ferry/1" };
+  const SEAT = "lar:///ha.ka.ba/kahua/memory/seat/ferry/1";
+  test("RED: a msg on the seat's own stream (named or not, by instance or bare pet) stamps writer=<holder> and heard=<mirror>", async () => {
+    expect((await callPlan(parseArgs(["msg", "note=n"]), sources(MIRRORED))).plan).toEqual(call("msg", { note: "n", stream: "ferry#1", work: "ferry", writer: "ferry:writer", heard: SEAT }));
+    expect((await callPlan(parseArgs(["msg", "stream=ferry", "note=n"]), sources(MIRRORED))).plan).toEqual(call("msg", { stream: "ferry", note: "n", work: "ferry", writer: "ferry:writer", heard: SEAT }));
+    const { seatStampArgv } = await import("../src/host-bridge.js");
+    expect(seatStampArgv(["msg", "note=n"], MIRRORED, null)).toEqual(["msg", "note=n", "stream=ferry#1", "work=ferry", "writer=ferry:writer", `heard=${SEAT}`]);
+    expect(seatStampArgv(["msg", "stream=ferry#1", "note=n"], MIRRORED, null)).toEqual(["msg", "stream=ferry#1", "note=n", "work=ferry", "writer=ferry:writer", `heard=${SEAT}`]);
+  });
+  test("RED: a msg on another stream carries the writer and moves no cursor; a named writer or heard wins; a put stamps neither", async () => {
+    expect((await callPlan(parseArgs(["msg", "stream=tern#2", "note=n"]), sources(MIRRORED))).plan).toEqual(call("msg", { stream: "tern#2", note: "n", work: "ferry", writer: "ferry:writer" }));
+    expect((await callPlan(parseArgs(["msg", "writer=own", "heard=ferry#1", "note=n"]), sources(MIRRORED))).plan).toEqual(call("msg", { writer: "own", heard: "ferry#1", note: "n", stream: "ferry#1", work: "ferry" }));
+    expect((await callPlan(parseArgs(["put", "title=T"]), sources(MIRRORED))).plan).toEqual(call("put", { title: "T", work: "ferry" }));
+    const { seatStampArgv } = await import("../src/host-bridge.js");
+    expect(seatStampArgv(["msg", "stream=tern#2", "note=n"], MIRRORED, null)).toEqual(["msg", "stream=tern#2", "note=n", "work=ferry", "writer=ferry:writer"]);
+    expect(seatStampArgv(["put", "title=T"], MIRRORED, null)).toEqual(["put", "title=T", "work=ferry"]);
+  });
+});
+
 describe("a floor run inside a bench holds as its seat", () => {
   test("RED: the seat's holder stands where the line names none; a named holder wins; no seat holds as the user", () => {
     expect(floorLineOf(["run", "x"], {}, "joshu", "ferry#1").holder).toBe("ferry#1");

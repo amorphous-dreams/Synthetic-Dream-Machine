@@ -197,12 +197,28 @@ export function seatHere(cwd: string, env: NodeJS.ProcessEnv = process.env, fs: 
 }
 
 /** What a call stamps: the seat's work slug, floor holder and msg stream, or nobody (null) and the line that says so. */
-export type SeatStamp = { readonly work: string; readonly holder: string; readonly stream: string } | { readonly nobody: string };
+export type SeatStamp = { readonly work: string; readonly holder: string; readonly stream: string; readonly mirror?: string } | { readonly nobody: string };
+
+/**
+ * WHAT A BEAT CARRIES (lar:///ha.ka.ba/lares/api/pono/weave#/hearing): a msg from a seated bench names its writer, the seat's
+ * floor holder, so a crest slices it by family; a msg on the seat's own stream (named by instance, by bare pet, or not named)
+ * also names the seat's record as `heard`, so the cursor moves to the beat once it lands. A beat on another stream moves no
+ * cursor, and a value the call names wins. A stamp with no mirror carries neither.
+ */
+export function beatStamp(stamp: SeatStamp, given: { readonly stream?: unknown; readonly writer?: unknown; readonly heard?: unknown }): { writer?: string; heard?: string } {
+  if ("nobody" in stamp || stamp.mirror === undefined) return {};
+  const named = typeof given.stream === "string" ? given.stream.trim() : null;
+  const own = named === null || named === "" || named === stamp.stream || `${named}#1` === stamp.stream;
+  return {
+    ...(given.writer === undefined ? { writer: stamp.holder } : {}),
+    ...(own && given.heard === undefined ? { heard: stamp.mirror } : {}),
+  };
+}
 
 export function seatStamp(found: SeatFound | null, cwd: string): SeatStamp {
   if (found === null) return { nobody: `no seat card stands above ${cwd}, so this call stamps as nobody (a bench seats by \`lares spirit seat work=<slug> body=<body>\`)` };
   if (found.kind === "stray") return { nobody: `${found.why}, so this call stamps as nobody` };
-  return { work: found.card.pet, holder: found.card.holder, stream: found.card.stream };
+  return { work: found.card.pet, holder: found.card.holder, stream: found.card.stream, mirror: found.card.mirror };
 }
 
 /** Write the card into its bench (`dir` names where that bench stands on this side of a wall, when the card's own path reads another); a card already standing there refuses by the instance it seats. */

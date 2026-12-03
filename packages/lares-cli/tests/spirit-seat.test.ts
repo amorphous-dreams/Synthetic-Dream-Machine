@@ -127,7 +127,7 @@ describe("the card", () => {
     mkdirSync(join(b, "packages", "x"), { recursive: true });
     const found = findSeat(join(b, "packages", "x"));
     expect(found).toMatchObject({ kind: "seat", bench: b });
-    expect(seatStamp(found, b)).toEqual({ work: "ferry", holder: "ferry:writer", stream: "ferry#1" });
+    expect(seatStamp(found, b)).toEqual({ work: "ferry", holder: "ferry:writer", stream: "ferry#1", mirror: seatMirrorOf("ferry", "1") });
   });
   test("a card bound to another bench seats nobody and says why; no card stamps as nobody and says so", () => {
     const b = bench("bench1");
@@ -144,7 +144,7 @@ describe("the card", () => {
     expect(SEAT_CARD_ENV).toBe("LARES_SEAT_CARD");
     const found = seatHere(elsewhere, { [SEAT_CARD_ENV]: cardPathOf(b) });
     expect(found).toMatchObject({ kind: "seat", bench: b });
-    expect(seatStamp(found, elsewhere)).toEqual({ work: "ferry", holder: "ferry:writer", stream: "ferry#1" });
+    expect(seatStamp(found, elsewhere)).toEqual({ work: "ferry", holder: "ferry:writer", stream: "ferry#1", mirror: seatMirrorOf("ferry", "1") });
     // CONTROL: no env, or a blank one, walks the cwd as before.
     expect(seatHere(join(b, "x"), {})).toEqual(findSeat(join(b, "x")));
     expect(seatHere(elsewhere, { [SEAT_CARD_ENV]: "  " })).toBeNull();
