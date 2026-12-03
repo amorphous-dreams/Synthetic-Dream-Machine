@@ -47,7 +47,25 @@ export const LAUNCH_CAPS = {
   "claude-cli": { bin: "claude", argv: (prompt, model, allowedTools) => ["-p", prompt, ...(allowedTools ? ["--allowedTools", allowedTools] : []), ...(model ? ["--model", model] : [])] },
   // A Codex seat wakes from the same one line: it runs unwalled (operator ruling 2026-11-29, no sandbox) and answers no
   // approval ask, so a headless run never stalls; its reach rides the house's doors, never a tool list (Codex reads none).
+  // Copilot starts only doors-only (the lanai launch); its plan refuses a bare launch by name.
+  "copilot-cli": { bin: "copilot", argv: () => { throw new LaunchRefused("launch-copilot-doors-only", "launch-copilot-doors-only: a Copilot launch runs doors-only; nothing started. Name it: --doors-only"); } },
   "codex-cli": { bin: "codex", argv: (prompt, model) => ["exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", prompt] },
+};
+
+/** The one MCP server a doors-only body mounts: the house's own door, through `lares mcp aho`. */
+export const LARES_ONLY = { mcpServers: { lares: { command: "lares", args: ["mcp", "aho"] } } };
+
+/**
+ * THE LANAI LAUNCH (a reader or surveyor seats at place=lanai with no bench): each harness starts with the lares door and no shell or file tool.
+ *   claude-cli   `--strict-mcp-config --mcp-config <lares only> --tools ""`, the door's tools allowed as `mcp__lares`
+ *   codex-cli    `-c features.shell_tool=false` plus the lares server by `-c mcp_servers.lares.*`, sandbox `read-only`
+ *   copilot-cli  `--available-tools lares --additional-mcp-config <lares only>`, no built-in MCP server, no ask
+ * Each takes the seed in its system slot (Copilot has none, so the seed leads its prompt).
+ */
+const DOORS_ONLY = {
+  "claude-cli": (prompt, model) => ["-p", prompt, "--strict-mcp-config", "--mcp-config", JSON.stringify(LARES_ONLY), "--tools", "", "--allowedTools", "mcp__lares", ...(model ? ["--model", model] : [])],
+  "codex-cli": (prompt, model) => ["exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "-c", "features.shell_tool=false", "-c", 'mcp_servers.lares.command="lares"', "-c", 'mcp_servers.lares.args=["mcp","aho"]', "--skip-git-repo-check", "-s", "read-only", prompt],
+  "copilot-cli": (prompt, model) => ["-p", prompt, ...(model ? ["--model", model] : []), "--no-ask-user", "--no-auto-update", "--disable-builtin-mcps", "--additional-mcp-config", JSON.stringify(LARES_ONLY), "--available-tools", "lares", "--allow-tool", "lares"],
 };
 
 export class LaunchRefused extends Error {
@@ -55,7 +73,7 @@ export class LaunchRefused extends Error {
 }
 
 /** The command a launch runs, checked: a cap this table names, the one line, a model slug. */
-export function launchPlan({ cap, prompt, model = null, allowedTools = null }) {
+export function launchPlan({ cap, prompt, model = null, allowedTools = null, doorsOnly = false }) {
   const held = Object.hasOwn(LAUNCH_CAPS, cap ?? "") ? LAUNCH_CAPS[cap] : null;
   if (held === null) throw new LaunchRefused("launch-cap-unknown", `launch-cap-unknown: this host holds ${Object.keys(LAUNCH_CAPS).join(", ")}, and the launch names "${cap ?? ""}"; nothing started. Name one: --cap ${Object.keys(LAUNCH_CAPS)[0]}`);
   const m = WAKE_LINE.exec(prompt ?? "");
@@ -66,7 +84,7 @@ export function launchPlan({ cap, prompt, model = null, allowedTools = null }) {
   const ref = `${m[4]}@${m[5]}`;
   const aim = `<<~ set lares=` + "`aim`" + ` from=` + "`" + ref + "`" + ` to=` + "`" + (m[7] ?? m[4]) + "`" + ` ooda-ha=` + "`5/declare-glyphs`" + ` drift-ward=` + "`the mandate names the work to read`" + `>>`;
   const wake = `${aim}\nlares spirit om ${m[1]} mandate=${ref}${m[6] ? ` face=${m[6]}` : ""}\nlares get=lar:///ha.ka.ba/kahua/memory/state/operator-environment`;
-  const argv = held.argv(wake, model, allowedTools);
+  const argv = doorsOnly ? DOORS_ONLY[cap](cap === "copilot-cli" ? `${seed}\n\n${wake}` : wake, model) : held.argv(wake, model, allowedTools);
   argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", seed] : []));
   if (cap === "codex-cli") argv.splice(1, 0, "-c", `instructions=${JSON.stringify(seed)}`);
   return { cap, bin: held.bin, argv, model, instance: `${m[1]}#${m[2]}`, mandate: `${m[4]}@${m[5]}` };
@@ -99,7 +117,7 @@ export function seatCardEnv(cwd) {
  * (`launch-log-unwritable`) where the log takes no append. The child outlives this tool; its output appends to `log` where one
  * rides (its directory made where absent), else lands nowhere (the instance hands back through the house).
  */
-export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}) {
+export function launch(plan, { cwd = process.cwd(), log = null, seatCard = null } = {}, deps = {}) {
   if (plan.cap === "codex-cli") {
     try { codexPreflight(plan.model, deps.codexReaders ?? realReaders(process.env.LARES_FORGE_HOME)); }
     catch (error) { return Promise.reject(error); }
@@ -116,7 +134,7 @@ export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}
   return new Promise((resolve, reject) => {
     let child;
     const done = () => { if (typeof out === "number") closeSync(out); };
-    try { child = spawn(plan.bin, plan.argv, { cwd, detached: true, stdio: ["ignore", out, out], env: { ...process.env, LARES_SUMMONED: plan.instance, ...seatCardEnv(cwd) } }); }
+    try { child = spawn(plan.bin, plan.argv, { cwd, detached: true, stdio: ["ignore", out, out], env: { ...process.env, LARES_SUMMONED: plan.instance, ...seatCardEnv(cwd), ...(seatCard === null ? {} : { LARES_SEAT_CARD: seatCard }) } }); }
     catch (error) { done(); reject(new LaunchRefused("launch-cap-absent", `launch-cap-absent: \`${plan.bin}\` started nothing on this host (${String(error?.message ?? error)}). Check the binary: \`command -v ${plan.bin}\``)); return; }
     child.once("error", (error) => { done(); reject(new LaunchRefused("launch-cap-absent", `launch-cap-absent: \`${plan.bin}\` started nothing on this host (${String(error?.message ?? error)}). Check the binary: \`command -v ${plan.bin}\``)); });
     child.once("spawn", () => { done(); child.unref?.(); resolve({ pid: child.pid ?? null }); });
@@ -124,12 +142,13 @@ export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}
 }
 
 function parse(argv) {
-  const o = { cap: null, prompt: null, model: null, allowedTools: null, cwd: null, log: null, dryRun: false };
+  const o = { cap: null, prompt: null, model: null, allowedTools: null, cwd: null, log: null, seatCard: null, doorsOnly: false, dryRun: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--dry-run") { o.dryRun = true; continue; }
-    const key = { "--cap": "cap", "--prompt": "prompt", "--model": "model", "--allowed-tools": "allowedTools", "--cwd": "cwd", "--log": "log" }[a];
-    if (key === undefined || i + 1 >= argv.length) throw new LaunchRefused("usage", `usage: node tools/summon-launch.mjs --cap <cap> --prompt '<the one line>' [--model <slug>] [--allowed-tools <rules>] [--cwd <dir>] [--log <file>] [--dry-run] (got "${a}")`);
+    if (a === "--doors-only") { o.doorsOnly = true; continue; }
+    const key = { "--cap": "cap", "--prompt": "prompt", "--model": "model", "--allowed-tools": "allowedTools", "--cwd": "cwd", "--log": "log", "--seat-card": "seatCard" }[a];
+    if (key === undefined || i + 1 >= argv.length) throw new LaunchRefused("usage", `usage: node tools/summon-launch.mjs --cap <cap> --prompt '<the one line>' [--model <slug>] [--allowed-tools <rules>] [--cwd <dir>] [--log <file>] [--doors-only] [--seat-card <path>] [--dry-run] (got "${a}")`);
     o[key] = argv[++i];
   }
   return o;
@@ -139,9 +158,10 @@ export async function run(argv, deps = {}) {
   const say = deps.out ?? ((line) => process.stdout.write(`${line}\n`));
   try {
     const o = parse(argv);
+    if (o.seatCard !== null && !/^\/[^\s\n]*$/.test(o.seatCard)) throw new LaunchRefused("launch-seat-card-malformed", "launch-seat-card-malformed: --seat-card names an absolute path with no blank (`<bench>/.lares/seat`); nothing started. Name the card the seat holds: --seat-card /absolute/path");
     const plan = launchPlan(o);
     if (o.dryRun) { say(JSON.stringify({ ok: true, dryRun: true, cap: plan.cap, argv: [plan.bin, ...plan.argv] })); return 0; }
-    const started = await launch(plan, { cwd: o.cwd ?? process.cwd(), log: o.log }, deps);
+    const started = await launch(plan, { cwd: o.cwd ?? process.cwd(), log: o.log, seatCard: o.seatCard }, deps);
     say(JSON.stringify({ ok: true, cap: plan.cap, pid: started.pid, argv: [plan.bin, ...plan.argv] }));
     return 0;
   } catch (error) {
