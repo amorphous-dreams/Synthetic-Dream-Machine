@@ -92,7 +92,7 @@ export const CURRENT_FAMILIES: Readonly<Record<string, SeatBody>> = { claude: "c
 const CARD_KEYS: readonly (keyof SeatCard)[] = ["instance", "pet", "n", "work", "body", "bench", "branch", "stream", "holder", "mandate", "shrine", "mirror", "seated", "depth", "current", "bearing", "session", "gesture"];
 /** The keys an older card may lack, with what its absence reads as. */
 const DERIVED: readonly string[] = ["bearing", "session", "gesture"];
-const CARD_DEFAULTS: Readonly<Record<string, string>> = { depth: "1", current: "auto" };
+const CARD_DEFAULTS: Readonly<Record<string, string>> = { depth: "1", current: "auto", branch: "" };
 
 export const seatMirrorOf = (pet: string, n: string): string => `${SEAT_STAGE}${pet}/${n}`;
 export const workOf = (slug: string): string => `${WORK_STAGE}${slug}`;
