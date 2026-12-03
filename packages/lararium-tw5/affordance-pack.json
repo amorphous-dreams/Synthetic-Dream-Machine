@@ -18185,7 +18185,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.memory.settles"
     },
     "lar:///engine.msg.lands": {
-      "bcc": "ni:///sha-256;xtUUzviBBMMrOyHJrZnMLvi5oM2wDopgZufEWQi_v48",
+      "bcc": "ni:///sha-256;PEqnEail39_9AI8FQshRpx7vANV5xTLw0b2hgru9-lE",
       "calls": {
         "cli": [
           "lares msg stream='lares-alpha#00003' note='the facet law keeps manufacturing exceptions'",
@@ -18246,6 +18246,7 @@
           "scent": "words",
           "seat": "words",
           "slug": "words",
+          "span": "band",
           "stance": "words",
           "stream": "stream",
           "supersedes": "titles",
@@ -18276,6 +18277,7 @@
           "scent": "words",
           "seat": "words",
           "slug": "words",
+          "span": "band",
           "stance": "words",
           "stream": "stream",
           "supersedes": "titles",
@@ -18303,6 +18305,7 @@
           "scent": "words",
           "seat": "words",
           "slug": "words",
+          "span": "band",
           "stance": "words",
           "stream": "stream",
           "supersedes": "titles",
@@ -18331,6 +18334,7 @@
         "scent": "recruit, alarm, trail, gather, prime or gift",
         "seat": "the stream root's seat: the harness the body runs in",
         "slug": "the title's slug; absent, the note's first words",
+        "span": "the scale the entry speaks at, beside the aperture it took in: pulse · beat · measure · arc · theme, a level 0..20 or N/rank",
         "stance": "the writer's set panel: the standpoints",
         "stream": "the stream the msg writes as, <pet>#<n>: the summoned instance's name, which a summoned process's skins fill from its summons (LARES_SUMMONED) where the call names none",
         "supersedes": "entries this signal supersedes",
@@ -18362,7 +18366,7 @@
             "  one entry lands in its stream, pointers and a one-line note",
             "  A msg lands one entry in the stream `stream` names (`<pet>#<n>`, one body's log). With no `to` it lands as a thought on the caller's own stream; with `to` it addresses an entity (`lares-alpha`) or one instance (`lares-alpha#00003`). The msg lands and only lands: a `watch` on the addressee's inbox wakes whoever holds it. The address stays a candidate until the operator reads the landing's list.",
             "  The first msg founds the stream's root at `lar:///ha.ka.ba/kahua/memory/stream/<pet>-<n>`, naming the stream's seat, face, model and mandate. Each entry lands at `<root>-<h8>-<slug>`: `h8` takes the first eight hex of the SHA-256 over the entry's birth fields (stream, prev, re, to, about, note) and never recomputes, so an edit of the note keeps the title; the slug comes from the note's first words, or from `slug`. The `#` of `pet#n` stays out of titles, and the `stream` and `to` fields carry it whole.",
-            "  An entry carries two edges. `prev` names the one entry before it in its own stream, and the door takes the stream's one head for it; a stream showing two heads refuses `stream-forked` and names each head as a call. `re` names the entries it answers or braids, in any stream; a hand-back's `re` names its mandate. A msg carries pointers, never prose briefs: `about` names a title at its hash, `note` holds one line of 72 characters or fewer, and the entry's fields carry the writer's set panel (`mode`, `mood`, `stance`, `aperture`, `drift-ward`, and the tool-carry `carry`, which lands as the entry's `mu` field, since the call's own `mu` names its depth).",
+            "  An entry carries two edges. `prev` names the one entry before it in its own stream, and the door takes the stream's one head for it; a stream showing two heads refuses `stream-forked` and names each head as a call. `re` names the entries it answers or braids, in any stream; a hand-back's `re` names its mandate. A msg carries pointers, never prose briefs: `about` names a title at its hash, `note` holds one line of 72 characters or fewer, and the entry's fields carry the writer's set panel (`mode`, `mood`, `stance`, `aperture`, `span`, `drift-ward`, and the tool-carry `carry`, which lands as the entry's `mu` field, since the call's own `mu` names its depth).",
             "  `mu=?0` reads the stream's inbox as has lines: the entries addressed to the stream or its entity that no entry of the stream names directly in `re`, over the caller's view alone. `mu=00` withdraws the caller's own entry (`title`, else the stream's one head) while the view shows no record naming it in `re` and no later entry of the stream naming it as `prev`; the answer counts the records behind another face's wall that name it (`withheld`). Once answered, an entry stands in the history, and a reply corrects it. A stream's heads read `lares get filter='[lares.heads[<pet>#<n>]]'`, and its inbox `lares get filter='[lares.inbox[<pet>#<n>]]'`.",
             "  The clues stand as a view over the entries, never as a ledger of their own. A spirit turn's entry that carries `drift-ward` (the joint that breaks first on outside contact) beside `about` (the title at its hash) reads as a clue. It stands open while no entry names it in `re` and its `about` title still stands at the pinned hash; it reads contacted once some entry names it in `re`, and that entry's note carries the result; it reads moot where no entry names it and the title moved off the pinned hash or left, a condition the records decide and never a clock. A contact outranks a moved pin. The inbox read (`mu=?0`) answers the open clues beside the unseen entries: the stream's own, or, where the call names `about` (a title, its pin left off), every stream's clues pointing at that title. The filter reads each state: `lares get filter='[lares.clues[open]]'`, `[lares.clues[contacted]]`, `[lares.clues[moot]]`, with a stream as the second operand (`[lares.clues[open],[<pet>#<n>]]`) and an `about` title as the third.",
             "  Every write rides the put law: the root and the entry land through `engine.record.puts` with `create`, under the face's write cap and the Kahu predicate, each with its receipt; a retract rides `engine.record.removes`. A dry carry walks the entry's put to the last step and lands nothing."
@@ -18427,6 +18431,7 @@
             "  mood <words>  the writer's set panel: the weather",
             "  stance <words>  the writer's set panel: the standpoints",
             "  aperture <band>  the writer's set panel: N/rank",
+            "  span <band>  the scale the entry speaks at, beside the aperture it took in: pulse · beat · measure · arc · theme, a level 0..20 or N/rank",
             "  drift-ward <words>  the writer's set panel: the ward, in prose",
             "  seat <words>  the stream root's seat: the harness the body runs in",
             "  model <words>  the stream root's model",
@@ -18441,14 +18446,14 @@
             "lares msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry"
           ],
           "whole": [
-            "usage: lares msg [mu=<depth>] stream=<stream> [note=<words>] [to=<address>] [re=<list>] [work=<slug>] [about=<pointer>] [slug=<words>] [prev=<title>] [carry=<tool-carry>] [mode=<words>] [writer=<words>] [heard=<seat>] [scent=<words>] [topic=<words>] [supersedes=<titles>] [mood=<words>] [stance=<words>] [aperture=<band>] [drift-ward=<words>] [seat=<words>] [model=<words>] [mandate=<title>] [title=<title>] (recipe=<slug> | bag=<slug>) [realm=<id>] [face=<handle>]",
+            "usage: lares msg [mu=<depth>] stream=<stream> [note=<words>] [to=<address>] [re=<list>] [work=<slug>] [about=<pointer>] [slug=<words>] [prev=<title>] [carry=<tool-carry>] [mode=<words>] [writer=<words>] [heard=<seat>] [scent=<words>] [topic=<words>] [supersedes=<titles>] [mood=<words>] [stance=<words>] [aperture=<band>] [span=<band>] [drift-ward=<words>] [seat=<words>] [model=<words>] [mandate=<title>] [title=<title>] (recipe=<slug> | bag=<slug>) [realm=<id>] [face=<handle>]",
             "",
             "lares msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
             "",
             "  one entry lands in its stream, pointers and a one-line note",
             "  A msg lands one entry in the stream `stream` names (`<pet>#<n>`, one body's log). With no `to` it lands as a thought on the caller's own stream; with `to` it addresses an entity (`lares-alpha`) or one instance (`lares-alpha#00003`). The msg lands and only lands: a `watch` on the addressee's inbox wakes whoever holds it. The address stays a candidate until the operator reads the landing's list.",
             "  The first msg founds the stream's root at `lar:///ha.ka.ba/kahua/memory/stream/<pet>-<n>`, naming the stream's seat, face, model and mandate. Each entry lands at `<root>-<h8>-<slug>`: `h8` takes the first eight hex of the SHA-256 over the entry's birth fields (stream, prev, re, to, about, note) and never recomputes, so an edit of the note keeps the title; the slug comes from the note's first words, or from `slug`. The `#` of `pet#n` stays out of titles, and the `stream` and `to` fields carry it whole.",
-            "  An entry carries two edges. `prev` names the one entry before it in its own stream, and the door takes the stream's one head for it; a stream showing two heads refuses `stream-forked` and names each head as a call. `re` names the entries it answers or braids, in any stream; a hand-back's `re` names its mandate. A msg carries pointers, never prose briefs: `about` names a title at its hash, `note` holds one line of 72 characters or fewer, and the entry's fields carry the writer's set panel (`mode`, `mood`, `stance`, `aperture`, `drift-ward`, and the tool-carry `carry`, which lands as the entry's `mu` field, since the call's own `mu` names its depth).",
+            "  An entry carries two edges. `prev` names the one entry before it in its own stream, and the door takes the stream's one head for it; a stream showing two heads refuses `stream-forked` and names each head as a call. `re` names the entries it answers or braids, in any stream; a hand-back's `re` names its mandate. A msg carries pointers, never prose briefs: `about` names a title at its hash, `note` holds one line of 72 characters or fewer, and the entry's fields carry the writer's set panel (`mode`, `mood`, `stance`, `aperture`, `span`, `drift-ward`, and the tool-carry `carry`, which lands as the entry's `mu` field, since the call's own `mu` names its depth).",
             "  `mu=?0` reads the stream's inbox as has lines: the entries addressed to the stream or its entity that no entry of the stream names directly in `re`, over the caller's view alone. `mu=00` withdraws the caller's own entry (`title`, else the stream's one head) while the view shows no record naming it in `re` and no later entry of the stream naming it as `prev`; the answer counts the records behind another face's wall that name it (`withheld`). Once answered, an entry stands in the history, and a reply corrects it. A stream's heads read `lares get filter='[lares.heads[<pet>#<n>]]'`, and its inbox `lares get filter='[lares.inbox[<pet>#<n>]]'`.",
             "  The clues stand as a view over the entries, never as a ledger of their own. A spirit turn's entry that carries `drift-ward` (the joint that breaks first on outside contact) beside `about` (the title at its hash) reads as a clue. It stands open while no entry names it in `re` and its `about` title still stands at the pinned hash; it reads contacted once some entry names it in `re`, and that entry's note carries the result; it reads moot where no entry names it and the title moved off the pinned hash or left, a condition the records decide and never a clock. A contact outranks a moved pin. The inbox read (`mu=?0`) answers the open clues beside the unseen entries: the stream's own, or, where the call names `about` (a title, its pin left off), every stream's clues pointing at that title. The filter reads each state: `lares get filter='[lares.clues[open]]'`, `[lares.clues[contacted]]`, `[lares.clues[moot]]`, with a stream as the second operand (`[lares.clues[open],[<pet>#<n>]]`) and an `about` title as the third.",
             "  Every write rides the put law: the root and the entry land through `engine.record.puts` with `create`, under the face's write cap and the Kahu predicate, each with its receipt; a retract rides `engine.record.removes`. A dry carry walks the entry's put to the last step and lands nothing.",
@@ -18487,6 +18492,7 @@
             "  mood <words>  the writer's set panel: the weather",
             "  stance <words>  the writer's set panel: the standpoints",
             "  aperture <band>  the writer's set panel: N/rank",
+            "  span <band>  the scale the entry speaks at, beside the aperture it took in: pulse · beat · measure · arc · theme, a level 0..20 or N/rank",
             "  drift-ward <words>  the writer's set panel: the ward, in prose",
             "  seat <words>  the stream root's seat: the harness the body runs in",
             "  model <words>  the stream root's model",
@@ -18563,7 +18569,7 @@
             "  one entry lands in its stream, pointers and a one-line note",
             "  A msg lands one entry in the stream `stream` names (`<pet>#<n>`, one body's log). With no `to` it lands as a thought on the caller's own stream; with `to` it addresses an entity (`lares-alpha`) or one instance (`lares-alpha#00003`). The msg lands and only lands: a `watch` on the addressee's inbox wakes whoever holds it. The address stays a candidate until the operator reads the landing's list.",
             "  The first msg founds the stream's root at `lar:///ha.ka.ba/kahua/memory/stream/<pet>-<n>`, naming the stream's seat, face, model and mandate. Each entry lands at `<root>-<h8>-<slug>`: `h8` takes the first eight hex of the SHA-256 over the entry's birth fields (stream, prev, re, to, about, note) and never recomputes, so an edit of the note keeps the title; the slug comes from the note's first words, or from `slug`. The `#` of `pet#n` stays out of titles, and the `stream` and `to` fields carry it whole.",
-            "  An entry carries two edges. `prev` names the one entry before it in its own stream, and the door takes the stream's one head for it; a stream showing two heads refuses `stream-forked` and names each head as a call. `re` names the entries it answers or braids, in any stream; a hand-back's `re` names its mandate. A msg carries pointers, never prose briefs: `about` names a title at its hash, `note` holds one line of 72 characters or fewer, and the entry's fields carry the writer's set panel (`mode`, `mood`, `stance`, `aperture`, `drift-ward`, and the tool-carry `carry`, which lands as the entry's `mu` field, since the call's own `mu` names its depth).",
+            "  An entry carries two edges. `prev` names the one entry before it in its own stream, and the door takes the stream's one head for it; a stream showing two heads refuses `stream-forked` and names each head as a call. `re` names the entries it answers or braids, in any stream; a hand-back's `re` names its mandate. A msg carries pointers, never prose briefs: `about` names a title at its hash, `note` holds one line of 72 characters or fewer, and the entry's fields carry the writer's set panel (`mode`, `mood`, `stance`, `aperture`, `span`, `drift-ward`, and the tool-carry `carry`, which lands as the entry's `mu` field, since the call's own `mu` names its depth).",
             "  `mu=?0` reads the stream's inbox as has lines: the entries addressed to the stream or its entity that no entry of the stream names directly in `re`, over the caller's view alone. `mu=00` withdraws the caller's own entry (`title`, else the stream's one head) while the view shows no record naming it in `re` and no later entry of the stream naming it as `prev`; the answer counts the records behind another face's wall that name it (`withheld`). Once answered, an entry stands in the history, and a reply corrects it. A stream's heads read `lares get filter='[lares.heads[<pet>#<n>]]'`, and its inbox `lares get filter='[lares.inbox[<pet>#<n>]]'`.",
             "  The clues stand as a view over the entries, never as a ledger of their own. A spirit turn's entry that carries `drift-ward` (the joint that breaks first on outside contact) beside `about` (the title at its hash) reads as a clue. It stands open while no entry names it in `re` and its `about` title still stands at the pinned hash; it reads contacted once some entry names it in `re`, and that entry's note carries the result; it reads moot where no entry names it and the title moved off the pinned hash or left, a condition the records decide and never a clock. A contact outranks a moved pin. The inbox read (`mu=?0`) answers the open clues beside the unseen entries: the stream's own, or, where the call names `about` (a title, its pin left off), every stream's clues pointing at that title. The filter reads each state: `lares get filter='[lares.clues[open]]'`, `[lares.clues[contacted]]`, `[lares.clues[moot]]`, with a stream as the second operand (`[lares.clues[open],[<pet>#<n>]]`) and an `about` title as the third.",
             "  Every write rides the put law: the root and the entry land through `engine.record.puts` with `create`, under the face's write cap and the Kahu predicate, each with its receipt; a retract rides `engine.record.removes`. A dry carry walks the entry's put to the last step and lands nothing."
@@ -18628,6 +18634,7 @@
             "  mood <words>  the writer's set panel: the weather",
             "  stance <words>  the writer's set panel: the standpoints",
             "  aperture <band>  the writer's set panel: N/rank",
+            "  span <band>  the scale the entry speaks at, beside the aperture it took in: pulse · beat · measure · arc · theme, a level 0..20 or N/rank",
             "  drift-ward <words>  the writer's set panel: the ward, in prose",
             "  seat <words>  the stream root's seat: the harness the body runs in",
             "  model <words>  the stream root's model",
@@ -18642,14 +18649,14 @@
             "msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry"
           ],
           "whole": [
-            "msg([mu=<depth>], stream=<stream>, [note=<words>], [to=<address>], [re=<list>], [work=<slug>], [about=<pointer>], [slug=<words>], [prev=<title>], [carry=<tool-carry>], [mode=<words>], [writer=<words>], [heard=<seat>], [scent=<words>], [topic=<words>], [supersedes=<titles>], [mood=<words>], [stance=<words>], [aperture=<band>], [drift-ward=<words>], [seat=<words>], [model=<words>], [mandate=<title>], [title=<title>], (recipe=<slug> | bag=<slug>), [realm=<id>], [face=<handle>])",
+            "msg([mu=<depth>], stream=<stream>, [note=<words>], [to=<address>], [re=<list>], [work=<slug>], [about=<pointer>], [slug=<words>], [prev=<title>], [carry=<tool-carry>], [mode=<words>], [writer=<words>], [heard=<seat>], [scent=<words>], [topic=<words>], [supersedes=<titles>], [mood=<words>], [stance=<words>], [aperture=<band>], [span=<band>], [drift-ward=<words>], [seat=<words>], [model=<words>], [mandate=<title>], [title=<title>], (recipe=<slug> | bag=<slug>), [realm=<id>], [face=<handle>])",
             "",
             "msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
             "",
             "  one entry lands in its stream, pointers and a one-line note",
             "  A msg lands one entry in the stream `stream` names (`<pet>#<n>`, one body's log). With no `to` it lands as a thought on the caller's own stream; with `to` it addresses an entity (`lares-alpha`) or one instance (`lares-alpha#00003`). The msg lands and only lands: a `watch` on the addressee's inbox wakes whoever holds it. The address stays a candidate until the operator reads the landing's list.",
             "  The first msg founds the stream's root at `lar:///ha.ka.ba/kahua/memory/stream/<pet>-<n>`, naming the stream's seat, face, model and mandate. Each entry lands at `<root>-<h8>-<slug>`: `h8` takes the first eight hex of the SHA-256 over the entry's birth fields (stream, prev, re, to, about, note) and never recomputes, so an edit of the note keeps the title; the slug comes from the note's first words, or from `slug`. The `#` of `pet#n` stays out of titles, and the `stream` and `to` fields carry it whole.",
-            "  An entry carries two edges. `prev` names the one entry before it in its own stream, and the door takes the stream's one head for it; a stream showing two heads refuses `stream-forked` and names each head as a call. `re` names the entries it answers or braids, in any stream; a hand-back's `re` names its mandate. A msg carries pointers, never prose briefs: `about` names a title at its hash, `note` holds one line of 72 characters or fewer, and the entry's fields carry the writer's set panel (`mode`, `mood`, `stance`, `aperture`, `drift-ward`, and the tool-carry `carry`, which lands as the entry's `mu` field, since the call's own `mu` names its depth).",
+            "  An entry carries two edges. `prev` names the one entry before it in its own stream, and the door takes the stream's one head for it; a stream showing two heads refuses `stream-forked` and names each head as a call. `re` names the entries it answers or braids, in any stream; a hand-back's `re` names its mandate. A msg carries pointers, never prose briefs: `about` names a title at its hash, `note` holds one line of 72 characters or fewer, and the entry's fields carry the writer's set panel (`mode`, `mood`, `stance`, `aperture`, `span`, `drift-ward`, and the tool-carry `carry`, which lands as the entry's `mu` field, since the call's own `mu` names its depth).",
             "  `mu=?0` reads the stream's inbox as has lines: the entries addressed to the stream or its entity that no entry of the stream names directly in `re`, over the caller's view alone. `mu=00` withdraws the caller's own entry (`title`, else the stream's one head) while the view shows no record naming it in `re` and no later entry of the stream naming it as `prev`; the answer counts the records behind another face's wall that name it (`withheld`). Once answered, an entry stands in the history, and a reply corrects it. A stream's heads read `lares get filter='[lares.heads[<pet>#<n>]]'`, and its inbox `lares get filter='[lares.inbox[<pet>#<n>]]'`.",
             "  The clues stand as a view over the entries, never as a ledger of their own. A spirit turn's entry that carries `drift-ward` (the joint that breaks first on outside contact) beside `about` (the title at its hash) reads as a clue. It stands open while no entry names it in `re` and its `about` title still stands at the pinned hash; it reads contacted once some entry names it in `re`, and that entry's note carries the result; it reads moot where no entry names it and the title moved off the pinned hash or left, a condition the records decide and never a clock. A contact outranks a moved pin. The inbox read (`mu=?0`) answers the open clues beside the unseen entries: the stream's own, or, where the call names `about` (a title, its pin left off), every stream's clues pointing at that title. The filter reads each state: `lares get filter='[lares.clues[open]]'`, `[lares.clues[contacted]]`, `[lares.clues[moot]]`, with a stream as the second operand (`[lares.clues[open],[<pet>#<n>]]`) and an `about` title as the third.",
             "  Every write rides the put law: the root and the entry land through `engine.record.puts` with `create`, under the face's write cap and the Kahu predicate, each with its receipt; a retract rides `engine.record.removes`. A dry carry walks the entry's put to the last step and lands nothing.",
@@ -18688,6 +18695,7 @@
             "  mood <words>  the writer's set panel: the weather",
             "  stance <words>  the writer's set panel: the standpoints",
             "  aperture <band>  the writer's set panel: N/rank",
+            "  span <band>  the scale the entry speaks at, beside the aperture it took in: pulse · beat · measure · arc · theme, a level 0..20 or N/rank",
             "  drift-ward <words>  the writer's set panel: the ward, in prose",
             "  seat <words>  the stream root's seat: the harness the body runs in",
             "  model <words>  the stream root's model",
@@ -18751,7 +18759,7 @@
             "Land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
             "A msg lands one entry in the stream `stream` names (`<pet>#<n>`, one body's log). With no `to` it lands as a thought on the caller's own stream; with `to` it addresses an entity (`lares-alpha`) or one instance (`lares-alpha#00003`). The msg lands and only lands: a `watch` on the addressee's inbox wakes whoever holds it. The address stays a candidate until the operator reads the landing's list.",
             "The first msg founds the stream's root at `lar:///ha.ka.ba/kahua/memory/stream/<pet>-<n>`, naming the stream's seat, face, model and mandate. Each entry lands at `<root>-<h8>-<slug>`: `h8` takes the first eight hex of the SHA-256 over the entry's birth fields (stream, prev, re, to, about, note) and never recomputes, so an edit of the note keeps the title; the slug comes from the note's first words, or from `slug`. The `#` of `pet#n` stays out of titles, and the `stream` and `to` fields carry it whole.",
-            "An entry carries two edges. `prev` names the one entry before it in its own stream, and the door takes the stream's one head for it; a stream showing two heads refuses `stream-forked` and names each head as a call. `re` names the entries it answers or braids, in any stream; a hand-back's `re` names its mandate. A msg carries pointers, never prose briefs: `about` names a title at its hash, `note` holds one line of 72 characters or fewer, and the entry's fields carry the writer's set panel (`mode`, `mood`, `stance`, `aperture`, `drift-ward`, and the tool-carry `carry`, which lands as the entry's `mu` field, since the call's own `mu` names its depth).",
+            "An entry carries two edges. `prev` names the one entry before it in its own stream, and the door takes the stream's one head for it; a stream showing two heads refuses `stream-forked` and names each head as a call. `re` names the entries it answers or braids, in any stream; a hand-back's `re` names its mandate. A msg carries pointers, never prose briefs: `about` names a title at its hash, `note` holds one line of 72 characters or fewer, and the entry's fields carry the writer's set panel (`mode`, `mood`, `stance`, `aperture`, `span`, `drift-ward`, and the tool-carry `carry`, which lands as the entry's `mu` field, since the call's own `mu` names its depth).",
             "`mu=?0` reads the stream's inbox as has lines: the entries addressed to the stream or its entity that no entry of the stream names directly in `re`, over the caller's view alone. `mu=00` withdraws the caller's own entry (`title`, else the stream's one head) while the view shows no record naming it in `re` and no later entry of the stream naming it as `prev`; the answer counts the records behind another face's wall that name it (`withheld`). Once answered, an entry stands in the history, and a reply corrects it. A stream's heads read `lares get filter='[lares.heads[<pet>#<n>]]'`, and its inbox `lares get filter='[lares.inbox[<pet>#<n>]]'`.",
             "The clues stand as a view over the entries, never as a ledger of their own. A spirit turn's entry that carries `drift-ward` (the joint that breaks first on outside contact) beside `about` (the title at its hash) reads as a clue. It stands open while no entry names it in `re` and its `about` title still stands at the pinned hash; it reads contacted once some entry names it in `re`, and that entry's note carries the result; it reads moot where no entry names it and the title moved off the pinned hash or left, a condition the records decide and never a clock. A contact outranks a moved pin. The inbox read (`mu=?0`) answers the open clues beside the unseen entries: the stream's own, or, where the call names `about` (a title, its pin left off), every stream's clues pointing at that title. The filter reads each state: `lares get filter='[lares.clues[open]]'`, `[lares.clues[contacted]]`, `[lares.clues[moot]]`, with a stream as the second operand (`[lares.clues[open],[<pet>#<n>]]`) and an `about` title as the third.",
             "Every write rides the put law: the root and the entry land through `engine.record.puts` with `create`, under the face's write cap and the Kahu predicate, each with its receipt; a retract rides `engine.record.removes`. A dry carry walks the entry's put to the last step and lands nothing.",
@@ -18783,7 +18791,7 @@
             "  one entry lands in its stream, pointers and a one-line note",
             "  A msg lands one entry in the stream `stream` names (`<pet>#<n>`, one body's log). With no `to` it lands as a thought on the caller's own stream; with `to` it addresses an entity (`lares-alpha`) or one instance (`lares-alpha#00003`). The msg lands and only lands: a `watch` on the addressee's inbox wakes whoever holds it. The address stays a candidate until the operator reads the landing's list.",
             "  The first msg founds the stream's root at `lar:///ha.ka.ba/kahua/memory/stream/<pet>-<n>`, naming the stream's seat, face, model and mandate. Each entry lands at `<root>-<h8>-<slug>`: `h8` takes the first eight hex of the SHA-256 over the entry's birth fields (stream, prev, re, to, about, note) and never recomputes, so an edit of the note keeps the title; the slug comes from the note's first words, or from `slug`. The `#` of `pet#n` stays out of titles, and the `stream` and `to` fields carry it whole.",
-            "  An entry carries two edges. `prev` names the one entry before it in its own stream, and the door takes the stream's one head for it; a stream showing two heads refuses `stream-forked` and names each head as a call. `re` names the entries it answers or braids, in any stream; a hand-back's `re` names its mandate. A msg carries pointers, never prose briefs: `about` names a title at its hash, `note` holds one line of 72 characters or fewer, and the entry's fields carry the writer's set panel (`mode`, `mood`, `stance`, `aperture`, `drift-ward`, and the tool-carry `carry`, which lands as the entry's `mu` field, since the call's own `mu` names its depth).",
+            "  An entry carries two edges. `prev` names the one entry before it in its own stream, and the door takes the stream's one head for it; a stream showing two heads refuses `stream-forked` and names each head as a call. `re` names the entries it answers or braids, in any stream; a hand-back's `re` names its mandate. A msg carries pointers, never prose briefs: `about` names a title at its hash, `note` holds one line of 72 characters or fewer, and the entry's fields carry the writer's set panel (`mode`, `mood`, `stance`, `aperture`, `span`, `drift-ward`, and the tool-carry `carry`, which lands as the entry's `mu` field, since the call's own `mu` names its depth).",
             "  `mu=?0` reads the stream's inbox as has lines: the entries addressed to the stream or its entity that no entry of the stream names directly in `re`, over the caller's view alone. `mu=00` withdraws the caller's own entry (`title`, else the stream's one head) while the view shows no record naming it in `re` and no later entry of the stream naming it as `prev`; the answer counts the records behind another face's wall that name it (`withheld`). Once answered, an entry stands in the history, and a reply corrects it. A stream's heads read `lares get filter='[lares.heads[<pet>#<n>]]'`, and its inbox `lares get filter='[lares.inbox[<pet>#<n>]]'`.",
             "  The clues stand as a view over the entries, never as a ledger of their own. A spirit turn's entry that carries `drift-ward` (the joint that breaks first on outside contact) beside `about` (the title at its hash) reads as a clue. It stands open while no entry names it in `re` and its `about` title still stands at the pinned hash; it reads contacted once some entry names it in `re`, and that entry's note carries the result; it reads moot where no entry names it and the title moved off the pinned hash or left, a condition the records decide and never a clock. A contact outranks a moved pin. The inbox read (`mu=?0`) answers the open clues beside the unseen entries: the stream's own, or, where the call names `about` (a title, its pin left off), every stream's clues pointing at that title. The filter reads each state: `lares get filter='[lares.clues[open]]'`, `[lares.clues[contacted]]`, `[lares.clues[moot]]`, with a stream as the second operand (`[lares.clues[open],[<pet>#<n>]]`) and an `about` title as the third.",
             "  Every write rides the put law: the root and the entry land through `engine.record.puts` with `create`, under the face's write cap and the Kahu predicate, each with its receipt; a retract rides `engine.record.removes`. A dry carry walks the entry's put to the last step and lands nothing."
@@ -18848,6 +18856,7 @@
             "  mood <words>  the writer's set panel: the weather",
             "  stance <words>  the writer's set panel: the standpoints",
             "  aperture <band>  the writer's set panel: N/rank",
+            "  span <band>  the scale the entry speaks at, beside the aperture it took in: pulse · beat · measure · arc · theme, a level 0..20 or N/rank",
             "  drift-ward <words>  the writer's set panel: the ward, in prose",
             "  seat <words>  the stream root's seat: the harness the body runs in",
             "  model <words>  the stream root's model",
@@ -18862,14 +18871,14 @@
             " — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry"
           ],
           "whole": [
-            "engine.msg.lands([mu=<depth>], stream=<stream>, [note=<words>], [to=<address>], [re=<list>], [work=<slug>], [about=<pointer>], [slug=<words>], [prev=<title>], [carry=<tool-carry>], [mode=<words>], [writer=<words>], [heard=<seat>], [scent=<words>], [topic=<words>], [supersedes=<titles>], [mood=<words>], [stance=<words>], [aperture=<band>], [drift-ward=<words>], [seat=<words>], [model=<words>], [mandate=<title>], [title=<title>], (recipe=<slug> | bag=<slug>), [realm=<id>], [face=<handle>])",
+            "engine.msg.lands([mu=<depth>], stream=<stream>, [note=<words>], [to=<address>], [re=<list>], [work=<slug>], [about=<pointer>], [slug=<words>], [prev=<title>], [carry=<tool-carry>], [mode=<words>], [writer=<words>], [heard=<seat>], [scent=<words>], [topic=<words>], [supersedes=<titles>], [mood=<words>], [stance=<words>], [aperture=<band>], [span=<band>], [drift-ward=<words>], [seat=<words>], [model=<words>], [mandate=<title>], [title=<title>], (recipe=<slug> | bag=<slug>), [realm=<id>], [face=<handle>])",
             "",
             " — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
             "",
             "  one entry lands in its stream, pointers and a one-line note",
             "  A msg lands one entry in the stream `stream` names (`<pet>#<n>`, one body's log). With no `to` it lands as a thought on the caller's own stream; with `to` it addresses an entity (`lares-alpha`) or one instance (`lares-alpha#00003`). The msg lands and only lands: a `watch` on the addressee's inbox wakes whoever holds it. The address stays a candidate until the operator reads the landing's list.",
             "  The first msg founds the stream's root at `lar:///ha.ka.ba/kahua/memory/stream/<pet>-<n>`, naming the stream's seat, face, model and mandate. Each entry lands at `<root>-<h8>-<slug>`: `h8` takes the first eight hex of the SHA-256 over the entry's birth fields (stream, prev, re, to, about, note) and never recomputes, so an edit of the note keeps the title; the slug comes from the note's first words, or from `slug`. The `#` of `pet#n` stays out of titles, and the `stream` and `to` fields carry it whole.",
-            "  An entry carries two edges. `prev` names the one entry before it in its own stream, and the door takes the stream's one head for it; a stream showing two heads refuses `stream-forked` and names each head as a call. `re` names the entries it answers or braids, in any stream; a hand-back's `re` names its mandate. A msg carries pointers, never prose briefs: `about` names a title at its hash, `note` holds one line of 72 characters or fewer, and the entry's fields carry the writer's set panel (`mode`, `mood`, `stance`, `aperture`, `drift-ward`, and the tool-carry `carry`, which lands as the entry's `mu` field, since the call's own `mu` names its depth).",
+            "  An entry carries two edges. `prev` names the one entry before it in its own stream, and the door takes the stream's one head for it; a stream showing two heads refuses `stream-forked` and names each head as a call. `re` names the entries it answers or braids, in any stream; a hand-back's `re` names its mandate. A msg carries pointers, never prose briefs: `about` names a title at its hash, `note` holds one line of 72 characters or fewer, and the entry's fields carry the writer's set panel (`mode`, `mood`, `stance`, `aperture`, `span`, `drift-ward`, and the tool-carry `carry`, which lands as the entry's `mu` field, since the call's own `mu` names its depth).",
             "  `mu=?0` reads the stream's inbox as has lines: the entries addressed to the stream or its entity that no entry of the stream names directly in `re`, over the caller's view alone. `mu=00` withdraws the caller's own entry (`title`, else the stream's one head) while the view shows no record naming it in `re` and no later entry of the stream naming it as `prev`; the answer counts the records behind another face's wall that name it (`withheld`). Once answered, an entry stands in the history, and a reply corrects it. A stream's heads read `lares get filter='[lares.heads[<pet>#<n>]]'`, and its inbox `lares get filter='[lares.inbox[<pet>#<n>]]'`.",
             "  The clues stand as a view over the entries, never as a ledger of their own. A spirit turn's entry that carries `drift-ward` (the joint that breaks first on outside contact) beside `about` (the title at its hash) reads as a clue. It stands open while no entry names it in `re` and its `about` title still stands at the pinned hash; it reads contacted once some entry names it in `re`, and that entry's note carries the result; it reads moot where no entry names it and the title moved off the pinned hash or left, a condition the records decide and never a clock. A contact outranks a moved pin. The inbox read (`mu=?0`) answers the open clues beside the unseen entries: the stream's own, or, where the call names `about` (a title, its pin left off), every stream's clues pointing at that title. The filter reads each state: `lares get filter='[lares.clues[open]]'`, `[lares.clues[contacted]]`, `[lares.clues[moot]]`, with a stream as the second operand (`[lares.clues[open],[<pet>#<n>]]`) and an `about` title as the third.",
             "  Every write rides the put law: the root and the entry land through `engine.record.puts` with `create`, under the face's write cap and the Kahu predicate, each with its receipt; a retract rides `engine.record.removes`. A dry carry walks the entry's put to the last step and lands nothing.",
@@ -18908,6 +18917,7 @@
             "  mood <words>  the writer's set panel: the weather",
             "  stance <words>  the writer's set panel: the standpoints",
             "  aperture <band>  the writer's set panel: N/rank",
+            "  span <band>  the scale the entry speaks at, beside the aperture it took in: pulse · beat · measure · arc · theme, a level 0..20 or N/rank",
             "  drift-ward <words>  the writer's set panel: the ward, in prose",
             "  seat <words>  the stream root's seat: the harness the body runs in",
             "  model <words>  the stream root's model",
@@ -18986,6 +18996,7 @@
           "mood",
           "stance",
           "aperture",
+          "span",
           "drift-ward",
           "seat",
           "model",
@@ -19016,6 +19027,7 @@
           "mood",
           "stance",
           "aperture",
+          "span",
           "drift-ward",
           "seat",
           "model",
@@ -19046,6 +19058,7 @@
           "mood",
           "stance",
           "aperture",
+          "span",
           "drift_ward",
           "seat",
           "model",
@@ -28120,15 +28133,8 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.wiki.unkeeps"
     },
     "lar:///engine.work.reads": {
-      "bcc": "ni:///sha-256;EnX4kTk1E7xpAJn9F3LhIH98QFnurLMpr-pXdenqhcg",
+      "bcc": "ni:///sha-256;5KPPLcZ5XXr2nzZz0nuhFDgDVh3LsRl6pT-00V5FdSw",
       "calls": {
-        "cli": [
-          "lares work read seat=work-door",
-          "lares work read seat=work-door path=packages/lares-cli/src/work-door.ts",
-          "lares work read branch=spirit/work-door",
-          "lares work read branch=spirit/work-door path=tools/forge-launch.mjs",
-          "lares work read seat=work-door"
-        ],
         "mcp": [
           "act lar:///engine.work.reads(seat=\"work-door\")",
           "act lar:///engine.work.reads(seat=\"work-door\", path=\"packages/lares-cli/src/work-door.ts\")",
@@ -28138,13 +28144,6 @@
         ]
       },
       "kinds": {
-        "cli": {
-          "against": "ref",
-          "branch": "ref",
-          "max-bytes": "count",
-          "path": "path",
-          "seat": "words"
-        },
         "mcp": {
           "against": "ref",
           "branch": "ref",
@@ -28175,7 +28174,7 @@
           ],
           "#/head": [
             "  a reader on the lanai sees the writer's code, and writes nothing",
-            "  One subject per ask. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
+            "  One subject per ask. The terminal spells it `lares get work=<seat|session> [path=] [against=] [max-bytes=]`, or `lares get work= branch=<pushed branch>`; no top-level `work` verb stands. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
             "  The door writes nothing. Any write-shaped arg (`text`, `append`, `fields`, `to`, `base`, `file`, `family`, `way`, `create`, `unset`, `tag-add`) refuses `work-door-write-shaped` before a read runs; an arg it does not take refuses `work-door-arg-unknown`; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).",
             "  An answer carries `kind` (diff or file), `via` (bench or mirror), `seat`, `branch`, `base`, `baseSha`, `headSha`, `path`, `text`, `bytes` and `truncated` (the text cuts at `max-bytes`, 200000 by default), and a bench diff names `untracked`."
           ],
@@ -28184,7 +28183,7 @@
             "  work-door-write-shaped  the ask carries an arg that shapes a write; this door reads only",
             "  work-door-arg-unknown  the ask carries an arg the door does not take",
             "  work-door-subject-unnamed  name seat= or branch=",
-            "    cure: lares work read seat=work-door",
+            "    cure:  seat=work-door",
             "  work-door-subject-doubled  name one subject, never both",
             "  work-door-ref-malformed  a ref reads as letters, digits and . _ / - alone",
             "  work-door-path-malformed  a path stands beneath the repository root: no leading slash or dash, no .. segment",
@@ -28193,13 +28192,12 @@
             "  work-door-mirror-absent  no library mirror stands and the bench stands beyond this reader"
           ],
           "#/shows": [
-            "  lares work read seat=work-door    # the seat's bench diff against its base",
-            "  lares work read seat=work-door path=packages/lares-cli/src/work-door.ts    # one file's content in the seat's bench",
-            "  lares work read branch=spirit/work-door    # a pushed branch's diff against the mirror's develop",
-            "  lares work read branch=spirit/work-door path=tools/forge-launch.mjs    # one file at the branch head"
+            "   seat=work-door    # the seat's bench diff against its base",
+            "   seat=work-door path=packages/lares-cli/src/work-door.ts    # one file's content in the seat's bench",
+            "   branch=spirit/work-door    # a pushed branch's diff against the mirror's develop",
+            "   branch=spirit/work-door path=tools/forge-launch.mjs    # one file at the branch head"
           ],
           "#/skins": [
-            "  cli: lares work read",
             "  mcp: act lar:///engine.work.reads"
           ],
           "#/takes": [
@@ -28210,23 +28208,23 @@
             "  max-bytes <count>  cut the answer's text at this many bytes; default 200000"
           ],
           "line": [
-            "lares work read — read a seat's bench diff or a pushed branch's code, writing nothing"
+            " — read a seat's bench diff or a pushed branch's code, writing nothing"
           ],
           "whole": [
-            "usage: lares work read [seat=<words>] [branch=<ref>] [path=<path>] [against=<ref>] [max-bytes=<count>]",
+            "usage: engine.work.reads [seat=<words>] [branch=<ref>] [path=<path>] [against=<ref>] [max-bytes=<count>]",
             "",
-            "lares work read — read a seat's bench diff or a pushed branch's code, writing nothing",
+            " — read a seat's bench diff or a pushed branch's code, writing nothing",
             "",
             "  a reader on the lanai sees the writer's code, and writes nothing",
-            "  One subject per ask. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
+            "  One subject per ask. The terminal spells it `lares get work=<seat|session> [path=] [against=] [max-bytes=]`, or `lares get work= branch=<pushed branch>`; no top-level `work` verb stands. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
             "  The door writes nothing. Any write-shaped arg (`text`, `append`, `fields`, `to`, `base`, `file`, `family`, `way`, `create`, `unset`, `tag-add`) refuses `work-door-write-shaped` before a read runs; an arg it does not take refuses `work-door-arg-unknown`; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).",
             "  An answer carries `kind` (diff or file), `via` (bench or mirror), `seat`, `branch`, `base`, `baseSha`, `headSha`, `path`, `text`, `bytes` and `truncated` (the text cuts at `max-bytes`, 200000 by default), and a bench diff names `untracked`.",
             "",
             "Examples:",
-            "  lares work read seat=work-door    # the seat's bench diff against its base",
-            "  lares work read seat=work-door path=packages/lares-cli/src/work-door.ts    # one file's content in the seat's bench",
-            "  lares work read branch=spirit/work-door    # a pushed branch's diff against the mirror's develop",
-            "  lares work read branch=spirit/work-door path=tools/forge-launch.mjs    # one file at the branch head",
+            "   seat=work-door    # the seat's bench diff against its base",
+            "   seat=work-door path=packages/lares-cli/src/work-door.ts    # one file's content in the seat's bench",
+            "   branch=spirit/work-door    # a pushed branch's diff against the mirror's develop",
+            "   branch=spirit/work-door path=tools/forge-launch.mjs    # one file at the branch head",
             "",
             "Flags:",
             "  seat <words>  the seat to read: its work slug, instance tag or session address; give this or branch, never both",
@@ -28242,7 +28240,7 @@
             "  work-door-write-shaped  the ask carries an arg that shapes a write; this door reads only",
             "  work-door-arg-unknown  the ask carries an arg the door does not take",
             "  work-door-subject-unnamed  name seat= or branch=",
-            "    cure: lares work read seat=work-door",
+            "    cure:  seat=work-door",
             "  work-door-subject-doubled  name one subject, never both",
             "  work-door-ref-malformed  a ref reads as letters, digits and . _ / - alone",
             "  work-door-path-malformed  a path stands beneath the repository root: no leading slash or dash, no .. segment",
@@ -28255,7 +28253,6 @@
             "  file (exit 0)  the file's content at the path, cut at max-bytes",
             "",
             "Skins (one affordance, every door):",
-            "  cli: lares work read",
             "  mcp: act lar:///engine.work.reads",
             "",
             "Law:",
@@ -28280,7 +28277,7 @@
           ],
           "#/head": [
             "  a reader on the lanai sees the writer's code, and writes nothing",
-            "  One subject per ask. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
+            "  One subject per ask. The terminal spells it `lares get work=<seat|session> [path=] [against=] [max-bytes=]`, or `lares get work= branch=<pushed branch>`; no top-level `work` verb stands. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
             "  The door writes nothing. Any write-shaped arg (`text`, `append`, `fields`, `to`, `base`, `file`, `family`, `way`, `create`, `unset`, `tag-add`) refuses `work-door-write-shaped` before a read runs; an arg it does not take refuses `work-door-arg-unknown`; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).",
             "  An answer carries `kind` (diff or file), `via` (bench or mirror), `seat`, `branch`, `base`, `baseSha`, `headSha`, `path`, `text`, `bytes` and `truncated` (the text cuts at `max-bytes`, 200000 by default), and a bench diff names `untracked`."
           ],
@@ -28304,7 +28301,6 @@
             "  $tw.lares.call(\"engine.work.reads\", {\"branch\": \"spirit/work-door\", \"path\": \"tools/forge-launch.mjs\"})    # one file at the branch head"
           ],
           "#/skins": [
-            "  cli: lares work read",
             "  mcp: act lar:///engine.work.reads"
           ],
           "#/takes": [
@@ -28323,7 +28319,7 @@
             " — read a seat's bench diff or a pushed branch's code, writing nothing",
             "",
             "  a reader on the lanai sees the writer's code, and writes nothing",
-            "  One subject per ask. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
+            "  One subject per ask. The terminal spells it `lares get work=<seat|session> [path=] [against=] [max-bytes=]`, or `lares get work= branch=<pushed branch>`; no top-level `work` verb stands. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
             "  The door writes nothing. Any write-shaped arg (`text`, `append`, `fields`, `to`, `base`, `file`, `family`, `way`, `create`, `unset`, `tag-add`) refuses `work-door-write-shaped` before a read runs; an arg it does not take refuses `work-door-arg-unknown`; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).",
             "  An answer carries `kind` (diff or file), `via` (bench or mirror), `seat`, `branch`, `base`, `baseSha`, `headSha`, `path`, `text`, `bytes` and `truncated` (the text cuts at `max-bytes`, 200000 by default), and a bench diff names `untracked`.",
             "",
@@ -28360,7 +28356,6 @@
             "  file (exit 0)  the file's content at the path, cut at max-bytes",
             "",
             "Skins (one affordance, every door):",
-            "  cli: lares work read",
             "  mcp: act lar:///engine.work.reads",
             "",
             "Law:",
@@ -28377,13 +28372,13 @@
           ],
           "whole": [
             "Read a seat's bench diff or a pushed branch's code, writing nothing",
-            "One subject per ask. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
+            "One subject per ask. The terminal spells it `lares get work=<seat|session> [path=] [against=] [max-bytes=]`, or `lares get work= branch=<pushed branch>`; no top-level `work` verb stands. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
             "The door writes nothing. Any write-shaped arg (`text`, `append`, `fields`, `to`, `base`, `file`, `family`, `way`, `create`, `unset`, `tag-add`) refuses `work-door-write-shaped` before a read runs; an arg it does not take refuses `work-door-arg-unknown`; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).",
             "An answer carries `kind` (diff or file), `via` (bench or mirror), `seat`, `branch`, `base`, `baseSha`, `headSha`, `path`, `text`, `bytes` and `truncated` (the text cuts at `max-bytes`, 200000 by default), and a bench diff names `untracked`.",
             "Gate (the carrier's testimony; the door checks): read: a read: git read words over a bench or the library mirror, and the seat mirrors on the memory stage; it writes no record and no file.",
             "Refuses: work-door-write-shaped · work-door-arg-unknown · work-door-subject-unnamed · work-door-subject-doubled · work-door-ref-malformed · work-door-path-malformed · work-door-seat-unknown · work-door-branch-absent · work-door-mirror-absent.",
             "Answers band: diff · file.",
-            "Mirrors: lares work read (affordance engine.work.reads).",
+            "Mirrors:  (affordance engine.work.reads).",
             "Examples, cures, every band: tiddler_get(title=\"lar:///ha.ka.ba/lares/afford/engine.work.reads\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
           ]
         },
@@ -28401,7 +28396,7 @@
           ],
           "#/head": [
             "  a reader on the lanai sees the writer's code, and writes nothing",
-            "  One subject per ask. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
+            "  One subject per ask. The terminal spells it `lares get work=<seat|session> [path=] [against=] [max-bytes=]`, or `lares get work= branch=<pushed branch>`; no top-level `work` verb stands. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
             "  The door writes nothing. Any write-shaped arg (`text`, `append`, `fields`, `to`, `base`, `file`, `family`, `way`, `create`, `unset`, `tag-add`) refuses `work-door-write-shaped` before a read runs; an arg it does not take refuses `work-door-arg-unknown`; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).",
             "  An answer carries `kind` (diff or file), `via` (bench or mirror), `seat`, `branch`, `base`, `baseSha`, `headSha`, `path`, `text`, `bytes` and `truncated` (the text cuts at `max-bytes`, 200000 by default), and a bench diff names `untracked`."
           ],
@@ -28425,7 +28420,6 @@
             "  <$ branch=\"spirit/work-door\" path=\"tools/forge-launch.mjs\"/>    # one file at the branch head"
           ],
           "#/skins": [
-            "  cli: lares work read",
             "  mcp: act lar:///engine.work.reads"
           ],
           "#/takes": [
@@ -28444,7 +28438,7 @@
             " — read a seat's bench diff or a pushed branch's code, writing nothing",
             "",
             "  a reader on the lanai sees the writer's code, and writes nothing",
-            "  One subject per ask. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
+            "  One subject per ask. The terminal spells it `lares get work=<seat|session> [path=] [against=] [max-bytes=]`, or `lares get work= branch=<pushed branch>`; no top-level `work` verb stands. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
             "  The door writes nothing. Any write-shaped arg (`text`, `append`, `fields`, `to`, `base`, `file`, `family`, `way`, `create`, `unset`, `tag-add`) refuses `work-door-write-shaped` before a read runs; an arg it does not take refuses `work-door-arg-unknown`; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).",
             "  An answer carries `kind` (diff or file), `via` (bench or mirror), `seat`, `branch`, `base`, `baseSha`, `headSha`, `path`, `text`, `bytes` and `truncated` (the text cuts at `max-bytes`, 200000 by default), and a bench diff names `untracked`.",
             "",
@@ -28481,7 +28475,6 @@
             "  file (exit 0)  the file's content at the path, cut at max-bytes",
             "",
             "Skins (one affordance, every door):",
-            "  cli: lares work read",
             "  mcp: act lar:///engine.work.reads",
             "",
             "Law:",
@@ -28495,13 +28488,6 @@
       },
       "role": "read a seat's bench diff or a pushed branch's code, writing nothing",
       "takes": {
-        "cli": [
-          "seat",
-          "branch",
-          "path",
-          "against",
-          "max-bytes"
-        ],
         "mcp": [
           "seat",
           "branch",
@@ -52678,7 +52664,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.spirit.burns"
     },
     "lar:///face.spirit.folds": {
-      "bcc": "ni:///sha-256;7bTW3QMdgFx1CsEX81T2n_yTTyS09lo2VOVc0FSSfNw",
+      "bcc": "ni:///sha-256;8jsEepEOt-ecgxW94MW0ey4Hor3ZI9Nda7Vi6GPUEDc",
       "calls": {
         "cli": [
           "lares spirit hum lares-alpha",
@@ -52697,7 +52683,7 @@
           "fold": "slot-path",
           "instance": "session-id",
           "line": "n",
-          "streams": "switch"
+          "span": "rank"
         }
       },
       "params": {
@@ -52708,7 +52694,7 @@
         "instance": "the folding instance",
         "line": "beside fold, the listed line to move",
         "pet": "the spirit's pet name",
-        "streams": "fold the pet's settled stream entries, one line per stream on slot= (default #/open), each tagged ash-ready"
+        "span": "the scale the fold's lines speak at (pulse the count, beat a cut note, measure and wider the note whole); aperture= sets how much of the lane the fold reads (beat or narrower: the pet's own talk alone), and an unnamed span follows it"
       },
       "renders": {
         "cli": {
@@ -52726,7 +52712,7 @@
           "#/head": [
             "  hum ~ what remains after the fold",
             "  Bare `lares spirit hum <pet>` measures each slot against its budget and prints the carrier the wiki folds at `aperture=` (default `pulse`), a shrine's or a lone card's. `fold='#/<slot>'` lists the slot's lines with each line's digest; `line=<n> expect=<digest>` moves that line to the month's ash ledger, found by content, so a sibling's write between the listing and the fold folds the line this instance chose or nothing. The fold burns the line only once the patch lands. `instance=` names the folding instance.",
-            "  `hum <pet> streams=` folds the pet's settled stream entries (no stream's head, seen by their addressee, answered by no unseen entry) into one line per stream on `slot=` (default `#/open`), then tags each `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted."
+            "  A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds the pet's own talk by class always (a settled stream entry, no stream's head, seen by their addressee, answered by no unseen entry, reading plain or an answered finding), and folds the lane's other traces (seat mirrors, touch, invitation, aftermath request) where hum's own lane-head gate reads the lane landed in develop and no seat stands open. Plain talk lands as one line per stream on `slot=` (default `#/open`), each answered finding as its own line in the work record's `#/findings`, a row carrying a protection mark in the day's one ask record; rulings, hand-backs, operator words and open findings stay. Each folded row takes `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted. `span=` or `aperture=` shapes the fold's scale. The retired `streams=` and `lane=` answer a one-line note naming the bare form, then run bare."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -52756,20 +52742,20 @@
             "  line <n>  beside fold, the listed line to move",
             "  expect <digest>  beside line, the listed line's digest (16 hex)",
             "  instance <session-id>  the folding instance",
-            "  streams  fold the pet's settled stream entries, one line per stream on slot= (default #/open), each tagged ash-ready",
+            "  span <rank>  the scale the fold's lines speak at (pulse the count, beat a cut note, measure and wider the note whole); aperture= sets how much of the lane the fold reads (beat or narrower: the pet's own talk alone), and an unnamed span follows it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             "lares spirit hum — measure a spirit's slots, or fold one line into the ash ledger"
           ],
           "whole": [
-            "usage: lares spirit hum <pet> [aperture=<rank>] [fold=<slot-path>] [line=<n>] [expect=<digest>] [instance=<session-id>] [streams=<true>] [face=<handle>]",
+            "usage: lares spirit hum <pet> [aperture=<rank>] [fold=<slot-path>] [line=<n>] [expect=<digest>] [instance=<session-id>] [span=<rank>] [face=<handle>]",
             "",
             "lares spirit hum — measure a spirit's slots, or fold one line into the ash ledger",
             "",
             "  hum ~ what remains after the fold",
             "  Bare `lares spirit hum <pet>` measures each slot against its budget and prints the carrier the wiki folds at `aperture=` (default `pulse`), a shrine's or a lone card's. `fold='#/<slot>'` lists the slot's lines with each line's digest; `line=<n> expect=<digest>` moves that line to the month's ash ledger, found by content, so a sibling's write between the listing and the fold folds the line this instance chose or nothing. The fold burns the line only once the patch lands. `instance=` names the folding instance.",
-            "  `hum <pet> streams=` folds the pet's settled stream entries (no stream's head, seen by their addressee, answered by no unseen entry) into one line per stream on `slot=` (default `#/open`), then tags each `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted.",
+            "  A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds the pet's own talk by class always (a settled stream entry, no stream's head, seen by their addressee, answered by no unseen entry, reading plain or an answered finding), and folds the lane's other traces (seat mirrors, touch, invitation, aftermath request) where hum's own lane-head gate reads the lane landed in develop and no seat stands open. Plain talk lands as one line per stream on `slot=` (default `#/open`), each answered finding as its own line in the work record's `#/findings`, a row carrying a protection mark in the day's one ask record; rulings, hand-backs, operator words and open findings stay. Each folded row takes `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted. `span=` or `aperture=` shapes the fold's scale. The retired `streams=` and `lane=` answer a one-line note naming the bare form, then run bare.",
             "",
             "Examples:",
             "  lares spirit hum lares-alpha    # measure each slot",
@@ -52783,7 +52769,7 @@
             "  line <n>  beside fold, the listed line to move",
             "  expect <digest>  beside line, the listed line's digest (16 hex)",
             "  instance <session-id>  the folding instance",
-            "  streams  fold the pet's settled stream entries, one line per stream on slot= (default #/open), each tagged ash-ready",
+            "  span <rank>  the scale the fold's lines speak at (pulse the count, beat a cut note, measure and wider the note whole); aperture= sets how much of the lane the fold reads (beat or narrower: the pet's own talk alone), and an unnamed span follows it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -52831,7 +52817,7 @@
           "#/head": [
             "  hum ~ what remains after the fold",
             "  Bare `lares spirit hum <pet>` measures each slot against its budget and prints the carrier the wiki folds at `aperture=` (default `pulse`), a shrine's or a lone card's. `fold='#/<slot>'` lists the slot's lines with each line's digest; `line=<n> expect=<digest>` moves that line to the month's ash ledger, found by content, so a sibling's write between the listing and the fold folds the line this instance chose or nothing. The fold burns the line only once the patch lands. `instance=` names the folding instance.",
-            "  `hum <pet> streams=` folds the pet's settled stream entries (no stream's head, seen by their addressee, answered by no unseen entry) into one line per stream on `slot=` (default `#/open`), then tags each `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted."
+            "  A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds the pet's own talk by class always (a settled stream entry, no stream's head, seen by their addressee, answered by no unseen entry, reading plain or an answered finding), and folds the lane's other traces (seat mirrors, touch, invitation, aftermath request) where hum's own lane-head gate reads the lane landed in develop and no seat stands open. Plain talk lands as one line per stream on `slot=` (default `#/open`), each answered finding as its own line in the work record's `#/findings`, a row carrying a protection mark in the day's one ask record; rulings, hand-backs, operator words and open findings stay. Each folded row takes `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted. `span=` or `aperture=` shapes the fold's scale. The retired `streams=` and `lane=` answer a one-line note naming the bare form, then run bare."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -52861,20 +52847,20 @@
             "  line <n>  beside fold, the listed line to move",
             "  expect <digest>  beside line, the listed line's digest (16 hex)",
             "  instance <session-id>  the folding instance",
-            "  streams  fold the pet's settled stream entries, one line per stream on slot= (default #/open), each tagged ash-ready",
+            "  span <rank>  the scale the fold's lines speak at (pulse the count, beat a cut note, measure and wider the note whole); aperture= sets how much of the lane the fold reads (beat or narrower: the pet's own talk alone), and an unnamed span follows it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             " — measure a spirit's slots, or fold one line into the ash ledger"
           ],
           "whole": [
-            "face.spirit.folds(pet=<pet-name>, [aperture=<rank>], [fold=<slot-path>], [line=<n>], [expect=<digest>], [instance=<session-id>], [streams], [face=<handle>])",
+            "face.spirit.folds(pet=<pet-name>, [aperture=<rank>], [fold=<slot-path>], [line=<n>], [expect=<digest>], [instance=<session-id>], [span=<rank>], [face=<handle>])",
             "",
             " — measure a spirit's slots, or fold one line into the ash ledger",
             "",
             "  hum ~ what remains after the fold",
             "  Bare `lares spirit hum <pet>` measures each slot against its budget and prints the carrier the wiki folds at `aperture=` (default `pulse`), a shrine's or a lone card's. `fold='#/<slot>'` lists the slot's lines with each line's digest; `line=<n> expect=<digest>` moves that line to the month's ash ledger, found by content, so a sibling's write between the listing and the fold folds the line this instance chose or nothing. The fold burns the line only once the patch lands. `instance=` names the folding instance.",
-            "  `hum <pet> streams=` folds the pet's settled stream entries (no stream's head, seen by their addressee, answered by no unseen entry) into one line per stream on `slot=` (default `#/open`), then tags each `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted.",
+            "  A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds the pet's own talk by class always (a settled stream entry, no stream's head, seen by their addressee, answered by no unseen entry, reading plain or an answered finding), and folds the lane's other traces (seat mirrors, touch, invitation, aftermath request) where hum's own lane-head gate reads the lane landed in develop and no seat stands open. Plain talk lands as one line per stream on `slot=` (default `#/open`), each answered finding as its own line in the work record's `#/findings`, a row carrying a protection mark in the day's one ask record; rulings, hand-backs, operator words and open findings stay. Each folded row takes `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted. `span=` or `aperture=` shapes the fold's scale. The retired `streams=` and `lane=` answer a one-line note naming the bare form, then run bare.",
             "",
             "Examples:",
             "  $tw.lares.call(\"face.spirit.folds\", {\"pet\": \"lares-alpha\"})    # measure each slot",
@@ -52888,7 +52874,7 @@
             "  line <n>  beside fold, the listed line to move",
             "  expect <digest>  beside line, the listed line's digest (16 hex)",
             "  instance <session-id>  the folding instance",
-            "  streams  fold the pet's settled stream entries, one line per stream on slot= (default #/open), each tagged ash-ready",
+            "  span <rank>  the scale the fold's lines speak at (pulse the count, beat a cut note, measure and wider the note whole); aperture= sets how much of the lane the fold reads (beat or narrower: the pet's own talk alone), and an unnamed span follows it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -52928,7 +52914,7 @@
           "whole": [
             "Measure a spirit's slots, or fold one line into the ash ledger",
             "Bare `lares spirit hum <pet>` measures each slot against its budget and prints the carrier the wiki folds at `aperture=` (default `pulse`), a shrine's or a lone card's. `fold='#/<slot>'` lists the slot's lines with each line's digest; `line=<n> expect=<digest>` moves that line to the month's ash ledger, found by content, so a sibling's write between the listing and the fold folds the line this instance chose or nothing. The fold burns the line only once the patch lands. `instance=` names the folding instance.",
-            "`hum <pet> streams=` folds the pet's settled stream entries (no stream's head, seen by their addressee, answered by no unseen entry) into one line per stream on `slot=` (default `#/open`), then tags each `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted.",
+            "A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds the pet's own talk by class always (a settled stream entry, no stream's head, seen by their addressee, answered by no unseen entry, reading plain or an answered finding), and folds the lane's other traces (seat mirrors, touch, invitation, aftermath request) where hum's own lane-head gate reads the lane landed in develop and no seat stands open. Plain talk lands as one line per stream on `slot=` (default `#/open`), each answered finding as its own line in the work record's `#/findings`, a row carrying a protection mark in the day's one ask record; rulings, hand-backs, operator words and open findings stay. Each folded row takes `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted. `span=` or `aperture=` shapes the fold's scale. The retired `streams=` and `lane=` answer a one-line note naming the bare form, then run bare.",
             "Gate (the carrier's testimony; the door checks): seat: the ledger append and the slot patch ride the tiddler door.",
             "Refuses: usage · spirit-pet-malformed · spirit-unknown · spirit-fold-gone · spirit-ashes-refused · spirit-crossing · spirit-write-refused.",
             "Answers band: measured · folded.",
@@ -52951,7 +52937,7 @@
           "#/head": [
             "  hum ~ what remains after the fold",
             "  Bare `lares spirit hum <pet>` measures each slot against its budget and prints the carrier the wiki folds at `aperture=` (default `pulse`), a shrine's or a lone card's. `fold='#/<slot>'` lists the slot's lines with each line's digest; `line=<n> expect=<digest>` moves that line to the month's ash ledger, found by content, so a sibling's write between the listing and the fold folds the line this instance chose or nothing. The fold burns the line only once the patch lands. `instance=` names the folding instance.",
-            "  `hum <pet> streams=` folds the pet's settled stream entries (no stream's head, seen by their addressee, answered by no unseen entry) into one line per stream on `slot=` (default `#/open`), then tags each `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted."
+            "  A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds the pet's own talk by class always (a settled stream entry, no stream's head, seen by their addressee, answered by no unseen entry, reading plain or an answered finding), and folds the lane's other traces (seat mirrors, touch, invitation, aftermath request) where hum's own lane-head gate reads the lane landed in develop and no seat stands open. Plain talk lands as one line per stream on `slot=` (default `#/open`), each answered finding as its own line in the work record's `#/findings`, a row carrying a protection mark in the day's one ask record; rulings, hand-backs, operator words and open findings stay. Each folded row takes `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted. `span=` or `aperture=` shapes the fold's scale. The retired `streams=` and `lane=` answer a one-line note naming the bare form, then run bare."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -52981,20 +52967,20 @@
             "  line <n>  beside fold, the listed line to move",
             "  expect <digest>  beside line, the listed line's digest (16 hex)",
             "  instance <session-id>  the folding instance",
-            "  streams  fold the pet's settled stream entries, one line per stream on slot= (default #/open), each tagged ash-ready",
+            "  span <rank>  the scale the fold's lines speak at (pulse the count, beat a cut note, measure and wider the note whole); aperture= sets how much of the lane the fold reads (beat or narrower: the pet's own talk alone), and an unnamed span follows it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             " — measure a spirit's slots, or fold one line into the ash ledger"
           ],
           "whole": [
-            "face.spirit.folds(pet=<pet-name>, [aperture=<rank>], [fold=<slot-path>], [line=<n>], [expect=<digest>], [instance=<session-id>], [streams], [face=<handle>])",
+            "face.spirit.folds(pet=<pet-name>, [aperture=<rank>], [fold=<slot-path>], [line=<n>], [expect=<digest>], [instance=<session-id>], [span=<rank>], [face=<handle>])",
             "",
             " — measure a spirit's slots, or fold one line into the ash ledger",
             "",
             "  hum ~ what remains after the fold",
             "  Bare `lares spirit hum <pet>` measures each slot against its budget and prints the carrier the wiki folds at `aperture=` (default `pulse`), a shrine's or a lone card's. `fold='#/<slot>'` lists the slot's lines with each line's digest; `line=<n> expect=<digest>` moves that line to the month's ash ledger, found by content, so a sibling's write between the listing and the fold folds the line this instance chose or nothing. The fold burns the line only once the patch lands. `instance=` names the folding instance.",
-            "  `hum <pet> streams=` folds the pet's settled stream entries (no stream's head, seen by their addressee, answered by no unseen entry) into one line per stream on `slot=` (default `#/open`), then tags each `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted.",
+            "  A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds the pet's own talk by class always (a settled stream entry, no stream's head, seen by their addressee, answered by no unseen entry, reading plain or an answered finding), and folds the lane's other traces (seat mirrors, touch, invitation, aftermath request) where hum's own lane-head gate reads the lane landed in develop and no seat stands open. Plain talk lands as one line per stream on `slot=` (default `#/open`), each answered finding as its own line in the work record's `#/findings`, a row carrying a protection mark in the day's one ask record; rulings, hand-backs, operator words and open findings stay. Each folded row takes `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted. `span=` or `aperture=` shapes the fold's scale. The retired `streams=` and `lane=` answer a one-line note naming the bare form, then run bare.",
             "",
             "Examples:",
             "  <$ pet=\"lares-alpha\"/>    # measure each slot",
@@ -53008,7 +52994,7 @@
             "  line <n>  beside fold, the listed line to move",
             "  expect <digest>  beside line, the listed line's digest (16 hex)",
             "  instance <session-id>  the folding instance",
-            "  streams  fold the pet's settled stream entries, one line per stream on slot= (default #/open), each tagged ash-ready",
+            "  span <rank>  the scale the fold's lines speak at (pulse the count, beat a cut note, measure and wider the note whole); aperture= sets how much of the lane the fold reads (beat or narrower: the pet's own talk alone), and an unnamed span follows it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -53050,7 +53036,7 @@
           "line",
           "expect",
           "instance",
-          "streams",
+          "span",
           "face"
         ]
       },
@@ -54608,7 +54594,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.spirit.summons"
     },
     "lar:///face.spirit.trues": {
-      "bcc": "ni:///sha-256;zDv2BXz6UX6F1ZW2rxsUeELGX_5XvQU9yLmSLYpfZq4",
+      "bcc": "ni:///sha-256;u3gjrH-JXufxVEnd7cjL7gYxMva8SBzq2b3lEUx8CEs",
       "calls": {
         "cli": [
           "lares spirit ah lares-alpha slot='#/open' add='the next road'",
@@ -54638,6 +54624,7 @@
           "new": "switch",
           "offer": "switch",
           "slot": "slot-path",
+          "span": "rank",
           "text": "words"
         }
       },
@@ -54656,6 +54643,7 @@
         "offer": "land an offering on the spirit's shelf",
         "pet": "the spirit's pet name",
         "slot": "the slot to true, #/<name>",
+        "span": "the scale this write speaks at (pulse · beat · measure · arc · theme, a level 0..20 or N/rank); it lands as span-<slot> beside the slot's last writer, apart from the aperture a call takes in",
         "text": "the slot's whole body, or a mandate, as words"
       },
       "renders": {
@@ -54727,13 +54715,14 @@
             "  grant <slice>  beside offer, the grant's slice",
             "  echo <hash>  the mandate hash om handed this instance (64 hex)",
             "  bridged <word>  internal host-to-vessel transport carrying the seat a close ends; the host supplies it",
+            "  span <rank>  the scale this write speaks at (pulse · beat · measure · arc · theme, a level 0..20 or N/rank); it lands as span-<slot> beside the slot's last writer, apart from the aperture a call takes in",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             "lares spirit ah — true one slot of a spirit's record, offer a mandate, or echo it"
           ],
           "whole": [
-            "usage: lares spirit ah <pet> [slot=<slot-path>] [file=<host-path>] [text=<words>] [add=<line>] [base=<digest>] [instance=<session-id>] [new=<true>] [close=<true>] [offer=<true>] [lane=<uri>] [grant=<slice>] [echo=<hash>] [bridged=<word>] [face=<handle>]",
+            "usage: lares spirit ah <pet> [slot=<slot-path>] [file=<host-path>] [text=<words>] [add=<line>] [base=<digest>] [instance=<session-id>] [new=<true>] [close=<true>] [offer=<true>] [lane=<uri>] [grant=<slice>] [echo=<hash>] [bridged=<word>] [span=<rank>] [face=<handle>]",
             "",
             "lares spirit ah — true one slot of a spirit's record, offer a mandate, or echo it",
             "",
@@ -54762,6 +54751,7 @@
             "  grant <slice>  beside offer, the grant's slice",
             "  echo <hash>  the mandate hash om handed this instance (64 hex)",
             "  bridged <word>  internal host-to-vessel transport carrying the seat a close ends; the host supplies it",
+            "  span <rank>  the scale this write speaks at (pulse · beat · measure · arc · theme, a level 0..20 or N/rank); it lands as span-<slot> beside the slot's last writer, apart from the aperture a call takes in",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -54876,13 +54866,14 @@
             "  grant <slice>  beside offer, the grant's slice",
             "  echo <hash>  the mandate hash om handed this instance (64 hex)",
             "  bridged <word>  internal host-to-vessel transport carrying the seat a close ends; the host supplies it",
+            "  span <rank>  the scale this write speaks at (pulse · beat · measure · arc · theme, a level 0..20 or N/rank); it lands as span-<slot> beside the slot's last writer, apart from the aperture a call takes in",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             " — true one slot of a spirit's record, offer a mandate, or echo it"
           ],
           "whole": [
-            "face.spirit.trues(pet=<pet-name>, [slot=<slot-path>], [file=<host-path>], [text=<words>], [add=<line>], [base=<digest>], [instance=<session-id>], [new], [close], [offer], [lane=<uri>], [grant=<slice>], [echo=<hash>], [bridged=<word>], [face=<handle>])",
+            "face.spirit.trues(pet=<pet-name>, [slot=<slot-path>], [file=<host-path>], [text=<words>], [add=<line>], [base=<digest>], [instance=<session-id>], [new], [close], [offer], [lane=<uri>], [grant=<slice>], [echo=<hash>], [bridged=<word>], [span=<rank>], [face=<handle>])",
             "",
             " — true one slot of a spirit's record, offer a mandate, or echo it",
             "",
@@ -54911,6 +54902,7 @@
             "  grant <slice>  beside offer, the grant's slice",
             "  echo <hash>  the mandate hash om handed this instance (64 hex)",
             "  bridged <word>  internal host-to-vessel transport carrying the seat a close ends; the host supplies it",
+            "  span <rank>  the scale this write speaks at (pulse · beat · measure · arc · theme, a level 0..20 or N/rank); it lands as span-<slot> beside the slot's last writer, apart from the aperture a call takes in",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -55040,13 +55032,14 @@
             "  grant <slice>  beside offer, the grant's slice",
             "  echo <hash>  the mandate hash om handed this instance (64 hex)",
             "  bridged <word>  internal host-to-vessel transport carrying the seat a close ends; the host supplies it",
+            "  span <rank>  the scale this write speaks at (pulse · beat · measure · arc · theme, a level 0..20 or N/rank); it lands as span-<slot> beside the slot's last writer, apart from the aperture a call takes in",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
             " — true one slot of a spirit's record, offer a mandate, or echo it"
           ],
           "whole": [
-            "face.spirit.trues(pet=<pet-name>, [slot=<slot-path>], [file=<host-path>], [text=<words>], [add=<line>], [base=<digest>], [instance=<session-id>], [new], [close], [offer], [lane=<uri>], [grant=<slice>], [echo=<hash>], [bridged=<word>], [face=<handle>])",
+            "face.spirit.trues(pet=<pet-name>, [slot=<slot-path>], [file=<host-path>], [text=<words>], [add=<line>], [base=<digest>], [instance=<session-id>], [new], [close], [offer], [lane=<uri>], [grant=<slice>], [echo=<hash>], [bridged=<word>], [span=<rank>], [face=<handle>])",
             "",
             " — true one slot of a spirit's record, offer a mandate, or echo it",
             "",
@@ -55075,6 +55068,7 @@
             "  grant <slice>  beside offer, the grant's slice",
             "  echo <hash>  the mandate hash om handed this instance (64 hex)",
             "  bridged <word>  internal host-to-vessel transport carrying the seat a close ends; the host supplies it",
+            "  span <rank>  the scale this write speaks at (pulse · beat · measure · arc · theme, a level 0..20 or N/rank); it lands as span-<slot> beside the slot's last writer, apart from the aperture a call takes in",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -55138,6 +55132,7 @@
           "grant",
           "echo",
           "bridged",
+          "span",
           "face"
         ]
       },
@@ -88854,14 +88849,14 @@
       ],
       "brief": "land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
       "help": [
-        "usage: lares msg [mu=<depth>] stream=<stream> [note=<words>] [to=<address>] [re=<list>] [work=<slug>] [about=<pointer>] [slug=<words>] [prev=<title>] [carry=<tool-carry>] [mode=<words>] [writer=<words>] [heard=<seat>] [scent=<words>] [topic=<words>] [supersedes=<titles>] [mood=<words>] [stance=<words>] [aperture=<band>] [drift-ward=<words>] [seat=<words>] [model=<words>] [mandate=<title>] [title=<title>] (recipe=<slug> | bag=<slug>) [realm=<id>] [face=<handle>]",
+        "usage: lares msg [mu=<depth>] stream=<stream> [note=<words>] [to=<address>] [re=<list>] [work=<slug>] [about=<pointer>] [slug=<words>] [prev=<title>] [carry=<tool-carry>] [mode=<words>] [writer=<words>] [heard=<seat>] [scent=<words>] [topic=<words>] [supersedes=<titles>] [mood=<words>] [stance=<words>] [aperture=<band>] [span=<band>] [drift-ward=<words>] [seat=<words>] [model=<words>] [mandate=<title>] [title=<title>] (recipe=<slug> | bag=<slug>) [realm=<id>] [face=<handle>]",
         "",
         "lares msg — land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
         "",
         "  one entry lands in its stream, pointers and a one-line note",
         "  A msg lands one entry in the stream `stream` names (`<pet>#<n>`, one body's log). With no `to` it lands as a thought on the caller's own stream; with `to` it addresses an entity (`lares-alpha`) or one instance (`lares-alpha#00003`). The msg lands and only lands: a `watch` on the addressee's inbox wakes whoever holds it. The address stays a candidate until the operator reads the landing's list.",
         "  The first msg founds the stream's root at `lar:///ha.ka.ba/kahua/memory/stream/<pet>-<n>`, naming the stream's seat, face, model and mandate. Each entry lands at `<root>-<h8>-<slug>`: `h8` takes the first eight hex of the SHA-256 over the entry's birth fields (stream, prev, re, to, about, note) and never recomputes, so an edit of the note keeps the title; the slug comes from the note's first words, or from `slug`. The `#` of `pet#n` stays out of titles, and the `stream` and `to` fields carry it whole.",
-        "  An entry carries two edges. `prev` names the one entry before it in its own stream, and the door takes the stream's one head for it; a stream showing two heads refuses `stream-forked` and names each head as a call. `re` names the entries it answers or braids, in any stream; a hand-back's `re` names its mandate. A msg carries pointers, never prose briefs: `about` names a title at its hash, `note` holds one line of 72 characters or fewer, and the entry's fields carry the writer's set panel (`mode`, `mood`, `stance`, `aperture`, `drift-ward`, and the tool-carry `carry`, which lands as the entry's `mu` field, since the call's own `mu` names its depth).",
+        "  An entry carries two edges. `prev` names the one entry before it in its own stream, and the door takes the stream's one head for it; a stream showing two heads refuses `stream-forked` and names each head as a call. `re` names the entries it answers or braids, in any stream; a hand-back's `re` names its mandate. A msg carries pointers, never prose briefs: `about` names a title at its hash, `note` holds one line of 72 characters or fewer, and the entry's fields carry the writer's set panel (`mode`, `mood`, `stance`, `aperture`, `span`, `drift-ward`, and the tool-carry `carry`, which lands as the entry's `mu` field, since the call's own `mu` names its depth).",
         "  `mu=?0` reads the stream's inbox as has lines: the entries addressed to the stream or its entity that no entry of the stream names directly in `re`, over the caller's view alone. `mu=00` withdraws the caller's own entry (`title`, else the stream's one head) while the view shows no record naming it in `re` and no later entry of the stream naming it as `prev`; the answer counts the records behind another face's wall that name it (`withheld`). Once answered, an entry stands in the history, and a reply corrects it. A stream's heads read `lares get filter='[lares.heads[<pet>#<n>]]'`, and its inbox `lares get filter='[lares.inbox[<pet>#<n>]]'`.",
         "  The clues stand as a view over the entries, never as a ledger of their own. A spirit turn's entry that carries `drift-ward` (the joint that breaks first on outside contact) beside `about` (the title at its hash) reads as a clue. It stands open while no entry names it in `re` and its `about` title still stands at the pinned hash; it reads contacted once some entry names it in `re`, and that entry's note carries the result; it reads moot where no entry names it and the title moved off the pinned hash or left, a condition the records decide and never a clock. A contact outranks a moved pin. The inbox read (`mu=?0`) answers the open clues beside the unseen entries: the stream's own, or, where the call names `about` (a title, its pin left off), every stream's clues pointing at that title. The filter reads each state: `lares get filter='[lares.clues[open]]'`, `[lares.clues[contacted]]`, `[lares.clues[moot]]`, with a stream as the second operand (`[lares.clues[open],[<pet>#<n>]]`) and an `about` title as the third.",
         "  Every write rides the put law: the root and the entry land through `engine.record.puts` with `create`, under the face's write cap and the Kahu predicate, each with its receipt; a retract rides `engine.record.removes`. A dry carry walks the entry's put to the last step and lands nothing.",
@@ -88900,6 +88895,7 @@
         "  mood <words>  the writer's set panel: the weather",
         "  stance <words>  the writer's set panel: the standpoints",
         "  aperture <band>  the writer's set panel: N/rank",
+        "  span <band>  the scale the entry speaks at, beside the aperture it took in: pulse · beat · measure · arc · theme, a level 0..20 or N/rank",
         "  drift-ward <words>  the writer's set panel: the ward, in prose",
         "  seat <words>  the stream root's seat: the harness the body runs in",
         "  model <words>  the stream root's model",
@@ -89823,68 +89819,9 @@
         "",
         "Read one: lares help wiki <verb>"
       ]
-    },
-    "work": {
-      "addresses": [
-        "lar:///engine.work.reads"
-      ],
-      "brief": "read a seat's bench diff or a pushed branch's code, writing nothing",
-      "help": [
-        "usage: lares work read [seat=<words>] [branch=<ref>] [path=<path>] [against=<ref>] [max-bytes=<count>]",
-        "",
-        "lares work read — read a seat's bench diff or a pushed branch's code, writing nothing",
-        "",
-        "  a reader on the lanai sees the writer's code, and writes nothing",
-        "  One subject per ask. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
-        "  The door writes nothing. Any write-shaped arg (`text`, `append`, `fields`, `to`, `base`, `file`, `family`, `way`, `create`, `unset`, `tag-add`) refuses `work-door-write-shaped` before a read runs; an arg it does not take refuses `work-door-arg-unknown`; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).",
-        "  An answer carries `kind` (diff or file), `via` (bench or mirror), `seat`, `branch`, `base`, `baseSha`, `headSha`, `path`, `text`, `bytes` and `truncated` (the text cuts at `max-bytes`, 200000 by default), and a bench diff names `untracked`.",
-        "",
-        "Examples:",
-        "  lares work read seat=work-door    # the seat's bench diff against its base",
-        "  lares work read seat=work-door path=packages/lares-cli/src/work-door.ts    # one file's content in the seat's bench",
-        "  lares work read branch=spirit/work-door    # a pushed branch's diff against the mirror's develop",
-        "  lares work read branch=spirit/work-door path=tools/forge-launch.mjs    # one file at the branch head",
-        "",
-        "Flags:",
-        "  seat <words>  the seat to read: its work slug, instance tag or session address; give this or branch, never both",
-        "  branch <ref>  a pushed branch to read through the library mirror; give this or seat, never both",
-        "  path <path>  one file beneath the repository root; with it the answer carries that file's content, without it the diff",
-        "  against <ref>  the base ref to read against; default origin/develop, else develop",
-        "  max-bytes <count>  cut the answer's text at this many bytes; default 200000",
-        "",
-        "Gate (the carrier's testimony; the door checks):",
-        "  read: a read: git read words over a bench or the library mirror, and the seat mirrors on the memory stage; it writes no record and no file",
-        "",
-        "Refuses (each with its cure):",
-        "  work-door-write-shaped  the ask carries an arg that shapes a write; this door reads only",
-        "  work-door-arg-unknown  the ask carries an arg the door does not take",
-        "  work-door-subject-unnamed  name seat= or branch=",
-        "    cure: lares work read seat=work-door",
-        "  work-door-subject-doubled  name one subject, never both",
-        "  work-door-ref-malformed  a ref reads as letters, digits and . _ / - alone",
-        "  work-door-path-malformed  a path stands beneath the repository root: no leading slash or dash, no .. segment",
-        "  work-door-seat-unknown  no seat card on the memory stage names the word",
-        "  work-door-branch-absent  the mirror holds no such branch; push it and ask once the mirror refreshes",
-        "  work-door-mirror-absent  no library mirror stands and the bench stands beyond this reader",
-        "",
-        "Answers:",
-        "  diff (exit 0)  the diff against the base, cut at max-bytes",
-        "  file (exit 0)  the file's content at the path, cut at max-bytes",
-        "",
-        "Skins (one affordance, every door):",
-        "  cli: lares work read",
-        "  mcp: act lar:///engine.work.reads",
-        "",
-        "Law:",
-        "  lar:///ha.ka.ba/lares/api/pono/affordance",
-        "  lar:///ha.ka.ba/kahua/memory/work/work-door",
-        "",
-        "Read deeper (one slot: append #/takes, #/refuses, …):",
-        "  lares get title=lar:///ha.ka.ba/lares/afford/engine.work.reads recipe=lares aperture=measure"
-      ]
     }
   },
-  "hash": "sha256-5b66574c60d753e6ac1ad685816800cf5f0a94fa644b17f572c50fa38944517f",
+  "hash": "sha256-849f7e5f9cf95d0a2e698d73414e78a8e77a6e23ee39f099913bcd80c5349912",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -89977,7 +89914,7 @@
       "  lares wiki switch  switch the live wiki",
       "  lares wiki sync  walk a wiki's memes folder and ingest it into its canonical bag",
       "  lares wiki unkeep  drop a wiki from the worn face's keep list",
-      "  lares work read  read a seat's bench diff or a pushed branch's code, writing nothing",
+      "  engine.work.reads  read a seat's bench diff or a pushed branch's code, writing nothing",
       "  lares nexus admit-take  verify and keep an admit bundle offline against the held charter",
       "  lares vault backup  seal one face off the vessel into a bundle file",
       "  lares vault restore  restore a face from a bundle file, or rebuild a root from paper cards",
@@ -90854,7 +90791,7 @@
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/answers": "!! answers ~ landed · founded · inbox · retracted · exists · dry\n\n```memetic-wikitext\n<<has entity=`band` name=`landed` params=`exit/0 fields/[[title stream prev root decision bag layer hash]] ~ the entry landed through the put law; decision reads put`>>\n<<has entity=`band` name=`founded` params=`exit/0 fields/[[founded root]] ~ the first msg of a stream founded its root beside the entry`>>\n<<has entity=`band` name=`inbox` params=`exit/0 fields/[[stream inbox total clues]] ~ the unseen entries addressed to the stream, each with its has line, and the open clues with their about and ward`>>\n<<has entity=`band` name=`retracted` params=`exit/0 fields/[[title decision withheld]] ~ the caller's own unanswered entry left`>>\n<<has entity=`band` name=`exists` params=`exit/4 ~ the same birth fields already landed this entry; nothing moved`>>\n<<has entity=`band` name=`dry` params=`exit/0 fields/[[dry needs founds]] ~ a dry landing: what the entry's put would land; nothing landed`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/edges": "!! edges ~ affordance · engine.record.puts · filters · comms-ux\n\nThe intent door's `prev` keeps its own meaning, a chain head for a co-sign; this carrier's `prev` names an entry's place in its stream.\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/afford/engine.record.puts`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/filters`>>",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/gate": "!! gate ~ write\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`write` params=`who/seat-or-hand ocap/write-on-the-landing-bag ~ each write rides the put law: the Kahu predicate, then the face's write cap on the bag the cascade lands in`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/head": "! engine.msg.lands ~ one entry lands in its stream, pointers and a one-line note\n\nA msg lands one entry in the stream `stream` names (`<pet>#<n>`, one body's log). With no `to` it lands as a thought on the caller's own stream; with `to` it addresses an entity (`lares-alpha`) or one instance (`lares-alpha#00003`). The msg lands and only lands: a `watch` on the addressee's inbox wakes whoever holds it. The address stays a candidate until the operator reads the landing's list.\n\nThe first msg founds the stream's root at `lar:///ha.ka.ba/kahua/memory/stream/<pet>-<n>`, naming the stream's seat, face, model and mandate. Each entry lands at `<root>-<h8>-<slug>`: `h8` takes the first eight hex of the SHA-256 over the entry's birth fields (stream, prev, re, to, about, note) and never recomputes, so an edit of the note keeps the title; the slug comes from the note's first words, or from `slug`. The `#` of `pet#n` stays out of titles, and the `stream` and `to` fields carry it whole.\n\nAn entry carries two edges. `prev` names the one entry before it in its own stream, and the door takes the stream's one head for it; a stream showing two heads refuses `stream-forked` and names each head as a call. `re` names the entries it answers or braids, in any stream; a hand-back's `re` names its mandate. A msg carries pointers, never prose briefs: `about` names a title at its hash, `note` holds one line of 72 characters or fewer, and the entry's fields carry the writer's set panel (`mode`, `mood`, `stance`, `aperture`, `drift-ward`, and the tool-carry `carry`, which lands as the entry's `mu` field, since the call's own `mu` names its depth).\n\n`mu=?0` reads the stream's inbox as has lines: the entries addressed to the stream or its entity that no entry of the stream names directly in `re`, over the caller's view alone. `mu=00` withdraws the caller's own entry (`title`, else the stream's one head) while the view shows no record naming it in `re` and no later entry of the stream naming it as `prev`; the answer counts the records behind another face's wall that name it (`withheld`). Once answered, an entry stands in the history, and a reply corrects it. A stream's heads read `lares get filter='[lares.heads[<pet>#<n>]]'`, and its inbox `lares get filter='[lares.inbox[<pet>#<n>]]'`.\n\nThe clues stand as a view over the entries, never as a ledger of their own. A spirit turn's entry that carries `drift-ward` (the joint that breaks first on outside contact) beside `about` (the title at its hash) reads as a clue. It stands open while no entry names it in `re` and its `about` title still stands at the pinned hash; it reads contacted once some entry names it in `re`, and that entry's note carries the result; it reads moot where no entry names it and the title moved off the pinned hash or left, a condition the records decide and never a clock. A contact outranks a moved pin. The inbox read (`mu=?0`) answers the open clues beside the unseen entries: the stream's own, or, where the call names `about` (a title, its pin left off), every stream's clues pointing at that title. The filter reads each state: `lares get filter='[lares.clues[open]]'`, `[lares.clues[contacted]]`, `[lares.clues[moot]]`, with a stream as the second operand (`[lares.clues[open],[<pet>#<n>]]`) and an `about` title as the third.\n\nEvery write rides the put law: the root and the entry land through `engine.record.puts` with `create`, under the face's write cap and the Kahu predicate, each with its receipt; a retract rides `engine.record.removes`. A dry carry walks the entry's put to the last step and lands nothing.",
+    "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/head": "! engine.msg.lands ~ one entry lands in its stream, pointers and a one-line note\n\nA msg lands one entry in the stream `stream` names (`<pet>#<n>`, one body's log). With no `to` it lands as a thought on the caller's own stream; with `to` it addresses an entity (`lares-alpha`) or one instance (`lares-alpha#00003`). The msg lands and only lands: a `watch` on the addressee's inbox wakes whoever holds it. The address stays a candidate until the operator reads the landing's list.\n\nThe first msg founds the stream's root at `lar:///ha.ka.ba/kahua/memory/stream/<pet>-<n>`, naming the stream's seat, face, model and mandate. Each entry lands at `<root>-<h8>-<slug>`: `h8` takes the first eight hex of the SHA-256 over the entry's birth fields (stream, prev, re, to, about, note) and never recomputes, so an edit of the note keeps the title; the slug comes from the note's first words, or from `slug`. The `#` of `pet#n` stays out of titles, and the `stream` and `to` fields carry it whole.\n\nAn entry carries two edges. `prev` names the one entry before it in its own stream, and the door takes the stream's one head for it; a stream showing two heads refuses `stream-forked` and names each head as a call. `re` names the entries it answers or braids, in any stream; a hand-back's `re` names its mandate. A msg carries pointers, never prose briefs: `about` names a title at its hash, `note` holds one line of 72 characters or fewer, and the entry's fields carry the writer's set panel (`mode`, `mood`, `stance`, `aperture`, `span`, `drift-ward`, and the tool-carry `carry`, which lands as the entry's `mu` field, since the call's own `mu` names its depth).\n\n`mu=?0` reads the stream's inbox as has lines: the entries addressed to the stream or its entity that no entry of the stream names directly in `re`, over the caller's view alone. `mu=00` withdraws the caller's own entry (`title`, else the stream's one head) while the view shows no record naming it in `re` and no later entry of the stream naming it as `prev`; the answer counts the records behind another face's wall that name it (`withheld`). Once answered, an entry stands in the history, and a reply corrects it. A stream's heads read `lares get filter='[lares.heads[<pet>#<n>]]'`, and its inbox `lares get filter='[lares.inbox[<pet>#<n>]]'`.\n\nThe clues stand as a view over the entries, never as a ledger of their own. A spirit turn's entry that carries `drift-ward` (the joint that breaks first on outside contact) beside `about` (the title at its hash) reads as a clue. It stands open while no entry names it in `re` and its `about` title still stands at the pinned hash; it reads contacted once some entry names it in `re`, and that entry's note carries the result; it reads moot where no entry names it and the title moved off the pinned hash or left, a condition the records decide and never a clock. A contact outranks a moved pin. The inbox read (`mu=?0`) answers the open clues beside the unseen entries: the stream's own, or, where the call names `about` (a title, its pin left off), every stream's clues pointing at that title. The filter reads each state: `lares get filter='[lares.clues[open]]'`, `[lares.clues[contacted]]`, `[lares.clues[moot]]`, with a stream as the second operand (`[lares.clues[open],[<pet>#<n>]]`) and an `about` title as the third.\n\nEvery write rides the put law: the root and the entry land through `engine.record.puts` with `create`, under the face's write cap and the Kahu predicate, each with its receipt; a retract rides `engine.record.removes`. A dry carry walks the entry's put to the last step and lands nothing.",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/refuses": "!! refuses ~ stream-unnamed · stream-malformed · heard-malformed · stream-forked · prev-unknown · note-needed · note-one-line · note-too-long · to-malformed · field-one-line · msg-absent · msg-not-yours · msg-answered · msg-followed · wiki-not-anchored\n\n```memetic-wikitext\n<<has entity=`refusal` name=`stream-unnamed` params=`cure/[[engine.msg.lands stream/<pet>#<n> note/<one-line>]] ~ a msg names the stream it writes as`>>\n<<has entity=`refusal` name=`stream-malformed` params=`cure/[[engine.msg.lands stream/<pet>#<n> note/<one-line>]] ~ a stream reads <pet>#<n>, lowercase and hyphen-joined`>>\n<<has entity=`refusal` name=`heard-malformed` params=`~ heard names a seat by its record (lar:///ha.ka.ba/kahua/memory/seat/<pet>/<n>) or its instance (<pet>#<n>)`>>\n<<has entity=`refusal` name=`stream-forked` params=`~ the stream shows two heads or more; the answer names each as a call with prev set`>>\n<<has entity=`refusal` name=`prev-unknown` params=`~ prev names no entry of the stream this view holds; read the stream's heads`>>\n<<has entity=`refusal` name=`note-needed` params=`cure/[[engine.msg.lands stream/<pet>#<n> note/<one-line>]] ~ a landing carries one line of note`>>\n<<has entity=`refusal` name=`note-one-line` params=`~ a note holds one line`>>\n<<has entity=`refusal` name=`note-too-long` params=`~ a note holds 300 characters or fewer; a longer thought rides about as a pointer`>>\n<<has entity=`refusal` name=`to-malformed` params=`~ to names an entity or one instance`>>\n<<has entity=`refusal` name=`field-one-line` params=`~ a panel or pointer field holds one line`>>\n<<has entity=`refusal` name=`msg-absent` params=`~ the retract names no entry this view holds, or the stream holds none`>>\n<<has entity=`refusal` name=`msg-not-yours` params=`~ a retract withdraws the caller's own entry; a reply answers another's`>>\n<<has entity=`refusal` name=`msg-answered` params=`~ a record names the entry in re, so it stands in the history; a reply corrects it`>>\n<<has entity=`refusal` name=`msg-followed` params=`~ a later entry of the stream names it as prev; withdraw the head first`>>\n<<has entity=`refusal` name=`wiki-not-anchored` params=`~ a msg reads its stream in a wiki's own engine; a bag names none`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/shows": "!! shows ~ a-thought · a-msg · a-braid · a-hand-back · the-inbox · the-open-clues · a-retract\n\n```memetic-wikitext\n<<has entity=`example` name=`a-thought` params=`stream/lares-alpha#00003 note/[[the facet law keeps manufacturing exceptions]] ~ no to: the entry lands on the caller's own stream`>>\n<<has entity=`example` name=`a-msg` params=`stream/skein#1 to/lares-alpha#00003 about/<title>@<hash> note/[[landing 14 built; floor ticket inside]] ~ addressed to one instance; its inbox reads it until an entry of that stream names it in re`>>\n<<has entity=`example` name=`a-braid` params=`stream/lares-alpha#00003 re/[[<entry-a> <entry-b>]] note/[[decided: library.oracle.speaks]] ~ re names several entries; a braid needs no verb`>>\n<<has entity=`example` name=`a-hand-back` params=`stream/lares-alpha#00003 to/lares-alpha#00003 re/[[<mandate> <skein's-last-entry>]] about/<handback>@<hash> note/[[hand-back from skein#1]] ~ the hand-back door lands this on the summoner's stream: re names the mandate and the instance's last entry`>>\n<<has entity=`example` name=`the-inbox` params=`stream/lares-alpha#00003 mu/?0 ~ the inbox as has lines, unseen entries alone`>>\n<<has entity=`example` name=`the-open-clues` params=`stream/lares-alpha#00003 mu/?0 about/<title> ~ beside the inbox, the open clues pointing at that title from any stream; with no about, the stream's own open clues`>>\n<<has entity=`example` name=`a-retract` params=`stream/lares-alpha#00003 mu/00 ~ the stream's head leaves while no reply names it`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/skins": "!! skins ~ cli · mcp · console\n\n<<~ kahea ahu slot=`#/skins/cli`>>\n\n<<~ kahea ahu slot=`#/skins/mcp`>>\n\n<<~ kahea ahu slot=`#/skins/console`>>",
@@ -90862,7 +90799,7 @@
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/skins/cli": "!!! lares msg\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`spells/[[lares msg]] grammar/call ~ the terminal; quote a mu carry (mu='?0'), since a shell reads ? and ! itself`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/skins/console": "!!! msg\n\n```memetic-wikitext\n<<has entity=`skin` name=`console` params=`spells/msg ~ the one call; msg lands one entry in its stream`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/skins/mcp": "!!! act lar:///engine.msg.lands\n\n```memetic-wikitext\n<<has entity=`skin` name=`mcp` params=`spells/[[act lar:///engine.msg.lands]] omits/bag,realm,face ~ the seat; the vessel runs it and answers the entry's receipt, the inbox, or the retract`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/takes": "!! takes ~ stream · note · to · re · about · slug · prev · carry · mode · scent · topic · supersedes · work · writer · heard · mood · stance · aperture · drift-ward · seat · model · mandate · title · container · face · mu\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`mu` params=`takes/depth ~ the depth: ?0 the inbox, 00 a retract, _ a dry landing; none lands the entry`>>\n<<has entity=`cell` name=`?0` params=`mu/cup ~ the inbox: entries addressed to the stream that no entry of it names in re, as has lines, beside the open clues (the stream's own, or with about every stream's on that title)`>>\n<<has entity=`cell` name=`00` params=`mu/rest ~ a retract: the caller's own entry leaves while no record names it in re`>>\n<<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry landing: the entry's put walks its law to the last step and answers the summary, landing nothing`>>\n<<has entity=`cell` name=`_?` params=`mu/overview ~ the dry summary: the title, the prev it takes, the bag and layer, landing nothing`>>\n<<has entity=`cell` name=`_!` params=`mu/precision ~ the dry diff: the summary and the entry's fields as they would land, landing nothing`>>\n<<has entity=`arg` name=`stream` params=`takes/stream needs/required ~ the stream the msg writes as, <pet>#<n>: the summoned instance's name, which a summoned process's skins fill from its summons (LARES_SUMMONED) where the call names none`>>\n<<has entity=`arg` name=`note` params=`takes/words ~ one line, 300 characters or fewer; a landing needs it`>>\n<<has entity=`arg` name=`to` params=`takes/address ~ an entity, one instance, or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream`>>\n<<has entity=`arg` name=`re` params=`takes/list ~ the entries it answers or braids, any stream, as TiddlyWiki writes a list`>>\n<<has entity=`arg` name=`work` params=`takes/slug ~ the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it`>>\n<<has entity=`arg` name=`about` params=`takes/pointer ~ a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists`>>\n<<has entity=`arg` name=`slug` params=`takes/words ~ the title's slug; absent, the note's first words`>>\n<<has entity=`arg` name=`prev` params=`takes/title ~ the entry this one follows in its stream; absent, the stream's one head`>>\n<<has entity=`arg` name=`carry` params=`takes/tool-carry ~ the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field`>>\n<<has entity=`arg` name=`mode` params=`takes/words ~ the writer's set panel: the form the exchange takes`>>\n<<has entity=`arg` name=`writer` params=`takes/words ~ who writes the entry, the seat's floor holder (<pet>:<gesture>); lands as the entry's writer field, the family a crest slices by; a seated bench stamps it`>>\n<<has entity=`arg` name=`heard` params=`takes/seat ~ the writer's seat (its record, or <pet>#<n>): once the entry lands, the seat's heard cursor names it (weave#/hearing); a seated bench stamps it`>>\n<<has entity=`arg` name=`scent` params=`takes/words ~ recruit, alarm, trail, gather, prime or gift`>>\n<<has entity=`arg` name=`topic` params=`takes/words ~ a lowercase hyphen-joined topic slug`>>\n<<has entity=`arg` name=`supersedes` params=`takes/titles ~ entries this signal supersedes`>>\n<<has entity=`arg` name=`mood` params=`takes/words ~ the writer's set panel: the weather`>>\n<<has entity=`arg` name=`stance` params=`takes/words ~ the writer's set panel: the standpoints`>>\n<<has entity=`arg` name=`aperture` params=`takes/band ~ the writer's set panel: N/rank`>>\n<<has entity=`arg` name=`drift-ward` params=`takes/words ~ the writer's set panel: the ward, in prose`>>\n<<has entity=`arg` name=`seat` params=`takes/words ~ the stream root's seat: the harness the body runs in`>>\n<<has entity=`arg` name=`model` params=`takes/words ~ the stream root's model`>>\n<<has entity=`arg` name=`mandate` params=`takes/title ~ the stream root's mandate, where a summons named one`>>\n<<has entity=`arg` name=`title` params=`takes/title ~ beside mu=00, the entry withdrawn; absent, the stream's one head`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.msg.lands#/takes": "!! takes ~ stream · note · to · re · about · slug · prev · carry · mode · scent · topic · supersedes · work · writer · heard · mood · stance · aperture · span · drift-ward · seat · model · mandate · title · container · face · mu\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`mu` params=`takes/depth ~ the depth: ?0 the inbox, 00 a retract, _ a dry landing; none lands the entry`>>\n<<has entity=`cell` name=`?0` params=`mu/cup ~ the inbox: entries addressed to the stream that no entry of it names in re, as has lines, beside the open clues (the stream's own, or with about every stream's on that title)`>>\n<<has entity=`cell` name=`00` params=`mu/rest ~ a retract: the caller's own entry leaves while no record names it in re`>>\n<<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry landing: the entry's put walks its law to the last step and answers the summary, landing nothing`>>\n<<has entity=`cell` name=`_?` params=`mu/overview ~ the dry summary: the title, the prev it takes, the bag and layer, landing nothing`>>\n<<has entity=`cell` name=`_!` params=`mu/precision ~ the dry diff: the summary and the entry's fields as they would land, landing nothing`>>\n<<has entity=`arg` name=`stream` params=`takes/stream needs/required ~ the stream the msg writes as, <pet>#<n>: the summoned instance's name, which a summoned process's skins fill from its summons (LARES_SUMMONED) where the call names none`>>\n<<has entity=`arg` name=`note` params=`takes/words ~ one line, 300 characters or fewer; a landing needs it`>>\n<<has entity=`arg` name=`to` params=`takes/address ~ an entity, one instance, or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream`>>\n<<has entity=`arg` name=`re` params=`takes/list ~ the entries it answers or braids, any stream, as TiddlyWiki writes a list`>>\n<<has entity=`arg` name=`work` params=`takes/slug ~ the lane whose touch log takes the entry's title (an argument only); absent, an about naming spirit/<slug>@<hash> names it`>>\n<<has entity=`arg` name=`about` params=`takes/pointer ~ a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists`>>\n<<has entity=`arg` name=`slug` params=`takes/words ~ the title's slug; absent, the note's first words`>>\n<<has entity=`arg` name=`prev` params=`takes/title ~ the entry this one follows in its stream; absent, the stream's one head`>>\n<<has entity=`arg` name=`carry` params=`takes/tool-carry ~ the writer's mu, a tool-carry (*! · _? · 00); lands as the entry's mu field`>>\n<<has entity=`arg` name=`mode` params=`takes/words ~ the writer's set panel: the form the exchange takes`>>\n<<has entity=`arg` name=`writer` params=`takes/words ~ who writes the entry, the seat's floor holder (<pet>:<gesture>); lands as the entry's writer field, the family a crest slices by; a seated bench stamps it`>>\n<<has entity=`arg` name=`heard` params=`takes/seat ~ the writer's seat (its record, or <pet>#<n>): once the entry lands, the seat's heard cursor names it (weave#/hearing); a seated bench stamps it`>>\n<<has entity=`arg` name=`scent` params=`takes/words ~ recruit, alarm, trail, gather, prime or gift`>>\n<<has entity=`arg` name=`topic` params=`takes/words ~ a lowercase hyphen-joined topic slug`>>\n<<has entity=`arg` name=`supersedes` params=`takes/titles ~ entries this signal supersedes`>>\n<<has entity=`arg` name=`mood` params=`takes/words ~ the writer's set panel: the weather`>>\n<<has entity=`arg` name=`stance` params=`takes/words ~ the writer's set panel: the standpoints`>>\n<<has entity=`arg` name=`aperture` params=`takes/band ~ the writer's set panel: N/rank`>>\n<<has entity=`arg` name=`span` params=`takes/band ~ the scale the entry speaks at, beside the aperture it took in: pulse · beat · measure · arc · theme, a level 0..20 or N/rank`>>\n<<has entity=`arg` name=`drift-ward` params=`takes/words ~ the writer's set panel: the ward, in prose`>>\n<<has entity=`arg` name=`seat` params=`takes/words ~ the stream root's seat: the harness the body runs in`>>\n<<has entity=`arg` name=`model` params=`takes/words ~ the stream root's model`>>\n<<has entity=`arg` name=`mandate` params=`takes/title ~ the stream root's mandate, where a summons named one`>>\n<<has entity=`arg` name=`title` params=`takes/title ~ beside mu=00, the entry withdrawn; absent, the stream's one head`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.recipe.adds": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/engine.recipe.adds#/answers": "!! answers ~ added\n\n```memetic-wikitext\n<<has entity=`band` name=`added` params=`exit/0 fields/[[slug stack]] ~ the recipe's stack after the add`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.recipe.adds#/edges": "!! edges ~ affordance · cabal-realm\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm`>>",
@@ -91182,12 +91119,11 @@
     "lar:///ha.ka.ba/lares/afford/engine.work.reads#/answers": "!! answers ~ diff · file\n\n```memetic-wikitext\n<<has entity=`band` name=`diff` params=`exit/0 fields/[[kind via seat branch base baseSha headSha text bytes truncated untracked]] ~ the diff against the base, cut at max-bytes`>>\n<<has entity=`band` name=`file` params=`exit/0 fields/[[kind via seat branch base baseSha headSha path text bytes truncated]] ~ the file's content at the path, cut at max-bytes`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.work.reads#/edges": "!! edges ~ affordance · work-door\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/work/work-door`>>",
     "lar:///ha.ka.ba/lares/afford/engine.work.reads#/gate": "!! gate ~ read\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`read` params=`who/seat-or-hand ~ a read: git read words over a bench or the library mirror, and the seat mirrors on the memory stage; it writes no record and no file`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.work.reads#/head": "! engine.work.reads ~ a reader on the lanai sees the writer's code, and writes nothing\n\nOne subject per ask. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.\n\nThe door writes nothing. Any write-shaped arg (`text`, `append`, `fields`, `to`, `base`, `file`, `family`, `way`, `create`, `unset`, `tag-add`) refuses `work-door-write-shaped` before a read runs; an arg it does not take refuses `work-door-arg-unknown`; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).\n\nAn answer carries `kind` (diff or file), `via` (bench or mirror), `seat`, `branch`, `base`, `baseSha`, `headSha`, `path`, `text`, `bytes` and `truncated` (the text cuts at `max-bytes`, 200000 by default), and a bench diff names `untracked`.",
+    "lar:///ha.ka.ba/lares/afford/engine.work.reads#/head": "! engine.work.reads ~ a reader on the lanai sees the writer's code, and writes nothing\n\nOne subject per ask. The terminal spells it `lares get work=<seat|session> [path=] [against=] [max-bytes=]`, or `lares get work= branch=<pushed branch>`; no top-level `work` verb stands. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.\n\nThe door writes nothing. Any write-shaped arg (`text`, `append`, `fields`, `to`, `base`, `file`, `family`, `way`, `create`, `unset`, `tag-add`) refuses `work-door-write-shaped` before a read runs; an arg it does not take refuses `work-door-arg-unknown`; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).\n\nAn answer carries `kind` (diff or file), `via` (bench or mirror), `seat`, `branch`, `base`, `baseSha`, `headSha`, `path`, `text`, `bytes` and `truncated` (the text cuts at `max-bytes`, 200000 by default), and a bench diff names `untracked`.",
     "lar:///ha.ka.ba/lares/afford/engine.work.reads#/refuses": "!! refuses ~ work-door-write-shaped · work-door-arg-unknown · work-door-subject-unnamed · work-door-subject-doubled · work-door-ref-malformed · work-door-path-malformed · work-door-seat-unknown · work-door-branch-absent · work-door-mirror-absent\n\n```memetic-wikitext\n<<has entity=`refusal` name=`work-door-write-shaped` params=`~ the ask carries an arg that shapes a write; this door reads only`>>\n<<has entity=`refusal` name=`work-door-arg-unknown` params=`~ the ask carries an arg the door does not take`>>\n<<has entity=`refusal` name=`work-door-subject-unnamed` params=`cure/[[engine.work.reads seat/work-door]] ~ name seat= or branch=`>>\n<<has entity=`refusal` name=`work-door-subject-doubled` params=`~ name one subject, never both`>>\n<<has entity=`refusal` name=`work-door-ref-malformed` params=`~ a ref reads as letters, digits and . _ / - alone`>>\n<<has entity=`refusal` name=`work-door-path-malformed` params=`~ a path stands beneath the repository root: no leading slash or dash, no .. segment`>>\n<<has entity=`refusal` name=`work-door-seat-unknown` params=`~ no seat card on the memory stage names the word`>>\n<<has entity=`refusal` name=`work-door-branch-absent` params=`~ the mirror holds no such branch; push it and ask once the mirror refreshes`>>\n<<has entity=`refusal` name=`work-door-mirror-absent` params=`~ no library mirror stands and the bench stands beyond this reader`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.work.reads#/shows": "!! shows ~ bench-diff · bench-file · branch-diff · branch-file\n\n```memetic-wikitext\n<<has entity=`example` name=`bench-diff` params=`seat/work-door ~ the seat's bench diff against its base`>>\n<<has entity=`example` name=`bench-file` params=`seat/work-door path/packages/lares-cli/src/work-door.ts ~ one file's content in the seat's bench`>>\n<<has entity=`example` name=`branch-diff` params=`branch/spirit/work-door ~ a pushed branch's diff against the mirror's develop`>>\n<<has entity=`example` name=`branch-file` params=`branch/spirit/work-door path/tools/forge-launch.mjs ~ one file at the branch head`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.work.reads#/skins": "!! skins ~ cli · mcp\n\n<<~ kahea ahu slot=`#/skins/cli`>>\n\n<<~ kahea ahu slot=`#/skins/mcp`>>",
+    "lar:///ha.ka.ba/lares/afford/engine.work.reads#/skins": "!! skins ~ mcp (the terminal reads it through `lares get work=<seat>`, which the call door answers on the host)\n\n<<~ kahea ahu slot=`#/skins/mcp`>>",
     "lar:///ha.ka.ba/lares/afford/engine.work.reads#/skins/$postamble": "\n\n",
-    "lar:///ha.ka.ba/lares/afford/engine.work.reads#/skins/cli": "!!! lares work read\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares work read]] ~ the terminal; prints the text plainly, json=true carries the body`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.work.reads#/skins/mcp": "!!! act lar:///engine.work.reads\n\n```memetic-wikitext\n<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///engine.work.reads]] omits/face ~ the seat; answers the body`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.work.reads#/takes": "!! takes ~ seat · branch · path · against · max-bytes\n\n```memetic-wikitext\n<<has entity=`arg` name=`seat` params=`takes/words ~ the seat to read: its work slug, instance tag or session address; give this or branch, never both`>>\n<<has entity=`arg` name=`branch` params=`takes/ref ~ a pushed branch to read through the library mirror; give this or seat, never both`>>\n<<has entity=`arg` name=`path` params=`takes/path ~ one file beneath the repository root; with it the answer carries that file's content, without it the diff`>>\n<<has entity=`arg` name=`against` params=`takes/ref ~ the base ref to read against; default origin/develop, else develop`>>\n<<has entity=`arg` name=`max-bytes` params=`takes/count ~ cut the answer's text at this many bytes; default 200000`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.admit.takes": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
@@ -92127,13 +92063,13 @@
     "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/answers": "!! answers ~ measured · folded\n\n```memetic-wikitext\n<<has entity=`band` name=`measured` params=`exit/0 fields/[[pet uri kind]] ~ each slot's size and budget, or the folded carrier`>>\n<<has entity=`band` name=`folded` params=`exit/0 ~ the line rests in the ash ledger; what stays reads as the card`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/edges": "!! edges ~ affordance · familiar-spirit\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/familiar-spirit`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/gate": "!! gate ~ seat\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`seat` params=`who/seat-or-hand ocap/write-on-the-daemon-wiki ~ the ledger append and the slot patch ride the tiddler door`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/head": "! face.spirit.folds ~ hum ~ what remains after the fold\n\nBare `lares spirit hum <pet>` measures each slot against its budget and prints the carrier the wiki folds at `aperture=` (default `pulse`), a shrine's or a lone card's. `fold='#/<slot>'` lists the slot's lines with each line's digest; `line=<n> expect=<digest>` moves that line to the month's ash ledger, found by content, so a sibling's write between the listing and the fold folds the line this instance chose or nothing. The fold burns the line only once the patch lands. `instance=` names the folding instance.\n\n\n`hum <pet> streams=` folds the pet's settled stream entries (no stream's head, seen by their addressee, answered by no unseen entry) into one line per stream on `slot=` (default `#/open`), then tags each `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted.",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/head": "! face.spirit.folds ~ hum ~ what remains after the fold\n\nBare `lares spirit hum <pet>` measures each slot against its budget and prints the carrier the wiki folds at `aperture=` (default `pulse`), a shrine's or a lone card's. `fold='#/<slot>'` lists the slot's lines with each line's digest; `line=<n> expect=<digest>` moves that line to the month's ash ledger, found by content, so a sibling's write between the listing and the fold folds the line this instance chose or nothing. The fold burns the line only once the patch lands. `instance=` names the folding instance.\n\n\nA bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds the pet's own talk by class always (a settled stream entry, no stream's head, seen by their addressee, answered by no unseen entry, reading plain or an answered finding), and folds the lane's other traces (seat mirrors, touch, invitation, aftermath request) where hum's own lane-head gate reads the lane landed in develop and no seat stands open. Plain talk lands as one line per stream on `slot=` (default `#/open`), each answered finding as its own line in the work record's `#/findings`, a row carrying a protection mark in the day's one ask record; rulings, hand-backs, operator words and open findings stay. Each folded row takes `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted. `span=` or `aperture=` shapes the fold's scale. The retired `streams=` and `lane=` answer a one-line note naming the bare form, then run bare.",
     "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/refuses": "!! refuses ~ usage · spirit-pet-malformed · spirit-unknown · spirit-fold-gone · spirit-ashes-refused · spirit-crossing · spirit-write-refused\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[face.spirit.folds pet/lares-alpha fold/#/open]] ~ line= without fold=, or without expect=`>>\n<<has entity=`refusal` name=`spirit-pet-malformed` params=`cure/[[face.spirit.folds pet/lares-alpha]] ~ the word reads as no pet name`>>\n<<has entity=`refusal` name=`spirit-unknown` params=`~ no record or card answers the pet`>>\n<<has entity=`refusal` name=`spirit-fold-gone` params=`cure/[[face.spirit.folds pet/lares-alpha fold/#/open]] ~ the line moved or left since the listing`>>\n<<has entity=`refusal` name=`spirit-ashes-refused` params=`~ the ash ledger refused the append`>>\n<<has entity=`refusal` name=`spirit-crossing` params=`~ the instance stands mid-crossing`>>\n<<has entity=`refusal` name=`spirit-write-refused` params=`~ the tiddler door answered no put`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/shows": "!! shows ~ measure · list · fold\n\n```memetic-wikitext\n<<has entity=`example` name=`measure` params=`pet/lares-alpha ~ measure each slot`>>\n<<has entity=`example` name=`list` params=`pet/lares-alpha fold/#/open ~ list the slot's lines with their digests`>>\n<<has entity=`example` name=`fold` params=`pet/lares-alpha fold/#/open line/3 expect/<digest> ~ fold one line to the ash ledger`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/skins/cli": "!!! lares spirit hum\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit hum]] ~ the terminal`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/takes": "!! takes ~ face · pet · aperture · fold · line · expect · instance\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`pet` params=`takes/pet-name needs/required seat/1 as/<pet> ~ the spirit's pet name`>>\n<<has entity=`arg` name=`aperture` params=`takes/rank default/pulse ~ the fold's grain`>>\n<<has entity=`arg` name=`fold` params=`takes/slot-path ~ the slot whose lines list or fold`>>\n<<has entity=`arg` name=`line` params=`takes/n ~ beside fold, the listed line to move`>>\n<<has entity=`arg` name=`expect` params=`takes/digest ~ beside line, the listed line's digest (16 hex)`>>\n<<has entity=`arg` name=`instance` params=`takes/session-id ~ the folding instance`>>\n<<has entity=`arg` name=`streams` params=`kind/switch ~ fold the pet's settled stream entries, one line per stream on slot= (default #/open), each tagged ash-ready`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/takes": "!! takes ~ face · pet · aperture · fold · line · expect · instance\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`pet` params=`takes/pet-name needs/required seat/1 as/<pet> ~ the spirit's pet name`>>\n<<has entity=`arg` name=`aperture` params=`takes/rank default/pulse ~ the fold's grain`>>\n<<has entity=`arg` name=`fold` params=`takes/slot-path ~ the slot whose lines list or fold`>>\n<<has entity=`arg` name=`line` params=`takes/n ~ beside fold, the listed line to move`>>\n<<has entity=`arg` name=`expect` params=`takes/digest ~ beside line, the listed line's digest (16 hex)`>>\n<<has entity=`arg` name=`instance` params=`takes/session-id ~ the folding instance`>>\n<<has entity=`arg` name=`span` params=`takes/rank ~ the scale the fold's lines speak at (pulse the count, beat a cut note, measure and wider the note whole); aperture= sets how much of the lane the fold reads (beat or narrower: the pet's own talk alone), and an unnamed span follows it`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.founds": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.founds#/answers": "!! answers ~ founded · preview\n\n```memetic-wikitext\n<<has entity=`band` name=`founded` params=`exit/0 fields/[[verb bag decision work course row created]] ~ the course lost the item and the work record holds it`>>\n<<has entity=`band` name=`preview` params=`exit/0 fields/[[verb bag decision work course row created]] ~ the row the lead selects; nothing landed`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.founds#/edges": "!! edges ~ affordance · lane-found\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/work/lane-found`>>",
@@ -92199,7 +92135,7 @@
     "lar:///ha.ka.ba/lares/afford/face.spirit.trues#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.trues#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/face.spirit.trues#/skins/cli": "!!! lares spirit ah\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit ah]] ~ the terminal`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/face.spirit.trues#/takes": "!! takes ~ face · pet · slot · file · text · add · base · instance · new · offer · lane · grant · echo · close · bridged\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`pet` params=`takes/pet-name needs/required seat/1 as/<pet> ~ the spirit's pet name`>>\n<<has entity=`arg` name=`slot` params=`takes/slot-path ~ the slot to true, #/<name>`>>\n<<has entity=`arg` name=`file` params=`takes/host-path ~ the slot's whole body, or a mandate, from a host file or - for stdin`>>\n<<has entity=`arg` name=`text` params=`takes/words ~ the slot's whole body, or a mandate, as words`>>\n<<has entity=`arg` name=`add` params=`takes/line ~ one line at the slot's end; a cap line on #/has`>>\n<<has entity=`arg` name=`base` params=`takes/digest ~ the slot digest this instance read (16 hex); an AI seat's whole write needs it`>>\n<<has entity=`arg` name=`instance` params=`takes/session-id ~ the writing instance; joins the presence`>>\n<<has entity=`arg` name=`new` params=`kind/switch ~ land a whole shrine from one source`>>\n<<has entity=`arg` name=`close` params=`kind/switch ~ the last ah: writes the closing beat (text), releases the seat and ends the reach; nothing hands back`>>\n<<has entity=`arg` name=`offer` params=`kind/switch ~ land an offering on the spirit's shelf`>>\n<<has entity=`arg` name=`lane` params=`takes/uri ~ beside offer, the lane's memory pointer`>>\n<<has entity=`arg` name=`grant` params=`takes/slice ~ beside offer, the grant's slice`>>\n<<has entity=`arg` name=`echo` params=`takes/hash ~ the mandate hash om handed this instance (64 hex)`>>\n<<has entity=`arg` name=`bridged` params=`takes/word ~ internal host-to-vessel transport carrying the seat a close ends; the host supplies it`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.trues#/takes": "!! takes ~ face · pet · slot · file · text · add · base · instance · new · offer · lane · grant · echo · close · bridged · span\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`pet` params=`takes/pet-name needs/required seat/1 as/<pet> ~ the spirit's pet name`>>\n<<has entity=`arg` name=`slot` params=`takes/slot-path ~ the slot to true, #/<name>`>>\n<<has entity=`arg` name=`file` params=`takes/host-path ~ the slot's whole body, or a mandate, from a host file or - for stdin`>>\n<<has entity=`arg` name=`text` params=`takes/words ~ the slot's whole body, or a mandate, as words`>>\n<<has entity=`arg` name=`add` params=`takes/line ~ one line at the slot's end; a cap line on #/has`>>\n<<has entity=`arg` name=`base` params=`takes/digest ~ the slot digest this instance read (16 hex); an AI seat's whole write needs it`>>\n<<has entity=`arg` name=`instance` params=`takes/session-id ~ the writing instance; joins the presence`>>\n<<has entity=`arg` name=`new` params=`kind/switch ~ land a whole shrine from one source`>>\n<<has entity=`arg` name=`close` params=`kind/switch ~ the last ah: writes the closing beat (text), releases the seat and ends the reach; nothing hands back`>>\n<<has entity=`arg` name=`offer` params=`kind/switch ~ land an offering on the spirit's shelf`>>\n<<has entity=`arg` name=`lane` params=`takes/uri ~ beside offer, the lane's memory pointer`>>\n<<has entity=`arg` name=`grant` params=`takes/slice ~ beside offer, the grant's slice`>>\n<<has entity=`arg` name=`echo` params=`takes/hash ~ the mandate hash om handed this instance (64 hex)`>>\n<<has entity=`arg` name=`bridged` params=`takes/word ~ internal host-to-vessel transport carrying the seat a close ends; the host supplies it`>>\n<<has entity=`arg` name=`span` params=`takes/rank ~ the scale this write speaks at (pulse · beat · measure · arc · theme, a level 0..20 or N/rank); it lands as span-<slot> beside the slot's last writer, apart from the aperture a call takes in`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.wakes": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.wakes#/answers": "!! answers ~ woke · refused\n\n```memetic-wikitext\n<<has entity=`band` name=`woke` params=`exit/0 fields/[[pet uri kind source face text chars]] ~ the folded card, its testimony and the commands it hands back`>>\n<<has entity=`band` name=`refused` params=`exit/2 ~ the door refused by name (exit 2, 4 or 5); the line carries the cure`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.wakes#/edges": "!! edges ~ affordance · familiar-spirit · spirit-circle\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/familiar-spirit`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>>",
@@ -93780,8 +93716,7 @@
       "wiki sync": "lar:///engine.wiki.syncs",
       "wiki true-floor": "lar:///engine.recipe.trues",
       "wiki unkeep": "lar:///engine.wiki.unkeeps",
-      "wiki which": "lar:///engine.record.locates",
-      "work read": "lar:///engine.work.reads"
+      "wiki which": "lar:///engine.record.locates"
     },
     "console": {
       "carriage.bag.clears": "lar:///carriage.bag.clears",
