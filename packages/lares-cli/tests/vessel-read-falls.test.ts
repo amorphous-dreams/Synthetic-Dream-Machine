@@ -13,7 +13,8 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { dispatch } from "../src/bin/lares.js";
 import { quarantineDoc, restEngineFall } from "@lararium/node";
@@ -109,7 +110,7 @@ describe("vessel read names the falls and the held ids with no daemon standing",
     quarantineDoc(store, { documentId: QUARANTINED, status: "torn" });
     const { data } = await readJson(root);
     const py = spawnSync(process.env["LARES_PYTHON"] || "python3", ["-c", "import json, sys, step_in\nprint(json.dumps(step_in.reading(sys.argv[1])))", store], {
-      env: { ...process.env, PYTHONPATH: resolve(process.cwd(), "../lararium-sensorium/scripts") }, encoding: "utf8",
+      env: { ...process.env, PYTHONPATH: resolve(dirname(fileURLToPath(import.meta.url)), "../../lararium-sensorium/scripts") }, encoding: "utf8",
     });
     expect(py.status, py.stderr).toBe(0);
     expect(JSON.parse(py.stdout)).toEqual({ engineFalls: data["engineFalls"], held: data["held"] });
