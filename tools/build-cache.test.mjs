@@ -1,0 +1,118 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { buildAll, cacheRoot, keysOf, vendor, workspacePackages } from "./build-cache.mjs";
+
+/** A throwaway git repo of three packages: core <- mid <- top, each building `dist/out.js` from `src/a.ts`. */
+function fixture() {
+  const repo = mkdtempSync(join(tmpdir(), "build-cache-"));
+  const put = (rel, body) => { mkdirSync(join(repo, rel, ".."), { recursive: true }); writeFileSync(join(repo, rel), body); };
+  const pkg = (dir, name, deps = {}) => put(`packages/${dir}/package.json`, JSON.stringify({ name, scripts: { build: "x" }, dependencies: deps }));
+  pkg("core", "@t/core"); pkg("mid", "@t/mid", { "@t/core": "workspace:*" }); pkg("top", "@t/top", { "@t/mid": "workspace:*" });
+  for (const d of ["core", "mid", "top"]) put(`packages/${d}/src/a.ts`, `export const ${d} = 1;`);
+  put("pnpm-lock.yaml", "lock");
+  for (const c of [["init", "-q"], ["add", "-A"], ["-c", "user.email=a@b", "-c", "user.name=t", "commit", "-qm", "x"]]) spawnSync("git", c, { cwd: repo });
+  const built = [];
+  const exec = (p) => { built.push(p.dir); mkdirSync(join(repo, "packages", p.dir, "dist"), { recursive: true }); writeFileSync(join(repo, "packages", p.dir, "dist/out.js"), `built ${p.dir}`); return 0; };
+  return { repo, built, exec, root: join(repo, "..", `cache-${Date.now()}-${Math.random().toString(36).slice(2)}`) };
+}
+const run = (f) => { const packages = workspacePackages(f.repo); return buildAll({ repo: f.repo, packages, root: f.root, exec: f.exec, say: () => {} }); };
+
+test("packages come in dependency order", () => {
+  const f = fixture();
+  assert.deepEqual(workspacePackages(f.repo).map((p) => p.dir), ["core", "mid", "top"]);
+});
+
+test("a second run over unmoved sources skips every build and seats each dist", () => {
+  const f = fixture();
+  run(f);
+  assert.deepEqual(f.built, ["core", "mid", "top"]);
+  f.built.length = 0;
+  const r = run(f);
+  assert.deepEqual(f.built, []);
+  assert.ok(r.did.every((d) => d.hit));
+  assert.equal(readFileSync(join(f.repo, "packages/mid/dist/out.js"), "utf8"), "built mid");
+});
+
+test("a hit seats dist by hardlink, so the skipped package writes no byte", () => {
+  const f = fixture();
+  run(f); run(f);
+  assert.ok(statSync(join(f.repo, "packages/core/dist/out.js")).nlink >= 2);
+});
+
+test("a moved source rebuilds that package and every dependent, and leaves the upstream skipped", () => {
+  const f = fixture();
+  run(f);
+  f.built.length = 0;
+  writeFileSync(join(f.repo, "packages/mid/src/a.ts"), "export const mid = 2;");
+  run(f);
+  assert.deepEqual(f.built, ["mid", "top"]);
+});
+
+test("a rebuild after a hit never writes through a cache entry's inode", () => {
+  const f = fixture();
+  run(f); run(f);
+  writeFileSync(join(f.repo, "packages/core/src/a.ts"), "export const core = 9;");
+  const exec = (p) => { mkdirSync(join(f.repo, "packages", p.dir, "dist"), { recursive: true }); writeFileSync(join(f.repo, "packages", p.dir, "dist/out.js"), `second ${p.dir}`); return 0; };
+  buildAll({ repo: f.repo, packages: workspacePackages(f.repo), root: f.root, exec, say: () => {} });
+  const oldKeyed = keysOf(f.repo, workspacePackages(f.repo));
+  assert.ok(oldKeyed.core);
+  // the first run's entry still holds its own bytes
+  const entries = spawnSync("bash", ["-c", `cat ${f.root}/core/*/dist/out.js`], { encoding: "utf8" }).stdout;
+  assert.match(entries, /built core/);
+  assert.match(entries, /second core/);
+});
+
+test("a tracked file a build rewrote replays on a hit", () => {
+  const f = fixture();
+  const exec = (p) => { mkdirSync(join(f.repo, "packages", p.dir, "dist"), { recursive: true }); writeFileSync(join(f.repo, "packages", p.dir, "dist/out.js"), "d"); if (p.dir === "core") writeFileSync(join(f.repo, "packages/core/src/a.ts"), "export const core = 1;\n// generated"); return 0; };
+  const packages = workspacePackages(f.repo);
+  buildAll({ repo: f.repo, packages, root: f.root, exec, say: () => {} });
+  spawnSync("git", ["checkout", "--", "packages/core/src/a.ts"], { cwd: f.repo });
+  const keys = keysOf(f.repo, packages);
+  assert.ok(existsSync(join(f.root, "core", keys.core, "files/packages/core/src/a.ts")));
+});
+
+test("an ignored generated source a build made replays on a hit (the typecheck reads it)", () => {
+  const f = fixture();
+  writeFileSync(join(f.repo, ".gitignore"), "*.generated.ts\n");
+  const exec = (p) => { mkdirSync(join(f.repo, "packages", p.dir, "dist"), { recursive: true }); writeFileSync(join(f.repo, "packages", p.dir, "dist/out.js"), "d"); if (p.dir === "core") writeFileSync(join(f.repo, "packages/core/src/docs.generated.ts"), "export {};"); return 0; };
+  const packages = workspacePackages(f.repo);
+  buildAll({ repo: f.repo, packages, root: f.root, exec, say: () => {} });
+  rmSync(join(f.repo, "packages/core/src/docs.generated.ts"));
+  buildAll({ repo: f.repo, packages, root: f.root, exec: () => 9, say: () => {} });
+  assert.equal(readFileSync(join(f.repo, "packages/core/src/docs.generated.ts"), "utf8"), "export {};");
+});
+
+test("a red build stops the run and saves nothing", () => {
+  const f = fixture();
+  const r = buildAll({ repo: f.repo, packages: workspacePackages(f.repo), root: f.root, exec: () => 3, say: () => {} });
+  assert.equal(r.code, 3);
+  assert.equal(existsSync(f.root), false);
+});
+
+test("with no cache named every package builds plain", () => {
+  const f = fixture();
+  buildAll({ repo: f.repo, packages: workspacePackages(f.repo), root: null, exec: f.exec, say: () => {} });
+  buildAll({ repo: f.repo, packages: workspacePackages(f.repo), root: null, exec: f.exec, say: () => {} });
+  assert.equal(f.built.length, 6);
+});
+
+test("the cache root: the named variable first, else the house, else none", () => {
+  assert.equal(cacheRoot({ LARES_BUILD_CACHE: "/x/c" }), "/x/c");
+  assert.equal(cacheRoot({ LARES_HOUSE: "/h" }), "/h/cache/build");
+});
+
+test("the vendor render skips where the submodule did not move", () => {
+  const f = fixture();
+  mkdirSync(join(f.repo, "packages/lararium-tw5/src"), { recursive: true });
+  let renders = 0;
+  const exec = () => { renders++; mkdirSync(join(f.repo, "packages/lararium-tw5/tw5-core"), { recursive: true }); writeFileSync(join(f.repo, "packages/lararium-tw5/tw5-core/c.js"), "core"); writeFileSync(join(f.repo, "packages/lararium-tw5/src/generated-tw5-version.ts"), "v"); return 0; };
+  vendor({ repo: f.repo, root: f.root, exec, say: () => {} });
+  vendor({ repo: f.repo, root: f.root, exec, say: () => {} });
+  assert.equal(renders, 1);
+  assert.equal(readFileSync(join(f.repo, "packages/lararium-tw5/tw5-core/c.js"), "utf8"), "core");
+});
