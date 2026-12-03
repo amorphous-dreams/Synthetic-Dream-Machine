@@ -362,7 +362,7 @@ function castWords(args: ParsedArgs): { overlap: boolean; pet: string; body: Sea
 }
 
 /** What a cast answers, whole: the card, the skipped benches, the shrine's landing, the stream's fork and the wake. */
-interface SeatAnswer { readonly card: SeatCard; readonly skipped: Array<{ bench: string; why: string }>; readonly shrineLanded: boolean; readonly stream: string; readonly forked: string | null; readonly forkWhy: string | null; readonly wake: ReturnType<typeof wakeBundle>; /** What the forge answered the summons of the cast's current; absent where no launch ran. */ readonly launch?: SummonReceipt }
+interface SeatAnswer { readonly card: SeatCard; /** The paths this work claims, the seats standing with theirs, and the overlaps `overlap=accept` seated past. */ readonly claims?: Claims; readonly skipped: Array<{ bench: string; why: string }>; readonly shrineLanded: boolean; readonly stream: string; readonly forked: string | null; readonly forkWhy: string | null; readonly wake: ReturnType<typeof wakeBundle>; /** What the forge answered the summons of the cast's current; absent where no launch ran. */ readonly launch?: SummonReceipt }
 
 /** One current summoned into a seat: which, and what the forge launcher answered. */
 export interface SummonReceipt { readonly gesture: string; readonly current: string; readonly cap: string; readonly model: string | null; readonly ok: boolean; readonly pid?: number | null; readonly log?: string; readonly code?: string; readonly message?: string }
@@ -481,7 +481,7 @@ async function claimsOf(ctx: SeatCtx, pet: string, accept: boolean): Promise<Cla
  */
 async function mintSeat(ctx: SeatCtx, pet: string, words: { overlap?: boolean; body: SeatBody; depth: string | null; current: string; bearing: string; gesture: string; place?: Place | null }, bench: string, reads: HostReads, place: (card: SeatCard) => void): Promise<SeatAnswer> {
   const { body, current, bearing, gesture } = words;
-  await claimsOf(ctx, pet, words.overlap === true);
+  const claims = await claimsOf(ctx, pet, words.overlap === true);
   // DEPTH: the cast's own word, else the depth dial's row in the daemon-face wiki (`auto`, or no row, reads 1).
   const depthRow = fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title: dialTitle("depth") })).fields;
   const dialed = dialsOf({ get: (t) => (t === dialTitle("depth") ? { value: String(depthRow["value"] ?? "") } : undefined) }).depth;
@@ -505,22 +505,25 @@ async function mintSeat(ctx: SeatCtx, pet: string, words: { overlap?: boolean; b
     mandate: refLine(minted.uri, minted.hash), shrine: spiritOf(pet), mirror: seatMirrorOf(pet, n), seated: at, depth, current, bearing, gesture, session: sessionOf(pet, bench, bearing),
   };
   place(card);
-  await ctx.door("seat", "tiddler-put", { recipe: RECIPE, title: card.mirror, text: cardText(card), fields: { ...card, tags: "seat", status: "seated", description: `seat ${tag}: ${work} on ${bench}` } });
+  await ctx.door("seat", "tiddler-put", { recipe: RECIPE, title: card.mirror, text: cardText(card), fields: { ...card, tags: "seat", status: "seated", description: `seat ${tag}: ${work} on ${bench}`, ...(claims.touches.length > 0 ? { touches: claims.touches.join(" ") } : {}) } });
   // WAKE IS ONE BUNDLE: the launcher hands it to its body as it stands; the familiar writes no brief.
-  return { card, skipped: reads.skipped, shrineLanded: shrine === "put", stream: fork.stream ?? tag, forked: fork.title, forkWhy: fork.why ?? null, wake: wakeBundle(card, reads.seed) };
+  return { card, claims, skipped: reads.skipped, shrineLanded: shrine === "put", stream: fork.stream ?? tag, forked: fork.title, forkWhy: fork.why ?? null, wake: wakeBundle(card, reads.seed) };
 }
 
 /** The cast's answer, in the words a terminal reads. */
 function printSeat(args: ParsedArgs, a: SeatAnswer): void {
   const { card, skipped, wake } = a;
   emit(args, {
-    ok: true, data: { ...card, skipped, shrineLanded: a.shrineLanded, stream: a.stream, forked: a.forked, wake, ...(a.launch === undefined ? {} : { launch: a.launch }) },
+    ok: true, data: { ...card, ...(a.claims === undefined ? {} : { touches: a.claims.touches, seats: a.claims.seats, overlaps: a.claims.overlaps }), skipped, shrineLanded: a.shrineLanded, stream: a.stream, forked: a.forked, wake, ...(a.launch === undefined ? {} : { launch: a.launch }) },
     human: () => console.log([
       `seated: ${card.session} (${card.body}; trace ${card.instance}) on ${card.bench}${card.branch ? ` @ ${card.branch}` : ""}`,
       ...skipped.map((s) => `  skipped ${s.bench}: ${s.why}`),
       `  mandate: ${card.mandate}`,
       `  card: ${cardPathOf(card.bench)} · mirror: ${card.mirror}`,
       `  shrine: ${card.shrine}${a.shrineLanded ? " (a starter landed)" : ""}`,
+      ...(a.claims === undefined || a.claims.touches.length === 0 ? [] : [`  touches: ${a.claims.touches.join(" ")}`]),
+      ...(a.claims?.seats ?? []).map((t) => `  beside ${t.instance}: ${t.touches.join(" ")}`),
+      ...(a.claims?.overlaps ?? []).map((o) => `  overlap accepted: ${o.instance} holds ${o.theirs}, shared with ${o.mine}`),
       `  stream: ${card.instance}${a.forked === null ? ` (no fork: ${a.forkWhy ?? "nothing landed"})` : ` forks at ${a.forked}`}`,
       ...(a.launch === undefined ? [] : [a.launch.ok ? `  summoned: ${a.launch.gesture} ${a.launch.current} (${a.launch.cap}${a.launch.model === null ? "" : ` ${a.launch.model}`}) pid ${a.launch.pid ?? "unknown"}${a.launch.log === undefined ? "" : `; its stream and exit code hold at ${a.launch.log}`}` : `  summon refused: ${a.launch.code}: ${a.launch.message ?? ""}`]),
       `  every lares call inside the bench stamps as ${card.instance}; the seat ends by: lares spirit handback file=- (from inside the bench)`,
