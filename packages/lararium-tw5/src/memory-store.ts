@@ -55,15 +55,15 @@ export class MemoryTiddlerStore implements LarTiddlerStore {
     const retracts = options?.retracts ?? [];
     for (const title of [...puts.map(r => r.tiddler.title), ...tombstones, ...retracts]) assertStorableTitle(title);
     options?.guard?.();
-    for (const r of puts) this._records.set(r.tiddler.title, r);
-    for (const title of tombstones) {
-      const held = this._records.get(title);
-      this._records.set(title, { ...(held ?? { tiddler: { title } }), meta: { ...held?.meta, deleted: true } });
-    }
-    for (const title of retracts) this._records.delete(title);
-    for (const title of new Set([...puts.map(r => r.tiddler.title), ...tombstones, ...retracts])) {
-      this._emit({ title, record: this._records.get(title) ?? null, origin, ...(this.bagId ? { bag: this.bagId } : {}) });
-    }
+    // Each member rides the store's own door. No await falls between the guard and the last door call, and each
+    // door mutates and notifies before its first await, so the family still lands in the guard's synchronous
+    // stretch while a store that watches put, tombstone or remove sees every member.
+    const { guard: _guard, retracts: _retracts, ...member } = options ?? {};
+    await Promise.all([
+      ...puts.map(r => this.put(r, origin, member)),
+      ...tombstones.map(title => this.tombstone(title, origin, member)),
+      ...retracts.map(title => this.remove(title, origin)),
+    ]);
   }
   constructor(private readonly bagId?: string) {}
 
