@@ -38,10 +38,10 @@ const put = async (opts: TiddlerVerbOptions, args: Record<string, unknown>): Pro
 describe("the tiddler door reads a leading @ on a slug as the slug", () => {
   test("AT1 — bag `@daemon` lands in the bag `daemon`; CONTROL: the bare slug lands there too", async () => {
     const control = rig();
-    expect(await put(control.opts, { bag: "daemon" })).toBe("(landed)");
+    expect(await put(control.opts, { bag: "daemon", because: "sibling-lane" })).toBe("(landed)");
     expect(await control.daemon.get(URI)).not.toBeNull();
     const r = rig();
-    expect(await put(r.opts, { bag: "@daemon" })).toBe("(landed)");
+    expect(await put(r.opts, { bag: "@daemon", because: "sibling-lane" })).toBe("(landed)");
     expect(await r.daemon.get(URI)).not.toBeNull();
     expect(await r.daemon.get(`${URI}#/x`)).not.toBeNull();
   });
