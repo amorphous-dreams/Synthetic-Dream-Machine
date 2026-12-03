@@ -38,7 +38,7 @@
  */
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { parseTitleList, stringifyList } from "@lararium/mesh/field-form";
+import { parseTitleList, stringifyDate, stringifyList } from "@lararium/mesh/field-form";
 import type { VerbContext, VerbReactor } from "./verb-dispatcher.js";
 import { makeTiddlerDeleteReactor, makeTiddlerPutReactor, readerViewOf, type ReaderViewWiki, type TiddlerVerbOptions } from "./tiddler-verbs.js";
 import { CallRefusal, cureCall, type CallSeat } from "./modules/call.js";
@@ -288,7 +288,10 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   }
   const h8 = birthHashOf({ stream, prev, re, to, about, note });
   const title = entryTitleOf(stream, h8, slugOf(textArg(args, "slug") ?? note));
-  const fields: Record<string, string> = { stream, note };
+  // THE WRITER STAMPS ITS ROW: `created` and `modified` annotate when the entry landed (a later rite, o-takiage's burn day,
+  // reads its day off the row), and decide nothing: the title rides the birth fields alone, and order rides `prev`.
+  const stamp = stringifyDate(new Date());
+  const fields: Record<string, string> = { stream, note, created: stamp, modified: stamp };
   if (prev !== null) fields["prev"] = prev;
   if (re.length > 0) fields["re"] = stringifyList(re);
   if (to !== null) fields["to"] = to;

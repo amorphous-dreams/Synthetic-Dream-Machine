@@ -3299,6 +3299,17 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
     expect(JSON.stringify(refused)).toMatch(/stream-splice-unread|cap-denied/);
   });
 
+  test("RED (otakiage-lands act 3): a landed entry carries the writer's created and modified stamps (TW5 date), so a burn's day reads off the row; the stamp joins no birth hash", async () => {
+    const r = await msgRig();
+    const first = await r.msg({ stream: "skein#1", note: "stamped" });
+    const fields = r.fieldsOf(String(first["title"]))!;
+    expect(fields["created"], JSON.stringify(fields)).toMatch(/^\d{17}$/);
+    expect(fields["modified"]).toBe(fields["created"]);
+    // The title rides the birth fields alone: the same note on a fresh stream lands under the same h8.
+    const again = await (await msgRig()).msg({ stream: "skein#1", note: "stamped" });
+    expect(again["title"]).toBe(first["title"]);
+  });
+
   test("RED (otakiage-lands act 1): a read-only library that stands unread (a stand-in, or an unreached slot beneath it) holds no live successor, so a stream entry's delete lands; CONTROL: a writable stand-in still refuses stream-splice-unread", async () => {
     // The live refusal (2026-12-03): `stream-splice-unread … (bags/tw5-dev, bags/tw5-docs)`, two read-only libraries; no msg
     // writes there, so no successor stands there.
