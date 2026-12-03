@@ -4,9 +4,9 @@
  * THE ONE RECORD. Every spirit answers at `lar:///ha.ka.ba/shrine/spirit/<pet>`: a nameless entity the house names by its pet
  * name, holding a stack of what it holds, in the seed's own shape (`<<~ has entity=`spirit` name=`<pet>` params=`…`>>`). The three
  * kinds (familiar, tasked, masked) read as PROFILES off the caps a record holds, never as three record shapes; a spirit may hold
- * several at once. The records that stood before the one address (`familiar/<pet>`, `spirit/<pet>`, `spirit-card/<pet>`,
- * `mask-card/<pet>` on the memory stage) read through the same stack: each seat address signs its profile's cap, and no
- * record moves.
+ * several at once. No address signs a cap: the stack reads off what the record holds, wherever it stands. The lone cards
+ * that once stood beside the one address (`spirit-card/<pet>`, `mask-card/<pet>`) came home into their shrines
+ * (work/lone-cards-home), and their seats burned.
  *
  * THE STACK, IN TWO GRAINS A FILTER CAN GATHER. A CAP rides as a three-term `lar:///` address in the record's `tags` and, where
  * the table below names one, a value in a field; every other field the record holds rides as plain metadata, so the stack
@@ -67,17 +67,6 @@ const kindOf = (cap: string): SpiritCapKind | undefined => SPIRIT_CAPS.find((k) 
 export const sealedOf = (fields: Readonly<Record<string, unknown>>): Set<string> => new Set(tagsOf(typeof fields["sealed"] === "string" ? fields["sealed"] : ""));
 export const capHolder = (cap: string): CapHolder => kindOf(cap)?.held ?? "instance";
 
-/** The lone-card addresses beside the one record, each with the cap its address signs. */
-const STAGE = "lar:///ha.ka.ba/kahua/memory/";
-export const CARD_SEATS: ReadonlyArray<{ readonly prefix: string; readonly signs: string }> = Object.freeze([
-  { prefix: `${STAGE}spirit-card/`, signs: "lar:///spirit.lane.holds" },
-  { prefix: `${STAGE}mask-card/`, signs: "lar:///spirit.canon.transcludes" },
-]);
-/** The cap a record's own address signs: a card address signs its profile's; the one address signs none. */
-export const seatedCap = (uri: string): string | null => CARD_SEATS.find((s) => uri.startsWith(s.prefix))?.signs ?? null;
-/** The mask card a pet name's fields rest on, before the one record. */
-export const maskCardOf = (pet: string): string => `${STAGE}mask-card/${pet}`;
-
 // ── the tags ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** A `tags` field read as TiddlyWiki reads a title list: space-joined, a title holding a space double-bracketed. */
@@ -103,10 +92,8 @@ export interface SpiritHold {
   readonly value: string;
   /** The record seals this cap's field: the cap names itself and nothing more. */
   readonly sealed: boolean;
-  /** Does the cap's address stand in `tags` (so a filter gathers it)? A field or seat alone reads untagged. */
+  /** Does the cap's address stand in `tags` (so a filter gathers it)? A field alone reads untagged. */
   readonly tagged: boolean;
-  /** The record's own address signs this cap (a seat address): it leaves when the record moves, never by an unstring. */
-  readonly seated: boolean;
   readonly held: CapHolder;
   readonly profile: SpiritProfile | null;
 }
@@ -114,22 +101,20 @@ export interface SpiritHold {
 const oneLine = (value: string): string => value.replace(/\s+/g, " ").trim();
 
 /**
- * THE STACK A RECORD HOLDS, read off its fields and its address: each named cap stands where its tag stands, its field holds
- * a value, or the record's own seat address signs it; every other three-term address in `tags` stands as a bare cap.
+ * THE STACK A RECORD HOLDS, read off its fields: each named cap stands where its tag stands or its field holds a value; every
+ * other three-term address in `tags` stands as a bare cap.
  */
-export function stackOf(fields: Readonly<Record<string, string>>, uri: string): SpiritHold[] {
+export function stackOf(fields: Readonly<Record<string, string>>): SpiritHold[] {
   const tags = tagsOf(fields["tags"]);
-  const seat = seatedCap(uri);
   const seals = sealedOf(fields);
   const named = SPIRIT_CAPS.flatMap((k): SpiritHold[] => {
     const value = String(fields[k.field] ?? "");
     const tagged = tags.includes(k.cap);
-    const seated = seat === k.cap;
     const sealed = seals.has(k.field);
-    return tagged || seated || value.trim() !== "" ? [{ cap: k.cap, field: k.field, value: sealed ? "" : value, sealed, tagged, seated, held: k.held, profile: k.profile }] : [];
+    return tagged || value.trim() !== "" ? [{ cap: k.cap, field: k.field, value: sealed ? "" : value, sealed, tagged, held: k.held, profile: k.profile }] : [];
   });
   const bare = tags.filter((t) => CAP_ADDRESS.test(t) && kindOf(t) === undefined)
-    .map((cap): SpiritHold => ({ cap, field: null, value: "", sealed: false, tagged: true, seated: false, held: "instance", profile: null }));
+    .map((cap): SpiritHold => ({ cap, field: null, value: "", sealed: false, tagged: true, held: "instance", profile: null }));
   return [...named, ...bare];
 }
 
@@ -149,17 +134,16 @@ export function capLine(line: string): { cap: string; value: string } | null {
   return CAP_ADDRESS.test(cap) ? { cap, value: oneLine(m[2] ?? "") } : null;
 }
 
-export type StackRefusal = { readonly code: "spirit-cap-malformed" | "spirit-cap-seated" | "spirit-cap-sealed"; readonly why: string };
+export type StackRefusal = { readonly code: "spirit-cap-malformed" | "spirit-cap-sealed"; readonly why: string };
 export interface StackWrite { readonly patch: Record<string, string>; readonly unset: string[] }
 
 /**
  * THE WRITE A `#/has` BODY ASKS over the fields read: each line's cap gains its tag and (a named cap) its field; a cap the
  * body leaves out loses both. A later line for one cap wins, so an `--add` over a standing cap trues its value. Null where the
  * body asks nothing new; a refusal where a line names no cap, a bare cap carries a value, a line carries a value for a field
- * the record seals (a sealed value stays home: the write never reads or moves it), or the body drops a cap the record's own
- * address signs.
+ * the record seals (a sealed value stays home: the write never reads or moves it).
  */
-export function stackWrite(fields: Readonly<Record<string, string>>, uri: string, body: string): StackWrite | StackRefusal | null {
+export function stackWrite(fields: Readonly<Record<string, string>>, body: string): StackWrite | StackRefusal | null {
   const wanted = new Map<string, string>();
   for (const raw of body.split("\n")) {
     if (raw.trim() === "") continue;
@@ -168,7 +152,7 @@ export function stackWrite(fields: Readonly<Record<string, string>>, uri: string
     if (kindOf(read.cap) === undefined && read.value !== "") return { code: "spirit-cap-malformed", why: `${read.cap} rides as a bare tag and carries no value; a value rides one of ${SPIRIT_CAPS.map((k) => k.cap).join(" ")}` };
     wanted.set(read.cap, read.value);
   }
-  const standing = stackOf(fields, uri);
+  const standing = stackOf(fields);
   const seals = sealedOf(fields);
   const tags = tagsOf(fields["tags"]);
   const next = [...tags];
@@ -187,7 +171,6 @@ export function stackWrite(fields: Readonly<Record<string, string>>, uri: string
   }
   for (const hold of standing) {
     if (wanted.has(hold.cap)) continue;
-    if (hold.seated) return { code: "spirit-cap-seated", why: `${hold.cap} rides the record's own address (${uri}); it leaves when the record moves to ${SPIRIT_PREFIX}<pet>, never by an unstring` };
     const at = next.indexOf(hold.cap);
     if (at >= 0) next.splice(at, 1);
     if (hold.field !== null && fields[hold.field] !== undefined) unset.push(hold.field);
@@ -220,8 +203,8 @@ const capName = (cap: string): string => { const root = cap.slice("lar:///".leng
  * the profiles (`kind/…`), each cap with its value, then every other field the record holds as plain metadata; a field the
  * record seals (`sealed` names them) rides as its name alone, so the line never carries a sealed value.
  */
-export function stackLine(pet: string, fields: Readonly<Record<string, string>>, uri: string): string {
-  const stack = stackOf(fields, uri);
+export function stackLine(pet: string, fields: Readonly<Record<string, string>>): string {
+  const stack = stackOf(fields);
   const sealed = sealedOf(fields);
   const profiles = profilesOf(stack);
   const caps = stack.map((h) => (h.sealed ? `${capName(h.cap)}/sealed` : oneLine(h.value) === "" ? capName(h.cap) : param(capName(h.cap), h.value)));

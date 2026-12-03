@@ -5,8 +5,7 @@
  */
 
 import { handRefusalOf, type HandRefusalCode } from "../hand-refusal.js";
-import { SPIRIT_PREFIX, maskCardOf, spiritOf } from "../spirit-stack.js";
-import { MEMORY_PREFIX } from "./words.js";
+import { SPIRIT_PREFIX, spiritOf } from "../spirit-stack.js";
 
 /** A refusal the spirit door names by its code: the message names the cure command, the exit the CLI's code for it. */
 export class SpiritRefusal extends Error {
@@ -18,4 +17,4 @@ export function handRefusal(code: HandRefusalCode, line: string): SpiritRefusal 
 }
 /** No record answers a pet name. */
 export const spiritUnknown = (pet: string): SpiritRefusal =>
-  new SpiritRefusal("spirit-unknown", `spirit-unknown: no record answers the pet name "${pet}" at ${spiritOf(pet)} or a card naming it at ${MEMORY_PREFIX}spirit-card/${pet} or ${maskCardOf(pet)}; list the records: \`lares get filter='[prefix[${SPIRIT_PREFIX}]!regexp[#]] [prefix[${MEMORY_PREFIX}spirit-card/]] [prefix[${MEMORY_PREFIX}mask-card/]]'\`; a writing verb (\`lares spirit ah ${pet} …\`) founds the shrine there`, 3);
+  new SpiritRefusal("spirit-unknown", `spirit-unknown: no record answers the pet name "${pet}" at ${spiritOf(pet)}; list the records: \`lares get filter='[prefix[${SPIRIT_PREFIX}]!regexp[#]]'\`; a writing verb (\`lares spirit ah ${pet} …\`) founds the shrine there`, 3);

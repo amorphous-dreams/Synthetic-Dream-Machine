@@ -29,10 +29,10 @@ export function burnLine(day: string, pet: string, title: string, text: string, 
 export const burnTally = (day: string, pet: string, burned: readonly string[], burnable: readonly string[]): string =>
   `* ${day} · otakiage ${pet} burned ${burned.length} of ${burnable.length}${burned.length < burnable.length ? `; still standing: ${burnable.filter((t) => !burned.includes(t)).join(", ")}` : ""}`;
 /**
- * A SPIRIT HOLDING A CARD ALONE (`spirit-card/<pet>`: metadata as fields, a text that transcludes its template) answers the
- * slot verbs through its FIELDS: `#/<name>` reads and writes the card's field `<name>` (reference/tasked-spirit names the card
- * "metadata as FIELDS only", and its brief bids each instance "true it (`instances`, `open`)"), so no shrine gets minted beside a
- * card, and the template renders each truing where it already reads. These fields hold the card's identity and its frame (the
+ * A FIELD-SHAPED RECORD AT THE ONE ADDRESS (metadata as fields, a text that transcludes its template) answers the slot verbs
+ * through its FIELDS: `#/<name>` reads and writes the field `<name>` (reference/tasked-spirit names such a card "metadata as
+ * FIELDS only", and its brief bids each instance "true it (`instances`, `open`)"), and the template renders each truing where it
+ * already reads. These fields hold the card's identity and its frame (the
  * lane a bare `--offer` takes as its mandate, and the fields the template renders as wikitext), so no slot verb writes them.
  */
 export const CARD_HELD_FIELDS: ReadonlySet<string> = new Set([
