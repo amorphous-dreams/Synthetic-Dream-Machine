@@ -161,3 +161,14 @@ test("small tier retains both production and test typecheck witnesses", () => {
   const steps = plan({ tier: "small", door: true });
   assert.ok(steps.some((s) => s.cmd === "bash" && s.args.includes("tools/typecheck-tests-witness.sh")));
 });
+
+test("RED wrote gauge: each step's output blocks ride its run line and the step record, and the verdict line names the sum", () => {
+  const lines = [];
+  const blocks = { a: 2048, b: 0 };
+  const r = runGate([{ name: "a" }, { name: "b" }], () => 0, (l) => lines.push(l), { head: "abc", wrote: (s) => blocks[s.name] * 512 });
+  assert.deepEqual(r.steps.map((s) => s.wrote), [1048576, 0]);
+  assert.match(lines.join("\n"), /── a: ok \(\d+\.\d s, wrote=1\.0M\) ──/);
+  assert.match(r.line, /· wrote=1\.0M$/);
+  const plain = runGate([{ name: "a" }], () => 0, () => {}, {});
+  assert.ok(!/wrote=/.test(plain.line), "a run with no gauge names no wrote=");
+});
