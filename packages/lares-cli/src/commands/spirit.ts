@@ -97,7 +97,7 @@ import {
 } from "@lararium/mesh/spirit-shrine";
 import { transcriptHandbacks, unreadWitness, witnessLine, witnessOf, witnessTally, type Witnessed } from "@lararium/mesh/spirit-witness";
 import { STACK_SLOT, capHolder, capLine, maskCardOf, profilesOf, sealedOf, spiritOf, stackBody, stackLine, stackOf, stackWrite } from "@lararium/mesh/spirit-stack";
-import { FOLD_OPERATOR, UNFOLD_RANKS, WEAVE_URI, faceBound, narrowerRank, spiritCardOf, unfoldCall, unfoldRank, weaveCall, type UnfoldRank } from "@lararium/mesh/spirit-unfold";
+import { FOLD_OPERATOR, UNFOLD_RANKS, WAKING_CARD_URI, WEAVE_URI, faceBound, narrowerRank, spiritCardOf, unfoldCall, unfoldRank, wakingCardCall, weaveCall, type UnfoldRank } from "@lararium/mesh/spirit-unfold";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import { ASH_READY, STREAM_STAGE, entryOf, readStream, settledOf, type StreamEntry } from "@lararium/tw5/stream-entries";
 import { ASK, laneFold, type FoldWrite } from "@lararium/tw5/memory-close-fold";
@@ -312,6 +312,25 @@ async function weaveOf(args: ParsedArgs, rank: UnfoldRank, face: string | null):
   return { rank, text: `${why}; read it: lares get title=${WEAVE_URI} recipe=${RECIPE} aperture=arc`, folded: false };
 }
 const weaveData = (w: Weave): Record<string, unknown> => ({ weave: { uri: WEAVE_URI, aperture: w.rank, folded: w.folded } });
+
+/**
+ * OM RENDERS THE WAKING CARD (lar:///ha.ka.ba/lares/templates/waking-card): one render composes the weave, the seat's identity,
+ * the work's open acts, the crest, the landing, the floor, the grant and the close from the house's own records, each folded at
+ * the wake's rank. A wiki whose canon holds no template, or a render door that refuses, answers null, and the wake reads those
+ * integrities line by line instead; the card never fails a wake.
+ */
+async function cardOfWake(args: ParsedArgs, pet: string, stream: string, rank: UnfoldRank, face: string | null): Promise<string | null> {
+  const call = wakingCardCall(pet, rank, stream === pet ? null : stream, face);
+  if (call === null) return null;
+  try {
+    const answer = await tryDoor(args, { verb: "wiki-render", args: { recipe: RECIPE, text: call, form: "text", maxBytes: FOLD_RENDER_BYTES } });
+    if (!answer.ok || typeof answer.output["text"] !== "string" || answer.output["truncated"] === true) return null;
+    const text = answer.output["text"].replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim();
+    return text === "" ? null : text;
+  } catch {
+    return null;
+  }
+}
 
 /** The stream's seat as a wake read it: the seat, its holder, and the line; null where no seat answers. */
 interface SeatRead { readonly uri: string; readonly holder: string; readonly line: string }
@@ -896,13 +915,16 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   // whole text parses as one canonical carrier. A hand naming its aperture reads past the cap.
   // The face each handed command carries rides inside the room the cap leaves.
   // The weave folds at the rank the wake asked, and its bytes come out of the room the card's fold may take.
-  const woven = await weaveOf(args, bound.rank, bound.face);
-  // The work's open acts ride beneath the weave: the weave tells how streams move, the work names what they carry.
-  const work = await workOfWake(args, pet, bound.rank);
-  // And the stream's unread partner beats by crest: what the cloth said since this seat last heard.
   const stream = summoned !== null && readStream(summoned.mandate.tag) !== null ? summoned.mandate.tag : pet;
-  const crest = await crestOfWake(args, stream, bound.rank);
-  const seat = await seatOfWake(args, stream, bound.rank);
+  // THE CARD FIRST: where the canon template stands, one render carries the weave, identity, acts, crest, landing, floor, grant
+  // and close, so the line-by-line reads below stay unread.
+  const card = await cardOfWake(args, pet, stream, bound.rank, bound.face);
+  const woven: Weave = card !== null ? { rank: bound.rank, text: card, folded: true } : await weaveOf(args, bound.rank, bound.face);
+  // The work's open acts ride beneath the weave: the weave tells how streams move, the work names what they carry.
+  const work = card !== null ? null : await workOfWake(args, pet, bound.rank);
+  // And the stream's unread partner beats by crest: what the cloth said since this seat last heard.
+  const crest = card !== null ? null : await crestOfWake(args, stream, bound.rank);
+  const seat = card !== null ? null : await seatOfWake(args, stream, bound.rank);
   const below = [seat?.line, work?.line, crest?.line].filter((l): l is string => typeof l === "string");
   const weave = below.length === 0 ? woven : { ...woven, text: [woven.text, ...below].join("\n\n") };
   const fixed = (leadText?.length ?? 0) + testimony.join("\n").length + weave.text.length + 600 + (answeredFace === null ? 0 : 240);
@@ -912,7 +934,7 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
     : omText(rec, { open: open?.text ?? null, testimony: [...testimony, unfoldedLine(fold, rec.uri), weave.text], attention, lead: leadText }));
   const offered = offering === null ? {} : { mandate: { uri: offering.uri, hash: offering.hash, seq: offering.seq, lane: offering.lane, grant: offering.grant, offeredBy: offering.offeredBy, damaged: offering.damaged, echoed } };
   emit(args, {
-    ok: true, data: { ...data, ...offered, ...(summoned === null ? {} : { summons: { uri: summoned.mandate.uri, hash: summoned.mandate.hash, instance: summoned.mandate.tag, offerer: summoned.mandate.offerer, face: summoned.mandate.face } }), ...foldData(fold), ...weaveData(weave), ...(work === null ? {} : { work: { uri: work.uri, open: work.open } }), ...(crest === null ? {} : { crest: { stream: crest.stream, unread: crest.unread } }), ...(seat === null ? {} : { seat: { uri: seat.uri, holder: seat.holder } }), latest: carry?.title ?? null, digests, chars: text.length, cap: OM_CAP_CHARS, text },
+    ok: true, data: { ...data, ...offered, ...(summoned === null ? {} : { summons: { uri: summoned.mandate.uri, hash: summoned.mandate.hash, instance: summoned.mandate.tag, offerer: summoned.mandate.offerer, face: summoned.mandate.face } }), ...foldData(fold), ...weaveData(weave), ...(card === null ? {} : { card: { uri: WAKING_CARD_URI, aperture: bound.rank } }), ...(work === null ? {} : { work: { uri: work.uri, open: work.open } }), ...(crest === null ? {} : { crest: { stream: crest.stream, unread: crest.unread } }), ...(seat === null ? {} : { seat: { uri: seat.uri, holder: seat.holder } }), latest: carry?.title ?? null, digests, chars: text.length, cap: OM_CAP_CHARS, text },
     human: () => console.log(text),
   });
   return 0;
