@@ -300,6 +300,20 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     await expect(makeTiddlerPutReactor(r.opts)({ bag: "daemon", because: "custody", title, text: "leak" }, ctx())).rejects.toMatchObject({ reason: "tiddler-withheld" });
   });
 
+  test("a title pinned with @<sha256> reads the record when the base matches and refuses pin-mismatch naming both hashes when it differs", async () => {
+    const r = await rig();
+    const title = "lar:///ha.ka.ba/kahua/memory/mandate/pin-note";
+    await makeTiddlerPutReactor(r.opts)({ ...A, title, text: "the mandate words" }, ctx());
+    const plain = await makeTiddlerGetReactor(r.opts)({ ...A, title }, ctx());
+    const base = (plain["tiddler"] as { hash: string }).hash.replace(/^sha256-/, "");
+    const pinned = await makeTiddlerGetReactor(r.opts)({ ...A, title: `${title}@${base}` }, ctx());
+    expect(pinned["title"]).toBe(title);
+    expect(pinned["tiddler"]).toMatchObject({ fields: { text: "the mandate words" } });
+    const wrong = "0".repeat(64);
+    await expect(makeTiddlerGetReactor(r.opts)({ ...A, title: `${title}@${wrong}` }, ctx())).rejects.toMatchObject({ reason: "pin-mismatch", message: expect.stringContaining(base) });
+    await expect(makeTiddlerGetReactor(r.opts)({ ...A, title: `${title}@${wrong}` }, ctx())).rejects.toMatchObject({ message: expect.stringContaining(wrong) });
+  });
+
   test("a withheld title never answers a filter, a get or a render: the temp namespace stays home", async () => {
     const r = await rig();
     // The reader's view holds no such record, so an iteration never meets it; a filter that NAMES the title outright

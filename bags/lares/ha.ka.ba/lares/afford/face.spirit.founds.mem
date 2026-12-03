@@ -34,13 +34,14 @@ uri-path  = "ha.ka.ba/lares/afford/face.spirit.founds"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ face · work · lead · dry
+!! takes ~ face · work · lead · touches · dry
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
 ```memetic-wikitext
 <<has entity=`arg` name=`work` params=`takes/slug needs/required ~ the work doc's slug; the record founds at work/<slug>`>>
 <<has entity=`arg` name=`lead` params=`takes/words needs/required ~ the lead words the course item opens with; enough of them to select exactly one top-level item`>>
+<<has entity=`arg` name=`touches` params=`takes/words ~ the paths or globs the lane changes (blank- or comma-joined); lands on the work record's touches field, which seat and the backlog crest read`>>
 <<has entity=`arg` name=`dry` params=`kind/switch ~ preview the row and land nothing`>>
 ```
 
@@ -109,6 +110,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9XydXRGXHrtddicsgm_9MySrH0F-X8Kh2SdDpukdKaM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KOhNRzpHysDSVY30hR-ZkQ5Uuc2rkLlJepiRQOGQlas`>>
 
 <<^ code=`&#x0004;` to=`?`>>

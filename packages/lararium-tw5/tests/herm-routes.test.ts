@@ -8,7 +8,7 @@
  * stands in for the herm's working layer. Every other `lar:` title keeps its own road.
  */
 import { describe, test, expect } from "vitest";
-import { seedDrained } from "../src/island-recipe.js";
+import { seedDrained, layIslandComposition } from "../src/island-recipe.js";
 import { routeBag, type CascadeWiki } from "../src/bag-cascade.js";
 import { wikiSkip, skipNote } from "./test-wiki.js";
 import { standIslandOverSeed } from "./island-over-seed.js";
@@ -56,4 +56,11 @@ describe.skipIf(wikiSkip)(`the herm's records find their bag${skipNote}`, () => 
     const wiki = tw5.$tw.wiki as never as CascadeWiki;
     expect(routeBag(wiki, GAUGE)).toMatchObject({ kind: "slot", uri: working });
   }, 120_000);
+
+  test("a face's own wiki (the daemon's) holds no herm layer even where it writes a working layer: the herm's records never land there by fallback", () => {
+    const working = wikiSlotUri("daemon", "working");
+    const laid = layIslandComposition({ composite: new CompositeStore(), recipe: { wikiSlug: "daemon" }, ready: [{ slot: working, handle: fakeHandle() }] });
+    expect(laid.writeLayer).toBe(working);
+    expect(laid.hermLayer).toBe("");
+  });
 });

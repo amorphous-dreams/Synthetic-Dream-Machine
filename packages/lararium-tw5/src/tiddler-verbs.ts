@@ -1166,11 +1166,22 @@ function carrierTitleOf(view: EngineWiki, title: string): string | null {
   return carrier === null || carrier === root ? null : `${carrier}${title.slice(root.length)}`;
 }
 
+/** `<title>@<64 hex>`: a title with the sha256 its reader holds; null where the string carries no trailing pin. */
+function pinOf(title: string): { readonly title: string; readonly hash: string } | null {
+  const m = /^(.+)@([0-9a-f]{64})$/.exec(title);
+  return m ? { title: m[1]!, hash: m[2]! } : null;
+}
+
 export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: TiddlerVerbOptions): VerbReactor => {
   return async (args, ctx) => {
     const container = readContainer(args, "tiddler-get");
-    const named = stringArg(args, "title");
-    if (!named) throw new Error("tiddler-get: args.title is required (the tiddler's title; a meme's root lar: URI beside `slot` reads one slot)");
+    const pinnedName = stringArg(args, "title");
+    if (!pinnedName) throw new Error("tiddler-get: args.title is required (the tiddler's title; a meme's root lar: URI beside `slot` reads one slot)");
+    // A TRAILING `@<64 hex>` PINS THE TITLE (the seat's mandate form `<uri>@<sha256>`): the title reads, and the pin checks the
+    // record's hash once it answers. A record titled by the whole string reads unpinned.
+    const pin = pinOf(pinnedName);
+    const named = pin !== null && opts.tw5.$tw.wiki.getTiddler(pinnedName) === undefined ? pin.title : pinnedName;
+    const pinHex = named === pinnedName ? null : pin!.hash;
     const asked = grainOf(args["grain"]);
     const lens = flagOn(args["meme"]);
     const slot = optionalStringArg(args, "slot");
@@ -1210,6 +1221,10 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
     if (!tiddler) return { ...answered, title, tiddler: null };
     const { fields, bag } = readRecord(tiddler);
     if (!(await mayRead(bag))) throw new Error(`cap-denied: read on ${bag} required (the bag that answers "${title}")`);
+    if (pinHex !== null) {
+      const held = [hashOf(fields), textHashOf(fields) ?? "", fields["mandate-hash"] ?? ""].map((h) => h.replace(/^sha256[-:]/, ""));
+      if (!held.includes(pinHex)) throw new VerbRefusal("pin-mismatch", `pin-mismatch: "${title}" holds ${held[0]} (its base), and the title pins ${pinHex}; read it unpinned (\`lares get title=${title}\`) for the record as it stands, or name the hash it holds. Nothing read.`);
+    }
     const read = await recordRead(engine, fields, title, args, asked, opts.resolveByCid);
     return recordAnswer({ recipe: anchor.recipe, layer: bag, answered }, title, read, bag, placeIn(title));
   };

@@ -12,7 +12,7 @@ import type { BenchAnswer, BenchVotum, GitInboxEntry, GitNaluState, GitVerdict }
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
 /** A fake clock the test moves by hand; each small-tier offer advances it by `cost(votum)` (the gate's span, which the nalu measures). */
-function harness(opts: { contained?: (sha: string) => string | undefined; answer?: (v: BenchVotum) => BenchAnswer; raise?: (repo: string) => Promise<void>; state?: GitNaluState; onState?: (s: GitNaluState) => void; cost?: (v: BenchVotum) => number } = {}) {
+function harness(opts: { contained?: (sha: string) => string | undefined; touches?: (sha: string) => readonly string[] | undefined; answer?: (v: BenchVotum) => BenchAnswer; raise?: (repo: string) => Promise<void>; state?: GitNaluState; onState?: (s: GitNaluState) => void; cost?: (v: BenchVotum) => number } = {}) {
   const clock = { t: 0 };
   const vota: BenchVotum[] = [];
   const verdicts: GitVerdict[] = [];
@@ -29,6 +29,7 @@ function harness(opts: { contained?: (sha: string) => string | undefined; answer
       verdict: (v) => verdicts.push(v),
       raise: opts.raise ?? (async (repo) => { raised.push(repo); }),
       ...(opts.contained ? { contained: opts.contained } : {}),
+      ...(opts.touches ? { touches: opts.touches } : {}),
     },
   });
   let n = 0;
@@ -122,19 +123,32 @@ describe("the wave gate derives from what the nalu measured (gate-tuning), never
   });
 });
 
-describe("waves slice by wave-crest families, one lane (branch) per family, servoed by each slice's real time", () => {
-  test("a slice that ran slower than S (a red split) shrinks the next slice; a green one holds it", async () => {
-    const h = harness({
-      cost: () => 100,
-      answer: (v) => (v.tier === "whole" || !v.heads.some((x) => x.branch === "spirit/c") ? { green: true } : { green: false, note: "c red" }),
-    });
-    h.nalu.ingest(["a", "b", "c", "d"].map((x) => h.entry(`${x}#1`, `spirit/${x}@${x}1`)));
-    expect(await h.nalu.tick()).toBe(3); // unseeded: the whole queue rides one slice; the split costs five gates (500 ms against S = 100)
-    h.nalu.ingest(["e", "f", "g", "h", "i"].map((x) => h.entry(`${x}#1`, `spirit/${x}@${x}1`)));
-    expect(await h.nalu.tick()).toBe(5);
+describe("a backlog crests at once: every family disjoint by touched files rides one crest; overlapping ones follow in sequence", () => {
+  test("disjoint heads ride one crest whatever S measured; a head sharing a file with an earlier one crests after it", async () => {
+    const touched: Record<string, readonly string[]> = { a1: ["tools/x.mjs"], b1: ["tools/y.mjs"], c1: ["tools/x.mjs"], d1: ["tools/z.mjs"], e1: ["tools/q.mjs"] };
+    const h = harness({ cost: () => 100, touches: (sha) => touched[sha] });
+    // a slow red wave first: under the old slice servo it would shrink the next wave's depth
+    h.nalu.ingest([h.entry("w#1", "spirit/w@w1")]);
+    await h.nalu.tick();
+    h.nalu.ingest(["a", "b", "c", "d", "e"].map((x) => h.entry(`${x}#1`, `spirit/${x}@${x}1`)));
+    expect(await h.nalu.tick(true)).toBe(5);
     const small = h.vota.filter((v) => v.tier === "small").map((v) => v.heads.map((x) => x.branch.slice(7)).join(""));
-    // adaptDepth(4, 500, 100) → 3: the next wave takes whole families three at a time, then the rest
-    expect(small).toEqual(["abcd", "ab", "cd", "c", "d", "efg", "hi"]);
+    expect(small).toEqual(["w", "abde", "c"]);
+  });
+
+  test("claimed globs overlap: a head whose work claims a directory crests after the head whose file it covers", async () => {
+    const touched: Record<string, readonly string[]> = { a1: ["pkg/a.ts"], b1: ["other/b.ts"], c1: ["pkg/**"] };
+    const h = harness({ cost: () => 100, touches: (sha) => touched[sha] });
+    h.nalu.ingest(["a", "b", "c"].map((x) => h.entry(`${x}#1`, `spirit/${x}@${x}1`)));
+    expect(await h.nalu.tick(true)).toBe(3);
+    expect(h.vota.filter((v) => v.tier === "small").map((v) => v.heads.map((x) => x.branch.slice(7)).join(""))).toEqual(["ab", "c"]);
+  });
+
+  test("no touches door: every head rides one crest", async () => {
+    const h = harness({ cost: () => 100 });
+    h.nalu.ingest(["a", "b", "c", "d", "e", "f"].map((x) => h.entry(`${x}#1`, `spirit/${x}@${x}1`)));
+    expect(await h.nalu.tick()).toBe(6);
+    expect(h.vota.filter((v) => v.tier === "small").map((v) => v.heads.length)).toEqual([6]);
   });
 });
 
@@ -187,9 +201,24 @@ describe("red heads — held until the ref moves (the Drain law), bounced past t
     ]);
     expect(h.verdicts.filter((v) => v.head).map((v) => [v.kind, v.head!.branch, v.note])).toEqual([
       ["landed", "spirit/a", "landed on develop"], ["landed", "spirit/b", "landed on develop"],
-      ["bounced", "spirit/c", "c assertion failed"], ["landed", "spirit/d", "landed on develop"],
+      ["bounced", "spirit/c", "red alone: c assertion failed"], ["landed", "spirit/d", "landed on develop"],
     ]);
     expect(h.nalu.stats()).toMatchObject({ held: 0, live: 0 });
+  });
+
+  test("a red crest bisects: halves gate in turn, the red half recurses until its culprit stands alone; green halves land, the culprit alone bounces", async () => {
+    // the fake bench hand: a door red names every merged head (no per-head blame), as tools/bench-hand.mjs answers
+    const h = harness({ answer: (v) => v.tier === "whole" || !v.heads.some((x) => x.branch === "spirit/f")
+      ? { green: true, sha: "d1" }
+      : { green: false, red: v.heads.map((x) => x.branch), note: v.heads.length === 1 ? "FLOOR GATE NOT LANDED: f's test reads red" : "FLOOR GATE NOT LANDED" } });
+    h.nalu.ingest(["a", "b", "c", "d", "e", "f", "g", "h"].map((x) => h.entry(`${x}#1`, `spirit/${x}@${x}1`)));
+    expect(await h.nalu.tick()).toBe(7);
+    expect(h.vota.filter((v) => v.tier === "small").map((v) => v.heads.map((x) => x.branch.slice(7)).join(""))).toEqual(["abcdefgh", "abcd", "efgh", "ef", "e", "f", "gh"]);
+    const bounced = h.verdicts.filter((v) => v.kind === "bounced");
+    expect(bounced.map((v) => [v.head!.branch, v.note])).toEqual([["spirit/f", "red alone: FLOOR GATE NOT LANDED: f's test reads red"]]);
+    expect(h.verdicts.filter((v) => v.kind === "landed").map((v) => v.head!.branch.slice(7)).join("")).toBe("abcdegh");
+    expect(h.verdicts.filter((v) => v.kind === "red")).toEqual([]);
+    expect(h.nalu.stats()).toMatchObject({ held: 0, live: 0, bounced: 0 });
   });
 
   test("a moved target retains the existing refusal retry instead of splitting", async () => {
@@ -311,6 +340,16 @@ describe("crest and raise", () => {
     await settle(); await settle(); await h.nalu.raisesIdle();
     expect(h.kinds().at(-1)).toBe("raised");
   });
+
+  test("a raise that awaits the hand writes raise-awaits-hand, a hand act named as such, never raise-failed", async () => {
+    const h = harness({ raise: async () => { throw Object.assign(new Error("the kukulu awaits hand (struck fire owed)"), { awaitsHand: true }); } });
+    h.nalu.ingest([h.entry("a#1", "spirit/a@a1")]);
+    await h.nalu.tick();
+    await settle(); await settle(); await h.nalu.raisesIdle();
+    expect(h.kinds()).toContain("raise-awaits-hand");
+    expect(h.kinds()).not.toContain("raise-failed");
+    expect(h.verdicts.find((v) => v.kind === "raise-awaits-hand")?.note).toContain("struck fire owed");
+  });
 });
 
 describe("the controls — one word each, any peer (house.wave.steers)", () => {
@@ -424,13 +463,43 @@ describe("the wave keeps its crest across a re-exec", () => {
     expect(h.raised).toEqual(["github.com/o/r"]);
   });
 
-  test("idle() runs an owed crest even while heads still queue: the host turns its image only after", async () => {
+  test("idle() leaves an owed crest owed while heads still queue: the state carries it, and the sweep waits for the drain", async () => {
     const h = harness();
-    const g = new GitNalu({ repo: "github.com/o/r", branch: "develop", yieldFn: async () => {}, state: { crestOwed: true, raiseOwed: false },
+    const seen: GitNaluState[] = [];
+    const g = new GitNalu({ repo: "github.com/o/r", branch: "develop", yieldFn: async () => {}, state: { crestOwed: true, raiseOwed: false }, onState: (st) => seen.push({ ...st }),
       doors: { offer: async (v) => { h.vota.push(v); return { green: true }; }, verdict: (v) => h.verdicts.push(v), raise: async () => {} } });
     g.ingest([h.entry("c#1", "spirit/c@c1")]);
     await g.idle();
-    expect(h.vota.map((v) => v.tier)).toEqual(["whole"]);
+    await settle(); await settle();
+    expect(h.vota).toEqual([]);
+    expect(g.state().crestOwed).toBe(true);
+    expect(await g.tick()).toBe(1);
+    await g.idle();
+    expect(h.vota.map((v) => v.tier)).toEqual(["small", "whole"]);
     expect(g.state().crestOwed).toBe(false);
+  });
+});
+
+describe("the whole-tier sweep runs once the backlog drains, never per crest", () => {
+  /** A bench hand whose small gate spans a macrotask, as a spawned door does. */
+  const slow = (v: BenchVotum): BenchAnswer => (v.tier === "small" ? (new Promise<BenchAnswer>((r) => setTimeout(() => r({ green: true, sha: "d1" }), 5)) as unknown as BenchAnswer) : { green: true });
+
+  test("a fresh nalu holding crestOwed waves its backlog first, then sweeps once", async () => {
+    const h = harness({ state: { crestOwed: true, raiseOwed: false }, answer: slow });
+    await settle();
+    h.nalu.ingest(["a", "b"].map((x) => h.entry(`${x}#1`, `spirit/${x}@${x}1`)));
+    expect(await h.nalu.tick()).toBe(2);
+    await h.nalu.idle();
+    expect(h.vota.map((v) => v.tier)).toEqual(["small", "whole"]);
+  });
+
+  test("a backlog cresting in several rounds (overlap and a bisect) sweeps once, after the last round", async () => {
+    const touched: Record<string, readonly string[]> = { a1: ["x"], b1: ["x"], c1: ["y"], d1: ["z"] };
+    const h = harness({ touches: (sha) => touched[sha], answer: (v) => (v.tier === "small" && v.heads.some((x) => x.branch === "spirit/d") ? { green: false, red: v.heads.map((x) => x.branch), note: "d red" } : slow(v)) });
+    h.nalu.ingest(["a", "b", "c", "d"].map((x) => h.entry(`${x}#1`, `spirit/${x}@${x}1`)));
+    expect(await h.nalu.tick()).toBe(3);
+    await h.nalu.idle();
+    const tiers = h.vota.map((v) => (v.tier === "whole" ? "W" : v.heads.map((x) => x.branch.slice(7)).join("")));
+    expect(tiers).toEqual(["acd", "a", "cd", "c", "d", "b", "W"]);
   });
 });

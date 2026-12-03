@@ -143,9 +143,20 @@ describe("a dark run", () => {
     expect(said.at(-1)).toMatch(/\[dark\]/);
   });
 
-  test("every run leaves its bytes-written as a gauge record in the herm's own projection, lit or dark", async () => {
+  test("a lit run leaves its bytes-written gauge through the record door, and writes nothing into the projection (herm-logs)", async () => {
     const root = mkdtempSync(join(tmpdir(), "floor-gauge-"));
-    const { house } = fakeHouse((title, fields, m) => { if (title.includes("/ask/") && !fields["status"] && !fields["done"]) m.set(title, { ...fields, status: "admitted" }); });
+    const { house, map } = fakeHouse((title, fields, m) => { if (title.includes("/ask/") && !fields["status"] && !fields["done"]) m.set(title, { ...fields, status: "admitted" }); });
+    const code = await floorRun(floorLineOf(["run", "bash", "-c", "exit 0"], { holder: "door" }, "u"), { house, facts: facts({ 30: [1, "s30"] }, 30), houseRoot: root, env: {}, ...quiet });
+    expect(code).toBe(0);
+    const gauge = map.get(gaugeTitleOf("30-s30"));
+    expect(gauge).toMatchObject({ holder: "door", verdict: "GREEN", "wrote-bytes": expect.any(String) });
+    expect(gauge?.["band"]).toBeUndefined();
+    expect(existsSync(projectionFileOf(root, gaugeTitleOf("30-s30")))).toBe(false);
+  });
+
+  test("a dark run leaves its gauge in the herm's projection, where no door answers", async () => {
+    const root = mkdtempSync(join(tmpdir(), "floor-gauge-dark-"));
+    const { house } = fakeHouse(undefined, false);
     const code = await floorRun(floorLineOf(["run", "bash", "-c", "exit 0"], { holder: "door" }, "u"), { house, facts: facts({ 30: [1, "s30"] }, 30), houseRoot: root, env: {}, ...quiet });
     expect(code).toBe(0);
     const file = projectionFileOf(root, gaugeTitleOf("30-s30"));
@@ -155,7 +166,6 @@ describe("a dark run", () => {
     expect(body).toMatch(/holder: door/);
     expect(body).toMatch(/wrote-bytes: \d*/);
     expect(body).toMatch(/verdict: GREEN/);
-    expect(body).not.toMatch(/band: dark/);
   });
 
   test("a door that answers with no judge runs dark after the judge span", async () => {

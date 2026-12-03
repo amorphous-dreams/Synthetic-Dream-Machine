@@ -1,0 +1,87 @@
+/**
+ * household-ingest-lands-canon.test — A HOUSEHOLD'S DISK WAVE LANDS IN ITS CANON FROM THE FACE IT WEARS (work/canon-live).
+ *
+ * The operator's ruling (2026-11-28, disk as replica, fork 1) lets a household's checkout wave (INGEST) land in house canon from
+ * whichever face the one operator wears; `requireKahuReach` already answers so. Yet the action door then asks the destination's
+ * `admin` cap, and the vessel's verifier (`withKahuReach`) refuses `admin` on house canon to any hand outside the Kahu cabal, so
+ * under h1 (joined without admission) every new carrier the checkout held refused `cap-denied` and the worn face's live canon
+ * never took it: the weave answered not-found.
+ *
+ * RED: a household's INGEST into house canon lands from a face outside the cabal, under a verifier that refuses that face's admin.
+ * CONTROL: a shared tier refuses the same wave (`kahu-reach`); a household's LOAD into house canon still refuses by name.
+ */
+import { describe, test, expect } from "vitest";
+import { CompositeStore } from "@lararium/mesh/composite-store";
+import { bagUri } from "@lararium/mesh/lar-uris";
+import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
+import { isHouseCanonBag, seatHouseCanon, houseCanonSlugsSeated } from "@lararium/mesh/kahu-canon-reach";
+import { type Verb } from "@lararium/mesh/verb-tiddler";
+import { makeActionReactorFor } from "../src/action-handler.js";
+import { MemoryTiddlerStore } from "../src/memory-store.js";
+import type { VerbContext } from "../src/verb-dispatcher.js";
+import { strangerHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
+
+const LARES = bagUri("lares");
+const URI = "lar:///ha.ka.ba/lares/api/pono/weave-red";
+const meme = `<<^ code=\`&#x0001;\` from=\`?\` to=\`${URI}\`>>\n<<^ code=\`&#x0002;\`>>\n\n` +
+  `\`\`\`toml meta\nuri-path = "ha.ka.ba/lares/api/pono/weave-red"\n\`\`\`\n\nthe weave\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`;
+
+/** The verifier a face outside the cabal meets: `admin` on house canon refuses, as `withKahuReach` answers it. */
+const capOutsideCabal = async (access: string, bag: string) =>
+  access === "admin" && isHouseCanonBag(bag) ? { ok: false, reason: "kahu-reach: house canon takes a hand in the Kahu cabal (joined-without-admission)" } : { ok: true };
+
+const GRANT = [{ bagId: LARES, mirrorRoot: "/workspace/bags/lares", scope: "canon" }];
+
+async function wave(verb: "INGEST" | "LOAD", diskMirrors?: { bagId: string; mirrorRoot: string; scope: string }[]) {
+  const composite = new CompositeStore();
+  const store = new MemoryTiddlerStore();
+  composite.addLayer({ bagId: LARES, store, writable: true, defaultWritable: true });
+  const invocation = { requestId: "r", title: "t", action: verb, args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "h1", requestedAt: "" } as unknown as Verb;
+  const ctx = { daemon: composite, invocation, cap: capOutsideCabal } as unknown as VerbContext;
+  const args = verb === "INGEST"
+    ? { "source-uri": "/workspace/bags/lares/ha.ka.ba/lares/api/pono/weave-red.mem", "to-bag": LARES, "change-id": "c1", writer: "disk", carriers: [{ uri: URI, text: meme, diskHash: "sha256:00", syncedHash: null }] }
+    : { title: URI, "to-bag": LARES, "change-id": "c1" };
+  const run = makeActionReactorFor(verb, { composite, kahuReach: await strangerHand("joined-without-admission"), ...(diskMirrors ? { diskMirrors } : {}) });
+  try { await run(args, ctx); return { store, refusal: null as string | null }; }
+  catch (e) { return { store, refusal: isVerbRefusal(e) ? e.reason : `(${e instanceof Error ? e.message : String(e)})` }; }
+}
+
+describe("a household's disk wave lands in its canon from the face it wears (work/canon-live)", () => {
+  const seated = houseCanonSlugsSeated();
+
+  test("RED: a household's INGEST into house canon lands from a face outside the cabal, past a verifier that refuses its admin", async () => {
+    try {
+      seatHouseCanon([...seated, "lares"], { household: true });
+      const { store, refusal } = await wave("INGEST", GRANT);
+      expect(refusal).toBeNull();
+      expect(await store.get(URI)).not.toBeNull();
+    } finally { seatHouseCanon(seated); }
+  });
+
+  test("RED: a household's INGEST with no disk grant refuses by cap, and lands nothing (an empty grant closes canon INGEST)", async () => {
+    try {
+      seatHouseCanon([...seated, "lares"], { household: true });
+      const { store, refusal } = await wave("INGEST");
+      expect(refusal).toMatch(/cap-denied/);
+      expect(await store.get(URI)).toBeNull();
+    } finally { seatHouseCanon(seated); }
+  });
+
+  test("CONTROL: a shared tier refuses the same wave by the Kahu predicate, and lands nothing", async () => {
+    try {
+      seatHouseCanon([...seated, "lares"]);
+      const { store, refusal } = await wave("INGEST");
+      expect(refusal).toBe("kahu-reach");
+      expect(await store.get(URI)).toBeNull();
+    } finally { seatHouseCanon(seated); }
+  });
+
+  test("CONTROL: a household's LOAD into house canon still refuses, and lands nothing", async () => {
+    try {
+      seatHouseCanon([...seated, "lares"], { household: true });
+      const { store, refusal } = await wave("LOAD");
+      expect(refusal).not.toBeNull();
+      expect(await store.get(URI)).toBeNull();
+    } finally { seatHouseCanon(seated); }
+  });
+});
