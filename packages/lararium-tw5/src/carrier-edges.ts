@@ -89,3 +89,14 @@ export function readCarrierEdges(text: string): CarrierEdge[] {
 export function homedInTheKahuWorkbench(address: string): boolean {
   return /^ha\.ka\.ba\/lares\/docs\/(?:stable-founding-road|road-ashes|road\/[^/]+)$/.test(address);
 }
+
+/**
+ * HOMED IN THE MEMORY STAGE, OUTSIDE THE CORPUS — the second class of unheld edge that names a carrier
+ * standing where this reader cannot see. Each face's daemon wiki holds a memory stage
+ * (`lar:///ha.ka.ba/kahua/memory/...`: work, research, reference, state); an authored record there never
+ * lands in `bags/`. A canon loulou to it names a live carrier that answers through `lares get`, never in
+ * the corpus. The class names that prefix exactly, and the corpus test holds its own ceiling for it.
+ */
+export function homedInTheMemoryStage(address: string): boolean {
+  return /^ha\.ka\.ba\/kahua\/memory\/[^/]+\/[^/]+$/.test(address);
+}
