@@ -5,15 +5,13 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { assertDisk } from './disk-guard.mjs';
-import { stampWasm, wasmStampBody } from './stamp-build.mjs';
 import { treeSharedInodes } from './module-inodes.mjs';
 import { enterFloor } from './floor-held.mjs';
 
 export const USAGE_EXISTING = 'usage: provision-worktree.mjs --existing <worktree>';
 export const USAGE_SOURCE_ONLY = 'usage: provision-worktree.mjs --source-only <empty-dir> [--branch <name>] [--base <ref>]';
-export const USAGE = `usage: provision-worktree.mjs <empty-dir>  |  ${USAGE_EXISTING}  (an existing branch worktree: submodules, its own offline frozen pnpm install, then the grammar wasm and the TW5 vendor)  |  ${USAGE_SOURCE_ONLY}  (a tasked spirit's bench: the tracked tree alone)`;
+export const USAGE = `usage: provision-worktree.mjs <empty-dir>  |  ${USAGE_EXISTING}  (an existing branch worktree: submodules, its own offline frozen pnpm install, then the TW5 vendor; the grammar wasm rides committed)  |  ${USAGE_SOURCE_ONLY}  (a tasked spirit's bench: the tracked tree alone)`;
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const WASM = 'tree-sitter-memetic-wikitext';
 const canNest = (a, b) => b === a || b.startsWith(a + sep);
 
 function physicalDestination(path) {
@@ -158,9 +156,9 @@ function assertNoLinkedModules(tree) {
 }
 
 /** Provision a branch worktree that already exists (`git worktree add`): seat its submodules, fill its OWN node_modules from the
- *  pnpm store, offline and frozen, then seat the grammar wasm and the TW5 vendor its first build reads. It refuses a
+ *  pnpm store, offline and frozen, then render the TW5 vendor its first build reads (the grammar wasm rides committed). It refuses a
  *  node_modules that links elsewhere, and it never hand-links another tree's modules. */
-export function provisionExisting({ worktree, run = defaultRun, log = console.log, guard = assertDisk, grammarSeed = process.env.LARES_FORGE_GRAMMAR?.trim() || '/opt/forge-grammar' }) {
+export function provisionExisting({ worktree, run = defaultRun, log = console.log, guard = assertDisk }) {
   if (!worktree) throw new Error(USAGE_EXISTING);
   if (!existsSync(worktree) || !statSync(worktree).isDirectory()) throw new Error(`${worktree} is no directory; create it first: git worktree add <path> -b <branch> origin/develop`);
   worktree = realpathSync(worktree);
@@ -175,45 +173,13 @@ export function provisionExisting({ worktree, run = defaultRun, log = console.lo
   assertNoLinkedModules(worktree);
   assertNoSharedInodes(worktree);
   if (!existsSync(join(worktree, 'node_modules'))) throw new Error('pnpm install left no root node_modules');
-  seatBuildInputs({ tree: worktree, run, log, grammarSeed });
+  seatBuildInputs({ tree: worktree, run, log });
   return { worktree };
 }
 
-/** The forge image carries the grammar wasm built once on a glibc that fits the tree-sitter CLI (Dockerfile.forge, stage
- *  forge-grammar), with the stamp body that binds it to the grammar's C sources. A bench whose own sources digest to the same
- *  `src` line takes the wasm and stamps it, so provisioning never runs build:wasm; a bench that edited the grammar, or an
- *  image holding no seed, returns false and builds where its toolchain fits. */
-function seatGrammarSeed({ tree, grammar, grammarSeed }) {
-  if (!grammarSeed) return false;
-  const seedWasm = join(grammarSeed, 'tree-sitter-memetic_wikitext.wasm');
-  let seedStamp;
-  try { seedStamp = readFileSync(join(grammarSeed, 'stamp'), 'utf8'); } catch { return false; }
-  if (!existsSync(seedWasm)) return false;
-  const target = join(tree, grammar, 'tree-sitter-memetic_wikitext.wasm');
-  for (const name of readdirSync(join(tree, grammar)).filter(n => n.endsWith('.wasm'))) rmSync(join(tree, grammar, name), { force: true });
-  copyFileSync(seedWasm, target);
-  if (wasmStampBody(tree, WASM, 'tree-sitter-memetic_wikitext.wasm') !== seedStamp) { rmSync(target, { force: true }); return false; }
-  stampWasm(tree, WASM);
-  return true;
-}
-
-/** THE INPUTS A FIRST BUILD READS AND NO PACKAGE BUILD MAKES: the grammar wasm (kept where its stamp still binds it to the
- *  grammar's sources, built otherwise) and the TW5 vendor blob, rendered from the tree's own submodule. A floor bench
- *  provisioned whole then builds whole on its first run. */
-function seatBuildInputs({ tree, run, log, grammarSeed }) {
-  const grammar = `packages/${WASM}`;
-  const stamp = join(tree, `node_modules/.lares-build/wasm/${WASM}`);
-  const wasms = () => readdirSync(join(tree, grammar)).filter(name => name.endsWith('.wasm'));
-  const standing = wasms();
-  const stamped = standing.length === 1 && existsSync(stamp) && readFileSync(stamp, 'utf8') === wasmStampBody(tree, WASM, standing[0]);
-  if (stamped) log(`KEPT ${grammar} wasm (its stamp binds it to the grammar's sources)`);
-  else if (seatGrammarSeed({ tree, grammar, grammarSeed })) log(`SEATED ${grammar} wasm from the image's seed ${grammarSeed} (its stamp binds it to this tree's grammar sources); build:wasm skipped`);
-  else {
-    for (const name of standing) rmSync(join(tree, grammar, name), { force: true });
-    run('pnpm', ['run', 'build:wasm'], join(tree, grammar));
-    if (wasms().length !== 1) throw new Error('build:wasm left no single grammar wasm');
-    log(`BUILT ${grammar} wasm (build:wasm)`);
-  }
+/** THE INPUT A FIRST BUILD READS AND NO PACKAGE BUILD MAKES: the TW5 vendor blob, rendered from the tree's own submodule. The
+ *  grammar wasm rides committed with its stamp, so the checkout seats it and no provision builds or copies one. */
+function seatBuildInputs({ tree, run, log }) {
   const tw5 = join(tree, 'packages/lararium-tw5');
   rmSync(join(tw5, 'tw5-core'), { recursive: true, force: true });
   run('npm', ['run', 'build:tw5-vendor'], tw5);
@@ -326,25 +292,6 @@ export function provision({ source = ROOT, destination, run = defaultRun, log = 
     }
   }
   rmSync(join(destination, 'node_modules/.lares-build'), { recursive: true, force: true });
-
-  const grammar = `packages/${WASM}`;
-  const stamp = `node_modules/.lares-build/wasm/${WASM}`;
-  const wasmFiles = readdirSync(join(source, grammar)).filter(name => name.endsWith('.wasm'));
-  if (wasmFiles.length === 1) {
-    const expected = wasmStampBody(source, WASM, wasmFiles[0]);
-    if (!existsSync(join(source, stamp)) || readFileSync(join(source, stamp), 'utf8') !== expected) {
-      throw new Error('grammar wasm provenance differs from source or stamp');
-    }
-    copy(source, destination, `${grammar}/${wasmFiles[0]}`, log);
-    if (wasmStampBody(destination, WASM, wasmFiles[0]) !== expected) throw new Error('copied grammar wasm provenance differs from destination source');
-    copy(source, destination, stamp, log);
-    log(`COPIED provenance grammar wasm: ${expected.trim().replaceAll('\n', ' | ')}`);
-  } else if (wasmFiles.length === 0) {
-    // The source tree holds no grammar wasm: build it in the destination, which stamps its own provenance.
-    run('pnpm', ['run', 'build:wasm'], join(destination, grammar));
-    if (readdirSync(join(destination, grammar)).filter(name => name.endsWith('.wasm')).length !== 1) throw new Error('build:wasm left no single grammar wasm');
-    log(`BUILT ${grammar} wasm (build:wasm; the source held none)`);
-  } else throw new Error(`expected one grammar wasm; found ${wasmFiles.length}`);
 
   const tw5 = join(destination, 'packages/lararium-tw5');
   rmSync(join(tw5, 'tw5-core'), { recursive: true, force: true });

@@ -4,7 +4,6 @@ import { realpathSync, cpSync, existsSync, linkSync, lstatSync, mkdirSync, mkdte
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { assertDestination, provision, provisionExisting, provisionSourceOnly } from './provision-worktree.mjs';
-import { stampWasm, wasmStampBody } from './stamp-build.mjs';
 
 const noGuard = () => {};
 
@@ -15,14 +14,12 @@ function fixture() {
   put('node_modules/.bin/tsc', 'bin');
   put('node_modules/.bin/tsx', 'bin');
   put('packages/tree-sitter-memetic-wikitext/src/parser.c', 'c');
-  put('packages/tree-sitter-memetic-wikitext/tree-sitter-memetic_wikitext.wasm', 'wasm');
   put('packages/lararium-web/package.json', JSON.stringify({ name: '@lararium/web', dependencies: { '@lararium/mesh': 'workspace:*' } }));
   put('packages/lararium-mesh/package.json', JSON.stringify({ name: '@lararium/mesh' }));
   put('packages/lararium-mesh/tsconfig.build.json', '{}');
   put('packages/lararium-tw5/package.json', JSON.stringify({ name: '@lararium/tw5', dependencies: { '@lararium/mesh': 'workspace:*' } }));
   put('packages/lararium-tw5/tsconfig.build.json', '{}');
   put('tools/stamp-build.mjs', '// tool');
-  stampWasm(source, 'tree-sitter-memetic-wikitext');
   const calls = [], logs = [];
   const run = (cmd, args, cwd) => {
     calls.push([cmd, args, cwd]);
@@ -77,7 +74,7 @@ test('fresh source builds pinned TW5 and web outputs, then stamps workspace', ()
     assert.equal(readFileSync(join(f.destination, 'packages/lararium-tw5/tw5-core/tiddlywikicore-5.5.0-prerelease.js'), 'utf8'), 'rendered');
     assert.equal(readFileSync(join(f.destination, 'packages/lararium-web/dist/index.html'), 'utf8'), 'built');
     assert.equal(existsSync(join(f.destination, '.pronaos-build/pronaos-artifact.json')), true);
-    assert.equal(f.logs.some(line => /COPIED provenance grammar wasm/.test(line)), true);
+    assert.equal(f.logs.some(line => /wasm/.test(line)), false);
     assert.equal(f.logs.some(line => /COPIED provenance packages\/lararium-web\/dist/.test(line)), false);
     assert.equal(f.logs.some(line => /COPIED.*dist-plugin/.test(line)), false);
     const builds = f.calls.filter(([cmd]) => cmd === 'npm' || cmd.endsWith('/tsc'));
@@ -171,21 +168,6 @@ test('cleanup retries with --force when plain remove refuses over submodules, an
   } finally { g.close(); }
 });
 
-test('a source holding no grammar wasm builds it in the destination, and names it', () => {
-  const f = fixture();
-  try {
-    rmSync(join(f.source, 'packages/tree-sitter-memetic-wikitext/tree-sitter-memetic_wikitext.wasm'));
-    const run = (cmd, args, cwd) => {
-      if (cmd === 'pnpm' && args.includes('build:wasm')) writeFileSync(join(cwd, 'tree-sitter-memetic_wikitext.wasm'), 'built');
-      return f.run(cmd, args, cwd);
-    };
-    provision({ guard: noGuard, source: f.source, destination: f.destination, run, log: line => f.logs.push(line) });
-    assert.equal(readFileSync(join(f.destination, 'packages/tree-sitter-memetic-wikitext/tree-sitter-memetic_wikitext.wasm'), 'utf8'), 'built');
-    assert.equal(f.logs.some(line => /BUILT.*wasm.*source held none/.test(line)), true);
-    assert.equal(f.logs.some(line => /COPIED provenance grammar wasm/.test(line)), false);
-  } finally { f.close(); }
-});
-
 test('a reference clone that refuses retries plain and names the network dial; no reference names it too', () => {
   const f = fixture();
   try {
@@ -220,14 +202,6 @@ test('web build failure removes the added worktree before a workspace stamp', ()
     assert.throws(() => provision({ guard: noGuard, source: f.source, destination: f.destination, run, log: () => {} }), /web failed/);
     assert.equal(existsSync(f.destination), false);
     assert.equal(f.calls.some(([, args]) => args.length === 2 && args[0]?.endsWith('stamp-build.mjs')), false);
-  } finally { f.close(); }
-});
-
-test('stale grammar provenance refuses before a copied wasm claim', () => {
-  const f = fixture();
-  try {
-    f.put('packages/tree-sitter-memetic-wikitext/src/parser.c', 'changed');
-    assert.throws(() => provision({ guard: noGuard, source: f.source, destination: f.destination, run: f.run, log: () => {} }), /provenance/);
   } finally { f.close(); }
 });
 
@@ -343,7 +317,6 @@ function existingFixture() {
     if (cmd === 'git' && args.includes('--show-toplevel')) return worktree + '\n';
     if (cmd === 'git' && args.includes('--git-common-dir')) return join(base, 'main/.git') + '\n';
     if (cmd === 'pnpm' && args[0] === 'install') mkdirSync(join(worktree, 'node_modules/.bin'), { recursive: true });
-    if (cmd === 'pnpm' && args.includes('build:wasm')) { writeFileSync(join(grammar, 'tree-sitter-memetic_wikitext.wasm'), 'wasm'); stampWasm(worktree, 'tree-sitter-memetic-wikitext'); }
     if (cmd === 'npm' && args.includes('build:tw5-vendor')) { mkdirSync(join(worktree, 'packages/lararium-tw5/tw5-core'), { recursive: true }); writeFileSync(join(worktree, 'packages/lararium-tw5/tw5-core/tiddlywikicore.js'), 'rendered'); }
     return '';
   };
@@ -362,65 +335,27 @@ test('an existing branch worktree takes the submodules with the file transport a
   } finally { f.close(); }
 });
 
-test('RED: an existing floor bench builds the grammar wasm and the TW5 vendor after its install, so its first build runs whole; a stamped wasm stays (control)', () => {
+test('RED: an existing floor bench renders the TW5 vendor after its install and runs no build:wasm; the committed wasm stays untouched', () => {
   const f = existingFixture();
   const logs = [];
   try {
+    const wasm = join(f.worktree, 'packages/tree-sitter-memetic-wikitext/tree-sitter-memetic_wikitext.wasm');
+    writeFileSync(wasm, 'committed');
     provisionExisting({ worktree: f.worktree, guard: noGuard, run: f.run, log: (line) => logs.push(line) });
     const steps = f.calls.filter(([cmd]) => cmd === 'pnpm' || cmd === 'npm').map(([cmd, args, cwd]) => `${cmd} ${args[0] === 'run' ? args[1] : args[0]} @ ${relative(f.worktree, cwd) || '.'}`);
-    assert.deepEqual(steps, ['pnpm install @ .', 'pnpm build:wasm @ packages/tree-sitter-memetic-wikitext', 'npm build:tw5-vendor @ packages/lararium-tw5']);
-    assert.equal(existsSync(join(f.worktree, 'packages/tree-sitter-memetic-wikitext/tree-sitter-memetic_wikitext.wasm')), true);
+    assert.deepEqual(steps, ['pnpm install @ .', 'npm build:tw5-vendor @ packages/lararium-tw5']);
+    assert.equal(readFileSync(wasm, 'utf8'), 'committed');
     assert.equal(existsSync(join(f.worktree, 'packages/lararium-tw5/tw5-core')), true);
-    assert.equal(logs.some(line => /BUILT packages\/tree-sitter-memetic-wikitext wasm/.test(line)), true);
-    // CONTROL: a second provision finds the wasm its stamp still binds and keeps it; the vendor renders again.
-    f.calls.length = 0;
-    provisionExisting({ worktree: f.worktree, guard: noGuard, run: f.run, log: (line) => logs.push(line) });
+    assert.equal(logs.some(line => /wasm/.test(line)), false);
+  } finally { f.close(); }
+});
+
+test('RED: the full copy provision seats no grammar wasm and runs no build:wasm, whether or not the source holds one', () => {
+  const f = fixture();
+  try {
+    provision({ guard: noGuard, source: f.source, destination: f.destination, run: f.run, log: line => f.logs.push(line) });
     assert.equal(f.calls.some(([, args]) => args.includes('build:wasm')), false);
-    assert.equal(f.calls.some(([, args]) => args.includes('build:tw5-vendor')), true);
-    assert.equal(logs.some(line => /KEPT packages\/tree-sitter-memetic-wikitext wasm/.test(line)), true);
-  } finally { f.close(); }
-});
-
-function seedFor(f, { sources = 'c' } = {}) {
-  const seed = join(f.base, 'seed'); mkdirSync(seed, { recursive: true });
-  writeFileSync(join(seed, 'tree-sitter-memetic_wikitext.wasm'), 'imagewasm');
-  // The image stage stamps its wasm from the same layout the bench holds: packages/<dir>/{src,wasm}.
-  const repo = join(f.base, 'seedrepo'); const dir = join(repo, 'packages/tree-sitter-memetic-wikitext');
-  mkdirSync(join(dir, 'src'), { recursive: true }); writeFileSync(join(dir, 'src/parser.c'), sources); writeFileSync(join(dir, 'tree-sitter-memetic_wikitext.wasm'), 'imagewasm');
-  writeFileSync(join(seed, 'stamp'), wasmStampBody(repo, 'tree-sitter-memetic-wikitext', 'tree-sitter-memetic_wikitext.wasm'));
-  return seed;
-}
-
-test('RED: a bench whose grammar sources match the image seed takes its wasm, stamps it, and never runs build:wasm', () => {
-  const f = existingFixture(); const logs = [];
-  try {
-    const grammarSeed = seedFor(f);
-    provisionExisting({ worktree: f.worktree, guard: noGuard, run: f.run, log: (l) => logs.push(l), grammarSeed });
-    assert.equal(f.calls.some(([, args]) => args.includes('build:wasm')), false);
-    assert.equal(readFileSync(join(f.worktree, 'packages/tree-sitter-memetic-wikitext/tree-sitter-memetic_wikitext.wasm'), 'utf8'), 'imagewasm');
-    assert.equal(existsSync(join(f.worktree, 'node_modules/.lares-build/wasm/tree-sitter-memetic-wikitext')), true);
-    assert.equal(logs.some(l => /SEATED .*image's seed/.test(l)), true);
-    f.calls.length = 0; logs.length = 0;
-    provisionExisting({ worktree: f.worktree, guard: noGuard, run: f.run, log: (l) => logs.push(l), grammarSeed });
-    assert.equal(logs.some(l => /KEPT .*wasm/.test(l)), true);
-  } finally { f.close(); }
-});
-
-test('a bench that edited the grammar sources refuses the image seed and builds its own wasm', () => {
-  const f = existingFixture(); const logs = [];
-  try {
-    const grammarSeed = seedFor(f, { sources: 'other grammar' });
-    provisionExisting({ worktree: f.worktree, guard: noGuard, run: f.run, log: (l) => logs.push(l), grammarSeed });
-    assert.equal(f.calls.some(([, args]) => args.includes('build:wasm')), true);
-    assert.equal(logs.some(l => /BUILT .*wasm/.test(l)), true);
-  } finally { f.close(); }
-});
-
-test('an image holding no seed builds the wasm', () => {
-  const f = existingFixture();
-  try {
-    provisionExisting({ worktree: f.worktree, guard: noGuard, run: f.run, log: () => {}, grammarSeed: join(f.base, 'absent') });
-    assert.equal(f.calls.some(([, args]) => args.includes('build:wasm')), true);
+    assert.equal(f.logs.some(line => /wasm/.test(line)), false);
   } finally { f.close(); }
 });
 
