@@ -12,7 +12,7 @@ const GATE: FlushGate = { depth: 1, maxWaitMs: 60_000, maxDepth: 8, maxRetries: 
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
-function harness(opts: { answer?: (v: BenchVotum) => BenchAnswer; raise?: (repo: string) => Promise<void>; crestK?: number; gate?: FlushGate } = {}) {
+function harness(opts: { contained?: (sha: string) => string | undefined; answer?: (v: BenchVotum) => BenchAnswer; raise?: (repo: string) => Promise<void>; crestK?: number; gate?: FlushGate } = {}) {
   const vota: BenchVotum[] = [];
   const verdicts: GitVerdict[] = [];
   const raised: string[] = [];
@@ -26,6 +26,7 @@ function harness(opts: { answer?: (v: BenchVotum) => BenchAnswer; raise?: (repo:
       offer: async (v) => { vota.push(v); return (opts.answer ?? (() => ({ green: true, sha: "d1" })))(v); },
       verdict: (v) => verdicts.push(v),
       raise: opts.raise ?? (async (repo) => { raised.push(repo); }),
+      ...(opts.contained ? { contained: opts.contained } : {}),
     },
   });
   let n = 0;
@@ -65,6 +66,27 @@ describe("the wave — heads keyed by branch, one small-tier votum", () => {
     expect(h.vota[0]!.heads).toEqual([{ branch: "spirit/a", sha: "a2", owner: "a#1", entry: "e2", entries: ["e1", "e2"] }]);
     // the verdict names every entry the branch carried, so each leaves the inbox
     expect(h.verdicts[0]!.head!.entries).toEqual(["e1", "e2"]);
+  });
+});
+
+describe("a head the target already contains", () => {
+  test("answers landed naming the target sha and leaves the queue; the crest takes only heads that bring commits", async () => {
+    const h = harness({ gate: { ...GATE, depth: 2 }, contained: (sha) => (sha.startsWith("old") ? "t9" : undefined) });
+    h.nalu.ingest([h.entry("a#1", "spirit/a@old1"), h.entry("b#1", "spirit/b@old2"), h.entry("c#1", "spirit/c@new1"), h.entry("d#1", "spirit/d@new2")]);
+    expect(await h.nalu.tick(0)).toBe(2);
+    expect(h.vota[0]!.heads.map((x) => x.branch)).toEqual(["spirit/c", "spirit/d"]);
+    expect(h.verdicts[0]).toMatchObject({ kind: "landed", head: { branch: "spirit/a", entries: ["e1"] } });
+    expect(h.verdicts[0]!.note).toContain("t9");
+    expect(h.kinds().slice(0, 2)).toEqual(["landed:spirit/a@old1", "landed:spirit/b@old2"]);
+    expect(h.nalu.stats().live).toBe(0);
+  });
+
+  test("a queue of only stale heads offers no votum and marks no crest", async () => {
+    const h = harness({ contained: () => "t9" });
+    h.nalu.ingest([h.entry("a#1", "spirit/a@old1")]);
+    expect(await h.nalu.tick(0, true)).toBe(0);
+    expect(h.vota).toEqual([]);
+    expect(h.kinds()).toEqual(["landed:spirit/a@old1"]);
   });
 });
 

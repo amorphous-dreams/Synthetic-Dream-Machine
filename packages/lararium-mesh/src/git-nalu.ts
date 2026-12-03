@@ -103,6 +103,11 @@ export interface GitNaluDoors {
   offer(votum: BenchVotum): Promise<BenchAnswer>;
   verdict(verdict: GitVerdict): void;
   raise(repo: string): Promise<void>;
+  /**
+   * The one git fact the law asks: answers the target's sha where the target already contains `sha` (git merge-base
+   * --is-ancestor), else undefined. A door left unwired judges nothing stale.
+   */
+  contained?(sha: string): string | undefined;
 }
 
 /** The wave gate the git instance runs by default: a wave at 5 heads or one cadence, a ceiling of 8,
@@ -211,6 +216,7 @@ export class GitNalu {
    *  its verdicts. */
   async tick(nowMs: number, force = false): Promise<number> {
     if (this.held) return 0;
+    this.clearLanded();
     try {
       return await this.nalu.tick(nowMs, force);
     } catch {
@@ -286,6 +292,23 @@ export class GitNalu {
   dispose(): void {
     this.crest.dispose();
     void this.raises.settle();
+  }
+
+  /**
+   * Before a crest forms: a head whose sha the target already contains brings no commit, so it answers landed (naming the
+   * target sha) and leaves the queue; the crest takes only heads that bring commits. It counts toward no crest.
+   */
+  private clearLanded(): void {
+    const contained = this.doors.contained;
+    if (!contained) return;
+    for (const h of [...this.live.values()]) {
+      const sha = this.refs.get(h.branch);
+      const at = sha ? contained.call(this.doors, sha) : undefined;
+      if (at === undefined) continue;
+      this.nalu.drop((x) => x.branch === h.branch);
+      this.headVerdict("landed", h, `already in ${this.branch}@${at}: nothing to merge`);
+      this.live.delete(h.branch);
+    }
   }
 
   private votumHead(h: GitHead): VotumHead {
