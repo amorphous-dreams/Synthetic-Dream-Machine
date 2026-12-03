@@ -116,7 +116,7 @@ describe.skipIf(wikiSkip)(`a tool-door write lands under the worn face's actor${
   test("T2 RED: tool-door-bag-put-lands-under-the-worn-faces-actor", async () => {
     const r = await rig();
     const before = hashes(r.working);
-    const receipt = await makeTiddlerPutReactor(r.opts)({ bag: WORKING, title: MEME, text: memeText }, ctx(worn(FACE_A)));
+    const receipt = await makeTiddlerPutReactor(r.opts)({ bag: WORKING, because: "sibling-lane", title: MEME, text: memeText }, ctx(worn(FACE_A)));
     expect(receipt["decision"]).toBe("put");
     const actors = added(r.working, before);
     expect(actors.length).toBeGreaterThan(0);
@@ -137,7 +137,7 @@ describe.skipIf(wikiSkip)(`a tool-door write lands under the worn face's actor${
     const actors = await r.put("Unworn note");
     expect(new Set(actors)).toEqual(new Set([r.engineActor()]));
     const before = hashes(r.working);
-    await makeTiddlerPutReactor(r.opts)({ bag: WORKING, title: MEME, text: memeText }, ctx());
+    await makeTiddlerPutReactor(r.opts)({ bag: WORKING, because: "sibling-lane", title: MEME, text: memeText }, ctx());
     expect(new Set(added(r.working, before))).toEqual(new Set([r.engineActor()]));
   }, 60_000);
 });

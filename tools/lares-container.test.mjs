@@ -54,6 +54,16 @@ const HAVE_UNSHARE = spawnSync("unshare", ["-U", "--map-current-user", "-p", "-f
  * and a scratch house root, so no test reads a real `~/.lares`. `envAt: "clone"` plants the file beside the compose
  * file instead, where the shim must not look. `@HOUSE@` in an env value or an env file names the run's scratch house.
  */
+/** The forge's Dockerfile a "forge" checkout plants: one context input, one vessel copy that stays out of its closure. */
+const FORGE_DOCKERFILE = "FROM node\nCOPY forge-input.txt /app/\nCOPY --from=vessel /app/genesis ./genesis\n";
+/** The closure the forge's own image carries where it was built from that same planted tree. */
+async function plantedForgeClosure() {
+  const { forgeClosure } = await import("./raise-plan.mjs");
+  const at = await mkdtemp(join(tmpdir(), "forge-closure-"));
+  try { await writeFile(join(at, "Dockerfile.forge"), FORGE_DOCKERFILE); await writeFile(join(at, "forge-input.txt"), "forge input\n"); return forgeClosure(at); }
+  finally { await rm(at, { recursive: true, force: true }); }
+}
+
 /** A small tree with a pūlama entry, one module it imports, a workspace package it imports, and a vessel-only module. */
 async function plantPulamaTree(root) {
   const put = async (rel, text) => { await mkdir(join(root, rel, ".."), { recursive: true }); await writeFile(join(root, rel), text); };
@@ -98,6 +108,13 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       `case " $* " in *" exec -T pulama-b node "*"pulama-main.js status"*) printf '%s\\n' "\${FAKE_PULAMA_B_STATUS:-{\\"op\\":\\"status\\",\\"lit\\":false,\\"fire\\":false}}"; exit 0;; esac\n` +
       `case " $* " in *" up -d --force-recreate pulama-b "*) : > "$CALL_LOG.b"; exit 0;; esac\n` +
       `last=''; for a in "$@"; do last=$a; done\n` +
+      // THE FORGE (the raise plan): whether one runs (FAKE_FORGE_ID), its image's own closure label, the config hash each container
+      // carries and the hash its definition reads now (FAKE_<LARES|FORGE>_HASH, FAKE_<LARES|FORGE>_TARGET_HASH).
+      `case " $* " in *" ps -q --status running forge "*) printf '%s' "\${FAKE_FORGE_ID:-}"; exit 0;; esac\n` +
+      `case " $* " in *"lares.forge.closure"*) printf '%s\\n' "\${FAKE_FORGE_CLOSURE:-}"; exit 0;; esac\n` +
+      `case " $* " in *"com.docker.compose.config-hash"*) if [ -n "\${FAKE_FORGE_ID:-}" ] && [ "$last" = "\${FAKE_FORGE_ID}" ]; then printf '%s\\n' "\${FAKE_FORGE_HASH:-}"; else printf '%s\\n' "\${FAKE_LARES_HASH:-}"; fi; exit 0;; esac\n` +
+      `case " $* " in *" config --hash "*) printf 'lares %s\\nforge %s\\n' "\${FAKE_LARES_TARGET_HASH:-}" "\${FAKE_FORGE_TARGET_HASH:-}"; exit 0;; esac\n` +
+      `case " $* " in *"inspect --format {{.Image}} "*) if [ -n "\${FAKE_FORGE_ID:-}" ] && [ "$last" = "\${FAKE_FORGE_ID}" ]; then printf '%s\\n' "\${FAKE_FORGE_IMAGE:-}"; exit 0; fi;; esac\n` +
       // THE OUTGOING IMAGE (L4): its id and its revision label, one line, before a build moves the tag.
       `case " $* " in *"image inspect --format {{.Id}}|"*) [ -n "\${FAKE_NO_OUTGOING:-}" ] && exit 1; printf '%s|%s\\n' "\${FAKE_IMAGE_ID:-sha256:feedface}" "\${FAKE_OUTGOING_REV:-}"; exit 0;; esac\n` +
       `case " $* " in *"image inspect --format {{.Created}} {{.Id}} "*) printf '%s\\n' "\${FAKE_TAG_INFO:-}" | awk -v t="\${last#*:}" '$1==t{print $2" "$3}'; exit 0;; esac\n` +
@@ -219,11 +236,13 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       await writeFile(join(repo, "tools", "pulama-closure.mjs"), await readFile(join(ROOT, "tools", "pulama-closure.mjs"), "utf8"));
       // THE FLOOR's reader rides beside the shim too (mandate/floor-gate-1): an image build reads whether a `lares floor run`
       // ancestor already holds its place (tools/floor-held.mjs) before it asks the floor, as it does in the checkout.
-      for (const tool of ["floor-held.mjs"]) {
+      for (const tool of ["floor-held.mjs", "raise-plan.mjs"]) {
         await writeFile(join(repo, "tools", tool), await readFile(join(ROOT, "tools", tool), "utf8"));
       }
       // "pulama": a clean checkout that carries a pūlama entry, so a build reads its code closure.
       if (checkout === "pulama") await plantPulamaTree(repo);
+      // "forge": a clean checkout that carries a Dockerfile.forge and its one context input, so a build reads the forge's closure.
+      if (checkout === "forge") { await writeFile(join(repo, "Dockerfile.forge"), FORGE_DOCKERFILE); await writeFile(join(repo, "forge-input.txt"), "forge input\n"); }
       gitEnv.GIT_CEILING_DIRECTORIES = dir;
       if (checkout !== "none") {
         const git = (...a) => spawnSync("git", ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@t", ...a], { encoding: "utf8" });
@@ -1338,7 +1357,8 @@ for (const [name, shim] of shims) {
     const r = await run(shim, ["up"], { env: { ...MOVED, FAKE_CENSUS_OUTPUT: CLEAN, LARES_KEEP_WORKSPACE: "house-backup", LARES_HOST_CLI: cli } });
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stderr, /the vessel runs image sha256:old, and lares-surface:local stands at sha256:new; the down path runs first \(keep, census\), never a silent recreate/);
-    const keep = r.calls.indexOf("HOSTCLI rite keep"), census = r.calls.indexOf("vessel census"), stop = r.calls.indexOf("down --remove-orphans"), up = r.calls.indexOf("up -d --wait lares");
+    if (name === "sh") assert.doesNotMatch(r.calls, /down --remove-orphans/, "an up over a moved image stops the vessel alone");
+    const keep = r.calls.indexOf("HOSTCLI rite keep"), census = r.calls.indexOf("vessel census"), stop = r.calls.search(/down --remove-orphans| stop lares/), up = r.calls.indexOf("up -d --wait lares");
     assert.ok(keep >= 0 && census > keep && stop > census && up > stop, `order keep, census, stop, up:\n${r.calls}`);
   });
   test(`${name}: up-on-a-moved-image-refuses-a-silent-stop: a census naming items stops nothing and stands nothing`, async () => {
@@ -1424,7 +1444,7 @@ for (const [name, shim] of shims) {
     try {
       const r = await run(shim, ["up", "--capture", dir, "--workspace", `notes=${dir}`], { env: MOUNTS });
       assert.equal(r.status, 0, r.stderr);
-      const [vessel, forge] = r.calls.split("  forge:\n    volumes:");
+      const [vessel, forge] = r.calls.slice(r.calls.lastIndexOf("up -d --wait lares")).split("  forge:\n    volumes:");
       assert.match(vessel, /target: \/capture\/1/);
       assert.match(vessel, /target: \/lar\/workspaces\/notes/);
       assert.match(forge, /target: \/lar\/workspaces\/notes/);
@@ -1549,6 +1569,40 @@ for (const [name, shim] of shims) {
     assert.match(failed.stderr, /the host CLI build failed \(above\); the image stands built from \w{12}/);
   });
 
+  // THE FORGE STANDS THROUGH A RAISE (lar:///ha.ka.ba/kahua/memory/work/forge-survives-raise): a build rebuilds the forge's image
+  // only where its own closure (Dockerfile.forge and the context inputs it reads) moved, and the up recreates a container only
+  // where its own image or its own service definition moved, naming each container it raises and why.
+  test(`${name}: forge-survives-raise: a build whose forge closure stands unmoved builds the vessel alone; a moved closure builds both and labels the forge`, { skip: name !== "sh" }, async () => {
+    const closure = await plantedForgeClosure();
+    const kept = await run(shim, ["build"], { env: { ...MOUNTS, FAKE_FORGE_CLOSURE: closure }, checkout: "forge" });
+    assert.equal(kept.status, 0, kept.stderr);
+    assert.match(kept.calls, / build lares$/m, kept.calls);
+    assert.doesNotMatch(kept.calls, / build lares forge$/m);
+    assert.match(kept.stderr, /the forge's own closure stands unmoved \(sha256:[0-9a-f]{12}\); its image keeps/);
+    const moved = await run(shim, ["build"], { env: { ...MOUNTS, FAKE_FORGE_CLOSURE: `sha256:${"0".repeat(64)}` }, checkout: "forge" });
+    assert.equal(moved.status, 0, moved.stderr);
+    assert.match(moved.calls, / build lares forge$/m);
+    assert.ok(moved.calls.includes(`FORGE_CLOSURE: '${closure}'`), moved.calls);
+    assert.match(moved.stderr, /the forge's own closure moved \(sha256:0{12} -> sha256:[0-9a-f]{12}\); the forge builds too/);
+    const unread = await run(shim, ["build"], { env: MOUNTS, checkout: "clean" });
+    assert.match(unread.calls, / build lares forge$/m, "no closure reads, so the forge builds as before");
+  });
+
+  test(`${name}: forge-survives-raise: up raises the vessel and leaves a forge on its own image and definition standing, naming each container and why`, { skip: name !== "sh" }, async () => {
+    const same = { FAKE_RUNNING_ID: "cid", FAKE_VESSEL_IMAGE: "sha256:feedface", FAKE_FORGE_ID: "fid", FAKE_FORGE_IMAGE: "sha256:feedface", FAKE_LARES_HASH: "h1", FAKE_LARES_TARGET_HASH: "h1", FAKE_FORGE_HASH: "f1", FAKE_FORGE_TARGET_HASH: "f1" };
+    const kept = await run(shim, ["up"], { env: { ...MOUNTS, ...same } });
+    assert.equal(kept.status, 0, kept.stderr);
+    assert.match(kept.calls, /up -d --wait lares$/m, kept.calls);
+    assert.match(kept.stderr, /raise: forge stays standing: its image and service definition stand unmoved/);
+    assert.match(kept.stderr, /raise: lares stays standing/);
+    const moved = await run(shim, ["up"], { env: { ...MOUNTS, ...same, FAKE_FORGE_TARGET_HASH: "f2" } });
+    assert.match(moved.calls, /up -d --wait lares forge$/m);
+    assert.match(moved.stderr, /raise: recreates forge: its service definition moved/);
+    const absent = await run(shim, ["up"], { env: { ...MOUNTS, ...same, FAKE_FORGE_ID: "" } });
+    assert.match(absent.calls, /up -d --wait lares forge$/m);
+    assert.match(absent.stderr, /raise: creates forge: no forge container stands/);
+  });
+
   // THE FLOOR TAKES IMAGE BUILDS (mandate/floor-gate-1): the compose build asks the work floor through `lares floor run`
   // (floor-in-the-wiki#4, RED-FIRST; the battery's door burned). A cold clone, whose host CLI stands unbuilt, builds unpaced
   // and says so, since no floor answers there yet.
@@ -1655,7 +1709,7 @@ for (const [name, shim] of shims) {
     const cli = await fakeHostCli(0);
     const r = await run(shim, ["rebuild"], { checkout: "clean", wornFace: 2, env: { ...STANDING, FAKE_CENSUS_OUTPUT: CLEAN, FAKE_CUSTODY_OUTPUT: HELD, FAKE_CENSUS_JSON: '{"ok":true,"data":{"facesLit":[0,2],"worn":2}}', FAKE_IMAGE_REV_LABEL: "0123456789abcdef0123456789abcdef01234567", LARES_KEEP_WORKSPACE: "house-backup", LARES_HOST_CLI: cli } });
     assert.equal(r.status, 0, r.stderr);
-    const keep = r.calls.indexOf("HOSTCLI rite keep if-due=true"), census = r.calls.indexOf("vessel census json=false"), down = r.calls.indexOf("down --remove-orphans"), build = r.calls.indexOf(" build "), up = r.calls.indexOf("up -d --wait lares");
+    const keep = r.calls.indexOf("HOSTCLI rite keep if-due=true"), census = r.calls.indexOf("vessel census json=false"), down = r.calls.search(/down --remove-orphans| stop lares/), build = r.calls.indexOf(" build "), up = r.calls.indexOf("up -d --wait lares");
     assert.ok(build >= 0 && keep > build && census > keep && down > census && up > down, `order build, keep, census, down, up:\n${r.calls}`);
     assert.match(r.stderr, /the house stands on revision 0123456789ab, wearing h2; keep: kept \(rite keep if-due=true\)/);
     // THE HOST BUILDS FROM THE SAME REVISION: the checkout stands at the commit the image built, so its CLI builds after
@@ -1887,7 +1941,13 @@ for (const [name, shim] of shims) {
     const moved = await run(shim, ["rebuild"], { checkout: "clean", env: { ...STANDING, FAKE_IMAGE_REV_LABEL: "@HEAD@", FAKE_IMAGE_ID: "sha256:new", FAKE_VESSEL_IMAGE: "sha256:old", FAKE_CENSUS_OUTPUT: CLEAN, FAKE_CUSTODY_OUTPUT: HELD } });
     assert.equal(moved.status, 0, moved.stderr);
     assert.doesNotMatch(moved.calls, / build /);
-    assert.match(moved.calls, /vessel census json=false[\s\S]*down --remove-orphans[\s\S]*up -d --wait lares/);
+    assert.match(moved.calls, /vessel census json=false[\s\S]*(down --remove-orphans| stop lares)[\s\S]*up -d --wait lares/);
+    // THE FORGE STANDS THROUGH A RAISE (forge-survives-raise): with no pūlama the raise stops the vessel alone, never the project.
+    if (name === "sh") {
+      assert.match(moved.calls, / stop lares\n[\s\S]* rm -f lares\n/);
+      assert.doesNotMatch(moved.calls, /down --remove-orphans/);
+      assert.match(moved.stderr, /the raise stops the vessel alone; the forge stands/);
+    }
   });
   // A KEPT IMAGE STANDS AGAIN WITH NO BUILD: a revision whose `rev-<12 hex>` tag still stands takes the tag back (the outgoing
   // image keeps its own tag first), and `--prior` names the newest kept image the tag does not hold now.

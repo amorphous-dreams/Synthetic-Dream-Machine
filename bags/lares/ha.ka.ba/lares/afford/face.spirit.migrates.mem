@@ -1,0 +1,107 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/afford/face.spirit.migrates`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+l-space   = "stable"
+role      = "move every old-root shrine to the one root, once"
+tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.spirit.migrates", "candidate"]
+title     = "lar:///ha.ka.ba/lares/afford/face.spirit.migrates"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/afford/face.spirit.migrates"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! face.spirit.migrates ~ migrate ~ the old shrines move to the one root
+
+`lares spirit migrate [dry=true]` walks each old root (`kahua/memory/spirit/<pet>` and `kahua/memory/familiar/<pet>`) that holds slots, renames it to `lar:///ha.ka.ba/shrine/spirit/<pet>` through the rename door (the root takes its slots along, bytes kept), and clears the forwarder the rename leaves at the old title. A target already standing skips its root and names it; the act repeats safely until it moves nothing. `dry=true` lists what would move and lands nothing.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/shows`>>
+
+!! shows ~ migrate · preview
+
+```memetic-wikitext
+<<has entity=`example` name=`migrate` params=`~ move every old-root shrine to the one root`>>
+<<has entity=`example` name=`preview` params=`dry/true ~ list what would move and land nothing`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/takes`>>
+
+!! takes ~ face · dry
+
+<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
+
+```memetic-wikitext
+<<has entity=`arg` name=`dry` params=`kind/switch ~ list what would move and land nothing`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gate`>>
+
+!! gate ~ seat
+
+Testimony: the door checks; this slot grants nothing.
+
+```memetic-wikitext
+<<has entity=`gate` name=`seat` params=`who/seat-or-hand ocap/admin-on-the-working-bag ~ the renames and deletes ride the working bag's write gate`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ rename-refused
+
+```memetic-wikitext
+<<has entity=`refusal` name=`rename-refused` params=`~ the rename door answered no for a root; the act skips it, names why, and moves the rest`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ migrated · preview
+
+```memetic-wikitext
+<<has entity=`band` name=`migrated` params=`exit/0 fields/[[moved skipped cleared dry]] ~ each root moved, each skipped with its reason, the forwarders cleared`>>
+<<has entity=`band` name=`preview` params=`exit/0 fields/[[moved skipped cleared dry]] ~ what would move; nothing landed`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins`>>
+
+!! skins ~ cli
+
+<<~ ahu slot=`#/skins/cli`>>
+
+!!! lares spirit migrate
+
+```memetic-wikitext
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit migrate]] ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance · wakes
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/afford/face.spirit.wakes`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;eINrfGt8URgJuUYTo8icU838aKTdEiJEpGpKpUm4VDE`>>
+
+<<^ code=`&#x0004;` to=`?`>>

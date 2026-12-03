@@ -5551,7 +5551,7 @@ async function prepareNodeBootOn(
       floorCid: () => followImageSeed().then(() => vesselFloorCid({ state: readStateDoc, islandDoc: () => assembly.islandHandle.doc() })),
       foundingRecord: () => assembly.islandHandle.doc(), // the floor shadow read: each mount reads its floor beside the founding record, serving unchanged
       // The shadow checks a floor's plugins against the boot set the IMAGE ships: a followed floor offers the image seed's bytes,
-      // which the founding record predates, so the founding record's own blobs would read every followed floor as drift.
+      // which the founding record lacks, so the founding record's own blobs would read every followed floor as drift.
       imageSeedBlobs: () => readGenesisSeed(genesisDir)?.blobs ?? null,
       resolvePluginCids: async (recipe) => resolveNodeIslandPluginCids({
         islandBlobs: assembly.islandHandle.doc()?.blobs,

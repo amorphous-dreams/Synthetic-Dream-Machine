@@ -1,7 +1,7 @@
 /**
  * lane-founding — the one-change founding act: a lane's work record founds from its course item.
  *
- * The course row moves whole and verbatim into `work/<slug>` under "The course row this lane consumed" and leaves the course in
+ * The course row moves whole and verbatim into `work/<slug>` under its consumed-course heading and leaves the course in
  * the same act. Both records rest in one bag, and the store keeps one document per bag, so the ground lands the course without
  * the item and the work record with it as ONE change: both land or neither. Each record's base guards the change at its final
  * synchronous step (`FoundingGround.change` runs `guard` last): a record that moved since the read refuses `moved` naming it, and
@@ -72,9 +72,9 @@ export async function foundLane(ground: FoundingGround, ask: FoundingAsk): Promi
     : { ...standing.fields, title: work, text: workTextWith(standing.fields["text"] ?? "", slug, picked.row) };
   const guard = (): void => {
     const nowCourse = ground.readNow(COURSE);
-    if (nowCourse?.hash !== course.hash) throw new VerbRefusal("moved", `moved: ${COURSE} changed since it was read; read it again and name the lead once more. Nothing moved.`);
+    if (nowCourse?.hash !== course.hash) throw new VerbRefusal("moved", `moved: ${COURSE} changed since you read it; read it again and name the lead once more. Nothing moved.`);
     const nowWork = ground.readNow(work);
-    if ((nowWork?.hash ?? null) !== (standing?.hash ?? null)) throw new VerbRefusal("moved", `moved: ${work} changed since it was read; read it again and found once more. Nothing moved.`);
+    if ((nowWork?.hash ?? null) !== (standing?.hash ?? null)) throw new VerbRefusal("moved", `moved: ${work} changed since you read it; read it again and found once more. Nothing moved.`);
   };
   await ground.change([{ title: COURSE, fields: nextCourse }, { title: work, fields: nextWork }], guard);
   await ground.touch(slug, [COURSE, work]);

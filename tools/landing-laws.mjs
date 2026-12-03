@@ -51,7 +51,7 @@ export function resolveByStage(git, files) {
 /**
  * LAW 6, one landing at a time: the landing worktree and its wave ref belong to one landing until it closes; a second landing
  * waits its turn (resetting the worktree under a building landing drops that landing's merge). `file` holds `{ pid, holder }`
- * by exclusive create; a holder whose pid no longer lives forfeits it. Answers the release. A living holder keeps the lock
+ * by exclusive create; a holder whose pid has exited forfeits it. Answers the release. A living holder keeps the lock
  * however long it builds: no clock decides. `sleep` and `alive` ride in for tests.
  */
 // The lock waits on its holder alone: a living holder keeps it, a dead one frees it. The poll paces the re-read and decides

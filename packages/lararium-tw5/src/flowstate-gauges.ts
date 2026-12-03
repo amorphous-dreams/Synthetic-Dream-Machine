@@ -24,7 +24,7 @@ export function gaugeRowOf(arm: string, r: ArmReading, pace: number | null, cycl
   };
 }
 
-/** Write one cycle: each named arm's row where a field moved, and remove the rows of arms the cycle no longer names. */
+/** Write one cycle: each named arm's row where a field moved, and remove the rows of arms the cycle stops naming. */
 export function writeGauges(wiki: LedgerWiki, arms: Readonly<Record<string, ArmReading>>, pace: number | null, cycle: number): void {
   const named = new Set<string>();
   for (const [arm, reading] of Object.entries(arms)) {

@@ -109,6 +109,16 @@ test("THE SEAT CARD RIDES: a seat whose worktree holds .lares/seat carries LARES
   assert.ok(!seatArgs({ mode: "build", model: "m", effort: "low", seatDir: "/s", worktree: "/w", seat: "x:writer" }).some((x) => x.includes("LARES_SEAT_CARD")));
 });
 
+test("RED: a reader seat whose worktree holds its stream card (.lares/seat.reader) names that card; a writer, or a reader with none, names the seat card", () => {
+  const bench = mkdtempSync(join(tmpdir(), "codex-stream-"));
+  mkdirSync(join(bench, ".lares")); writeFileSync(join(bench, ".lares", "seat"), "pet: x\n");
+  assert.equal(seatMarks("x:reader", "m", "x#1", bench).LARES_SEAT_CARD, join(bench, ".lares", "seat"));
+  writeFileSync(join(bench, ".lares", "seat.reader"), "pet: x\n");
+  assert.equal(seatMarks("x:reader", "m", "x#1", bench).LARES_SEAT_CARD, join(bench, ".lares", "seat.reader"));
+  assert.equal(seatMarks("x:writer", "m", "x#1", bench).LARES_SEAT_CARD, join(bench, ".lares", "seat"));
+  assert.ok(!Object.keys(seatMarks("x:reader", "m", "x#1", bench)).includes("LARES_SEAT_GESTURE"));
+});
+
 test("THE MARK: a named seat rides shell_environment_policy.set (LARES_SEAT, LARES_SEAT_MODEL, LARES_SUMMONED) in every mode; CONTROL: an unnamed seat carries none", () => {
   for (const mode of ["build", "lead", "read", "research"]) {
     const a = seatArgs({ mode, model: "gpt-6-luna", effort: "low", seatDir: "/s", worktree: "/w", seat: "codex-unwalled:writer" });

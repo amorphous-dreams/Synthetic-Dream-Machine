@@ -7,6 +7,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
+import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { sha256HexSync } from "@lararium/mesh/crypto";
 import { aftermathOwns } from "./memory-aftermath-scope.js";
 import { type MemoryProfile } from "./memory-profile.js";
@@ -124,7 +125,7 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
           (Array.isArray(anchors) && anchors.some(a => a?.title === c.title))) reasons.push(`source held by pending lift: ${t}`);
     }
     // Meme family deletions need a family-aware approval/transaction. This first family deliberately handles plain leaves only.
-    if (text(f, "type") === "text/memetic-wikitext+tiddlywiki" || c.title.includes("#") || titles.some(t => t.startsWith(`${c.title}#`))) reasons.push("family needs a family-aware review; retain");
+    if (text(f, "type") === CARRIER_TYPE || c.title.includes("#") || titles.some(t => t.startsWith(`${c.title}#`))) reasons.push("family needs a family-aware review; retain");
     const stops = titles.filter(t => t.startsWith(`${request}/stop/`)).filter(t => {
       const s = read.fields(t);
       return !text(s, "candidate") || text(s, "candidate") === c.title;

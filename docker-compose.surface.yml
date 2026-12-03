@@ -270,8 +270,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.forge
-      additional_contexts:
-        vessel: service:lares
     user: "${LARES_UID:-1000}:${LARES_GID:-1000}"
     init: true
     mem_limit: ${LARES_FORGE_MEMORY:-8g}
@@ -309,6 +307,9 @@ services:
       - type: bind
         source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/forge/benches
         target: /forge/benches
+      # The checkout also carries the house's lares CLI tree the forge borrows (Dockerfile.forge links /app/packages and
+      # /app/genesis here): the bind outlives a vessel recreate, and `build:host` moves the tree it holds, so a CLI change
+      # reaches the forge with no rebuild and no restart.
       - type: bind
         source: ${LARES_FORGE_CHECKOUT:-.}
         target: /checkout
