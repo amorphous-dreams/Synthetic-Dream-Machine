@@ -28120,15 +28120,8 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.wiki.unkeeps"
     },
     "lar:///engine.work.reads": {
-      "bcc": "ni:///sha-256;EnX4kTk1E7xpAJn9F3LhIH98QFnurLMpr-pXdenqhcg",
+      "bcc": "ni:///sha-256;5KPPLcZ5XXr2nzZz0nuhFDgDVh3LsRl6pT-00V5FdSw",
       "calls": {
-        "cli": [
-          "lares work read seat=work-door",
-          "lares work read seat=work-door path=packages/lares-cli/src/work-door.ts",
-          "lares work read branch=spirit/work-door",
-          "lares work read branch=spirit/work-door path=tools/forge-launch.mjs",
-          "lares work read seat=work-door"
-        ],
         "mcp": [
           "act lar:///engine.work.reads(seat=\"work-door\")",
           "act lar:///engine.work.reads(seat=\"work-door\", path=\"packages/lares-cli/src/work-door.ts\")",
@@ -28138,13 +28131,6 @@
         ]
       },
       "kinds": {
-        "cli": {
-          "against": "ref",
-          "branch": "ref",
-          "max-bytes": "count",
-          "path": "path",
-          "seat": "words"
-        },
         "mcp": {
           "against": "ref",
           "branch": "ref",
@@ -28175,7 +28161,7 @@
           ],
           "#/head": [
             "  a reader on the lanai sees the writer's code, and writes nothing",
-            "  One subject per ask. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
+            "  One subject per ask. The terminal spells it `lares get work=<seat|session> [path=] [against=] [max-bytes=]`, or `lares get work= branch=<pushed branch>`; no top-level `work` verb stands. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
             "  The door writes nothing. Any write-shaped arg (`text`, `append`, `fields`, `to`, `base`, `file`, `family`, `way`, `create`, `unset`, `tag-add`) refuses `work-door-write-shaped` before a read runs; an arg it does not take refuses `work-door-arg-unknown`; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).",
             "  An answer carries `kind` (diff or file), `via` (bench or mirror), `seat`, `branch`, `base`, `baseSha`, `headSha`, `path`, `text`, `bytes` and `truncated` (the text cuts at `max-bytes`, 200000 by default), and a bench diff names `untracked`."
           ],
@@ -28184,7 +28170,7 @@
             "  work-door-write-shaped  the ask carries an arg that shapes a write; this door reads only",
             "  work-door-arg-unknown  the ask carries an arg the door does not take",
             "  work-door-subject-unnamed  name seat= or branch=",
-            "    cure: lares work read seat=work-door",
+            "    cure:  seat=work-door",
             "  work-door-subject-doubled  name one subject, never both",
             "  work-door-ref-malformed  a ref reads as letters, digits and . _ / - alone",
             "  work-door-path-malformed  a path stands beneath the repository root: no leading slash or dash, no .. segment",
@@ -28193,13 +28179,12 @@
             "  work-door-mirror-absent  no library mirror stands and the bench stands beyond this reader"
           ],
           "#/shows": [
-            "  lares work read seat=work-door    # the seat's bench diff against its base",
-            "  lares work read seat=work-door path=packages/lares-cli/src/work-door.ts    # one file's content in the seat's bench",
-            "  lares work read branch=spirit/work-door    # a pushed branch's diff against the mirror's develop",
-            "  lares work read branch=spirit/work-door path=tools/forge-launch.mjs    # one file at the branch head"
+            "   seat=work-door    # the seat's bench diff against its base",
+            "   seat=work-door path=packages/lares-cli/src/work-door.ts    # one file's content in the seat's bench",
+            "   branch=spirit/work-door    # a pushed branch's diff against the mirror's develop",
+            "   branch=spirit/work-door path=tools/forge-launch.mjs    # one file at the branch head"
           ],
           "#/skins": [
-            "  cli: lares work read",
             "  mcp: act lar:///engine.work.reads"
           ],
           "#/takes": [
@@ -28210,23 +28195,23 @@
             "  max-bytes <count>  cut the answer's text at this many bytes; default 200000"
           ],
           "line": [
-            "lares work read — read a seat's bench diff or a pushed branch's code, writing nothing"
+            " — read a seat's bench diff or a pushed branch's code, writing nothing"
           ],
           "whole": [
-            "usage: lares work read [seat=<words>] [branch=<ref>] [path=<path>] [against=<ref>] [max-bytes=<count>]",
+            "usage: engine.work.reads [seat=<words>] [branch=<ref>] [path=<path>] [against=<ref>] [max-bytes=<count>]",
             "",
-            "lares work read — read a seat's bench diff or a pushed branch's code, writing nothing",
+            " — read a seat's bench diff or a pushed branch's code, writing nothing",
             "",
             "  a reader on the lanai sees the writer's code, and writes nothing",
-            "  One subject per ask. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
+            "  One subject per ask. The terminal spells it `lares get work=<seat|session> [path=] [against=] [max-bytes=]`, or `lares get work= branch=<pushed branch>`; no top-level `work` verb stands. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
             "  The door writes nothing. Any write-shaped arg (`text`, `append`, `fields`, `to`, `base`, `file`, `family`, `way`, `create`, `unset`, `tag-add`) refuses `work-door-write-shaped` before a read runs; an arg it does not take refuses `work-door-arg-unknown`; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).",
             "  An answer carries `kind` (diff or file), `via` (bench or mirror), `seat`, `branch`, `base`, `baseSha`, `headSha`, `path`, `text`, `bytes` and `truncated` (the text cuts at `max-bytes`, 200000 by default), and a bench diff names `untracked`.",
             "",
             "Examples:",
-            "  lares work read seat=work-door    # the seat's bench diff against its base",
-            "  lares work read seat=work-door path=packages/lares-cli/src/work-door.ts    # one file's content in the seat's bench",
-            "  lares work read branch=spirit/work-door    # a pushed branch's diff against the mirror's develop",
-            "  lares work read branch=spirit/work-door path=tools/forge-launch.mjs    # one file at the branch head",
+            "   seat=work-door    # the seat's bench diff against its base",
+            "   seat=work-door path=packages/lares-cli/src/work-door.ts    # one file's content in the seat's bench",
+            "   branch=spirit/work-door    # a pushed branch's diff against the mirror's develop",
+            "   branch=spirit/work-door path=tools/forge-launch.mjs    # one file at the branch head",
             "",
             "Flags:",
             "  seat <words>  the seat to read: its work slug, instance tag or session address; give this or branch, never both",
@@ -28242,7 +28227,7 @@
             "  work-door-write-shaped  the ask carries an arg that shapes a write; this door reads only",
             "  work-door-arg-unknown  the ask carries an arg the door does not take",
             "  work-door-subject-unnamed  name seat= or branch=",
-            "    cure: lares work read seat=work-door",
+            "    cure:  seat=work-door",
             "  work-door-subject-doubled  name one subject, never both",
             "  work-door-ref-malformed  a ref reads as letters, digits and . _ / - alone",
             "  work-door-path-malformed  a path stands beneath the repository root: no leading slash or dash, no .. segment",
@@ -28255,7 +28240,6 @@
             "  file (exit 0)  the file's content at the path, cut at max-bytes",
             "",
             "Skins (one affordance, every door):",
-            "  cli: lares work read",
             "  mcp: act lar:///engine.work.reads",
             "",
             "Law:",
@@ -28280,7 +28264,7 @@
           ],
           "#/head": [
             "  a reader on the lanai sees the writer's code, and writes nothing",
-            "  One subject per ask. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
+            "  One subject per ask. The terminal spells it `lares get work=<seat|session> [path=] [against=] [max-bytes=]`, or `lares get work= branch=<pushed branch>`; no top-level `work` verb stands. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
             "  The door writes nothing. Any write-shaped arg (`text`, `append`, `fields`, `to`, `base`, `file`, `family`, `way`, `create`, `unset`, `tag-add`) refuses `work-door-write-shaped` before a read runs; an arg it does not take refuses `work-door-arg-unknown`; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).",
             "  An answer carries `kind` (diff or file), `via` (bench or mirror), `seat`, `branch`, `base`, `baseSha`, `headSha`, `path`, `text`, `bytes` and `truncated` (the text cuts at `max-bytes`, 200000 by default), and a bench diff names `untracked`."
           ],
@@ -28304,7 +28288,6 @@
             "  $tw.lares.call(\"engine.work.reads\", {\"branch\": \"spirit/work-door\", \"path\": \"tools/forge-launch.mjs\"})    # one file at the branch head"
           ],
           "#/skins": [
-            "  cli: lares work read",
             "  mcp: act lar:///engine.work.reads"
           ],
           "#/takes": [
@@ -28323,7 +28306,7 @@
             " — read a seat's bench diff or a pushed branch's code, writing nothing",
             "",
             "  a reader on the lanai sees the writer's code, and writes nothing",
-            "  One subject per ask. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
+            "  One subject per ask. The terminal spells it `lares get work=<seat|session> [path=] [against=] [max-bytes=]`, or `lares get work= branch=<pushed branch>`; no top-level `work` verb stands. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
             "  The door writes nothing. Any write-shaped arg (`text`, `append`, `fields`, `to`, `base`, `file`, `family`, `way`, `create`, `unset`, `tag-add`) refuses `work-door-write-shaped` before a read runs; an arg it does not take refuses `work-door-arg-unknown`; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).",
             "  An answer carries `kind` (diff or file), `via` (bench or mirror), `seat`, `branch`, `base`, `baseSha`, `headSha`, `path`, `text`, `bytes` and `truncated` (the text cuts at `max-bytes`, 200000 by default), and a bench diff names `untracked`.",
             "",
@@ -28360,7 +28343,6 @@
             "  file (exit 0)  the file's content at the path, cut at max-bytes",
             "",
             "Skins (one affordance, every door):",
-            "  cli: lares work read",
             "  mcp: act lar:///engine.work.reads",
             "",
             "Law:",
@@ -28377,13 +28359,13 @@
           ],
           "whole": [
             "Read a seat's bench diff or a pushed branch's code, writing nothing",
-            "One subject per ask. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
+            "One subject per ask. The terminal spells it `lares get work=<seat|session> [path=] [against=] [max-bytes=]`, or `lares get work= branch=<pushed branch>`; no top-level `work` verb stands. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
             "The door writes nothing. Any write-shaped arg (`text`, `append`, `fields`, `to`, `base`, `file`, `family`, `way`, `create`, `unset`, `tag-add`) refuses `work-door-write-shaped` before a read runs; an arg it does not take refuses `work-door-arg-unknown`; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).",
             "An answer carries `kind` (diff or file), `via` (bench or mirror), `seat`, `branch`, `base`, `baseSha`, `headSha`, `path`, `text`, `bytes` and `truncated` (the text cuts at `max-bytes`, 200000 by default), and a bench diff names `untracked`.",
             "Gate (the carrier's testimony; the door checks): read: a read: git read words over a bench or the library mirror, and the seat mirrors on the memory stage; it writes no record and no file.",
             "Refuses: work-door-write-shaped · work-door-arg-unknown · work-door-subject-unnamed · work-door-subject-doubled · work-door-ref-malformed · work-door-path-malformed · work-door-seat-unknown · work-door-branch-absent · work-door-mirror-absent.",
             "Answers band: diff · file.",
-            "Mirrors: lares work read (affordance engine.work.reads).",
+            "Mirrors:  (affordance engine.work.reads).",
             "Examples, cures, every band: tiddler_get(title=\"lar:///ha.ka.ba/lares/afford/engine.work.reads\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
           ]
         },
@@ -28401,7 +28383,7 @@
           ],
           "#/head": [
             "  a reader on the lanai sees the writer's code, and writes nothing",
-            "  One subject per ask. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
+            "  One subject per ask. The terminal spells it `lares get work=<seat|session> [path=] [against=] [max-bytes=]`, or `lares get work= branch=<pushed branch>`; no top-level `work` verb stands. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
             "  The door writes nothing. Any write-shaped arg (`text`, `append`, `fields`, `to`, `base`, `file`, `family`, `way`, `create`, `unset`, `tag-add`) refuses `work-door-write-shaped` before a read runs; an arg it does not take refuses `work-door-arg-unknown`; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).",
             "  An answer carries `kind` (diff or file), `via` (bench or mirror), `seat`, `branch`, `base`, `baseSha`, `headSha`, `path`, `text`, `bytes` and `truncated` (the text cuts at `max-bytes`, 200000 by default), and a bench diff names `untracked`."
           ],
@@ -28425,7 +28407,6 @@
             "  <$ branch=\"spirit/work-door\" path=\"tools/forge-launch.mjs\"/>    # one file at the branch head"
           ],
           "#/skins": [
-            "  cli: lares work read",
             "  mcp: act lar:///engine.work.reads"
           ],
           "#/takes": [
@@ -28444,7 +28425,7 @@
             " — read a seat's bench diff or a pushed branch's code, writing nothing",
             "",
             "  a reader on the lanai sees the writer's code, and writes nothing",
-            "  One subject per ask. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
+            "  One subject per ask. The terminal spells it `lares get work=<seat|session> [path=] [against=] [max-bytes=]`, or `lares get work= branch=<pushed branch>`; no top-level `work` verb stands. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
             "  The door writes nothing. Any write-shaped arg (`text`, `append`, `fields`, `to`, `base`, `file`, `family`, `way`, `create`, `unset`, `tag-add`) refuses `work-door-write-shaped` before a read runs; an arg it does not take refuses `work-door-arg-unknown`; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).",
             "  An answer carries `kind` (diff or file), `via` (bench or mirror), `seat`, `branch`, `base`, `baseSha`, `headSha`, `path`, `text`, `bytes` and `truncated` (the text cuts at `max-bytes`, 200000 by default), and a bench diff names `untracked`.",
             "",
@@ -28481,7 +28462,6 @@
             "  file (exit 0)  the file's content at the path, cut at max-bytes",
             "",
             "Skins (one affordance, every door):",
-            "  cli: lares work read",
             "  mcp: act lar:///engine.work.reads",
             "",
             "Law:",
@@ -28495,13 +28475,6 @@
       },
       "role": "read a seat's bench diff or a pushed branch's code, writing nothing",
       "takes": {
-        "cli": [
-          "seat",
-          "branch",
-          "path",
-          "against",
-          "max-bytes"
-        ],
         "mcp": [
           "seat",
           "branch",
@@ -89720,68 +89693,9 @@
         "",
         "Read one: lares help wiki <verb>"
       ]
-    },
-    "work": {
-      "addresses": [
-        "lar:///engine.work.reads"
-      ],
-      "brief": "read a seat's bench diff or a pushed branch's code, writing nothing",
-      "help": [
-        "usage: lares work read [seat=<words>] [branch=<ref>] [path=<path>] [against=<ref>] [max-bytes=<count>]",
-        "",
-        "lares work read — read a seat's bench diff or a pushed branch's code, writing nothing",
-        "",
-        "  a reader on the lanai sees the writer's code, and writes nothing",
-        "  One subject per ask. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.",
-        "  The door writes nothing. Any write-shaped arg (`text`, `append`, `fields`, `to`, `base`, `file`, `family`, `way`, `create`, `unset`, `tag-add`) refuses `work-door-write-shaped` before a read runs; an arg it does not take refuses `work-door-arg-unknown`; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).",
-        "  An answer carries `kind` (diff or file), `via` (bench or mirror), `seat`, `branch`, `base`, `baseSha`, `headSha`, `path`, `text`, `bytes` and `truncated` (the text cuts at `max-bytes`, 200000 by default), and a bench diff names `untracked`.",
-        "",
-        "Examples:",
-        "  lares work read seat=work-door    # the seat's bench diff against its base",
-        "  lares work read seat=work-door path=packages/lares-cli/src/work-door.ts    # one file's content in the seat's bench",
-        "  lares work read branch=spirit/work-door    # a pushed branch's diff against the mirror's develop",
-        "  lares work read branch=spirit/work-door path=tools/forge-launch.mjs    # one file at the branch head",
-        "",
-        "Flags:",
-        "  seat <words>  the seat to read: its work slug, instance tag or session address; give this or branch, never both",
-        "  branch <ref>  a pushed branch to read through the library mirror; give this or seat, never both",
-        "  path <path>  one file beneath the repository root; with it the answer carries that file's content, without it the diff",
-        "  against <ref>  the base ref to read against; default origin/develop, else develop",
-        "  max-bytes <count>  cut the answer's text at this many bytes; default 200000",
-        "",
-        "Gate (the carrier's testimony; the door checks):",
-        "  read: a read: git read words over a bench or the library mirror, and the seat mirrors on the memory stage; it writes no record and no file",
-        "",
-        "Refuses (each with its cure):",
-        "  work-door-write-shaped  the ask carries an arg that shapes a write; this door reads only",
-        "  work-door-arg-unknown  the ask carries an arg the door does not take",
-        "  work-door-subject-unnamed  name seat= or branch=",
-        "    cure: lares work read seat=work-door",
-        "  work-door-subject-doubled  name one subject, never both",
-        "  work-door-ref-malformed  a ref reads as letters, digits and . _ / - alone",
-        "  work-door-path-malformed  a path stands beneath the repository root: no leading slash or dash, no .. segment",
-        "  work-door-seat-unknown  no seat card on the memory stage names the word",
-        "  work-door-branch-absent  the mirror holds no such branch; push it and ask once the mirror refreshes",
-        "  work-door-mirror-absent  no library mirror stands and the bench stands beyond this reader",
-        "",
-        "Answers:",
-        "  diff (exit 0)  the diff against the base, cut at max-bytes",
-        "  file (exit 0)  the file's content at the path, cut at max-bytes",
-        "",
-        "Skins (one affordance, every door):",
-        "  cli: lares work read",
-        "  mcp: act lar:///engine.work.reads",
-        "",
-        "Law:",
-        "  lar:///ha.ka.ba/lares/api/pono/affordance",
-        "  lar:///ha.ka.ba/kahua/memory/work/work-door",
-        "",
-        "Read deeper (one slot: append #/takes, #/refuses, …):",
-        "  lares get title=lar:///ha.ka.ba/lares/afford/engine.work.reads recipe=lares aperture=measure"
-      ]
     }
   },
-  "hash": "sha256-b32b25b0dc393cf5594875d49337b614adb0fcb83c6fc2c839221e9c977305ea",
+  "hash": "sha256-24a459f33cc881476800534bb2325f65ade7339fe7c3f65d6dbe3bf9fb1db6f2",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -89874,7 +89788,7 @@
       "  lares wiki switch  switch the live wiki",
       "  lares wiki sync  walk a wiki's memes folder and ingest it into its canonical bag",
       "  lares wiki unkeep  drop a wiki from the worn face's keep list",
-      "  lares work read  read a seat's bench diff or a pushed branch's code, writing nothing",
+      "  engine.work.reads  read a seat's bench diff or a pushed branch's code, writing nothing",
       "  lares nexus admit-take  verify and keep an admit bundle offline against the held charter",
       "  lares vault backup  seal one face off the vessel into a bundle file",
       "  lares vault restore  restore a face from a bundle file, or rebuild a root from paper cards",
@@ -91079,12 +90993,11 @@
     "lar:///ha.ka.ba/lares/afford/engine.work.reads#/answers": "!! answers ~ diff · file\n\n```memetic-wikitext\n<<has entity=`band` name=`diff` params=`exit/0 fields/[[kind via seat branch base baseSha headSha text bytes truncated untracked]] ~ the diff against the base, cut at max-bytes`>>\n<<has entity=`band` name=`file` params=`exit/0 fields/[[kind via seat branch base baseSha headSha path text bytes truncated]] ~ the file's content at the path, cut at max-bytes`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.work.reads#/edges": "!! edges ~ affordance · work-door\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/work/work-door`>>",
     "lar:///ha.ka.ba/lares/afford/engine.work.reads#/gate": "!! gate ~ read\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`read` params=`who/seat-or-hand ~ a read: git read words over a bench or the library mirror, and the seat mirrors on the memory stage; it writes no record and no file`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.work.reads#/head": "! engine.work.reads ~ a reader on the lanai sees the writer's code, and writes nothing\n\nOne subject per ask. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.\n\nThe door writes nothing. Any write-shaped arg (`text`, `append`, `fields`, `to`, `base`, `file`, `family`, `way`, `create`, `unset`, `tag-add`) refuses `work-door-write-shaped` before a read runs; an arg it does not take refuses `work-door-arg-unknown`; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).\n\nAn answer carries `kind` (diff or file), `via` (bench or mirror), `seat`, `branch`, `base`, `baseSha`, `headSha`, `path`, `text`, `bytes` and `truncated` (the text cuts at `max-bytes`, 200000 by default), and a bench diff names `untracked`.",
+    "lar:///ha.ka.ba/lares/afford/engine.work.reads#/head": "! engine.work.reads ~ a reader on the lanai sees the writer's code, and writes nothing\n\nOne subject per ask. The terminal spells it `lares get work=<seat|session> [path=] [against=] [max-bytes=]`, or `lares get work= branch=<pushed branch>`; no top-level `work` verb stands. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.\n\nThe door writes nothing. Any write-shaped arg (`text`, `append`, `fields`, `to`, `base`, `file`, `family`, `way`, `create`, `unset`, `tag-add`) refuses `work-door-write-shaped` before a read runs; an arg it does not take refuses `work-door-arg-unknown`; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).\n\nAn answer carries `kind` (diff or file), `via` (bench or mirror), `seat`, `branch`, `base`, `baseSha`, `headSha`, `path`, `text`, `bytes` and `truncated` (the text cuts at `max-bytes`, 200000 by default), and a bench diff names `untracked`.",
     "lar:///ha.ka.ba/lares/afford/engine.work.reads#/refuses": "!! refuses ~ work-door-write-shaped · work-door-arg-unknown · work-door-subject-unnamed · work-door-subject-doubled · work-door-ref-malformed · work-door-path-malformed · work-door-seat-unknown · work-door-branch-absent · work-door-mirror-absent\n\n```memetic-wikitext\n<<has entity=`refusal` name=`work-door-write-shaped` params=`~ the ask carries an arg that shapes a write; this door reads only`>>\n<<has entity=`refusal` name=`work-door-arg-unknown` params=`~ the ask carries an arg the door does not take`>>\n<<has entity=`refusal` name=`work-door-subject-unnamed` params=`cure/[[engine.work.reads seat/work-door]] ~ name seat= or branch=`>>\n<<has entity=`refusal` name=`work-door-subject-doubled` params=`~ name one subject, never both`>>\n<<has entity=`refusal` name=`work-door-ref-malformed` params=`~ a ref reads as letters, digits and . _ / - alone`>>\n<<has entity=`refusal` name=`work-door-path-malformed` params=`~ a path stands beneath the repository root: no leading slash or dash, no .. segment`>>\n<<has entity=`refusal` name=`work-door-seat-unknown` params=`~ no seat card on the memory stage names the word`>>\n<<has entity=`refusal` name=`work-door-branch-absent` params=`~ the mirror holds no such branch; push it and ask once the mirror refreshes`>>\n<<has entity=`refusal` name=`work-door-mirror-absent` params=`~ no library mirror stands and the bench stands beyond this reader`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.work.reads#/shows": "!! shows ~ bench-diff · bench-file · branch-diff · branch-file\n\n```memetic-wikitext\n<<has entity=`example` name=`bench-diff` params=`seat/work-door ~ the seat's bench diff against its base`>>\n<<has entity=`example` name=`bench-file` params=`seat/work-door path/packages/lares-cli/src/work-door.ts ~ one file's content in the seat's bench`>>\n<<has entity=`example` name=`branch-diff` params=`branch/spirit/work-door ~ a pushed branch's diff against the mirror's develop`>>\n<<has entity=`example` name=`branch-file` params=`branch/spirit/work-door path/tools/forge-launch.mjs ~ one file at the branch head`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.work.reads#/skins": "!! skins ~ cli · mcp\n\n<<~ kahea ahu slot=`#/skins/cli`>>\n\n<<~ kahea ahu slot=`#/skins/mcp`>>",
+    "lar:///ha.ka.ba/lares/afford/engine.work.reads#/skins": "!! skins ~ mcp (the terminal reads it through `lares get work=<seat>`, which the call door answers on the host)\n\n<<~ kahea ahu slot=`#/skins/mcp`>>",
     "lar:///ha.ka.ba/lares/afford/engine.work.reads#/skins/$postamble": "\n\n",
-    "lar:///ha.ka.ba/lares/afford/engine.work.reads#/skins/cli": "!!! lares work read\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares work read]] ~ the terminal; prints the text plainly, json=true carries the body`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.work.reads#/skins/mcp": "!!! act lar:///engine.work.reads\n\n```memetic-wikitext\n<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///engine.work.reads]] omits/face ~ the seat; answers the body`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.work.reads#/takes": "!! takes ~ seat · branch · path · against · max-bytes\n\n```memetic-wikitext\n<<has entity=`arg` name=`seat` params=`takes/words ~ the seat to read: its work slug, instance tag or session address; give this or branch, never both`>>\n<<has entity=`arg` name=`branch` params=`takes/ref ~ a pushed branch to read through the library mirror; give this or seat, never both`>>\n<<has entity=`arg` name=`path` params=`takes/path ~ one file beneath the repository root; with it the answer carries that file's content, without it the diff`>>\n<<has entity=`arg` name=`against` params=`takes/ref ~ the base ref to read against; default origin/develop, else develop`>>\n<<has entity=`arg` name=`max-bytes` params=`takes/count ~ cut the answer's text at this many bytes; default 200000`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.admit.takes": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
@@ -93677,8 +93590,7 @@
       "wiki sync": "lar:///engine.wiki.syncs",
       "wiki true-floor": "lar:///engine.recipe.trues",
       "wiki unkeep": "lar:///engine.wiki.unkeeps",
-      "wiki which": "lar:///engine.record.locates",
-      "work read": "lar:///engine.work.reads"
+      "wiki which": "lar:///engine.record.locates"
     },
     "console": {
       "carriage.bag.clears": "lar:///carriage.bag.clears",

@@ -17,7 +17,7 @@ uri-path  = "ha.ka.ba/lares/afford/engine.work.reads"
 
 ! engine.work.reads ~ a reader on the lanai sees the writer's code, and writes nothing
 
-One subject per ask. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.
+One subject per ask. The terminal spells it `lares get work=<seat|session> [path=] [against=] [max-bytes=]`, or `lares get work= branch=<pushed branch>`; no top-level `work` verb stands. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.
 
 The door writes nothing. Any write-shaped arg (`text`, `append`, `fields`, `to`, `base`, `file`, `family`, `way`, `create`, `unset`, `tag-add`) refuses `work-door-write-shaped` before a read runs; an arg it does not take refuses `work-door-arg-unknown`; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).
 
@@ -95,17 +95,7 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/skins`>>
 
-!! skins ~ cli · mcp
-
-<<~ ahu slot=`#/skins/cli`>>
-
-!!! lares work read
-
-```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares work read]] ~ the terminal; prints the text plainly, json=true carries the body`>>
-```
-
-<<~/ahu>>
+!! skins ~ mcp (the terminal reads it through `lares get work=<seat>`, which the call door answers on the host)
 
 <<~ ahu slot=`#/skins/mcp`>>
 
@@ -128,6 +118,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;EnX4kTk1E7xpAJn9F3LhIH98QFnurLMpr-pXdenqhcg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;5KPPLcZ5XXr2nzZz0nuhFDgDVh3LsRl6pT-00V5FdSw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

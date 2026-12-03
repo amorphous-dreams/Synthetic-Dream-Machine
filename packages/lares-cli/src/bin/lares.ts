@@ -60,7 +60,6 @@ import { cmdMempalace, MEMPALACE_OWN_VERBS } from "../commands/mempalace.js";
 import { cmdHooks }                   from "../commands/hooks.js";
 import { cmdSpirit, SPIRIT_VERBS }    from "../commands/spirit.js";
 import { cmdMcp }                     from "../commands/mcp.js";
-import { cmdWork, WORK_VERBS }        from "../commands/work.js";
 import { cmdLei }                     from "../commands/lei.js";
 import { cmdRite }                    from "../commands/rite.js";
 import { cmdSensorium }               from "../commands/sensorium.js";
@@ -391,7 +390,6 @@ export const COMMANDS: readonly Command[] = [
   { name: "mempalace",     brief: packedBrief("mempalace"), summary: packedAccount("mempalace"), handler: cmdMempalace, passesThrough: (a) => a.positional[0] !== undefined && !MEMPALACE_OWN_VERBS.includes(a.positional[0]), verbs: MEMPALACE_OWN_VERBS },
   { name: "spirit",        brief: packedBrief("spirit"), summary: packedAccount("spirit"), handler: cmdSpirit, verbs: SPIRIT_VERBS },
   { name: "hooks",         brief: packedBrief("hooks"), summary: packedAccount("hooks"), handler: cmdHooks, verbs: HOOKS_VERBS },
-  { name: "work",          brief: packedBrief("work"), summary: packedAccount("work"), handler: (args) => cmdWork(args), verbs: WORK_VERBS },
   { name: "mcp",           brief: packedBrief("mcp"), summary: packedAccount("mcp"), handler: cmdMcp, verbs: MCP_VERBS, passesThrough: () => true },
   { name: "sensorium",     brief: packedBrief("sensorium"), summary: packedAccount("sensorium"), handler: cmdSensorium, verbs: SENSORIUM_VERBS },
   { name: "vault",         brief: packedBrief("vault"), summary: packedAccount("vault"), handler: cmdVault, verbs: VAULT_VERBS, signs: true /* holds and rotates persona key material */ },
