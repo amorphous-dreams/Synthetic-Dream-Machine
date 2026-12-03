@@ -423,7 +423,7 @@ test("a first invitation for a lane reads no missing record: the live door refus
     return get(p);
   };
   assert.doesNotThrow(() => inviteAftermath(house.door, AS, { branch: "spirit/fresh.2", sha: "c".repeat(40), owner: "fresh#1" }, { title: "landing-9" }));
-  assert.equal(house.entries.filter((e) => e.note === "aftermath owed: fresh.2").length, 1);
+  assert.equal(house.entries.filter((e) => e.note === "aftermath owed: fresh").length, 1);
 });
 
 /** A mesh package on disk: dist/git-nalu.js and src/a.ts, each stamped at the named second (null leaves the file out). */
@@ -535,4 +535,12 @@ test("a stop signal while the crest flies leaves the image standing", async () =
   ctl.abort();
   assert.equal(await p, false);
   assert.deepEqual(order, []);
+});
+
+test("a sub-branch spirit/<pet>.<k> invites its Spirit's aftermath under the pet name (a stage segment holds no dot)", () => {
+  const house = fakeHouse();
+  inviteAftermath(house.door, AS, { branch: "spirit/ferry.2", sha: "d".repeat(40), owner: "ferry#1" }, { title: "landing-7" });
+  const notices = house.entries.filter((e) => e.note === "aftermath owed: ferry");
+  assert.equal(notices.length, 1);
+  assert.equal(notices[0].about, "lar:///ha.ka.ba/kahua/memory/aftermath-invitation/ferry");
 });

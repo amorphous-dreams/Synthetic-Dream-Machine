@@ -362,7 +362,8 @@ function streamLine(door, params, line, { lean = false } = {}) {
 
 /** One invitation per landed lane/head, separate from the touched graph and every disposal decision. */
 export function inviteAftermath(door, as, head, landing) {
-  const lane = /^spirit\/([a-z0-9][a-z0-9.-]{0,79})$/.exec(head.branch)?.[1];
+  // A sub-branch spirit/<pet>.<k> belongs to the same Spirit: its aftermath rides the pet name (a stage segment holds no dot).
+  const lane = /^spirit\/([a-z0-9][a-z0-9-]{0,79})(?:\.\d+)?$/.exec(head.branch)?.[1];
   if (!lane) return;
   const title = `lar:///ha.ka.ba/kahua/memory/aftermath-invitation/${lane}`;
   const about = `${head.branch}@${head.sha}`;
