@@ -2157,3 +2157,42 @@ describe("hum --streams folds settled entries into the shrine (comms-ux-enacts l
     expect(marks()).toEqual([]);
   });
 });
+
+describe("hum streams=true lane=true folds the lane by class (lar:///ha.ka.ba/kahua/memory/work/close-folds)", () => {
+  const S = "lar:///ha.ka.ba/kahua/memory/stream/";
+  const M = "lar:///ha.ka.ba/kahua/memory/";
+  const row = (title: string, fields: Record<string, string>) => ({ title, fields: { title, ...fields } });
+  const humLane = (): ParsedArgs => ({ command: "spirit", positional: ["hum", "lares-alpha"], options: {}, flags: { json: true, streams: true, lane: true } } as unknown as ParsedArgs);
+  const e = (h8: string, slug: string) => `${S}lares-alpha-3-${h8}-${slug}`;
+  const lane = () => [
+    row(`${M}seat/lares-alpha/3`, { status: "revoked" }),
+    row(e("11111111", "claim"), { stream: "lares-alpha#3", writer: "lares-alpha:writer", note: "claim: built the leaf" }),
+    row(e("22222222", "finding"), { stream: "lares-alpha#3", writer: "lares-alpha:reader", prev: e("11111111", "claim"), note: "finding: the test never runs" }),
+    row(e("33333333", "answer"), { stream: "lares-alpha#3", writer: "lares-alpha:writer", prev: e("22222222", "finding"), re: e("22222222", "finding"), note: "answer: it runs now" }),
+    row(e("44444444", "ruling"), { stream: "lares-alpha#3", writer: "lares-alpha:writer", prev: e("33333333", "answer"), note: "ruling: the fold rides hum" }),
+    row(e("55555555", "close"), { stream: "lares-alpha#3", writer: "lares-alpha:writer", prev: e("44444444", "ruling"), note: "closed: the head" }),
+    row(`${M}touch/lares-alpha`, { text: "touched", "memory-protection": "human" }),
+    row(`${M}aftermath-invitation/lares-alpha`, { "aftermath-status": "landed" }),
+  ];
+  const marks = () => h.calls.filter((c) => c.verb === "tiddler-put" && Array.isArray(c.args["tagsAdd"]));
+
+  test("RED: plain traces fold to lines and take ash-ready after the lines land; the answered finding lands in #/findings; a marked row joins the day's ask; the ruling and the head stay; bytes ride the answer", async () => {
+    stage({ rows: lane(), patch: "put" });
+    const r = await run(humLane());
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    const d = data(r);
+    expect(d["folded"]).toEqual(expect.arrayContaining([e("11111111", "claim"), e("22222222", "finding"), e("33333333", "answer"), `${M}seat/lares-alpha/3`, `${M}aftermath-invitation/lares-alpha`]));
+    for (const kept of [e("44444444", "ruling"), e("55555555", "close"), `${M}touch/lares-alpha`]) expect(d["folded"]).not.toContain(kept);
+    expect(d["asked"]).toEqual([`${M}touch/lares-alpha`]);
+    expect(d["ask"]).toBe(`${M}aftermath-ask/2026-11-24`);
+    const findings = h.calls.find((c) => c.verb === "tiddler-put" && c.args["title"] === `${M}work/lares-alpha#/findings`);
+    expect(String(findings!.args["text"])).toContain("* 22222222 · finding: the test never runs -> answer: it runs now");
+    const bytes = d["bytes"] as { before: number; after: number };
+    expect(bytes.before).toBeGreaterThan(bytes.after);
+    expect(h.calls.filter((c) => c.verb === "tiddler-delete")).toEqual([]);
+    const mark = new Set(marks());
+    const order = h.calls.map((c) => (c.verb === "tiddler-put" && c.args["title"] === `${URI}#/open` ? "slot" : mark.has(c) ? "mark" : null)).filter(Boolean);
+    expect(order[0]).toBe("slot");
+    expect(order.filter((o) => o === "slot")).toHaveLength(1);
+  });
+});
