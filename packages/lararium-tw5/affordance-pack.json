@@ -28120,7 +28120,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.wiki.unkeeps"
     },
     "lar:///engine.work.reads": {
-      "bcc": "ni:///sha-256;OIWuznPAKAMrUz0E5X1dg0pb6LQAz592vVxhGli7Ifg",
+      "bcc": "ni:///sha-256;ShFpw7y2Q6vQ5x8kp3Zk04eT7sKa8RUfeVxOYQmxPQQ",
       "calls": {
         "cli": [
           "lares lar:///engine.work.reads seat=work-door",
@@ -28167,8 +28167,7 @@
             "  file (exit 0)  the file's content at the path, cut at max-bytes"
           ],
           "#/edges": [
-            "  lar:///ha.ka.ba/lares/api/pono/affordance",
-            "  lar:///ha.ka.ba/kahua/memory/work/work-door"
+            "  lar:///ha.ka.ba/lares/api/pono/affordance"
           ],
           "#/gate": [
             "  read: a read: git read words over a bench or the library mirror, and the seat mirrors on the memory stage; it writes no record and no file"
@@ -28260,7 +28259,6 @@
             "",
             "Law:",
             "  lar:///ha.ka.ba/lares/api/pono/affordance",
-            "  lar:///ha.ka.ba/kahua/memory/work/work-door",
             "",
             "Read deeper (one slot: append #/takes, #/refuses, …):",
             "  lares get title=lar:///ha.ka.ba/lares/afford/engine.work.reads recipe=lares aperture=measure"
@@ -28272,8 +28270,7 @@
             "  file (exit 0)  the file's content at the path, cut at max-bytes"
           ],
           "#/edges": [
-            "  lar:///ha.ka.ba/lares/api/pono/affordance",
-            "  lar:///ha.ka.ba/kahua/memory/work/work-door"
+            "  lar:///ha.ka.ba/lares/api/pono/affordance"
           ],
           "#/gate": [
             "  read: a read: git read words over a bench or the library mirror, and the seat mirrors on the memory stage; it writes no record and no file"
@@ -28365,7 +28362,6 @@
             "",
             "Law:",
             "  lar:///ha.ka.ba/lares/api/pono/affordance",
-            "  lar:///ha.ka.ba/kahua/memory/work/work-door",
             "",
             "Read deeper (one slot: append #/takes, #/refuses, …):",
             "  $tw.lares.afford.whole(\"ha.ka.ba/lares/afford/engine.work.reads\")"
@@ -28393,8 +28389,7 @@
             "  file (exit 0)  the file's content at the path, cut at max-bytes"
           ],
           "#/edges": [
-            "  lar:///ha.ka.ba/lares/api/pono/affordance",
-            "  lar:///ha.ka.ba/kahua/memory/work/work-door"
+            "  lar:///ha.ka.ba/lares/api/pono/affordance"
           ],
           "#/gate": [
             "  read: a read: git read words over a bench or the library mirror, and the seat mirrors on the memory stage; it writes no record and no file"
@@ -28486,7 +28481,6 @@
             "",
             "Law:",
             "  lar:///ha.ka.ba/lares/api/pono/affordance",
-            "  lar:///ha.ka.ba/kahua/memory/work/work-door",
             "",
             "Read deeper (one slot: append #/takes, #/refuses, …):",
             "  [[lar:///ha.ka.ba/lares/afford/engine.work.reads]]"
@@ -89722,7 +89716,7 @@
       ]
     }
   },
-  "hash": "sha256-4ee3fd20924aa3878db5f0d64f5d9d8e820b9d6dc6770a468fc2820f0d04e9e9",
+  "hash": "sha256-1c5dcac73b3c8311ab2460e38798a2826445139948dfd4eb0ea70ba29146a2ec",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -91018,7 +91012,7 @@
     "lar:///ha.ka.ba/lares/afford/engine.wiki.unkeeps#/takes": "!! takes ~ slug\n\n```memetic-wikitext\n<<has entity=`arg` name=`slug` params=`takes/word needs/required seat/1 as/<slug> ~ the wiki by slug`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.work.reads": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/engine.work.reads#/answers": "!! answers ~ diff · file\n\n```memetic-wikitext\n<<has entity=`band` name=`diff` params=`exit/0 fields/[[kind via seat branch base baseSha headSha text bytes truncated untracked]] ~ the diff against the base, cut at max-bytes`>>\n<<has entity=`band` name=`file` params=`exit/0 fields/[[kind via seat branch base baseSha headSha path text bytes truncated]] ~ the file's content at the path, cut at max-bytes`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.work.reads#/edges": "!! edges ~ affordance · work-door\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/work/work-door`>>",
+    "lar:///ha.ka.ba/lares/afford/engine.work.reads#/edges": "!! edges ~ affordance\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n\nThe ruling that called this door rests on each face's memory stage, as the work record work-door; canon names it in prose, never by a link.",
     "lar:///ha.ka.ba/lares/afford/engine.work.reads#/gate": "!! gate ~ read\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`read` params=`who/seat-or-hand ~ a read: git read words over a bench or the library mirror, and the seat mirrors on the memory stage; it writes no record and no file`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.work.reads#/head": "! engine.work.reads ~ a reader on the lanai sees the writer's code, and writes nothing\n\nOne subject per ask. `seat=` names a seat (its work slug, instance tag or session address); the door answers that seat's bench diff against the base it cut from (`origin/develop`, else `develop`; `against=` names another), tracked changes and commits together with the untracked files listed beside, or with `path=` one file's content at that path. Where the seat's bench stands beyond the reader (a doors-only body in the vessel never sees a host bench) the seat's pushed branch answers through the library mirror and the answer reads `via: mirror`. `branch=` names a pushed branch and reads through the mirror alone: its diff against the mirror's develop, or with `path=` one file at the branch head.\n\nThe door writes nothing. Any write-shaped arg (`text`, `append`, `fields`, `to`, `base`, `file`, `family`, `way`, `create`, `unset`, `tag-add`) refuses `work-door-write-shaped` before a read runs; an arg it does not take refuses `work-door-arg-unknown`; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).\n\nAn answer carries `kind` (diff or file), `via` (bench or mirror), `seat`, `branch`, `base`, `baseSha`, `headSha`, `path`, `text`, `bytes` and `truncated` (the text cuts at `max-bytes`, 200000 by default), and a bench diff names `untracked`.",
     "lar:///ha.ka.ba/lares/afford/engine.work.reads#/refuses": "!! refuses ~ work-door-write-shaped · work-door-arg-unknown · work-door-subject-unnamed · work-door-subject-doubled · work-door-ref-malformed · work-door-path-malformed · work-door-seat-unknown · work-door-branch-absent · work-door-mirror-absent\n\n```memetic-wikitext\n<<has entity=`refusal` name=`work-door-write-shaped` params=`~ the ask carries an arg that shapes a write; this door reads only`>>\n<<has entity=`refusal` name=`work-door-arg-unknown` params=`~ the ask carries an arg the door does not take`>>\n<<has entity=`refusal` name=`work-door-subject-unnamed` params=`cure/[[engine.work.reads seat/work-door]] ~ name seat= or branch=`>>\n<<has entity=`refusal` name=`work-door-subject-doubled` params=`~ name one subject, never both`>>\n<<has entity=`refusal` name=`work-door-ref-malformed` params=`~ a ref reads as letters, digits and . _ / - alone`>>\n<<has entity=`refusal` name=`work-door-path-malformed` params=`~ a path stands beneath the repository root: no leading slash or dash, no .. segment`>>\n<<has entity=`refusal` name=`work-door-seat-unknown` params=`~ no seat card on the memory stage names the word`>>\n<<has entity=`refusal` name=`work-door-branch-absent` params=`~ the mirror holds no such branch; push it and ask once the mirror refreshes`>>\n<<has entity=`refusal` name=`work-door-mirror-absent` params=`~ no library mirror stands and the bench stands beyond this reader`>>\n```",
