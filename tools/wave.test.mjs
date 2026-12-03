@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DoorRefusal, PREF, addressOf, controlOf, crestOtakiage, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock } from "./wave.mjs";
+import { DoorRefusal, PREF, addressOf, controlOf, crestOtakiage, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock, markRaise, WAVE_RAISE_ENV } from "./wave.mjs";
 
 const ADDR = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
 const AS = "lares-alpha#00001";
@@ -568,4 +568,30 @@ test("a sub-branch spirit/<pet>.<k> invites its Spirit's aftermath under the pet
   const notices = house.entries.filter((e) => e.note === "aftermath owed: ferry");
   assert.equal(notices.length, 1);
   assert.equal(notices[0].about, "lar:///ha.ka.ba/kahua/memory/aftermath-invitation/ferry");
+});
+
+test("one raise holder: the wave marks its lock raising around its kūkulu, and its own kūkulu carries the holder's pid", async () => {
+  const file = join(mkdtempSync(join(tmpdir(), "wv-")), "wave.lock");
+  const release = await takeLock(file, { as: "raiser#1" });
+  try {
+    const house = fakeHouse();
+    const seen = [];
+    const sh = (cmd, args, o = {}) => {
+      if (cmd === "git") return { status: 0, stdout: `${"e".repeat(40)}\n`, stderr: "" };
+      if (args[0] === "rite") seen.push({ env: o.env[WAVE_RAISE_ENV], raising: JSON.parse(readFileSync(file, "utf8")).raising });
+      return { status: 0, stdout: "", stderr: "" };
+    };
+    const mark = (on) => markRaise(file, on);
+    await makeRaiser({ door: house.door, root: "/r", sh, env: { LARES_BIN: "lares" }, mark, nap: async () => ({ ok: true, why: "calm" }), say: () => {} })();
+    assert.deepEqual(seen, [{ env: String(process.pid), raising: true }]);
+    const after = JSON.parse(readFileSync(file, "utf8"));
+    assert.equal(after.raising, undefined, "the mark clears once the raise ends");
+    assert.equal(after.as, "raiser#1", "the holder record stands");
+    // a failed kūkulu clears the mark too
+    const failing = (cmd, args, o) => (args[0] === "rite" ? (seen.push("x"), { status: 1, stdout: "", stderr: "boom" }) : sh(cmd, args, o));
+    await assert.rejects(makeRaiser({ door: house.door, root: "/r", sh: failing, env: {}, mark, nap: async () => ({ ok: true }), say: () => {} })(), /exits 1/);
+    assert.equal(JSON.parse(readFileSync(file, "utf8")).raising, undefined);
+    // the lock still holds after the rewrite: the inode stays and flock still excludes a contender
+    await assert.rejects(takeLock(file, { as: "second#1" }), /raiser#1/);
+  } finally { await release(); }
 });

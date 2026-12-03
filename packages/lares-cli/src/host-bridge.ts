@@ -37,6 +37,7 @@ import { parseArgs, ArgsError, isCallWord, type ParsedArgs } from "./parse-args.
 import { envValue, IN_CONTAINER_ENV, surfaceEnvPath } from "./surface-env.js";
 import { ownPeerKind } from "@lararium/node";
 import { beatStamp, seatHere, seatStamp } from "./seat-card.js";
+import { handRaiseVerb, hostRaiseHoldReads, WAVE_HOLDS_EXIT, waveRaiseHold } from "./wave-raise-hold.js";
 type PeerKind = ReturnType<typeof ownPeerKind>;
 
 export { envValue, IN_CONTAINER_ENV, surfaceEnvPath };
@@ -417,6 +418,12 @@ export async function bridge(argvIn: readonly string[], commands: readonly strin
   if (route !== "forward") {
     for (const line of route.error.lines) console.error(line);
     return route.error.code;
+  }
+  // ONE RAISE HOLDER: a hand `up` or `rebuild` reads the wave's hold before the shim moves anything.
+  const raiseVerb = handRaiseVerb(argv);
+  if (raiseVerb !== null && raiseVerb !== "lares rite kukulu") {
+    const hold = await waveRaiseHold(hostRaiseHoldReads(process.argv[1] ?? "lares"), raiseVerb);
+    if (hold.holds) { console.error(`lares: ${hold.message}`); return WAVE_HOLDS_EXIT; }
   }
   const summoned = (process.env["LARES_SUMMONED"] ?? "").trim();
   if (argv[0] === "put" || argv[0] === "msg") {
