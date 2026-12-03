@@ -1,0 +1,128 @@
+/**
+ * herm-working — THE HERM'S REALM STANDS ITS WORKING LAYER (lar:///ha.ka.ba/kahua/memory/work/herm-working).
+ *
+ * Operator, 2026-12-02: "The herm has a realm, so it should have a working layer." The daemon wiki's working layer
+ * (`wikis/daemon/working`) stands on the vessel's own grant, whatever realm seats the worn face: a device slot the vessel
+ * names before its first byte, mirrored under the face root, laid back from disk after a re-found. The herm wiki (the work
+ * floor's judge, `HERM_WIKI_SLUG`) takes the same road at the place: its working layer (`wikis/herm/working`) rests in the
+ * place's own floor document (`floor/slot/herm/working`), named to the vessel's sealed map before its first byte, and stands
+ * under every face and under none. No realm seat gates it, no face's personal layer stands in for it, and no seat's lift
+ * carries it off the place. Its mirror rides the realm's workbench grant (`realms/<pet name>/wikis/herm`, keyed on the bag);
+ * a re-found re-mints the floor document and the seed lays that folder back, since the herm's write layer reads `working`.
+ *
+ *   H1 — a seated face no realm seats for the herm still stands the herm's working layer: the place's floor document,
+ *        announced as the vessel's own; the face writes it (`writeSlot` reads `working`, never `personal`)
+ *   H2 — a face that could found a workbench founds none for the herm: the ledger stays empty, one working per place
+ *   H3 — a seat's lift leaves the herm's working layer at the place
+ *   H4 — a floor whose key stays shut stands no herm working layer, and a mint refuses by name with its cure
+ */
+import { describe, test, expect } from "vitest";
+import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
+import { CompositeStore } from "@lararium/mesh/composite-store";
+import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
+import { computeRecipeFingerprint, wikiBagUri } from "@lararium/mesh/wiki-recipe";
+import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
+import { emptyLarDoc, mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
+import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
+import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
+import { ledgerWorkbenches } from "@lararium/mesh/workbench";
+import { VESSEL_LOCKED } from "@lararium/mesh/answer-home";
+import { floorRegistryOf, type FloorKeyRefusal } from "@lararium/mesh/floor-registry";
+import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
+import { MemoryTiddlerStore, makeCatalogAccessor } from "@lararium/tw5";
+import { KeyhiveProvider } from "../src/keyhive-provider.js";
+import { makeSlotDocResolver } from "../src/slot-doc-resolver.js";
+import { makeFaceBagDoor } from "../src/face-bag-door.js";
+import { faceWorkbenchRealm } from "../src/workbench-realm.js";
+
+const noopStore = { put: async () => {}, list: async () => [] };
+const VERIFYING_KEY = "cd".repeat(32);
+const DID = didFromVerifyingKey(VERIFYING_KEY);
+/** The herm wiki's slug, the work floor's judge (`HERM_WIKI_SLUG`). */
+const HERM = "herm";
+
+async function house(opts: { floorKey?: FloorKeyRefusal | null; realmSeats?: boolean } = {}) {
+  const kh = new KeyhiveProvider();
+  await kh.init({ seed: new Uint8Array(32).fill(7), eventStore: noopStore });
+  const group = await kh.createGroup();
+  const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
+  const catalogHandle = repo.create<LarDoc>(emptyLarDoc());
+  const wikiHandle = repo.create<LarDoc>(emptyLarDoc());
+  catalogHandle.change((d) => { (d.tiddlers as Record<string, LarTiddlerRecord>)[wikiBagUri(HERM)] = mutableLarRecord(wikiBagUri(HERM), { text: wikiHandle.url, kind: "oracle" }, "test"); });
+  const daemon = new CompositeStore();
+  daemon.addLayer({ bagId: DAEMON_BAG_ID, store: new MemoryTiddlerStore(DAEMON_BAG_ID), writable: true });
+  const floor = floorRegistryOf(daemon, () => opts.floorKey ?? null);
+  const d = { tiddlers: {} } as LarDoc;
+  const ledger = { doc: () => d, change: (fn: (d: LarDoc) => void) => fn(d) };
+  // `realmSeats: false` reads as another face of the vessel holding the herm's realm: no realm answers this face.
+  const workbenchRealm = (slug: string, mint: boolean): Promise<string | null> =>
+    opts.realmSeats === false ? Promise.resolve(null) : faceWorkbenchRealm(kh, ledger, slug, group.groupId, mint);
+  const order: string[] = [];
+  const base = {
+    repo, daemonStore: daemon, floor, keyhive: kh, deviceScoped: (slug: string) => slug === "daemon",
+    catalog: makeCatalogAccessor(repo, catalogHandle.url), vesselDid: () => DID, mintedByHex: () => VERIFYING_KEY,
+    announceFloor: (slug: string, kind: string, documentId: string) => { order.push(`floor:${slug}:${kind}:${documentId}`); },
+  };
+  const faced = makeSlotDocResolver({
+    ...base, personaGroupId: group.groupId, faceSeated: async () => true,
+    faceDoor: makeFaceBagDoor({ face: kh, groupId: group.groupId }) as never, workbenchRealm,
+    workbenchFounds: async () => opts.realmSeats !== false, workbenchWrites: async () => opts.realmSeats !== false,
+    announceWorking: (slug: string, url: string) => { order.push(`bench:${slug}:${url}`); },
+    workbenchDoc: (url: string) => materializeSharedLarDoc(repo, url as never, "board:workbench"),
+  });
+  const faceless = makeSlotDocResolver({ ...base, faceSeated: async () => false });
+  const trace = { wikiDocId: wikiHandle.url, libraryBagDocIds: [] as readonly string[] };
+  const fingerprint = await computeRecipeFingerprint(trace);
+  const done = async () => { await kh.dispose(); await repo.shutdown(); };
+  return { daemon, ledger, faced, faceless, trace, fingerprint, order, done };
+}
+
+describe("★ the herm's realm stands its working layer at the place, as the daemon face stands its own ★", () => {
+  test("RED H1 — a seated face no realm seats for the herm mounts the place's herm working layer and writes it", async () => {
+    const h = await house({ realmSeats: false });
+    const out = await h.faced.bindings(h.fingerprint, h.trace, HERM);
+    expect(out.workingUrl, "the herm stands its working layer under a face no realm seats").toMatch(/^automerge:/);
+    expect(out.writeSlot, "the herm's saves land in its working layer, never a face's personal layer").toBeUndefined();
+    const row = await h.daemon.get(floorSlotTitle(HERM, "working"));
+    expect(tiddlerText(row), "the place's floor registry names the herm's working document").toBe(out.workingUrl);
+    expect(h.order, "named to the vessel's sealed map as the vessel's own, before its first byte")
+      .toContain(`floor:${HERM}:working:${out.workingUrl!.replace(/^automerge:/, "")}`);
+    expect(await h.faced.writeSlot(HERM)).toBe("working");
+    expect((await h.faced.slotDoc(HERM, "working", { mint: false }))?.url, "a read answers the same document").toBe(out.workingUrl);
+    expect((await h.faceless.bindings(h.fingerprint, h.trace, HERM)).workingUrl, "the faceless floor mounts the same one").toBe(out.workingUrl);
+    await h.done();
+  });
+
+  test("RED H2 — a face that could found a workbench founds none for the herm: one working layer per place", async () => {
+    const h = await house();
+    const out = await h.faced.bindings(h.fingerprint, h.trace, HERM);
+    expect(tiddlerText(await h.daemon.get(floorSlotTitle(HERM, "working")))).toBe(out.workingUrl);
+    expect(ledgerWorkbenches(h.ledger.doc()), "the herm's working layer founds no realm workbench").toEqual([]);
+    expect(h.order.filter((o) => o.startsWith("bench:")), "no workbench names itself").toEqual([]);
+    // CONTROL: any other wiki still rests its working layer in its realm workbench.
+    await h.faced.slotDoc("garden", "working");
+    expect(ledgerWorkbenches(h.ledger.doc()).map((b) => b.slug)).toEqual(["garden"]);
+    await h.done();
+  });
+
+  test("RED H3 — a seat's lift leaves the herm's working layer at the place", async () => {
+    const h = await house();
+    const at = await h.faceless.bindings(h.fingerprint, h.trace, HERM);
+    const lifted = await h.faced.liftFloor();
+    expect(lifted.moved).not.toContain(floorSlotTitle(HERM, "working"));
+    expect(tiddlerText(await h.daemon.get(floorSlotTitle(HERM, "working"))), "the floor row stays").toBe(at.workingUrl);
+    expect((await h.faced.bindings(h.fingerprint, h.trace, HERM)).workingUrl).toBe(at.workingUrl);
+    expect(ledgerWorkbenches(h.ledger.doc())).toEqual([]);
+    await h.done();
+  });
+
+  test("RED H4 — a shut floor stands no herm working layer; a mint refuses by name and names the cure", async () => {
+    const h = await house({ floorKey: VESSEL_LOCKED });
+    expect((await h.faced.bindings(h.fingerprint, h.trace, HERM)).workingUrl).toBeNull();
+    expect(await h.faced.writeSlot(HERM)).toBeNull();
+    await expect(h.faced.slotDoc(HERM, "working")).rejects.toMatchObject({ name: "WorkingSlotRefusal", reason: "herm-floor-shut" });
+    await expect(h.faced.slotDoc(HERM, "working")).rejects.toThrow(/lares vault unlock/);
+    expect(ledgerWorkbenches(h.ledger.doc()), "a shut floor founds no workbench in its stead").toEqual([]);
+    await h.done();
+  });
+});
