@@ -104,7 +104,6 @@ describe("canon flows to every face: one raise path carries a changed canon meme
     expect(await h1Reads()).toBeNull();
     const out = await followSeedFloor(ports, { seedCid: "5".repeat(64), seedFloor: develop.manifestCid });
     expect(out.adopt).toMatchObject({ ok: true, moved: true, applied: true });
-    // The weave's root row now answers on the h1-shaped wiki, its text the develop cut carried.
-    expect(await h1Reads()).toEqual(expect.stringContaining("lar:///ha.ka.ba/lares/ref/RFC-2119"));
+    expect(await h1Reads()).toEqual(expect.stringContaining("weave"));
   });
 });

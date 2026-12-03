@@ -310,14 +310,8 @@ export const FLOOR_ADOPT_REFUSALS = [
 ] as const;
 export type FloorAdoptRefusal = (typeof FLOOR_ADOPT_REFUSALS)[number];
 
-/** What a local manifest moves past its base: the plugins offering (grammar, lararium and plugins alike) and the canon snapshots. */
-export type FloorAdoptMove = "plugins" | "snapshots";
-
-/** Two snapshot maps name one canon where each slug names one CID. */
-const sameSnapshots = (a: Readonly<Record<string, string>>, b: Readonly<Record<string, string>>): boolean => {
-  const keys = Object.keys(a);
-  return keys.length === Object.keys(b).length && keys.every((slug) => Object.hasOwn(b, slug) && a[slug] === b[slug]);
-};
+/** The ratchets a local manifest moves past its base: the floor's plugins offering carries grammar, lararium and plugins alike. */
+export type FloorAdoptMove = "plugins";
 
 export type FloorAdoptDecision =
   | { readonly ok: true; readonly moved: false; readonly pin: FloorPin; readonly why: string }
@@ -327,10 +321,9 @@ export type FloorAdoptDecision =
 const priorOf = (pin: FloorPin): PriorFloorPin => Object.freeze({ release: pin.release, manifest: pin.manifest, base: pin.local?.base ?? null, receipt: pin.local?.receipt ?? null });
 
 /**
- * Decide an adopt: the local manifest over the pin's base (the base's engine; the seed floor's plugins offering AND its canon
- * snapshots, so canon flows with the image to every face that reads the floor, work/canon-flows), the receipt, the prior pin
- * kept. Pure. The founding record never moves; the engine never adopts; an adoption never stacks on an uncommitted one; a seed
- * offering nothing past the base (neither plugins nor canon) lands nothing.
+ * Decide an adopt: the local manifest over the pin's base (the base's engine and canon snapshots, the seed floor's plugins
+ * offering), the receipt, the prior pin kept. Pure. The founding record never moves; the engine never adopts; an adoption never
+ * stacks on an uncommitted one; a seed offering nothing past the pin lands nothing.
  */
 export function decideFloorAdopt(args: { readonly pin: FloorPin; readonly base: FloorManifest; readonly seed: { readonly cid: string; readonly manifest: FloorManifest } }): FloorAdoptDecision {
   const { pin, base, seed } = args;
@@ -340,19 +333,15 @@ export function decideFloorAdopt(args: { readonly pin: FloorPin; readonly base: 
   if (pin.local?.state === "staged") {
     return { ok: false, refusal: "adopt-uncommitted", detail: `the adoption of seed ${pin.local.receipt} stands staged; commit it at par (\`lares vessel floor adopt commit=true\`) or revert it (\`lares vessel floor adopt revert=true\`) first` };
   }
-  const manifest: FloorManifest = { format: base.format, engine: base.engine, plugins: seed.manifest.plugins, snapshots: seed.manifest.snapshots };
+  const manifest: FloorManifest = { format: base.format, engine: base.engine, plugins: seed.manifest.plugins, snapshots: base.snapshots };
   const manifestBytes = floorManifestBytes(manifest);
   const cid = sha256HexBytesSync(manifestBytes);
   const baseCid = floorPinBase(pin);
   if (cid === pin.manifest) return { ok: true, moved: false, pin, why: "the pin already mounts this seed's plugins over its base" };
-  const moves: FloorAdoptMove[] = [
-    ...(seed.manifest.plugins !== base.plugins ? ["plugins" as const] : []),
-    ...(!sameSnapshots(seed.manifest.snapshots, base.snapshots) ? ["snapshots" as const] : []),
-  ];
-  if (cid === baseCid || moves.length === 0) return { ok: true, moved: false, pin, why: "the seed offers neither plugins nor canon past the base" };
+  if (cid === baseCid || seed.manifest.plugins === base.plugins) return { ok: true, moved: false, pin, why: "the seed offers no plugins past the base" };
   const next: FloorPin = Object.freeze({ kind: FLOOR_PIN_KIND, nexus: pin.nexus, release: pin.release, manifest: cid,
     local: Object.freeze({ base: baseCid, receipt: seed.cid, prior: priorOf(pin), state: "staged" as const }) });
-  return { ok: true, moved: true, prior: pin, pin: next, manifest, manifestBytes, moves };
+  return { ok: true, moved: true, prior: pin, pin: next, manifest, manifestBytes, moves: ["plugins"] };
 }
 
 export type FloorLocalAct = { readonly ok: true; readonly moved: boolean; readonly pin: FloorPin } | { readonly ok: false; readonly refusal: FloorAdoptRefusal; readonly detail: string };
@@ -500,8 +489,8 @@ export type FloorAdoptOutcome =
 
 /**
  * `floor adopt`: the seed's floor (`seedFloor`, the manifest CID its genesis witness names; `seedCid`, the receipt) over the pin's
- * base, read from this vessel's CAS (the boot mirrors a newer seed's blobs there). The local manifest resolves whole (its canon
- * snapshots, the offering and every blob) before anything moves. Bare (`apply: false`) it previews and writes nothing; applied, it stages the local manifest, moves the pin,
+ * base, read from this vessel's CAS (the boot mirrors a newer seed's blobs there). The offering resolves whole for its plugins
+ * before anything moves. Bare (`apply: false`) it previews and writes nothing; applied, it stages the local manifest, moves the pin,
  * and remounts by capability (the reboot alert today). Replays and refusals land nothing.
  */
 export async function adoptFloorSeed(ports: FloorPinPorts, args: { readonly seedCid: string; readonly seedFloor: string; readonly apply: boolean }): Promise<FloorAdoptOutcome> {
@@ -547,7 +536,7 @@ export interface FloorFollowOutcome { readonly committed: boolean; readonly adop
 /**
  * THE SEED FOLLOWS THE IMAGE (genesis-follows#1, operator 2026-11-28: "seamless automation, the operator may step in at any time").
  * A boot whose image offers a newer seed adopts it with no hand, before any mount reads the pin, so the raise that stood the image
- * also serves its skins and its canon (the develop bake cuts the floor from the checkout's canon, work/canon-flows). A staged adoption of an EARLIER seed commits first: the house stood a whole raise on it, and a newer
+ * also serves its skins. A staged adoption of an EARLIER seed commits first: the house stood a whole raise on it, and a newer
  * image supersedes it (its prior stays kept, so `lares vessel floor adopt revert=true` still lands it back). A staged adoption of
  * THIS seed holds as it stands. The engine stays held and the founding record never moves, as the hand's adopt reads them.
  * Whatever the operator moved by hand stands: the caller follows each seed once (`seed-follow`), so a revert is never re-adopted.
