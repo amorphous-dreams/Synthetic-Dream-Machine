@@ -29,7 +29,7 @@
  *                                   default `#/open`; answered findings to the work record's `#/findings`; protected rows to the
  *                                   day's ask) and, where hum's own lane-head gate reads the lane landed, the lane's other traces
  *                                   too (`@lararium/tw5/memory-close-fold`); each folded row takes `ash-ready` for o-takiage, and
- *                                   none deletes. `span=`/`aperture=` shape the fold's scale. `streams=` and `lane=` retired: a
+ *                                   none deletes. `aperture=` bounds what the fold reads (beat or narrower: the pet's own talk alone) and `span=` scales the lines it writes (pulse the count, beat a cut note, measure and wider the note whole; unnamed, it follows the aperture). `streams=` and `lane=` retired: a
  *                                   passed one answers a note naming the bare form, then runs bare
  *   hooili    (the carry, hoʻoili)  land a compaction summary as `hooili/<spirit-id>-<hash12>` with its lineage (`parent`,
  *                                   `record-base`, `depth`, `instance`); it writes nothing to the card and hands back the #/instances
@@ -244,12 +244,27 @@ const FOLD_RENDER_BYTES = 262_144;
 /** What a fold asks: the rank `aperture=` names (a rank, a level 0..20, or the gauge's pair), else the verb's own, and the face its commands carry. */
 interface FoldAsk { readonly rank: UnfoldRank; readonly named: boolean; readonly face: string | null }
 function foldAsk(args: ParsedArgs, fallback: UnfoldRank): FoldAsk {
-  const word = wordOf(args.options["aperture"]) ?? wordOf(args.options["span"]);
+  const word = wordOf(args.options["aperture"]);
   const rank = word === null ? fallback : unfoldRank(word);
-  if (rank === null) throw new DoorUsage(`aperture= (or span=) names one of ${UNFOLD_RANKS.join(" · ")}, a level 0..20, or the pair (10/measure); got "${word}"`);
+  if (rank === null) throw new DoorUsage(`aperture= names one of ${UNFOLD_RANKS.join(" · ")}, a level 0..20, or the pair (10/measure); got "${word}"`);
   const face = wordOf(args.options["face"]);
   if (unfoldCall("pet", rank, face) === null) throw new DoorUsage(`face= names a face number or handle; got "${face}"`);
   return { rank, named: word !== null, face };
+}
+
+/**
+ * The scale a call speaks at (`span=`), apart from the scale it takes in (`aperture=`): a rank, a level 0..20, or the gauge's pair.
+ * Unnamed, it follows the aperture a hand names, else the verb's own `fallback`. Null where neither names one.
+ */
+function spanOf(args: ParsedArgs, fallback: UnfoldRank | null): UnfoldRank | null {
+  const word = wordOf(args.options["span"]);
+  if (word === null) {
+    const taken = wordOf(args.options["aperture"]);
+    return taken === null ? fallback : unfoldRank(taken);
+  }
+  const rank = unfoldRank(word);
+  if (rank === null) throw new DoorUsage(`span= names one of ${UNFOLD_RANKS.join(" · ")}, a level 0..20, or the pair (10/measure); got "${word}"`);
+  return rank;
 }
 
 /**
@@ -1125,7 +1140,10 @@ async function humFold(args: ParsedArgs, pet: string, ctx: Ctx, rec: SpiritRecor
   const listed = await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: `[prefix[${STREAM_STAGE}${pet}-]] [prefix[${M}seat/${pet}/]] [prefix[${M}touch/${pet}]] [prefix[${M}work/${pet}]] [prefix[${M}aftermath/${pet}]] [[${M}aftermath-invitation/${pet}]] [[${M}lane-head/${pet}]] [[${ASK}${day}]]`, fields: [...LANE_FIELDS] });
   const held = new Map<string, Record<string, string>>(rowsOf(listed).map((row) => [row.title, Object.fromEntries(Object.entries(row.fields).map(([k, v]) => [k, String(v)]))]));
   const world = { get: (t: string) => held.get(t), titles: (prefix: string) => [...held.keys()].filter((t) => t.startsWith(prefix)).sort() };
-  const fold = laneFold(world, pet, { day, settled });
+  // APERTURE bounds the read (beat or narrower reads the pet's own talk, the lane's traces left); SPAN scales the lines it writes.
+  const taken = wordOf(args.options["aperture"]);
+  const reach = taken === null ? null : unfoldRank(taken);
+  const fold = laneFold(world, pet, { day, settled, span: spanOf(args, "measure")!, talkOnly: reach === "pulse" || reach === "beat" });
   const nothing = fold.lines.length === 0 && fold.ashReady.length === 0 && fold.findings === null && fold.ask === null;
   if (!nothing) crossingHolds(rec, wordOf(args.options["instance"]));
   // THE LINES FIRST: a mark never names a line the slot does not hold.
@@ -1138,7 +1156,7 @@ async function humFold(args: ParsedArgs, pet: string, ctx: Ctx, rec: SpiritRecor
     const marked = await door(args, "hum", "tiddler-put", { recipe: RECIPE, title, fields: { folded: `${rec.uri}${slot}` }, tagsAdd: [ASH_READY] });
     (["put", "noop"].includes(String(marked["decision"] ?? "")) ? folded : unmarked).push(title);
   }
-  const data = { slot, classes: fold.classes, landed: fold.landed, lines: fold.lines, folded, unmarked, asked: fold.asked, ask: fold.ask?.title ?? null, findings: fold.findings?.title ?? null, open: fold.open, bytes: fold.bytes, ...(findings === null ? {} : { findingsPut: findings }), ...(ask === null ? {} : { askPut: ask }), ...(Object.keys(receipt).length === 0 ? {} : { receipt }) };
+  const data = { slot, span: fold.span, classes: fold.classes, landed: fold.landed, lines: fold.lines, folded, unmarked, asked: fold.asked, ask: fold.ask?.title ?? null, findings: fold.findings?.title ?? null, open: fold.open, bytes: fold.bytes, ...(findings === null ? {} : { findingsPut: findings }), ...(ask === null ? {} : { askPut: ask }), ...(Object.keys(receipt).length === 0 ? {} : { receipt }) };
   const out: string[] = [`  fold: ${folded.length} trace${folded.length === 1 ? "" : "s"} marked ${ASH_READY} for o-takiage into ${rec.uri}${slot}; bytes ${fold.bytes.before} -> ${fold.bytes.after} once o-takiage burns them`];
   out.push(`  classes: ${Object.entries(fold.classes).map(([k, n]) => `${k}/${n}`).join(" ")}`);
   for (const line of fold.lines) out.push(`  ${line}`);
@@ -1161,6 +1179,7 @@ async function hum(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const pet = petOf(args, "hum");
   const note = retiredHumNote(args, pet);
   const ask = foldAsk(args, "pulse");
+  spanOf(args, null);
   const fold = wordOf(args.options["fold"]);
   const lineWord = wordOf(args.options["line"]);
   if (lineWord !== null && fold === null) throw new DoorUsage(`line=<n> rides beside fold='#/<slot>' (\`lares spirit hum ${pet} fold='#/instances' line=3\`)`);

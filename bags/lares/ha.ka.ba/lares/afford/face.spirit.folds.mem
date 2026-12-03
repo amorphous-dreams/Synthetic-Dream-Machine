@@ -49,7 +49,7 @@ A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds th
 <<has entity=`arg` name=`line` params=`takes/n ~ beside fold, the listed line to move`>>
 <<has entity=`arg` name=`expect` params=`takes/digest ~ beside line, the listed line's digest (16 hex)`>>
 <<has entity=`arg` name=`instance` params=`takes/session-id ~ the folding instance`>>
-<<has entity=`arg` name=`span` params=`takes/rank ~ the fold's scale, beside aperture= (a rank, a level 0..20, or the gauge's pair)`>>
+<<has entity=`arg` name=`span` params=`takes/rank ~ the scale the fold's lines speak at (pulse the count, beat a cut note, measure and wider the note whole); aperture= sets how much of the lane the fold reads (beat or narrower: the pet's own talk alone), and an unnamed span follows it`>>
 ```
 
 <<~/ahu>>
@@ -118,6 +118,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gmjh3qqGYAWYR5k0ILIvuV-pqOiJMAtJvoYLp-biTGQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8jsEepEOt-ecgxW94MW0ey4Hor3ZI9Nda7Vi6GPUEDc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

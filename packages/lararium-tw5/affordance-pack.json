@@ -52575,7 +52575,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.spirit.burns"
     },
     "lar:///face.spirit.folds": {
-      "bcc": "ni:///sha-256;gmjh3qqGYAWYR5k0ILIvuV-pqOiJMAtJvoYLp-biTGQ",
+      "bcc": "ni:///sha-256;8jsEepEOt-ecgxW94MW0ey4Hor3ZI9Nda7Vi6GPUEDc",
       "calls": {
         "cli": [
           "lares spirit hum lares-alpha",
@@ -52605,7 +52605,7 @@
         "instance": "the folding instance",
         "line": "beside fold, the listed line to move",
         "pet": "the spirit's pet name",
-        "span": "the fold's scale, beside aperture= (a rank, a level 0..20, or the gauge's pair)"
+        "span": "the scale the fold's lines speak at (pulse the count, beat a cut note, measure and wider the note whole); aperture= sets how much of the lane the fold reads (beat or narrower: the pet's own talk alone), and an unnamed span follows it"
       },
       "renders": {
         "cli": {
@@ -52653,7 +52653,7 @@
             "  line <n>  beside fold, the listed line to move",
             "  expect <digest>  beside line, the listed line's digest (16 hex)",
             "  instance <session-id>  the folding instance",
-            "  span <rank>  the fold's scale, beside aperture= (a rank, a level 0..20, or the gauge's pair)",
+            "  span <rank>  the scale the fold's lines speak at (pulse the count, beat a cut note, measure and wider the note whole); aperture= sets how much of the lane the fold reads (beat or narrower: the pet's own talk alone), and an unnamed span follows it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
@@ -52680,7 +52680,7 @@
             "  line <n>  beside fold, the listed line to move",
             "  expect <digest>  beside line, the listed line's digest (16 hex)",
             "  instance <session-id>  the folding instance",
-            "  span <rank>  the fold's scale, beside aperture= (a rank, a level 0..20, or the gauge's pair)",
+            "  span <rank>  the scale the fold's lines speak at (pulse the count, beat a cut note, measure and wider the note whole); aperture= sets how much of the lane the fold reads (beat or narrower: the pet's own talk alone), and an unnamed span follows it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -52758,7 +52758,7 @@
             "  line <n>  beside fold, the listed line to move",
             "  expect <digest>  beside line, the listed line's digest (16 hex)",
             "  instance <session-id>  the folding instance",
-            "  span <rank>  the fold's scale, beside aperture= (a rank, a level 0..20, or the gauge's pair)",
+            "  span <rank>  the scale the fold's lines speak at (pulse the count, beat a cut note, measure and wider the note whole); aperture= sets how much of the lane the fold reads (beat or narrower: the pet's own talk alone), and an unnamed span follows it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
@@ -52785,7 +52785,7 @@
             "  line <n>  beside fold, the listed line to move",
             "  expect <digest>  beside line, the listed line's digest (16 hex)",
             "  instance <session-id>  the folding instance",
-            "  span <rank>  the fold's scale, beside aperture= (a rank, a level 0..20, or the gauge's pair)",
+            "  span <rank>  the scale the fold's lines speak at (pulse the count, beat a cut note, measure and wider the note whole); aperture= sets how much of the lane the fold reads (beat or narrower: the pet's own talk alone), and an unnamed span follows it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -52878,7 +52878,7 @@
             "  line <n>  beside fold, the listed line to move",
             "  expect <digest>  beside line, the listed line's digest (16 hex)",
             "  instance <session-id>  the folding instance",
-            "  span <rank>  the fold's scale, beside aperture= (a rank, a level 0..20, or the gauge's pair)",
+            "  span <rank>  the scale the fold's lines speak at (pulse the count, beat a cut note, measure and wider the note whole); aperture= sets how much of the lane the fold reads (beat or narrower: the pet's own talk alone), and an unnamed span follows it",
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
@@ -52905,7 +52905,7 @@
             "  line <n>  beside fold, the listed line to move",
             "  expect <digest>  beside line, the listed line's digest (16 hex)",
             "  instance <session-id>  the folding instance",
-            "  span <rank>  the fold's scale, beside aperture= (a rank, a level 0..20, or the gauge's pair)",
+            "  span <rank>  the scale the fold's lines speak at (pulse the count, beat a cut note, measure and wider the note whole); aperture= sets how much of the lane the fold reads (beat or narrower: the pet's own talk alone), and an unnamed span follows it",
             "  face <handle>  the lit face this call wears, by handle or pet name",
             "",
             "Gate (the carrier's testimony; the door checks):",
@@ -89781,7 +89781,7 @@
       ]
     }
   },
-  "hash": "sha256-4cbf7c7d82f6e77fd059d16dd82c2cede7c134b54a57fe8c58e17e60b0293a67",
+  "hash": "sha256-5a0c5e7495f53a93a73641634e0c06f2405895b57b7a2b18b1469ca3dd9195e1",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -92030,7 +92030,7 @@
     "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/skins/cli": "!!! lares spirit hum\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit hum]] ~ the terminal`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/takes": "!! takes ~ face · pet · aperture · fold · line · expect · instance\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`pet` params=`takes/pet-name needs/required seat/1 as/<pet> ~ the spirit's pet name`>>\n<<has entity=`arg` name=`aperture` params=`takes/rank default/pulse ~ the fold's grain`>>\n<<has entity=`arg` name=`fold` params=`takes/slot-path ~ the slot whose lines list or fold`>>\n<<has entity=`arg` name=`line` params=`takes/n ~ beside fold, the listed line to move`>>\n<<has entity=`arg` name=`expect` params=`takes/digest ~ beside line, the listed line's digest (16 hex)`>>\n<<has entity=`arg` name=`instance` params=`takes/session-id ~ the folding instance`>>\n<<has entity=`arg` name=`span` params=`takes/rank ~ the fold's scale, beside aperture= (a rank, a level 0..20, or the gauge's pair)`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/face.spirit.folds#/takes": "!! takes ~ face · pet · aperture · fold · line · expect · instance\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`pet` params=`takes/pet-name needs/required seat/1 as/<pet> ~ the spirit's pet name`>>\n<<has entity=`arg` name=`aperture` params=`takes/rank default/pulse ~ the fold's grain`>>\n<<has entity=`arg` name=`fold` params=`takes/slot-path ~ the slot whose lines list or fold`>>\n<<has entity=`arg` name=`line` params=`takes/n ~ beside fold, the listed line to move`>>\n<<has entity=`arg` name=`expect` params=`takes/digest ~ beside line, the listed line's digest (16 hex)`>>\n<<has entity=`arg` name=`instance` params=`takes/session-id ~ the folding instance`>>\n<<has entity=`arg` name=`span` params=`takes/rank ~ the scale the fold's lines speak at (pulse the count, beat a cut note, measure and wider the note whole); aperture= sets how much of the lane the fold reads (beat or narrower: the pet's own talk alone), and an unnamed span follows it`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.founds": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/face.spirit.founds#/answers": "!! answers ~ founded · preview\n\n```memetic-wikitext\n<<has entity=`band` name=`founded` params=`exit/0 fields/[[verb bag decision work course row created]] ~ the course lost the item and the work record holds it`>>\n<<has entity=`band` name=`preview` params=`exit/0 fields/[[verb bag decision work course row created]] ~ the row the lead selects; nothing landed`>>\n```",
     "lar:///ha.ka.ba/lares/afford/face.spirit.founds#/edges": "!! edges ~ affordance · lane-found\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/work/lane-found`>>",
