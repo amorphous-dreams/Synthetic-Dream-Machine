@@ -292,7 +292,10 @@ export const seatName = (named, lane) => seatIdentity(named, lane).seat;
 /** The marks a seat carries, by name: the seat (`LARES_SEAT`, which the house's seat readers read), its model, and its stream (`LARES_SUMMONED`, a bare `lares msg`'s default, the trace `<pet>#<n>`). */
 export function seatMarks(seat, model, stream = `${seat.split(":")[0]}#1`, worktree = null) {
   // LARES_SEAT_CARD names the bench's card, so a call from any directory still stamps as the seat (the CLI reads it before the cwd walk).
-  const card = worktree === null || worktree === undefined ? null : join(worktree, ".lares", "seat");
+  // A seat whose gesture holds its own stream card beside it (`.lares/seat.<gesture>`, written by the join) names that card instead.
+  const gesture = String(seat).split(":")[1] ?? "writer";
+  const own = worktree === null || worktree === undefined ? null : join(worktree, ".lares", `seat.${gesture}`);
+  const card = worktree === null || worktree === undefined ? null : own !== null && existsSync(own) ? own : join(worktree, ".lares", "seat");
   return { LARES_SEAT: seat, LARES_SEAT_MODEL: model, LARES_SUMMONED: stream, ...(card !== null && existsSync(card) ? { LARES_SEAT_CARD: card } : {}) };
 }
 
