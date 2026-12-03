@@ -11,6 +11,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 const h = vi.hoisted(() => ({
   store: new Map<string, { fields: Record<string, string>; rev: number }>(),
   msgs: 0,
+  /** THE HOST'S DOOR STANDS SHUT: true while a host-side close runs outside the vessel stand-in, where no house root stands. */
+  hostShut: false,
   unanswered: null as unknown as (...a: unknown[]) => string[],
 }));
 vi.mock("../src/verb-call.js", async () => {
@@ -57,7 +59,10 @@ vi.mock("../src/verb-call.js", async () => {
     }
     return {};
   };
-  const ran = async (verb: string, args: Record<string, unknown>) => ({ status: "done", requestId: "r", results: { summary: { ok: true, output: answer(verb, args) } } });
+  const ran = async (verb: string, args: Record<string, unknown>) => {
+    if (h.hostShut) throw new Error(`LAR_ROOT names no house root (the host asked ${verb} itself)`);
+    return { status: "done", requestId: "r", results: { summary: { ok: true, output: answer(verb, args) } } };
+  };
   return { DaemonUnreachable: class extends Error {}, verbFailure: (err: unknown) => ({ code: "error", message: String(err) }), runVerb: ran, runVerbAsFace: ran };
 });
 vi.mock("../src/env.js", async (orig) => ({
@@ -463,6 +468,11 @@ describe("the seat stands on the host, the house in the vessel (host bridge)", (
   const forwarded: string[][] = [];
   const vessel = async (argvLine: readonly string[]): Promise<{ code: number; out: string }> => {
     forwarded.push([...argvLine]);
+    const shut = h.hostShut;
+    h.hostShut = false;
+    try { return await vesselSpan(argvLine); } finally { h.hostShut = shut; }
+  };
+  const vesselSpan = async (argvLine: readonly string[]): Promise<{ code: number; out: string }> => {
     const chunks: string[] = [];
     const write = process.stdout.write, log = console.log, err = console.error;
     process.stdout.write = ((c: unknown) => { chunks.push(String(c)); return true; }) as never;
@@ -550,6 +560,27 @@ describe("the seat stands on the host, the house in the vessel (host bridge)", (
     expect(last.exit, JSON.stringify(last.printed)).toBe(0);
     expect(data(last)).toMatchObject({ holder: "ferry:writer", seat: { revoked: true } });
     expect(existsSync(cardPathOf(b))).toBe(false);
+  });
+  test("RED: a host close asks no door itself (no house root stands there): the vessel answers through the bridge, an unanswered finding refuses there and the card stays", async () => {
+    h.store.set(spiritOf("ferry"), { fields: { pet: "ferry", instances: "" }, rev: 1 });
+    const b = bench("bench17");
+    await run(argv(["seat"], { work: "ferry", body: "codex", bench: b }), hostSeams());
+    const finding = "lar:///ha.ka.ba/kahua/memory/stream/ferry-1-0f0f0f0f-finding-host-side";
+    h.store.set(finding, { fields: { stream: "ferry#1", writer: "ferry:reader", note: "finding: the host asks the door" }, rev: 1 });
+    forwarded.length = 0;
+    h.hostShut = true;
+    try {
+      const refused = await run({ ...argv(["ah"], { text: "landed" }), flags: { json: true, close: true } } as never, hostSeams({ cwd: () => b }));
+      expect(refused.exit).not.toBe(0);
+      expect(error(refused).code).toBe("close-unanswered");
+      expect(forwarded).toHaveLength(1);
+      expect(existsSync(cardPathOf(b))).toBe(true);
+      h.store.set("lar:///ha.ka.ba/kahua/memory/stream/ferry-1-1a1a1a1a-answer", { fields: { stream: "ferry#1", writer: "ferry:writer", note: "answer: it rides the bridge", re: finding, prev: finding }, rev: 1 });
+      const closed = await run({ ...argv(["ah"], { text: "landed" }), flags: { json: true, close: true } } as never, hostSeams({ cwd: () => b }));
+      expect(closed.exit, JSON.stringify(closed.printed)).toBe(0);
+      expect(data(closed)).toMatchObject({ holder: "ferry:writer", seat: { revoked: true } });
+      expect(existsSync(cardPathOf(b))).toBe(false);
+    } finally { h.hostShut = false; }
   });
   test("a close the vessel refuses leaves the card standing; a host bench with no card refuses before anything forwards", async () => {
     const b = bench("bench17");
