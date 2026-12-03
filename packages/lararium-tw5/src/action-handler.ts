@@ -672,7 +672,11 @@ export function makeActionReactorFor(verb: ActionVerb, opts: ActionHandlerOption
 
     // Cap-verify destination bag (every verb)
     const destBag = destinationBag(action);
-    const destProof = await ctx.cap("admin", destBag);
+    // A HOUSEHOLD'S DISK WAVE INTO ITS CANON answers to the Kahu predicate alone (operator ruling 2026-11-28, fork 1): the predicate
+    // above already lets it land from whichever face the one operator wears, and the verifier's `admin` ask on house canon reads
+    // cabal admission, which would refuse the worn face's own checkout (work/canon-live). Every other act still asks the cap.
+    const householdWave = action.verb === "INGEST" && houseCanonIsHousehold() && isHouseCanonBag(destBag);
+    const destProof = householdWave ? { ok: true as const } : await ctx.cap("admin", destBag);
     if (!destProof.ok) throw new VerbRefusal("cap-denied", `cap-denied: admin on ${destBag} required (${destProof.reason ?? "no reason"})`);
 
     // THE SOURCE CARRIES A CAP TOO, and every transfer verb reaches across it. The caller names the

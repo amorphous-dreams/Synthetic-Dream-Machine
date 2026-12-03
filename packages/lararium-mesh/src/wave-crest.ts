@@ -11,6 +11,8 @@
  * its target shrinks the next depth; a fast one grows it back, each step bounded, the depth never below one. The caller
  * measures and decides when to step; this module reads no clock.
  *
+ * THE OVERLAP: `overlapRounds` splits a backlog by the files each family touches, so disjoint families crest together.
+ *
  * Pure and dependency-free, so a module that reaches mesh by subpath alone can import it.
  */
 
@@ -78,4 +80,60 @@ export function adaptDepth(current: number, observedMs: number, targetMs: number
   // A SMALL DEPTH STILL CLIMBS: where rounding would hold a growing depth in place (one stays one), it grows by one.
   // THE CEILING HOLDS: a depth grows back up to the caller's budget, never past it.
   return Math.min(Math.max(1, ceiling), factor > 1 && next <= current ? current + 1 : next);
+}
+
+/** The paths a `touches` field names: words split on blanks and commas, a leading `./` dropped, empty words gone. */
+export function touchesOf(value: string | undefined | null): string[] {
+  return String(value ?? "").split(/[\s,]+/).map((w) => w.replace(/^\.\//, "")).filter((w) => w !== "");
+}
+
+const WILD = /[*?]/;
+/** A claim's pattern: a trailing slash names the whole directory beneath it. */
+const claimOf = (path: string): string => (path.endsWith("/") ? `${path}**` : path);
+const globOf = (pattern: string): RegExp =>
+  new RegExp(`^${pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*\*/g, "\u0000").replace(/\*/g, "[^/]*").replace(/\?/g, "[^/]").replace(/\u0000/g, ".*")}$`);
+
+/**
+ * THE SHARED PATH (ClaimsNameTheirFiles): two claims overlap where they name one path, one names a path the other's glob
+ * covers, or two globs begin on one stem (the shorter stem a prefix of the longer reads as shared, since a glob pair has no
+ * cheap exact answer and a false overlap only asks for `overlap=accept`).
+ */
+export function pathsOverlap(a: string, b: string): boolean {
+  const x = claimOf(a);
+  const y = claimOf(b);
+  if (x === y) return true;
+  const wx = WILD.test(x);
+  const wy = WILD.test(y);
+  if (!wx && !wy) return false;
+  if (wx && !wy) return globOf(x).test(y);
+  if (wy && !wx) return globOf(y).test(x);
+  const sx = x.slice(0, x.search(WILD));
+  const sy = y.slice(0, y.search(WILD));
+  return sx.startsWith(sy) || sy.startsWith(sx);
+}
+
+/** The first pair of paths, one from each claim, that overlap; null where the two claims share nothing. */
+export function sharedClaim(mine: readonly string[], theirs: readonly string[]): { mine: string; theirs: string } | null {
+  for (const m of mine) for (const t of theirs) if (pathsOverlap(m, t)) return { mine: m, theirs: t };
+  return null;
+}
+
+/**
+ * THE OVERLAP RULE (BacklogCrest, ClaimsNameTheirFiles): split a backlog into rounds, each a crest that rides whole. A family
+ * rides the round after the last round holding an earlier family it shares a file with, else the first; so every disjoint
+ * family crests at once, and families sharing a file crest in sequence, in queue order, never together. `touches` answers the
+ * files a family changes (or the globs its work record claims, where `shares` names how two paths overlap); an unknown answer (undefined) shares no file. An empty queue answers no round.
+ */
+export function overlapRounds<F>(families: readonly F[], touches: (family: F) => readonly string[] | undefined, shares: (a: string, b: string) => boolean = (a, b) => a === b): F[][] {
+  const rounds: F[][] = [];
+  // each placed claim: its path and the round its family rides
+  const placed: Array<{ file: string; round: number }> = [];
+  for (const family of families) {
+    const files = touches(family) ?? [];
+    let round = 0;
+    for (const file of files) for (const prior of placed) if (shares(file, prior.file)) round = Math.max(round, prior.round + 1);
+    (rounds[round] ??= []).push(family);
+    for (const file of files) placed.push({ file, round });
+  }
+  return rounds;
 }

@@ -3176,6 +3176,20 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
     await expect(r.msg({ stream: "skein#1", note: "off ladder", span: "21" })).rejects.toMatchObject({ reason: "span-unknown" });
   });
 
+  test("RED: a queue line's verdict id lands as the entry's verdict field and stays out of the birth hash; a verdict that reads no 40-hex revision refuses and nothing lands", async () => {
+    const r = await msgRig();
+    const rev = "fedcba9876543210fedcba9876543210fedcba98";
+    const to = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
+    const about = "spirit/gate-first@0123456789abcdef0123456789abcdef01234567";
+    const queued = await r.msg({ stream: "skein#1", to, about, note: "crest: the forge proves", verdict: rev });
+    expect(r.fieldsOf(String(queued["title"]))).toMatchObject({ to, about, verdict: rev });
+    expect(String(queued["title"])).toContain(birthHashOf({ stream: "skein#1", prev: null, re: [], to, about, note: "crest: the forge proves" }));
+    await expect(r.msg({ stream: "skein#1", to, about, note: "a forged proof", verdict: "green" })).rejects.toMatchObject({ reason: "msg-verdict-malformed" });
+    // CONTROL: a queue line with no verdict lands bare.
+    const bare = await r.msg({ stream: "skein#1", to, about, note: "an unproved head" });
+    expect(r.fieldsOf(String(bare["title"]))?.["verdict"]).toBeUndefined();
+  });
+
   test("RED: an entry's title survives an edit of its note: the birth hash never recomputes, and the next msg still follows it", async () => {
     const r = await msgRig();
     const first = await r.msg({ stream: "skein#1", note: "a note to edit" });

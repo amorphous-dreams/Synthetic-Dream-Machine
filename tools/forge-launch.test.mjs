@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { run } from "./summon-launch.mjs";
 import { deepStrictEqual, equal, ok } from "node:assert";
-import { answer, handler } from "./forge-launch.mjs";
+import { answer, handler, witnessBody, bodyLine, bodyEvidence } from "./forge-launch.mjs";
 
 test("the forge answers its own health probe without launching", () => {
   let status, body;
@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 
+const quiet = async (receipt) => receipt;
 const ask = { cap: "claude-cli", prompt: "wake line", cwd: "/forge/benches/a", model: "model", allowedTools: "Bash", log: null };
 test("forge forwards a summon through the seeded cap", async () => {
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
@@ -34,7 +35,7 @@ test("the forge carries every launch field as an argument, and returns the cap r
   const result = await answer(ask, async (args, deps) => {
     deepStrictEqual(args, ["--cap", "claude-cli", "--prompt", "wake line", "--cwd", "/forge/benches/a", "--model", "model", "--allowed-tools", "Bash"]);
     deps.out(JSON.stringify({ ok: true, pid: 42 }));
-  }, async () => ({ ok: true }));
+  }, async () => ({ ok: true }), undefined, quiet);
   deepStrictEqual(result, { ok: true, pid: 42 });
 });
 test("malformed asks start nothing; a missing receipt keeps the outcome unknown", async () => {
@@ -95,7 +96,7 @@ test("a branch provisions before launch and uses the resulting cwd; refusal star
   const result = await answer({ ...ask, branch: "spirit/a" }, async (args, deps) => {
     equal(args[args.indexOf("--cwd") + 1], "/forge/benches/bench-a");
     deps.out(JSON.stringify({ ok: true, pid: 42 }));
-  }, async () => ({ ok: true }), provision);
+  }, async () => ({ ok: true }), provision, quiet);
   equal(result.ok, true);
   let called = false;
   const refused = await answer({ ...ask, branch: "spirit/a" }, async () => { called = true; }, async () => ({ ok: true }), async () => { throw new Error("no bench"); });
@@ -200,7 +201,7 @@ test("the forge carries doorsOnly and seatCard to the cap as --doors-only and --
   const result = await answer({ ...ask, allowedTools: null, doorsOnly: true, seatCard: "/place/lanai/.lares/seat" }, async (args, deps) => {
     seen = args;
     deps.out(JSON.stringify({ ok: true, pid: 7 }));
-  }, async () => ({ ok: true }));
+  }, async () => ({ ok: true }), undefined, quiet);
   deepStrictEqual(seen, ["--cap", "claude-cli", "--prompt", "wake line", "--cwd", "/forge/benches/a", "--model", "model", "--doors-only", "--seat-card", "/place/lanai/.lares/seat"]);
   equal(result.ok, true);
   let called = false;
@@ -210,7 +211,86 @@ test("the forge carries doorsOnly and seatCard to the cap as --doors-only and --
 
 test("the forge carries seatCardText as --seat-card-text", async () => {
   let seen = null;
-  await answer({ ...ask, allowedTools: null, doorsOnly: true, seatCard: "/home/forge/.lares-places/a/.lares/seat", seatCardText: "abc" }, async (args, deps) => { seen = args; deps.out(JSON.stringify({ ok: true, pid: 7 })); }, async () => ({ ok: true }));
+  await answer({ ...ask, allowedTools: null, doorsOnly: true, seatCard: "/home/forge/.lares-places/a/.lares/seat", seatCardText: "abc" }, async (args, deps) => { seen = args; deps.out(JSON.stringify({ ok: true, pid: 7 })); }, async () => ({ ok: true }), undefined, quiet);
   equal(seen.slice(-2).join(" "), "--seat-card-text abc");
   equal((await answer({ ...ask, seatCardText: 5 }, async () => {}, async () => ({ ok: true }))).code, "launch-ask-malformed");
+});
+
+// SOURCE OVER REPORT (act 2): the launch answer waits for the body's own first word, and reads `spawned` apart from `running`.
+// ONE ENGINE (forge-engine): the wait holds no typed span. It ends on the body's word, the body's end, or the asker leaving;
+// a file-change event wakes each read, so no poll interval paces it.
+const bell = () => { const rungs = []; return { arm: () => { let ring; const moved = new Promise((r) => { ring = r; rungs.push(r); }); return { moved, stop: () => ring() }; }, ring: () => rungs.splice(0).forEach((r) => r()) }; };
+test("a body that ended with no line answers spawned, ended named, never running", async () => {
+  const out = await witnessBody({ ok: true, pid: 9, log: "/l/body.log" }, "/forge/benches/a", { ...bell(), evidence: async () => null, ended: async () => true });
+  deepStrictEqual(out, { ok: true, pid: 9, log: "/l/body.log", state: "spawned", evidence: null, ended: "body-ended" });
+});
+test("a body still silent holds the wait until a change event wakes the next read", async () => {
+  const b = bell(); let reads = 0; let done = false;
+  const pending = witnessBody({ ok: true, pid: 9, log: "/l/body.log" }, "/forge/benches/a", { arm: b.arm, evidence: async () => (++reads < 3 ? null : "log-line"), ended: async () => false }).then((v) => { done = true; return v; });
+  await new Promise((r) => setImmediate(r)); equal(done, false); equal(reads, 1);
+  b.ring(); await new Promise((r) => setImmediate(r)); equal(done, false); equal(reads, 2);
+  b.ring();
+  deepStrictEqual(await pending, { ok: true, pid: 9, log: "/l/body.log", state: "running", evidence: "log-line" });
+});
+test("the asker leaving ends the wait with spawned, asker-left", async () => {
+  const b = bell(); const left = new AbortController();
+  const pending = witnessBody({ ok: true, pid: 9 }, "/x", { arm: b.arm, evidence: async () => null, ended: async () => false, signal: left.signal });
+  await new Promise((r) => setImmediate(r)); left.abort(); b.ring();
+  deepStrictEqual(await pending, { ok: true, pid: 9, state: "spawned", evidence: null, ended: "asker-left" });
+});
+test("a body's first log line or a moved session file answers running, naming the evidence", async () => {
+  equal((await witnessBody({ ok: true, pid: 9 }, "/x", { ...bell(), evidence: async () => "session-file", ended: async () => false })).evidence, "session-file");
+});
+test("the wait keeps no typed span: no clock reads, no sleep, no timeout figure", () => {
+  const src = readFileSync(new URL("./forge-launch.mjs", import.meta.url), "utf8");
+  ok(!/BODY_WITNESS_MS|pollMs|timeoutMs|setTimeout/.test(src.slice(src.indexOf("export async function witnessBody"), src.indexOf("export async function answer"))));
+});
+test("a receipt with no pid passes through unwitnessed", async () => {
+  deepStrictEqual(await witnessBody({ ok: true, pid: null }, "/x", { evidence: async () => { throw new Error("must not read"); } }), { ok: true, pid: null });
+});
+test("the launcher's own marks never count as the body's word; a line past them does", () => {
+  equal(bodyLine("== body start a#1 cap=x pid=5 at t\n"), false);
+  equal(bodyLine("== body start a#1\nhello\n"), true);
+  equal(bodyLine(""), false);
+});
+test("bodyEvidence reads the log first, then the session dir at the launch time", async () => {
+  equal(await bodyEvidence({ log: "/l", cwd: "/c", since: 5 }, { readLog: async () => "== body start\nword", sessionMoved: async () => false }), "log-line");
+  let asked;
+  equal(await bodyEvidence({ log: "/l", cwd: "/home/x/bench", since: 5 }, { readLog: async () => "== body start", sessionMoved: async (dir, at) => { asked = [dir, at]; return true; } }), "session-file");
+  ok(asked[0].endsWith("-home-x-bench")); equal(asked[1], 5);
+  equal(await bodyEvidence({ log: "/l", cwd: "/c", since: 5 }, { readLog: async () => "", sessionMoved: async () => false }), null);
+});
+test("answer carries the witness verdict into the launch receipt", async () => {
+  const out = await answer(ask, async (args, deps) => { deps.out(JSON.stringify({ ok: true, pid: 3, log: "/l" })); }, async () => ({ ok: true }), undefined, async (r) => ({ ...r, state: "spawned", evidence: null }));
+  equal(out.state, "spawned");
+});
+
+test("armWatch rings when a file in the watched directory moves, and stop closes the watch", async () => {
+  const { armWatch } = await import("./forge-launch.mjs");
+  const dir = await mkdtemp(join(tmpdir(), "witness-"));
+  try {
+    const w = armWatch([dir]);
+    await writeFile(join(dir, "body.log"), "word\n");
+    await w.moved;
+    w.stop();
+    const gone = armWatch([join(dir, "absent")]);
+    gone.stop();
+    await gone.moved;
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+// ONE ENGINE (forge-engine): the readiness probes keep no typed timeout; the asker's own leaving ends a probe that never answers.
+test("a probe that never answers ends where the asker leaves, naming its relation broken", async () => {
+  const { readiness } = await import("./forge-launch.mjs");
+  const left = new AbortController();
+  const never = ({ signal }) => new Promise((_, reject) => signal.addEventListener("abort", () => reject(new Error("left")), { once: true }));
+  const pending = readiness({ trust: never, ground: async () => true, door: async () => true, "launch caps": async () => true }, left.signal);
+  left.abort();
+  const out = await pending;
+  equal(out.code, "forge-relation-broken"); equal(out.relation, "trust");
+});
+test("the probes keep no typed timeout figure", () => {
+  const src = readFileSync(new URL("./forge-launch.mjs", import.meta.url), "utf8");
+  const probes = src.slice(src.indexOf("const checks = {"), src.indexOf("export async function readiness"));
+  ok(!/timeout|[0-9]{4}/.test(probes.replace(/"launch caps"/g, "")));
 });

@@ -225,7 +225,8 @@ export function provisionExisting({ worktree, run = defaultRun, log = console.lo
 function seatBuildInputs({ tree, run, log }) {
   const tw5 = join(tree, 'packages/lararium-tw5');
   rmSync(join(tw5, 'tw5-core'), { recursive: true, force: true });
-  run('npm', ['run', 'build:tw5-vendor'], tw5);
+  // The render rides the build cache (tools/build-cache.mjs): a submodule whose bytes did not move seats its blob again, no render.
+  run('node', [join(dirname(fileURLToPath(import.meta.url)), 'build-cache.mjs'), 'vendor', '--repo', tree], tw5);
   if (!existsSync(join(tw5, 'tw5-core'))) throw new Error('build:tw5-vendor left no packages/lararium-tw5/tw5-core');
   log('BUILT packages/lararium-tw5 TW5 vendor from the tree\'s own submodule');
 }
@@ -338,7 +339,7 @@ export function provision({ source = ROOT, destination, run = defaultRun, log = 
 
   const tw5 = join(destination, 'packages/lararium-tw5');
   rmSync(join(tw5, 'tw5-core'), { recursive: true, force: true });
-  run('npm', ['run', 'build:tw5-vendor'], tw5);
+  run('node', [join(dirname(fileURLToPath(import.meta.url)), 'build-cache.mjs'), 'vendor', '--repo', destination], tw5);
   log('BUILT packages/lararium-tw5 TW5 vendor from destination submodule');
   for (const dir of packageOrder(destination)) {
     const cwd = join(destination, 'packages', dir);

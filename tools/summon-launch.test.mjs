@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { ALLOWED_TOOLS, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, launchPlan, run } from "./summon-launch.mjs";
+import { ALLOWED_TOOLS, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, codexPreflight, launchPlan, run } from "./summon-launch.mjs";
 import * as core from "../packages/lararium-mesh/dist/spirit-summons.js";
 
 const HASH = "ab".repeat(32);
@@ -333,4 +333,11 @@ test("a held log that takes no append refuses by its own name, and nothing start
   assert.equal(exit, 2);
   assert.equal(out.code, "launch-held-log-unwritable");
   assert.equal(calls.length, 0);
+});
+
+// ONE ENGINE (forge-engine): the pool reads once; the rollout walk already reads every candidate file until a reading answers, so no second read retries it.
+test("codex preflight reads the pool once; a null reading refuses with no second read", () => {
+  let reads = 0;
+  assert.throws(() => codexPreflight(null, { modelsCache: () => "{}", rolloutLines: () => { reads++; return null; } }), (e) => e.code === "codex-pool-unavailable");
+  assert.equal(reads, 1);
 });

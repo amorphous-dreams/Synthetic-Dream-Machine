@@ -98,6 +98,19 @@ Operator, 2026-12-03: //"a crest lands fully from the Forge hands & the Aftermst
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;SeK_rvuinwkTHvLc0lV3fj3I-2xMOPcmAixZa2BqrME`>>
+<<~ ahu slot=`#/source-over-report`>>
+
+!! Source over report ~ a claim names the source it read
+
+Operator, 2026-12-03, after a night of quiet lies (a canon follow that reported "laid 7/7" and wrote nothing; a launch "ok" with no body behind it; a dry run that acted; a wave "running" that was a shell matching its own pattern): //"approved: Forge integrity SourceOverReport."//
+
+* ''A liveness, health or landed claim MUST name the source it read'': a pid, a file, a receipt, a title, each the thing the claim rests on. A claim whose source no one named stands as testimony, and a beat carries it so.
+* ''A report counts only what a read-back found.'' A lay counts a holding laid where a get of one known title reads it back; a launch reads `spawned` (a pid) apart from `running` (the body wrote its own log line, or its session file moved); a `dry=true` door shows the store's heads (or the doors it called) unchanged before and after.
+* ''A matching process proves nothing about itself.'' A `pgrep` hit, an exit code of 0 and an "ok" answer each name what answered, never what stands; the read that settles a claim reaches the thing itself.
+* ''A beat that cannot name its source says so'': `unread`, `testimony`, or `unproved`, in place of a verb that claims the standing.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LlGBw2tsiJJhuMxTsmJgHY15Br9tKWpn5tHtWSaIfdw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

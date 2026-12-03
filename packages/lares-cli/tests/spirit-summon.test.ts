@@ -225,6 +225,16 @@ describe("summon reads, verifies and starts", () => {
     expect(Object.keys(cap.asks[0]!).sort()).toEqual(["allowedTools", "cap", "cwd", "log", "model", "place", "prompt"]);
     expect(data(r)).toMatchObject({ decision: "launched", instance: "cold-reader#00002", hash: m.hash, pid: 4242, offerer: "lares-alpha#00001" });
   });
+  test("the forge's state rides the answer and the edge: spawned reads apart from running", async () => {
+    const m = arm(coordinator());
+    const cap = stub({ ok: true, pid: 4242, state: "spawned", evidence: null });
+    const r = await run(argv(["summon", "cold-reader#00002"], { mandate: m.ref }), { launch: cap.launch });
+    expect(data(r)).toMatchObject({ decision: "launched", state: "spawned" });
+    expect(fieldsOf(summonsOf(m.hash))).toMatchObject({ "launched-state": "spawned" });
+    const m2 = arm(coordinator(), "00003");
+    const r2 = await run(argv(["summon", "cold-reader#00003"], { mandate: m2.ref }), { launch: stub({ ok: true, pid: 7, state: "running", evidence: "log-line" }).launch });
+    expect(data(r2)).toMatchObject({ state: "running", evidence: "log-line" });
+  });
   test("the branch in the hashed mandate reaches the forge launch", async () => {
     const m = arm(null, "00002", { branch: "spirit/example" });
     const cap = stub();

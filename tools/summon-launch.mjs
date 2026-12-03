@@ -101,8 +101,8 @@ export function codexPreflight(model, readers) {
     if (!cache?.models?.some((entry) => entry.slug === model)) throw new LaunchRefused("codex-model-unknown", `codex-model-unknown: the cache names no model ${model}; nothing started. Refresh Codex's models cache or name a model it holds.`);
   }
   let pool;
-  try { pool = readPool(readers.rolloutLines()) ?? readPool(readers.rolloutLines()); } catch { pool = null; }
-  if (!pool) throw new LaunchRefused("codex-pool-unavailable", "codex-pool-unavailable: no readable pool record answered twice; nothing started. Wait for a recorded Codex pool reading.");
+  try { pool = readPool(readers.rolloutLines()); } catch { pool = null; }
+  if (!pool) throw new LaunchRefused("codex-pool-unavailable", "codex-pool-unavailable: no readable pool record answered; nothing started. Wait for a recorded Codex pool reading.");
   const low = pool.windows.find((window) => window.left <= window.floor);
   if (pool.signal || low) throw new LaunchRefused("codex-pool-floor", `codex-pool-floor: ${pool.summary}; nothing started. Wait for the affected window to reset.`);
 }
