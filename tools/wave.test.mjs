@@ -2,11 +2,11 @@
 // The git nalu itself rides its own suite (packages/lararium-mesh/tests/git-nalu.test.ts); a recording fake stands in for it here.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DoorRefusal, PREF, addressOf, controlOf, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, followLanding, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock } from "./wave.mjs";
+import { DoorRefusal, PREF, addressOf, controlOf, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, followLanding, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock } from "./wave.mjs";
 
 const ADDR = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
 const AS = "lares-alpha#00001";
@@ -74,7 +74,7 @@ const steer = (house, pet, word, branch = "") => house.door.msg({ stream: pet, t
 const loopOf = (house, log, over = {}) => makeLoop({ door: house.door, as: AS, root: "/r", GitNalu: fakeNaluClass(log), raiserFor: () => async () => {}, say: () => {}, now: () => 7, ...over });
 
 test("parse: as defaults to lares-alpha#00001; keys validate", () => {
-  assert.deepEqual(parseArgs([]), { as: AS, root: "", recipe: "default", once: false, restart: false });
+  assert.deepEqual(parseArgs([]), { as: AS, root: "", recipe: "default", once: false, restart: false, dry: false });
   assert.equal(parseArgs(["once=true", "as=skein#1"]).as, "skein#1");
   assert.throws(() => parseArgs(["onto=main"]), /unknown key onto=/);
 });
@@ -392,4 +392,68 @@ test("a first invitation for a lane reads no missing record: the live door refus
   };
   assert.doesNotThrow(() => inviteAftermath(house.door, AS, { branch: "spirit/fresh.2", sha: "c".repeat(40), owner: "fresh#1" }, { title: "landing-9" }));
   assert.equal(house.entries.filter((e) => e.note === "aftermath owed: fresh.2").length, 1);
+});
+
+/** A mesh package on disk: dist/git-nalu.js and src/a.ts, each stamped at the named second (null leaves the file out). */
+function meshAt({ dist, src }) {
+  const root = mkdtempSync(join(tmpdir(), "wave-mesh-"));
+  const put = (rel, at) => { if (at === null) return; const f = join(root, "packages/lararium-mesh", rel); mkdirSync(join(f, ".."), { recursive: true }); writeFileSync(f, "x"); utimesSync(f, at, at); };
+  put("dist/git-nalu.js", dist); put("src/a.ts", src); put("src/deep/b.ts", src === null ? null : 1);
+  return root;
+}
+
+test("parse: dry=true names the read-only tick", () => {
+  assert.equal(parseArgs(["dry=true"]).dry, true);
+  assert.equal(parseArgs([]).dry, false);
+});
+
+test("distStatus: stale where a source file stands newer than the dist, absent where no dist stands, fresh otherwise", () => {
+  assert.equal(distStatus({ root: meshAt({ dist: 2000, src: 1000 }) }).state, "fresh");
+  const stale = distStatus({ root: meshAt({ dist: 1000, src: 2000 }) });
+  assert.equal(stale.state, "stale");
+  assert.equal(stale.srcMtimeMs, 2000000);
+  assert.equal(stale.distMtimeMs, 1000000);
+  assert.equal(distStatus({ root: meshAt({ dist: null, src: 1000 }) }).state, "absent");
+});
+
+test("ensureFreshDist: a stale or absent dist builds once with the mesh filter; a fresh one builds nothing", () => {
+  const calls = [];
+  const sh = (cmd, args, o) => { calls.push([cmd, ...args].join(" ")); return { status: 0, stdout: "", stderr: "" }; };
+  ensureFreshDist({ root: meshAt({ dist: 2000, src: 1000 }), sh });
+  assert.deepEqual(calls, []);
+  const stale = meshAt({ dist: 1000, src: 2000 });
+  ensureFreshDist({ root: stale, sh });
+  ensureFreshDist({ root: meshAt({ dist: null, src: 1000 }), sh });
+  assert.deepEqual(calls, ["pnpm --filter @lararium/mesh build", "pnpm --filter @lararium/mesh build"]);
+});
+
+test("ensureFreshDist: a failed build refuses and names the command", () => {
+  const sh = () => ({ status: 1, stdout: "", stderr: "tsc exploded" });
+  assert.throws(() => ensureFreshDist({ root: meshAt({ dist: 1000, src: 2000 }), sh }), /pnpm --filter @lararium\/mesh build/);
+});
+
+test("dry=true reads what a tick would do and writes nothing: tended, inbox, contained heads, the crest, preferences, the dist", () => {
+  const house = fakeHouse({ prefs: { "crest-k": "2", hold: "no" } });
+  enqueue(house, "ferry#1", "spirit/ferry", "a".repeat(40));
+  enqueue(house, "harbor#1", "spirit/harbor", "b".repeat(40));
+  enqueue(house, "old#1", "spirit/old", "c".repeat(40));
+  steer(house, "peer#1", "hold");
+  const before = JSON.stringify([house.entries, [...house.records]]);
+  const sh = (cmd, args) => {
+    assert.notEqual(args[0], "fetch", "dry reads no network");
+    if (args[0] === "merge-base") return { status: args[2] === "c".repeat(40) ? 0 : 1, stdout: "", stderr: "" };
+    return { status: 0, stdout: "t9\n", stderr: "" };
+  };
+  const r = dryReport({ door: house.door, as: AS, root: meshAt({ dist: 1000, src: 2000 }), fallback: ADDR, sh });
+  assert.deepEqual(r.tended, [ADDR]);
+  const a = r.addresses[0];
+  assert.equal(a.inbox, 4);
+  assert.deepEqual(a.contained.map((h) => h.branch), ["spirit/old"]);
+  assert.deepEqual(a.crest.map((h) => h.branch), ["spirit/ferry", "spirit/harbor"]);
+  assert.deepEqual(a.controls, ["hold"]);
+  assert.equal(r.prefs.crestK, 2);
+  assert.equal(r.dist.state, "stale");
+  assert.match(r.text, /spirit\/ferry/);
+  assert.match(r.text, /stale/);
+  assert.equal(JSON.stringify([house.entries, [...house.records]]), before, "no entry, no record written");
 });
