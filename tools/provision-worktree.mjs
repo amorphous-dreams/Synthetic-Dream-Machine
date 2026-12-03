@@ -173,7 +173,7 @@ const SEED_STAMP = '.forge-seed';
 /** The bench volume holds one pnpm store beside the benches, so every bench installs by hardlink from it. A provision copies the
  *  image's store there (a hardlink cannot cross from the image layer) and stamps it with the seed's identity; a later one finds
  *  the stamp matching and copies nothing. A store whose stamp differs or stands absent (pnpm minted it bare on an offline
- *  refusal, or an older image seeded it) takes the seed whole: a hardlinked bench keeps its inodes when the old store leaves.
+ *  refusal, or an older image seeded it) takes the seed whole: a hardlinked bench keeps its inodes when the replaced store leaves.
  *  The copy lands under a private name and renames in, so two benches racing for the seed leave one whole store. */
 function seatVolumeStore({ store, storeSeed, log }) {
   if (!store || !storeSeed || !existsSync(storeSeed)) return false;
