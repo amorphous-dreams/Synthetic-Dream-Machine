@@ -11,6 +11,7 @@
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { ChangeOrigin, LarTiddlerRecord, LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
+import { provingDry } from "./dry-proof.js";
 import { stringArg } from "./handler-args.js";
 import { foundLane, type FoundingGround, type FoundingRecord } from "./lane-founding.js";
 import { writeBagStore, type MemeVerbOptions } from "./meme-verbs.js";
@@ -74,7 +75,12 @@ export function makeLaneFoundReactor(opts: TiddlerVerbOptions): VerbReactor {
     const store = opts.composite.writableStoreForBag(bag) as FoundingStore | null;
     if (store === null) throw new VerbRefusal("remove-bag-unmounted", `lane-found: this island mounts no writable layer for ${bag}. Nothing moved.`);
     const dry = args["dry"] === true || (typeof args["dry"] === "string" && args["dry"] !== "" && args["dry"] !== "false");
-    const answer = await foundLane(storeGroundOf(store, bag, origin), { slug, lead, preview: dry });
+    // A DRY RUN PROVES IT WROTE NOTHING: the store's heads read before and after, and moved heads refuse `dry-wrote`.
+    if (dry) {
+      const { answer, proof } = await provingDry(() => store.headsNow?.() ?? null, () => foundLane(storeGroundOf(store, bag, origin), { slug, lead, preview: true }));
+      return { verb: "lane-found", bag, ...answer, dryProof: proof };
+    }
+    const answer = await foundLane(storeGroundOf(store, bag, origin), { slug, lead, preview: false });
     return { verb: "lane-found", bag, ...answer };
   };
 }

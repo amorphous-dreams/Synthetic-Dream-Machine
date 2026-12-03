@@ -45,7 +45,7 @@ const LAG: HouseLag = {
 const FOLLOWED: CanonFollowReading = { holdings: [{ holding: "lares", toBag: LARES, exitCode: 0 }, { holding: "lararium", toBag: "lar:///ha.ka.ba/bags/lararium", exitCode: 0 }], tombstoned: { [LARES]: 3 }, refused: [] };
 
 /** The rite's ports with the lag and canon-follow ports beside them; every call recorded in order. */
-function fakes(over: { lag?: HouseLag | null; tty?: boolean; follow?: CanonFollowReading | null; raise?: number } = {}) {
+function fakes(over: { lag?: HouseLag | null; tty?: boolean; follow?: CanonFollowReading | null; raise?: number; stands?: (title: string) => boolean } = {}) {
   const calls: string[] = [], said: string[] = [];
   const ports: RitePorts = {
     checkout: async () => ({ head: HEAD, branch: "main" }),
@@ -56,6 +56,7 @@ function fakes(over: { lag?: HouseLag | null; tty?: boolean; follow?: CanonFollo
     say: (line) => { said.push(line); },
     houseLag: async () => { calls.push("house-lag"); return over.lag === undefined ? LAG : over.lag; },
     canonFollow: async () => { calls.push("canon-follow"); return over.follow === undefined ? FOLLOWED : over.follow; },
+    titleStands: async (title) => { calls.push(`read-back ${title}`); return (over.stands ?? (() => true))(title); },
   };
   return { ports, calls, said };
 }
@@ -64,9 +65,9 @@ describe("kukulu: a household's canon follows the head the raise stood (wave/kuk
   it("RED: a raise over a checkout whose bags/ moved lays the checkout's holdings into canon at this head, and the head switch's vanishes tombstone", async () => {
     const f = fakes();
     const out = await riteKukulu(f.ports, {});
-    expect(f.calls).toEqual(["raise", "house-lag", "canon-follow"]);
+    expect(f.calls).toEqual(["raise", "house-lag", "canon-follow", "house-lag", "read-back lar:///ha.ka.ba/lares/api/pono/fresh"]);
     const text = f.said.join("\n");
-    expect(text).toMatch(/canon follows the checkout at this head: 2\/2 holding\(s\) laid from \/workspace\/bags \(1 new, 1 changed before the lay\) · 3 carrier\(s\) the head switch carried off tombstone/);
+    expect(text).toMatch(/canon follows the checkout at this head: 2\/2 holding\(s\) laid and read back from \/workspace\/bags \(1 new, 1 changed before the lay\) · 3 carrier\(s\) the head switch carried off tombstone/);
     expect(text).toContain(`${LARES}: 3 tombstoned`);
     expect(out).toMatchObject({ code: 0, data: { raised: true, lag: { canon: 2, checkout: true }, canon: { followed: true, holdings: 2, failed: 0, tombstoned: 3 } } });
   });
@@ -83,7 +84,7 @@ describe("kukulu: a household's canon follows the head the raise stood (wave/kuk
   it("RED: the lei licenses the follow: a seat with no terminal lays canon too", async () => {
     const f = fakes({ tty: false });
     const out = await riteKukulu(f.ports, {});
-    expect(f.calls).toEqual(["raise", "house-lag", "canon-follow"]);
+    expect(f.calls).toEqual(["raise", "house-lag", "canon-follow", "house-lag", "read-back lar:///ha.ka.ba/lares/api/pono/fresh"]);
     expect(out).toMatchObject({ code: 0, data: { canon: { followed: true } } });
   });
 
@@ -112,11 +113,29 @@ describe("kukulu: a household's canon follows the head the raise stood (wave/kuk
     expect(text).toContain("lares vessel lay canon=true runs again safely");
   });
 
+  it("RED: source over report: a holding counts laid only on a read-back; a lay that answered 0 and left its title unread reports nothing laid", async () => {
+    const f = fakes({ stands: () => false });
+    const out = await riteKukulu(f.ports, {});
+    const text = f.said.join("\n");
+    expect(text).toMatch(/canon follows the checkout at this head: 1\/2 holding\(s\) laid and read back/);
+    expect(text).toContain("lares: the lay answered 0, yet a get of lar:///ha.ka.ba/lares/api/pono/fresh read nothing back, so it counts nothing laid");
+    expect(out).toMatchObject({ code: 0, data: { canon: { followed: false, laid: 1, unread: 1 }, warnings: ["canon-follow-waits"] } });
+  });
+
+  it("RED: source over report: a rite with no read-back port counts nothing laid and says so", async () => {
+    const { titleStands: _t, ...bare } = fakes().ports;
+    const said: string[] = [];
+    const out = await riteKukulu({ ...bare, say: (l) => { said.push(l); } }, {});
+    expect(said.join("\n")).toMatch(/0\/2 holding\(s\) laid and read back/);
+    expect(said.join("\n")).toContain("this rite carries no read-back");
+    expect(out).toMatchObject({ data: { canon: { followed: false, laid: 0, unread: 2 } } });
+  });
+
   it("RED: a holding that read the floor never counts as laid: the line names it apart, with the cut that carries its canon", async () => {
     const f = fakes({ follow: { holdings: [{ holding: "lares", toBag: LARES, exitCode: 0, floor: true }, { holding: "crossroads", toBag: "lar:///ha.ka.ba/bags/crossroads", exitCode: 0 }], tombstoned: {}, refused: [] } });
     const out = await riteKukulu(f.ports, {});
     const text = f.said.join("\n");
-    expect(text).toMatch(/canon follows the checkout at this head: 1\/2 holding\(s\) laid from \/workspace\/bags/);
+    expect(text).toMatch(/canon follows the checkout at this head: 1\/2 holding\(s\) laid and read back from \/workspace\/bags/);
     expect(text).toMatch(/lares: this face stands outside the Kahu cabal and reads the floor; the lay wrote nothing, so its canon waits on the floor's next cut \(`pnpm --filter @lararium\/node build:genesis-release`, then a raise\)/);
     expect(out).toMatchObject({ code: 0, data: { canon: { followed: true, holdings: 2, failed: 0, floor: 1 } } });
   });
