@@ -72,9 +72,9 @@ export async function foundLane(ground: FoundingGround, ask: FoundingAsk): Promi
     : { ...standing.fields, title: work, text: workTextWith(standing.fields["text"] ?? "", slug, picked.row) };
   const guard = (): void => {
     const nowCourse = ground.readNow(COURSE);
-    if (nowCourse?.hash !== course.hash) throw new VerbRefusal("moved", `moved: ${COURSE} changed since it was read; read it again and name the lead once more. Nothing moved.`);
+    if (nowCourse?.hash !== course.hash) throw new VerbRefusal("moved", `moved: ${COURSE} changed since you read it; read it again and name the lead once more. Nothing moved.`);
     const nowWork = ground.readNow(work);
-    if ((nowWork?.hash ?? null) !== (standing?.hash ?? null)) throw new VerbRefusal("moved", `moved: ${work} changed since it was read; read it again and found once more. Nothing moved.`);
+    if ((nowWork?.hash ?? null) !== (standing?.hash ?? null)) throw new VerbRefusal("moved", `moved: ${work} changed since you read it; read it again and found once more. Nothing moved.`);
   };
   await ground.change([{ title: COURSE, fields: nextCourse }, { title: work, fields: nextWork }], guard);
   await ground.touch(slug, [COURSE, work]);
