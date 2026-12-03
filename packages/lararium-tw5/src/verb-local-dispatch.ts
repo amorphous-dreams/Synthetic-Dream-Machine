@@ -82,6 +82,12 @@ export function routedInnerBags(invocation: Verb): string[] {
   return bags;
 }
 
+/** The act a routed verb carries: an envelope's inner verb (`args.verb`) where it names one, else the verb's own action. */
+export function routedActOf(invocation: Verb): string {
+  const outer = invocation.args as Record<string, unknown>;
+  return typeof outer["verb"] === "string" && outer["verb"] ? outer["verb"] as string : invocation.action;
+}
+
 /**
  * True for a routed envelope that addresses a wiki (`wiki-act` names its wiki and carries its act inside `args.args`):
  * main acts on that wiki's bags under worker trust, so the table's fence asks first. A face row addresses no wiki;
@@ -176,8 +182,12 @@ export async function gateRoutedVerb(invocation: Verb, verifier: CapabilityVerif
     if (!inner.ok) throw new RoutedCapDenied(`[verb-dispatcher] capability denied for routed verb "${invocation.action}" (bag=${bag}, access=${need}): ${inner.reason ?? "no grant"}`, inner.kind, inner.bagUrl);
   }
   if (verifier.kahuReach) {
-    // House canon takes the Kahu hand wherever the act writes or deletes; a COPY's read-only source asks none.
-    for (const bag of routedInnerBags(invocation)) if (isHouseCanonBag(bag) && !readOnly.has(bag)) await verifier.kahuReach(bag, invocation.action, presenter);
+    // House canon takes the Kahu hand wherever the act writes or deletes; a COPY's read-only source asks none. The ask names the
+    // act the envelope carries (a `wiki-act`'s inner verb), since the household edits canon and the Kahu alone shapes it.
+    const act = routedActOf(invocation);
+    const inner = routedInnerBags(invocation);
+    if (isHouseCanonBag(bagUrl) && !inner.includes(bagUrl)) await verifier.kahuReach(bagUrl, act, presenter);
+    for (const bag of inner) if (isHouseCanonBag(bag) && !readOnly.has(bag)) await verifier.kahuReach(bag, act, presenter);
   }
 }
 

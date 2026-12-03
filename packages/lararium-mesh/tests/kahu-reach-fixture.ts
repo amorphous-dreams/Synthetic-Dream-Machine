@@ -39,3 +39,12 @@ export async function strangerHand(kind: "joined-without-admission" | "admitted-
   const remove = await admission(seats, "remove", [kahuCabalActCid(admit)]);
   return () => ({ group: REACH_GROUP, nexus: REACH_NEXUS, roster: seats, acts: [admit, remove], sentinelMember: true });
 }
+
+/**
+ * A household face (work/edit-not-publish): a face this vessel lit from its own hearth, a member of the household realm by
+ * founding, standing outside the Kahu cabal (the sentinel holds it, no counted admission does).
+ */
+export async function householdHand(): Promise<KahuReachSource> {
+  const seats = await roster();
+  return () => ({ group: REACH_GROUP, nexus: REACH_NEXUS, roster: seats, acts: [], sentinelMember: true, household: true });
+}
