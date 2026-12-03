@@ -53,7 +53,7 @@ Operator, 2026-12-03: //"each one serves as an OODA-HA cycle slot, see om|ah|ah|
 
 A stream's life runs as a sequence of SLOTS, never phases: one ''om'', any number of ''ah'', one ''hum''.
 
-* ''om'' opens the cycle (✶ the arrival): it seats the card where the caller stands, reads this weave and the work record, and hears the cloth by crest (#/hearing).
+* ''om'' opens the cycle (✶ the arrival): it seats the card where the caller stands, reads this weave and the work record, and hears the cloth through its comms via TiddlyWiki (#/hearing).
 * ''ah'' fills each middle slot: one utterance at a named aperture (pulse claims, beat reports, measure findings, arc lessons, theme rulings), naming its phase marker (->⏿ ->◇ ->▶) as often as the work needs.
 * ''hum'' closes the cycle (↺ the aftermath, the forgetting) and hands back to the next om.
 
@@ -75,9 +75,9 @@ No aperture binds to a layer. `$:/temp`, drafts and saved titles each take any a
 
 <<~ ahu slot=`#/hearing`>>
 
-!! Hearing ~ by crest, at the reader's pace
+!! Hearing ~ comms via TiddlyWiki, at the reader's pace
 
-Operator, 2026-12-02: //"APPROVE all 4 leaps (and a 5th?)."// Leap 3, narrowed at pass 5: every run a wave entry, and every reader hears by crest.
+Operator, 2026-12-02: //"APPROVE all 4 leaps (and a 5th?)."// Leap 3, narrowed at pass 5: every run a wave entry, and every reader hears its comms through the wiki's own filters.
 
 A stream reads the cloth since its own cursor, never a fixed tail: `[lares.since[<stream>]]` reads from the seat's `heard` cursor, and `[lares.heard[<stream>]]` answers unread beats sliced by writer family, whole families in order, their depth set by the reader's own pace. Because an `ah` carries its aperture, a reader MAY crest at the grain it needs.
 
@@ -98,6 +98,6 @@ Operator, 2026-12-03: //"a crest lands fully from the Forge hands & the Aftermst
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;V0eukAoyqucQ-dDQS8o8YzwzXfCMq57FESz6Ejuou58`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bIRRWj3Z3f-C9eBT1-yOnN5Cr777ieuaNBbGqu35Q1Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>

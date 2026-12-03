@@ -239,8 +239,9 @@ describe("wake is one bundle", () => {
     expect(w.text).toContain("lares spirit ah ferry slot='#/entry' add=");
     expect(w.text).toContain("lares spirit handback file=-");
   });
-  test("RED: the wake hears its stream by crest from its own cursor, never a fixed tail (weave#/hearing)", () => {
+  test("RED: the wake hears its stream by its comms via TiddlyWiki from its own cursor, never a fixed tail (weave#/hearing)", () => {
     const w = wakeBundle(card("agent"), "SEED");
+    expect(w.text).toContain("comms via TiddlyWiki: hear your stream from your own cursor");
     expect(w.text).toContain("lares get filter='[lares.heard[ferry#1]]'");
     expect(w.text).toContain("lares get filter='[lares.unanswered[ferry#1]]'");
     expect(w.text).not.toMatch(/limit\[\d+\]/);

@@ -294,7 +294,7 @@ export function wakeBundle(card: SeatCard, seed: string, agent = 1, cardAt: stri
     "lares get=lar:///ha.ka.ba/kahua/memory/state/operator-environment",
     `seat: ${address} (${card.body}) on ${card.bench}, bearing ${card.bearing}; every lares call inside the bench stamps as ${card.holder} (work, floor holder, msg stream ${card.stream})`,
     `trace ${trace}; depth ${card.depth}: up to ${card.depth} agents run at once in this arm, each drawing its own current (${card.current === "auto" ? "the house picks" : `default ${card.current}`}); every floor run of every agent carries holder=${card.holder}${readOnly}`,
-    `hear your stream by crest from your own cursor, never a fixed tail: lares get filter='[lares.heard[${card.stream}]]' (the whole unread: [lares.since[${card.stream}]]); each beat moves the cursor, and before the close answer every partner finding: lares get filter='[lares.unanswered[${card.stream}]]'`,
+    `comms via TiddlyWiki: hear your stream from your own cursor, never a fixed tail: lares get filter='[lares.heard[${card.stream}]]' (the whole unread: [lares.since[${card.stream}]]); each beat moves the cursor, and before the close answer every partner finding: lares get filter='[lares.unanswered[${card.stream}]]'`,
     `true your own bearing from your slice at your first act: lares spirit om ${card.pet} bearing=<heading.angle.dynamic> (the same Ha turns it; a new Ha re-summons)`,
     `leave the bench: lares spirit ah ${card.pet} slot='#/entry' add='<one lesson, as ${address}>', then hand back from inside it: lares spirit handback file=-`,
   ].join("\n");
