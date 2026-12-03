@@ -31,7 +31,7 @@
  *                to= its owner, about=<branch>@<sha>; a crest or raise verdict lands as a thought on the runner's stream.
  *   THE RAISE    one kūkulu per crest, from the open house (HandOffWhileLit: no stop before it): `lares rite kukulu` on the
  *                host with LAR_ROOT unset; ONE RAISE HOLDER: the loop marks its PID lock `raising` around it, and its kūkulu
- *                carries LARES_WAVE_RAISE=<its pid>, so a hand raise (`lares rite kukulu`, `lares up`) refuses while the wave
+ *                stands among its descendants (the hold walks its own ancestry for the lock's pid), so a hand raise (`lares rite kukulu`, `lares up`) refuses while the wave
  *                raises or owes a raise (packages/lares-cli/src/wave-raise-hold.ts) and the wave's own passes. Then THE NAP READ ("did the spirit nap?", TheSpiritNaps): the bare `lares` answers,
  *                and the raised vessel's own readiness face answers ready at its current container boot. CPU and memory annotate only.
  *                A nap that holds writes the raised revision to last-good. A nap that fails throws the alert and rolls nothing back
@@ -180,10 +180,6 @@ export async function takeLock(file, { as = "lares-alpha#00001", restart = false
   return null;
 }
 
-/** The env the wave's own kūkulu carries: this holder's pid, so the hand-raise hold (packages/lares-cli/src/wave-raise-hold.ts)
- *  lets the wave's own raise through. */
-export const WAVE_RAISE_ENV = "LARES_WAVE_RAISE";
-
 /**
  * ONE RAISE HOLDER: the wave marks its own lock `raising` around its kūkulu, so a hand raise (`lares rite kukulu`, `lares up`)
  * reads that a raise flies even while the vessel stands down. The rewrite keeps the inode (flock holds it), and the holder
@@ -312,8 +308,8 @@ export async function readNap({ sh = realSh, env = process.env, root = ROOT, rev
  */
 export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = readNap, env = process.env, say = console.log, mark = () => {} }) {
   const hostEnv = () => { const e = { ...env }; delete e.LAR_ROOT; return e; };
-  // the wave's own kūkulu names this holder, so the one-raise-holder hold lets it through
-  const kukulu = (words = []) => laresRun(sh, ["rite", "kukulu", ...words], { env: { ...hostEnv(), [WAVE_RAISE_ENV]: String(process.pid) }, cwd: root });
+  // the wave's own kūkulu descends from this pid, so the one-raise-holder hold lets it through by ancestry
+  const kukulu = (words = []) => laresRun(sh, ["rite", "kukulu", ...words], { env: hostEnv(), cwd: root });
   return async () => {
     mark(true);
     try { await raiseOnce(); } finally { mark(false); }

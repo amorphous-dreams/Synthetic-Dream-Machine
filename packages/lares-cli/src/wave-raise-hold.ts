@@ -13,7 +13,8 @@
  *   3. the wave's `$:/config/lares/wave/raise-owed` preference through the house door: a crest owes a raise the wave will run.
  *      An unread preference (the vessel down, a refused door) frees the raise, since the flying mark already covers the
  *      wave's own kūkulu, which downs the vessel.
- * The wave's own kūkulu carries {@link WAVE_RAISE_ENV} set to the holder's pid, so it passes its own hold.
+ * The wave's own kūkulu passes its own hold by ancestry: the raise walks its parent chain (/proc/<pid>/stat), and the lock's
+ * raising pid standing among its ancestors names the wave's own raise. No env var carries it.
  *
  * Clocks pace, never decide (no global now): liveness reads the boot id and the pid alone.
  */
@@ -22,8 +23,6 @@ import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-/** The env the wave's own kūkulu carries: the wave holder's pid, so the hold lets its own raise through. */
-export const WAVE_RAISE_ENV = "LARES_WAVE_RAISE";
 /** The refusal a hand raise answers while the wave holds the raise. */
 export const WAVE_HOLDS_RAISE = "wave-holds-the-raise";
 /** The exit a held hand raise answers (sysexits EX_TEMPFAIL: try again once the wave's raise lands). */
@@ -49,8 +48,35 @@ export interface RaiseHoldReads {
   readonly alive: (pid: number) => boolean;
   /** The raise-owed preference: true, false, or null where the house answered nothing. Read only behind a live holder. */
   readonly raiseOwed: () => Promise<boolean | null> | boolean | null;
-  readonly env: Readonly<Record<string, string | undefined>>;
+  /** This raise's own pid, where its ancestry walk starts. */
+  readonly self: number;
+  /** A pid's parent pid, or null where the table answers nothing. */
+  readonly parentOf: (pid: number) => number | null;
 }
+
+/** The parent chain above `start` (nearest first), ending at init, a repeat, an unread link, or a depth cap. */
+export function ancestryOf(start: number, parentOf: (pid: number) => number | null, cap = 64): number[] {
+  const chain: number[] = [];
+  let at = start;
+  while (chain.length < cap) {
+    const up = parentOf(at);
+    if (up === null || up <= 1 || up === start || chain.includes(up)) break;
+    chain.push(up);
+    at = up;
+  }
+  return chain;
+}
+
+/** The ppid out of one /proc/<pid>/stat line (the comm field may hold spaces and parentheses, so read after its last `)`), or null. */
+export function procParentOf(stat: string): number | null {
+  const rest = stat.slice(stat.lastIndexOf(")") + 1).trim().split(/\s+/);
+  const ppid = Number(rest[1]);
+  return stat.includes(")") && Number.isInteger(ppid) && ppid >= 0 ? ppid : null;
+}
+
+const procParent = (pid: number): number | null => {
+  try { return procParentOf(readFileSync(`/proc/${pid}/stat`, "utf8")); } catch { return null; }
+};
 
 export type RaiseHold =
   | { readonly holds: false; readonly why: string }
@@ -77,7 +103,7 @@ export async function waveRaiseHold(reads: RaiseHoldReads, verb: string): Promis
   const holder = holderOf(reads.lockText);
   if (holder === null) return { holds: false, why: "no wave lock stands" };
   if (holder.boot !== reads.boot || !reads.alive(holder.pid)) return { holds: false, why: "the wave lock's holder lives no longer" };
-  if ((reads.env[WAVE_RAISE_ENV] ?? "").trim() === String(holder.pid)) return { holds: false, why: "the wave's own raise" };
+  if (ancestryOf(reads.self, reads.parentOf).includes(holder.pid)) return { holds: false, why: "the wave's own raise" };
   if (holder.raising === true) return { holds: true, code: WAVE_HOLDS_RAISE, message: holdLine(holder, verb, true), holder };
   const owed = await reads.raiseOwed();
   if (owed === true) return { holds: true, code: WAVE_HOLDS_RAISE, message: holdLine(holder, verb, false), holder };
@@ -105,7 +131,7 @@ export function hostRaiseHoldReads(bin: string, env: NodeJS.ProcessEnv = process
   try { lockText = readFileSync(waveLockFile(env), "utf8"); } catch { lockText = null; }
   let boot = "";
   try { boot = readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim(); } catch { boot = ""; }
-  return { lockText, boot, alive: aliveOnHost, raiseOwed: () => raiseOwedThrough(bin, env), env };
+  return { lockText, boot, alive: aliveOnHost, raiseOwed: () => raiseOwedThrough(bin, env), self: process.pid, parentOf: procParent };
 }
 
 /** The hand raise an argv names (`rite kukulu`, the shim's `up` and `rebuild`), or null for any other verb. */

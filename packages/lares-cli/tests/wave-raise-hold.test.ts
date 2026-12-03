@@ -3,7 +3,7 @@
  * A FAKE lock text and a fake house answer every read: no wave runs, no raise, no vessel.
  */
 import { describe, expect, it } from "vitest";
-import { RAISE_OWED_TITLE, WAVE_HOLDS_RAISE, WAVE_RAISE_ENV, handRaiseVerb, waveLockFile, waveRaiseHold, type RaiseHoldReads } from "../src/wave-raise-hold.js";
+import { RAISE_OWED_TITLE, WAVE_HOLDS_RAISE, ancestryOf, handRaiseVerb, procParentOf, waveLockFile, waveRaiseHold, type RaiseHoldReads } from "../src/wave-raise-hold.js";
 
 const BOOT = "boot-a";
 const lock = (o: Record<string, unknown> = {}) => JSON.stringify({ pid: 4242, boot: BOOT, as: "lares-alpha#00001", ...o });
@@ -14,7 +14,8 @@ function reads(over: Partial<RaiseHoldReads> & { owed?: boolean | null } = {}): 
     lockText: lock(),
     boot: BOOT,
     alive: (pid: number) => pid === 4242,
-    env: {},
+    self: 9000,
+    parentOf: (_pid: number): number | null => null,
     ...over,
     raiseOwed: () => { r.asked++; return over.owed === undefined ? false : over.owed; },
   };
@@ -51,11 +52,25 @@ describe("the wave holds the one raise", () => {
     expect((await waveRaiseHold(reads({ owed: null }), "lares up")).holds).toBe(false);
   });
 
-  it("the wave's own kūkulu passes its own hold", async () => {
-    const r = reads({ lockText: lock({ raising: true }), env: { [WAVE_RAISE_ENV]: "4242" } });
+  it("the wave's own kūkulu passes its own hold: the lock's raising pid stands among the raise's ancestors", async () => {
+    // fake proc tree: 9000 (kūkulu) <- 8000 (lares shim) <- 4242 (the wave) <- 1
+    const tree = new Map<number, number>([[9000, 8000], [8000, 4242], [4242, 1]]);
+    const r = reads({ lockText: lock({ raising: true }), parentOf: (pid) => tree.get(pid) ?? null });
     expect(await waveRaiseHold(r, "lares rite kukulu")).toEqual({ holds: false, why: "the wave's own raise" });
-    // another pid's mark passes nothing
-    expect((await waveRaiseHold(reads({ lockText: lock({ raising: true }), env: { [WAVE_RAISE_ENV]: "77" } }), "lares rite kukulu")).holds).toBe(true);
+    // a tree that never meets the wave's pid passes nothing
+    const other = new Map<number, number>([[9000, 8000], [8000, 77], [77, 1]]);
+    expect((await waveRaiseHold(reads({ lockText: lock({ raising: true }), parentOf: (pid) => other.get(pid) ?? null }), "lares rite kukulu")).holds).toBe(true);
+    // an unreadable table passes nothing either
+    expect((await waveRaiseHold(reads({ lockText: lock({ raising: true }) }), "lares up")).holds).toBe(true);
+  });
+
+  it("the ancestry walk stops at init, at a cycle, and at an unread link; the proc stat parse survives a spaced comm", () => {
+    const tree = new Map<number, number>([[5, 4], [4, 3], [3, 4]]);
+    expect(ancestryOf(5, (p) => tree.get(p) ?? null)).toEqual([4, 3]);
+    expect(ancestryOf(5, () => null)).toEqual([]);
+    expect(ancestryOf(5, (p) => (p === 5 ? 1 : null))).toEqual([]);
+    expect(procParentOf("12 (my (odd) comm) S 345 12 12 0")).toBe(345);
+    expect(procParentOf("garbage")).toBeNull();
   });
 
   it("the lock file follows the wave's rule; the hand raise verbs read by argv", () => {
