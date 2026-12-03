@@ -906,6 +906,34 @@ workspace_bind() { # $1 = name=dir; appends one bind to $workspace_files
         target: /lar/workspaces/$name"
 }
 
+# THE RAISE PLAN (tools/raise-plan.mjs; lar:///ha.ka.ba/kahua/memory/work/forge-survives-raise): an `up` names the vessel, and
+# names the forge only where its own image moved (the id its container runs against the id its tag holds), its own service
+# definition moved (the config hash its container carries against `compose config --hash`), or no forge stands. One line per
+# container names what the raise does to it and why. Where no node or no tool answers, both raise as compose reads them.
+raise_services() { # $1 = an override file, or nothing; prints the services the up names, the vessel first
+  if [ ! -f "$HERE/raise-plan.mjs" ] || ! command -v node >/dev/null 2>&1; then printf 'lares forge'; return 0; fi
+  if [ -n "$1" ]; then rp_hashes=$(compose -f "$1" config --hash lares,forge 2>/dev/null) || rp_hashes=""
+  else rp_hashes=$(compose config --hash lares,forge 2>/dev/null) || rp_hashes=""; fi
+  rp_hashes=$(printf '%s\n' "$rp_hashes" | tr -d '\r')
+  set --
+  for rp_svc in lares forge; do
+    case $rp_svc in lares) rp_ref=$IMAGE_REF ;; *) rp_ref=$FORGE_REF ;; esac
+    rp_ti=$(docker image inspect --format '{{.Id}}' "$rp_ref" 2>/dev/null | tr -d '\r') || rp_ti=""
+    rp_th=$(printf '%s\n' "$rp_hashes" | awk -v s="$rp_svc" '$1 == s { print $2; exit }')
+    rp_id=$(compose ps -q --status running "$rp_svc" 2>/dev/null | tr -d '\r' | sed -n '1p') || rp_id=""
+    if [ -z "$rp_id" ]; then rp_ri=-; rp_rh=-
+    else
+      rp_ri=$(docker inspect --format '{{.Image}}' "$rp_id" 2>/dev/null | tr -d '\r') || rp_ri=""
+      rp_rh=$(docker inspect --format '{{ index .Config.Labels "com.docker.compose.config-hash" }}' "$rp_id" 2>/dev/null | tr -d '\r') || rp_rh=""
+    fi
+    set -- "$@" "$rp_svc" "${rp_ri:-?}" "${rp_rh:-?}" "${rp_ti:-?}" "${rp_th:-?}"
+  done
+  rp_up=$(node "$HERE/raise-plan.mjs" plan "$@") || { printf 'lares forge'; return 0; }
+  rp_list=lares
+  for rp_s in $rp_up; do [ "$rp_s" = lares ] || rp_list="$rp_list $rp_s"; done
+  printf '%s' "$rp_list"
+}
+
 # THE RESTART KEEPS THE WORKSPACES: compose recreates a container whose configuration moved, so a restart's `up` carries every
 # LARES_WORKSPACES bind, as the operator's `up` did. A workspace named by `--workspace` alone rides that one `up`.
 up_with_workspaces() {
@@ -916,11 +944,14 @@ up_with_workspaces() {
     for pair in $configured; do IFS=$old_ifs; [ -z "$pair" ] || workspace_bind "$pair"; IFS=';'; done
     IFS=$old_ifs
   fi
-  if [ -z "$workspace_files" ]; then compose up -d --wait lares forge; return $?; fi
+  # shellcheck disable=SC2046
+  if [ -z "$workspace_files" ]; then compose up -d --wait $(raise_services ""); return $?; fi
   ws_override=$(mktemp)
   printf 'services:\n  lares:\n    volumes:%s\n  forge:\n    volumes:%s\n' "$workspace_files" "$workspace_files" > "$ws_override"
-  if [ -n "$ENV_ARGS" ]; then docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE_PATH" -f "$ws_override" up -d --wait lares forge; ws_rc=$?
-  else docker compose --env-file /dev/null -f "$COMPOSE_FILE_PATH" -f "$ws_override" up -d --wait lares forge; ws_rc=$?; fi
+  ws_svcs=$(raise_services "$ws_override")
+  # shellcheck disable=SC2086
+  if [ -n "$ENV_ARGS" ]; then docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE_PATH" -f "$ws_override" up -d --wait $ws_svcs; ws_rc=$?
+  else docker compose --env-file /dev/null -f "$COMPOSE_FILE_PATH" -f "$ws_override" up -d --wait $ws_svcs; ws_rc=$?; fi
   rm -f "$ws_override"
   return "$ws_rc"
 }
@@ -1360,14 +1391,18 @@ up_verb() {
     override=$(mktemp)
     printf 'services:\n  lares:\n    volumes:%s%s\n' "$files" "$workspace_files" > "$override"
     if [ -n "$workspace_files" ]; then printf '  forge:\n    volumes:%s\n' "$workspace_files" >> "$override"; fi
+    up_svcs=$(raise_services "$override")
+    # shellcheck disable=SC2086
     if [ -n "$ENV_ARGS" ]; then
-      docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE_PATH" -f "$override" up -d --wait lares forge
+      docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE_PATH" -f "$override" up -d --wait $up_svcs
     else
-      docker compose --env-file /dev/null -f "$COMPOSE_FILE_PATH" -f "$override" up -d --wait lares forge
+      docker compose --env-file /dev/null -f "$COMPOSE_FILE_PATH" -f "$override" up -d --wait $up_svcs
     fi
     up_rc=$?
   else
-    if compose up -d --wait lares forge; then up_rc=0; else up_rc=$?; fi
+    up_svcs=$(raise_services "")
+    # shellcheck disable=SC2086
+    if compose up -d --wait $up_svcs; then up_rc=0; else up_rc=$?; fi
   fi
   if [ "$up_rc" -ne 0 ]; then printf '%s\n' 'lares-container: the vessel did not become ready — check tools/lares-container.sh logs; if it already runs, run up again' >&2; exit "$up_rc"; fi
   warn_image_revision

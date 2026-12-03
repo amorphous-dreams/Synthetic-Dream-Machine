@@ -1443,7 +1443,7 @@ for (const [name, shim] of shims) {
     try {
       const r = await run(shim, ["up", "--capture", dir, "--workspace", `notes=${dir}`], { env: MOUNTS });
       assert.equal(r.status, 0, r.stderr);
-      const [vessel, forge] = r.calls.split("  forge:\n    volumes:");
+      const [vessel, forge] = r.calls.slice(r.calls.lastIndexOf("up -d --wait lares")).split("  forge:\n    volumes:");
       assert.match(vessel, /target: \/capture\/1/);
       assert.match(vessel, /target: \/lar\/workspaces\/notes/);
       assert.match(forge, /target: \/lar\/workspaces\/notes/);
@@ -1585,6 +1585,21 @@ for (const [name, shim] of shims) {
     assert.match(moved.stderr, /the forge's own closure moved \(sha256:0{12} -> sha256:[0-9a-f]{12}\); the forge builds too/);
     const unread = await run(shim, ["build"], { env: MOUNTS, checkout: "clean" });
     assert.match(unread.calls, / build lares forge$/m, "no closure reads, so the forge builds as before");
+  });
+
+  test(`${name}: forge-survives-raise: up raises the vessel and leaves a forge on its own image and definition standing, naming each container and why`, { skip: name !== "sh" }, async () => {
+    const same = { FAKE_RUNNING_ID: "cid", FAKE_VESSEL_IMAGE: "sha256:feedface", FAKE_FORGE_ID: "fid", FAKE_FORGE_IMAGE: "sha256:feedface", FAKE_LARES_HASH: "h1", FAKE_LARES_TARGET_HASH: "h1", FAKE_FORGE_HASH: "f1", FAKE_FORGE_TARGET_HASH: "f1" };
+    const kept = await run(shim, ["up"], { env: { ...MOUNTS, ...same } });
+    assert.equal(kept.status, 0, kept.stderr);
+    assert.match(kept.calls, /up -d --wait lares$/m, kept.calls);
+    assert.match(kept.stderr, /raise: forge stays standing: its image and service definition stand unmoved/);
+    assert.match(kept.stderr, /raise: lares stays standing/);
+    const moved = await run(shim, ["up"], { env: { ...MOUNTS, ...same, FAKE_FORGE_TARGET_HASH: "f2" } });
+    assert.match(moved.calls, /up -d --wait lares forge$/m);
+    assert.match(moved.stderr, /raise: recreates forge: its service definition moved/);
+    const absent = await run(shim, ["up"], { env: { ...MOUNTS, ...same, FAKE_FORGE_ID: "" } });
+    assert.match(absent.calls, /up -d --wait lares forge$/m);
+    assert.match(absent.stderr, /raise: creates forge: no forge container stands/);
   });
 
   // THE FLOOR TAKES IMAGE BUILDS (mandate/floor-gate-1): the compose build asks the work floor through `lares floor run`

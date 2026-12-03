@@ -4,7 +4,7 @@
  * tool decides; so the plan reads testable apart from any daemon.
  *
  *   node tools/raise-plan.mjs plan <service> <running-image> <running-hash> <target-image> <target-hash> [...]
- *       one group of five per service (`-` names a reading absent: no container stands, or a read failed). stdout carries
+ *       one group of five per service (`-` `-` names no container standing; `?` names a reading that failed). stdout carries
  *       the services the `up` raises (every service whose plan reads other than keep), space-joined; stderr carries one
  *       line per service naming what the raise does to it and why.
  *   node tools/raise-plan.mjs closure <tree>
@@ -74,7 +74,7 @@ function main(argv) {
   }
   if (verb === 'plan') {
     if (rest.length === 0 || rest.length % 5 !== 0) { process.stderr.write('raise-plan: plan takes groups of five: <service> <running-image> <running-hash> <target-image> <target-hash>\n'); return 2; }
-    const v = (s) => (s === '-' ? '' : s);
+    const v = (s) => (s === '-' || s === '?' ? '' : s);
     const services = [];
     for (let i = 0; i < rest.length; i += 5) {
       const [service, ri, rh, ti, th] = rest.slice(i, i + 5);
