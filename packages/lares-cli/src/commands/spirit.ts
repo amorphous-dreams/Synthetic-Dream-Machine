@@ -155,6 +155,12 @@ function petOf(args: ParsedArgs, verb: string): string {
   return pet;
 }
 
+/**
+ * A switch the line names (`dry=true`): parseArgs files a typed `true`/`false` under flags, a seam may hand it as an option,
+ * and the door reads both, so a preview the person typed never lands as the act.
+ */
+const switchOf = (args: ParsedArgs, name: string): boolean => args.flags[name] === true || wordOf(args.options[name]) === "true";
+
 /** One door call; a refusal the door already printed rides out as its exit. */
 async function door(args: ParsedArgs, label: string, verb: string, verbArgs: Record<string, unknown>): Promise<Record<string, unknown>> {
   const ran = await runDoor(args, `spirit ${label}`, { verb, args: verbArgs }, { carryOwed: owedCarry !== null });
@@ -1478,7 +1484,7 @@ async function otakiage(args: ParsedArgs, ctx: Ctx): Promise<number> {
 
 /** The one-shot move of every old-root shrine to the one root; `dry=true` lists what would move and lands nothing. */
 async function migrate(args: ParsedArgs): Promise<number> {
-  const dry = wordOf(args.options["dry"]) === "true";
+  const dry = switchOf(args, "dry");
   const out = await migrateShrines((verb, verbArgs) => door(args, "migrate", verb, verbArgs), dry);
   emit(args, {
     ok: true, data: { ...out },
@@ -1504,7 +1510,7 @@ async function found(args: ParsedArgs): Promise<number> {
   if (work === null || lead === null) {
     throw new SpiritRefusal("spirit-found-unnamed", "spirit-found-unnamed: name the lane and the course item: `lares spirit found work=<slug> lead=<words>` (add `dry=true` to preview). Nothing moved.", 2);
   }
-  const dry = wordOf(args.options["dry"]) === "true";
+  const dry = switchOf(args, "dry");
   const out = await door(args, "found", "lane-found", { work, lead, ...(dry ? { dry: true } : {}) });
   emit(args, {
     ok: true, data: { ...out },
