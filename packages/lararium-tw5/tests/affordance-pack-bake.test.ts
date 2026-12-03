@@ -78,13 +78,12 @@ describe.skipIf(wikiSkip)(`the affordance bake over the fixture carrier${skipNot
     expect(moved.carriers[FIXTURE_ADDRESS]!.bcc).not.toBe(JSON.parse(a).carriers[FIXTURE_ADDRESS].bcc);
   });
 
-  test("ONE KEYSPACE: an arg named for a key the one act sigil spends bakes as any other arg, its home the nested act", async () => {
-    for (const key of ["act", "emote", "get", "put", "delete", "rename", "filter"]) {
-      const body = FIXTURE_BODY.replace("name=`caster`", `name=\`${key}\``);
-      expect(body, key).not.toBe(FIXTURE_BODY);
-      const pack = await bakeAffordancePack([oracleFixtureCarrier(body)]);
-      expect(pack.carriers[FIXTURE_ADDRESS]!.takes["cli"], key).toContain(key);
-    }
+  // Each bake boots a whole wiki, so the seven keys ride seven tests: one wait per key, never seven boots against one budget.
+  test.each(["act", "emote", "get", "put", "delete", "rename", "filter"])("ONE KEYSPACE: an arg named `%s`, a key the one act sigil spends, bakes as any other arg, its home the nested act", async (key) => {
+    const body = FIXTURE_BODY.replace("name=`caster`", `name=\`${key}\``);
+    expect(body, key).not.toBe(FIXTURE_BODY);
+    const pack = await bakeAffordancePack([oracleFixtureCarrier(body)]);
+    expect(pack.carriers[FIXTURE_ADDRESS]!.takes["cli"], key).toContain(key);
   });
 
   test("RED 5: no carrier, an empty pack (a door falls to its legacy help, never a throw)", async () => {
