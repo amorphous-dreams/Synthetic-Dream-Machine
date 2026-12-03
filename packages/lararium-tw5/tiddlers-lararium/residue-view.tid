@@ -1,0 +1,32 @@
+title: lar:///ha.ka.ba/herm/residue
+type: text/vnd.tiddlywiki
+caption: only gems outlive the crest, measured
+
+<!-- THE RESIDUE GAUGE (lar:///ha.ka.ba/kahua/memory/work/residue-gauge): per lane, the share of its writing that still stands
+     after Aftermath. A seated stream's writes grow its lane's tally (`residue/tally/<lane>`); the lane's final hum reads the
+     tally and the rows it touched, then writes one row per crest (`residue/row/<lane>/<crest>`): bytes written, bytes
+     standing, the ratio and the gems lifted. This view only renders; the operator's own hand enters no tally. -->
+
+!! Open tallies (writing not yet read at a crest)
+
+<table>
+<tr><th>lane</th><th>bytes written</th><th>writes</th></tr>
+<$list filter="[prefix[lar:///ha.ka.ba/herm/residue/tally/]!field:written-bytes[0]sort[title]]">
+<tr><td><$text text={{!!lane}}/></td><td><$text text={{!!written-bytes}}/></td><td><$text text={{!!writes}}/></td></tr>
+</$list>
+</table>
+
+!! Residue by lane, crest by crest
+
+<$list filter="[prefix[lar:///ha.ka.ba/herm/residue/row/]each[lane]get[lane]sort[]]" variable="lane" emptyMessage="No crest has read a ratio yet.">
+<div class="lares-residue-lane">
+<h4><$text text=<<lane>>/></h4>
+<$list filter="[prefix[lar:///ha.ka.ba/herm/residue/row/]field:lane<lane>sort[crest]]" variable="row">
+<div class="lares-residue-row">
+<code><$text text={{{ [<row>get[crest]] }}}/></code>
+<span class="lares-residue-bar" style={{{ [<row>get[ratio]multiply[100]fixed[0]addprefix[display:inline-block;height:0.7em;background:currentColor;opacity:0.6;width:]addsuffix[px;]] }}}></span>
+<$text text={{{ [<row>get[ratio]] }}}/> stands · <$text text={{{ [<row>get[standing-bytes]] }}}/> of <$text text={{{ [<row>get[written-bytes]] }}}/> bytes · <$text text={{{ [<row>get[gems]] }}}/> gem(s), <$text text={{{ [<row>get[gem-bytes]] }}}/> bytes lifted
+</div>
+</$list>
+</div>
+</$list>
