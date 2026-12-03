@@ -13,12 +13,14 @@
  *   PREFERENCES  config tiddlers in the daemon-face wiki, each read every tick, each with a default where none stands:
  *                  $:/config/lares/wave/tended        the repository branches the loop tends (a TiddlyWiki list); default the
  *                                                     checkout's origin at develop
- *                  $:/config/lares/wave/cadence       seconds between ticks, and a wave's longest wait (default 60)
- *                  $:/config/lares/wave/crest-k       landed waves per crest (default 3)
+ *                  $:/config/lares/wave/cadence       seconds between ticks (default 60); pacing only: the wave gate derives from the nalu's own measured S and λ
  *                  $:/config/lares/wave/raise-window  `HH:MM-HH:MM`, host local time (it may wrap midnight); none names
  *                                                     every hour. Outside it a crest's raise rests owed (raise-held),
  *                                                     and the first tick inside it runs the owed raise
  *                  $:/config/lares/wave/last-good     the revision whose raise last napped (the loop writes it)
+ *                  $:/config/lares/wave/crest-owed    yes where landed weight owes a crest; a fresh process resumes it (the nalu
+ *                                                     writes it). No count decides a crest: it runs once the engine reads quiet
+ *                  $:/config/lares/wave/raise-owed    yes where a raise stands owed; it rests held until the raise window opens
  *                  $:/config/lares/wave/hold          yes holds every wave, no lets them run (default no)
  *   HEADS        a spirit lands `lares msg stream=<pet>#<n> to=<host>/<owner>/<repo>@<branch> about=<branch>@<sha> note=…`;
  *                the loop reads `[lares.inbox[<address>]]` (entries no entry of any stream names in re), FALLBACK the
@@ -47,7 +49,7 @@ const ROOT = join(dirname(SELF), "..");
 export const USAGE = "usage: node tools/wave.mjs [as=<pet>#<n>] [root=<checkout>] [recipe=default] [once=true] [restart=true] [dry=true]";
 const STREAM_PREFIX = "lar:///ha.ka.ba/kahua/memory/stream/";
 export const PREF = "$:/config/lares/wave/";
-export const DEFAULTS = Object.freeze({ cadence: 60, crestK: 3, raiseWindow: "", hold: false });
+export const DEFAULTS = Object.freeze({ cadence: 60, raiseWindow: "", hold: false });
 
 /** `host/owner/repo` from a git remote url: ssh `git@host:owner/repo.git`, `ssh://git@host[:port]/owner/repo`, `https://host/owner/repo(.git)`, a self-hosted host alike. */
 export function repoPath(url) {
@@ -220,11 +222,24 @@ export function readPrefs(door, fallbackAddress) {
   return {
     tended: tended.length ? tended : fallbackAddress ? [fallbackAddress] : [],
     cadence: num("cadence", DEFAULTS.cadence, 1),
-    crestK: num("crest-k", DEFAULTS.crestK, 1),
     raiseWindow: prefText(door, "raise-window") ?? DEFAULTS.raiseWindow,
     hold: /^(yes|true|on)$/i.test(prefText(door, "hold") ?? ""),
     lastGood: prefText(door, "last-good") ?? "",
   };
+}
+
+/** The nalu's resumable state as the house holds it (crest-owed, raise-owed), each defaulted where none stands. */
+export function readState(door) {
+  return {
+    crestOwed: /^(yes|true|on)$/i.test(prefText(door, "crest-owed") ?? ""),
+    raiseOwed: /^(yes|true|on)$/i.test(prefText(door, "raise-owed") ?? ""),
+  };
+}
+
+/** Write the nalu's state to the house, so a fresh process resumes the crest and raise the last one owed. */
+function writeState(door, state) {
+  door.put({ title: `${PREF}crest-owed`, text: state.crestOwed ? "yes" : "no" });
+  door.put({ title: `${PREF}raise-owed`, text: state.raiseOwed ? "yes" : "no" });
 }
 
 /** True where `at` (a Date, host local time) falls inside the window `HH:MM-HH:MM` (wrapping midnight where the end comes
@@ -347,7 +362,8 @@ function streamLine(door, params, line, { lean = false } = {}) {
 
 /** One invitation per landed lane/head, separate from the touched graph and every disposal decision. */
 export function inviteAftermath(door, as, head, landing) {
-  const lane = /^spirit\/([a-z0-9][a-z0-9.-]{0,79})$/.exec(head.branch)?.[1];
+  // A sub-branch spirit/<pet>.<k> belongs to the same Spirit: its aftermath rides the pet name (a stage segment holds no dot).
+  const lane = /^spirit\/([a-z0-9][a-z0-9-]{0,79})(?:\.\d+)?$/.exec(head.branch)?.[1];
   if (!lane) return;
   const title = `lar:///ha.ka.ba/kahua/memory/aftermath-invitation/${lane}`;
   const about = `${head.branch}@${head.sha}`;
@@ -429,7 +445,7 @@ export function dryReport({ door, as = "lares-alpha#00001", root, fallback, sh =
       `  already contained (land without a crest): ${a.contained.map((h) => `${h.branch}@${h.sha.slice(0, 12)}`).join(", ") || "none"}`,
       `  the crest would form (${a.crest.length} head${a.crest.length === 1 ? "" : "s"}, in order): ${a.crest.map((h) => `${h.branch}@${h.sha.slice(0, 12)}`).join(" -> ") || "none"}`,
     ]),
-    `preferences: crest-k ${prefs.crestK}, cadence ${prefs.cadence}s, hold ${prefs.hold ? "yes" : "no"}, raise-window ${prefs.raiseWindow || "every hour"}, last-good ${prefs.lastGood ? prefs.lastGood.slice(0, 12) : "unset"}`,
+    `preferences: cadence ${prefs.cadence}s, hold ${prefs.hold ? "yes" : "no"}, raise-window ${prefs.raiseWindow || "every hour"}, last-good ${prefs.lastGood ? prefs.lastGood.slice(0, 12) : "unset"}`,
     `git-nalu dist: ${dist.state}; ${dist.dist} mtime ${when(dist.distMtimeMs)}; newest mesh src ${when(dist.srcMtimeMs)}${dist.state === "fresh" ? "" : `; the live tick builds first (${MESH_BUILD.join(" ")})`}`,
   ].join("\n");
   return { tended: prefs.tended, addresses, prefs, dist, text };
@@ -438,11 +454,12 @@ export function dryReport({ door, as = "lares-alpha#00001", root, fallback, sh =
 /** The loop's state: one nalu per tended address, built on first sight. */
 export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer = benchAnswer, raiserFor = (branch) => makeRaiser({ door, root, branch, say }), sh = realSh, say = console.log, now = () => performance.now(), clock = () => new Date() }) {
   const nalus = new Map();
-  const naluFor = async (address, prefs) => {
+  const naluFor = async (address) => {
     let n = nalus.get(address);
     if (!n) {
       const { repo, branch } = splitAddress(address);
-      n = new GitNalu({ repo, branch, crestK: prefs.crestK, gate: { depth: 5, maxWaitMs: prefs.cadence * 1000, maxDepth: 8, maxRetries: 2, backoffBaseMs: 0, backoffMaxMs: 0 }, doors: doorsFor({ door, as, root, answer, raise: raiserFor(branch), say, sh, branch }) });
+      // the wave gate derives inside the nalu from what it measures (gate-tuning); the loop hands it the clock that measures
+      n = new GitNalu({ repo, branch, now, state: readState(door), onState: (state) => writeState(door, state), doors: doorsFor({ door, as, root, answer, raise: raiserFor(branch), say, sh, branch }) });
       nalus.set(address, n);
     }
     return n;
@@ -454,7 +471,7 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
       const prefs = readPrefs(door, fallbackAddress);
       const out = [];
       for (const address of prefs.tended) {
-        const n = await naluFor(address, prefs);
+        const n = await naluFor(address);
         // the target as it stands now, so the nalu judges each head against it (a failed fetch leaves the last-fetched target)
         sh("git", ["fetch", "-q", "origin", splitAddress(address).branch], { cwd: root });
         const entries = inbox(door, as, address);
@@ -470,7 +487,7 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
               hold = c.word === "hold";
               door.put({ title: `${PREF}hold`, text: hold ? "yes" : "no" });
             }
-            line = await n.control(c.word, { branch: c.branch, nowMs: now() });
+            line = await n.control(c.word, { branch: c.branch });
           } catch (err) {
             if (err instanceof DoorRefusal) throw err;
             line = `refused: ${err instanceof Error ? err.message : String(err)}`;
@@ -484,7 +501,7 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
         let open = true;
         try { open = inWindow(prefs.raiseWindow, clock()); } catch (err) { say(`wave: ${err.message}; the raise rests held (cure: $:/config/lares/wave/raise-window HH:MM-HH:MM)`); open = false; }
         if (open !== !n.holds().raises) await n.control(open ? "release-raise" : "hold-raise");
-        const landed = await n.tick(now());
+        const landed = await n.tick();
         out.push({ address, landed, stats: n.stats() });
       }
       return { ran: true, out };
@@ -494,7 +511,22 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
       return { ran: false, refused: e.message };
     }
   }
-  return { tick, nalus };
+  /** Resolve when no nalu holds a crest or raise in flight or owed. */
+  const idle = async () => { await Promise.all([...nalus.values()].map((n) => n.idle())); };
+  return { tick, nalus, idle };
+}
+
+/**
+ * A reload turns the process image, and a crest in flight dies with the image it ran in. So wait on the loop's idle first,
+ * then free the lock and exec. A stop signal while it waits leaves the image standing (answers false).
+ */
+export async function reexecAfterIdle({ loop, release, exec, signal }) {
+  const stopped = new Promise((resolve) => { if (signal.aborted) resolve(false); else signal.addEventListener("abort", () => resolve(false), { once: true }); });
+  const idled = await Promise.race([loop.idle().then(() => true), stopped]);
+  if (!idled || signal.aborted) return false;
+  await release();
+  exec();
+  return true;
 }
 
 if (process.argv[1] === SELF) {
@@ -537,9 +569,13 @@ if (process.argv[1] === SELF) {
       while (!controller.signal.aborted) {
         await loop.tick(fallback);
         if (reload && !controller.signal.aborted) {
-          await release();
-          release = null;
-          process.execve(process.execPath, [process.execPath, ...process.execArgv, ...process.argv.slice(1)], process.env);
+          const gone = release;
+          const turned = await reexecAfterIdle({
+            loop, signal: controller.signal,
+            release: async () => { release = null; await gone(); },
+            exec: () => process.execve(process.execPath, [process.execPath, ...process.execArgv, ...process.argv.slice(1)], process.env),
+          });
+          if (!turned) break;
         }
         if (opts.once || controller.signal.aborted) break;
         const prefs = readPrefs(door, fallback);

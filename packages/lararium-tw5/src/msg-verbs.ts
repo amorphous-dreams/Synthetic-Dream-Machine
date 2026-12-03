@@ -46,6 +46,7 @@ import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { hasLine, param } from "./has-line.js";
 import { NOTE_MAX, clueOf, chainOf, cluesOf, entryOf, entryTitleOf, headsOf, inboxOf, isAddress, isPetName, isRepoAddress, noteFault, readStream, reOf, slugOf, streamRootOf, type StreamClue, type StreamEntry } from "./stream-entries.js";
 import { pointerStands, type PinWiki } from "./pointer-stands.js";
+import { HEARD_FIELD, seatNamed } from "./stream-hearing.js";
 
 /** The msg carrier's address. */
 export const MSG_ADDRESS = "lar:///engine.msg.lands";
@@ -253,6 +254,13 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
     throw new VerbRefusal("msg-topic-malformed", `msg-topic-malformed: "${topic}" reads no lowercase hyphen-joined topic slug`);
   }
   const re = listArg(args["re"]);
+  const writer = lineOf(args, "writer", "writer");
+  // THE CURSOR A BEAT MOVES (weave#/hearing): `heard` names the writer's seat, and once the entry lands that seat hears it.
+  const heardWord = lineOf(args, "heard", "heard");
+  const seat = heardWord === null ? null : seatNamed(heardWord);
+  if (heardWord !== null && seat === null) {
+    throw new CallRefusal("heard-malformed", `"${heardWord}" names no seat: heard names a seat by its record (lar:///ha.ka.ba/kahua/memory/seat/<pet>/<n>) or its instance (<pet>#<n>)`, cureCall("msg", { stream, heard: "<pet>#<n>", note }));
+  }
   const { recipe, view } = await readerViewOf(opts, args, ctx, "msg");
   const entries = entriesIn(view);
   const mine = entries.filter((entry) => entry.stream === stream);
@@ -276,6 +284,7 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   if (topic !== null) fields["topic"] = topic;
   if (scent !== null) fields["scent"] = scent;
   if (supersedes.length > 0) fields["supersedes"] = stringifyList(supersedes);
+  if (writer !== null) fields["writer"] = writer;
   for (const [arg, field] of PANEL) { const value = lineOf(args, arg, field); if (value !== null) fields[field] = value; }
   const root = streamRootOf(stream);
   const founds = view.getTiddler(root) === undefined;
@@ -300,7 +309,10 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
     const named = Object.fromEntries(ROOT_FIELDS.filter((key) => rootFields[key] !== undefined).map((key) => [key, rootFields[key]!]));
     await put({ ...container, title: root, fields: named }, ctx);
   }
-  return answer(await put({ ...container, title, fields, create: true }, ctx));
+  const landed = await put({ ...container, title, fields, create: true }, ctx);
+  // The seat hears the beat only once the beat stands: a refused or dry landing moves no cursor.
+  if (seat !== null && String(landed["decision"] ?? "") === "put") await put({ ...containerOf(args), title: seat, fields: { [HEARD_FIELD]: title } }, ctx);
+  return answer(landed, seat === null ? {} : { heard: seat });
 }
 
 /** The msg door over one wiki's engine: inbox, retract, or a landing, as the call's depth names it. */

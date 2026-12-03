@@ -380,6 +380,9 @@ export interface VesselIslandPoolCoreOptions {
    * the floor it stands on beside the record's own folds. The read never moves serving. Absent, no shadow read runs.
    */
   foundingRecord?: () => LarDoc | null | undefined;
+  /** The blob rows the image's own genesis seed ships: the shadow read checks a floor's plugins against these (a followed
+   *  floor offers the image's bytes, which the founding record lacks); absent or null, against the founding record's. */
+  imageSeedBlobs?: () => LarDoc["blobs"] | null | undefined;
   /** Where the shadow tally rests between boots; absent, the tally lives for this pool alone. */
   floorShadow?: FloorShadowStore;
   /** Override the mount silence budget in ms (tests). */
@@ -430,6 +433,7 @@ export class VesselIslandPoolCore {
   private readonly _onEa:           ((wikiId: string) => void) | null;
   private readonly _readContent:    VesselIslandPoolCoreOptions["readContent"] | null;
   private readonly _foundingRecord: VesselIslandPoolCoreOptions["foundingRecord"] | null;
+  private readonly _imageSeedBlobs: VesselIslandPoolCoreOptions["imageSeedBlobs"] | null;
   private readonly _floorShadow:    FloorShadowStore | null;
   /** The floors this pool's boot already shadow-read: one reading per boot and floor, however many wikis mount. */
   private readonly _shadowRead = new Set<string>();
@@ -481,6 +485,7 @@ export class VesselIslandPoolCore {
     this._onEa            = opts.onEa ?? null;
     this._readContent     = opts.readContent ?? null;
     this._foundingRecord  = opts.foundingRecord ?? null;
+    this._imageSeedBlobs  = opts.imageSeedBlobs ?? null;
     this._floorShadow     = opts.floorShadow ?? null;
     this._portDoor = makePortDoor({ ...(opts.portPolicy ? { policy: opts.portPolicy } : {}),
       post: (scope, msg) => {
@@ -739,7 +744,9 @@ export class VesselIslandPoolCore {
     this._shadowRead.add(key);
     this._shadowChain = this._shadowChain.then(async () => {
       try {
-        const reading = await readFloorShadow({ manifestCid, readBytes: this._readContent ?? null, islandBlobs: record?.blobs, coreSha256: coreHash });
+        let imageBlobs: LarDoc["blobs"] | null | undefined;
+        try { imageBlobs = this._imageSeedBlobs?.(); } catch { imageBlobs = null; }
+        const reading = await readFloorShadow({ manifestCid, readBytes: this._readContent ?? null, islandBlobs: record?.blobs, imageBlobs, coreSha256: coreHash });
         const prior = this._floorShadow ? readFloorShadowTally(await this._floorShadow.load()) : this._shadowTally;
         const tally = foldFloorShadowTally(prior, reading);
         this._shadowTally = tally;

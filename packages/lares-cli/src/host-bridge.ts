@@ -36,7 +36,7 @@ import { basename, dirname, join, posix, resolve } from "node:path";
 import { parseArgs, ArgsError, isCallWord, type ParsedArgs } from "./parse-args.js";
 import { envValue, IN_CONTAINER_ENV, surfaceEnvPath } from "./surface-env.js";
 import { ownPeerKind } from "@lararium/node";
-import { findSeat, seatStamp } from "./seat-card.js";
+import { beatStamp, seatHere, seatStamp } from "./seat-card.js";
 type PeerKind = ReturnType<typeof ownPeerKind>;
 
 export { envValue, IN_CONTAINER_ENV, surfaceEnvPath };
@@ -418,7 +418,10 @@ export async function bridge(argvIn: readonly string[], commands: readonly strin
     return route.error.code;
   }
   const summoned = (process.env["LARES_SUMMONED"] ?? "").trim();
-  if (argv[0] === "put" || argv[0] === "msg") argv = seatStampArgv(argv, seatStamp(findSeat(process.cwd()), process.cwd()), summoned === "" ? null : summoned);
+  if (argv[0] === "put" || argv[0] === "msg") {
+    try { argv = seatStampArgv(argv, seatStamp(seatHere(process.cwd()), process.cwd()), summoned === "" ? null : summoned); }
+    catch (error) { console.error(`lares: ${(error as Error).message}`); return 2; }
+  }
   const envFile = surfaceEnvPath(process.env);
   let envFileText: string | null = null;
   try { envFileText = envFile === null ? null : readFileSync(envFile, "utf8"); } catch { envFileText = null; }
@@ -447,6 +450,12 @@ export function seatStampArgv(argv: readonly string[], stamp: ReturnType<typeof 
   if (out[0] === "put" || out[0] === "msg") {
     if (out[0] === "msg" && !given("stream")) out.push(`stream=${stamp.stream}`);
     if (!given("work")) out.push(`work=${stamp.work}`);
+  }
+  if (out[0] === "msg") {
+    const named = (key: string): string | undefined => out.slice(1).find((t) => t.startsWith(`${key}=`))?.slice(key.length + 1);
+    const beat = beatStamp(stamp, { stream: named("stream"), writer: named("writer"), heard: named("heard") });
+    if (beat.writer !== undefined) out.push(`writer=${beat.writer}`);
+    if (beat.heard !== undefined) out.push(`heard=${beat.heard}`);
   }
   return out;
 }

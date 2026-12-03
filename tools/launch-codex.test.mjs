@@ -100,6 +100,25 @@ test("NO WALL (operator ruling 2026-11-29): every mode runs danger-full-access, 
   assert.match(seatArgs({ mode: "build", model: "m", effort: "high", seatDir: "/s", worktree: "/w" }).join(" "), /-C \/w$/);
 });
 
+test("THE SEAT CARD RIDES: a seat whose worktree holds .lares/seat carries LARES_SEAT_CARD in every shell; CONTROL: a worktree with no card carries none", () => {
+  const bench = mkdtempSync(join(tmpdir(), "codex-card-"));
+  mkdirSync(join(bench, ".lares")); writeFileSync(join(bench, ".lares", "seat"), "pet: x\n");
+  const a = seatArgs({ mode: "build", model: "m", effort: "low", seatDir: "/s", worktree: bench, seat: "x:writer" });
+  const i = a.indexOf(`shell_environment_policy.set.LARES_SEAT_CARD=${JSON.stringify(join(bench, ".lares", "seat"))}`);
+  assert.ok(i > 0 && a[i - 1] === "-c");
+  assert.ok(!seatArgs({ mode: "build", model: "m", effort: "low", seatDir: "/s", worktree: "/w", seat: "x:writer" }).some((x) => x.includes("LARES_SEAT_CARD")));
+});
+
+test("RED: a reader seat whose worktree holds its stream card (.lares/seat.reader) names that card; a writer, or a reader with none, names the seat card", () => {
+  const bench = mkdtempSync(join(tmpdir(), "codex-stream-"));
+  mkdirSync(join(bench, ".lares")); writeFileSync(join(bench, ".lares", "seat"), "pet: x\n");
+  assert.equal(seatMarks("x:reader", "m", "x#1", bench).LARES_SEAT_CARD, join(bench, ".lares", "seat"));
+  writeFileSync(join(bench, ".lares", "seat.reader"), "pet: x\n");
+  assert.equal(seatMarks("x:reader", "m", "x#1", bench).LARES_SEAT_CARD, join(bench, ".lares", "seat.reader"));
+  assert.equal(seatMarks("x:writer", "m", "x#1", bench).LARES_SEAT_CARD, join(bench, ".lares", "seat"));
+  assert.ok(!Object.keys(seatMarks("x:reader", "m", "x#1", bench)).includes("LARES_SEAT_GESTURE"));
+});
+
 test("THE MARK: a named seat rides shell_environment_policy.set (LARES_SEAT, LARES_SEAT_MODEL, LARES_SUMMONED) in every mode; CONTROL: an unnamed seat carries none", () => {
   for (const mode of ["build", "lead", "read", "research"]) {
     const a = seatArgs({ mode, model: "gpt-6-luna", effort: "low", seatDir: "/s", worktree: "/w", seat: "codex-unwalled:writer" });
@@ -373,6 +392,20 @@ test("RED: a lead or build worktree whose node_modules shares an inode with anot
   rmSync(join(w.wt, "node_modules", "pkg", "index.js")); linkSync(outside, join(w.wt, "node_modules", "pkg", "index.js"));
   for (const mode of ["build", "lead"]) refuses(w, { mode }, /1 node_modules file\(s\) share an inode .*node_modules\/pkg\/index\.js.*re-provision/, readers);
   assert.ok(preflight(ask(w, { mode: "read" }), { ...readers, sharedInodes: () => { throw new Error("a read seat must not walk the farms"); } }));
+});
+
+test("RED: a module file linked into the bench store passes a build or lead; a link anywhere else still refuses", () => {
+  const w = world();
+  const store = join(w.home, "bench-store"); mkdirSync(store, { recursive: true });
+  writeFileSync(join(store, "blob"), "tooling"); mkdirSync(join(w.wt, "node_modules", "pkg"), { recursive: true });
+  linkSync(join(store, "blob"), join(w.wt, "node_modules", "pkg", "index.js"));
+  const before = process.env.pnpm_config_store_dir; process.env.pnpm_config_store_dir = store;
+  try {
+    const readers = { ...w.readers, sharedInodes: realReaders(w.home, w.repo).sharedInodes };
+    for (const mode of ["build", "lead"]) assert.ok(preflight(ask(w, { mode }), readers), `a store link passes a ${mode}`);
+    const other = join(w.home, "foreign"); writeFileSync(other, "y"); linkSync(other, join(w.wt, "node_modules", "pkg", "other.js"));
+    for (const mode of ["build", "lead"]) refuses(w, { mode }, /1 node_modules file\(s\) share an inode .*node_modules\/pkg\/other\.js/, readers);
+  } finally { if (before === undefined) delete process.env.pnpm_config_store_dir; else process.env.pnpm_config_store_dir = before; }
 });
 
 test("lead preflight lane passes stale", () => {

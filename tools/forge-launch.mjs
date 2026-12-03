@@ -3,7 +3,7 @@
 import { createServer } from "node:http";
 import { execFile } from "node:child_process";
 import { access, readdir, mkdtemp, mkdir, rm, stat } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -87,10 +87,11 @@ export function imageLares(env = process.env, here = HERE, exists = existsSync) 
   const beside = join(here, "..", "packages/lares-cli/bin/lares.mjs");
   return exists(beside) ? beside : "/usr/local/bin/lares";
 }
-export function provisionInvocation(bench, branch, { env = process.env, here = HERE, exists = existsSync } = {}) {
+// The pnpm store lives on the bench volume beside the benches (one filesystem, so installs hardlink); provisioning seeds it once from the image's /opt/forge-pnpm-store.
+export function provisionInvocation(bench, branch, { env = process.env, here = HERE, exists = existsSync, benches = dirname(bench) } = {}) {
   return {
     args: [join(bench, "tools/bench-run.mjs"), "--holder", `forge-${branch.slice(7).replaceAll("/", "-")}`, "--", process.execPath, join(bench, "tools/provision-worktree.mjs"), "--existing", bench],
-    env: { ...env, LARES_BIN: imageLares(env, here, exists), pnpm_config_store_dir: env.pnpm_config_store_dir?.trim() || "/opt/forge-pnpm-store", pnpm_config_cache_dir: env.pnpm_config_cache_dir?.trim() || "/opt/forge-pnpm-cache" },
+    env: { ...env, LARES_BIN: imageLares(env, here, exists), pnpm_config_store_dir: join(benches, ".pnpm-store"), pnpm_config_cache_dir: env.pnpm_config_cache_dir?.trim() || "/opt/forge-pnpm-cache" },
   };
 }
 
@@ -174,7 +175,7 @@ export async function readiness(probes = checks) {
 
 export async function answer(ask, launch = run, probe = readiness, provision = provisionBench) {
   const optional = (value) => value === null || typeof value === "string";
-  if (!ask || typeof ask !== "object" || typeof ask.cap !== "string" || typeof ask.prompt !== "string" || typeof ask.cwd !== "string" || !optional(ask.model) || !optional(ask.allowedTools) || !optional(ask.log) || !(ask.branch === undefined || optional(ask.branch))) {
+  if (!ask || typeof ask !== "object" || typeof ask.cap !== "string" || typeof ask.prompt !== "string" || typeof ask.cwd !== "string" || !optional(ask.model) || !optional(ask.allowedTools) || !optional(ask.log) || !(ask.doorsOnly === undefined || typeof ask.doorsOnly === "boolean") || !(ask.seatCard === undefined || optional(ask.seatCard)) || !(ask.seatCardText === undefined || optional(ask.seatCardText)) || !(ask.branch === undefined || optional(ask.branch))) {
     return { ok: false, code: "launch-ask-malformed", message: "launch-ask-malformed: the forge received no complete launch ask; nothing started." };
   }
   const ready = await probe();
@@ -184,7 +185,7 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
     try { cwd = await provision(ask.branch); }
     catch (error) { return { ok: false, code: "launch-bench-refused", message: `launch-bench-refused: ${error.message}; nothing started.` }; }
   }
-  const args = ["--cap", ask.cap, "--prompt", ask.prompt, "--cwd", cwd, ...(ask.model === null ? [] : ["--model", ask.model]), ...(ask.allowedTools === null ? [] : ["--allowed-tools", ask.allowedTools]), ...(ask.log === null ? [] : ["--log", ask.log])];
+  const args = ["--cap", ask.cap, "--prompt", ask.prompt, "--cwd", cwd, ...(ask.model === null ? [] : ["--model", ask.model]), ...(ask.allowedTools === null ? [] : ["--allowed-tools", ask.allowedTools]), ...(ask.log === null ? [] : ["--log", ask.log]), ...(ask.doorsOnly === true ? ["--doors-only"] : []), ...(ask.seatCard == null ? [] : ["--seat-card", ask.seatCard]), ...(ask.seatCardText == null ? [] : ["--seat-card-text", ask.seatCardText])];
   let receipt;
   await launch(args, { out: (line) => { receipt = JSON.parse(line); } });
   return receipt ?? { ok: false, code: "launch-cap-failed", message: "launch-cap-failed: the cap answered no receipt; whether a process started stands unknown." };

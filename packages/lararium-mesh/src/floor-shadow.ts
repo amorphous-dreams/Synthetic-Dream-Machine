@@ -1,9 +1,12 @@
 /**
- * floor-shadow — the shadow read (backlog-awakens 3a): a mount still serves the founding record (the island), and beside it
- * reads the floor it stands on (the vessel's pin, or the genesis floor the founding record names). The manifest's `engine`
- * reads beside the engine fold of the founding record's core (`foundingRecordDigests`, the one recompute the genesis
- * comparison reads); its `plugins` names an offering record, read at that address and checked against the founding record's
- * own boot set (`verifyFloorOfferingSet`: every non-core blob the mount loads, by id and bytes). The floor names no grammar:
+ * floor-shadow — the shadow read (backlog-awakens 3a): beside each mount it reads the floor that mount stands on (the vessel's
+ * pin, or the genesis floor the founding record names). The manifest's `engine` reads beside the engine fold of the founding
+ * record's core (`foundingRecordDigests`, the one recompute the genesis comparison reads): the island still supplies the core.
+ * Its `plugins` names an offering record, read at that address and checked against the boot set the IMAGE ships (`imageBlobs`,
+ * its genesis seed's blob rows), falling back to the founding record's own where no image seed reads
+ * (`verifyFloorOfferingSet`: every non-core blob a mount loads, by id and bytes). Since the flip (`floorMountSet`) a mount
+ * loads its plugins off the floor, and the seed follow stages each image's floor, so the founding record's plugins freeze at
+ * founding and no followed floor could ever match them: the image's seed names what the floor promises. The floor names no grammar:
  * the parser's bytes ride the offering. It only reads: a mismatch names each field that moved, absent or unreadable bytes read
  * `unread` by name, and nothing throws. The tally counts boots per floor (keyed by the manifest CID each boot read) so the
  * operator reads the flip condition for the floor the house stands on ("clean across N boots", or the first mismatch named),
@@ -28,11 +31,20 @@ export type FloorShadowReading =
   | { readonly verdict: "mismatch"; readonly manifest: string; readonly moved: readonly FloorShadowMove[]; readonly outgrew?: readonly string[] }
   | { readonly verdict: "unread"; readonly manifest: string | null; readonly why: string };
 
-/** Read the floor `manifestCid` names beside the founding record. Never throws. */
+/** A seed's blob rows as the offering compare reads them: each row that names a mime. */
+function mountRows(blobs: Readonly<Record<string, LarBlobEntry>>): { id: string; version: string; sha256: string; mimeType: string }[] {
+  return Object.values(blobs)
+    .filter((b) => b && typeof b.mimeType === "string")
+    .map((b) => ({ id: b.id, version: b.version ?? "", sha256: b.sha256, mimeType: b.mimeType }));
+}
+
+/** Read the floor `manifestCid` names beside the founding record's core and the image's boot set. Never throws. */
 export async function readFloorShadow(args: {
   readonly manifestCid: string | null;
   readonly readBytes:   ((cid: string) => Uint8Array | null | Promise<Uint8Array | null>) | null;
   readonly islandBlobs: Readonly<Record<string, LarBlobEntry>> | undefined;
+  /** The blob rows the image's own genesis seed ships: the plugins compare reads these where present, the founding record's where not. */
+  readonly imageBlobs?: Readonly<Record<string, LarBlobEntry>> | null | undefined;
   readonly coreSha256:  string | null;
 }): Promise<FloorShadowReading> {
   const manifest = args.manifestCid;
@@ -54,17 +66,13 @@ export async function readFloorShadow(args: {
     if ("refusal" in offering) return { verdict: "unread", manifest, why: `the floor's plugins offering reads unread: ${offering.reason}` };
     const moved: FloorShadowMove[] = [];
     if (opened.manifest.engine !== engine) moved.push({ field: "engine", floor: opened.manifest.engine, island: engine });
-    const differs = verifyFloorOfferingSet(offering.offering, Object.values(args.islandBlobs)
-      .filter((b) => b && typeof b.mimeType === "string")
-      .map((b) => ({ id: b.id, version: b.version ?? "", sha256: b.sha256, mimeType: b.mimeType })));
+    const shipped = mountRows(args.imageBlobs ?? args.islandBlobs);
+    const differs = verifyFloorOfferingSet(offering.offering, shipped);
     if (differs !== null) moved.push({ field: "plugins", floor: offeringCid, island: differs });
     if (moved.length === 0) return { verdict: "clean", manifest };
     // The image's plugins outgrew the floor where the island mounts an id the floor's offering never names: the un-reminted seed.
     const offered = new Set(offering.offering.blobs.map((b) => b.id));
-    const outgrew = floorMountBlobRows(Object.values(args.islandBlobs)
-      .filter((b) => b && typeof b.mimeType === "string")
-      .map((b) => ({ id: b.id, version: b.version ?? "", sha256: b.sha256, mimeType: b.mimeType })))
-      .map((b) => b.id).filter((id) => !offered.has(id));
+    const outgrew = floorMountBlobRows(shipped).map((b) => b.id).filter((id) => !offered.has(id));
     return { verdict: "mismatch", manifest, moved, ...(outgrew.length > 0 ? { outgrew } : {}) };
   } catch (error) {
     return { verdict: "unread", manifest, why: `the read faulted: ${error instanceof Error ? error.message : String(error)}` };

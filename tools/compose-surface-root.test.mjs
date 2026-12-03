@@ -306,5 +306,48 @@ test("the forge shares the vessel door and carries its benches, checkout and hou
   assert.match(forge, /\/forge\/benches\s+target: \/forge\/benches/);
   assert.match(forge, /target: \/checkout\s+read_only: true/);
   for (const target of ["/home/forge/.codex", "/home/forge/.gitconfig", "/home/forge/.ssh", "/ssh-agent"]) assert.ok(forge.includes(`target: ${target}`), target);
-  for (const option of ["init: true", "mem_limit:", "cpus:", "pids_limit:", "vessel: service:lares"]) assert.ok(forge.includes(option), option);
+  for (const option of ["init: true", "mem_limit:", "cpus:", "pids_limit:"]) assert.ok(forge.includes(option), option);
+});
+
+test("the forge borrows the house's lares CLI tree from the read-only checkout bind, so its build reads no vessel image", () => {
+  const text = readFileSync(COMPOSE, "utf8");
+  const forge = text.split("\n  forge:\n")[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
+  assert.doesNotMatch(forge, /additional_contexts|service:lares/, "the forge build holds no vessel context");
+  assert.match(forge, /source: \$\{LARES_FORGE_CHECKOUT:-\.\}\s+target: \/checkout\s+read_only: true/);
+  assert.doesNotMatch(readFileSync(COMPOSE, "utf8"), /LARES_FORGE_REBUILD/);
+});
+
+test("the forge borrows the host's claude-code and codex: read-only binds, compose variables with probed defaults, no installs", () => {
+  const text = readFileSync(COMPOSE, "utf8");
+  const forge = text.split("\n  forge:\n")[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
+  assert.match(forge, /source: \$\{LARES_HOST_CLAUDE_BIN:-\$\{HOME\}\/\.local\/share\/claude\/versions\/[\d.]+\}\s+target: \/opt\/host-claude\/bin\/claude\s+read_only: true/);
+  assert.match(forge, /source: \$\{LARES_HOST_CODEX_DIR:-\$\{HOME\}\/\.nvm\/versions\/node\/v[\d.]+\/lib\/node_modules\/@openai\/codex\}\s+target: \/opt\/host-codex\s+read_only: true/);
+  assert.match(forge, /PATH: \/opt\/host-claude\/bin:/);
+  const dockerfile = readFileSync(DOCKERFILE.replace(/Dockerfile$/, "Dockerfile.forge"), "utf8");
+  assert.doesNotMatch(dockerfile, /@anthropic-ai\/claude-code|@openai\/codex/);
+  assert.match(dockerfile, /\/opt\/host-codex\/bin\/codex\.js/);
+});
+
+test("the forge borrows the host's copilot CLI read-only, and its chatter home binds writable so its sessions rest on the host", () => {
+  const text = readFileSync(COMPOSE, "utf8");
+  const forge = text.split("\n  forge:\n")[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
+  assert.match(forge, /source: \$\{LARES_HOST_COPILOT_DIR:-\$\{HOME\}\/\.nvm\/versions\/node\/v[\d.]+\/lib\/node_modules\/@github\/copilot\}\s+target: \/opt\/host-copilot\s+read_only: true/);
+  assert.match(forge, /source: \$\{HOME\}\/\.copilot\s+target: \/home\/forge\/\.copilot\n/);
+  const dockerfile = readFileSync(DOCKERFILE.replace(/Dockerfile$/, "Dockerfile.forge"), "utf8");
+  assert.doesNotMatch(dockerfile, /@github\/copilot/);
+  assert.match(dockerfile, /\/opt\/host-copilot\/npm-loader\.js/);
+});
+
+test("the forge's final stage stands on Ubuntu 24.04 by digest: the host's glibc, git from the git-core PPA at 2.48 or later, Node 24 from nodejs.org", () => {
+  const dockerfile = readFileSync(DOCKERFILE.replace(/Dockerfile$/, "Dockerfile.forge"), "utf8");
+  const finalStage = dockerfile.split(/^FROM /m).pop();
+  assert.match(finalStage, /^\$\{FORGE_BASE_IMAGE\}/, "the final stage builds FROM the Ubuntu base arg");
+  assert.match(dockerfile, /ARG FORGE_BASE_IMAGE=ubuntu:24\.04@sha256:[0-9a-f]{64}/, "the Ubuntu base rides a pinned digest");
+  assert.match(finalStage, /ppa\.launchpadcontent\.net\/git-core\/ppa/, "git comes from the git-core PPA");
+  assert.match(dockerfile, /ARG FORGE_NODE_VERSION=24\.\d+\.\d+/, "the Node pin names a 24 release");
+  assert.match(finalStage, /https:\/\/nodejs\.org\/dist\/v\$\{FORGE_NODE_VERSION\}\/node-v\$\{FORGE_NODE_VERSION\}-linux-x64\.tar\.xz/, "Node 24 comes from nodejs.org");
+  assert.match(finalStage, /sha256sum -c/, "the node tarball checks against a pinned digest");
+  assert.match(finalStage, /useradd[^\n]*--uid 1000[^\n]*node|useradd[^\n]*node[^\n]*--uid 1000/, "the runtime user node keeps uid 1000");
+  assert.doesNotMatch(finalStage, /\$\{NODE_IMAGE\}/, "the final stage no longer inherits the Debian node image");
+  for (const deb of ["openssh-client", "time", "util-linux", "ca-certificates"]) assert.match(finalStage, new RegExp(deb), `the forge keeps the ${deb} deb`);
 });

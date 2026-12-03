@@ -11,8 +11,10 @@
 import type { ChangeOrigin, LarTiddlerRecord, LarTiddlerStore, LarWriteOptions } from "@lararium/mesh/tiddler-store";
 import type { IslandStore } from "../src/island-adaptor.js";
 
-export function asIslandStore<T extends LarTiddlerStore>(store: T, working = "lar:///ha.ka.ba/wikis/test/working"): T & IslandStore {
+export function asIslandStore<T extends LarTiddlerStore>(store: T, working = "lar:///ha.ka.ba/wikis/test/working", throughPut = false): T & IslandStore {
   const s = store as T & Partial<IslandStore>;
+  // A store's own `writeFamily` settles a family in one step; a suite that spies `put` names the through-put form.
+  if (throughPut) (s as { writeFamily?: unknown }).writeFamily = undefined;
   s.tombstoneInBag ??= (_bag: string, title: string, origin: ChangeOrigin): Promise<void> => store.tombstone(title, origin);
   s.writeFamily ??= async (
     puts: readonly LarTiddlerRecord[], tombstones: readonly string[], origin: ChangeOrigin, options?: LarWriteOptions,
@@ -38,4 +40,12 @@ export function asIslandStore<T extends LarTiddlerStore>(store: T, working = "la
     return record && !record.meta?.deleted ? [{ bagId: working, record }] : [];
   };
   return s as T & IslandStore;
+}
+
+/**
+ * The double with the family laid over the store's own `put` and `tombstone`, for a suite that spies those two: a store that
+ * carries its own `writeFamily` (the memory store) never calls them, so the spy would hear nothing.
+ */
+export function asIslandStoreThroughPut<T extends LarTiddlerStore>(store: T, working?: string): T & IslandStore {
+  return asIslandStore(store, working, true);
 }

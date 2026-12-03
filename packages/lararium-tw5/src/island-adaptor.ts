@@ -102,6 +102,15 @@ import {
 
 /** The wiki's live write layer — where a save the cascade cannot route still lands. */
 const CURRENT_WIKI_BAG = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
+/** The pointer the herm's records (`lar:///ha.ka.ba/herm/…`) route through: the wiki's working layer, or nothing (`hermLayer`). */
+const CURRENT_WIKI_HERM = "lar:///ha.ka.ba/lararium/config/current-wiki-herm";
+/**
+ * Why a herm record finds no bag, with its cure: the herm's records rest in the herm's working layer alone, which the place
+ * holds under every face (herm-working); an empty pointer means the floor key stands shut or the wiki mounts no working layer.
+ */
+export const HERM_UNROUTED_WHY = "that tiddler holds nothing: the herm's records rest in the herm's working layer (lar:///ha.ka.ba/wikis/herm/working), " +
+  "which the place holds under every face, and this wiki mounts none. Cure: unlock the vessel (`lares vault unlock`) so the floor key stands, " +
+  "and the herm mounts its working layer at its next stand; no personal layer stands in for it";
 
 /** TW5's built-in alert tag — tiddlers carrying it surface in the alerts area. */
 const TW5_ALERT_TAG = "$:/tags/Alert";
@@ -902,7 +911,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     if (verdict.kind === "withheld") {
       const reference = ROUTES_BY_REFERENCE.exec(verdict.rule)?.[1];
       if (reference === undefined) return null;
-      throw refuse(verdict.rule, reference);
+      throw refuse(verdict.rule, reference, reference === CURRENT_WIKI_HERM ? HERM_UNROUTED_WHY : undefined);
     }
     let uri: string;
     let rule: string;

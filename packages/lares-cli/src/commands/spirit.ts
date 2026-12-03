@@ -74,7 +74,7 @@
  * Meme: lar:///ha.ka.ba/kahua/memory/wave/spirit-om-ah-hum · research: lar:///ha.ka.ba/kahua/memory/research/spirit-lifecycle-code
  * · the ʻĀlana Circle: lar:///ha.ka.ba/lares/docs/pono/spirit-circle (ruling lar:///ha.ka.ba/kahua/memory/ruling/2026-11-25-alana-circle-code)
  */
-import { seatNamed } from "../seat-card.js";
+import { gestureNamed, holderOf, revokeStreamCard, seatNamed } from "../seat-card.js";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { stdin } from "node:process";
@@ -95,14 +95,14 @@ import {
 } from "@lararium/mesh/spirit-shrine";
 import { transcriptHandbacks, unreadWitness, witnessLine, witnessOf, witnessTally, type Witnessed } from "@lararium/mesh/spirit-witness";
 import { STACK_SLOT, capHolder, capLine, maskCardOf, profilesOf, sealedOf, spiritOf, stackBody, stackLine, stackOf, stackWrite } from "@lararium/mesh/spirit-stack";
-import { FOLD_OPERATOR, UNFOLD_RANKS, faceBound, narrowerRank, spiritCardOf, unfoldCall, unfoldRank, type UnfoldRank } from "@lararium/mesh/spirit-unfold";
+import { FOLD_OPERATOR, UNFOLD_RANKS, WEAVE_URI, faceBound, narrowerRank, spiritCardOf, unfoldCall, unfoldRank, weaveCall, type UnfoldRank } from "@lararium/mesh/spirit-unfold";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import { ASH_READY, STREAM_STAGE, entryOf, readStream, settledOf, type StreamEntry } from "@lararium/tw5/stream-entries";
 import { parseTitleList } from "@lararium/mesh/field-form";
 import { stampCarrier } from "@lararium/memetic-frame";
 import { COMPACTION_DISPLAY, COMPACTION_WORD } from "../spirit-words.js";
 import { closeEdge, hostLaunch, landMandate, mandateWake, summonInstance, summonedStream, type Launch, type StreamLanding, type SummonCtx } from "./spirit-summon.js";
-import { closeOnHost, handbackOnHost, hostSideOf, revokeSeat, seatLane, seatOnHost, seatReturnOf, steerOnHost, steerSeat, type SeatReturn, type SeatSeams } from "./spirit-seat.js";
+import { closeHuman, closedLine, openStreamsOf, type CloseAnswer, closeOnHost, handbackOnHost, hostSideOf, revokeSeat, seatLane, seatOnHost, seatReturnOf, steerOnHost, steerSeat, type SeatReturn, type SeatSeams } from "./spirit-seat.js";
 import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import { migrateShrines } from "./spirit-migrate.js";
@@ -154,6 +154,12 @@ function petOf(args: ParsedArgs, verb: string): string {
   if (!PET.test(pet)) throw new SpiritRefusal("spirit-pet-malformed", `spirit-pet-malformed: "${pet}" reads as no pet name (lower-case letters, digits and hyphens); name it as the record does: \`lares get filter='[prefix[${MEMORY_PREFIX}familiar/]!regexp[#]]'\``, 2);
   return pet;
 }
+
+/**
+ * A switch the line names (`dry=true`): parseArgs files a typed `true`/`false` under flags, a seam may hand it as an option,
+ * and the door reads both, so a preview the person typed never lands as the act.
+ */
+const switchOf = (args: ParsedArgs, name: string): boolean => args.flags[name] === true || wordOf(args.options[name]) === "true";
 
 /** One door call; a refusal the door already printed rides out as its exit. */
 async function door(args: ParsedArgs, label: string, verb: string, verbArgs: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -287,12 +293,28 @@ function unfoldedLine(f: Fold, uri: string): string {
   return `This wiki's lares-lararium skin answered no ${FOLD_OPERATOR} (a house skin adopted before the fold holds none), so this read stands unfolded. Read whether the skin holds it: lares get filter='[[${FOLD_MODULE}]is[shadow]]' recipe=${RECIPE}`;
 }
 
-/** A wake around a folded carrier: the lead above the declaration, the carrier whole, the testimony and the doors past its release. */
-function foldedWake(pet: string, fold: Fold & { carrier: string }, parts: { lead: string | null; testimony: readonly string[]; attention: string | null }, cap: number | null): string {
+/** The weave as a wake read it: the rank it folded at, and the folded carrier, or the one line that names its read. */
+interface Weave { readonly rank: UnfoldRank; readonly text: string; readonly folded: boolean }
+/**
+ * OM TELLS EVERY STREAM THE WEAVE (lar:///ha.ka.ba/lares/api/pono/weave): one render folds the canon meme at the wake's own rank,
+ * through the skin's general `meme-fold`. Like the spirit's fold, it never fails a wake: a wiki holding no weave, or a render
+ * door that refuses, answers one line naming the read that shows it.
+ */
+async function weaveOf(args: ParsedArgs, rank: UnfoldRank, face: string | null): Promise<Weave> {
+  const answer = await tryDoor(args, { verb: "wiki-render", args: { recipe: RECIPE, text: weaveCall(rank, face), form: "text", maxBytes: FOLD_RENDER_BYTES } });
+  const text = answer.ok && typeof answer.output["text"] === "string" && answer.output["truncated"] !== true ? answer.output["text"].replace(/\s+$/, "") : "";
+  if (text !== "") return { rank, text, folded: true };
+  const why = answer.ok ? "the weave answered nothing in this wiki" : `the render door refused the weave (${redactedText(answer.message).replace(/\s+/g, " ").slice(0, 160)})`;
+  return { rank, text: `${why}; read it: lares get title=${WEAVE_URI} recipe=${RECIPE} aperture=arc`, folded: false };
+}
+const weaveData = (w: Weave): Record<string, unknown> => ({ weave: { uri: WEAVE_URI, aperture: w.rank, folded: w.folded } });
+
+/** A wake around a folded carrier: the lead above the declaration, the carrier whole, the testimony, the weave and the doors past its release. */
+function foldedWake(pet: string, fold: Fold & { carrier: string }, parts: { lead: string | null; testimony: readonly string[]; attention: string | null; weave: string }, cap: number | null): string {
   const doors = `True a slot: lares spirit ah ${pet} slot='#/<name>' file=<path> (or add=<line>) · fold a line to ash: lares spirit hum ${pet} · widen or narrow this read: lares spirit om ${pet} aperture=<${UNFOLD_RANKS.join("|")}>`;
   const narrowed = fold.rank === fold.asked ? [] : [`This wake folds to ${fold.rank} to ride whole under the wake cap; the wider read: lares spirit om ${pet} aperture=${fold.asked}`];
   const head = `${parts.lead === null ? "" : `${parts.lead}\n\n`}${fold.carrier}\n\n${[...narrowed, ...parts.testimony].join("\n")}`;
-  const tail = `\n${doors}`;
+  const tail = `\n\n${parts.weave}\n\n${doors}`;
   const left = cap === null ? Infinity : cap - head.length - tail.length - 1;
   const attention = parts.attention === null || left <= 0 ? "" : `\n${parts.attention.length <= left ? parts.attention : `${parts.attention.slice(0, Math.max(0, left - 40))}\n… the attention unfold cut at the wake cap`}`;
   return `${head}${attention}${tail}`;
@@ -725,8 +747,9 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const pet = turn.starter ?? turn.to?.pet ?? given;
   if (found === null) {
     // A first wake: no record yet. The instance reads the skeleton and lands its own shrine; a precompact hands back no shape.
-    const text = source === "precompact" ? "" : bind([summoned?.lead ?? null, turn.line, starterText(pet)].flatMap((l) => (l === null ? [] : [l])).join("\n\n"));
-    emit(args, { ok: true, data: { pet, starter: true, ...(turn.starter !== null ? { offer: true } : {}), source, every: TRUE_UP_EVERY, carryShape: null, chars: text.length, text }, human: () => console.log(text) });
+    const weave = source === "precompact" ? null : await weaveOf(args, bound.rank, bound.face);
+    const text = source === "precompact" ? "" : bind([summoned?.lead ?? null, turn.line, weave!.text, starterText(pet)].flatMap((l) => (l === null ? [] : [l])).join("\n\n"));
+    emit(args, { ok: true, data: { pet, starter: true, ...(weave === null ? {} : weaveData(weave)), ...(turn.starter !== null ? { offer: true } : {}), source, every: TRUE_UP_EVERY, carryShape: null, chars: text.length, text }, human: () => console.log(text) });
     return 0;
   }
   const rec = found;
@@ -812,14 +835,16 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   // THE WAKE READS THE SHRINE AS A FOLDED CARRIER, whole under the cap: the testimony and the doors ride past its release, so the
   // whole text parses as one canonical carrier. A hand naming its aperture reads past the cap.
   // The face each handed command carries rides inside the room the cap leaves.
-  const fixed = (leadText?.length ?? 0) + testimony.join("\n").length + 600 + (answeredFace === null ? 0 : 240);
+  // The weave folds at the rank the wake asked, and its bytes come out of the room the card's fold may take.
+  const weave = await weaveOf(args, bound.rank, bound.face);
+  const fixed = (leadText?.length ?? 0) + testimony.join("\n").length + weave.text.length + 600 + (answeredFace === null ? 0 : 240);
   const fold = await foldSpirit(args, pet, bound, ask.named ? null : Math.max(0, OM_CAP_CHARS - fixed));
   const text = bind(fold.carrier !== null
-    ? foldedWake(pet, { ...fold, carrier: fold.carrier }, { lead: leadText, testimony, attention }, ask.named ? null : OM_CAP_CHARS)
-    : omText(rec, { open: open?.text ?? null, testimony: [...testimony, unfoldedLine(fold, rec.uri)], attention, lead: leadText }));
+    ? foldedWake(pet, { ...fold, carrier: fold.carrier }, { lead: leadText, testimony, attention, weave: weave.text }, ask.named ? null : OM_CAP_CHARS)
+    : omText(rec, { open: open?.text ?? null, testimony: [...testimony, unfoldedLine(fold, rec.uri), weave.text], attention, lead: leadText }));
   const offered = offering === null ? {} : { mandate: { uri: offering.uri, hash: offering.hash, seq: offering.seq, lane: offering.lane, grant: offering.grant, offeredBy: offering.offeredBy, damaged: offering.damaged, echoed } };
   emit(args, {
-    ok: true, data: { ...data, ...offered, ...(summoned === null ? {} : { summons: { uri: summoned.mandate.uri, hash: summoned.mandate.hash, instance: summoned.mandate.tag, offerer: summoned.mandate.offerer, face: summoned.mandate.face } }), ...foldData(fold), latest: carry?.title ?? null, digests, chars: text.length, cap: OM_CAP_CHARS, text },
+    ok: true, data: { ...data, ...offered, ...(summoned === null ? {} : { summons: { uri: summoned.mandate.uri, hash: summoned.mandate.hash, instance: summoned.mandate.tag, offerer: summoned.mandate.offerer, face: summoned.mandate.face } }), ...foldData(fold), ...weaveData(weave), latest: carry?.title ?? null, digests, chars: text.length, cap: OM_CAP_CHARS, text },
     human: () => console.log(text),
   });
   return 0;
@@ -894,6 +919,24 @@ async function closeBeatOf(args: ParsedArgs, back: SeatReturn): Promise<string> 
 }
 
 /**
+ * A CLOSE ANSWERS ITS PARTNERS FIRST (lar:///ha.ka.ba/lares/api/pono/weave#/close): the wiki's own `[lares.unanswered[]]` reads
+ * the partner findings on the stream that no entry of the closing stream (`holder`) names in `re` or quotes; while one stands the
+ * close refuses before anything lands or leaves, naming each finding and the msg that answers it.
+ */
+async function refuseUnansweredFindings(args: ParsedArgs, back: SeatReturn, holder: string): Promise<void> {
+  const page = await door(args, "ah", "wiki-filter", { recipe: RECIPE, filter: `[lares.unanswered[${back.card.stream}],[${back.card.mirror}],[${holder}]]` });
+  const titles = Array.isArray(page["titles"]) ? (page["titles"] as unknown[]).map(String) : [];
+  if (titles.length === 0) return;
+  const rows: string[] = [];
+  for (const title of titles) {
+    const note = String(fieldsAndHashOf(await door(args, "ah", "tiddler-get", { recipe: RECIPE, title })).fields["note"] ?? "").trim();
+    rows.push(`${title} (${redactedText(note).slice(0, 120)})`);
+  }
+  const cures = titles.map((title) => `lares msg stream=${back.card.stream} re='${title}' note='answer: <what you did with it>'`).join(" · ");
+  throw new SpiritRefusal("close-unanswered", `close-unanswered: ${titles.length} partner finding(s) on ${back.card.instance} stand unanswered by ${holder}, so the close lands nothing and the card stays: ${rows.join("; ")}. cure: answer each, then close again: ${cures}`, 4);
+}
+
+/**
  * `lares spirit ah [<pet>] close=true text=<beat>` ~ THE LAST AH CLOSES THE REACH. The weave carries the story, so nothing hands
  * back: the closing beat lands on the shrine's `#/instances` (strand-marked, as the hand-back's seat line does) and the seat's
  * card leaves, its mirror revoked. A line naming no one closes the seat its bench carries; a bench holding none refuses before
@@ -903,18 +946,29 @@ async function closeReach(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const back = seatReturnOf(args, ctx.seat);
   if ("nobody" in back) throw new DoorUsage(`a close names the seat it ends: run \`lares spirit ah close=true text=<beat>\` inside a seated bench (${back.nobody})`);
   const beat = await closeBeatOf(args, back);
-  // THE HOST HALF: the card and the beat's file stay on this side of the wall; the vessel lands the beat and the mirror, then the card leaves.
-  if (hostSideOf(args, ctx.seat)) return await closeOnHost(args, back, beat, ctx.seat);
+  // THE CALLER'S STREAM: the gesture its name carries, else the host half's word, else the grant slot of the card it woke under.
+  const named = args.positional[1];
+  const gesture = (named === undefined ? null : gestureNamed(back.card, named)) ?? (back.holder === undefined ? back.card.gesture : null);
+  const holder = gesture !== null ? holderOf(back.card.pet, gesture) : back.holder!;
+  await refuseUnansweredFindings(args, back, holder);
+  // THE HOST HALF: the card and the beat's file stay on this side of the wall; the vessel lands the beat and the mirror, and the card leaves only on the last close.
+  if (hostSideOf(args, ctx.seat)) return await closeOnHost(args, back, beat, holder, ctx.seat);
+  const seatDoor = { door: (label: string, verb: string, verbArgs: Record<string, unknown>) => door(args, label, verb, verbArgs), now: ctx.now };
+  const mirror = fieldsAndHashOf(await door(args, "ah", "tiddler-get", { recipe: RECIPE, title: back.card.mirror })).fields;
+  const open = openStreamsOf(back.card, mirror, holder);
+  if (open === null) throw new SpiritRefusal("close-closed", `close-closed: ${holder}'s stream of ${back.card.instance} already closed, so nothing lands and the card stays; another stream closes by its own name: lares spirit ah <pet>:<gesture> close=true text=<beat>`, 4);
   const first = redactedText(beat.split("\n").map((l) => l.trim()).find((l) => l !== "") ?? "").slice(0, 160);
   const relay = back.strand === "pipe" ? ` relayed-by/${ctx.summoned() ?? "the-summoner"}` : "";
-  const line = `* ${back.card.instance} · body/${back.card.body} · strand/${back.strand}${relay} · closed · ${ctx.now().toISOString().slice(0, 10)}: ${first}`;
+  const line = `* ${back.card.instance} · ${holder} · body/${back.card.body} · strand/${back.strand}${relay} · closed · ${ctx.now().toISOString().slice(0, 10)}: ${first}`;
   const rec = await foundedRecord(args, ctx, "ah", back.card.pet);
   const merged = await mergeSlot(args, rec, "#/instances", { add: line });
-  const revoked = await revokeSeat({ door: (label, verb, verbArgs) => door(args, label, verb, verbArgs), now: ctx.now }, back, `${rec.uri}#/instances`, ctx.seat);
-  emit(args, {
-    ok: true, data: { pet: back.card.pet, instance: back.card.instance, uri: rec.uri, closed: true, ah: String(merged["decision"] ?? "put"), seat: revoked },
-    human: () => console.log(`closed: ${back.card.instance} spoke its last ah on ${rec.uri}#/instances; seat revoked (${back.bench}); hum at landing: ${revoked.hum}`),
-  });
+  await door(args, "ah", "tiddler-put", { recipe: RECIPE, title: back.card.mirror, fields: { closed: closedLine(mirror["closed"], ctx.now().toISOString(), holder) } });
+  // THE LAST CLOSE ENDS THE SEAT: while another stream of the Spirit stands open on the card, the card and its mirror stand.
+  const seat: CloseAnswer["seat"] = open.length > 0 ? { revoked: false, open } : await revokeSeat(seatDoor, back, `${rec.uri}#/instances`, ctx.seat);
+  // A STREAM'S OWN CARD leaves with its stream; the seat card waits for the last close.
+  if (!seat.revoked && back.bridged !== true && back.at !== undefined) revokeStreamCard(back.at);
+  const answer: CloseAnswer = { pet: back.card.pet, instance: back.card.instance, holder, uri: rec.uri, closed: true, ah: String(merged["decision"] ?? "put"), seat };
+  emit(args, { ok: true, data: answer as unknown as Record<string, unknown>, human: () => console.log(closeHuman(answer, back.bench)) });
   return 0;
 }
 
@@ -1478,7 +1532,7 @@ async function otakiage(args: ParsedArgs, ctx: Ctx): Promise<number> {
 
 /** The one-shot move of every old-root shrine to the one root; `dry=true` lists what would move and lands nothing. */
 async function migrate(args: ParsedArgs): Promise<number> {
-  const dry = wordOf(args.options["dry"]) === "true";
+  const dry = switchOf(args, "dry");
   const out = await migrateShrines((verb, verbArgs) => door(args, "migrate", verb, verbArgs), dry);
   emit(args, {
     ok: true, data: { ...out },
@@ -1504,7 +1558,7 @@ async function found(args: ParsedArgs): Promise<number> {
   if (work === null || lead === null) {
     throw new SpiritRefusal("spirit-found-unnamed", "spirit-found-unnamed: name the lane and the course item: `lares spirit found work=<slug> lead=<words>` (add `dry=true` to preview). Nothing moved.", 2);
   }
-  const dry = wordOf(args.options["dry"]) === "true";
+  const dry = switchOf(args, "dry");
   const out = await door(args, "found", "lane-found", { work, lead, ...(dry ? { dry: true } : {}) });
   emit(args, {
     ok: true, data: { ...out },

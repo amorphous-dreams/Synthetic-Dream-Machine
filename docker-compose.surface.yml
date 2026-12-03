@@ -270,8 +270,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.forge
-      additional_contexts:
-        vessel: service:lares
     user: "${LARES_UID:-1000}:${LARES_GID:-1000}"
     init: true
     mem_limit: ${LARES_FORGE_MEMORY:-8g}
@@ -282,6 +280,7 @@ services:
       LARES_FORGE_HOME: /home/forge
       LAR_ROOT: /lar
       SSH_AUTH_SOCK: /ssh-agent
+      PATH: /opt/host-claude/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     volumes:
       - *house-hearth
       - *house-sensoriums
@@ -289,9 +288,28 @@ services:
       - *house-library
       - *house-config
       - *house-workspace
+      # The forge borrows the host's own claude-code and codex (probed 2026-12-02: claude 2.1.334, codex 0.172.0). The claude
+      # build stands as one native binary, so the one version file binds as `claude` (it carries ripgrep inside; the image's
+      # `rg` wrapper calls it as ARGV0=rg); codex binds as its whole package root, which node in the image runs. Both read-only.
+      - type: bind
+        source: ${LARES_HOST_CLAUDE_BIN:-${HOME}/.local/share/claude/versions/2.1.334}
+        target: /opt/host-claude/bin/claude
+        read_only: true
+      - type: bind
+        source: ${LARES_HOST_CODEX_DIR:-${HOME}/.nvm/versions/node/v24.15.0/lib/node_modules/@openai/codex}
+        target: /opt/host-codex
+        read_only: true
+      # copilot (probed on the host 2026-12-02: GitHub Copilot CLI 1.0.118) binds as its whole package root, like codex.
+      - type: bind
+        source: ${LARES_HOST_COPILOT_DIR:-${HOME}/.nvm/versions/node/v24.15.0/lib/node_modules/@github/copilot}
+        target: /opt/host-copilot
+        read_only: true
       - type: bind
         source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/forge/benches
         target: /forge/benches
+      # The checkout also carries the house's lares CLI tree the forge borrows (Dockerfile.forge links /app/packages and
+      # /app/genesis here): the bind outlives a vessel recreate, and `build:host` moves the tree it holds, so a CLI change
+      # reaches the forge with no rebuild and no restart.
       - type: bind
         source: ${LARES_FORGE_CHECKOUT:-.}
         target: /checkout
@@ -302,6 +320,10 @@ services:
       - type: bind
         source: ${HOME}/.claude
         target: /home/forge/.claude
+      # copilot's home carries its sessions and history: writable, so a forge body's chatter rests on the host beside Claude's and Codex's.
+      - type: bind
+        source: ${HOME}/.copilot
+        target: /home/forge/.copilot
       - type: bind
         source: ${HOME}/.gitconfig
         target: /home/forge/.gitconfig

@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DoorRefusal, PREF, addressOf, controlOf, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, followLanding, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock } from "./wave.mjs";
+import { DoorRefusal, PREF, addressOf, controlOf, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock } from "./wave.mjs";
 
 const ADDR = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
 const AS = "lares-alpha#00001";
@@ -54,7 +54,8 @@ function fakeHouse({ noInbox = false, refuse = false, prefs = {} } = {}) {
 /** A recording stand-in for the mesh's GitNalu: the loop's calls, in order. */
 function fakeNaluClass(log) {
   return class {
-    constructor(opts) { this.opts = opts; this.raisesHeld = false; log.push(["new", opts.repo, opts.branch, opts.crestK, opts.gate.maxWaitMs]); }
+    constructor(opts) { this.opts = opts; this.raisesHeld = false; log.push(["new", opts.repo, opts.branch, Object.keys(opts).filter((k) => /crest|gate/i.test(k))]); this.opts = opts; }
+    async idle() { log.push(["idle"]); }
     holds() { return { waves: false, raises: this.raisesHeld, raiseOwed: false }; }
     ingest(entries) { log.push(["ingest", entries.map((e) => e.about)]); }
     async control(word, o = {}) {
@@ -64,8 +65,8 @@ function fakeNaluClass(log) {
       if (word === "bounce" && o.branch === "spirit/none") throw new Error("bounce: no live head on spirit/none; name a branch the wave holds (cure: branch=<branch>)");
       return `${word} done`;
     }
-    async tick() { log.push(["tick"]); return 0; }
-    stats() { return { queued: 0, held: 0, bounced: 0, live: 0, landedWaves: 0 }; }
+    async tick(...args) { log.push(["tick", ...args]); return 0; }
+    stats() { return { queued: 0, held: 0, bounced: 0, live: 0 }; }
   };
 }
 
@@ -80,10 +81,11 @@ test("parse: as defaults to lares-alpha#00001; keys validate", () => {
 });
 
 test("preferences: each config record read, each defaulted where none stands", () => {
-  assert.deepEqual(readPrefs(fakeHouse().door, ADDR), { tended: [ADDR], cadence: 60, crestK: 3, raiseWindow: "", hold: false, lastGood: "" });
+  assert.deepEqual(readPrefs(fakeHouse().door, ADDR), { tended: [ADDR], cadence: 60, raiseWindow: "", hold: false, lastGood: "" });
   const other = "git.example.org/studio/game@main";
   const p = readPrefs(fakeHouse({ prefs: { tended: `${ADDR} [[${other}]]`, cadence: "5", "crest-k": "2", "raise-window": "02:00-05:00", hold: "yes" } }).door, ADDR);
-  assert.deepEqual(p, { tended: [ADDR, other], cadence: 5, crestK: 2, raiseWindow: "02:00-05:00", hold: true, lastGood: "" });
+  // a crest-k record left in a house decides nothing: the engine's quiet crests
+  assert.deepEqual(p, { tended: [ADDR, other], cadence: 5, raiseWindow: "02:00-05:00", hold: true, lastGood: "" });
   assert.equal(readPrefs(fakeHouse({ prefs: { cadence: "zero" } }).door, ADDR).cadence, 60);
 });
 
@@ -94,11 +96,19 @@ test("a tick builds one nalu per tended address, hands it the heads, and ticks i
   const t = await loopOf(house, log).tick(ADDR);
   assert.equal(t.ran, true);
   assert.deepEqual(log, [
-    ["new", "github.com/amorphous-dreams/Synthetic-Dream-Machine", "develop", 3, 60000],
+    ["new", "github.com/amorphous-dreams/Synthetic-Dream-Machine", "develop", []], // no crest count, no gate knobs: the nalu derives its own
     ["ingest", [`spirit/a@${"1".repeat(40)}`]],
     ["control", "resume", ""],
-    ["tick"],
+    ["tick"], // no clock rides the tick: the nalu measures its own spans
   ]);
+});
+
+test("the loop hands the nalu its clock, which measures gate spans and arrivals", async () => {
+  const house = fakeHouse();
+  const now = () => 7;
+  const loop = makeLoop({ door: house.door, as: AS, root: "/r", GitNalu: fakeNaluClass([]), raiserFor: () => async () => {}, say: () => {}, now });
+  await loop.tick(ADDR);
+  assert.equal([...loop.nalus.values()][0].opts.now, now);
 });
 
 test("a control entry reaches the nalu and a verdict answers it (re=); hold also writes the hold preference", async () => {
@@ -413,7 +423,7 @@ test("a first invitation for a lane reads no missing record: the live door refus
     return get(p);
   };
   assert.doesNotThrow(() => inviteAftermath(house.door, AS, { branch: "spirit/fresh.2", sha: "c".repeat(40), owner: "fresh#1" }, { title: "landing-9" }));
-  assert.equal(house.entries.filter((e) => e.note === "aftermath owed: fresh.2").length, 1);
+  assert.equal(house.entries.filter((e) => e.note === "aftermath owed: fresh").length, 1);
 });
 
 /** A mesh package on disk: dist/git-nalu.js and src/a.ts, each stamped at the named second (null leaves the file out). */
@@ -473,9 +483,64 @@ test("dry=true reads what a tick would do and writes nothing: tended, inbox, con
   assert.deepEqual(a.contained.map((h) => h.branch), ["spirit/old"]);
   assert.deepEqual(a.crest.map((h) => h.branch), ["spirit/ferry", "spirit/harbor"]);
   assert.deepEqual(a.controls, ["hold"]);
-  assert.equal(r.prefs.crestK, 2);
+  assert.equal("crestK" in r.prefs, false);
+  assert.doesNotMatch(r.text, /crest-k/);
   assert.equal(r.dist.state, "stale");
   assert.match(r.text, /spirit\/ferry/);
   assert.match(r.text, /stale/);
   assert.equal(JSON.stringify([house.entries, [...house.records]]), before, "no entry, no record written");
+});
+
+test("the nalu state rides house preferences: a fresh loop reads it back, a change writes it", async () => {
+  const house = fakeHouse({ prefs: { "crest-owed": "yes", "raise-owed": "no" } });
+  assert.deepEqual(readState(house.door), { crestOwed: true, raiseOwed: false });
+  assert.deepEqual(readState(fakeHouse().door), { crestOwed: false, raiseOwed: false });
+  const log = [];
+  const loop = loopOf(house, log);
+  await loop.tick(ADDR);
+  const n = [...loop.nalus.values()][0];
+  assert.deepEqual(n.opts.state, { crestOwed: true, raiseOwed: false });
+  n.opts.onState({ crestOwed: false, raiseOwed: true });
+  assert.equal(house.records.get(`${PREF}crest-owed`), "no");
+  assert.equal(house.records.has(`${PREF}landed-since-crest`), false, "no landed count rides the house");
+  assert.equal(house.records.get(`${PREF}raise-owed`), "yes");
+});
+
+test("the loop's idle() waits on every nalu's idle", async () => {
+  const house = fakeHouse();
+  const log = [];
+  const loop = loopOf(house, log);
+  await loop.tick(ADDR);
+  log.length = 0;
+  await loop.idle();
+  assert.deepEqual(log, [["idle"]]);
+});
+
+test("a reload re-execs only after the loop reads idle, and releases the lock before the image turns", async () => {
+  const order = [];
+  let finish;
+  const loop = { idle: () => new Promise((r) => { finish = () => { order.push("idle"); r(); }; }) };
+  const p = reexecAfterIdle({ loop, release: async () => { order.push("release"); }, exec: () => { order.push("exec"); }, signal: new AbortController().signal });
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(order, []); // a crest flies: nothing moves
+  finish();
+  assert.equal(await p, true);
+  assert.deepEqual(order, ["idle", "release", "exec"]);
+});
+
+test("a stop signal while the crest flies leaves the image standing", async () => {
+  const ctl = new AbortController();
+  const order = [];
+  const p = reexecAfterIdle({ loop: { idle: () => new Promise(() => {}) }, release: async () => order.push("release"), exec: () => order.push("exec"), signal: ctl.signal });
+  ctl.abort();
+  assert.equal(await p, false);
+  assert.deepEqual(order, []);
+});
+
+test("a sub-branch spirit/<pet>.<k> invites its Spirit's aftermath under the pet name (a stage segment holds no dot)", () => {
+  const house = fakeHouse();
+  inviteAftermath(house.door, AS, { branch: "spirit/ferry.2", sha: "d".repeat(40), owner: "ferry#1" }, { title: "landing-7" });
+  const notices = house.entries.filter((e) => e.note === "aftermath owed: ferry");
+  assert.equal(notices.length, 1);
+  assert.equal(notices[0].about, "lar:///ha.ka.ba/kahua/memory/aftermath-invitation/ferry");
 });

@@ -123,8 +123,9 @@ export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> 
 
 /**
  * THE STOP TAKES NO NEW WORK, THEN TELLS THE RUNNING RECONCILE TO END. The gate's settle drops every queued root, admits no
- * mark, and aborts the signal each running reconcile holds; the stop waits on that telling and on no clock. A reconcile that
- * never observes the signal (a seal or a store standing down beneath it; `core.reconcile` takes no signal yet, so this is the
+ * mark, and aborts the signal each running reconcile holds; the stop waits on that telling and on no clock. The signal rides
+ * the reconcile into each flush, which reads it after every await and before any settle, write or unlink. A reconcile that
+ * still never observes it (it sits at an await the signal cannot reach: a seal or a store standing down beneath it, the
  * joint) is left behind by the gate and named here: its record rests in the store, and the next start marks every root of
  * each mirror again, so the mirror catches up there. Answers the roots the cancellation left running (empty where each
  * ended itself).

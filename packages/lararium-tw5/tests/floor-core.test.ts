@@ -45,6 +45,14 @@ describe("the headroom rule (moved from bench-run.mjs)", () => {
     expect(() => coresOf(8, Number.NaN)).toThrow(/non-negative/);
   });
 
+  test("the load rides a band (gate-tuning's deadband): an engaged floor re-admits only below the lower edge, so noise never flips it", () => {
+    const one = [{ free0: 100 * G, budgetBytes: 1 * G }];
+    const b = { freeNow: 100 * G, floorBytes: 35 * G, budgetBytes: 1 * G, others: one, cores: 10 };
+    expect(headroom({ ...b, load: 9.5 })).toBeNull();
+    expect(headroom({ ...b, load: 9.5, engaged: true })).toMatch(/the load reads 9\.50 against 10 cores; a waiter re-admits below 7\.50/);
+    expect(headroom({ ...b, load: 7.4, engaged: true })).toBeNull();
+  });
+
   test("only C: below the floor stops a run; verdicts read GREEN, RED, STOPPED", () => {
     expect(stopVerdict({ freeNow: 36 * G, floorBytes: 35 * G })).toBeNull();
     expect(stopVerdict({ freeNow: 34.9 * G, floorBytes: 35 * G })).toBe("floor");
@@ -89,6 +97,13 @@ describe("judge: one ask against the live holds", () => {
     const v = judge({ key: "k2", ancestry: ["k1"], cFree: 100 * G, load: 0, cores: 8, budgetBytes: 4 * G }, [{ key: "k1", free0: 100 * G, budgetBytes: 4 * G }], config);
     expect(v).toEqual({ status: "inside", insideOf: "k1" });
   });
+  test("a waiting verdict names what it waits on: the disk or the load", () => {
+    const o = [{ key: "o", free0: 100 * G, budgetBytes: 4 * G }];
+    expect(judge({ key: "k", ancestry: [], cFree: 100 * G, load: 9, cores: 8, budgetBytes: 4 * G }, o, FLOOR_DEFAULTS)).toMatchObject({ status: "waiting", on: "load" });
+    expect(judge({ key: "k", ancestry: [], cFree: 100 * G, load: 7, cores: 8, budgetBytes: 4 * G, saturated: true }, o, FLOOR_DEFAULTS)).toMatchObject({ status: "waiting", on: "load" });
+    expect(judge({ key: "k", ancestry: [], cFree: 42 * G, load: 0, cores: 8, budgetBytes: 4 * G }, [{ key: "o", free0: 42 * G, budgetBytes: 4 * G }], FLOOR_DEFAULTS)).toMatchObject({ status: "waiting", on: "disk" });
+  });
+
   test("a lone ask admits; a crowded one waits naming the reason", () => {
     expect(judge({ key: "k", ancestry: [], cFree: 36 * G, load: 0, cores: 8, budgetBytes: 4 * G }, [], config)).toEqual({ status: "admitted" });
     const v = judge({ key: "k", ancestry: [], cFree: 42 * G, load: 0, cores: 8, budgetBytes: 4 * G }, [{ key: "o", free0: 42 * G, budgetBytes: 4 * G }], config);

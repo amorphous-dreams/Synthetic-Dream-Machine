@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ancestryGate, laneFact, LANE_HEAD } from "./lane-ancestry.mjs";
+import { ancestryGate, laneFact, twStamp, LANE_HEAD } from "./lane-ancestry.mjs";
 
 const sha = "c".repeat(40);
 function run(over = {}) {
@@ -42,4 +42,11 @@ test("landingMerge: the merge before the Regenerate commit, else a merge naming 
   assert.equal(landingMerge("gone", git), "mg");
   assert.equal(landingMerge("ferry-x", git), "m1");
   assert.equal(landingMerge("none", git), "");
+});
+
+test("the fact carries the head commit's stamp in TW5 form where the gate reads one", () => {
+  assert.equal(twStamp("2026-12-02T10:15:00-08:00"), "20261202181500000");
+  assert.equal(twStamp(""), "");
+  assert.equal(laneFact("ferry", "a".repeat(40), true, "20261202181500000").created, "20261202181500000");
+  assert.equal("created" in laneFact("ferry", "a".repeat(40), true), false);
 });

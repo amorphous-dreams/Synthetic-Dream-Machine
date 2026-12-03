@@ -2,7 +2,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { run } from "./summon-launch.mjs";
-import { deepStrictEqual, equal } from "node:assert";
+import { deepStrictEqual, equal, ok } from "node:assert";
 import { answer, handler } from "./forge-launch.mjs";
 
 test("the forge answers its own health probe without launching", () => {
@@ -20,9 +20,15 @@ const ask = { cap: "claude-cli", prompt: "wake line", cwd: "/forge/benches/a", m
 test("forge forwards a summon through the seeded cap", async () => {
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   const prompt = `wake as test#1: lares spirit om test mandate=lar:///ha.ka.ba/kahua/memory/mandate/test@${"a".repeat(64)}`;
-  const receipt = await answer({ ...ask, prompt }, async (args, deps) => run([...args, "--dry-run"], deps));
+  const receipt = await answer({ ...ask, prompt }, async (args, deps) => run([...args, "--dry-run"], deps), async () => ({ ok: true }));
   const i = receipt.argv.indexOf("--append-system-prompt");
   equal(createHash("sha256").update(receipt.argv[i + 1]).digest("hex"), createHash("sha256").update(seed).digest("hex"));
+});
+test("the slim forge image carries the boot seed the summon reads, at the path the launch tool resolves", () => {
+  const dockerfile = readFileSync(new URL("../Dockerfile.forge", import.meta.url), "utf8");
+  const seat = "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem";
+  const copies = dockerfile.split("\n").filter((line) => /^COPY\b/.test(line) && !line.includes("--from="));
+  ok(copies.some((line) => line.includes(`${seat} `) && line.trimEnd().endsWith(`/app/${seat}`)), "Dockerfile.forge copies the seed to /app/" + seat);
 });
 test("the forge carries every launch field as an argument, and returns the cap receipt", async () => {
   const result = await answer(ask, async (args, deps) => {
@@ -183,8 +189,28 @@ test("provisioning runs through the image's lares and offline store, never the u
   equal(imageLares({ LARES_BIN: "/x/lares" }, "/app/tools", none), "/x/lares");
   const { args, env } = provisionInvocation("/forge/benches/bench-1", "spirit/a/b", { env: {}, here: "/app/tools", exists: some });
   equal(env.LARES_BIN, "/app/packages/lares-cli/bin/lares.mjs");
-  equal(env.pnpm_config_store_dir, "/opt/forge-pnpm-store");
+  equal(env.pnpm_config_store_dir, "/forge/benches/.pnpm-store");
   equal(env.pnpm_config_cache_dir, "/opt/forge-pnpm-cache");
   deepStrictEqual(args.slice(1, 3), ["--holder", "forge-a-b"]);
   equal(args.at(-2), "--existing");
+});
+
+test("the forge carries doorsOnly and seatCard to the cap as --doors-only and --seat-card; a malformed pair starts nothing", async () => {
+  let seen = null;
+  const result = await answer({ ...ask, allowedTools: null, doorsOnly: true, seatCard: "/place/lanai/.lares/seat" }, async (args, deps) => {
+    seen = args;
+    deps.out(JSON.stringify({ ok: true, pid: 7 }));
+  }, async () => ({ ok: true }));
+  deepStrictEqual(seen, ["--cap", "claude-cli", "--prompt", "wake line", "--cwd", "/forge/benches/a", "--model", "model", "--doors-only", "--seat-card", "/place/lanai/.lares/seat"]);
+  equal(result.ok, true);
+  let called = false;
+  for (const bad of [{ doorsOnly: "yes" }, { seatCard: 5 }]) equal((await answer({ ...ask, ...bad }, async () => { called = true; }, async () => ({ ok: true }))).code, "launch-ask-malformed");
+  equal(called, false);
+});
+
+test("the forge carries seatCardText as --seat-card-text", async () => {
+  let seen = null;
+  await answer({ ...ask, allowedTools: null, doorsOnly: true, seatCard: "/home/forge/.lares-places/a/.lares/seat", seatCardText: "abc" }, async (args, deps) => { seen = args; deps.out(JSON.stringify({ ok: true, pid: 7 })); }, async () => ({ ok: true }));
+  equal(seen.slice(-2).join(" "), "--seat-card-text abc");
+  equal((await answer({ ...ask, seatCardText: 5 }, async () => {}, async () => ({ ok: true }))).code, "launch-ask-malformed");
 });

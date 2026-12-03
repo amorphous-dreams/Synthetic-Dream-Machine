@@ -4,7 +4,9 @@
  * mesh core: this suite imports the built core's patterns (`@lararium/mesh/spirit-summons`, from dist) and holds the tool's to them.
  */
 import { test } from "node:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
@@ -193,4 +195,95 @@ test("codex preflight checks the model and each reported pool window before spaw
   const fake = fakeSpawn();
   assert.equal((await answer(["--cap", "codex-cli", "--prompt", LINE, "--model", "gpt-6.1-terra"], { ...fake, codexReaders: readers(10) })).exit, 0);
   assert.equal(fake.calls.length, 1);
+});
+
+test("a bench holding its seat card starts its body with LARES_SEAT_CARD naming it; CONTROL: a cwd with no card carries none", async () => {
+  const bench = mkdtempSync(join(tmpdir(), "seat-env-"));
+  mkdirSync(join(bench, ".lares")); writeFileSync(join(bench, ".lares", "seat"), "pet: x\n");
+  const seated = fakeSpawn();
+  assert.equal((await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", bench], seated)).exit, 0);
+  assert.equal(seated.calls[0].opts.env.LARES_SEAT_CARD, join(bench, ".lares", "seat"));
+  const bare = fakeSpawn();
+  await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", mkdtempSync(join(tmpdir(), "seat-env-"))], bare);
+  assert.equal(bare.calls[0].opts.env.LARES_SEAT_CARD, undefined);
+});
+
+// ---- the lanai launch: doors-only per harness (a reader or surveyor seats at place=lanai with no bench) ----
+const LARES_ONLY = { mcpServers: { lares: { command: "lares", args: ["mcp", "aho"] } } };
+
+test("doors-only claude-cli mounts the lares server alone and drops every built-in tool", () => {
+  const argv = launchPlan({ cap: "claude-cli", prompt: LINE, model: "haiku", doorsOnly: true }).argv;
+  assert.ok(argv.includes("--strict-mcp-config"));
+  assert.deepEqual(JSON.parse(argv[argv.indexOf("--mcp-config") + 1]), LARES_ONLY);
+  assert.equal(argv[argv.indexOf("--tools") + 1], "");
+  assert.equal(argv[argv.indexOf("--allowedTools") + 1], "mcp__lares");
+  assert.equal(argv[argv.indexOf("--model") + 1], "haiku");
+  assert.ok(!argv.some((a) => /^--(?:dangerously|permission-mode)/.test(a)));
+});
+
+test("doors-only codex turns the shell tool off, mounts the lares server and stays out of danger-full-access", () => {
+  const argv = launchPlan({ cap: "codex-cli", prompt: LINE, doorsOnly: true }).argv;
+  const confs = argv.flatMap((a, i) => (argv[i - 1] === "-c" ? [a] : []));
+  assert.ok(confs.includes("features.shell_tool=false"));
+  assert.ok(confs.includes('mcp_servers.lares.command="lares"'));
+  assert.ok(confs.includes('mcp_servers.lares.args=["mcp","aho"]'));
+  assert.ok(!argv.includes("danger-full-access"));
+  assert.equal(argv[argv.indexOf("-s") + 1], "read-only");
+  assert.equal(argv.at(-1).startsWith("<<~ set lares=`aim`"), true);
+});
+
+test("doors-only copilot-cli limits the tool list to the lares server and mounts it by --additional-mcp-config", () => {
+  const plan = launchPlan({ cap: "copilot-cli", prompt: LINE, model: "claude-haiku-4.5", doorsOnly: true });
+  const argv = plan.argv;
+  assert.equal(plan.bin, "copilot");
+  assert.deepEqual(JSON.parse(argv[argv.indexOf("--additional-mcp-config") + 1]), LARES_ONLY);
+  assert.equal(argv[argv.indexOf("--available-tools") + 1], "lares");
+  assert.ok(argv.includes("--disable-builtin-mcps"));
+  assert.ok(argv.includes("--no-ask-user"));
+  assert.equal(argv[argv.indexOf("--model") + 1], "claude-haiku-4.5");
+  assert.ok(!argv.some((a) => /^--(?:allow-all|yolo)/.test(a)));
+  const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
+  assert.ok(argv[argv.indexOf("-p") + 1].startsWith(seed));
+});
+
+test("a copilot launch without doors-only refuses by name with its cure, and a plain plan keeps its argv", () => {
+  assert.throws(() => launchPlan({ cap: "copilot-cli", prompt: LINE }), (e) => e instanceof LaunchRefused && e.code === "launch-copilot-doors-only" && /--doors-only/.test(e.message));
+  assert.ok(!launchPlan({ cap: "claude-cli", prompt: LINE }).argv.includes("--strict-mcp-config"));
+  assert.ok(launchPlan({ cap: "codex-cli", prompt: LINE }).argv.includes("danger-full-access"));
+});
+
+test("--doors-only and --seat-card ride the CLI; the child carries LARES_SEAT_CARD from the named card", async () => {
+  for (const cap of ["claude-cli", "codex-cli", "copilot-cli"]) {
+    const { calls, ...deps } = fakeSpawn();
+    const { exit, out } = await answer(["--cap", cap, "--prompt", LINE, "--cwd", "/tmp", "--doors-only", "--seat-card", "/place/lanai/.lares/seat"], deps);
+    assert.equal(exit, 0, JSON.stringify(out));
+    assert.equal(calls[0].opts.env.LARES_SEAT_CARD, "/place/lanai/.lares/seat");
+    assert.equal(calls[0].opts.env.LARES_SUMMONED, "cold-reader#00002");
+  }
+});
+
+test("a seat-card that names no absolute path refuses launch-seat-card-malformed, and nothing starts", async () => {
+  for (const card of ["relative/seat", "--x", "/a b/seat\nx"]) {
+    const { calls, ...deps } = fakeSpawn();
+    const { exit, out } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", "/tmp", "--seat-card", card], deps);
+    assert.equal(exit, 2, card);
+    assert.equal(out.code, "launch-seat-card-malformed");
+    assert.equal(calls.length, 0);
+  }
+});
+
+test("--seat-card-text lands the card at the --seat-card path before the child starts; a card that cannot land refuses and starts nothing", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "seat-card-"));
+  const at = join(dir, "place", ".lares", "seat");
+  const text = "bench: " + join(dir, "place") + "\n";
+  const { calls, ...deps } = fakeSpawn();
+  const { exit } = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", "/tmp", "--doors-only", "--seat-card", at, "--seat-card-text", Buffer.from(text).toString("base64url")], deps);
+  assert.equal(exit, 0);
+  assert.equal(readFileSync(at, "utf8"), text);
+  assert.equal(calls[0].opts.env.LARES_SEAT_CARD, at);
+  const blocked = fakeSpawn();
+  writeFileSync(join(dir, "file"), "x");
+  const refused = await answer(["--cap", "claude-cli", "--prompt", LINE, "--cwd", "/tmp", "--seat-card", join(dir, "file", ".lares", "seat"), "--seat-card-text", Buffer.from(text).toString("base64url")], { spawn: blocked.spawn, holdsDir: () => true });
+  assert.equal(refused.out.code, "launch-seat-card-unwritable");
+  assert.equal(blocked.calls.length, 0);
 });

@@ -12,18 +12,42 @@ export function moduleFarms(root) {
     .filter(rel => existsSync(join(root, rel)) && lstatSync(join(root, rel)).isDirectory());
 }
 
+/** The bench volume's pnpm store: the install's own `pnpm_config_store_dir`, else the forge's bench-volume path. */
+export function benchStore(env = process.env) {
+  return env.pnpm_config_store_dir?.trim() || '/forge/benches/.pnpm-store';
+}
+
+/** Every file inode the store holds (`dev:ino`), by one lstat walk that follows no link; an absent store holds none. */
+function storeInodes(store) {
+  const inodes = new Set();
+  const walk = (dir) => {
+    let entries;
+    try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const entry of entries) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) walk(path);
+      else if (entry.isFile()) { const st = lstatSync(path); inodes.add(`${st.dev}:${st.ino}`); }
+    }
+  };
+  walk(store);
+  return inodes;
+}
+
 /**
  * Walk each farm once (`farms`: `{ rel, dir }`, where `dir` is any readable path to it, a `/proc/self/fd/N` handle included)
- * and return `{ count, sample }`: the regular files with nlink > 1, named relative to the tree.
+ * and return `{ count, sample }`: the regular files with nlink > 1, named relative to the tree. A file whose inode the bench
+ * store holds reads as the store's own (the install hardlinks from it by design) and never counts; `store: null` names none.
  */
-export function sharedModuleFiles(farms, sampleSize = 5, { beforeDescend = () => {} } = {}) {
+export function sharedModuleFiles(farms, sampleSize = 5, { beforeDescend = () => {}, store = benchStore() } = {}) {
   let count = 0; const sample = [];
+  let held = null; // the store's inodes, read once, and only when a linked file asks
+  const inStore = (st) => store && (held ??= storeInodes(store)).has(`${st.dev}:${st.ino}`);
   const directoryFlags = FS.O_RDONLY | FS.O_DIRECTORY | FS.O_NOFOLLOW;
   const walk = (dir, rel) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const path = join(dir, entry.name);
       if (entry.isDirectory()) { beforeDescend(path); const fd = openSync(path, directoryFlags); try { walk(`/proc/self/fd/${fd}`, `${rel}/${entry.name}`); } finally { closeSync(fd); } }
-      else if (entry.isFile() && lstatSync(path).nlink > 1) { count++; if (sample.length < sampleSize) sample.push(`${rel}/${entry.name}`); }
+      else if (entry.isFile() && (() => { const st = lstatSync(path); return st.nlink > 1 && !inStore(st); })()) { count++; if (sample.length < sampleSize) sample.push(`${rel}/${entry.name}`); }
     }
   };
   for (const { rel, dir } of farms) walk(dir, rel);

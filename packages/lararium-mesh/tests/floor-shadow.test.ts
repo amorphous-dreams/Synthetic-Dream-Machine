@@ -94,6 +94,19 @@ describe("the floor's plugins offering beside the founding record's boot set", (
     expect(await readFloorShadow({ manifestCid: whole.cid, readBytes: store(whole), islandBlobs: blobs, coreSha256: CORE_SHA })).toEqual({ verdict: "clean", manifest: whole.cid });
   });
 
+  test("a floor followed from the image's seed reads clean beside the blobs the image ships, though the founding record carries older plugin bytes (CONTROL: the founding record alone reads plugins moved)", async () => {
+    // The image re-baked the extra plugin: its seed ships new bytes, and the followed floor's offering names exactly those.
+    const imageBlobs: Record<string, LarBlobEntry> = { ...blobs, extra: { ...blobs["extra"]!, sha256: "3".repeat(64) } };
+    const followed = await offer([imageBlobs["grammar"]!, imageBlobs["extra"]!]);
+    const m = manifest({ plugins: followed.cid });
+    const read = async (cid: string) => (cid === m.cid ? m.bytes : cid === followed.cid ? followed.bytes : null);
+    expect(await readFloorShadow({ manifestCid: m.cid, readBytes: read, islandBlobs: blobs, imageBlobs, coreSha256: CORE_SHA }))
+      .toEqual({ verdict: "clean", manifest: m.cid });
+    const founding = await readFloorShadow({ manifestCid: m.cid, readBytes: read, islandBlobs: blobs, coreSha256: CORE_SHA });
+    expect(founding.verdict).toBe("mismatch");
+    if (founding.verdict === "mismatch") expect(founding.moved[0]!.island).toContain("carries other bytes");
+  });
+
   test("absent or corrupt offering bytes read unread, naming the offering", async () => {
     const m = manifest();
     const onlyManifest = async (cid: string) => (cid === m.cid ? m.bytes : null);

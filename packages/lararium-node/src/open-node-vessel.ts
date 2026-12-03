@@ -228,7 +228,7 @@ import type {
 } from "@lararium/tw5";
 import {
   loadOrMaterializeOracle,
-  readGenesisCasManifest, genesisProtectSet, genesisCasDir,
+  readGenesisCasManifest, genesisProtectSet, genesisCasDir, readGenesisSeed,
 } from "./genesis-artifact.js";
 import { foundingRecordLine, readFoundingRecordTruths } from "./genesis-truths.js";
 import { engineBlessingLine } from "./engine-blessing.js";
@@ -5550,6 +5550,9 @@ async function prepareNodeBootOn(
       // THE FLOOR THE VESSEL ACCEPTED (`floor-pin`): each mount reads the pin afresh; no pin mounts genesis.
       floorCid: () => followImageSeed().then(() => vesselFloorCid({ state: readStateDoc, islandDoc: () => assembly.islandHandle.doc() })),
       foundingRecord: () => assembly.islandHandle.doc(), // the floor shadow read: each mount reads its floor beside the founding record, serving unchanged
+      // The shadow checks a floor's plugins against the boot set the IMAGE ships: a followed floor offers the image seed's bytes,
+      // which the founding record lacks, so the founding record's own blobs would read every followed floor as drift.
+      imageSeedBlobs: () => readGenesisSeed(genesisDir)?.blobs ?? null,
       resolvePluginCids: async (recipe) => resolveNodeIslandPluginCids({
         islandBlobs: assembly.islandHandle.doc()?.blobs,
         recipe,
