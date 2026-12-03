@@ -139,6 +139,42 @@ test("library mirror cuts exclusive linked benches and fetches without moving he
   match(recovered, /bench-/);
 });
 
+test("RED: a resumed bench carries the origin's pushed head where the mirror's own branch stands behind it; a diverged branch keeps its own", async (t) => {
+  const { provisionBench } = await import("./forge-launch.mjs");
+  const root = await mkdtemp(join(tmpdir(), "forge-resume-test-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const remote = join(root, "remote.git"), source = join(root, "source"), checkout = join(root, "checkout");
+  const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  git("init", "--bare", remote);
+  git("init", "-b", "develop", source);
+  git("-C", source, "config", "user.email", "test@example.invalid");
+  git("-C", source, "config", "user.name", "test");
+  await writeFile(join(source, "file"), "first\n");
+  git("-C", source, "add", "file"); git("-C", source, "commit", "-m", "first");
+  git("-C", source, "remote", "add", "origin", remote); git("-C", source, "push", "origin", "develop");
+  git("clone", "--no-checkout", remote, checkout);
+  const benches = join(root, "benches");
+  await mkdir(benches);
+  const opts = { checkout, repos: join(root, "repos"), benches, provision: async () => {} };
+  // A refused cut leaves the mirror's spirit/a at develop; a cure then lands on the origin's spirit/a.
+  await provisionBench("spirit/a", { ...opts, provision: async () => { throw new Error("refused"); } }).catch(() => {});
+  git("-C", source, "checkout", "-b", "spirit/a");
+  await writeFile(join(source, "file"), "cure\n");
+  git("-C", source, "commit", "-am", "cure"); git("-C", source, "push", "origin", "spirit/a");
+  const bench = await provisionBench("spirit/a", opts);
+  equal(git("-C", bench, "rev-parse", "HEAD"), git("-C", source, "rev-parse", "HEAD"));
+  // A bench's own unpushed work diverges from the origin: the mirror's branch stays as it stood.
+  await writeFile(join(bench, "file"), "local\n");
+  git("-C", bench, "-c", "user.email=t@e.invalid", "-c", "user.name=t", "commit", "-qam", "local");
+  const local = git("-C", bench, "rev-parse", "HEAD");
+  git("-C", bench, "checkout", "-q", "--detach");
+  await writeFile(join(source, "file"), "other\n");
+  git("-C", source, "commit", "-am", "other"); git("-C", source, "push", "origin", "spirit/a");
+  git("-C", bench, "worktree", "remove", "--force", bench);
+  const again = await provisionBench("spirit/a", opts);
+  equal(git("-C", again, "rev-parse", "HEAD"), local);
+});
+
 test("the mirror fetches when a watched head moved and rests when none moved", async (t) => {
   const { mirrorNeedsFetch, refreshMirror } = await import("./forge-launch.mjs");
   const { stat } = await import("node:fs/promises");
