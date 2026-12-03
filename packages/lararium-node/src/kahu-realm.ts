@@ -80,7 +80,8 @@ export const canonSourceStandsInCheckout = (canonBags: string): boolean => exist
  * alone. Returns the seated slugs.
  */
 export function seatHouseCanonFromCheckout(canonBags: string = daemonBagsDir()): string[] {
-  seatHouseCanon(projectionRoots({ projectionRoot: canonBags, canonBags }).sourcedSlugs(), { household: canonSourceStandsInCheckout(canonBags) });
+  const household = canonSourceStandsInCheckout(canonBags);
+  seatHouseCanon(projectionRoots({ projectionRoot: canonBags, canonBags }).sourcedSlugs(), { household, ...(household ? { source: resolve(canonBags) } : {}) });
   return houseCanonSlugsSeated();
 }
 
