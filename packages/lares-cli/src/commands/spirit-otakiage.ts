@@ -11,6 +11,8 @@
  *   RECEIPT  memory-ash's burn (`burnWithAsh`): each burnable row (with its slots) pins whole into the face's projection git as
  *            one ash commit tagged `ash/<slug>`, the restore drills against that revision, and only then each row deletes
  *            under its base, leaving a ghost that names its restore (`node tools/memory-ash.mjs restore slug=… title=…`).
+ *   POOL     `pool=` (or LARES_ASH_POOL) names the projection git; none named, the face's own root holds it
+ *            (`projections/faces/<pet name>`, the git `lares surface commit` writes), read for `face=` or the face that answered.
  *   DAY      the causal day rides a recorded stamp, never the clock: `day=`, else the newest `modified`/`created` the rows
  *            carry (the wave hands the crest commit's own day).
  *   BYTES    the answer names the scope's bytes before (every ash-ready row it held) and after (what still stands, ghosts
@@ -49,6 +51,8 @@ export function provingDryDoor(door: OtakiageDoor): { door: OtakiageDoor; called
 
 export interface OtakiageAsk {
   readonly scope: string; readonly since: string | null; readonly pool: string | null; readonly day: string | null; readonly dry: boolean; readonly recipe: string;
+  /** The face's projection root, where no pool rides named: the face's own projection git holds its ash. */
+  readonly facePool?: () => Promise<string>;
 }
 export interface OtakiageAnswer {
   readonly scope: string; readonly lanes: string[]; readonly landings: string[]; readonly burnable: string[]; readonly burned: string[];
@@ -125,9 +129,14 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
   });
   if (ask.dry || burnable.length === 0) return answer({});
 
-  const pool = ask.pool ?? process.env["LARES_ASH_POOL"] ?? null;
+  // THE POOL: named (`pool=`, LARES_ASH_POOL), else the face's own projection root, the git `lares surface commit` writes.
+  let pool = [ask.pool, process.env["LARES_ASH_POOL"]].find((p): p is string => typeof p === "string" && p.trim() !== "") ?? null;
+  let unread = "no pool rides";
+  if (pool === null && ask.facePool !== undefined) {
+    try { pool = await ask.facePool(); } catch (e) { unread = `the face's pool reads none (${e instanceof Error ? e.message : String(e)})`; }
+  }
   if (pool === null || pool.trim() === "") {
-    throw new SpiritRefusal("otakiage-pool-unnamed", `otakiage-pool-unnamed: each burn pins its ash in the face's projection git first, and no pool rides; name it: \`lares spirit otakiage scope=${word} pool=<projections>/faces/<face>\` (or set LARES_ASH_POOL). Nothing burned.`, 2);
+    throw new SpiritRefusal("otakiage-pool-unnamed", `otakiage-pool-unnamed: each burn pins its ash in the face's projection git first, and ${unread}; name it: \`lares spirit otakiage scope=${word} pool=<projections>/faces/<face>\` (or set LARES_ASH_POOL). Nothing burned.`, 2);
   }
   const stamps = burnable.flatMap((t) => [dayOf(cache.get(t)?.fields["modified"]), dayOf(cache.get(t)?.fields["created"])]).filter(Boolean).sort();
   const day = dayOf(ask.day) || stamps.at(-1) || "";

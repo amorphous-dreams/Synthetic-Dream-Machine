@@ -71,7 +71,7 @@ vi.mock("../src/verb-call.js", () => ({
 }));
 vi.mock("../src/env.js", async (orig) => ({ ...(await orig<typeof import("../src/env.js")>()), vesselDid: async () => "0x" + "ab".repeat(32) }));
 
-import { cmdSpirit } from "../src/commands/spirit.js";
+import { cmdSpirit, type SpiritSeams } from "../src/commands/spirit.js";
 import { COMMANDS, doorTakes } from "../src/bin/lares.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 
@@ -80,14 +80,14 @@ const A = "a".repeat(40), B = "b".repeat(40), C = "c".repeat(40);
 const AI = () => ({ refusal: "hand-act-only" }) as never;
 const argv = (options: Record<string, string>): ParsedArgs => ({ command: "spirit", positional: ["otakiage"], options, flags: { json: true } } as unknown as ParsedArgs);
 
-async function run(args: ParsedArgs): Promise<{ exit: number; printed: Record<string, unknown> }> {
+async function run(args: ParsedArgs, seams: Partial<SpiritSeams> = {}): Promise<{ exit: number; printed: Record<string, unknown> }> {
   const chunks: string[] = [];
   const out = vi.spyOn(process.stdout, "write").mockImplementation(((c: unknown) => { chunks.push(String(c)); return true; }) as never);
   const log = vi.spyOn(console, "log").mockImplementation((...p: unknown[]) => { chunks.push(p.join(" ") + "\n"); });
   const err = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
     // THE WAVE RUNS IT, no hand behind the line: the scoped rite burns only what hum marked, each title pinned for restore first.
-    const exit = await cmdSpirit(args, { now: () => new Date("2026-12-03T12:00:00Z"), hand: AI });
+    const exit = await cmdSpirit(args, { now: () => new Date("2026-12-03T12:00:00Z"), hand: AI, facePool: async () => { throw new Error("no face pool in this suite"); }, ...seams });
     return { exit, printed: JSON.parse(chunks.join("").trim().split("\n").at(-1)!) as Record<string, unknown> };
   } finally { out.mockRestore(); log.mockRestore(); err.mockRestore(); }
 }
@@ -191,6 +191,20 @@ describe("o-takiage burns by a named scope", () => {
       expect(error(r).code).toBe("otakiage-pool-unnamed");
       expect(error(r).message).toContain("pool=");
       expect(h.store.has(`${M}seat/ferry/1`)).toBe(true);
+    } finally { if (prior !== undefined) process.env["LARES_ASH_POOL"] = prior; }
+  });
+
+  test("RED (otakiage-lands act 2): with no pool named, the pool derives from the face the burn answered under (its projection git)", async () => {
+    const prior = process.env["LARES_ASH_POOL"];
+    delete process.env["LARES_ASH_POOL"];
+    try {
+      const asked: Array<number | null> = [];
+      const r = await run(argv({ scope: "lane:ferry", day: "2026-12-03", face: "1" }), { facePool: async (face) => { asked.push(face); return pool; } });
+      expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+      expect(asked).toEqual([1]);
+      const slug = String(data(r)["slug"]);
+      expect(execFileSync("git", ["-C", pool, "tag", "--list", `ash/${slug}`], { encoding: "utf8" }).trim()).toBe(`ash/${slug}`);
+      expect(String(data(r)["restore"])).toContain(`pool=${pool}`);
     } finally { if (prior !== undefined) process.env["LARES_ASH_POOL"] = prior; }
   });
 });

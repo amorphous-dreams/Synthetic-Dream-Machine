@@ -82,7 +82,8 @@ import { gestureNamed, holderOf, revokeStreamCard, seatNamed } from "../seat-car
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { stdin } from "node:process";
-import { readOwnHand, type HandReading } from "@lararium/node";
+import { faceRoot, readOwnHand, type HandReading } from "@lararium/node";
+import { liveSurfaceDoors } from "./surface.js";
 import { CARRIER_TYPE, isCarrierType } from "@lararium/mesh/carrier-type";
 import {
   SHRINE_SLOTS, ASH_ROUNDS, INSTANCE_ID, CAS_ROUNDS, DISTILL_SLOT, LINEAGE_FIELDS, MEMORY_PREFIX, PET_NAME, PRECOMPACT_CARD_CHARS,
@@ -614,8 +615,16 @@ async function echo(args: ParsedArgs, ctx: Ctx, pet: string, hash: string): Prom
 // ── the crossing ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The seams a suite names: the hand reading (the house gate over this command's own branch), the clock, the launch cap and the edge door. */
-export interface SpiritSeams { /** The stream a summons started this session under (`LARES_SUMMONED`); a suite names its own. */ readonly summoned?: () => string | null; readonly hand?: HandRead; readonly now?: () => Date; /** The host launch cap; a suite names a stub, so no test starts a model. */ readonly launch?: Launch; /** The door that closes a summons edge (see `EdgeClose`); the summons door's `closeEdge` where a suite names none. */ readonly edge?: EdgeClose; /** The host reads a seat cast takes (git, benches, provisioning, the seed); a suite names its own. */ readonly seat?: SeatSeams }
-interface Ctx { readonly now: () => Date; readonly hand: HandRead; readonly launch: Launch; readonly edge: EdgeClose; readonly summoned: () => string | null; readonly seat: SeatSeams }
+export interface SpiritSeams { /** The stream a summons started this session under (`LARES_SUMMONED`); a suite names its own. */ readonly summoned?: () => string | null; readonly hand?: HandRead; readonly now?: () => Date; /** The host launch cap; a suite names a stub, so no test starts a model. */ readonly launch?: Launch; /** The door that closes a summons edge (see `EdgeClose`); the summons door's `closeEdge` where a suite names none. */ readonly edge?: EdgeClose; /** The host reads a seat cast takes (git, benches, provisioning, the seed); a suite names its own. */ readonly seat?: SeatSeams; /** The face's projection root (its pool), for a face index or the worn face; a suite names its own. */ readonly facePool?: FacePool }
+interface Ctx { readonly now: () => Date; readonly hand: HandRead; readonly launch: Launch; readonly edge: EdgeClose; readonly summoned: () => string | null; readonly seat: SeatSeams; readonly facePool: FacePool }
+/** The face's projection root for a face index (null: the face the operator wears), where its projection git stands. */
+export type FacePool = (face: number | null) => Promise<string>;
+/** THE POOL THE FACE HOLDS: the surface door's own face root (`projections/faces/<pet name>`), as `lares surface commit` reads it. */
+const hostFacePool: FacePool = async (face) => {
+  const doors = liveSurfaceDoors();
+  const asked = { command: "surface", positional: [], options: face === null ? {} : { face: String(face) }, flags: {} } as unknown as ParsedArgs;
+  return faceRoot(doors.projections(), (await doors.face(asked)).petname);
+};
 /** What the summons door borrows from this one: its door call (the answering face kept), the hand read, the clock, the launch cap. */
 const summonCtx = (args: ParsedArgs, ctx: Ctx): SummonCtx => ({
   door: (label, verb, verbArgs) => door(args, label, verb, verbArgs), face: () => answeredFace, hand: () => handHolds(ctx), now: ctx.now, launch: ctx.launch,
@@ -1583,7 +1592,7 @@ async function seatAh(args: ParsedArgs, ctx: Ctx, seat: SeatReturn, record: stri
 
 async function otakiage(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const scope = wordOf(args.options["scope"]);
-  if (scope !== null) return await otakiageByScope(args, scope);
+  if (scope !== null) return await otakiageByScope(args, ctx, scope);
   const pet = petOf(args, "otakiage");
   releaseByHand(ctx.hand, `lares spirit otakiage ${pet}`);
   const rec = (await resolveRecord(args, "otakiage", pet))!;
@@ -1635,9 +1644,12 @@ async function otakiage(args: ParsedArgs, ctx: Ctx): Promise<number> {
 }
 
 /** `otakiage scope=…` — the rite by a named scope (`./spirit-otakiage.ts`): the wave runs it after a crest naps, or a hand does. */
-async function otakiageByScope(args: ParsedArgs, scope: string): Promise<number> {
+async function otakiageByScope(args: ParsedArgs, ctx: Ctx, scope: string): Promise<number> {
+  // THE POOL DERIVES FROM THE FACE unless named: the face `face=` names, else the face the burn's doors answered under.
+  const named = wordOf(args.options["face"]);
+  const facePool = async (): Promise<string> => ctx.facePool(named !== null && /^\d+$/.test(named) ? Number(named) : answeredFace);
   const out = await otakiageScoped((verb, verbArgs) => door(args, "otakiage", verb, verbArgs), {
-    scope, since: wordOf(args.options["since"]), pool: wordOf(args.options["pool"]), day: wordOf(args.options["day"]), dry: switchOf(args, "dry"), recipe: RECIPE,
+    scope, since: wordOf(args.options["since"]), pool: wordOf(args.options["pool"]), day: wordOf(args.options["day"]), dry: switchOf(args, "dry"), recipe: RECIPE, facePool,
   });
   emit(args, {
     ok: true, data: { ...out },
@@ -1695,6 +1707,7 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
     edge: seams.edge ?? ((ask) => closeEdge(summonCtx(args, ctx), ask)),
     summoned: seams.summoned ?? (() => summonedStream(process.env)),
     seat: seams.seat ?? {},
+    facePool: seams.facePool ?? hostFacePool,
   };
   answeredFace = null;
   return guardDoor(args, `spirit ${verb}`, async () => {
