@@ -32,7 +32,7 @@ const apply = (h: ReturnType<typeof house>, f: ReturnType<typeof laneFold>) => {
   for (const w of [f.findings, f.ask]) if (w) h.store.set(w.title, { ...w.fields });
 };
 
-describe("hum lane=true folds the lane by class", () => {
+describe("a bare hum folds the lane by class", () => {
   test("RED: plain talk and the other traces take ash-ready; rulings, hand-backs, operator words and open findings stay", () => {
     const f = fold(house());
     expect(f.classes).toMatchObject({ plain: 7, "finding-answered": 1, "finding-open": 1, ruling: 1, "operator-words": 1, "hand-back": 1, "lane-record": 1 });
@@ -59,15 +59,17 @@ describe("hum lane=true folds the lane by class", () => {
   });
 });
 
-describe("only a landed lane folds", () => {
-  test("RED: a lane whose head has not landed in develop (or names no head) folds nothing and says so", () => {
+describe("own talk folds always; the other traces fold only for a landed lane", () => {
+  test("RED: a lane whose head has not landed in develop (or names no head) folds its settled talk by class and no other trace", () => {
     for (const head of [{ about: `spirit/ferry@${"a".repeat(40)}`, ancestry: "ahead" }, { about: `spirit/other@${"a".repeat(40)}`, ancestry: "in-develop" }, null]) {
       const h = house();
       if (head === null) h.store.delete(`${root}lane-head/ferry`); else h.put(`${root}lane-head/ferry`, head);
       const f = fold(h);
       expect(f.landed).toBe(false);
-      expect([f.ashReady, f.lines, f.findings, f.ask]).toEqual([[], [], null, null]);
-      expect(f.bytes.after).toBe(f.bytes.before);
+      expect(f.ashReady).toEqual(expect.arrayContaining([s("11111111", "claim"), s("33333333", "answer"), s("22222222", "finding-the-test")]));
+      for (const trace of [`${root}seat/ferry/1`, `${root}touch/ferry`, `${root}stream/ferry-1`, `${root}aftermath-invitation/ferry`, `${root}aftermath/ferry`]) expect(f.ashReady).not.toContain(trace);
+      for (const kept of [s("44444444", "finding-open"), s("55555555", "ruling"), s("66666666", "operator"), s("77777777", "hand-back")]) expect(f.ashReady).not.toContain(kept);
+      expect(f.lines.some((l) => l.startsWith("* ferry traces"))).toBe(false);
     }
   });
   test("RED: develop's own landing merge proves the landing as the ladder reads it", () => {

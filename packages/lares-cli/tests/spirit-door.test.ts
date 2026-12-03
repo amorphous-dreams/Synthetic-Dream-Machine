@@ -2107,17 +2107,18 @@ describe("the instance names a spirit's model stream (ruling 2026-11-25-body-bec
   });
 });
 
-describe("hum --streams folds settled entries into the shrine (comms-ux-enacts landing 17)", () => {
+describe("a bare hum folds settled entries into the shrine (comms-ux-enacts landing 17; hum-bare)", () => {
   const S = "lar:///ha.ka.ba/kahua/memory/stream/";
   const row = (title: string, fields: Record<string, string>) => ({ title, fields: { title, ...fields } });
+  const fd = (r: Parameters<typeof data>[0]) => data(r)["fold"] as Record<string, unknown>;
   const humStreams = (options: Record<string, string> = {}): ParsedArgs =>
-    ({ command: "spirit", positional: ["hum", "lares-alpha"], options, flags: { json: true, streams: true } } as unknown as ParsedArgs);
+    ({ command: "spirit", positional: ["hum", "lares-alpha"], options, flags: { json: true } } as unknown as ParsedArgs);
   // lares-alpha#3: a (folded before), b, c (asks tern#1), d (the head); tern#1 keeps its own entry.
   const graph = (more: Array<{ title: string; fields: Record<string, string> }> = []) => [
-    row(`${S}lares-alpha-3-a`, { stream: "lares-alpha#3", note: "summoned by hand", tags: "ash-ready" }),
-    row(`${S}lares-alpha-3-b`, { stream: "lares-alpha#3", prev: `${S}lares-alpha-3-a`, note: "built the leaf" }),
-    row(`${S}lares-alpha-3-c`, { stream: "lares-alpha#3", prev: `${S}lares-alpha-3-b`, to: "tern#1", note: "asked tern" }),
-    row(`${S}lares-alpha-3-d`, { stream: "lares-alpha#3", prev: `${S}lares-alpha-3-c`, note: "the head" }),
+    row(`${S}lares-alpha-3-aaaaaaaa-a`, { stream: "lares-alpha#3", note: "summoned by hand", tags: "ash-ready" }),
+    row(`${S}lares-alpha-3-bbbbbbbb-b`, { stream: "lares-alpha#3", prev: `${S}lares-alpha-3-aaaaaaaa-a`, note: "built the leaf" }),
+    row(`${S}lares-alpha-3-cccccccc-c`, { stream: "lares-alpha#3", prev: `${S}lares-alpha-3-bbbbbbbb-b`, to: "tern#1", note: "asked tern" }),
+    row(`${S}lares-alpha-3-dddddddd-d`, { stream: "lares-alpha#3", prev: `${S}lares-alpha-3-cccccccc-c`, note: "the head" }),
     row(`${S}tern-1-t`, { stream: "tern#1", note: "tern's own" }),
     ...more,
   ];
@@ -2128,11 +2129,11 @@ describe("hum --streams folds settled entries into the shrine (comms-ux-enacts l
     const r = await run(humStreams());
     expect(r.exit).toBe(0);
     // b settles; a stands marked already, c waits on tern#1, d leads its stream, and tern's entry belongs to another entity.
-    expect(data(r)["settled"]).toEqual([`${S}lares-alpha-3-b`]);
+    expect(fd(r)["folded"]).toEqual([`${S}lares-alpha-3-bbbbbbbb-b`]);
     expect(slotPuts()).toHaveLength(1);
     expect(slotPuts()[0]!.args["title"]).toBe(`${URI}#/open`);
-    expect(String(slotPuts()[0]!.args["text"])).toContain(`* lares-alpha#3 · 1 settled through [[${S}lares-alpha-3-b]] · built the leaf`);
-    expect(marks().map((c) => c.args)).toEqual([{ recipe: "default", title: `${S}lares-alpha-3-b`, fields: { folded: `${URI}#/open` }, tagsAdd: ["ash-ready"] }]);
+    expect(String(slotPuts()[0]!.args["text"])).toContain(`* lares-alpha#3 · 1 folded through [[${S}lares-alpha-3-bbbbbbbb-b]] · built the leaf`);
+    expect(marks().map((c) => c.args)).toEqual([{ recipe: "default", title: `${S}lares-alpha-3-bbbbbbbb-b`, fields: { folded: `${URI}#/open` }, tagsAdd: ["ash-ready"] }]);
     expect(h.calls.filter((c) => c.verb === "tiddler-delete")).toEqual([]);
     // The fold lands ahead of the marks: a mark never names a line the slot does not hold.
     const mark = new Set(marks());
@@ -2140,11 +2141,11 @@ describe("hum --streams folds settled entries into the shrine (comms-ux-enacts l
   });
 
   test("RED: a reply that names the asked entry settles it; --slot names another slot", async () => {
-    stage({ rows: graph([row(`${S}tern-1-r`, { stream: "tern#1", prev: `${S}tern-1-t`, re: `${S}lares-alpha-3-c`, note: "answered" })]), slotTexts: { "#/kulana": "!! Kulana" } });
+    stage({ rows: graph([row(`${S}tern-1-r`, { stream: "tern#1", prev: `${S}tern-1-t`, re: `${S}lares-alpha-3-cccccccc-c`, note: "answered" })]), slotTexts: { "#/kulana": "!! Kulana" } });
     const r = await run(humStreams({ slot: "#/kulana" }));
-    expect(data(r)["settled"]).toEqual([`${S}lares-alpha-3-b`, `${S}lares-alpha-3-c`]);
+    expect(fd(r)["folded"]).toEqual([`${S}lares-alpha-3-bbbbbbbb-b`, `${S}lares-alpha-3-cccccccc-c`]);
     expect(String(slotPuts()[0]!.args["title"])).toBe(`${URI}#/kulana`);
-    expect(String(slotPuts()[0]!.args["text"])).toContain(`* lares-alpha#3 · 2 settled through [[${S}lares-alpha-3-c]] · asked tern`);
+    expect(String(slotPuts()[0]!.args["text"])).toContain(`* lares-alpha#3 · 2 folded through [[${S}lares-alpha-3-cccccccc-c]] · asked tern`);
     expect(marks()).toHaveLength(2);
   });
 
@@ -2152,17 +2153,18 @@ describe("hum --streams folds settled entries into the shrine (comms-ux-enacts l
     stage({ rows: graph().slice(2, 4) });
     const r = await run(humStreams());
     expect(r.exit).toBe(0);
-    expect(data(r)["settled"]).toEqual([]);
+    expect(fd(r)["folded"]).toEqual([]);
     expect(slotPuts()).toEqual([]);
     expect(marks()).toEqual([]);
   });
 });
 
-describe("hum streams=true lane=true folds the lane by class (lar:///ha.ka.ba/kahua/memory/work/close-folds)", () => {
+describe("a bare hum folds the lane by class (lar:///ha.ka.ba/kahua/memory/work/close-folds)", () => {
   const S = "lar:///ha.ka.ba/kahua/memory/stream/";
   const M = "lar:///ha.ka.ba/kahua/memory/";
   const row = (title: string, fields: Record<string, string>) => ({ title, fields: { title, ...fields } });
-  const humLane = (): ParsedArgs => ({ command: "spirit", positional: ["hum", "lares-alpha"], options: {}, flags: { json: true, streams: true, lane: true } } as unknown as ParsedArgs);
+  const fd = (r: Parameters<typeof data>[0]) => data(r)["fold"] as Record<string, unknown>;
+  const humLane = (): ParsedArgs => ({ command: "spirit", positional: ["hum", "lares-alpha"], options: {}, flags: { json: true } } as unknown as ParsedArgs);
   const e = (h8: string, slug: string) => `${S}lares-alpha-3-${h8}-${slug}`;
   const lane = () => [
     row(`${M}lane-head/lares-alpha`, { about: `spirit/lares-alpha@${"a".repeat(40)}`, ancestry: "in-develop" }),
@@ -2181,7 +2183,7 @@ describe("hum streams=true lane=true folds the lane by class (lar:///ha.ka.ba/ka
     stage({ rows: lane(), patch: "put" });
     const r = await run(humLane());
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
-    const d = data(r);
+    const d = fd(r);
     expect(d["folded"]).toEqual(expect.arrayContaining([e("11111111", "claim"), e("22222222", "finding"), e("33333333", "answer"), `${M}seat/lares-alpha/3`, `${M}aftermath-invitation/lares-alpha`]));
     for (const kept of [e("44444444", "ruling"), e("55555555", "close"), `${M}touch/lares-alpha`]) expect(d["folded"]).not.toContain(kept);
     expect(d["asked"]).toEqual([`${M}touch/lares-alpha`]);
@@ -2195,5 +2197,16 @@ describe("hum streams=true lane=true folds the lane by class (lar:///ha.ka.ba/ka
     const order = h.calls.map((c) => (c.verb === "tiddler-put" && c.args["title"] === `${URI}#/open` ? "slot" : mark.has(c) ? "mark" : null)).filter(Boolean);
     expect(order[0]).toBe("slot");
     expect(order.filter((o) => o === "slot")).toHaveLength(1);
+  });
+
+  test("RED: a passed streams= or lane= answers a one-line note naming the bare form, then runs bare", async () => {
+    stage({ rows: lane(), patch: "put" });
+    const bare = await run(humLane());
+    stage({ rows: lane(), patch: "put" });
+    const r = await run({ command: "spirit", positional: ["hum", "lares-alpha"], options: { lane: "true" }, flags: { json: true, streams: true } } as unknown as ParsedArgs);
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(String(data(r)["note"])).toMatch(/streams= lane= retired.*bare `lares spirit hum lares-alpha`/);
+    expect(fd(r)["folded"]).toEqual(fd(bare)["folded"]);
+    expect(data(bare)["note"]).toBeUndefined();
   });
 });
