@@ -25,11 +25,11 @@
  *   claude-cli   `claude -p <the one line> [--allowedTools <rules>] [--model <slug>]`, detached, in `--cwd` (default: the
  *                caller's; a directory the host holds none of refuses `launch-workdir-absent`), its stream appended to `--log`
  *
- * It prints one JSON line: `{"ok":true,"cap":…,"pid":…,"argv":[…]}`, or `{"ok":false,"code":…,"message":…}` with exit 2.
+ * It prints one JSON line: `{"ok":true,"cap":…,"pid":…,"log":…,"argv":[…]}` (`log` where a named or held log takes the stream), or `{"ok":false,"code":…,"message":…}` with exit 2.
  * `--dry-run` prints the argv and spawns nothing. Every reader injects (`deps.spawn`), so a test starts no model.
  */
 import { spawn as nodeSpawn } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readPool, realReaders } from "./launch-codex.mjs";
@@ -73,7 +73,7 @@ export class LaunchRefused extends Error {
 }
 
 /** The command a launch runs, checked: a cap this table names, the one line, a model slug. */
-export function launchPlan({ cap, prompt, model = null, allowedTools = null, doorsOnly = false }) {
+export function launchPlan({ cap, prompt, model = null, allowedTools = null, doorsOnly = false, seated = false }) {
   const held = Object.hasOwn(LAUNCH_CAPS, cap ?? "") ? LAUNCH_CAPS[cap] : null;
   if (held === null) throw new LaunchRefused("launch-cap-unknown", `launch-cap-unknown: this host holds ${Object.keys(LAUNCH_CAPS).join(", ")}, and the launch names "${cap ?? ""}"; nothing started. Name one: --cap ${Object.keys(LAUNCH_CAPS)[0]}`);
   const m = WAKE_LINE.exec(prompt ?? "");
@@ -83,7 +83,10 @@ export function launchPlan({ cap, prompt, model = null, allowedTools = null, doo
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   const ref = `${m[4]}@${m[5]}`;
   const aim = `<<~ set lares=` + "`aim`" + ` from=` + "`" + ref + "`" + ` to=` + "`" + (m[7] ?? m[4]) + "`" + ` ooda-ha=` + "`5/declare-glyphs`" + ` drift-ward=` + "`the mandate names the work to read`" + `>>`;
-  const wake = `${aim}\nlares spirit om ${m[1]} mandate=${ref}${m[6] ? ` face=${m[6]}` : ""}\nlares get=lar:///ha.ka.ba/kahua/memory/state/operator-environment`;
+  // A seated body with a shell reads its card first: the card answers at once, while the om read runs past ten seconds and a
+  // tool that yields early (Codex's exec at 10s) would leave the body unaware of its seat (forge-body-runs, 2026-12-03).
+  const card = seated && !doorsOnly ? `cat "$LARES_SEAT_CARD"\n` : "";
+  const wake = `${aim}\n${card}lares spirit om ${m[1]} mandate=${ref}${m[6] ? ` face=${m[6]}` : ""}\nlares get=lar:///ha.ka.ba/kahua/memory/state/operator-environment`;
   const argv = doorsOnly ? DOORS_ONLY[cap](cap === "copilot-cli" ? `${seed}\n\n${wake}` : wake, model) : held.argv(wake, model, allowedTools);
   argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", seed] : []));
   if (cap === "codex-cli") argv.splice(1, 0, "-c", `instructions=${JSON.stringify(seed)}`);
@@ -111,11 +114,19 @@ export function seatCardEnv(cwd) {
   return existsSync(card) ? { LARES_SEAT_CARD: card } : {};
 }
 
+/** The held log beside a seat: `<card dir>/body-<pet>-<n>.log`, where the launch names a card or its cwd holds one; null otherwise. */
+export function heldLogOf(instance, cwd, seatCard = null) {
+  const card = seatCard ?? seatCardEnv(cwd).LARES_SEAT_CARD ?? null;
+  return card === null ? null : join(dirname(card), `body-${instance.replace("#", "-")}.log`);
+}
+
 /**
  * Start the process, detached, and answer once it stands or fails to: `{pid}` on the child's `spawn` event, a refusal
  * (`launch-cap-absent`) where the host holds no such binary, (`launch-workdir-absent`) where it holds no such directory,
  * (`launch-log-unwritable`) where the log takes no append. The child outlives this tool; its output appends to `log` where one
- * rides (its directory made where absent), else lands nowhere (the instance hands back through the house).
+ * rides (its directory made where absent), else to the held log beside its seat (`heldLogOf`), else lands nowhere. A held or
+ * named log opens with a start line and closes with the body's exit code and signal, written while this launcher stands (the
+ * forge's server always does), so no seated body exits silently.
  */
 export function launch(plan, { cwd = process.cwd(), log = null, seatCard = null, seatCardText = null } = {}, deps = {}) {
   if (plan.cap === "codex-cli") {
@@ -126,12 +137,16 @@ export function launch(plan, { cwd = process.cwd(), log = null, seatCard = null,
   const holdsDir = deps.holdsDir ?? ((dir) => { try { return statSync(dir).isDirectory(); } catch { return false; } });
   const openLog = deps.openLog ?? ((file) => { mkdirSync(dirname(file), { recursive: true }); return openSync(file, "a"); });
   if (!holdsDir(cwd)) return Promise.reject(new LaunchRefused("launch-workdir-absent", `launch-workdir-absent: this host holds no directory at ${cwd}, so nothing started. Make it, or land the mandate again naming one that stands: \`lares spirit mandate <pet>#<n> file=<carrier> workdir=/absolute/path\``));
+  let out = "ignore";
   if (seatCard !== null && seatCardText !== null) {
     try { mkdirSync(dirname(seatCard), { recursive: true }); writeFileSync(seatCard, Buffer.from(seatCardText, "base64url").toString("utf8")); }
     catch (error) { return Promise.reject(new LaunchRefused("launch-seat-card-unwritable", `launch-seat-card-unwritable: the card ${seatCard} took no write (${String(error?.message ?? error)}), so nothing started. Name a path this host writes: --seat-card /absolute/path`)); }
   }
-  let out = "ignore";
-  if (log !== null) {
+  const held = log === null ? heldLogOf(plan.instance, cwd, seatCard) : null;
+  if (held !== null) {
+    try { out = openLog(held); log = held; }
+    catch (error) { return Promise.reject(new LaunchRefused("launch-held-log-unwritable", `launch-held-log-unwritable: the held log ${held} beside the seat took no append (${String(error?.message ?? error)}), so nothing started. Make its directory writable, or name the card where a bench stands: --seat-card /absolute/path`)); }
+  } else if (log !== null) {
     try { out = openLog(log); }
     catch (error) { return Promise.reject(new LaunchRefused("launch-log-unwritable", `launch-log-unwritable: the log ${log} took no append (${String(error?.message ?? error)}), so nothing started. Land the mandate again naming a file this host writes: \`lares spirit mandate <pet>#<n> file=<carrier> log=/absolute/file\``)); }
   }
@@ -141,7 +156,13 @@ export function launch(plan, { cwd = process.cwd(), log = null, seatCard = null,
     try { child = spawn(plan.bin, plan.argv, { cwd, detached: true, stdio: ["ignore", out, out], env: { ...process.env, LARES_SUMMONED: plan.instance, ...seatCardEnv(cwd), ...(seatCard === null ? {} : { LARES_SEAT_CARD: seatCard }) } }); }
     catch (error) { done(); reject(new LaunchRefused("launch-cap-absent", `launch-cap-absent: \`${plan.bin}\` started nothing on this host (${String(error?.message ?? error)}). Check the binary: \`command -v ${plan.bin}\``)); return; }
     child.once("error", (error) => { done(); reject(new LaunchRefused("launch-cap-absent", `launch-cap-absent: \`${plan.bin}\` started nothing on this host (${String(error?.message ?? error)}). Check the binary: \`command -v ${plan.bin}\``)); });
-    child.once("spawn", () => { done(); child.unref?.(); resolve({ pid: child.pid ?? null }); });
+    child.once("spawn", () => {
+      if (typeof out === "number") writeSync(out, `== body start ${plan.instance} cap=${plan.cap} pid=${child.pid ?? "unknown"} at ${new Date().toISOString()}\n`);
+      done();
+      if (log !== null) child.once("exit", (code, signal) => { try { appendFileSync(log, `== body exit ${plan.instance} code=${code ?? "none"} signal=${signal ?? "none"} at ${new Date().toISOString()}\n`); } catch { /* the log took no append; the stream above stands */ } });
+      child.unref?.();
+      resolve({ pid: child.pid ?? null, log });
+    });
   });
 }
 
@@ -163,10 +184,10 @@ export async function run(argv, deps = {}) {
   try {
     const o = parse(argv);
     if (o.seatCard !== null && !/^\/[^\s\n]*$/.test(o.seatCard)) throw new LaunchRefused("launch-seat-card-malformed", "launch-seat-card-malformed: --seat-card names an absolute path with no blank (`<bench>/.lares/seat`); nothing started. Name the card the seat holds: --seat-card /absolute/path");
-    const plan = launchPlan(o);
+    const plan = launchPlan({ ...o, seated: o.seatCard !== null || seatCardEnv(o.cwd ?? process.cwd()).LARES_SEAT_CARD !== undefined });
     if (o.dryRun) { say(JSON.stringify({ ok: true, dryRun: true, cap: plan.cap, argv: [plan.bin, ...plan.argv] })); return 0; }
     const started = await launch(plan, { cwd: o.cwd ?? process.cwd(), log: o.log, seatCard: o.seatCard, seatCardText: o.seatCardText }, deps);
-    say(JSON.stringify({ ok: true, cap: plan.cap, pid: started.pid, argv: [plan.bin, ...plan.argv] }));
+    say(JSON.stringify({ ok: true, cap: plan.cap, pid: started.pid, ...(started.log == null ? {} : { log: started.log }), argv: [plan.bin, ...plan.argv] }));
     return 0;
   } catch (error) {
     if (!(error instanceof LaunchRefused)) throw error;
