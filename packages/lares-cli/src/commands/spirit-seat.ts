@@ -322,6 +322,19 @@ export interface SummonReceipt { readonly gesture: string; readonly current: str
 /** What the host half asks of the vessel after it places a card (or finds one standing): launch this current in that seat. */
 interface LaunchWord { readonly card: SeatCard; readonly gesture: string; readonly current: string }
 
+/** Where a doors-only lanai seat's card stands in the forge's home: one dir per instance, so each card binds to the bench holding it. */
+const LANAI_CARDS = `${FORGE_HOME}/.lares-places`;
+
+/**
+ * THE LANAI LAUNCH: a reader or surveyor seated at `place=lanai` starts doors-only (the lares door, no shell, no file tool). It
+ * carries its card as text with the path the launch lands it at, so LARES_SEAT_CARD names a card that stands; any other cast adds nothing.
+ */
+export function doorsOnlyOf(card: SeatCard, gesture: string): { doorsOnly: true; seatCard: string; seatCardText: string } | Record<string, never> {
+  if (card.bench !== placelessBench({ kind: "lanai" }) || (gesture !== "reader" && gesture !== "surveyor")) return {};
+  const bench = `${LANAI_CARDS}/${card.instance.replace("#", "-")}`;
+  return { doorsOnly: true, seatCard: cardPathOf(bench), seatCardText: Buffer.from(cardText({ ...card, bench }), "utf8").toString("base64url") };
+}
+
 /**
  * THE CARD SUMMONS THE BODY: ask the forge launcher to start one current in the seat's bench, under the one wake line, and record
  * the receipt on the seat mirror's `currents` (each current the seat ever summoned, in order). A refused or lost launch leaves the
@@ -329,7 +342,7 @@ interface LaunchWord { readonly card: SeatCard; readonly gesture: string; readon
  */
 export async function summonCurrent(ctx: Pick<SummonCtx, "door" | "now" | "launch">, card: SeatCard, gesture: string, current: string): Promise<SummonReceipt> {
   const { cap, model } = launchOfCurrent(current, CAP_OF[card.body]);
-  const answer = await ctx.launch({ cap, prompt: wakeLineOf(card), model, allowedTools: null, cwd: isPlaceless(card.bench) ? FORGE_HOME : card.bench, log: null });
+  const answer = await ctx.launch({ cap, prompt: wakeLineOf(card), model, allowedTools: null, cwd: isPlaceless(card.bench) ? FORGE_HOME : card.bench, log: null, ...doorsOnlyOf(card, gesture) });
   const prior = fieldsAndHashOf(await ctx.door("seat", "tiddler-get", { recipe: RECIPE, title: card.mirror })).fields["currents"] ?? "";
   await ctx.door("seat", "tiddler-put", { recipe: RECIPE, title: card.mirror, fields: { currents: appendCurrent(prior, currentLine(ctx.now().toISOString(), gesture, current, answer)), launch: answer.ok ? "started" : "refused" } });
   return answer.ok ? { gesture, current, cap, model, ok: true, pid: answer.pid } : { gesture, current, cap, model, ok: false, code: answer.code, message: answer.message };
