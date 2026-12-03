@@ -698,6 +698,25 @@ describe("the card seats at a place: the forge cuts the bench, the rest seat wit
     expect(() => hostBenchOf("/forge/benches/b1", {})).toThrow(/LARES_HOUSE/);
     expect(hostBenchOf("/somewhere/else", {})).toBe("/somewhere/else");
   });
+  test("RED: the host path of a forge bench reads LARES_HOUSE from the surface env file the shim reads, where the shell names none", async () => {
+    const { hostBenchOf } = await import("../src/commands/spirit-seat.js");
+    expect(hostBenchOf("/forge/benches/b1", {}, "# the house\nLARES_HOUSE=/home/y/house\n")).toBe("/home/y/house/forge/benches/b1");
+    expect(hostBenchOf("/forge/benches/b1", { LARES_HOUSE: "/home/x/house" }, "LARES_HOUSE=/home/y/house\n")).toBe("/home/x/house/forge/benches/b1");
+  });
+  test("RED: a forge cast with no house named refuses before the forge cuts or anything mints", async () => {
+    const home = process.env["HOME"], house = process.env["LARES_HOUSE"];
+    process.env["HOME"] = join(scratch, "no-home"); delete process.env["LARES_HOUSE"];
+    try {
+      const r = await run(argv(["seat"], { work: "ferry", current: "codex/gpt-6.1-terra", place: "bench:wake-two" }), seatSeams({ bridge: vessel, benches: async () => [] }));
+      expect(r.exit).not.toBe(0);
+      expect(error(r).message).toContain("LARES_HOUSE");
+      expect(cutAsked).toEqual([]);
+      expect(h.store.get(seatMirrorOf("ferry", "1"))).toBeUndefined();
+    } finally {
+      if (home === undefined) delete process.env["HOME"]; else process.env["HOME"] = home;
+      if (house !== undefined) process.env["LARES_HOUSE"] = house;
+    }
+  });
 });
 
 describe("an arm admits several agents: depth and current", () => {
