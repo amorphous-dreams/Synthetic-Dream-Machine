@@ -9,7 +9,7 @@ import { describe, expect, test } from "vitest";
 import { unroutedSaveAlertTitle } from "../src/island-adaptor.js";
 import { wikiSkip, skipNote } from "./test-wiki.js";
 import {
-  afterDispatch, canonBag, draftBag, ManualBoundary, personalBag, remote, shoreRig, storeAbsent, storeDeleted, storeText,
+  afterDispatch, arrived, canonBag, draftBag, ManualBoundary, personalBag, remote, shoreRig, storeAbsent, storeDeleted, storeText,
   tempBag, turns, workingBag, type Rig,
 } from "./wiki-shore-rig.js";
 
@@ -27,8 +27,12 @@ describe.skipIf(wikiSkip)(`wiki shore routing${skipNote}`, () => {
     const r = await shoreRig({ boundary, canonWritable: true, upperSlots: true });
     const x = "lar:///t/route/steered";
     const control = "lar:///t/route/steered-control";
+    // THE CANON WRITE'S OWN WAVE LANDS BEFORE THE HAND: a wave of the title that met the refused hand later would surface the
+    // person's words as a parallel draft and land canon over the page (no wave waits on a refused hand), so the setup waits on
+    // the store's arrival, never on a turn count.
+    const before = r.arrivals.length;
     await r.canon.put({ tiddler: { title: x, text: "canon text" } }, remote);
-    await turns();
+    await arrived(r, before, [x]);
     await r.adaptor.armSeedCheckpoint();
     await r.adaptor.landingIdle();
 
