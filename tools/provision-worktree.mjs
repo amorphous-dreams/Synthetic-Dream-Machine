@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /** Prepare a detached checkout from inputs, then compile its generated package outputs. */
-import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, readdirSync, realpathSync, renameSync, rmSync, statSync, symlinkSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, readdirSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -157,18 +158,43 @@ function assertNoLinkedModules(tree) {
   }
 }
 
-/** The bench volume holds one pnpm store beside the benches, so every bench installs by hardlink from it. The first provision
- *  copies the image's store there (a hardlink cannot cross from the image layer); a later one finds it standing. The copy lands
- *  under a private name and renames in, so two benches racing for the first seed leave one whole store. */
+/** The seed's identity: a digest over each store version's index (pnpm keeps every package's record there), so a rebuilt
+ *  image that fetched more packages reads as a different seed. */
+function seedIdentity(storeSeed) {
+  const hash = createHash('sha256');
+  for (const name of readdirSync(storeSeed).filter((n) => /^v\d+$/.test(n)).sort()) {
+    const index = join(storeSeed, name, 'index.db');
+    hash.update(`${name}\0`);
+    if (existsSync(index)) hash.update(readFileSync(index));
+  }
+  return hash.digest('hex');
+}
+
+const SEED_STAMP = '.forge-seed';
+
+/** The bench volume holds one pnpm store beside the benches, so every bench installs by hardlink from it. A provision copies the
+ *  image's store there (a hardlink cannot cross from the image layer) and stamps it with the seed's identity; a later one finds
+ *  the stamp matching and copies nothing. A store whose stamp differs or stands absent (pnpm minted it bare on an offline
+ *  refusal, or an older image seeded it) takes the seed whole: a hardlinked bench keeps its inodes when the old store leaves.
+ *  The copy lands under a private name and renames in, so two benches racing for the seed leave one whole store. */
 function seatVolumeStore({ store, storeSeed, log }) {
-  if (!store || !storeSeed || existsSync(store) || !existsSync(storeSeed)) return false;
+  if (!store || !storeSeed || !existsSync(storeSeed)) return false;
+  const identity = seedIdentity(storeSeed);
+  const stamp = join(store, SEED_STAMP);
+  if (existsSync(stamp) && readFileSync(stamp, 'utf8').trim() === identity) return false;
   mkdirSync(dirname(store), { recursive: true });
   const staging = `${store}.seeding-${process.pid}`;
+  const stale = `${store}.stale-${process.pid}`;
   rmSync(staging, { recursive: true, force: true });
   cpSync(storeSeed, staging, { recursive: true });
-  try { renameSync(staging, store); }
-  catch (error) { rmSync(staging, { recursive: true, force: true }); if (!existsSync(store)) throw error; return false; }
-  log(`SEEDED ${store} from ${storeSeed} (the volume store the benches hardlink from)`);
+  writeFileSync(join(staging, SEED_STAMP), `${identity}\n`);
+  const replacing = existsSync(store);
+  try {
+    if (replacing) renameSync(store, stale);
+    renameSync(staging, store);
+  } catch (error) { rmSync(staging, { recursive: true, force: true }); if (!existsSync(store)) throw error; return false; }
+  rmSync(stale, { recursive: true, force: true });
+  log(`SEEDED ${store} from ${storeSeed} (the volume store the benches hardlink from${replacing ? '; the unstamped or older store left' : ''})`);
   return true;
 }
 
