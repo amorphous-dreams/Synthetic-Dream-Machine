@@ -950,9 +950,10 @@ async function closeReach(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const named = args.positional[1];
   const gesture = (named === undefined ? null : gestureNamed(back.card, named)) ?? (back.holder === undefined ? back.card.gesture : null);
   const holder = gesture !== null ? holderOf(back.card.pet, gesture) : back.holder!;
-  await refuseUnansweredFindings(args, back, holder);
-  // THE HOST HALF: the card and the beat's file stay on this side of the wall; the vessel lands the beat and the mirror, and the card leaves only on the last close.
+  // THE HOST HALF: the card and the beat's file stay on this side of the wall, which holds no house root, so it asks no door itself;
+  // the vessel reads the partners' findings, lands the beat and the mirror, and the card leaves only on the last close.
   if (hostSideOf(args, ctx.seat)) return await closeOnHost(args, back, beat, holder, ctx.seat);
+  await refuseUnansweredFindings(args, back, holder);
   const seatDoor = { door: (label: string, verb: string, verbArgs: Record<string, unknown>) => door(args, label, verb, verbArgs), now: ctx.now };
   const mirror = fieldsAndHashOf(await door(args, "ah", "tiddler-get", { recipe: RECIPE, title: back.card.mirror })).fields;
   const open = openStreamsOf(back.card, mirror, holder);
