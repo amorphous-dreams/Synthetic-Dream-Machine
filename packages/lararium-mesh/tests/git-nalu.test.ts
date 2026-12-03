@@ -174,9 +174,24 @@ describe("red heads — held until the ref moves (the Drain law), bounced past t
     ]);
     expect(h.verdicts.filter((v) => v.head).map((v) => [v.kind, v.head!.branch, v.note])).toEqual([
       ["landed", "spirit/a", "landed on develop"], ["landed", "spirit/b", "landed on develop"],
-      ["bounced", "spirit/c", "c assertion failed"], ["landed", "spirit/d", "landed on develop"],
+      ["bounced", "spirit/c", "red alone: c assertion failed"], ["landed", "spirit/d", "landed on develop"],
     ]);
     expect(h.nalu.stats()).toMatchObject({ held: 0, live: 0 });
+  });
+
+  test("a red crest bisects: halves gate in turn, the red half recurses until its culprit stands alone; green halves land, the culprit alone bounces", async () => {
+    // the fake bench hand: a door red names every merged head (no per-head blame), as tools/bench-hand.mjs answers
+    const h = harness({ answer: (v) => v.tier === "whole" || !v.heads.some((x) => x.branch === "spirit/f")
+      ? { green: true, sha: "d1" }
+      : { green: false, red: v.heads.map((x) => x.branch), note: v.heads.length === 1 ? "FLOOR GATE NOT LANDED: f's test reads red" : "FLOOR GATE NOT LANDED" } });
+    h.nalu.ingest(["a", "b", "c", "d", "e", "f", "g", "h"].map((x) => h.entry(`${x}#1`, `spirit/${x}@${x}1`)));
+    expect(await h.nalu.tick()).toBe(7);
+    expect(h.vota.filter((v) => v.tier === "small").map((v) => v.heads.map((x) => x.branch.slice(7)).join(""))).toEqual(["abcdefgh", "abcd", "efgh", "ef", "e", "f", "gh"]);
+    const bounced = h.verdicts.filter((v) => v.kind === "bounced");
+    expect(bounced.map((v) => [v.head!.branch, v.note])).toEqual([["spirit/f", "red alone: FLOOR GATE NOT LANDED: f's test reads red"]]);
+    expect(h.verdicts.filter((v) => v.kind === "landed").map((v) => v.head!.branch.slice(7)).join("")).toBe("abcdegh");
+    expect(h.verdicts.filter((v) => v.kind === "red")).toEqual([]);
+    expect(h.nalu.stats()).toMatchObject({ held: 0, live: 0, bounced: 0 });
   });
 
   test("a moved target retains the existing refusal retry instead of splitting", async () => {

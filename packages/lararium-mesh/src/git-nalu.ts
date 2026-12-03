@@ -156,6 +156,12 @@ export function parseAbout(about: string): { branch: string; sha: string } | nul
   return { branch: about.slice(0, at), sha: about.slice(at + 1) };
 }
 
+/** The red-alone line a lone culprit bounces with: the gate's own line for that head alone (the door's line keeps its own mark). */
+const redAlone = (answer: BenchAnswer): string => {
+  const note = answer.note ?? "bounced to its owner";
+  return /(?:^| · )red alone: /.test(note) ? note : `red alone: ${note}`;
+};
+
 export class GitNalu {
   readonly repo: string;
   readonly branch: string;
@@ -341,7 +347,7 @@ export class GitNalu {
             this.landedOne([h], answer);
             return `${h.branch} landed alone`;
           }
-          this.bounceOne(h, answer.note ?? "red alone: bounced to its owner");
+          this.bounceOne(h, redAlone(answer));
           return `${h.branch} red alone: bounced`;
         } finally {
           this.flying = false;
@@ -466,10 +472,12 @@ export class GitNalu {
           retry.push(h);
         }
       } else if (refused.length === 1 && heads.length === 1) {
-        this.bounceOne(refused[0]!, answer.note ?? "red alone: bounced to its owner");
+        // THE CULPRIT STANDS ALONE: only it bounces, carrying its red-alone line
+        this.bounceOne(refused[0]!, redAlone(answer));
       } else if (refused.length === 1) {
         await gate(refused, true);
       } else {
+        // THE BISECT: halves gate in turn (a green half lands at once, so the next half gates over it); a red half recurses
         const middle = Math.floor(refused.length / 2);
         await gate(refused.slice(0, middle), true);
         await gate(refused.slice(middle), true);
