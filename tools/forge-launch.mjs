@@ -3,7 +3,7 @@
 import { createServer } from "node:http";
 import { execFile } from "node:child_process";
 import { access, readdir, mkdtemp, mkdir, rm, stat } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -87,10 +87,11 @@ export function imageLares(env = process.env, here = HERE, exists = existsSync) 
   const beside = join(here, "..", "packages/lares-cli/bin/lares.mjs");
   return exists(beside) ? beside : "/usr/local/bin/lares";
 }
-export function provisionInvocation(bench, branch, { env = process.env, here = HERE, exists = existsSync } = {}) {
+// The pnpm store lives on the bench volume beside the benches (one filesystem, so installs hardlink); provisioning seeds it once from the image's /opt/forge-pnpm-store.
+export function provisionInvocation(bench, branch, { env = process.env, here = HERE, exists = existsSync, benches = dirname(bench) } = {}) {
   return {
     args: [join(bench, "tools/bench-run.mjs"), "--holder", `forge-${branch.slice(7).replaceAll("/", "-")}`, "--", process.execPath, join(bench, "tools/provision-worktree.mjs"), "--existing", bench],
-    env: { ...env, LARES_BIN: imageLares(env, here, exists), pnpm_config_store_dir: env.pnpm_config_store_dir?.trim() || "/opt/forge-pnpm-store", pnpm_config_cache_dir: env.pnpm_config_cache_dir?.trim() || "/opt/forge-pnpm-cache" },
+    env: { ...env, LARES_BIN: imageLares(env, here, exists), pnpm_config_store_dir: join(benches, ".pnpm-store"), pnpm_config_cache_dir: env.pnpm_config_cache_dir?.trim() || "/opt/forge-pnpm-cache" },
   };
 }
 

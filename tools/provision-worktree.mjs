@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** Prepare a detached checkout from inputs, then compile its generated package outputs. */
-import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, readdirSync, realpathSync, renameSync, rmSync, statSync, symlinkSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -157,10 +157,25 @@ function assertNoLinkedModules(tree) {
   }
 }
 
+/** The bench volume holds one pnpm store beside the benches, so every bench installs by hardlink from it. The first provision
+ *  copies the image's store there (a hardlink cannot cross from the image layer); a later one finds it standing. The copy lands
+ *  under a private name and renames in, so two benches racing for the first seed leave one whole store. */
+function seatVolumeStore({ store, storeSeed, log }) {
+  if (!store || !storeSeed || existsSync(store) || !existsSync(storeSeed)) return false;
+  mkdirSync(dirname(store), { recursive: true });
+  const staging = `${store}.seeding-${process.pid}`;
+  rmSync(staging, { recursive: true, force: true });
+  cpSync(storeSeed, staging, { recursive: true });
+  try { renameSync(staging, store); }
+  catch (error) { rmSync(staging, { recursive: true, force: true }); if (!existsSync(store)) throw error; return false; }
+  log(`SEEDED ${store} from ${storeSeed} (the volume store the benches hardlink from)`);
+  return true;
+}
+
 /** Provision a branch worktree that already exists (`git worktree add`): seat its submodules, fill its OWN node_modules from the
  *  pnpm store, offline and frozen, then seat the grammar wasm and the TW5 vendor its first build reads. It refuses a
  *  node_modules that links elsewhere, and it never hand-links another tree's modules. */
-export function provisionExisting({ worktree, run = defaultRun, log = console.log, guard = assertDisk, grammarSeed = process.env.LARES_FORGE_GRAMMAR?.trim() || '/opt/forge-grammar' }) {
+export function provisionExisting({ worktree, run = defaultRun, log = console.log, guard = assertDisk, grammarSeed = process.env.LARES_FORGE_GRAMMAR?.trim() || '/opt/forge-grammar', store = process.env.pnpm_config_store_dir?.trim() || null, storeSeed = process.env.LARES_FORGE_STORE_SEED?.trim() || '/opt/forge-pnpm-store' }) {
   if (!worktree) throw new Error(USAGE_EXISTING);
   if (!existsSync(worktree) || !statSync(worktree).isDirectory()) throw new Error(`${worktree} is no directory; create it first: git worktree add <path> -b <branch> origin/develop`);
   worktree = realpathSync(worktree);
@@ -170,10 +185,12 @@ export function provisionExisting({ worktree, run = defaultRun, log = console.lo
   guard();
   const common = resolve(worktree, run('git', ['-C', worktree, 'rev-parse', '--git-common-dir'], worktree).trim());
   initSubmodules({ source: dirname(common), destination: worktree, run, log });
-  run('pnpm', ['install', '--frozen-lockfile', '--offline', '--package-import-method=copy'], worktree);
-  log('INSTALLED node_modules by pnpm install --frozen-lockfile --offline --package-import-method=copy (copies from the store)');
+  // The default import method hardlinks out of the volume store (same filesystem as the bench): each bench shares inodes with
+  // that store by design, so no shared-inode refusal stands here.
+  if (store?.startsWith('/') || store?.includes(sep)) seatVolumeStore({ store, storeSeed, log });
+  run('pnpm', ['install', '--frozen-lockfile', '--offline'], worktree);
+  log('INSTALLED node_modules by pnpm install --frozen-lockfile --offline (hardlinks from the store)');
   assertNoLinkedModules(worktree);
-  assertNoSharedInodes(worktree);
   if (!existsSync(join(worktree, 'node_modules'))) throw new Error('pnpm install left no root node_modules');
   seatBuildInputs({ tree: worktree, run, log, grammarSeed });
   return { worktree };

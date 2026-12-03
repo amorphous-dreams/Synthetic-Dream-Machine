@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { realpathSync, cpSync, existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { readdirSync, realpathSync, cpSync, existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { assertDestination, provision, provisionExisting, provisionSourceOnly } from './provision-worktree.mjs';
@@ -358,7 +358,44 @@ test('an existing branch worktree takes the submodules with the file transport a
     assert.equal(git.length, 2);
     for (const args of git) assert.deepEqual(args.slice(0, 2), ['-c', 'protocol.file.allow=always']);
     const install = f.calls.filter(([cmd, args]) => cmd === 'pnpm' && args[0] === 'install');
-    assert.deepEqual(install.map(([, args, cwd]) => [args, cwd]), [[['install', '--frozen-lockfile', '--offline', '--package-import-method=copy'], f.worktree]]);
+    assert.deepEqual(install.map(([, args, cwd]) => [args, cwd]), [[['install', '--frozen-lockfile', '--offline'], f.worktree]]);
+  } finally { f.close(); }
+});
+
+test('RED: the first bench seeds the volume store from the image once; a later bench finds it and copies nothing', () => {
+  const f = existingFixture(); const logs = [];
+  try {
+    const seed = join(f.base, 'image-store'); mkdirSync(join(seed, 'v11/files/aa'), { recursive: true }); writeFileSync(join(seed, 'v11/files/aa/blob'), 'x');
+    const store = join(f.base, 'benches/.pnpm-store');
+    provisionExisting({ worktree: f.worktree, guard: noGuard, run: f.run, log: (l) => logs.push(l), store, storeSeed: seed });
+    assert.equal(readFileSync(join(store, 'v11/files/aa/blob'), 'utf8'), 'x');
+    assert.equal(logs.some(l => /SEEDED .*\.pnpm-store from /.test(l)), true);
+    writeFileSync(join(store, 'marker'), 'kept');
+    provisionExisting({ worktree: f.worktree, guard: noGuard, run: f.run, log: (l) => logs.push(l), store, storeSeed: seed });
+    assert.equal(readFileSync(join(store, 'marker'), 'utf8'), 'kept');
+    assert.equal(logs.filter(l => /SEEDED/.test(l)).length, 1);
+    assert.deepEqual(readdirSync(join(f.base, 'benches')), ['.pnpm-store']);
+  } finally { f.close(); }
+});
+
+test('RED: no seed in the image leaves the store to pnpm (it fills the volume store from the lockfile cache or refuses offline)', () => {
+  const f = existingFixture();
+  try {
+    const store = join(f.base, 'benches/.pnpm-store');
+    provisionExisting({ worktree: f.worktree, guard: noGuard, run: f.run, log: () => {}, store, storeSeed: join(f.base, 'absent') });
+    assert.equal(existsSync(store), false);
+  } finally { f.close(); }
+});
+
+test('RED: a hardlink import from the volume store passes provisioning (the bench shares inodes with its store by design)', () => {
+  const f = existingFixture();
+  try {
+    const run = (cmd, args, cwd) => {
+      const out = f.run(cmd, args, cwd);
+      if (cmd === 'pnpm' && args[0] === 'install') { writeFileSync(join(f.base, 'blob'), 'x'); linkSync(join(f.base, 'blob'), join(f.worktree, 'node_modules/dep.js')); }
+      return out;
+    };
+    provisionExisting({ worktree: f.worktree, guard: noGuard, run, log: () => {}, store: join(f.base, 'benches/.pnpm-store'), storeSeed: null });
   } finally { f.close(); }
 });
 
