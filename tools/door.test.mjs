@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { REGEN, VERDICT_KIND } from "./bench-gate.mjs";
+import { REGEN, VERDICT_KIND, tmpfsScratch } from "./bench-gate.mjs";
 import { assertionOf, failingOf, floorCommand, gate, houseRoot, parseArgs, rerunKind, rerunSpawns, verdictPath } from "./door.mjs";
 
 const BASE = "b".repeat(40), HEAD = "a".repeat(40), TREE = "c".repeat(40), MOVED = "d".repeat(40);
@@ -455,10 +455,14 @@ test("RED tmpfs scratch: a tmpfs step runs with TMPDIR under /dev/shm and the di
   const repo = fakeRepo();
   const sh = (cmd, args, o) => { if (cmd === "node") seen.push(o.env.TMPDIR ?? ""); return repo.sh(cmd, args, o); };
   const plan1 = [{ name: "tool-tests", tmpfs: true, cmd: "node", args: ["--test", "tools/a.test.mjs"], cwd: "." }];
-  run({ sh }, { sh, planFn: () => plan1.map((s) => ({ ...s })), memScratch: true });
-  assert.match(seen[0], /^\/dev\/shm\/gate-tool-tests-/);
+  // The memory root rides injected: a wall whose /dev/shm lies small or absent leaves the host's own answer null, and the step's law stays the same.
+  const shm = mkdtempSync(join(tmpdir(), "door-shm-"));
+  const tmpfsFn = (name) => tmpfsScratch(name, { shm, free: () => 2 ** 40 });
+  run({ sh }, { sh, planFn: () => plan1.map((s) => ({ ...s })), memScratch: true, tmpfsFn });
+  assert.ok(seen[0].startsWith(join(shm, "gate-tool-tests-")), `TMPDIR rides the memory root: ${seen[0]}`);
   assert.equal(existsSync(seen[0]), false, "the scratch goes after the step");
   seen.length = 0;
   run({ sh }, { sh, planFn: () => plan1.map((s) => ({ ...s })) });
   assert.equal(seen[0], "");
+  rmSync(shm, { recursive: true, force: true });
 });

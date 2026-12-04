@@ -381,3 +381,8 @@ MOVES swarm-spirit-floor-queue t herm-eyes* modules/herm-eyes*
 MOVES memory-stage t lane-found-verb* lane-founding* modules/lane-founding* living-lanes*
 MOVES verb-dispatch t stream-hearing*
 MOVES recovery-keep-backup c rite-board*
+MOVES verb-dispatch t dry-proof*
+MOVES memory-stage t otakiage-scope*
+MOVES memory-stage c residue-gauge*
+MOVES swarm-spirit-floor-queue c queue-gate* wake-reads*
+MOVES island-vessel-boot c wave-step-in*

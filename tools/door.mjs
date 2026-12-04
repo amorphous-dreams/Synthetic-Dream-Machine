@@ -247,7 +247,7 @@ export function rerunAlone({ step, first, sh, cwd, envFor, say = console.log }) 
  * THE GATE, inside the bench: every git read and every step through `sh`, so a test hands it a fake. Answers
  * `{ code, line, landed, verdict, file }`; `code` reads 0 only where the gate read green and (where asked) develop took HEAD.
  */
-export function gate({ root, tier = "small", whole = [], land = false, sh = realSh, say = console.log, env = process.env, house = houseRoot(env), planFn = plan, owesFn = floorOwes, censusFn = floorCensus, meter = false, memScratch = false, weights, write = (file, text) => { mkdirSync(join(file, ".."), { recursive: true }); writeFileSync(file, text); }, clock } = {}) {
+export function gate({ root, tier = "small", whole = [], land = false, sh = realSh, say = console.log, env = process.env, house = houseRoot(env), planFn = plan, owesFn = floorOwes, censusFn = floorCensus, meter = false, memScratch = false, tmpfsFn = tmpfsScratch, weights, write = (file, text) => { mkdirSync(join(file, ".."), { recursive: true }); writeFileSync(file, text); }, clock } = {}) {
   const git = (args, extra = {}) => sh("git", args, { cwd: root, capture: true, ...extra });
   const out1 = (args) => git(args).stdout.trim();
   const fetched = git(["fetch", "-q", "origin", "develop"]);
@@ -330,7 +330,7 @@ export function gate({ root, tier = "small", whole = [], land = false, sh = real
     const cwd = join(root, s.cwd);
     const stepSh = meteredSh(s.name);
     // A `tmpfs` step's scratch rides memory (tmpfsScratch); the directory goes after the step and its reruns.
-    const mem = s.tmpfs && memScratch ? tmpfsScratch(s.name) : null;
+    const mem = s.tmpfs && memScratch ? tmpfsFn(s.name) : null;
     const envFor = () => ({ ...(s.scratch ? scratchEnv(s.name) : env), ...(mem ? { TMPDIR: mem } : {}) });
     try {
     if (!rerunKind(s)) return stepSh(s.cmd, s.args, { cwd, env: envFor() }).status;
