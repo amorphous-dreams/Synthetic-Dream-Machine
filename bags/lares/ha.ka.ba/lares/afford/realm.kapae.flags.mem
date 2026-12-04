@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "flag a promoted item for the hand to raise the brake on"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.kapae.flags"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.kapae.flags"
@@ -106,6 +105,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jiHeWsozeK3aMYPc1-_VL3C0BQjLZVjnrzmHFxnQjDk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;krnXowJmOLZykRehqAhThUWUQC6-gIb97S62LUKVmV8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

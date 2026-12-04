@@ -16,7 +16,6 @@ description: File or reopen a hoike (\testimony) — a kept record of a conteste
 
 ```toml meta
 cacheable  = true
-l-space    = "stable"
 role       = "practice face of hoike — triggers, the five steps, three worked examples; law lives at the parent meme"
 status-why = "a skill definition — a procedure invoked, never a thing built"
 tags       = ["kind/rite"]
@@ -106,6 +105,6 @@ Read the three together and the grammar teaches itself: dissent gets a name and 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-HSxBz0sRcMhKSsHLwjyIFs5_hIp3hdgqmqQn4F9JRI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;eU45G06Tyjtrc-GfUKYtSZCywM5xZgnN2ILg49cKC-Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>

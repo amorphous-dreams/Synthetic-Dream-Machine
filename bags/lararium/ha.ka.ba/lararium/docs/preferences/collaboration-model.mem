@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "docs concept room for operator-node collaboration, steering authority, and non-sycophantic co-navigation in the recovered Lares stack"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lararium/docs/preferences/collaboration-model"
@@ -79,6 +78,6 @@ This room leans toward future deeper articulation in:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;z6tVMu8I1U94E6BnbMCesMCFuqPzhg15g38TEO1XNB0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qVCA0KZHYYmx9_xX-Rd0bZYY3KYoDKd2m7VFAdfnLlU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

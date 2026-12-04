@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "hand a report back under the pet's name and close its summons edge"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.handback.returns", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.handback.returns"
@@ -114,6 +113,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;OS5vGGhMfoQYayqEiaaxyNtslE3_qYT_vlowsexApCM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZA6GbQK5wnXapUtd-QijgeFhzavxH5GgcAR3Q1TGWHU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

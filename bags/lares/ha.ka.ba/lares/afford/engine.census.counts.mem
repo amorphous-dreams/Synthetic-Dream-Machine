@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "name what a stop would drop before it happens"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.census.counts", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.census.counts"
@@ -102,6 +101,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;b0IeF-w2QLOH6aqLxyjnBkYRP2K6RadaZc91PkYgYTQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;SdXLxna-ATRk_L5gGyEXE45D-473axskuhV_LsetSws`>>
 
 <<^ code=`&#x0004;` to=`?`>>

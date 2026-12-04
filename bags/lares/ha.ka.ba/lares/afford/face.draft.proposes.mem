@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "propose items for the face's kahua stage; a proposal grants nothing"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.draft.proposes"]
 title     = "lar:///ha.ka.ba/lares/afford/face.draft.proposes"
@@ -119,6 +118,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ke-ofwnr-wb3KPIfzAjvDxe2ihh8FThhr0J23ZafkeM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zlUXnNPH_cb9n7Kke8YCrW1SnleYm2MVHwIDbTctgWk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

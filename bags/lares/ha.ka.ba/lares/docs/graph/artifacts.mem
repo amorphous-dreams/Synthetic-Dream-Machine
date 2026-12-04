@@ -4,7 +4,6 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-l-space     = "stable"
 role        = "content-addressed artifact contract for boot closure compilation — SHA256 scheme, three artifact classes, compaction rules, cache compatibility"
 status-date = "2026-04-24"
 tags        = ["api/pono/meme"]
@@ -301,6 +300,6 @@ Full boot may trigger compaction once the relation expansion reaches larger grap
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jFFB80yB-T29eKnHw6uTkJyOQ2K6t8ZLgGHuYguMHqg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0JuDOP1TPEb17t4WwDrxU-HqBC3HjkF2U3K5T_7Cd4k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

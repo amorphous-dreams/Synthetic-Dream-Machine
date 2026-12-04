@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "stable"
 namespace = "&#x2299;"
 role      = "otakiage — the carrier lifecycle law: five stages ride a `lifecycle/*` tag family on governed memes only, a kind rides `kind/*` beside it, and a carrier with no `lifecycle/*` tag stands ungoverned; six transitions as rites, each with a who, a witness and a record; the fire burns a folded carrier alone, on the operator's call, never on a schedule; kapu and tombstone stand outside the ladder; the design record, the field and the walked harvest room rest at docs/pono/otakiage"
 tags      = ["api/pono/meme"]
@@ -212,6 +211,6 @@ Worked calls and a single-stage invocation stand in <<~ loulou uri=`lar:///ha.ka
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;a53V7_l2kiruVUxBEws9RC71opmGEMeGtXR6YEsbr4M`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0eoxGbVlohchx3_C1zoFnRT9Dn98NB8mRvCdukWjKwY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "the K19 hive lane's kit: one Keyhive provider per joined face at the daemon, each booted from that face's own hive and routed by the session's face, so a second joined face reads as itself and never as a stranger"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/k19-hive-lane"
@@ -71,6 +70,6 @@ Every face-acting verb rides a session of its face (the hands spine). The daemon
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ufLCzRISDr7vrer_omvxBUX1qgWxpLJnLSUU5eGPaKM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jn1euGwL8Cdj0IotM1G5e4U_C8KTDicYu0lVBVIp8Mk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

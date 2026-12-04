@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable  = true
-l-space    = "stable"
 role       = "repeatable Windows 11 + WSL2 developer-host runbook; it selects no personal machine, distro name, disk, or security exception as a universal requirement"
 status-why = "the scripts derive bounded resource intents from the machine they inspect, preserve unrelated host configuration, report any operator-owned choice instead of guessing it, and keep sparse VHD opt-in behind Microsoft's own data-corruption gate (WSL 2.5.6+)"
 tags       = ["api/wsl2", "lifecycle/standing", "environment/onboarding"]
@@ -313,5 +312,5 @@ Two shapes a household also meets that carry no error text: the Linux password p
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;j1K58BGgpqj9BA_fol28fjtkY9XbwpLM_7UMkoTxIJ4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;aKS4AMUGo4bxbTTh-KartsssEGWd_UpOYXPC4JLMQXc`>>
 <<^ code=`&#x0004;` to=`?`>>

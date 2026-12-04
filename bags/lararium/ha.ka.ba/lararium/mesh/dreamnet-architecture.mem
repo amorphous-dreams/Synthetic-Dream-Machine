@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "lararium"
 role      = "DreamNet two-axis mesh topology: INFRA (relay-floor → lararium → nexusGroup → DreamNet) ⊥ SOCIAL (vessel-key → personaGroup-veiled → cabalGroup), the two axes crossing at the vessel. Trued against the board-keying ruling (`91ce09afb`+`c6cfe5b8d`), the seven per-Nexus boards, the crossroads/offering/heraldry canon, and the registry-filter + causal-islands laws."
 title     = "lar:///ha.ka.ba/lararium/mesh/dreamnet-architecture"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -734,6 +733,6 @@ The carriage-client fetch item stays OWED (measured 2026-10-22). The vessel-side
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;EloJFMZejn1EETOCmbXHvGTEOOTmQQ4QO_tGzDriSuQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;neWcU7lUe6SVhC0iykoeWZD5PFzKnl6FphQ_X3t2qsM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

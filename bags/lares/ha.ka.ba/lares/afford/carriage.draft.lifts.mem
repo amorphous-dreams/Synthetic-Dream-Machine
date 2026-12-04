@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "lift the kahua items a lay left pending, by the count, under each grant"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///carriage.draft.lifts"]
 title     = "lar:///ha.ka.ba/lares/afford/carriage.draft.lifts"
@@ -102,6 +101,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RvwyXogtEzFPinBu7sAbWl2aOo6Ta9XZ5kdwr6VgGA4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;G6NgmHv5IZefaIIdsnRs4iP85XuyT024UBiS04-Wfps`>>
 
 <<^ code=`&#x0004;` to=`?`>>

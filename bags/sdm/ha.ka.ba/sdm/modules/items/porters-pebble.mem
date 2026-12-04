@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 caption   = "Porter's Pebble"
-l-space   = "sdm"
 role      = "Item module: Porter's Pebble — a found stuckforce relic that holds the Floating Disc Power; first proof an item is an entity that #has a Power through the item mount-point (module nesting)"
 tags      = ["mount-points/item", "components/domain/stuckforce", "modules/powers/floating-disc"]
 title     = "lar:///ha.ka.ba/sdm/modules/items/porters-pebble"
@@ -84,6 +83,6 @@ A botched activation or a sundered pebble follows the `item` mount-point's failu
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QtSaUT6uo0kdmCoJA5TUOX9RjTENBCtEDGIiHxe_KHY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zI4kFF4ie5BKqt1-1lrRsBYJBcrLBkbO-wdHpsv5xQc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

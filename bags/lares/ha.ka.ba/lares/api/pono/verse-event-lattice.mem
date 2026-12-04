@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 namespace = "&#x2299;"
 role      = "invariant doctrine: UEFN Verse 5.6 event type lattice — event/listenable asymmetry, suspends effect specifier, @editable boundary, using module import; unreleased: sticky_event + subscribable_event; standard for Lararium device model"
 tags      = ["api/pono/meme"]
@@ -362,6 +361,6 @@ via TW5's own event bus.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qxNZ6SYOiuqYinXwwwt-M3iAvVQ_MZ1V4fWfqzHbefQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wxUGzj_aO9N0Cc2eZhjuXFIKMBhpCpEZB4Fn_po3DaY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

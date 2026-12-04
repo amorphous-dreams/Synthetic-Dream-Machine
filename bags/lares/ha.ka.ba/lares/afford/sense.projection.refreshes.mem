@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "re-pave the recall projection over the content plane"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///sense.projection.refreshes", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/sense.projection.refreshes"
@@ -104,6 +103,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Z-56Y9ok2OZ86adC4I3b_F3QYz7_zpqUPDGDKAFWui4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6nJ0lt98hUb3tNtJvd-OTr6ChXEq18X4Wm5YM2rXH68`>>
 
 <<^ code=`&#x0004;` to=`?`>>

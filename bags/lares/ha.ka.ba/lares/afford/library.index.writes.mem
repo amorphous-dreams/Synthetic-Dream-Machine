@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "write a collection's tracked index, the part that travels"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///library.index.writes", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/library.index.writes"
@@ -99,6 +98,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;cL0PIpY3VZ2GMO5DZcOjJxus19qSYchRwXJUaBl-wuU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NdO6UME_59kDQ8dhMFmlWK8h8JDAmcD-40dgXW8Zays`>>
 
 <<^ code=`&#x0004;` to=`?`>>

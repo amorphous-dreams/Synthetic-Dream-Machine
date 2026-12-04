@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 rating    = "ano"
 role      = "concept canon — the Necrospire: the Oort needle, the Pale Emperor's prison bound onto it, the aeons adrift, the fall, and the caldera in the Accursed Mountains"
 title     = "lar:///ha.ka.ba/elyncia/concepts/the-necrospire"
@@ -62,6 +61,6 @@ sinking.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ws63_cmOe_eBRJgAYSa7ye_g5VG7VQmHFfGCwTrsgtk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rZnRG2dFhIzi17W90xKwpOS9iE7kzEwl6O6R7PDhHdA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

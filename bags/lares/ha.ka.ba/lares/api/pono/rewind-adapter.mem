@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "stable"
 namespace = "&#x0950; &#x0901;"
 role      = "the rewind-adapter — the donation-grade SOURCE-ADAPTER design that makes the kāpae rewind-DETECTOR blind to the source app: one shore (discover → normalizeIdentity over a four-rung ladder → diff the CURRENT-BRANCH leaf-chain against the harvest index → classify DELETE|TAIL_TRUNCATE|INTERIOR_DELETE|FORK by per-app signal → emit kāpae-downweight|reharvest-branch|fork) over two families, APPEND-ONLY/FORK and MUTABLE-TRUNCATE (Cursor alone among the surveyed apps); kāpae down-weights and KEEPS in both families, and each adapter's appendOnly flag records who else keeps the trace; a per-TURN id rides the content-hash rung; identityLadder owns the namespace separator. The survey behind it rests in docs/pono/rewind-adapter-record."
 title     = "lar:///ha.ka.ba/lares/api/pono/rewind-adapter"
@@ -241,6 +240,6 @@ The survey behind this design — its spirits, the stores it read, its cited gro
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;s3jRpLw02g1vg5qYceGeJUYz1nLhDqb1ChpiVOr_EVM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;DPAkVOOvCLFSIFvXGjxrezu_EI3lUAPycHIRy_dRnFM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

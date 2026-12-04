@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "stable"
 role      = "the ever-speaking present — the tense law of living text: canon speaks in the present of every reader and points to its history instead of telling it; history rests in git, changelogs and ruling records; the prophetic perfect names the release-day vantage as a figure, never the law's tense"
 tags      = ["api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/ever-speaking-present"
@@ -108,6 +107,6 @@ The split test for a meme: strip every date and every past-tense verb from it. I
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2sQhphWBFv9qDkk_mzjr0LfNc5y_iSVxkPsJSrDnyUw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;94g26orRao6x7zWes3BbKZg8f44E5vGkJCAuUlkJneg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

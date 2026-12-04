@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable     = false
-l-space       = "adjacent"
 render-target = "chat-log:post-header"
 role          = "DreamDeck narrative locus — Act II of the Lindwyrm hoard story"
 source        = "lar:///ha.ka.ba/lares/docs/history/lindwyrm/hoard-origin-architecture#/act-ii-daemon"
@@ -194,6 +193,6 @@ Act III receives:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;UKf_-qeSed-bji1_M8r-OKXQF9cXE37I7F3uipFKjfw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;lpbBaVqV141CenN2giPSDQrE9bCr02ubaIinEaPYA4M`>>
 
 <<^ code=`&#x0004;` to=`?`>>

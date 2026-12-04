@@ -6,7 +6,6 @@
 ```toml meta
 cacheable  = true
 hydrate    = true
-l-space    = "stable"
 namespace  = "&#x2299;"
 revised-on = "2026-09-13"
 role       = "realm-bag-brief — the brief on a relation-carried bag: a bag two operators keep through a relation. Where the bag doc registers (the realm's shared CRDT, ruled), what crossroads-plane carries (that it exists and who keeps it, never content), which cap-tier gates the read (CONTRACT) and the write (the named stewards' set), how B's `meme get bag=<x>` resolves it (reach-by-access, and why), what the realm layer already holds and what stands unbuilt, and the one gated red that waits on the seam. Every claim carries its file:line."
@@ -84,6 +83,6 @@ uri-path   = "ha.ka.ba/lares/docs/pono/realm-bag-brief"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_kAvWnhzDO1sTCq2PXi15sD0dTGWgRjD8pQlyA_BjYU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;5M-6TbIltyG565Jqlyb0TPh3Z9tlrKQziSdbIerZuuQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

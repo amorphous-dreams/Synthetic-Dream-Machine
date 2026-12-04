@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable     = true
-l-space       = "lararium"
 role          = "the LarDoc record/blob shapes + the catalog-entry resolve-and-write-back primitive (`catalog-entry.ts`) (resolveCatalogEntry) + blob descriptor addressing"
 source-file   = "packages/lararium-mesh/src/base-doc.ts"
 title         = "lar:///ha.ka.ba/lararium/mesh/base-doc"
@@ -52,6 +51,6 @@ island document is the floor's read-face (`wiki-layer-ontology#oracle-planes`).
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;THazW0DiL_IrhLzSDu_BiWNu-ZI2DQXQkyIdWgkOSdQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;N2dHw099o3adqe8o5AkUH2qV0mIhGtzuvfP6PG9pu-A`>>
 
 <<^ code=`&#x0004;` to=`?`>>

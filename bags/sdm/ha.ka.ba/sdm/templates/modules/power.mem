@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "sdm"
 role      = "root template meme for Power module memes — flat #has composition, lean playable default"
 title     = "lar:///ha.ka.ba/sdm/templates/modules/power"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -85,6 +84,6 @@ tags = ["@sdm/tags/function/ecm-scan", "@sdm/tags/domain/divination", "@sdm/tags
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WUcQLcyK2AiYPoNd1_1k1uUP3rvuB6bfQtyB3GqFzws`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;uy9KeGccvNstewHBGDJV9KOU61SP5qbsMQ0RtnGw368`>>
 
 <<^ code=`&#x0004;` to=`?`>>

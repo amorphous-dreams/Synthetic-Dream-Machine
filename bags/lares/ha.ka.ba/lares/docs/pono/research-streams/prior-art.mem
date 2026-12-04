@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable   = false
-l-space     = "stable"
 role        = "prior-art witness stream with literal quotes for local-first, worker architecture, and security baselines"
 status-date = "2026-05-25"
 title       = "lar:///ha.ka.ba/lares/docs/pono/research-streams/prior-art"
@@ -66,6 +65,6 @@ Source: https://owasp.org/www-project-application-security-verification-standard
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;R89Xc7pNbOarcQ5OBlcVYBmN9jcR2rTod2UmWhkBHqE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;dLb-MlPBWwSfYK9iigkf-drIw7sDnbZ-EqlopAFcv1Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "read the private follow-view under the face's own names"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.circle.reads", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.circle.reads"
@@ -101,6 +100,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qXS3ah18CqYR2c0_dHfti5eFDHpxcBaXmPgHJBnqHkE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;P6g8-SJK-IUaYdejfbZVtDPhIaJeRZSFJO_97yfoGIA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

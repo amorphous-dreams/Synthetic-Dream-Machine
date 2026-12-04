@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "19. The Ways To Enlightenment"
 hexagram    = "19"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "110000"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -32,6 +31,6 @@ This hexagram indicates the ability to become great. It stands for light-giving,
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-OtG03KS-Ts1U5q8aLh1r8oAp6LCvGJJNEZ7Vx815_c`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YNlUuEYw9Jid7BoujTDP_NTCPBiJOZyvrslepQhh9kA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

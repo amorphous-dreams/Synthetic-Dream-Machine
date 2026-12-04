@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "read the lei board, or one rite's standing lei at a branch"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.lei.reads", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.lei.reads"
@@ -102,6 +101,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;syem3p4Qhl-aDXSkz-JQU4JSFbMkgfcQvq5b-Na6q0o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;j8ye40iGXWX9lYw0x6EArCTFuE1A1dy3dkuyKL2tjQo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

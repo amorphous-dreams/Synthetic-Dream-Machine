@@ -7,7 +7,6 @@
 cacheable         = false
 dependencies      = ["confidence"]
 grammar           = true
-l-space           = "stable"
 phase-map-act     = "#procedures"
 phase-map-assess  = "#reading-test"
 phase-map-decide  = "#conventions"
@@ -162,6 +161,6 @@ If the reader still has to guess what `0.65` means here, stance has not yet done
 
 ---
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gAXwwOusfqkK-gWfskr1pdSHT13_hq809_UlQQ4_hdQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jPmj5TmKsq03_BDJ935o5nHrd3itccqHbFWnT6IURNA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

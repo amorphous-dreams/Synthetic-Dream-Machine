@@ -7,7 +7,6 @@
 cacheable = true
 heleuma   = "ba"
 hydrate   = true
-l-space   = "stable"
 namespace = "&#x0950; &#x0901;"
 role      = "OODA-HA loop boot, Catma nav terminal, syad handoff shelf"
 tags      = ["api/pono/meme"]
@@ -209,6 +208,6 @@ export const RATING_COLOR: Record<Rating5, string> = {
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WQO3EfWPbGaDEJjN8o-G2Id8rdLiFbD23dq7ETADXBI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rmwSwag43R2wSNTmmUR0a3lzXGMymT0mdzVPh3Exlek`>>
 
 <<^ code=`&#x0004;` to=`?`>>

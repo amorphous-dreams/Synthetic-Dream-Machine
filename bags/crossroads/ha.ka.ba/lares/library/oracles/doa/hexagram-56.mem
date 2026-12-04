@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "56. Hagbard Celine"
 hexagram    = "56"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "001101"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -32,6 +31,6 @@ This hexagram is the hexagram of the Wanderer. It implies a certain kind of upri
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_jXjf5gbPwownJnxo0b0Sk45dDgSHaf63U-1aHW_m8k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ttLEUMIbLqEdWukczzZ2HeQ2wMFkGRATg2jJQDT5V5g`>>
 
 <<^ code=`&#x0004;` to=`?`>>

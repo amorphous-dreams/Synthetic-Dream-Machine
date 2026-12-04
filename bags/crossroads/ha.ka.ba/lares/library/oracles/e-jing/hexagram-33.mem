@@ -8,7 +8,6 @@ attribution   = "the E-Jing-A-Ling Thing, by its unnamed authors at 23ae.com: \"
 cacheable     = true
 caption       = "33. Kyre Banorg"
 hexagram      = "33"
-l-space       = "archive"
 license       = "(K)opyLeft: Copyright Is Reversed. Reprint What You Like. The quoted third-party snippets ride under fair use (operator ruling 2026-11-20), each kept with its attribution as the page gives it"
 lines         = "001111"
 role          = "one e-jing hexagram reading, imported once from the page the oracle scout carried in (oracles/e-jing/index)"
@@ -32,6 +31,6 @@ This hexagram warns you to Retreat Immmediately. Stop what you are doing (put th
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5IX5I0rfG4I8h5tgn3rn5q3OG5mVVT0gzolEZlEMTtk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CI1CVGgomOCA7vUGQ6tNB4VV6snNV5VO7ePmHihsvqA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

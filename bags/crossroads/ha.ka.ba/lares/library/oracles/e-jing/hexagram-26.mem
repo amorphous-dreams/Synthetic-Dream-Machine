@@ -8,7 +8,6 @@ attribution   = "the E-Jing-A-Ling Thing, by its unnamed authors at 23ae.com: \"
 cacheable     = true
 caption       = "26. Hot Dog Buns"
 hexagram      = "26"
-l-space       = "archive"
 license       = "(K)opyLeft: Copyright Is Reversed. Reprint What You Like. The quoted third-party snippets ride under fair use (operator ruling 2026-11-20), each kept with its attribution as the page gives it"
 lines         = "111001"
 role          = "one e-jing hexagram reading, imported once from the page the oracle scout carried in (oracles/e-jing/index)"
@@ -32,6 +31,6 @@ Unbelievably, the meaning of this Hexagram in the original I Ching is "don't eat
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;hGx0DeoR4Xq3i_63q6G0U4pQMpvaNo2ggvHYBrOKenY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3e5YjrSeVqehL6OzRt_0wQn0syJnQHI6DnvMPQr7-D8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

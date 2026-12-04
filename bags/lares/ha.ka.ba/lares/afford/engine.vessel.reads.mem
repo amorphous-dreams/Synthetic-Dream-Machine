@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "inspect the vessel and start nothing, fallen or standing"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.vessel.reads", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.vessel.reads"
@@ -89,6 +88,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;FscXoWW8cpNTN4U6x9RBdnOoUit6WBe7JVaEqcC9vgk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KgZGyGUoxv428TRzpVPaE4ZK5JTTbyYTGDWpsZkD2tU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

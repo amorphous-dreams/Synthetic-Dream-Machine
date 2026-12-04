@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "the K17-R lane's kit: one lease law on the realm boards: every lease epoch rises only on a signed advance, a realm's advance signs as a quorum under each epoch's roster, and the realm boards' frontiers widen K17 as the fleet board's do"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/k17-realm-lease-lane"
@@ -56,6 +55,6 @@ Reds: an unsigned advance on a realm raises nothing and a threshold hand raises 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bMYkrzAQf9vdhi7GaCeK-plaPoWO-nVc5Ukk3Z5U64I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3ZvDbTWr5OYentDjRn9oJg5Yut6_zFtkhH6E-M6wkMI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

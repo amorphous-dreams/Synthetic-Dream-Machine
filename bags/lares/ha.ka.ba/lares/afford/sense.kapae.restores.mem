@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "restore a muted conversation branch in a sensorium"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///sense.kapae.restores"]
 title     = "lar:///ha.ka.ba/lares/afford/sense.kapae.restores"
@@ -93,6 +92,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;JASRpb75hUsp6sNHGjJPrdh3DEAEw4qRfr1yPNVm6N0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;cvavnbYgkANCWbbns8K0cuE1Y-ijzwzmmIdUcyyYgUM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

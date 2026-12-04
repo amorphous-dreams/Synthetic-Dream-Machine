@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "the porch lane's kit: the standing sweeper over the road's hygiene pile, what stands and what each bundle closed"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/porch-lane"
@@ -140,6 +139,6 @@ Operator, 2026-10-28: the old shapes and shape gates are design-time crud that t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;IDBwFzWTNxlA5SPPPhO5xTYZ3O3B21ZG6ymY9vh_SB4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;B_EhZtVfQL3A1tcPgxFJlkSLGzOCJ9It7Z6BHoFLxeU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable     = true
-l-space       = "lararium"
 role          = "self-documentation: TODO describe mirror-paths.ts"
 source-file   = "packages/lararium-mesh/src/mirror-paths.ts"
 title         = "lar:///ha.ka.ba/lararium/mesh/mirror-paths"
@@ -20,6 +19,6 @@ TODO: describe the load-bearing surface this file owns.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Kdilmx-rqkw5E_J69lPE-IIamWiXLcNgRKL4oc24fxk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;b4-cvq84D2pXh8bPW_Rrp76RQlk3_bjjif3w05nxdMs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

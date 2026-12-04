@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 namespace = "&#x2299;"
 role      = "swarm-harvest — the three largest messages this research spirit wrote, held VERBATIM. Its own opening heading: A. ANDROID. Fenced so its sigil-shaped text reads as content, never as grammar."
 tags      = ["api/pono/meme", "docs/pono/swarm-harvest"]
@@ -455,6 +454,6 @@ Two further asymmetries worth stating separately. **On Android the owner's power
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;t_6DsRRhGau30DXtwgj5CurBGf4LzfseT_lZFK9AVDQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;aD21ZBGXqyzZgFXwCkc4FgrF9B-ZWKKylr0G9PCukn0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

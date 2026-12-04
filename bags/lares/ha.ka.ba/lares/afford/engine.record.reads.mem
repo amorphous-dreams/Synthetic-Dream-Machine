@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "read one record or meme by title, on a gradient, from a wiki or bag"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.record.reads", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.record.reads"
@@ -164,6 +163,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;OqQU455643s4QeqiV1Vm1yyS2A0dsz7H7T0lw7nQ7HM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;h5U3m5p-FenhHC8BSpvsrhH2XmPMpzlBykkdGNmnzhU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

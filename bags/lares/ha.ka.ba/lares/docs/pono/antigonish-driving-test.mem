@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "stable"
 namespace = "&#x0950; &#x0901;"
 role      = "the Antigonish driving-test design of record — the gold-anchor's criterion-validity experiment in full: the corpus, the artifact, the 3×3×19 factorial, the 19-level ladder, the placebos, the three-legged hard-proof, the field-witness, the l-space measure, the comparative judging and its open fork, the double-blind, the built control bench, and the #/backlog the kahu workbench takes; the law it serves reads at api/pono/antigonish-driving-test"
 tags      = ["api/pono/meme", "api/pono/antigonish-driving-test"]
@@ -482,6 +481,6 @@ as loss and the Arcane stays self-reported-and-unwitnessed.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NfbuqOK_vqcEDeGp_OweC0hyOG9bLBSX8QecQTX2_7Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CM_0wnSdKFOEXrXrf69WzCUZ3i3DF_Vs_rJkOLNU0C0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

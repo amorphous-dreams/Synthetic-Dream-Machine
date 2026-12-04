@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-09-02"
@@ -123,6 +122,6 @@ This decorates nothing. Capability enforces the `canon-boundary` crossing, and p
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/canvas-field-scout`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;krqHzebPS0YbkLhrescUJC9VCVo6hz-5UHNjOjoJqRA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Do1n67xbJBlL4oc7jhv9lKqa4sNdUUbwQBkxP4wye9o`>>
 
 <<^ code=`&#x0004;` to=`?`>>

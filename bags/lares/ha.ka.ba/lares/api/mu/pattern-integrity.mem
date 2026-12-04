@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 namespace = "&#x0950; &#x0901;"
 role      = "invariant doctrine: Fuller's 5 pattern integrities applied to Lararium — tensegrity, wave/water, synergy, ephemeralization, trim tab"
 tags      = ["api/pono/meme"]
@@ -228,6 +227,6 @@ The house's catma and pattern-integrity registries draw new material toward patt
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;fJ29Asq_i3WptsYyIG835tJ_-DJnaBgk43ciRKLNQJE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;OwEBvVhvSaZkOXVsbhQACq4Sw3Ne46fh3X4mPx5dI68`>>
 
 <<^ code=`&#x0004;` to=`?`>>

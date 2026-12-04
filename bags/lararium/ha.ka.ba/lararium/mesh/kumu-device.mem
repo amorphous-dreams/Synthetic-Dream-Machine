@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable     = true
-l-space       = "lararium"
 namespace     = "&#x0950; &#x0901;"
 role          = "type-level device contract: KumuDeviceSpec, KumuListenable, KumuSubscribable, KumuInstanceRef — the @editable boundary for kumu devices; spec derives from pranala edges, not TS class hierarchy"
 source-file   = "packages/lararium-mesh/src/kumu-device.ts"
@@ -191,6 +190,6 @@ See: `lar:///ha.ka.ba/lares/api/pono/nalu#/yin-collapse-law`
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Fte15KlAVJmb9wfPJCj-KMUWpObspdLjmXnr1BlrvRY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bsoUQ6JRwyQEC_kNnQwYitm0Fqv7I8CeJpSvh9K6Dto`>>
 
 <<^ code=`&#x0004;` to=`?`>>

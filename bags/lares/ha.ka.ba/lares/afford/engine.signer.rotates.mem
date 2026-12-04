@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "rotate the place's online signer by its founding card"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.signer.rotates", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.signer.rotates"
@@ -107,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;lGWtVV0wE2aqfz3FiBj-MG6-YCGyhHEXrISfsf2a9jY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jpwts6n6A3YfgIRJhrYbMrQ03KGoMclj2isLm9aVrwk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

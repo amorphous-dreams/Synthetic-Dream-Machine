@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "the integrating read: the DreamNet as a rhizome grown UP from the anon floor (must-fall-back) through additive overlays (known-user · operator · cabal · nexus), launched at TWO surfaces that run one stack at two admission dials — amorphousdreams.net (closed beta, the Amorphous Dreams Cabal) and elyncia.app (open beta, the public mesh)"
 title     = "lar:///ha.ka.ba/lares/docs/dreamnet-rhizome"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -71,6 +70,6 @@ The identity-privacy hardening (per-handle vessel credential · scope-exclusive 
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/dreamnet-architecture`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/persona-circle`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jhPBpIiKg8BEg2QGjAdx5ebNbDoLLQwh4349Czpa4zI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;VVpcCF__EmdE8WJCqX7SUZQAUaXjm6rDmrfGR83S8hE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "list the acquired shelf's collections and what each holds"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///library.shelf.lists", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/library.shelf.lists"
@@ -84,6 +83,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;LQwlELWQE5bvxKzeGEYY5DN7BdR4ra-RzwfwpZdH79I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Yvaeky3vT1GG-JeSRKwBgKVc3k3NebAK8_KH2rY1Kws`>>
 
 <<^ code=`&#x0004;` to=`?`>>

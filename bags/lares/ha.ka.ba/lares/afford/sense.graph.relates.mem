@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "read one entity's relations in the bitemporal graph"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///sense.graph.relates", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/sense.graph.relates"
@@ -102,6 +101,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;dD5XQbIL_lfOx2cXuCWWfUocv40SbN_uHE6pePqrFnE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ECDScgf69yU3Na0V2EotSWg22IUs-X1soMW5QWGYBVM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

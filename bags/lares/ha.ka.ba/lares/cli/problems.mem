@@ -4,7 +4,6 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-l-space  = "adjacent"
 role     = "the problems shape `lares meme check format=problems` prints, and the editor problem matcher that carries a refusal into VS Code's Problems panel"
 status   = "draft"
 title    = "lar:///ha.ka.ba/lares/cli/problems"
@@ -92,6 +91,6 @@ Drop this into the workspace's `.vscode/tasks.json` and run the task over the op
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HON2KTxg-A21UWOUVJBWF4y7Y8Nxt0C70yb1ZfdArP4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;TrZWtbDdwlkqT61YRutxXEJDnFUb2PEsxh-p273tZFU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

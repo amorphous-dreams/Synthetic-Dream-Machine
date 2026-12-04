@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "recall the nearest turns to a query from a sensorium"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///sense.memory.recalls"]
 title     = "lar:///ha.ka.ba/lares/afford/sense.memory.recalls"
@@ -93,6 +92,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ODOSWr1hV22N6VBS50SwANdmYZg8uRBtolFS22nfRSw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ji-lNzWHQufyUNWA8e_eywum52cbXYkIu8PT9D7RSAU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

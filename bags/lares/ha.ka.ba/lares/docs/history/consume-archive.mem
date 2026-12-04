@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "archive"
 role      = "where the early research landed — which scratch note became which doctrine, and what the consume pass could not recover"
 tags      = ["api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/history/consume-archive"
@@ -158,6 +157,6 @@ Every file below was read before it burned. Where a row names living carriers, t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-4s97aghUYGPkhye_mWvyMSyFnayXT3i4WqjFkz1pZM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ipnQ8Y4Z5-WPyQjommnIshVskFxNWUtj3zm0hFqG3mE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

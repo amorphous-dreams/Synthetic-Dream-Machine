@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "37. The Discordian Society"
 hexagram    = "37"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "101011"
 page-lines  = "101000"
@@ -36,6 +35,6 @@ This hexagram represents the family, or the clan. Admittedly, the Discordian Soc
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;IdNoYx_ORJyJCpRe2AND-kGB6-2Eb9Cl41wpVMVFCj4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wu__Ov23ntxtkK6T7SS_rqHCAkjIpIPAqzB9yHzx2OM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

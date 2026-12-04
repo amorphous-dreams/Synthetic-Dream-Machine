@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "seal one face off the vessel into a bundle file"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.bundle.backs-up", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.bundle.backs-up"
@@ -103,6 +102,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;K5MOeljzOmybP3FHhkbVQ2uvL4G-ehzx5Xm7Gt19LM0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GqWZRrLzYxSyyKA-Ih5cTScTWk7LprWpPHtMKZdB3ps`>>
 
 <<^ code=`&#x0004;` to=`?`>>

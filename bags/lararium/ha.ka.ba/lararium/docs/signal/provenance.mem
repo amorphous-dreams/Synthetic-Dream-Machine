@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "docs room for lararium signal lineage, archive witness, source shelves, and migration residue that still pressures the branch"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lararium/docs/signal/provenance"
@@ -135,6 +134,6 @@ Three-word attitude root `w1.w2.w3`: heading · angle · carried dynamic; noun �
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2MLH6Fd6IOmcQ7rFC8aKtEFGH537xhw7nPn6RLatrpE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FEh9nan47L5a9YtDJP9RiXUGAKkvHb8pOtJSlZvumRE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

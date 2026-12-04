@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "sdm"
 role      = "epic plan: SDM+ Powers as navigable composition space"
 title     = "lar:///ha.ka.ba/sdm/epic/powers-composition-rewrite"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -774,6 +773,6 @@ history if ever needed.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yorPnI8KFCmV-4JgIKxNK-sQKrkJqdZe5cTsFMG-2ew`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fCU8KKezi040Khc1U6klaHeVxI7l5fhxPWY4lkOHAwI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

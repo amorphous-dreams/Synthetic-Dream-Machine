@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-09-04"
@@ -190,6 +189,6 @@ And the competitive complement: waist protocols become ''evolutionary kernels'' 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;UCve2NazR5Rp4l6_odHv2_G6Z4c9SVbCAkumAKu4EeQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Bb-VdrogQ_fyVdEAgmZ1L3hcBZ1otmIqs1bFbU2zIow`>>
 
 <<^ code=`&#x0004;` to=`?`>>

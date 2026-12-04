@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "docs room for shared-situation-awareness framing, prospective display theory, and research grounding behind lar signal"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lararium/docs/signal/sa-display"
@@ -115,6 +114,6 @@ Per-position stance modifier glyph design remains in motion; current record-form
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zN8rIJYu7FC5zHNJO0nfIGJ496tjEYMxXCTIXAXftYM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KE1WWk9G1m-2niV7_wr849S0dITGa4NY37rRjhzyohc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

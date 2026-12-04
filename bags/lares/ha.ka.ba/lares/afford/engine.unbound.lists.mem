@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "list minted documents no binding names; remove nothing"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.unbound.lists", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.unbound.lists"
@@ -95,6 +94,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YeT1XXjt_causoLyXEfYPj48PIJQZRDnulfast-zFuA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;soAJ0uBtq8g5epfB8aZa6N9J01V3NvCjJvCaV1JE4Zo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

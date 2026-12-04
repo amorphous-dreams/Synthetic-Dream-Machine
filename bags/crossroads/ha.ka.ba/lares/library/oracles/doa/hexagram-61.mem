@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "61. The Pineal Gland"
 hexagram    = "61"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "110011"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -32,6 +31,6 @@ This hexagram stands for inner truth and innate confidence in yourself and your 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Q8rc1h2YgkqZabv2yQ0MjovPR3pvhte3tmbf6ojz5YU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8tZfoNJpPAsnej4_YzrPJfi5c4_2DZx8RwZkmwUKJ4I`>>
 
 <<^ code=`&#x0004;` to=`?`>>

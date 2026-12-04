@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable     = false
-l-space       = "adjacent"
 render-target = "chat-log:post-header"
 role          = "build-arc narrative locus — Act I, the Lar gives every chamber of its hoard a true address"
 title         = "lar:///ha.ka.ba/lares/docs/history/the-lar-builds-its-house/the-addresses"
@@ -181,6 +180,6 @@ Act II receives:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2Y16xWA_gt_OJXnr8JP-eqLQnT21csyucFftfwHJUyU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;I1x6MiC8MonvSIiPYoxvwrm49N4E_dwTJ1tImkcvr98`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "lararium"
 role      = "attractor: crossroads-plane — the public/infrastructure oracle plane (ring-1); third leg of the three-plane oracle model; UNBUILT, this meme holds the bearing"
 title     = "lar:///ha.ka.ba/lararium/docs/crossroads"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -97,6 +96,6 @@ Who writes crossroads-plane (community authority shape), how Nexus-level federat
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0iQYpzaei2kUFKZ7viI7LKdAwt0Dxe7kh8quDOCPCP4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;UVgzCiYPaWSI8E_4Xza34iYHccpoSzGyAASBHUTES1g`>>
 
 <<^ code=`&#x0004;` to=`?`>>

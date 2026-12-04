@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "docs room for definitional lar l-space semantics and address-slot framing"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lararium/docs/signal/l-space"
@@ -67,6 +66,6 @@ Working definition:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;TjeVUbu37umsJyNHfJ5uogeLYgsD7UjrfiZxh0zYC5o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Be6EL_UXhZ65HDYn_j3ZgWV-nzV1iGMsIOojLFdXjU8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

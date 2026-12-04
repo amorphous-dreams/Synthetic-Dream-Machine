@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable  = true
-l-space    = "stable"
 role       = "canon law of the hoike layer — kept records of contested rulings: hoike (\\testimony), kue (\\dissent), saksi (\\witness); the eight laws, the witness law, off-true tells, lineage"
 status-why = "the hoike testimony rite, filed rather than built"
 tags       = ["kind/rite"]
@@ -107,6 +106,6 @@ The layer carries the Eduyot pattern: minority opinions kept with attribution so
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ncCOzoCwVepBZOEgMBPcjX_JFsVZqg5J4VqueIlyauc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_XFpbebv2BFAY6t9Ss6ZaXn_ldBgSR4-Njj1WG_eAhc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

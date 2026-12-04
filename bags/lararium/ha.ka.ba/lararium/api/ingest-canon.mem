@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "lararium"
 namespace = "&#x2299;"
 role      = "THE locked golden path for {any chat + telemetry} → ingest → nalu → mempalace: one Kappa path, born-annotated single-write, per-exchange drawers, the writeback demoted to version-gated re-derivation and joined to the single-writer lock. 9 cited decisions + the build/retire migration."
 title     = "lar:///ha.ka.ba/lararium/api/ingest-canon"
@@ -219,6 +218,6 @@ linonetwo's tw-react + TidGi):
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nxRFTJ7skJTI6LN84I8CeYaHQ1fuxIzkP7tLXAeh54U`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;if0H5kn-EQopdij3vAUmv0COp5Rjz_LLhLScrfBB0ZA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

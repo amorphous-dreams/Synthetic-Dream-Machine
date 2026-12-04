@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "adjacent"
 rating    = "meme"
 role      = "design research — the three-lineage convergence: Ars Magica's verb×form grammar, Mage's rated spheres, and the SDM thirteen; what each lens teaches the conversion program"
 title     = "lar:///ha.ka.ba/sdm/docs/three-lineage-convergence"
@@ -87,6 +86,6 @@ Three magic-system designs, independently derived across four decades, factor ma
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nRBYIIoGyl1MRMziTHMrUIJ_c3dkiv7o729sfL8OOyc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FN3D2DE_ofb_skYDUnyp1aVjA440ZUtORre8-EM8kXg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

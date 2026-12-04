@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "get the face's verified kahua stage at two grains"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.draft.reads"]
 title     = "lar:///ha.ka.ba/lares/afford/face.draft.reads"
@@ -117,6 +116,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2eC3XUENwHQ-Vj8Hm7LOGtdGC2QwBqn4dJEE7zhPi_0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wSIQQg3vkjC7KGM_mD0N6GIA_QfdNoCiH7oUaXfOzb8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

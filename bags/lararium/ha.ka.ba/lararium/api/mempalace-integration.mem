@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "stable"
 namespace = "&#x0950; &#x0901;"
 role      = "the pono model for mempalace as the lararium's memory-library — tensegrity, the daemon-plane shore, the lar_ net, the surfaces, the boundary"
 tags      = ["api/pono/meme", "api/lararium"]
@@ -212,6 +211,6 @@ CloudEvents [source plus id](https://github.com/cloudevents/spec/blob/v1.0.2/clo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;BvA5trHIdCCQFav2EZrDxp0y_fkAmoO4Qu3sKdw50FI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nETkQOxhp977YcqGjwYRVdo6KwvrFmjU6xgUShugwPU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

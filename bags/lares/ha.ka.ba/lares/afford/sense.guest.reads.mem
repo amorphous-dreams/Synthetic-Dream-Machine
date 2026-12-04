@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "read every guest daemon, holder, mine and hook leg with its spawner"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///sense.guest.reads", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/sense.guest.reads"
@@ -84,6 +83,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;KDOJ38MIq-g21zPvx6E5eUS7vaIY5StAyURxCD5SMqQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YOdzKOWf5cTFum358qH7_sLCQJQsd3lZuizGNKG-250`>>
 
 <<^ code=`&#x0004;` to=`?`>>

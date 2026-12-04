@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "delegate a verb prefix to an agent under the face's root"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.delegation.grants", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.delegation.grants"
@@ -110,6 +109,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;MhEEVVUsaE1S0VyvGTa5ZHOecTHdJ-OZk78n3so5u0k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bGoZx9BygsSXmU9HbSXtY_oJtlgZ37YVG7vmih6fxAs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

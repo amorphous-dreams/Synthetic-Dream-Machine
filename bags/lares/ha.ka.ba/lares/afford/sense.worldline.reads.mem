@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "render the fork graph of conversation turns"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///sense.worldline.reads"]
 title     = "lar:///ha.ka.ba/lares/afford/sense.worldline.reads"
@@ -83,6 +82,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_v5xolcu_QaCmYGhwyNdeKkGbqUJtpIxFNDHFeYREkI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fZsQMzmWflekd8YT7rRn3OKYm50F8vBCOpnQbzspIsw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

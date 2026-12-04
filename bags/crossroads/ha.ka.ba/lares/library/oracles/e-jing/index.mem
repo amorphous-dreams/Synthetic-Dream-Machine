@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "archive"
 method    = "three-coins"
 rating    = "meme"
 role      = "handle for the E-Jing-A-Ling Thing's sixty-five readings: the page's provenance, its license, and the rule its quoted snippets ride under"
@@ -51,6 +50,6 @@ A house consult (`lares oracle cast`, the default shelf of `lar:///library.oracl
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;URk9rHFdR5XyLm5CHQKueDrmWMN_HofqREwn598ExTE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9Qjpt4rUwIYiB8DqUTT1fKveK5HPoTLFbV4FoCXZ-nw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "patch one record's text, fields or tags; a meme root lands its family"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.record.puts", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.record.puts"
@@ -183,6 +182,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RcrUUo4rzX_4SQYPWrfQtqlcm4afAB4yF0T3MxQkTvU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;MIB0vIXrIJJ6cw3lv5DltuNun6aMrP46wsvUg-5cym4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

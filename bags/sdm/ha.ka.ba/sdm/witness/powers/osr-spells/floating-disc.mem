@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "sdm"
 role      = "OSR spell witness for Floating Disc — Basic/Expert/Rules-Cyclopedia provenance, cold-load"
 title     = "lar:///ha.ka.ba/sdm/witness/powers/osr-spells/floating-disc"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -86,6 +85,6 @@ As Basic, with the clarification that the disc follows at the caster's current m
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XEzhTsjlx4QlaokftdG4RNtIWHQKspDHv6iIxKzVpok`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;uCXSjJkdFPe0R0beX7GDJfMFnCLE20UrCBvFwa2l0bA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

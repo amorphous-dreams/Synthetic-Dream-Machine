@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "lares"
 role      = "the field collision (2026-09-08, the federated-mesh fold 2026-09-09): the outside field collided against the house's three models (identity-as-relation · no-global-now · carriage-not-registry) — prior art that built the shape, golden principles, measured anti-patterns, deep pattern-integrities, the CONIKS #1-exposure resolved at primary source, and the standing tensions the field leaves open, kept as the research record; the present law it rules reads at api/pono/field-collision"
 tags      = ["research", "field-collision", "identity-as-relation", "no-global-now", "registry-filter"]
 title     = "lar:///ha.ka.ba/lares/docs/research/field-collision"
@@ -118,6 +117,6 @@ The identity roadmap thrown at the deployed federated / p2p field. Each survivor
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/registry-filter`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/identity-classes`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;hTkN7J3EI3BXtDNTSXHUv_cHxXqYqAhaLiSu0MS8uZQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;hQcNQfIM20SfufEQnDuq7XvLzqAGz1P6PeBwnXTuQbk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

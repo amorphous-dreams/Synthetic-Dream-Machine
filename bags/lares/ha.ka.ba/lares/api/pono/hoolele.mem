@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 namespace = "&#x2299;"
 role      = "unstructured escape-hatch sigil — hoolele as the flight that does not return; Verse spawn: new task root, outlives creating scope, explicit Cancel() required; English alias: \\spawn; completes the six-operator concurrency ontology"
 tags      = ["lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-hoolele"]
@@ -150,6 +149,6 @@ The record keeps the boundary's first naming (<<~ loulou uri=`lar:///ha.ka.ba/la
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pkZKjrnSxm5p28du6yPmdhjqueFpKcN7ZGMxfpf_BFw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZUW7yVAeU_HIt7ki2s6MMu7Ia0uYqfaonYQLiK7cfZY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

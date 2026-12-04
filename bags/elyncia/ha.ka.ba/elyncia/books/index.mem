@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 rating    = "ano"
 role      = "landing page — the Elyncia books as a TW5 ToC over the spine memes; each spine walks its chapter's chunks through the graph"
 title     = "lar:///ha.ka.ba/elyncia/books/index"
@@ -44,6 +43,6 @@ shelf reads plainly:)//
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;sCLInSk1kZNp8rCD6baX510DEq6ykjf105X9N0c0SJw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wwCzcastl8F31jdqzVBSk8fqXd4dlKsDcigl0-bBY8g`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "adjacent"
 rating    = "meme"
 role      = "spine/skeleton holder — the region-worksheet practice: scale ladder, map-kinds, hex-entry law, travel loop; slots for verbatim SDM-06 and FTLS-04 chapter text land in #source before uplift"
 title     = "lar:///ha.ka.ba/sdm/templates/region-worksheet"
@@ -124,6 +123,6 @@ grain, blessed before moving:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;N1hUbldvIpIylraWIPq_mgg8FlxWMVHGWMvB3IYAc9c`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mdntJiiHd3S7mGf3IfRyvSBDCM3eqYBl61nHev_6yLE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "sdm"
 role      = "UVG bestiary witness for Neural Whip — Cave Octopus provenance, cold-load"
 title     = "lar:///ha.ka.ba/sdm/witness/abilities/uvg-bestiary/neural-whip"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -62,6 +61,6 @@ The v0.1 ''Neural Whip'' module abstracts the creature's signature tentacle into
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;lKE9HEhuprkC1FdTeCfU178NfD6adhr5MCprS6aPuqY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;WVJEfONM3Jq7buvbJvirsrEwGmy3hcf7cwPzoEFta1Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>

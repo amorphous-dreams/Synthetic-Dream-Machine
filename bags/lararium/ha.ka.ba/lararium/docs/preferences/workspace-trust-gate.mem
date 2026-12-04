@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "docs concept room for trust checkpoints before costly shell, git, and workspace actions"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lararium/docs/preferences/workspace-trust-gate"
@@ -64,6 +63,6 @@ The workspace trust gate explains when the node must pause anyway.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4OX3A6mPyvf7sLAp0UoPL1HIsdo-fQLU1IwdleKQFGU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;c6F81Myb2ZL6CVVqIzDxkFa4QmfjTk5C8hSuZ-khCWc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

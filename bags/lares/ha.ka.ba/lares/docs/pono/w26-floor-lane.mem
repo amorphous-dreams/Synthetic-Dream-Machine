@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "the W26 lane's kit: the architecture the operator's ruling of 2026-10-18 adopts (one owner per registry; the floor reads by CID), the evidence that drew it, the six slices in grounds-before-wins order, what each slice retires, and the crew and crucible a lead walks"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane"
@@ -216,6 +215,6 @@ action reactors, `meme` and `where` by `systemCanonUrl`, and a recipe's library 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3P6d_cUVXKCmvCzQ6obMK7nP6MUJErAQpe29MkK5Gf4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1lSct0m9qPqV9Jv-jMu35BQPRrFyG0ck_BALPYNzEDo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "switch the live wiki"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.wiki.switches"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.wiki.switches"
@@ -80,6 +79,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;eaMyvaz-n5tWIoXOmeyaH-or1GBgx3t3lfmEsvNPkHQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xYdib_7JQLEVWa6I6G-LJl6RIcoP6dEducET6euMsyY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

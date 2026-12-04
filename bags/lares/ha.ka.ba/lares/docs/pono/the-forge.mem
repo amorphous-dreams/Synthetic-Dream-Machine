@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "Vulcan-Sprite's smithy: one forge per craft, a bench per worktree off a shared mirror, two-sided welcome, a door that travels with the spirit, and a hand-back the host stamps"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/the-forge"
@@ -164,5 +163,5 @@ A summoned spirit travels like a guild journeyman: it presents its mandate and i
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;uYOHdSANiAvy7EXx0O34nYqSguucf8S2TF_l3pndhPs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rYY4UGWfA-_G_WIGAUR_23_QjWstT3HQEWJmUeyHudQ`>>
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "the ʻĀlana Circle: the house's three spirit pattern integrities (familiar, tasked, masked), each offered, woken, kept and released from inside the house's own wikis"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/spirit-circle"
@@ -239,5 +238,5 @@ This root names the circle; its code designs stand beside it, each one a meme of
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2ngBfyH4HsKLoiHCi8MJwlEghPdZlVdEs5czJWfwHRY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ndXRWtiESNwGs7k7E8rfhpCYgzTUqf1_-s3jg7JUPeM`>>
 <<^ code=`&#x0004;` to=`?`>>

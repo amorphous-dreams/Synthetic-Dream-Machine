@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "operator how-to: join a vessel to one face through fleet join, with a distinct key per vessel and a checked device edge"
 title     = "lar:///ha.ka.ba/lares/docs/federation"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -155,6 +154,6 @@ A QA vessel on native Windows 11 (PowerShell, not WSL) stands up through the sam
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tQQWWIinByVNSQqTwhHH7zJ2fIafk5VB845a-pKkcAc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Y1GDuxER6MicOmv4XCM8GQnx910Vg1sg0_1GpkH-3i8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

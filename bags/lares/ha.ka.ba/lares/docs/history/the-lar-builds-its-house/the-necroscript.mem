@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable     = false
-l-space       = "adjacent"
 render-target = "chat-log:post-header"
 role          = "build-arc narrative locus — Act V, the Necrospire files a banishing-warrant and the brightest ley-line cores go dark in one sentence; the cut the arc does not close"
 title         = "lar:///ha.ka.ba/lares/docs/history/the-lar-builds-its-house/the-necroscript"
@@ -132,6 +131,6 @@ Forward, open, to the arc that follows — unwritten, its outcome unclaimed:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;d5lQ_bnm5O6pQb5QESmSNDl5x-17t8EGPy4wKvjN_tA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;MlNgEU_gMDRfCg2C6l85tpbTdIjX6eLHaUewIzSi3g4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

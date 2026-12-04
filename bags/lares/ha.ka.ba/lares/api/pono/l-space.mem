@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "lares"
 role      = "l-space as a navigable chart behind language(s): the colorless active center (ha.ka.ba), bearings as departures, the non-Riemannian warp, the Voices+Syād atlas, the paragraph characteristic-scale — provisional-and-useful, never the territory"
 title     = "lar:///ha.ka.ba/lares/api/pono/l-space"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -126,6 +125,6 @@ One caveat carried sharp: the ''perceptual'' center (where attention rests) may 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;484aGEpqK0nybX7RMUQrjuM5i6TOJvfFfGkZmreIBnE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;TO6pIfC8_BuRyRXhE1_TxYbE6REgj-YeynqF04kqxMY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

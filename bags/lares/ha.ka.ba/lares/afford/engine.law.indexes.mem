@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "read the house's law, pinned first, derived from canon by filter"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.law.indexes"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.law.indexes"
@@ -110,6 +109,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-Sgqe3NS5cAvvPVFC9M309cajf-aA6gfgqGBibEG2Ac`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;aGfPTWa6cWJOSTLCoz0RO3jaYNB4oLpyjKNYJAkrW7s`>>
 
 <<^ code=`&#x0004;` to=`?`>>

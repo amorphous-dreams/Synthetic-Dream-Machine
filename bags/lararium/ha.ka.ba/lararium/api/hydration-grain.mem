@@ -6,7 +6,6 @@
 ```toml meta
 cacheable  = true
 hydrate    = true
-l-space    = "stable"
 namespace  = "&#x0950; &#x0901;"
 role       = "the ONE pattern integrity — carry the name, defer the body — read across three grains (tiddler · body · bag); names the RUNG the bag grain lacks and gates it behind research"
 status-why = "the grain ruled; no source carries it yet"
@@ -110,6 +109,6 @@ Any snapshot design MUST satisfy these; none of them awaits research.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2S--8RFhDSkaOUaTGdmQUB1F5vav3Xz1YTMlGDn-rlU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YTSR7TSQC6Y24fstnv-g2uyhqxZJ35McMuWrj19MxHw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

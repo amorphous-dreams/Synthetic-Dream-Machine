@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "land a spirit's handback as residue once per key, or witness them"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.residue.lands", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.residue.lands"
@@ -113,6 +112,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nERN1FjrSQ9CEGmJ_S3LZx6dLT2GwH4A7BukJf4kNNs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Yod-WBgt4KhtjoroIKKWoj9R7o2g086wEun2o4Mx2fw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-09-02"
@@ -303,6 +302,6 @@ Subduction relays learn the `SedimentreeId`, the full causal DAG shape, per-comm
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;B3_wbIvXK8-KZbiIXZbPBlULhKpd2pYeI4ZZaWkxx_Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;F4LXN7toAjZLGfQ0mnHN1qJoBGosYbNnP4yU0TnePe8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

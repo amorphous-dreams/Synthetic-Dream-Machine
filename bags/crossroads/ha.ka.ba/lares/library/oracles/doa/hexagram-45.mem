@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "45. Walpurgisnacht"
 hexagram    = "45"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "000110"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -32,6 +31,6 @@ This hexagram represents a gathering together or a massing of people or things. 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;LhdtJlRd13M-mm5HEIBis4CLf7a8FvdIrHkA6fMA1UY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_SYgZ2UCFN1D1RsqDml9ctNTZQ7Ktk5O8NDCWAvTegI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

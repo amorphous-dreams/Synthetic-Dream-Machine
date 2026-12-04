@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "land a compaction summary as a spirit's carry with its lineage"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.carry.lands", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.carry.lands"
@@ -106,6 +105,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;g-ypm53FrqDAmYaAP7GKvsTzbgqnY_QQsFYtKlVPmHA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zy7VmrsB3K8sCDrUhQ3KfoGzzgyU4foDYXipPlMll00`>>
 
 <<^ code=`&#x0004;` to=`?`>>

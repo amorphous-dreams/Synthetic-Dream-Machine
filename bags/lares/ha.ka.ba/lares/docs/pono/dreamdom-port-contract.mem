@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 role              = "dreamdom-port-contract — the record beside the record port contract (D2): the charge of the five contract questions, the open lean, what the D2 close lane built and what stays owed; the contract itself stands at api/pono/dreamdom-port-contract"
@@ -75,6 +74,6 @@ What stays owed, each by name:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Nw8KcHeIIOCZSPNyMx09duAkNx-DTzXQB7vxppuSCzM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CEkgipteYdKLwbp_1HNcdE7aok12R70q6zm--dy1Uxk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "the has-stack law (kānāwai): nameless entity + composable component stack; single-entity components; relative-name qualification; rating-as-predicate; kapu as grant; the operator ruling it rests on reads at #/rulings"
 title     = "lar:///ha.ka.ba/lares/api/pono/has-stack"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -115,6 +114,6 @@ the py caps consume.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qzDiLZQzJ8qi3fdArt_TWL7x3dXxMQvTGfXtnebhxmA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FRpVlIH8fJaMu6l7rvHqEDQI3G1ryMutEJYZKb-xivE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

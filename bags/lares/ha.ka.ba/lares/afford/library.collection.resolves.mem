@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "resolve a library reference to the directory that holds it"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///library.collection.resolves", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/library.collection.resolves"
@@ -98,6 +97,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;in-ToRoaCLbyziamkDRpbrQfHYbYAZ47qWjwwp4GR5I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;RwE-EnDCzbBcyS6GlRHFUau9fVz5hfsPl6xiY8Lp81M`>>
 
 <<^ code=`&#x0004;` to=`?`>>

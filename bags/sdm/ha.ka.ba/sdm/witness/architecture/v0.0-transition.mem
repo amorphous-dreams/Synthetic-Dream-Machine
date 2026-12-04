@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "sdm"
 role      = "architecture witness: what the v0.0 prototype contained and why it retired into the v0.1 composition model"
 title     = "lar:///ha.ka.ba/sdm/witness/architecture/v0.0-transition"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -63,6 +62,6 @@ The edge taxonomy collapsed to one flat verb (`#has`, no family/role) for compos
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;O4yGq0swVgcra4zqEPURs1Xig8ZcD-Z9MFSq0hOZTRU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ntP0XiiGFSWeWgfjjFzgpcG-hwMl7aJgtcfaiuk5924`>>
 
 <<^ code=`&#x0004;` to=`?`>>

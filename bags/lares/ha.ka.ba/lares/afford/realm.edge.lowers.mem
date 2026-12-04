@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "take the marker over one relationship back down"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.edge.lowers", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.edge.lowers"
@@ -115,6 +114,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;C99JeaMpt5Opo7fr7XSOXWt-OLGxamx5V-waTVjh84M`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;uwAk0gz5zLfL92o3yzyBtobY64XN5cWQUDtifVRRh80`>>
 
 <<^ code=`&#x0004;` to=`?`>>

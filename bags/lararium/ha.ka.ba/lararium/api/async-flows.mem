@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "stable"
 namespace = "&#x0950; &#x0901;"
 role      = "the async/long-running CLI flow contract for lares — submit→request-id→status/watch/wait/cancel over a 5-state terminal-once job machine; progress as ONE event stream the dual renderer splits (TTY bar/spinner on stderr · NDJSON progress off-TTY), result alone on stdout; heartbeat-not-hard-fail timeouts (exit 124), durable-id = idempotency = no-loss; mapped onto the infra we already hold (mempalace daemon-jobs + durable summons/outcome by requestId + render dual-surface)"
 tags      = ["api/pono/meme", "api/lararium"]
@@ -173,6 +172,6 @@ write toward; it describes no current emission.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gbZ3fJWlWfLZ8bHG2Yu-HgmFsArzW3NweEvoOq223Zs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;M7vxztvGEP9lD3ChUEpD_hgvQ73rjrwr5leBA3xPV4o`>>
 
 <<^ code=`&#x0004;` to=`?`>>

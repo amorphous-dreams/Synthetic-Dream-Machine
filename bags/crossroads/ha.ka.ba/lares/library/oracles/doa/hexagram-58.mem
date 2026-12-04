@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "58. The Buddha"
 hexagram    = "58"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "110110"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -50,6 +49,6 @@ This hexagram represents joyousness, and a gentleness that rests on firmness and
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;eWD2u15ksomhzO4FW5sTgMaupcrtLAbb75WhooD99Mw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;04I0tW78bZaioFi6AopmddXdyQHiBADbSCCDtIbYYn4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

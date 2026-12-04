@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "adjacent"
 role      = "the seed seat record: the measured ground of how each host reads its instruction surface, and the open research, each item with its instrument; the seat law stands at api/pono/seed-seat"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/seed-seat"
@@ -67,6 +66,6 @@ The boot seed (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/noosphere-boot`>>) seat
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0Sjx4oIyj0vTeoHO7dvHzoQRIbOAiWbRKNC_ZmjjgJU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;aVsWsYwykigZgjkFSrzvrwbL91FZexpop79J_S2nAN0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

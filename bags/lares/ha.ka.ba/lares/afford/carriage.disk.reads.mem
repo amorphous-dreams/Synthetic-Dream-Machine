@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "read the disk shore: each pending removal"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///carriage.disk.reads"]
 title     = "lar:///ha.ka.ba/lares/afford/carriage.disk.reads"
@@ -119,6 +118,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0Dcj6-X-kKKCbTxQGM-s5W2zFdurrDh1mIva3Qd0k-Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;R0L3Mu6C7_9ovh_82usB2QWip1VI93-quuG_-weRS-U`>>
 
 <<^ code=`&#x0004;` to=`?`>>

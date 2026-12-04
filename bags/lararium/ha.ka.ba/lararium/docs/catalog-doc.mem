@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable     = true
-l-space       = "stable"
 role          = "catalog tiddler map — corpus child-doc and wiki leaf URL registry"
 source-symbol = "CATALOG_DOC_URI"
 status-date   = "2026-10-16"
@@ -54,6 +53,6 @@ Wiki leaves use `wikiBagUri(slug) = bagUri(slug)` as catalog keys (`packages/lar
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NAwDKwEEBwoTAhavCaHfFmb60v2OEsMx7txGm6H-Dkc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;IS3xOG2VeZU11z1D1SwvUw4xrbYn8mBEG8ALm1XWsOA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -6,7 +6,6 @@
 ```toml meta
 cacheable     = true
 hydrate       = true
-l-space       = "lararium"
 role          = "Genesis & the two planes: immutable seed-derived CAS inventory + a living oracle-floor pointer-doc. The oracle-floor is soft-coupled to, and never authorizes, the immutable CID plane."
 source-file   = "packages/lararium-mesh/src/genesis-doc.ts"
 tags          = ["mesh/alignment-plan", "mesh/dreamnet-architecture"]
@@ -207,6 +206,6 @@ Worse for a shelter brief: an implementation hash ''mandates a monoculture'', an
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;C-OTt0VZN4GgQ0yrZzxVRz7LS2BOGjeV3PigP7QUrsY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EIGd-VADIuV9358EGwJmePRi-St_inidJvkV-ClGAcw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

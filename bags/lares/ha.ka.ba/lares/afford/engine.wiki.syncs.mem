@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "walk a wiki's memes folder and ingest it into its canonical bag"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.wiki.syncs", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.wiki.syncs"
@@ -99,6 +98,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;129EIpg6M6k_0qucqRaHpghP_EfnIWz4p_2mlQw3_wg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;AdyW9P19qd4agwQwQpe_YTGEI1EAhi5vI4d2EBrYA0M`>>
 
 <<^ code=`&#x0004;` to=`?`>>

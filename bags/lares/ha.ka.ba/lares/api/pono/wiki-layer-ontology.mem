@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "doctrine: the wiki layer stack in OCI-aligned nouns — library layers / write layer / instance mounts; named⇒shareable vs typed-slot⇒owned; only the write layer crosses (motion rides ACTION verbs, never VCS verbs); writes flow through the layer's own wiki; the cascade routes and never decides whether to write; the recipe DAG; the wiki-as-bag quine; the four homes of the oracle planes; the daemon wiki as no exception; the shore law; the alpha transition, the crossing grain and the open questions rest at docs/pono/wiki-layer-ontology"
 tags      = ["api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/wiki-layer-ontology"
@@ -278,6 +277,6 @@ Every boundary a lararium holds reads as a ''causal-island shore'' (`causal-isla
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pLWC75ZfkAM51alqDyInUt9UF6zqvKxV8ecun5WZ43o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;h-mxgjvqklsEQz0C3jvrZVjLcScLOjoqviiafT-Cjzo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

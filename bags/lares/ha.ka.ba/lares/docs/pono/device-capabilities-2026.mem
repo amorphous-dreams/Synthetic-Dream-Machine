@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-09-11"
@@ -250,6 +249,6 @@ Owed measurements: owner-kill, one-tab lock fallback, long background, PRF deriv
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;I9QENyRoFXKYMvHn-NDm-QtsagNk1H0GrXnWsvgbp4c`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4OcCDQJ8MvuiDutxZXqW2C5-EKN9n1i-mUgDCGnGedk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

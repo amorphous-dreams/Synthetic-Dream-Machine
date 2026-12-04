@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable     = false
-l-space       = "adjacent"
 render-target = "docs"
 role          = "VERBATIM Harvest-Clerk handback (2026-10-18) — Markdown transliterated only; source wording retained. Controller note: the single HARVEST verdict missed that `rank-consensus.ts` had moved from lararium-core to lararium-mesh; the controller measured it already carried. The drafted ahu landed at `lar:///ha.ka.ba/lares/api/mu/the-law-of-5s#/rank-consensus`. The five branches left in the operator’s branch sweep."
 title         = "lar:///ha.ka.ba/lares/docs/history/spirit-handback-july-spirits-harvest"
@@ -68,6 +67,6 @@ Sources: `in/july-spirits-harvest.md`. Persona: Harvest-Clerk. Date: 2026-10-18.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;fixdxsIFMpbIOCQ9yookzjetH5rPB6vrGZ4EOM1Vgb8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;dlgYsU085fhrwQHW1T1YMTnMhoZ1rszCVBbUsLKmmT8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

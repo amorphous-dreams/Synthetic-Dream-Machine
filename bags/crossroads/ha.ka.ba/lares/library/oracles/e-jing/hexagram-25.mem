@@ -8,7 +8,6 @@ attribution   = "the E-Jing-A-Ling Thing, by its unnamed authors at 23ae.com: \"
 cacheable     = true
 caption       = "25. Emperor Norton I"
 hexagram      = "25"
-l-space       = "archive"
 license       = "(K)opyLeft: Copyright Is Reversed. Reprint What You Like. The quoted third-party snippets ride under fair use (operator ruling 2026-11-20), each kept with its attribution as the page gives it"
 lines         = "100111"
 role          = "one e-jing hexagram reading, imported once from the page the oracle scout carried in (oracles/e-jing/index)"
@@ -32,6 +31,6 @@ This hexagram indicates innocence, as well as the unexpected. This translates in
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XTOCmD795of_g9qdc4YpZD8a1WARYcVLdh_hSzGd8Fw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;uL-nf51PoDGdQbCnFq_MHJRt9t-mjEu8uG4we847RLk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

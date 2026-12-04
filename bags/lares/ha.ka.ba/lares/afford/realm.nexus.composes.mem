@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "run a pet-named procedure over the nexus primitives"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.nexus.composes", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.nexus.composes"
@@ -98,6 +97,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RVK9E8H1IuyniGhBJXksHld4GxxEOg2oCzmtQ2bdCVk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nnVY0NEEEekyMy1Mlvp8Hfhhv1hb2QKp2J4p4n5pkpM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

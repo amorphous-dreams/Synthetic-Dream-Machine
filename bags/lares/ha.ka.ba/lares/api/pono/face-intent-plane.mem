@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "the face intent plane: the channel of intent through each face's fleet of device vessels; the daemon's split into working memory, intent and per-vessel records; who answers an intent with no election and no clock; the far agent; and the rubric for what earns a place in a face's log"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/api/pono/face-intent-plane"
@@ -204,6 +203,6 @@ Road item `I1` at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-founding-roa
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Qev7Ro3gucvxL7hM-syLscG03B27IFLriBIIKrkL2I8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qN9avKgifmaBg5j9AnxtTeaGETUR8w0n33nuKcHtrOc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

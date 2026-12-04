@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 pattern-integrity = true
 role              = "merge-grain — the form in which a field's concurrent writes merge: a register by default, finer only where five gates hold, declared by TW5's own field modules"
 source-file       = "packages/lararium-mesh/src/field-form.ts"
@@ -76,6 +75,6 @@ Operator, 2026-11-28: Automerge already holds the merges, so use them; an unmerg
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/automerge-doc-store`>>
 The rulings above rest on two working-layer reads the checkout does not carry: kahua/memory/research/storylist-projects-as-shared-record and kahua/memory/research/tw5-field-forms-crdt-bindings (read them through `lares get`).
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QcggK83shWGkfwDYQXfUH7dxeZHDoe54-AqepcUmeEU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ESKlFvQt2v6Toq50TY_tw5aOlHDrUvk1fF-1nWpsSm8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

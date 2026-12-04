@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "hold an MCP client's seat steady while the surface falls and rises"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.seat.holds"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.seat.holds"
@@ -104,6 +103,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;oCy3EC__0mrLGivvwci8NpR8EegaNuIYJVu3Ms5zmsY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;T1HiZBoD3rFre9rz1PXDGLA-PjznvgkAZShsMdPDJpI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

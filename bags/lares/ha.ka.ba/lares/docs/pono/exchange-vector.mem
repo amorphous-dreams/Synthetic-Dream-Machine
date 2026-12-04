@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "docs sister for exchange vector law — record form, panel example, and pattern-training guidance"
 tags      = ["api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/exchange-vector"
@@ -109,6 +108,6 @@ Long-term, the server should validate the vector and render the panel from the p
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bqSAeGFthjC7cUo1ZRvXP9bDT3HxJ6eOG3owHPpqtA0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;UeF3ZnFslOWFSqgXD-mj5PYembup1tAuOJgSdmTBHAk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

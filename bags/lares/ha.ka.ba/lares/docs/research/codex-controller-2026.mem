@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "lares"
 role      = "field and practice read (one walled Sol-6 seat with live web search, 2026-10-25) on working with Codex while another agent controls it: OpenAI's own Codex docs collided with the house's launch and fences; the controller's sort of what landed in canon and what stays a probe; the handback kept verbatim"
 status    = "research; read 2026-10-25; the measured takes landed in mixed-model-swarm#/the-launch, the leads wait there as owed probes"
 tags      = ["research", "codex", "swarm", "launch", "testimony"]
@@ -95,6 +94,6 @@ WORDS=1082
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;JGwKQDkAiEULj5i_icIN6C7JfG9oj8NmYrDUdT0ChNU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;hNqhEr_SQdWL_a13G8Z88G_tVqp3gXH86kKPyiZoq2M`>>
 
 <<^ code=`&#x0004;` to=`?`>>

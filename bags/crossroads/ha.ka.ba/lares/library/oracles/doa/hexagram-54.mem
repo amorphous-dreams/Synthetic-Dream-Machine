@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "54. Defining Discordia"
 hexagram    = "54"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "110100"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -32,6 +31,6 @@ This hexagram warns caution and reserve. Misunderstanding and disagreement are a
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;R8JmLToqIp-hIjj0o1JcGyPpasPjo9Ocys4sWJEe-kM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KykS6gVRrubfnOZe_dFXy959jYerT5TSGz2UDtw9enw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -19,7 +19,6 @@ description: Convene a talk-story floor (kūkākūkā, talanoa) — co-narrated
 
 ```toml meta
 cacheable  = true
-l-space    = "stable"
 role       = "practice face of talk-story — triggers, the five steps, three worked exits, crucible record; law lives at the parent meme"
 status-why = "a skill definition — a procedure invoked, never a thing built"
 tags       = ["kind/rite"]
@@ -120,6 +119,6 @@ Read the three together and the grammar teaches itself: the floor opens on a rea
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5LvWXhazPwCEJM0cNGmpSu78hUobSn50-cRc7bY3-Hw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kprrrqrEdiuyRck7ZRHFa2UO2-LTspB1SMiJDEPfg6w`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 caption   = "barrier"
-l-space   = "sdm"
 role      = "component (function): Barrier — raising a physical or force wall"
 title     = "lar:///ha.ka.ba/sdm/components/function/barrier"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -66,6 +65,6 @@ Pairs with `domain/abjuration` (defensive intent) and `domain/stuckforce` (a wal
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;v0wHyoduUBHFRdoPy42gD2xZVmixJgwrDpWrTMD9iuc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;iOPQ_CfO7vB0T8Yxfw7y_A2LDtybeE4Lc0YE60tlVhQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

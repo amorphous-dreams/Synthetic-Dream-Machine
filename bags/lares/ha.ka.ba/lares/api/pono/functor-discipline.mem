@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "the functor discipline — the architectural keel: a nameless entity composed of a #has cap-stack ACTS AS a functor (structure-preserving map between categories); the whole house reads as one shape. CORE ʻŌlelo name = mālama pili (mālama, the kahu/keeper verb, tending pili, the relations — the functor as steward of the arrows; secondary: unuhi kūlike the faithful carry-across · hoʻoili the worldline descent-functor). pono = functorial (keep the arrows = mālama [i ka] pili); overcollapse = the forgetful functor (keeps objects, erases morphisms). The three warded failures — observer-erasure · compose-not-inherit · gradient-not-pass/fail — read as ONE discipline: keep the arrows. A LENS, not yet a proven formalization; it seats at Synthesis and earns Canon by talk-story (#/honest-bound; its naming: #/rulings)."
 title     = "lar:///ha.ka.ba/lares/api/pono/functor-discipline"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -339,6 +338,6 @@ This meme draws the one arrow through all of them — ''the house is a functor; 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bdQ3qqm7rW-fskIA-CuX8MlfF1-Jgq6vi6afr8Z2wes`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_cEIuGKJNpNulyssxAMHOWm7SI7WY81g2240epIob2s`>>
 
 <<^ code=`&#x0004;` to=`?`>>

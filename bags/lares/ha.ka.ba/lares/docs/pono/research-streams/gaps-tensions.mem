@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "living catalogue of memetic-wikitext gaps, tensions, and conflicts — design-history record; open items sync to the submission Annex B"
 tags      = ["api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/research-streams/gaps-tensions"
@@ -123,6 +122,6 @@ Simple transclusion `{{Title}}` maps to ``<<~ kahea uri=`lar:///uri`>>``. Templa
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bYx6yZVmzo2qJ3qHRIFO9fepqsOLsdj2SBYU27V09-E`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;oiWHDFjEuDNrpm6w_eBP9ph1zUeiLfytRlJ-eIMoEmA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

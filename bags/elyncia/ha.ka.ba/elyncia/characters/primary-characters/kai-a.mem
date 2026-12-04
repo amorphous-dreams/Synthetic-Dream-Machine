@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 rating    = "ano"
 role      = "primary character — Kai ʻĀ, the prismatic elf warrior-ranger kaiju-stalker (Kai's PC); build approved, lifepath open for Session 0.1 talk-story"
 title     = "lar:///ha.ka.ba/elyncia/characters/primary-characters/kai-a"
@@ -81,6 +80,6 @@ stays a table question.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RWpP4VUsXtBx7t-6ayfb10CAvEy6r5pRX6QIQg9Esbk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CUzdCbY3-rqRz0GaMGk0g7XX-MTupS8t0pSI3f70ixA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

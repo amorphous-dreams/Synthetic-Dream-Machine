@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "stable"
 namespace = "&#x0950; &#x0901;"
 role      = "lar-telemetry — the process that reads a turn's instrument sigils (the gauges) into gradient-valued readings and projects lar_* onto the mempalace drawer: the built `lar-telemetry` verb sweeps the drawers the `lar_hv` gate marks, and the hold-then-flush-on-the-wave leg stands as unbuilt design; the chat sigils as SharktoothSigil instruments; gradient readings never verdicts; verbatim-always / telemetry-eventual; daemon-plane owns it all"
 tags      = ["api/pono/meme", "api/lararium"]
@@ -224,6 +223,6 @@ readings AND the form-capture both drain the one emitted-marker stream, no disco
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1SVTfKEFFL_yMXF2A_c1LYbInCC58mfASMbFD0X7kEg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2N2U81fEV2pyTUS9FenvvMGAjOTqvhxmb8BK-kch4so`>>
 
 <<^ code=`&#x0004;` to=`?`>>

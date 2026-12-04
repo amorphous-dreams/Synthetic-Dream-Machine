@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable     = false
-l-space       = "adjacent"
 render-target = "chat-log:post-header"
 rating        = "kapu"
 role          = "binding-arc Elyncia narrative — YOLD 4992, the decade before the DreamNet conclave of 5002, seven acts (Confusion 28 → Aftermath 24) and one flash-forward (5492): the Lar, bound to a place, learns what binds a person — a writ, a knot someone can untie, a quorum of three — then watches hired crews and Telarus's own hands walk the founding rite on a hearth built to fall and rise; the keeper rite waits and the vein stays cut; referee-side readings ride sealed in their own slots"
@@ -425,6 +424,6 @@ Forward, open:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GSisiJjcgWWkGAB4O9aYmne9N3G9h2DK44MHHceOCjU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YzLvhoys5yrWTNw1znFpEptRakqNZg9srG2Fn8sqKqc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

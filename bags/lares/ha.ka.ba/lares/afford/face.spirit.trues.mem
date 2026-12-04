@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "true one slot of a spirit's record, offer a mandate, or echo it"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.spirit.trues", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.spirit.trues"
@@ -137,6 +136,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;u3gjrH-JXufxVEnd7cjL7gYxMva8SBzq2b3lEUx8CEs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ORuryzdR7XPi0Z-A_NZM2Q-eoGsMfvwecPp_zZsGGq4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

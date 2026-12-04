@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "publish the Nexus floor release with the seats' approval"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.release.publishes", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.release.publishes"
@@ -107,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GGlNFDDxp5wGQ-mkrZpmGATRUw0SEaxJG5N9npSJMD8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;MTb9QeIgQHOFrhGDMkhBLElkhSf6_aW9zBPnG3kfQAw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

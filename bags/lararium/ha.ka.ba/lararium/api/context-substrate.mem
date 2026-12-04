@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "the context substrate — the daemon-wiki VM as the surface every door renders through; transclusion in place of file-import, the two-verb door, the write shore, the pull budget"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lararium/api/context-substrate"
@@ -219,6 +218,6 @@ else moves first.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;TGFbXKz6G0yzeYytE14gfm-Mb6x5iydPwzFtWVlyooQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-I-uPHL1s8mLPMXLrw95NXop6sf3vLQLbJxqk9sTXC0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

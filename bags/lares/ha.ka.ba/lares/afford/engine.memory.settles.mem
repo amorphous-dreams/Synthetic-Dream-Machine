@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "preview a lane's Aftermath, then carry its reviewed lifts, stops and rooted ash"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.memory.settles", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.memory.settles"
@@ -80,6 +79,6 @@ Law: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
 <<~/ahu>>
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;oqW8VYS2a3fG-Ba_1K6uxLd5UojI86GvBKw7UFbc-VI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qQvug33fqOeY8_7ROWo0dviTNa6fbeQwB-odaMPTHgg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

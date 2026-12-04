@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "hand the newest invite out of the wallet as one string to carry"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.invite.hands", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.invite.hands"
@@ -95,6 +94,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;FcO_mfuk3VUVEtFXSK3CJCPJFo0bt8eO9uLhIuWwLb8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;A38TtOxkLsViaflKTjS6cX7FSiWWJWOqkv-L52p48FM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

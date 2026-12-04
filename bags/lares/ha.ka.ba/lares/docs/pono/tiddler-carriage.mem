@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-09-13"
@@ -143,6 +142,6 @@ The operator ruled the fetch door and the grace on 2026-09-11 ("Approve all, OOD
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;efR2HIhif96OYRA671rPEFlULoYIvBHFjOud1CeWx1o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GCF2wDVSRvZUimKdNRtS3e6nIOZ4fP7SlG3QH39rc5I`>>
 
 <<^ code=`&#x0004;` to=`?`>>

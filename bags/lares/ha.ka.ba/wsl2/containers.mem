@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable  = true
-l-space    = "stable"
 role       = "the container-engine ruling for a WSL2 host — what WSL containers (wslc) carries as of its GA, why the lararium stack still runs on Docker Engine in the distro, and the tripwire that flips it"
 status-why = "three scouts read the Microsoft record, the open WSL repository and the community signal on 2026-10-05, six days after WSL 3.0.1 shipped wslc GA; every claim below names its source grade"
 tags       = ["api/wsl2", "lifecycle/standing"]
@@ -125,6 +124,6 @@ Community, most rigorous first: [[endjin — Trying out WSL containers|https://e
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QKczU_tUhWeMukh8Z75dlPaEWefnNRuXpLPqhSD-Ra0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;q7pQXpk52Rk4705FMTqp-gel4QEHO0-pDOQx5PTHotI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

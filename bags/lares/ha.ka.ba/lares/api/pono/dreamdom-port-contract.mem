@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "stable"
 namespace = "&#x2299;"
 role      = "dreamdom-port-contract — the record port's contract: the port log and its cursor, the chunked snapshot at a stable base and the boot handoff, cursor reset by name, the atomic write boundary with txId and causedBy, tombstones by count and the lag reset, clockless presence, the invoke gate, the verb and cas asks, the bounded filter page and the one retry law; each answer names its red and its control"
 tags      = ["api/pono/meme"]
@@ -186,6 +185,6 @@ The proven-face verifier of #/invoke gates the port's invoke. Kahu reach admissi
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Xgo0X_ya3HvVScSJrnvgNA8IwoCg-I4x7eUnd37NDM4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xk9yfGHJ0KWb8yftjfa_W5Nnkq5DuIcvuPyTPUSAhrU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

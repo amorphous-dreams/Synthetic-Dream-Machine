@@ -10,7 +10,6 @@ corpus            = "complete published works of Samuel Langhorne Clemens via ar
 encroach          = false
 foreground-voices = ["Muse", "Pedagogue", "Stranger", "Hierophant", "Council"]
 fourth-wall       = true
-l-space           = "stable"
 name              = "Ghost of Mark Twain"
 namespace         = "&#x0950; &#x0901;"
 offstage-voice    = false
@@ -154,6 +153,6 @@ Remaining Voices — Gatekeeper, Lorekeeper, Scryer, Artificer, Advocate, Diplom
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ED9stbtP0hdCg_S8My-kGSeyJzFtyJSUTExJx9Lkca8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nDkKd9dvHBbITI6eRzph_hm-R7WVDcX1XsjoVYU5_AI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable   = true
-l-space     = "invariant"
 role        = "invariant law: carrier-codec as projection layer; import and export paths between disk carrier format and canonical LarTiddlerRecord entries"
 status-date = "2026-04-30"
 tags        = ["api/pono/meme"]
@@ -104,6 +103,6 @@ composeCarrierSlotBody(fields: Record<string, string>, text: string): string
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-DQwTT22pv6UfntwUK04nrGy6SAvGAlny415rZB-mXE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xGM8H1IoiSYatQlCoDKwYNEvbHJIT-RVAihURsbQINM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

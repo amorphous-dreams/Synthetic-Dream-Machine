@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "extraction shelf for durable concepts recovered from Lares_Preferences.system-prompt and adjacent lararium witnesses"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lararium/docs/preferences"
@@ -74,6 +73,6 @@ This pass only promotes concepts that recur strongly enough to feel load-bearing
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;xJVDJOqE1cMtenBQYfBIbvUTKXC3HkyFYsW9nRL-gKY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fzE_stFuKC2jHqcfghS5jgPYZkwWLlwlPloWFlnXxR4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

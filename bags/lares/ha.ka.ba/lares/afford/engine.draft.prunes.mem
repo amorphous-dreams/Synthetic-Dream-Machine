@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "surface a wiki's stale draft tiddlers for action or prune"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.draft.prunes", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.draft.prunes"
@@ -100,6 +99,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ogu_lmnCm3wkPaKXlYg1JsDwBtWrLLiM1z0vDb1C1w0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Wcl_OafvUk63SrMD8b1RD6fM9OetqZ-oLddwlnX9Cgw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

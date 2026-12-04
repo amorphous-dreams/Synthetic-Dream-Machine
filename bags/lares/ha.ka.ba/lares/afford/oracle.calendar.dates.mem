@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "read the Discordian date from the house's own calendar; no vessel"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///oracle.calendar.dates"]
 title     = "lar:///ha.ka.ba/lares/afford/oracle.calendar.dates"
@@ -126,6 +125,6 @@ The calendar core stands at `@lararium/mesh/ddate` and its chance at `@lararium/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;LAy81cYIHGu7Bj3dzM2LmA16tIsP7zdWWWyr413Fr0U`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;RG9GyHctGu2d2SDr2N_w-oyu7sReT1a5iMmT-tCHqW0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

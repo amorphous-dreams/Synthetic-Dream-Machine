@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 caption   = "Welcome"
-l-space   = "stable"
 role      = "the house landing: the tiddler a lares wiki opens on, named by the $:/tags/lares/Landing tag the house $:/DefaultTiddlers shadow reads"
 tags      = ["$:/tags/lares/Landing"]
 title     = "lar:///ha.ka.ba/lares/docs/welcome"
@@ -23,6 +22,6 @@ This wiki opens on the house landing. A lararium node keeps a place: its records
 
 A wiki names its own landing by tagging a record of its bags `$:/tags/lares/Landing`; the house's `$:/DefaultTiddlers` reads that tag and falls back to TiddlyWiki's GettingStarted where no landing stands. A wiki that authors its own `$:/DefaultTiddlers` keeps it.
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;EMX-y8-t2SZejAD-lPv2Ap-dFDz2iskkO7-2RzgUCBw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;XWreGGD6I0bbvol-YLFAYQWxKi0ywDHf74luAnuud08`>>
 
 <<^ code=`&#x0004;` to=`?`>>

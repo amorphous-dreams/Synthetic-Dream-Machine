@@ -262,3 +262,9 @@ describe("the echo names the face it woke under (plan/companion-context S1)", ()
     expect(S.echoTurned("p", side, null, 2, "ah")).toBeNull();
   });
 });
+
+test("starter shrine metadata leaves residency to its bag", () => {
+  const source = S.shrineSource("test-spirit", S.starterText("test-spirit"), "text/memetic-wikitext+tiddlywiki");
+  expect(source).toContain("```toml meta");
+  expect(source).not.toMatch(/^l-space\s*=/m);
+});

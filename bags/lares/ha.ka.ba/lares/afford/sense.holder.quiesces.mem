@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "pause the sovereign hooks, drain its holders, confirm zero"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///sense.holder.quiesces", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/sense.holder.quiesces"
@@ -100,6 +99,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;VDE5DFmeAjRLpC5Pd2nFLjwdiLbioOywO98ohIvKogI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2wTp2OrXdunCV8gYMxqzteRQSl2ch359QWMwjtgS3Ko`>>
 
 <<^ code=`&#x0004;` to=`?`>>

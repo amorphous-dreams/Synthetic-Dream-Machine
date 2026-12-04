@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "run the vessel's whole-island flush: every shore writes what it owes"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///carriage.disk.flushes"]
 title     = "lar:///ha.ka.ba/lares/afford/carriage.disk.flushes"
@@ -101,6 +100,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;JsdKmFnHDMHs42-u-Byj2gYvY7JFvon7PND0dDcH3-w`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;K4N0S-6avoEN9qeQgVVooPY4AYne9Kd7HYykgnBTMPg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

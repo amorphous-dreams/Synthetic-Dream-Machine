@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "seat, rotate, read and carry the Nexus seal's charter chain"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.seal.keeps", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.seal.keeps"
@@ -123,6 +122,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_Qx-8prAiDxqo67IxbQqktIo1qQzuTgT4bvMEDUZcQc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;27ME4BQuOGIQGhBfyXo85q2r6QFQfCKk5B-ZvTJK29U`>>
 
 <<^ code=`&#x0004;` to=`?`>>

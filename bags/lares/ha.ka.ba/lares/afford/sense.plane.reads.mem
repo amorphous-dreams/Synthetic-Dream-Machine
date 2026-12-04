@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "read one record across the sensorium's planes"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///sense.plane.reads"]
 title     = "lar:///ha.ka.ba/lares/afford/sense.plane.reads"
@@ -81,6 +80,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gM326Kfx9BE4KyZnAueEfqiWjDt0YF6CXqx7x_6jPic`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;TbRM_S6_d7q4_B7O1SWP5FTJKKRoZNTn6tAqItu9zzo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

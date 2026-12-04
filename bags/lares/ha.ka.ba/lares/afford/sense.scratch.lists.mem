@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "list the live scratch sensoria and count the orphans"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///sense.scratch.lists", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/sense.scratch.lists"
@@ -84,6 +83,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;rKHIegeSSAFh_9M6hxcKv2xEkZWfLOEo1rz9YUkAWhQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EtpdxnSQdDLmI7Dbs0I5snhOa7cIQAZnK0VMOHl9uzU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "verbatim peek of the talk-story skill files (SKILL.md, talk-story.md) — kept as typed text/markdown slots so the skill can be rebuilt from the memegraph; the live law and practice stand at talk-story.mem and talk-story/SKILL.mem"
 title     = "lar:///ha.ka.ba/lares/api/pono/talk-story/skill-peek"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -47,7 +46,6 @@ register  = "Synthesis-Canon"
 retain    = true
 role      = "practice face of talk-story — triggers, the five steps, three worked exits, crucible record; law lives at the parent meme"
 status    = "draft"
-l-space   = "stable"
 type      = "text/memetic-wikitext"
 uri-path  = "ha.ka.ba/lares/api/pono/talk-story/SKILL"
 ```
@@ -169,7 +167,6 @@ register  = "Synthesis-Canon"
 retain    = true
 role      = "canon law of the talk-story floor — convened co-narration (kūkākūkā \\talk-story, talanoa, kuwentuhan) that orients work before a ruling locks; three exits: moolelo (\\mufakat \\salaysay \\consensus), hoike (\\testimony), honest suspension; five-sea word-family matrix, eight laws, degraded states, lineage"
 status    = "draft"
-l-space   = "stable"
 type      = "text/memetic-wikitext"
 uri-path  = "ha.ka.ba/lares/api/pono/talk-story"
 ```
@@ -291,6 +288,6 @@ Beneath the triad two grounds rhyme: **kapwa** (Filipino — the other met as sh
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Y4FAARD6aAptZVfOgTKrH4hZ9Ke6BHgwz_obMHFNtHM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nFmyD3mxlL4gz5hbiBTSWWdqNx1S1pxWU-43S-Rphas`>>
 
 <<^ code=`&#x0004;` to=`?`>>

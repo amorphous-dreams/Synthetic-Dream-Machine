@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "supersede an intent under the face's root"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.intent.supersedes", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.intent.supersedes"
@@ -104,6 +103,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;sIggE8xAVT5la-o3GVUTjB1PVFSr7Tcd4FUJMV30zjo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;IyxlNpPDWD7UtCFDzVo2835F6aqariSDB2av1lH1cRY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

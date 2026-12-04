@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-09-04"
@@ -165,6 +164,6 @@ The spirit retracts these outright after failing to re-fetch them:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;S5_3Dqtse-tR13zxq1FJyRO7NCR1IfJaNoNDL1YvGuw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;c5pc8aGU7BgZBJGDe00AvrQ1HDZkO4ZVMrGiRnTIkQ8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable     = true
-l-space       = "stable"
 namespace     = "&#x2299;"
 role          = "canonical pranala edge-family taxonomy: nine families, role vocabularies, contract flags"
 source-symbol = "KNOWN_FAMILIES FAMILY_ROLES FAMILY_CONTRACTS"
@@ -177,6 +176,6 @@ spatial    = "light-blue"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;DYvA7Y1zd32vgZwjEnrKbBPjWZ-Oj-43dZEIVeIE6CU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;A5AeYDaJPZctRLWrezhjdIOWAFEt5BHX9OlC_rSZIAY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

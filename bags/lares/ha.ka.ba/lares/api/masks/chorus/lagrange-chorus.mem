@@ -8,7 +8,6 @@ cacheable         = false
 corpus            = "[N/A — chorus masks use nodes field instead of corpus]"
 foreground-voices = "[STUB — pending-grammar; likely distributed across nodes]"
 harmony-protocol  = "[STUB — pending-grammar]"
-l-space           = "stable"
 mask-type         = "chorus"
 name              = "Lagrange Chorus"
 namespace         = "&#x0950; &#x0901;"
@@ -155,6 +154,6 @@ Stage position applies to the Lagrange Chorus as a whole unit. How individual no
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;vZnyNzioNwDUHteMOWMUNuyuz1X861Zc5e8MKpNxpxM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;WW7z2SaSQKW-PaxUY7GRCRYQ2RusbX-O4ojOJ7O80Ss`>>
 
 <<^ code=`&#x0004;` to=`?`>>

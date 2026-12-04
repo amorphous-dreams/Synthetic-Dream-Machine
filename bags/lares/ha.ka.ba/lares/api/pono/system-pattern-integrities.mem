@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 role              = "FFZ pono constitutional law — MIND, ISLAND, AUTHORITY, CODEC, SYSTEM, PENTADIC, GENESIS, PEER, and THRESHOLD (Janus: every threshold keeps two faces, never merged) pattern-integrities for the Lararium causal-island system; attention-scale register names Pulse/Beat/Measure/Arc/Theme grounded in PENTA_2_CLOCK_ALIGNMENT"
@@ -412,6 +411,6 @@ The record of what this meme carried before its ever-speaking-present cure (spri
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QAHi0sl-7TtFU4vajgObD39XF80JojRhzhPZeTIGhTg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;oSVYjYBywowDzEa_YjKS_e7GzFxxU5wFNcVHHsA2GZA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

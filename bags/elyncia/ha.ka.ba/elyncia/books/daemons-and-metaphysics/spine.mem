@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 rating    = "ano"
 role      = "spine — Elyncia 03, Daemons and the Metaphysics of Play; cut-plan pending its close read"
 tags      = ["ha.ka.ba/elyncia/books/index"]
@@ -55,6 +54,6 @@ comes only after all source text reads as moved.)//
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;r_syVTyx_IbeWQQpXrOW_YRwn17KapD9EgDIsMWZJcQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;p9wXV3paaGPoUt1ItTOtai3rrBhgQ9OcMO5OeValEHo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

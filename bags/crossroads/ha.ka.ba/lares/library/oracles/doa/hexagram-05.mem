@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "5. St. Tibs Day"
 hexagram    = "5"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "111010"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -32,6 +31,6 @@ This hexagram points to waiting patiently, as one must do for St Tibs Day. Lucki
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0jLHGj_kGB96tg8LrnTSHeOd_sIEnH5i30bRelZu2IQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QyInULd5v1t9WGYHXEbkRo6ORMi0koSfmrZq7IMnv7I`>>
 
 <<^ code=`&#x0004;` to=`?`>>

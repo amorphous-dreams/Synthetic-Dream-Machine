@@ -4,7 +4,6 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-l-space  = "stable"
 role     = "agent-facing exchange flow meme: bearing-vector/HUD bracket and HA handoff"
 title    = "lar:///ha.ka.ba/lararium/docs/exchange-protocol"
 type     = "text/memetic-wikitext+tiddlywiki"
@@ -58,6 +57,6 @@ emit fenced CLOSE: ward-slide + HUD-slide + aftermath-vector -> ?
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aI5Mqe6pOeApBPvuwgmcDEM5MJm9mcUMkxx0eYR7xf0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;D7uYvXE1H4I7jf1w2KE8fgLTO_X6BDYgfyYU_8VE-18`>>
 
 <<^ code=`&#x0004;` to=`?`>>

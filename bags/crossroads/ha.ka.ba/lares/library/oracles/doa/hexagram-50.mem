@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "50. The Jake"
 hexagram    = "50"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "011101"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -32,6 +31,6 @@ This hexagram represents nourishment and the preparing of "food". Of course, it 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;51LEEoDyoYA5ddmx8L-4wUXaUNG57fWSfYNgJIN0Jc8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3veJ0vNizeYcxQDx-S-olrjsGoeUCFtJhP2clCcH_yo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

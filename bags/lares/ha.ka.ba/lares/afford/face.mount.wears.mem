@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "turn the vessel's mount to a face already standing open"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.mount.wears", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.mount.wears"
@@ -108,6 +107,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pZpPAysloY-Y9XKUCyv7VtSaZWNsoR2qiVpUjT1k8W0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;uzo2GdULpIYrHI3hjf-ClCDtNf5XNq--eO59b84PbgI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

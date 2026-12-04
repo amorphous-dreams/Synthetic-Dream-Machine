@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "adjacent"
 role      = "the first three things toward a house that reads its own code and its own work from the wiki: the wikis in scope with their recipes trued, the code map, the work as tiddlers, the rite script with its test ledger, the lane card, the wave map, and the handoff walk a new main session takes over by"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/first-three-wave-map"
@@ -390,6 +389,6 @@ Each step names the call, the answer expected, and a mark: ''day one'' (reachabl
 * ''The unit suites' JSON reporter'': a `ci.yml` edit. Default: the controller's hand, in `L42b`'s window.
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;sSMlORu7oDHuaIYTPkr3K7naiNMm3fXvS7IQzwyFOF0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ReuylObXS1zIlbih9OSPqRLVG8V5nPjlX7tJsq8vJKE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

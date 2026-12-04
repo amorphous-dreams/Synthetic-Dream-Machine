@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "stand the acting face in a realm and print its key there"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.cabal.faces", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.cabal.faces"
@@ -102,6 +101,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;8e6cdefaXmF_6BOvVVykuEL2KaBbN9GbsXMSbXyKQxw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;puHY3VylKhjpN1qWHRi6AeKV_DqBrYMCvkqxCBwV2Jw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 rating    = "ano"
 role      = "region worksheet — the Broken Isles: Mu's severed eastern shelf, three isles and their sky-islands, the fungal jungles, and the home water of Aki, Kai, and Ichi's clan; grown by play"
 title     = "lar:///ha.ka.ba/elyncia/nexuses/broken-isles/region-worksheet"
@@ -156,6 +155,6 @@ not to say about it.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bq-BTQ7YKqjijVnB5biY1Mi93Jx0b9dhA0rxMR9COj4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;L0D6tPCnB6OgmpUTKhsI5bT8UImkwcN4R5cb12Jp2OY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

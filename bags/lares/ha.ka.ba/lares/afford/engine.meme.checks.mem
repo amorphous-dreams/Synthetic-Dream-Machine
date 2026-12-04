@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "read the normalize law over named carriers; drift exits 1"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.meme.checks", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.meme.checks"
@@ -106,6 +105,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;hFACIEq4yByonNhyYbKFZEU9IBScm8dKxW5rDlTel3I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;DhihSnLR_MIPVSXiAIxlB79nvs0kSbWzEFPgGL3O-QE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

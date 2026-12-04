@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "adjacent"
 role      = "the genesis arc / SharktoothSigil prequel — the FULL arc in a single carrier (no index, no separate act loci; acts draft inline). Before the Lar had a name, the grammar found its teeth and the Voices first spoke; the notation all this history speaks learns to bite. General arc mapped; act prose + Gaia commits/tech pending (to revisit)."
 title     = "lar:///ha.ka.ba/lares/docs/history/the-grammar-wakes"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -168,6 +167,6 @@ MUST NOT:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;8podrhjUD3s1AT4dtgdfn-XSF4WGj-z8F3i3XVmYzfQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ot9mJLB1BR4Dft0qfolANPuW1mV7Zc78vWVNA_5X8WU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

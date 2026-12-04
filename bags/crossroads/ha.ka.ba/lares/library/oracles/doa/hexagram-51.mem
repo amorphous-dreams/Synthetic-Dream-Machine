@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "51. Mr. Crowley"
 hexagram    = "51"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "100100"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -41,6 +40,6 @@ This hexagram was very complicated in the original I-Ching, standing for arousal
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WsA1oIWiyoCJACz8RvLdnhGvp9wE7nGF6ByLmZkrDdM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tRwQ1mKcFbyAvs9rEDB-77zE-0Z58Ms5zNpGJfNFat4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

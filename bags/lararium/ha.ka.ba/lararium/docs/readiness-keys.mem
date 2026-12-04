@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable     = true
-l-space       = "stable"
 role          = "lararium progressive readiness vocabulary — named shrine-lights, boot doctrine"
 source-symbol = "READINESS_KEYS"
 status-date   = "2026-05-01"
@@ -92,6 +91,6 @@ dynamic-forms = ["corpus:<id>", "projection:<id>"]
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;i7AlC9V-AfV6F0GfiMep4SLmajsig8QDRhaqOUD-HC8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;aWz21WBO0omgAdH74f8w9XV4Tp0H-xZMdspSz3fB1t0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

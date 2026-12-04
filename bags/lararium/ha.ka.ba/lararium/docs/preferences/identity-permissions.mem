@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "docs concept room for the transference model, tiered capability, aliasing, and authority boundaries in the recovered Lares stack"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lararium/docs/preferences/identity-permissions"
@@ -79,6 +78,6 @@ This shelf keeps the bundle intact.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bk42urE2S45CXoiAs7mYw99tboDJ7NigKzTwwIy6O6g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8SnJ0lDSlruQRN7FSXX61FIa4O2EtLrU2RUsNcEYhQs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

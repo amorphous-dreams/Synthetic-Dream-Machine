@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable  = false
-l-space    = "stable"
 status-why = "PROVISIONAL — the flow-medium: a bounded expiring non-transferable offering laid at a place. The giver-bound hypothesis stands REFUTED; the receiver-side cap is the only lever with measured success"
 role       = "the flow-medium — hookupu, an offering laid down at a place rather than given to a person. A flow refills; a stock accumulates, and pricing an obligation converts a relation into a heritable estate. Carries the concentration findings and what each cost to learn"
 tags       = ["api/pono/meme"]
@@ -112,6 +111,6 @@ Not coincidence: the Handle already reads as ''the only one that ever federates'
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;sk-TX9_oK_WZP-dXiBDVJpkWC6HKqHV8RfXqbt6ZJxc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;k7fMO3PezPlBV-94HOQdl1X89vn76_B1UReTQA5gb6k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

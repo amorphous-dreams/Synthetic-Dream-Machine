@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "46. The Tum Tum Tree"
 hexagram    = "46"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "011000"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -32,6 +31,6 @@ This hexagram represents "pushing upward", much in the same way that a tree slow
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;TUscXbCl2rIIFGkflZIx_H81xcodUO7eedU7cmD4b0E`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Pbm2Bil-BzDbbHaaiL6Pn622cwQ1KSgOyTsPJeZ_PW4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

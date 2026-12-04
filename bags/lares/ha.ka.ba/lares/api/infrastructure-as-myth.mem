@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "the final-paper worksite for the Infrastructure as Myth arXiv submission — the submittable .md + .meta pair stands here when the pipeline lands; the docs sister serves as the working design surface"
 tags      = ["api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/infrastructure-as-myth"
@@ -27,6 +26,6 @@ The working design surface — the doctrine-and-paper draft the submission conde
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ejB3JYKjWA13wfeyqfgOI7_wSCoC7btQwFnF3k85Z9g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xPzC4RgEsNRfy_GXOkGT-F-h4Xvh9tEQIjJCgA5wcuo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "docs concept room for named operating modes, scale vectors, and p-band visibility discipline in the recovered Lares stack"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lararium/docs/preferences/operating-modes"
@@ -79,6 +78,6 @@ This shelf preserves the heavier runtime choreography once wrapped around them.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;EtujPwzNKAq628PuTEhBUO7ezjyXhsNf0_-Ow109LFM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;632okY6UQy79MMEW1lGAOisyhi8aX6bpA6gP2cvuGIw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

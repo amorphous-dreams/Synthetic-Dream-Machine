@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable     = true
-l-space       = "lararium"
 namespace     = "&#x0950; &#x0901;"
 role          = "invariant: within-island reaction dispatch substrate — ReactionGraph, ReactionBinding, ReactionHandler, extractReactionBindings; scope boundary = one TW5 wiki instance"
 source-file   = "packages/lararium-mesh/src/reaction-graph.ts"
@@ -166,6 +165,6 @@ appears in production paths.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;rvK2kdpYG8IUZGQCoPnveDw-dc6qtj_rEEyOwFl6vyg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HLzG7QGf4GJsTV91smt9hiDPC0Ef6xRKNjkEJJe6068`>>
 
 <<^ code=`&#x0004;` to=`?`>>

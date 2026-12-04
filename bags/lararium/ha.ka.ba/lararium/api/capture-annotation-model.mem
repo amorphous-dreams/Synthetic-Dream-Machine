@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "stable"
 namespace = "&#x0950; &#x0901;"
 role      = "the June capture-and-annotation design history — preserves the intent to keep verbatim worldlines, gradient readings, agent provenance and ephemeral exclusion; its fork-specific source-adapter and flush route are superseded by the current mempalace-integration redesign plan"
 tags      = ["api/pono/meme", "api/lararium"]
@@ -348,6 +347,6 @@ this model annotates from ([[lar-telemetry|lar:///ha.ka.ba/lararium/api/lar-tele
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;rw8y7fxvrFLzB0YyJ5tBk5mtnbsmLkIgAPNLoOzBAUk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tLvz704zO4zbfEpXddNFfPdMnOX7_iZDiiWtj_YZof8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

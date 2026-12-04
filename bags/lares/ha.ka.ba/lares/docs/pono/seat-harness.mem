@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 namespace = "&#x2299;"
 role      = "seat-harness — how the house stands an AI seat: who holds each capability and under whose authority each act runs, the one seat spec across lineages, the lead that runs fresh per step, the broker that lands a walled lead's commits, the spend guard that reads true usage, and the items still owed"
 tags      = ["api/pono/meme"]
@@ -252,6 +251,6 @@ This carrier gains its standing sections and rewrites the broker bullets and the
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4TtVO9tyBOOurFRm6vkn6YfSMXZNjw_SJY4oTtXTxuk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;U-bKzUhjVHEsJyUYHTgpmJq46C1YZsoIcu_pP9qmNfs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

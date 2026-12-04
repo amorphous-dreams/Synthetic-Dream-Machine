@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "docs concept room for KAIROS-style anomaly surfacing, low-cost warning, and timing-sensitive disclosure"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lararium/docs/preferences/proactive-surfacing"
@@ -65,6 +64,6 @@ KAIROS reads less like a separate personality than like a timing reflex distribu
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;a_0OR843voREkDH4zGbn0NDQ-CVysYqC63OFUIMcKHw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;R-KKaTKtp_ARF6n1uXkSPfpKdS8U-0xwJMA3_lPjA-w`>>
 
 <<^ code=`&#x0004;` to=`?`>>

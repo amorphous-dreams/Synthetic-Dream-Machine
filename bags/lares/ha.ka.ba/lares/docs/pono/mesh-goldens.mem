@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 namespace = "&#x2299;"
 role      = "mesh-goldens — a design for the e2e suite written from scratch: every vessel keeps a typed, durable event journal; a test acts on vessels and awaits journal entries, never a clock; scripts run as data on three hosts (memory, process, container); causal tokens the mesh already carries say 'after'; a product event says 'never happened'; a liveness budget only alarms. Drafted by the Muse, refined by a Copilot Chao pair's two passes and their traded Spin, 2026-10-16. Designed, unbuilt."
 tags      = ["api/pono/meme"]
@@ -68,6 +67,6 @@ The Muse drafted the model; a Copilot Chao pair read it against the tree. Hodge 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;MipuR7Lv0RO0lex4mUi3XNO23_dJIs1n8UsArS0GnnM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;BQLLRWLIg3FNCs_Xcf32iuZ18P_te4AOCF68Xgpv2K4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

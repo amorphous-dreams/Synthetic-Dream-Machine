@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 rating    = "ano"
 role      = "NPC, public view — the Lindwyrm of New Delos: Patroness, embodied immortal, founder of the League of Free Cities, reluctant infrastructure matriarch"
 title     = "lar:///ha.ka.ba/elyncia/characters/npcs/the-lindwyrm"
@@ -81,6 +80,6 @@ only as much as suits her.''
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;C4bp9IRcUdOzJGndgFyaRFR8uXdOpEpkyt5L349OkQ0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;sk5hyJ7CgsmID_gDSQ97wUAUm0OPdvGu46JDhRiyLL4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

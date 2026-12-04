@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "the waking card: om renders it for a Spirit's stream, eight pattern integrities composed of transclusions and procedure calls, each folding by the wake's aperture"
 title     = "lar:///ha.ka.ba/lares/templates/waking-card"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -94,6 +93,6 @@ Close answers all: <$text text=`lares spirit ah close=true text='<template; shas
 
 <$transclude $variable="waking-card.close" stream=<<waking-card.stream>>/>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;KyH7wYaY3JrBizdYz1GNgp340PsntdHDsl1ZxSQOa7g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jiShY2J9JDVwYex-WKD1aCikMrF7aI9p4yqk1sm7Gfc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

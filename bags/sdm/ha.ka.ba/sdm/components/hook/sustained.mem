@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 caption   = "sustained"
-l-space   = "sdm"
 role      = "component (hook): Sustained — requires ongoing concentration; distraction deactivates"
 title     = "lar:///ha.ka.ba/sdm/components/hook/sustained"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -66,6 +65,6 @@ Common on `function/barrier`, `function/ward`, `function/cargo`, and `domain/stu
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ohqFwox2idBKJ7XQeVnY4ka123CqodANTMP6rrOhHog`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;X03I1oNYkY9rT6ocilLpo_C6UHSdDN7yVc59D-_r1dA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

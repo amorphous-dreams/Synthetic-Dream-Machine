@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "docs record for the working procedures — the dated incidents behind the far-side-barrier law and the earlier wording of the rulings and instrument instances, moved out of the api meme under the ever-speaking present"
 tags      = ["api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/working-procedures-record"
@@ -62,6 +61,6 @@ that names its act before it writes a vector, a wire or a count.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4flK4BJpUIxfndopLmTs89ZtW9BbsVq7VzRYP5NAT1o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Q93ZYhLGJPbChfLzmhG0p3dr0isdKR1DEsGauba_c7I`>>
 
 <<^ code=`&#x0004;` to=`?`>>

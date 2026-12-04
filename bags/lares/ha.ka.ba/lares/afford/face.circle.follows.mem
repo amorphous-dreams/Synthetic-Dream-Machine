@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "follow a nym by adding it to a circle, local and private"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.circle.follows", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.circle.follows"
@@ -104,6 +103,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_Wh81j2O3h-lQWF2sx2CM-V13uy4RnKLPvAzUVqrlmk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;N1rydJd9yQQaFgEtz7xokJ5FUPTy_BmwhKZ3XC4MMNY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

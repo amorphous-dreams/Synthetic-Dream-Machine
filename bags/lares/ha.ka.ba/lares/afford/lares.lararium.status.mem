@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "the house's one status line, then its pins layered house to face to mandate, then the act keywords a call may name"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///lares.lararium.status", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/lares.lararium.status"
@@ -131,6 +130,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;DT8PnK_wQKH_2UvvHGq46sGGprr_TecXDBZT5z65_r0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;shXT4djpICTssvzXcIUgkLvvRDQcKIHKkDMskRmVeiY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

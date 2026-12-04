@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "read or flip the Nexus federation posture, private or open"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.posture.flips", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.posture.flips"
@@ -103,6 +102,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Qyxxx5sYxXSBov55QWK34fRDYJkkwCaecxPntbRVDLw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;cgRZF7rvm89ReBZLt4mXqmXyFulqwGfYhXWd5PDhRGI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

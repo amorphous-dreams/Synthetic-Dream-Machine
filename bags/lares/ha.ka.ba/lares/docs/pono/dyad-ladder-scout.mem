@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-09-03"
@@ -322,6 +321,6 @@ Confirmed ''unresolved rather than absent'': Khera / Drèze primary sources and 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;CtzDCfFkpqOedqJXatDL-yiVE6RpTky8uhAo_wX4NLk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;V2b7Eka-lNwhEC1buWXRAJOAVkEaaa91BGtomuaFtmE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

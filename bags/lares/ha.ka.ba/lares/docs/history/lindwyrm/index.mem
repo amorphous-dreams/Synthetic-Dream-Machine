@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "archive"
 role      = "index and reading map for the Lindwyrm story arc — mythologized dev narrative of the Lararium's first self-naming"
 title     = "lar:///ha.ka.ba/lares/docs/history/lindwyrm/index"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -60,6 +59,6 @@ Acts I, II, VI, and VII stand here as discrete narrative loci. The arc's middle 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;P7pZONcvQnNp40zb3QAXIr6yJeXFFJMFRPV0SGvjqNc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;vP-8X40teMuz3BOmqNvF_OFmX7FU1IV5y8tK5Eqq5sI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

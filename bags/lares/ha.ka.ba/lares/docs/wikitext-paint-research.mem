@@ -4,7 +4,6 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-l-space  = "stable"
 role     = "the grammar research shelf: how a TextMate grammar PAINTS, measured against canon by a research swarm 2026-09-10/11 — scope naming, delimiter treatment, vocabulary size, token share, the loudness dial, typography and perception. Binds as kupono intent: the base tiddlywiki wikitext grammar aligns to THIS before any memetic-wikitext refactor stands on top of it"
 title    = "lar:///ha.ka.ba/lares/docs/wikitext-paint-research"
 type     = "text/memetic-wikitext+tiddlywiki"
@@ -743,6 +742,6 @@ decisions this shelf settles for the base first.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;PQJOzBOdJbuhqKfPY-J_b6AzBjZ6WZUb9pLJD6plTPE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fBLsCAgDuspjPvT0qizHqNU2kwPKMF-JgCLeIj4nlBI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

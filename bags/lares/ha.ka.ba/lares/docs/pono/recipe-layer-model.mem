@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-11-14"
@@ -217,6 +216,6 @@ The bag meta law owes the `derived` key beside `cap-tier` and `home` (<<~ loulou
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YeLG91uT7h58-SiN_xzd-PgAP0Zezqo7nFbuXoqUMmc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;i-STuXVnz2lf-klW8FanTPNiTIyawYJQv1tva_GsiNo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

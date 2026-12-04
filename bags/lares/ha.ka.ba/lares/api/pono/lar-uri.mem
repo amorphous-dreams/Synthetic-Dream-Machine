@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable  = true
-l-space    = "stable"
 namespace  = "&#x2299;"
 role       = "submission-grade specification for the lar: URI scheme — abstract, ABNF, five-planes reading (Provisional), resolution model, conformance, scheme registration, security; sibling submission to memetic-wikitext"
 status-why = "submission-draft"
@@ -548,6 +547,6 @@ lar:///ha.ka.ba/bags/catalog/corpus/elyncia   → (text) AutomergeUrl of lar:///
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;dwoaMrU276lJgKazrlAgS8Dl-uqvfBzH-Qz6lG7CIKo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0_povMmrt4FOcaiwlgAhhDIp9DjJ9dyG2Kb24uXaOz0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

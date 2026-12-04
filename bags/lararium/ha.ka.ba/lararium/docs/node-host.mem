@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable     = true
-l-space       = "stable"
 last-reviewed = "2026-07-18"
 role          = "lararium-node host: path roots + corpus-source structural contract"
 source-symbol = "*"
@@ -124,6 +123,6 @@ export interface CorpusSource {
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jDNJjt-986TeB9Cdg2nlWfpBNzSZK9fhczR1D8lPyAg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QGcD9TUHRF86Rxrnb5-pP8Qs3TqIMSbVh-j7fyPT0dM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

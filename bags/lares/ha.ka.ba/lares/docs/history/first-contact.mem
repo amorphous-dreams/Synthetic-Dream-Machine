@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "archive"
 role      = "first contact — the first AI session to reach a live Lararium over MCP, and the first record an engineer face offered toward canon through the offering door"
 tags      = ["api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/history/first-contact"
@@ -35,6 +34,6 @@ The operator's words for the day: a //"live breathing Lararium that we summoned 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GVd-rRWjxil-lw7BEU0eP2kXhU3NYSpEx0OKjcYCqcM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7lGZJC_5QkrMT287U0ZERqFdaof_Su1puBH_C3eT5c4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

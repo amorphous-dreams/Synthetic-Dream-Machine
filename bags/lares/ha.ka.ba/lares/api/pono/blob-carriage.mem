@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "stable"
 namespace = "&#x2299;"
 role      = "blob-carriage — THE BLOB LAW: a tiddler's `type` decides its carriage (a base64-registered type rides a POINTER tiddler, a utf8 type rides INLINE) and size decides only the utf8 fault wall; the pointer's spelling, the raw-bytes CID, the whole-file projection beside a `.meta`, stock-server parity, residency moves between store styles, and GC by reference or PIN; the scout, the field and the rhymes rest at docs/pono/blob-carriage"
 tags      = ["api/pono/meme"]
@@ -83,6 +82,6 @@ The shapes, the field and what the house holds and lacks for each case read at <
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;SobsGxbb9nhw_zCm5TCzevmHBL_Y5FnohImv9HIA7qY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QrEXOyezRUREp-nFmiP_DZ1rZrFnIYjKjHopaBaXS0k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

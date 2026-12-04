@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 rating    = "ano"
 role      = "Ichi — Powered Symbiote trait + Construct Golem; spore-daemon ashigaru armor, worn and autonomous modes, flexible Inner Fire slots"
 title     = "lar:///ha.ka.ba/elyncia/characters/primary-characters/ichi"
@@ -386,6 +385,6 @@ Ichi can also ''throw Balefire grenades'': chitin pots holding combustion powder
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1ujMIZqGdRe033JchI1_hEDoPkxHqD0_ZQks71kyPLk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;McLG3-SYyGbhaDPGpw1qHzMQ2j0LsBrhnDb4Nxr0Qxw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

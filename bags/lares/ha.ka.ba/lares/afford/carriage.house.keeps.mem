@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "keep the house in the operator's repo: cut, commit, push, land"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///carriage.house.keeps", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/carriage.house.keeps"
@@ -118,6 +117,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;puCivTDZhXiGjIh-gcdq_UYtbGk785XP1RCgldhguIQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8RkPM-PeE1Rh6bBWNWiwq1X7Z312S3DmI63ao9fsA08`>>
 
 <<^ code=`&#x0004;` to=`?`>>

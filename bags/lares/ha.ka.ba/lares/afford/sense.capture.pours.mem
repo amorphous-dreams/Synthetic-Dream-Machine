@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "capture transcripts into a sensorium, one pointer or every one"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///sense.capture.pours"]
 title     = "lar:///ha.ka.ba/lares/afford/sense.capture.pours"
@@ -90,6 +89,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7_Ngrb_ORUNqdEjm3kRy9OzCwK36Ww_GtuufBBl9wLY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;X3qKsJ0OIiQiUWgsElngOFWPYC9E1PjhfvyM8bUb6Ag`>>
 
 <<^ code=`&#x0004;` to=`?`>>

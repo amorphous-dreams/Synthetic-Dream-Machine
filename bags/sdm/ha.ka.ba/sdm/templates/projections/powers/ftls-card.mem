@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "sdm"
 role      = "root template meme for FTLS Power card projection memes — playable surface with clickable component pills"
 title     = "lar:///ha.ka.ba/sdm/templates/projections/powers/ftls-card"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -75,6 +74,6 @@ That procedure reads the current tiddler's `@`-prefixed tags and renders each as
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;8xXr1Y5SXrLBBE1ItVpq-TmlCIz_OdmY5zc9lPyFM40`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mEMV3ggU3OuAhoiEOuuFZAHx5IubPZflwmuWNNK0L0c`>>
 
 <<^ code=`&#x0004;` to=`?`>>

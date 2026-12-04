@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-10-11"
@@ -224,6 +223,6 @@ What moved: decode-before-hash in `cas-stage.ts` (+ `declaredType`); `ridesAsPoi
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Y-R6Fw9eOG5e8OurtPvLmUoHVWPLBQj5JjBuC88a0m0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;B5fmgCpaBbRwTOCC88g22HIISC56WrWAY9HkP8OVNUo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

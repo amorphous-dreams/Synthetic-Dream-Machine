@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable     = true
-l-space       = "lararium"
 role          = "self-documentation: TODO describe repo-root.ts"
 source-file   = "packages/lararium-mesh/src/repo-root.ts"
 title         = "lar:///ha.ka.ba/lararium/mesh/repo-root"
@@ -20,6 +19,6 @@ TODO: describe the load-bearing surface this file owns.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Udv0_HUL7mvGjUNhRNqCLTZtpEIcEMm1DB7x4gYKIrU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HcaXpp8c3URZHsxjTqf0W6Y35PAGlKRp0BvNWR-amk4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "stand the sovereign sensorium organs, idempotently"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///sense.organ.stands", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/sense.organ.stands"
@@ -94,6 +93,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tP7ZH7JZ1RGX0zRJzlbfboNnB_te3Jzj7nFZ_NpJl6s`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pjVqeOZtxz3xq0wEpEOadMcxVYUEtwG2zd_lEFcP3jA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

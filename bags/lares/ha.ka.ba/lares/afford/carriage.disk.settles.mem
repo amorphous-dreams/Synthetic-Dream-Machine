@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "settle the shore through one preview, one yes and a durable journal"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///carriage.disk.settles"]
 title     = "lar:///ha.ka.ba/lares/afford/carriage.disk.settles"
@@ -111,6 +110,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;B5QoB3QPudqeOx10-rKgrBucQfB-Kp48_M1Xg6okh8E`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CY5_lc9kDl8-hiGCjWa36TMPb1_mE0eANHGZOOWC68Y`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "how a spirit's instances hear durable house notices"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/spirit-circle/hearing"
@@ -74,5 +73,5 @@ Change events and journal progress drive delivery. Polling remains a sweep for m
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_6xDmfizdpUIzpKtLTaHn1S5ioCLZbkDt7rQz9kV81A`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;f1rwIF7oa7oCzN_ryCGDcCeDnE9qvEsBBzV_h2xkg9s`>>
 <<^ code=`&#x0004;` to=`?`>>

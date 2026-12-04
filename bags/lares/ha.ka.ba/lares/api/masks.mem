@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = false
-l-space   = "stable"
 namespace = "&#x0950; &#x0901;"
 role      = "parent index for the masks API tree: named Voice masks, character masks, chorus masks"
 tags      = ["api/pono/meme"]
@@ -133,6 +132,6 @@ gates, so masks share the apron and no collision rule arbitrates them.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;B5rIh9ZGBT1DobxzYgXSK6jvQh3uHBtCiyUkHc9AfJQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;b5FkqlAbuHm5YqzYVCL3s_fhtl3hJ6l1yPKX_fZ1lBQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

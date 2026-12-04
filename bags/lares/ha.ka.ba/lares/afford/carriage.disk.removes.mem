@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "take a vanished carrier out of its bag, leaving nothing in its place"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///carriage.disk.removes"]
 title     = "lar:///ha.ka.ba/lares/afford/carriage.disk.removes"
@@ -110,6 +109,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;56V55Vs4cv7xdV13KdyhIKyhwczluLSnyuuzxHoe9u8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xgTshzeuay2XgpunhG-ZrF4l8YPBhhWNmPk8KmIBwn0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

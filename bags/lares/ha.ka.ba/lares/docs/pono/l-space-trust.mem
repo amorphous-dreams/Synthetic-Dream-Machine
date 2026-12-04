@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "docs sister for l-space trust law — explanation, examples, and implementation pressure"
 tags      = ["api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/l-space-trust"
@@ -147,6 +146,6 @@ Speaker role and truth tier must stay separate.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jHu4ZFMfjnuZa9NeufqQpVwd_XHCJxM_QyKKlYR_TwU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;MbQDlu7JXeghVJVqjHbE2kdYRQKglSi3k9ehqInyFHo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "lares"
 role      = "field research, four ratcheted Luna-6 YIN and YANG rounds (2026-10-19), on browser and vessel custody: the asker seals, each face seals under its own key, and a shared act never makes a shared secret; the per-vessel table and the open joints"
 status    = "research; read 2026-10-19; rulings landed; the place signer open"
 tags      = ["research", "custody", "browser", "keyhive", "persona-group", "no-global-now"]
@@ -64,6 +63,6 @@ A YANG scout read the code and a YIN scout read the field, then they traded. The
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/research/session-unlock-2026`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pLQCDmwKUoCnKuNDUs2tBJ_u00iudq9RXcYOQ7MxEaQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FDvV58r2_quejYucC8Ezu8Oggx0apSk82UfMm3H9yaM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

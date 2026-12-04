@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable   = false
-l-space     = "stable"
 role        = "adversarial witness stream with literal quotes for distributed failure, authz automation, websocket abuse cases, and formal verification corpus"
 status-date = "2026-05-25"
 title       = "lar:///ha.ka.ba/lares/docs/pono/research-streams/adversarial-testing"
@@ -75,6 +74,6 @@ Source: https://github.com/tlaplus/Examples
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kopG9ZSBl3_I3z_vFW4-3kYIwSjXBlsb6UGQwGMflF0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;V882iLAcCdSIDOndWILSp-Sl5D51f5p6nsQwORFPRvE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

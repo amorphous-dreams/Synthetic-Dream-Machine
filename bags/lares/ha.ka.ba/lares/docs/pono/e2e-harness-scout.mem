@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-09-02"
@@ -217,6 +216,6 @@ Finally, two housekeeping notes worth the operator's ear: add a named `test:e2e:
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GAZe2MBupTYrxEO_urqmHz1WTNoSjzKGi3iUuJ4A_Ts`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Nkw1QpjxScrtQlbCeTWh9m7TtTlyX0Mu5JH7ierpsTA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

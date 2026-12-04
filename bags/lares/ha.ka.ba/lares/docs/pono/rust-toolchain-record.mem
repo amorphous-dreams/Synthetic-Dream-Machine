@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "docs record for the rust toolchain — the dated testing-architecture scout and open-loop ledger, the machine state and the fork-commit standing the api meme carried before its ever-speaking-present cure"
 tags      = ["api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/rust-toolchain-record"
@@ -72,6 +71,6 @@ This reads #213 back at us: BeeKEM replacing path ratcheting with independently 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0xASxVcw2QXhUDPpqRQEXoLNs2RoBcrCIQkYZ7AvDmI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;UKySl2DATrz_16YvWK56dhFPO__JwYBVkTEbBgStAEI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 l-prime       = true
-l-space       = "adjacent"
 ooda-ha-level = 10
 role          = "configuration surface, behind-the-curtain dial room, session-config"
 tags          = ["api/pono/meme"]
@@ -110,6 +109,6 @@ Live stage positions — summon a seated mask with ``<<~ stage rank=`15` name=`m
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;j8LQ10djlKT9lU2YF9Da7LW_g00RytRvujO3i3Eo744`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Dj75DYgTz9X_hZ_h5TSVwdHc7q6Xq9EWvt9ofXr2hiU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

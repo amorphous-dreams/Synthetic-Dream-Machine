@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable   = true
-l-space     = "lararium"
 role        = "isomorphic keyhive ceremony provider: founding and the internal device-admit edge functions; three-gate identity lattice"
 source-file = "packages/lararium-keyhive/src/keyhive-provider.ts"
 title       = "lar:///ha.ka.ba/lararium/keyhive/keyhive-provider"
@@ -127,6 +126,6 @@ would turn admission into cloning, and every admitted vessel would hold the huma
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;99053E6rsB9eQNm4YnSuGLX_D380gyxPZpo5eOmTi-g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KDIYiV6eV_d6FCN7jkJWnTO7TFANdWHTlOiM4D8Hcdo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

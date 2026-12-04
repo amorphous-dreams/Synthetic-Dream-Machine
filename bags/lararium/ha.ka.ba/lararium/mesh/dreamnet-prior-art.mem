@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "lararium"
 role      = "prior art research synthesis: best practices and golden principles for DreamNet two-axis mesh topology (INFRA⊥SOCIAL, relay-floor)"
 title     = "lar:///ha.ka.ba/lararium/mesh/dreamnet-prior-art"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -665,6 +664,6 @@ The UCAN spec explicitly flags the confinement problem: certificate capabilities
 
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/content-resolution`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;oeKtzE9XMxEqp7GXRYkPRUhRfFF06VngwW2jMtARBvE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;n4n0QAmBZUMfl3WJc7cVfyUB3RUvFGv_fXKa2TIdKYA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

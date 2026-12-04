@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable     = true
-l-space       = "lararium"
 role          = "self-documentation: the one tiddler store over an Automerge document — every string of a record rests as an immutable scalar, a write merges field by field, and a family lands as one change"
 source-file   = "packages/lararium-mesh/src/automerge-doc-store.ts"
 title         = "lar:///ha.ka.ba/lararium/mesh/automerge-doc-store"
@@ -48,6 +47,6 @@ A write merges a record field by field at its base. A field whose value did not 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;JgYMjnZTA4zlfK2vGiWTHI4a8q5SdlyoFOx_ULf217Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;i9-LdoS2h-CoDCeqcjxjxDfEkuaPUTY584i4JAE_8fI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

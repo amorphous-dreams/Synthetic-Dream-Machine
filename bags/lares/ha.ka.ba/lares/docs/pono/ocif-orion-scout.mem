@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-09-02"
@@ -1079,6 +1078,6 @@ The format itself is sufficient. §Extension Mechanism grants a URI-identified p
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;UP7UICdQtIJzdA9fjNFhwqrBdBzjkWmIGAu7X-g69M0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;iLiUC-5qNgOjQ11NG-xIgX8DIl7kN2E9Azcor6jMGHg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

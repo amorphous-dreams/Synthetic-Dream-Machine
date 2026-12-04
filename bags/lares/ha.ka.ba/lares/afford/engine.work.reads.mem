@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "read a seat's bench diff or a pushed branch's code, writing nothing"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.work.reads", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.work.reads"
@@ -119,6 +118,6 @@ The ruling that called this door rests on each face's memory stage, as the work 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;wmOigVWuwrwp9rVERn5C19XhcEyWiA6YnRLThNzZsCM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ANdjL_2mMSL2LMlG2mKJza3faBfdngYDJZwIZrB3kHk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

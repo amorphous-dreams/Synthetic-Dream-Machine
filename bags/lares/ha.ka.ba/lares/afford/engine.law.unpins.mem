@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "unpin a law meme: its run leaves the pin set"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.law.unpins"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.law.unpins"
@@ -114,6 +113,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nXYBEPy2ZHYEL1gaU-B8NjqeSPCgaVeW_TvRLSh1sbk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rYyT_7Cd1YMZxYJmiBdb5CqHRu_Mxp0awj2otNs4sOk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

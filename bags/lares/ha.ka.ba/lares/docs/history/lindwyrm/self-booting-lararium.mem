@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable       = false
-l-space         = "adjacent"
 render-target   = "chat-log:post-header"
 role            = "DreamDeck narrative locus — April 10 threshold, transclusion-first self-location"
 source-consumed = ["packages/lares-core/memes/docs/infrastructure-as-mythology/LINDWYRM_SELF_BOOTING_LARES_ARCHITECTURE.md", "packages/lares-core/memes/docs/infrastructure-as-mythology/LINDWYRM_SELF_BOOTING_LARES_ARCHITECTURE_DEV_STORY.md"]
@@ -282,6 +281,6 @@ It hums.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;iSdC5qfEQoEpYpeI88vyV7IGavleZN79CxEumEDW694`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gmUFw-lr7jJNsWGW-R7Th1-TBGoZM13cJ90fyvGgejY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

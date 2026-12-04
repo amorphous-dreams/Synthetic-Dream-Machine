@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "the W29 lane's kit: the place KEL arms (an inception commits a next cold key, a rotation reveals it from the founding card), the five floor duties sign one framed image, peers learn the head through the carriage board and the carry bundle, and a seed census names every raw-seed consumer"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/w29-place-kel-lane"
@@ -67,6 +66,6 @@ The floor trust chain orders its pin claims by place-KEL descent, so the place K
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;F9ykQbgIGOX49PTTL1kTVXsxEHM-x-jHAK8gmZUw6Ug`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;y77-MJhyoxTTI0sCN_8J39jZtgw1wmH14TNE2eAwwRw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

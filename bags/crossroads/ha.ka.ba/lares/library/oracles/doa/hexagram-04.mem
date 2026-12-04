@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "4. The Bobbies"
 hexagram    = "4"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "010001"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -32,6 +31,6 @@ This hexagram indicates youthful folly - and therefore implies a temporariness t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;wOkZH_MSrtvOjJ9TE3tq1zckoYbtcemo0vNzaekPb0A`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tvtr1C8EKsfs3iuqqM_M_kT7-u71wC1UOW0zOHyqHjU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 namespace = "&#x2299;"
 role      = "the weave: what every stream reads at om; the work drives, two hands carry the acts, a stream's life fills om | ah … | hum slots, layers stay free, readers hear by crest, and a close answers its partners before it lands"
 tags      = ["api/pono/meme"]
@@ -121,6 +120,6 @@ Operator, 2026-12-03, after a night of quiet lies (a canon follow that reported 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aH0jIDMwi3oUQWkCj_hacbp3Zste2zshQ3KMMBkA_Pc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6gAoWacTMqC4oJnhX4JGMWA-VvgpLY3iUFD1jsV1T50`>>
 
 <<^ code=`&#x0004;` to=`?`>>

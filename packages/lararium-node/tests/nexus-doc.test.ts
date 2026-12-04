@@ -119,7 +119,7 @@ describe("nexus-doc — disk round-trip, fail-closed", () => {
       ],
     };
     const fields = rootMetaFields(renderNexusDoc(doc));
-    const STRUCTURE = new Set(["uri-path", "type", "register", "cacheable", "retain", "role", "title", "namespace", "l-space", "tags"]);
+    const STRUCTURE = new Set(["uri-path", "type", "register", "cacheable", "retain", "role", "title", "namespace", "tags"]);
     expect(Object.keys(fields).filter((k) => !STRUCTURE.has(k))).toEqual([]);
     expect(Object.values(fields).filter((v) => typeof v === "string" && /^\d+$/.test(v))).toEqual([]);
   });

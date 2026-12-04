@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "stable"
 namespace = "&#x2299;"
 role      = "the wild-bytes line — what the FRAME says decides admission at the disk→records edge: bare bytes carry whole as one text/plain record, flagged on the receipt; torn bytes refuse and stay on disk; stale warns and decides. Provenance (authored vs outside) reaches no gate — a READER over outside text tolerates every grammar it meets, scoped and named at its seat (the turn harvester), and that tolerance lives outside the four store layers. Prior art: RFC 9413, Hyrum's law, Parse-don't-validate. OWED: a durable mark on a bare record; admission policy by bag grade."
 tags      = ["api/pono/meme"]
@@ -164,6 +163,6 @@ holds that line, and no bag-grade policy yet enforces it in the sink.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;989pOn4V-WG3ZBEjf8cd5Ec4zTMwV2yyr0wyog1xiIY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;PTCFAfB3CuuOw_GguABrixxpnoW1EJBvNxbuD69aQ8Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>

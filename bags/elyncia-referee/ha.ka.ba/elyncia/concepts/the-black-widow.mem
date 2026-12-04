@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 rating    = "kapu"
 role      = "the Black Widow — Telarus's upgraded Black Widow-class spider-ship, stolen from the Neogi, with crystal-wing glider launchables stolen from the elven space-empire; framing context for the story-spine's lost Spelljammer (referee view)"
 title     = "lar:///ha.ka.ba/elyncia/concepts/the-black-widow"
@@ -52,6 +51,6 @@ A ''Black Widow-class spider-ship'', stolen from the Neogi and upgraded by Telar
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;eH_C9tHToLksKXv1idYezliRpLGjD1xDL9Cc3cboSEE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;klHj893RXGZaAloWi5WE3NGJVgzqXztsdip0UwvWhhc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 role              = "test-recut-road — train T's kit: the measured ground, the god-method's lift map sorted by capability, the floor that settled its forks and the two-wave reads behind its items. The items, rulings, order and open questions stand in stable-founding-road (#/stride-t-recut, #/rulings, #/the-order); this kit folds when T's last item lands."
@@ -180,6 +179,6 @@ Train T's complete items move to the road's own #/o-takiage at each land. This k
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;im3CAzlJ8Yt-ksS7JIQaBxwPVaSogWk02fnPksnPBw8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;dn2CghFxti8-Vu99XhSh_Ylx5xzLPpGSRFONR1ElTwE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

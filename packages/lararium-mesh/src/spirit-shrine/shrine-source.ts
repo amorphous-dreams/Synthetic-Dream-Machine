@@ -37,7 +37,7 @@ export function shrineSource(pet: string, words: string, carrierType: string): s
   return words.trimStart().startsWith("<<!DOCTYPE") ? words : [
     "<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>", "",
     `<<^ code=\`&#x0001;\` from=\`?\` to=\`${uri}\`>>`, "<<^ code=`&#x0002;`>>", "",
-    "```toml meta", "cacheable = false", 'l-space   = "adjacent"', `role      = "the spirit ${pet}'s record; a waking instance reads this first"`, 'status    = "live"',
+    "```toml meta", "cacheable = false", `role      = "the spirit ${pet}'s record; a waking instance reads this first"`, 'status    = "live"',
     `title     = "${uri}"`, `type      = "${carrierType}"`, `uri-path  = "${uri.slice("lar:///".length)}"`, "```", "",
     words.replace(/^[\s\S]*?(?=<<~ ahu slot=)/, "").trim(), "",
     "<<^ code=`&#x0003;`>>", "", "<<^ code=`&#x0004;` to=`?`>>", "",

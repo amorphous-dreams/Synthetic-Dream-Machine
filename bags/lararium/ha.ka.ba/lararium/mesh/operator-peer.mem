@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "lararium"
 role      = "Canonical operator-vessel contract: two-lane VM pool law, shared command/receipt surface, ea sovereignty model"
 tags      = ["mesh/lar-vessel", "mesh/causal-island"]
 title     = "lar:///ha.ka.ba/lararium/mesh/operator-peer"
@@ -250,6 +249,6 @@ carrier's verdict.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nME4McLdMJaXbCdf1SIMZtEdXuaMxf92XQ_7X8LIbAk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wTx8hxt4NHKczWygLxHkhbVtdI83d7Qp24qdH-qGjGc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

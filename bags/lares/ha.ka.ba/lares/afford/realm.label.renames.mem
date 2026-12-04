@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "rename a local realm label and settle its folder at a quiet point"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.label.renames", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.label.renames"
@@ -107,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;013mMtag87dSVti27p4M0-cRPmKwTJH4F_8FWCs0-X4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kQbYTZgDrxjNUgvclvzUf7tIRCJ_zgdfIFD14crHib8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

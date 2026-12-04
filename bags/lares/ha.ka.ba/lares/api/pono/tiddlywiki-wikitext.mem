@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "the base-syntax specification draft for TiddlyWiki 5 wikitext — the normative reference the +tiddlywiki suffix registration requires and no standards track yet carries"
 tags      = ["api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/tiddlywiki-wikitext"
@@ -368,6 +367,6 @@ rather than minting sibling types.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XoTa_-qqylI77fSF-sMYpFN37NLUM0wRhjmI333YXEc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;q44Qyd8hApKdrNwTBSz5c3qF8iw6nzLXR69JiPr2i5o`>>
 
 <<^ code=`&#x0004;` to=`?`>>

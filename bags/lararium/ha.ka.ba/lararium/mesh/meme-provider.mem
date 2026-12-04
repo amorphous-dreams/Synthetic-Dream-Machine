@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "lararium"
 role      = "pointer: the MemeProvider law lives at docs/meme-provider — one room owns the source"
 title     = "lar:///ha.ka.ba/lararium/mesh/meme-provider"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -29,6 +28,6 @@ one place to go stale. The full statement lives at:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZODkA6VOTuvMiCH9AqxLyVWr134QNjNuZE-k5YggMss`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2TdxwPt9lkt8OduB1EuaxV4v3BsAdCWY4uQlKLcgfhY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

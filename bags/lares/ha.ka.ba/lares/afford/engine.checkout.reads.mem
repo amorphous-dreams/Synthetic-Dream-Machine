@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "read both diffs of the checkout's tunnel, writing nothing"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.checkout.reads", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.checkout.reads"
@@ -108,6 +107,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;TPdxYs7Bnwj8rNVML4MlmpL9UywhVTrCmf4iaNmbdmQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;vhRbiQ2nfP7IphAoUJ1bNflPPihBAir-j8XVZKMXCAQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

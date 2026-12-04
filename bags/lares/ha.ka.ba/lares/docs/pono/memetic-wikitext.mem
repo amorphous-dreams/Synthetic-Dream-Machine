@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "extended documentation surface for memetic-wikitext: examples, authoring profiles, boundary notes, migration residue, and the W3C/prior-art lineage verdicts behind the submission spec"
 tags      = ["api/pono/meme", "api/pono/memetic-wikitext"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/memetic-wikitext"
@@ -198,6 +197,6 @@ The submission-grade specification at `lar:///ha.ka.ba/lares/api/pono/memetic-wi
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2JrqI22V4uVljkUAqOjPCgdd-svKY84DLESrrY06CSE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;guaf-J9rJwRW_Rkzio8n-30q8lbK2sH-5qJBvpeD_Tk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

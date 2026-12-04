@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "grant a tiddler residency in a second bag; the source keeps its copy"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///carriage.record.adds"]
 title     = "lar:///ha.ka.ba/lares/afford/carriage.record.adds"
@@ -112,6 +111,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;KWNJlo359EKFGmuXKjHLHIh2XW8YGKE1Lpc6RbZLKKI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HdyPMxOm5SZlq6vDGEx2Io6COWPS_oZZfD2TBem4awY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

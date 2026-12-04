@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "pure test-only specification for separate mandate, delegation, activity, result, attestation and computed appraisal"
 tags      = ["api/lararium", "api/pono", "mesh/agency", "mesh/provenance", "test/harness"]
 title     = "lar:///ha.ka.ba/lararium/api/scenario-action-graph"
@@ -60,6 +59,6 @@ Mandate, activity and result stand as distinct records. Human, agent and workloa
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Gli4fFGI8BP7XpTy8CWWcv0URoL_ejW7WobCx9mThT0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Bjz_dWJiwTRCY_fevlF7RofHjntAv_NfsYZ_o5qEw8c`>>
 
 <<^ code=`&#x0004;` to=`?`>>

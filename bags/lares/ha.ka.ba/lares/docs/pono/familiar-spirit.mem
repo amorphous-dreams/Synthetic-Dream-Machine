@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "the familiar spirit: a spirit the operator's own hand wakes and keeps company with, persisting in the wiki across its bodies like any tasked spirit"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/familiar-spirit"
@@ -129,5 +128,5 @@ The house speaks a spirit's life in working words: body, record, pet name, hoʻo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;surVuPU5XS0n_ednQnitlgeIfNN6HSSGhUF_Kqha4DE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kvQN4UBpRRpxg50Hi6GRCRkjxzJaf2S0ww2U7I3MJQ0`>>
 <<^ code=`&#x0004;` to=`?`>>

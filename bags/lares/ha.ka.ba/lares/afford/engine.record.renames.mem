@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "move one record to a new title; references follow, the old one forwards"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.record.renames", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.record.renames"
@@ -148,6 +147,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;8soy0MCIAUzGK9KolFwYL8DoDh5b9jjyKH9wjbltSFY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;UaS3eIW8ILpIoWQgNPJIc11oSPW9kt0vJKpI9azuLIs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

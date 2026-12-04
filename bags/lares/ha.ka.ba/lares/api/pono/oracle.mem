@@ -6,7 +6,6 @@
 ```toml meta
 cacheable     = true
 hydrate       = true
-l-space       = "stable"
 namespace     = "&#x2299;"
 role          = "the oracle sigil — the turn's drift register: the sanctioned drain that fires first in the close, bleeding the warm-tone pull ahead of the Sword; spend-ebb · scatter · die · count · sentinel · random tail, the marks cross-checking as a render-tell"
 source-symbol = "ORACLE_MARKS ORACLE_GLYPHS ORACLE_CROSSCHECK"
@@ -203,6 +202,6 @@ certifies  = "nothing"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;OupedHaFN3kEJoErTFcZP35iLJhNHv510J6-l_w0tKM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zq5Aue0UnZA_i50cIEExdv-vAN8Xt00ZLE2fGTAFZQY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

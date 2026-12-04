@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 rating    = "ano"
 role      = "Lady Aki concept-art package — true body, public glamour, threshold reveal, palette, negative directions"
 title     = "lar:///ha.ka.ba/elyncia/characters/primary-characters/lady-aki-concept-art"
@@ -226,6 +225,6 @@ When Aki walks into a settlement:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;48I_W6xKVkvnMmVYE8bKUB1QMtkcCN9It4RplNDK8Oc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CBDdWvjegv1tjOJDuCkynbnhr2whALLaE6MESmimMdw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

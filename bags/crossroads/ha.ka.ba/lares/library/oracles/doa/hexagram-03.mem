@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "3. Cosmogony"
 hexagram    = "3"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "100010"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -44,6 +43,6 @@ This hexagram represents beginnings. It has historically been read as a bad sign
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kBCV5J2_B7VON9zL2AvLnFRjzzLNh300TTB8efp8hmY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CQmppYRiiXM6pzL94kwsMtMb0nrST-JFIIflB_q1m7Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>

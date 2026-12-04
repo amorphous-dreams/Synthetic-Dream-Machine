@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "cross one carrier into a canon bag as a recorded residency move"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.canon.promotes", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.canon.promotes"
@@ -107,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0gDqcQLJQI1cY7HOzDe8q0YhfeiN55vPPhdYq8B-UzM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jIvQ3mintiw3GGKdOH_VLz9yzsAUg89QoNvvJ6o-LZU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "lares"
 role      = "local research report on the Offering Antigen scope fork: board scope as a receiving-Nexus relation versus a new cryptographic Nexus field in OfferingKapaeEntry"
 status    = "scouted — no implementation changed"
 tags      = ["research", "offering-antigen", "causal-island", "nexus-scope", "charter", "pattern-integrity"]
@@ -95,5 +94,5 @@ This ruling gives the operator the stronger isolation property without pretendin
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;JLd6IXerY9ybTnQDmMEdSThSD8xP0g8-fCh2iNg2bKY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;loitU0wJMl5VrUl6UP-YHYXFrdlBJq4GLMj_URFn9As`>>
 <<^ code=`&#x0004;` to=`?`>>

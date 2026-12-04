@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "consult an oracle shelf at your own fork; the cast lands an OODA-HA meme"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///library.oracle.speaks"]
 title     = "lar:///ha.ka.ba/lares/afford/library.oracle.speaks"
@@ -176,6 +175,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Wh_Puj36J4nqQm3Gwc6ORs42ZxhZVFawP6_Hsgl1WeE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;u4HdPEigzqdFiZPUgQupBmnzY7F6hnPKvYBd3OSNucA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

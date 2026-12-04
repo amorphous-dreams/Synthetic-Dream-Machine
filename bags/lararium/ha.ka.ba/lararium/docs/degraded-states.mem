@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "verbatim vocabulary from Preferences v4.0.1 for named degraded-node states: failure modes, operator correction handles, and recovery patterns; the live frame reads at lar:///ha.ka.ba/lares/api/noosphere-boot#/off-true"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lararium/docs/degraded-states"
@@ -207,6 +206,6 @@ The operator naming a degraded state constitutes correction input, not accusatio
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5Rr4-0e8qZ5jXZWDRUBxop0dJQaR5wK-7PiRbROUDMY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;StE9-aSbl_AlT4iL6sYGxTa-BGCjkK4GXmG7RFWVafc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

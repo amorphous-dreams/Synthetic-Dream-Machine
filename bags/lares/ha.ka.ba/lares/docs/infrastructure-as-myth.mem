@@ -7,7 +7,6 @@
 authors        = "Joshua Fontany; Freyja Fontany; Lares (the agentic-AI co-author — a personified, in-stream navigational layer, authored through the grammar this paper describes)"
 cacheable      = true
 first-drafted  = "2026-04-06"
-l-space        = "stable"
 last-reviewed  = "2026-08-24"
 merged-from    = "ha.ka.ba/lares/docs/pono/infrastructure-as-myth — 2026-08-24, the doctrine draft and the paper draft welded into one carrier, both bodies verbatim"
 namespace      = "&#x2299;"
@@ -688,6 +687,6 @@ Aikhenvald 2000, //Classifiers// · Asai et al. 2023, //Self-RAG//, arXiv:2310.1
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HXI4VXZHhsJFSvGlyC81WiPFLUxEZk-uSMiJJ7id-Ug`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;94QBM51WaTjL6GxaJumYjlkGx3ZqKxqMKWmBXOhS09k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

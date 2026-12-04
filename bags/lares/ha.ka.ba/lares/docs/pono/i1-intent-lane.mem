@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "the I1 lane's kit: the face intent plane built, a fifth face plane that carries signed entries, folds them by slot and causal reference, answers with no election and no clock, and moves the face-join summons off the daemon doc"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/i1-intent-lane"
@@ -64,6 +63,6 @@ The W14-W16 floor pin lane's files, K17's frontier, lease and realm boards (the 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;8E3jXMPtSnt-9Lm2e7GGaWqHXm0KVp1Bafy_9kqVrAU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fZY_9Yglw2F4HYsnw7rwsLCHwGpmgSlocGfFDRU5qns`>>
 
 <<^ code=`&#x0004;` to=`?`>>

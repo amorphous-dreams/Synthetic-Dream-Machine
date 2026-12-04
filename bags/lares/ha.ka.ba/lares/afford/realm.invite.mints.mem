@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "mint this hearth's own invite at the current epoch; nothing kept"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.invite.mints", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.invite.mints"
@@ -101,6 +100,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;BRmCJ8QNsSP7dpxWDF-JA_JKd2hxvxQzwT5MZc9E48Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;I5JX5oUZFRefW68kqA--Z3UFvaAK-XRboHNZC79BFdc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

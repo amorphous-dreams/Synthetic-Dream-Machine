@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable     = true
-l-space       = "lararium"
 role          = "invariant law: LarVessel — the ONE local runtime vessel class for browser, Node, worker and device. Capability declares a hostful SURFACE, never authority; receipt law rather than process role decides whether a local effect may write. Names the NONE default, the three presets, what the identity slot admits today, and where the vessel's reach stops."
 source-file   = "packages/lararium-mesh/src/lar-vessel.ts"
 title         = "lar:///ha.ka.ba/lararium/mesh/lar-vessel"
@@ -94,6 +93,6 @@ names.
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/vessel-caps`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;izjmu-y4-48ZVZl2iUYZIQZ5rm4Kg7qkAhEEMd3tvDE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7WZFqLNOZJhRfy_H9Ej6nufitBJm_9gxI9S8gEUVIZ0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

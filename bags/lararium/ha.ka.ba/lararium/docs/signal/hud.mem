@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "signal-branch framing for the HUD as the situational-awareness surface; the instrument law + teaching live in the api/lares/hud + docs/lares/hud pair"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lararium/docs/signal/hud"
@@ -59,6 +58,6 @@ The instrument grammar itself stays in the pair; this room holds only the signal
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;6g-BP_rtr8CRviicdYNO9wRTABQuMGBDbJwJHwo0r6A`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZkZ9wLmry_Ly5yV0XcmGZeB7z5QpCPJQYDzcCB1cOUY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

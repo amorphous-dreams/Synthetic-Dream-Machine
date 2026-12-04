@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "the house's pinned calls: the first layer the bare lares shows beneath its status line"
 title     = "lar:///ha.ka.ba/lares/lararium/pins"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -33,6 +32,6 @@ The bare `lares` (lar:///lares.lararium.status) shows these calls beneath its st
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YWmj-ohMotZO044B1wsrSKflOwI8X9NJg73aMPGCJy8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;49MvrhR1W5Px98TXUIywu4LwIf2jWgSWtLiui7ErpZU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

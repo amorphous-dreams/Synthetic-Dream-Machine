@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "the K15 bonds lane's kit: no seed reaches past the floor. The place mints no Keyhive identity, every face operation signs by the selected face's atom, the relay key is a random relay-only S record, cadence reads a public id, every floor edge signs through the scoped place signer, and the seed census follows renamed carriers"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/k15-bonds-lane"
@@ -56,6 +55,6 @@ No CRDT document survives until X0, so re-genesis replaces migration. The node, 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;CC80p3pYYd__QxCzTdGeZse7pIXQ7c-BRrPgpDCTw2Y`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fbAJ1ejWkJs7Skx3ShxDj-M1h20Y8Ty9fBZJf7DFi3k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

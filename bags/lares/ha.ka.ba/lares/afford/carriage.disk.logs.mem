@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "read the vessel's shore log as records, one per distinct event"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///carriage.disk.logs"]
 title     = "lar:///ha.ka.ba/lares/afford/carriage.disk.logs"
@@ -91,6 +90,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1Eloisokkg2GFjUQzxz2VDFpoQtq_1TvT_8iJ1gzXEw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yckCn0cMmlfRHVfEcy43YqErKeQ_E35N7Q5f6J_179o`>>
 
 <<^ code=`&#x0004;` to=`?`>>

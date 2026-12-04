@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "seal a realm bag's steward record by join, cosign or steward"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.steward.seals", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.steward.seals"
@@ -111,6 +110,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;AsuU6434PyuHboMBXEHVeAkcEkcMXukAW2dJ79ncGWM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;URTQ2HHcES9sgipdH-u4j4VpSN05WQUd5ni9b66VV8Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>

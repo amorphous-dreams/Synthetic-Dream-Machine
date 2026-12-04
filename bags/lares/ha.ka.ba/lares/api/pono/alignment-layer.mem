@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable  = true
-l-space    = "stable"
 namespace  = "&#x2299;"
 role       = "design invariant: the alignment plane — non-monotonic subjective trust ABOVE cryptographic capability; the lemures layer; how a mesh survives adversaries at federation scale without global consensus or a central registry"
 status-why = "doctrine; no source carries it yet"
@@ -231,6 +230,6 @@ right — to decide whose presence the hearth refuses.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;MiXNdjrYd0g4x3vdhvtoXS8zE8wuXlt0B6APhUbDWk8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;XWOglfRbwQesLscqz-x_JWesqqiH1euYH3WBdnvwqVs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

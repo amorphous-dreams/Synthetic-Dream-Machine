@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable     = true
-l-space       = "stable"
 namespace     = "&#x2299;"
 role          = "invariant law: LarTiddlerRecord as the canonical Automerge storage unit; carrier text as projection artifact only"
 source-symbol = "LarTiddlerRecord LarTiddlerStore ChangeOrigin LarTiddlerChange"
@@ -95,6 +94,6 @@ ahu-slot-children     = "independent records — not embedded in parent record"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4sm-CBL1FV_f3PwpOq5QFuXlLkKUsjqpvUXa8ul-8Vs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;VE3kutUV2pEGolSz8caIOFmQbp4iUBSjQreY2jaMGZw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

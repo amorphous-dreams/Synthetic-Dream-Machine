@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "stable"
 namespace = "&#x0950; &#x0901;"
 role      = "canonical lararium seat, mechanics shelf, mandatory child-hydration bridge to session dials"
 tags      = ["api/pono/meme"]
@@ -64,6 +63,6 @@ The lararium prepares the handoff to `lar:///ha.ka.ba/lares/api/pono/config` by 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;xx8JNaxSBcoYkbVJg9WTmhXWPiBjL8jNIOg9-QdNe2Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8phnXXtTDaeNjbuExtuY8i4xceWeMVoVwlTD05eieBY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

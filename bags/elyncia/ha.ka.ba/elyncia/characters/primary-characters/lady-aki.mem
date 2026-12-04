@@ -4,7 +4,6 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-l-space                                = "stable:@elyncia"
 sdm-character-ability-scores-agility   = 1
 sdm-character-ability-scores-aura      = 2
 sdm-character-ability-scores-charisma  = 2
@@ -734,6 +733,6 @@ Do not collapse these roles.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kRN_vKCLFx0mRUefy8WMktjyfW_a7XDQoSobbgeytyo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;D6fHz7iF3zk2ysoEnYOvqvVI3MtaelL_yTpRNk_7A_o`>>
 
 <<^ code=`&#x0004;` to=`?`>>

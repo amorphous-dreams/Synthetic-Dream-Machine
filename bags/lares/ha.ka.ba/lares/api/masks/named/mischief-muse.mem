@@ -11,7 +11,6 @@ encroach          = false
 foreground-voices = ["Muse", "Hierophant", "Council", "Stranger", "Liminal"]
 fourth-wall       = false
 ha-ka-ba          = "Ka"
-l-space           = "stable"
 name              = "Mischief-Muse"
 namespace         = "&#x0950; &#x0901;"
 offstage-voice    = false
@@ -190,6 +189,6 @@ These notes require live session observation before they can be written with con
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;l11rDrhK5gQWVmK4lMtDvIyQpiZyKsAVg4rLPoMcA2s`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LI9wg-nLDaT-QkfgpML94CiqEWWYgyBpOiKc8glsE94`>>
 
 <<^ code=`&#x0004;` to=`?`>>

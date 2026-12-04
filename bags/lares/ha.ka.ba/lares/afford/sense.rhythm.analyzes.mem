@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "run one analysis lens over a sensorium or a rows matrix"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///sense.rhythm.analyzes"]
 title     = "lar:///ha.ka.ba/lares/afford/sense.rhythm.analyzes"
@@ -107,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;thhasHzNOvDLZ0oBzNtFNEc6vTFeLeWHCAwHqnEaFKw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;sJBjeTtZfjTZrItQWnEtZw7rExphnHR2BD5rT7kqgPI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

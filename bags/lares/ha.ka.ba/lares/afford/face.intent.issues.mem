@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "issue a signed intent for a verb on the face's intent plane"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.intent.issues", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.intent.issues"
@@ -114,6 +113,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gPR4DTG38_JmEby5E4wCOmCXKJ5G24RvKkpNQknk7tg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YHOnZdsldpe7n8S3agwJm_Wdc3d_Maj_4_44rCoHXkk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

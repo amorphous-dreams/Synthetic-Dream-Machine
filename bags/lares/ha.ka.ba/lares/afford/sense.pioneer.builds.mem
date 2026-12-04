@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "mint an ephemeral pioneer sensorium"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///sense.pioneer.builds"]
 title     = "lar:///ha.ka.ba/lares/afford/sense.pioneer.builds"
@@ -82,6 +81,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5Of2jAxILSVhBE5kdvPSIR2nblurb0rz7Owy9dL3Pt4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;IoXAL4aycMbmYCxv83ihLH22s6MwY6MOpiu1xKWlfGE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

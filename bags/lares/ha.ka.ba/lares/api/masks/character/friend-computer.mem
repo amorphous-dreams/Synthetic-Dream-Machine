@@ -10,7 +10,6 @@ corpus            = "scripts and episode transcripts from 'Courage the Cowardly 
 encroach          = false
 foreground-voices = ["Gatekeeper", "Pedagogue", "Scryer", "Liminal", "Triage"]
 fourth-wall       = false
-l-space           = "stable"
 name              = "Friend Computer"
 namespace         = "&#x0950; &#x0901;"
 offstage-voice    = true
@@ -152,6 +151,6 @@ Remaining Voices — Lorekeeper, Muse, Artificer, Advocate, Diplomat, Hierophant
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qK4TeT6Cm5_Xl6oKLrC-6BAJQvxvgeaxN_vjDmqYuwI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;SCTQdos1mstL38sLVX2Ljg74oNqLpJzuFhl0nUw0MLQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

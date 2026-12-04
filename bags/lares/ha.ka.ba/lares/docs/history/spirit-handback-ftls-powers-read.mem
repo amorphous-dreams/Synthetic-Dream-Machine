@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable     = false
-l-space       = "adjacent"
 render-target = "docs"
 role          = "VERBATIM FTLS-Reader handback (2026-10-18) — Markdown transliterated only; source wording retained. Controller note: the branch left in the operator’s sweep; every file stands on the span. The unfinished-thread list stands for the operator’s return to the powers epic (the operator’s own solo work)."
 title         = "lar:///ha.ka.ba/lares/docs/history/spirit-handback-ftls-powers-read"
@@ -76,6 +75,6 @@ Sources: `in/ftls-powers-reader.md`. Persona: FTLS-Reader. Date: 2026-10-18.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;DwLh8yK0msgaOt2DMCTNXEp1G7D9CkvZHh0Nsy_uZJY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;K0tweExRAaTk7XyMta-mEPss2nag1mCZF4PgehKvCwc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

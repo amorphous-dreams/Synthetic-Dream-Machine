@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "sdm"
 role      = "operator/dev doctrine: the Powers composition model — entity + module + component + mount-point, one flat #has verb, pattern/instance two-layer split"
 title     = "lar:///ha.ka.ba/sdm/docs/composition-model"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -130,6 +129,6 @@ Full lineage table lives in the epic. See edges.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0qIkvgypZgKe_ldfklBgJzMkpBkmkx2GQiCspvXXaJ8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;j1ywiypC8eip5WU_TwUp_QGLH1Kk-BzlKzKyJFOpCj0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

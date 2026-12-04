@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "stable"
 title     = "lar:///ha.ka.ba/lares/api/pono/pattern-integrities-cultural"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/pattern-integrities-cultural"
@@ -246,6 +245,6 @@ Feed the node. Run the bench whole. Grade on the chain. Keep the cliff independe
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0ZCO94OFWZ5aGkh_SwaNdRvGzk8gqzG7cjxuTnxys_A`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;lmJgTjLbY66nTKTYlLI1Cb0t3rpXajzwIcH-h2FWbrU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

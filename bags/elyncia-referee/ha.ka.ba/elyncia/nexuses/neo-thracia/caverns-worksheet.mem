@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 rating    = "kapu"
 role      = "referee worksheet — the Caverns of Neo-Thracia: geography canon, water-road law, watershed villages, guide Burdens"
 title     = "lar:///ha.ka.ba/elyncia/nexuses/neo-thracia/caverns-worksheet"
@@ -251,6 +250,6 @@ Each result yields: ''texture'' (3–5 sensory lines) · ''movement modifier'' �
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kUjlpkkNUfKR0sOAAILa74440MeMdEfwAUcL3asfVGQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;au2LwAgSb-0EcEX6onW1xsWu-X-SZrMRDUSkp9C3k2g`>>
 
 <<^ code=`&#x0004;` to=`?`>>

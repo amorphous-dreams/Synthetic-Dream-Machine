@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable   = true
-l-space     = "lararium"
 role        = "self-documentation: TODO describe node-host.ts"
 source-file = "packages/lararium-node/src/node-host.ts"
 title       = "lar:///ha.ka.ba/lararium/node/node-host"
@@ -19,6 +18,6 @@ TODO: describe the load-bearing surface this file owns.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_cXmIfG-HFok2KrEzQlEHBpqeLHHAMCv2LoM57dIByo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_xBusEIKfLjfkPLdLUkdTvSlz-_L40Nl4Kn3cSLVgxU`>>
 
 <<^ code=`&#x0004;` to=`?`>>
