@@ -1,7 +1,7 @@
 /**
  * The bare `lares` — THE HOUSE SPEAKS (lar:///ha.ka.ba/kahua/memory/course/comms-ux-enacts "The bare `lares` speaks the house";
  * the keyword head). Bare `lares` reads `lares mu=00 aperture=beat`, the CLI spelling of the canon carrier
- * lar:///lares.lararium.status (`bags/lares/ha.ka.ba/lares/afford/lares.lararium.status.mem`, whose cells and default rows name
+ * lar:///lares.lararium.status (`bags/lares/lares.lararium.status.mem`, whose cells and default rows name
  * every view below as testimony; the code here walks them, as every host door's code decides what it walks).
  *
  *   THE STATUS LINE, shared by every caller: the revision the checkout stands at against develop's head (N behind) · lit or
@@ -35,7 +35,7 @@
  * THE RANGE (`aperture`, default `beat`): pulse the status line alone · beat the status line, the pins and the keys · measure
  * each status field on its own line, explained · arc the views' doors whole beside it · theme the full door list too.
  *
- * Meme: lar:///ha.ka.ba/lares/afford/lares.lararium.status
+ * Meme: lar:///lares.lararium.status
  */
 import { execFileSync } from "node:child_process";
 import { isApertureFault, isMuFault, muWordsOf, readAperture, readMu, apertureWords, type ApertureRank } from "@lararium/tw5";

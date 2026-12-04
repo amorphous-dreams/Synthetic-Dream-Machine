@@ -125,7 +125,7 @@ export function reusedWithChangedInput(requestId: string): string {
 }
 
 /** The spellings a `call` names the watch by: its verb word, its address in either spelling. */
-const HELD_CALL_WORDS: ReadonlySet<string> = new Set(["watch", "lar:///engine.filter.watches", "engine.filter.watches", "lar:///ha.ka.ba/lares/afford/engine.filter.watches"]);
+const HELD_CALL_WORDS: ReadonlySet<string> = new Set(["watch", "lar:///engine.filter.watches", "engine.filter.watches", "lar:///engine.filter.watches"]);
 
 /**
  * TRUE FOR AN ASK THAT HOLDS (a watch, a waiting events read), whose caller leaving withdraws it. A `call` holds where it names

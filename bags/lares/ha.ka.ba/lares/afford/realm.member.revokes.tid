@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/realm.member.revokes
+forward-to: lar:///realm.member.revokes
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///realm.member.revokes``` mode="block"/>

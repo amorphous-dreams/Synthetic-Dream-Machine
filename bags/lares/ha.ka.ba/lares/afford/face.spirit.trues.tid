@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/face.spirit.trues
+forward-to: lar:///face.spirit.trues
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///face.spirit.trues``` mode="block"/>

@@ -31,7 +31,7 @@ module-type: startup
  * `unask` (the call's `mu=unask`) deletes one. The held call (`filter-watch` in `tiddler-verbs.ts`) answers when its watch
  * tiddler moves.
  *
- * Meme: lar:///ha.ka.ba/lares/afford/engine.filter.watches
+ * Meme: lar:///engine.filter.watches
  */
 // THE LEND COMES FIRST: this module's imports hash at load, before `modules/host-globals` runs its startup lend.
 import "../host-globals-now.js";

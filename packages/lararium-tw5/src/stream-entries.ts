@@ -21,7 +21,7 @@
  * A LEAF: pure over the records a caller hands it. The filter operators (`filters/stream`: `[lares.heads[]]`, `[lares.inbox[]]`)
  * and the msg door (`msg-verbs`) read the same law here.
  *
- * Meme: lar:///ha.ka.ba/lares/afford/engine.msg.lands
+ * Meme: lar:///engine.msg.lands
  */
 import { parseTitleList } from "@lararium/mesh/field-form";
 

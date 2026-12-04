@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/sense.sovereign.tears
+forward-to: lar:///sense.sovereign.tears
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///sense.sovereign.tears``` mode="block"/>

@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/library.collection.resolves
+forward-to: lar:///library.collection.resolves
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///library.collection.resolves``` mode="block"/>

@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/realm.approval.gathers
+forward-to: lar:///realm.approval.gathers
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///realm.approval.gathers``` mode="block"/>

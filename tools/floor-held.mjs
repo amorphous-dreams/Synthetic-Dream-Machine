@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * floor-held — THE TOOLS' READING OF THE WORK FLOOR (lar:///ha.ka.ba/lares/afford/engine.floor.paces;
+ * floor-held — THE TOOLS' READING OF THE WORK FLOOR (lar:///engine.floor.paces;
  * lar:///ha.ka.ba/kahua/memory/work/floor-in-the-wiki). `lares floor run` hands its command its own key (`LARES_FLOOR_KEY`,
  * `<pid>-<starttime>`, the kernel's identity for the gate process); a heavy tool beneath it reads that key and counts itself
  * inside only where the key names a live ancestor with the same start tick, so a marker a stray child inherits past its gate,

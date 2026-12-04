@@ -28,6 +28,14 @@ describe("bagsFileToUri — address reverse-derivation (full-path-inside-bag)", 
       .toBe("lar:///ha.ka.ba/sdm/api/data");
   });
 
+  test("a bare bearing at a bag's top derives its own root; two or four terms derive none", () => {
+    expect(bagsFileToUri(ROOT, "/srv/vessel/bags/lares/engine.record.reads.mem")).toBe("lar:///engine.record.reads");
+    expect(bagsFileToUri(ROOT, "/srv/vessel/bags/lares/face.bundle.backs-up.mem")).toBe("lar:///face.bundle.backs-up");
+    expect(bagsFileToUri(ROOT, "/srv/vessel/bags/lares/meta.mem")).toBeNull();
+    expect(bagsFileToUri(ROOT, "/srv/vessel/bags/lares/two.terms.mem")).toBeNull();
+    expect(bagsFileToUri(ROOT, "/srv/vessel/bags/lares/four.terms.read.wrong.mem")).toBeNull();
+  });
+
   test("rootless interior, .meta sidecar, no-extension, outside bags/ → null", () => {
     expect(bagsFileToUri(ROOT, "/srv/vessel/bags/lares/api/pono/meme.mem")).toBeNull();
     // a .meta sidecar rides with its content file, never a carrier root

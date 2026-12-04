@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/realm.kapae.flags
+forward-to: lar:///realm.kapae.flags
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///realm.kapae.flags``` mode="block"/>

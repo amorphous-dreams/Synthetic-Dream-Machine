@@ -4,7 +4,7 @@
  * once the reply's entry lands the row leaves the inbox. A stub face stands in for the door (its own suites prove `msg`);
  * here the view's half reads alone: what it sends, and what the inbox reads after.
  *
- * Meme: lar:///ha.ka.ba/lares/afford/engine.msg.lands
+ * Meme: lar:///engine.msg.lands
  */
 import { describe, test, expect, beforeAll } from "vitest";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";

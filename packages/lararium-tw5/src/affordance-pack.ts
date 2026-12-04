@@ -19,7 +19,7 @@
 import { createRequire } from "node:module";
 
 export interface AffordancePackCarrier {
-  /** The carrier's own title (canon's stable seat, `lar:///ha.ka.ba/lares/afford/<address>`); the pack keys it by address. */
+  /** The carrier's own title (its bearing, where canon rests it, `lar:///<address>`); the pack keys it by address. */
   readonly title: string;
   readonly bcc: string | null;
   readonly role: string;

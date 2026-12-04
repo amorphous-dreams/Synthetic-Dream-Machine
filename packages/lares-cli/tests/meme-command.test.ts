@@ -58,7 +58,7 @@ const callArgs = (...tokens: string[]): ParsedArgs => {
 /** The call a line sends the vessel: its verb word, its params as they crossed, the surface `cli`. */
 const sent = (verb: string, params: Record<string, string>) => ({ verb: "call", args: { verb, params, surface: "cli" } });
 /** The carrier stamp a call's answer carries, so the door prints it by the carrier that shaped it. */
-const by = (address: string): Record<string, unknown> => ({ carrier: { carrier: `lar:///ha.ka.ba/lares/afford/${address}`, hash: "sha256:c" } });
+const by = (address: string): Record<string, unknown> => ({ carrier: { carrier: `lar:///${address}`, hash: "sha256:c" } });
 /** No host crossing reached. */
 const NO_SOURCES: CallSources = { read: () => { throw new Error("no file read"); }, stdin: async () => { throw new Error("no stdin read"); } };
 

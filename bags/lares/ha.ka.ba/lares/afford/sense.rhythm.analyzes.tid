@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/sense.rhythm.analyzes
+forward-to: lar:///sense.rhythm.analyzes
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///sense.rhythm.analyzes``` mode="block"/>

@@ -12,7 +12,8 @@ import {
   type LoopReading,
 } from "../src/oracle-loop.js";
 
-const canon = (rel: string): string => readFileSync(new URL(`../../../bags/lares/ha.ka.ba/lares/${rel}`, import.meta.url), "utf8");
+/** A canon file: `afford/<bearing>.mem` names a carrier, which rests at its bearing at the bag's top; any other path rests under `ha.ka.ba/lares/`. */
+const canon = (rel: string): string => readFileSync(new URL(rel.startsWith("afford/") ? `../../../bags/lares/${rel.slice("afford/".length)}` : `../../../bags/lares/ha.ka.ba/lares/${rel}`, import.meta.url), "utf8");
 const LOOP_LAW = canon("api/pono/oracle-loop.mem");
 const CARRIER = canon("afford/library.oracle.speaks.mem");
 
@@ -119,9 +120,9 @@ describe("oracle-loop", () => {
     const meta = (key: string): string | undefined => new RegExp(`^${key}\\s*=\\s*"([^"]*)"`, "m").exec(CARRIER)?.[1];
     expect(meta("title")).toBe(ORACLE_CARRIER);
     expect(ORACLE_CARRIER.endsWith(ORACLE_AFFORDANCE.replace("lar:///", "/"))).toBe(true);
-    expect(CARRIER).toMatch(/^tags\s*=.*"lar:\/\/\/ha\.ka\.ba\/lares\/api\/pono\/affordance", "lar:\/\/\/library\.oracle\.speaks"\]/m);
+    expect(CARRIER).toMatch(/^tags\s*=\s*\["lar:\/\/\/ha\.ka\.ba\/lares\/api"(, "candidate")?\]/m);
     // CONTROL: an afford record forwards nowhere; a rename moves the carrier whole and sweeps every reference.
-    const afford = new URL("../../../bags/lares/ha.ka.ba/lares/afford/", import.meta.url);
+    const afford = new URL("../../../bags/lares/", import.meta.url);
     const aliases = readdirSync(afford).filter((f) => f.endsWith(".mem") && /^alias-from\s*=/m.test(readFileSync(new URL(f, afford), "utf8")));
     expect(aliases).toEqual([]);
   });

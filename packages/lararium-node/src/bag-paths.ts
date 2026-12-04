@@ -127,6 +127,13 @@ function splitHash(s: string): [string, string | null] {
 }
 
 /**
+ * A BARE BEARING names an act: a root of three terms and nothing after it (`engine.record.reads`, `face.bundle.backs-up`), the
+ * title an affordance carrier wears (lar:///ha.ka.ba/kahua/memory/work/affords-surface). It sites at its own root, a file at the
+ * top of its holding bag (`bags/lares/engine.record.reads.mem`); a slot stays inside its root's file.
+ */
+export const BARE_BEARING = /^[\w-]+\.[\w-]+\.[\w-]+$/;
+
+/**
  * The siting function (lar-uri #five-planes) — the ONE URI → disk-path map: every
  * carrier lives at its FULL uri-path inside its holding bag's mirror (directory =
  * residency, interior path = the name, whole). This returns the path up to (but
@@ -135,6 +142,7 @@ function splitHash(s: string): [string, string | null] {
  * filetypes site at the SAME `<uri-path>` and only the extension differs.
  *
  *   lar:///ha.ka.ba/lares/api/pono/meme → ha.ka.ba/lares/api/pono/meme
+ *   lar:///engine.record.reads           → engine.record.reads   (a bare bearing, `BARE_BEARING`)
  *
  * Carrier-whole at rest (disk-projection#granularity): a fragment record
  * (`…#slot`) never owns a disk file — its carrier root does; a fragment URI (and
@@ -143,7 +151,7 @@ function splitHash(s: string): [string, string | null] {
 export function carrierBaseRelPath(uri: string): string | null {
   if (!uri.startsWith("lar:///")) return null;
   const bare = uri.slice("lar:///".length);
-  if (!/^\w+\.\w+\.\w+\//.test(bare)) return null;
+  if (!/^\w+\.\w+\.\w+\//.test(bare) && !BARE_BEARING.test(bare)) return null;
   const [pathPart, frag] = splitHash(bare);
   if (frag || !pathPart) return null;                    // a fragment never owns a file
   return stripMemeExt(pathPart);
@@ -477,7 +485,7 @@ export function mirrorDirFileToUri(mirrorDir: string, filePath: string): string 
   // w.w.w root's own dots live in the FIRST segment and never match here).
   const namePath = interior.replace(/\.[^/.]+$/, "");
   if (namePath === interior) return null;                // no extension → not a projected carrier file
-  if (!/^\w+\.\w+\.\w+\//.test(namePath)) return null;   // loci: stable names carry a w.w.w root
+  if (!/^\w+\.\w+\.\w+\//.test(namePath) && !BARE_BEARING.test(namePath)) return null;   // loci: a stable name carries a w.w.w root, or stands as a bare bearing
   return `lar:///${namePath}`;
 }
 

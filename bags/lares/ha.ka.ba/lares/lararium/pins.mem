@@ -27,11 +27,11 @@ The bare `lares` (lar:///lares.lararium.status) shows these calls beneath its st
 <<~ lares get=`lar:///ha.ka.ba/kahua/memory/state/handoff` aperture=`measure`>>
 <<~ lares get=`lar:///ha.ka.ba/lares/api/noosphere-boot` aperture=`arc`>>
 <<~ lares act=`lar:///engine.law.indexes`>>
-<<~ lares filter=`[tag[lar:///ha.ka.ba/lares/api/pono/affordance]]` aperture=`measure`>>
+<<~ lares filter=`[tag[lar:///ha.ka.ba/lares/api]]` aperture=`measure`>>
 ```
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;49MvrhR1W5Px98TXUIywu4LwIf2jWgSWtLiui7ErpZU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kqHNxIreL_m11vANCyPrfMvXN56ixK8-Ib_Y9ZLd13E`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -35,7 +35,7 @@ module-type: filteroperator
  * ORDINARY MODULES: a layer re-seats either operator by seating a module tiddler at this title, as it re-seats any module
  * (comms-ux-enacts fork 16, mutability at the root).
  *
- * Meme: lar:///ha.ka.ba/lares/afford/engine.msg.lands
+ * Meme: lar:///engine.msg.lands
  */
 import type { TW5FilterOperator, TW5FilterSource, TW5Wiki } from "../types/tiddlywiki.js";
 import { CLUE_STATES, chainOf, clueOf, cluesOf, entryOf, headsOf, inboxOf, type ClueState, type StreamClue, type StreamEntry } from "../stream-entries.js";

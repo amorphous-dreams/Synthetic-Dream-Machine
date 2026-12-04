@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/carriage.place.signs
+forward-to: lar:///carriage.place.signs
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///carriage.place.signs``` mode="block"/>

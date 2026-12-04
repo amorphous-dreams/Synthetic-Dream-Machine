@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/face.hive.restands
+forward-to: lar:///face.hive.restands
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///face.hive.restands``` mode="block"/>

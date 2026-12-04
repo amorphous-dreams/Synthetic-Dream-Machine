@@ -5,7 +5,7 @@ module-type: startup
 \*/
 /**
  * floor — TW5 startup module: the machine's work floor judges in the daemon's wiki VM
- * (lar:///ha.ka.ba/lares/afford/engine.floor.paces; lar:///ha.ka.ba/kahua/memory/work/floor-in-the-wiki #/design §4, §5).
+ * (lar:///engine.floor.paces; lar:///ha.ka.ba/kahua/memory/work/floor-in-the-wiki #/design §4, §5).
  *
  * It hears every change to the floor ledger (lar:///ha.ka.ba/herm/floor/…) through the wiki's change event (the one
  * `$tw.filterTracker` itself hears) and hands the changed titles to `floorPass` (`../floor-ledger.ts`): an ask judged, a

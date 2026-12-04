@@ -9,7 +9,7 @@
  * Exit: 0 aligned (or nothing left to write), 3 when this run wrote, 1 when a dry read finds rows it would write, and a named
  * refusal otherwise (`rite-tend-refused` exit 1; `rite-tend-unreachable` exit 4; `usage` exit 2). Every refusal names its cure.
  *
- * Meme: lar:///ha.ka.ba/lares/afford/rite.tend.aligns
+ * Meme: lar:///rite.tend.aligns
  */
 import type { LaresMcpCommand } from "../mcp-resolve.js";
 import { existsSync, statSync } from "node:fs";

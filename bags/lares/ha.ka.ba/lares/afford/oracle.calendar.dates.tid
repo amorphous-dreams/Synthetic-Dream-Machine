@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/oracle.calendar.dates
+forward-to: lar:///oracle.calendar.dates
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///oracle.calendar.dates``` mode="block"/>

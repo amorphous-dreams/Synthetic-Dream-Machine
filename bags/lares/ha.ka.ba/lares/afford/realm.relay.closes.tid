@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/realm.relay.closes
+forward-to: lar:///realm.relay.closes
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///realm.relay.closes``` mode="block"/>

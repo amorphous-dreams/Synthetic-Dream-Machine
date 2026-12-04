@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/lares.lararium.status
+forward-to: lar:///lares.lararium.status
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///lares.lararium.status``` mode="block"/>

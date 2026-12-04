@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/sense.petname.proposes
+forward-to: lar:///sense.petname.proposes
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///sense.petname.proposes``` mode="block"/>

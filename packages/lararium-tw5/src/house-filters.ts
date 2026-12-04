@@ -51,8 +51,8 @@ export function registeredHouseOperatorsOf(wiki: OperatorWiki): string[] {
   return Object.keys(ops ?? {}).filter((name) => name.startsWith(HOUSE_FUNCTION_STEM) && typeof ops![name] === "function").sort();
 }
 
-/** The house's function names, in the carrier's order. */
-export const HOUSE_FUNCTION_NAMES: readonly string[] = ["lares.law.pins", "lares.law", "lares.road", "lares.course.citers", "lares.course.text-uncited", "lares.course.uncited", "lares.course.standing", "lares.course", "lares.waves", "lares.attractors", "lares.stage", "lares.broken", "lares.unreached"];
+/** The house's function names, in the carrier's order: the `lares.` set, then the compass (`lar.bearing`, `lar.ha`, `lar.ka`, `lar.ba`), which reads a lar: title's bearing and its terms from the title alone. */
+export const HOUSE_FUNCTION_NAMES: readonly string[] = ["lares.law.pins", "lares.law", "lares.road", "lares.course.citers", "lares.course.text-uncited", "lares.course.uncited", "lares.course.standing", "lares.course", "lares.waves", "lares.attractors", "lares.stage", "lares.broken", "lares.unreached", "lar.bearing", "lar.ha", "lar.ka", "lar.ba"];
 
 /**
  * THE FLOOR: the carrier's `\function` blocks as the source carries them, read only where no layer the reader reads holds the
@@ -111,6 +111,22 @@ export const HOUSE_FILTERS_FLOOR = String.raw`\function lares.law.pins()
 
 \function lares.unreached()
 [prefix[lar:///ha.ka.ba/kahua/memory/]!regexp[#]lar-refs:unreached[]]
+\end
+
+\function lar.bearing()
+[removeprefix[lar:///]split[/]first[]split[#]first[]] :filter[split[.]count[]match[3]]
+\end
+
+\function lar.ha()
+[lar.bearing[]split[.]nth[1]]
+\end
+
+\function lar.ka()
+[lar.bearing[]split[.]nth[2]]
+\end
+
+\function lar.ba()
+[lar.bearing[]split[.]nth[3]]
 \end`;
 
 /**

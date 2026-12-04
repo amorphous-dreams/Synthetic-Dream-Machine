@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/face.circle.follows
+forward-to: lar:///face.circle.follows
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///face.circle.follows``` mode="block"/>

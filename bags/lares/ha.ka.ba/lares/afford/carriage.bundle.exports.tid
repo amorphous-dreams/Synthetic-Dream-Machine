@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/carriage.bundle.exports
+forward-to: lar:///carriage.bundle.exports
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///carriage.bundle.exports``` mode="block"/>

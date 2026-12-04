@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/engine.home.verifies
+forward-to: lar:///engine.home.verifies
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///engine.home.verifies``` mode="block"/>

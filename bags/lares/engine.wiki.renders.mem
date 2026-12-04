@@ -1,0 +1,98 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///engine.wiki.renders`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "wikify a title or a span through the wiki's own engine"
+tags      = ["lar:///ha.ka.ba/lares/api"]
+title     = "lar:///engine.wiki.renders"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "engine.wiki.renders"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! engine.wiki.renders ~ wikify a title or a span through the wiki's own engine
+
+Exactly one of `title` (a tiddler) or `text` (a wikitext span); transclusions, macros, widgets and filters resolve as the wiki resolves them. `form` reads text (the default) or html; `type` names a span's content type. `max-bytes` caps the text, and a truncated answer's `next` rides back as `after`. A render fires no action and dispatches no message. `target` visits another lit face's read view. `output` refuses on the seat: the terminal holds the workbench disk grant.
+
+The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address="lar:///engine.wiki.renders", args={…})`).
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/takes`>>
+
+!! takes ~ title · text · recipe · form · type · after · max-bytes · target · output · bag · face · filename · template · variables · overwrite
+
+```memetic-wikitext
+<<has entity=`arg` name=`title` params=`takes/word seat/1 as/<title> ~ the tiddler to render; with output=workbench, the source filter`>>
+<<has entity=`arg` name=`text` params=`takes/word ~ a wikitext span to render`>>
+<<has entity=`arg` name=`recipe` params=`takes/word default/default ~ the wiki (default names the worn face's daemon wiki)`>>
+<<has entity=`arg` name=`form` params=`takes/word ~ text or html`>>
+<<has entity=`arg` name=`type` params=`takes/word ~ a span's content type`>>
+<<has entity=`arg` name=`after` params=`takes/word ~ the cursor a prior page answered as next`>>
+<<has entity=`arg` name=`max-bytes` params=`takes/count ~ the byte cap on the text`>>
+<<has entity=`arg` name=`target` params=`takes/word ~ another lit face to visit (h1, or a pet name)`>>
+<<has entity=`arg` name=`output` params=`takes/word ~ workbench: land the render under rendered/ in the wiki's bound workbench; the seat refuses it (the terminal holds the workbench grant)`>>
+<<has entity=`arg` name=`bag` params=`takes/slug skins/cli ~ one bag, read alone`>>
+<<has entity=`arg` name=`face` params=`takes/handle skins/cli ~ the lit face this call wears, by handle or pet name`>>
+<<has entity=`arg` name=`filename` params=`takes/filter skins/cli ~ (output workbench) the filter that names each written file`>>
+<<has entity=`arg` name=`template` params=`takes/title skins/cli ~ (output workbench) the template each title renders through`>>
+<<has entity=`arg` name=`variables` params=`takes/json skins/cli ~ (output workbench) the variables the template reads`>>
+<<has entity=`arg` name=`overwrite` params=`kind/switch skins/cli ~ (output workbench) replace files standing at the names; absent, a standing file refuses`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gate`>>
+
+!! gate ~ seat
+
+Testimony: the door checks; this slot grants nothing.
+
+```memetic-wikitext
+<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins`>>
+
+!! skins ~ cli · mcp
+
+<<~ ahu slot=`#/skins/cli`>>
+
+!!! lares wiki render
+
+```memetic-wikitext
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares wiki render]] ~ the terminal; output=workbench lands the render in the wiki's bound workbench`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act lar:///engine.wiki.renders
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///engine.wiki.renders]] ~ the seat runs it in its own process`>>
+```
+
+<<~/ahu>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance · voices
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/voices#/seat-lares`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;n-K27AXjialrozD3GrOzTikCRo9V_3MJEf2r6cNzLnw`>>
+
+<<^ code=`&#x0004;` to=`?`>>

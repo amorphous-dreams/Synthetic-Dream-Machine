@@ -28,7 +28,8 @@ const CAST_ROOTS = "[prefix[lar:///ha.ka.ba/lares/oracle/casts/]!regexp[#/]]";
 
 /** One ahu slot of a canon carrier, read off the checkout's own file: the rig stands canon's words, never a copy. */
 function canonSlot(rel: string, slot: string): string {
-  const text = readFileSync(new URL(`../../../bags/lares/ha.ka.ba/lares/${rel}`, import.meta.url), "utf8");
+  // `afford/<bearing>.mem` names a carrier, which rests at its bearing at the bag's top.
+  const text = readFileSync(new URL(rel.startsWith("afford/") ? `../../../bags/lares/${rel.slice("afford/".length)}` : `../../../bags/lares/ha.ka.ba/lares/${rel}`, import.meta.url), "utf8");
   const open = text.indexOf(`<<~ ahu slot=\`${slot}\`>>`);
   if (open < 0) throw new Error(`canon ${rel} carries no ${slot}`);
   const body = text.indexOf("\n", open) + 1;

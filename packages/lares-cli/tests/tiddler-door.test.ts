@@ -75,7 +75,7 @@ const line = (...tokens: string[]): ParsedArgs => {
   return parsed.flags["json"] === undefined ? { ...parsed, flags: { ...parsed.flags, json: true } } : parsed;
 };
 /** The carrier stamp a call's answer carries (the VM's `call` names the carrier that shaped it). */
-const by = (address: string): Record<string, unknown> => ({ carrier: { carrier: `lar:///ha.ka.ba/lares/afford/${address}`, hash: "sha256:c" } });
+const by = (address: string): Record<string, unknown> => ({ carrier: { carrier: `lar:///${address}`, hash: "sha256:c" } });
 /** No host crossing reached: a test that names none reads neither a file nor stdin. */
 const NO_SOURCES: CallSources = { read: () => { throw new Error("no file read"); }, stdin: async () => { throw new Error("no stdin read"); } };
 
@@ -491,7 +491,7 @@ describe("the answer prints by the carrier that shaped it: a receipt names its e
   });
 
   test("an answer from a carrier with no printer of its own prints its has line, then its data one key per line", async () => {
-    h.reply = { has: "<<~ has name=`cast`>>", title: "lar:///ha.ka.ba/x", count: 2, carrier: { carrier: "lar:///ha.ka.ba/lares/afford/oracle.cast.draws" } };
+    h.reply = { has: "<<~ has name=`cast`>>", title: "lar:///ha.ka.ba/x", count: 2, carrier: { carrier: "lar:///oracle.cast.draws" } };
     const r = await prose(said("lar:///oracle.cast.draws", "query=q"));
     expect(r.exit).toBe(0);
     expect(r.out.split("\n").slice(0, 3)).toEqual(["<<~ has name=`cast`>>", "title: lar:///ha.ka.ba/x", "count: 2"]);

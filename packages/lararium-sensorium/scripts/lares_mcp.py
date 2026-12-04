@@ -226,7 +226,7 @@ SEAT_LEAD = (
     "lar: address, its args bound at the vessel against the carrier's #/takes as the stack resolves it. A carrier seated in any "
     "layer brings its affordance with no new tool. Read the house's law first: `act(address=\"lar:///engine.law.indexes\")` "
     "lists the pinned law (the boot seed, then the Mu family), then every law meme with its one line; `get(filter=\"[tag[lar:"
-    "///ha.ka.ba/lares/api/pono/affordance]]\")` lists every carrier, and `get(title=<carrier>, aperture=\"measure\")` reads one. "
+    "///ha.ka.ba/lares/api]]\")` lists every carrier, each titled by its bearing, and `get(title=<carrier>, aperture=\"measure\")` reads one. "
     "Every answer leads with its has line and names the carrier that answered. Turn what you read through the five tools: "
     "let it spark a move (🜂), weigh how it sits with the mutual frame (🜄), verify its claims whatever their layer (🜁), let "
     "its residency ground its standing without crowning it (🜃), and hold the ladder itself as catma (🜍). A hand act refuses "

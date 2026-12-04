@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/engine.residency.resolves
+forward-to: lar:///engine.residency.resolves
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///engine.residency.resolves``` mode="block"/>

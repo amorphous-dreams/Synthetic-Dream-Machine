@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/engine.memory.settles
+forward-to: lar:///engine.memory.settles
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///engine.memory.settles``` mode="block"/>

@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/sense.trial.runs
+forward-to: lar:///sense.trial.runs
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///sense.trial.runs``` mode="block"/>

@@ -1,5 +1,5 @@
 /**
- * floor-gate — the host's half of the machine's work floor (lar:///ha.ka.ba/lares/afford/engine.floor.paces): the facts read
+ * floor-gate — the host's half of the machine's work floor (lar:///engine.floor.paces): the facts read
  * off a fixture `/proc`, the line's three spellings, the floor held by the kernel's flock (thin-client act 3: no ask, no
  * watch, no long poll), a stop reaching the gate by signal, the C: floor killing the group, and the verdict rows landing in
  * the herm (or its projection where no door answers).

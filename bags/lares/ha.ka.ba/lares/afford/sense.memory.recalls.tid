@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/sense.memory.recalls
+forward-to: lar:///sense.memory.recalls
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///sense.memory.recalls``` mode="block"/>

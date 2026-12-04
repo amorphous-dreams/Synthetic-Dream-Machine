@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/library.body.acquires
+forward-to: lar:///library.body.acquires
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///library.body.acquires``` mode="block"/>

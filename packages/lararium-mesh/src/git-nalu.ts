@@ -92,7 +92,7 @@ export interface BenchAnswer {
 export type GitVerdictKind = "landed" | "red" | "bounced" | "crest-green" | "crest-red" | "raised" | "raise-failed" | "raise-awaits-hand" | "raise-held";
 
 /**
- * THE CONTROLS every peer calls through one act carrier (lar:///ha.ka.ba/lares/afford/house.wave.steers): each lands as an entry
+ * THE CONTROLS every peer calls through one act carrier (lar:///house.wave.steers): each lands as an entry
  * to the repository branch, and the host loop hands it here. No word holds the waves (a hand that needs them aside takes the
  * host loop's own lock, so no tick runs); `take` crests a wave now;
  * `finish` re-admits a held head now; `alone` reruns one head by itself (green lands it, red bounces it); `bounce` sends a head back

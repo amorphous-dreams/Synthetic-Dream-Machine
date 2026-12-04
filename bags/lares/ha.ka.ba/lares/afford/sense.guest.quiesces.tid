@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/sense.guest.quiesces
+forward-to: lar:///sense.guest.quiesces
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///sense.guest.quiesces``` mode="block"/>

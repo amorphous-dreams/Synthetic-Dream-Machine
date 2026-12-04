@@ -12,11 +12,11 @@
  * deserializer into its root and `#/slot` records, and `wiki.renderTiddler("text/plain", template, { variables })` renders a
  * template against them, the call `meme project` already rides (`meme-project.ts#renderRoot`). No vessel, no store, no dial.
  *
- * WHAT IT READS. Every `.mem` under the canon source (`bags/`, or `--bags <dir>`) whose text names the affordance type tag
- * (`lar:///ha.ka.ba/lares/api/pono/affordance`), so the law meme that owns the shared `#/takes/*` slots rides in beside the
- * carriers and a `kahea` call resolves. A carrier: a root record tagged with the type tag whose title carries an address, the
- * bare root or the stable seat canon gives it (`lar:///ha.ka.ba/lares/afford/<address>`, tagging the bare address). The pack
- * keys every carrier by its ADDRESS and keeps its title beside it.
+ * WHAT IT READS. Every `.mem` under the canon source (`bags/`, or `--bags <dir>`) whose meta tags wear the API root
+ * (`lar:///ha.ka.ba/lares/api`), and the affordance law meme (`lar:///ha.ka.ba/lares/api/pono/affordance`), which owns the shared
+ * `#/takes/*` slots, so a `kahea` call resolves. A carrier: a root record wearing the tag whose title carries an address: its
+ * bearing, where canon rests it (`lar:///<address>`), or an older seat a layer may still hold (`lar:///ha.ka.ba/lares/afford/<address>`).
+ * The pack keys every carrier by its ADDRESS and keeps its title beside it.
  * `--carrier <file>` (repeatable) adds a file outside the canon source (a test's fixture). Beside the carriers it reads every
  * library shelf's index (`library/oracles/<kind>/index.mem`), whose `method` field the consult reads (`library.oracle.speaks`).
  *
@@ -95,7 +95,7 @@ const lines = (text: string): string[] => {
 };
 
 export interface AffordancePackCarrier {
-  /** The carrier's own title: the stable seat canon gives it (`lar:///ha.ka.ba/lares/afford/library.oracle.speaks`). */
+  /** The carrier's own title: its bearing, where canon rests it (`lar:///library.oracle.speaks`). */
   readonly title: string;
   readonly bcc: string | null;
   readonly role: string;
@@ -360,14 +360,31 @@ export function canonicalJson(value: unknown): string {
   return `${JSON.stringify(sort(value), null, 2)}\n`;
 }
 
+/** The affordance law meme: it owns the shared `#/takes/*` slots every carrier calls by `kahea`, so it rides the bake. */
+const AFFORDANCE_LAW = "lar:///ha.ka.ba/lares/api/pono/affordance";
+const API_TAG_LINE = new RegExp(`^tags\\s*=.*"${AFFORDANCE_TAG.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}"`, "m");
+
+/** A text the bake reads as an act: its meta tags wear the API root, or it holds the affordance law itself. */
+const readsAsAct = (text: string): boolean => API_TAG_LINE.test(text) || headUriOf(text) === AFFORDANCE_LAW;
+
 /**
  * The texts a bake reads: every `.mem` under the canon source naming the type tag, then the named extra files, then every
  * library shelf's index (whose `method` the consult reads).
  */
 export function canonTexts(bags: string, extra: readonly string[] = []): string[] {
   const files = memFiles(bags);
-  const carriers = [...files, ...extra].map((f) => readFileSync(f, "utf8")).filter((t) => t.includes(AFFORDANCE_TAG));
-  const shelves = files.filter((f) => SHELF_INDEX.test(f.split(path.sep).join("/"))).map((f) => readFileSync(f, "utf8")).filter((t) => !t.includes(AFFORDANCE_TAG));
+  const all = [...files, ...extra].map((f) => readFileSync(f, "utf8"));
+  const carriers = all.filter(readsAsAct);
+  // A LAW A CARRIER CALLS RIDES THE BAKE: a slot's `kahea` names a meme (the oracle loop's rows) the carrier's own text no longer
+  // carries by tag, so each called meme joins, and the memes it calls in turn, until no new one stands.
+  const called = new Set<string>();
+  const callsOf = (text: string): string[] => [...text.matchAll(/<<~\s*kahea\s+uri=`([^`#]+)(?:#[^`]*)?`\s*>>/g)].map((m) => m[1]!);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const text of carriers) for (const uri of callsOf(text)) called.add(uri);
+    for (const text of all) if (!carriers.includes(text) && called.has(headUriOf(text) ?? "")) { carriers.push(text); grew = true; }
+  }
+  const shelves = files.filter((f) => SHELF_INDEX.test(f.split(path.sep).join("/"))).map((f) => readFileSync(f, "utf8")).filter((t) => !readsAsAct(t));
   // Iris-Sprite's shrine rides the bake for her templates alone (the pack's `voice`): one file, found by its path, read once.
   const shrine = files.filter((f) => SHRINE_FILE.test(f.split(path.sep).join("/"))).map((f) => readFileSync(f, "utf8")).filter((t) => headUriOf(t) === IRIS_SHRINE);
   return [...carriers, ...shelves, ...shrine];

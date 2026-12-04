@@ -1,7 +1,7 @@
 /**
  * affordance-oracle — a FIXTURE affordance carrier at `lar:///library.oracle.speaks`, written against Loom's schema
  * (lar:///ha.ka.ba/kahua/memory/plan/cap-memes-loom) so the renderer, the bake and the witnesses run before the canon
- * carrier stands. The canon carrier (weaver's, `bags/lares/ha.ka.ba/lares/afford/library.oracle.speaks.mem`) supersedes it wherever the pack is read;
+ * carrier stands. The canon carrier (weaver's, `bags/lares/library.oracle.speaks.mem`) supersedes it wherever the pack is read;
  * this fixture rides tests and the known-positive controls alone, never the tracked pack.
  *
  * The frame writer mints the frame (`frameCarrier`), so the fixture spells only what an author writes.
@@ -9,9 +9,9 @@
 import { frameCarrier } from "@lararium/memetic-frame";
 
 export const FIXTURE_ADDRESS = "lar:///library.oracle.speaks";
-/** Canon seats no bare root (weaver#1, api/pono/affordance#/residency): the carrier rests at the stable seat and tags its address. */
-export const FIXTURE_TITLE = "lar:///ha.ka.ba/lares/afford/library.oracle.speaks";
-export const FIXTURE_LAW = "lar:///ha.ka.ba/lares/api/pono/affordance";
+/** Canon rests each carrier at its bearing (lar:///ha.ka.ba/kahua/memory/work/affords-surface), wearing the API root as its tag. */
+export const FIXTURE_TITLE = "lar:///library.oracle.speaks";
+export const FIXTURE_TAG = "lar:///ha.ka.ba/lares/api";
 
 /** The phrase the oracle's help has always carried (`ORACLE_THROW_STANDS`); the fixture holds it in its head. */
 export const FIXTURE_LIMIT = "a blind throw to collide uncertainty with: the throw stands, the reading stays open";
@@ -21,10 +21,10 @@ export const FIXTURE_BODY = [
   "cacheable = true",
   "l-space   = \"stable\"",
   "role      = \"Cast the I Ching by three coins; the cast lands as a tiddler.\"",
-  `tags      = ["${FIXTURE_LAW}", "${FIXTURE_ADDRESS}"]`,
+  `tags      = ["${FIXTURE_TAG}"]`,
   `title     = "${FIXTURE_TITLE}"`,
   "type      = \"text/memetic-wikitext+tiddlywiki\"",
-  "uri-path  = \"ha.ka.ba/lares/afford/library.oracle.speaks\"",
+  "uri-path  = \"library.oracle.speaks\"",
   "```",
   "",
   "<<~ ahu slot=`#/head`>>",

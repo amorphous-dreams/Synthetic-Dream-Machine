@@ -74,6 +74,7 @@ import type { TW5Instance } from "../types/tiddlywiki.js";
 import { AFFORDANCE_TAG, AFFORD_SURFACES, type AffordSurface, type HasRow, addressOfTitle, bareAddressOf, renderCall, sigilQuote, skinOmits, skinRow } from "../affordance-rows.js";
 import { argOnSurface, carrierOf, routeOfCall, routesOf, seatHintRows, skinRows, takesRows, type AffordRoutes, type CarrierView, type TextOf } from "../affordance-read.js";
 import { param } from "../has-line.js";
+import { HOUSE_FILTERS_FLOOR, filtersTextOfWiki, houseBlocksOf } from "../house-filters.js";
 import { isDryCarry, isMuFault, lookupMu, muCellsOf, muWordsOf, readMu, type MuFault, type MuReading } from "./mu.js";
 import { apertureWords, isApertureFault, readAperture, type Aperture } from "./aperture.js";
 
@@ -91,6 +92,12 @@ export interface CallReader {
   readonly carriers: CarrierView;
   /** The receipt one carrier record hands: its bag (the layer that answered) and its base (the record hash a writer names). */
   receiptOf(title: string): CallReceipt;
+  /**
+   * THE SURFACE AS THE DOOR: the titles the API surface lists at one address's bearing,
+   * `[tag[lar:///ha.ka.ba/lares/api]] :filter[lar.bearing[]match<bearing>]`. Absent where the reader holds no engine to run the
+   * compass in; the call then resolves by the stack alone.
+   */
+  listed?(address: string): readonly string[];
 }
 
 /** The carrier that shaped an answer: its title, the bag that answered it, its base. */
@@ -577,6 +584,11 @@ export function resolveCall(reader: CallReader, word: string, params: Readonly<R
     throw new CallRefusal("call-ambiguous", `"${word}" reaches ${route.choices.map((c) => `${bare(c.address)} by ${c.by}`).join(" · ")}; name exactly one of ${route.choices.map((c) => c.by).join(", ")}`,
       route.choices.map((c) => cureCall(word, { ...params, [c.by]: `<${c.by}>` })).join(" · "));
   }
+  // THE LEAP (shape 5, lar:///ha.ka.ba/kahua/memory/work/affords-surface): what the API surface lists equals what the door does.
+  const listed = reader.listed?.(route.address);
+  if (listed !== undefined && listed.length === 0) {
+    throw new CallRefusal("act-unlisted", `${route.address} lists on no API surface: no carrier this stack seats at that bearing wears ${AFFORDANCE_TAG}`, cureCall("get", { filter: `[tag[${AFFORDANCE_TAG}]]` }));
+  }
   const carrier = carrierOf(reader.carriers, route.address);
   if (carrier === null) {
     throw new CallRefusal("affordance-unseated", `no carrier on this stack answers ${route.address}`, cureCall("get", { filter: `[tag[${AFFORDANCE_TAG}]]` }));
@@ -936,8 +948,34 @@ export function recordBase(fields: Readonly<Record<string, string>>): string {
 
 type ReaderWiki = Pick<TW5Instance["wiki"], "getTiddler" | "filterTiddlers">;
 
+/** The compass the API surface's filter calls, read from the house's filters carrier as the wiki seats it, the floor beneath. */
+const COMPASS_NAMES = ["lar.bearing", "lar.ha", "lar.ka", "lar.ba"] as const;
+
+interface CompassWidget { children?: CompassWidget[]; document?: { createElement(tag: string): unknown }; render(parent: unknown, next: null): void; makeFakeWidgetWithVariables(vars: Record<string, unknown>): unknown }
+interface CompassWiki { parseText?(type: string, text: string): unknown; makeWidget?(parser: unknown, options: Record<string, unknown>): CompassWidget }
+
+/**
+ * A widget whose variables hold the compass functions, so a filter run under it reaches `lar.bearing`: each function's block
+ * from the carrier the wiki seats (`filtersTextOfWiki`, a layer above canon re-seats it), else the floor's. Null where the wiki
+ * renders no widget (a reader over bare records).
+ */
+function compassWidgetOf(wiki: ReaderWiki): unknown {
+  const w = wiki as unknown as CompassWiki;
+  if (typeof w.makeWidget !== "function" || typeof w.parseText !== "function") return null;
+  const held = houseBlocksOf(filtersTextOfWiki(wiki as never));
+  const floor = houseBlocksOf(HOUSE_FILTERS_FLOOR);
+  const pragmas = COMPASS_NAMES.map((name) => held.get(name) ?? floor.get(name)!).join("\n\n");
+  const root = w.makeWidget(w.parseText("text/vnd.tiddlywiki", `${pragmas}\n\n.`), {});
+  if (root.document === undefined) return null;
+  root.render(root.document.createElement("div"), null);
+  let deepest = root;
+  while (deepest.children && deepest.children.length > 0) deepest = deepest.children[0]!;
+  return deepest.makeFakeWidgetWithVariables({});
+}
+
 /** A reader over one wiki's live records: the topmost layer answers each title, a shadow included. */
 export function callReaderOf(wiki: ReaderWiki): CallReader {
+  let compass: unknown;
   const fieldsOf = (title: string): Record<string, string> | undefined => {
     const t = wiki.getTiddler(title) as { getFieldStrings?: () => Record<string, string>; fields?: Record<string, unknown> } | undefined;
     if (t === undefined) return undefined;
@@ -953,6 +991,13 @@ export function callReaderOf(wiki: ReaderWiki): CallReader {
     receiptOf: (title) => {
       const f = fieldsOf(title) ?? {};
       return { carrier: title, bag: f["$origin-bag"] || "wiki", base: recordBase(f) };
+    },
+    listed: (address) => {
+      const bearing = bareAddressOf(addressOfTitle(address) ?? address);
+      if (bearing === null) return [];
+      compass ??= compassWidgetOf(wiki);
+      if (compass === null) return [...wiki.filterTiddlers(`[all[shadows+tiddlers]tag[${AFFORDANCE_TAG}]!is[draft]]`)].filter((t) => t === `lar:///${bearing}`);
+      return (wiki.filterTiddlers as (f: string, w?: unknown) => string[])(`[all[shadows+tiddlers]tag[${AFFORDANCE_TAG}]!is[draft]] :filter[lar.bearing[]match[${bearing}]] +[sort[]]`, compass);
     },
   };
 }
@@ -983,6 +1028,8 @@ export function floorReaderOf(stack: CallReader, floor: CallFloor | null | undef
       tagged: (address) => [...new Set([...(stack.carriers.tagged?.(address) ?? []), ...roots.filter((title) => addressOfTitle(title) === address)])],
     },
     receiptOf: (title) => (!stack.carriers.has(title) && held(title) ? { carrier: title, bag: "pack", base: floor.hash } : stack.receiptOf(title)),
+    // The pack bakes only carriers wearing the API tag, so each baked root at a bearing lists beneath the stack's own listing.
+    ...(stack.listed ? { listed: (address: string) => [...new Set([...stack.listed!(address), ...roots.filter((title) => bareAddressOf(title) !== null && addressOfTitle(title) === addressOfTitle(address))])].sort() } : {}),
   };
 }
 

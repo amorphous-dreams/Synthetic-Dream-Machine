@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = true
 role      = "the house's named filters: the law index, course standing, waves and the memory stage as functions any layer may re-seat"
-tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "$:/tags/Global"]
 title     = "lar:///ha.ka.ba/lares/api/filters"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/filters"
@@ -68,6 +68,24 @@ These reference titles name the engineer face's instance of the attractor-store 
 [prefix[lar:///ha.ka.ba/kahua/memory/]!regexp[#]lar-refs:unreached[]]
 \end
 
+The compass reads each lar: title's bearing and its three terms from the title alone, so no record stores a ha, ka or ba field. Each reads its input titles, one at a time under `:filter` or `:map`.
+
+\function lar.bearing()
+[removeprefix[lar:///]split[/]first[]split[#]first[]] :filter[split[.]count[]match[3]]
+\end
+
+\function lar.ha()
+[lar.bearing[]split[.]nth[1]]
+\end
+
+\function lar.ka()
+[lar.bearing[]split[.]nth[2]]
+\end
+
+\function lar.ba()
+[lar.bearing[]split[.]nth[3]]
+\end
+
 <<~ ahu slot=`#/head`>>
 
 ! The house's named filters
@@ -84,6 +102,14 @@ TiddlyWiki resolves a user function as a filter operator only where its name hol
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/compass`>>
+
+!! The compass reads from the title
+
+Operator, 2026-12-04 (lar:///ha.ka.ba/kahua/memory/work/affords-surface, TRUED): no stored ha/ka/ba fields, //"maintenance crude even if automated"//. `[lar.bearing[]]` answers a lar: title's root, its three terms (`lar:///engine.record.reads` gives `engine.record.reads`, `lar:///ha.ka.ba/lares/api/pono/weave` the home bearing `ha.ka.ba`, a slot its root's); a title outside lar:, or a root of two or four terms, answers nothing. `[lar.ha[]]`, `[lar.ka[]]` and `[lar.ba[]]` answer the heading, the angle and the dynamic. The API surface facets its acts with them: `[tag[lar:///ha.ka.ba/lares/api]] :filter[lar.ha[]match[engine]]`. This carrier wears `$:/tags/Global`, so a page the engine renders reaches the same functions the door's filters reach.
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/the-stack`>>
 
 !! The stack seats it
@@ -96,12 +122,12 @@ The daemon reads this carrier's text as the reader's bag stack seats it, TiddlyW
 
 !! The operators beside the functions
 
-Two house reads stand as filter operator modules in the wiki VM rather than functions here, since each reads the whole log graph at once: `[lares.heads[]]` answers each stream's heads (an entry no other entry of its stream names as `prev`; `[lares.heads[<pet>#<n>]]` one stream's, two reading a fork) and `[lares.inbox[<pet>#<n>]]` the entries addressed to that instance or its entity that no entry of its stream names directly in `re`. No clock and no `modified` sort decides either. A layer re-seats one by seating a module tiddler at its title (`lar:///ha.ka.ba/lararium/tw5/filters/stream`), as it re-seats any module; the msg door (`lar:///ha.ka.ba/lares/afford/engine.msg.lands`) reads the same log law.
+Two house reads stand as filter operator modules in the wiki VM rather than functions here, since each reads the whole log graph at once: `[lares.heads[]]` answers each stream's heads (an entry no other entry of its stream names as `prev`; `[lares.heads[<pet>#<n>]]` one stream's, two reading a fork) and `[lares.inbox[<pet>#<n>]]` the entries addressed to that instance or its entity that no entry of its stream names directly in `re`. No clock and no `modified` sort decides either. A layer re-seats one by seating a module tiddler at its title (`lar:///ha.ka.ba/lararium/tw5/filters/stream`), as it re-seats any module; the msg door (`lar:///engine.msg.lands`) reads the same log law.
 
 The memory stage's reads stand as operators too, since each folds a profile record against the whole stage (`lar:///ha.ka.ba/lararium/tw5/filters/memory-stage`): `[lares.profile[faults|digest|appointments|stale]]` reads the profile the wiki binds (`$:/config/lares/memory-stage/profile`) against the shared schema; `[<titles>lares.kind[working]]` keeps the titles carrying that tense; `[lares.pins[]]` answers the pin inventory, every record a live root or an outside pointer reaches (`reasons`, `roots`, `outside` and `gaps` views beside it); `[<candidates>lares.retain[<profile>]]` answers RETAIN with each reason and cure, or REVIEW; `[lares.memory.witness[<profile>]]` answers the structural failures, each with its cure. A faulted or unbound profile retains every candidate, and a title view over one throws rather than answer an empty inventory ([[the working memory stage|lar:///ha.ka.ba/lares/docs/pono/working-memory-stage]]).
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ay5tDXuF5cKpXWmL2548bek12WLsGHDaV633M_WrB2c`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZznPjYMFW8uHagdaPgVumrQm-h_fnQDI6zNhfvQxJco`>>
 
 <<^ code=`&#x0004;` to=`?`>>

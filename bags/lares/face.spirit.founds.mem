@@ -1,0 +1,114 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///face.spirit.founds`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "found a lane's work record from its course item, in one change"
+tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
+title     = "lar:///face.spirit.founds"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "face.spirit.founds"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! face.spirit.founds ~ found ~ the course row becomes a work record
+
+`lares spirit found work=<slug> lead=<words>` reads `lar:///ha.ka.ba/kahua/memory/state/course`, selects the one top-level item whose lead words open with `lead=` (refusing `row-absent` or `row-ambiguous` with the count), and lands ONE Automerge change over the working bag: the course without the item, and `lar:///ha.ka.ba/kahua/memory/work/<slug>` carrying the item whole and verbatim under "The course row this lane consumed" (the record founds where none stands, and the item appends where it does). Both records' bases guard the change: where either moved since the read the door refuses `moved` naming which, and both stay as they stood. The lane's touch log appends after the change lands. `dry=true` previews the row and lands nothing.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/shows`>>
+
+!! shows ~ found · preview
+
+```memetic-wikitext
+<<has entity=`example` name=`found` params=`work/ferry-read lead/[[Ferry read]] ~ found the lane ferry-read from the course item that opens with those words`>>
+<<has entity=`example` name=`preview` params=`work/ferry-read lead/[[Ferry read]] dry/true ~ show the row the lead selects and land nothing`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/takes`>>
+
+!! takes ~ face · work · lead · touches · dry
+
+<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
+
+```memetic-wikitext
+<<has entity=`arg` name=`work` params=`takes/slug needs/required ~ the work doc's slug; the record founds at work/<slug>`>>
+<<has entity=`arg` name=`lead` params=`takes/words needs/required ~ the lead words the course item opens with; enough of them to select exactly one top-level item`>>
+<<has entity=`arg` name=`touches` params=`takes/words ~ the paths or globs the lane changes (blank- or comma-joined); lands on the work record's touches field, which seat and the backlog crest read`>>
+<<has entity=`arg` name=`dry` params=`kind/switch ~ preview the row and land nothing`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gate`>>
+
+!! gate ~ seat
+
+Testimony: the door checks; this slot grants nothing.
+
+```memetic-wikitext
+<<has entity=`gate` name=`seat` params=`who/seat-or-hand ocap/admin-on-the-working-bag ~ the one change rides the working bag's write gate`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ spirit-found-unnamed · slug-malformed · course-absent · row-absent · row-ambiguous · moved
+
+```memetic-wikitext
+<<has entity=`refusal` name=`spirit-found-unnamed` params=`cure/[[face.spirit.founds work/ferry-read lead/Ferry]] ~ no slug or no lead words`>>
+<<has entity=`refusal` name=`slug-malformed` params=`~ the slug reads as no lowercase hyphenated words`>>
+<<has entity=`refusal` name=`course-absent` params=`~ the course record stands nowhere this face reads`>>
+<<has entity=`refusal` name=`row-absent` params=`~ no top-level course item opens with the lead words`>>
+<<has entity=`refusal` name=`row-ambiguous` params=`~ more than one item opens with the lead words; name more of them`>>
+<<has entity=`refusal` name=`moved` params=`~ the course or the work record changed since the read; nothing landed, read again and found once more`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ founded · preview
+
+```memetic-wikitext
+<<has entity=`band` name=`founded` params=`exit/0 fields/[[verb bag decision work course row created]] ~ the course lost the item and the work record holds it`>>
+<<has entity=`band` name=`preview` params=`exit/0 fields/[[verb bag decision work course row created]] ~ the row the lead selects; nothing landed`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins`>>
+
+!! skins ~ cli
+
+<<~ ahu slot=`#/skins/cli`>>
+
+!!! lares spirit found
+
+```memetic-wikitext
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares spirit found]] ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance · lane-found
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/work/lane-found`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GbGLmqnxWbK6SgrqDv7WNSl8PX-CRAAX3xNApMsb5Yk`>>
+
+<<^ code=`&#x0004;` to=`?`>>

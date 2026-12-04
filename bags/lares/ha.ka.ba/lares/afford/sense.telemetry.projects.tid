@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/sense.telemetry.projects
+forward-to: lar:///sense.telemetry.projects
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///sense.telemetry.projects``` mode="block"/>

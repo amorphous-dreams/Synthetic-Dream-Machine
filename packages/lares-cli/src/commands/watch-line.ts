@@ -12,7 +12,7 @@
  * it; the watch records that face as the one that bound it. Nothing here polls a filter on a timer: each call holds in the VM until its watch moves
  * or its `hold` (pacing alone) runs out, and an `unchanged` answer re-arms the next call with the same cursor.
  *
- * Meme: lar:///ha.ka.ba/lares/afford/engine.filter.watches
+ * Meme: lar:///engine.filter.watches
  */
 
 import { openLocalSession } from "../session-connector.js";

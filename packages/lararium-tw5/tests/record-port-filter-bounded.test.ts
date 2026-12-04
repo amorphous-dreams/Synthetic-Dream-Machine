@@ -100,12 +100,12 @@ describe.skipIf(wikiSkip)(`the record port's filter ask, bounded${skipNote}`, ()
 
 /** One carrier standing in the island's own wiki: its root, its `#/takes` and its `#/skins`, the act seated by address. */
 const ECHO = "lar:///test.echo.answers";
-const ECHO_SEAT = "lar:///ha.ka.ba/lares/afford/test.echo.answers";
+const ECHO_SEAT = "lar:///test.echo.answers";
 
 describe.skipIf(wikiSkip)(`the record port's call ask: the glass speaks the one call${skipNote}`, () => {
   const seated = async () => {
     const engine = await bootTestWiki({ tiddlers: [
-      { title: ECHO_SEAT, tags: `lar:///ha.ka.ba/lares/api/pono/affordance ${ECHO}`, text: "! test.echo.answers ~ the echo the port's call reaches" },
+      { title: ECHO_SEAT, tags: "lar:///ha.ka.ba/lares/api", text: "! test.echo.answers ~ the echo the port's call reaches" },
       { title: `${ECHO_SEAT}#/takes`, text: "<<has entity=`arg` name=`word` params=`needs/required ~ the word echoed`>>" },
       { title: `${ECHO_SEAT}#/skins`, text: "<<has entity=`skin` name=`tw5` params=`spells/echo-word ~ the glass`>>" },
     ] });

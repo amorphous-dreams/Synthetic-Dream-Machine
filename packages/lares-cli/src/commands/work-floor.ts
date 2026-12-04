@@ -1,5 +1,5 @@
 /**
- * `lares floor [ledger|run|stop]` — the machine's work floor (lar:///ha.ka.ba/lares/afford/engine.floor.paces). The kernel's
+ * `lares floor [ledger|run|stop]` — the machine's work floor (lar:///engine.floor.paces). The kernel's
  * flock holds the floor and the herm keeps each run's verdict (`../floor-gate.ts`). `run` takes everything after a bare `--` as
  * the command, as written; `stop key=<key>` asks a held run to stop; bare (or `ledger`) it reads the ledger. The door holds no verb table: the step rides
  * as its first positional param, as `lares ddate` takes its format.

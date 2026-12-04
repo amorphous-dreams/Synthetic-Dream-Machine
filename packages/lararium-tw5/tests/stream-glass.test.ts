@@ -3,7 +3,7 @@
  * every head, a forked stream's two included; the stream view walks each head back along `prev`, so the order reads the edges
  * and a shuffled `modified` moves nothing. `chainOf` walks flat and stops at a cycle.
  *
- * Meme: lar:///ha.ka.ba/lares/afford/engine.msg.lands
+ * Meme: lar:///engine.msg.lands
  */
 import { describe, test, expect, beforeAll } from "vitest";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";

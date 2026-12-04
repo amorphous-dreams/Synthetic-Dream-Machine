@@ -1,6 +1,6 @@
 /**
  * msg-verbs — `msg`, THE DOOR THAT LANDS AN ENTRY (lar:///ha.ka.ba/kahua/memory/course/comms-ux-enacts landings 14 and 15; the
- * carrier lar:///ha.ka.ba/lares/afford/engine.msg.lands, address `lar:///engine.msg.lands`, a candidate).
+ * carrier lar:///engine.msg.lands, address `lar:///engine.msg.lands`, a candidate).
  *
  *   msg { recipe, stream, note, to?, re?, about?, verdict?, slug?, prev?, carry?, mode?, mood?, stance?, aperture?, span?, driftWard?, seat?, model?, mandate?, dry? }
  *       → { recipe, stream, title, prev, root, founded, decision, … the put's receipt }       one entry lands
@@ -34,7 +34,7 @@
  *
  * Runs daemon-side (a plain module, never a plugin tiddler).
  *
- * Meme: lar:///ha.ka.ba/lares/afford/engine.msg.lands
+ * Meme: lar:///engine.msg.lands
  */
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";

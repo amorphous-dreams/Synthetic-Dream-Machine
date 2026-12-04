@@ -12,7 +12,7 @@
  * A LEAF over any wiki that answers `getTiddler` (the wiki VM's filter operators, the msg door's reader view), so a filter and a
  * door read one law.
  *
- * Meme: lar:///ha.ka.ba/lares/afford/engine.msg.lands
+ * Meme: lar:///engine.msg.lands
  */
 import { canonicalJsonBytes, carrierHash, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { expandMemeRefs, type TiddlerFields } from "./deserializer.js";

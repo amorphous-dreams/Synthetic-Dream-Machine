@@ -1750,7 +1750,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     const o = { kind: "lares-verb", requestId: "seed" } as const;
     const BARE = "lar:///library.oracle.speaks";
     const SEAT = "lar:///ha.ka.ba/lares/afford/library.oracle.speaks";
-    const TYPE = "lar:///ha.ka.ba/lares/api/pono/affordance";
+    const TYPE = "lar:///ha.ka.ba/lares/api";
     const seat = (bag: string, title: string, role: string) =>
       r.composite.storeForBag(bag)!.put({ tiddler: { title, role, tags: [TYPE, BARE], text: `! library.oracle.speaks ~ ${role}` }, meta: {} }, o);
     await seat(CANON, SEAT, "canon line");
@@ -2373,10 +2373,11 @@ describe.skipIf(wikiSkip)(`a carrier's own act keeps the door's guards${skipNote
 // ── the one call (comms-ux-enacts landing 4) ─────────────────────────────────────────────────────────
 
 /** One canon file, read off the checkout itself: the rig stands canon's words, never a copy. */
-const canonFile = (rel: string): string => readFileSync(new URL(`../../../bags/lares/ha.ka.ba/lares/${rel}`, import.meta.url), "utf8");
+/** A canon file: `afford/<bearing>.mem` names a carrier, which rests at its bearing at the bag's top; any other path rests under `ha.ka.ba/lares/`. */
+const canonFile = (rel: string): string => readFileSync(new URL(rel.startsWith("afford/") ? `../../../bags/lares/${rel.slice("afford/".length)}` : `../../../bags/lares/ha.ka.ba/lares/${rel}`, import.meta.url), "utf8");
 const headTitleOf = (text: string): string => /^title\s*=\s*"([^"]+)"/m.exec(text)![1]!;
-const READS_SEAT = "lar:///ha.ka.ba/lares/afford/engine.record.reads";
-const PUTS_SEAT = "lar:///ha.ka.ba/lares/afford/engine.record.puts";
+const READS_SEAT = "lar:///engine.record.reads";
+const PUTS_SEAT = "lar:///engine.record.puts";
 const CALL_CANON = ["api/pono/affordance.mem", "afford/engine.record.reads.mem", "afford/engine.record.puts.mem", "afford/engine.record.removes.mem", "afford/engine.record.renames.mem", "afford/engine.filter.pages.mem"];
 
 /**
@@ -2415,7 +2416,7 @@ async function cureOf(refused: Promise<unknown>): Promise<string> {
 
 // ── the one act keeps the hand at the door (comms-ux-enacts landings 9 and 11) ─────────────────────────────────────────
 
-const COMMITS_SEAT = "lar:///ha.ka.ba/lares/afford/realm.offer.commits";
+const COMMITS_SEAT = "lar:///realm.offer.commits";
 const DIGEST = "a".repeat(64);
 /** Every grant open: the cap the asker holds answers yes for every bag and every access. */
 const everyGrant: Cap = async () => ({ ok: true });
@@ -2471,7 +2472,7 @@ describe.skipIf(wikiSkip)(`who runs the door: handler/host, handler/seat and dry
     expect(await on("mcp", RECALLS, { query: "q" })).toMatchObject({ handler: "seat", address: RECALLS, params: { query: "q" } });
     // A surface with no row of its own takes `handler/host` where any row names it: the recall's terminal row (`lares sense recall`) answers the console.
     expect(await on("console", RECALLS, { query: "q" })).toMatchObject({ handler: "host", address: RECALLS, params: { query: "q" } });
-    const skin = r.engine.wiki.getTiddler("lar:///ha.ka.ba/lares/afford/carriage.record.adds#/skins/cli")!.getFieldStrings();
+    const skin = r.engine.wiki.getTiddler("lar:///carriage.record.adds#/skins/cli")!.getFieldStrings();
     r.engine.wiki.addTiddler({ ...skin, "$origin-bag": DAEMON, text: skin["text"]!.replace("dry/walks ", "") });
     await expect(on("cli", ADDS, { ...bound, mu: "pentacle" })).rejects.toMatchObject({ reason: "mu-cell-empty" });
   });
@@ -2705,9 +2706,9 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
 
   test("WELD: every canon carrier finds a registered reactor, an acts/ row, handler/host or handler/seat; every seat names a carrier canon holds", async () => {
     const engine = await bootTestWiki();
-    const dir = new URL("../../../bags/lares/ha.ka.ba/lares/afford/", import.meta.url);
+    const dir = new URL("../../../bags/lares/", import.meta.url);
     const { readdirSync } = await import("node:fs");
-    for (const file of readdirSync(dir).filter((f) => f.endsWith(".mem"))) {
+    for (const file of readdirSync(dir).filter((f) => /^[\w-]+\.[\w-]+\.[\w-]+\.mem$/.test(f))) {
       const text = readFileSync(new URL(file, dir), "utf8");
       engine.ingestCarrier(headTitleOf(text), text);
     }
@@ -3165,7 +3166,7 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
     expect(r.fieldsOf(String(first["title"]))?.["prev"]).toBeUndefined();
     // The has line names the entry; the call stamps the carrier that shaped it.
     expect(String(first["has"])).toContain(`name=\`${first["title"]}\``);
-    expect(String(first["has"])).toContain("carrier/lar:///ha.ka.ba/lares/afford/engine.msg.lands");
+    expect(String(first["has"])).toContain("carrier/lar:///engine.msg.lands");
     const second = await r.msg({ stream: "skein#1", note: "the second thought" });
     expect(second).toMatchObject({ decision: "put", prev: first["title"], founded: false });
     expect(r.fieldsOf(String(second["title"]))?.["prev"]).toBe(first["title"]);

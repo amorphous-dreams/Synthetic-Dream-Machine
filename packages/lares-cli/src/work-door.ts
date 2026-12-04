@@ -1,6 +1,6 @@
 /**
  * work-door — the read-only door a reader on the lanai sees the writer's code through
- * (lar:///ha.ka.ba/kahua/memory/work/work-door; carrier lar:///ha.ka.ba/lares/afford/engine.work.reads).
+ * (lar:///ha.ka.ba/kahua/memory/work/work-door; carrier lar:///engine.work.reads).
  *
  * One ask names one subject: a seat (its work slug, instance tag or session) or a pushed branch. A seat answers its bench's
  * diff against the base it cut from, or one file's content at a path; where the bench stands beyond this reader's reach the
