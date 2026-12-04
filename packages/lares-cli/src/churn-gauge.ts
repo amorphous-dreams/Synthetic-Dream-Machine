@@ -8,7 +8,7 @@ import { liveResidueHouse } from "./residue-gauge.js";
 
 export const CHURN_ROOT = "lar:///ha.ka.ba/herm/churn";
 export interface ChurnRow { readonly title: string; readonly revisions: number }
-export interface ChurnHouse { put(title: string, fields: Record<string, string>): Promise<boolean> }
+export interface ChurnHouse { put(title: string, fields: Record<string, string>, text?: string): Promise<boolean> }
 
 /** Count a carrier at most once per landing. Only current tracked carriers enter the population. */
 export function measureChurn(files: ReadonlyMap<string, string>, log: string, landings: number): ChurnRow[] {
@@ -31,12 +31,11 @@ export function measureChurn(files: ReadonlyMap<string, string>, log: string, la
   return [...new Set(titles.values())].sort().map(title => ({ title, revisions: counts.get(title) ?? 0 }));
 }
 
-export async function writeChurn(house: ChurnHouse, rows: readonly ChurnRow[], landings: number, head: string): Promise<void> {
-  for (const row of rows) {
-    if (!await house.put(`${CHURN_ROOT}/${encodeURIComponent(row.title)}`, { meme: row.title, revisions: String(row.revisions), landings: String(landings), head, "memory-kind": "working" })) throw new Error(`could not write churn row for ${row.title}`);
-  }
-  if (!await house.put(`${CHURN_ROOT}/snapshot`, { head, landings: String(landings), "memory-kind": "working" })) throw new Error("could not publish churn snapshot");
+export async function publishChurn(house: ChurnHouse, rows: readonly ChurnRow[], landings: number, head: string): Promise<void> {
+  const data = JSON.stringify({ head, landings, rows: Object.fromEntries(rows.map(row => [row.title, row.revisions])) });
+  if (!await house.put(CHURN_ROOT, { type: "application/json", "memory-kind": "working" }, data)) throw new Error("could not publish churn map");
 }
+export const writeChurn = publishChurn;
 
 export async function runChurn(repo: string, landings: number): Promise<number> {
   if (!Number.isSafeInteger(landings) || landings < 1) throw new Error("landings must be a positive integer");
@@ -45,9 +44,9 @@ export async function runChurn(repo: string, landings: number): Promise<number> 
   const paths = git("ls-tree", "-r", "--name-only", "-z", head, "--", "bags").split("\0").filter(p => p.endsWith(".mem"));
   // Read the committed projection, not potentially dirty worktree bytes.
   const files = new Map(paths.map(path => [path, git("show", `${head}:${path}`)]));
-  const log = git("log", `-${landings}`, "--format=%x00LANDING%x00%H%x00", "--name-only", "-z", "--no-renames", head, "--", "bags");
+  const log = git("log", "--first-parent", `-${landings}`, "--format=%x00LANDING%x00%H%x00", "--name-only", "-z", "--no-renames", head, "--", "bags");
   const rows = measureChurn(files, log, landings);
-  await writeChurn(liveResidueHouse([process.execPath, fileURLToPath(new URL("../bin/lares.mjs", import.meta.url))]), rows, landings, head);
+  await publishChurn(liveResidueHouse([process.execPath, fileURLToPath(new URL("../bin/lares.mjs", import.meta.url))]), rows, landings, head);
   return rows.length;
 }
 

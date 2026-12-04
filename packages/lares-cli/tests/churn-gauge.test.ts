@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { measureChurn, writeChurn, type ChurnHouse } from "../src/churn-gauge.js";
+import { measureChurn, writeChurn, publishChurn, CHURN_ROOT, type ChurnHouse } from "../src/churn-gauge.js";
 
 describe("canon churn", () => {
   test("counts distinct landings per current meme, including unmoved memes, not unrelated files", async () => {
@@ -9,11 +9,17 @@ describe("canon churn", () => {
       { title: "lar:///a.x.moves", revisions: 2 }, { title: "lar:///b.x.moves", revisions: 1 }, { title: "lar:///c.x.moves", revisions: 0 },
     ]);
   });
-  test("writes independent encoded title rows with the measured window", async () => {
-    const rows = new Map<string, Record<string, string>>();
-    const house: ChurnHouse = { put: async (title, fields) => { rows.set(title, fields); return true; } };
+  test("writes one JSON data tiddler in place of per-meme records", async () => {
+    const rows = new Map<string, Record<string, string> & { text?: string }>();
+    const house: ChurnHouse = { put: async (title, fields, text) => { rows.set(title, { ...fields, text }); return true; } };
     await writeChurn(house, [{ title: "lar:///a/x", revisions: 0 }, { title: "lar:///b/x", revisions: 3 }], 7, "abc");
-    expect(rows.size).toBe(3);
-    expect(rows.get("lar:///ha.ka.ba/herm/churn/lar%3A%2F%2F%2Fa%2Fx")).toMatchObject({ meme: "lar:///a/x", revisions: "0", landings: "7", head: "abc" });
+    expect(rows.size).toBe(1);
+    expect(rows.get(CHURN_ROOT)).toMatchObject({ type: "application/json" });
+    expect(JSON.parse(rows.get(CHURN_ROOT)!.text!)).toEqual({ head: "abc", landings: 7, rows: { "lar:///a/x": 0, "lar:///b/x": 3 } });
+  });
+  test("exports one post-raise callable", async () => {
+    const rows: Record<string, string>[] = [];
+    await publishChurn({ put: async (_title, fields) => { rows.push(fields); return true; } }, [{ title: "lar:///x.y.z", revisions: 2 }], 1, "head");
+    expect(rows).toHaveLength(1);
   });
 });

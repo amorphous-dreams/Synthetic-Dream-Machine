@@ -5,11 +5,11 @@
   "moduleManifestPath": "dist-plugin/lararium/module-manifest.json",
   "moduleManifestSha256": "7536a89b9a01d48e11bbde58cacd56f24eb53a57b11999408538f6c4a0c9136e",
   "sourceManifestPath": "dist-plugin/lararium/plugin-source-manifest.json",
-  "sourceManifestSha256": "9dae580346e4b78041be27676da261102f2e7ba6ea40a2d40f7f5d5cca7711da",
+  "sourceManifestSha256": "65455acf7f4eaf457e85ba6e3cfa8f163124fb45fdbb7072a66e4610b00bba62",
   "packTranscriptPath": "dist-plugin/lararium/pack-transcript.json",
-  "packTranscriptSha256": "7fba1c84a84c444800a6b12143914f70a07990b8b2de63b7f089b6c703c09201",
+  "packTranscriptSha256": "82a768fdb924f57101ddc43f8d99c5a95c8c5520327487e0dbe44dfa562ce61e",
   "moduleCount": 43,
   "packedTiddlerCount": 87,
-  "pluginJsonSha256": "676af38450318bf558b85931451f242d5c570a3b387d1da1ca2d8d78d2378b53",
-  "pluginTw5Sha256": "329645dc3ae8382603621a90211776e999aa1871093251ae0da623b36980a59f"
+  "pluginJsonSha256": "cbbd17ef89a986eca79569fb22d75a9ca62e8ed9f1d8a2a571da33c35e861988",
+  "pluginTw5Sha256": "d5c264c9390f37269fb732830f414e5328828deb1dab7dad4fa3399edc42518b"
 }

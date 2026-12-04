@@ -54,7 +54,7 @@ type Fields = Readonly<Record<string, string>>;
 /** The house as the gauge reaches it: the herm's record door, or a fake in a test. */
 export interface ResidueHouse {
   get(title: string): Promise<Fields | null | undefined>;
-  put(title: string, fields: Record<string, string>): Promise<boolean>;
+  put(title: string, fields: Record<string, string>, text?: string): Promise<boolean>;
 }
 
 /** The tally after one more write. */
@@ -120,8 +120,8 @@ export function liveResidueHouse(bin: readonly string[] = [process.execPath, pro
       if (!t?.fields) return null;
       return Object.fromEntries(Object.entries(t.fields).map(([k, v]) => [k, Array.isArray(v) ? v.join(" ") : String(v)]));
     },
-    async put(title, fields) {
-      return json((await call(["put", `title=${title}`, `fields=${JSON.stringify(fields)}`])).out)?.ok === true;
+    async put(title, fields, text) {
+      return json((await call(["put", `title=${title}`, `fields=${JSON.stringify(fields)}`, ...(text === undefined ? [] : [`text=${text}`])])).out)?.ok === true;
     },
   };
 }
