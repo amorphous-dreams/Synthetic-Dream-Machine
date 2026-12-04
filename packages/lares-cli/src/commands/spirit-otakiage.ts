@@ -23,8 +23,8 @@
  * and every burn keeps its restore.
  */
 import { createHash } from "node:crypto";
-import { burnWithAsh, ghostTitle, recordHash, restoreCommand, type BurnWiki } from "@lararium/node";
-import { LANDING_FILTER, crestLanes, inScope, landingOf, parseScope, scopeWord, type Landing } from "@lararium/tw5/otakiage-scope";
+import { GHOST_PREFIX, burnWithAsh, ghostTitle, readAsh, recordHash, restoreCommand, type BurnWiki } from "@lararium/node";
+import { LANDING_FILTER, crestLanes, inScope, landingOf, parseScope, scopeWord, type Landing, type OtakiageScope } from "@lararium/tw5/otakiage-scope";
 import { ASH_READY } from "@lararium/tw5/stream-entries";
 import { liftListOf, liftsOf, type FoldWorld, type Lift } from "@lararium/tw5/memory-close-fold";
 import { stringifyDate } from "@lararium/mesh/field-form";
@@ -147,7 +147,31 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
   if (day === "") {
     throw new SpiritRefusal("otakiage-day-unread", `otakiage-day-unread: no row carries a modified or created stamp, and the burn day rides a recorded stamp, never the clock; name it: \`lares spirit otakiage scope=${word} day=<YYYY-MM-DD>\`. Nothing burned.`, 2);
   }
-  const slug = `otakiage-${scope.kind}-${createHash("sha256").update(JSON.stringify([word, burnable.map((t) => [t, recordHash(cache.get(t)!.fields)])])).digest("hex").slice(0, 16)}`;
+  // THE RESUME: a partial burn's ghosts name its ash; while a row of that ash still stands, the rite carries on under that slug
+  // and burns the rows it left, so one ash holds the whole burn. A row the retain law reaches now holds; the rest burn.
+  const resumed = await partialAsh(door, R, pool, scope, lanes, async (title) => { if (!cache.has(title)) await refresh(title); return cache.get(title) ?? null; });
+  let hold: string[] = [];
+  let burnTitles = burnable;
+  if (resumed !== null) {
+    const standing = resumed.roots.filter((t) => cache.get(t) != null);
+    for (const title of titlesOf(await door("wiki-filter", { recipe: R, filter: standing.map((t) => `[prefix[${t}#]]`).join(" ") }))) await refresh(title);
+    for (const title of resumed.roots) if (!cache.has(ghostTitle(title))) await refresh(ghostTitle(title));
+    const again = new Map<string, string>();
+    for (const row of titlesOf(await door("wiki-filter", { recipe: R, filter: `${standing.map((t) => `[[${t}]]`).join(" ")} +[lares.retain[]]` }))) {
+      const m = /^(RETAIN|REVIEW) (.+?) · (.*)$/.exec(row);
+      if (m) again.set(m[2]!, `${m[1]} ${m[3]}`);
+    }
+    held.length = 0; burnable.length = 0;
+    for (const title of standing) {
+      const v = again.get(title);
+      if (v === undefined) held.push({ title, why: "the retain law answered no verdict" });
+      else if (v.startsWith("RETAIN ")) held.push({ title, why: v.slice(7) });
+      else burnable.push(title);
+    }
+    hold = held.map((x) => x.title);
+    burnTitles = resumed.roots;
+  }
+  const slug = resumed?.slug ?? `otakiage-${scope.kind}-${createHash("sha256").update(JSON.stringify([word, burnable.map((t) => [t, recordHash(cache.get(t)!.fields)])])).digest("hex").slice(0, 16)}`;
 
   // THE WIKI THE ASH READS AND WRITES: every read off the snapshot this run took (refreshed after each write), every write a door.
   const wiki: BurnWiki = {
@@ -169,7 +193,7 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
     },
   };
   const burn = await burnWithAsh({
-    pool, slug, titles: burnable, tests: [...TESTS, `scope:${word}`], day, wiki, resume: true,
+    pool, slug, titles: burnTitles, tests: [...TESTS, `scope:${word}`], day, wiki, resume: true, hold,
     // Each row re-reads in scope and still ash-ready right before its delete: a row hum un-marked or a move outside stays.
     authorize: (record) => {
       const f = cache.get(record.title)?.fields;
@@ -180,6 +204,34 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
   });
   if (!burn.ok) throw new SpiritRefusal(burn.code, `${burn.code}: ${burn.detail}; cure: ${burn.cure}`, 1);
   return answer({ burned: [...burn.burned].filter((t) => !t.includes("#")), slug, ash: burn.sha, ghosts: [...burn.ghosts], bytes: { before, after: standing() }, restore: restoreCommand(slug, "<title>", pool) });
+}
+
+/**
+ * THE PARTIAL ASH a scope left (work/burn-resumes act 2): each ghost names the ash its row burned into; an ash of this scope's
+ * kind, rooted in this pool, whose every row the scope holds and whose pending receipt stands over a live row, names a burn
+ * cut short. The first such slug (in sort order) resumes; none standing, a fresh burn pins its own.
+ */
+async function partialAsh(door: OtakiageDoor, R: string, pool: string, scope: OtakiageScope, lanes: readonly string[],
+  live: (title: string) => Promise<{ fields: Fields } | null>): Promise<{ slug: string; roots: string[] } | null> {
+  // A cut-short burn leaves its PENDING receipt over the row its delete never removed (a restore lowers a complete one), so
+  // a complete burn whose row a restore brought back never reads as partial.
+  const ghosts = rowsOf(await door("wiki-filter", { recipe: R, filter: `[prefix[${GHOST_PREFIX}]]`, fields: ["title", "ghost-of", "ash-slug", "ash-pool", "burn-state"] }));
+  const pending: typeof ghosts = [];
+  for (const g of ghosts) {
+    if (!String(g.fields["ash-slug"] ?? "").startsWith(`otakiage-${scope.kind}-`) || g.fields["burn-state"] !== "pending") continue;
+    if (![undefined, "", pool].includes(g.fields["ash-pool"] as string | undefined)) continue;
+    if ((await live(String(g.fields["ghost-of"] ?? ""))) !== null) pending.push(g);
+  }
+  const slugs = [...new Set(pending.map((g) => String(g.fields["ash-slug"])))].sort();
+  for (const slug of slugs) {
+    const read = readAsh(pool, slug);
+    if (!read.ok) continue;
+    const bases = read.manifest.records.filter((r) => !r.title.includes("#"));
+    if (!bases.every((r) => inScope(scope, lanes, r.title, r.fields))) continue;
+    const roots = bases.map((r) => r.title);
+    for (const title of roots) if ((await live(title)) !== null) return { slug, roots };
+  }
+  return null;
 }
 
 // ── the final hum (lar:///ha.ka.ba/kahua/memory/work/otakiage-lands) ────────────────────────────────────────────────────

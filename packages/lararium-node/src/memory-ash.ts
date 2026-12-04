@@ -361,6 +361,8 @@ export async function burnWithAsh(opts: {
   readonly evidence?: ReadonlyArray<{ title: string; fields: Fields }>;
   /** The request's paperwork (first the request itself): evidence titles the burn ashes after its candidates, leaving one receipt on the first. */
   readonly paperwork?: readonly string[];
+  /** Titles of the ash a resume leaves standing (with their slots): the retain law reaches them now, so no delete touches them. */
+  readonly hold?: readonly string[];
 }): Promise<Burn> {
   const git = opts.git ?? runGit;
   const odd = opts.titles.find((t) => /[[\]]/.test(t));
@@ -390,7 +392,9 @@ export async function burnWithAsh(opts: {
   if (odder !== undefined) return fault("title-unfilterable", `${odder} carries a bracket the filter grammar cannot quote`, "rename the slot first, then burn the family");
   const completed: string[] = [];
   const remaining: AshRecord[] = [];
+  const holds = new Set(opts.hold ?? []);
   for (const record of manifest.records) {
+    if (holds.has(record.title) || holds.has(record.title.split("#", 1)[0]!)) continue;
     const live = opts.wiki.fields(record.title);
     if (!live) {
       const receipt = opts.wiki.fields(ghostTitle(record.title));

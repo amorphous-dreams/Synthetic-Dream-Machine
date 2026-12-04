@@ -239,6 +239,28 @@ describe("the burn resumes and leaves its row (lar:///ha.ka.ba/kahua/memory/work
     expect([...(data(r)["burned"] as string[])].sort()).toEqual([...rows, `${M}touch/oar`].sort());
     for (const t of rows) expect(h.store.has(t)).toBe(false);
   });
+
+  test("RED (act 2): a partial burn resumes on its own slug from the ash's last removed row; a row the retain law now reaches holds", async () => {
+    const rows = chain();
+    h.refuse.add(`${S}20000000-act-2`);
+    const first = await run(argv({ scope: "lane:oar", pool, day: "2026-12-04" }));
+    expect(error(first).code).toBe("burn-partial");
+    const slug = /slug=(\S+)/.exec(error(first).message)![1]!;
+    expect(h.store.has(rows[0]!)).toBe(false);
+    // The touch log cites a row the first pass removed: the retain law now reaches it, so the resume holds it.
+    h.retain.add(`${M}touch/oar`);
+    const again = await run(argv({ scope: "lane:oar", pool, day: "2026-12-04" }));
+    expect(again.exit, JSON.stringify(again.printed)).toBe(0);
+    expect(data(again)["slug"]).toBe(slug);
+    expect([...(data(again)["burned"] as string[])].sort()).toEqual([`${S}20000000-act-2`, `${S}30000000-act-1`]);
+    expect((data(again)["held"] as Array<{ title: string }>).map((x) => x.title)).toEqual([`${M}touch/oar`]);
+    for (const t of rows) expect(h.store.has(t)).toBe(false);
+    expect(h.store.has(`${M}touch/oar`)).toBe(true);
+    // One ash holds the whole burn: the resume pins no second.
+    expect(execFileSync("git", ["-C", pool, "tag", "--list", "ash/*"], { encoding: "utf8" }).trim()).toBe(`ash/${slug}`);
+    const receipts = [...h.store.values()].filter((f) => f["ghost-of"] !== undefined && rows.includes(f["ghost-of"]!));
+    expect(receipts.map((g) => [g["ash-slug"], g["burn-state"]])).toEqual(rows.map(() => [slug, "complete"]));
+  });
 });
 
 describe("the final hum lifts the gems, then hands the residue to o-takiage (otakiage-lands act 4)", () => {
