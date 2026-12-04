@@ -34,6 +34,7 @@ import { landedFace } from "./meme-shared.js";
 import { actHostDoor } from "./act.js";
 import { summonedStream } from "../summoned-stream.js";
 import { beatStamp, seatHere, seatStamp, type SeatStamp } from "../seat-card.js";
+import { liveResidueHouse, tallyOfCall, tallyWrite, type Tally } from "../residue-gauge.js";
 import { ArgsError, CALL_VERBS, splitCall, type CallLine, type ParsedArgs } from "../parse-args.js";
 import { cmdWatchLine } from "./watch-line.js";
 import { cmdWorkRead } from "./work.js";
@@ -61,6 +62,8 @@ export interface CallSources {
   readonly seat?: () => SeatStamp;
   /** The work read's ports (`get work=`); absent: the live host ports. A test seats its own. */
   readonly work?: WorkPorts;
+  /** Lands one write on its lane's residue tally (the herm's working layer); absent: the live herm door. A test seats its own. */
+  readonly tally?: (tally: Tally) => Promise<void>;
 }
 
 const LIVE_SOURCES: CallSources = {
@@ -127,7 +130,7 @@ export async function crossHost(params: Readonly<Record<string, string>>, source
 }
 
 /** The one plan a call line sends: `call` with the verb words joined, or the stdin sigil whole. */
-export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOURCES): Promise<{ readonly plan: DoorPlan; readonly face: string | null; readonly nobody?: string | null }> {
+export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOURCES): Promise<{ readonly plan: DoorPlan; readonly face: string | null; readonly nobody?: string | null; readonly tally?: Tally | null }> {
   const line = callLineOf(args);
   const { face, ...given } = line.params;
   if (line.words[0] === "-") {
@@ -156,7 +159,11 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
   const beat = MSG_HEADS.has(verb) && seated !== null ? beatStamp(seated, given) : {};
   const named = { ...given, ...(summoned === null ? {} : { stream: summoned }), ...(laneSlug === null || laneSlug === "" ? {} : { work: laneSlug }), ...beat };
   const nobody = seat !== null && "nobody" in seat ? seat.nobody : null;
-  return { plan: { verb: "call", args: { verb, params: await crossHost(named, sources), surface: "cli" } }, face: face ?? null, nobody };
+  const crossed = await crossHost(named, sources);
+  // THE RESIDUE TALLY (work/residue-gauge act 1): a seated or summoned write carries its lane and bytes; the operator's own hand
+  // (no seat, no summons) holds no lane, so it never enters a tally (act 4).
+  const tally = tallyOfCall(writes, lane === null ? null : laneSlug, crossed);
+  return { plan: { verb: "call", args: { verb, params: crossed, surface: "cli" } }, face: face ?? null, nobody, tally };
 }
 
 /** The params a plan sent, by name. */
@@ -198,7 +205,7 @@ export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOU
   const head = given.command === "get" ? (() => { try { return callLineOf(given); } catch { return null; } })() : null;
   if (head !== null && head.words.length === 1 && head.params["work"] !== undefined) return await cmdWorkRead(given, head.params, sources.work);
   return guardDoor(given, "call", async () => {
-    const { plan, face, nobody } = await callPlan(given, sources);
+    const { plan, face, nobody, tally } = await callPlan(given, sources);
     if (nobody) console.error(`lares: ${nobody}`);
     // THE SESSION A CALL RIDES: `face=N` reaches the door's face reader as the session's face.
     const args: ParsedArgs = face === null ? given : { ...given, options: { ...given.options, face } };
@@ -212,6 +219,8 @@ export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOU
       : params["form"] === "text" || reachesWholeRange(params) ? proseFirst(args) : args;
     const ran = await runDoor(prose, typeof plan.args["verb"] === "string" ? plan.args["verb"] : "-", plan);
     if (!ran.ok) return ran.exit;
+    // THE TALLY LANDS ONLY AFTER THE WRITE STOOD; a failed tally never changes the write's answer.
+    if (tally) { try { await (sources.tally ?? ((t: Tally) => tallyWrite(liveResidueHouse(), t).then(() => undefined)))(tally); } catch { /* the gauge never refuses a write */ } }
     // A DOOR THE TERMINAL RUNS (landing 9): the vessel bound the act by its address and answered `handler/host` with the bound
     // params; the terminal's own door runs them (a residency act reads host files and asks y/N; the draft pull), a `_` carry
     // reaching it only where the carrier's row names `dry/walks`.
@@ -321,7 +330,9 @@ async function printRead(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
     // A BURNED TITLE ANSWERS BY ITS GHOST: "burned on…, restore?" in place of the bare not-found (working-memory-stage#/ash).
     const ghost = title === "" ? null : await ghostOf(args, plan, title);
     const message = ghost ?? `no tiddler at ${title}`;
-    emit(args, { ok: false, requestId: ran.requestId, data: ghost === null ? output : { ...output, ghost }, error: { code: "not-found", message }, human: () => console.error(`lares get: ${message}`) });
+    // A MISS READS AS A MISS: the data carries no `title` or `tiddler` field, which a check script would read as a hit.
+    const { title: _missed, tiddler: _none, ...rest } = output;
+    emit(args, { ok: false, requestId: ran.requestId, data: ghost === null ? rest : { ...rest, ghost }, error: { code: "not-found", message }, human: () => console.error(`lares get: ${message}`) });
     return exitFor("not-found");
   }
   const has = String(output["has"] ?? "");

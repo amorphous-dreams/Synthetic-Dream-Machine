@@ -76,6 +76,14 @@ async function cutRelease(args: ParsedArgs, out: string, aid: string | undefined
         console.log(`  prior:  ${r.prior}`);
         console.log(`  moved:  ${r.moved.join(", ") || "(none)"}   cut: ${r.cut.join(", ")}${r.kept.length ? `   kept (no live canon here): ${r.kept.join(", ")}` : ""}`);
         if (r.dropped.length) console.log(`  dropped (the bag declares a tier the public floor never carries): ${r.dropped.join(", ")}`);
+        // THE PUBLISH READ (work/edit-not-publish): the household edits canon, the Kahu publishes it, so the cut names what moved and whose hand.
+        for (const d of r.diff ?? []) {
+          const line = (mark: string, edits: readonly { title: string; by: string | null }[]): void => {
+            for (const e of edits) console.log(`    ${mark} ${e.title}  by ${e.by ?? "(unattributed)"}`);
+          };
+          console.log(`  ${d.slug}: ${d.added.length} added · ${d.changed.length} changed · ${d.removed.length} removed since the prior floor`);
+          line("+", d.added); line("~", d.changed); line("-", d.removed);
+        }
         console.log(`  wrote ${r.out}; the floor stands whole in this hearth's CAS. Next:`);
         console.log(`    lares nexus approve open ${r.out} purpose=floor-release surface=floor-release class=high-impact out=a.json`);
         console.log(`    lares nexus release ${r.out} approval=a.json`);

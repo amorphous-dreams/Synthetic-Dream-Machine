@@ -618,6 +618,15 @@ describe("a get by title answers on a gradient", () => {
     expect(r.err).toEqual(["<<~ has name=`Note` params=`recipe/default position/plain bytes/5 base/sha256-aa`>>", "base: sha256-aa"]);
   });
 
+  test("a miss answers as a miss: ok false, code not-found, and no hit-shaped title field in the data", async () => {
+    h.reply = { recipe: "default", title: "T", tiddler: null, ...by("engine.record.reads") };
+    const r = await run(line("get", "title=T"));
+    expect(r).toMatchObject({ exit: 3, printed: { ok: false, error: { code: "not-found" } } });
+    const data = (r.printed as { data?: Record<string, unknown> }).data ?? {};
+    expect(data).not.toHaveProperty("title");
+    expect(data).not.toHaveProperty("tiddler");
+  });
+
   test("an absent record exits not-found, and the family listing (meme=true, no title) answers its roots", async () => {
     h.reply = { recipe: "default", title: "T", tiddler: null, ...by("engine.record.reads") };
     expect(await run(line("get", "title=T"))).toMatchObject({ exit: 3, printed: { ok: false, error: { code: "not-found" } } });

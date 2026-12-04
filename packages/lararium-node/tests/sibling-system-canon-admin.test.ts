@@ -9,7 +9,10 @@ const teardown: Array<() => void> = [];
 afterEach(() => { while (teardown.length) teardown.pop()!(); });
 const B_BAG = "lar:///ha.ka.ba/@test/bags/face-b";
 
-test("house canon admin takes only the mounted face's Kahu hand", async () => {
+// EDIT PARTS FROM PUBLISH (operator ruling 2026-12-03, work/edit-not-publish): every face this vessel lit, the mounted one and each
+// sibling, stands in the household realm and edits house canon; a shape act (a new bag, a removed bag) keeps the Kahu chair, which a
+// sibling never borrows from the mounted face; a presenter the vessel never lit holds nothing here.
+test("house canon admin takes every lit face's household edit; shape keeps the mounted face's Kahu hand", async () => {
   const a = await standFoundedIsland(teardown);
   const b = await standFoundedIsland(teardown, { seedOffset: 10 });
   const { atom, personaGroupId, faceAnchor, personaKel, deviceEdge, signerDid,
@@ -26,11 +29,15 @@ test("house canon admin takes only the mounted face's Kahu hand", async () => {
     const verifier = await operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear" }).verifierFactory!(a.ctx);
     const siblingVerify = vi.spyOn(providers[1]!, "verify");
     expect(await verifier.verify({ presenter: `0x${atom.key}`, bagUrl: BAG_IDS.lares, access: "admin", channel: "local" }))
-      .toEqual({ ok: false, reason: "kahu-reach: house canon takes the mounted face's hand; a sibling face holds none here" });
+      .toEqual({ ok: true, reason: "household-edit" });
     expect(siblingVerify).not.toHaveBeenCalled();
     expect(await verifier.verify({ presenter: `0x${a.daemonAuth.atom.key}`, bagUrl: BAG_IDS.lares, access: "admin", channel: "local" }))
-      .toMatchObject({ ok: false, reason: expect.stringContaining("house canon takes a hand in the Kahu cabal") });
-    await expect(verifier.kahuReach!(BAG_IDS.lares, "wiki-act", `0x${atom.key}`)).rejects.toThrow("a sibling face holds none here");
+      .toEqual({ ok: true, reason: "household-edit" });
+    expect(await verifier.verify({ presenter: `0x${"ef".repeat(32)}`, bagUrl: BAG_IDS.lares, access: "admin", channel: "local" }))
+      .toMatchObject({ ok: false, reason: expect.stringContaining("never lit") });
+    await expect(verifier.kahuReach!(BAG_IDS.lares, "MOVE", `0x${atom.key}`)).resolves.toBeUndefined();
+    await expect(verifier.kahuReach!(BAG_IDS.lares, "DROP", `0x${atom.key}`)).rejects.toThrow("a sibling face edits and holds none here");
+    await expect(verifier.kahuReach!(BAG_IDS.lares, "DROP", `0x${a.daemonAuth.atom.key}`)).rejects.toThrow("house canon takes a hand in the Kahu cabal");
     expect(await verifier.verify({ presenter: `0x${atom.key}`, bagUrl: B_BAG, access: "read", channel: "local" }))
       .toMatchObject({ ok: true });
   } finally {

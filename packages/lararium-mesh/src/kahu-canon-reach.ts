@@ -130,6 +130,13 @@ export interface KahuReachFacts {
   readonly roster:         KahuQuorumSeats;
   readonly acts:           Iterable<unknown>;
   readonly sentinelMember: boolean;
+  /**
+   * THE HOUSEHOLD EDIT CAP (operator ruling 2026-12-03, work/edit-not-publish): the hand wears a face this vessel lit from its own
+   * hearth, so it stands in the household realm (the local operator's one human and many faces) by founding. That realm edits
+   * every house canon bag; the Kahu cabal alone shapes canon (`editsCanon`) and cuts what publishes. A realm shared with another
+   * human never sets this mark: only the vessel that holds a face's custody names it household.
+   */
+  readonly household?:     boolean;
 }
 
 /** A vessel's source of those facts, read at ACCESS and never at boot. Null where the vessel stands in no cabal. */
@@ -144,6 +151,18 @@ export interface KahuCabalBoard {
 
 /** A shore's reader of the cabal board (node: the seal home's charter and the carriage board). Null where no charter stands. */
 export type KahuCabalBoardReader = () => Promise<KahuCabalBoard | null> | KahuCabalBoard | null;
+
+/**
+ * THE KAHU'S SHAPE ACTS: a new bag (`CREATE`) and a removed one (`DROP`). Every other act on an existing house canon bag edits
+ * it (an INGEST, a lay, a put, a promotion, a draft), and the household realm holds edit; the floor cut, which publishes, keeps
+ * the Kahu at its own door.
+ */
+export const KAHU_SHAPE_ACTS: readonly string[] = ["CREATE", "DROP"];
+
+/** Whether `act` edits an existing house canon bag (the household's cap) rather than shaping canon (the Kahu's). */
+export function editsCanon(act: string): boolean {
+  return !KAHU_SHAPE_ACTS.includes(act.trim().toUpperCase());
+}
 
 const STRANGER: KahuCabalAccess = { held: false, standing: "absent", reason: "absent" };
 
@@ -187,13 +206,17 @@ export function refuseSeatCanonReach(bag: string, act: string, asker: Hand | und
 export async function requireKahuReach(bag: string, source: KahuReachSource | undefined, act: string, asker?: Hand): Promise<void> {
   if (!isHouseCanonBag(bag)) return;
   refuseSeatCanonReach(bag, act, asker);
-  // A HOUSEHOLD'S DISK WAVE LANDS WHOEVER'S HAND CARRIES IT (operator ruling 2026-11-28, fork 1): its canon follows the checkout at
-  // every raise, from any face the one operator wears; every other act on house canon still asks the cabal's reach.
-  if (act === "INGEST" && HOUSEHOLD) return;
-  const access = await kahuReachAccess(source);
+  const facts = source === undefined ? null : await source();
+  // EDIT PARTS FROM PUBLISH (operator ruling 2026-12-03): a household face edits an existing canon bag; shape stays the Kahu's. A
+  // household's checkout wave (ruling 2026-11-28, fork 1) lands through this cap from whichever face the one operator wears.
+  if (facts?.household === true && editsCanon(act)) return;
+  const access = facts === null ? STRANGER : kahuCabalCanonAccess(facts);
   if (access.held) return;
+  const shape = facts?.household === true
+    ? `${act} shapes canon, which stays the Kahu's (a household face edits an existing bag; a new or removed bag takes the steward), so `
+    : "";
   throw new VerbRefusal(KAHU_REACH_REASON,
-    `${KAHU_REACH_REASON}: ${act} into ${bag} refused — house canon takes a hand in the Kahu cabal (${access.reason}); ` +
+    `${KAHU_REACH_REASON}: ${act} into ${bag} refused — house canon takes a hand in the Kahu cabal (${access.reason}); ${shape}` +
     "the steward's face holds that chair, so wear the steward's face: `lares vault unlock face=<n>`, the face the Kahu cabal admitted; " +
     "a copy OUT of canon stays open, and an edit copies up into the wiki's own working layer.");
 }

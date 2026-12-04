@@ -20,7 +20,7 @@ import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Repo } from "@automerge/automerge-repo";
 import { BAG_MANIFEST_FILE } from "@lararium/mesh/bag-manifest";
-import { FloorCutThin, cutReleaseFloor } from "@lararium/mesh/canon-offer";
+import { FloorCutThin, cutReleaseFloor, type FloorCutDiff } from "@lararium/mesh/canon-offer";
 import { floorPinOf, floorPinBase } from "@lararium/mesh/floor-pin";
 import { floorReleaseEntriesFromBoard, foldFloorReleases } from "@lararium/mesh/floor-release";
 import { FloorManifestRefusal, readFloorManifest } from "@lararium/mesh/floor-manifest";
@@ -45,6 +45,8 @@ export interface FloorCutResult {
   readonly moved:       readonly string[];
   /** Slugs the prior floor named that this cut leaves off: each bag declares a tier the public floor never carries. */
   readonly dropped:     readonly string[];
+  /** Per moved slug, each title added, changed and removed since the prior floor, with the hand its live record names. */
+  readonly diff:        readonly FloorCutDiff[];
   readonly out:         string;
 }
 
@@ -88,7 +90,7 @@ export async function runFloorCutOver(opts: {
   });
   if (sha256HexBytesSync(out.manifestBytes) !== out.manifestCid) throw new FloorRefused("floor-cut-refused", "the cut manifest's bytes differ from its CID");
   writeFileSync(opts.out, out.manifestBytes);
-  return { manifestCid: out.manifestCid, prior: out.prior, cut: out.cut, kept: out.kept, moved: out.moved, dropped: out.dropped, out: opts.out };
+  return { manifestCid: out.manifestCid, prior: out.prior, cut: out.cut, kept: out.kept, moved: out.moved, dropped: out.dropped, diff: out.diff, out: opts.out };
 }
 
 /** Cut the floor from live canon, stage it, and write its manifest to `out`: the charter, the board and the catalog resolved here. */

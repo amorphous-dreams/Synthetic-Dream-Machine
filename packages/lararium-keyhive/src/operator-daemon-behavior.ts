@@ -209,7 +209,7 @@ import { replicaHeads } from "@lararium/mesh/island-repo-door";
 import { hexToBytes as meshHexToBytes } from "@lararium/mesh/crypto";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { nexusOfferSigner } from "@lararium/mesh/canon-offer";
-import { holdsKahuReach, isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
+import { editsCanon, holdsKahuReach, isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { realmStandingDocUrl } from "@lararium/mesh/realm-bag";
 import { CROSS_FACE_READ_VERBS, CROSS_FACE_TARGET_VERBS } from "@lararium/mesh/cross-face-reach";
 import { DaemonEventStore, absorbCapEvents } from "./daemon-event-store.js";
@@ -550,6 +550,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const kahuReachOf = (ctx: IslandContext) => kahuReachSourceOf({
     board: kahuCabal?.(ctx), personaGroupId: daemonAuth.personaGroupId, meshCabalDocIdHex: daemonAuth.meshCabalDocIdHex,
     sentinelProvider: () => kh,
+    // THE HOUSEHOLD EDIT CAP (work/edit-not-publish): the mounted face stands lit from this vessel's own hearth, so it edits canon.
+    householdFace: () => daemonAuth.atom !== undefined && providers.has(bareKey(daemonAuth.atom.key)),
   });
 
   // A house canon bag's live document, named by the Kahu realm's bag row in this vessel's catalog. Naming it asks
@@ -2622,18 +2624,23 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           return holding(face.provider, faceOwnerVerifier({ face: face.provider, mount: { atomKey: key, placeKey: daemonAuth.placeVerifyingKey } }).verify(args));
         } }, { lit: (presenter) => providers.has(bareKey(presenter)) }),
         kahuReachOf(ctx),
+        // THE HOUSEHOLD REALM (operator ruling 2026-12-03, work/edit-not-publish): every face this vessel lit from its own hearth,
+        // the mounted one and each sibling, edits house canon; shape and the publish cut stay the Kahu's.
+        { householdFace: (presenter) => providers.has(bareKey(presenter)) },
       );
+      const mounted = (presenter: string): boolean => bareKey(presenter) === bareKey(daemonAuth.atom!.key);
       intentVerifier = {
         ...mountedKahuVerifier,
-        // Fail closed, as the content fence does: a call that names no presenter takes no hand.
+        // Fail closed, as the content fence does: a call that names no presenter takes no hand. A sibling edits as the household
+        // realm and never borrows the mounted face's Kahu chair for a shape act.
         kahuReach: (bagUrl, act, presenter) => presenter === undefined
           ? Promise.reject(new VerbRefusal("kahu-reach", `kahu-reach: ${act} names no presenter, so it takes no face's hand into house canon`))
-          : bareKey(presenter) !== bareKey(daemonAuth.atom!.key)
-            ? Promise.reject(new VerbRefusal("kahu-reach", "kahu-reach: house canon takes the mounted face's hand; a sibling face holds none here"))
-            : mountedKahuVerifier.kahuReach!(bagUrl, act),
+          : !mounted(presenter) && !(editsCanon(act) && providers.has(bareKey(presenter)))
+            ? Promise.reject(new VerbRefusal("kahu-reach", `kahu-reach: ${act} shapes house canon, which takes the mounted face's Kahu chair; a sibling face edits and holds none here`))
+            : mountedKahuVerifier.kahuReach!(bagUrl, act, presenter),
         verify: (args) => {
-          if (args.access === "admin" && isHouseCanonBag(args.bagUrl) && bareKey(args.presenter) !== bareKey(daemonAuth.atom!.key)) {
-            return Promise.resolve({ ok: false, reason: "kahu-reach: house canon takes the mounted face's hand; a sibling face holds none here" });
+          if (args.access === "admin" && isHouseCanonBag(args.bagUrl) && !mounted(args.presenter) && !providers.has(bareKey(args.presenter))) {
+            return Promise.resolve({ ok: false, reason: "kahu-reach: house canon takes a face this vessel lit; a presenter it never lit holds none here" });
           }
           return mountedKahuVerifier.verify(args);
         },

@@ -645,8 +645,15 @@ export function makeActionReactorFor(verb: ActionVerb, opts: ActionHandlerOption
       throw new VerbRefusal("house-canon-unseated", `house-canon-unseated: ${action.bag} stands under the canon source as house canon, and this vessel booted before it stood there, so the Kahu realm names no document for it; restart the vessel (the steward's boot lands it in the realm at contract), then seed again. No catalog row ever mints canon.`);
     }
 
-    // THE ONE PREDICATE, before any other check: a hand outside the Kahu cabal lands nothing in house canon.
-    if (opts.kahuReachClearedAtGate !== true) {
+    // THE SEATED CHECKOUT'S BRIDGE (canon-live.2, held until the household edit cap reads live after a raise; the next lane burns
+    // it): the daemon island's checkout watch and `vessel lay` land a household's disk wave whose source rests under the seated
+    // checkout's own holding for its destination (`<seated source>/<slug>`), past the predicate and the cap ask alike.
+    const seatedCheckoutWave = action.verb === "INGEST" && houseCanonIsHousehold() && isHouseCanonBag(action.toBag)
+      && restsUnderSeatedHolding(action.sourceUri, action.toBag);
+
+    // THE ONE PREDICATE, before any other check: a hand outside the Kahu cabal lands nothing in house canon, save an edit the
+    // household realm's own face carries (work/edit-not-publish).
+    if (opts.kahuReachClearedAtGate !== true && !seatedCheckoutWave) {
       await requireKahuReach(destinationBag(action), opts.kahuReach, action.verb, ctx.asker);
       if (action.verb === "MOVE") await requireKahuReach(action.fromBag, opts.kahuReach, "MOVE out of canon", ctx.asker);
     }
@@ -687,16 +694,9 @@ export function makeActionReactorFor(verb: ActionVerb, opts: ActionHandlerOption
 
     // Cap-verify destination bag (every verb)
     const destBag = destinationBag(action);
-    // A HOUSEHOLD'S DISK WAVE INTO ITS CANON answers to the Kahu predicate alone (operator ruling 2026-11-28, fork 1): the predicate
-    // above already lets it land from whichever face the one operator wears, and the verifier's `admin` ask on house canon reads
-    // cabal admission, which would refuse the worn face's own checkout (work/canon-live). Every other act still asks the cap.
-    // It lands only where the vessel named a disk grant list (an empty list refuses at the placement check, and an absent one carries
-    // no filesystem capability), so a wave with no grant list never skips the cap ask.
-    // The daemon island's reactors carry no grant list (the checkout watch and `vessel lay` both submit there), so there the
-    // household's own seated checkout grants the wave: its source must rest under `<seated source>/<the destination's slug>`.
-    const householdWave = action.verb === "INGEST" && houseCanonIsHousehold() && isHouseCanonBag(destBag)
-      && (opts.diskMirrors !== undefined || restsUnderSeatedHolding(action.sourceUri, destBag));
-    const destProof = householdWave ? { ok: true as const } : await ctx.cap("admin", destBag);
+    // The admin ask on house canon reads the household edit cap (`withKahuReach`): a face this vessel lit edits an existing canon
+    // bag, so a household's checkout wave clears here from whichever face it wears. Only the seated checkout's bridge skips it.
+    const destProof = seatedCheckoutWave ? { ok: true as const } : await ctx.cap("admin", destBag);
     if (!destProof.ok) throw new VerbRefusal("cap-denied", `cap-denied: admin on ${destBag} required (${destProof.reason ?? "no reason"})`);
 
     // THE SOURCE CARRIES A CAP TOO, and every transfer verb reaches across it. The caller names the

@@ -11,6 +11,7 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/kahu#/cabal-admission
  */
 import {
+  editsCanon,
   isHouseCanonBag,
   kahuReachAccess,
   kahuRealmGroup,
@@ -28,6 +29,11 @@ export function kahuReachSourceOf(input: {
   readonly meshCabalDocIdHex: string | undefined;
   /** The provider that created the sentinel: the face's veil when one stands, else the vessel's. Read at ACCESS. */
   readonly sentinelProvider:  () => Pick<KeyhiveProvider, "verifySentinelMembership"> | null;
+  /**
+   * Whether the hand wears a face this vessel lit from its own hearth (the household realm by founding, work/edit-not-publish).
+   * Read at ACCESS; absent reads false.
+   */
+  readonly householdFace?:    () => boolean;
 }): KahuReachSource | undefined {
   const { board, personaGroupId, meshCabalDocIdHex } = input;
   if (!board || !personaGroupId || !meshCabalDocIdHex) return undefined;
@@ -40,7 +46,8 @@ export function kahuReachSourceOf(input: {
       try { sentinelMember = (await provider.verifySentinelMembership(personaGroupId, meshCabalDocIdHex)).ok; }
       catch { sentinelMember = false; }
     }
-    return { group: kahuRealmGroup(personaGroupId), nexus: read.nexus, roster: read.roster, acts: read.acts, sentinelMember };
+    const household = input.householdFace?.() === true;
+    return { group: kahuRealmGroup(personaGroupId), nexus: read.nexus, roster: read.roster, acts: read.acts, sentinelMember, ...(household ? { household } : {}) };
   };
 }
 
@@ -50,10 +57,19 @@ export function kahuReachSourceOf(input: {
  * predicate stands in the verifier too: an `admin` ask on a house canon bag holds only for a hand the cabal's
  * reach admits, and a read asks nothing. Every other bag falls through to the inner verifier untouched.
  */
-export function withKahuReach(inner: CapabilityVerifier, source: KahuReachSource | undefined): CapabilityVerifier {
+export function withKahuReach(
+  inner: CapabilityVerifier, source: KahuReachSource | undefined,
+  opts: { readonly householdFace?: (presenter: string) => boolean } = {},
+): CapabilityVerifier {
+  // THE HOUSEHOLD EDIT CAP (operator ruling 2026-12-03, work/edit-not-publish): a presenter this vessel lit from its own hearth
+  // stands in the household realm by founding, and that realm edits every house canon bag. The admin ask clears for it here; an
+  // act-named ask clears an edit act for it and sends a shape act (a new bag, a removed bag) on to the Kahu predicate.
+  const household = (presenter: string | undefined): boolean => presenter !== undefined && opts.householdFace?.(presenter) === true;
   return {
-    kahuReach: (bagUrl, act) => requireKahuReach(bagUrl, source, act),
+    kahuReach: (bagUrl, act, presenter) =>
+      isHouseCanonBag(bagUrl) && editsCanon(act) && household(presenter) ? Promise.resolve() : requireKahuReach(bagUrl, source, act),
     async verify(args) {
+      if (args.access === "admin" && isHouseCanonBag(args.bagUrl) && household(args.presenter)) return { ok: true, reason: "household-edit" };
       if (args.access === "admin" && isHouseCanonBag(args.bagUrl)) {
         const access = await kahuReachAccess(source);
         if (!access.held) return { ok: false, reason: `${KAHU_REACH_REASON}: house canon takes a hand in the Kahu cabal (${access.reason})` };
