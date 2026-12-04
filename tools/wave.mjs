@@ -21,7 +21,7 @@
  *                  $:/config/lares/wave/crest-owed    yes where landed weight owes a crest; a fresh process resumes it (the nalu
  *                                                     writes it). No count decides a crest: it runs once the engine reads quiet
  *                  $:/config/lares/wave/raise-owed    yes where a raise stands owed; it rests held until the raise window opens
- *   THE STEP-IN IS THE LOCK  each tick takes the kernel flock on the wave lock (`$LAR_ROOT/run/wave.lock`, or `<tmpdir>/wave.lock`)
+ *   THE STEP-IN IS THE LOCK  each tick takes the kernel flock on the wave lock (`<house>/lock/wave.lock`, the one lock directory the forge binds)
  *                with one try, holds it through the tick and until the loop reads idle (no crest or raise flies outside it), then frees
  *                it. A hand that needs the wave aside takes the SAME lock around its act (`lares rite kukulu` and `lares up` take it
  *                themselves); while it holds it, each tick yields whole and says who holds it, read off the kernel's lock table
@@ -53,9 +53,9 @@
  */
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { surfaceValue } from "./house-canon.mjs";
 import { answer as benchAnswer, SELF as BENCH_HAND } from "./bench-hand.mjs";
 import { isGenerated } from "./landing-laws.mjs";
 
@@ -766,7 +766,12 @@ if (process.argv[1] === SELF) {
     console.log(report.text);
     process.exit(0);
   }
-  const runDir = process.env.LAR_ROOT ? join(process.env.LAR_ROOT, "run") : tmpdir();
+  // THE ONE LOCK DIRECTORY (<house>/lock, packages/lares-cli lockDirOf): the forge binds the host's at /lar/lock, so a forge gate
+  // and a host hand hold one wave lock and one floor lock. No temp-dir fallback stands.
+  const house = process.env.LAR_ROOT?.trim() || surfaceValue("LARES_HOUSE");
+  if (!house) { console.error("wave: no house names the lock directory; set LAR_ROOT or LARES_HOUSE (in ~/.lares/lares-surface.env)"); process.exit(2); }
+  const runDir = join(house, "lock");
+  mkdirSync(runDir, { recursive: true });
   // the tick's lock, which a hand takes around its act (the step-in); one loop at a time rides the loop lock beside it
   const lockFile = join(runDir, "wave.lock");
   const loopLock = join(runDir, "wave.loop.lock");

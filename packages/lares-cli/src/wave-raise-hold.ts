@@ -8,13 +8,35 @@
  *
  * Clocks pace, never decide (no global now): liveness rides the kernel's lock alone.
  */
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 
-/** The wave's lock file, by the same rule tools/wave.mjs takes it. */
-export function waveLockFile(env: Readonly<Record<string, string | undefined>>, tmp: string = tmpdir()): string {
-  const root = (env["LAR_ROOT"] ?? "").trim();
-  return join(root !== "" ? join(root, "run") : tmp, "wave.lock");
+type Env = Readonly<Record<string, string | undefined>>;
+
+/** The host's LARES_HOUSE as the surface env file names it (`~/.lares/lares-surface.env`), or "" where none stands. */
+export function surfaceHouse(env: Env): string {
+  const home = (env["HOME"] ?? "").trim() || homedir();
+  try {
+    const lines = readFileSync(join(home, ".lares", "lares-surface.env"), "utf8").split("\n").map((l) => l.match(/^\s*LARES_HOUSE=(.*)$/)).filter((m): m is RegExpMatchArray => m !== null);
+    return lines.length > 0 ? (lines[lines.length - 1]![1] ?? "").trim() : "";
+  } catch { return ""; }
+}
+
+/** THE ONE LOCK DIRECTORY, shared by every hand on the house: `<house>/lock`, holding the wave lock and the floor lock alike.
+ *  The house reads `LAR_ROOT` (the forge's `/lar`, where docker-compose.surface.yml binds the host's `$LARES_HOUSE/lock`; a thin
+ *  host call names the host house there), else `LARES_HOUSE`, else the surface env file's `LARES_HOUSE`: the host's own raise
+ *  names no `LAR_ROOT`, and its `<house>/lock` stands as the very directory the forge binds. No house named refuses; no temp-dir
+ *  fallback stands, since a lock in a private temp dir lets a forge gate and a host gate hold the floor at once. */
+export function lockDirOf(env: Env, surface: (e: Env) => string = surfaceHouse): string {
+  const house = (env["LAR_ROOT"] ?? "").trim() || (env["LARES_HOUSE"] ?? "").trim() || surface(env);
+  if (house === "") throw new Error("lock: no house names the lock directory; set LAR_ROOT (the container sets /lar) or LARES_HOUSE (in ~/.lares/lares-surface.env)");
+  return join(house, "lock");
+}
+
+/** The wave's lock file, in the one lock directory. */
+export function waveLockFile(env: Env, surface?: (e: Env) => string): string {
+  return join(lockDirOf(env, surface), "wave.lock");
 }
 
 /** The parent chain above `start` (nearest first), ending at init, a repeat, an unread link, or a depth cap. */

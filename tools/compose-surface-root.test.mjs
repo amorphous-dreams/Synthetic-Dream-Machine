@@ -365,3 +365,11 @@ test("the forge's final stage stands on Ubuntu 24.04 by digest: the host's glibc
   assert.doesNotMatch(finalStage, /\$\{NODE_IMAGE\}/, "the final stage no longer inherits the Debian node image");
   for (const deb of ["openssh-client", "time", "util-linux", "ca-certificates"]) assert.match(finalStage, new RegExp(deb), `the forge keeps the ${deb} deb`);
 });
+
+test("the forge binds the host's $LARES_HOUSE/lock writable at /lar/lock, so a forge gate and a host hand lock one file", () => {
+  const text = readFileSync(COMPOSE, "utf8");
+  const forge = text.slice(text.indexOf("\n  forge:\n"));
+  const bind = /source: \$\{LARES_HOUSE:\?[^}]*\}\/lock\s*\n\s*target: \/lar\/lock\s*\n/.exec(forge);
+  assert.ok(bind, "the forge service binds LARES_HOUSE/lock at /lar/lock");
+  assert.doesNotMatch(bind[0], /read_only/, "the lock bind stays writable for the forge user");
+});

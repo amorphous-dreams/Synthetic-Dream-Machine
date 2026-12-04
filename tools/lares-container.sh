@@ -262,6 +262,8 @@ ensure_house() {
     mkdir -p -- "$HOUSE/$class" || die "cannot make $HOUSE/$class — make it as the operator, then run again"
   done
   mkdir -p -- "$HOUSE/forge/benches" || die "cannot make $HOUSE/forge/benches"
+  # The one lock directory: the host's hands lock here and the forge binds it at /lar/lock (wave.lock, floor.lock).
+  mkdir -p -- "$HOUSE/lock" || die "cannot make $HOUSE/lock"
   # A host directory at pulama/socket mounts nowhere (the socket rides a named volume); the shim names it and never removes it.
   if [ -e "$HOUSE/pulama/socket" ]; then
     printf 'lares-container: %s mounts nowhere (the pūlama'"'"'s socket rides a named volume); remove it by hand: rm -r -- %s\n' "$HOUSE/pulama/socket" "$HOUSE/pulama/socket" >&2

@@ -23,6 +23,7 @@ import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, readFileSync
 import { tmpdir, userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { flockOn, kernelLockHolder } from "./wave-step-in.js";
+import { lockDirOf } from "./wave-raise-hold.js";
 import { FLOOR_DEFAULTS, floorConfigOf, gb, stopVerdict, verdictOf, type FloorConfig } from "@lararium/tw5/floor-core";
 
 export const FLOOR_ROOT = "lar:///ha.ka.ba/herm/floor";
@@ -273,28 +274,21 @@ export interface FloorLock {
   holder(): { readonly pid: number; readonly cmdline: string } | null;
 }
 
-/** The floor lock beside the wave lock: `$LAR_ROOT/run/floor.lock` where a person named a root, else `<tmpdir>/floor.lock`.
- *  A root the thin road named (thin-call.ts) names no house here, so every gate on one host meets one lock. */
-export function floorLockFile(env: Readonly<Record<string, string | undefined>>, tmp: string = tmpdir()): string {
-  const root = (env["LAR_ROOT"] ?? "").trim();
-  const named = root !== "" && root !== (env["LARES_THIN_HOUSE"] ?? "").trim();
-  return join(named ? join(root, "run") : tmp, "floor.lock");
+/** The floor lock beside the wave lock, in the one lock directory (`lockDirOf`): a forge gate and a host gate resolve the same file. */
+export function floorLockFile(env: Readonly<Record<string, string | undefined>>, surface?: (e: Readonly<Record<string, string | undefined>>) => string): string {
+  return join(lockDirOf(env, surface), "floor.lock");
 }
 
-/** Where this hand takes the floor lock: `floorLockFile`'s place where its dir stands writable, else `<tmpdir>/floor.lock` beside the
- *  bench. A forge bench names `LAR_ROOT=/lar`, whose `run/` the forge user cannot make; its gate then holds the floor in its own
- *  temp dir and says so, so no gate skips the lock and no hand meets an EACCES. */
-export function floorLockPlace(env: Readonly<Record<string, string | undefined>>, tmp: string = tmpdir(), say: (s: string) => void = (s) => console.error(s)): string {
-  const file = floorLockFile(env, tmp);
+/** Where this hand takes the floor lock: `floorLockFile`, its directory made and checked writable. A directory this hand cannot
+ *  write refuses by name with the cure (no temp-dir fallback stands: a private lock lets two gates hold the floor at once). */
+export function floorLockPlace(env: Readonly<Record<string, string | undefined>>, surface?: (e: Readonly<Record<string, string | undefined>>) => string): string {
+  const file = floorLockFile(env, surface);
   try {
     mkdirSync(dirname(file), { recursive: true });
     accessSync(dirname(file), constants.W_OK);
     return file;
   } catch (err) {
-    const beside = join(tmp, "floor.lock");
-    if (file === beside) return file;
-    say(`floor: ${dirname(file)} cannot be written (${(err as NodeJS.ErrnoException).code ?? "refused"}); this gate holds the floor at ${beside}`);
-    return beside;
+    throw new Error(`floor: ${dirname(file)} cannot be written (${(err as NodeJS.ErrnoException).code ?? "refused"}); on a forge, docker-compose.surface.yml binds the host's $LARES_HOUSE/lock there, which takes effect at the next \`lares up\``);
   }
 }
 
@@ -351,7 +345,7 @@ export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> 
   // THE HOLD.
   let release: (() => Promise<void>) | null = null;
   if (!inside) {
-    const lock = deps.lock ?? hostFloorLock(floorLockPlace(env, tmpdir(), say), `floor run ${key} (${line.holder})`);
+    const lock = deps.lock ?? hostFloorLock(floorLockPlace(env), `floor run ${key} (${line.holder})`);
     release = await lock.tryTake();
     if (release === null) {
       const h = lock.holder();

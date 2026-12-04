@@ -16,8 +16,9 @@ describe("the helpers beside the wave's lock", () => {
   });
 
   it("the lock file follows the wave's rule; the hand raise verbs read by argv", () => {
-    expect(waveLockFile({}, "/tmp")).toBe("/tmp/wave.lock");
-    expect(waveLockFile({ LAR_ROOT: "/lar" }, "/tmp")).toBe("/lar/run/wave.lock");
+    expect(waveLockFile({ LAR_ROOT: "/lar" })).toBe("/lar/lock/wave.lock");
+    expect(waveLockFile({}, () => "/h/.lares")).toBe("/h/.lares/lock/wave.lock");
+    expect(() => waveLockFile({}, () => "")).toThrow(/no house names the lock directory/);
     expect(handRaiseVerb(["rite", "kukulu", "branch=develop"])).toBe("lares rite kukulu");
     expect(handRaiseVerb(["rite", "kūkulu"])).toBe("lares rite kukulu");
     expect(handRaiseVerb(["up"])).toBe("lares up");

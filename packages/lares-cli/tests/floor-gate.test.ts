@@ -5,7 +5,7 @@
  * the herm (or its projection where no door answers).
  */
 import { describe, expect, test } from "vitest";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -142,32 +142,44 @@ describe("the floor held by the kernel's flock", () => {
     expect(await floorRun(floorLineOf(["run", "bash", "-c", "sleep 30"], {}, "u"), { house, facts: low, lock: fakeLock().lock, ...quiet })).toBe(STOPPED_EXIT);
   });
 
-  test("the floor lock rests beside the wave lock; a root the thin road named names no house", () => {
-    expect(floorLockFile({ LAR_ROOT: "/r" }, "/t")).toBe("/r/run/floor.lock");
-    expect(floorLockFile({}, "/t")).toBe("/t/floor.lock");
-    expect(floorLockFile({ LAR_ROOT: "/h/.lares", LARES_THIN_HOUSE: "/h/.lares" }, "/t")).toBe("/t/floor.lock");
+  test("the floor lock rests beside the wave lock in the one lock directory; no temp-dir fallback stands", () => {
+    expect(floorLockFile({ LAR_ROOT: "/r" })).toBe("/r/lock/floor.lock");
+    expect(floorLockFile({ LAR_ROOT: "/lar" })).toBe("/lar/lock/floor.lock");
+    expect(floorLockFile({ LARES_HOUSE: "/h" })).toBe("/h/lock/floor.lock");
+    expect(floorLockFile({}, () => "/h/.lares")).toBe("/h/.lares/lock/floor.lock");
+    expect(() => floorLockFile({}, () => "")).toThrow(/no house names the lock directory/);
   });
 
-  test("a root whose run dir this hand cannot write places the lock beside the bench, and says so", () => {
-    const base = mkdtempSync(join(tmpdir(), "floor-place-"));
-    const tmp = join(base, "tmp");
-    mkdirSync(tmp);
-    const roomy = join(base, "roomy");
-    mkdirSync(roomy);
-    const shut = join(base, "shut");
-    mkdirSync(shut);
-    chmodSync(shut, 0o555);
-    const said: string[] = [];
+  test("a forge-placed gate and a host-placed gate resolve the same lock file, and never hold the floor at once", async () => {
+    const base = mkdtempSync(join(tmpdir(), "floor-one-lock-"));
     try {
-      // the roomy root keeps its own lock; the shut root (a forge's /lar) meets one in the temp dir, named aloud
-      expect(floorLockPlace({ LAR_ROOT: roomy }, tmp, (s) => said.push(s))).toBe(join(roomy, "run", "floor.lock"));
-      expect(said).toEqual([]);
-      expect(floorLockPlace({ LAR_ROOT: shut }, tmp, (s) => said.push(s))).toBe(join(tmp, "floor.lock"));
-      expect(said.length).toBe(1);
-      expect(said[0]).toMatch(/floor: .*run.*cannot be written.*floor\.lock/);
-    } finally {
-      chmodSync(shut, 0o755);
-    }
+      // the host house; the forge's /lar sees its lock dir as a bind of the host's (a symlink stands in for the bind)
+      const host = join(base, "host-house");
+      mkdirSync(join(host, "lock"), { recursive: true });
+      const forgeRoot = join(base, "forge-lar");
+      mkdirSync(forgeRoot);
+      symlinkSync(join(host, "lock"), join(forgeRoot, "lock"));
+      const hostFile = floorLockPlace({}, () => host);
+      const forgeFile = floorLockPlace({ LAR_ROOT: forgeRoot });
+      expect(realpathSync(forgeFile.replace(/floor\.lock$/, ""))).toBe(realpathSync(hostFile.replace(/floor\.lock$/, "")));
+      const heldByHost = await hostFloorLock(hostFile, "host gate").tryTake();
+      expect(heldByHost).not.toBeNull();
+      expect(await hostFloorLock(forgeFile, "forge gate").tryTake()).toBeNull();
+      await heldByHost!();
+      const heldByForge = await hostFloorLock(forgeFile, "forge gate").tryTake();
+      expect(heldByForge).not.toBeNull();
+      expect(await hostFloorLock(hostFile, "host gate").tryTake()).toBeNull();
+      await heldByForge!();
+    } finally { rmSync(base, { recursive: true, force: true }); }
+  });
+
+  test("a lock directory this hand cannot write refuses by name, with the cure", () => {
+    const base = mkdtempSync(join(tmpdir(), "floor-shut-"));
+    chmodSync(base, 0o555);
+    try {
+      if (process.getuid?.() === 0) return;
+      expect(() => floorLockPlace({ LAR_ROOT: base })).toThrow(/cannot be written.*\$LARES_HOUSE\/lock.*lares up/);
+    } finally { chmodSync(base, 0o755); rmSync(base, { recursive: true, force: true }); }
   });
 });
 
