@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/realm.invite.mints
-forward-to: lar:///realm.invite.mints
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///realm.invite.mints``` mode="block"/>

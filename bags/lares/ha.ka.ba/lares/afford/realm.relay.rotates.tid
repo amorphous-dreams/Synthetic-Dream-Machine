@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/realm.relay.rotates
-forward-to: lar:///realm.relay.rotates
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///realm.relay.rotates``` mode="block"/>

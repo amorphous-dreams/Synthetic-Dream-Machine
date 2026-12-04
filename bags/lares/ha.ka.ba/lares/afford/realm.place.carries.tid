@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/realm.place.carries
-forward-to: lar:///realm.place.carries
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///realm.place.carries``` mode="block"/>

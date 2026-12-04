@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/sense.projection.refreshes
-forward-to: lar:///sense.projection.refreshes
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///sense.projection.refreshes``` mode="block"/>

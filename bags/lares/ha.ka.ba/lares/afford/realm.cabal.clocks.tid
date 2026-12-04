@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/realm.cabal.clocks
-forward-to: lar:///realm.cabal.clocks
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///realm.cabal.clocks``` mode="block"/>

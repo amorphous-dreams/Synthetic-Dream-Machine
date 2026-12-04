@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/sense.taxonomy.counts
-forward-to: lar:///sense.taxonomy.counts
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///sense.taxonomy.counts``` mode="block"/>

@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/face.bundle.restores
-forward-to: lar:///face.bundle.restores
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///face.bundle.restores``` mode="block"/>

@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/engine.signer.rotates
-forward-to: lar:///engine.signer.rotates
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///engine.signer.rotates``` mode="block"/>

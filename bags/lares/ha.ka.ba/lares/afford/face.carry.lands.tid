@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/face.carry.lands
-forward-to: lar:///face.carry.lands
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///face.carry.lands``` mode="block"/>

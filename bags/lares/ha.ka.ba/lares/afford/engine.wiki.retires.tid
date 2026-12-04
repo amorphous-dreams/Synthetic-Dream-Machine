@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/engine.wiki.retires
-forward-to: lar:///engine.wiki.retires
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///engine.wiki.retires``` mode="block"/>

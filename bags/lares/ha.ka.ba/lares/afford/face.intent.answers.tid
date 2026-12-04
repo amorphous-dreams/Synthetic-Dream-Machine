@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/face.intent.answers
-forward-to: lar:///face.intent.answers
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///face.intent.answers``` mode="block"/>

@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/face.recovery.shows
-forward-to: lar:///face.recovery.shows
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///face.recovery.shows``` mode="block"/>

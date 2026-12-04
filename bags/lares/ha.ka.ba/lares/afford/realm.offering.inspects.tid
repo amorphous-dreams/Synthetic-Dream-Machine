@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/realm.offering.inspects
-forward-to: lar:///realm.offering.inspects
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///realm.offering.inspects``` mode="block"/>

@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/rite.tend.aligns
-forward-to: lar:///rite.tend.aligns
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///rite.tend.aligns``` mode="block"/>

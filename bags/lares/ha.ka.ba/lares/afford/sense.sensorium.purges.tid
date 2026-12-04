@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/sense.sensorium.purges
-forward-to: lar:///sense.sensorium.purges
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///sense.sensorium.purges``` mode="block"/>

@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/engine.vessel.reads
-forward-to: lar:///engine.vessel.reads
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///engine.vessel.reads``` mode="block"/>

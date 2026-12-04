@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/sense.petname.accepts
-forward-to: lar:///sense.petname.accepts
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///sense.petname.accepts``` mode="block"/>

@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/realm.kahu.admits
-forward-to: lar:///realm.kahu.admits
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///realm.kahu.admits``` mode="block"/>

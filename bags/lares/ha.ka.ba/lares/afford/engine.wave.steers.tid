@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/engine.wave.steers
-forward-to: lar:///engine.wave.steers
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///engine.wave.steers``` mode="block"/>

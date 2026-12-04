@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/realm.edge.settles
-forward-to: lar:///realm.edge.settles
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///realm.edge.settles``` mode="block"/>

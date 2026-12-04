@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/sense.scratch.dissolves
-forward-to: lar:///sense.scratch.dissolves
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///sense.scratch.dissolves``` mode="block"/>

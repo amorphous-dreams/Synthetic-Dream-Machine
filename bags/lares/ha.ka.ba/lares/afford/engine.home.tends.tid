@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/engine.home.tends
-forward-to: lar:///engine.home.tends
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///engine.home.tends``` mode="block"/>
