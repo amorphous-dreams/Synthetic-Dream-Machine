@@ -330,7 +330,9 @@ async function printRead(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
     // A BURNED TITLE ANSWERS BY ITS GHOST: "burned on…, restore?" in place of the bare not-found (working-memory-stage#/ash).
     const ghost = title === "" ? null : await ghostOf(args, plan, title);
     const message = ghost ?? `no tiddler at ${title}`;
-    emit(args, { ok: false, requestId: ran.requestId, data: ghost === null ? output : { ...output, ghost }, error: { code: "not-found", message }, human: () => console.error(`lares get: ${message}`) });
+    // A MISS READS AS A MISS: the data carries no `title` or `tiddler` field, which a check script would read as a hit.
+    const { title: _missed, tiddler: _none, ...rest } = output;
+    emit(args, { ok: false, requestId: ran.requestId, data: ghost === null ? rest : { ...rest, ghost }, error: { code: "not-found", message }, human: () => console.error(`lares get: ${message}`) });
     return exitFor("not-found");
   }
   const has = String(output["has"] ?? "");

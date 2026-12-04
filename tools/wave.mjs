@@ -164,7 +164,14 @@ export function ensureFreshDist({ root, sh = realSh, say = console.log }) {
   return distStatus({ root });
 }
 
-const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; } };
+/** A pid reads alive when kill -0 reaches it and it has not ended: a zombie (state Z) awaits its parent's reap and reads dead. */
+export const alive = (pid) => {
+  try { process.kill(pid, 0); } catch (e) { return e.code === "EPERM"; }
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
+    return stat.slice(stat.lastIndexOf(")") + 2, stat.lastIndexOf(")") + 3) !== "Z";
+  } catch { return true; }
+};
 export const bootId = () => readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim();
 
 /** flock holds the inode until its stdin closes, even if this process dies. Never unlink the inode. */
@@ -180,7 +187,8 @@ export async function takeLock(file, { as = "lares-alpha#00001", restart = false
       child.stdout.once("data", () => resolve(true));
       child.once("exit", () => resolve(false));
     });
-    if (acquired) return async () => { child.stdin.end(); await new Promise((resolve) => child.once("close", resolve)); };
+    // The record clears while this process holds the flock, so a holder that ends leaves no name behind.
+    if (acquired) return async () => { try { writeFileSync(file, ""); } catch { /* the record stays; the flock still frees */ } child.stdin.end(); await new Promise((resolve) => child.once("close", resolve)); };
     let held;
     try { held = JSON.parse(readFileSync(file, "utf8")); } catch { await pause(); continue; }
     const live = Number.isInteger(held.pid) && held.pid > 1 && held.boot === boot && alive(held.pid);
