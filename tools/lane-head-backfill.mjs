@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Backfill only absent lane heads whose remote spirit tip Git proves is contained in develop.
-// Default lists; apply=true writes through the record door. Existing facts never change.
+// Default lists through a dry put; apply=true writes through the record door. Existing facts never change: each head
+// reads its existence through the put's own `create=true` answer (`exists`), never through a get listing that may page short.
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { laneFact, landedFact } from './lane-ancestry.mjs';
@@ -19,6 +20,16 @@ export function mergeCandidates(log) {
     return [landedFact(m[2], m[1])];
   });
 }
+// Each fact rides one create-only put; `exists` names a head already standing and skips it, `put` or `noop` lands (or, dry,
+// previews) it, and any other answer stops the run by name.
+export function backfill(facts, put) {
+  return facts.filter(fact => {
+    const { decision } = put(fact);
+    if (decision === 'exists') return false;
+    if (!['put', 'noop'].includes(decision)) throw new Error(`put ${fact.title}: ${decision}`);
+    return true;
+  });
+}
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const apply = process.argv.slice(2).includes('apply=true');
   if (process.argv.slice(2).some(a => a !== 'apply=true')) throw new Error('usage: node tools/lane-head-backfill.mjs [apply=true]');
@@ -32,14 +43,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const named = new Set(facts.map(f => f.title));
   facts.push(...mergeCandidates(log.stdout).filter(f => !named.has(f.title)));
   const lares = (...args) => { const r = spawnSync('lares', args, { encoding: 'utf8' }); if (r.status !== 0) throw new Error(r.stderr || r.stdout); const answer = JSON.parse(r.stdout); if (!answer.ok) throw new Error(JSON.stringify(answer)); return answer.data; };
-  const existing = new Set(lares('get', 'filter=[prefix[lar:///ha.ka.ba/kahua/memory/lane-head/]]').titles);
-  for (const fact of facts) {
-    if (existing.has(fact.title)) continue;
-    console.log(`${apply ? 'apply' : 'dry'} ${fact.title} ${fact.about}`);
-    if (apply) {
-      const { title, ...fields } = fact;
-      const result = lares('put', `title=${title}`, `fields=${JSON.stringify(fields)}`, 'create=true', 'work=aftermath-trigger');
-      if (!['put', 'noop'].includes(result.decision)) throw new Error(`put ${title}: ${result.decision}`);
-    }
-  }
+  backfill(facts, fact => {
+    const { title, ...fields } = fact;
+    const result = lares('put', `title=${title}`, `fields=${JSON.stringify(fields)}`, 'create=true', 'work=aftermath-trigger', ...(apply ? [] : ['mu=_0']));
+    if (result.decision !== 'exists') console.log(`${apply ? 'apply' : 'dry'} ${title} ${fact.about}`);
+    return result;
+  });
 }
