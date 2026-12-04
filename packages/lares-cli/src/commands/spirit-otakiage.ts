@@ -10,7 +10,8 @@
  *            answer names each with its reason. The rest burn.
  *   RECEIPT  memory-ash's burn (`burnWithAsh`): each burnable row (with its slots) pins whole into the face's projection git as
  *            one ash commit tagged `ash/<slug>`, the restore drills against that revision, and only then each row deletes
- *            under its base, leaving a ghost that names its restore (`node tools/memory-ash.mjs restore slug=… title=…`).
+ *            under the base it reads at that moment (a neighbour's splice may have moved its link), leaving a ghost that
+ *            names its restore (`node tools/memory-ash.mjs restore slug=… title=…`).
  *   POOL     `pool=` (or LARES_ASH_POOL) names the projection git; none named, the face's own root holds it
  *            (`projections/faces/<pet name>`, the git `lares surface commit` writes), read for `face=` or the face that answered.
  *   DAY      the causal day rides a recorded stamp, never the clock: `day=`, else the newest `modified`/`created` the rows
@@ -159,6 +160,7 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
       if (!["put", "noop"].includes(String(put["decision"] ?? ""))) throw new Error(`put refused: ${title} answered ${String(put["decision"] ?? "nothing")}`);
       await refresh(title);
     },
+    reread: async (title) => { await refresh(title); return cache.get(title)?.fields; },
     remove: async (title) => {
       const base = cache.get(title)?.hash ?? undefined;
       const gone = await door("tiddler-delete", { recipe: R, title, ...(base === undefined ? {} : { base }) });

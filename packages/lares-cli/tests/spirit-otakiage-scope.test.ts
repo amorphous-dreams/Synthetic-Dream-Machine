@@ -15,6 +15,8 @@ type Fields = Record<string, string>;
 const h = vi.hoisted(() => ({
   store: new Map<string, Record<string, string>>(),
   retain: new Set<string>(),
+  /** Titles whose next delete the door refuses once (a burn interrupted part way). */
+  refuse: new Set<string>(),
   calls: [] as Array<{ verb: string; args: Record<string, unknown> }>,
 }));
 
@@ -52,7 +54,15 @@ function answer(verb: string, args: Record<string, unknown>): Record<string, unk
     const f = h.store.get(title);
     if (f === undefined) return { title, decision: "absent" };
     if (args["base"] !== hashOf(f)) return { title, decision: "conflict" };
+    if (h.refuse.delete(title)) return { title, decision: "refused" };
     h.store.delete(title);
+    // THE SPLICE, as the live delete door lands it (tiddler-verbs): the entry's successor in its stream re-links past it.
+    for (const [t, g] of h.store) {
+      if (f["stream"] === undefined || g["stream"] !== f["stream"] || g["prev"] !== title) continue;
+      const after = { ...g };
+      if (f["prev"] === undefined) delete after["prev"]; else after["prev"] = f["prev"];
+      h.store.set(t, after);
+    }
     return { title, decision: "removed" };
   }
   return { refuse: `unknown verb ${verb}` };
@@ -100,7 +110,7 @@ const error = (r: { printed: Record<string, unknown> }) => r.printed["error"] as
 const put = (title: string, f: Fields) => h.store.set(title, { title, ...f });
 let pool = "";
 beforeEach(() => {
-  h.store.clear(); h.retain.clear(); h.calls.length = 0;
+  h.store.clear(); h.retain.clear(); h.refuse.clear(); h.calls.length = 0;
   pool = mkdtempSync(join(tmpdir(), "otakiage-pool-"));
   const git = (...a: string[]) => execFileSync("git", ["-C", pool, ...a], { stdio: "ignore" });
   git("init", "-q"); git("config", "user.email", "t@t"); git("config", "user.name", "t"); git("config", "commit.gpgsign", "false"); git("commit", "-q", "--allow-empty", "-m", "root");
@@ -209,6 +219,25 @@ describe("o-takiage burns by a named scope", () => {
       expect(execFileSync("git", ["-C", pool, "tag", "--list", `ash/${slug}`], { encoding: "utf8" }).trim()).toBe(`ash/${slug}`);
       expect(String(data(r)["restore"])).toContain(`pool=${pool}`);
     } finally { if (prior !== undefined) process.env["LARES_ASH_POOL"] = prior; }
+  });
+});
+
+describe("the burn resumes and leaves its row (lar:///ha.ka.ba/kahua/memory/work/burn-resumes)", () => {
+  const S = `${M}stream/oar-1-`;
+  /** The live lone-cards-home chain: summoned first, act 1 after it, act 2 after act 1; the title sort burns act 1 third. */
+  const chain = () => {
+    put(`${S}10000000-summoned`, { stream: "oar#1", note: "summoned", tags: "ash-ready" });
+    put(`${S}20000000-act-2`, { stream: "oar#1", note: "act 2", prev: `${S}30000000-act-1`, tags: "ash-ready" });
+    put(`${S}30000000-act-1`, { stream: "oar#1", note: "act 1", prev: `${S}10000000-summoned`, tags: "ash-ready" });
+    return [`${S}10000000-summoned`, `${S}20000000-act-2`, `${S}30000000-act-1`];
+  };
+
+  test("RED (act 1): a delete splices its successor's prev after the mark, and the burn still takes the successor by its mark's identity", async () => {
+    const rows = chain();
+    const r = await run(argv({ scope: "lane:oar", pool, day: "2026-12-04" }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect([...(data(r)["burned"] as string[])].sort()).toEqual([...rows, `${M}touch/oar`].sort());
+    for (const t of rows) expect(h.store.has(t)).toBe(false);
   });
 });
 

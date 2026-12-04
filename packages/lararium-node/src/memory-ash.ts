@@ -61,6 +61,17 @@ export function canonicalFields(fields: Fields): string {
 /** The content hash a record carries into its ash and back out of it. */
 export const recordHash = (fields: Fields): string => `sha256-${createHash("sha256").update(canonicalFields(fields)).digest("hex")}`;
 
+/**
+ * The link fields a neighbour's delete re-writes: the stream delete door splices a removed entry's successor past it
+ * (`prev` takes the removed entry's own `prev`, or leaves). A burn that removes an entry thereby moves its successor, so the
+ * burn reads a marked record by its MARK (every field but these and the engine's stamps), never by the base it captured.
+ */
+export const LINK_FIELDS: ReadonlySet<string> = new Set(["prev"]);
+
+/** The mark's identity: the record's canonical fields with the splice-moved links left out. */
+export const markHash = (fields: Fields): string =>
+  recordHash(Object.fromEntries(Object.entries(fields).filter(([key]) => !LINK_FIELDS.has(key))));
+
 /** The manifest a disposal pins: a slug, the tests that prove its restore, and each record whole with its hash. */
 export function ashManifest(slug: string, records: ReadonlyArray<{ title: string; fields: Fields }>, tests: readonly string[], evidence: ReadonlyArray<{ title: string; fields: Fields }> = [], paperwork: readonly string[] = []): AshManifest {
   if (!SLUG.test(slug)) throw new Error(`ash-slug-malformed: "${slug}" (a slug reads lowercase letters, digits, dots and hyphens, 80 at most)`);
@@ -327,6 +338,8 @@ export type Gate = { readonly ok: true } | AshFault;
 export interface BurnWiki extends AshWiki {
   filter(expr: string): readonly string[] | Promise<readonly string[]>;
   remove(title: string, expected?: Fields): void | Promise<void>;
+  /** The record as it stands now, past any snapshot `fields` answers from; absent, `fields` serves. */
+  reread?(title: string): Fields | undefined | Promise<Fields | undefined>;
 }
 
 export type Burn = { readonly ok: true; readonly sha: string; readonly burned: readonly string[]; readonly ghosts: readonly string[] } | AshFault;
@@ -383,7 +396,7 @@ export async function burnWithAsh(opts: {
       const receipt = opts.wiki.fields(ghostTitle(record.title));
       if (!rooted || receipt?.["ash"] !== pinned.sha || receipt?.["ash-record-hash"] !== record.hash) return fault("burn-unreceipted", `${record.title} disappeared without this burn's receipt`, "inspect the rooted ash and the live record before resuming");
       completed.push(record.title);
-    } else if (recordHash(live) !== record.hash) {
+    } else if (markHash(live) !== markHash(record.fields)) {
       return fault("burn-moved", `${record.title} moved since capture; no concurrent version gets removed`, "keep the live version and prepare a fresh preview");
     } else remaining.push(record);
     if (!record.title.includes("#") && (opts.wiki.slotsOf?.(record.title) ?? []).some(t => !family.includes(t))) return fault("burn-family-moved", `${record.title} gained a slot outside the ash`, "keep the family and prepare a fresh preview");
@@ -442,9 +455,11 @@ export async function burnWithAsh(opts: {
       }
       const fresh = await gateNow([record]);
       if (!fresh.ok) return fresh;
-      const live = opts.wiki.fields(record.title);
-      if (!live || recordHash(live) !== record.hash) return fault("burn-moved", `${record.title} moved after the restore drill`, "keep the live version and prepare a fresh preview");
-      await opts.wiki.remove(record.title, record.fields);
+      // THE MARK, read fresh: an earlier removal in this burn may have spliced this record's link, so the delete carries the
+      // base it reads now, and only a move outside the links refuses.
+      const live = opts.wiki.reread ? await opts.wiki.reread(record.title) : opts.wiki.fields(record.title);
+      if (!live || markHash(live) !== markHash(record.fields)) return fault("burn-moved", `${record.title} moved after the restore drill`, "keep the live version and prepare a fresh preview");
+      await opts.wiki.remove(record.title, live);
       if (opts.wiki.fields(record.title) !== undefined) return fault("burn-not-removed", `${record.title} still stands after delete`, "inspect the delete door's consequence; retain until its absence verifies");
       burned.push(record.title);
       const ghost = ghostFor(record, "complete");
