@@ -67,6 +67,8 @@ export const PREF = "$:/config/lares/wave/";
 export const HERM_VERDICT = "lar:///ha.ka.ba/herm/floor/verdict/";
 /** The herm's raise rows: the latest kūkulu's words per target branch. */
 export const HERM_RAISE = "lar:///ha.ka.ba/herm/floor/raise/";
+/** The herm's wave row: the loop's one state line, held or free, as of its latest tick. */
+export const HERM_WAVE = "lar:///ha.ka.ba/herm/floor/wave";
 /** The herm wiki's slug: its records rest in its working layer, which the place holds (herm-working). */
 const HERM_RECIPE = "herm";
 /** How many of the kūkulu's last lines its raise row keeps. */
@@ -645,6 +647,15 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
   const nalus = new Map();
   // THE STEP-IN'S LEASE, counted in this loop's own ticks (no clock): the record it reads, the beat it last saw, the ticks since.
   let lease = { key: "", beat: "", ticks: 0 };
+  let lastState = ""; // the state line the herm row last took: a row lands only where the line moved
+  /** THE STATE LINE: one per tick, said and kept on the herm wave row. */
+  const stateLine = (stepIn) => {
+    const heads = [...nalus.values()].reduce((sum, n) => sum + (n.stats().live ?? 0), 0);
+    const line = stepIn ? `wave: yielding to ${stepIn.label}${stepIn.since ? ` since ${stepIn.since}` : ""}` : `wave: free, ${heads} head${heads === 1 ? "" : "s"}`;
+    say(line);
+    if (line !== lastState) { hermRow(door, { what: "wave", title: HERM_WAVE, text: line }, say); lastState = line; }
+    return line;
+  };
   /** The step-in the wave yields to this tick, or null; a dead pid or a lapsed lease clears its record, named. */
   const judgeStepIn = () => {
     const rec = readStepIn(door);
@@ -725,8 +736,9 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
         const landed = await n.tick();
         out.push({ address, landed, stats: n.stats() });
       }
-      if (stateFault) return { ran: false, refused: `onState: ${stateFault}`, out };
-      return { ran: true, out };
+      const state = stateLine(stepIn);
+      if (stateFault) return { ran: false, refused: `onState: ${stateFault}`, out, state };
+      return { ran: true, out, state };
     } catch (e) {
       if (!(e instanceof DoorRefusal)) throw e;
       say(`wave: the house door refused; this tick stops: ${e.message}`);

@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { STEP_IN, readStepIn, DoorRefusal, HERM_RAISE, HERM_VERDICT, PREF, larCli, addressOf, controlOf, crestOtakiage, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, buildCheckout, CHECKOUT_BUILD, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock, markRaise, alive } from "./wave.mjs";
+import { HERM_WAVE, STEP_IN, readStepIn, DoorRefusal, HERM_RAISE, HERM_VERDICT, PREF, larCli, addressOf, controlOf, crestOtakiage, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, buildCheckout, CHECKOUT_BUILD, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock, markRaise, alive } from "./wave.mjs";
 
 const ADDR = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
 const AS = "lares-alpha#00001";
@@ -906,4 +906,19 @@ test("step-in across the container boundary: a pid the host cannot read rides it
   assert.equal(yields(log).at(-1), null);
   assert.match(said.join("\n"), /lease lapsed: beat 1 unmoved across 2 wave ticks/);
   assert.equal(readStepIn(house.door), null);
+});
+
+test("state line: every tick says one line, held or free, and the herm wave row carries the same line", async () => {
+  const house = fakeHouse();
+  const said = [];
+  const loop = loopOf(house, [], { host: HOST, alive: () => true, say: (l) => said.push(l) });
+  const free = await loop.tick(ADDR);
+  assert.equal(free.state, "wave: free, 0 heads");
+  assert.ok(said.includes("wave: free, 0 heads"));
+  assert.equal(house.records.get(HERM_WAVE), "wave: free, 0 heads");
+  stepIn(house, standing());
+  const held = await loop.tick(ADDR);
+  assert.equal(held.state, "wave: yielding to the operator at a terminal's lares rite kukulu (pid 4242) since 2026-12-03T23:00:00Z");
+  assert.ok(said.includes(held.state));
+  assert.equal(house.records.get(HERM_WAVE), held.state);
 });
