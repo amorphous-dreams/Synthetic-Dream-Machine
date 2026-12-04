@@ -5,11 +5,11 @@
  * the herm (or its projection where no door answers).
  */
 import { describe, expect, test } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  ancestryOf, FLOOR_KEY_ENV, floorLineOf, floorLockFile, insideKeyOf, floorRun, floorStop, hostFloorLock, keyOf, procStat, projectionFileOf, lastTitleOf, gaugeTitleOf,
+  ancestryOf, FLOOR_KEY_ENV, floorLineOf, floorLockFile, floorLockPlace, insideKeyOf, floorRun, floorStop, hostFloorLock, keyOf, procStat, projectionFileOf, lastTitleOf, gaugeTitleOf,
   STOP_SIGNAL, STOPPED_EXIT, type Fields, type FloorHouse, type FloorLock, type HostFacts,
 } from "../src/floor-gate.js";
 
@@ -146,6 +146,28 @@ describe("the floor held by the kernel's flock", () => {
     expect(floorLockFile({ LAR_ROOT: "/r" }, "/t")).toBe("/r/run/floor.lock");
     expect(floorLockFile({}, "/t")).toBe("/t/floor.lock");
     expect(floorLockFile({ LAR_ROOT: "/h/.lares", LARES_THIN_HOUSE: "/h/.lares" }, "/t")).toBe("/t/floor.lock");
+  });
+
+  test("a root whose run dir this hand cannot write places the lock beside the bench, and says so", () => {
+    const base = mkdtempSync(join(tmpdir(), "floor-place-"));
+    const tmp = join(base, "tmp");
+    mkdirSync(tmp);
+    const roomy = join(base, "roomy");
+    mkdirSync(roomy);
+    const shut = join(base, "shut");
+    mkdirSync(shut);
+    chmodSync(shut, 0o555);
+    const said: string[] = [];
+    try {
+      // the roomy root keeps its own lock; the shut root (a forge's /lar) meets one in the temp dir, named aloud
+      expect(floorLockPlace({ LAR_ROOT: roomy }, tmp, (s) => said.push(s))).toBe(join(roomy, "run", "floor.lock"));
+      expect(said).toEqual([]);
+      expect(floorLockPlace({ LAR_ROOT: shut }, tmp, (s) => said.push(s))).toBe(join(tmp, "floor.lock"));
+      expect(said.length).toBe(1);
+      expect(said[0]).toMatch(/floor: .*run.*cannot be written.*floor\.lock/);
+    } finally {
+      chmodSync(shut, 0o755);
+    }
   });
 });
 

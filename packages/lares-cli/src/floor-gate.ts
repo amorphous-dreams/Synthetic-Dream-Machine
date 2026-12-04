@@ -19,7 +19,7 @@
  * its `last/<holder>` and gauge rows land in the herm's projection, which the house ingests at its next stand.
  */
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statfsSync, writeFileSync } from "node:fs";
+import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statfsSync, writeFileSync } from "node:fs";
 import { tmpdir, userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { flockOn, kernelLockHolder } from "./wave-step-in.js";
@@ -281,6 +281,23 @@ export function floorLockFile(env: Readonly<Record<string, string | undefined>>,
   return join(named ? join(root, "run") : tmp, "floor.lock");
 }
 
+/** Where this hand takes the floor lock: `floorLockFile`'s place where its dir stands writable, else `<tmpdir>/floor.lock` beside the
+ *  bench. A forge bench names `LAR_ROOT=/lar`, whose `run/` the forge user cannot make; its gate then holds the floor in its own
+ *  temp dir and says so, so no gate skips the lock and no hand meets an EACCES. */
+export function floorLockPlace(env: Readonly<Record<string, string | undefined>>, tmp: string = tmpdir(), say: (s: string) => void = (s) => console.error(s)): string {
+  const file = floorLockFile(env, tmp);
+  try {
+    mkdirSync(dirname(file), { recursive: true });
+    accessSync(dirname(file), constants.W_OK);
+    return file;
+  } catch (err) {
+    const beside = join(tmp, "floor.lock");
+    if (file === beside) return file;
+    say(`floor: ${dirname(file)} cannot be written (${(err as NodeJS.ErrnoException).code ?? "refused"}); this gate holds the floor at ${beside}`);
+    return beside;
+  }
+}
+
 /** The host's floor lock: the real flock on `file`, the kernel's table naming its holder. */
 export function hostFloorLock(file: string, as: string): FloorLock {
   return {
@@ -334,7 +351,7 @@ export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> 
   // THE HOLD.
   let release: (() => Promise<void>) | null = null;
   if (!inside) {
-    const lock = deps.lock ?? hostFloorLock(floorLockFile(env), `floor run ${key} (${line.holder})`);
+    const lock = deps.lock ?? hostFloorLock(floorLockPlace(env, tmpdir(), say), `floor run ${key} (${line.holder})`);
     release = await lock.tryTake();
     if (release === null) {
       const h = lock.holder();
@@ -395,7 +412,7 @@ export async function floorStop(key: string, facts: Pick<HostFacts, "stat"> = LI
 }
 
 /** `lares floor ledger`: who holds the floor (the kernel's table), then each holder's last verdict (the herm), as lines. */
-export async function floorLedger(house: FloorHouse, lock: Pick<FloorLock, "holder"> = hostFloorLock(floorLockFile(process.env), "floor ledger"), print = (s: string) => console.log(s)): Promise<number> {
+export async function floorLedger(house: FloorHouse, lock: Pick<FloorLock, "holder"> = hostFloorLock(floorLockPlace(process.env), "floor ledger"), print = (s: string) => console.log(s)): Promise<number> {
   const h = lock.holder();
   print(h ? `hold: pid ${h.pid} · ${h.cmdline}` : "hold: none");
   const all = await house.titles(`${FLOOR_ROOT}/last/`);
