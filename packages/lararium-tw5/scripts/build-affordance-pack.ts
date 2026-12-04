@@ -373,7 +373,17 @@ const readsAsAct = (text: string): boolean => API_TAG_LINE.test(text) || headUri
  */
 export function canonTexts(bags: string, extra: readonly string[] = []): string[] {
   const files = memFiles(bags);
-  const carriers = [...files, ...extra].map((f) => readFileSync(f, "utf8")).filter(readsAsAct);
+  const all = [...files, ...extra].map((f) => readFileSync(f, "utf8"));
+  const carriers = all.filter(readsAsAct);
+  // A LAW A CARRIER CALLS RIDES THE BAKE: a slot's `kahea` names a meme (the oracle loop's rows) the carrier's own text no longer
+  // carries by tag, so each called meme joins, and the memes it calls in turn, until no new one stands.
+  const called = new Set<string>();
+  const callsOf = (text: string): string[] => [...text.matchAll(/<<~\s*kahea\s+uri=`([^`#]+)(?:#[^`]*)?`\s*>>/g)].map((m) => m[1]!);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const text of carriers) for (const uri of callsOf(text)) called.add(uri);
+    for (const text of all) if (!carriers.includes(text) && called.has(headUriOf(text) ?? "")) { carriers.push(text); grew = true; }
+  }
   const shelves = files.filter((f) => SHELF_INDEX.test(f.split(path.sep).join("/"))).map((f) => readFileSync(f, "utf8")).filter((t) => !readsAsAct(t));
   // Iris-Sprite's shrine rides the bake for her templates alone (the pack's `voice`): one file, found by its path, read once.
   const shrine = files.filter((f) => SHRINE_FILE.test(f.split(path.sep).join("/"))).map((f) => readFileSync(f, "utf8")).filter((t) => headUriOf(t) === IRIS_SHRINE);
