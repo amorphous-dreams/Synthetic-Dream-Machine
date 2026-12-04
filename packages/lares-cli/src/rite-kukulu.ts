@@ -511,8 +511,32 @@ function handVerdict(f: HandFacts): string {
 export async function riteKukulu(ports: RitePorts, opts: { readonly branch?: string; readonly face?: number; readonly rollback?: true | string }): Promise<{ code: number; data: Record<string, unknown> }> {
   const out = await raiseHouse(ports, opts);
   // THE LAG AND THE CANON FOLLOW ride only a raise that stood: a run that stopped, or one that waits on the hand before any raise, reads no lag.
-  if (out.code !== 0 || out.data["awaits"] === "hand") return out;
-  return lagAfterRaise(ports, out);
+  const done = out.code !== 0 || out.data["awaits"] === "hand" ? out : await lagAfterRaise(ports, out);
+  ports.say(stepInLine(done.data, ports.tty ? ports.tty() : true));
+  return done;
+}
+
+/** The phase a run reached or stopped at, by the rite's own numbered order (the header above names each). */
+export function stepInPhase(data: Record<string, unknown>): string {
+  const stopped = typeof data["stopped"] === "string" ? data["stopped"] : null;
+  const at: Record<string, string> = { board: "0-board", checkout: "1-sync", image: "3-stage", pulama: "4-gate", lei: "4-gate", admit: "4-gate", standing: "5-rite-begin", offer: "6-rite-offer", raise: "7-raise" };
+  if (stopped !== null) return at[stopped] ?? stopped;
+  if (data["awaits"] === "hand") return "4-gate";
+  if (data["begun"] === false && typeof data["refusal"] === "string") return "5-rite-begin";
+  if (data["lag"] !== undefined || data["canon"] !== undefined) return "9-canon";
+  if (data["landed"] !== undefined || data["par"] !== undefined) return "8-rite-land";
+  return "7-raise";
+}
+
+/**
+ * THE STEP-IN LINE (operator ruling, 2026-12-03 late: "the agent/operator can still 'step in' at any point"): every run names the
+ * phase it reached or stopped at and the hand that ran it, and that any hand may re-run the rite there; the same intent (the head
+ * and this house's custody root) spends nothing twice: a begun half resumes, an admitted image and a lit keeper spend nothing.
+ */
+export function stepInLine(data: Record<string, unknown>, tty: boolean): string {
+  const head = typeof data["head"] === "string" ? data["head"].slice(0, 12) : "unread";
+  const hand = tty ? "the operator at a terminal" : "a seat with no terminal (the familiar, the wave)";
+  return `kūkulu: step-in · phase ${stepInPhase(data)} · hand: ${hand}; any hand re-runs \`${HAND_ACT}\` here, and the same intent (head ${head} + this house's custody root) spends nothing twice`;
 }
 
 /** Whether a seed line's ratchet words read the floor moved (`ratchetWords`: `… · floor moved`). */

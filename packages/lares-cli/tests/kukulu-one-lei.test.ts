@@ -102,3 +102,27 @@ describe("the host reads the returns left off `lei show`", () => {
     expect(leiLeftOf({ lei: { standing: false, refusal: "absent" } })).toBeNull();
   });
 });
+
+describe("RED every step-in point names itself: which phase, which hand", () => {
+  const STEP = /kūkulu: step-in · phase (\S+) · hand: ([^;]+); any hand re-runs `lares rite kukulu` here, and the same intent \(head a{12} \+ this house's custody root\) spends nothing twice/;
+  it("a whole raise from a seat names the landing phase and the seat's hand", async () => {
+    const f = fakes({ leiStands: true });
+    await riteKukulu(f.ports, {});
+    const m = f.said.join("\n").match(STEP);
+    expect(m, f.said.join("\n")).not.toBeNull();
+    expect(m![1]).toBe("8-rite-land");
+    expect(m![2]).toBe("a seat with no terminal (the familiar, the wave)");
+  });
+
+  it("a gate that awaits the hand names the gate phase; a stop names its own phase; a terminal names the operator's hand", async () => {
+    const gate = fakes({ reading: { pulama: "closure-level", lit: true, admitted: false, vessel: "down" } });
+    await riteKukulu(gate.ports, {});
+    expect(gate.said.join("\n").match(STEP)?.[1]).toBe("4-gate");
+    const admit = fakes({ reading: { pulama: "closure-level", lit: true, admitted: false, vessel: "down", hoala: true }, admitByLei: false });
+    await riteKukulu(admit.ports, {});
+    expect(admit.said.join("\n").match(STEP)?.[1]).toBe("4-gate");
+    const hand = fakes({ tty: true });
+    await riteKukulu(hand.ports, {});
+    expect(hand.said.join("\n").match(STEP)?.[2]).toBe("the operator at a terminal");
+  });
+});
