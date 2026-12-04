@@ -114,8 +114,7 @@ import { refuseEffectLedgerWrite } from "@lararium/mesh/effect-record";
 import { refuseRenderedWrite, renderedWriteFault, RENDERED_DERIVES_REASON } from "@lararium/mesh/rendered-derives";
 import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import { wikiSlotKindOf, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
-import { toLarTiddlerRecord, type ChangeOrigin, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
-import { entryOf } from "./stream-entries.js";
+import { type ChangeOrigin, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
 import { parseTitleList, stringifyList } from "@lararium/mesh/field-form";
@@ -2634,7 +2633,6 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
   const from = { ...seat.landing, because };
   const before = await seat.read(title);
   if (!before) return { ...from, title, decision: "absent", tombstoned: [], retracted: [] };
-  if (entryOf(title, before)) throw new VerbRefusal("stream-delete-needs-wiki", `stream-delete-needs-wiki: a bag alone cannot prove where this entry's successors stand; delete through the wiki that composes the stream instead. Nothing moved.`);
   const hash = hashOf(before);
   const reading = await familyReadingIn(title, seat.sink);
   const refused = (refusal: string, why: string): Record<string, unknown> =>
@@ -2772,41 +2770,26 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
     if (unheld) return refused("reveal-top-unwritable", `no mounted layer holds a record of "${unheld.title}", so a reveal has nothing to retract; \`mode: "kapae"\` removes it. Nothing moved.`);
     const base = readBase(optionalStringArg(args, "base"), "tiddler-delete", false);
     if (base !== null && base !== hash) return { recipe: anchor.recipe, title, decision: "conflict", mode: modeName, tombstoned: [], retracted: [], hash };
-    const removedEntry = entryOf(title, fields);
-    const splices: Array<{ title: string; before: Record<string, string>; after: Record<string, string> }> = [];
-    if (removedEntry) {
-      const reach = await layerReach(opts, anchor, ctx.cap, mayRead, ctx.asker);
-      // A SUCCESSOR LANDS ONLY WHERE A MSG CAN WRITE: a read-only layer (canon, a library) holds no live stream entry, so neither
-      // the face's missing read grant there nor a stand-in or an unreached slot there hides a successor (the live refusal of
-      // 2026-12-03 named two read-only libraries, tw5-dev and tw5-docs, and held every burn). A writable layer this wiki reads
-      // short (its store stands in for an unread document, or the face holds no read grant there) names itself in the refusal.
-      const short = opts.composite.layerIds.filter((id) => opts.composite.hasWritableBag(id) && (opts.composite.storeForBag(id)?.unknown?.() === true || !reach.readable.includes(id)));
-      if (short.length > 0) {
-        return refused("stream-splice-unread", `the wiki fails to read a layer completely (${short.join(", ")}), so it may hold a successor; open every layer and retry. Nothing moved.`);
-      }
-      const target = read.acts.find((row) => row.title === title && (row.act === "retract" || row.act === "tombstone"));
-      if (!target?.bag || !reach.writable.has(target.bag)) return refused("stream-splice-layer", "the entry has no writable atomic landing; move the stream into one writable layer and retry. Nothing moved.");
-      for (const candidate of view.allTitles()) {
-        const t = view.getTiddler(candidate);
-        if (!t) continue;
-        const held = readRecord(t);
-        const entry = entryOf(candidate, held.fields);
-        if (entry?.stream !== removedEntry.stream || entry.prev !== title) continue;
-        if (held.bag !== target.bag) return refused("stream-splice-layer", `successor "${candidate}" stands in ${held.bag ?? "an unbound layer"}, outside ${target.bag}; move the stream into one writable layer and retry. Nothing moved.`);
-        const after = { ...held.fields };
-        if (removedEntry.prev === null) delete after["prev"]; else after["prev"] = removedEntry.prev;
-        splices.push({ title: candidate, before: held.fields, after });
-      }
-    }
     // A DRY DELETE (landing 7) stops here, every fence passed: the consequence, the split between kāpae and retract, landing none.
     const dry = dryOf(args);
     if (dry !== null) {
-      const answer = { recipe: anchor.recipe, title, decision: "removed", mode: modeName, tombstoned: tombstones, retracted: retracts, hash, consequence: read, splices: splices.map(({ title: successor }) => ({ title: successor, prev: removedEntry?.prev ?? null })) };
+      const answer = { recipe: anchor.recipe, title, decision: "removed", mode: modeName, tombstoned: tombstones, retracted: retracts, hash, consequence: read };
       return dryAnswer(answer, dry, { base: hash }, dry === "diff" ? removalsOf(view, [...tombstones, ...retracts]) : null);
     }
 
-    // THE LANDING: each layer takes its members as ONE change (tombstones and retracts together), and the shore lands
-    // that change in the wiki as one grain. A record no layer holds leaves through the live wiki, as a hand's delete.
+    // A PLAIN DELETE RIDES TW5 (lar:///ha.ka.ba/kahua/memory/work/delete-native): the wiki's own `deleteTiddler` removes the
+    // record, the shore routes the removal over the wiki's own recipe stack as a hand's delete routes, and the projection
+    // mirrors what the wiki then holds. The door reads no layer's flags here, and moves no other record: a stream entry
+    // leaves alone, and the chain rule (a stream burns whole or from an end) lives in o-takiage.
+    if (named === null && read.position === "plain") {
+      wikiWearsNext(opts.tw5, title, wornOrigin(ctx.worn).face, actOf(ctx));
+      wiki.deleteTiddler(title);
+      return { recipe: anchor.recipe, title, decision: "removed", mode: modeName, tombstoned: tombstones, retracted: retracts, hash, consequence: read };
+    }
+
+    // A NAMED MODE OR A FAMILY ACT chooses per layer: each layer takes its members as ONE change (tombstones and retracts
+    // together), and the shore lands that change in the wiki as one grain. A record no layer holds leaves through the live
+    // wiki, as a hand's delete.
     const origin: ChangeOrigin = { kind: "lares-verb", requestId: ctx.invocation.requestId, ...wornOrigin(ctx.worn) };
     const perBag = new Map<string, { tombstones: string[]; retracts: string[] }>();
     const byHand: string[] = [];
@@ -2822,13 +2805,11 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
       // them; any other delete digests nothing.
       const collecting = wikiCollectsAct(opts.tw5, actOf(ctx));
       const before = collecting ? new Map([...group.tombstones, ...group.retracts].map((member) => { const t = wiki.getTiddler(member); return [member, t ? hashOf(readRecord(t).fields) : null] as const; })) : null;
-      const puts = group.tombstones.includes(title) || group.retracts.includes(title) ? splices.map(({ after }) => toLarTiddlerRecord(after as { title: string })) : [];
-      await opts.composite.writeFamily(puts, group.tombstones, origin, { bag: landing as never, ...(group.retracts.length > 0 ? { retracts: group.retracts } : {}) });
+      await opts.composite.writeFamily([], group.tombstones, origin, { bag: landing as never, ...(group.retracts.length > 0 ? { retracts: group.retracts } : {}) });
       if (before) for (const [member, hashBefore] of before) wikiStampsReceipt(opts.tw5, { kind: "delete", title: member, face: wornOrigin(ctx.worn).face, before: hashBefore, after: null, bag: landing, act: actOf(ctx) });
-      if (before) for (const splice of splices) wikiStampsReceipt(opts.tw5, { kind: "save", title: splice.title, face: wornOrigin(ctx.worn).face, before: hashOf(splice.before), after: hashOf(splice.after), bag: landing, act: actOf(ctx) });
     }
     for (const member of byHand) { wikiWearsNext(opts.tw5, member, wornOrigin(ctx.worn).face, actOf(ctx)); wiki.deleteTiddler(member); }
-    return { recipe: anchor.recipe, title, decision: "removed", mode: modeName, tombstoned: tombstones, retracted: retracts, hash, consequence: read, splices: splices.map(({ title: successor }) => ({ title: successor, prev: removedEntry?.prev ?? null })) };
+    return { recipe: anchor.recipe, title, decision: "removed", mode: modeName, tombstoned: tombstones, retracted: retracts, hash, consequence: read };
   };
 });
 

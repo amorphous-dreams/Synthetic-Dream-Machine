@@ -479,14 +479,11 @@ export function defaultWritableSlot(slug: string, writeSlot?: "personal"): SlotU
  * `defaultWritable` marks `defaultWritableSlot` alone; every other layer registers `false` so the
  * last-registered temp store never takes the office. A face that holds no writer's seat in the wiki's workbench
  * (`writeSlot: "personal"`) mounts the workbench it may read as a layer that takes no write, and its `personal` slot
- * takes the office. The TW5 docs libraries (`TW5_DOCS_BAG`, `TW5_DEV_BAG`) ride code and refuse every write at the door, so
- * they mount read-only too: a layer the composite counts writable there would tell a stream delete that a successor may
- * land in a library no msg writes (the live `stream-splice-unread` of 2026-12-04 named both).
+ * takes the office.
  */
 export function slotLayerFlags(slot: SlotUri, slug: string, writeSlot?: "personal"): { writable: boolean; defaultWritable: boolean } {
   const readOnlyBench = writeSlot === "personal" && slot === wikiSlotUri(slug, "working");
-  const library = slot === TW5_DOCS_BAG || slot === TW5_DEV_BAG;
-  return { writable: slot !== ORACLE_BAG && slot !== KAHUA_BAG && !library && !readOnlyBench, defaultWritable: slot === defaultWritableSlot(slug, writeSlot) };
+  return { writable: slot !== ORACLE_BAG && slot !== KAHUA_BAG && !readOnlyBench, defaultWritable: slot === defaultWritableSlot(slug, writeSlot) };
 }
 
 /** The four INSTANCE slots — minted per (PersonaGroup × fingerprint) by the resolver, threaded

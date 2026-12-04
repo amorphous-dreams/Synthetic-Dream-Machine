@@ -28,7 +28,9 @@
  *                                                   the operator strings, restrings or unstrings a lei: reads the route on a
  *                                                   real terminal, the face root signs one record here, and the answer prints
  *                                                   it for the vessel to land (`lares lei land`); terms naming `faces` sign
- *                                                   one record per face under that one route
+ *                                                   one record per face under that one route; a kukulu kui with
+ *                                                   `--keeper <returns> [--yes]` strings the keeper half under that SAME route
+ *                                                   (one route, both halves strung; each door proves it itself)
  *   node dist/src/pulama-main.js hoala-string <returns> [--yes]
  *                                                   the operator strings a HOʻĀLA LEI (`pulama-hoala`): reads the route on a real
  *                                                   terminal, proves it against the lit holder, and the keys this keeper holds rest

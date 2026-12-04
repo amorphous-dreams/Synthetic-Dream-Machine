@@ -62,9 +62,10 @@ export function canonicalFields(fields: Fields): string {
 export const recordHash = (fields: Fields): string => `sha256-${createHash("sha256").update(canonicalFields(fields)).digest("hex")}`;
 
 /**
- * The link fields a neighbour's delete re-writes: the stream delete door splices a removed entry's successor past it
- * (`prev` takes the removed entry's own `prev`, or leaves). A burn that removes an entry thereby moves its successor, so the
- * burn reads a marked record by its MARK (every field but these and the engine's stamps), never by the base it captured.
+ * The link fields a neighbour's delete once re-wrote: the stream delete door before delete-native spliced a removed entry's
+ * successor past it (`prev` took the removed entry's own `prev`, or left), moving the successor's base after the mark. The
+ * native door moves no other record, yet rows that splice moved still stand in live asks, so the burn reads a marked record
+ * by its MARK (every field but these and the engine's stamps), never by the base it captured.
  */
 export const LINK_FIELDS: ReadonlySet<string> = new Set(["prev"]);
 

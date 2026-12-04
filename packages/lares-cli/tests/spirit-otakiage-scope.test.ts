@@ -17,6 +17,8 @@ const h = vi.hoisted(() => ({
   retain: new Set<string>(),
   /** Titles whose next delete the door refuses once (a burn interrupted part way). */
   refuse: new Set<string>(),
+  /** Replay the retired splicing delete door (rows it moved still stand live). */
+  splice: false,
   calls: [] as Array<{ verb: string; args: Record<string, unknown> }>,
 }));
 
@@ -34,6 +36,11 @@ function answer(verb: string, args: Record<string, unknown>): Record<string, unk
     }
     if (f.includes("FLOOR GATE LANDED")) return rowsFor([...h.store.keys()].filter((t) => /FLOOR GATE LANDED/.test(`${h.store.get(t)!["note"] ?? ""} ${h.store.get(t)!["text"] ?? ""}`)), args["fields"]);
     if (f === "[tag[ash-ready]]") return rowsFor([...h.store.keys()].filter((t) => (h.store.get(t)!["tags"] ?? "").split(" ").includes("ash-ready")), args["fields"]);
+    // THE CHAIN READS (work/delete-native act 2): an entry's successors by `prev`, and whether a title stands.
+    const successors = /^\[all\[tiddlers\]field:prev\[([^\]]+)\]field:stream\[([^\]]+)\]\]$/.exec(f);
+    if (successors) return rowsFor([...h.store.keys()].filter((t) => h.store.get(t)!["prev"] === successors[1] && h.store.get(t)!["stream"] === successors[2]), args["fields"]);
+    const stands = /^\[\[([^\]]+)\]is\[tiddler\]\]$/.exec(f);
+    if (stands) return rowsFor(h.store.has(stands[1]!) ? [stands[1]!] : [], args["fields"]);
     const prefixes = [...f.matchAll(/\[prefix\[([^\]]+)\]\]/g)].map((m) => m[1]!);
     return rowsFor([...h.store.keys()].filter((t) => prefixes.some((p) => t.startsWith(p))), args["fields"]);
   }
@@ -56,8 +63,9 @@ function answer(verb: string, args: Record<string, unknown>): Record<string, unk
     if (args["base"] !== hashOf(f)) return { title, decision: "conflict" };
     if (h.refuse.delete(title)) return { title, decision: "refused" };
     h.store.delete(title);
-    // THE SPLICE, as the live delete door lands it (tiddler-verbs): the entry's successor in its stream re-links past it.
-    for (const [t, g] of h.store) {
+    // THE RETIRED SPLICE (the door before delete-native b64eee01f), replayed only where a test asks: the entry's successor in
+    // its stream re-linked past it, moving that successor's base after the mark. The native door moves no other record.
+    if (h.splice) for (const [t, g] of h.store) {
       if (f["stream"] === undefined || g["stream"] !== f["stream"] || g["prev"] !== title) continue;
       const after = { ...g };
       if (f["prev"] === undefined) delete after["prev"]; else after["prev"] = f["prev"];
@@ -110,7 +118,7 @@ const error = (r: { printed: Record<string, unknown> }) => r.printed["error"] as
 const put = (title: string, f: Fields) => h.store.set(title, { title, ...f });
 let pool = "";
 beforeEach(() => {
-  h.store.clear(); h.retain.clear(); h.refuse.clear(); h.calls.length = 0;
+  h.store.clear(); h.retain.clear(); h.refuse.clear(); h.splice = false; h.calls.length = 0;
   pool = mkdtempSync(join(tmpdir(), "otakiage-pool-"));
   const git = (...a: string[]) => execFileSync("git", ["-C", pool, ...a], { stdio: "ignore" });
   git("init", "-q"); git("config", "user.email", "t@t"); git("config", "user.name", "t"); git("config", "commit.gpgsign", "false"); git("commit", "-q", "--allow-empty", "-m", "root");
@@ -183,6 +191,29 @@ describe("o-takiage burns by a named scope", () => {
     expect(h.store.has(`${M}stream/sail-1-22222222-claim`)).toBe(false);
   });
 
+  test("RED (delete-native act 2): o-takiage burns a stream whole or from an end, reading successors through a TW5 filter; a marked entry with a live entry on each side holds, so no burn splits a chain", async () => {
+    const k = (n: number) => `${M}stream/keel-1-0000000${n}-beat`;
+    for (let n = 1; n <= 5; n++) put(k(n), { stream: "keel#1", note: `beat ${n}`, ...(n > 1 ? { prev: k(n - 1) } : {}), ...([1, 2, 4].includes(n) ? { tags: "ash-ready" } : {}) });
+    const r = await run(argv({ scope: `family:${M}stream/keel-`, pool, day: "2026-12-04" }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    // The oldest end (1, 2) burns; 4 stands between 3 and 5, so its burn would split the chain, and it holds.
+    expect([...(data(r)["burned"] as string[])].sort()).toEqual([k(1), k(2)]);
+    const held = data(r)["held"] as Array<{ title: string; why: string }>;
+    expect(held.map((x) => x.title)).toEqual([k(4)]);
+    expect(held[0]!.why).toContain("chain-splits");
+    expect(h.store.has(k(4))).toBe(true);
+    // The survivor keeps the prev it was written with: the ash's restore reconnects the chain, and a dangling prev forks nothing.
+    expect(h.store.get(k(3))!["prev"]).toBe(k(2));
+    // CONTROL: a marked run that reaches the newest end burns; then the whole stream burns.
+    put(k(4), { ...h.store.get(k(4))!, title: k(4) });
+    h.store.set(k(5), { ...h.store.get(k(5))!, tags: "ash-ready" });
+    const tail = await run(argv({ scope: `family:${M}stream/keel-`, pool, day: "2026-12-04" }));
+    expect([...(data(tail)["burned"] as string[])].sort()).toEqual([k(4), k(5)]);
+    h.store.set(k(3), { ...h.store.get(k(3))!, tags: "ash-ready" });
+    const whole = await run(argv({ scope: `family:${M}stream/keel-`, pool, day: "2026-12-04" }));
+    expect(data(whole)["burned"]).toEqual([k(3)]);
+  });
+
   test("RED: a scope that resolves nothing refuses by name with its cure, and nothing burns", async () => {
     const crest = await run(argv({ scope: `crest:${"e".repeat(40)}`, pool }));
     expect(crest.exit).toBe(4);
@@ -233,6 +264,7 @@ describe("the burn resumes and leaves its row (lar:///ha.ka.ba/kahua/memory/work
   };
 
   test("RED (act 1): a delete splices its successor's prev after the mark, and the burn still takes the successor by its mark's identity", async () => {
+    h.splice = true;
     const rows = chain();
     const r = await run(argv({ scope: "lane:oar", pool, day: "2026-12-04" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);

@@ -12,8 +12,7 @@ import { readFileSync } from "node:fs";
 import { sha256HexBytesSync, sha256HexSync } from "@lararium/mesh/crypto";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
-import { slotLayerFlags, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
-import { TW5_DEV_BAG, TW5_DOCS_BAG } from "../src/tw5-docs-library.js";
+import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { VERB_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
 import { buildEffectRecordTiddler, effectRecordUri, LARES_EFFECT_RECORD_TAG } from "@lararium/mesh/effect-record";
 import { buildRetiredShellRecord, retiredShellUri, unionRetiredShell } from "@lararium/mesh/shell-leaving-record";
@@ -1625,7 +1624,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(((await r.composite.storeForBag(CANON)!.get("Canon Note"))!.tiddler as Record<string, unknown>)["text"]).toBe("house words");
   });
 
-  test("delete-plain-by-default: a title the working layer alone holds leaves plainly. Its record retracts to absent and no tombstone rises in the store; CONTROL: a title a lower layer also holds refuses `delete-mode-needed` with no mode named, names both meanings, and moves nothing", async () => {
+  test("delete-plain-by-default: a title the working layer alone holds leaves plainly through the wiki's own deleteTiddler, the consequence reading a retract and no tombstone; CONTROL: a title a lower layer also holds refuses `delete-mode-needed` with no mode named, names both meanings, and moves nothing", async () => {
     const r = await rig();
     const o = { kind: "lares-verb", requestId: "seed" } as const;
     await r.composite.storeForBag(DAEMON)!.put({ tiddler: { title: "Solo", text: "mine alone" }, meta: {} }, o);
@@ -1636,8 +1635,9 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(await del({ ...A, title: "Solo" }, ctx())).toMatchObject({ decision: "removed", mode: "plain", tombstoned: [], retracted: ["Solo"],
       consequence: { acts: [{ title: "Solo", act: "retract", bag: DAEMON, holds: [DAEMON], reveals: null }] } });
     await r.landed();
+    // The wiki's own deleteTiddler took it (work/delete-native); the shore routes the store's retract as a hand's delete
+    // routes (`island-adaptor` `_leavesAs`), so this rig, which mounts no shore from the wiki back down, reads the wiki alone.
     expect(r.engine.wiki.tiddlerExists("Solo")).toBe(false);
-    expect(await r.composite.storeForBag(DAEMON)!.get("Solo")).toBeNull();
     const needed = await del({ ...A, title: "Dup" }, ctx());
     expect(needed).toMatchObject({ decision: "refused", refusal: "delete-mode-needed", tombstoned: [], retracted: [] });
     expect(String(needed["why"])).toContain("way=kapae");
@@ -2217,6 +2217,17 @@ describe.skipIf(wikiSkip)(`a bag takes the plain put and the delete through its 
     expect(await put({ ...BAG, title: "Bag note", text: "two", base: made["hash"] as string }, ctx())).toMatchObject({ decision: "put", created: false, changed: ["text"] });
     expect(await put({ ...BAG, title: "Bag note", append: "three" }, ctx())).toMatchObject({ decision: "put", appended: 5 });
     expect((await store.get("Bag note"))?.tiddler["text"]).toBe("two\nthree");
+  });
+
+  test("RED (delete-native act 3): a stream entry leaves a bag as any record leaves it; the bag door reasons about no successor", async () => {
+    const r = await rig();
+    const store = r.composite.storeForBag(DAEMON)!;
+    const entry = "lar:///ha.ka.ba/kahua/memory/stream/skein-1-00000001-first";
+    await store.put({ tiddler: { title: entry, stream: "skein#1", note: "first" }, meta: {} }, { kind: "lares-verb", requestId: "seed" });
+    await r.landed();
+    const gone = await makeTiddlerDeleteReactor(r.opts)({ ...BAG, title: entry }, ctx());
+    expect(gone, JSON.stringify(gone)).toMatchObject({ decision: "removed" });
+    expect(await store.get(entry).then((x) => x?.meta?.deleted ?? x === null)).toBe(true);
   });
 
   test("the bag's gates stand: a bag with no writable layer refuses by name, a hand with no admin cap refuses, a stay-home title and a rendered tiddler refuse; nothing lands", async () => {
@@ -3268,36 +3279,28 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
     expect(r.fieldsOf(c)?.["prev"]).toBe(b);
   });
 
-  test.each(["middle", "head", "root"] as const)("deleting a stream %s splices its chain", async (part) => {
+  test.each(["middle", "head", "root"] as const)("RED (delete-native act 1): deleting a stream %s removes through the wiki's own deleteTiddler and moves no other entry", async (part) => {
     const r = await msgRig();
     const a = String((await r.msg({ stream: "skein#1", note: "first" }))["title"]);
     const b = String((await r.msg({ stream: "skein#1", note: "second" }))["title"]);
     const c = String((await r.msg({ stream: "skein#1", note: "third" }))["title"]);
     await r.hold(DAEMON, [a, b, c]);
+    // A writable layer the wiki reads short stands above: the door reasons about no layer's flags, so it never refuses for it.
+    const SIDE = "lar:///ha.ka.ba/bags/side";
+    r.composite.addLayer({ bagId: SIDE, store: Object.assign(new MemoryTiddlerStore(SIDE), { unknown: () => true }), writable: true });
+    const native: string[] = [];
+    const wiki = r.engine.wiki as unknown as { deleteTiddler(title: string): void };
+    const own = wiki.deleteTiddler.bind(wiki);
+    wiki.deleteTiddler = (title) => { native.push(title); own(title); };
     const removed = part === "root" ? a : part === "middle" ? b : c;
     const receipt = await makeTiddlerDeleteReactor(r.opts)({ ...A, title: removed }, ctx());
-    await r.landed();
     expect(receipt["decision"], JSON.stringify(receipt)).toBe("removed");
-    expect(await r.titles("[lares.heads[skein#1]]")).toEqual([part === "head" ? b : c]);
-    if (part === "middle") expect(r.fieldsOf(c)?.["prev"]).toBe(a);
-    if (part === "root") expect(r.fieldsOf(b)?.["prev"]).toBeUndefined();
-  });
-
-  test("a read-only layer the face cannot read leaves the splice standing; a writable one it cannot read refuses and names itself", async () => {
-    const readsNoCanon: Cap = async (access, bag) => (bag === CANON ? { ok: false, reason: "no-grant" } : { ok: true });
-    const r = await msgRig();
-    const a = String((await r.msg({ stream: "skein#1", note: "first" }))["title"]);
-    const b = String((await r.msg({ stream: "skein#1", note: "second" }))["title"]);
-    await r.hold(DAEMON, [a, b]);
-    const removed = await makeTiddlerDeleteReactor(r.opts)({ ...A, title: b }, ctx(readsNoCanon));
-    await r.landed();
-    expect(removed["decision"], JSON.stringify(removed)).toBe("removed");
-    const p = await msgRig();
-    const c = String((await p.msg({ stream: "skein#1", note: "only" }))["title"]);
-    await p.hold(DAEMON, [c]);
-    const readsNoDaemon: Cap = async (access, bag) => (bag === DAEMON && access === "read" ? { ok: false, reason: "no-grant" } : { ok: true });
-    const refused = await makeTiddlerDeleteReactor(p.opts)({ ...A, title: c }, ctx(readsNoDaemon)).then((x) => x, (e: unknown) => ({ why: String(e) }));
-    expect(JSON.stringify(refused)).toMatch(/stream-splice-unread|cap-denied/);
+    expect(native).toEqual([removed]);
+    expect(r.engine.wiki.tiddlerExists(removed)).toBe(false);
+    // No splice: each surviving entry keeps the prev it was written with; the chain rule lives in o-takiage.
+    expect(receipt["splices"]).toBeUndefined();
+    if (part !== "middle") expect(r.fieldsOf(b)?.["prev"]).toBe(a);
+    if (part !== "head") expect(r.fieldsOf(c)?.["prev"]).toBe(b);
   });
 
   test("RED (otakiage-lands act 3): a landed entry carries the writer's created and modified stamps (TW5 date), so a burn's day reads off the row; the stamp joins no birth hash", async () => {
@@ -3309,50 +3312,6 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
     // The title rides the birth fields alone: the same note on a fresh stream lands under the same h8.
     const again = await (await msgRig()).msg({ stream: "skein#1", note: "stamped" });
     expect(again["title"]).toBe(first["title"]);
-  });
-
-  test("RED (otakiage-lands act 1): a read-only library that stands unread (a stand-in, or an unreached slot beneath it) holds no live successor, so a stream entry's delete lands; CONTROL: a writable stand-in still refuses stream-splice-unread", async () => {
-    // The live refusal (2026-12-03): `stream-splice-unread … (bags/tw5-dev, bags/tw5-docs)`, two read-only libraries; no msg
-    // writes there, so no successor stands there.
-    const LIB = "lar:///ha.ka.ba/bags/tw5-docs";
-    const SKIPPED = "lar:///ha.ka.ba/bags/tw5-dev";
-    const r = await msgRig();
-    const a = String((await r.msg({ stream: "skein#1", note: "first" }))["title"]);
-    const b = String((await r.msg({ stream: "skein#1", note: "second" }))["title"]);
-    await r.hold(DAEMON, [a, b]);
-    // Both libraries stand above the working layer (nothing unread beneath it), as the live recipe lays them.
-    r.composite.addLayer({ bagId: LIB, store: Object.assign(new MemoryTiddlerStore(LIB), { unknown: () => true }), writable: false });
-    r.composite.markUnreached([LIB, SKIPPED, DAEMON, CANON], [SKIPPED]);
-    const removed = await makeTiddlerDeleteReactor(r.opts)({ ...A, title: a }, ctx());
-    await r.landed();
-    expect(removed["decision"], JSON.stringify(removed)).toBe("removed");
-    expect(r.fieldsOf(b)?.["prev"]).toBeUndefined();
-
-    const w = await msgRig();
-    const c = String((await w.msg({ stream: "skein#1", note: "only" }))["title"]);
-    await w.hold(DAEMON, [c]);
-    const SIDE = "lar:///ha.ka.ba/bags/side";
-    w.composite.addLayer({ bagId: SIDE, store: Object.assign(new MemoryTiddlerStore(SIDE), { unknown: () => true }), writable: true });
-    const refused = await makeTiddlerDeleteReactor(w.opts)({ ...A, title: c }, ctx());
-    expect(refused).toMatchObject({ decision: "refused", refusal: "stream-splice-unread" });
-    expect(String(refused["why"])).toContain(SIDE);
-  });
-
-  test("RED (splice-reads): the TW5 libraries mount by the island's own slot law (slotLayerFlags) and answer the face's read cap `bag not registered`, as the live default wiki lays them, and a stream entry's delete still lands", async () => {
-    // The live refusal after the raise to 6ad390a51 (2026-12-04): `stream-splice-unread … (bags/tw5-dev, bags/tw5-docs)`.
-    // The rig above mounted the library `writable: false` by hand; the live island takes its flags from `slotLayerFlags`,
-    // and no keyhive registers a library bag, so the face's read cap there answers `bag not registered`.
-    const r = await msgRig();
-    const a = String((await r.msg({ stream: "skein#1", note: "first" }))["title"]);
-    const b = String((await r.msg({ stream: "skein#1", note: "second" }))["title"]);
-    await r.hold(DAEMON, [a, b]);
-    for (const lib of [TW5_DOCS_BAG, TW5_DEV_BAG]) r.composite.addLayer({ bagId: lib, store: new MemoryTiddlerStore(lib), ...slotLayerFlags(lib, "daemon") });
-    const libraryUnregistered: Cap = async (access, bag) =>
-      (bag === TW5_DOCS_BAG || bag === TW5_DEV_BAG ? { ok: false, reason: `bag not registered: ${bag}` } : writer(access, bag));
-    const removed = await makeTiddlerDeleteReactor(r.opts)({ ...A, title: a }, ctx(libraryUnregistered));
-    await r.landed();
-    expect(removed["decision"], JSON.stringify(removed)).toBe("removed");
-    expect(r.fieldsOf(b)?.["prev"]).toBeUndefined();
   });
 
   test("RED: a dry msg walks the entry's put to the last step and lands nothing, its root included", async () => {
