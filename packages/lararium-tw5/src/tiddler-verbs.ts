@@ -124,8 +124,6 @@ import { anchorBagOf, readBagStore, readContainer, writeBagStore, type MemeVerbO
 import { composeMemberCarrier, CUT_NOT_OMITTED_CODE, dropKaheaCalls, familyReadingIn, framesCarrier, isMemeRoot, joinedParagraph, placeMeme, readMeme, removeMeme, renameFamilyInWiki, slotAppendTarget, wikiFamilyView, wikiMemeSink, stageMemeTitle, STAGE_PATH_SHAPE_CODE, STAGE_MEME_PREFIX, type MemeSink } from "./place-meme.js";
 import { READ_PAGE_BYTES, byteLength, cardBase, memeBase, readBase, grainOf, hasLine, memeGradient, pageOfSlot, param, partialSpanOf, slotHasLines, tagTokens, type CarrierSlot, type GrainEcho, type ReadGrain } from "./read-gradient.js";
 import { skinnyCid } from "./lazy-resolver.js";
-import { carrierOf } from "./affordance-read.js";
-import { AFFORDANCE_TAG, bareAddressOf } from "./affordance-rows.js";
 import { readCarrierShape } from "./carrier-shape.js";
 import type { TiddlerFields } from "./deserializer.js";
 import { alertNamedTitles, isHouseAlert, isOpenAlert, redactedAlertFields, staysHome, withheldFromDoor, doorWithheldReason, withheldFromReads } from "./stay-home.js";
@@ -1150,21 +1148,6 @@ function refuseUnreadWords(args: Readonly<Record<string, unknown>>, title: strin
   if (lens && slotted && (asked === "skinny" || asked === "whole")) throw unread("slot", `a slot names one slot, and the ${asked === "skinny" ? "has-stack" : "whole carrier"} reads them all; drop the slot, or the grain`);
 }
 
-/**
- * THE CARRIER A BARE ROOT READS (fork 3, `carrierOf`). A title whose root names an affordance address at the bare root
- * (`lar:///library.oracle.speaks`, or one of its slots) and which no record in the reader's view titles resolves to the
- * carrier the stack seats for that address (its stable seat, the topmost layer answering), the slot riding along. Null where
- * the title answers as written: a record titles it, its root names no bare address, or no carrier stands.
- */
-function carrierTitleOf(view: EngineWiki, title: string): string | null {
-  const root = rootAddressOf(title);
-  if (bareAddressOf(root) === null) return null;
-  const has = (t: string): boolean => view.getTiddler(t) !== undefined;
-  if (has(root) || has(title)) return null;
-  const carrier = carrierOf({ has, tagged: (address) => view.filterTiddlers(`[all[shadows+tiddlers]tag[${AFFORDANCE_TAG}]tag[${address}]!is[draft]]`) }, root);
-  return carrier === null || carrier === root ? null : `${carrier}${title.slice(root.length)}`;
-}
-
 /** `<title>@<64 hex>`: a title with the sha256 its reader holds; null where the string carries no trailing pin. */
 function pinOf(title: string): { readonly title: string; readonly hash: string } | null {
   const m = /^(.+)@([0-9a-f]{64})$/.exec(title);
@@ -1199,11 +1182,7 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
     const { view, mayRead } = await viewFor(opts, anchor, ctx.cap);
     const engine = anchor.engine;
     const wiki = engine.wiki;
-    // A BARE ROOT RESOLVES, AND THE STACK DECIDES (`carrierTitleOf`): an affordance address no record titles reads the carrier
-    // the reader's view seats for it, and the answer names the address beside the carrier's title and layer.
-    const carrier = carrierTitleOf(view, title);
-    const answered = { recipe: anchor.recipe, ...(carrier !== null ? { address: rootAddressOf(named) } : {}) };
-    if (carrier !== null) title = carrier;
+    const answered = { recipe: anchor.recipe };
     const placeIn = (t: string): { position: TiddlerPosition; family?: string | null; orphan?: boolean } => placeOf(anchor, view, t);
     if (lens) {
       // The meme lens reads through the reader's view, so a record this face may not read enters no carrier.

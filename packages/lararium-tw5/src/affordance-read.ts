@@ -8,10 +8,9 @@
  * by `kahea` (`#/takes/container` in the affordance law) reads that slot's rows in place, never a copy.
  *
  * WHICH CARRIER ANSWERS AN ADDRESS: THE STACK DECIDES (`carrierOf`, lar:///ha.ka.ba/lares/api/pono/affordance#/residency). Canon
- * rests each carrier at its bearing (`lar:///<address terms>`, a file at its bag's top) and keeps a forwarder at the older seat
- * (`lar:///ha.ka.ba/lares/afford/<address terms>`); a working layer may still seat a carrier there. A record titled with the bare root wins
- * where any layer holds one; else the stable seat answers; and TiddlyWiki's own shadow cascade picks the topmost layer for
- * either title, so a carrier a spirit or an operator seats above canon answers in canon's place, and a reveal returns canon.
+ * rests each carrier at its bearing (`lar:///<address terms>`, a file at its bag's top). The record titled with the bare root
+ * answers, and TiddlyWiki's own shadow cascade picks the topmost layer for that title, so a carrier a spirit or an operator
+ * seats above canon answers in canon's place, and a reveal returns canon.
  * Every view here resolves the title it takes through `carrierOf` first, then reads the records that hang under the carrier
  * that answered.
  *
@@ -32,21 +31,9 @@ import {
 /** How this module reads one record's text: `undefined` where the wiki holds no such record. */
 export type TextOf = (title: string) => string | undefined;
 
-/** The bags whose stable seat (`lar:///ha.ka.ba/<bag>/afford/<address>`) a carrier may rest at, in the order they answer. */
-export const AFFORD_SEAT_BAGS = ["lares", "lararium"] as const;
-
-/** One address's older seat in one bag: `lar:///ha.ka.ba/lares/afford/library.oracle.speaks` (canon keeps a forwarder there). */
-export function seatTitleOf(address: string, bag: string = AFFORD_SEAT_BAGS[0]): string {
-  return `lar:///ha.ka.ba/${bag}/afford/${address.replace(/^lar:\/\/\//, "")}`;
-}
-
-/**
- * What `carrierOf` reads of a wiki: whether a title answers (over the reader's view, so a record the caller may not read
- * answers nothing), and, where the wiki can filter, the carriers that tag an address (a seat in a bag past `AFFORD_SEAT_BAGS`).
- */
+/** What `carrierOf` reads of a wiki: whether a title answers (over the reader's view, so a record the caller may not read answers nothing). */
 export interface CarrierView {
   has(title: string): boolean;
-  tagged?(address: string): readonly string[];
 }
 
 /** A carrier view over a text lookup: a title answers where the lookup holds a record for it. */
@@ -54,20 +41,12 @@ export const carrierViewOfText = (textOf: TextOf): CarrierView => ({ has: (title
 
 /**
  * THE CARRIER THAT ANSWERS AN ADDRESS (fork 3 of lar:///ha.ka.ba/kahua/memory/course/comms-ux-enacts). The address rides any
- * spelling: `lar:///library.oracle.speaks`, `library.oracle.speaks`, or a seat title. A record titled with the bare root
- * wins where one stands; else the first stable seat that stands (`AFFORD_SEAT_BAGS` order); else the first carrier that tags
- * the address. The view already answers each title from its topmost layer, so the cascade picks the layer for either title.
- * Null where nothing answers, or where the spelling carries no address.
+ * spelling: `lar:///library.oracle.speaks` or `library.oracle.speaks`. The record titled with the bare root answers; the view
+ * already answers that title from its topmost layer. Null where nothing answers, or where the spelling carries no address.
  */
 export function carrierOf(view: CarrierView, address: string): string | null {
   const own = addressOfTitle(address) ?? addressOfTitle(`lar:///${address.replace(/^lar:\/\/\//, "")}`);
-  if (own === null) return null;
-  if (view.has(own)) return own;
-  for (const bag of AFFORD_SEAT_BAGS) {
-    const seat = seatTitleOf(own, bag);
-    if (view.has(seat)) return seat;
-  }
-  return [...(view.tagged?.(own) ?? [])].filter((t) => addressOfTitle(t) === own && view.has(t)).sort()[0] ?? null;
+  return own !== null && view.has(own) ? own : null;
 }
 
 /** The text of one slot record and of every shared slot it calls by `kahea`, joined in order. */
@@ -211,7 +190,7 @@ export interface AffordRoutes {
 }
 
 /**
- * The carrier roots a list of titles names: every title that carries an address (the bare root, or a stable seat) where the
+ * The carrier roots a list of titles names: every title that carries an address (the bare root) where the
  * list holds the root itself or one of its `#/skins` slots. A bare-root carrier a layer seats with no type tag joins by its
  * skins alone, so a spirit's carrier routes without the tag.
  */
@@ -228,7 +207,7 @@ export function carrierRootsIn(titles: Iterable<string>): string[] {
 
 /**
  * THE ROUTES THE LIVE STACK SPELLS (comms-ux-enacts landing 3). Spelling to address, per surface, derived from the `#/skins`
- * of the carrier that answers each address over the caller's view (`carrierOf`): a working-layer carrier at the seat or the
+ * of the carrier that answers each address over the caller's view (`carrierOf`): a working-layer carrier at the
  * bare root moves the routes its address takes, and a reveal returns canon's. `titles` lists what the view holds (the roots
  * and slots of every candidate carrier); `carriers` answers which title stands (default: the text lookup). The baked pack
  * runs this same derivation over canon, so the floor a sleeping vessel answers from and the live stack read by one rule.
@@ -253,7 +232,7 @@ export function routesOf(textOf: TextOf, titles: Iterable<string>, carriers: Car
     const title = carrierOf(carriers, address);
     if (title === null) continue;
     answered[address] = title;
-    // A RECORD WITH NO SKIN ROUTES NOTHING: an alias record at an old seat (DAM law 4) answers its address and no door reaches it.
+    // A RECORD WITH NO SKIN ROUTES NOTHING: a record with no skins answers its address and no door reaches it.
     const skins = skinRows(textOf, title);
     if (skins.length === 0) continue;
     for (const row of skins) {

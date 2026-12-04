@@ -7,7 +7,7 @@ import {
   addressMatcher, addressOfTitle, bodyOf, digestOf, edgesOf, exampleCall, kaheaTitles, neutralCallOf, parseHasRows, parseParams, proseOf, renderCall,
   seatsOf, sigilQuote, spellArg, tokenize, usageOf, unfoldRead, type HasRow, type NeutralCall,
 } from "../src/affordance-rows.js";
-import { affordView, carrierOf, carrierRootsIn, carrierViewOfText, routeOfCall, routesOf, seatTitleOf } from "../src/affordance-read.js";
+import { affordView, carrierOf, carrierRootsIn, carrierViewOfText, routeOfCall, routesOf } from "../src/affordance-read.js";
 import { callOfSigil, evaluatorOf, type CallEvaluator, type EvaluatorWiki, type MacroCallParse } from "../src/modules/call.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
@@ -122,9 +122,9 @@ describe("addresses and wildcards (DAM law 2)", () => {
 });
 
 describe("the canon seat (weaver#1: canon seats no bare root)", () => {
-  test("RED 10: a carrier's title carries its address, at the bare root or at the stable afford seat", () => {
+  test("RED 10: a carrier's title carries its address, at the bare root alone", () => {
     expect(addressOfTitle("lar:///library.oracle.speaks")).toBe("lar:///library.oracle.speaks");
-    expect(addressOfTitle("lar:///ha.ka.ba/lares/afford/library.oracle.speaks")).toBe("lar:///library.oracle.speaks");
+    expect(addressOfTitle("lar:///ha.ka.ba/" + "lares/" + "afford/library.oracle.speaks")).toBeNull();
     expect(addressOfTitle("lar:///ha.ka.ba/lares/api/pono/affordance")).toBeNull();
   });
 
@@ -169,7 +169,6 @@ describe("a positional arg (`seat/N`)", () => {
 });
 
 describe("a bare root resolves, and the stack decides (`carrierOf`)", () => {
-  const SEAT = "lar:///ha.ka.ba/lares/afford/library.oracle.speaks";
   const BARE = "lar:///library.oracle.speaks";
   const carrier = (title: string, role: string): Record<string, string> => ({
     [title]: "",
@@ -181,49 +180,35 @@ describe("a bare root resolves, and the stack decides (`carrierOf`)", () => {
     return { textOf, carriers: carrierViewOfText(textOf) };
   };
 
-  test("RED 1: the stable seat answers a bare root no record titles; every spelling of the address names the same carrier", () => {
-    const { carriers } = viewOf(carrier(SEAT, "canon line"));
-    expect(carrierOf(carriers, BARE)).toBe(SEAT);
-    expect(carrierOf(carriers, "library.oracle.speaks")).toBe(SEAT);
-    expect(carrierOf(carriers, SEAT)).toBe(SEAT);
-    expect(seatTitleOf(BARE)).toBe(SEAT);
-  });
-
-  test("RED 2: a record titled with the bare root wins over the seat, whichever spelling asks", () => {
-    const { carriers } = viewOf({ ...carrier(SEAT, "canon line"), ...carrier(BARE, "working line") });
+  test("RED 1: the bearing answers, and every spelling of the address names the same carrier", () => {
+    const { carriers } = viewOf(carrier(BARE, "canon line"));
     expect(carrierOf(carriers, BARE)).toBe(BARE);
-    expect(carrierOf(carriers, SEAT)).toBe(BARE);
+    expect(carrierOf(carriers, "library.oracle.speaks")).toBe(BARE);
   });
 
-  test("RED 3: a mesh seat answers where the house seat stands empty; a tagged carrier answers past both; nothing answers null", () => {
-    const mesh = "lar:///ha.ka.ba/lararium/afford/library.oracle.speaks";
-    expect(carrierOf(viewOf(carrier(mesh, "mesh line")).carriers, BARE)).toBe(mesh);
-    const other = "lar:///ha.ka.ba/elsewhere/afford/library.oracle.speaks";
-    const tagged = { has: (t: string) => t === other, tagged: (a: string) => (a === BARE ? [other] : []) };
-    expect(carrierOf(tagged, BARE)).toBe(other);
+  test("RED 2: no older seat answers: a carrier at a former `afford` title or a bag seat resolves nothing, and nothing answers null", () => {
+    const former = ["lar:///ha.ka.ba/lares", "lar:///ha.ka.ba/lararium"].map((bag) => `${bag}/${["af", "ford"].join("")}/library.oracle.speaks`);
+    for (const seat of former) {
+      expect(carrierOf(viewOf(carrier(seat, "old line")).carriers, BARE), seat).toBeNull();
+      expect(carrierOf(viewOf(carrier(seat, "old line")).carriers, seat), seat).toBeNull();
+    }
     expect(carrierOf(viewOf({}).carriers, BARE)).toBeNull();
-    expect(carrierOf(viewOf(carrier(SEAT, "x")).carriers, "lar:///ha.ka.ba/lares/api/pono/affordance")).toBeNull();
+    expect(carrierOf(viewOf(carrier(BARE, "x")).carriers, "lar:///ha.ka.ba/lares/api/pono/affordance")).toBeNull();
   });
 
-  test("RED 4: every view reads through the carrier the stack seats: a bare root reads the seat's rows, and a bare-root carrier above the seat answers in its place", () => {
-    const canon = viewOf(carrier(SEAT, "canon line"));
+  test("RED 3: every view reads through the carrier that answers the bearing", () => {
+    const canon = viewOf(carrier(BARE, "canon line"));
     expect(affordView(canon.textOf, BARE, "prose", "cli", "#/head")).toEqual(["canon line", "A line sums three coins."]);
     expect(affordView(canon.textOf, BARE, "spells", "cli", "")).toEqual(["lares oracle cast"]);
-    const stacked = viewOf({ ...carrier(SEAT, "canon line"), ...carrier(BARE, "working line") });
-    expect(affordView(stacked.textOf, SEAT, "prose", "cli", "#/head")[0]).toBe("working line");
-    expect(affordView(stacked.textOf, BARE, "prose", "cli", "#/head")[0]).toBe("working line");
   });
 
-  test("RED 5: `match` answers the carrier that answers, so the seat and the bare root above it name one address once", () => {
-    const stacked = viewOf({ ...carrier(SEAT, "canon line"), ...carrier(BARE, "working line") });
-    expect(affordView(stacked.textOf, SEAT, "match", "cli", "library.*")).toEqual([BARE]);
-    expect(affordView(stacked.textOf, BARE, "match", "cli", "library.*")).toEqual([BARE]);
-    expect(affordView(viewOf(carrier(SEAT, "canon line")).textOf, SEAT, "match", "cli", "")).toEqual([SEAT]);
+  test("RED 4: `match` names each address once", () => {
+    const one = viewOf(carrier(BARE, "canon line"));
+    expect(affordView(one.textOf, BARE, "match", "cli", "library.*")).toEqual([BARE]);
   });
 });
 
 describe("routes read the live stack (`routesOf`)", () => {
-  const SEAT = "lar:///ha.ka.ba/lares/afford/library.oracle.speaks";
   const BARE = "lar:///library.oracle.speaks";
   const skinned = (title: string, cli: string, mcp = "oracle_cast"): Record<string, string> => ({
     [title]: "",
@@ -232,40 +217,37 @@ describe("routes read the live stack (`routesOf`)", () => {
   });
   const routed = (records: Record<string, string>) => routesOf((t) => records[t], Object.keys(records));
 
-  test("RED 1: canon's seat routes its spellings per surface, the console its bare key", () => {
-    const r = routed(skinned(SEAT, "lares oracle cast"));
+  test("RED 1: canon's carrier routes its spellings per surface, the console its bare key", () => {
+    const r = routed(skinned(BARE, "lares oracle cast"));
     expect(r.routes.cli).toEqual({ "oracle cast": BARE });
     expect(r.routes.mcp).toEqual({ oracle_cast: BARE });
     expect(r.routes.console).toEqual({ "library.oracle.speaks": BARE });
-    expect(r.carriers).toEqual({ [BARE]: SEAT });
+    expect(r.carriers).toEqual({ [BARE]: BARE });
     expect(r.twice).toEqual([]);
   });
 
-  test("RED 2: a working-layer `skin` row moves a route: a bare-root carrier above the seat answers, and canon's spelling routes no more", () => {
-    const r = routed({ ...skinned(SEAT, "lares oracle cast"), ...skinned(BARE, "lares lantern lit", "lantern_lit") });
+  test("RED 2: a `skin` row moves a route: the carrier's own spelling answers, and the spelling it replaced routes no more", () => {
+    const r = routed(skinned(BARE, "lares lantern lit", "lantern_lit"));
     expect(r.routes.cli).toEqual({ "lantern lit": BARE });
     expect(r.routes.mcp).toEqual({ lantern_lit: BARE });
     expect(r.carriers[BARE]).toBe(BARE);
-    // The seat re-shaped in a working layer (the topmost layer's text answers the seat title) moves the route alike.
-    const atSeat = routed(skinned(SEAT, "lares oracle consult"));
-    expect(atSeat.routes.cli).toEqual({ "oracle consult": BARE });
   });
 
-  test("RED 3: a bare-root carrier with no type tag routes by its skins alone; a skinless alias record routes nothing", () => {
+  test("RED 3: a bare-root carrier with no type tag routes by its skins alone; a record with no skins routes nothing", () => {
     const spirit = "lar:///lantern.wick.trims";
     expect(carrierRootsIn([`${spirit}#/skins/cli`, `${spirit}#/head`])).toEqual([spirit]);
     const skin = "<<has entity=`skin` name=`cli` params=`spells/[[lares wick trim]]`>>";
     const r = routesOf((t) => (t === `${spirit}#/skins/cli` ? skin : undefined), [`${spirit}#/skins/cli`], { has: (t) => t === spirit });
     expect(r.routes.cli).toEqual({ "wick trim": spirit });
-    const alias = routed({ "lar:///ha.ka.ba/lares/afford/lantern.wick.lit": "forwards" });
+    const alias = routed({ "lar:///lantern.wick.lit": "a record with no skins" });
     expect(alias.routes.console).toEqual({});
   });
 
   test("RED 4: `also/` routes beside the own spelling, `door/part` names its spelling, and two addresses on one spelling land in `twice`", () => {
-    const other = "lar:///ha.ka.ba/lares/afford/oracle.calendar.dates";
+    const other = "lar:///oracle.calendar.dates";
     const records: Record<string, string> = {
-      [SEAT]: "",
-      [`${SEAT}#/skins/cli`]: "<<has entity=`skin` name=`cli` params=`spells/[[lares oracle cast]] also/[[lares oracle throw]] door/part`>>",
+      [BARE]: "",
+      [`${BARE}#/skins/cli`]: "<<has entity=`skin` name=`cli` params=`spells/[[lares oracle cast]] also/[[lares oracle throw]] door/part`>>",
       [other]: "",
       [`${other}#/skins/cli`]: "<<has entity=`skin` name=`cli` params=`spells/[[lares oracle throw]]`>>",
     };
@@ -280,8 +262,8 @@ describe("routes read the live stack (`routesOf`)", () => {
 });
 
 describe("one verb word, two addresses: a `by/` skin row chooses (comms-ux-enacts fork 2, landing 4)", () => {
-  const READS = "lar:///ha.ka.ba/lares/afford/engine.record.reads";
-  const PAGES = "lar:///ha.ka.ba/lares/afford/engine.filter.pages";
+  const READS = "lar:///engine.record.reads";
+  const PAGES = "lar:///engine.filter.pages";
   const records: Record<string, string> = {
     [READS]: "",
     [`${READS}#/skins/console`]: "<<has entity=`skin` name=`console` params=`spells/get by/title default/true`>>",
@@ -505,7 +487,7 @@ describe.skipIf(wikiSkip)(`the call sigil: rendered by renderCall, read back by 
     // The door names its bare address where the call carries one; an address beyond the bare root rides a string literal.
     const watch: NeutralCall = { address: "lar:///engine.filter.watches", args: [["filter", "[tag[x]]"], ["until", "lands"]] };
     expect(renderCall("sigil", "watch", watch, undefined, undefined, new Set(["filter"]))).toBe("<<~ lares act=<<~ lar engine.filter.watches filter=`[tag[x]]` until=`lands`>> >>");
-    expect(renderCall("sigil", "lar:///ha.ka.ba/lares/afford/x.y.z", { address: "", args: [["act", "a"]] })).toBe('<<~ lares act=<<~ lar "lar:///ha.ka.ba/lares/afford/x.y.z" act=`a`>> >>');
+    expect(renderCall("sigil", "lar:///ha.ka.ba/lares/api/x.y.z", { address: "", args: [["act", "a"]] })).toBe('<<~ lares act=<<~ lar "lar:///ha.ka.ba/lares/api/x.y.z" act=`a`>> >>');
     // CONTROL: where nothing collides and every key stands declared, the flat shorthand holds.
     expect(renderCall("sigil", "watch", watch, undefined, undefined, new Set(["filter", "until"]))).toBe("<<~ lares act=`watch` filter=`[tag[x]]` until=`lands`>>");
     expect(renderCall("sigil", "watch", watch)).toBe("<<~ lares act=`watch` filter=`[tag[x]]` until=`lands`>>");

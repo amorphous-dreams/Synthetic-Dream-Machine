@@ -187,8 +187,7 @@ async function quietly<T>(read: () => Promise<T>, none: T): Promise<T> {
 
 /**
  * The act slots, read from the carrier the caller's stack seats for the consult: the get of the bare address reads the carrier
- * that answers over the target's view (`carrierOf`: a bare-root record in any layer, else the stable seat, the topmost layer
- * answering either), its `#/loop` through the `kahea` it carries to the slot of the law that owns the procedure (or its own
+ * that answers over the target's view (`carrierOf`: the bare-root record, the topmost layer answering), its `#/loop` through the `kahea` it carries to the slot of the law that owns the procedure (or its own
  * rows, where it carries them inline). The baked pack stands as the floor. The rung that answered hands its receipt. Where
  * neither answers, the cast refuses: no act record lands unshaped.
  */

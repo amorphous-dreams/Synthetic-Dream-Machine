@@ -15,7 +15,7 @@
  * WHAT IT READS. Every `.mem` under the canon source (`bags/`, or `--bags <dir>`) whose meta tags wear the API root
  * (`lar:///ha.ka.ba/lares/api`), and the affordance law meme (`lar:///ha.ka.ba/lares/api/pono/affordance`), which owns the shared
  * `#/takes/*` slots, so a `kahea` call resolves. A carrier: a root record wearing the tag whose title carries an address: its
- * bearing, where canon rests it (`lar:///<address>`), or an older seat a layer may still hold (`lar:///ha.ka.ba/lares/afford/<address>`).
+ * bearing, where canon rests it (`lar:///<address>`).
  * The pack keys every carrier by its ADDRESS and keeps its title beside it.
  * `--carrier <file>` (repeatable) adds a file outside the canon source (a test's fixture). Beside the carriers it reads every
  * library shelf's index (`library/oracles/<kind>/index.mem`), whose `method` field the consult reads (`library.oracle.speaks`).
@@ -180,10 +180,7 @@ export async function bakeAffordancePack(texts: readonly string[]): Promise<Affo
   };
   // THE ROUTES READ BY THE ONE RULE THE LIVE STACK READS BY (`routesOf`): the bake runs it over canon's carriers, so the floor a
   // sleeping vessel answers from and a standing vessel's own stack derive spelling to address alike.
-  const derived = routesOf(textOf, tagged, {
-    has: (t) => textOf(t) !== undefined,
-    tagged: (address) => engine.wiki.filterTiddlers(`[all[tiddlers]tag[${AFFORDANCE_TAG}]tag[${address}]]`),
-  });
+  const derived = routesOf(textOf, tagged, { has: (t) => textOf(t) !== undefined });
   // ONE DOOR, ONE ADDRESS: two carriers claiming one spelling refuse the bake by name (witness W1's red, at the source).
   const twice = derived.twice[0];
   if (twice !== undefined) {
@@ -196,7 +193,7 @@ export async function bakeAffordancePack(texts: readonly string[]): Promise<Affo
   const partCli = new Set<string>(derived.part);
   for (const title of tagged) {
     const address = addressOfTitle(title)!;
-    // THE CARRIER THAT ANSWERS: where two titles carry one address, the one `carrierOf` seats bakes.
+    // THE CARRIER THAT ANSWERS: the one `carrierOf` seats bakes.
     if (derived.carriers[address] !== title) continue;
     // ONE CLOSED SLOT SET: a carrier slot the set never names would bake silently unrendered, so it refuses the bake by name.
     const children = engine.wiki.filterTiddlers(`[prefix[${title}#/]]`);

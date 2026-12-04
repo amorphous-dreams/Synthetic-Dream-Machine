@@ -39,18 +39,16 @@ export const AFFORD_SKIN_TEMPLATE = (surface: string): string => `lar:///ha.ka.b
 type FaceWiki = Pick<TW5Instance["wiki"], "renderTiddler" | "getTiddler" | "filterTiddlers">;
 
 /** The bare address (`library.oracle.speaks`) a caller names, from either spelling. */
-const bareOf = (address: string): string => address.replace(/^lar:\/\/\//, "").replace(/^ha\.ka\.ba\/[a-z0-9-]+\/afford\//, "");
+const bareOf = (address: string): string => address.replace(/^lar:\/\/\//, "");
 
 /** The face over one wiki — exported so a test binds it to a wiki it constructs. `print` false keeps the console quiet. */
 export function affordFaceOf(
   wiki: FaceWiki,
   opts: { print?: boolean } = {},
 ): LaresAffordFace {
-  // AN ADDRESS RESOLVES THROUGH THE STACK (`carrierOf`): a bare-root record in any layer wins, else the stable seat
-  // (`lar:///ha.ka.ba/<bag>/afford/<address>`), else a carrier that tags the address; the topmost layer answers each title.
+  // AN ADDRESS RESOLVES THROUGH THE STACK (`carrierOf`): the record titled with the bare root answers, from the topmost layer.
   const carriers: CarrierView = {
     has: (title) => wiki.getTiddler(title) !== undefined,
-    tagged: (address) => wiki.filterTiddlers(`[all[shadows+tiddlers]tag[${AFFORDANCE_TAG}]tag[${address}]!is[draft]]`),
   };
   const titleOf = (address: string): string => carrierOf(carriers, bareOf(address)) ?? `lar:///${bareOf(address)}`;
   const render = (address: string, depth: string, slot = ""): string[] =>
