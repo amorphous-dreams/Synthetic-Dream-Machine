@@ -114,7 +114,7 @@ describe("the meme door's argument law, no daemon", () => {
   });
   test("the family listing rides the call door: `lares get meme=true` sends its container and tree= as params", async () => {
     expect((await callPlan(parseArgs(["get", "meme=true", "bag=sdm"]), NO_SOURCES)).plan).toEqual(sent("get", { meme: "true", bag: "sdm" }));
-    expect((await callPlan(parseArgs(["get", "meme=true", "recipe=lares", "tree=true", "face=2"]), NO_SOURCES))).toEqual({ plan: sent("get", { meme: "true", recipe: "lares", tree: "true" }), face: "2", nobody: null });
+    expect((await callPlan(parseArgs(["get", "meme=true", "recipe=lares", "tree=true", "face=2"]), NO_SOURCES))).toEqual({ plan: sent("get", { meme: "true", recipe: "lares", tree: "true" }), face: "2", nobody: null, tally: null });
   });
   test("a bag beside realm= names that bag's realm: both ride the call as written, for the VM to bind", async () => {
     const realm = "c1ab".repeat(16);
