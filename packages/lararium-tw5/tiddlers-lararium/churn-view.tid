@@ -1,0 +1,19 @@
+title: lar:///ha.ka.ba/herm/churn
+type: text/vnd.tiddlywiki
+caption: canon churn, measured
+
+This view counts distinct landings in the Git projection window, not declared stability. Zero-change carriers remain candidates for the Kahu's next publish. Run `node packages/lares-cli/dist/churn-gauge.js 100` from the projection checkout to refresh the rows.
+
+<$let head={{{ [[lar:///ha.ka.ba/herm/churn/snapshot]get[head]] }}} window={{{ [[lar:///ha.ka.ba/herm/churn/snapshot]get[landings]] }}}>
+<$list filter="[<head>!is[blank]]" emptyMessage="No churn snapshot has landed yet.">
+Last <$text text=<<window>>/> landings at <code><$text text=<<head>>/></code>.
+!! Most moved
+<$list filter="[prefix[lar:///ha.ka.ba/herm/churn/]has[meme]field:head<head>field:landings<window>!sortan[revisions]limit[10]]" variable="row">
+<div><$link to={{{ [<row>get[meme]] }}}><$text text={{{ [<row>get[meme]] }}}/></$link> · <$text text={{{ [<row>get[revisions]] }}}/> revisions</div>
+</$list>
+!! Least moved — publish candidates
+<$list filter="[prefix[lar:///ha.ka.ba/herm/churn/]has[meme]field:head<head>field:landings<window>sortan[revisions]limit[10]]" variable="row">
+<div><$link to={{{ [<row>get[meme]] }}}><$text text={{{ [<row>get[meme]] }}}/></$link> · <$text text={{{ [<row>get[revisions]] }}}/> revisions</div>
+</$list>
+</$list>
+</$let>
