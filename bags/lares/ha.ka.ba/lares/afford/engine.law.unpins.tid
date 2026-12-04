@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/engine.law.unpins
-forward-to: lar:///engine.law.unpins
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///engine.law.unpins``` mode="block"/>

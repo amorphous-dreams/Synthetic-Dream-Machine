@@ -2,7 +2,7 @@
  * affordance-rows — the pure reading an affordance carrier's slots take before any skin renders them.
  *
  * An affordance carrier (lar:///ha.ka.ba/lares/api/pono/affordance) answers its bare address (`lar:///library.oracle.speaks`)
- * from whichever title the bag stack seats it at (the bare root, where canon rests it, or an older seat a layer holds; `carrierOf` in
+ * from the title the bag stack seats it at (the bare root, where canon rests it; `carrierOf` in
  * `affordance-read` decides) and keeps a closed slot set, in loop order: `#/head · #/shows · #/takes · #/gate · #/refuses · #/answers · #/skins · #/edges`.
  * Each slot leads with a digest line (`!! takes ~ recipe · asking · fresh`) and carries its rows as `has` lines with key/value
  * params, the `~` tail holding the row's one line:
@@ -437,13 +437,9 @@ export function bareAddressOf(title: string): string | null {
   return m ? m[1]! : null;
 }
 
-/**
- * The address a carrier's title carries: the bare root itself (`lar:///library.oracle.speaks`, where canon rests every carrier),
- * or an older seat (`lar:///ha.ka.ba/lares/afford/library.oracle.speaks`, where canon now keeps a forwarder and a working layer
- * may still seat a carrier that tags the bare address). Null for any other title.
- */
+/** The address a carrier's title carries: the bare root itself (`lar:///library.oracle.speaks`, where canon rests every carrier). Null for any other title. */
 export function addressOfTitle(title: string): string | null {
-  const m = /^lar:\/\/\/(?:ha\.ka\.ba\/[a-z0-9-]+\/afford\/)?([a-z0-9-]+\.[a-z0-9-]+\.[a-z0-9-]+)$/.exec(title);
+  const m = /^lar:\/\/\/([a-z0-9-]+\.[a-z0-9-]+\.[a-z0-9-]+)$/.exec(title);
   return m ? `lar:///${m[1]!}` : null;
 }
 

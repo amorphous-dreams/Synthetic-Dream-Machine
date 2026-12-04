@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/face.keeper.cosigns
-forward-to: lar:///face.keeper.cosigns
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///face.keeper.cosigns``` mode="block"/>

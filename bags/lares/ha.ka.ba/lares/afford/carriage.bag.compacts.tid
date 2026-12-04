@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/carriage.bag.compacts
-forward-to: lar:///carriage.bag.compacts
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///carriage.bag.compacts``` mode="block"/>

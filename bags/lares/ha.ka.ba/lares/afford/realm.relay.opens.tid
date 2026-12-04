@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/realm.relay.opens
-forward-to: lar:///realm.relay.opens
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///realm.relay.opens``` mode="block"/>

@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/sense.transcript.captures
-forward-to: lar:///sense.transcript.captures
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///sense.transcript.captures``` mode="block"/>

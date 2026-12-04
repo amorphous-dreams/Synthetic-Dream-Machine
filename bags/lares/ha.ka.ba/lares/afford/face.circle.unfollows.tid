@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/face.circle.unfollows
-forward-to: lar:///face.circle.unfollows
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///face.circle.unfollows``` mode="block"/>

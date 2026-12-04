@@ -18,11 +18,11 @@ const read = await import(join(DIST, "affordance-read.js"));
 const rows = await import(join(DIST, "affordance-rows.js"));
 const LIB = { ...read, parseHasRows: rows.parseHasRows };
 
-const seat = (address) => `lar:///ha.ka.ba/lares/afford/${address}`;
+const seat = (address) => `lar:///${address}`;
 const has = (entity, name, params) => `<<has entity=\`${entity}\` name=\`${name}\` params=\`${params}\`>>`;
 const block = (...lines) => "```memetic-wikitext\n" + lines.join("\n") + "\n```\n";
 
-/** One planted carrier's records under its stable seat. */
+/** One planted carrier's records under its bearing. */
 function carrier(address, { shows = [], takes = [], gate = [], refuses = [], answers = [] }) {
   const t = seat(address);
   return {

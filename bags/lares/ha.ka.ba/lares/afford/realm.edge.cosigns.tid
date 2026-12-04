@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/realm.edge.cosigns
-forward-to: lar:///realm.edge.cosigns
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///realm.edge.cosigns``` mode="block"/>

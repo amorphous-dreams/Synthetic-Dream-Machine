@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/realm.bag.shares
-forward-to: lar:///realm.bag.shares
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///realm.bag.shares``` mode="block"/>

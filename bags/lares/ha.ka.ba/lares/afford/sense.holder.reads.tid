@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/sense.holder.reads
-forward-to: lar:///sense.holder.reads
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///sense.holder.reads``` mode="block"/>

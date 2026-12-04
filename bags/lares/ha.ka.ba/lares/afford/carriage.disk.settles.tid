@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/carriage.disk.settles
-forward-to: lar:///carriage.disk.settles
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///carriage.disk.settles``` mode="block"/>

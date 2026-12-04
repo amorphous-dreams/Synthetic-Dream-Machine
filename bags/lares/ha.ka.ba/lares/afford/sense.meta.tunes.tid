@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/sense.meta.tunes
-forward-to: lar:///sense.meta.tunes
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///sense.meta.tunes``` mode="block"/>

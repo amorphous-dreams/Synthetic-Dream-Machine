@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/sense.kapae.mutes
-forward-to: lar:///sense.kapae.mutes
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///sense.kapae.mutes``` mode="block"/>

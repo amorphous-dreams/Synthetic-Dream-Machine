@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/realm.release.publishes
-forward-to: lar:///realm.release.publishes
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///realm.release.publishes``` mode="block"/>

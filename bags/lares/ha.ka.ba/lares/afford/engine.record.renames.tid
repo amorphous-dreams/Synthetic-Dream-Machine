@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/engine.record.renames
-forward-to: lar:///engine.record.renames
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///engine.record.renames``` mode="block"/>

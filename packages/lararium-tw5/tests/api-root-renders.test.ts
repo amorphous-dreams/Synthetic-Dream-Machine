@@ -1,7 +1,7 @@
 /**
  * api-root-renders — the API root (lar:///ha.ka.ba/lares/api) renders two halves live in the wiki's own engine: the acts by tag,
  * grouped by the compass the title carries (`lar.ha`, `lar.ka`, `lar.ba`), and the law by path. A carrier seated wearing the tag
- * appears at once; a forwarder at an older seat lists nowhere (operator, 2026-12-04, RULED on lar:///ha.ka.ba/kahua/memory/work/affords-surface).
+ * appears at once (operator, 2026-12-04, RULED on lar:///ha.ka.ba/kahua/memory/work/affords-surface).
  *
  * Meme: lar:///ha.ka.ba/lares/api
  */
@@ -29,8 +29,6 @@ async function rig() {
     const text = canon(rel);
     engine.ingestCarrier(headTitleOf(text), text, { "$origin-bag": ORACLE_BAG });
   }
-  // A forwarder at an older seat wears no tag.
-  engine.wiki.addTiddler({ title: "lar:///ha.ka.ba/lares/afford/engine.record.reads", "forward-to": "lar:///engine.record.reads", text: "" });
   const composite = new CompositeStore();
   const oracle = new MemoryTiddlerStore(ORACLE_BAG);
   await oracle.put({ tiddler: { title: HOUSE_FILTERS_TITLE, text: canon("ha.ka.ba/lares/api/filters.mem"), type: "text/vnd.tiddlywiki" } }, { kind: "boot" } as never);
@@ -42,7 +40,7 @@ async function rig() {
 }
 
 describe.skipIf(wikiSkip)("the API root renders its halves live", () => {
-  test("the acts group by heading by default, each act once, the forwarder nowhere", async () => {
+  test("the acts group by heading by default, each act once", async () => {
     const { render } = await rig();
     const out = await render(`{{${API}#/acts}}`);
     expect(out).toMatch(/engine[\s\S]*engine\.law\.indexes[\s\S]*engine\.record\.reads[\s\S]*face[\s\S]*face\.draft\.reads/);

@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/realm.cabal.feeds
-forward-to: lar:///realm.cabal.feeds
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///realm.cabal.feeds``` mode="block"/>

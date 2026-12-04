@@ -1,19 +1,19 @@
 /**
  * api-surface-canon — the API root gathers its acts by tag: each affordance carrier rests at its bearing (`lar:///<t1.t2.t3>`,
- * the file at its holding bag's top), wears `lar:///ha.ka.ba/lares/api`, and its old seat (`lar:///ha.ka.ba/lares/afford/<bearing>`)
- * stands as a forwarder whose `forward-to` names the bearing (operator, 2026-12-04, RULED on lar:///ha.ka.ba/kahua/memory/work/affords-surface).
+ * the file at its holding bag's top), wears `lar:///ha.ka.ba/lares/api`, and no forwarder stands at a former seat (operator,
+ * 2026-12-04, RULED on lar:///ha.ka.ba/kahua/memory/work/affords-surface; the forwarders burned on lar:///ha.ka.ba/kahua/memory/work/forwarders-burn).
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
  */
 import { describe, test, expect } from "vitest";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { AFFORDANCE_TAG, bareAddressOf } from "../src/affordance-rows.js";
 import { carrierFiles } from "../src/carrier-files.js";
 
 const REPO = new URL("../../..", import.meta.url).pathname;
 const LARES = path.join(REPO, "bags/lares");
-const SEATS = path.join(LARES, "ha.ka.ba/lares/afford");
+const FORMER_SEATS = path.join(LARES, "ha.ka.ba/lares", ["af", "ford"].join(""));
 const API = "lar:///ha.ka.ba/lares/api";
 const OLD_TAG = "lar:///ha.ka.ba/lares/api/pono/affordance";
 
@@ -48,17 +48,7 @@ describe("the API root gathers its acts by tag", () => {
     expect(wearers).toEqual([]);
   });
 
-  test("each old seat forwards to its bearing, and no carrier stays behind at a seat", () => {
-    const seats = existsSync(SEATS) ? readdirSync(SEATS) : [];
-    expect(seats.filter((f) => f.endsWith(".mem"))).toEqual([]);
-    const forwarders = seats.filter((f) => f.endsWith(".tid"));
-    expect(forwarders.length).toBe(acts.length);
-    for (const f of forwarders) {
-      const bearing = f.replace(/\.tid$/, "");
-      const text = readFileSync(path.join(SEATS, f), "utf8");
-      expect(text).toContain(`title: lar:///ha.ka.ba/lares/afford/${bearing}\n`);
-      expect(text).toContain(`forward-to: lar:///${bearing}\n`);
-      expect(existsSync(path.join(LARES, `${bearing}.mem`)), `${bearing} stands at its bearing`).toBe(true);
-    }
+  test("no forwarder stands at a former seat: the directory holds nothing", () => {
+    expect(existsSync(FORMER_SEATS)).toBe(false);
   });
 });

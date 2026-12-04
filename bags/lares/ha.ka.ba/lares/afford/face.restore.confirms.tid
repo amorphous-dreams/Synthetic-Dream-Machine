@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/face.restore.confirms
-forward-to: lar:///face.restore.confirms
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///face.restore.confirms``` mode="block"/>

@@ -28,7 +28,6 @@ module-type: filteroperator
  */
 import type { TW5FilterOperator, TW5FilterSource, TW5Wiki } from "../types/tiddlywiki.js";
 import { affordView, surfaceOf, type CarrierView } from "../affordance-read.js";
-import { AFFORDANCE_TAG } from "../affordance-rows.js";
 
 const operandText = (o: unknown): string =>
   typeof o === "string" ? o : String((o as { value?: string; text?: string } | undefined)?.value ?? (o as { text?: string } | undefined)?.text ?? "");
@@ -42,7 +41,6 @@ export function afford(source: TW5FilterSource, operator: TW5FilterOperator, opt
   // the caller's view alone, so a carrier in a layer the caller may not read answers nothing.
   const carriers: CarrierView = {
     has: (title) => options.wiki.getTiddler(title) !== undefined,
-    tagged: (address) => options.wiki.filterTiddlers(`[all[shadows+tiddlers]tag[${AFFORDANCE_TAG}]tag[${address}]!is[draft]]`),
   };
   const surface = surfaceOf(operator.suffix || operandText(operator.operands[2]));
   const view = (operator.operand || "").trim();

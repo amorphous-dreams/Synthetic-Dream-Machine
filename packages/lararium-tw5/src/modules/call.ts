@@ -986,7 +986,6 @@ export function callReaderOf(wiki: ReaderWiki): CallReader {
     titles: () => wiki.filterTiddlers("[all[shadows+tiddlers]prefix[lar:///]!is[draft]]"),
     carriers: {
       has: (title) => wiki.getTiddler(title) !== undefined,
-      tagged: (address) => wiki.filterTiddlers(`[all[shadows+tiddlers]tag[${AFFORDANCE_TAG}]tag[${address}]!is[draft]]`),
     },
     receiptOf: (title) => {
       const f = fieldsOf(title) ?? {};
@@ -1025,7 +1024,6 @@ export function floorReaderOf(stack: CallReader, floor: CallFloor | null | undef
     titles: () => new Set([...stack.titles(), ...Object.keys(records)]),
     carriers: {
       has: (title) => stack.carriers.has(title) || held(title),
-      tagged: (address) => [...new Set([...(stack.carriers.tagged?.(address) ?? []), ...roots.filter((title) => addressOfTitle(title) === address)])],
     },
     receiptOf: (title) => (!stack.carriers.has(title) && held(title) ? { carrier: title, bag: "pack", base: floor.hash } : stack.receiptOf(title)),
     // The pack bakes only carriers wearing the API tag, so each baked root at a bearing lists beneath the stack's own listing.

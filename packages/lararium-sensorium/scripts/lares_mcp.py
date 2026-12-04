@@ -360,7 +360,7 @@ def record_address(tool: str, params: dict) -> str:
 
 
 def answered_address(out) -> "str | None":
-    """The address an answer names: a plan's `address`, else the carrier its stamp names (a seat title or a bare root)."""
+    """The address an answer names: a plan's `address`, else the carrier its stamp names (the bare root)."""
     if not isinstance(out, dict):
         return None
     if isinstance(out.get("address"), str) and out["address"]:
@@ -368,7 +368,7 @@ def answered_address(out) -> "str | None":
     carrier = (out.get("carrier") or {}).get("carrier") if isinstance(out.get("carrier"), dict) else None
     if not isinstance(carrier, str):
         return None
-    m = re.search(r"/afford/([^/#]+)$", carrier) or re.fullmatch(r"lar:///([^/#]+)", carrier)
+    m = re.fullmatch(r"lar:///([^/#]+)", carrier)
     return f"lar:///{m.group(1)}" if m else None
 
 

@@ -1,5 +1,0 @@
-title: lar:///ha.ka.ba/lares/afford/face.carriage.accepts
-forward-to: lar:///face.carriage.accepts
-type: text/vnd.tiddlywiki
-
-<$transclude $tiddler=```lar:///face.carriage.accepts``` mode="block"/>
