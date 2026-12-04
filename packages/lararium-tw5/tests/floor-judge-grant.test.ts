@@ -135,3 +135,20 @@ describe("G3 the hearer judges only under the lent grant", () => {
     expect(tw.store.get(`${ASK_PREFIX}1-1`)?.["status"]).toBeUndefined();
   });
 });
+
+describe("G3 the residency wiring grants a keep budget the vessel reads live", () => {
+  test("a reader in place of a number re-grants at each keep, with no restart", () => {
+    let budget = 10;
+    const pool = { has: () => false, knowsSpec: () => false, registerSpec: () => {}, ensureWiki: async () => {}, unmountWiki: async () => {}, placeWikiVerb: async () => ({}) };
+    const daemon = { ...binding, onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, daemonHandle: {} };
+    const { wireToPool } = makeVesselResidency(
+      () => pool as never,
+      { wikiActivationCap: 12, wikiKeepBudget: () => budget },
+      { onUndeliverableAlert: () => {} },
+    );
+    const cap = wireToPool({ daemon: daemon as never, pool: pool as never, coreHash: "c0", islandUrl: url(), catalogHandle: { doc: () => ({ tiddlers: {} }), url: url() } as never });
+    expect(cap.grant.keepBudget).toBe(10);
+    budget = 4;
+    expect(cap.grant.keepBudget).toBe(4);
+  });
+});

@@ -447,6 +447,17 @@ export async function cmdWikiUnkeep(args: ParsedArgs): Promise<number> {
   return 0;
 }
 
+/** The status line for the keep budget: the number, where it came from, and the record that moves it. */
+export function keepBudgetLine(result: Record<string, unknown>): string {
+  const record = "$:/config/lares/wiki/keep-budget";
+  const source = result["keepBudgetSource"];
+  const from = source === "herm" ? `set by the herm wiki's ${record}`
+    : source === "default" ? `the default; the herm wiki's ${record} sets it`
+      : `set in the herm wiki's ${record}`;
+  const note = typeof result["keepBudgetNote"] === "string" ? ` (${result["keepBudgetNote"]})` : "";
+  return `  keep budget: ${result["keepBudget"] ?? "?"} — ${from}${note}`;
+}
+
 /** `lares wiki status` — the live switcher state: which wikis run now + which are held. */
 export async function cmdWikiActive(_args: ParsedArgs): Promise<number> {
   const did = await vesselDid();
@@ -468,7 +479,7 @@ export async function cmdWikiActive(_args: ParsedArgs): Promise<number> {
   }
   // THE DAEMON'S STANDING SLOT: the daemon stands no wiki island, so this list never shows it, yet it holds one slot of the cap.
   console.log(`     daemon  (always live; it holds one of the ${result["activationCap"] ?? "?"} slots and stands outside this list)`);
-  console.log(`  keep budget: ${result["keepBudget"] ?? "?"}`);
+  console.log(keepBudgetLine(result));
   console.log("");
   return 0;
 }

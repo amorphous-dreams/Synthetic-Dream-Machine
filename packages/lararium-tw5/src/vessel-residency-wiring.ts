@@ -84,10 +84,10 @@ export interface VesselResidencyHooks {
 
 /** The vessel's grant point on the residency spectrum + the shared collector dials. */
 export interface VesselResidencyConfig {
-  /** Concurrent live-wiki cap — the collector's `wiki` typeCap (node 4, browser 2). */
+  /** Concurrent live-wiki cap — the collector's `wiki` typeCap (node 12, browser 2). */
   wikiActivationCap: number;
-  /** Keep-warm wiki budget BESIDES the daemon bag (node 3, browser 1). */
-  wikiKeepBudget: number;
+  /** Keep-warm wiki budget BESIDES the daemon bag (node reads the herm's record, default 10; browser 1). A reader answers afresh at every keep, so a budget the herm moves re-grants with no restart. */
+  wikiKeepBudget: number | (() => number);
   /** Bag hot-cap override (default DEFAULT_HOT_CAP). */
   hotCap?: number;
   /** Idle-cool threshold override on the wall floor (default DEFAULT_IDLE_MS). Read only without `clock`. */
@@ -227,7 +227,10 @@ export function makeVesselResidency(
     const wikiActivation = makeWikiActivationCap(
       residency,
       pool,
-      { activationCap: config.wikiActivationCap, keepBudget: config.wikiKeepBudget },
+      {
+        activationCap: config.wikiActivationCap,
+        get keepBudget(): number { return typeof config.wikiKeepBudget === "function" ? config.wikiKeepBudget() : config.wikiKeepBudget; },
+      },
       resolveWikiSpec,
     );
 
