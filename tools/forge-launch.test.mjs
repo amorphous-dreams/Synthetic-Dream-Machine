@@ -140,6 +140,27 @@ test("library mirror cuts exclusive linked benches and fetches without moving he
   match(recovered, /bench-/);
 });
 
+test("a built branch bench without a seat is adopted, while a seated bench stays exclusive", async (t) => {
+  const { provisionBench } = await import("./forge-launch.mjs");
+  const { rejects } = await import("node:assert/strict");
+  const root = await mkdtemp(join(tmpdir(), "forge-adopt-test-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const remote = join(root, "remote.git"), source = join(root, "source"), checkout = join(root, "checkout");
+  const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  git("init", "--bare", remote); git("init", "-b", "develop", source);
+  git("-C", source, "config", "user.email", "test@example.invalid"); git("-C", source, "config", "user.name", "test");
+  await writeFile(join(source, "file"), "first\n"); git("-C", source, "add", "file"); git("-C", source, "commit", "-m", "first");
+  git("-C", source, "remote", "add", "origin", remote); git("-C", source, "push", "origin", "develop"); git("clone", "--no-checkout", remote, checkout);
+  const benches = join(root, "benches"); await mkdir(benches);
+  const opts = { checkout, repos: join(root, "repos"), benches, provision: async (bench) => {
+    await mkdir(join(bench, "node_modules")); await mkdir(join(bench, "dist"));
+  } };
+  const first = await provisionBench("spirit/adopt", opts);
+  equal(await provisionBench("spirit/adopt", opts), first);
+  await mkdir(join(first, ".lares")); await writeFile(join(first, ".lares", "seat"), "live");
+  await rejects(provisionBench("spirit/adopt", opts), /bench-branch-held/);
+});
+
 test("the mirror fetches when a watched head moved and rests when none moved", async (t) => {
   const { mirrorNeedsFetch, refreshMirror } = await import("./forge-launch.mjs");
   const { stat } = await import("node:fs/promises");
