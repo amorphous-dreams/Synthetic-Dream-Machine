@@ -402,7 +402,7 @@ test('RED: an existing floor bench renders the TW5 vendor after its install and 
     writeFileSync(wasm, 'committed');
     provisionExisting({ worktree: f.worktree, guard: noGuard, run: f.run, log: (line) => logs.push(line) });
     const steps = f.calls.filter(([cmd]) => cmd === 'pnpm' || cmd === 'npm' || cmd === 'node').map(([cmd, args, cwd]) => `${cmd} ${cmd === 'node' ? args[1] : args[0] === 'run' ? args[1] : args[0]} @ ${relative(f.worktree, cwd) || '.'}`);
-    assert.deepEqual(steps, ['pnpm install @ .', 'node vendor @ packages/lararium-tw5']);
+    assert.deepEqual(steps, ['pnpm install @ .', 'node vendor @ packages/lararium-tw5', 'node build @ .']);
     assert.equal(readFileSync(wasm, 'utf8'), 'committed');
     assert.equal(existsSync(join(f.worktree, 'packages/lararium-tw5/tw5-core')), true);
     assert.equal(logs.some(line => /wasm/.test(line)), false);
@@ -488,4 +488,18 @@ test('a built tree stands at the base it names: the house CLI builds at the serv
   try { provision({ source: f.source, destination: f.destination, base: rev, run: f.run, log: () => {}, guard: noGuard }); } catch { /* the fixture's later steps may refuse; the add reads first */ }
   const add = f.calls.find(([cmd, args]) => cmd === 'git' && args.includes('worktree') && args.includes('add'));
   assert.deepEqual(add[1].slice(-3), ['--detach', f.destination, rev]);
+});
+
+test('forge existing provision builds host workspace after install and vendor; a failed build propagates', () => {
+  const f = existingFixture();
+  try {
+    provisionExisting({ worktree: f.worktree, guard: noGuard, store: null, run: f.run, log: () => {} });
+    const vendor = f.calls.findIndex(([cmd, args]) => cmd === 'node' && args.includes('vendor'));
+    const build = f.calls.findIndex(([cmd, args, cwd]) => cmd === 'node' && args.some(a => a.endsWith('build-cache.mjs')) && args.includes('build') && args.includes('--host') && args.includes('--repo') && args.includes(f.worktree) && cwd === f.worktree);
+    assert.ok(build > vendor, 'host build follows vendor');
+    assert.throws(() => provisionExisting({ worktree: f.worktree, guard: noGuard, store: null, log: () => {}, run: (cmd, args, cwd) => {
+      if (cmd === 'node' && args.includes('build')) throw new Error('build failed');
+      return f.run(cmd, args, cwd);
+    } }), /build failed/);
+  } finally { f.close(); }
 });

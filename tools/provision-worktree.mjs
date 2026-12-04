@@ -217,6 +217,8 @@ export function provisionExisting({ worktree, run = defaultRun, log = console.lo
   assertNoLinkedModules(worktree);
   if (!existsSync(join(worktree, 'node_modules'))) throw new Error('pnpm install left no root node_modules');
   seatBuildInputs({ tree: worktree, run, log });
+  run('node', [join(dirname(fileURLToPath(import.meta.url)), 'build-cache.mjs'), 'build', '--host', '--repo', worktree], worktree);
+  log('BUILT host workspace packages through the build cache');
   return { worktree };
 }
 
