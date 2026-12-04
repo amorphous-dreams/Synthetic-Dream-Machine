@@ -503,3 +503,22 @@ test('forge existing provision builds host workspace after install and vendor; a
     } }), /build failed/);
   } finally { f.close(); }
 });
+
+test('a failed bench build names itself: the package that stood red, the cure, and that nothing launches', () => {
+  const f = existingFixture();
+  try {
+    const run = (cmd, args, cwd) => {
+      if (cmd === 'node' && args.includes('build')) throw new Error('node build-cache.mjs build: build-cache: @lararium/mesh HIT abc\nbuild-cache: @lares/cli MISS def123\nerror TS2307: Cannot find module @lararium/node');
+      return f.run(cmd, args, cwd);
+    };
+    assert.throws(() => provisionExisting({ worktree: f.worktree, guard: noGuard, store: null, log: () => {}, run }), (error) => /^bench-build-failed: @lares\/cli /.test(error.message) && /TS2307/.test(error.message) && /nothing launches/.test(error.message));
+  } finally { f.close(); }
+});
+
+test('a failed bench install names itself the same way', () => {
+  const f = existingFixture();
+  try {
+    const run = (cmd, args, cwd) => { if (cmd === 'pnpm' && args[0] === 'install') throw new Error('ERR_PNPM_NO_OFFLINE_TARBALL'); return f.run(cmd, args, cwd); };
+    assert.throws(() => provisionExisting({ worktree: f.worktree, guard: noGuard, store: null, log: () => {}, run }), /^Error: bench-install-failed: .*ERR_PNPM_NO_OFFLINE_TARBALL/);
+  } finally { f.close(); }
+});

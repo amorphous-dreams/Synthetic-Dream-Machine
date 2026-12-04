@@ -34,8 +34,11 @@ export function assertDestination(source, destination) {
   return resolve(destination);
 }
 
+/** The last lines of a failure's text: the red error sits at the tail, and a whole build log would drown the refusal. */
+function tailOf(text, lines = 12) { return String(text).trim().split('\n').slice(-lines).join('\n'); }
+
 function defaultRun(command, args, cwd) {
-  const result = spawnSync(command, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const result = spawnSync(command, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28 });
   if (result.status !== 0) throw new Error(`${command} ${args.join(' ')}: ${(result.stderr || result.stdout || result.error?.message || result.status).trim()}`);
   return result.stdout;
 }
@@ -212,12 +215,18 @@ export function provisionExisting({ worktree, run = defaultRun, log = console.lo
   // The default import method hardlinks out of the volume store (same filesystem as the bench): each bench shares inodes with
   // that store by design, so no shared-inode refusal stands here.
   if (store?.startsWith('/') || store?.includes(sep)) seatVolumeStore({ store, storeSeed, log });
-  run('pnpm', ['install', '--frozen-lockfile', '--offline'], worktree);
+  try { run('pnpm', ['install', '--frozen-lockfile', '--offline'], worktree); }
+  catch (error) { throw new Error(`bench-install-failed: ${tailOf(error.message)}; nothing launches into this bench. Cure: seed the store (rebuild the forge image) and cut the bench again`, { cause: error }); }
   log('INSTALLED node_modules by pnpm install --frozen-lockfile --offline (hardlinks from the store)');
   assertNoLinkedModules(worktree);
   if (!existsSync(join(worktree, 'node_modules'))) throw new Error('pnpm install left no root node_modules');
   seatBuildInputs({ tree: worktree, run, log });
-  run('node', [join(dirname(fileURLToPath(import.meta.url)), 'build-cache.mjs'), 'build', '--host', '--repo', worktree], worktree);
+  try { run('node', [join(dirname(fileURLToPath(import.meta.url)), 'build-cache.mjs'), 'build', '--host', '--repo', worktree], worktree); }
+  catch (error) {
+    // build-cache prints `build-cache: <pkg> MISS <key>` before each build, so the last such line names the red package.
+    const red = [...String(error.message).matchAll(/build-cache: (\S+) MISS/g)].at(-1)?.[1] ?? 'the workspace';
+    throw new Error(`bench-build-failed: ${red} stood red: ${tailOf(error.message)}; nothing launches into an unbuilt tree. Cure: fix the build on develop, then cut the bench again`, { cause: error });
+  }
   log('BUILT host workspace packages through the build cache');
   return { worktree };
 }
