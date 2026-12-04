@@ -235,17 +235,45 @@ SEAT_LEAD = (
 )
 
 
-def seat_instructions(pack=None) -> str:
-    """The server's instruction text: the lead, then each affordance the pack's carriers seat for this seat, by address and role."""
+def compass_facets(pack=None, axis="ha"):
+    """THE API SURFACE, FACETED: every carrier the pack holds (each wears the API tag, lar:///ha.ka.ba/lares/api) grouped by one
+    compass axis (`ha` heading, `ka` angle, `ba` dynamic), read from the bearing alone as the API root's `lar.ha`, `lar.ka` and
+    `lar.ba` read it (`@lararium/tw5`'s `larCompass` holds the same reading). Facet term to its addresses, both sorted."""
     pack = read_affordance_pack() if pack is None else pack
-    rows = []
-    seated = set(((pack.get("routes") or {}).get("mcp") or {}).values())
-    for address, carrier in sorted((pack.get("carriers") or {}).items()):
-        if address not in seated:
-            continue
-        role = str(carrier.get("role") or "").strip()
-        rows.append(f"{address} ~ {role}" if role else address)
-    return SEAT_LEAD + (" The affordances: " + " · ".join(rows) + "." if rows else "")
+    slot = {"ha": 0, "ka": 1, "ba": 2}[axis]
+    facets = {}
+    for address in sorted((pack.get("carriers") or {})):
+        root = address[len("lar:///"):].split("/")[0].split("#")[0] if address.startswith("lar:///") else ""
+        terms = root.split(".")
+        if len(terms) == 3:
+            facets.setdefault(terms[slot], []).append(address)
+    return dict(sorted(facets.items()))
+
+
+def _bearing(address):
+    return address[len("lar:///"):] if address.startswith("lar:///") else address
+
+
+def menu_digest(pack=None) -> str:
+    """The menu's own name: twelve hex of the digest over each act's bearing and role, so a seated carrier changes it."""
+    import hashlib
+    pack = read_affordance_pack() if pack is None else pack
+    rows = [f"{a}\t{str(c.get('role') or '').strip()}" for a, c in sorted((pack.get("carriers") or {}).items())]
+    return hashlib.sha256("\n".join(rows).encode("utf-8")).hexdigest()[:12]
+
+
+def menu_diff(old, new):
+    """The bearings a pack gained and lost against another: (added, burned), each sorted."""
+    before, after = set((old.get("carriers") or {})), set((new.get("carriers") or {}))
+    return sorted(_bearing(a) for a in after - before), sorted(_bearing(a) for a in before - after)
+
+
+def seat_instructions(pack=None) -> str:
+    """The server's instruction text: the lead, then the acts by heading with their counts (the act's own description lists them)."""
+    pack = read_affordance_pack() if pack is None else pack
+    facets = compass_facets(pack)
+    return SEAT_LEAD + (" The affordances stand by heading (`act`'s description lists each one by bearing): "
+                        + " · ".join(f"{facet} ({len(addresses)})" for facet, addresses in facets.items()) + "." if facets else "")
 
 # THE AFFORDANCE PACK — the words a tool's skin carries, baked from its affordance carrier
 # (lar:///ha.ka.ba/lares/api/pono/affordance) by `packages/lararium-tw5/scripts/build-affordance-pack.ts`. A tool the pack
@@ -262,14 +290,21 @@ def carrier_words(address, pack=None):
     return list(((carrier.get("renders") or {}).get("mcp") or {}).get("whole") or [])
 
 
-def act_description(pack=None) -> str:
-    """The `act` tool's description: the call shape, then each carrier by address and role, rendered from the pack."""
+def act_description(pack=None, changed=None) -> str:
+    """The `act` tool's description: the call shape, then the acts by heading, each by bearing and role, rendered from the pack
+    (the API surface: every carrier wearing lar:///ha.ka.ba/lares/api). `changed` names a menu that moved: (added, burned)."""
     pack = read_affordance_pack() if pack is None else pack
     lines = ["Run any affordance by its lar: address: `act(address=\"lar:///<t1.t2.t3>\", args={...})`. The vessel binds the args "
-             "against the carrier's #/takes as the caller's stack resolves it; an act refuses by name with a cure. Each carrier:"]
-    for address, carrier in sorted((pack.get("carriers") or {}).items()):
-        role = str(carrier.get("role") or "").strip()
-        lines.append(f"{address} ~ {role}" if role else address)
+             "against the carrier's #/takes as the caller's stack resolves it; an act refuses by name with a cure. "
+             f"The acts, by heading (menu {menu_digest(pack)}):"]
+    if changed is not None and (changed[0] or changed[1]):
+        moved = [f"+{b}" for b in changed[0]] + [f"-{b}" for b in changed[1]]
+        lines.append("menu changed: " + " ".join(moved))
+    for facet, addresses in compass_facets(pack).items():
+        lines.append(f"{facet} ({len(addresses)})")
+        for address in addresses:
+            role = str(pack["carriers"][address].get("role") or "").strip()
+            lines.append(f"  {_bearing(address)}  {role}" if role else f"  {_bearing(address)}")
     return "\n".join(lines)
 
 
@@ -959,7 +994,40 @@ def build_mcp(coordinator: LaresCoordinator):
         `ToolError` carrying its own words, on every tool, through this one door. Anything else stays a crash and
         stays unnamed."""
 
+        def refresh_menu(self):
+            """A carrier seated and rebaked moves the pack: re-read it when its file moved, name the change in `act`'s
+            description (the digest, the bearings gained and burned), and tell a connected client the menu changed."""
+            try:
+                stamp = os.stat(AFFORDANCE_PACK_PATH).st_mtime_ns
+            except OSError:
+                return False
+            if stamp == getattr(self, "_pack_stamp", None):
+                return False
+            first = not hasattr(self, "_pack_stamp")
+            self._pack_stamp = stamp
+            if first:
+                return False
+            old, new = self._pack, read_affordance_pack()
+            self._pack = new
+            held = self._tool_manager.get_tool("act")
+            if held is not None:
+                held.description = act_description(new, menu_diff(old, new))
+            try:
+                self._lowlevel_server.instructions = seat_instructions(new)
+            except Exception:  # noqa: BLE001 — the instructions ride a settable attribute where the SDK allows
+                pass
+            return True
+
+        async def list_tools(self):
+            self.refresh_menu()
+            return await super().list_tools()
+
         async def call_tool(self, name, arguments, context=None):
+            if self.refresh_menu() and context is not None:
+                try:
+                    await context.request_context.session.send_tool_list_changed()
+                except Exception:  # noqa: BLE001 — a seat with no live session has nobody to tell
+                    pass
             try:
                 return await super().call_tool(name, arguments, context)
             except UnexpectedToolError as crash:
@@ -969,6 +1037,11 @@ def build_mcp(coordinator: LaresCoordinator):
 
     pack = read_affordance_pack()
     mcp = _Seat("lares", instructions=seat_instructions(pack))
+    mcp._pack = pack
+    try:
+        mcp._pack_stamp = os.stat(AFFORDANCE_PACK_PATH).st_mtime_ns
+    except OSError:
+        pass
 
     # The addressed-sensorium shore: an AI names a sensorium; the tool resolves the name to its root and
     # threads it up the @daemon cap-ladder (the routed recall/capture/refresh verbs pick the holder by

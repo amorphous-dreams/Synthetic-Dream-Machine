@@ -826,6 +826,45 @@ def test_the_tools_take_their_words_from_the_carriers():
     assert mcp.instructions == seat_instructions(pack)
 
 
+def test_the_act_menu_lists_the_acts_by_compass_from_the_pack():
+    # THE MENU READS THE API SURFACE: act's description groups every carrier the pack holds by its heading (Ha), read from the
+    # bearing alone as the API root's `lar.ha` reads it, one line each; no hand-kept list stands beside the pack.
+    from lares_mcp import act_description, compass_facets, read_affordance_pack
+    pack = read_affordance_pack()
+    facets = compass_facets(pack)
+    assert sum(len(v) for v in facets.values()) == len(pack["carriers"])
+    assert facets["engine"] and all(a.startswith("lar:///engine.") for a in facets["engine"])
+    text = act_description(pack)
+    for facet, addresses in facets.items():
+        assert f"\n{facet} ({len(addresses)})\n" in text, facet
+        for address in addresses:
+            assert text.count(f"\n  {address.removeprefix('lar:///')} ") + text.count(f"\n  {address.removeprefix('lar:///')}\n") == 1, address
+    assert compass_facets(pack, "ka")["record"], "the angle axis regroups the same acts"
+
+
+def test_a_carrier_seated_changes_the_menu_and_the_seat_names_the_change(tmp_path, monkeypatch):
+    # A carrier seated and rebaked brings its act with no new tool: the seat re-reads the pack when it moves, the act's
+    # description and the instructions follow, and the change names itself (the menu digest, the bearings added or burned).
+    import json
+    import lares_mcp
+    pack = lares_mcp.read_affordance_pack()
+    path = tmp_path / "affordance-pack.json"
+    path.write_text(json.dumps(pack))
+    monkeypatch.setattr(lares_mcp, "AFFORDANCE_PACK_PATH", str(path))
+    mcp = build_mcp(DaemonCoordinator(wing="w"))
+    before = {t.name: t for t in asyncio.run(mcp.list_tools())}["act"].description
+    assert "lar:///seated.carrier.reads" not in before and "seated.carrier.reads" not in before
+    seated = json.loads(json.dumps(pack))
+    seated["carriers"]["lar:///seated.carrier.reads"] = {**next(iter(pack["carriers"].values())), "role": "a carrier seated after connect"}
+    path.write_text(json.dumps(seated))
+    os.utime(path, (path.stat().st_atime + 5, path.stat().st_mtime + 5))
+    after = {t.name: t for t in asyncio.run(mcp.list_tools())}["act"].description
+    assert "seated.carrier.reads  a carrier seated after connect" in after
+    assert "menu changed: +seated.carrier.reads" in after
+    assert lares_mcp.menu_diff(pack, seated) == (["seated.carrier.reads"], [])
+    assert lares_mcp.menu_digest(pack) != lares_mcp.menu_digest(seated)
+
+
 def _wired(monkeypatch, answer):
     """Stand the vessel's socket: each line the seat sends records as (verb, args), and `answer(verb, args)` speaks back."""
     calls = []
