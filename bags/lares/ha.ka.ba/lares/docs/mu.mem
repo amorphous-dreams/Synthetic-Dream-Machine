@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "parent docs shelf for interpretive frames, stance-conditioned reading, and Chapel Perilous witness bundles"
 tags      = ["api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/mu"
@@ -67,6 +66,6 @@ AST reader: read the sockets, then route.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;rJnuN2uApDrhowPc2Vkf-my1c8AfN99UF9e_b5ahRXk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EoggSnqJeOPRc7rSqHKwPXcYGIKFZaDi7IVcqX8fPkM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

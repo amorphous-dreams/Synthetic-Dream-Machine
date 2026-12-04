@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "enrol a face's first recovery contact set at a threshold"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.recovery.enrols", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.recovery.enrols"
@@ -104,6 +103,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZM6-kNH2imsK2aaLVVcvAO3jC2-aUwPhf_uzTZdGJRI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;AjFDvG_oYMizGoeecW7em5_zT9hddzurqpgniUwdzk8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

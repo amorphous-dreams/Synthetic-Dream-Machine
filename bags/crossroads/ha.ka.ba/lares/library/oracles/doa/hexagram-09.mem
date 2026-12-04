@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "9. The Discordian"
 hexagram    = "9"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "111011"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -39,6 +38,6 @@ This hexagram represents the power of small - the power of the individual agains
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Zz5XZABdIhmcIHEl_7iOyt00nNciqfzn3ykzYwcvPHk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;AvSZblyhgspjfew2KWnl8RBBC4zjGNf8H3_QrOYyLtI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

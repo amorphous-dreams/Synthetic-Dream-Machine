@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "lararium"
 role      = "Architecture and alpha definition of done for the lararium-browser detached worker-authority pool"
 title     = "lar:///ha.ka.ba/lararium/browser/detached-worker-authority-pool"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -120,6 +119,6 @@ Do not guess. Measure and document.
 * Monaco worker integration: https://github.com/microsoft/monaco-editor/blob/main/docs/integrate-esm.md
 * VS Code Webview API: https://code.visualstudio.com/api/extension-guides/webview
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;CdFiHAKL3KWdQ0BF9r9co2ayNc1IO-zYET35QbXF9oQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KFEejPh-7wYIlfWE2MXR3W3IiEBsLf-BQDq3o4WTsBQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

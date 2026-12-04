@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "lararium"
 role      = "operator-CLI dispatch entry — every operator-facing ceremony routes through this binary"
 title     = "lar:///ha.ka.ba/lares/cli/bin/lares"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -25,6 +24,6 @@ Architecture invariants this entry preserves: web2 smell test (no HTTP/RPC dispa
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;G6E_7ozN43fQQTUZVubvpGffkcRd_NsledobwU57NaU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QhZb17bH-wnxs73WV5aK6Mw-65kKptmZbZCR-dS-Yu4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

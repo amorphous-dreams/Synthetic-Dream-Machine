@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable  = true
-l-space    = "lararium"
 namespace  = "&#x25C9;"
 role       = "oracle-governance: a per-nexus oracle-floor board (ownership+scale grounds, NOT no-global-now — a shared docId names a rendezvous, each peer materializes its own causal island); a well-known root/index docId fanning to per-topic islands (Beelay's global-address/local-state); steward-SOURCE → public verify-only READ projection (NOT one cap-tiered doc); three couplings — origin, governance, liveness; PROPOSED, mostly unbuilt"
 status-why = "design intent, mostly unbuilt"
@@ -188,6 +187,6 @@ it through a different door (<<~ loulou uri=`lar:///ha.ka.ba/lararium/docs/peer-
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;H-VW8wDnOWllBXuFTEwVvi_Y6eL_vVl0oC_4y9CA4Y0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;n0S0KLCC5b7epVmRX3hfMKjjAgeYpdKDjlH1nHNr5eI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

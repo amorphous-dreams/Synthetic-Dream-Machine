@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "read a verb request's receipt, or cancel it before it runs"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.request.reads", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.request.reads"
@@ -103,6 +102,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nFnokZEmrEor5jP2gVGxG5m7BfU2eyIJG3lDMdRCP7M`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ROilSuw6FFyKESOdJvsUFUdNd2jMuEluMo-BcCs6cu8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

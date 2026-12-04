@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "archive"
 method    = "three-coins"
 rating    = "meme"
 role      = "skinny handle for the Discordian Oracle AppleKation reliquary — bytes ride the genesis/cas KIND-plane by content address; this meme carries the names, cids, provenance, and rites"
@@ -78,6 +77,6 @@ and 36, and `000pi` draws one of its own) `page-lines` keeps the page's drawing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;DqL9b6U41uaH7a5tCfKE6elVKzEdG-j5BdI60W92GVk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;uih4fpiSOKnv76W84mFuq7PCk-P8CTvZYQ19107bX80`>>
 
 <<^ code=`&#x0004;` to=`?`>>

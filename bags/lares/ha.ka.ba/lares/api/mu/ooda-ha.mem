@@ -6,7 +6,6 @@
 ```toml meta
 cacheable             = true
 gear-shift-disclosure = "audible"
-l-space               = "stable"
 namespace             = "&#x0950; &#x0901;"
 ooda-ha-default       = 1
 ooda-ha-loop-span     = "multi-turn"
@@ -319,6 +318,6 @@ ooda-glyphs = ["✶", "⏿", "◇", "▶", "↺"]
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pKvoXxR55AOym1C37GJo4CWY0DK6wwmGKf0P2JQnNqk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;c62ubJYT0w1mYVk9oHE6TWNQSmNYshQkOmo1ETgisWw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

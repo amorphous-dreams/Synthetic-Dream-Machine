@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 rating    = "ano"
 role      = "research substrate for the Session 0.1 Painter of Words and Light — the AI renderer assistant Lares; carries the fae-casting, visual-canon, world-dress, Midjourney V8.2, and Delos-archaeology research verbatim, plus the negentropy proposals for the open canon gaps (the venue settled as The House of Masks; six ride open)"
 title     = "lar:///ha.ka.ba/elyncia/campaign/session-0-1-render-research"
@@ -609,6 +608,6 @@ Finding: Corpus yields strong *object* and *tag* vocabulary (Wild Mage item tabl
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-mH8XOkt906ePHQ_6J747S2XtkrDbcgPbakqBLJ3sYs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-s20-Vwp4TTNEd7Ol6Jk-D-_9O1r0lKFnEhl7sTPbhg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

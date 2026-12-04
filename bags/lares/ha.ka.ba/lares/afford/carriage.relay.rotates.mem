@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "mint a new durable relay gate for the herm and print its pin"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///carriage.relay.rotates", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/carriage.relay.rotates"
@@ -84,6 +83,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;PR1oVy-qjCB4iFjMl_Bek5XqssUqkJKEtm5IxjUtGHY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1Xr268ksi7DL5G-3RiGvZowQQDKGGJMmuDE7qgpJrdo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

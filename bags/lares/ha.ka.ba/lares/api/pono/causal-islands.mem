@@ -6,7 +6,6 @@
 ```toml meta
 cacheable     = true
 heleuma       = "ba"
-l-space       = "stable"
 namespace     = "&#x2299;"
 role          = "invariant law: causal island doctrine — three structural axes (access × scale × powers) + alignment plane; authority-first sync order; visibility gate; edge island lifecycle"
 source-symbol = "ABILITY_LADDER AUTHORITY_FIRST_ORDER CAUSAL_ISLAND_MUST CAUSAL_ISLAND_MAY AuthorityFirstGuard visibilityGate"
@@ -372,6 +371,6 @@ meant to escape):
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;VuSJSPgaMc4s5UtvaVFbHGRYYQsOGznXf6se6OFpBgc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;H-Hhxpxx7QunfDbxOE178nLq6XdGiuQ0Mt589reYT80`>>
 
 <<^ code=`&#x0004;` to=`?`>>

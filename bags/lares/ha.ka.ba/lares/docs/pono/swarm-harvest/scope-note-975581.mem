@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 namespace = "&#x2299;"
 role      = "swarm-harvest — the three largest messages this research spirit wrote, held VERBATIM. Its own opening heading: SCOPE NOTE. Fenced so its sigil-shaped text reads as content, never as grammar."
 tags      = ["api/pono/meme", "docs/pono/swarm-harvest"]
@@ -353,6 +352,6 @@ From `src/app/config/auth_dirs.inc` and confirmed against the live consensus:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tGPln7W2gkZSYqaoH0ZmzwcWo5X59-iW3rDt4P7GOEs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;iSLXV_pDTRJfpgmURCbK914qguEZgP_EAFXBPhfxktc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

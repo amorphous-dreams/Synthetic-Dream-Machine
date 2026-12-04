@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "declare the Handle graft, not yet wired, and act on nothing"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.handle.grafts", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.handle.grafts"
@@ -84,6 +83,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;h5JsPgQlzNrPc439SYzfWhkfuwzhkeiQI1B44iVotr0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2GqgZrgikya99cVWqJCYcjZVHqMB-mEdTJH-IWfLLNk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

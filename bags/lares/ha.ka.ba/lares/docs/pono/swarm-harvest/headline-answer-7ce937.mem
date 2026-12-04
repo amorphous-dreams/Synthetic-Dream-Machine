@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 namespace = "&#x2299;"
 role      = "swarm-harvest — the three largest messages this research spirit wrote, held VERBATIM. Its own opening heading: HEADLINE ANSWER. Fenced so its sigil-shaped text reads as content, never as grammar."
 tags      = ["api/pono/meme", "docs/pono/swarm-harvest"]
@@ -207,6 +206,6 @@ Three postures, and only one of them is the one you're asking about:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;6jYACnjsU38ZgH88hXLKe3XbtHZf3zcamGQ_6eaxTPM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bQ8OWKzXHZ8b2R4kSdA521QUqt-dKf_8tDYV7l7JvpE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

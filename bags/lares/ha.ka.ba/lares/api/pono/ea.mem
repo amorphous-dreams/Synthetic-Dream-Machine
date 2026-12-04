@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 namespace = "&#x2299;"
 role      = "ontology invariant: ea — sovereignty, breath, life — the declaration pattern for any self-standing causal island group or node on the DreamNet"
 tags      = ["lar:///ha.ka.ba/lararium/mesh/island-protocol"]
@@ -118,6 +117,6 @@ The web2 concept of a "heartbeat" (a server-side liveness ping) shares the //liv
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;h64mhrWn2vidc50q1KzAWaTrekpG2047OnvGo7rdBRM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;v6gp72Qv9rZyTs2uSKjEzWybDM_I9bHyUmJfcea8Epc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable     = false
-l-space       = "adjacent"
 render-target = "docs"
 role          = "VERBATIM Branch-Scout and Sweep-Reader handback (2026-10-18) — Markdown transliterated only; source wording retained. Controller note: the scout’s table A named `origin/main` and the span for deletion against its brief; the controller re-sorted by measurement. The cold reader’s verdict “not pono as written” drove a rewrite (class-proven targets, one atomic leased push, restore lines). The operator ran the rewritten sweep on 2026-10-18 and every one of its 39 deletes landed. Name: the lens law’s own example, `lar:///ha.ka.ba/lares/docs/pono/mixed-model-swarm#/the-lens-law`."
 title         = "lar:///ha.ka.ba/lares/docs/history/spirit-handback-branch-sweep"
@@ -255,6 +254,6 @@ Sources: `in/branch-scout-luna.md; in/sweep-cold-reader.md`. Persona: Branch-Sco
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zM71MFwVTQ2ghWuNMaX7qabBGPpmdcPZtGnKibXlMjQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YRWFw0p4-pvEWz7Q6q3PheOyTSZ1KAxYWG6xfzgWu8I`>>
 
 <<^ code=`&#x0004;` to=`?`>>

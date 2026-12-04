@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "read the vessel journal from a cursor, optionally waiting on the next"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.status.follows"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.status.follows"
@@ -106,6 +105,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;z9k4ugRKpJaVCv50eygQRhHMqBTAtznrsUCq8L-h9uE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EE8nk2JvSSNZSGQp82yaBJ1y7EyvdwzHB_8RITksZvs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

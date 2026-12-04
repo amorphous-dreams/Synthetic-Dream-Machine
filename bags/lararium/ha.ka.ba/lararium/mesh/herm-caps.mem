@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable  = true
-l-space    = "lararium"
 namespace  = "&#x2695;"
 role       = "the herm's cap stack and its clear wiki: what every lararium stands on below its floor, defined by its refusals; the floor rendered through TiddlyWiki, answered only to a name the reader brings; no herm Pronaos"
 status     = "designed"
@@ -156,6 +155,6 @@ Open, the operator's own:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QSMQnmHD_xgXYlerq-c80Ngs6oUzkqHtHkFEo9itxd4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;OgMBaJuRRzH1zKUS-HZ_oy2sOROQb2GzVHqtq5iYkB0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

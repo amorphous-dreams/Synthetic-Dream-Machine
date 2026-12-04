@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "stable"
 namespace = "&#x0950; &#x0901;"
 role      = "invariant spec for the outbound TW5→CRDT save path: the one drain, draft routing, ephemeral truncation"
 title     = "lar:///ha.ka.ba/lararium/api/save-path"
@@ -178,6 +177,6 @@ title on the console.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;h-r0POXmYt8Ff0tiiilnOx5MD5rpos_XtyCX5YUrmjw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jJWn2reHzWnlSMxt5_1CWEkLTdBAtPAPsb1_tYn67Vo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

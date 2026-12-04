@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "the affordance carrier: one canon meme per affordance address, every door a skin of it"
 tags      = ["api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/affordance"
@@ -203,6 +202,6 @@ A verb that lands an act record MUST read its slot names, their order and their 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;OqJvFgCCDzvN0H22CoKG3MnVHpTsyJm7nBOoXqvC5Hw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qBeNiel1KuW0yehReb6ZI4_nX9EW4CGsHYUwEoCkEdc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

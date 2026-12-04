@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "docs concept room for declaring interpretive forks before costly response commitment"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lararium/docs/preferences/frame-uncertainty"
@@ -63,6 +62,6 @@ Where the branch matters, the fork must surface.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0jSoZK2SDwxoiL3alNeooR0tmsBQ0Td_6TYVzpuQ6KE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;uusvDhMfCg3_zebnDlEQCyqK66Eza0e04Lf9362iQE8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

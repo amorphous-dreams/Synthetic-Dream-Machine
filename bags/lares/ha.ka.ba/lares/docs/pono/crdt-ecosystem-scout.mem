@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-09-02"
@@ -178,6 +177,6 @@ Patchwork notebook has six 2026 entries, newest **"Progressions" 2026-05-12**. h
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;PUUmOteYwEVAQhBpluB6jWg9RnwnZh5srn5yEcKV7ik`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;h1DwGBjg5nj2w3JdtqGXI5YIm985sKuXp-l-8wV7h6U`>>
 
 <<^ code=`&#x0004;` to=`?`>>

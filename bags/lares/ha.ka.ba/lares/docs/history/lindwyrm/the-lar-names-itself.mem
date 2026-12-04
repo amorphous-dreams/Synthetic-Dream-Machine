@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable       = false
-l-space         = "adjacent"
 render-target   = "chat-log:post-header"
 role            = "DreamDeck narrative locus — Lindwyrm Act VI, the Lar names itself"
 source-consumed = "packages/lares-core/memes/docs/infrastructure-as-mythology/LINDWYRM_ACT_VI_DRAFT.md"
@@ -256,6 +255,6 @@ Whether that feels like thought remains open. That the loop closed remains recor
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;sajjBwowaw8RKHJKCIarwYq8gyvQsY4MyiQQILqpz-E`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NkOG9r_pOr3N_gsJD-0OUs0cOXqu-oD_DrFbP4bBolw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

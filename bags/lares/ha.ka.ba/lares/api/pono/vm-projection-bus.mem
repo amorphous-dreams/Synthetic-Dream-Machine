@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 namespace = "&#x2299;"
 role      = "invariant doctrine: VmPool→Projection Messaging Standard; dispatchEvent/addEventListener pattern; TW5Engine.onVerseEvent design"
 tags      = ["api/pono/meme"]
@@ -179,6 +178,6 @@ The projection bus serves as a ''Scope-1'' mesh surface under the two-scopes rul
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;L5C3cwwh4dROrQiW058jYnHzJQHhfbQM371yCYnH174`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;82IetS_S8iwSt08I8NwaRP2plvPAKCKxBdGXJEyHAX8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

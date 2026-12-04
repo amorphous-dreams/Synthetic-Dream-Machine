@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "offer memes toward a house-canon bag, signed"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.offer.signs"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.offer.signs"
@@ -82,6 +81,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aiDzRvMdxDWtFUcznFFG1z-MjggMgwLUbJeAXTiss3k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9a5AyBQOvySAwuJLn4EapTmOsOfph0qzgKkeRURCC34`>>
 
 <<^ code=`&#x0004;` to=`?`>>

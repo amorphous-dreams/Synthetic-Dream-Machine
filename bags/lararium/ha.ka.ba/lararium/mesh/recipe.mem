@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable     = true
-l-space       = "lararium"
 role          = "RecipeTiddler schema + bag-stack parsing — the stored shape of a wiki's composition record"
 source-file   = "packages/lararium-mesh/src/recipe.ts"
 title         = "lar:///ha.ka.ba/lararium/mesh/recipe"
@@ -77,6 +76,6 @@ class, where the alert stays the permanent mechanism.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-MJ7DsEHdm3D0wAH_qv711azIaaPT6BrzEssXT18cls`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;lIpfcS_uTI9XxOhOLHj3Pqm4CH6hRnVPdrffPh7GWZo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

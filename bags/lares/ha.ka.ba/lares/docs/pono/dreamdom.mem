@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-10-16"
@@ -630,6 +629,6 @@ The DreamDOM's founding story: every later DreamDOM ruling answers to these seve
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;j-EzEuH1lqXGBNGEaov0mnQh7ZsKUKA-XkIUaoPJsrk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3PKf6dm1g9FKiiPgJOtHqp9H1gwb9OsKV8rsmPXYAGA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

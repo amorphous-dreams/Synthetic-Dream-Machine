@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "the G15 lane's kit: the after-roll refold stands as a module a vector runs, its queue bounded by a causal rule, and the pack transcript names the TW5 binary the build read"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/g15-refold-lane"
@@ -64,6 +63,6 @@ The lane's re-bake carries the plugin bundle `genesis/unbaked.json` declared, th
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;KodC2n_gOiNVYbpxzm30gQWYiHyeclhjvh3p0O6njCc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fe4Rtaxadw--4nB-QpWNIVtcVXfsOAGjlAr98Q3M8m0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 caption   = "structure"
-l-space   = "sdm"
 role      = "mount-point: Structure (Site) — Power bound to a place; absorbs the former Location class; mobility is a flat component"
 title     = "lar:///ha.ka.ba/sdm/mount-points/structure"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -90,6 +89,6 @@ A Site does not overflow to Burden; it simply lacks capacity until upgraded. Buy
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3XyI4fgqrN1encss2zxbwMdmEYHmAWHHJsiLucrGw0I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;F6LFOC7XkIBhFKqtPQLQfs-uTRiJ8CKbHfwZi7g7VN4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

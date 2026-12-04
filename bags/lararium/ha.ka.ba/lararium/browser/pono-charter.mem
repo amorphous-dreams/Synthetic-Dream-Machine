@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "lararium"
 role      = "Constitutional charter for lararium-browser: detached worker-authority pool vessel"
 title     = "lar:///ha.ka.ba/lararium/browser/pono-charter"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -133,6 +132,6 @@ These questions do not block charter adoption. They require measurement before r
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;BHG1XR0S4wR6Upu5h6wx6k0B4wwdtF295SGIaD6Z9lM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;VlvUxiHZ6lBJ56tKqsEEd0zPoB74saPOvGE_46B5Qa0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

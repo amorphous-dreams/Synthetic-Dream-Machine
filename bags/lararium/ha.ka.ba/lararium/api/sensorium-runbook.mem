@@ -6,7 +6,6 @@
 ```toml meta
 cacheable  = true
 hydrate    = true
-l-space    = "lararium"
 namespace  = "&#x2695;"
 role       = "the TENDING rite — the sensorium's operational lifecycle, sibling to the founding rite and deliberately NOT it. Stand up · feed · read · survive catastrophe · tear down and re-sweep · know the ceiling · hand it to a stranger. The founding's cardinal sin loses a KEY; this rite's loses a BASELINE. Carries the measure-first law (one clean before/after boundary per re-pour), six catastrophe drills each with a detector, and the honest-limits section that names what a reading CANNOT claim. The two surfaces SLICE DIFFERENTLY and neither is a subset of the other: `lares sense` holds one wide door over one sensorium, while the MCP roster spans several CLI doors at once (vault_* · wiki · kapae answer at `lares vault`/`wiki`/`edge`). Alignment means naming the slicing rather than widening one to match — and a name shared is not a motion shared, so a door and its tool agree on what they WRITE. The movement runs as `lares sense pour all=true`; the destroying step stays the operator's own hand. Carries the SITING LAW (#/the-planes): one named house root (`LAR_ROOT`), and a sensorium stands at `<root>/sensoriums/<name>` (`larSensoriumsHome()` / `house_root.sensoriums_home()`, one string in both tongues); an unnamed root refuses, so a scratch root isolates a rehearsal whole. The teardown preflight names the one reach that stays INTENDED: the operator's own hand."
 status-why = "the tending rite; its verb surface stands verified against the live roster"
@@ -495,6 +494,6 @@ reports whether they carry a flow between them.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;omSG3wI8mHAwU59fMJaaz8S-pVsr-ERowB9xt_lRbLo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;uhTuf_dcxPwZWURIVr6ZoDx-Mu9RDkyFjtbSQ--Iv0w`>>
 
 <<^ code=`&#x0004;` to=`?`>>

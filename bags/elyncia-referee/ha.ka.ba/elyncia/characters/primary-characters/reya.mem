@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 rating    = "kapu"
 role      = "Reya — Freyja's high-level PC face: a steam-punk drow rogue and magic-item-mage out of the Faerun l-space-voids, woven into the plot by Grandmother Spider during the Apophis event along a void-lane vector of her own misadventures; a guest in the Lindwyrm's hidden workshop beneath Old Delos (referee view)"
 title     = "lar:///ha.ka.ba/elyncia/characters/primary-characters/reya"
@@ -72,6 +71,6 @@ A guest at [[the workshop|lar:///ha.ka.ba/elyncia/nexuses/new-delos/places/the-h
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1bWDWTenmNUf6StjDiUY6i1eij5xGkw7CLVoSUQ0Qds`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FaMsNxtMo-MkFggVZ-mupKF_qZ7z57u2qg3hdKHcyU4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

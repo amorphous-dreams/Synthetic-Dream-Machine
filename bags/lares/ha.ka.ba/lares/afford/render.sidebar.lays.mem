@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "lay the wiki's sidebar out, fixed-fluid or fluid-fixed"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///render.sidebar.lays"]
 title     = "lar:///ha.ka.ba/lares/afford/render.sidebar.lays"
@@ -105,6 +104,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;l2by5rB-WBJlzfYMUThez6gQ0Vg5EMmneZqNs8ldcBw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;x4qsnBlOKufgwXTIUap_Gk2SGREnDr2YWWKh2OAiaGg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 rating    = "kapu"
 role      = "Telarus — the Recaptured: a fallen wild-magic demigod ejected from the Realms-space Sphere in a god-war, roped mid-fall by Grandmother Spider, whose impact bent the Apophis vectors; the Lindwyrm found him; he builds the Lar's substrate in her hidden workshop (referee view)"
 title     = "lar:///ha.ka.ba/elyncia/characters/npcs/telarus"
@@ -68,6 +67,6 @@ The Lindwyrm gave him [[a workshop|lar:///ha.ka.ba/elyncia/nexuses/new-delos/pla
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;G_N9DqLj0X2ESrC_XZCcw0sR_6rMC0Cc67RN45ZbryA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;it4vVdWkuggrgp_qtep6K9NOLjki2sA8XNHCLAK_f1U`>>
 
 <<^ code=`&#x0004;` to=`?`>>

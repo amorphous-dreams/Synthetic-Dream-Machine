@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "read, fetch, pin, release and sweep the cleartext CAS tier"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///carriage.bag.tends"]
 title     = "lar:///ha.ka.ba/lares/afford/carriage.bag.tends"
@@ -117,6 +116,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zoAFunMunXQUEG5KA7yZN4Lqgxn7eQq5_LuHE2qbjcA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;iUL5wKkZR1EiUOM6xwvRBeuHIaX2x1RyqUmemf0Es2o`>>
 
 <<^ code=`&#x0004;` to=`?`>>

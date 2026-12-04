@@ -6,7 +6,6 @@
 ```toml meta
 cacheable     = true
 hydrate       = true
-l-space       = "stable"
 namespace     = "&#x0950; &#x0901;"
 role          = "invariant pressure surface for Chapel Perilous weapon-carry and model agnostic return"
 source-symbol = "TOOLS TOOL_ASCII TOOL_FEED TOOL_APERTURE"
@@ -300,6 +299,6 @@ arcana   = "release"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;dLJ97bNahz06iaBSZ6yEbx6tocyPGtggiSoa3QfK5I4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;BBp2e3MZ0lFmwGQyoZxFJOjyNAeJLDcIuH6nOcjqG0s`>>
 
 <<^ code=`&#x0004;` to=`?`>>

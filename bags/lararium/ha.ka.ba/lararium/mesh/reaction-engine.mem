@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "lararium"
 namespace = "&#x0950; &#x0901;"
 role      = "canonical pipeline invariant: five-layer reactive architecture from CRDT patch to observable outcome — nalu, live-query, IslandMsg_Event, CRDT-as-distributed-promise"
 title     = "lar:///ha.ka.ba/lararium/mesh/reaction-engine"
@@ -164,6 +163,6 @@ One wave. All observers. Same synchronous context.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;req7kRfp_v0rbAf0g5atqLJ6WQ9mSYhLN-AhHifR-8o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;n1tYalart4D8hqGNWzeUZ7YZ9zPR7RZxnf2rS0x2hBc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

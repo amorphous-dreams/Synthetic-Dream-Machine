@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable  = true
-l-space    = "stable"
 mana       = 12
 manao      = 13
 manaoio    = 10
@@ -78,6 +77,6 @@ The ''Lares Viales'' guard the ways (<<~ loulou uri=`lar:///ha.ka.ba/elyncia/con
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pOFzKHqwuiQ8B_zl4F7UgYv9M7T_kPUU3QrUHs5DeP8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3_aYdXU-hX3pEVB2ij0scX1av0yF4A1WRuIxDGAY1NU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

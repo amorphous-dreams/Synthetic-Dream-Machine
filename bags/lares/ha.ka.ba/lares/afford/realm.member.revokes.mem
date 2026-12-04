@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "revoke an operator's admit from the carriage board"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.member.revokes", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.member.revokes"
@@ -106,6 +105,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;T2ekWEvzj67FQ3Y4G-a9umUC5A-mL0w0FKxl4mXylJ8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_8hSBXDRKS9dZ3poY3N-cWly2KMU7pxdOBmK_jeKOZc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

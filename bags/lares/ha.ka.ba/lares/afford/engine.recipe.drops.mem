@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "remove a bag from a wiki's recipe, a soft remove"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.recipe.drops", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.recipe.drops"
@@ -100,6 +99,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9KTk5uOf_MOXyDEKZrQMDcHFfuSL25wqp9uLLPDsZlM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pDHOi2IdLa5Yi-5yZRKA8PCJnEwnmNVG9pUb6IgrH0g`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "The face's working memory: three tenses, rooted trails, trace and dance, accountable folding, verified restore, and a profile for each causal island"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/working-memory-stage"
@@ -262,5 +261,5 @@ After #/alpha passes its acceptance, these ranked rows seed the fresh course. Ea
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yAaIpiD9Joum7dR9hpkMit7NURgCUJZfLGC66Girlog`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;i-SzZgaesf_LmGqb9UwXchGjq821N4ldDnDzN9DLi6o`>>
 <<^ code=`&#x0004;` to=`?`>>

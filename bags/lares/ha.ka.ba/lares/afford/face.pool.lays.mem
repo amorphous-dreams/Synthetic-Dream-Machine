@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "make a face's root, a realm or a workspace one git pool"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.pool.lays", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.pool.lays"
@@ -114,6 +113,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aT7mfXq1yagkcByYMnYOnvJXJ8XTDZx2RhB1d6GK-wQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Zhi24RwRj3R0LVKBrrSQNqPdV_Z1eu8L3koTfLBwuWA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "stand and wake the keeper and the vessel through the host shim"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.house.wakes", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.house.wakes"
@@ -94,6 +93,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;fKZ-TCKWrinouuuy-J4qDNctBB_Gm49yycb7uEmCUfU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fLCfJeThQZs3829CKEbd_vHJ6EZKSAHmPBO-frdCRv4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "render a meme to a target: md, html, tid or json"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.meme.projects"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.meme.projects"
@@ -90,6 +89,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;obz8NdFLxfsp_7yiKcumokUdPhkeL9HyIwOgDDYYxJQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Mtq1a6bxo-WaGEwd7j8qVXL0ejpO1NaXSol1sxRS1LI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

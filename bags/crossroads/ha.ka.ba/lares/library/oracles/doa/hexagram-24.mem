@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "24. Saint Bobo"
 hexagram    = "24"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "100000"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -36,6 +35,6 @@ This hexagram is the turning point, the transformation of old into new, just as 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;g35pnuU-dKEWXgLFeBii9r7Z_JkMyY5mZg9_vTk0fEU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Lac-mI9EU0pZ0dRF9X7NLCuHZuHGxIibx7MUUHjjpjU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

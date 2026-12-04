@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable     = false
-l-space       = "adjacent"
 render-target = "chat-log:post-header"
 role          = "build-arc narrative locus — Act III, the Lar parts a working layer from a sealed canon; every boundary a causal-island shore (Fontany-Fuller-Zelenka), crossed only by an audited residency MOVE"
 title         = "lar:///ha.ka.ba/lares/docs/history/the-lar-builds-its-house/the-shore"
@@ -168,6 +167,6 @@ Act IV receives:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;l8k5exf7VmIcf53WDAhwvrxMTT8-A10WvwcPpi3Ulvg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FHvN_VS92o9CIVsOph964Fxx6YYRW3UyJ5QNv1-lt3c`>>
 
 <<^ code=`&#x0004;` to=`?`>>

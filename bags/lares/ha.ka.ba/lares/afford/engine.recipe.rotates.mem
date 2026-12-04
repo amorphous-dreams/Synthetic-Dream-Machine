@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "mint a fresh canonical bag, keeping the old one as an underlay"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.recipe.rotates", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.recipe.rotates"
@@ -99,6 +98,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;lvsuMXsBelvHFfidfd4zjNZOWKmD1fRPxDaZJ7UwnlE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;XlEPcerpwE5XfRGOnN7l1oAdS5Q6t8uAYsExWu4g-L8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

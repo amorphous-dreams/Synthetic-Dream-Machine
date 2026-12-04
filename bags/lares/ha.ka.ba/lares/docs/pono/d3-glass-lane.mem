@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "the D3 lane's kit: the glass engine on the record port, through the mirror door: the port adaptor, the glass boot and mount, the service doors, the multi-tab topology, the draft prompt, the full-width walk and the three-boot width spike"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/d3-glass-lane"
@@ -160,6 +159,6 @@ Stock binds its root messages in three browser startups the mirror's boot keeps 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gG46lYj7JgmO44XvdihXeWJ0PehoJ9GO0nCcoFOT8mY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;djYoOti26WISavBuJ817b9En63HrTBCS1juEfkVjVpc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

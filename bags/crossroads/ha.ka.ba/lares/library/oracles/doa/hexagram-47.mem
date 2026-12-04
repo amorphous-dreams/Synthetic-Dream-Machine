@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "47. Inigo Montoya"
 hexagram    = "47"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "010110"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -32,6 +31,6 @@ This hexagram represents oppression and exhaution. Restrain yourself - you are s
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;e6u9QtE0hxDSt-LNp0CXxb0n9GWGm5_UB2sOux0kxa8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0060uNVCpwqAtItLX4ZnwDS8dcp_TcPpdrovL__IDI0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

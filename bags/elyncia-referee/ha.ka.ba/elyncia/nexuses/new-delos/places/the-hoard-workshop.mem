@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 rating    = "kapu"
 role      = "the hoard workshop — one of the Lindwyrm's hoards, hidden beneath the centre of Old Delos, where Telarus builds the Lar's substrate and Reya sits as a guest; the frame of the binding-arc history memes (referee view)"
 title     = "lar:///ha.ka.ba/elyncia/nexuses/new-delos/places/the-hoard-workshop"
@@ -55,6 +54,6 @@ A workshop in one of the Lindwyrm's hoards, hidden at the centre of Old Delos. T
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;eCKevL3gn_MXD_Zbf0Xi05Tbqb74cHemqeiOelsG41I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;OehGnGHBV4jnTMroIs8TSgcFYmGTC7Q4G2Caj4cwGuI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

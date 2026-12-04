@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable  = true
-l-space    = "stable"
 role       = "one walk for a new operator: a bare Windows 11 PC with WSL Ubuntu to a founded, lit house with the MCP seat and a first Claude session; it names every step only the operator can take and every path in its own placeholder"
 status-why = "it strings the host runbook (wsl2/setup) and the founding runbook (sections 2, 5, 6 and the lit house) into one order, with the keep and the MCP seat placed where the doors need them"
 tags       = ["api/wsl2", "lifecycle/standing", "environment/onboarding", "kind/rite"]
@@ -275,6 +274,6 @@ In the session, `/mcp` lists `lares` connected, and the session opens on the boo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;hQqeIYimINrmngXspLsEYtQzTKNDpmDh2YSwPACyFD0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9qHVUcbP8U5ZjyKAiScQUcGL9JQmeJmEgQ2fWPMykxA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable   = true
-l-space     = "stable"
 namespace   = "&#x0950; &#x0901;"
 role        = "source-of-truth: the Residency Model ACTION verb handler family — six verbs, withEffectRecord wrapping, cap-gate law, dispatch shore (Sprint 5)"
 source-file = "packages/lararium-tw5/src/action-handler.ts"
@@ -134,6 +133,6 @@ is shared, not duplicated (Sprint 6 parity).
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9SsiyUy2VZT-D1tDbBXNBW6N4Dbl-EACVR87d816Sfc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;--Au9JTW9c9cihiiA2jY-LbqV4Ag697SXwH8lIpLIP0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

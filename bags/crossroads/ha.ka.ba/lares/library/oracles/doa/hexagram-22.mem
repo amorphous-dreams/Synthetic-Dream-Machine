@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "22. Kallisti"
 hexagram    = "22"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "101001"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -32,6 +31,6 @@ This hexagram represents beauty of form. It covers all aspects of beauty - the b
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2LswceKpf5n7-tfAuSeZl5lkO19cAzIcvvKty4hI2fM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ADYswJSNG83DLcF_CaFYHNdWgbrP8G6A6qTX_VxtzKY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

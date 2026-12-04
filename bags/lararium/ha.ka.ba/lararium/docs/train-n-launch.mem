@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "train N launch kit: two-founder inception, partial acts, contracts, rolls, two-root proof and file collisions"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lararium/docs/train-n-launch"
@@ -88,6 +87,6 @@ Offering Antigen scope and the fork-resolve act stand as house rulings under the
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nAb5k3jR0vgnQhKYx79LWvFXi8aqq-lyN2_K-PpA2N4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LufuAVHPNUo7IPr3jdBjs3SfXDoRegF87WeThaIKFwg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable      = false
-l-space        = "stable"
 last-reviewed  = "2026-05-27"
 review-cadence = "quarterly"
 review-note    = "anchor commitments (Beer's principle, user-rights-criterion, Lares five-laws-plus-two) survive any upstream rev; survey-aging risk acknowledged"
@@ -176,6 +175,6 @@ These questions don't get answered by adding more architecture. They get answere
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zKZ912hrdBlKvWO3LIS6T2iEUe56eI9pjz4-1RE1doM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;lnmtyRZZ2-8OnydMT3ZLPhB3F5JfHrPXzRvFG76bBWI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

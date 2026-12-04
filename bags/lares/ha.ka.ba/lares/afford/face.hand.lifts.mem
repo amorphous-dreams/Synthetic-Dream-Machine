@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "lift one staged row by title and digest, signed under the face's root"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.hand.lifts"]
 title     = "lar:///ha.ka.ba/lares/afford/face.hand.lifts"
@@ -122,6 +121,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;hYIj4-MWkswCjBSo58DiNZZwGy6b6Zm0OIAtuiRxYl0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;am67SpOMZz4FOxSCbTXsrYq2dGBcfmRsof4OVYFQJFg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

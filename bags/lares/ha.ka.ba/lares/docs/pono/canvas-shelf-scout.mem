@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-09-02"
@@ -325,6 +324,6 @@ I read the source. `FolkSpace` is a **plain Web Component** — `folk-space` —
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zefE761vV-0sEYNyk8D1dGBp4UOq1vh7WYwxcgvRoGg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;UJfy6bxovuZ1a3T4_aVlYCd-iTJF4BVikWFUt87XJtQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

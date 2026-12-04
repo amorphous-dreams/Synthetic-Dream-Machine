@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable   = true
-l-space     = "lararium"
 role        = "Named TW5 projection adapter: the file holding TW5 DOM/RootTemplate references at the browser shore"
 source-file = "packages/lararium-tw5/src/tw5-browser-surface.ts"
 title       = "lar:///ha.ka.ba/lararium/tw5/tw5-browser-surface"
@@ -52,6 +51,6 @@ engine. No worker-side TW5 authority may import these types without an explicit 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;84BlKt85O_a3fAsM7QoHmkbBJ4HUkP8mOdCCBlUPfmU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;5o6UmcLNNv4chHR7JKxN4Cx50FWo2gKm5mKbEZJLC2Y`>>
 
 <<^ code=`&#x0004;` to=`?`>>

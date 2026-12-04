@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "the Wave C lane's kit: K15 step 6, the fence, under the identity model the operator approved on 2026-10-20 (sync carries; verification decides): the sealed identity anchor, the signed persona-plane log, verified projections, each face's D records sealed under its own key, the daemon's last singletons split by face, and the browser's per-face planes"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/k15-wave-c-lane"
@@ -105,6 +104,6 @@ One joint lane (`feature/green-jello-dinosaur-5--k15-wave-c`), one pull request,
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4Fe7PFKA-3LbhANoHwGqcgEJ_fPSvzx3myzQ8XgZ_6A`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6T0WyC0pWEFKoDwzwwxSEwjzBN3jKMqPJFPsiejrvok`>>
 
 <<^ code=`&#x0004;` to=`?`>>

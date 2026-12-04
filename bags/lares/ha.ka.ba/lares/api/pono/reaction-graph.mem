@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable     = true
-l-space       = "stable"
 namespace     = "&#x2299;"
 role          = "invariant capability: in-memory reaction graph — subscribe, fire, load, UEFN dispatch semantics"
 source-symbol = "ReactionGraph RENDER_MODES REACTION_ROLES"
@@ -208,6 +207,6 @@ The reaction dispatch layer runs as a ''Scope-1'' CRDT-wave surface under the tw
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QM96DzFxOr1tOL0KIpaIZJQ0dNemm5f32qKxjkjTPaw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;OLOvMa4fcYjbhLo9HiuQA-n71I7RPFzkEFHQzSMOxmg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

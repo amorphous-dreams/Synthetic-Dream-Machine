@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "stable"
 namespace = "&#x0950; &#x0901;"
 role      = "lararium child invariant for continuity, crystal carry, and memory-as-hint boundaries"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
@@ -78,6 +77,6 @@ This child meme keeps the cold-hydration contract small.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gYtvfpx5JIxq0yh9scokyPtq7gSflc0NBncUsauLo6g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FuvY-x11yqPIxnmLNu56erireFOS1TiLb9EI6WcJuTs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

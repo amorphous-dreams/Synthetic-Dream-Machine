@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "stable"
 role      = "island-host-contract — the shore between a host and the TW5 engine it boots inside an island: the golden principle (the host reproduces the engine's expected contracts, withholds the authorities the island should not hold, and decides the platform the engine never sniffs) and the SES gate (unpinned code waits outside the island realm until a Compartment boundary holds it)"
 tags      = ["api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/island-host-contract"
@@ -70,6 +69,6 @@ uri-path  = "ha.ka.ba/lares/api/pono/island-host-contract"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ml8_diXv5VsLqJigPUxDctrVQFxKZ8336Y-LhLDs4YI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2VdThL8SpRJoDYvOtc75Rji89WAspQHP-0AWCULQgAM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "adjacent"
 role      = "the record behind api/pono/functor-discipline: its naming, the holder and palace folds that ground the compose instance, and the two sessions that returned the recall derive and the worldline reads to the in-VM worker"
 title     = "lar:///ha.ka.ba/lares/docs/pono/functor-discipline-record"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -48,6 +47,6 @@ stays behind.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3kcZaoXVLbwFjhMkA4ARcb9N-jercXlU0FQ7Ej2BGUM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GNL9LBKVt7F-19TgQtGAwNF_XFqNGXKgO3s_bdBIaRU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 family    = "design"
-l-space   = "stable"
 name      = "Meta-Perspective"
 namespace = "&#x0950; &#x0901;"
 rating    = "meme"
@@ -60,6 +59,6 @@ step-in licenses standpoints of ''place''; one discipline, two axes.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Kep6CQxBKKUHrtdUYElXc_d9Y33qifMfKXZt3EtBBIk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xP-_AJ--wYwLzjeEJKPikZjZh0BsZ4T4zk0gRy-qfYc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

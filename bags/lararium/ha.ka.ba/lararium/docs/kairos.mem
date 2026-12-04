@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "KAIROS as an instrument — the iterative posture reviewer that surfaces drift to one operator; gate, budget, check anatomy, decay, trust ledger"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lararium/docs/kairos"
@@ -317,6 +316,6 @@ free coarse breakpoint; a scheduled sweep needs its own justification.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7w-q6cg41cVRIxLYYxuniIHKhwFuefSQHnqI53kNRJ8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;70W4l89iOmBG27WhY7UXKpyBSHZiOK2OkmoaPcaSe7o`>>
 
 <<^ code=`&#x0004;` to=`?`>>

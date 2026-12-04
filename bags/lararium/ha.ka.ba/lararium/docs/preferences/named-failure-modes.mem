@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "docs concept room for named failure modes, collapse patterns, and diagnostic language in the recovered Lares stack"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lararium/docs/preferences/named-failure-modes"
@@ -75,6 +74,6 @@ A fuller future recovery may sort the old failure lexicon by domain.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5a9u2xOdNVnRpVWNLSE0nq3LtuvEXxxIRUIWHfVetcc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kJqrQYGBe6u83dwftDIG-lLbqcKaV0DnE4uKsStHOQg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

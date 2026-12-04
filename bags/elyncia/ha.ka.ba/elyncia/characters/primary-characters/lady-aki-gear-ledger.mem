@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 rating    = "ano"
 role      = "Lady Aki discounted gear ledger — prose companion to the live CSV table"
 title     = "lar:///ha.ka.ba/elyncia/characters/primary-characters/lady-aki-gear-ledger"
@@ -227,6 +226,6 @@ Current answer: yes, provisionally.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zMJo7_hjeRRqfxByJiN0QfOQBnhUNa7jt9sPBJTyloQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_KV2SlBocgaGETBflD33yx5u8Zn6yvltRnW1G27P0sM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "land a lei record the hand signed at the pūlama's hand door"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.lei.lands", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.lei.lands"
@@ -100,6 +99,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;FB_TL16L1-y5T5B4BHSVnzlelx11TsLMqFevslB_DWU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7m3Cx8SkbMl7hjbGqtEUuEPVYYKX7sTdr2rB3ifcEug`>>
 
 <<^ code=`&#x0004;` to=`?`>>

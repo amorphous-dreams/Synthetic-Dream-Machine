@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "lararium"
 role      = "protocol governance concept: kahu as ONE role at TWO scales — DreamNet corpus-kahu curate the living grammar; a Nexus's kahu quorum holds admit, kapae and seal for that Nexus — with the kahu quorum and the engine cadence kept as separate joints, and walking, contracting and seating kept as three admissions"
 title     = "lar:///ha.ka.ba/lararium/mesh/kahu"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -709,6 +708,6 @@ keys, never a membership list — and needs no subsequent runtime authority tran
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3KCL3hP-JqbOeQFznrtLF79aRyizTaIEJqrFo6QKqbo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Zmy7oDC1n7TfpqTUVNSzN-PZU5oNAAOQXUsq1a3TeFw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

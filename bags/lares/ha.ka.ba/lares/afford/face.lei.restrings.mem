@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "supersede the standing lei with a newer one at the line's tip"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.lei.restrings", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.lei.restrings"
@@ -107,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HI8NL5RXjIQNKdsNmKMr7K_helsJRDl8-IXfO8bDrLs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;O9N6YzTTZfq79dLx6ZVGnAhIXc3-k_XTuWt0kiEBi-o`>>
 
 <<^ code=`&#x0004;` to=`?`>>

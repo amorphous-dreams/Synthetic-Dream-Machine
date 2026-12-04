@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "survey wiki residency, or one wiki's layers and write reach"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.layer.reads"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.layer.reads"
@@ -84,6 +83,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QZ7n__wRtU15IIO5eiNkvWOCHBNp9xL7Q7tAmp6S4bY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;73TvDs7vu6KHy61XMgIgAJgS64PPSM56p1Z88R8uX2Y`>>
 
 <<^ code=`&#x0004;` to=`?`>>

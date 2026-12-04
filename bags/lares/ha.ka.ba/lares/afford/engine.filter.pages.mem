@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "run a TiddlyWiki filter in the wiki's own engine, one bounded page"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.filter.pages", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.filter.pages"
@@ -157,6 +156,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nN86hZKMtGrY2DUCqLnewvYiC3PcKpITwEEowZSsjUM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bAAkQNgwm1zx5H5waNhtV4mJQTVhlGDEcjNe_uaam-Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>

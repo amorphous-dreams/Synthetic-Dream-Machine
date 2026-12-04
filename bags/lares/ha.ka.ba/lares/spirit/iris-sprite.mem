@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 name      = "Iris-Sprite"
 namespace = "&#x0950; &#x0901;"
 office    = "Messenger"
@@ -157,6 +156,6 @@ Her name appears in two places alone:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2BorFotqirq3r8JeWAZmHP1bqc5Gazb5_tHswWXF-xs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;k5DblW0MSTe1yS7FcHDp8nOFOh16xmZCHW-CKwQPdLk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

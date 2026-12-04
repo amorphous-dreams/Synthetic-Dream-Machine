@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "lares"
 role      = "the research queue the live-equivocation exposure carries: outside negentropy to gather, Elyncia fiction user stories to run as QA vectors, and the recovery-sequence ruling still owed; the law and the field's answers rest in api/pono/live-equivocation"
 tags      = ["research", "live-equivocation", "recovery", "queue"]
 title     = "lar:///ha.ka.ba/lares/docs/research/live-equivocation-queue"
@@ -25,6 +24,6 @@ The exposure, its blind spot and the field's answers read at <<~ loulou uri=`lar
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;UAZcme_KjjYUWWtxVvU2iGq43Zyfb13gpahEm6G2o2o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mYazg7otASc2fypS5i2PCX1bVuwVqyirUFRr29dLer4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

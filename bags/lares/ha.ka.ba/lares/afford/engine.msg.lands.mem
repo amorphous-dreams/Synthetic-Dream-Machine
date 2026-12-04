@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.msg.lands", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.msg.lands"
@@ -189,6 +188,6 @@ The intent door's `prev` keeps its own meaning, a chain head for a co-sign; this
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7S9jtnhUdV5Y9LafFpBhkzsxPdrKJPhO5dzbDI1tQPY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;co7WI4uYcMoubcCRLTOGATRqnEX8pkC7WuOlRIrdDp8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

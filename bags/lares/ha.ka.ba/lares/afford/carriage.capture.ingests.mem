@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "scan disk into records through the three-way gate"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///carriage.capture.ingests"]
 title     = "lar:///ha.ka.ba/lares/afford/carriage.capture.ingests"
@@ -119,6 +118,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;OA6JTH1FfrPSJyC8vHqYB7LGxO3FFJPc9oPnWCmOpWY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Sym1rX__WeUMsr9VNAGGY_Aj3f6I5tLEx3nLzeb4dOc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "docs record for the sensorium machina — the design's history (the decomposition it left, the measurements stamped to a session, the dated first capture, the nine self-manufacturing instruments) moved out of the api meme under the ever-speaking present"
 tags      = ["api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/sensorium-machina-record"
@@ -141,6 +140,6 @@ domains once read this one instrument in five dialects
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;sD6wnKAOLnDX3TybX6BRjpetO8bzNdMGHP7ZlTr333Y`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yvagU5NjUf33Va77GMCQQcHlL0H81MAQAa4OHN7NaNY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

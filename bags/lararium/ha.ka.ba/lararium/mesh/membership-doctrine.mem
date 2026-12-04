@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable  = true
-l-space    = "lararium"
 namespace  = "&#x2695;"
 role       = "the membership doctrine — the privacy invariant of the whole public-facing mesh: the Nexus tracks operator CONTRACTS, never user IDENTITIES. An operator contract carries pubkey + accepts-carriage + charter-epoch and NOTHING more; users SOFT-ATTACH and leave no roster trace; invites are POPRF tokens a hearth burns at its own gate for a keyed grant the guest carries, leaving no record of who invited whom; a hearth carries a walker's own documents sealed, and reclaims them only under pressure, by the guest's own rhythm, with notice first. We choose to not have the user table. Operator-ruled. SECOND CONDITION ruled: belonging carries TWO conditions — the contract AND agreement with the grammar vectors traded on that Nexus. Agreement rides KEYED, never audited (the MLS RFC 9420 `confirmation_tag` shape): a peer that disagrees cannot produce the binding, so no roster entry is needed to record who agrees — the second condition adds NO table and lands back on the no-roster ruling."
 status-why = "operator-ruled and enforced at the members-registry"
@@ -546,6 +545,6 @@ someone asks for "just a little telemetry." Built as the floor, it stays the flo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-A1IIBupD8l7jUDBHkHyIRAHXLFvNrjuudW5yqty0tE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZZsGHztN8bC19siMtbOCk2mCbA7KteWNG2E4RYOrQII`>>
 
 <<^ code=`&#x0004;` to=`?`>>

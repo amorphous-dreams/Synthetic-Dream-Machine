@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "mint a structured claim signed under the Handle's head key"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.handle.attests", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.handle.attests"
@@ -102,6 +101,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;MLOb2Ss4kHJQ3pIndAvZM8cafZzBnMlPix0lJt_bSvI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nkJhOKhcx6CtK9y0AoBQ1T0CNkvsB27ZuX5sL5OVH-g`>>
 
 <<^ code=`&#x0004;` to=`?`>>

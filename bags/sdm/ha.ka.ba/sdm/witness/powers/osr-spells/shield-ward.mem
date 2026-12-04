@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "sdm"
 role      = "OSR spell witness for Shield (source alias of SDM+ Shield Ward) — cold-load provenance"
 title     = "lar:///ha.ka.ba/sdm/witness/powers/osr-spells/shield-ward"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -98,6 +97,6 @@ As Basic: a barrier an inch from the body, moving with the caster, AC 2 vs missi
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ynN9JC6gMeeJxqPxOt0MwRnX13D3wQ6fqe6USUtQaNg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZyPO2LlOrd7U7G8KelbTV22J-VFTPO_qEFYI-3cAzRU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

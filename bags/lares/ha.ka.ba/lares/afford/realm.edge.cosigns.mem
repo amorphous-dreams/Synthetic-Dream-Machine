@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "read an edge partial, and with act-cid= add this vessel's seats"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.edge.cosigns", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.edge.cosigns"
@@ -105,6 +104,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;eE69l97NKoGO15eNtbyF6O-0048ka1HwaPuuilDOiEA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Pldft3Y2-YGM3O_H3q1xjLtsOutn6_H8Tvlw8ZHOI0M`>>
 
 <<^ code=`&#x0004;` to=`?`>>

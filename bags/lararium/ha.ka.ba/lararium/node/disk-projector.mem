@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable   = true
-l-space     = "lararium"
 role        = "self-documentation: LarDiskProjector — the node-side enactment of the disk-projection law. Carries what the FILE owns and the law carrier does not: the one render shore, the holding gate that fences a cross-mirror unlink, what the in-flight write set does and does not guarantee, and the level-triggered reconcile gate. Surface law, granularity and routing live at api/disk-projection."
 source-file = "packages/lararium-node/src/disk-projector.ts"
 title       = "lar:///ha.ka.ba/lararium/node/disk-projector"
@@ -81,6 +80,6 @@ This section, anchored `#/the-servo`, holds the disk shore's level-triggered rec
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/api/projection-nalu#/guards`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/servo`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;srY5AK1YFCZyGw5nfcqsM9WRmc8p0OKqHgahimvwcF8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4QRKbPtO5cMeUba1jKo03WoKBQaXrWDG4KWcVVhTXSs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

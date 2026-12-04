@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable   = true
-l-space     = "lararium"
 role        = "invariant law: CapabilityProvider — the narrow interface over Keyhive's pre-alpha API. States exactly WHAT the gate answers and what it declines to, the archive restore a joinee owes itself, the torn-tolerant boot replay, and the lazy island materialization. The four-verb access axis stands as a MODEL, never a second gate."
 source-file = "packages/lararium-keyhive/src/capability-provider.ts"
 title       = "lar:///ha.ka.ba/lararium/keyhive/capability-provider"
@@ -83,6 +82,6 @@ already sits resident, so an access shore may call it every time without cost.
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/event-store`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/causal-islands`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qE_eJuMqOnxs9NdnZI6XS691Rwi6px0BxIbSGGLqmag`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;JVvTzXdBJc20LFkL7MBGZUm-psKlL2lpeOardt3zZU4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

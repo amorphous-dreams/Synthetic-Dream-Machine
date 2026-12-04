@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "lararium"
 role      = "the vessel cap-stack model: a vessel = a composed #has-stack of caps (CARRIAGE{rhizome,stolon} ⊥ VESSEL{tuber,bulb,corm}), ECS-shaped, declared by handshake, carriage self-elected — any vessel meshes by declaring caps"
 title     = "lar:///ha.ka.ba/lararium/mesh/vessel-caps"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -195,6 +194,6 @@ What stays to ''write'' runs narrow and named — the cap //vocabulary// itself 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;dzCQpT2CVxx_r6sGnZzWyuO1iUJPVaY017Wyj0AddE4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;807lHQuxyLqvIsmdMe5sx1YYiDU5Jo1hORy-qDPHQ6g`>>
 
 <<^ code=`&#x0004;` to=`?`>>

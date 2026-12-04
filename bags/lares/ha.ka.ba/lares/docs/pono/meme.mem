@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "extended documentation surface for meme examples, lifecycle table, resolution notes, and migration residue"
 tags      = ["api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/meme"
@@ -122,6 +121,6 @@ Research backlog and subtype-specific detail should deepen into their own outwar
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ok1MvXFkqgIeuZquuCRu3gmWCm44X8HDKhnF5EMiuXM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_xpmZSI8RQ_2i6wR3O0sMXzYYh8bOfe2Y18z2BOtoHc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

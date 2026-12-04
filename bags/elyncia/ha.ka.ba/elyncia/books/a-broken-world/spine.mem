@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 rating    = "ano"
 role      = "spine — Elyncia 01, A Broken World: the walk through the history, the Curse of Iron, and the gazetteer; chunks live at their topical addresses"
 tags      = ["ha.ka.ba/elyncia/books/index"]
@@ -62,6 +61,6 @@ comes only after all source text reads as moved.)//
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;o9hYPmxcluJHDAdQF-pdGDge3p8FdZTnyRvXL2NxVSc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9abQwAksuUq1GVQAwk36TfMllUjwe7CoeBWD1jkpYiY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

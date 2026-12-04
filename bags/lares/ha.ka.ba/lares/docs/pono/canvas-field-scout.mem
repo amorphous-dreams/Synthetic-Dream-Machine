@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-09-02"
@@ -710,6 +709,6 @@ Wiggins: *"To this date it remains a mystery why we had solid growth for nearly 
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;d08ZFpznmxiff7rBfAlk-AXBBpT-AQ2ORtmT6yK5sBE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kI_AxiGGp3fkgh-UnHz41r0ebDRvJElKmobFOz9fVWM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

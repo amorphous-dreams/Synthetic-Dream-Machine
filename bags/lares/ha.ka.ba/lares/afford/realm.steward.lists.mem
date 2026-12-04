@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "list the realm bags and their stewards as last synced"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.steward.lists", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.steward.lists"
@@ -98,6 +97,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bY2uHg6rxvYWFwkeBN2-sjiDpJyhgQgj7oPYdCjan7w`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qUXXUxGzLVV3LHm6JPKmPtevZtx8TRHJq9bhz9nT8L0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

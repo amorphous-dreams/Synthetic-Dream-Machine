@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "read each island's own boot breath, beside the vessel's main thread"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.vessel.breathes", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.vessel.breathes"
@@ -78,6 +77,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;FXmeypAqhyZJhgHNXljvv6lRyH5jC0tCtZFzw_gxoSE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ya0iShl3s43f7nNuWX0d45grhfOGV4kr-573K3rSNr8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

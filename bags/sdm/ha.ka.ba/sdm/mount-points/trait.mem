@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 caption   = "trait"
-l-space   = "sdm"
 role      = "mount-point: Trait — Power engraved in body, mind, or aura"
 title     = "lar:///ha.ka.ba/sdm/mount-points/trait"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -83,6 +82,6 @@ Past capacity, additional patterns become Burdens (−1 to all rolls each) or wa
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;frcmEQPrItyZTFfrQMyPPHYBk0ubhn8B-w1NBYeE_Xg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;PZSLa08NTskhqiZjzzaR-Dr7AhUcKEzNiO0w9J36wgw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

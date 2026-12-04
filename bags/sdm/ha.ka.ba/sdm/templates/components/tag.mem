@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "sdm"
 role      = "root template meme for component memes — an addressed facet a module #has (domain/function/hook/posture)"
 title     = "lar:///ha.ka.ba/sdm/templates/components/tag"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -67,6 +66,6 @@ A component earns its address by serving a filter query. Tags start as TOML head
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;PGl01AfxY5HT_wMlrX-O3oxWra9ni8OxDPcAmvrQotI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;q4fLBujVorNwWzHqeVPjgGyzHgJsJ6r86GEowx8gqE4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

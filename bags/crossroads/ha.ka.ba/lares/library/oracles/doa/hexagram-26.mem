@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "26. Hot Dog Buns"
 hexagram    = "26"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "111001"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -32,6 +31,6 @@ Unbelievably, the meaning of this Hexagram in the original I Ching is "don't eat
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9yohuaTRwdk5scceq9LQmzxLS3yA-x1jP9L3HTV1aaQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;AVKR6rG2oFG2CSc4610xaDHKXtWbUiDHA8yNqC9kcc8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

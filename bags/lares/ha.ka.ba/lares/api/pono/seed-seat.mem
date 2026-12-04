@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "the seed seat: every host (Claude, its scouts, Codex, Copilot) stands the whole boot seed at turn 1, once, by reference, at content rank; where each host's seat lives and the doors and witnesses that prove it; the measured ground and the open research rest at docs/pono/seed-seat"
 tags      = ["api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/seed-seat"
@@ -66,6 +65,6 @@ The seat MUST stay a pure function of the seed: no host carries a hand-copied se
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Kcx-pqwKMkwGLa_CWgJeAmCAmtJ44mDq8mnYx4SOk7g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nruDkVwPF5j3CNSK0sO5cmP4wH7Qd--QQQ18H7WUhos`>>
 
 <<^ code=`&#x0004;` to=`?`>>

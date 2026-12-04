@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "list a wiki's promotions: those waiting and the rows it carries"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.offer.reads"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.offer.reads"
@@ -102,6 +101,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GY8rozKHdrKgpV4pXnroIYQN5AEze0d_KjtdbZJXZBs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;grI0M7yGUZy6ezYC7UF-KkCLm61s1i07m8r88sEY3NE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

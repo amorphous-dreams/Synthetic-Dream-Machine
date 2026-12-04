@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "THE LANDMARK MAP — the road walked backwards: it stands at `M4` (the hearth stands), reads the code, and walks back to the span, naming the shortest path forward; it sits beside the forward road and tests the road's testimony against source"
 title     = "lar:///ha.ka.ba/lares/docs/landmark-map"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -134,6 +133,6 @@ Each needs a run, never another read: exact-candidate green (CI and held-out on 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;X6h4Zv2c371Paj_0BrYOwZRxIt3CPqBhs3B_-otRbNs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;JJi1DFGVuKDBX7x0WJeCnnkRLUVnna1o7Ubac2ztLrA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

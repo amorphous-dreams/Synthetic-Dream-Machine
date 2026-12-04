@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "train O1 launch kit: face-scoped working address, production surfaces, receipts and session switch"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lararium/docs/train-o1-launch"
@@ -84,6 +83,6 @@ The roadmap's ONE FACE path and `F1`–`F12` name the session debt (<<~ loulou u
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;D3UpGCz6VMtpXpnlyEeFO7c6bJtWUa5_YBfiYkzu9nw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mrYBUEONEby94wnNG62d1ITJGAGsiVqF-gWtvZVu8zM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

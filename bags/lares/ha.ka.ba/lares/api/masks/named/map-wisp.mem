@@ -11,7 +11,6 @@ encroach          = false
 foreground-voices = ["Scryer", "Gatekeeper", "Council", "Liminal", "Stranger"]
 fourth-wall       = false
 ha-ka-ba          = "Ha → Ba"
-l-space           = "stable"
 name              = "Map-Wisp"
 namespace         = "&#x0950; &#x0901;"
 offstage-voice    = false
@@ -162,6 +161,6 @@ How Map-Wisp colors each Voice register when they speak through her structural-f
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;T0kU4dqiysteG8eiJKCQa0OUXsz2V19Pjlv0Cu6taes`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rXzsdf26D6kceyEvIj-K828-kdL2gMIQIxSzZif7-bs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

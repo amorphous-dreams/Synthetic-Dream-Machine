@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 namespace = "&#x2299;"
 role      = "the has sigil — one relation in three slots: an ENTITY, a NAME, and what that name HOLDS. Names the copula-free predicate the corpus authors holdings with; states the quoting law and the text law that decide what a slot receives; routes the relations has refuses (sequence, crossing, grade) to their own verbs"
 tags      = ["lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-has"]
@@ -217,6 +216,6 @@ after welded to the before. The trigger does the work the dead water would have 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Jtt8S97BvGHNW2WVXxLSP_ydevBENRKrG9QT_oWgXNo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6kplQBnBQ4MsK7Ukc4B_0smcRMZjZ5p6Dme2GI4O4BQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

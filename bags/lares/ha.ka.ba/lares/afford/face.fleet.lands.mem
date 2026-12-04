@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "land a fleet join's answer: the face stands on this vessel"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.fleet.lands", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.fleet.lands"
@@ -108,6 +107,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WS5sihCkatmIqkD1gGu46Y_aTnAOXFGiU0kt64Jd3NE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;s8DCpd9JF1PH2miJL7t33UvjxwGAdVkTLQ0HKn4l3D0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

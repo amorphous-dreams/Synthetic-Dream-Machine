@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "sign an approval of one file's exact bytes with the seats here"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.approval.opens", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.approval.opens"
@@ -107,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_Z29EBv6-Twf7Sge9G72_8QzUQ87S9qQul3UvgV1pCo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HWY_u5MD2T73rDis7ND_rDiR5iM6GzHiPEzJKXLNwq4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

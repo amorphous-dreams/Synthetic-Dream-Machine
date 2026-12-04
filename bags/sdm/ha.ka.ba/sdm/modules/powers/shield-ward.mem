@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 caption   = "Shield Ward"
-l-space   = "sdm"
 role      = "Power module: Shield Ward — a skin-close abjuration barrier that filters incoming attacks"
 tags      = ["components/domain/abjuration", "components/function/ward", "components/function/barrier", "components/hook/imbued", "mount-points/trait"]
 title     = "lar:///ha.ka.ba/sdm/modules/powers/shield-ward"
@@ -88,6 +87,6 @@ On a botched or breached ward, choose one: it flares and reveals the operator; g
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RBRKN8f88YPHN39AraVGxJ3_tc-3JjS9iGLbtB76iqQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NPOQdnp4TFPJnaLj83BTy7aNl4HVobZq_bbgUqqcWS8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

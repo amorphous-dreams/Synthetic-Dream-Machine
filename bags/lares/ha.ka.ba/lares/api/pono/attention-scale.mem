@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 namespace = "&#x2299;"
 role      = "unified attention scale — five bands partitioning the 0–20 Level attention-range continuum across three projections (time, text, space); canonical register names Pulse/Beat/Measure/Arc/Theme; turn-HUD gauge name Aperture; FTLS exploration clock and World-Time clock profiles; FfzClock level alignment"
 tags      = ["api/pono/meme"]
@@ -333,6 +332,6 @@ Envelope: <<~ँ₃ ...>>   Arc-scale
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XBHpqemdjCHC_SlGUVQLcKUZUQe2PN33Ee--4dc7mQQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;hAMYNhvTr6jw_0e61_vXxz9lctHj7G2tkHgz23hylUY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

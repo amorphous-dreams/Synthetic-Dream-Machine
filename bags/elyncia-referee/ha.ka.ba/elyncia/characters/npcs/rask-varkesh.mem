@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 rating    = "kapu"
 role      = "referee NPC — L2 Named gnoll siege-dog commander with Roman scorpio crew (the Red Skeen); full encounter procedure"
 title     = "lar:///ha.ka.ba/elyncia/characters/npcs/rask-varkesh"
@@ -170,6 +169,6 @@ Run these fast; they’re competent but not heroic.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;R89rILbjwHLQ_LdY5kUVHEmTPQ_YxGxM-C98Ab6RGNk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FlfS2vZz9yX4mw15-jKu09bfoAl7SlCTxI8tdRufvqo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

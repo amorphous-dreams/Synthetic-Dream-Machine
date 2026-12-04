@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "install the mempalace sidecar's library deps and link its bins"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///sense.guest.installs", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/sense.guest.installs"
@@ -94,6 +93,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;VfdM9wtqY79Gnsx__ojhXo-wtYjZBkGze_S8yHrMZco`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;AvcPI0_S2MOOw7ZhAoFaJ-kRumExc-YQvyrnp4pAabs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

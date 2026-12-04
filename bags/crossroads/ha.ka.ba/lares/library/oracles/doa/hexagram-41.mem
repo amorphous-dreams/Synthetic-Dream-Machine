@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "41. Hodge"
 hexagram    = "41"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "110001"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -32,6 +31,6 @@ This hexagram suggests a decrease, or a need for simplicity. Keep things straigh
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;CtyND5gTxdXS8C5OIS0E0c5eN75pE3n6Tzi-2H51RN0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;djttUt3Fe7UlxO-TApJuo5DiQzYfJt0TI8s5UZuMgCM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

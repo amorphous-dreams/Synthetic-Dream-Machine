@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 namespace = "&#x2299;"
 role      = "architectural invariant: nalu as changeset delivery wave — the pulse below the grammar; maps TW5 refresh(changedTiddlers) ↔ Verse OnSimulate(StagedUpdates) ↔ in-wiki nalu engine; yin-collapse law"
 title     = "lar:///ha.ka.ba/lares/api/pono/nalu"
@@ -368,6 +367,6 @@ lands and what refuses follow from state alone (`lar:///ha.ka.ba/lares/docs/pono
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QIjXzPgaX5x6yY8OBzRBQQPgZLrC8MeEyuPLGlQsPEg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;dQyaICRtErEGD4Oq8onMUo7zojftfQaAo40g7Az5YXs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

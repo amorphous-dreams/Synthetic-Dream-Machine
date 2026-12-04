@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "lararium"
 role      = "The browser shore inventory and adapter boundary: which DOM shores stay host-side behind one named file"
 title     = "lar:///ha.ka.ba/lararium/browser/deletion-map"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -121,6 +120,6 @@ These patterns stay out of the package and out of worker-side authority.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;vGdZfulDlrU0WvOKkxQfqhLiNU3xo8gJiaaFUu5Hepc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zBm_VHDfK67jsNKw6haL1u0UgTh5KGWuMIPk8ieZIzU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

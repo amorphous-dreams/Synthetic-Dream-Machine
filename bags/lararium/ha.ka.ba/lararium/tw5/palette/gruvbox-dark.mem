@@ -4,7 +4,6 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-l-space  = "adjacent"
 role     = "the Gruvbox Dark palette: its colours ride the #/palette slot as a TW5 palette dictionary, the title $:/palette names"
 title    = "lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-dark"
 type     = "text/memetic-wikitext+tiddlywiki"
@@ -121,6 +120,6 @@ wikilist-toolbar-foreground: #ebdbb2
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;F_gUmFLFI_a1ZwAg8PDDwjvMyIv35XtIApjI77zuy8U`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;F6X6ccFtpM2jBiwk3IkSDytvJ_3KkvcQATSqEFIOHy4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

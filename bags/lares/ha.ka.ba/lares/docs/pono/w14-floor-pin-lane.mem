@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "the W14 to W16 lane's kit: the floor pin claim a place signs at one head of its own KEL, the pair index that orders pins by KEL descent as a set, the floor card that carries the claim and never anchors itself, and the carry that lands act and claim in one write"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/w14-floor-pin-lane"
@@ -66,6 +65,6 @@ Three road items share one shape: the `#floor=` card read unsigned on origin tru
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0lyd8SbQ24llS26Fvq017o9AS4EddKYn_poh9VFsa8o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;E4E3tQQuA8Zs6H1HDU6j70gx1wxnE4HrYawvPsnn6OQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

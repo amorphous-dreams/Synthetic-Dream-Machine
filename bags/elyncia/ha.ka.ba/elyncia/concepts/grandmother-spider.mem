@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 rating    = "ano"
 role      = "concept canon — Grandmother Spider as one Persona of the Arcana wearing three masks (void-weaver, treaty-architect, cult-mother); and what the Mother Spore is NOT"
 title     = "lar:///ha.ka.ba/elyncia/concepts/grandmother-spider"
@@ -80,6 +79,6 @@ debts do not reduce to one.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;t3qQaiEu2-TNWTWT1Uj2E9Fq5XdCWQlDTAXrmk5ovJs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;WLkkVcbz2tEjuHhU5NmLPKwpitjciy3WhPC9VkCnR1k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

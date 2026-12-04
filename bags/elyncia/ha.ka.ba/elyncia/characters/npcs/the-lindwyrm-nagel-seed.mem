@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 rating    = "ano"
 role      = "image-design seed — the Lindwyrm in the Patrick Nagel register: the verbatim prompt block, what the renders returned, and the witness law that keeps her form unfixed"
 title     = "lar:///ha.ka.ba/elyncia/characters/npcs/the-lindwyrm-nagel-seed"
@@ -119,6 +118,6 @@ column of small unreadable type down the left margin.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;AHxxrB9FD-psiiTO-EYMb1OymHc4T0mNt9NPiReNiIg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;C_uRBE26xMvlAPScNDs-J6itqlUbq_3vqlsM_bTj_O4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

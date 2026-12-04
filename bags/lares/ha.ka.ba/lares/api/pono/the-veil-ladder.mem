@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 role              = "the-veil-ladder — the WHO-plane as myth-as-infrastructure: a self on the DreamNet is a LADDER of veils (throwaway anon → lived anon → pledged Handle), climbed by choice, held by feeding; reputation born bottom-up, rep⊥anonymity reconciled by rotation, trust distributed on the FLOW-map, defended by immune systems. ShadowTalk pre-SIN ⊕ Mage Digital Web ⊕ Earthdawn True-Names, made literal."
@@ -176,6 +175,6 @@ The owed work behind the floor: <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/causal-islands`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/attestation-plane`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;eXDOb5QKaXTlLSIyA-7wQqPEcKEvBRiDK5vsuE-XTfc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ful65ivsHreFJnmfiLeWyKRe1oEKxrneW3ZG-XsUSRs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

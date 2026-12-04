@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 rating    = "ano"
 role      = "region worksheet — the Illyrian Regions: the sinking realm, the Accursed Mountains and the caldera, the drowned coast, the deep strata; grown by play"
 title     = "lar:///ha.ka.ba/elyncia/nexuses/illyria/region-worksheet"
@@ -81,6 +80,6 @@ lowest tide.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;fuGR_cyXRKCSV6Y-Jx2WRm4UNgOM366eWDMnoQ93BXE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QId_X1b8la5hB4U5qM8jCoLQM2E-DlCLL-gSJvZjVvk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

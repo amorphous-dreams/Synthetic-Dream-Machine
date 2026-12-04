@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "stable"
 role      = "the container boundary as law — one image that carries code and nothing of a household; two mounts, /workspace for bags and wikis and /state for vessel homes and custody; the local socket kept inside the container with the host CLI entering through `docker compose exec`; engine control kept on the host and no docker socket for the app; LAN discovery that offers unauthoritative candidates while a pinned admission alone grants authority; a TLS terminator in front of a vessel that names its reach face from one setting; harnesses that run the image by digest; a release manifest that binds the image digest to the genesis, engine and grammar CIDs; no pave or wipe command"
 title     = "lar:///ha.ka.ba/lararium/mesh/harbor"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -178,6 +177,6 @@ No verb of the host shim and no service of the compose file removes a state dire
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;myMDNr3bhAhMD48qaFvTwSNcvKCZLNGqWezxB7Rq5vo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;hn34Rym7tWyy00Rykj0SY4X6wpVabH5a2MOusTUi_NI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

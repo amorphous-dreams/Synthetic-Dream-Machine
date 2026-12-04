@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "align every harness seat in one pass: the operator's homes and the checkout's seat"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///rite.tend.aligns", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/rite.tend.aligns"
@@ -107,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7jqpDJJ0Ox3MKu3c2faDOgjz-Ay8h257lVQJhLqLH_g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;lOTN-TDi1N6iTzTKHUYl9ifh6qYfoNxD0cyRaI2ga9A`>>
 
 <<^ code=`&#x0004;` to=`?`>>

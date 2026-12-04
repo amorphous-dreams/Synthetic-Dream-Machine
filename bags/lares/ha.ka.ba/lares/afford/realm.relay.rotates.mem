@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "rotate the intent relay's public admission key"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.relay.rotates", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.relay.rotates"
@@ -97,6 +96,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jYbYrwVXCRTJuaL_jq1R_UUZnTe2rmfsJPROa7f429g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tK12GEibtHbFbl1cRbf2-kEQ-M5jHRqW5dt9V1oBcrc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

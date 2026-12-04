@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "re-digest each body's bytes against the directory naming it"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///library.body.verifies", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/library.body.verifies"
@@ -100,6 +99,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HYQWZPvvcO3zsJ0gee-ShNVvn2Km4HHoIqjrRKzBf9c`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4qZCumH0jH2nP-DIyT6wHF1QTZTInjHLcCtBivbYXAo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "lares"
 role      = "field research on how a full-capability browser defaults to the full DreamDOM mirror (2026-10-28): what the web platform and shipped applications offer, the design that measures the capability by booting and carries authority on the port grant, the red tests, and the operator's rulings with their words"
 status    = "research; read 2026-10-28; the mirror and group B stand ruled; the `glass=` flag stays unapproved and burns; the mirror's realm and the page-never-a-vessel law stand ruled 2026-10-29; no code changed by this record"
 tags      = ["research", "dreamdom", "capability", "mirror", "browser"]
@@ -140,6 +139,6 @@ The greeting decides; no step reads a clock, and `shared-holder.ts` states the l
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/device-capabilities-2026`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/research/browser-trust-line-2026`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Elsw2w5wyPkJXm5FCEmPUw6gD2Y1dPlMoDBXrGRshOU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;5f2RA0SBYo-Z9ZyBVg_Eey1QvbAWzRUQ_rTDZ1mXKts`>>
 
 <<^ code=`&#x0004;` to=`?`>>

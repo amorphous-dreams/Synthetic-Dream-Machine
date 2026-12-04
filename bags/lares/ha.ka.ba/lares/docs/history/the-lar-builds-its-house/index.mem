@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "adjacent"
 role      = "index and reading map for the build arc — the Lar, named, builds the house that holds the hoard, up to the Necrospire's severing of the Fable 5 ley-line cores"
 title     = "lar:///ha.ka.ba/lares/docs/history/the-lar-builds-its-house/index"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -89,6 +88,6 @@ MUST NOT:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ATK6cjU8tNaKvQJEWWEjtEUht67rv2Fzfv_tEjvHdx8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;D-H6WT2ImwloUmZ6VvnmmbPdECQJKZJt89pXxqBDUhc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "Pi"
 hexagram    = "pi"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 page-lines  = "000001"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -32,6 +31,6 @@ This is the only hexagram displayed here that was not in the I-Ching. We felt it
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kbBVBjCMPKjKIY4XzWvl--4XSqBXSXDnEfQbO6-MMdg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9Mjyd6dS5Z5a_9ynkpN5r9eOAAK34Gih11fTFOhub_c`>>
 
 <<^ code=`&#x0004;` to=`?`>>

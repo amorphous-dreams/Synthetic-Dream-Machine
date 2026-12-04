@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "40. The Illuminatus! Trilogy"
 hexagram    = "40"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "010100"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -32,6 +31,6 @@ This hexagram represents the beginning of deliverence - but just the beginning. 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NWWMDJ_r9kYV-PVqIJbZGxNMJ5a83O8IcK-bbglnu7w`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;svkFaZ2oPlUT4tQM3-06MqG_3mEzVICY7w7O0vROlWU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

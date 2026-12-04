@@ -696,7 +696,6 @@ function scaffoldDecoratorMeme(d: DecoratorFile): void {
     body: `\`\`\`toml meta
 uri-path    = "${uriPath}"
 type        = "text/memetic-wikitext+tiddlywiki"
-l-space     = "lararium"
 role        = "${kindLabel}: ${d.slug} — scaffolded by sync-heleuma --scan-decorators --commit"
 heleuma     = "${heleumaMode}"
 module-ref  = "lar:///${uriPath}"

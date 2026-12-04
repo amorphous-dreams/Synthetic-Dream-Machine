@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "unstable"
 role      = "a design seed: a shared, capability-carried pool of model credits on the civic DreamNet, which operators and end users fill by coin, incense (social tending) and gift, spend at spirit ranks, and pour for one another; prototyped first on the house Nexus"
 title     = "lar:///ha.ka.ba/lares/docs/libation-pool"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -687,6 +686,6 @@ Each stands as a proposal; the operator's mind originates and none binds until r
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/infrastructure-as-myth`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/federation`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;r6IYUzub6JS6H20PpREBIWK-QQ79A8qeU7vcjcJEiGo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2tYMTU7p3-HpzOUqDGV034x7F-_nTwk1O6IqVzxz3LU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

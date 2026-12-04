@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "the oracle loop: a cast stands as a meme whose five slots run OODA-HA, filled as the procedure runs"
 tags      = ["api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/oracle-loop"
@@ -91,6 +90,6 @@ Rote takes no move but one: say so, and let the throw seed free talk.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Kp3XGu7E0uLfVCXXqvOJGIIAFrTXNQpPxxpbOSc_hjE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;IVJ1JY0xQX7JxwhLW48yAYuG8FT1WuDsW57gCP6xsN8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

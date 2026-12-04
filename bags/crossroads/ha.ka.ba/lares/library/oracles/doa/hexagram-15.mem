@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "15. Robert Shea"
 hexagram    = "15"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "001000"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -32,6 +31,6 @@ This hexagram represents a quiet and successful modesty. Your achievements will 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ofq6E_G5xON9o2JbM4gWtiZRf-IH5Iy8HRMT64sRXpc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;VRC-mjEbGvtv3vQcQnWYiwlQ40_EeYz0OMQOCWDB4jM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

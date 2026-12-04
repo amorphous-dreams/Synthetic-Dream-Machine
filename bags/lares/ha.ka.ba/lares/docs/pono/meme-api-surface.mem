@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-09-12"
@@ -224,6 +223,6 @@ The CLI walk names its container on each store verb: `lares put title=lar:///t/x
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;A4r17Cm9fb5rpcJY8h47qOSSEvzwOCwJ2fEa0sAw8NM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;e4L8HG78cMZQiIqSnlqu_r3U6fZh4DwAui0bzpCbPEE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

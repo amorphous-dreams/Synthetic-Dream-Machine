@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "land a summoned instance's mandate keyed by its own hash"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.mandate.lands", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.mandate.lands"
@@ -129,6 +128,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;KoZb3XKmcy8dgxsMabfFfDEGSrdBg_PnFeOZHF-JmMc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;x4SLpZdJwbzieT8d49DEwOXrBfR_mBx7uxRLJ3BIo8E`>>
 
 <<^ code=`&#x0004;` to=`?`>>

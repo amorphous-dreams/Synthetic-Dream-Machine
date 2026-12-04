@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "23. John Dillenger"
 hexagram    = "23"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "000001"
 page-lines  = "010010"
@@ -40,6 +39,6 @@ This hexagram represents a splitting apart (or a 23-Skidooing). It does not futh
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;AxqEAcVXxtpifjhKL9mMUno0tthDcCKP2GxBLcXzo4U`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;F6Ku7G7e0Rx8flRVCTRHDytjNuaWw16pOdgvXxs1pJA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

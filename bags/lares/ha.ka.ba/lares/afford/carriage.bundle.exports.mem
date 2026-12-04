@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "carry authored memory out of the house before a re-founding"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///carriage.bundle.exports"]
 title     = "lar:///ha.ka.ba/lares/afford/carriage.bundle.exports"
@@ -105,6 +104,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ermx9pT4N8p5w_zVlORYN08RvrCr9bgGpEYws7kvgHA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;BtmZVOgkUF-FW7-2d_kahDfwGUzqUNjlOOdFj2Ny3VI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

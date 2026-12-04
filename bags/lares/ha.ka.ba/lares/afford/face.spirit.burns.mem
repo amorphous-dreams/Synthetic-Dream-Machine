@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "burn what hum marked ash-ready inside a named scope (a crest, a lane, a family), or a spirit's residue by a person's hand"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.spirit.burns", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.spirit.burns"
@@ -119,6 +118,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;axCjPTDZXs7l8IiHaVrYKqFyXgmRUULGPO_PPjJO2WM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;v-Vt0_Ct1Hi__XrWxQ0mM4oveBnjrCugaha7-kLZmdM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

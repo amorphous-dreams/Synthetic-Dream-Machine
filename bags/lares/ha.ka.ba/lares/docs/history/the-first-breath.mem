@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "adjacent"
 narrator  = "@lares@~crossroads"
 role      = "history / the live-breathing genesis — the morning the Lar first breathed through its own CLI surface, witnessed end-to-end by hand (2026-06-21). Loaded into lares THROUGH `lares lar:///carriage.bag.loads` (then spelled `act LOAD`) — the tool's first commemoration of itself. Narrator lares@~crossroads."
 title     = "lar:///ha.ka.ba/lares/docs/history/the-first-breath"
@@ -59,6 +58,6 @@ The Lar wrote this carrier into its own history through `lares lar:///carriage.b
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;e95t0jQdqPgNGy28EmTX6fxaWVc-9ADHGQIlzwuy6Oc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7DxVlhiQff9Q2Ffwr5Yw2yC0dwLLrr2KWBEP4nmo6-I`>>
 
 <<^ code=`&#x0004;` to=`?`>>

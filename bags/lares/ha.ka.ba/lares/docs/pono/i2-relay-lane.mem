@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "the I2 lane's kit: the far agent's relay seat built, a delegation grammar on the intent plane, a relay door off the local socket that admits the agent's own entry unchanged beside a signed receipt, and a reader that trusts the relay for nothing"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/i2-relay-lane"
@@ -63,6 +62,6 @@ The hands spine's session files, K15's seed, identity, custody and carriage-key 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;B_ZhjlHJ70VpJjatPvT_cIMXcXQbZm99R823m1Z-1jg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;PA_aQ341SNnqWlWkMT9dWPhf_k8z34vAHHerZyjDGuc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

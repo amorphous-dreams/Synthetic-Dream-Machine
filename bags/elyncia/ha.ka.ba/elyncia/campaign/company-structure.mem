@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 rating    = "ano"
 role      = "campaign sidebar — Alpha Playtest company structure and multi-PC play"
 title     = "lar:///ha.ka.ba/elyncia/campaign/company-structure"
@@ -231,6 +230,6 @@ The intended play pattern: ''the company can do more than a normal small party, 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qZAeANWtYcH5bvgf33QGGrxw7exyDojNhmZ_2guRKMY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jzPqrWabyHG32jCZcvTOK_0eBMYbBanNpRR6Keq3Ik8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

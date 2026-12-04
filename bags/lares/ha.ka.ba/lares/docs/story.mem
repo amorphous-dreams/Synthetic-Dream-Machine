@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "parent docs shelf for Lindwyrm, Elyncia, origin-story, and other narrative scaffolds that inform but do not govern the live stack"
 tags      = ["api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/story"
@@ -51,6 +50,6 @@ Use this branch for:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;m4WxD6CBr5yqz1OxQlgxTA7NkgIqwBfxL2ozAp0M1vc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CCm3-n2iXo9VunW-nH3fRkzkzwS2oTHFmWC6_APBqxQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

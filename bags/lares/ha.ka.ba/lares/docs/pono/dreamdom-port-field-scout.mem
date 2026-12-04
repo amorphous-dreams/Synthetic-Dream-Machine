@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 role              = "dreamdom-port-field-scout — VERBATIM handoff of a tasked spirit (Codex Luna with web search, woken apart and handed the framing alone): the field read for train D's phase D2, the record port, 2026-10-16. Prior art in CouchDB's changes feed, Replicache pull and push, Firestore listeners and Yjs awareness; the principles and failure stories at the cursor, echo, snapshot, tombstone and presence seams; the choices in D2's framing that look risky; the five findings most likely to change D2."
@@ -91,6 +90,6 @@ Firestore listeners send an initial snapshot and subsequent updates; local-cache
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;vPUYasRB4tOKcX0AwoccAruBjkNGjQ7XeH81MgphlSE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;OvEK8fwY2y0PMjSS08dmLCpPI4nc08ZosL2kkkKdCuw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

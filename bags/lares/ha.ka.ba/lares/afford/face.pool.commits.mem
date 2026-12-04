@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "commit what the house already agrees with in a pool, never a push"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.pool.commits", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.pool.commits"
@@ -107,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;f7vCqodQZkMGpn5PPy9LatJ17FIXXoK6tsxWgQip8rg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gRrwShO91rQc9DJ8IuHepZSvFTLBE7GY-Px9GKuuwfA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

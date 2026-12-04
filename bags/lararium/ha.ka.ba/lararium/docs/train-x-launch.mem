@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "train X launch kit: isolated two-hearth driver, file courier and operator-run ceremony"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lararium/docs/train-x-launch"
@@ -81,6 +80,6 @@ The roadmap's TWO HEARTHS path and fresh-start instructions hold the driver and 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;dz9XS4aWFzMDTeQYVQeJFjpV87Q2ZWJDFY_kIoNxAqM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1SE4Se3LBB0Ab0dIB5Qxhfzpr3_PPLgoIyEqjjeaNdI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

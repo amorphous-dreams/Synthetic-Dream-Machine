@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 namespace = "&#x2299;"
 role      = "swarm-harvest — the three largest messages this research spirit wrote, held VERBATIM. Its own opening heading: TOPIC A — IS THE MYCELIUM ANALOGY LOAD-BEARING OR DECORATIVE?. Fenced so its sigil-shaped text reads as content, never as grammar."
 tags      = ["api/pono/meme", "docs/pono/swarm-harvest"]
@@ -352,6 +351,6 @@ Named failures and their diagnosed causes: **Gopher** (outcompeted on net value 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;oJa7XbOIkAgPYhCKZfZstUl-dQ_N5xhFm7tvhObE-yk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;y08QrEJPAN_tF99jdlQjrFpNKw5_DVyNG5ZbeSiy1Jw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

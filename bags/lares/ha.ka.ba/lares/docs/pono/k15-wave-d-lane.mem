@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "the Wave D lane's kit: K15 step 6's fence, whole: each face's custody records seal under its own face custody key (FCK), wrapped in the face's own slot tree, and the vessel key opens none of them"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/k15-wave-d-lane"
@@ -49,6 +48,6 @@ Found A and B with independently random FCKs and trees, occupied D carriers for 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;DKQZND4rDEUH3SCvkkKvKXMYUrYSf-lOBPQ-XCChfO8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;M1WZSvPSNth75GdaFhclpBEWxsKFMET-DHhYn7osqkM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

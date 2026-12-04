@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "stable"
 role      = "the sealed store's one private-byte format as law — the household promise and its limits; the key table (who holds each key, what it seals, where it rests, what unlock needs, what a carrier holds, what removal and recovery do); the sealed value's bytes, its associated data and its named refusals; the address rule; the key version, lockbox, manifest, checkpoint, hand-over, memory-import and re-seal records; the lockbox store, the chunk index and the content-key holder with its memory section and its import door; the epoch rule at removal and at admission, and the same-face reading at a recovery; the sibling-branch rule; what a blind carrier holds and learns; what the code holds and what the later steps owe"
 title     = "lar:///ha.ka.ba/lararium/mesh/sealed-store"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -445,6 +444,6 @@ Faces do not know each other: no face's hive or catalog half names another face.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ogrcGR777fGQB2EPXUWybCmprSCvR-F-ZJr0WI5Oo9U`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;86KjSWUtlMEY40j5xtEaUrJEeTZ_X4cbNxoygr4WiL0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

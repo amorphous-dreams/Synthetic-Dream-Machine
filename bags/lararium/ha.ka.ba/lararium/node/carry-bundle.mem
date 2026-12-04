@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable   = true
-l-space     = "lararium"
 role        = "invariant law: a herm's EXPLICIT JOIN, carried by hand — the quorum's counted `carry` over the herm's own vessel key, its counted causal past, and the place floor pin claims (with their KEL events) the issuing hearth's board carries. The herm's take writes them onto its OWN replica of that Nexus's carriage board, so its own fold counts it carried there and its floor gate stands at that Nexus and only there. The admit bundle's twin for a place: the herm membership relay ships SHUT by name (the shut-routes house ruling, stable-founding-road #/rulings), so the quorum's act travels by hand."
 source-file = "packages/lararium-node/src/carry-bundle.ts"
 status      = "draft"
@@ -81,6 +80,6 @@ act, the claim and the events in one write, and emits this bundle from there. A 
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/place-floor-pin`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/node/herm-carriage`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;MTDsfDUYp07alb4wqsRAQW0CywQoGFnYPWr1Wskf5GI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;RvCogmmpz_NMp9fRiA1uHeRAM_QMAO_-n8ft6FE70kA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "stable"
 namespace = "&#x0950; &#x0901;"
 role      = "null-oracle core shore, grammar-surface authority, mandatory core-hydration contract"
 tags      = ["api/pono/meme", "api/pono/kapu"]
@@ -102,6 +101,6 @@ Mu does not hold:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9TIH3GRbEZfos1GRATZ5r25nJTBfzM9yYyE-jJMdKXg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EtXXEpvG-mO33rikQ6d1U-kjRt_DilrQgm4z5JLuvZg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

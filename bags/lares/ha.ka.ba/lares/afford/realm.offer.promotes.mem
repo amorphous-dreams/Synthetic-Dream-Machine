@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "land one reviewed offer into canon by its cid, as the steward"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.offer.promotes", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.offer.promotes"
@@ -104,6 +103,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;PQesD9AjcQU6K7PyKwZ_NXS3GDtuWu7glMs-RaIVCEM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;VJrBmqbXmJqZAdK0KYv_MLrIDIo3ButGzM_bJrVFpgo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

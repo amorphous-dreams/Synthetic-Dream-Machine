@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable   = true
-l-space     = "lararium"
 role        = "recipe-watch — island-side LIVE composition reconcile; the composition class sheds its reboot"
 source-file = "packages/lararium-tw5/src/recipe-watch.ts"
 title       = "lar:///ha.ka.ba/lararium/tw5/recipe-watch"
@@ -83,6 +82,6 @@ CRDT slot the oracles point at.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kT5M1Q5p1Dkx1NyI1061k3qH9JpsUWk4CJm_LL1rMjk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;JQvkVMoxhOz925khaEaUZTfC2Dhc_Yw_456GB82e_3k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

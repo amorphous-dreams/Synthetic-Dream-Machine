@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "adjacent"
 role      = "wiki-surface-scout: one surface for everything TiddlyWiki does with any tiddler in any wiki a face reaches, with the meme family's laws layered above it, isomorphic across the MCP seat, the CLI, the console door and the page; the measured ground, the Mu sort of every standing verb, the prior art, the principles and anti-patterns, four candidate shapes, the stories, a lean and the open items"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/wiki-surface-scout"
@@ -622,6 +621,6 @@ Each phase names what it unlocks for a dogfooding session, its reds (by name fro
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;P8XfOGr55FX28iQYj5Lxgy-TZJcc9_wdfYNKBXjwnVk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nmITI-JMyCpIKF49jwJxXEphqNpKZyCsBOP5AkE-hkI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

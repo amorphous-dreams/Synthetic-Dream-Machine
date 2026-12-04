@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "adjacent"
 role      = "the record behind api/pono/waking-floor: the 2026-08-08 prior-art scout, the kahu-quorum raise design the founding order struck, and the drafts whose gaps the six breaks name"
 title     = "lar:///ha.ka.ba/lares/docs/pono/waking-floor-record"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -46,6 +45,6 @@ The first proposal designed the raise and never the lowering, presented k-of-n m
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;x5idfwwtCXiMnOIdvKNcAZQQzA9MoD-LexXMpJXqJY4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mQRNtUQqXJQ5iG5itGcpmsNttIC_C04-cVAg_mBlX6g`>>
 
 <<^ code=`&#x0004;` to=`?`>>

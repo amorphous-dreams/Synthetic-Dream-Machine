@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "read what this hearth hosts: epochs, cap and redeemed counts"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.host.reads", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.host.reads"
@@ -85,6 +84,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4H2fdcZ_nShEqQbXeNAXv_33vnNffSndvUT7yrMtEJs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ofouqLzZZxFODkvrDwZ14zIcE0BFbfIYjMoL6t1ZcyU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

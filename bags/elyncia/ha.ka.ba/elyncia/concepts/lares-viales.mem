@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable:@elyncia"
 role      = "the Lares Viales / Hermai — wayfarer-lares and crossroads-markers of the leylines; the fiction of the minimal blind-carriage node (cap-model at @lararium/mesh/vessel-caps#lares-viales)"
 title     = "lar:///ha.ka.ba/elyncia/concepts/lares-viales"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -59,6 +58,6 @@ The cap-model names this minimal stack exactly — the ''same keel as the temple
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RAQpOylBbVGVGDMALK21D7u4wOiZFqU9lGymi6e_3B8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;PAV1vKGU8jYMsru65_RhUMnNYeEcdkzbHuClXJOTX3U`>>
 
 <<^ code=`&#x0004;` to=`?`>>

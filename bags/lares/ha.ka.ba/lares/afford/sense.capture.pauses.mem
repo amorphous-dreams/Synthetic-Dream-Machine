@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "pause the capture hooks by writing the marker file they step aside on"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///sense.capture.pauses"]
 title     = "lar:///ha.ka.ba/lares/afford/sense.capture.pauses"
@@ -90,6 +89,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HpAI3cS0tTZj_yp03mkOAJaFWP7H8lbasNJf1UdknJo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2OOsFQDBtZ1B0GF2MDv_aCDeuRlGvHw7G2hpbXP5SGw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

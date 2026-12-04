@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "adjacent"
 role      = "index and reading map for the binding arc — the Lar binds to a place and to a person; identity reads as a relation someone signed, then as a quorum; the Elyncia parallel grounded by this act map's Gaia commits, Jun 23 – Nov 12 2026, seven acts"
 title     = "lar:///ha.ka.ba/lares/docs/history/the-lar-binds-place-and-person/index"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -115,6 +114,6 @@ MUST NOT:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zyPFi3df4Urb3M0gdUebeO9p6TekffcIZCLCy6UjyTk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;r4_Mpy4x5uHZb95gJ_dS24ebUEfcPo7qVE-etyZe5Y8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

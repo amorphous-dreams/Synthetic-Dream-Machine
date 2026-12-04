@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "extracted syad source shelf, archive-consumed derivation store, register-metaphysics provenance locus"
 tags      = ["api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/mu/the-syad-perspectives/README"
@@ -184,6 +183,6 @@ They do not govern the live fold.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-ZwillFBwbwKgedBetYEQ-eTLlkXeYY5AsCdQF3qJG4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YkRytP_hGxPGjrO-28In_oBWj574zA_GoUYmECtwpyA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

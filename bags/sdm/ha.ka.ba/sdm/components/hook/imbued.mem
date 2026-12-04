@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 caption   = "imbued"
-l-space   = "sdm"
 role      = "component (hook): Imbued — Life stays locked until the Power deactivates"
 title     = "lar:///ha.ka.ba/sdm/components/hook/imbued"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -66,6 +65,6 @@ Common on `domain/abjuration` wards and standing barriers. Distinct from `item` 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;6BXvOpClTVc7TzKce85viDqHu2yZu5m9OpqtfB0pQMM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YFWyg5_iRyd8kERnBSG97kPcSqcuZGbcPvyLTJU6ONM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

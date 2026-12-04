@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "stand the herm crossroads hearths dial to carry sealed bodies"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///carriage.herm.stands", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/carriage.herm.stands"
@@ -92,6 +91,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;AJ5Txd3ZBwkJqdIe4tIT-oGmPNnELBFDyW6BIXhrxvs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;cBfMcvIN1iETn6g5hswsAsuSvv44hoViMTA8JGrVbOI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

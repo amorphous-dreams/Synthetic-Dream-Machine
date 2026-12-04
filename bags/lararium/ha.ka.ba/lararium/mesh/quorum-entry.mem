@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable     = true
-l-space       = "lararium"
 role          = "invariant law: the ONE canonical byte-image every quorum-signed steward entry signs over — shared beneath the Kapae antigen board and the members set. Names the subtraction, the domain-stays-first-and-required separation, and the deliberate refusal to carry a verdict (fold + quorum stay board-local, so a shared verifier cannot turn admission into conscription)."
 source-file   = "packages/lararium-mesh/src/quorum-entry.ts"
 title         = "lar:///ha.ka.ba/lararium/mesh/quorum-entry"
@@ -116,6 +115,6 @@ passes.
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/membership-doctrine`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/registry-filter`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Wx5jIq4ukI7a29hWUGir1dpj3s9P-w6vk123gaOIDRo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ewl1RL0UKq7Sw4Bdj_wMLwmR2V6nw_P-s_cftjGjMNk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

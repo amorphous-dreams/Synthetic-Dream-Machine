@@ -8,7 +8,6 @@ attribution   = "the E-Jing-A-Ling Thing, by its unnamed authors at 23ae.com: \"
 cacheable     = true
 caption       = "41. Hodge"
 hexagram      = "41"
-l-space       = "archive"
 license       = "(K)opyLeft: Copyright Is Reversed. Reprint What You Like. The quoted third-party snippets ride under fair use (operator ruling 2026-11-20), each kept with its attribution as the page gives it"
 lines         = "110001"
 role          = "one e-jing hexagram reading, imported once from the page the oracle scout carried in (oracles/e-jing/index)"
@@ -32,6 +31,6 @@ This hexagram suggests a decrease, or a need for simplicity. Keep things straigh
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5UMBuGT3R9UzXlFZbJDR_sQiWE-zwDbJZuRRb5aDCOE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;RxeLbcG9BhsBc0KGs2gCedgUkXzVP3lTM4Nf6s03YL0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

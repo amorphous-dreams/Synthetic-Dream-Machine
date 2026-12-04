@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "extended docs for the Law of Fives: subscript attention-scale sigils, three-projection unification, boundary zones, Aperture mapping, and scale UCAN attenuation"
 tags      = ["api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/law-of-5s"
@@ -165,6 +164,6 @@ Each dot-separated position corresponds to one band. Reading left to right zooms
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;fyBWCVTLmXINmOx8yaeLULRgicYwVwdXXZrQ67Cc6Xo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;l6VDBrYaA2CtbOHVqRjBh3k2y9s8ZBDWYjBKxv_FAR4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

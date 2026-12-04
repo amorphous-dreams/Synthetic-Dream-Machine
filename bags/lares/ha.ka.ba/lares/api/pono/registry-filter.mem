@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 role              = "registry-filter — the hard design law: any fork whose downstream builds a compiled-about registry at ANY scope, even one Nexus, meets REJECTION. The mechanical test (carriage passes: announced-by, causal, as-of-last-sync), the worked verdicts, the private-room refinement (a cabal realm venues what a board must not), and the shadow-case (correlation-by-signature-reuse is a registry built without a table)"
@@ -106,6 +105,6 @@ Two deployed systems compile the registry this law forbids, and their measured p
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/membership-doctrine`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;phdh4vUIuCbIAxmf05douXvq03BtPd5hya3Uax-63IE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;VtRaS-bZxH4f-UZOrBUmGx0thYCYWtd6zEhTnDcOhEI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

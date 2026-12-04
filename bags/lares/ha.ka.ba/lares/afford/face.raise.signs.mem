@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "sign a vessel's raise challenge with one of your persona leaves"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.raise.signs", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.raise.signs"
@@ -103,6 +102,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;KK61mzyCcQWsYAoqhX3R3iG-lJNo1EM0d2Cbt8xeBdw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;5z4MPNsS8MjhFQKmsWRIalaevAp_rS74CtR1sY2-oJ4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

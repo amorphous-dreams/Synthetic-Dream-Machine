@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "staging docs shelf for reality tunnels, catma, and observer-position pressure behind Mu-facing invariants"
 tags      = ["api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/mu/reality-tunnels"
@@ -83,6 +82,6 @@ This node holds its own architecture as Catma — the thirteen voices, the Worke
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;6VXyDutdWygfEmNWWJ3f1MCrle8SnEmnt6JtRRlNRRM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gYusXJJGbAR2rayg1oY0db8htyCJ1RsT5eRVqEOkZwA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

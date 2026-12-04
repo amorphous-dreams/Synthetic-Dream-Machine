@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "keep a carried invite so this vessel's hearth dial walks in on it"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.invite.takes", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.invite.takes"
@@ -102,6 +101,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;o0gVJHhNMhpRIKXzUB_7ixS53ufZ6yLDJPZ3JYHPWOA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NNFRTzQxVoOm7hAcrU93UPTONmNB29_vAAj-nP6nns8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

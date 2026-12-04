@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "restore a retired sensorium, a person's hand alone"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///sense.sensorium.unretires", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/sense.sensorium.unretires"
@@ -99,6 +98,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;o-Nl4tuwEq6BeKGWKx_z1BF3wWNcuvMQ_sebnWjJMb8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FeVkDSIEzpB4L6s4CF61XyaxPaoCM-inHPijjtyFaho`>>
 
 <<^ code=`&#x0004;` to=`?`>>

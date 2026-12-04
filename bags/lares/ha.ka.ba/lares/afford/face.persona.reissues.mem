@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "hand a face's key at one Nexus on to a fresh random key"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.persona.reissues", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.persona.reissues"
@@ -102,6 +101,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;quPN6kTeJ8mwEYKTdKUvkugXYuYXscR8QXZQ5cChou0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rDLxz1pOw1ezLTsp27t5igENE8915s7ta6pVuW17nBQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

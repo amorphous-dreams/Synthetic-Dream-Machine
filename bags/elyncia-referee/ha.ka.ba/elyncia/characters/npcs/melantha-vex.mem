@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 rating    = "kapu"
 role      = "referee NPC — Guild-Captain of the Third Oar; Lindwyrm cut-out behind respectable paperwork; full dossier with private truth"
 title     = "lar:///ha.ka.ba/elyncia/characters/npcs/melantha-vex"
@@ -289,6 +288,6 @@ Use Melantha when the table needs:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;cOKxAVzAQai0QY784ibnjl3z15CneAiTzgxAunoIaiI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;vttxuSE9L8b3C4UkZxwbla21-gQ-7b_DVnQ_9PhBpJA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

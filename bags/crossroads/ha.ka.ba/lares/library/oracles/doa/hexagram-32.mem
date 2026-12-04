@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "32. The Flat Earth Society"
 hexagram    = "32"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "011100"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -32,6 +31,6 @@ This hexagram represents endurance in the face of insurmountable obstacles, much
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YhaP3XctYTRqmr8-a-Il2tAuIg0-v4cJbOdIm2EfDEk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rzQf5FHWbsdw_92ODiQM3GDGYlCN7s3onHEwPgtkGG8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

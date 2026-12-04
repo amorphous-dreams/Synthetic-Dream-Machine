@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 namespace = "&#x2299;"
 role      = "living-practice — the lenses the house reads its own work through: a living body of practitioners beside a body of work no single mind holds; the purpose a system enacts; one mind across many bodies; signals across a boundary; the transit that carries all but the dangerous piece"
 tags      = ["api/pono/meme"]
@@ -74,6 +73,6 @@ Testimony from the record, each marked by its strength (research/etruscan-roots 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;PWCNj-SIdCn48NTsAfylBk46mcYL8DtjWCCqV-2krG8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ceurDUMa6yI1-gbuQbqtdpLq1sRa7N7T7RC3eLdrJaw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

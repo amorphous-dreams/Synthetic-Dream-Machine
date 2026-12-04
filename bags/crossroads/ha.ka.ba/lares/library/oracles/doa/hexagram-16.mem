@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "16. Robert Anton Wilson"
 hexagram    = "16"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "000100"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -32,6 +31,6 @@ This hexagram has the opposite meaning of the previous hexagram. Instead of mode
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;MtqF56EIbsXGqf6TLtrpUK1toYWERbTCrei3A3QbTh8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;eZIpC6EJmDQRFPIm2Gs8ByfKjYfHKj60PBWbM1QRP_Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>

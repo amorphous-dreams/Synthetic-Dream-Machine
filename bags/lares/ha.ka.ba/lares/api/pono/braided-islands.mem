@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 rating    = "meme"
 role      = "pono pattern — braided islands: parallel sovereign log-holders with inverted precedence stacks, joined only through carried text; scales from AI sessions to human dyads"
 title     = "lar:///ha.ka.ba/lares/api/pono/braided-islands"
@@ -95,6 +94,6 @@ without a loom.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZKi0VGg3mvdUvkUzMuEJTpbBdfipoaYpUma4yuNhRuA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zelmm0XCWottna2JEs-46xO-nNtVy5b5BvVtmlpofcY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 namespace = "&#x2299;"
 role      = "swarm-harvest — the three largest messages this research spirit wrote, held VERBATIM. Its own opening heading: 1. DULT — the formal industry commitment. Fenced so its sigil-shaped text reads as content, never as grammar."
 tags      = ["api/pono/meme", "docs/pono/swarm-harvest"]
@@ -530,6 +529,6 @@ Google's May-2023 DULT post · Google Play / support.google.com (429 + CAPTCHA) 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;PkGJiIL3r7JoWXF6WRN4_7B4CVQzW4B62rYZH9Y6L5s`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yaATvWfuavpKzo4DIkSioX_rHHIkoC7PVSQlgTgZZKI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

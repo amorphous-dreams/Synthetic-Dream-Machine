@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "seat one lane in a bench: mandate, instance, stream, shrine and the seat card the bench carries"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.spirit.seats", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.spirit.seats"
@@ -117,6 +116,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RmpbG-iCbyzrRpLEkw0Ctosw_BW3ZzSw-mW0Pc33Pu4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fPnxDTFUDcxpmlSvwG72PzB-s8aRpAcECf5rw2YpkJc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

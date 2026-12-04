@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "the controlling session's handoff: what the controller does, the practice its lanes keep, the state it hands on, and how two live sessions pass the controller's seat between them while both stand"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/controller-handoff"
@@ -159,6 +158,6 @@ A session can close and a fresh one boot from carriers; a ''live'' handoff lets 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;J8G-g9z4UadcJ3PVv1cSvBLDUYjdnDsm4cxa3vOzkUs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;h-SjozDtGNM1qyTTBNfWHgOn7PGLGjxNR7YuatTRgBI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

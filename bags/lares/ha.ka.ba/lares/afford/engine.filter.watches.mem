@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "watch a TiddlyWiki filter over the reader's view; the watch stands as a tiddler the wiki's own change event moves"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.filter.watches", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.filter.watches"
@@ -150,6 +149,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;foZ5qUTqQSNskMRNYrOiClwHt9dknO2u_q2dGQ6v7Dg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;DiSwII7tJODbroDMNJl9g8wdy8p0z_DNvtXdb-dsvBI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

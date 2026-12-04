@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "vendor declaration: the Claude Code harness — its extension seams, their contracts and stability grades, the design law it publishes, and where a sovereign system owns its own ground"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/vendor/claude-code-harness"
@@ -192,6 +191,6 @@ built against them tests behaviour, never a schema.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;MLk6bU0S7_hivJDqUB5j2UiC1k7sbe5pWHW41EQQSEc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;DQIw6daSpyaUA3NgHdggFkYh6La13OhaRQaz-1Bpm5c`>>
 
 <<^ code=`&#x0004;` to=`?`>>

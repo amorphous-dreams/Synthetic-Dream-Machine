@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "stable"
 role      = "the ember as law — a household's second device lifts a resting hearth to SERVING and to nothing more: the stories it answers and who holds what in each; the serving tier, the records a gate needs and the records it never opens; the serving key the vessel key wraps and the serving tree that holds it; the ember pin as a blinded exchange that holds no share; the raise, its second signal, its count and its record; the four roads that remove an ember; how each meets the backup bundle, the seat keys, the per-Nexus keys and the sealed store's content keys; what a thief of each medium learns; and what the build owes"
 title     = "lar:///ha.ka.ba/lararium/mesh/ember"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -296,6 +295,6 @@ Each stands as a house ruling under the operator's delegation, with the conditio
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;V2rboEP3CMyvUJOdMFGYsn9SfPQGJvEXLtXCI5eWRbc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;y5aDJHokG29ytXHHfjQG8moEJf2jUFhl8ZYHbEXt8cg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

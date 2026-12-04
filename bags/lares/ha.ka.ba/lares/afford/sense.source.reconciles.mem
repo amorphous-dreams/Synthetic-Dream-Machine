@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "re-settle a sensorium against its source"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///sense.source.reconciles"]
 title     = "lar:///ha.ka.ba/lares/afford/sense.source.reconciles"
@@ -81,6 +80,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zByUWruVy7WycUf1sA_DZWLizqN4d_y0oDpxpMryMmE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-cxDFm6dwPTTBT0vx_lxcjh_Ge21_p_k3prnqJQA22k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

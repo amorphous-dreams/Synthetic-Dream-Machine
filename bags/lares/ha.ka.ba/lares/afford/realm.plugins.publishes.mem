@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "publish this operator's own plugin collection as an offering"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.plugins.publishes", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.plugins.publishes"
@@ -107,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;eWZtnMFjQMLZaQ7MrCbMvm3HWSfcHIHnhUtEBOpOs0I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gEi4JcgrHYW6ve-07ARq_HIoZqTmLTlo4YZtiasKMog`>>
 
 <<^ code=`&#x0004;` to=`?`>>

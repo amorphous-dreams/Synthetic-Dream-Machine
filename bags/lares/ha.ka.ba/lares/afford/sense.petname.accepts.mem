@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "accept one proposed pet name by its proposal id"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///sense.petname.accepts", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/sense.petname.accepts"
@@ -100,6 +99,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;I0SkYN1lwm6ojW8D9foj8UlaWV_PzjqzDOyHDuy0mGE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yr45kIrqS6K0B_vqLCjNZVLPmtWpKxYP5x8py3cLZJM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

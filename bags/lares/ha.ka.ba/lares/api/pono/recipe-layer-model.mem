@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "stable"
 namespace = "&#x2299;"
 role      = "recipe-layer-model — the recipe layer stack (canon bags ← named wiki bag ← drafts ← volatile): the layers as three composites mount them, the cascade that routes a tiddler by KIND and the verb seats, the one model, the TW5 surfaces the house rides, the one-bundle law, the daemon wiki, the domain wiki and the veil floor side by side, and the delete law (reveal or kāpae) per door and per road; the scout and what stays owed rest at docs/pono/recipe-layer-model"
 tags      = ["api/pono/meme"]
@@ -361,6 +360,6 @@ A meme's root and its component slots leave together (the family law, `packages/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YkD_vBDYQ0MSOjfX-FNdQY0THAoGCW6-kEUzjJllRDk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;q3jz4Q-m9DCTb1gq2BLrx3oOt_ZZ4PDRGjW3uakj2CU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

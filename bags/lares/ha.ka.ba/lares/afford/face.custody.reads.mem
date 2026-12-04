@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "read every custody file the vessel stands on, opening nothing"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.custody.reads", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.custody.reads"
@@ -99,6 +98,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;JE-1xMTw7w6jPDMXPuvL-bPwsXo0b_ghMfAxKdvZDXU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;q5cajhUWs80q-73PYTX_TC-zyUOXAv58ii4Kzjd0pEg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

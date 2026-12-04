@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "adjacent"
 role      = "the residency model talked out on 2026-11-14: a document follows its cap contract and every carry act follows the document; faces sit flat and unjoined; the Kahu workbench belongs to the realm; the CRDT transports and git records; with what stands built, what stands owed, and the leaps that follow"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/residency-follows-the-contract"
@@ -177,6 +176,6 @@ On the road (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-founding-road#/th
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4W4W6vWPj_hbol1YFljgsgIJ2pBVZvyE4LhVada-4j0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;iXjV4beR4oHhONlC4m0iTiFB7NdIYey0Yd2fgwKf9ig`>>
 
 <<^ code=`&#x0004;` to=`?`>>

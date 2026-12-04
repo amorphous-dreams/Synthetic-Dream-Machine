@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "revoke a lei that still holds returns, as a signed record"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.lei.unstrings", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.lei.unstrings"
@@ -103,6 +102,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Xb-gC8UV8lTeaMV0Mwc_CN_hlv0qlGWEWz2T3kxevZs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;J9ZPEEm8lWGiPlUAugq62zPePELxArr4G0HsT8Ark-w`>>
 
 <<^ code=`&#x0004;` to=`?`>>

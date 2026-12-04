@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "session discovery — the Syadasti Reading Rule: Register measures confidence within the active stance's evaluation frame, not universal truth-weight; the full derivation chain"
 title     = "lar:///ha.ka.ba/lares/library/docs/mu/the-syad-perspectives/SYADASTI_READING_RULE"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -149,6 +148,6 @@ The HUD tag is therefore a ''memory prosthetic'' — it carries calibration forw
 
 //Syād — perhaps, from a certain standpoint. The emoji are the syād.//
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0SkW7Q5djHhWtEAAs_2tUfqYjzt1X0rG8wRd1L2W8GU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;JRqlEId9jNaJla3KIEIiOEpStwD4V8d7KGcoP-QmSZs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

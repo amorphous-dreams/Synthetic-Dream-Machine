@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 rating    = "kapu"
 role      = "faction meme, referee view — the Rise of the Dominion of Magic: the public theocracy, and beneath it the sealed spine — Umvald's reaching, the hijacked rite, the puppet-state"
 title     = "lar:///ha.ka.ba/elyncia/factions/dominion-of-magic"
@@ -63,6 +62,6 @@ on an answer their founder knows was a lie.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-OMXalytJqotYCMOIIk0VrAkfAQkJLwOm4wx0bEik1o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;m_m8XpD8zMy1KEptS26W3HI_Auf1j5LT2PWvKMhVjIE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

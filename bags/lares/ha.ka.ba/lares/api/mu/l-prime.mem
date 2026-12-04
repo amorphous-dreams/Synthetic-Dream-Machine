@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 namespace = "&#x0950; &#x0901;"
 role      = "active language-discipline law (kānāwai), certainty-pressure regulator, and forward generation-pressure surface --- seeds wording toward verb-relations as it forms"
 tags      = ["api/pono/meme"]
@@ -155,6 +154,6 @@ L-Prime runs ''binary''. The ward stands ''lit'' (default --- the discipline app
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;A5UDWUmPIVp7hiaSSGI4YPNt_AT85G6AkTDWXRHkPOs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Z4FtjqiXcrKPu3KwUanSfNP_kr6HUO3DmcsCICUbdu0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

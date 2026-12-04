@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-09-06"
@@ -204,6 +203,6 @@ moved.
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/api/graceful-parsing`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/noosphere-boot`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;b050UtBW62uMAPjyMAE9MoEJydEzAfOVZKSYNngqNKY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0KOgheuHnic6_T0dtDPhHJSLUurY9eroNYH3RPEdX70`>>
 
 <<^ code=`&#x0004;` to=`?`>>

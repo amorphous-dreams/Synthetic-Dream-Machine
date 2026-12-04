@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "review memo for lararium signal branch boundaries, settlement pressure, and rewrite sequencing"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lararium/docs/signal-review"
@@ -247,6 +246,6 @@ That order should reduce churn and keep the branch from freezing unresolved FFZ 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;W9kWzIJjvmy1juXdx4sQUCrxLqbd9R_J-8h6vVj7c2A`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZXtACgULVy19Ya-o-OaDtiI0AkVQKiLlaKc1XHKoIB8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

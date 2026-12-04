@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "stable"
 namespace = "&#x0950; &#x0901;"
 role      = "the Antigonish driving-test law — the gold-anchor's criterion-validity test: a Stranger designs it, never the system grading itself; the driving-claim stands only when three legs clear together (the real sigils drive · form-matched placebos and nulls stay flat · a blind nameless cluster recovers the real-vs-placebo split); the blind lands on the rater and the cluster; a null result names a real finding. The design of record (corpus, artifact, factorial, ladder, measure, judging, control bench, backlog) reads at docs/pono/antigonish-driving-test"
 title     = "lar:///ha.ka.ba/lares/api/pono/antigonish-driving-test"
@@ -115,6 +114,6 @@ self-reported-and-unwitnessed. Where this test sits in the house: <<~ loulou uri
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Q1v6Z2Dyd2pYE-G9kXYT2fHhudXyzT6_NeyQZytqAF0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-t6fDA3kQZNkJbltpeFUAq7iSoynoiZU0N1r2zFsMsM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

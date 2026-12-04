@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-09-12"
@@ -199,6 +198,6 @@ CONTROLS standing green beside them: an explicit `recipe=default` put lands in t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qU58nib8YWkq1OjuWFGY9qDE5qoet6NRHNcSdJIlNKg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;b68t99d4CAcVrttQZbR5Dd2zWbMQ4wkSwVXCPTrrCDw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

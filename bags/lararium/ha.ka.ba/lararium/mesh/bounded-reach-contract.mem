@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable  = true
-l-space    = "lararium"
 role       = "the bounded reach contract: a local operator contracts into one DreamNet DNS subtree without taking identity, membership, read, or apex-zone authority"
 status-why = "design and red-first consistency control; DNS-provider, ACME, and deployment implementation remain held"
 tags       = ["mesh/reach-plane", "mesh/attestation-plane", "mesh/causal-islands", "lifecycle/designed"]
@@ -257,6 +256,6 @@ before any deployment path opens.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Hb8o-mbBRnN_lkj3EqgEAq75BkrcE_FpBj0Vou8s5ZU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;oy2bTeFSmXPVeXMJ2m8VLzRkefJ2bNCtDK3bqLwykmQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "Shape/Detail/Motion reading frame for Sharktooth sigils; progressive display authoring principle"
 tags      = ["api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/sigil-shape-motion"
@@ -108,6 +107,6 @@ This differs from the technical render posture in `render-pipeline#/render-postu
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;n1oUYOws94p2Orkx390x2AB87t3yhQhtIKg2lpbsbw8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GjbFwTSO7bnsvCvSF-FPBs-JAHCm7fCOSiRzzqlMYfw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

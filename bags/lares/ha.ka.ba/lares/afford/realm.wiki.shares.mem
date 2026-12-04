@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "share a wiki with sibling faces through a private cabal"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.wiki.shares", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.wiki.shares"
@@ -112,6 +111,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3IUYr2tdAH_tHspQCpArZbPzGx0OQgRAxe6p7xus5no`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nNSrqJYKrrXn4x1Ugc0joT4-fS1R0X7stKUvbPwjy2U`>>
 
 <<^ code=`&#x0004;` to=`?`>>

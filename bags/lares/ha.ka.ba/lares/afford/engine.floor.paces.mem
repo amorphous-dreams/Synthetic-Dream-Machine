@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "pace heavy host work by disk headroom and cores: admit, meter, stop"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.floor.paces", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.floor.paces"
@@ -110,6 +109,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;preqKUSGnnOevzPy6Jj6kX5yImzZjfKKVhuWbjQh3Ag`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3OW5sr6CKHvkNxSwyCpOImm5i-6pkg1AS1LUQDU6L-I`>>
 
 <<^ code=`&#x0004;` to=`?`>>

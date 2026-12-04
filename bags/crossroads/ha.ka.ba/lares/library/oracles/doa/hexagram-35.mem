@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "35. The Grand Unified Conspiracy Theory"
 hexagram    = "35"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "000101"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -32,6 +31,6 @@ This hexagram represents a coming together and suggests that feeling you get whe
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HBQ7DXq7ecJp9duBWdwFo_GYpcP5D_FeR3EARcQkskw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;v-FXbF6ry_Ww2ORRzKTZWnjeDvhT6n_erGfDW9fVs-k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

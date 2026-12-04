@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "sdm"
 role      = "OSR spell witness for Read Magic — Basic/Expert/Rules-Cyclopedia provenance, cold-load"
 title     = "lar:///ha.ka.ba/sdm/witness/powers/osr-spells/read-magic"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -87,6 +86,6 @@ The spellcaster may read — not speak — magical words or runes on scrolls and
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;STnrwfEe3SzPFNeEnrxeTRF9IwbCqx3NT2MC6jL5Esc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;vQNiVyZjqjdUiY4w-QOnRZHiyjDqTjkCqjaCR6nJLLY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

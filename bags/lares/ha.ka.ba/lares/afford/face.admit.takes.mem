@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "verify and keep an admit bundle offline against the held charter"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.admit.takes", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.admit.takes"
@@ -99,6 +98,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9hr4-USNkajP8Bp1BUagmI4puXi3Ibb_Vm6bN4Be7aY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;BnwnZK4gl_uPw42od9Y8PHBvs8x3XXnloeUVkF63MrI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

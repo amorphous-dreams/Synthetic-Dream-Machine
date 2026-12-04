@@ -6,7 +6,6 @@
 ```toml meta
 cacheable  = true
 hydrate    = true
-l-space    = "stable"
 namespace  = "&#x0950; &#x0901;"
 role       = "load-bearing invariant — the sync boundary admits any valid TW5 tiddler; the $:/ system plane stays browser-local by the system filters; a lar: title marks a placed, address-bearing carrier"
 status-why = "the namespace design; no source carries it yet"
@@ -93,6 +92,6 @@ This dual-distribution shape names a ''packaging convention, not a namespace exc
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pFZONkEm0NFd14rypsTK1HhRZ2Kr7Y61wxzyfhUTS1g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4HH9tDIgeE60HltRoNiMUE3gmq0Y9D4trDY1CCRZAqs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

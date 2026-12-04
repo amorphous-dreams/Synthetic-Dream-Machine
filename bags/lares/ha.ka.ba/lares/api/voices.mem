@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "stable"
 namespace = "&#x0950; &#x0901;"
 role      = "load-bearing invariant for the three-layer lararium voice-house: Voice house (the Thirteen), worker swarm, and mask layer"
 tags      = ["api/pono/meme"]
@@ -491,6 +490,6 @@ One compact turn --- ``<<~ set lares=`aim` from=`lar:///operator.intent.lands` t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;vKtq3HR8vTQCGoFNbwXud1Thd1p0IrBJi4U4qB09V34`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0hTX7nJ8Sb-sLKmPgJepG6Q-igdACV-OAdniEw-aLfs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

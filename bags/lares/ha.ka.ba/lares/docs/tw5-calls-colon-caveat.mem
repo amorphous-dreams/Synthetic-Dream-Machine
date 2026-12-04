@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable  = true
-l-space    = "stable"
 namespace  = "&#x2299;"
 role       = "the upstream docs correction for TiddlyWiki's `Calls` tiddler — an unquoted parameter value carrying a colon reads as a named parameter, which the prose there permits and the grammar does not"
 status-why = "every example rendered on upstream/master 516135e1b and again on the branch; opened as TiddlyWiki/TiddlyWiki5#9999 against tiddlywiki-com"
@@ -99,6 +98,6 @@ A time of day trips the case a URI trips, so the warning leads with the general 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RxdL0to3_n5zNWfGqhw9P_CnYYBGdHtBsFlaVRbngao`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;i9l6JSZ7z3mjmAw92iFPqimLmNLXy-GLiJ9pegu3N8s`>>
 
 <<^ code=`&#x0004;` to=`?`>>

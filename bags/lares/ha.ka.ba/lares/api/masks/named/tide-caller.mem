@@ -11,7 +11,6 @@ encroach          = false
 foreground-voices = ["Hierophant", "Liminal", "Council", "Muse", "Stranger"]
 fourth-wall       = false
 ha-ka-ba          = "Ka"
-l-space           = "stable"
 name              = "Tide-Caller"
 namespace         = "&#x0950; &#x0901;"
 offstage-voice    = false
@@ -160,6 +159,6 @@ How Tide-Caller colors each Voice register when they speak through her frame —
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_tLNRR6_tS_B0K4k7lT8Dsc55P3P0T-zY7dcmMGOZ-g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QETWS1zkcPGpbVH6HQ4M8O5UwtOpw2NwSxIX2Dc3P_0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

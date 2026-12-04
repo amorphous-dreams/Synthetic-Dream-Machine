@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "stable"
 namespace = "&#x0950; &#x0901;"
 reflexive = true
 title     = "lar:///ha.ka.ba/lares/api/pono/li-ki-integrities"
@@ -151,6 +150,6 @@ Named empty seats, held open: ''value/preference'' (nothing yet reads what the n
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;oMTuwM_MC9NLRKlAMvmLcwKeOjhReFHPG5UcYcjrBf8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8KXZRCHpYosICZTBlqtn3lC7mcVwe_YdYbfIa3i4nBo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

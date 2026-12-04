@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "roll this hearth's hosting epoch as a signed act in the Nexus"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.epoch.rolls", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.epoch.rolls"
@@ -104,6 +103,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Kx6Z3lAJfrHceZilgYPZzmW10bGHi9BdmmtDWbDM-Bg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7TOWPMRbtHupR7Zf_-5twjTYoQbqv081NYJ6gyqrqt4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

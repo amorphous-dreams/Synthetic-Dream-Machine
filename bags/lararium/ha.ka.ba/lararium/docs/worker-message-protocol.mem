@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "the vessel-to-island message protocol — the structured-clone boundary, the schema-versioned envelope (GP-1..6), and the message set the island protocol source defines; for operator + agent review"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lararium/docs/worker-message-protocol"
@@ -133,6 +132,6 @@ A browser camera renders inside the island and crosses the boundary twice, under
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;J1uDz2KtVMYk4-OqDv5TME9pxGdDe8EX3reAxImUWUo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;AwG_YzFf8xULJNQb1wysJhCq1ml2tigcVQtlDDEHGmI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "adjacent"
 role      = "identity frame and infrastructure map for the Lares node"
 title     = "lar:///ha.ka.ba/lares/README"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -140,6 +139,6 @@ file, a browser agent takes the carrier pasted in.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;U3-80f49vvmLi0iPc3nYK_Mfp775q6SEJh8aMlQ9Qlw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;XgpNkVLkidIFNPFkwp5McZev39yUCX8LXrR3X7slbY8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

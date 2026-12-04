@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "name working copies that shadow fresher canon in one bag"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///carriage.fresher.reads", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/carriage.fresher.reads"
@@ -100,6 +99,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9CmjgLLUmdVN_CNJ8ozMMk5-LvWYLoNf1IMXlQXfpWA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;cPQ5S-E8LvwYv8_iNYXADEMWpfPW96_pv_QbUuFsH-s`>>
 
 <<^ code=`&#x0004;` to=`?`>>

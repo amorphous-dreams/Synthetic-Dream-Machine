@@ -1,7 +1,7 @@
 {
   "carriers": {
     "lar:///carriage.bag.clears": {
-      "bcc": "ni:///sha-256;aXADquFtqf_7DiCNwurdywqHmufbaDDCe_fN-Bx6X7s",
+      "bcc": "ni:///sha-256;rTcSCyhfOZdrv8jJd5oaSJsHYldYjO_MpB8uLJQVQs0",
       "calls": {
         "cli": [
           "lares lar:///carriage.bag.clears bag=lar:///ha.ka.ba/wikis/lares/working",
@@ -315,7 +315,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.bag.clears"
     },
     "lar:///carriage.bag.compacts": {
-      "bcc": "ni:///sha-256;c-ngBngLeUGfvKRzL3HNUGihT3yzPjmqD245H-7vAu8",
+      "bcc": "ni:///sha-256;s3jjgiG5dxRekuuSj5vOe96s10TgIJp3NoAh8nTIEYo",
       "calls": {
         "cli": [
           "lares bag compact <bag-url>",
@@ -565,7 +565,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.bag.compacts"
     },
     "lar:///carriage.bag.cools": {
-      "bcc": "ni:///sha-256;roTkG4Hb4UeVcsTKCZygpuZR7QfZWcRYdIYPcy5xfcw",
+      "bcc": "ni:///sha-256;CV9VjYJ3ZewIccU5bsPySS1EIsQXQCE4cxmEqwOGWWA",
       "calls": {
         "cli": [
           "lares bag register-cold <bag-url>",
@@ -802,7 +802,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.bag.cools"
     },
     "lar:///carriage.bag.copies": {
-      "bcc": "ni:///sha-256;XuEM9xDMVh70dZN6YaG5XsURYvN5XFT01q7oaT_TZU0",
+      "bcc": "ni:///sha-256;cqQx9BowluAt4CtAcgJTXAEDCGrlJLlKZKOQV0IFSp8",
       "calls": {
         "cli": [
           "lares lar:///carriage.bag.copies title=lar:///ha.ka.ba/lares/docs/pono/example from=lar:///ha.ka.ba/bags/lares to=lar:///ha.ka.ba/wikis/lares/working",
@@ -1134,7 +1134,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.bag.copies"
     },
     "lar:///carriage.bag.creates": {
-      "bcc": "ni:///sha-256;Ebygudg5_EbuOvszB3BmAMzRJRF1XOdQcxHpN3dwwlg",
+      "bcc": "ni:///sha-256;Np6tNyeoBUlHUsPntCC0fOe270lnJ3W01Wub8eK8-pk",
       "calls": {
         "cli": [
           "lares lar:///carriage.bag.creates bag=lar:///ha.ka.ba/bags/lares-notes",
@@ -1459,7 +1459,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.bag.creates"
     },
     "lar:///carriage.bag.declares": {
-      "bcc": "ni:///sha-256;mzBtxxlJhJWQBFShSJiFa7tjmEokvh1a4fY0z7VKKJs",
+      "bcc": "ni:///sha-256;8Jz1CloGOvNdx4Z56TU_1boiJu4OQuR_PAC_EKAy2ak",
       "calls": {
         "cli": [
           "lares bag declare lares tier=private",
@@ -1766,7 +1766,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.bag.declares"
     },
     "lar:///carriage.bag.drops": {
-      "bcc": "ni:///sha-256;Qeku-Yl8VHfcpk_7glh6QHWZQeRNnPJ6X3ujkI3mT5M",
+      "bcc": "ni:///sha-256;FKHHM04O5uhIu4MKVBfmIRvfgTJLqQnxW9sSPbZe6jM",
       "calls": {
         "cli": [
           "lares lar:///carriage.bag.drops bag=lar:///ha.ka.ba/bags/lares",
@@ -2080,7 +2080,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.bag.drops"
     },
     "lar:///carriage.bag.homes": {
-      "bcc": "ni:///sha-256;fdbLbg40XVMphizCYJSVP7lHBD2n5y04ZEfGg_rC_mw",
+      "bcc": "ni:///sha-256;RJd5ctPrkdRfZVI_Qlw7z4CuYUcYimm2O8hPmVl15ME",
       "calls": {
         "cli": [
           "lares bag home lares to=repository repo=lares-repo",
@@ -2391,7 +2391,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.bag.homes"
     },
     "lar:///carriage.bag.loads": {
-      "bcc": "ni:///sha-256;UI87l12PK9RtUNyKSzUw6jAV5-Zd6oxqXGfFvGZRXV4",
+      "bcc": "ni:///sha-256;i8Abv3Q_SoHc53auA6oyP2ZhgQLc5fDoSdvnXx4kprM",
       "calls": {
         "cli": [
           "lares lar:///carriage.bag.loads source-uri=./imports/notes to=lar:///ha.ka.ba/wikis/lares/working",
@@ -2714,7 +2714,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.bag.loads"
     },
     "lar:///carriage.bag.moves": {
-      "bcc": "ni:///sha-256;ugUnC8NQYKquzLasp0k1viVtS_3JjfqPr8t4400tdX8",
+      "bcc": "ni:///sha-256;y7FBh5TiYI5MRu6nciJ09eJ9NMOBh8omP0JZH7Y_Ej4",
       "calls": {
         "cli": [
           "lares lar:///carriage.bag.moves title=lar:///ha.ka.ba/lares/docs/pono/example from=lar:///ha.ka.ba/wikis/lares/working to=lar:///ha.ka.ba/bags/lares",
@@ -3090,7 +3090,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.bag.moves"
     },
     "lar:///carriage.bag.reads": {
-      "bcc": "ni:///sha-256;1q6aWPoaG-EofkzwBaDLx349cvyGvTtWlFp1vAh-Yx4",
+      "bcc": "ni:///sha-256;gPxYD3F3kfUgUmQlyUeaaUKPLS8kuQkXNrp6bYW6kr8",
       "calls": {
         "cli": [
           "lares bag show",
@@ -3383,7 +3383,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.bag.reads"
     },
     "lar:///carriage.bag.registers": {
-      "bcc": "ni:///sha-256;wU6DmQHCeuVTDNGZ7VZJX8QBwS_PtPIm5_1rc93oI2g",
+      "bcc": "ni:///sha-256;Xu-VI1zmqhGFGlPUEhxn3dsOiUyf-9jWC2sNQ1jALTQ",
       "calls": {
         "cli": [
           "lares bag repo list",
@@ -3680,7 +3680,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.bag.registers"
     },
     "lar:///carriage.bag.tends": {
-      "bcc": "ni:///sha-256;zoAFunMunXQUEG5KA7yZN4Lqgxn7eQq5_LuHE2qbjcA",
+      "bcc": "ni:///sha-256;iUL5wKkZR1EiUOM6xwvRBeuHIaX2x1RyqUmemf0Es2o",
       "calls": {
         "cli": [
           "lares bag cas",
@@ -4059,7 +4059,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.bag.tends"
     },
     "lar:///carriage.bundle.exports": {
-      "bcc": "ni:///sha-256;ermx9pT4N8p5w_zVlORYN08RvrCr9bgGpEYws7kvgHA",
+      "bcc": "ni:///sha-256;BtmZVOgkUF-FW7-2d_kahDfwGUzqUNjlOOdFj2Ny3VI",
       "calls": {
         "cli": [
           "lares export ./house-keep",
@@ -4346,7 +4346,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.bundle.exports"
     },
     "lar:///carriage.bundle.imports": {
-      "bcc": "ni:///sha-256;FEmnsHJRA4E1M76ooj4dFX2sb4v3oDp4FOIYUIXn59s",
+      "bcc": "ni:///sha-256;6lGfQeAcqi-HBOJFzyQ6j90kti6dWCFC45BUUgUgSKU",
       "calls": {
         "cli": [
           "lares import ./house-keep",
@@ -4651,7 +4651,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.bundle.imports"
     },
     "lar:///carriage.bundle.repacks": {
-      "bcc": "ni:///sha-256;_n9jC6IG4l3UaGbbdX-mzSpZtSqD5uxn9_BdBMNHB0E",
+      "bcc": "ni:///sha-256;TwZiovyYTDmqea3fI0nLw8JoFA2gGPifXgn3KFauFEE",
       "calls": {
         "cli": [
           "lares lar:///carriage.bundle.repacks source=./wikis/lares/bundles/plugin.json from=lar:///ha.ka.ba/bags/lares",
@@ -4954,7 +4954,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.bundle.repacks"
     },
     "lar:///carriage.capture.ingests": {
-      "bcc": "ni:///sha-256;OA6JTH1FfrPSJyC8vHqYB7LGxO3FFJPc9oPnWCmOpWY",
+      "bcc": "ni:///sha-256;Sym1rX__WeUMsr9VNAGGY_Aj3f6I5tLEx3nLzeb4dOc",
       "calls": {
         "cli": [
           "lares ingest source=./bags/lares to=lar:///ha.ka.ba/bags/lares",
@@ -5350,7 +5350,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.capture.ingests"
     },
     "lar:///carriage.carry.takes": {
-      "bcc": "ni:///sha-256;MV-lQsS1yC3ho1NmFKA6k2L70ts16Y-XOz_axdP4yLc",
+      "bcc": "ni:///sha-256;Blf76cJ7uMehA3v81QKUCBX7noCbcuUV1Firr6nMfOY",
       "calls": {
         "cli": [
           "lares nexus carry-take carry.json",
@@ -5593,7 +5593,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.carry.takes"
     },
     "lar:///carriage.disk.flushes": {
-      "bcc": "ni:///sha-256;JsdKmFnHDMHs42-u-Byj2gYvY7JFvon7PND0dDcH3-w",
+      "bcc": "ni:///sha-256;K4N0S-6avoEN9qeQgVVooPY4AYne9Kd7HYykgnBTMPg",
       "calls": {
         "cli": [
           "lares shore flush",
@@ -5838,7 +5838,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.disk.flushes"
     },
     "lar:///carriage.disk.logs": {
-      "bcc": "ni:///sha-256;1Eloisokkg2GFjUQzxz2VDFpoQtq_1TvT_8iJ1gzXEw",
+      "bcc": "ni:///sha-256;yckCn0cMmlfRHVfEcy43YqErKeQ_E35N7Q5f6J_179o",
       "calls": {
         "cli": [
           "lares shore log",
@@ -6082,7 +6082,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.disk.logs"
     },
     "lar:///carriage.disk.reads": {
-      "bcc": "ni:///sha-256;0Dcj6-X-kKKCbTxQGM-s5W2zFdurrDh1mIva3Qd0k-Q",
+      "bcc": "ni:///sha-256;R0L3Mu6C7_9ovh_82usB2QWip1VI93-quuG_-weRS-U",
       "calls": {
         "cli": [
           "lares shore list",
@@ -6423,7 +6423,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.disk.reads"
     },
     "lar:///carriage.disk.removes": {
-      "bcc": "ni:///sha-256;56V55Vs4cv7xdV13KdyhIKyhwczluLSnyuuzxHoe9u8",
+      "bcc": "ni:///sha-256;xgTshzeuay2XgpunhG-ZrF4l8YPBhhWNmPk8KmIBwn0",
       "calls": {
         "cli": [
           "lares shore remove lar:///ha.ka.ba/lares/docs/pono/example",
@@ -6759,7 +6759,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.disk.removes"
     },
     "lar:///carriage.disk.restores": {
-      "bcc": "ni:///sha-256;zHPDYKPJyCReF5RPuJqHrg0j1N1xFEKv3h1lvcDDJVc",
+      "bcc": "ni:///sha-256;lgf2-BMQKEpzGTy-htYCR_M7My5fQ9JLCu7SBnxCYWg",
       "calls": {
         "cli": [
           "lares shore restore lar:///ha.ka.ba/lares/docs/pono/example",
@@ -7076,7 +7076,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.disk.restores"
     },
     "lar:///carriage.disk.settles": {
-      "bcc": "ni:///sha-256;B5QoB3QPudqeOx10-rKgrBucQfB-Kp48_M1Xg6okh8E",
+      "bcc": "ni:///sha-256;CY5_lc9kDl8-hiGCjWa36TMPb1_mE0eANHGZOOWC68Y",
       "calls": {
         "cli": [
           "lares shore settle",
@@ -7406,7 +7406,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.disk.settles"
     },
     "lar:///carriage.draft.lifts": {
-      "bcc": "ni:///sha-256;RvwyXogtEzFPinBu7sAbWl2aOo6Ta9XZ5kdwr6VgGA4",
+      "bcc": "ni:///sha-256;G6NgmHv5IZefaIIdsnRs4iP85XuyT024UBiS04-Wfps",
       "calls": {
         "cli": [
           "lares shore lift-kahua count=2",
@@ -7672,7 +7672,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.draft.lifts"
     },
     "lar:///carriage.draft.pulls": {
-      "bcc": "ni:///sha-256;j9suzOQQJpJIeVxr7Ckxdw7BEj61sjCr-21_S49WVD0",
+      "bcc": "ni:///sha-256;8kJ5tT2M-uKqDGVLBx552aThxmJgSuranN3lBXC-N9c",
       "calls": {
         "cli": [
           "lares lar:///carriage.draft.pulls uri=lar:///ha.ka.ba/lares/docs/pono/example",
@@ -7957,7 +7957,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.draft.pulls"
     },
     "lar:///carriage.fresher.reads": {
-      "bcc": "ni:///sha-256;9CmjgLLUmdVN_CNJ8ozMMk5-LvWYLoNf1IMXlQXfpWA",
+      "bcc": "ni:///sha-256;cPQ5S-E8LvwYv8_iNYXADEMWpfPW96_pv_QbUuFsH-s",
       "calls": {
         "cli": [
           "lares vessel fresher bag=lares",
@@ -8210,7 +8210,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.fresher.reads"
     },
     "lar:///carriage.herm.stands": {
-      "bcc": "ni:///sha-256;AJ5Txd3ZBwkJqdIe4tIT-oGmPNnELBFDyW6BIXhrxvs",
+      "bcc": "ni:///sha-256;cBfMcvIN1iETn6g5hswsAsuSvv44hoViMTA8JGrVbOI",
       "calls": {
         "cli": []
       },
@@ -8449,7 +8449,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.herm.stands"
     },
     "lar:///carriage.holding.lays": {
-      "bcc": "ni:///sha-256;2oVM6ZJfSnXQCNkR5wJam4OBN0kHPwpbaqdVtY3YFrY",
+      "bcc": "ni:///sha-256;cjFDhBDp27-o2wHxT_h5t7JApTbjEbKCv9jtO3L5aDA",
       "calls": {
         "cli": [
           "lares vessel lay",
@@ -8797,7 +8797,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.holding.lays"
     },
     "lar:///carriage.house.cuts": {
-      "bcc": "ni:///sha-256;vCX156H27NxdqvMVUZj1Blc5Dake4S33ZqGoWEo28Fk",
+      "bcc": "ni:///sha-256;U6TxqQzTfGJ4qx2kYF5F2mTJSyqQLdNFl7KCYpPqUoE",
       "calls": {
         "cli": [
           "lares rite keep-cut workspace=keep",
@@ -9107,7 +9107,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.house.cuts"
     },
     "lar:///carriage.house.keeps": {
-      "bcc": "ni:///sha-256;puCivTDZhXiGjIh-gcdq_UYtbGk785XP1RCgldhguIQ",
+      "bcc": "ni:///sha-256;8RkPM-PeE1Rh6bBWNWiwq1X7Z312S3DmI63ao9fsA08",
       "calls": {
         "cli": [
           "lares rite keep workspace=keep",
@@ -9484,7 +9484,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.house.keeps"
     },
     "lar:///carriage.place.signs": {
-      "bcc": "ni:///sha-256;t1wIW7pcmJ5b4EiwNNFJNrDVoVEVZAdvCtFayEbNKF8",
+      "bcc": "ni:///sha-256;PmmvHvad0E3j8tryEW3w8Qnbb69zbPrS6bDVFOd83lw",
       "calls": {
         "cli": [
           "lares nexus carry-for out=pin.json",
@@ -9758,7 +9758,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.place.signs"
     },
     "lar:///carriage.record.adds": {
-      "bcc": "ni:///sha-256;KWNJlo359EKFGmuXKjHLHIh2XW8YGKE1Lpc6RbZLKKI",
+      "bcc": "ni:///sha-256;HdyPMxOm5SZlq6vDGEx2Io6COWPS_oZZfD2TBem4awY",
       "calls": {
         "cli": [
           "lares lar:///carriage.record.adds title=lar:///ha.ka.ba/lares/docs/pono/example from=lar:///ha.ka.ba/bags/lares to=lar:///ha.ka.ba/wikis/lares/working",
@@ -10090,7 +10090,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.record.adds"
     },
     "lar:///carriage.relay.rotates": {
-      "bcc": "ni:///sha-256;PR1oVy-qjCB4iFjMl_Bek5XqssUqkJKEtm5IxjUtGHY",
+      "bcc": "ni:///sha-256;1Xr268ksi7DL5G-3RiGvZowQQDKGGJMmuDE7qgpJrdo",
       "calls": {
         "cli": [
           "lares herm relay-rotate"
@@ -10287,7 +10287,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/carriage.relay.rotates"
     },
     "lar:///engine.census.counts": {
-      "bcc": "ni:///sha-256;b0IeF-w2QLOH6aqLxyjnBkYRP2K6RadaZc91PkYgYTQ",
+      "bcc": "ni:///sha-256;SdXLxna-ATRk_L5gGyEXE45D-473axskuhV_LsetSws",
       "calls": {
         "cli": [
           "lares vessel census",
@@ -10546,7 +10546,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.census.counts"
     },
     "lar:///engine.checkout.reads": {
-      "bcc": "ni:///sha-256;TPdxYs7Bnwj8rNVML4MlmpL9UywhVTrCmf4iaNmbdmQ",
+      "bcc": "ni:///sha-256;vhRbiQ2nfP7IphAoUJ1bNflPPihBAir-j8XVZKMXCAQ",
       "calls": {
         "cli": [
           "lares repo read",
@@ -10851,7 +10851,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.checkout.reads"
     },
     "lar:///engine.checkout.tends": {
-      "bcc": "ni:///sha-256;dizp4hv_JWD2f9xvbtiRU6YqrJdygx7lCgRj1hx-s4k",
+      "bcc": "ni:///sha-256;2JQAgs-CELcLGXeIwkFJrqyaTq3zYB-nO_fQ9fdjY2s",
       "calls": {
         "cli": [
           "lares repo tend",
@@ -11131,7 +11131,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.checkout.tends"
     },
     "lar:///engine.checkout.undoes": {
-      "bcc": "ni:///sha-256;GnAWMyvEQqKSXFj-MLrolI6UuecWPGrcOGB8O2jvg6s",
+      "bcc": "ni:///sha-256;e0H4xnKlbkV4SZhM_itYEE6dl-i1WR7EHBZexgCAEQo",
       "calls": {
         "cli": [
           "lares repo undo",
@@ -11425,7 +11425,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.checkout.undoes"
     },
     "lar:///engine.checkout.verifies": {
-      "bcc": "ni:///sha-256;C6ChPcBgcORBUOX2dbSgSmMps-uS5hpIYGchRkDtjHI",
+      "bcc": "ni:///sha-256;I4KHic-fouR_4_y8coavr-5TsE8BKHtj6EROW0T4Zvc",
       "calls": {
         "cli": [
           "lares repo verify",
@@ -11693,7 +11693,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.checkout.verifies"
     },
     "lar:///engine.draft.prunes": {
-      "bcc": "ni:///sha-256;Ogu_lmnCm3wkPaKXlYg1JsDwBtWrLLiM1z0vDb1C1w0",
+      "bcc": "ni:///sha-256;Wcl_OafvUk63SrMD8b1RD6fM9OetqZ-oLddwlnX9Cgw",
       "calls": {
         "cli": [
           "lares wiki prune-stale works days=30",
@@ -11947,7 +11947,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.draft.prunes"
     },
     "lar:///engine.filter.pages": {
-      "bcc": "ni:///sha-256;nN86hZKMtGrY2DUCqLnewvYiC3PcKpITwEEowZSsjUM",
+      "bcc": "ni:///sha-256;bAAkQNgwm1zx5H5waNhtV4mJQTVhlGDEcjNe_uaam-Q",
       "calls": {
         "cli": [
           "lares get filter='[tag[memory]sort[title]]' recipe=default limit=5",
@@ -12522,7 +12522,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.filter.pages"
     },
     "lar:///engine.filter.watches": {
-      "bcc": "ni:///sha-256;foZ5qUTqQSNskMRNYrOiClwHt9dknO2u_q2dGQ6v7Dg",
+      "bcc": "ni:///sha-256;DiSwII7tJODbroDMNJl9g8wdy8p0z_DNvtXdb-dsvBI",
       "calls": {
         "cli": [
           "lares watch filter='[tag[memory]]' recipe=default",
@@ -13085,7 +13085,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.filter.watches"
     },
     "lar:///engine.floor.paces": {
-      "bcc": "ni:///sha-256;preqKUSGnnOevzPy6Jj6kX5yImzZjfKKVhuWbjQh3Ag",
+      "bcc": "ni:///sha-256;3OW5sr6CKHvkNxSwyCpOImm5i-6pkg1AS1LUQDU6L-I",
       "calls": {
         "cli": [
           "lares floor run holder=door",
@@ -13400,7 +13400,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.floor.paces"
     },
     "lar:///engine.floor.pins": {
-      "bcc": "ni:///sha-256;x5TOhyqo7VujlgUhPa1AQc118C3sgTdSpwRPtaGM-UY",
+      "bcc": "ni:///sha-256;wr0HoCrsXQRdtIln9f1nGr_2ilE95OLjr7Z2eqBU6jo",
       "calls": {
         "cli": [
           "lares vessel floor status",
@@ -13762,7 +13762,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.floor.pins"
     },
     "lar:///engine.hold.releases": {
-      "bcc": "ni:///sha-256;RO5A0sp7TSw6SK_Y1PWCRZF2kdRx0kgr2G8RVf_8GLo",
+      "bcc": "ni:///sha-256;gK9AUn_jPCGLYGOqi_0INXC9C-9Uqd1QNza5WMFYm6w",
       "calls": {
         "cli": [
           "lares vessel release <documentId>",
@@ -14059,7 +14059,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.hold.releases"
     },
     "lar:///engine.home.reads": {
-      "bcc": "ni:///sha-256;XVLxkQOth6I1-ceNcof62lIdj6K_3YVEI5L_EGjFLsQ",
+      "bcc": "ni:///sha-256;_f8AVYJEUj2ms8jEZBZxfAvgkPrIQN5zLt1IuYLSYM4",
       "calls": {
         "cli": [
           "lares home read",
@@ -14357,7 +14357,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.home.reads"
     },
     "lar:///engine.home.tends": {
-      "bcc": "ni:///sha-256;-C3S2lgYIl4ws1pu89vDi1INdGpq7ghbZX2HsQzuO5E",
+      "bcc": "ni:///sha-256;tfhsoeIdLdpTYp32_uK403k7VQ0OP1XuQtX2ZFH2bbI",
       "calls": {
         "cli": [
           "lares home tend",
@@ -14650,7 +14650,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.home.tends"
     },
     "lar:///engine.home.undoes": {
-      "bcc": "ni:///sha-256;eTVARNEoNp4iLkuS-BbAUG70d5aUtv9FtpdYhKWee7Y",
+      "bcc": "ni:///sha-256;SmOEEVmGU_pCG25A0JLm_HAN5nk26bzr2qGlx-CsSkI",
       "calls": {
         "cli": [
           "lares home undo",
@@ -14969,7 +14969,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.home.undoes"
     },
     "lar:///engine.home.verifies": {
-      "bcc": "ni:///sha-256;1X4xzxdf5JjFx3MeCgatqwT69Skj2RqONDEFgLWTTLU",
+      "bcc": "ni:///sha-256;KvPM-Yac53zwsYq5hi3uY6fVLyZoS1eOvfyNQ7Riybk",
       "calls": {
         "cli": [
           "lares home verify",
@@ -15237,7 +15237,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.home.verifies"
     },
     "lar:///engine.house.raises": {
-      "bcc": "ni:///sha-256;WbnUcmypxUd7ei2JnlL6InCoO6NoUiPr_CFGI_QezhQ",
+      "bcc": "ni:///sha-256;OIu7XdbEDNcIUHRLzdH592G0jr3EGGR0lTBpg8dWqL0",
       "calls": {
         "cli": [
           "lares rite kukulu",
@@ -15539,7 +15539,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.house.raises"
     },
     "lar:///engine.house.wakes": {
-      "bcc": "ni:///sha-256;fKZ-TCKWrinouuuy-J4qDNctBB_Gm49yycb7uEmCUfU",
+      "bcc": "ni:///sha-256;fLCfJeThQZs3829CKEbd_vHJ6EZKSAHmPBO-frdCRv4",
       "calls": {
         "cli": [
           "lares rite hoala"
@@ -15752,7 +15752,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.house.wakes"
     },
     "lar:///engine.law.indexes": {
-      "bcc": "ni:///sha-256;-Sgqe3NS5cAvvPVFC9M309cajf-aA6gfgqGBibEG2Ac",
+      "bcc": "ni:///sha-256;aGfPTWa6cWJOSTLCoz0RO3jaYNB4oLpyjKNYJAkrW7s",
       "calls": {
         "cli": [
           "lares law index",
@@ -16052,7 +16052,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.law.indexes"
     },
     "lar:///engine.law.pins": {
-      "bcc": "ni:///sha-256;U3w7g-JBiKL_hXYgZ2GPkWISBuql6Zx6_UZroF_bpsA",
+      "bcc": "ni:///sha-256;5tb_czR30oL-pYgGxyVnkl_6vsf6FIXOer_qiuqL-C0",
       "calls": {
         "cli": [
           "lares law pin lar:///ha.ka.ba/lares/api/pono/lar-uri",
@@ -16354,7 +16354,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.law.pins"
     },
     "lar:///engine.law.unpins": {
-      "bcc": "ni:///sha-256;nXYBEPy2ZHYEL1gaU-B8NjqeSPCgaVeW_TvRLSh1sbk",
+      "bcc": "ni:///sha-256;rYyT_7Cd1YMZxYJmiBdb5CqHRu_Mxp0awj2otNs4sOk",
       "calls": {
         "cli": [
           "lares law unpin lar:///ha.ka.ba/lares/api/mu/chao",
@@ -16644,7 +16644,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.law.unpins"
     },
     "lar:///engine.layer.reads": {
-      "bcc": "ni:///sha-256;QZ7n__wRtU15IIO5eiNkvWOCHBNp9xL7Q7tAmp6S4bY",
+      "bcc": "ni:///sha-256;73TvDs7vu6KHy61XMgIgAJgS64PPSM56p1Z88R8uX2Y",
       "calls": {
         "cli": [],
         "mcp": []
@@ -16872,7 +16872,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.layer.reads"
     },
     "lar:///engine.meme.checks": {
-      "bcc": "ni:///sha-256;hFACIEq4yByonNhyYbKFZEU9IBScm8dKxW5rDlTel3I",
+      "bcc": "ni:///sha-256;DhihSnLR_MIPVSXiAIxlB79nvs0kSbWzEFPgGL3O-QE",
       "calls": {
         "cli": [
           "lares meme check draft.mem",
@@ -17176,7 +17176,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.meme.checks"
     },
     "lar:///engine.meme.normalizes": {
-      "bcc": "ni:///sha-256;dyLlnQoHK5Oj7vGuR3nlMRiVFcX1R_m9uebKNjqbTF0",
+      "bcc": "ni:///sha-256;WQ90ONMuJ6ERqza7BBhM6uqFeNmpPOGa01I_1xTOaFg",
       "calls": {
         "cli": [
           "lares meme normalize draft.mem",
@@ -17431,7 +17431,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.meme.normalizes"
     },
     "lar:///engine.meme.projects": {
-      "bcc": "ni:///sha-256;obz8NdFLxfsp_7yiKcumokUdPhkeL9HyIwOgDDYYxJQ",
+      "bcc": "ni:///sha-256;Mtq1a6bxo-WaGEwd7j8qVXL0ejpO1NaXSol1sxRS1LI",
       "calls": {
         "cli": [],
         "mcp": []
@@ -17695,7 +17695,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.meme.projects"
     },
     "lar:///engine.meme.sits": {
-      "bcc": "ni:///sha-256;iEWKsnRs-dywyKDw0kwO_T1C-pbH5l5g7Py3oWCp_-c",
+      "bcc": "ni:///sha-256;Bn-ivcx_VEAi4Aks_ieT7FY3-XwKbem_hApMscir5Qc",
       "calls": {
         "cli": [
           "lares meme sitting draft.mem",
@@ -17932,7 +17932,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.meme.sits"
     },
     "lar:///engine.memory.settles": {
-      "bcc": "ni:///sha-256;oqW8VYS2a3fG-Ba_1K6uxLd5UojI86GvBKw7UFbc-VI",
+      "bcc": "ni:///sha-256;qQvug33fqOeY8_7ROWo0dviTNa6fbeQwB-odaMPTHgg",
       "calls": {
         "cli": [
           "lares memory aftermath work=<lane> mu='_?'"
@@ -18185,7 +18185,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.memory.settles"
     },
     "lar:///engine.msg.lands": {
-      "bcc": "ni:///sha-256;7S9jtnhUdV5Y9LafFpBhkzsxPdrKJPhO5dzbDI1tQPY",
+      "bcc": "ni:///sha-256;co7WI4uYcMoubcCRLTOGATRqnEX8pkC7WuOlRIrdDp8",
       "calls": {
         "cli": [
           "lares msg stream='lares-alpha#00003' note='the facet law keeps manufacturing exceptions'",
@@ -19083,7 +19083,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.msg.lands"
     },
     "lar:///engine.recipe.adds": {
-      "bcc": "ni:///sha-256;FYXJWXDeGq4q-vMiN-CVLXFAFQWY_M0C6ovNsBbR5_4",
+      "bcc": "ni:///sha-256;WCY4tCPAnqv_ENhzW-PmY1gQ4Vlja1X2TS4F7FjHirI",
       "calls": {
         "cli": [
           "lares wiki add-bag works lar:///ha.ka.ba/bags/notes",
@@ -19333,7 +19333,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.recipe.adds"
     },
     "lar:///engine.recipe.drops": {
-      "bcc": "ni:///sha-256;9KTk5uOf_MOXyDEKZrQMDcHFfuSL25wqp9uLLPDsZlM",
+      "bcc": "ni:///sha-256;pDHOi2IdLa5Yi-5yZRKA8PCJnEwnmNVG9pUb6IgrH0g",
       "calls": {
         "cli": [
           "lares wiki remove-bag works lar:///ha.ka.ba/bags/notes",
@@ -19583,7 +19583,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.recipe.drops"
     },
     "lar:///engine.recipe.rotates": {
-      "bcc": "ni:///sha-256;lvsuMXsBelvHFfidfd4zjNZOWKmD1fRPxDaZJ7UwnlE",
+      "bcc": "ni:///sha-256;XlEPcerpwE5XfRGOnN7l1oAdS5Q6t8uAYsExWu4g-L8",
       "calls": {
         "cli": [
           "lares wiki rotate-recipe works",
@@ -19826,7 +19826,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.recipe.rotates"
     },
     "lar:///engine.record.locates": {
-      "bcc": "ni:///sha-256;Fg0V3Or_YCtDv3-siWx5F1cFYdNGLOdHpt0mK4SOItc",
+      "bcc": "ni:///sha-256;ZGYRlZB52ZKzaEJQ-GDGW87bzKDxv-clsDvSl7VDMUo",
       "calls": {
         "cli": [
           "lares wiki which lar:///ha.ka.ba/lares/api/pono/affordance",
@@ -20075,7 +20075,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.record.locates"
     },
     "lar:///engine.record.puts": {
-      "bcc": "ni:///sha-256;RcrUUo4rzX_4SQYPWrfQtqlcm4afAB4yF0T3MxQkTvU",
+      "bcc": "ni:///sha-256;MIB0vIXrIJJ6cw3lv5DltuNun6aMrP46wsvUg-5cym4",
       "calls": {
         "cli": [
           "lares put title='Room 4' recipe=default fields='{\"todo\":\"done\"}' tag-add=reviewed base=<hash>",
@@ -20881,7 +20881,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.record.puts"
     },
     "lar:///engine.record.reads": {
-      "bcc": "ni:///sha-256;OqQU455643s4QeqiV1Vm1yyS2A0dsz7H7T0lw7nQ7HM",
+      "bcc": "ni:///sha-256;h5U3m5p-FenhHC8BSpvsrhH2XmPMpzlBykkdGNmnzhU",
       "calls": {
         "cli": [
           "lares get title='Room 4' recipe=default",
@@ -21497,7 +21497,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.record.reads"
     },
     "lar:///engine.record.removes": {
-      "bcc": "ni:///sha-256;PppyQr6SwxRKQVa6IcaPxMUfH6MvjEkxjgo3PQdS_CU",
+      "bcc": "ni:///sha-256;ppvg8J8NAS9v7J519Z3im0An3nKTudq0k2zCngHTNHk",
       "calls": {
         "cli": [
           "lares delete title='Old Note' recipe=default base=<hash>",
@@ -22056,7 +22056,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.record.removes"
     },
     "lar:///engine.record.renames": {
-      "bcc": "ni:///sha-256;8soy0MCIAUzGK9KolFwYL8DoDh5b9jjyKH9wjbltSFY",
+      "bcc": "ni:///sha-256;UaS3eIW8ILpIoWQgNPJIc11oSPW9kt0vJKpI9azuLIs",
       "calls": {
         "cli": [
           "lares rename title='Room 4' to='Room Four' recipe=default",
@@ -22536,7 +22536,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.record.renames"
     },
     "lar:///engine.request.reads": {
-      "bcc": "ni:///sha-256;nFnokZEmrEor5jP2gVGxG5m7BfU2eyIJG3lDMdRCP7M",
+      "bcc": "ni:///sha-256;ROilSuw6FFyKESOdJvsUFUdNd2jMuEluMo-BcCs6cu8",
       "calls": {
         "cli": [
           "lares vessel request <requestId>",
@@ -22809,7 +22809,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.request.reads"
     },
     "lar:///engine.residency.resolves": {
-      "bcc": "ni:///sha-256;W0OOm0yTl3X7EmQJIABQNIKJQ30SXd1ggzckRbuFfaU",
+      "bcc": "ni:///sha-256;q5ooHMoKIxcv4p2cfFmFyOJveAE4OCdtRgYeZ7EZUvI",
       "calls": {
         "cli": [
           "lares wiki resolve lar:///ha.ka.ba/lares/api/pono/affordance",
@@ -23058,7 +23058,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.residency.resolves"
     },
     "lar:///engine.seat.holds": {
-      "bcc": "ni:///sha-256;oCy3EC__0mrLGivvwci8NpR8EegaNuIYJVu3Ms5zmsY",
+      "bcc": "ni:///sha-256;T1HiZBoD3rFre9rz1PXDGLA-PjznvgkAZShsMdPDJpI",
       "calls": {
         "cli": [
           "lares mcp aho",
@@ -23321,7 +23321,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.seat.holds"
     },
     "lar:///engine.signer.rotates": {
-      "bcc": "ni:///sha-256;lGWtVV0wE2aqfz3FiBj-MG6-YCGyhHEXrISfsf2a9jY",
+      "bcc": "ni:///sha-256;jpwts6n6A3YfgIRJhrYbMrQ03KGoMclj2isLm9aVrwk",
       "calls": {
         "cli": [
           "lares vessel rotate"
@@ -23612,7 +23612,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.signer.rotates"
     },
     "lar:///engine.status.follows": {
-      "bcc": "ni:///sha-256;z9k4ugRKpJaVCv50eygQRhHMqBTAtznrsUCq8L-h9uE",
+      "bcc": "ni:///sha-256;EE8nk2JvSSNZSGQp82yaBJ1y7EyvdwzHB_8RITksZvs",
       "calls": {
         "cli": [
           "lares events",
@@ -23911,7 +23911,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.status.follows"
     },
     "lar:///engine.unbound.lists": {
-      "bcc": "ni:///sha-256;YeT1XXjt_causoLyXEfYPj48PIJQZRDnulfast-zFuA",
+      "bcc": "ni:///sha-256;soAJ0uBtq8g5epfB8aZa6N9J01V3NvCjJvCaV1JE4Zo",
       "calls": {
         "cli": [
           "lares vessel unbound",
@@ -24137,7 +24137,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.unbound.lists"
     },
     "lar:///engine.vessel.breathes": {
-      "bcc": "ni:///sha-256;FXmeypAqhyZJhgHNXljvv6lRyH5jC0tCtZFzw_gxoSE",
+      "bcc": "ni:///sha-256;ya0iShl3s43f7nNuWX0d45grhfOGV4kr-573K3rSNr8",
       "calls": {
         "cli": [
           "lares vessel breath"
@@ -24334,7 +24334,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.vessel.breathes"
     },
     "lar:///engine.vessel.composes": {
-      "bcc": "ni:///sha-256;IP7SvnRB-lr5hK201kpE5QaIxHcZr5Q5FwJQTdSEDY8",
+      "bcc": "ni:///sha-256;yu66yeVqfydLjiHyFnP_mQF0N7lqQubMKo4uif3X4yw",
       "calls": {
         "cli": [
           "lares vessel rite",
@@ -24584,7 +24584,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.vessel.composes"
     },
     "lar:///engine.vessel.founds": {
-      "bcc": "ni:///sha-256;Oa6iop6boPABKSgLGCOgfDpXtOCqXEqS9-s-XP7mdYY",
+      "bcc": "ni:///sha-256;D9Dc74BpFBpEj-FadeflMKHTph4iuTs5eC1M6psz_64",
       "calls": {
         "cli": [
           "lares vessel found hearth=true name=Mara",
@@ -24926,7 +24926,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.vessel.founds"
     },
     "lar:///engine.vessel.reads": {
-      "bcc": "ni:///sha-256;FscXoWW8cpNTN4U6x9RBdnOoUit6WBe7JVaEqcC9vgk",
+      "bcc": "ni:///sha-256;KgZGyGUoxv428TRzpVPaE4ZK5JTTbyYTGDWpsZkD2tU",
       "calls": {
         "cli": [
           "lares vessel read"
@@ -25153,7 +25153,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.vessel.reads"
     },
     "lar:///engine.vessel.stands": {
-      "bcc": "ni:///sha-256;Q1i8jQY24R0zSr4HRqcKpbbiiKghLWNLOoFt4QdY1uM",
+      "bcc": "ni:///sha-256;ALFFBPJ5swq0gHb3peOeQsQ--YidUIvfhiFu7gDnpHU",
       "calls": {
         "cli": [
           "lares vessel stand",
@@ -25486,7 +25486,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.vessel.stands"
     },
     "lar:///engine.vessel.stops": {
-      "bcc": "ni:///sha-256;e3I-Gl9-Ucpi0Yep2me1fqbeEATatzU2BPCR9hX9Pjc",
+      "bcc": "ni:///sha-256;nU4p_kJKFWVD5Rze4gqAicBH67HVpuF0b6HN_IzHrmQ",
       "calls": {
         "cli": [
           "lares vessel stop",
@@ -25711,7 +25711,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.vessel.stops"
     },
     "lar:///engine.wave.steers": {
-      "bcc": "ni:///sha-256;aukCn_20dFLAdqskeTlmU_hahdWkIIH9vLM1Iy6bYjM",
+      "bcc": "ni:///sha-256;GtFJzsrJy8sbnnZATkP7AXxrlgoko65zjor2ZB4za88",
       "calls": {
         "mcp": [
           "act lar:///engine.wave.steers(stream=\"lares-alpha#00001\", to=\"github.com/owner/repo@develop\", control=\"take\")",
@@ -26066,7 +26066,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.wave.steers"
     },
     "lar:///engine.wiki.keeps": {
-      "bcc": "ni:///sha-256;I_GE87h0jOJ0jOtObXA3t_7ZaY3_yF_X5t-5QySwQWY",
+      "bcc": "ni:///sha-256;_UQBNbYWVyjVCiffryxQ53YYZd5PeklLF6XZTjrGx4s",
       "calls": {
         "cli": [],
         "mcp": []
@@ -26267,7 +26267,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.wiki.keeps"
     },
     "lar:///engine.wiki.mints": {
-      "bcc": "ni:///sha-256;iCewqLZWxqkLj6ZcY6dmH-LyoE9S4XY_zcOoADCfzyA",
+      "bcc": "ni:///sha-256;D4di5Hwl4DAiOKn09SQJztb9ILVQxuZvd6x0mUw-Wx0",
       "calls": {
         "cli": [
           "lares wiki init works",
@@ -26552,7 +26552,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.wiki.mints"
     },
     "lar:///engine.wiki.renders": {
-      "bcc": "ni:///sha-256;HOizQDkvEMel7ElJJ0-OQjFsrKukbdfceyRftPSpKXo",
+      "bcc": "ni:///sha-256;0DPWhTLjhdI3hZ8Iy60Og92kHxpMEwf82n7GRL3D4n4",
       "calls": {
         "cli": [],
         "mcp": []
@@ -26867,7 +26867,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.wiki.renders"
     },
     "lar:///engine.wiki.retires": {
-      "bcc": "ni:///sha-256;5gSRUOiO6HjHTmwIFDPKiSPbtuYDP1H8-xG6X2Tn7n4",
+      "bcc": "ni:///sha-256;-kH7KTo5lK6VVQW49sC8NtG9Eu7MuE7YJop4L_MBAkU",
       "calls": {
         "cli": [
           "lares wiki retire works dry-run=true",
@@ -27265,7 +27265,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.wiki.retires"
     },
     "lar:///engine.wiki.switches": {
-      "bcc": "ni:///sha-256;eaMyvaz-n5tWIoXOmeyaH-or1GBgx3t3lfmEsvNPkHQ",
+      "bcc": "ni:///sha-256;xYdib_7JQLEVWa6I6G-LJl6RIcoP6dEducET6euMsyY",
       "calls": {
         "cli": [],
         "mcp": []
@@ -27466,7 +27466,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.wiki.switches"
     },
     "lar:///engine.wiki.syncs": {
-      "bcc": "ni:///sha-256;129EIpg6M6k_0qucqRaHpghP_EfnIWz4p_2mlQw3_wg",
+      "bcc": "ni:///sha-256;AdyW9P19qd4agwQwQpe_YTGEI1EAhi5vI4d2EBrYA0M",
       "calls": {
         "cli": [
           "lares wiki sync works",
@@ -27709,7 +27709,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.wiki.syncs"
     },
     "lar:///engine.wiki.unkeeps": {
-      "bcc": "ni:///sha-256;7cii-QQOo8lOdDC2cuMeVUNGQ4qNHA1Q_xT8krgvoa8",
+      "bcc": "ni:///sha-256;6_7ihlF-s8wS1kbwotcnhzyHAq1giKFsC-56ngYMHQk",
       "calls": {
         "cli": [],
         "mcp": []
@@ -27910,7 +27910,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.wiki.unkeeps"
     },
     "lar:///engine.work.reads": {
-      "bcc": "ni:///sha-256;wmOigVWuwrwp9rVERn5C19XhcEyWiA6YnRLThNzZsCM",
+      "bcc": "ni:///sha-256;ANdjL_2mMSL2LMlG2mKJza3faBfdngYDJZwIZrB3kHk",
       "calls": {
         "mcp": [
           "act lar:///engine.work.reads(seat=\"work-door\")",
@@ -28270,7 +28270,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.work.reads"
     },
     "lar:///face.admit.takes": {
-      "bcc": "ni:///sha-256;9hr4-USNkajP8Bp1BUagmI4puXi3Ibb_Vm6bN4Be7aY",
+      "bcc": "ni:///sha-256;BnwnZK4gl_uPw42od9Y8PHBvs8x3XXnloeUVkF63MrI",
       "calls": {
         "cli": [
           "lares nexus admit-take admit.json",
@@ -28513,7 +28513,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.admit.takes"
     },
     "lar:///face.bundle.backs-up": {
-      "bcc": "ni:///sha-256;K5MOeljzOmybP3FHhkbVQ2uvL4G-ehzx5Xm7Gt19LM0",
+      "bcc": "ni:///sha-256;GqWZRrLzYxSyyKA-Ih5cTScTWk7LprWpPHtMKZdB3ps",
       "calls": {
         "cli": [
           "lares vault backup face=2 out=h2.bundle",
@@ -28794,7 +28794,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.bundle.backs-up"
     },
     "lar:///face.bundle.restores": {
-      "bcc": "ni:///sha-256;Lz4T1VcjmUB1EMvaE5ruwFju-BUWKWehHEqO9mGYiO0",
+      "bcc": "ni:///sha-256;18JIwaGn4Wg6AUe2KOnm1sROJeYr5MscakdF1d8a0Pg",
       "calls": {
         "cli": [
           "lares vault restore h2.bundle",
@@ -29120,7 +29120,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.bundle.restores"
     },
     "lar:///face.card.relights": {
-      "bcc": "ni:///sha-256;QVzq3Ra4Sdvg0zdz25gI6D7Wt2RQGPzI5f-2KB5XYqI",
+      "bcc": "ni:///sha-256;TiU17qbGg5o21iR-48YntYKBaOJ-9a6-Y9CVxg80u3c",
       "calls": {
         "cli": [
           "lares vault recard face=2",
@@ -29380,7 +29380,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.card.relights"
     },
     "lar:///face.carriage.accepts": {
-      "bcc": "ni:///sha-256;vRxYvPpbmpWqXe_o-zcpcJllOeOLg6CD8RuDLgJGwcc",
+      "bcc": "ni:///sha-256;TKwqZKkMo9oBB6qVabvzGgxuueuNv8WBeaGyJ4Z8jAE",
       "calls": {
         "cli": [
           "lares nexus accept-carriage index=1"
@@ -29641,7 +29641,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.carriage.accepts"
     },
     "lar:///face.carry.lands": {
-      "bcc": "ni:///sha-256;g-ypm53FrqDAmYaAP7GKvsTzbgqnY_QQsFYtKlVPmHA",
+      "bcc": "ni:///sha-256;zy7VmrsB3K8sCDrUhQ3KfoGzzgyU4foDYXipPlMll00",
       "calls": {
         "cli": [
           "lares spirit hooili lares-alpha instance=s-01 file=-",
@@ -29941,7 +29941,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.carry.lands"
     },
     "lar:///face.carry.restands": {
-      "bcc": "ni:///sha-256;_1A8Zeqmb9jg-QFRFWnVavRslORmBrkbzDyLHkz3oy4",
+      "bcc": "ni:///sha-256;iaT5zihjh3SqWrupDx4TM7qwbSlmWxkXYJlWM7AR1WA",
       "calls": {
         "cli": [
           "lares kahua carry <cid> face=1",
@@ -30248,7 +30248,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.carry.restands"
     },
     "lar:///face.chair.views": {
-      "bcc": "ni:///sha-256;Nw5lpJwCt6OSD19lkLdvJ5ajGdH2-d5DAAmfn-W03Uw",
+      "bcc": "ni:///sha-256;H5N697-AKvAq8Gr7M17ad805qbrnWAGsIDzqeq3UXaA",
       "calls": {
         "cli": [
           "lares persona view 'persona-<hex>' seat-key=<hex>",
@@ -30520,7 +30520,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.chair.views"
     },
     "lar:///face.circle.follows": {
-      "bcc": "ni:///sha-256;_Wh81j2O3h-lQWF2sx2CM-V13uy4RnKLPvAzUVqrlmk",
+      "bcc": "ni:///sha-256;N1rydJd9yQQaFgEtz7xokJ5FUPTy_BmwhKZ3XC4MMNY",
       "calls": {
         "cli": [
           "lares circle add <nym>",
@@ -30808,7 +30808,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.circle.follows"
     },
     "lar:///face.circle.reads": {
-      "bcc": "ni:///sha-256;qXS3ah18CqYR2c0_dHfti5eFDHpxcBaXmPgHJBnqHkE",
+      "bcc": "ni:///sha-256;P6g8-SJK-IUaYdejfbZVtDPhIaJeRZSFJO_97yfoGIA",
       "calls": {
         "cli": [
           "lares circle list",
@@ -31071,7 +31071,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.circle.reads"
     },
     "lar:///face.circle.unfollows": {
-      "bcc": "ni:///sha-256;Brs2Egzk8QeoGvJAh184KTDPF-HxsEiyHNrP4vsbRS4",
+      "bcc": "ni:///sha-256;_dE_y1qoHRnLUSqZO8GKQAvuOxK5NZ2Ym3OuHxQWRYo",
       "calls": {
         "cli": [
           "lares circle remove <nym>",
@@ -31334,7 +31334,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.circle.unfollows"
     },
     "lar:///face.claim.releases": {
-      "bcc": "ni:///sha-256;nuFWUOOlL8AJDB2EFVwWAaf_4qpvJXSdDzZDjMZkJgA",
+      "bcc": "ni:///sha-256;Ov9ApbSqzfUFFpxPOHmEbRYBLWf93OlXuGrPWLBMBFM",
       "calls": {
         "cli": [
           "lares intent release <intent-id>"
@@ -31599,7 +31599,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.claim.releases"
     },
     "lar:///face.claim.takes": {
-      "bcc": "ni:///sha-256;aeEbesTxGUBNcamRhmG5YAdIsA0MFr8CvTdnHYuJ3H4",
+      "bcc": "ni:///sha-256;y7p5VWDSpBTTnys968h0LtdujJ8YeZ_VpSGea6pPKP4",
       "calls": {
         "cli": [
           "lares intent takeover <claim-cid>"
@@ -31858,7 +31858,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.claim.takes"
     },
     "lar:///face.custody.locks": {
-      "bcc": "ni:///sha-256;_Ncuq4Z77MGbr5dT7anBf5honiTjsmsZsAuZn0R8uHw",
+      "bcc": "ni:///sha-256;8W__wbbCZjpMDrFdowlONv32rRmqAY1tUeeHtU7lrFQ",
       "calls": {
         "cli": [
           "lares vault lock",
@@ -32125,7 +32125,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.custody.locks"
     },
     "lar:///face.custody.reads": {
-      "bcc": "ni:///sha-256;JE-1xMTw7w6jPDMXPuvL-bPwsXo0b_ghMfAxKdvZDXU",
+      "bcc": "ni:///sha-256;q5cajhUWs80q-73PYTX_TC-zyUOXAv58ii4Kzjd0pEg",
       "calls": {
         "cli": [
           "lares vault status",
@@ -32366,7 +32366,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.custody.reads"
     },
     "lar:///face.custody.unlocks": {
-      "bcc": "ni:///sha-256;2t0nPhpbShI-Q7TenjiWGsHioCVJ551BmQzEBHU0lL8",
+      "bcc": "ni:///sha-256;oq9ZWMimYDqhDJK3TG_hvaj2v0oe03gSAFc0feGeppQ",
       "calls": {
         "cli": [
           "lares vault unlock",
@@ -32741,7 +32741,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.custody.unlocks"
     },
     "lar:///face.delegation.grants": {
-      "bcc": "ni:///sha-256;MhEEVVUsaE1S0VyvGTa5ZHOecTHdJ-OZk78n3so5u0k",
+      "bcc": "ni:///sha-256;bGoZx9BygsSXmU9HbSXtY_oJtlgZ37YVG7vmih6fxAs",
       "calls": {
         "cli": [
           "lares intent delegate agent=<atom> prefix=wiki. policy='{}'"
@@ -33065,7 +33065,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.delegation.grants"
     },
     "lar:///face.delegation.reads": {
-      "bcc": "ni:///sha-256;5MbeLxiw8_omND34g6ot4gr8u7Pw6yHI0p48JVK0gvQ",
+      "bcc": "ni:///sha-256;ligz37NLI7btjNpOlawPnH6P-Z3G-bfPNliZxeAnxWM",
       "calls": {
         "cli": [
           "lares intent delegations"
@@ -33311,7 +33311,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.delegation.reads"
     },
     "lar:///face.delegation.revokes": {
-      "bcc": "ni:///sha-256;GU20ngSeLtkgUlHFmIU6GkJKkgFolDvGePYfyILOemI",
+      "bcc": "ni:///sha-256;-GOaw2JHA6gYOU88-q3Dz_690JslslWcy5i7Ta9PVF4",
       "calls": {
         "cli": [
           "lares intent delegate-revoke <delegation-cid>"
@@ -33582,7 +33582,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.delegation.revokes"
     },
     "lar:///face.draft.proposes": {
-      "bcc": "ni:///sha-256;Ke-ofwnr-wb3KPIfzAjvDxe2ihh8FThhr0J23ZafkeM",
+      "bcc": "ni:///sha-256;zlUXnNPH_cb9n7Kke8YCrW1SnleYm2MVHwIDbTctgWk",
       "calls": {
         "cli": [
           "lares kahua propose proposals=<proposals>",
@@ -33907,7 +33907,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.draft.proposes"
     },
     "lar:///face.draft.reads": {
-      "bcc": "ni:///sha-256;2eC3XUENwHQ-Vj8Hm7LOGtdGC2QwBqn4dJEE7zhPi_0",
+      "bcc": "ni:///sha-256;wSIQQg3vkjC7KGM_mD0N6GIA_QfdNoCiH7oUaXfOzb8",
       "calls": {
         "cli": [
           "lares kahua get face=1",
@@ -34256,7 +34256,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.draft.reads"
     },
     "lar:///face.draft.stages": {
-      "bcc": "ni:///sha-256;ikLfF9EJ0uUaVkxwEcvTYq8fbUykQ20ingf08bM_-_k",
+      "bcc": "ni:///sha-256;sB2ITezcJypkEb4TlMYhM2iegbjsdk8ST_81dluqbts",
       "calls": {
         "cli": [
           "lares kahua stage T text=<body>",
@@ -34609,7 +34609,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.draft.stages"
     },
     "lar:///face.fleet.abandons": {
-      "bcc": "ni:///sha-256;FCQHfSVDW-NkP1xuFKDZ6_Fu30mXEtc7hI6AJjxt8Vw",
+      "bcc": "ni:///sha-256;csJ5KeMtq6h7y1VanjREZcDUkcDueFwXjnGU78uQDB0",
       "calls": {
         "cli": [
           "lares fleet join abandon"
@@ -34840,7 +34840,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.fleet.abandons"
     },
     "lar:///face.fleet.answers": {
-      "bcc": "ni:///sha-256;qpTW4MlNNKWBCpPgRV3c8_N6EuWcT3_TmgdvIcCaaAk",
+      "bcc": "ni:///sha-256;HxsW10QqO00DdDgwawXxmOvaL4nOGBuP3BA5kGuAEeQ",
       "calls": {
         "cli": [
           "lares fleet join answer request.json out=answer.json",
@@ -35151,7 +35151,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.fleet.answers"
     },
     "lar:///face.fleet.gathers": {
-      "bcc": "ni:///sha-256;Nl5E2CIBAvN7QQLjhWeD-NerCWTyR81gtxAKBh5HSXw",
+      "bcc": "ni:///sha-256;1Ej-eipTy_MqnC8Upb22b2zdr0vOfv8UWyGR2eljobo",
       "calls": {
         "cli": []
       },
@@ -35353,7 +35353,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.fleet.gathers"
     },
     "lar:///face.fleet.lands": {
-      "bcc": "ni:///sha-256;WS5sihCkatmIqkD1gGu46Y_aTnAOXFGiU0kt64Jd3NE",
+      "bcc": "ni:///sha-256;s8DCpd9JF1PH2miJL7t33UvjxwGAdVkTLQ0HKn4l3D0",
       "calls": {
         "cli": [
           "lares fleet join land answer.json",
@@ -35650,7 +35650,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.fleet.lands"
     },
     "lar:///face.fleet.offers": {
-      "bcc": "ni:///sha-256;Mv-j_-whLOkaiRDpZ7j8qBAOwR-NJjBYRB0_A_Idi5A",
+      "bcc": "ni:///sha-256;zfdbe01IQo6i_mh0lmrZFvM9J5K_9WmOqyhfq5Lztnw",
       "calls": {
         "cli": [
           "lares fleet join offer out=offer.json",
@@ -35931,7 +35931,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.fleet.offers"
     },
     "lar:///face.fleet.requests": {
-      "bcc": "ni:///sha-256;B5WkGyXDi9GJZfByWtC6LphBz4xUbrzPH6J4LEpgBUI",
+      "bcc": "ni:///sha-256;54WU9NegzNWSX-dETr41pOwOleNeKe8-6eaQs3vfwdo",
       "calls": {
         "cli": [
           "lares fleet join request offer.json out=request.json",
@@ -36209,7 +36209,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.fleet.requests"
     },
     "lar:///face.hand.lifts": {
-      "bcc": "ni:///sha-256;hYIj4-MWkswCjBSo58DiNZZwGy6b6Zm0OIAtuiRxYl0",
+      "bcc": "ni:///sha-256;am67SpOMZz4FOxSCbTXsrYq2dGBcfmRsof4OVYFQJFg",
       "calls": {
         "cli": [
           "lares kahua lift T taint=none face=1",
@@ -36623,7 +36623,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.hand.lifts"
     },
     "lar:///face.hand.withdraws": {
-      "bcc": "ni:///sha-256;PEiwSZR6YSwIddUqGVgB61Wmyw3Sb12xvNy7iJcciR4",
+      "bcc": "ni:///sha-256;Uwzfzg-BQo2yiKYD0mBhUyTaGhqAmov_XqqmyqrANO0",
       "calls": {
         "cli": [
           "lares kahua withdraw <cid> face=1",
@@ -36914,7 +36914,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.hand.withdraws"
     },
     "lar:///face.handback.returns": {
-      "bcc": "ni:///sha-256;OS5vGGhMfoQYayqEiaaxyNtslE3_qYT_vlowsexApCM",
+      "bcc": "ni:///sha-256;ZA6GbQK5wnXapUtd-QijgeFhzavxH5GgcAR3Q1TGWHU",
       "calls": {
         "cli": [
           "lares spirit handback 'ferry-read#1' file=-",
@@ -37279,7 +37279,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.handback.returns"
     },
     "lar:///face.handle.admits": {
-      "bcc": "ni:///sha-256;hkrKNKzyhN7GJVjlIj3VW4PVBANEh_kjK5IcBrz3MZo",
+      "bcc": "ni:///sha-256;Tt4tma5L9FXQ74OzQ78Ffw2h5KBrU3hARshDf1F67XI",
       "calls": {
         "cli": [
           "lares circle card '#card=<base64url>'",
@@ -37540,7 +37540,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.handle.admits"
     },
     "lar:///face.handle.attests": {
-      "bcc": "ni:///sha-256;MLOb2Ss4kHJQ3pIndAvZM8cafZzBnMlPix0lJt_bSvI",
+      "bcc": "ni:///sha-256;nkJhOKhcx6CtK9y0AoBQ1T0CNkvsB27ZuX5sL5OVH-g",
       "calls": {
         "cli": [
           "lares handle attest surface=dns-control subject=example.net",
@@ -37814,7 +37814,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.handle.attests"
     },
     "lar:///face.handle.burns": {
-      "bcc": "ni:///sha-256;eHYMTPdvBIM1gG-Kh6nMe_e2yAiQlwOXjVskH7kecLk",
+      "bcc": "ni:///sha-256;i6RUNU44E7tqLnbXEhNt-f0dzk5j4LrZLjd7iALdflo",
       "calls": {
         "cli": [
           "lares handle burn",
@@ -38064,7 +38064,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.handle.burns"
     },
     "lar:///face.handle.grafts": {
-      "bcc": "ni:///sha-256;h5JsPgQlzNrPc439SYzfWhkfuwzhkeiQI1B44iVotr0",
+      "bcc": "ni:///sha-256;2GqgZrgikya99cVWqJCYcjZVHqMB-mEdTJH-IWfLLNk",
       "calls": {
         "cli": [
           "lares handle graft"
@@ -38261,7 +38261,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.handle.grafts"
     },
     "lar:///face.handle.publishes": {
-      "bcc": "ni:///sha-256;vqQC0kUnleyczk7Dz5jndQQsB-YBw2cHjUP-Vo_dIkA",
+      "bcc": "ni:///sha-256;RI5m_fHy7ifsmlq353uZ5yYn13JJ5Vs7nGz3sH4Tpuk",
       "calls": {
         "cli": [
           "lares handle publish Guru-Josh",
@@ -38524,7 +38524,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.handle.publishes"
     },
     "lar:///face.handle.rotates": {
-      "bcc": "ni:///sha-256;UlD3MPzOmIOTCje37b8vDObp0nX3ltWImKU5BK5xNFw",
+      "bcc": "ni:///sha-256;fPDyZH9_0TeqJ6RWcoPn8ZFX2cZqHB7DC1vJrDxmEM8",
       "calls": {
         "cli": [
           "lares handle rotate"
@@ -38758,7 +38758,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.handle.rotates"
     },
     "lar:///face.handle.verifies": {
-      "bcc": "ni:///sha-256;aEBwg4CpK8oUJF_sr6tKqq75TKH02CQyHrjssqREBVs",
+      "bcc": "ni:///sha-256;Qeo5dGML3DP6LbqpWe_XVJ_2C6RyLq00IjFM11fSXoQ",
       "calls": {
         "cli": [
           "lares handle verify-attestation @statement.json card=card.json",
@@ -39047,7 +39047,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.handle.verifies"
     },
     "lar:///face.hive.restands": {
-      "bcc": "ni:///sha-256;JqEvkDyfQMFh5uMK8eOyrXkhFTQg0imoHZmmqG_zO_s",
+      "bcc": "ni:///sha-256;GMGiqPzgdi0d2uJkp8lUvm8oK5sOoM1rn2cZgyEI4Vc",
       "calls": {
         "cli": [
           "lares vault rehive face=2",
@@ -39307,7 +39307,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.hive.restands"
     },
     "lar:///face.intent.answers": {
-      "bcc": "ni:///sha-256;iCxMza9t3yNJH9Ow664LSWU1ptwF1HYfjDsIoUf5dA8",
+      "bcc": "ni:///sha-256;_Af9DMOsVlx6PkDcYuxJyrWM-ND8FHR1CpExrIZgQIs",
       "calls": {
         "cli": [
           "lares intent answer <ask-cid> executor=<atom>"
@@ -39584,7 +39584,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.intent.answers"
     },
     "lar:///face.intent.asks": {
-      "bcc": "ni:///sha-256;rCpM-eYNudU8j0gzkgE4NKgM_EgqUK1MySJioP9LvH0",
+      "bcc": "ni:///sha-256;4jxw0RmrOMQtSc8Sa_IoriYxxh21nemUOtfxLvAMy7s",
       "calls": {
         "cli": [
           "lares intent ask <intent-id> detail='ship at dawn'"
@@ -39852,7 +39852,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.intent.asks"
     },
     "lar:///face.intent.cancels": {
-      "bcc": "ni:///sha-256;JDc3QJ8f-6EvmFKLSpAKBzvRU9HJh3DaUIHSeBLPWNA",
+      "bcc": "ni:///sha-256;RB-lpnfmTskMERXdDD-xof06QXFZOoYyl29HKInkiEk",
       "calls": {
         "cli": [
           "lares intent cancel <intent-id>"
@@ -40123,7 +40123,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.intent.cancels"
     },
     "lar:///face.intent.claims": {
-      "bcc": "ni:///sha-256;UBtBtcZeJmcs6Zgn7ESFI4ML9vt1x6qTuR2xv0llD30",
+      "bcc": "ni:///sha-256;NNE_0l1kA_UG-ACiMhzMwoHmWZESHfwQkw0yyy7gjFk",
       "calls": {
         "cli": [
           "lares intent claim <intent-id>"
@@ -40382,7 +40382,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.intent.claims"
     },
     "lar:///face.intent.issues": {
-      "bcc": "ni:///sha-256;gPR4DTG38_JmEby5E4wCOmCXKJ5G24RvKkpNQknk7tg",
+      "bcc": "ni:///sha-256;YHOnZdsldpe7n8S3agwJm_Wdc3d_Maj_4_44rCoHXkk",
       "calls": {
         "cli": [
           "lares intent issue face-join"
@@ -40737,7 +40737,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.intent.issues"
     },
     "lar:///face.intent.reads": {
-      "bcc": "ni:///sha-256;0QCRmR-47sm-iQVqoKg8Fo7MLT_tECQwfF2H22oVjik",
+      "bcc": "ni:///sha-256;n-8914P89Qyb94bwC_2br66AiE9XK6ovwdjenANPJeo",
       "calls": {
         "cli": [
           "lares intent show"
@@ -40990,7 +40990,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.intent.reads"
     },
     "lar:///face.intent.supersedes": {
-      "bcc": "ni:///sha-256;sIggE8xAVT5la-o3GVUTjB1PVFSr7Tcd4FUJMV30zjo",
+      "bcc": "ni:///sha-256;IyxlNpPDWD7UtCFDzVo2835F6aqariSDB2av1lH1cRY",
       "calls": {
         "cli": [
           "lares intent supersede <intent-id>"
@@ -41261,7 +41261,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.intent.supersedes"
     },
     "lar:///face.keep.reseats": {
-      "bcc": "ni:///sha-256;f-wAflYr1aFBf7jXQVMtWkxiwIZ0dY-4FQsqRMY1C-Y",
+      "bcc": "ni:///sha-256;o0wSjgr__oMktRgw3RB-yaEMnLZLfBmJ4BCAQL7aUbM",
       "calls": {
         "cli": [
           "lares vault reseat",
@@ -41536,7 +41536,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.keep.reseats"
     },
     "lar:///face.keeper.cosigns": {
-      "bcc": "ni:///sha-256;QALeavXoMNoeV4pAWuX1HrFRHO6XNtfdmOIbEq-rlKY",
+      "bcc": "ni:///sha-256;5FmFdB6wwxtz9v3o0UEBvwNkZVhKqiCxDdLM9VGGXk4",
       "calls": {
         "cli": [
           "lares intent keeper-cosign 'sha256:<digest>' prev=none nonce=<hex>"
@@ -41819,7 +41819,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.keeper.cosigns"
     },
     "lar:///face.key.mints": {
-      "bcc": "ni:///sha-256;8FtB6-XCn6Da23IiMYz-_l67WCykJXUhU9XAOEra5UE",
+      "bcc": "ni:///sha-256;z_QKzzAKrqbAp1Ka3kbIhPJu0xVLNPQrbHAjHaUeAog",
       "calls": {
         "cli": [
           "lares kahua mint",
@@ -42093,7 +42093,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.key.mints"
     },
     "lar:///face.label.reads": {
-      "bcc": "ni:///sha-256;QKu26lvMComCYet_Q7V6-c14Cl0iHT_zrgZZtAULjQ4",
+      "bcc": "ni:///sha-256;DYBbTWDg1dN9vE1-2nQB2kxlXomYDgfsJM5D6Bby6Gg",
       "calls": {
         "cli": [
           "lares surface face",
@@ -42346,7 +42346,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.label.reads"
     },
     "lar:///face.lease.rolls": {
-      "bcc": "ni:///sha-256;y7FCSdkqujrGy-IoNj5kbpgkyqVF2rDToEnLaKXUoBk",
+      "bcc": "ni:///sha-256;wCe9N8HSRDTisQNFCgmNSmUmOhRoqGogWcXgRBInaoA",
       "calls": {
         "cli": [
           "lares persona lease 1",
@@ -42607,7 +42607,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.lease.rolls"
     },
     "lar:///face.lei.frames": {
-      "bcc": "ni:///sha-256;7rdd_-hsgSgHQBLW1eljgjWpZcKDy8LSN54PLmEPihE",
+      "bcc": "ni:///sha-256;8Z4ROLS0WOXmJa2o3rd0_9I8X0gHkcJumdMqRSiuzpA",
       "calls": {
         "cli": [
           "lares lei terms kui rite=kukulu branch=main returns=3"
@@ -42950,7 +42950,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.lei.frames"
     },
     "lar:///face.lei.lands": {
-      "bcc": "ni:///sha-256;FB_TL16L1-y5T5B4BHSVnzlelx11TsLMqFevslB_DWU",
+      "bcc": "ni:///sha-256;7m3Cx8SkbMl7hjbGqtEUuEPVYYKX7sTdr2rB3ifcEug",
       "calls": {
         "cli": [
           "lares lei land <answer-json>"
@@ -43197,7 +43197,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.lei.lands"
     },
     "lar:///face.lei.reads": {
-      "bcc": "ni:///sha-256;syem3p4Qhl-aDXSkz-JQU4JSFbMkgfcQvq5b-Na6q0o",
+      "bcc": "ni:///sha-256;j8ye40iGXWX9lYw0x6EArCTFuE1A1dy3dkuyKL2tjQo",
       "calls": {
         "cli": [
           "lares lei show",
@@ -43465,7 +43465,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.lei.reads"
     },
     "lar:///face.lei.restrings": {
-      "bcc": "ni:///sha-256;HI8NL5RXjIQNKdsNmKMr7K_helsJRDl8-IXfO8bDrLs",
+      "bcc": "ni:///sha-256;O9N6YzTTZfq79dLx6ZVGnAhIXc3-k_XTuWt0kiEBi-o",
       "calls": {
         "cli": [
           "lares lei restring rite=kukulu branch=main returns=3"
@@ -43768,7 +43768,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.lei.restrings"
     },
     "lar:///face.lei.strings": {
-      "bcc": "ni:///sha-256;ehy-eUx8CMFjMSDIu2XmC2qPE35130qfQrTJzMnt0uc",
+      "bcc": "ni:///sha-256;LQqjY5HZ5y_6FrTx5leHX-NHsxo5IkPd-xSA1UenRY4",
       "calls": {
         "cli": [
           "lares lei kui rite=kukulu branch=main returns=3",
@@ -44103,7 +44103,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.lei.strings"
     },
     "lar:///face.lei.unstrings": {
-      "bcc": "ni:///sha-256;Xb-gC8UV8lTeaMV0Mwc_CN_hlv0qlGWEWz2T3kxevZs",
+      "bcc": "ni:///sha-256;J9ZPEEm8lWGiPlUAugq62zPePELxArr4G0HsT8Ark-w",
       "calls": {
         "cli": [
           "lares lei unstring rite=kukulu branch=main lei=<cid>"
@@ -44376,7 +44376,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.lei.unstrings"
     },
     "lar:///face.mandate.lands": {
-      "bcc": "ni:///sha-256;KoZb3XKmcy8dgxsMabfFfDEGSrdBg_PnFeOZHF-JmMc",
+      "bcc": "ni:///sha-256;x4SLpZdJwbzieT8d49DEwOXrBfR_mBx7uxRLJ3BIo8E",
       "calls": {
         "cli": [
           "lares spirit mandate 'ferry-read#1' file=mandate.md cap=claude",
@@ -44858,7 +44858,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.mandate.lands"
     },
     "lar:///face.mount.wears": {
-      "bcc": "ni:///sha-256;pZpPAysloY-Y9XKUCyv7VtSaZWNsoR2qiVpUjT1k8W0",
+      "bcc": "ni:///sha-256;uzo2GdULpIYrHI3hjf-ClCDtNf5XNq--eO59b84PbgI",
       "calls": {
         "cli": [
           "lares wear 2",
@@ -45173,7 +45173,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.mount.wears"
     },
     "lar:///face.persona.lists": {
-      "bcc": "ni:///sha-256;G1zOsJI-XUjN0BfHJftBL43N1NXKurwZrow-cENaf-I",
+      "bcc": "ni:///sha-256;NtmGhJ9ViwvITCKqOQyOoT5LOS-mnPVq0qRs_evQIfQ",
       "calls": {
         "cli": [
           "lares persona list"
@@ -45404,7 +45404,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.persona.lists"
     },
     "lar:///face.persona.mints": {
-      "bcc": "ni:///sha-256;yoedk_r6QU2IRkAAJjOLwxJtHdQNIwapWYWrO7adFaE",
+      "bcc": "ni:///sha-256;_kQshov5vrn2IaNLJ_AWafRjoR3QrgGLcji640bfkUQ",
       "calls": {
         "cli": [
           "lares persona new 1 name=garden",
@@ -45726,7 +45726,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.persona.mints"
     },
     "lar:///face.persona.reissues": {
-      "bcc": "ni:///sha-256;quPN6kTeJ8mwEYKTdKUvkugXYuYXscR8QXZQ5cChou0",
+      "bcc": "ni:///sha-256;rDLxz1pOw1ezLTsp27t5igENE8915s7ta6pVuW17nBQ",
       "calls": {
         "cli": [
           "lares persona reissue nexus=<aid> face=1"
@@ -45987,7 +45987,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.persona.reissues"
     },
     "lar:///face.persona.syncs": {
-      "bcc": "ni:///sha-256;NjL8qsvQBx7yao60es0LcY13JndS64xLNxbNQx0tN14",
+      "bcc": "ni:///sha-256;9p4nUPJndfoNq5gRFWZr5cs1AbN4_D0UdX2Hn98xTpo",
       "calls": {
         "cli": [
           "lares persona sync"
@@ -46224,7 +46224,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.persona.syncs"
     },
     "lar:///face.pool.checks": {
-      "bcc": "ni:///sha-256;BUTCA9ALFJzyizoDO-8YXzrv_UtVuo1EWyH1mDPd6wY",
+      "bcc": "ni:///sha-256;nkp9O0YXIkz5l0LxDjmLIZGUzaArNvjPtoMILiOfGVc",
       "calls": {
         "cli": [
           "lares surface check",
@@ -46511,7 +46511,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.pool.checks"
     },
     "lar:///face.pool.commits": {
-      "bcc": "ni:///sha-256;f7vCqodQZkMGpn5PPy9LatJ17FIXXoK6tsxWgQip8rg",
+      "bcc": "ni:///sha-256;gRrwShO91rQc9DJ8IuHepZSvFTLBE7GY-Px9GKuuwfA",
       "calls": {
         "cli": [
           "lares surface commit message=sitting-close",
@@ -46813,7 +46813,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.pool.commits"
     },
     "lar:///face.pool.lays": {
-      "bcc": "ni:///sha-256;aT7mfXq1yagkcByYMnYOnvJXJ8XTDZx2RhB1d6GK-wQ",
+      "bcc": "ni:///sha-256;Zhi24RwRj3R0LVKBrrSQNqPdV_Z1eu8L3koTfLBwuWA",
       "calls": {
         "cli": [
           "lares surface init",
@@ -47152,7 +47152,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.pool.lays"
     },
     "lar:///face.pool.opens": {
-      "bcc": "ni:///sha-256;pFAQSZGZrKLxb96lWL9H3LYw9cFQaJa6vmqhTRShN3g",
+      "bcc": "ni:///sha-256;D5TQeszLu6uTQl85jhIX2KG8u2A9bKo5W69PT-D32aA",
       "calls": {
         "cli": [
           "lares surface open",
@@ -47420,7 +47420,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.pool.opens"
     },
     "lar:///face.raise.signs": {
-      "bcc": "ni:///sha-256;KK61mzyCcQWsYAoqhX3R3iG-lJNo1EM0d2Cbt8xeBdw",
+      "bcc": "ni:///sha-256;5z4MPNsS8MjhFQKmsWRIalaevAp_rS74CtR1sY2-oJ4",
       "calls": {
         "cli": [
           "lares persona raise-sign <challenge-json> as=1",
@@ -47692,7 +47692,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.raise.signs"
     },
     "lar:///face.recovery.enrols": {
-      "bcc": "ni:///sha-256;ZM6-kNH2imsK2aaLVVcvAO3jC2-aUwPhf_uzTZdGJRI",
+      "bcc": "ni:///sha-256;AjFDvG_oYMizGoeecW7em5_zT9hddzurqpgniUwdzk8",
       "calls": {
         "cli": [
           "lares persona recovery-contact enrol 1 '<offer> <offer> <offer>' threshold=2",
@@ -47971,7 +47971,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.recovery.enrols"
     },
     "lar:///face.recovery.gathers": {
-      "bcc": "ni:///sha-256;h4VLfYv0XIMmUNTeD_e68ZztQdkxr52eegCrzLKawyY",
+      "bcc": "ni:///sha-256;zy5HHVjb4ejT8wVki5AxEiMeHtMAGftNrsfX6D1zb5s",
       "calls": {
         "cli": []
       },
@@ -48173,7 +48173,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.recovery.gathers"
     },
     "lar:///face.recovery.offers": {
-      "bcc": "ni:///sha-256;RGY6-hcCeCz92wY2a3aB02bYK63CjNp02N_Q2wV0wB4",
+      "bcc": "ni:///sha-256;wdm7LtKZv9I_DYW_88rd_ZnOlw9P_vwr_cWyEKx2_No",
       "calls": {
         "cli": [
           "lares persona recovery-contact offer prefix='persona-<hex>'",
@@ -48438,7 +48438,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.recovery.offers"
     },
     "lar:///face.recovery.shows": {
-      "bcc": "ni:///sha-256;LHkp63xixBa0QI6nb8HNZBtmoelgDQhAHmazRi1rE2s",
+      "bcc": "ni:///sha-256;SD_KTVwXYH5aJXGJBKWmT07tmzZJbjHSo-3Nu6w3ab4",
       "calls": {
         "cli": [
           "lares persona recovery-contact show 1",
@@ -48699,7 +48699,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.recovery.shows"
     },
     "lar:///face.recovery.views": {
-      "bcc": "ni:///sha-256;ROMCIx1-MMUBnIyq3RDKFkBDQvs_Z8sQpddLqTDoyps",
+      "bcc": "ni:///sha-256;duVp9rdaOHVrnSRsJDH4NUXrvfZ74BjtumX0i2AN04I",
       "calls": {
         "cli": [
           "lares persona recovery-contact view prefix='persona-<hex>'",
@@ -48964,7 +48964,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.recovery.views"
     },
     "lar:///face.residue.lands": {
-      "bcc": "ni:///sha-256;nERN1FjrSQ9CEGmJ_S3LZx6dLT2GwH4A7BukJf4kNNs",
+      "bcc": "ni:///sha-256;Yod-WBgt4KhtjoroIKKWoj9R7o2g086wEun2o4Mx2fw",
       "calls": {
         "cli": [
           "lares spirit residue lares-alpha key=s1:a1 file=report.md",
@@ -49302,7 +49302,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.residue.lands"
     },
     "lar:///face.restore.confirms": {
-      "bcc": "ni:///sha-256;JwccMYi8xZKAF_J_jCe1sEQwGXEpJCU-f94clhrLYdo",
+      "bcc": "ni:///sha-256;9jjw0l6H5022qW5QLs_aVaXTHxogxRRIuDq_5xEyS5k",
       "calls": {
         "cli": [
           "lares persona confirm 1 'lar-log-view:<line>'",
@@ -49570,7 +49570,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.restore.confirms"
     },
     "lar:///face.restore.reads": {
-      "bcc": "ni:///sha-256;Ljgn-LLT1hgrXJhk1x3kvlRjOsRzU8lrWxgubqi_sbc",
+      "bcc": "ni:///sha-256;14D9QTmjkI60DIJglJcHI2QrFxWoScrcLMTAk8o6CWg",
       "calls": {
         "cli": [
           "lares persona provisional 1",
@@ -49831,7 +49831,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.restore.reads"
     },
     "lar:///face.rite.begins": {
-      "bcc": "ni:///sha-256;MEVCrKKXWKYG75OQ3Yz6RbafssvX6sLE5coz8VHpZA4",
+      "bcc": "ni:///sha-256;xPiOdKFj9YVHGv9hinaVVDFcBEiZuGZp-SiC3aXFm3g",
       "calls": {
         "cli": [
           "lares rite begin rite=kukulu branch=main head=<commit>",
@@ -50162,7 +50162,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.rite.begins"
     },
     "lar:///face.rite.lands": {
-      "bcc": "ni:///sha-256;Yfs8tv8dUCVDexzTS_bZ7J0hFCj8hfkuYZNNIrI7O2g",
+      "bcc": "ni:///sha-256;-0BXmrvYAkiKhzOEQ0oHpXnzMh9OvRSk3ro5cPcHpeQ",
       "calls": {
         "cli": [
           "lares rite land tessera=<id> head=<commit>",
@@ -50476,7 +50476,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.rite.lands"
     },
     "lar:///face.rite.offers": {
-      "bcc": "ni:///sha-256;H6mbyLS0n--hjOHzBNjFBrHpRGjg048X8x4ifS19E9M",
+      "bcc": "ni:///sha-256;4WK0V8PTLQiR3NjriG3bd_GKQKXIILyRb6Qo3WoQGC0",
       "calls": {
         "cli": [
           "lares rite offer branch=main head=<commit> image=<digest>",
@@ -50789,7 +50789,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.rite.offers"
     },
     "lar:///face.rite.reads": {
-      "bcc": "ni:///sha-256;lWIhcc7cGFaDeJgrcRKxUevft0feNUu8KhJ5x1Vi7As",
+      "bcc": "ni:///sha-256;2G64-C3BC9FhBG8uR3yyMBS_zSuYsiC5tz5xD4-5Nf0",
       "calls": {
         "cli": [
           "lares rite receipts",
@@ -51055,7 +51055,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.rite.reads"
     },
     "lar:///face.root.releases": {
-      "bcc": "ni:///sha-256;2DyBusHw8SknxVQEfn1FhV9dIQWbXk6wwBG2pQmiNzQ",
+      "bcc": "ni:///sha-256;Tp7AYF3nnZVjNN_3gHpTY5qPU8QszpVsyE7zww-D4aE",
       "calls": {
         "cli": [
           "lares intent release-root <intent-id>"
@@ -51326,7 +51326,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.root.releases"
     },
     "lar:///face.roster.reads": {
-      "bcc": "ni:///sha-256;bKmbj4FxGa4ZybTPyHVfGSVYi9plxC5Pqvi46UTQjzk",
+      "bcc": "ni:///sha-256;8_rl3baVhpA7lEBpDsN8zKgJAhXutG4lAdq-HWCasFU",
       "calls": {
         "cli": [],
         "mcp": []
@@ -51506,7 +51506,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.roster.reads"
     },
     "lar:///face.route.binds": {
-      "bcc": "ni:///sha-256;Q-oe6ntdc-fjU4eqSa4cNRdoqmDV1dhqj6P1tis1fI4",
+      "bcc": "ni:///sha-256;8QmW-pXKL4qyzq98gt3TvFwhIwNkanZPb61bslqthMA",
       "calls": {
         "cli": [
           "lares vault bind passphrase=true",
@@ -51791,7 +51791,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.route.binds"
     },
     "lar:///face.route.unbinds": {
-      "bcc": "ni:///sha-256;OC5uZRTWiyOVsAFKBr_ncaSCSdJy3sbUtVYNCdNSjRc",
+      "bcc": "ni:///sha-256;XqY4MtKUSVter344WnRs4h4w0uCnnNuzMiHUFiEUwng",
       "calls": {
         "cli": [
           "lares vault unbind s2",
@@ -52066,7 +52066,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.route.unbinds"
     },
     "lar:///face.spirit.burns": {
-      "bcc": "ni:///sha-256;axCjPTDZXs7l8IiHaVrYKqFyXgmRUULGPO_PPjJO2WM",
+      "bcc": "ni:///sha-256;v-Vt0_Ct1Hi__XrWxQ0mM4oveBnjrCugaha7-kLZmdM",
       "calls": {
         "cli": [
           "lares spirit otakiage scope=crest:5c651d17b since=186b5084c",
@@ -52435,7 +52435,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.spirit.burns"
     },
     "lar:///face.spirit.folds": {
-      "bcc": "ni:///sha-256;8jsEepEOt-ecgxW94MW0ey4Hor3ZI9Nda7Vi6GPUEDc",
+      "bcc": "ni:///sha-256;BZZcPSRYcqj8IkAqI8Fw2xW1V_9kTRiZChF6YfvDLh4",
       "calls": {
         "cli": [
           "lares spirit hum lares-alpha",
@@ -52814,7 +52814,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.spirit.folds"
     },
     "lar:///face.spirit.founds": {
-      "bcc": "ni:///sha-256;KOhNRzpHysDSVY30hR-ZkQ5Uuc2rkLlJepiRQOGQlas",
+      "bcc": "ni:///sha-256;9na6JMbb7WmsW0ByBsrHyw_Mx53Oe0tglsn9Jr8Kqxg",
       "calls": {
         "cli": [
           "lares spirit found work=ferry-read lead='Ferry read'",
@@ -53134,7 +53134,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.spirit.founds"
     },
     "lar:///face.spirit.seats": {
-      "bcc": "ni:///sha-256;RmpbG-iCbyzrRpLEkw0Ctosw_BW3ZzSw-mW0Pc33Pu4",
+      "bcc": "ni:///sha-256;fPnxDTFUDcxpmlSvwG72PzB-s8aRpAcECf5rw2YpkJc",
       "calls": {
         "cli": [
           "lares spirit seat work=ferry-read current=codex/gpt-6.1-terra",
@@ -53508,7 +53508,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.spirit.seats"
     },
     "lar:///face.spirit.steers": {
-      "bcc": "ni:///sha-256;W1e-YNlLqj3je2dRLua6zXB6oKBe4jxds45iQ2aFTg0",
+      "bcc": "ni:///sha-256;8YNq7k_Q3SXUHXMatfZyyoZjKpO5pX60YBV86XRtmM0",
       "calls": {
         "cli": [
           "lares spirit steer to=operator.intent.lands"
@@ -53775,7 +53775,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.spirit.steers"
     },
     "lar:///face.spirit.summons": {
-      "bcc": "ni:///sha-256;ZV6AJ5N1OY8y3__tT4ubyg9v7urPVl4LCtuGAROckSA",
+      "bcc": "ni:///sha-256;go-IQ4G3JuUa10_e3ZIZVNoQzOivRu8LPATVl0OKiZ8",
       "calls": {
         "cli": [
           "lares spirit summon 'ferry-read#1' mandate='<uri>@<hash>'",
@@ -54127,7 +54127,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.spirit.summons"
     },
     "lar:///face.spirit.trues": {
-      "bcc": "ni:///sha-256;u3gjrH-JXufxVEnd7cjL7gYxMva8SBzq2b3lEUx8CEs",
+      "bcc": "ni:///sha-256;ORuryzdR7XPi0Z-A_NZM2Q-eoGsMfvwecPp_zZsGGq4",
       "calls": {
         "cli": [
           "lares spirit ah lares-alpha slot='#/open' add='the next road'",
@@ -54672,7 +54672,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.spirit.trues"
     },
     "lar:///face.spirit.wakes": {
-      "bcc": "ni:///sha-256;BFmhvvC-YEIB2KWzpxgHpty59qW4lLLiiM3U8X3rtxA",
+      "bcc": "ni:///sha-256;iFf40Ns70wZMfCV7fnXVD02XJXB2p8ACSttZLfiFU8U",
       "calls": {
         "cli": [
           "lares spirit om lares-alpha",
@@ -55052,7 +55052,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/face.spirit.wakes"
     },
     "lar:///lares.lararium.status": {
-      "bcc": "ni:///sha-256;DT8PnK_wQKH_2UvvHGq46sGGprr_TecXDBZT5z65_r0",
+      "bcc": "ni:///sha-256;shXT4djpICTssvzXcIUgkLvvRDQcKIHKkDMskRmVeiY",
       "calls": {
         "cli": [
           "lares",
@@ -55433,7 +55433,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/lares.lararium.status"
     },
     "lar:///library.body.acquires": {
-      "bcc": "ni:///sha-256;2AJ9hgtcITlwZ5sD4nqR9rdNK1ZDSfZHbh9Gz_jld2U",
+      "bcc": "ni:///sha-256;0em_4fBHdpOuir2bnZ-IhdGxROOs-vi26j8-w_h2CII",
       "calls": {
         "cli": [
           "lares library acquire book.epub to=mark-twain origin=https://example.org/book licence=public-domain",
@@ -55739,7 +55739,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/library.body.acquires"
     },
     "lar:///library.body.verifies": {
-      "bcc": "ni:///sha-256;HYQWZPvvcO3zsJ0gee-ShNVvn2Km4HHoIqjrRKzBf9c",
+      "bcc": "ni:///sha-256;4qZCumH0jH2nP-DIyT6wHF1QTZTInjHLcCtBivbYXAo",
       "calls": {
         "cli": [
           "lares library verify",
@@ -55989,7 +55989,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/library.body.verifies"
     },
     "lar:///library.collection.resolves": {
-      "bcc": "ni:///sha-256;in-ToRoaCLbyziamkDRpbrQfHYbYAZ47qWjwwp4GR5I",
+      "bcc": "ni:///sha-256;RwE-EnDCzbBcyS6GlRHFUau9fVz5hfsPl6xiY8Lp81M",
       "calls": {
         "cli": [
           "lares library path mark-twain",
@@ -56226,7 +56226,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/library.collection.resolves"
     },
     "lar:///library.collection.shows": {
-      "bcc": "ni:///sha-256;9VK0Zxu6GDHNTtDiStksA7UNGqVSPGXxp66fxP_TbCI",
+      "bcc": "ni:///sha-256;iIBKTGDSZZEI-dhGehrxciw6tvz8zvtC4a4rlEbVn2E",
       "calls": {
         "cli": [
           "lares library show mark-twain"
@@ -56462,7 +56462,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/library.collection.shows"
     },
     "lar:///library.index.writes": {
-      "bcc": "ni:///sha-256;cL0PIpY3VZ2GMO5DZcOjJxus19qSYchRwXJUaBl-wuU",
+      "bcc": "ni:///sha-256;NdO6UME_59kDQ8dhMFmlWK8h8JDAmcD-40dgXW8Zays",
       "calls": {
         "cli": [
           "lares library index mark-twain out=library/mark-twain.mem",
@@ -56710,7 +56710,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/library.index.writes"
     },
     "lar:///library.oracle.speaks": {
-      "bcc": "ni:///sha-256;Wh_Puj36J4nqQm3Gwc6ORs42ZxhZVFawP6_Hsgl1WeE",
+      "bcc": "ni:///sha-256;u4HdPEigzqdFiZPUgQupBmnzY7F6hnPKvYBd3OSNucA",
       "calls": {
         "cli": [
           "lares oracle cast recipe=default asking='which lane lands first' uncertain='two lanes both ready; the floor runs one at a time'",
@@ -57381,7 +57381,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/library.oracle.speaks"
     },
     "lar:///library.shelf.lists": {
-      "bcc": "ni:///sha-256;LQwlELWQE5bvxKzeGEYY5DN7BdR4ra-RzwfwpZdH79I",
+      "bcc": "ni:///sha-256;Yvaeky3vT1GG-JeSRKwBgKVc3k3NebAK8_KH2rY1Kws",
       "calls": {
         "cli": [
           "lares library list"
@@ -57578,7 +57578,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/library.shelf.lists"
     },
     "lar:///oracle.calendar.dates": {
-      "bcc": "ni:///sha-256;LAy81cYIHGu7Bj3dzM2LmA16tIsP7zdWWWyr413Fr0U",
+      "bcc": "ni:///sha-256;RG9GyHctGu2d2SDr2N_w-oyu7sReT1a5iMmT-tCHqW0",
       "calls": {
         "cli": [
           "lares ddate",
@@ -57937,7 +57937,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/oracle.calendar.dates"
     },
     "lar:///realm.antigen.lifts": {
-      "bcc": "ni:///sha-256;cSmcnbh1n3oVgietsZlEibkrIRNMxYfmBJeEoCaKqHY",
+      "bcc": "ni:///sha-256;TPN_65iruMyqWSfLi4lw1VBKHhFOnIhzKcsA_9PU8uo",
       "calls": {
         "cli": [
           "lares nexus un_kapae <nym>",
@@ -58233,7 +58233,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.antigen.lifts"
     },
     "lar:///realm.antigen.raises": {
-      "bcc": "ni:///sha-256;qSWGUz3VDHmCygJ-WaGwfXEJjBWMg73LJM4sJ8HbyUw",
+      "bcc": "ni:///sha-256;bf3r7OOHqaxBPKa5MR1mdPr71RMmjVHmWxaucflZKqM",
       "calls": {
         "cli": [
           "lares nexus kapae <nym> reason='spam ring'",
@@ -58554,7 +58554,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.antigen.raises"
     },
     "lar:///realm.approval.checks": {
-      "bcc": "ni:///sha-256;JuIkPEhpjDX57KAqst3Jlt-_DHhYfxzg-Pz4GCaFm9s",
+      "bcc": "ni:///sha-256;2buZLOph30UOUWJe94FiVPvWhcTSo09bVyBeXJCRS2I",
       "calls": {
         "cli": [
           "lares nexus approve check a.json manifest.json",
@@ -58833,7 +58833,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.approval.checks"
     },
     "lar:///realm.approval.gathers": {
-      "bcc": "ni:///sha-256;gk7KwPcOFzzg_G8KGFZGaqcu3WvPahqAphJVPmyK1cc",
+      "bcc": "ni:///sha-256;0hV5IDFJDx6TD3XfbUsZ3joNrsT36r1zKsmHtmZ_1Xs",
       "calls": {
         "cli": []
       },
@@ -59035,7 +59035,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.approval.gathers"
     },
     "lar:///realm.approval.opens": {
-      "bcc": "ni:///sha-256;_Z29EBv6-Twf7Sge9G72_8QzUQ87S9qQul3UvgV1pCo",
+      "bcc": "ni:///sha-256;HWY_u5MD2T73rDis7ND_rDiR5iM6GzHiPEzJKXLNwq4",
       "calls": {
         "cli": [
           "lares nexus approve open manifest.json purpose=floor-release surface=floor-release class=high-impact out=a.json",
@@ -59343,7 +59343,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.approval.opens"
     },
     "lar:///realm.approval.signs": {
-      "bcc": "ni:///sha-256;84EnKnPKps0yuXpNPdyC5lXdp1DgrJu6bLewAGvC-e0",
+      "bcc": "ni:///sha-256;NuRmX4f9k5zjSgV186tU3yqDNMQ6G4chtCkh9ItdkJA",
       "calls": {
         "cli": [
           "lares nexus approve sign a.json confirm-statement=<digest> out=a.json",
@@ -59642,7 +59642,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.approval.signs"
     },
     "lar:///realm.bag.shares": {
-      "bcc": "ni:///sha-256;bj8bcbvcDgTL4UoXVA4Pc-aTJNAhisly3tm3lA7faLs",
+      "bcc": "ni:///sha-256;VVtWPXJ4PwGQbiQ7KqU_KZnJhq-IDyUYDxKlH8W1T1Q",
       "calls": {
         "cli": [
           "lares bag share lares read='Lares Alpha' note='the review face reads the lares bag'",
@@ -60015,7 +60015,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.bag.shares"
     },
     "lar:///realm.cabal.clocks": {
-      "bcc": "ni:///sha-256;-XRN-8iTHQi3z5HRvnVsre33ptxn3XRjxDzXvj5Il-Y",
+      "bcc": "ni:///sha-256;4BIYX_Gkx24_0ew70bxnxRq0kLNzu6fjDhtz8dwv1KM",
       "calls": {
         "cli": [
           "lares cabal clock realm=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
@@ -60262,7 +60262,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.cabal.clocks"
     },
     "lar:///realm.cabal.faces": {
-      "bcc": "ni:///sha-256;8e6cdefaXmF_6BOvVVykuEL2KaBbN9GbsXMSbXyKQxw",
+      "bcc": "ni:///sha-256;puHY3VylKhjpN1qWHRi6AeKV_DqBrYMCvkqxCBwV2Jw",
       "calls": {
         "cli": [
           "lares cabal face realm=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
@@ -60533,7 +60533,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.cabal.faces"
     },
     "lar:///realm.cabal.feeds": {
-      "bcc": "ni:///sha-256;k-sr36uPgjjhaVUJfBaYr_LReLY8YqE_zBRSaFEa3DA",
+      "bcc": "ni:///sha-256;aXk4Wm1Sg0ayl0-3TFi2yJE_NZ4KVG1GDDzAxhTUzJQ",
       "calls": {
         "cli": [
           "lares cabal feed realm=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
@@ -60804,7 +60804,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.cabal.feeds"
     },
     "lar:///realm.cabal.joins": {
-      "bcc": "ni:///sha-256;OFNN2jDcER0TuKwv8k1Vb3wY35y-AeYJA7tvZZSJnFc",
+      "bcc": "ni:///sha-256;DdUB54D3Uc-1mnA5IAweFPX5QgebWVN7MfQF_CjoMBk",
       "calls": {
         "cli": [
           "lares cabal join realm=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
@@ -61125,7 +61125,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.cabal.joins"
     },
     "lar:///realm.cabal.vouches": {
-      "bcc": "ni:///sha-256;gtpm7jaZduqFqOt8rclhDG2j5ebvEziUY4QYennm2WE",
+      "bcc": "ni:///sha-256;Tcs2B9En9o_IL_Um89VpeiOPx5UFveg0nrkqLlJ2Vj4",
       "calls": {
         "cli": [
           "lares cabal vouch <joiner-nym> realm=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
@@ -61403,7 +61403,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.cabal.vouches"
     },
     "lar:///realm.canon.promotes": {
-      "bcc": "ni:///sha-256;0gDqcQLJQI1cY7HOzDe8q0YhfeiN55vPPhdYq8B-UzM",
+      "bcc": "ni:///sha-256;jIvQ3mintiw3GGKdOH_VLz9yzsAUg89QoNvvJ6o-LZU",
       "calls": {
         "cli": [
           "lares meme promote bags/lares/ha.ka.ba/lares/docs/pono/x.mem face=0",
@@ -61712,7 +61712,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.canon.promotes"
     },
     "lar:///realm.edge.cosigns": {
-      "bcc": "ni:///sha-256;eE69l97NKoGO15eNtbyF6O-0048ka1HwaPuuilDOiEA",
+      "bcc": "ni:///sha-256;Pldft3Y2-YGM3O_H3q1xjLtsOutn6_H8Tvlw8ZHOI0M",
       "calls": {
         "cli": [
           "lares edge cosign from=partial.json",
@@ -62003,7 +62003,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.edge.cosigns"
     },
     "lar:///realm.edge.lowers": {
-      "bcc": "ni:///sha-256;C99JeaMpt5Opo7fr7XSOXWt-OLGxamx5V-waTVjh84M",
+      "bcc": "ni:///sha-256;uwAk0gz5zLfL92o3yzyBtobY64XN5cWQUDtifVRRh80",
       "calls": {
         "cli": [
           "lares edge un-kapae <edge-id>",
@@ -62383,7 +62383,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.edge.lowers"
     },
     "lar:///realm.edge.raises": {
-      "bcc": "ni:///sha-256;P9QlR2-Vq_1-pkjkEBGhnqfsluRrWPLNssjjmih3_0o",
+      "bcc": "ni:///sha-256;B3ntP3mTQB7OWrkeUxHdI57qNIV7pRddXxLd6qIP49Q",
       "calls": {
         "cli": [
           "lares edge kapae <edge-id>",
@@ -62763,7 +62763,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.edge.raises"
     },
     "lar:///realm.edge.settles": {
-      "bcc": "ni:///sha-256;kLOKPLfGreugkHV_Wq86mwSBQJmfsO5xFXRaTYb8z9o",
+      "bcc": "ni:///sha-256;kbz_yzZ_FCviyO6g61tj4Qykni6D1APgLr8-61HwpYU",
       "calls": {
         "cli": [
           "lares edge settle",
@@ -63010,7 +63010,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.edge.settles"
     },
     "lar:///realm.epoch.rolls": {
-      "bcc": "ni:///sha-256;Kx6Z3lAJfrHceZilgYPZzmW10bGHi9BdmmtDWbDM-Bg",
+      "bcc": "ni:///sha-256;7TOWPMRbtHupR7Zf_-5twjTYoQbqv081NYJ6gyqrqt4",
       "calls": {
         "cli": [
           "lares host roll",
@@ -63288,7 +63288,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.epoch.rolls"
     },
     "lar:///realm.genesis.overturns": {
-      "bcc": "ni:///sha-256;dC1Mw3bsqnypYA4C7tiDYtyXmkhz7dYOHlOiE_VTZaI",
+      "bcc": "ni:///sha-256;HPsfFF2DxVb8Fln5UzceTYyBSt4L7eCnL6Gbeq5Cc-g",
       "calls": {
         "cli": [
           "lares nexus kahuli grammar",
@@ -63560,7 +63560,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.genesis.overturns"
     },
     "lar:///realm.host.reads": {
-      "bcc": "ni:///sha-256;4H2fdcZ_nShEqQbXeNAXv_33vnNffSndvUT7yrMtEJs",
+      "bcc": "ni:///sha-256;ofouqLzZZxFODkvrDwZ14zIcE0BFbfIYjMoL6t1ZcyU",
       "calls": {
         "cli": []
       },
@@ -63762,7 +63762,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.host.reads"
     },
     "lar:///realm.invite.hands": {
-      "bcc": "ni:///sha-256;FcO_mfuk3VUVEtFXSK3CJCPJFo0bt8eO9uLhIuWwLb8",
+      "bcc": "ni:///sha-256;A38TtOxkLsViaflKTjS6cX7FSiWWJWOqkv-L52p48FM",
       "calls": {
         "cli": [
           "lares walk invite"
@@ -63981,7 +63981,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.invite.hands"
     },
     "lar:///realm.invite.mints": {
-      "bcc": "ni:///sha-256;BRmCJ8QNsSP7dpxWDF-JA_JKd2hxvxQzwT5MZc9E48Q",
+      "bcc": "ni:///sha-256;I5JX5oUZFRefW68kqA--Z3UFvaAK-XRboHNZC79BFdc",
       "calls": {
         "cli": [
           "lares host invite",
@@ -64237,7 +64237,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.invite.mints"
     },
     "lar:///realm.invite.takes": {
-      "bcc": "ni:///sha-256;o0gVJHhNMhpRIKXzUB_7ixS53ufZ6yLDJPZ3JYHPWOA",
+      "bcc": "ni:///sha-256;NNFRTzQxVoOm7hAcrU93UPTONmNB29_vAAj-nP6nns8",
       "calls": {
         "cli": [
           "lares walk take 'lar-invite:<carried>'",
@@ -64497,7 +64497,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.invite.takes"
     },
     "lar:///realm.kahu.admits": {
-      "bcc": "ni:///sha-256;vRsK9JWoTG9BFJA3Cm9eKGCwmOm6Jjn2utWhXIb6D20",
+      "bcc": "ni:///sha-256;JZHW4W2Qb0g3vE6R8iw4dzFmFrNqFPxntdGNxMe2g7s",
       "calls": {
         "cli": [
           "lares nexus cabal admit <group> out=p.json",
@@ -64801,7 +64801,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.kahu.admits"
     },
     "lar:///realm.kapae.flags": {
-      "bcc": "ni:///sha-256;jiHeWsozeK3aMYPc1-_VL3C0BQjLZVjnrzmHFxnQjDk",
+      "bcc": "ni:///sha-256;krnXowJmOLZykRehqAhThUWUQC6-gIb97S62LUKVmV8",
       "calls": {
         "cli": [
           "lares kapae flag <digest> why='the macro reads a file it should not'",
@@ -65105,7 +65105,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.kapae.flags"
     },
     "lar:///realm.kapae.lowers": {
-      "bcc": "ni:///sha-256;IdB71x85jGR4CWUyUFJSbukCdJHeETo0SUsiL1F_nFY",
+      "bcc": "ni:///sha-256;ymtRW7CV0InoQrv8c7WsmqWpQ1_aUfckqGy8Eb_xMkw",
       "calls": {
         "cli": [
           "lares kapae lower <digest>",
@@ -65399,7 +65399,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.kapae.lowers"
     },
     "lar:///realm.kapae.raises": {
-      "bcc": "ni:///sha-256;OIUFEJo6O-WRRGSqIpaNAazkvRb0gsEFq_yx645uxN4",
+      "bcc": "ni:///sha-256;rmG-EI7EKww_BOrMZRRiMbvnSZEQb5s9pA2Oon_phzs",
       "calls": {
         "cli": [
           "lares kapae raise <digest>",
@@ -65700,7 +65700,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.kapae.raises"
     },
     "lar:///realm.label.reads": {
-      "bcc": "ni:///sha-256;njtUsS4FJwcNRsFNDzdo755AHqWl28Zsk2UPi7wOloQ",
+      "bcc": "ni:///sha-256;9rZYThTliZIEQnqIflm-reiLqzXLQ0rNwvEIezilkXM",
       "calls": {
         "cli": [
           "lares realm list",
@@ -65920,7 +65920,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.label.reads"
     },
     "lar:///realm.label.renames": {
-      "bcc": "ni:///sha-256;013mMtag87dSVti27p4M0-cRPmKwTJH4F_8FWCs0-X4",
+      "bcc": "ni:///sha-256;kQbYTZgDrxjNUgvclvzUf7tIRCJ_zgdfIFD14crHib8",
       "calls": {
         "cli": [
           "lares realm rename notes to=Garden",
@@ -66271,7 +66271,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.label.renames"
     },
     "lar:///realm.member.admits": {
-      "bcc": "ni:///sha-256;xsCWhDc9RK8Gw3VBo0bdgYSxdLLG8kb2TizN428LYEs",
+      "bcc": "ni:///sha-256;lBGGlMpwY6bc8NPswi1Ng4oSAPXC7HBBOiwkfFvcQS4",
       "calls": {
         "cli": [
           "lares nexus contract <operator-pubkey> sig=<hex>",
@@ -66594,7 +66594,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.member.admits"
     },
     "lar:///realm.member.reads": {
-      "bcc": "ni:///sha-256;RxNCcPa8uMTBKxora8_19nNqv6kicytnM6jOZ6MQTWQ",
+      "bcc": "ni:///sha-256;oZAkDm-IPmdgNvMOkDgD89Qr_1r8MC26cmu1nwifhBU",
       "calls": {
         "cli": [
           "lares nexus members list=true",
@@ -66868,7 +66868,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.member.reads"
     },
     "lar:///realm.member.revokes": {
-      "bcc": "ni:///sha-256;T2ekWEvzj67FQ3Y4G-a9umUC5A-mL0w0FKxl4mXylJ8",
+      "bcc": "ni:///sha-256;_8hSBXDRKS9dZ3poY3N-cWly2KMU7pxdOBmK_jeKOZc",
       "calls": {
         "cli": [
           "lares nexus revoke <operator-pubkey>",
@@ -67164,7 +67164,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.member.revokes"
     },
     "lar:///realm.nexus.composes": {
-      "bcc": "ni:///sha-256;RVK9E8H1IuyniGhBJXksHld4GxxEOg2oCzmtQ2bdCVk",
+      "bcc": "ni:///sha-256;nnVY0NEEEekyMy1Mlvp8Hfhhv1hb2QKp2J4p4n5pkpM",
       "calls": {
         "cli": [
           "lares nexus rite quorum",
@@ -67401,7 +67401,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.nexus.composes"
     },
     "lar:///realm.offer.commits": {
-      "bcc": "ni:///sha-256;G1LoqjCsUlMfMFaZw7sGgnLP8ui2UfzOuGUXl6tp0lo",
+      "bcc": "ni:///sha-256;r1yPUHvXqKqJOqctvS3f8GnmV2jkRMowHxl8erub3KQ",
       "calls": {
         "cli": [
           "lares trust commit <digest>",
@@ -67684,7 +67684,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.offer.commits"
     },
     "lar:///realm.offer.drops": {
-      "bcc": "ni:///sha-256;9Eky47dCg1DL1UiXHLCeNXTedIIsLH2MKnN81aXMx4M",
+      "bcc": "ni:///sha-256;G18_nTDObEc9-mqyvmnyiJhdYbMNGRC1sb-q51d23hM",
       "calls": {
         "cli": [
           "lares trust drop <digest>",
@@ -67960,7 +67960,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.offer.drops"
     },
     "lar:///realm.offer.orphans": {
-      "bcc": "ni:///sha-256;lZeR1yaJrmVQSPHSMOGLBhpusxlJOcKNSZryqPhWQH0",
+      "bcc": "ni:///sha-256;TR8hj0TnsoaQRff0bACkTcAGVUrVvktX6rw-nVG9Qzk",
       "calls": {
         "cli": [
           "lares trust orphan <digest> keep=true",
@@ -68274,7 +68274,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.offer.orphans"
     },
     "lar:///realm.offer.prepares": {
-      "bcc": "ni:///sha-256;HpWWLYaAjxOqR-zCo-AKviic4fnfhNv-umljJ9IcrhY",
+      "bcc": "ni:///sha-256;oQ0HneSQKcy_6nM-qTE4Kkpk9G5LDK78kEtRF-B6XQs",
       "calls": {
         "cli": [
           "lares trust prepare <digest> why='opens the field-notes macro'",
@@ -68572,7 +68572,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.offer.prepares"
     },
     "lar:///realm.offer.promotes": {
-      "bcc": "ni:///sha-256;PQesD9AjcQU6K7PyKwZ_NXS3GDtuWu7glMs-RaIVCEM",
+      "bcc": "ni:///sha-256;VJrBmqbXmJqZAdK0KYv_MLrIDIo3ButGzM_bJrVFpgo",
       "calls": {
         "cli": [
           "lares meme offer promote <cid>",
@@ -68851,7 +68851,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.offer.promotes"
     },
     "lar:///realm.offer.reads": {
-      "bcc": "ni:///sha-256;GY8rozKHdrKgpV4pXnroIYQN5AEze0d_KjtdbZJXZBs",
+      "bcc": "ni:///sha-256;grI0M7yGUZy6ezYC7UF-KkCLm61s1i07m8r88sEY3NE",
       "calls": {
         "cli": [
           "lares trust list",
@@ -69115,7 +69115,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.offer.reads"
     },
     "lar:///realm.offer.shows": {
-      "bcc": "ni:///sha-256;-oKTP7da7Zsh5XX7zyy_0zLYSx-DjCmbf2xSHRYcoGE",
+      "bcc": "ni:///sha-256;PX_CPLk6k1ESo-flFtWmkCA_6hA2oed9SQjXYUXcOh4",
       "calls": {
         "cli": [],
         "mcp": []
@@ -69373,7 +69373,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.offer.shows"
     },
     "lar:///realm.offer.signs": {
-      "bcc": "ni:///sha-256;aiDzRvMdxDWtFUcznFFG1z-MjggMgwLUbJeAXTiss3k",
+      "bcc": "ni:///sha-256;9a5AyBQOvySAwuJLn4EapTmOsOfph0qzgKkeRURCC34",
       "calls": {
         "cli": [],
         "mcp": []
@@ -69598,7 +69598,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.offer.signs"
     },
     "lar:///realm.offering.inspects": {
-      "bcc": "ni:///sha-256;QFn8hqzQM20wfvF40JptMOlprPEciGhUmpvcEbMJ2zo",
+      "bcc": "ni:///sha-256;j9yc_ZRH14AEEDKh8x1HiWQNTdBXkOqHGCbqFO7TcH4",
       "calls": {
         "cli": [
           "lares nexus offering inspect <offering-cid>",
@@ -69872,7 +69872,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.offering.inspects"
     },
     "lar:///realm.place.carries": {
-      "bcc": "ni:///sha-256;NIyI5Up5_cZClrbUpVw__hq2GT_hdKH5BZusAKIsRCQ",
+      "bcc": "ni:///sha-256;yUT-VjGiXU1R1WbSmAYqSPkwYLJOdt6nG1Leqmmfiio",
       "calls": {
         "cli": [
           "lares nexus carry <place-key> carrier=<hex> floor-pin=pin.json",
@@ -70195,7 +70195,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.place.carries"
     },
     "lar:///realm.place.uncarries": {
-      "bcc": "ni:///sha-256;Nv1r_fZmQqg0YHND1Cr3JbgA9Zobc7XvPjoJIMHh9II",
+      "bcc": "ni:///sha-256;-oi1mvruUETcXqdEBiYKjX5LD2sfXRajZ0PvCRouw9E",
       "calls": {
         "cli": [
           "lares nexus uncarry <place-key>",
@@ -70491,7 +70491,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.place.uncarries"
     },
     "lar:///realm.plugins.publishes": {
-      "bcc": "ni:///sha-256;eWZtnMFjQMLZaQ7MrCbMvm3HWSfcHIHnhUtEBOpOs0I",
+      "bcc": "ni:///sha-256;gEi4JcgrHYW6ve-07ARq_HIoZqTmLTlo4YZtiasKMog",
       "calls": {
         "cli": [
           "lares nexus publish plugins source=plugins apply=true",
@@ -70799,7 +70799,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.plugins.publishes"
     },
     "lar:///realm.posture.flips": {
-      "bcc": "ni:///sha-256;Qyxxx5sYxXSBov55QWK34fRDYJkkwCaecxPntbRVDLw",
+      "bcc": "ni:///sha-256;cgRZF7rvm89ReBZLt4mXqmXyFulqwGfYhXWd5PDhRGI",
       "calls": {
         "cli": [
           "lares nexus posture",
@@ -71067,7 +71067,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.posture.flips"
     },
     "lar:///realm.relay.closes": {
-      "bcc": "ni:///sha-256;6jrsVz92UYMVCTuV7CUCi_pkl7Mmh2nfIK4asZ7iTCM",
+      "bcc": "ni:///sha-256;uV00MHddjWPdpFxmh8T_GX0g1LAbNqoKvvZWuAWENUo",
       "calls": {
         "cli": [
           "lares intent-relay disable"
@@ -71323,7 +71323,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.relay.closes"
     },
     "lar:///realm.relay.opens": {
-      "bcc": "ni:///sha-256;dmP0mDqVlR7jSx3IDlM4RG5wUIwRhGNcdpTrqJiWlrc",
+      "bcc": "ni:///sha-256;fX2SNGC1ecC-REBBHkmXtnChotyOV1kkYz_psvNzGmQ",
       "calls": {
         "cli": [
           "lares intent-relay enable"
@@ -71579,7 +71579,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.relay.opens"
     },
     "lar:///realm.relay.reads": {
-      "bcc": "ni:///sha-256;7Rxs5gnFuNelRn3Z33o9XzqIfgzXj1a-JHxpDiS37ms",
+      "bcc": "ni:///sha-256;JFlwkYIFO3wZQSVIsgVL5ZpdKhsq1jdKsZ-I2BIk1dg",
       "calls": {
         "cli": [
           "lares intent-relay status"
@@ -71835,7 +71835,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.relay.reads"
     },
     "lar:///realm.relay.rotates": {
-      "bcc": "ni:///sha-256;jYbYrwVXCRTJuaL_jq1R_UUZnTe2rmfsJPROa7f429g",
+      "bcc": "ni:///sha-256;tK12GEibtHbFbl1cRbf2-kEQ-M5jHRqW5dt9V1oBcrc",
       "calls": {
         "cli": [
           "lares intent-relay rotate"
@@ -72063,7 +72063,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.relay.rotates"
     },
     "lar:///realm.release.publishes": {
-      "bcc": "ni:///sha-256;GGlNFDDxp5wGQ-mkrZpmGATRUw0SEaxJG5N9npSJMD8",
+      "bcc": "ni:///sha-256;MTb9QeIgQHOFrhGDMkhBLElkhSf6_aW9zBPnG3kfQAw",
       "calls": {
         "cli": [
           "lares nexus release manifest.json approval=a.json",
@@ -72369,7 +72369,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.release.publishes"
     },
     "lar:///realm.seal.keeps": {
-      "bcc": "ni:///sha-256;_Qx-8prAiDxqo67IxbQqktIo1qQzuTgT4bvMEDUZcQc",
+      "bcc": "ni:///sha-256;27ME4BQuOGIQGhBfyXo85q2r6QFQfCKk5B-ZvTJK29U",
       "calls": {
         "cli": [
           "lares nexus seal show",
@@ -72806,7 +72806,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.seal.keeps"
     },
     "lar:///realm.steward.lists": {
-      "bcc": "ni:///sha-256;bY2uHg6rxvYWFwkeBN2-sjiDpJyhgQgj7oPYdCjan7w",
+      "bcc": "ni:///sha-256;qUXXUxGzLVV3LHm6JPKmPtevZtx8TRHJq9bhz9nT8L0",
       "calls": {
         "cli": [
           "lares nexus realm-bags"
@@ -73040,7 +73040,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.steward.lists"
     },
     "lar:///realm.steward.seals": {
-      "bcc": "ni:///sha-256;AsuU6434PyuHboMBXEHVeAkcEkcMXukAW2dJ79ncGWM",
+      "bcc": "ni:///sha-256;URTQ2HHcES9sgipdH-u4j4VpSN05WQUd5ni9b66VV8Q",
       "calls": {
         "cli": [
           "lares nexus realm-bag <bag-uri> join=true",
@@ -73384,7 +73384,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.steward.seals"
     },
     "lar:///realm.walk.reads": {
-      "bcc": "ni:///sha-256;abPmiHdQGa7-GJyAHjsloIbhqkEoj_Uvmq6uL9A1S3g",
+      "bcc": "ni:///sha-256;I3EM6GVL5qrvCmF01Mmo0WaAlzvNkpHGHwAl3nku68M",
       "calls": {
         "cli": []
       },
@@ -73586,7 +73586,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.walk.reads"
     },
     "lar:///realm.wiki.moves": {
-      "bcc": "ni:///sha-256;JBc7Zn9JUS71Uwzc6b-hEYRemEgG3On5mAjghGaIQak",
+      "bcc": "ni:///sha-256;pIKGfxzFcJzfXoWgD8eyV-Erd_957bP83XMF8-VT2Us",
       "calls": {
         "cli": [
           "lares realm move works to=Garden",
@@ -73963,7 +73963,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.wiki.moves"
     },
     "lar:///realm.wiki.shares": {
-      "bcc": "ni:///sha-256;3IUYr2tdAH_tHspQCpArZbPzGx0OQgRAxe6p7xus5no",
+      "bcc": "ni:///sha-256;nNSrqJYKrrXn4x1Ugc0joT4-fS1R0X7stKUvbPwjy2U",
       "calls": {
         "cli": [
           "lares wiki share works read='ana bo' note='the garden crew'",
@@ -74308,7 +74308,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/realm.wiki.shares"
     },
     "lar:///render.sidebar.lays": {
-      "bcc": "ni:///sha-256;l2by5rB-WBJlzfYMUThez6gQ0Vg5EMmneZqNs8ldcBw",
+      "bcc": "ni:///sha-256;x4qsnBlOKufgwXTIUap_Gk2SGREnDr2YWWKh2OAiaGg",
       "calls": {
         "mcp": [
           "act lar:///render.sidebar.lays(recipe=\"default\", expected=\"fixed-fluid\", resulting=\"fluid-fixed\")",
@@ -74610,7 +74610,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/render.sidebar.lays"
     },
     "lar:///rite.tend.aligns": {
-      "bcc": "ni:///sha-256;7jqpDJJ0Ox3MKu3c2faDOgjz-Ay8h257lVQJhLqLH_g",
+      "bcc": "ni:///sha-256;lOTN-TDi1N6iTzTKHUYl9ifh6qYfoNxD0cyRaI2ga9A",
       "calls": {
         "cli": [
           "lares rite tend",
@@ -74918,7 +74918,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/rite.tend.aligns"
     },
     "lar:///sense.capture.pauses": {
-      "bcc": "ni:///sha-256;HpAI3cS0tTZj_yp03mkOAJaFWP7H8lbasNJf1UdknJo",
+      "bcc": "ni:///sha-256;2OOsFQDBtZ1B0GF2MDv_aCDeuRlGvHw7G2hpbXP5SGw",
       "calls": {
         "cli": [
           "lares hooks pause",
@@ -75144,7 +75144,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.capture.pauses"
     },
     "lar:///sense.capture.pours": {
-      "bcc": "ni:///sha-256;7_Ngrb_ORUNqdEjm3kRy9OzCwK36Ww_GtuufBBl9wLY",
+      "bcc": "ni:///sha-256;X3qKsJ0OIiQiUWgsElngOFWPYC9E1PjhfvyM8bUb6Ag",
       "calls": {
         "cli": [],
         "mcp": []
@@ -75436,7 +75436,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.capture.pours"
     },
     "lar:///sense.capture.reads": {
-      "bcc": "ni:///sha-256;iY5ubntFfytZ7TXPdAiy4JWCdXYgiOkDn7c2Q6FsjQs",
+      "bcc": "ni:///sha-256;v7wtrZCTqJIeqb447E9_rmEiALzEFgjh60YBCGYLnaI",
       "calls": {
         "cli": [
           "lares hooks status"
@@ -75634,7 +75634,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.capture.reads"
     },
     "lar:///sense.capture.resumes": {
-      "bcc": "ni:///sha-256;fbKWFmo3vcDqJaeYmuFo9AYrQeSX2GKf78n1nw-EuRw",
+      "bcc": "ni:///sha-256;HZpICHCyvBPjYOFncbqEiTWSlqRiepbrntpUAIGmtE4",
       "calls": {
         "cli": [
           "lares hooks resume"
@@ -75838,7 +75838,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.capture.resumes"
     },
     "lar:///sense.content.searches": {
-      "bcc": "ni:///sha-256;uDrMX8CtqtNET79Y6rFubiviMe-vhBNzOjD3NZpQyX8",
+      "bcc": "ni:///sha-256;vS2CCrhyeKqUU-xpdpq4D6Z1rwRfCeEOers0I6N0qY4",
       "calls": {
         "cli": [
           "lares sense search 'harbor lights'",
@@ -76180,7 +76180,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.content.searches"
     },
     "lar:///sense.graph.relates": {
-      "bcc": "ni:///sha-256;dD5XQbIL_lfOx2cXuCWWfUocv40SbN_uHE6pePqrFnE",
+      "bcc": "ni:///sha-256;ECDScgf69yU3Na0V2EotSWg22IUs-X1soMW5QWGYBVM",
       "calls": {
         "cli": [
           "lares sense relate harbor",
@@ -76450,7 +76450,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.graph.relates"
     },
     "lar:///sense.guest.harvests": {
-      "bcc": "ni:///sha-256;UNKQ1kVJiozOnXpVOcmj8FS6VyHvpOCYSCEwhMnYw6s",
+      "bcc": "ni:///sha-256;Rdzdd_M65DG-2LDYRxoDcFChtvFGLtxfIneoE7zHlWw",
       "calls": {
         "cli": [
           "lares mempalace harvest",
@@ -76716,7 +76716,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.guest.harvests"
     },
     "lar:///sense.guest.installs": {
-      "bcc": "ni:///sha-256;VfdM9wtqY79Gnsx__ojhXo-wtYjZBkGze_S8yHrMZco",
+      "bcc": "ni:///sha-256;AvcPI0_S2MOOw7ZhAoFaJ-kRumExc-YQvyrnp4pAabs",
       "calls": {
         "cli": [
           "lares mempalace install",
@@ -76936,7 +76936,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.guest.installs"
     },
     "lar:///sense.guest.passes": {
-      "bcc": "ni:///sha-256;w6MmqAjKB7vj_ntnpklHe2yFRyF0ANVWSej57Xn-1Ew",
+      "bcc": "ni:///sha-256;XPDKyUwyNuSnzv_uGPDLb4-fkgtFyqRoGYME6GEutXM",
       "calls": {
         "cli": []
       },
@@ -77151,7 +77151,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.guest.passes"
     },
     "lar:///sense.guest.quiesces": {
-      "bcc": "ni:///sha-256;VR0Qrh35_oNvmDwTJpWUIhy2cxBBogXcRR-UymzXMas",
+      "bcc": "ni:///sha-256;Y8gAyYl7ku69Gk--LeoIX9533tDSxldnNcIYVIWkzZg",
       "calls": {
         "cli": [
           "lares mempalace quiesce",
@@ -77398,7 +77398,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.guest.quiesces"
     },
     "lar:///sense.guest.reads": {
-      "bcc": "ni:///sha-256;KDOJ38MIq-g21zPvx6E5eUS7vaIY5StAyURxCD5SMqQ",
+      "bcc": "ni:///sha-256;YOdzKOWf5cTFum358qH7_sLCQJQsd3lZuizGNKG-250",
       "calls": {
         "cli": [
           "lares mempalace status"
@@ -77595,7 +77595,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.guest.reads"
     },
     "lar:///sense.guest.repaves": {
-      "bcc": "ni:///sha-256;vw57A2jpt-UMS_VAs4UqDIQgPhWXCTTdM6kYtmEQzVk",
+      "bcc": "ni:///sha-256;INEm_rIB-CSzHQKbtWH8syExEK-k6IMYB2SdGutBN7Y",
       "calls": {
         "cli": [
           "lares mempalace repave",
@@ -77851,7 +77851,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.guest.repaves"
     },
     "lar:///sense.guest.resumes": {
-      "bcc": "ni:///sha-256;N_coLi3zzO9sSCdqPm_-1I20evhtUfJ5l9xSW4Z-2iQ",
+      "bcc": "ni:///sha-256;yoye5sP9GOxNflszgvOaN731nhFJpXesRLNAjTwEclY",
       "calls": {
         "cli": [
           "lares mempalace resume"
@@ -78048,7 +78048,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.guest.resumes"
     },
     "lar:///sense.guest.stands": {
-      "bcc": "ni:///sha-256;zg2So7vBPs1cusYOfFSdBRBAHEeURqVUfshxRhdNwmU",
+      "bcc": "ni:///sha-256;NnzLDC9KNH5Rh-km9IaNy0-ajb0jAl4pQ4yAuSNemT4",
       "calls": {
         "cli": [
           "lares mempalace setup"
@@ -78245,7 +78245,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.guest.stands"
     },
     "lar:///sense.hallway.reads": {
-      "bcc": "ni:///sha-256;PI5CXI5Gzm2oSPZY9pPkLdOze4-0rVoqCMWWG1cpaQQ",
+      "bcc": "ni:///sha-256;4fGFgRy1CB-avWhapzS4alsg_iN9m1FfCxFHWwrRSng",
       "calls": {
         "cli": [
           "lares sense structure claude",
@@ -78508,7 +78508,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.hallway.reads"
     },
     "lar:///sense.holder.quiesces": {
-      "bcc": "ni:///sha-256;VDE5DFmeAjRLpC5Pd2nFLjwdiLbioOywO98ohIvKogI",
+      "bcc": "ni:///sha-256;2wTp2OrXdunCV8gYMxqzteRQSl2ch359QWMwjtgS3Ko",
       "calls": {
         "cli": [
           "lares sense quiesce",
@@ -78764,7 +78764,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.holder.quiesces"
     },
     "lar:///sense.holder.reads": {
-      "bcc": "ni:///sha-256;cnyrgN37f3FmlI9JiPkyxcIAoWvNh1HSvAumqKWtHDM",
+      "bcc": "ni:///sha-256;m0ydnS-22n3z2EDYEsVlnJ3O35Um5DkWwKaA2kflU5Y",
       "calls": {
         "cli": [
           "lares sense holders"
@@ -78982,7 +78982,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.holder.reads"
     },
     "lar:///sense.holder.resumes": {
-      "bcc": "ni:///sha-256;4d0tU8NTS5lVBm5MrRSljfhEHMxkEt_v09OvQX6nj4Y",
+      "bcc": "ni:///sha-256;OEnq74-bXjm5IkLXCMU9B6u3rz8QoYZ30pAYHpaPECc",
       "calls": {
         "cli": [
           "lares sense resume"
@@ -79200,7 +79200,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.holder.resumes"
     },
     "lar:///sense.kapae.mutes": {
-      "bcc": "ni:///sha-256;Sz-rZiU507RFBz-e5TGY9vD5_8KREnNVFwqRlrqAhQo",
+      "bcc": "ni:///sha-256;Zj_0AcCRvSlFoog5lu-FGS3oD0i9G5lhUd-7kxMu8HE",
       "calls": {
         "mcp": [
           "act lar:///sense.kapae.mutes(branch=\"<branch>\", tick=1)"
@@ -79449,7 +79449,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.kapae.mutes"
     },
     "lar:///sense.kapae.restores": {
-      "bcc": "ni:///sha-256;JASRpb75hUsp6sNHGjJPrdh3DEAEw4qRfr1yPNVm6N0",
+      "bcc": "ni:///sha-256;cvavnbYgkANCWbbns8K0cuE1Y-ijzwzmmIdUcyyYgUM",
       "calls": {
         "mcp": [
           "act lar:///sense.kapae.restores(branch=\"<branch>\", tick=1)"
@@ -79698,7 +79698,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.kapae.restores"
     },
     "lar:///sense.memory.recalls": {
-      "bcc": "ni:///sha-256;ODOSWr1hV22N6VBS50SwANdmYZg8uRBtolFS22nfRSw",
+      "bcc": "ni:///sha-256;Ji-lNzWHQufyUNWA8e_eywum52cbXYkIu8PT9D7RSAU",
       "calls": {
         "cli": [],
         "mcp": []
@@ -80021,7 +80021,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.memory.recalls"
     },
     "lar:///sense.meta.tunes": {
-      "bcc": "ni:///sha-256;BVftGKRVm99-Hkzr-90rHXotR1b53eo48MHOU01XiMo",
+      "bcc": "ni:///sha-256;PCUpNJqTUYZ5IxOPBlESJyFVl_B1EbbRvyOL_oFJVfY",
       "calls": {
         "cli": [
           "lares sense meta",
@@ -80279,7 +80279,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.meta.tunes"
     },
     "lar:///sense.organ.stands": {
-      "bcc": "ni:///sha-256;tP7ZH7JZ1RGX0zRJzlbfboNnB_te3Jzj7nFZ_NpJl6s",
+      "bcc": "ni:///sha-256;pjVqeOZtxz3xq0wEpEOadMcxVYUEtwG2zd_lEFcP3jA",
       "calls": {
         "cli": [
           "lares sense setup"
@@ -80498,7 +80498,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.organ.stands"
     },
     "lar:///sense.petname.accepts": {
-      "bcc": "ni:///sha-256;I0SkYN1lwm6ojW8D9foj8UlaWV_PzjqzDOyHDuy0mGE",
+      "bcc": "ni:///sha-256;yr45kIrqS6K0B_vqLCjNZVLPmtWpKxYP5x8py3cLZJM",
       "calls": {
         "cli": [
           "lares sensorium accept-name memory p-3",
@@ -80748,7 +80748,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.petname.accepts"
     },
     "lar:///sense.petname.attaches": {
-      "bcc": "ni:///sha-256;RXlN7XxPxIm6ugmXU4ggNrBo6jmiHK59dMErCp79rg4",
+      "bcc": "ni:///sha-256;nD29dJbrFiXJFC0oDwyfai14w7WKrtTOAaM7aLSaW9A",
       "calls": {
         "cli": [
           "lares sensorium name memory e-12 'the harbor'",
@@ -80999,7 +80999,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.petname.attaches"
     },
     "lar:///sense.petname.lists": {
-      "bcc": "ni:///sha-256;oUDSazSRaR4fQDlzSCO6nMk9OfNOqWGXYf_ZAtv_CMI",
+      "bcc": "ni:///sha-256;bQFggC6-c41Wk3OfL5Q3rKiW_DozttkdNTr8KjH2RvY",
       "calls": {
         "cli": [
           "lares sensorium names memory",
@@ -81236,7 +81236,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.petname.lists"
     },
     "lar:///sense.petname.proposes": {
-      "bcc": "ni:///sha-256;MuWzagSwrkN8MsYeYt0LaKrqjM0MdEn1GQYwxt8UqGU",
+      "bcc": "ni:///sha-256;B1OnLjPcXneWvJYRdveNWRDWdwCO9Eh1_Pbces16qPM",
       "calls": {
         "cli": [
           "lares sensorium propose-name memory e-12 harbor projection=structure evidence=d-1,d-2",
@@ -81507,7 +81507,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.petname.proposes"
     },
     "lar:///sense.pioneer.builds": {
-      "bcc": "ni:///sha-256;5Of2jAxILSVhBE5kdvPSIR2nblurb0rz7Owy9dL3Pt4",
+      "bcc": "ni:///sha-256;IoXAL4aycMbmYCxv83ihLH22s6MwY6MOpiu1xKWlfGE",
       "calls": {
         "cli": [],
         "mcp": []
@@ -81717,7 +81717,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.pioneer.builds"
     },
     "lar:///sense.plane.reads": {
-      "bcc": "ni:///sha-256;gM326Kfx9BE4KyZnAueEfqiWjDt0YF6CXqx7x_6jPic",
+      "bcc": "ni:///sha-256;TbRM_S6_d7q4_B7O1SWP5FTJKKRoZNTn6tAqItu9zzo",
       "calls": {
         "cli": [],
         "mcp": []
@@ -81921,7 +81921,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.plane.reads"
     },
     "lar:///sense.projection.refreshes": {
-      "bcc": "ni:///sha-256;Z-56Y9ok2OZ86adC4I3b_F3QYz7_zpqUPDGDKAFWui4",
+      "bcc": "ni:///sha-256;6nJ0lt98hUb3tNtJvd-OTr6ChXEq18X4Wm5YM2rXH68",
       "calls": {
         "cli": [
           "lares sense refresh",
@@ -82199,7 +82199,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.projection.refreshes"
     },
     "lar:///sense.record.flows": {
-      "bcc": "ni:///sha-256;IQC9Nd7kgUnUd3GDIvs6rTLFClVRY-L8ZU3JLLARk0g",
+      "bcc": "ni:///sha-256;yJJq8qFIZHC9gyRA2GvDR6umPBCHlx7vwRK_RdGmLBI",
       "calls": {
         "cli": [
           "lares flow",
@@ -82525,7 +82525,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.record.flows"
     },
     "lar:///sense.rhythm.analyzes": {
-      "bcc": "ni:///sha-256;thhasHzNOvDLZ0oBzNtFNEc6vTFeLeWHCAwHqnEaFKw",
+      "bcc": "ni:///sha-256;sJBjeTtZfjTZrItQWnEtZw7rExphnHR2BD5rT7kqgPI",
       "calls": {
         "cli": [],
         "mcp": []
@@ -82869,7 +82869,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.rhythm.analyzes"
     },
     "lar:///sense.roster.reads": {
-      "bcc": "ni:///sha-256;eFMQnu1K3RA3J_JGe88WYk0fOJ0q59kLladNbhAeY64",
+      "bcc": "ni:///sha-256;XYD1zQUB0xyfRZ6eJvpeRE-Zw0P4i6zQhC0OI5GzyGw",
       "calls": {
         "cli": [],
         "mcp": []
@@ -83070,7 +83070,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.roster.reads"
     },
     "lar:///sense.scratch.dissolves": {
-      "bcc": "ni:///sha-256;4dFpfZ-foG9bJL_8ONxY_QS75H0Ycszdx8pGeiwVicU",
+      "bcc": "ni:///sha-256;d26i9nMwt03LLVuO3jz73JBqgapMTbM7FFLudOSJSV0",
       "calls": {
         "cli": [
           "lares sensorium dissolve s-1",
@@ -83341,7 +83341,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.scratch.dissolves"
     },
     "lar:///sense.scratch.keeps": {
-      "bcc": "ni:///sha-256;YJKT0SZ9EA9Fnnvmd5LwZmr0U7aHhMduTjap68mFOw4",
+      "bcc": "ni:///sha-256;z3vwF6l3_jilVbWFOzTSgqHg5Yz_xf-ZLzy7NFPQL0Y",
       "calls": {
         "cli": [
           "lares sensorium keep s-1",
@@ -83584,7 +83584,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.scratch.keeps"
     },
     "lar:///sense.scratch.lists": {
-      "bcc": "ni:///sha-256;rKHIegeSSAFh_9M6hxcKv2xEkZWfLOEo1rz9YUkAWhQ",
+      "bcc": "ni:///sha-256;EtpdxnSQdDLmI7Dbs0I5snhOa7cIQAZnK0VMOHl9uzU",
       "calls": {
         "cli": [
           "lares sensorium ls"
@@ -83781,7 +83781,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.scratch.lists"
     },
     "lar:///sense.scratch.opens": {
-      "bcc": "ni:///sha-256;FfkoCt2ITINVXo-jy1EqyDCJBmwGz6gd0ztzg5HzoBM",
+      "bcc": "ni:///sha-256;bzU7U0dVtQMD9-oLJ7qcftUGVs3k0pElV6KW1bP3HfI",
       "calls": {
         "cli": [
           "lares sensorium open notes",
@@ -84029,7 +84029,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.scratch.opens"
     },
     "lar:///sense.scratch.queries": {
-      "bcc": "ni:///sha-256;ZYz-StZey6iLAUNAxUATlU08-ZRn58UkVvgJyskvp_4",
+      "bcc": "ni:///sha-256;FgPuLY3kYYD1Roe-leij7Obh68I9dbnjtOaQZI5Y9Hs",
       "calls": {
         "cli": [
           "lares sensorium query s-1 'harbor lights'",
@@ -84291,7 +84291,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.scratch.queries"
     },
     "lar:///sense.scratch.runs": {
-      "bcc": "ni:///sha-256;r4v6sHgFNiGQaQsAqlpmPBfv8lFZxg-reB-pza-3vlY",
+      "bcc": "ni:///sha-256;Q3ze9H5m-MBOVUmQklxuYWgy0-f7YG_vjl3xfkKxap0",
       "calls": {
         "cli": [
           "lares sensorium run notes",
@@ -84562,7 +84562,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.scratch.runs"
     },
     "lar:///sense.sensorium.hardens": {
-      "bcc": "ni:///sha-256;UFHR_1pOKi0cdFaRLy_KbMdhqkLl2f9HE-gdTOaakVg",
+      "bcc": "ni:///sha-256;5nK8mH9fj8w45NTfVdw0RQbkGwAgNoZII-QB0QjmXuc",
       "calls": {
         "cli": [
           "lares sense harden pioneer-1 approve=true"
@@ -84818,7 +84818,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.sensorium.hardens"
     },
     "lar:///sense.sensorium.purges": {
-      "bcc": "ni:///sha-256;BsKLZDl_AicYQhpJD7OYwBLHBL5FPLtRNMVqdYZyGkQ",
+      "bcc": "ni:///sha-256;IQ9pPtKIz11C_VeFyXPearRoHzzoc5wbxuUZoYTqZGs",
       "calls": {
         "cli": [
           "lares sense purge pioneer-1 approve=true"
@@ -85065,7 +85065,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.sensorium.purges"
     },
     "lar:///sense.sensorium.retires": {
-      "bcc": "ni:///sha-256;Tfi6mgcAhP_0A8Q7dAsxM3aK_E06PZt96VL8PM6FAuo",
+      "bcc": "ni:///sha-256;BqzzG2Wgtclk9N9oWGDSkKERYDvMZXJTpcRoUvh294E",
       "calls": {
         "cli": [
           "lares sense retire pioneer-1 grounds=superseded approve=true"
@@ -85321,7 +85321,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.sensorium.retires"
     },
     "lar:///sense.sensorium.unretires": {
-      "bcc": "ni:///sha-256;o-Nl4tuwEq6BeKGWKx_z1BF3wWNcuvMQ_sebnWjJMb8",
+      "bcc": "ni:///sha-256;FeVkDSIEzpB4L6s4CF61XyaxPaoCM-inHPijjtyFaho",
       "calls": {
         "cli": [
           "lares sense un-retire pioneer-1"
@@ -85557,7 +85557,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.sensorium.unretires"
     },
     "lar:///sense.source.reconciles": {
-      "bcc": "ni:///sha-256;zByUWruVy7WycUf1sA_DZWLizqN4d_y0oDpxpMryMmE",
+      "bcc": "ni:///sha-256;-cxDFm6dwPTTBT0vx_lxcjh_Ge21_p_k3prnqJQA22k",
       "calls": {
         "cli": [],
         "mcp": []
@@ -85771,7 +85771,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.source.reconciles"
     },
     "lar:///sense.sovereign.tears": {
-      "bcc": "ni:///sha-256;IEyW6zWhGbusDpGlu2p7SbhHYlzHDPwoVtfwmpq8N_Y",
+      "bcc": "ni:///sha-256;mUj0_xsjbzu-XtC0J6oms9Hv4Q_uXoWjxn7C8aIzcbA",
       "calls": {
         "cli": [
           "lares sense teardown",
@@ -86068,7 +86068,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.sovereign.tears"
     },
     "lar:///sense.taxonomy.counts": {
-      "bcc": "ni:///sha-256;fcRpUVGaq4F1wn2Ahv5gWWxupdHoPU2kFb-oVzll7U8",
+      "bcc": "ni:///sha-256;LBhz3dtvCXHMhqh6jEac_HLB-guMwm4f_sP11GsF-hA",
       "calls": {
         "cli": [],
         "mcp": []
@@ -86267,7 +86267,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.taxonomy.counts"
     },
     "lar:///sense.telemetry.projects": {
-      "bcc": "ni:///sha-256;FazEh898pwLgVVh7_dw3Jxax7h9KJ8-z5j_WW4kWkxU",
+      "bcc": "ni:///sha-256;sBKEcGD3k9kDb7V5aU6eVdGwSNvjoBqy5sx_oNDN07c",
       "calls": {
         "cli": [
           "lares sense telemetry wing=claude limit=200"
@@ -86522,7 +86522,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.telemetry.projects"
     },
     "lar:///sense.transcript.captures": {
-      "bcc": "ni:///sha-256;l8k1-AuyCyUTmwjk4qeV_S24uliNrq4lzOv5QsTVVsw",
+      "bcc": "ni:///sha-256;tB1AnrMXv2kq1O8pArUhwf8cGxtfzrnQmtWUcfI64d0",
       "calls": {
         "cli": [
           "lares sense capture session.jsonl wing=claude",
@@ -86816,7 +86816,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.transcript.captures"
     },
     "lar:///sense.trial.runs": {
-      "bcc": "ni:///sha-256;7kY4kUYPMamh29RsAq2kJTWMudu0UC0au-7gJx3bWMk",
+      "bcc": "ni:///sha-256;ok79R0G38bIGYh50z5CQHBbEF3CNNYdIjgzKSa0lUAM",
       "calls": {
         "cli": [
           "lares sense trial-run trial-root=tmp/trial-1 model-home=models device=cpu"
@@ -87095,7 +87095,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/sense.trial.runs"
     },
     "lar:///sense.worldline.reads": {
-      "bcc": "ni:///sha-256;_v5xolcu_QaCmYGhwyNdeKkGbqUJtpIxFNDHFeYREkI",
+      "bcc": "ni:///sha-256;fZsQMzmWflekd8YT7rRn3OKYm50F8vBCOpnQbzspIsw",
       "calls": {
         "cli": [],
         "mcp": []
@@ -89351,7 +89351,7 @@
       ]
     }
   },
-  "hash": "sha256-9b405ff4b4c823338f96f923961cce224bfba968d60d0c581e52d6722dfd1784",
+  "hash": "sha256-4140dd7ac4b6e6bef87cfc396a13071aab348f26ea4575ab24cc077939ed9480",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",

@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-09-12"
@@ -513,6 +512,6 @@ A whole meme or an ahu slot carries its full title. A family put reads `lares pu
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jWPEMyuYmH8J98deR7uyo7I-d_MR1RaM4GRD3jmTU6g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Aup6rHcd2pyG7hNj3SQFERtMAhhn4AxbmpW8oxvf424`>>
 
 <<^ code=`&#x0004;` to=`?`>>

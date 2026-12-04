@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 namespace = "&#x2299;"
 role      = "canonical: Verse execution model as task tree — forest topology, five concurrency operators as graph ops, task states, Await/Cancel semantics, cancellation cascade, return-escape, defer constraints, spawn-hides-suspends"
 tags      = ["lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-task"]
@@ -268,6 +267,6 @@ async-aware, deterministic semantics with the concurrency operators.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_J6aLo59dFCAFy_gLufYoNxFQwQs9Dol1NWVIQbEyWo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;z69R__s-9DnVC6OsrNIrxoRd6IESrMoUbMVcX9qgJf0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

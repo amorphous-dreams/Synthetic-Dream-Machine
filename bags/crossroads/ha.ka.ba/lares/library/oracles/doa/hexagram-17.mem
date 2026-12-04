@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "17. Bob"
 hexagram    = "17"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "100110"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -32,6 +31,6 @@ This hexagram represents egotism and arrogance. Be wary of an arrogant man with 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1JGG5rnRxNOl0gIO59wtD9T7Jgrb7rzfDLIabyg7Mtk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1JDskC2bXhKMG62f2-_kqIInfqxww8FkrOMdEkG6lOo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

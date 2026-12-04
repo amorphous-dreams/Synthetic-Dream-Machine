@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "decide an orphaned promotion: keep it or drop it, by the hand"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.offer.orphans"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.offer.orphans"
@@ -107,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;lZeR1yaJrmVQSPHSMOGLBhpusxlJOcKNSZryqPhWQH0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;TR8hj0TnsoaQRff0bACkTcAGVUrVvktX6rw-nVG9Qzk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

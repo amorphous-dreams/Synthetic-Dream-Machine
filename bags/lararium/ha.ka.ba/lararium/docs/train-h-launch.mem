@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "train H launch kit: delegated hosting act, three dials, answer door and public-half walker grant"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lararium/docs/train-h-launch"
@@ -81,6 +80,6 @@ The hosting-key and worn-face rulings already stand at the roadmap's `#/rulings`
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Y-iB9IXLUVftT0nzfLhQ-TrH_ertSfKlHvJJV9aLkQs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;14DWE0hpA2W0K6zeJF1qiRt334EUo83QugZfNajmPhI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

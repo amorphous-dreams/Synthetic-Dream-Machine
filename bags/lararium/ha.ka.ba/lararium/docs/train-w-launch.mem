@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "train W launch kit: signed face admit, six cutover module contracts, assembled socket commit and built-image witness"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lararium/docs/train-w-launch"
@@ -116,6 +115,6 @@ Done when every enabled production dial emits Noise IK first, follows one typed 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Y1Z-IrZJdJi3lH2GgeMNa_aW5Ev0JarXQbP6sLQ5gQE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qUFsBkGkLWhahfdPduA71EkIyIADBseOti_TCwmTvmg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

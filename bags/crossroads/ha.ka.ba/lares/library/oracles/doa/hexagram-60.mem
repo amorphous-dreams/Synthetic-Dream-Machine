@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "60. Mornington Crescent"
 hexagram    = "60"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "110010"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -58,6 +57,6 @@ This hexagram refers to limitations and the need to limit (or destroy completely
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-qpHGlQvJ5g5eiVMfw2lqFXBLb4VxyGBOFOWPp80Wh4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;XivxVHvF6uWzsP83kofUP_CHDm4nrvgxRz0SOwaxFb0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

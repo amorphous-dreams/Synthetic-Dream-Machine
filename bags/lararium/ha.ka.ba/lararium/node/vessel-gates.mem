@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable   = true
-l-space     = "lararium"
 role        = "invariant law: ONE face gate per (Nexus, route), every one a node vessel stands assembled from the same readers — the held root of the gate's own Nexus, the D4 shadow ring, the PersonaGroup grant ring, the one sorter over that Nexus's posture, and the withdrawal memory a sovereign gate keeps across a restart. The bundle comes from the composer under the tier's own root door; the session table from the route's own consumer."
 source-file = "packages/lararium-node/src/vessel-gates.ts"
 title       = "lar:///ha.ka.ba/lararium/node/vessel-gates"
@@ -62,6 +61,6 @@ vessel's own log through `onRefuse`; the wire never carries it.
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/node/socket-sorter`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/node/open-node-vessel`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Qekmy5k67PI9d1_RjAPESNtGEdGJlvo7elMPu35RXoc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wE06zWIZpfiOUOO5GpVwmxCwVC-SXMl5XjS5uKbaNzE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

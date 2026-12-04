@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "roll a face's lease epoch forward by a signed advance"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.lease.rolls", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.lease.rolls"
@@ -102,6 +101,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;y7FCSdkqujrGy-IoNj5kbpgkyqVF2rDToEnLaKXUoBk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wCe9N8HSRDTisQNFCgmNSmUmOhRoqGogWcXgRBInaoA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

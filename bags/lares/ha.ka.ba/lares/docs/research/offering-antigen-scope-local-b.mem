@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable  = true
-l-space    = "lares"
 role       = "local research: Offering Antigen scope and identity contract; board rendezvous versus cryptographic Nexus binding"
 status-why = "Wave 1 local scout; recommendation ready for collision with internet research"
 tags       = ["research/offering-antigen", "api/pono/causal-islands", "mesh/identity-as-relation", "mesh/charter-scope"]
@@ -205,6 +204,6 @@ those movements silently changes which Nexus the record speaks for.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WfuddX1BpAiD5gv-Vt-47Wyyuy2ON8LXutEtC8N_5vg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;t7NI9MV_p6zSO-TWNzTbpEISKPXI8JOXpVL-Vo8zDms`>>
 
 <<^ code=`&#x0004;` to=`?`>>

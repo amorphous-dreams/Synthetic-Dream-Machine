@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable  = true
-l-space    = "lares"
 role       = "decision preparation: Offering Antigen scope boundary, measured code contract, operator-held options, and red-test matrix"
 status-why = "Prepared from two canonical local studies and current source inspection; offers evidence and tests without selecting an enforcement contract"
 tags       = ["research/offering-antigen", "mesh/identity-as-relation", "api/pono/causal-islands", "decision/held"]
@@ -148,6 +147,6 @@ This record prepares a decision; it does not make it. No production field, fold,
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NrTOzCl4h_89cGbQV1l_o3hkuNpTB9ZJdz0kXPd1x2Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;puw07UCLkaDS2R76JHMlVHuwEoBV51zbhf-rsLLoXCY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

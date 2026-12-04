@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "verbatim peek of the hoike skill files (SKILL.md, hoike.md) — kept as typed text/markdown slots so the skill can be rebuilt from the memegraph; the live law and practice stand at hoike.mem and hoike/SKILL.mem"
 title     = "lar:///ha.ka.ba/lares/api/pono/hoike/skill-peek"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -44,7 +43,6 @@ register  = "Synthesis-Canon"
 retain    = true
 role      = "practice face of hoike — triggers, the five steps, three worked examples; law lives at the parent meme"
 status    = "draft"
-l-space   = "stable"
 type      = "text/memetic-wikitext"
 uri-path  = "ha.ka.ba/lares/api/pono/hoike/SKILL"
 ```
@@ -155,7 +153,6 @@ register  = "Synthesis-Canon"
 retain    = true
 role      = "canon law of the hoike layer — kept records of contested rulings: hoike (\\testimony), kue (\\dissent), saksi (\\witness); the eight laws, the witness law, degraded states, lineage"
 status    = "draft"
-l-space   = "stable"
 type      = "text/memetic-wikitext"
 uri-path  = "ha.ka.ba/lares/api/pono/hoike"
 ```
@@ -260,6 +257,6 @@ The layer carries the Eduyot pattern: minority opinions kept with attribution so
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;dtpIJCueCR7ZnWary4QpgCYJt8tKhR5yXVHj8LY6gfs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;b1cADI__Dy9O2XnE2DbEBbMzU6w4BTai7R0StcFDVYI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

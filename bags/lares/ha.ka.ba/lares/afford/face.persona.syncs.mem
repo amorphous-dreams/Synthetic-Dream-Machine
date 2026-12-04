@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "carry labels and Handles to the operator's own fleet"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.persona.syncs", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.persona.syncs"
@@ -98,6 +97,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NjL8qsvQBx7yao60es0LcY13JndS64xLNxbNQx0tN14`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9p4nUPJndfoNq5gRFWZr5cs1AbN4_D0UdX2Hn98xTpo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

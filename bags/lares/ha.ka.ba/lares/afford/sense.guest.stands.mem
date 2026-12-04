@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "raise the guest palace standalone with its hooks pinned off"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///sense.guest.stands", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/sense.guest.stands"
@@ -84,6 +83,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zg2So7vBPs1cusYOfFSdBRBAHEeURqVUfshxRhdNwmU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NnzLDC9KNH5Rh-km9IaNy0-ajb0jAl4pQ4yAuSNemT4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

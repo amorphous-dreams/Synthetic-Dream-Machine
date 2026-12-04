@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "bind one more human route that opens the vessel key or a face"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.route.binds", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.route.binds"
@@ -103,6 +102,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Q-oe6ntdc-fjU4eqSa4cNRdoqmDV1dhqj6P1tis1fI4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8QmW-pXKL4qyzq98gt3TvFwhIwNkanZPb61bslqthMA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

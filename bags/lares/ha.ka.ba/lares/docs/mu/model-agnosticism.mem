@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "staging docs shelf for Wilson/Korzybski model-agnosticism braid behind Mu-facing invariants"
 tags      = ["api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/mu/model-agnosticism"
@@ -130,6 +129,6 @@ The Kūkā cycle names the OODA-HA phases in Hawaiian, grounding the loop in a c
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NKtJ7SOGwp2nH2LUAUb7qEv1-y2xB2_c9DZQGyQqAj8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NtrMvMqqlVP89hhWH_bJKqf1H713QMD-zFQ9i9lIzvo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

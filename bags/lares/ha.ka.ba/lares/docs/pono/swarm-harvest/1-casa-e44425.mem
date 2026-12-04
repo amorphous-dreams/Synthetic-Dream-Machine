@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 namespace = "&#x2299;"
 role      = "swarm-harvest — the three largest messages this research spirit wrote, held VERBATIM. Its own opening heading: 1. CASA. Fenced so its sigil-shaped text reads as content, never as grammar."
 tags      = ["api/pono/meme", "docs/pono/swarm-harvest"]
@@ -153,6 +152,6 @@ This is a real, recent, cross-confirmed postmortem-class event, corroborated ind
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-2HirSReyQw4w4AqOdaqz-7kCFqS2UEe-q_fHiHHH88`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;s88z9mKMxqky-m2r9GeKMCL485rYMiXdzu9fEJZhyDU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

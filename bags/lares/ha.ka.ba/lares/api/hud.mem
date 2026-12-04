@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "stable"
 namespace = "&#x0950; &#x0901;"
 role      = "lararium panel law — the turn-frame panel, the attention + loop gauges, the ward and register surfacing"
 tags      = ["api/pono/meme"]
@@ -117,6 +116,6 @@ The docs room carries the full line-composition examples, the stance and tool gl
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;sdCHFG1TP6OSGE9ea1AQ6bVU1ul_GGjHXbmhJq1E57o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Rx9siFt0XgZSIvOXXsfQZyzO-OEV_4zPHoUFpXAq_qY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

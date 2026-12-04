@@ -8,7 +8,6 @@ attribution   = "the E-Jing-A-Ling Thing, by its unnamed authors at 23ae.com: \"
 cacheable     = true
 caption       = "43. Finnegan's Wake"
 hexagram      = "43"
-l-space       = "archive"
 license       = "(K)opyLeft: Copyright Is Reversed. Reprint What You Like. The quoted third-party snippets ride under fair use (operator ruling 2026-11-20), each kept with its attribution as the page gives it"
 lines         = "111110"
 role          = "one e-jing hexagram reading, imported once from the page the oracle scout carried in (oracles/e-jing/index)"
@@ -35,6 +34,6 @@ This hexagram signifies resoluteness. Now is the time to undertake something tha
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;J-ksWTu7WUummrTeShiNmlrEc4D8N0nI-A7Qcisf6SY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;XP0oEf4HXrC_OZJCv0Ho_FkzhiFTASDPNF63ZUaJ8vI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

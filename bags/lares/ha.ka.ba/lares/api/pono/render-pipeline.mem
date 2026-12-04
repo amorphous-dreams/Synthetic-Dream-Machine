@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable     = true
-l-space       = "stable"
 namespace     = "&#x2299;"
 role          = "render pipeline law: render axes (stage/surface/posture/engine), render posture (live/frozen by sigil, through the template cascade) and the five project targets, causal island boundary, meme-ast in @lararium/tw5"
 source-symbol = "ProjectTarget PROJECT_TARGETS MEME_TEMPLATE"
@@ -246,6 +245,6 @@ Trace continuity across the causal island boundary:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aXmKabdJGO62NP_VMBT3ktK-7de02x2KNYkc--i-Obs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-UeBESzMaCKPpffyftbBWA_StF2pqQtU0sChGhZXqW8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

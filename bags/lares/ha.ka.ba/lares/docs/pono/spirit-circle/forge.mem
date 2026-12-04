@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "the forge: stateless instance arms and the herm's process world"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge"
@@ -92,5 +91,5 @@ Containers may replace process groups as the supervisor when disk-I/O pressure o
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;IBEZINQFRGM3dod_2Q5QXcri26Uw_IkOGwJEaowtnyo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2_CP9JsOwcZNL56mq6hwZ371WioL-7wwfS5qVMjI-Kk`>>
 <<^ code=`&#x0004;` to=`?`>>

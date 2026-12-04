@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "36. Greyface"
 hexagram    = "36"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "101000"
 page-lines  = "000101"
@@ -38,6 +37,6 @@ This signifes a wounding that a being in a position of authority brings to wise 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;cU1sWcleDhh8SewK1am-pMAbZALgoCp0n1g61bDtdXI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LVGl0HYRCQMpVbg0MmkmJjbIk7Ssgm5DMycKTUnGQso`>>
 
 <<^ code=`&#x0004;` to=`?`>>

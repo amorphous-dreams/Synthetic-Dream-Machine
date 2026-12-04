@@ -8,7 +8,6 @@ attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share A
 cacheable   = true
 caption     = "43. Finnegan's Wake"
 hexagram    = "43"
-l-space     = "archive"
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "111110"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -35,6 +34,6 @@ This hexagram signifies resoluteness. Now is the time to undertake something tha
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;LuJ6DKF6kMrUlySaRuAY3ZUQelJtGcossXLDmMlqIVk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nTH9J0oZve_hIwFPPvzTGcIptoxlpiV5ioyM4rY8cdU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

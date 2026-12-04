@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable   = true
-l-space     = "lararium"
 role        = "MemoryTiddlerStore — in-memory LarTiddlerStore, body of the temp-slot slot in every WikiRecipe"
 source-file = "packages/lararium-tw5/src/memory-store.ts"
 title       = "lar:///ha.ka.ba/lararium/tw5/memory-store"
@@ -138,6 +137,6 @@ same change record any AutomergeDocStore would emit.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1KbiB_hYMiPYf4HY4LrrP8yRt6vusk0vrY5RH137tD4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_WP4KBQxU8eG-1nDI_9NeVqo_5Z2chYlefF7ym49Fr4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

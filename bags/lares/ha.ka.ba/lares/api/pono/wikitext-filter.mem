@@ -7,7 +7,6 @@
 cacheable   = true
 grammar-key = "wikitext-filter"
 guest-mime  = "text/x-wikitext-filter"
-l-space     = "stable"
 namespace   = "&#x2299;"
 role        = "wikitext-filter grammar dialect — drops field/index; aligns with the pranala+TOML data model and lexical meme context"
 title       = "lar:///ha.ka.ba/lares/api/pono/wikitext-filter"
@@ -52,7 +51,7 @@ Queries the `#meta` TOML block of each meme in the current result set.
 
 ```text
 [toml:confidence[18]]           memes whose confidence = 18
-[toml:l-space[grammar]]        memes in the grammar l-space
+[field:bag[lar:///ha.ka.ba/bags/lares]]        memes resident in the lares bag
 [toml:register[SC]]             memes at SC register
 [toml:role[contains:kernel]]    memes whose role field contains "kernel"
 ```
@@ -144,7 +143,7 @@ each[key]       — one representative per unique TOML key value
 `!!field` → use `[toml:key[field]]`
 `##index` → use `[edge:family[X]role[Y]]`
 `currentTiddler` → use `[self[]]`
-`is[system]` → use `[toml:l-space[system]]`
+`is[system]` → select the intended resident bag, for example `[field:bag[lar:///ha.ka.ba/bags/lares]]`
 
 <<~/ahu>>
 
@@ -176,7 +175,7 @@ A filter expression that needs "the current meme" uses `[self[]]`.
 # Inline (wai, huli, ui)
 <<~ wai filter=`[tag[invariant]sort[toml:title]]`>>
 <<~ huli filter=`[edge:family[control]role[owns]]` as=`as` sigil=`item`>>
-<<~ ui filter=`[toml:l-space[grammar]]`>>
+<<~ ui filter=`[field:bag[lar:///ha.ka.ba/bags/lares]]`>>
 
 # Block (hana with grammar-key)
 <<~ hana grammar=`#work`>>
@@ -210,7 +209,7 @@ Systematic find-replace for authors migrating TW5 content:
 | `##index-key` | `[edge:family[dataflow]role[index-key]]` or `[toml:key[index-key]]` |
 | `+currentMeme` | `[self[]]` |
 | `currentTiddler` | `[self[]]` |
-| `is[system]` | `[toml:l-space[system]]` |
+| `is[system]` | select the intended bag, e.g. `[field:bag[lar:///ha.ka.ba/bags/lares]]` |
 | `all[tiddlers]` | `all[memes]` |
 
 <<~/ahu>>
@@ -224,6 +223,6 @@ Systematic find-replace for authors migrating TW5 content:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9KgMtFXFQ0MZiJDrv6li8O_mJwX27a357boM89yD25I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;lS1j5lBwqly7E_ksvknyCY7EeosehS4qd-tgJyGSsMc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

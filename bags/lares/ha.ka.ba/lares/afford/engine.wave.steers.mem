@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "steer a repository's landing waves: take a wave, finish or rerun a held head, bounce one, raise or hold a raise"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.wave.steers", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.wave.steers"
@@ -113,6 +112,6 @@ The working-layer reference that names the steering's pattern integrities (lar:/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aukCn_20dFLAdqskeTlmU_hahdWkIIH9vLM1Iy6bYjM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GtFJzsrJy8sbnnZATkP7AXxrlgoko65zjor2ZB4za88`>>
 
 <<^ code=`&#x0004;` to=`?`>>

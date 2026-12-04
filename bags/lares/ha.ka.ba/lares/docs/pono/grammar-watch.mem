@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-l-space   = "stable"
 role      = "grammar watch — what a hand reads before it touches the highlighting grammars: the law a verdict stands on, how to rebuild the host corpus, the instruments of grammar testing that read green while they report something false, and the paths that stay open"
 title     = "lar:///ha.ka.ba/lares/docs/pono/grammar-watch"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -124,6 +123,6 @@ The cut has landed as one lane, merged once. The seed, the law memes, the tiddle
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gg38F9WmoSUpJqbsVFNxalpwbynz2FksT7ecoQCBmSo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;S9MD5RzK8kMJ_8KttYSksHL9UgWlc_Eh9nIP3B3rWi4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

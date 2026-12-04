@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable  = true
-l-space    = "stable"
 namespace  = "&#x1F381;"
 revised-on = "2026-09-28"
 role       = "the OFFERING as a LAMPLIGHTER capability, collided with the software-supply-chain field. Names the immutable signed offering record, its additive CID-keyed announcement, the causal quorum antigen, and the receiver's own install hand. The public record passes a shape filter first and independent certification after; nothing here implies a receiver caller. The proposed bounded `kahuli grammar from=<offering CID>` reader remains held behind an operator contract fork. Carries the security table (freeze · rollback · mix-and-match · handle-squat · maintainer takeover · dependency confusion · captured Union · withdrawal), the remaining source-local and receiver closure queue, the anti-roster proof, and the gift boundary."
@@ -515,6 +514,6 @@ One board per Nexus (`canonOfferDocUrl`). Appending a self-certifying entry gran
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qMd_dLt54VcpwWx8zBxC7kxA1FopMheV4n6J5uQR4Lk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Sw-gIhyms_Hze92pLfJbizJwSqXMaTLzKXNwlVs02mQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

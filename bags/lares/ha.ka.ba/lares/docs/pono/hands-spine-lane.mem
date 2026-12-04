@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "adjacent"
 role      = "the hands room's first lane, the session spine: a socket binds an owner epoch, a session id, a generation, a verified face and a fixed hand profile; a receipt rests under the face's proof subject and settles on disk before a terminal answer leaves; every wiki but the daemon's rests its working layer in a realm workbench, and the face's address secret names its own catalog half; the live switch and the openers' session hunks follow K15 bonds"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/hands-spine-lane"
@@ -105,6 +104,6 @@ The face supplier and the signer stand behind `UdsSessionDoor.open({ faceRef, ha
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;m0L7WCWMgyPZP4uj-S11HfMs8lmCtZ7Q761F-1FPPRw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kkpGUzzERmnH_ESjhyFGFeANqZYabINg8Lt9zp75gYg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

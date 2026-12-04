@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "roll the acting face's maintenance feed slot in a realm"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///realm.cabal.feeds", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/realm.cabal.feeds"
@@ -102,6 +101,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;k-sr36uPgjjhaVUJfBaYr_LReLY8YqE_zBRSaFEa3DA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;aXk4Wm1Sg0ayl0-3TFi2yJE_NZ4KVG1GDDzAxhTUzJQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = false
-l-space   = "stable"
 role      = "docs room for governing-field drift, recovery protocol pressure, and projection-error handling across lararium signal surfaces"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lararium/docs/signal/drift"
@@ -55,6 +54,6 @@ The in-span loop surfacing rides the `OODA-HA` Level (`lar:///ha.ka.ba/lares/api
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;dEascMAw36-7NzaQmwAbMXTDsnIBh7_Gvjm86hevTps`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;vBkAR9KspMGshABgaucZYR4-gWVlpAPrgMHclxGi5Bo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

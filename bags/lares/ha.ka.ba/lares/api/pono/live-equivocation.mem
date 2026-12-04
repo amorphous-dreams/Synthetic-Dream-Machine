@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 role              = "live-equivocation — the exposure the federated-mesh collision names (Fork C): detection catches a live-key equivocator but cannot PREVENT it, and KERI offers no admin recovery for a live current+next capture, so that case falls only to recovery-quorum. Recovery and detection each sit in the other's blind spot. The meme holds the exposure open, carries the field's answers (only a time-lock + veto window touches a live key; CHURP bounds the FROST branch), names what a ruling on the recovery sequence waits for (measured detection latency), and frames Elyncia's DreamNet as the first QA world."
@@ -121,6 +120,6 @@ to refresh.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;k6wp1Wn3EQA7gJAmUzlrrVgZGBRb6cV7XzbG_KpENRc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZI8RSmqX5BzE0xSwNe7ei7U24w5nCeN_Pn77z0cAs1A`>>
 
 <<^ code=`&#x0004;` to=`?`>>

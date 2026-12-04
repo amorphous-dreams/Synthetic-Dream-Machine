@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable       = false
-l-space         = "adjacent"
 render-target   = "chat-log:post-header"
 role            = "DreamDeck narrative locus — Lindwyrm Act VII frame, cleaned from feed draft"
 source-consumed = "packages/lares-core/memes/docs/infrastructure-as-mythology/LINDWYRM_ACT_VII_DRAFT.md"
@@ -266,6 +265,6 @@ The thread above sealed in the far calendar of New Delos. This annotation speaks
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;sWwaGPavM_iL7wrSonvvDYCX9Ny_ndoFkWTZW1ejitA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pCRihQ6jgaOYjrbGw80IeUzUh5gQr7GciuqZx5tKUBU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

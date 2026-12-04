@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable  = true
-l-space    = "lararium"
 namespace  = "&#x2695;"
 role       = "a household walk for founding a fresh Dockerized node, establishing custody, and naming the built and owed browser, membership, and aftercare steps"
 status-why = "a fresh household founding walk with explicit built steps and owed reach and browser work"
@@ -591,6 +590,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-oRnrxaD9EmUmr9xqCqL_PVI7Y6XZp3nRhGVG3A4uN0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zAv28iTb-HtPrbyzCI80Hr4CF8ZPujEWDRNOW6-AhqE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

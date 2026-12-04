@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable = true
-l-space   = "stable"
 role      = "revoke a delegation under the face's root"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///face.delegation.revokes", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/face.delegation.revokes"
@@ -104,6 +103,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GU20ngSeLtkgUlHFmIU6GkJKkgFolDvGePYfyILOemI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-GOaw2JHA6gYOU88-q3Dz_690JslslWcy5i7Ta9PVF4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

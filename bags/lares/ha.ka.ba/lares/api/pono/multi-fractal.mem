@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 role              = "multi-fractal — the pattern integrity where one entity IS a private container binding many scope-bound instances of a single primitive, each instance itself a container (recursion → fractal, never merely plural)"
@@ -90,6 +89,6 @@ The shape above says the recursion happens. This says WHY it must.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3X8vhy5aCPOFfzi3GzxcdX7IZbS13_EuBUI-BOz9yFk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LfbEBFLvPPlEFfRKRnof99gEztXuFOBkYI_1yQPQIO4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

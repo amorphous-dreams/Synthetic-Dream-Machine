@@ -6,7 +6,6 @@
 ```toml meta
 cacheable = true
 caption   = "dangerous"
-l-space   = "sdm"
 role      = "component (hook): Dangerous — forces a Danger Roll; modifies the activation protocol itself"
 title     = "lar:///ha.ka.ba/sdm/components/hook/dangerous"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -66,6 +65,6 @@ Composes with any domain or function. ''Vertical-vs-flat pressure lives here:'' 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;sHsC3kxxKxzC_e_TH8CPqpOYjw5C-zdXnJVmGXNk6Ls`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mWEEH0Z_-qvb5sMfsNuY_ncNDGBD6rtvORmgVqfiwQo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

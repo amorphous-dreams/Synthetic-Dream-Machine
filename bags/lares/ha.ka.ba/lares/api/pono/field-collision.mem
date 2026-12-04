@@ -6,7 +6,6 @@
 ```toml meta
 cacheable         = true
 hydrate           = true
-l-space           = "stable"
 namespace         = "&#x2299;"
 pattern-integrity = true
 role              = "field-collision — what the outside field rules for the house's three models (identity-as-relation · no-global-now · carriage-not-registry): the prior art that shares the shape, the golden principles the house holds, the measured anti-patterns it refuses, the deep pattern-integrities, equivocation-detection as carriage (watchers owed, homed in the Meshpalace and carried blind by Herms), and the standing tensions the field leaves open (moderation, beneficial-ownership, live equivocation, the clockless verdict, the credible-exit tax). The collision itself, every citation and measurement, reads at docs/research/field-collision."
@@ -130,6 +129,6 @@ Each slot states what the outside field rules for the house's three models — i
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/the-veil-ladder`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/waking-floor`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;rTYYjq7l-b3qkSd-o672wAAgKV4UxN-2CLfx-m6cXnQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2w2Ff7020KLLmjDBlp6I4ignOHl_21X8OyI1KgPXJMQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>
