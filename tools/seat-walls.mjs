@@ -249,6 +249,11 @@ export async function runInstallSeat({ worktree, worktreeHeld, gitDir, installer
       '--clearenv',
       '--ro-bind', '/', '/',
       ...INSTALL_RUN_WALL,
+      // The device tree mounts BEFORE the binds: a scratch root on /dev/shm (the gate's tool-tests scratch) sits under /dev, and a
+      // device tree laid after the binds would cover them. The root bind above carries no /dev/shm content past it, so an installer
+      // that lives under /dev binds its own directory read-only after it.
+      '--dev', '/dev',
+      ...(installer.startsWith('/dev/') ? ['--ro-bind', path.dirname(installer), path.dirname(installer)] : []),
       ...(worktree ? [] : ['--tmpfs', '/mnt']),
       ...extraRw.flatMap((p) => bind('--bind-fd', hold(p), p)),
       ...bind('--bind-fd', wt, dest),
@@ -262,7 +267,6 @@ export async function runInstallSeat({ worktree, worktreeHeld, gitDir, installer
       ...bind('--ro-bind-fd', hold(gitDir), gitDir),
       ...protect.flatMap((p) => bind('--ro-bind-fd', empty, p)),
       ...hideCredentials(),
-      '--dev', '/dev',
       '--proc', '/proc',
       '--chdir', dest,
       '--setenv', 'PATH', `/usr/bin:/bin:${path.dirname(installer)}`,
