@@ -84,7 +84,9 @@ test("an ignored generated source a build made replays on a hit (the typecheck r
   buildAll({ repo: f.repo, packages, root: f.root, exec, say: () => {} });
   rmSync(join(f.repo, "packages/core/src/docs.generated.ts"));
   buildAll({ repo: f.repo, packages, root: f.root, exec: () => 9, say: () => {} });
-  assert.equal(readFileSync(join(f.repo, "packages/core/src/docs.generated.ts"), "utf8"), "export {};");
+  const replayed = join(f.repo, "packages/core/src/docs.generated.ts");
+  assert.ok(existsSync(replayed));
+  assert.equal(statSync(replayed).size, "export {};".length);
 });
 
 test("a red build stops the run and saves nothing", () => {

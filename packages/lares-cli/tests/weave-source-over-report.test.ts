@@ -1,16 +1,20 @@
 /**
  * weave-source-over-report — the weave carries the #/source-over-report slot, its law, and a block check that still verifies.
- * Reads the tracked carrier alone; no house stands.
+ * The weave resolves through the CLI's own bags resolver (the road the weave walk takes); no house stands.
  */
-import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { verifyBcc } from "@lararium/memetic-frame";
+import { bagsResolver } from "../src/commands/meme.js";
 
-const WEAVE = fileURLToPath(new URL("../../../bags/lares/ha.ka.ba/lares/api/pono/weave.mem", import.meta.url));
+const CHECKOUT = fileURLToPath(new URL("../../../", import.meta.url));
+const WEAVE_URI = "lar:///ha.ka.ba/lares/api/pono/weave";
 
 describe("the weave's source-over-report slot", () => {
-  const text = readFileSync(WEAVE, "utf8");
+  const text = bagsResolver(CHECKOUT)(WEAVE_URI) ?? "";
+  it("the resolver answers the weave carrier", () => {
+    expect(text).toContain("<<!DOCTYPE");
+  });
   it("RED: the slot stands once, and names the source each claim kind rests on", () => {
     expect(text.match(/<<~ ahu slot=`#\/source-over-report`>>/g)).toHaveLength(1);
     const slot = text.slice(text.indexOf("slot=`#/source-over-report`"), text.indexOf("<<~/ahu>>", text.indexOf("slot=`#/source-over-report`")));
