@@ -32,6 +32,11 @@ function answer(verb: string, args: Record<string, unknown>): Record<string, unk
     }
     if (f.includes("FLOOR GATE LANDED")) return rowsFor([...h.store.keys()].filter((t) => /FLOOR GATE LANDED/.test(`${h.store.get(t)!["note"] ?? ""} ${h.store.get(t)!["text"] ?? ""}`)), args["fields"]);
     if (f === "[tag[ash-ready]]") return rowsFor([...h.store.keys()].filter((t) => (h.store.get(t)!["tags"] ?? "").split(" ").includes("ash-ready")), args["fields"]);
+    // THE CHAIN READS (work/delete-native act 2): an entry's successors by `prev`, and whether a title stands.
+    const successors = /^\[all\[tiddlers\]field:prev\[([^\]]+)\]field:stream\[([^\]]+)\]\]$/.exec(f);
+    if (successors) return rowsFor([...h.store.keys()].filter((t) => h.store.get(t)!["prev"] === successors[1] && h.store.get(t)!["stream"] === successors[2]), args["fields"]);
+    const stands = /^\[\[([^\]]+)\]is\[tiddler\]\]$/.exec(f);
+    if (stands) return rowsFor(h.store.has(stands[1]!) ? [stands[1]!] : [], args["fields"]);
     const prefixes = [...f.matchAll(/\[prefix\[([^\]]+)\]\]/g)].map((m) => m[1]!);
     return rowsFor([...h.store.keys()].filter((t) => prefixes.some((p) => t.startsWith(p))), args["fields"]);
   }
@@ -171,6 +176,29 @@ describe("o-takiage burns by a named scope", () => {
     expect(r.exit).toBe(0);
     expect(h.store.has(`${M}seat/ferry/1`)).toBe(true);
     expect(h.store.has(`${M}stream/sail-1-22222222-claim`)).toBe(false);
+  });
+
+  test("RED (delete-native act 2): o-takiage burns a stream whole or from an end, reading successors through a TW5 filter; a marked entry with a live entry on each side holds, so no burn splits a chain", async () => {
+    const k = (n: number) => `${M}stream/keel-1-0000000${n}-beat`;
+    for (let n = 1; n <= 5; n++) put(k(n), { stream: "keel#1", note: `beat ${n}`, ...(n > 1 ? { prev: k(n - 1) } : {}), ...([1, 2, 4].includes(n) ? { tags: "ash-ready" } : {}) });
+    const r = await run(argv({ scope: `family:${M}stream/keel-`, pool, day: "2026-12-04" }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    // The oldest end (1, 2) burns; 4 stands between 3 and 5, so its burn would split the chain, and it holds.
+    expect([...(data(r)["burned"] as string[])].sort()).toEqual([k(1), k(2)]);
+    const held = data(r)["held"] as Array<{ title: string; why: string }>;
+    expect(held.map((x) => x.title)).toEqual([k(4)]);
+    expect(held[0]!.why).toContain("chain-splits");
+    expect(h.store.has(k(4))).toBe(true);
+    // The survivor keeps the prev it was written with: the ash's restore reconnects the chain, and a dangling prev forks nothing.
+    expect(h.store.get(k(3))!["prev"]).toBe(k(2));
+    // CONTROL: a marked run that reaches the newest end burns; then the whole stream burns.
+    put(k(4), { ...h.store.get(k(4))!, title: k(4) });
+    h.store.set(k(5), { ...h.store.get(k(5))!, tags: "ash-ready" });
+    const tail = await run(argv({ scope: `family:${M}stream/keel-`, pool, day: "2026-12-04" }));
+    expect([...(data(tail)["burned"] as string[])].sort()).toEqual([k(4), k(5)]);
+    h.store.set(k(3), { ...h.store.get(k(3))!, tags: "ash-ready" });
+    const whole = await run(argv({ scope: `family:${M}stream/keel-`, pool, day: "2026-12-04" }));
+    expect(data(whole)["burned"]).toEqual([k(3)]);
   });
 
   test("RED: a scope that resolves nothing refuses by name with its cure, and nothing burns", async () => {
