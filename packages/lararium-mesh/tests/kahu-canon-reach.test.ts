@@ -76,6 +76,31 @@ describe("the house canon: ONE set, derived off the disk-sourced holdings", () =
     } finally { seatHouseCanon([]); }
     expect(isHouseCanonBag(bagUri("sdm"))).toBe(false);
   });
+
+  test("household seats edit existing canon, but cannot shape or publish it", async () => {
+    seatHouseCanon(["elyncia"], { household: true, source: "/tmp/household/bags" });
+    const householdSource = () => ({
+      group: REACH_GROUP,
+      nexus: "nexus",
+      roster: { keys: [], threshold: 1, sealEpochCid: "epoch" },
+      acts: [],
+      sentinelMember: false,
+      household: true,
+    });
+    try {
+      for (const act of ["INGEST", "lay", "put", "tiddler delete"]) {
+        await expect(requireKahuReach(bagUri("elyncia"), householdSource, act, "seat")).resolves.toBeUndefined();
+      }
+      for (const act of ["CREATE", "DROP"]) {
+        const err = await refusalOf(() => requireKahuReach(bagUri("elyncia"), householdSource, act, "seat"));
+        expect(isVerbRefusal(err) && err.reason).toBe("kahu-reach");
+      }
+      for (const act of ["PUBLISH", "offer promote"]) {
+        const err = await refusalOf(() => requireKahuReach(bagUri("elyncia"), householdSource, act, "seat"));
+        expect(isVerbRefusal(err) && err.reason).toBe("seat-canon-reach");
+      }
+    } finally { seatHouseCanon([]); }
+  });
 });
 
 describe("the group accessor", () => {

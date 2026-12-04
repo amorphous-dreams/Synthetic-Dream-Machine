@@ -159,9 +159,13 @@ export type KahuCabalBoardReader = () => Promise<KahuCabalBoard | null> | KahuCa
  */
 export const KAHU_SHAPE_ACTS: readonly string[] = ["CREATE", "DROP"];
 
+/** Publication does not edit canon: it cuts/signs the CID that leaves the household for the DreamNet. */
+export const KAHU_PUBLISH_ACTS: readonly string[] = ["PUBLISH", "FLOOR CUT", "CAS CUT", "CID SIGN", "DREAMNET RELAY", "OFFER PROMOTE"];
+
 /** Whether `act` edits an existing house canon bag (the household's cap) rather than shaping canon (the Kahu's). */
 export function editsCanon(act: string): boolean {
-  return !KAHU_SHAPE_ACTS.includes(act.trim().toUpperCase());
+  const normalized = act.trim().toUpperCase();
+  return !KAHU_SHAPE_ACTS.includes(normalized) && !KAHU_PUBLISH_ACTS.includes(normalized);
 }
 
 const STRANGER: KahuCabalAccess = { held: false, standing: "absent", reason: "absent" };
@@ -186,9 +190,8 @@ export async function holdsKahuReach(source: KahuReachSource | undefined): Promi
  */
 export function refuseSeatCanonReach(bag: string, act: string, asker: Hand | undefined): void {
   if (asker !== "seat" || !isHouseCanonBag(bag)) return;
-  // A HOUSEHOLD'S CANON FOLLOWS ITS CHECKOUT (operator ruling 2026-11-28, fork 1): a disk wave lands there live whoever asks it, a
-  // spirit's included, carrying `writer: disk`, and the checkout's git diff carries the signature. The guard keeps every shared tier.
-  if (act === "INGEST" && HOUSEHOLD) return;
+  // A household face may edit existing canon; publishing and changing its shape remain Kahu acts.
+  if (HOUSEHOLD && (editsCanon(act) || KAHU_SHAPE_ACTS.includes(act.trim().toUpperCase()))) return;
   // The seat offers and never promotes: a promotion's cure names the operator's own hand, every other act's the offer road.
   const cure = act === "offer promote"
     ? "the AI seat offers and never promotes; the promotion rides the operator's own hand: `lares meme offer promote <cid>` from the operator's own terminal."
@@ -205,8 +208,10 @@ export function refuseSeatCanonReach(bag: string, act: string, asker: Hand | und
  */
 export async function requireKahuReach(bag: string, source: KahuReachSource | undefined, act: string, asker?: Hand): Promise<void> {
   if (!isHouseCanonBag(bag)) return;
-  refuseSeatCanonReach(bag, act, asker);
   const facts = source === undefined ? null : await source();
+  // The seat may edit a household's existing canon, but never publishes or changes its shape.
+  if (asker === "seat" && facts?.household === true && editsCanon(act)) return;
+  refuseSeatCanonReach(bag, act, asker);
   // EDIT PARTS FROM PUBLISH (operator ruling 2026-12-03): a household face edits an existing canon bag; shape stays the Kahu's. A
   // household's checkout wave (ruling 2026-11-28, fork 1) lands through this cap from whichever face the one operator wears.
   if (facts?.household === true && editsCanon(act)) return;
