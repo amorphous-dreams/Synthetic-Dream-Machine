@@ -34,6 +34,8 @@ export interface SeatCard {
   /** The work doc the seat carries, as a `lar:` address. */
   readonly work: string;
   readonly body: SeatBody;
+  /** The model the body reports (family/model/version as the harness names it), or `unreported`. */
+  readonly model: string;
   /** The absolute bench path this card binds to. */
   readonly bench: string;
   readonly branch: string;
@@ -100,9 +102,9 @@ export const DEPTH_CEILING = 16;
 /** The ley-line families a current names, each with the body that launches it. */
 export const CURRENT_FAMILIES: Readonly<Record<string, SeatBody>> = { claude: "claude-cli", codex: "codex" };
 
-const CARD_KEYS: readonly (keyof SeatCard)[] = ["instance", "pet", "n", "work", "body", "bench", "branch", "stream", "holder", "mandate", "shrine", "mirror", "seated", "depth", "current", "bearing", "session", "gesture"];
+const CARD_KEYS: readonly (keyof SeatCard)[] = ["instance", "pet", "n", "work", "body", "model", "bench", "branch", "stream", "holder", "mandate", "shrine", "mirror", "seated", "depth", "current", "bearing", "session", "gesture"];
 /** A key whose empty value the card writes and reads as itself: a seat with no branch. */
-const CARD_DEFAULTS: Readonly<Record<string, string>> = { branch: "" };
+const CARD_DEFAULTS: Readonly<Record<string, string>> = { branch: "", model: "unreported" };
 
 export const seatMirrorOf = (pet: string, n: string): string => `${SEAT_STAGE}${pet}/${n}`;
 export const workOf = (slug: string): string => `${WORK_STAGE}${slug}`;

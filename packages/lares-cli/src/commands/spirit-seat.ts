@@ -338,7 +338,7 @@ async function pickBench(args: ParsedArgs, seams: SeatSeams): Promise<{ bench: s
 interface HostReads { readonly branch: string; readonly seed: string; readonly skipped: Array<{ bench: string; why: string }>; /** The branch the forge cuts a bench for (the vessel half asks it); absent where a host bench stands. */ readonly forge?: string; /** The place a seat takes with no worktree; absent otherwise. */ readonly placeless?: string }
 
 /** The cast's two checked words: the work slug and the body. */
-function castWords(args: ParsedArgs): { overlap: boolean; pet: string; body: SeatBody; depth: string | null; current: string; bearing: string; gesture: string; place: Place | null } {
+function castWords(args: ParsedArgs): { overlap: boolean; pet: string; body: SeatBody; model: string; depth: string | null; current: string; bearing: string; gesture: string; place: Place | null } {
   const pet = wordOf(args.options["work"]);
   if (pet === null || !PET_NAME.test(pet)) throw new DoorUsage(`work= names the work doc's slug (lower-case letters, digits, hyphens; got "${pet ?? ""}"): \`lares spirit seat work=<slug> body=${SEAT_BODIES.join("|")}\``);
   // `body=` keeps working alone; `current=<family>/<model>` names the default current (its family names the body where `body=` stands out).
@@ -358,7 +358,10 @@ function castWords(args: ParsedArgs): { overlap: boolean; pet: string; body: Sea
   const place = placed === null ? null : placeOf(placed);
   if (placed !== null && place === null) throw new DoorUsage(`place= names where the card seats: bench:<name>, herm, hearth, lanai or shrine:<pet> (got "${placed}")`);
   if (place !== null && wordOf(args.options["bench"]) !== null) throw new DoorUsage("place= and bench= name two seats; a host bench is bench=<dir>, a forge bench is place=bench:<name>");
-  return { pet, overlap: wordOf(args.options["overlap"]) === "accept", body: body as SeatBody, depth, current, bearing, gesture, place };
+  const askedModel = wordOf(args.options["model"]);
+  // An agent body reports its model through `model=`; a forge body's model rides its `current=<family>/<model>`; a body that reports none reads `unreported`.
+  const model = askedModel ?? (current === "auto" ? "unreported" : current);
+  return { pet, overlap: wordOf(args.options["overlap"]) === "accept", body: body as SeatBody, depth, current, bearing, gesture, place, model };
 }
 
 /** What a cast answers, whole: the card, the skipped benches, the shrine's landing, the stream's fork and the wake. */
@@ -479,7 +482,7 @@ async function claimsOf(ctx: SeatCtx, pet: string, accept: boolean): Promise<Cla
  * MINT ONE SEAT on the house's side of the wall: the instance, the mandate, the starter shrine, the stream's fork, the card (its
  * placing handed to `place`, which a host cast writes into the bench and a bridged cast leaves to the host half) and the mirror.
  */
-async function mintSeat(ctx: SeatCtx, pet: string, words: { overlap?: boolean; body: SeatBody; depth: string | null; current: string; bearing: string; gesture: string; place?: Place | null }, bench: string, reads: HostReads, place: (card: SeatCard) => void): Promise<SeatAnswer> {
+async function mintSeat(ctx: SeatCtx, pet: string, words: { overlap?: boolean; body: SeatBody; depth: string | null; current: string; model?: string; bearing: string; gesture: string; place?: Place | null }, bench: string, reads: HostReads, place: (card: SeatCard) => void): Promise<SeatAnswer> {
   const { body, current, bearing, gesture } = words;
   const claims = await claimsOf(ctx, pet, words.overlap === true);
   // DEPTH: the cast's own word, else the depth dial's row in the daemon-face wiki (`auto`, or no row, reads 1).
@@ -501,7 +504,7 @@ async function mintSeat(ctx: SeatCtx, pet: string, words: { overlap?: boolean; b
   const shrine = await ctx.landShrine(pet, starterWords(pet, work, at));
   const fork = await forkStream(ctx, mandate, ctx.summoned(), null);
   const card: SeatCard = {
-    instance: tag, pet, n, work, body, bench, branch, stream: tag, holder: holderOf(pet, gesture),
+    instance: tag, pet, n, work, body, model: words.model ?? (current === "auto" ? "unreported" : current), bench, branch, stream: tag, holder: holderOf(pet, gesture),
     mandate: refLine(minted.uri, minted.hash), shrine: spiritOf(pet), mirror: seatMirrorOf(pet, n), seated: at, depth, current, bearing, gesture, session: sessionOf(pet, bench, bearing),
   };
   place(card);

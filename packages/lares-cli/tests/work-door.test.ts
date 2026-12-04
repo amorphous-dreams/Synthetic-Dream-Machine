@@ -10,7 +10,7 @@ import { askOf, mirrorNameOf, readWork, WORK_ARGS, type WorkPorts } from "../src
 import type { SeatCard } from "../src/seat-card.js";
 
 const card = (over: Partial<SeatCard> = {}): SeatCard => ({
-  instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/kahua/memory/work/ferry", body: "agent", bench: "/b/bench7", branch: "spirit/ferry",
+  instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/kahua/memory/work/ferry", body: "agent", model: "unreported", bench: "/b/bench7", branch: "spirit/ferry",
   stream: "ferry#1", holder: "ferry#1", mandate: "m@h", shrine: "s", mirror: "m", seated: "t", depth: "1", current: "auto",
   bearing: "ferry.seated.carries", session: "lar://ferry@bench7/ferry.seated.carries", gesture: "writer", ...over,
 });
