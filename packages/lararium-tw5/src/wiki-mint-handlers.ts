@@ -56,7 +56,7 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
     const draftBagId = wikiSlotUri(slug, "draft");
     const workingBagId = wikiSlotUri(slug, "working");
     // A HOUSE CANON WIKI STANDS OVER THE KAHU REALM'S DOCUMENT (the elyncia realm ruling, 2026-12-04): its canon rests in the
-    // realm, so the init mints no canon document and writes no catalog canon row. The realm's document answers, else a legacy
+    // realm, so the init mints no canon document and writes no catalog canon row. The realm's document answers, else the catalog
     // row, else the floor address; the init stands the recipe row, the face's own layers and the workbench alone.
     if (isHouseCanonBag(canonBag)) return initHouseCanonWiki(opts, slug, canonBag, stackUri, workingBagId, draftBagId);
     // The user's wiki recipe is REGISTRY data (the user's composition choice) —
@@ -173,9 +173,8 @@ async function initHouseCanonWiki(
   const existingRecipeRec = await opts.catalog.recordOf(recipeTitle);
   if (!existingRecipeRec) {
     const catalogHandle = await opts.catalog.handle();
-    const updatedAt = new Date().toISOString();
     catalogHandle.change((doc) => {
-      doc.tiddlers[recipeTitle] = storedLarRecord(recipeTitle, { ...recipeRecordFields({ wikiSlug: slug }), "updated-at": updatedAt }, "lares-cli:wiki-init");
+      doc.tiddlers[recipeTitle] = storedLarRecord(recipeTitle, recipeRecordFields({ wikiSlug: slug }), "lares-cli:wiki-init");
     });
   }
   const draft = await opts.resolveDraftDoc(slug);

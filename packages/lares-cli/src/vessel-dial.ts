@@ -3,8 +3,8 @@
  *
  * ONE DOOR, TWO MOUTHS. The MCP seat's get/put/act send the daemon verb `call` over the vessel's rendezvous socket
  * (lares_uds.py); the CLI's get/put/delete/rename/msg send the same `call`. While a container house stands, the CLI's
- * mouth used to stand inside the vessel: the shim exec'd a second, cold CLI there (its whole dist loaded per call, in the
- * vessel's own CPU) only to write one line into that socket. This module subtracts that second boot: the host CLI keeps
+ * mouth stands on the host: a second, cold CLI exec'd inside the vessel would load its whole dist per call, in the
+ * vessel's own CPU, only to write one line into that socket. This module spends no second boot: the host CLI keeps
  * its own render and reaches the same socket through a relay, a few lines of plain Node the vessel runs by `docker exec`
  * that pipe bytes to the rendezvous and back. The vessel loads no CLI.
  *

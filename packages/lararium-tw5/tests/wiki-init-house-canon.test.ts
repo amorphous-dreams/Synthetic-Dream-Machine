@@ -66,6 +66,8 @@ describe("init-wiki over a house canon slug stands the wiki on the realm's docum
     expect(r.catalog.tiddlers[SDM]).toBeUndefined();
     expect(out).toMatchObject({ status: "minted", houseCanon: true, wikiUri: wikiUri("sdm"), canonBag: SDM, wikiDocUrl: "automerge:sdm-realm" });
     expect(plainField(r.catalog.tiddlers[recipeUri("catalog", "sdm")], "writable-bag")).toBe(wikiSlotUri("sdm", "working"));
+    // the recipe row names itself by its fields; no wall-clock stamp rides it (git and the stream date every revision)
+    expect(plainField(r.catalog.tiddlers[recipeUri("catalog", "sdm")], "updated-at")).toBeUndefined();
     // The canon's cap rests with the realm: the face's hive registers its own layers alone.
     expect(r.registered).toEqual([wikiSlotUri("sdm", "working"), wikiSlotUri("sdm", "draft")]);
     expect(r.stood).toEqual(["sdm"]);

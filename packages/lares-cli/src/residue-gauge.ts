@@ -84,7 +84,7 @@ export interface Gem { readonly id: string; readonly kind: string; readonly home
 export interface BurnFacts { readonly state: "whole" | "partial" | "refused"; readonly burned: number; readonly freed: number; readonly held: number; readonly slug: string }
 
 /**
- * One lane's residue row for one crest or burn. A lane with no tally (it predates the tally, or the operator's hand wrote it
+ * One lane's residue row for one crest or burn. A lane with no tally (no stream counted its writes, or the operator's hand wrote it
  * alone) reads its written bytes `unknown` and its ratio empty; a burn's row also names what the burn did.
  */
 export function residueRowFields(a: { lane: string; crest: string; written: number | null; standing: number; gems: readonly Gem[]; burn?: BurnFacts }): Record<string, string> {

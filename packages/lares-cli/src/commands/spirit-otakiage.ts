@@ -389,7 +389,7 @@ async function touchedBy(door: OtakiageDoor, R: string, lane: string): Promise<s
 
 /**
  * THE BURN'S ROW (work/burn-resumes act 3): every burn, whole or partial, rows itself in the herm: the rows it took, the bytes
- * it freed, its ash, and the lane's residue as the tally reads it (`unknown` for a lane that predates the tally). A tally the
+ * it freed, its ash, and the lane's residue as the tally reads it (`unknown` for a lane with no tally). A tally the
  * row read closes for the lane's next crest. A failed write never changes the burn's answer.
  */
 async function burnRow(door: OtakiageDoor, R: string, a: { lane: string; touched: readonly string[]; gems: readonly Gem[]; burn: BurnFacts }): Promise<ResidueRow | null> {
