@@ -1,7 +1,8 @@
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import type { AutomergeUrl } from "@lararium/mesh/automerge";
 import { catalogViewOf } from "@lararium/mesh/catalog-view";
-import { houseCanonUrl, resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
+import { floorCanonAddress, houseCanonUrl, resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
+import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { isFacePrivateSlug } from "@lararium/mesh/workbench";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { refuseTw5DocsReserved } from "@lararium/mesh/tw5-docs-name";
@@ -54,6 +55,10 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
     }
     const draftBagId = wikiSlotUri(slug, "draft");
     const workingBagId = wikiSlotUri(slug, "working");
+    // A HOUSE CANON WIKI STANDS OVER THE KAHU REALM'S DOCUMENT (the elyncia realm ruling, 2026-12-04): its canon rests in the
+    // realm, so the init mints no canon document and writes no catalog canon row. The realm's document answers, else a legacy
+    // row, else the floor address; the init stands the recipe row, the face's own layers and the workbench alone.
+    if (isHouseCanonBag(canonBag)) return initHouseCanonWiki(opts, slug, canonBag, stackUri, workingBagId, draftBagId);
     // The user's wiki recipe is REGISTRY data (the user's composition choice) —
     // it lives in the user's catalog registry, NOT the lararium bag (protocol substrate). Read
     // it through the accessor (access≠load), like the wiki oracle. The record spells the SAME
@@ -155,6 +160,56 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
       draftReach: draft.reach,
       recipeUri: recipeTitle,
     };
+  };
+}
+
+/** `init-wiki` over a house canon slug: the recipe row, the working and draft bags, the workbench; never a canon document. */
+async function initHouseCanonWiki(
+  opts: WikiMintHandlerOptions, slug: string, canonBag: string, stackUri: string, workingBagId: string, draftBagId: string,
+): Promise<Record<string, unknown>> {
+  const wikiDocUrl = houseCanonUrl(await resolveHouseCanon<string>(canonBag, { realm: opts.systemCanonUrl, row: () => opts.catalog.urlOf(canonBag) }))
+    ?? floorCanonAddress(canonBag);
+  const recipeTitle = recipeUri("catalog", slug);
+  const existingRecipeRec = await opts.catalog.recordOf(recipeTitle);
+  if (!existingRecipeRec) {
+    const catalogHandle = await opts.catalog.handle();
+    const updatedAt = new Date().toISOString();
+    catalogHandle.change((doc) => {
+      doc.tiddlers[recipeTitle] = storedLarRecord(recipeTitle, { ...recipeRecordFields({ wikiSlug: slug }), "updated-at": updatedAt }, "lares-cli:wiki-init");
+    });
+  }
+  const draft = await opts.resolveDraftDoc(slug);
+  // The canon's cap rests with the realm; the face's hive registers its own layers alone, each one it does not hold yet.
+  const bagsRegistered: string[] = [];
+  const bagsRefused: Array<{ bag: string; why: string }> = [];
+  for (const bag of [workingBagId, draftBagId]) {
+    const held = opts.bagRegistered ? await opts.bagRegistered(bag) : null;
+    const missing = held === null ? !existingRecipeRec : !held;
+    if (!missing || !opts.registerBag) continue;
+    try { await opts.registerBag(bag); bagsRegistered.push(bag); }
+    catch (err) { bagsRefused.push({ bag, why: err instanceof Error ? err.message : String(err) }); }
+  }
+  let workbench: { realmId: string | null; founded: boolean } | { refused: string } | undefined;
+  if (opts.workbench && !isFacePrivateSlug(slug)) {
+    try { workbench = await opts.workbench(slug); }
+    catch (err) { workbench = { refused: err instanceof Error ? err.message : String(err) }; }
+  }
+  const completed = bagsRegistered.length > 0 || (workbench !== undefined && "founded" in workbench && workbench.founded);
+  return {
+    slug,
+    status: !existingRecipeRec ? "minted" : completed ? "completed" : "already-exists",
+    houseCanon: true,
+    bagsRegistered,
+    ...(bagsRefused.length > 0 ? { bagsRefused } : {}),
+    ...(workbench ? { workbench } : {}),
+    wikiUri: stackUri,
+    canonBag,
+    wikiDocUrl,
+    writableBag: workingBagId,
+    draftBagId,
+    draftDocUrl: draft.url,
+    draftReach: draft.reach,
+    recipeUri: recipeTitle,
   };
 }
 
