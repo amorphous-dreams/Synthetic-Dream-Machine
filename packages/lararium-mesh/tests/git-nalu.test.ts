@@ -352,47 +352,6 @@ describe("crest and raise", () => {
   });
 });
 
-describe("the step-in — the wave yields to a declared hand and resumes by itself (work/step-in)", () => {
-  test("while it yields no wave runs, take refuses by name, and freeing it lets the gate run again", async () => {
-    const h = harness();
-    h.nalu.ingest([h.entry("a#1", "spirit/a@a1")]);
-    h.nalu.yieldTo("the operator's lares rite kukulu (pid 42)");
-    expect(h.nalu.yielding()).toBe("the operator's lares rite kukulu (pid 42)");
-    expect(await h.nalu.tick()).toBe(0);
-    expect(await h.nalu.control("take")).toMatch(/yields to the operator's lares rite kukulu/);
-    expect(h.vota).toEqual([]);
-    h.nalu.yieldTo(null);
-    expect(h.nalu.yielding()).toBeNull();
-    expect(await h.nalu.tick()).toBe(1);
-  });
-
-  test("an owed crest and raise wait while it yields, and run by themselves once it ends", async () => {
-    const h = harness({ state: { crestOwed: true, raiseOwed: false } });
-    h.nalu.yieldTo("a hand");
-    await settle(); await settle();
-    await h.nalu.idle();
-    expect(h.vota).toEqual([]);
-    expect(h.raised).toEqual([]);
-    h.nalu.yieldTo(null);
-    await h.nalu.idle();
-    expect(h.kinds()).toEqual(["crest-green", "raised"]);
-  });
-
-  test("a crest or raise marked before the step-in parks owed and runs once the hand steps out", async () => {
-    const h = harness();
-    h.nalu.ingest([h.entry("a#1", "spirit/a@a1")]);
-    expect(await h.nalu.tick()).toBe(1);
-    h.nalu.yieldTo("a hand");
-    await settle(); await settle(); await settle();
-    await h.nalu.idle();
-    expect(h.raised).toEqual([]);
-    expect(h.nalu.state().crestOwed || h.nalu.holds().raiseOwed).toBe(true);
-    h.nalu.yieldTo(null);
-    await h.nalu.idle();
-    expect(h.raised).toEqual(["github.com/o/r"]);
-  });
-});
-
 describe("the controls — one word each, any peer (house.wave.steers)", () => {
   test("take crests a queue now; hold and resume name no control (the step-in burned them)", async () => {
     const h = harness();

@@ -93,8 +93,8 @@ export type GitVerdictKind = "landed" | "red" | "bounced" | "crest-green" | "cre
 
 /**
  * THE CONTROLS every peer calls through one act carrier (lar:///ha.ka.ba/lares/afford/house.wave.steers): each lands as an entry
- * to the repository branch, and the host loop hands it here. No word holds the waves (a declared hand's step-in sets them aside,
- * {@link GitNalu.yieldTo}); `take` crests a wave now;
+ * to the repository branch, and the host loop hands it here. No word holds the waves (a hand that needs them aside takes the
+ * host loop's own lock, so no tick runs); `take` crests a wave now;
  * `finish` re-admits a held head now; `alone` reruns one head by itself (green lands it, red bounces it); `bounce` sends a head back
  * to its owner; `raise` raises now; `hold-raise`/`release-raise` keep raises waiting and let the owed one run.
  */
@@ -187,8 +187,6 @@ export class GitNalu {
   private readonly meter: GateMeter;
   private readonly crest: CoalesceGate;
   private readonly raises: KeyedReconcileGate<string>;
-  /** THE STEP-IN (work/step-in): the declared hand the wave yields to, or null where none stands. */
-  private yieldedTo: string | null = null;
   private raiseHeld = false;
   private raiseOwed = false;
   private crestOwed = false;
@@ -260,7 +258,7 @@ export class GitNalu {
    * crest stays owed, an owed raise starts. Every wave's end, every crest's end and a fresh process call it.
    */
   private breathe(): void {
-    if (this.yieldedTo !== null || this.flying || !this.drained()) return;
+    if (this.flying || !this.drained()) return;
     if (this.crestOwed) { this.markCrest(); return; }
     if (this.raiseOwed && !this.raiseAsked) {
       this.raiseAsked = true;
@@ -280,8 +278,6 @@ export class GitNalu {
    */
   async idle(): Promise<void> {
     for (;;) {
-      // a yielding wave starts nothing: what it owes rides the state to the next image, or runs once the hand steps out
-      if (this.yieldedTo !== null) { await this.raises.idle(); return; }
       if (this.crestOwed && (this.crestFlying || this.drained())) {
         const done = new Promise<void>((resolve) => this.crestWaiters.push(resolve));
         if (!this.flying) this.markCrest();
@@ -319,10 +315,9 @@ export class GitNalu {
     return breathingGate(this.meter.measured(this.now()));
   }
 
-  /** One beat: the wave gate crests on its derived depth or wait (or now, forced). A held nalu runs no wave. A refusal
+  /** One beat: the wave gate crests on its derived depth or wait (or now, forced). A refusal
    *  already wrote its verdicts. */
   async tick(force = false): Promise<number> {
-    if (this.yieldedTo !== null) return 0;
     this.clearLanded();
     this.flying = true;
     try {
@@ -348,7 +343,6 @@ export class GitNalu {
     };
     switch (word) {
       case "take": {
-        if (this.yieldedTo !== null) return `the wave yields to ${this.yieldedTo}: no wave taken (it resumes once that act ends)`;
         const n = await this.tick(true);
         return `a wave taken: ${n} landed`;
       }
@@ -388,21 +382,6 @@ export class GitNalu {
         return "raises resume";
       }
     }
-  }
-
-  /**
-   * THE STEP-IN: yield to a declared hand (`who` names it), or step back in with null. While it yields no wave, crest or raise
-   * starts; an owed crest or raise waits, and runs by itself once the wave steps back in.
-   */
-  yieldTo(who: string | null): void {
-    const was = this.yieldedTo;
-    this.yieldedTo = who;
-    if (was !== null && who === null) this.breathe();
-  }
-
-  /** The hand the wave yields to now, or null. */
-  yielding(): string | null {
-    return this.yieldedTo;
   }
 
   /** Whether the raises hold now, and whether one stands owed (a readable state for the host loop's records). */
@@ -533,14 +512,6 @@ export class GitNalu {
 
   /** The crest: the whole sweep over the target as it stands now; every verdict owes a raise for the repo. */
   private async sweep(): Promise<void> {
-    if (this.yieldedTo !== null) {
-      // a crest marked before the step-in waits owed: it flies once the hand steps out
-      this.crestFlying = false;
-      const waiters = this.crestWaiters;
-      this.crestWaiters = [];
-      for (const resolve of waiters) resolve();
-      return;
-    }
     const landings = this.landings;
     try {
       const answer = await this.doors.offer({ repo: this.repo, branch: this.branch, tier: "whole", heads: [] });
@@ -567,14 +538,6 @@ export class GitNalu {
   }
 
   private async raise(repo: string): Promise<void> {
-    if (this.yieldedTo !== null) {
-      // parked under the step-in: raiseAsked clears, so the wave's own breath marks it again once the hand steps out
-      this.raiseOwed = true;
-      this.raiseAsked = false;
-      this.doors.verdict({ kind: "raise-held", repo, branch: this.branch, note: `the wave yields to ${this.yieldedTo}; the owed raise runs once that act ends` });
-      this.emit();
-      return;
-    }
     if (this.raiseHeld) {
       // parked: raiseAsked stays set, so only release-raise (or raise) marks it again
       this.raiseOwed = true;

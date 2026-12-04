@@ -372,7 +372,7 @@ export const MSG_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.freeze(
       const word = typeof control === "string" ? control.trim() : "";
       const head = typeof branch === "string" ? branch.trim() : "";
       if (!isRepoAddress(to)) throw new CallRefusal("wave-address", `"${to}" reads no repository branch: to names <host>/<owner>/<repo>@<branch>`, cureCall("engine.wave.steers", { stream, to: "<host>/<owner>/<repo>@<branch>", control: word || "take" }));
-      if (!WAVE_CONTROLS.includes(word)) throw new CallRefusal("wave-control-unknown", `"${word}" names no wave control; the words: ${WAVE_CONTROLS.join(" · ")} (no word holds the waves: a hand that needs them aside stands a step-in at $:/config/lares/wave/step-in, and the wave resumes by itself once it ends)`, cureCall("engine.wave.steers", { stream, to, control: "take" }));
+      if (!WAVE_CONTROLS.includes(word)) throw new CallRefusal("wave-control-unknown", `"${word}" names no wave control; the words: ${WAVE_CONTROLS.join(" · ")} (no word holds the waves: a hand that needs them aside takes the wave's own lock around its act, as lares rite kukulu and lares up do, and the wave runs again the instant the kernel frees it)`, cureCall("engine.wave.steers", { stream, to, control: "take" }));
       if (WAVE_HEAD_CONTROLS.includes(word) && head === "") throw new CallRefusal("wave-control-branch", `${word} names the head's branch`, cureCall("engine.wave.steers", { stream, to, control: word, branch: "<branch>" }));
       return { ...rest, to, note: head === "" ? `control ${word}` : `control ${word} ${head}`, ...(head === "" ? {} : { about: head }) };
     },

@@ -21,7 +21,7 @@ Every control of the landing waves rides this one act, for every peer alike (Pee
 
 The words: `take` crests a wave now; `finish` re-admits a held head now, before its ref moves; `alone` reruns one head by itself (green lands it, red bounces it to its owner); `bounce` sends one head back to its owner; `raise` raises the house now; `hold-raise` keeps raises waiting (a green crest's raise rests owed) and `release-raise` lets the owed one run.
 
-No word holds the waves. A hand act that needs the wave aside (a kūkulu by hand, a peer stepping in) stands ONE step-in record, `$:/config/lares/wave/step-in` (who, which act, pid, boot, pid namespace, head, since, beat), on its start and ends it on its end; the wave yields while it stands and its act lives, and steps back in by itself once the record ends, its pid dies, or its beat (for a pid the host cannot read) stays unmoved for its lease of wave ticks. `hold` and `resume` burned with that step-in (lar:///ha.ka.ba/kahua/memory/work/step-in) and refuse as `wave-control-unknown`. The address stays a candidate until the operator reads the landing's list.
+No word holds the waves. A hand act that needs the wave aside takes the wave's own kernel lock around its act (`lares rite kukulu` and `lares up` take it themselves); each wave tick takes the same lock, so while the hand holds it the tick yields and names the holder, and the kernel frees it the instant the hand ends or dies. `hold` and `resume` burned with that step-in (lar:///ha.ka.ba/kahua/memory/work/step-in) and refuse as `wave-control-unknown`. The address stays a candidate until the operator reads the landing's list.
 
 <<~/ahu>>
 
@@ -70,7 +70,7 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ wave-control-unknown · wave-control-branch · wave-address
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`wave-control-unknown` params=`cure/[[engine.wave.steers stream/<pet>#<n> to/<host>/<owner>/<repo>@<branch> control/take]] ~ control names one of the seven words; hold and resume burned, so a hand steps in through the step-in record`>>
+<<has entity=`refusal` name=`wave-control-unknown` params=`cure/[[engine.wave.steers stream/<pet>#<n> to/<host>/<owner>/<repo>@<branch> control/take]] ~ control names one of the seven words; hold and resume burned, so a hand steps in by taking the wave lock`>>
 <<has entity=`refusal` name=`wave-control-branch` params=`cure/[[engine.wave.steers stream/<pet>#<n> to/<host>/<owner>/<repo>@<branch> control/finish branch/<branch>]] ~ finish, alone and bounce name the head's branch`>>
 <<has entity=`refusal` name=`wave-address` params=`cure/[[engine.wave.steers stream/<pet>#<n> to/<host>/<owner>/<repo>@<branch> control/take]] ~ to names a repository branch`>>
 ```
@@ -113,6 +113,6 @@ The working-layer reference that names the steering's pattern integrities (lar:/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kF4NkVmEH6wBqt2rYX4tEKZ5GcT_-Tvp0MoKakLme-0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;aukCn_20dFLAdqskeTlmU_hahdWkIIH9vLM1Iy6bYjM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { HERM_WAVE, STEP_IN, readStepIn, DoorRefusal, HERM_RAISE, HERM_VERDICT, PREF, larCli, addressOf, controlOf, crestOtakiage, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, buildCheckout, CHECKOUT_BUILD, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock, markRaise, alive } from "./wave.mjs";
+import { HERM_WAVE, lockHolder, tryLock, DoorRefusal, HERM_RAISE, HERM_VERDICT, PREF, larCli, addressOf, controlOf, crestOtakiage, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, buildCheckout, CHECKOUT_BUILD, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock, alive } from "./wave.mjs";
 
 const ADDR = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
 const AS = "lares-alpha#00001";
@@ -55,7 +55,6 @@ function fakeNaluClass(log) {
   return class {
     constructor(opts) { this.opts = opts; this.raisesHeld = false; log.push(["new", opts.repo, opts.branch, Object.keys(opts).filter((k) => /crest|gate/i.test(k))]); this.opts = opts; }
     async idle() { log.push(["idle"]); }
-    yieldTo(who) { this.yielded = who; log.push(["yield", who]); }
     holds() { return { waves: false, raises: this.raisesHeld, raiseOwed: false }; }
     ingest(entries) { log.push(["ingest", entries.map((e) => e.about)]); }
     async control(word, o = {}) {
@@ -97,9 +96,9 @@ test("a tick builds one nalu per tended address, hands it the heads, and ticks i
   assert.equal(t.ran, true);
   assert.deepEqual(log, [
     ["new", "github.com/amorphous-dreams/Synthetic-Dream-Machine", "develop", []], // no crest count, no gate knobs: the nalu derives its own
-    ["yield", null], // no step-in stands: the wave runs
     ["ingest", [`spirit/a@${"1".repeat(40)}`]],
     ["tick"], // no clock rides the tick: the nalu measures its own spans
+    ["idle"], // the lock frees only once the loop reads idle: no crest or raise flies outside it
   ]);
 });
 
@@ -111,7 +110,7 @@ test("the loop hands the nalu its clock, which measures gate spans and arrivals"
   assert.equal([...loop.nalus.values()][0].opts.now, now);
 });
 
-test("a control entry reaches the nalu and a verdict answers it (re=); the burned hold and resume answer refused, naming the step-in", async () => {
+test("a control entry reaches the nalu and a verdict answers it (re=); the burned hold and resume answer refused, naming the lock a hand takes", async () => {
   const house = fakeHouse();
   const take = steer(house, "ka#2", "take").title;
   const hold = steer(house, "ka#2", "hold").title;
@@ -123,7 +122,7 @@ test("a control entry reaches the nalu and a verdict answers it (re=); the burne
   const answers = house.entries.filter((e) => e.stream === AS);
   assert.deepEqual(answers.map((e) => [e.re, e.to]), [[take, "ka#2"], [hold, "ka#2"], [bounce, "ka#2"]]);
   assert.match(answers[1].note, /^hold: refused: hold names no wave control/);
-  assert.match(house.records.get(answers[1].title) ?? answers[1].note, /step-in/);
+  assert.match(house.records.get(answers[1].title) ?? answers[1].note, /takes the wave's own lock around its act/);
   assert.match(answers[2].note, /^bounce: refused: bounce: no live head on spirit\/none/);
   assert.deepEqual(house.door.get({ filter: `[lares.inbox[${ADDR}]]` }).titles, []); // answered controls leave the inbox
 });
@@ -672,32 +671,6 @@ test("a sub-branch spirit/<pet>.<k> invites its Spirit's aftermath under the pet
   assert.equal(notices[0].about, "lar:///ha.ka.ba/kahua/memory/aftermath-invitation/ferry");
 });
 
-test("one raise holder: the wave marks its lock raising around its kūkulu, and its own kūkulu descends from it", async () => {
-  const file = join(mkdtempSync(join(tmpdir(), "wv-")), "wave.lock");
-  const release = await takeLock(file, { as: "raiser#1" });
-  try {
-    const house = fakeHouse();
-    const seen = [];
-    const sh = (cmd, args, o = {}) => {
-      if (cmd === "git") return { status: 0, stdout: `${"e".repeat(40)}\n`, stderr: "" };
-      if (args[0] === "rite") seen.push({ raising: JSON.parse(readFileSync(file, "utf8")).raising });
-      return { status: 0, stdout: "", stderr: "" };
-    };
-    const mark = (on) => markRaise(file, on);
-    await makeRaiser({ door: house.door, root: "/r", sh, env: { LARES_BIN: "lares" }, mark, nap: async () => ({ ok: true, why: "calm" }), say: () => {} })();
-    assert.deepEqual(seen, [{ raising: true }]);
-    const after = JSON.parse(readFileSync(file, "utf8"));
-    assert.equal(after.raising, undefined, "the mark clears once the raise ends");
-    assert.equal(after.as, "raiser#1", "the holder record stands");
-    // a failed kūkulu clears the mark too
-    const failing = (cmd, args, o) => (args[0] === "rite" ? (seen.push("x"), { status: 1, stdout: "", stderr: "boom" }) : sh(cmd, args, o));
-    await assert.rejects(makeRaiser({ door: house.door, root: "/r", sh: failing, env: {}, mark, nap: async () => ({ ok: true }), say: () => {} })(), /exits 1/);
-    assert.equal(JSON.parse(readFileSync(file, "utf8")).raising, undefined);
-    // the lock still holds after the rewrite: the inode stays and flock still excludes a contender
-    await assert.rejects(takeLock(file, { as: "second#1" }), /raiser#1/);
-  } finally { await release(); }
-});
-
 test("ingest: a queue entry's verdict id rides to the nalu beside its about (GateFirstInTheForge)", async () => {
   const house = fakeHouse();
   const rev = "e".repeat(40);
@@ -871,73 +844,49 @@ test("a landed develop verdict states the lane head through the door", () => {
   assert.deepEqual(house.door.get({ title: "lar:///ha.ka.ba/kahua/memory/lane-head/ferry" }).tiddler.fields, { about: `spirit/ferry@${sha}`, ancestry: "in-develop" });
 });
 
-// THE STEP-IN (lar:///ha.ka.ba/kahua/memory/work/step-in): the wave yields to a declared hand and resumes by itself.
-const HOST = { boot: "boot-a", pidns: "pid:[1]" };
-const standing = (o = {}) => ({ state: "standing", who: "the operator at a terminal", act: "lares rite kukulu", pid: "4242", boot: HOST.boot, pidns: HOST.pidns, since: "2026-12-03T23:00:00Z", beat: "0", ...o });
-const stepIn = (house, fields) => house.door.put({ title: STEP_IN, fields: JSON.stringify(fields) });
-const yields = (log) => log.filter((l) => l[0] === "yield").map((l) => l[1]);
+// THE STEP-IN IS THE LOCK (lar:///ha.ka.ba/kahua/memory/work/step-in, step-in.2): a hand that needs the wave aside takes the
+// same kernel flock the wave's tick takes; the kernel frees it the instant the holder ends or dies.
+test("tryLock: one try at the kernel lock; a held lock answers null, a freed one answers its release", async () => {
+  const file = join(mkdtempSync(join(tmpdir(), "wv-")), "wave.lock");
+  const hand = await takeLock(file, { as: "hand#1" });
+  assert.equal(await tryLock(file, { as: "wave#1" }), null);
+  await hand();
+  const wave = await tryLock(file, { as: "wave#1" });
+  assert.equal(typeof wave, "function");
+  await wave();
+});
 
-test("step-in: a standing record whose pid lives here yields the wave: no tick runs, and the nalu hears who", async () => {
+test("lockHolder reads the kernel's own lock table: the holding process's pid and its cmdline, never a record", async () => {
+  const file = join(mkdtempSync(join(tmpdir(), "wv-")), "wave.lock");
+  assert.equal(lockHolder(file), null);
+  const release = await takeLock(file, { as: "hand#1" });
+  try {
+    writeFileSync(file, JSON.stringify({ pid: 1234567, as: "a lie the kernel never told" }));
+    const held = lockHolder(file);
+    assert.equal(held?.pid, process.pid);
+    assert.match(held?.cmdline ?? "", /node/);
+  } finally { await release(); }
+  assert.equal(lockHolder(file), null);
+});
+
+test("state line: a held lock yields the whole tick (no ingest, control or tick) and names the holder; the herm row mirrors it", async () => {
   const house = fakeHouse();
-  stepIn(house, standing());
   enqueue(house, "lu#1", "spirit/a", "1".repeat(40));
-  const log = [];
-  await loopOf(house, log, { host: HOST, alive: (pid) => pid === 4242 }).tick(ADDR);
-  assert.deepEqual(yields(log), ["the operator at a terminal's lares rite kukulu (pid 4242)"]);
-  assert.equal(log.some((l) => l[0] === "tick"), false);
-  assert.equal(readStepIn(house.door)?.who, "the operator at a terminal");
-});
-
-test("step-in: the act's end record frees the wave by itself; no record frees it too", async () => {
-  const house = fakeHouse();
-  const log = [];
-  const loop = loopOf(house, log, { host: HOST, alive: () => true });
-  stepIn(house, standing());
-  await loop.tick(ADDR);
-  stepIn(house, { ...standing(), state: "ended", ended: "the act ended" });
-  await loop.tick(ADDR);
-  assert.deepEqual(yields(log), ["the operator at a terminal's lares rite kukulu (pid 4242)", null]);
-  assert.equal(log.filter((l) => l[0] === "tick").length, 1);
-});
-
-test("step-in: a dead pid clears the record, named, and the wave runs the same tick", async () => {
-  const house = fakeHouse();
-  stepIn(house, standing());
+  steer(house, "ka#2", "take");
   const log = [], said = [];
-  await loopOf(house, log, { host: HOST, alive: () => false, say: (l) => said.push(l) }).tick(ADDR);
-  assert.deepEqual(yields(log), [null]);
-  assert.equal(readStepIn(house.door), null);
-  assert.match(said.join("\n"), /step-in .*clears: pid 4242 died/);
-  assert.equal(log.some((l) => l[0] === "tick"), true);
-});
-
-test("step-in across the container boundary: a pid the host cannot read rides its lease; beats renew it, an unmoved beat lapses it", async () => {
-  const house = fakeHouse();
-  const log = [], said = [];
-  const loop = loopOf(house, log, { host: HOST, alive: () => { throw new Error("a foreign pid never reads"); }, say: (l) => said.push(l) });
-  stepIn(house, standing({ pidns: "pid:[9]", lease: "2", who: "step-in#1", act: "a forge hand" }));
-  await loop.tick(ADDR); // ticks unmoved: 0
-  stepIn(house, { beat: "1" });
-  await loop.tick(ADDR); // the beat moved: 0 again
-  await loop.tick(ADDR); // 1
-  assert.deepEqual(yields(log), ["step-in#1's a forge hand", "step-in#1's a forge hand", "step-in#1's a forge hand"]);
-  await loop.tick(ADDR); // 2: the lease lapses
-  assert.equal(yields(log).at(-1), null);
-  assert.match(said.join("\n"), /lease lapsed: beat 1 unmoved across 2 wave ticks/);
-  assert.equal(readStepIn(house.door), null);
-});
-
-test("state line: every tick says one line, held or free, and the herm wave row carries the same line", async () => {
-  const house = fakeHouse();
-  const said = [];
-  const loop = loopOf(house, [], { host: HOST, alive: () => true, say: (l) => said.push(l) });
-  const free = await loop.tick(ADDR);
-  assert.equal(free.state, "wave: free, 0 heads");
-  assert.ok(said.includes("wave: free, 0 heads"));
-  assert.equal(house.records.get(HERM_WAVE), "wave: free, 0 heads");
-  stepIn(house, standing());
-  const held = await loop.tick(ADDR);
-  assert.equal(held.state, "wave: yielding to the operator at a terminal's lares rite kukulu (pid 4242) since 2026-12-03T23:00:00Z");
+  const held = await loopOf(house, log, { gate: async () => ({ held: { pid: 77, cmdline: "node lares rite kukulu" } }), say: (l) => said.push(l) }).tick(ADDR);
+  assert.equal(held.state, "wave: yielding: the lock stands held by pid 77 (node lares rite kukulu)");
+  assert.deepEqual(log.filter((l) => l[0] !== "new"), []);
   assert.ok(said.includes(held.state));
   assert.equal(house.records.get(HERM_WAVE), held.state);
+});
+
+test("state line: a free lock runs the tick, frees the lock only once the loop reads idle, and says free", async () => {
+  const house = fakeHouse();
+  const log = [];
+  const gate = async () => ({ release: async () => { log.push(["release"]); } });
+  const free = await loopOf(house, log, { gate }).tick(ADDR);
+  assert.equal(free.state, "wave: free, 0 heads");
+  assert.deepEqual(log.slice(-3), [["tick"], ["idle"], ["release"]]);
+  assert.equal(house.records.get(HERM_WAVE), "wave: free, 0 heads");
 });
