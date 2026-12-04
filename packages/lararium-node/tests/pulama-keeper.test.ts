@@ -123,6 +123,8 @@ describe("RED the vest hands the living fire, and the successor lands par", () =
     const { next, vest, landed } = await handoff(h, h.old);
     expect(vest).toMatchObject({ reading: "vested", faces: [0] });
     expect(landed).toMatchObject({ reading: "landed", pair: { v: 1, par: true, vest: true }, vestings: 1, lit: true, faces: 1 });
+    // EVERY VESTED HANDOFF SAYS THE LINKS LEFT before the struck fire (operator ruling, 2026-12-03 late: fifty).
+    expect(landed).toMatchObject({ remain: 49, line: "vested · 49 handed links remain before the struck fire" });
     expect(next.holder.isUnlocked()).toBe(true);
     expect(await next.holder.isFaceUnlocked({ ordinal: 0 })).toBe(true);
     const fold = await keeperFold(h.records, await pulamaSignerOf(next.holder));

@@ -128,6 +128,8 @@ export interface StandReading {
    * keeper could rest one the kukulu lei licenses (`keeperLeiSpend`, no route). Absent, or null, the light rides as it did.
    */
   readonly keeper?: "vests" | "struck-due" | "lei" | null;
+  /** The handed links left before the struck fire, as the lit keeper counts them before this raise; absent where none reads. */
+  readonly remain?: number;
   readonly lit: boolean | null;
   readonly admitted: boolean | null;
   /** A kukulu offer resting from an earlier run names the image. */
@@ -355,6 +357,11 @@ export function kukuluSeedLine(head: string, offer: SeedOffer): string {
 }
 
 export const RITE_KUKULU = "kukulu";
+
+/** The line a vested handoff says (the keeper's own words, `keeperRemainLine`): the handed links left before the struck fire. */
+export function vestedRemainLine(left: number): string {
+  return left <= 0 ? "vested · 0 handed links remain: the next raise asks the struck fire" : `vested · ${left} handed ${left === 1 ? "link remains" : "links remain"} before the struck fire`;
+}
 
 /** The hand act a seat with no terminal names where the day owes a route. */
 export const HAND_ACT = "lares rite kukulu";
@@ -1072,6 +1079,12 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     return { code: 1, data: { ...base, ...spent, begun, landed: false, stopped: "raise" } };
   }
   await readRan();
+  // EVERY VESTED HANDOFF SAYS THE LINKS LEFT before the struck fire (operator ruling, 2026-12-03 late), counting this vest.
+  if (keeperMove !== null && typeof r.remain === "number") {
+    const left = Math.max(0, r.remain - 1);
+    spent["remain"] = left;
+    ports.say(`kūkulu: ${vestedRemainLine(left)}`);
+  }
   if (!begun) return readAfter ? landWhatStands({ ...base, ...spent, begun: false, raised: true }) : kept({ code: 0, data: { ...base, ...spent, begun: false, raised: true } });
   return landAll(begunFaces, { ...base, ...spent });
 }

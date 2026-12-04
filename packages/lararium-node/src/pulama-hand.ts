@@ -154,7 +154,7 @@ import { pulamaSignerOf } from "./kukulu-gate.js";
 import { pulamaRecordCid } from "./pulama-admit.js";
 import {
   CLOSURE, KEEPER_LEI_STANDS, keeperNameSuccessor, keeperNameSuccessorByLei, keeperEphemeral, keeperFold, keeperLand, keeperLeiReady, keeperLicensed, keeperSuccessorStale,
-  keeperPayloadDrop, keeperSlotBinds, keeperSlotOf, keeperVest, type KeeperEphemeral, type KeeperRiteReading, type KeeperStanding,
+  keeperPayloadDrop, keeperRemainLine, keeperSlotBinds, keeperSlotOf, keeperVest, type KeeperEphemeral, type KeeperRiteReading, type KeeperStanding,
 } from "./pulama-keeper.js";
 import type { PulamaAdmissions } from "./pulama-admit.js";
 import { HOALA_HAND_CURE, HOALA_RETURNS_ASK_ABOVE, hoalaLand, hoalaOpen, hoalaSpendLit, hoalaPayloadDrop, hoalaStanding, hoalaString, hoalaUnstring, type HoalaDevice } from "./pulama-hoala.js";
@@ -309,7 +309,7 @@ export function pulamaHandDoor(a: {
       keeperLei: { floor: leiFloor, licensed },
       ...(keeperLeiReady(fold, leiFloor, closure) && !passing ? { leiReady: true } : {}),
       // `staleSuccessor` (with `staleSuccessorWhy`) names a live successor that binds nothing current: the next lei commit supersedes it.
-      keeper: { v: fold.v, vestings: fold.vestings, struckDue: fold.struckDue, fork: fold.fork, tip: fold.tip, ...(fold.successor ? { successor: fold.successor.next } : {}), staleSuccessor: stale !== null, ...(stale !== null ? { staleSuccessorWhy: stale } : {}), ...(last ? { last: last.par ? "par" : last.red } : {}) },
+      keeper: { v: fold.v, vestings: fold.vestings, struckDue: fold.struckDue, remain: fold.remain, fork: fold.fork, tip: fold.tip, ...(fold.successor ? { successor: fold.successor.next } : {}), staleSuccessor: stale !== null, ...(stale !== null ? { staleSuccessorWhy: stale } : {}), ...(last ? { last: last.par ? "par" : last.red } : {}) },
       // VEST-READY ONLY WHERE A VEST COULD PROCEED: a live successor, no struck fire due, and a face of one device as the commit read it,
       // or a face of two whose commit carries its co-sign.
       ...(fold.successor && !fold.struckDue && !passing && (fold.successor.devices === null || fold.successor.devices === 1 || (fold.successor.devices !== null && fold.successor.devices > 1 && Array.isArray(fold.successor.body.cosigns))) ? { vestReady: fold.successor.next } : {}),
@@ -757,8 +757,10 @@ export function pulamaHandDoor(a: {
           litBy = "vest";
           lived = true;
           server.refresh();
-          log(`keeper landed by vest: v${landed.fold.v} par, ${adopted.length} face(s) carried`);
-          return { op: "keeper-receive", reading: "landed", pair: landed.pair, vestings: landed.fold.vestings, ...status() };
+          // EVERY VESTED HANDOFF SAYS THE LINKS LEFT before the struck fire (operator ruling, 2026-12-03 late).
+          const remainLine = keeperRemainLine(landed.fold.vestings);
+          log(`keeper landed by vest: v${landed.fold.v} par, ${adopted.length} face(s) carried; ${remainLine}`);
+          return { op: "keeper-receive", reading: "landed", pair: landed.pair, vestings: landed.fold.vestings, remain: landed.fold.remain, line: remainLine, ...status() };
         } finally { keeperPayloadDrop(payload); }
       }
       case "keeper-land": {
