@@ -24,7 +24,7 @@ export async function provingDry<T>(heads: HeadsReader, work: () => Promise<T>):
   const after = heads() ?? null;
   if (before === null || after === null) return { answer, proof: { proved: false, before, after, why: "the store answered no heads, so no write could be ruled out by its history" } };
   if (!same(before, after)) {
-    throw new VerbRefusal("dry-wrote", `dry-wrote: a dry run moved the store's heads (${before.join(",") || "none"} -> ${after.join(",") || "none"}); a dry door lands nothing, so this is a fault in the door. Read what moved before any retry.`);
+    throw new VerbRefusal("dry-wrote", `dry-wrote: a dry run moved the store's heads (${before.join(",") || "none"} -> ${after.join(",") || "none"}); a dry door lands nothing, so the door itself faulted. Read what moved before any retry.`);
   }
   return { answer, proof: { proved: true, before, after } };
 }
