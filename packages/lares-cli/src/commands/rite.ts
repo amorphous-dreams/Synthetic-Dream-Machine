@@ -39,8 +39,8 @@ import { fileURLToPath } from "node:url";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { emitAnswer, exitFor, refuseUsage } from "../render.js";
-import { hostRaiseHoldReads, WAVE_HOLDS_EXIT, waveRaiseHold } from "../wave-raise-hold.js";
-import { cliStepInDoor, selfStepIn, withStepIn } from "../wave-step-in.js";
+import { waveLockFile } from "../wave-raise-hold.js";
+import { hostStepInPorts, stepIn } from "../wave-step-in.js";
 import { INTERRUPTED, priorImageRef, riteKukulu, type CanonFollowReading, type HouseLag, type PermanentMark, syncPlan, type PriorImage, type RefillPort, type RefillReq, type RitePorts, type RiteVerbAnswer, type StandingAnswer, type StageTarget, type StandReading, type SyncAnswer } from "../rite-kukulu.js";
 import { liveBoardReaders, readBoard } from "../rite-board.js";
 import { foundingRecordFromStatus, hostSeedOfferPort } from "../seed-offered.js";
@@ -731,18 +731,12 @@ export async function cmdRite(args: ParsedArgs): Promise<number> {
     const branch = typeof args.options["branch"] === "string" && args.options["branch"].trim() !== "" ? args.options["branch"].trim() : undefined;
     const faceWord = typeof args.options["face"] === "string" ? args.options["face"].trim() : undefined;
     if (faceWord !== undefined && !/^(?:0|[1-9][0-9]*)$/.test(faceWord)) throw new RiteUsage("face= takes a whole persona index from 0");
-    // ONE RAISE HOLDER: while the wave loop lives and holds a raise (flying or owed), the hand's kūkulu refuses by name.
-    const hold = await waveRaiseHold(hostRaiseHoldReads(BIN), "lares rite kukulu");
-    if (hold.holds) {
-      emitAnswer(args, { ok: false, error: { code: hold.code, message: hold.message }, human: () => console.error(`lares rite: ${hold.message}`) }, `lares rite: ${hold.message}`);
-      return WAVE_HOLDS_EXIT;
-    }
     const rite = () => riteKukulu(hostPorts(shim, (line) => console.error(line)), { ...(branch === undefined ? {} : { branch }), ...(faceWord === undefined ? {} : { face: Number(faceWord) }), ...rollbackOf(args) });
-    // THE STEP-IN (work/step-in): a hand's kūkulu declares itself, so the wave yields while it runs and resumes once it ends; the
-    // wave's own kūkulu (its descendant) declares nothing, since the wave already stands aside for its own raise.
+    // THE STEP-IN IS THE LOCK (work/step-in): a hand's kūkulu takes the wave's own lock around the rite (waiting where a wave
+    // tick holds it), so one raise flies at a time; the wave's own kūkulu runs inside its tick and takes nothing.
     const tty = process.stdin.isTTY === true && process.stdout.isTTY === true;
     const hand = tty ? "the operator at a terminal" : ((process.env["LARES_SUMMONED"] ?? "").trim() || "a seat with no terminal");
-    const out = hold.why === "the wave's own raise" ? await rite() : await withStepIn(cliStepInDoor(BIN), selfStepIn(hand, "lares rite kukulu"), rite, (line) => console.error(line));
+    const out = await stepIn(hostStepInPorts(waveLockFile(process.env), BIN, `${hand}: lares rite kukulu`), hand, "lares rite kukulu", rite);
     const kukuluMessage = "the kūkulu rite did not complete; the lines above name where it stopped";
     const settled = out.data["awaits"] === "hand" ? `lares rite kukulu: the house waits on your hand: ${String(out.data["hand"])} on a terminal` : out.data["awaits"] === "unlock" ? "lares rite kukulu: the house stands; the landing waits on the unlock" : "lares rite kukulu: the house stands";
     emitAnswer(args, out.code === 0

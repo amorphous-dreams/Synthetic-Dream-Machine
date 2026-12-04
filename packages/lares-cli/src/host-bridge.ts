@@ -37,7 +37,8 @@ import { parseArgs, ArgsError, isCallWord, type ParsedArgs } from "./parse-args.
 import { envValue, IN_CONTAINER_ENV, surfaceEnvPath } from "./surface-env.js";
 import { ownPeerKind } from "@lararium/node";
 import { beatStamp, seatHere, seatStamp } from "./seat-card.js";
-import { handRaiseVerb, hostRaiseHoldReads, WAVE_HOLDS_EXIT, waveRaiseHold } from "./wave-raise-hold.js";
+import { handRaiseVerb, waveLockFile } from "./wave-raise-hold.js";
+import { hostStepInPorts, stepIn } from "./wave-step-in.js";
 import { gateQueue, type QueueRun } from "./queue-gate.js";
 type PeerKind = ReturnType<typeof ownPeerKind>;
 
@@ -408,7 +409,7 @@ export function forwardToShim(shim: string, argv: readonly string[], env: NodeJS
  * (or its refusal) answers.
  */
 export async function bridge(argvIn: readonly string[], commands: readonly string[]): Promise<number | null> {
-  let argv: readonly string[] = argvIn;
+  const argv: readonly string[] = argvIn;
   const shim = locateShim();
   const route = decideRoute({
     argv, env: process.env, commands, shim,
@@ -420,12 +421,20 @@ export async function bridge(argvIn: readonly string[], commands: readonly strin
     for (const line of route.error.lines) console.error(line);
     return route.error.code;
   }
-  // ONE RAISE HOLDER: a hand `up` or `rebuild` reads the wave's hold before the shim moves anything.
+  // THE STEP-IN IS THE LOCK (work/step-in): a hand `up` or `rebuild` runs inside the wave's own lock, so one raise flies at a time;
+  // the kūkulu takes it inside its own verb, and a descendant of the lock's holder takes nothing.
   const raiseVerb = handRaiseVerb(argv);
   if (raiseVerb !== null && raiseVerb !== "lares rite kukulu") {
-    const hold = await waveRaiseHold(hostRaiseHoldReads(process.argv[1] ?? "lares"), raiseVerb);
-    if (hold.holds) { console.error(`lares: ${hold.message}`); return WAVE_HOLDS_EXIT; }
+    const tty = process.stdin.isTTY === true && process.stdout.isTTY === true;
+    const hand = tty ? "the operator at a terminal" : ((process.env["LARES_SUMMONED"] ?? "").trim() || "a seat with no terminal");
+    return stepIn(hostStepInPorts(waveLockFile(process.env), process.argv[1] ?? "lares", `${hand}: ${raiseVerb}`), hand, raiseVerb, () => forwardAfterHold(argv, shim));
   }
+  return forwardAfterHold(argv, shim);
+}
+
+/** The bridge's forward past the step-in: the seat stamp, the queue gate, the path translation, then the shim. */
+async function forwardAfterHold(argvIn: readonly string[], shim: string | null): Promise<number> {
+  let argv: readonly string[] = argvIn;
   const summoned = (process.env["LARES_SUMMONED"] ?? "").trim();
   if (argv[0] === "put" || argv[0] === "msg") {
     let found: ReturnType<typeof seatHere>;

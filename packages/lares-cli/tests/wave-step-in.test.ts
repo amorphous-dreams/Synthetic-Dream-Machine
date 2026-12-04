@@ -1,45 +1,74 @@
 /**
- * wave-step-in — a hand act that needs the wave aside declares itself in one house record, and clears it when it ends
- * (lar:///ha.ka.ba/kahua/memory/work/step-in, act 1). A fake door records every write: no wave, no vessel, no rite.
+ * wave-step-in — THE STEP-IN IS THE LOCK (lar:///ha.ka.ba/kahua/memory/work/step-in, step-in.2). A hand that needs the wave aside
+ * takes the same kernel flock the wave's tick takes, around its act; the kernel frees it when the hand ends or dies. The hand
+ * writes a herm testimony row for people, never read as truth. Fake ports answer the unit reads; one test takes a real flock.
  */
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { STEP_IN_TITLE, stepInFields, withStepIn, type StepInDoor } from "../src/wave-step-in.js";
+import { hostStepInPorts, kernelLockHolder, stepIn, type StepInPorts } from "../src/wave-step-in.js";
 
-function door(fail = false): StepInDoor & { writes: Array<Record<string, string>> } {
-  const writes: Array<Record<string, string>> = [];
-  return { writes, put: async (fields) => { writes.push(fields); return !fail; } };
+function ports(over: Partial<StepInPorts> = {}): StepInPorts & { log: string[] } {
+  const log: string[] = [];
+  return {
+    log,
+    tryTake: async () => { log.push("try"); return async () => { log.push("release"); }; },
+    take: async () => { log.push("take"); return async () => { log.push("release"); }; },
+    holder: () => ({ pid: 4242, cmdline: "node tools/wave.mjs" }),
+    own: () => false,
+    testify: async (row) => { log.push(`testify ${row.ended ? "ended" : "standing"} ${row.who} ${row.act}`); },
+    say: (line) => { log.push(`say ${line}`); },
+    ...over,
+  };
 }
 
-const who = { who: "the operator at a terminal", act: "lares rite kukulu", pid: 4242, boot: "boot-a", pidns: "pid:[1]", head: "a".repeat(40), since: "2026-12-03T23:00:00Z" };
-
-describe("the step-in record", () => {
-  it("names who, which act, pid, its pid namespace, head, since; it stands, and its beat starts at 0", () => {
-    const f = stepInFields(who);
-    expect(STEP_IN_TITLE).toBe("$:/config/lares/wave/step-in");
-    expect(f).toMatchObject({ state: "standing", who: who.who, act: who.act, pid: "4242", boot: "boot-a", pidns: "pid:[1]", head: who.head, since: who.since, beat: "0" });
-  });
-
-  it("the act writes it on start and clears it on end, after the act ran", async () => {
-    const d = door();
-    const seen: string[] = [];
-    const out = await withStepIn(d, who, async () => { seen.push(d.writes.at(-1)?.["state"] ?? "none"); return 7; });
+describe("the step-in is the lock", () => {
+  it("a free lock: the hand takes it, testifies, runs its act, testifies its end, and frees it last", async () => {
+    const p = ports();
+    const out = await stepIn(p, "the operator at a terminal", "lares rite kukulu", async () => { p.log.push("act"); return 7; });
     expect(out).toBe(7);
-    expect(seen).toEqual(["standing"]);
-    expect(d.writes.map((w) => w["state"])).toEqual(["standing", "ended"]);
-    expect(d.writes[1]).toMatchObject({ who: who.who, act: who.act, ended: "the act ended" });
+    expect(p.log).toEqual(["try", "testify standing the operator at a terminal lares rite kukulu", "act", "testify ended the operator at a terminal lares rite kukulu", "release"]);
   });
 
-  it("an act that throws still clears the record, naming the fault, and the fault rides out", async () => {
-    const d = door();
-    await expect(withStepIn(d, who, async () => { throw new Error("vessel fell"); })).rejects.toThrow("vessel fell");
-    expect(d.writes.map((w) => w["state"])).toEqual(["standing", "ended"]);
-    expect(d.writes[1]?.["ended"]).toMatch(/vessel fell/);
+  it("a held lock: the hand names who holds it (read off the kernel) and waits for it, never refusing", async () => {
+    const p = ports({ tryTake: async () => null });
+    await stepIn(p, "ahi-nalu#1", "lares up", async () => { p.log.push("act"); });
+    expect(p.log[0]).toMatch(/^say step-in: the wave's lock stands held by pid 4242 \(node tools\/wave\.mjs\); lares up waits for it/);
+    expect(p.log.slice(1)).toEqual(["take", "testify standing ahi-nalu#1 lares up", "act", "testify ended ahi-nalu#1 lares up", "release"]);
   });
 
-  it("a door that refuses never stops the act: the pid it names lets the wave clear a record left standing", async () => {
-    const said: string[] = [];
-    const out = await withStepIn(door(true), who, async () => "ran", (l) => said.push(l));
-    expect(out).toBe("ran");
-    expect(said.join("\n")).toMatch(/step-in record could not land/);
+  it("an act that throws still frees the lock, and the fault rides out", async () => {
+    const p = ports();
+    await expect(stepIn(p, "h", "lares up", async () => { throw new Error("vessel fell"); })).rejects.toThrow("vessel fell");
+    expect(p.log.at(-1)).toBe("release");
+  });
+
+  it("a descendant of the lock's holder (the wave's own kūkulu, or `lares up` inside a hand's kūkulu) takes nothing", async () => {
+    const p = ports({ own: () => true });
+    await stepIn(p, "h", "lares rite kukulu", async () => { p.log.push("act"); });
+    expect(p.log).toEqual(["act"]);
+  });
+
+  it("a refused testimony never stops the act: the lock alone carries the truth", async () => {
+    const p = ports({ testify: async () => { throw new Error("herm down"); } });
+    expect(await stepIn(p, "h", "lares up", async () => "ran")).toBe("ran");
+    expect(p.log.at(-1)).toBe("release");
+  });
+
+  it("on the real kernel: a held flock answers its holder off /proc/locks, the file's text never; a second try finds it held", async () => {
+    const file = join(mkdtempSync(join(tmpdir(), "si-")), "wave.lock");
+    const host = hostStepInPorts(file, "/nonexistent/lares.mjs");
+    expect(kernelLockHolder(file)).toBeNull();
+    const release = await host.tryTake();
+    expect(release).not.toBeNull();
+    writeFileSync(file, JSON.stringify({ pid: 1234567 }));
+    expect(kernelLockHolder(file)?.pid).toBe(process.pid);
+    expect(await host.tryTake()).toBeNull();
+    await release!();
+    expect(kernelLockHolder(file)).toBeNull();
+    const again = await host.tryTake();
+    expect(again).not.toBeNull();
+    await again!();
   });
 });
