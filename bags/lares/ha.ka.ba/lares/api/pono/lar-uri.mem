@@ -93,9 +93,8 @@ userinfo      = alias ":" grant            ; the speaker; PRESENT makes the sess
                                             ;   ABSENT makes the hostful form
 
 path          = triple [ "/" child1 ] *( "/" segment )
-                ; the literal triple "ha.ka.ba" names the STABLE root; any other triple, a session
-                ; root — one grammar, and the taxonomy below carries the distinction, because the
-                ; two classes differ in what they MEAN, never in how they parse.
+                ; every root names a bearing: literal "ha.ka.ba" names the home bearing;
+                ; any other triple names a navigational or action bearing. Both share one grammar.
 
 triple        = word "." word "." word     ; Ha heading . Ka angle . Ba dynamic
 child1        = surface / namespace         ; the child[1] fork: a CRDT surface, or a bare namespace
@@ -143,7 +142,7 @@ the spelling that abbreviates one losslessly waits on the siting question (#/rea
 
 !! Path Taxonomy
 
-''Stable'' — literal `ha.ka.ba` root, permanent API surfaces (bare meme namespace at `child[1]`):
+''Home bearing'' — literal `ha.ka.ba` names the house's own heading.angle.dynamic by convention; the wikis hold the records it reaches (bare meme namespace at `child[1]`):
 
 ```
 lar:///ha.ka.ba/lares/api/pono/meme
@@ -158,7 +157,7 @@ lar:///ha.ka.ba/wikis/lares      a wiki (a #has bag-stack)
 lar:///ha.ka.ba/cid/bafy…         an immutable content-addressed artifact
 ```
 
-''Unstable'' — arbitrary three-term attitude root, session-specific bearing:
+''Navigational or action bearing'' — any other three-term root names an act or a turn's heading:
 
 ```
 lar:///threshold.uncertain.opens
@@ -168,11 +167,7 @@ lar:///threshold.uncertain.opens
 that skipped the root could not say which house it stood in, and a name that travels nowhere would then
 read the same as a name that travels, with only the reader's assumption telling them apart.
 
-''The authority axis runs orthogonal to this one.'' Stable and unstable classify the ROOT — which
-triple opens the path — and say nothing about which authority form carries it. A path of either class
-MAY ride the local form, the hostful form, or the session form; a stable `ha.ka.ba` root stays stable
-under a host, and an attitude root stays unstable without one. A reader MUST NOT infer an address
-class from the authority, nor an authority form from the class.
+''The authority axis runs orthogonal to this one.'' Every root names a bearing, without a promise of permanence. Either bearing MAY ride the local form, the hostful form, or the session form; the authority neither selects the bearing nor follows from it. A reader MUST NOT infer an authority form from the root, nor the root's bearing from the authority.
 
 (The `l-space` field's `adjacent` band names an unrelated axis — a locality of meaning, never an address class.)
 
@@ -268,7 +263,7 @@ lar:///ha.ka.ba/cid/bafy…                        ← an immutable artifact
 
 Law summary:
 
-# `child[0]` = the `t1.t2.t3` root (literal `ha.ka.ba` for stable; attitude triple for unstable).
+# `child[0]` = the `t1.t2.t3` root (literal `ha.ka.ba` for the home bearing; any other triple for a navigational or action bearing).
 # `child[1]` forks: a reserved ''kind-plane'' word (`bags`, `wikis`, `cid`) opens a CRDT surface or artifact; any other bare word names a ''meme namespace'' — the minting authority. The `@`-tag rides `child[2]` of a `bags`/`wikis` surface, and nowhere else.
 # A CRDT surface carries exactly one canonical address. A wiki's per-wiki live slots extend its identity at `child[3]` (`wikis/{slug}/{kind}`).
 # Resolution: the runtime resolves a surface to an AutomergeUrl via the resolver map carried in the device's runtime manifest. The URI carries the identity; the resolver maps it to the live doc. Two devices binding one surface URI to different doc URLs (different recipes, different personal docs) run as the normal case — the URI names the address, and the doc stands as the house.
@@ -287,9 +282,9 @@ The schema carries five independent planes; conflating them trips residency, pro
 # ''RESIDENCY'' — which surfaces hold a manifestation NOW = a queried relation (`listBagsHolding`, catalog holdings, recipe stacks), never derived from the path. The same URI lawfully exists in a draft layer AND a canon bag AND a personal layer at once, shadowed by layer order. Name and holding surface coincide only by convention.
 # ''SITING'' — where a projection of a manifestation lands on disk: a per-bag mirror convention, gated by the disk-mirror GRANT, never implied by the name.
 # ''SPEECH'' — the ''userinfo'' subcomponent (`lar://alias:grant@host/...`): who speaks, under what grant — a speech-act envelope for exchange spans, never a storage title (#/security). The plane rides the userinfo alone, never the host: a bare `lar://host/path` names an attribution and a sync scope and speaks for nobody, so it carries no SPEECH at all and MAY title storage like any other address.
-# ''STABILITY'' — literal `ha.ka.ba` (settled namespace) vs unstable attitude roots (session bearing, declared-unresolved until adopted into a bag).
+# ''BEARING'' — every root names a bearing: literal `ha.ka.ba` names the home bearing by convention; any other triple names a navigational or action bearing. Neither promises permanence.
 
-The planes compose: a turn of live exchange mints SPEECH + STABILITY-unstable names; adoption moves a unit to NAME-stable; LOAD/INGEST set RESIDENCY; the mirror grant sets SITING. No plane ever answers for another.
+The planes compose: a turn of live exchange can carry SPEECH and a navigational bearing; LOAD/INGEST set RESIDENCY; the mirror grant sets SITING. No plane ever answers for another.
 
 <<~/ahu>>
 
@@ -464,7 +459,7 @@ A stable API address with a fragment:
 lar:///ha.ka.ba/lares/api/pono/meme#/law
 ```
 
-An unstable session territory:
+A navigational bearing:
 
 ```
 lar:///threshold.uncertain.opens/notes/first-pass
@@ -519,10 +514,10 @@ lar:///ha.ka.ba/bags/catalog/corpus/elyncia   → (text) AutomergeUrl of lar:///
 
 * ''Permanent registration.'' The scheme registers as provisional; permanent status awaits a deliberate submission pass.
 * ''Session-form authority grammar.'' The `alias:grant@host` shape reads stable for exchange; a fuller authority profile (capability proof, key binding) waits for the keyhive pass.
-* ''Unstable attitude-root vocabulary.'' The Ha-Ka-Ba slot discipline holds; a registry of reserved attitude roots remains open.
+* ''Navigational and action bearing vocabulary.'' The Ha-Ka-Ba slot discipline holds; a registry of reserved attitude roots remains open.
 * ''Multi-bag disk projection — full-path-inside-bag.'' Every file lives at its full uri-path inside its holding bag's mirror (`bags/<bag>/<full-name>.mem`): directory = residency, interior = the name, whole. Any bag holds any name losslessly.
 * ''Hostful siting.'' The lossless, collision-free interior path for a hostful title stands unsettled; #/reach states the two constraints any answer MUST meet and names the readers that carry the gap. The first owed pass settles the spelling and closes them together.
-* ''Turn-as-meme-graph.'' Live exchange turns already carry aim/yield wires, worn voices, rating marks, hoike/moolelo children — a meme-graph awaiting ingest. The unstable URIs minted per turn stand as declared-unresolved names for session-bag memes; an INGEST organ can decompose session logs into corpus.
+* ''Turn-as-meme-graph.'' Live exchange turns already carry aim/yield wires, worn voices, rating marks, hoike/moolelo children — a meme-graph awaiting ingest. URIs minted per turn carry bearings for session-bag memes; an INGEST organ can decompose session logs into corpus.
 
 <<~/ahu>>
 
@@ -547,6 +542,6 @@ lar:///ha.ka.ba/bags/catalog/corpus/elyncia   → (text) AutomergeUrl of lar:///
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0_povMmrt4FOcaiwlgAhhDIp9DjJ9dyG2Kb24uXaOz0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;091g0wAgacRqyB4LQPY0Q-BWZxcNiOy45Rpj2tW4GUY`>>
 
 <<^ code=`&#x0004;` to=`?`>>
