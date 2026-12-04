@@ -58,7 +58,7 @@
  * rests the unstring's word. Destroying lowers power alone, so a locked keeper unstrings as a lit one does.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-restart-lei
  */
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { accessSync, closeSync, constants, fsyncSync, openSync, readFileSync, readdirSync, statSync, unlinkSync, writeSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { mintSealedBoxRecipient, openFromSender, sealToRecipient } from "@lararium/mesh/sealed-box";
@@ -88,6 +88,37 @@ const HEX64 = /^[0-9a-f]{64}$/;
 const saltOf = (lei: string, closure: string, n: number): Uint8Array[] => [unhex(lei), new TextEncoder().encode(`${closure}#${n}`)];
 
 export type HoalaRefusal = { readonly refusal: string; readonly detail: string };
+
+/**
+ * THE RAISE'S INTENT (operator ruling, 2026-12-03 late: "idempotent-by-intent"): the image the head built and the custody root that
+ * raises it, hashed. One intent spends ONE return, whatever gates it crosses (the wake, the admit) and however many hands re-run it;
+ * an attempt never keys a spend. Null where the host reported no image.
+ */
+export const raiseIntent = (image: string | null, custody: string): string | null =>
+  image === null ? null : createHash("sha256").update(`lares/raise-intent\n${image}\n${custody}`).digest("hex");
+
+/**
+ * THE RETURN THIS INTENT ALREADY SPENT, where one did: the latest receipt (the slot's count, or the last return of a lei whose
+ * returns ran out), verified under this keeper's key and naming this very intent. An unstrung lei carries nothing: revoke wins.
+ */
+async function spentForIntent(records: SwarmWikiPort, by: KukuluSigner, intent: string): Promise<{ readonly lei: string; readonly n: number; readonly of: number; readonly left: number; readonly receipt: string; readonly faces: readonly AdmittedFace[] } | null> {
+  let lei: string, n: number;
+  const read = await hoalaSlotRead(records);
+  if (read !== null) { lei = read.slot.body.lei; n = read.slot.body.n; }
+  else {
+    const ended = await endedOf(records);
+    if (ended === null || ended === "malformed" || ended.ended !== "returns-spent" || ended.lei === null) return null;
+    const strung = verifiedPulamaRecord(await records.read(hoalaLeiTitle(ended.lei)), by.key);
+    if (strung === null || strung.body.act !== "hoala-strung" || !Number.isSafeInteger(strung.body.returns)) return null;
+    lei = ended.lei; n = strung.body.returns as number;
+  }
+  if (n < 1 || (await records.read(hoalaUnstrungTitle(lei))) !== null) return null;
+  const receipt = verifiedPulamaRecord(await records.read(hoalaReceiptTitle(lei, n)), by.key);
+  const b = receipt?.body as { act?: unknown; lei?: unknown; intent?: unknown; of?: unknown; faces?: unknown } | undefined;
+  if (receipt === null || b?.act !== "hoala-woke" || b.lei !== lei || b.intent !== intent || !Number.isSafeInteger(b.of)) return null;
+  const faces = Array.isArray(b.faces) ? (b.faces as AdmittedFace[]) : [];
+  return { lei, n, of: b.of as number, left: Math.max(0, (b.of as number) - n), receipt: pulamaRecordCid(receipt!), faces };
+}
 const refuse = (refusal: string, detail: string): HoalaRefusal => ({ refusal, detail });
 
 /** THE DEVICE DIRECTORY: the state directory's sibling `device` (in the container, `/pulama/device`, a keeper-only named volume). */
@@ -264,7 +295,18 @@ async function standingSlot(records: SwarmWikiPort, device: HoalaDevice, at: { r
  */
 export async function hoalaSpendLit(records: SwarmWikiPort, by: KukuluSigner, device: HoalaDevice, at: {
   readonly closure: string | null; readonly keys: KeeperKeys; readonly worn: number | null; readonly image: string | null; readonly licensed: "admit";
-}): Promise<{ readonly lei: string; readonly n: number; readonly of: number; readonly left: number; readonly receipt: string; readonly faces: readonly AdmittedFace[] } | HoalaRefusal> {
+  /** The raise's intent (`raiseIntent`): a return this intent already spent carries the act, and nothing spends twice. */
+  readonly intent?: string | null;
+}): Promise<{ readonly lei: string; readonly n: number; readonly of: number; readonly left: number; readonly receipt: string; readonly faces: readonly AdmittedFace[]; readonly reused?: true } | HoalaRefusal> {
+  // ONE RETURN PER INTENT: the wake of this very raise already spent it, so the admit rides that return.
+  if (typeof at.intent === "string") {
+    const spent = await spentForIntent(records, by, at.intent);
+    if (spent !== null) {
+      const lit = new Set(at.keys.faces.map((f) => f.fcid));
+      const faces = spent.faces.filter((f) => lit.has(f.fcid));
+      if (faces.length > 0) return { ...spent, faces, reused: true };
+    }
+  }
   const read = await standingSlot(records, device, at);
   if ("refusal" in read) return read;
   // THE LEI COVERS THE FACES LIT AT ITS STRINGING that stand lit now, and no other.
@@ -272,7 +314,7 @@ export async function hoalaSpendLit(records: SwarmWikiPort, by: KukuluSigner, de
   const faces: AdmittedFace[] = at.keys.faces.filter((f) => strung.has(f.fcid)).map((f) => ({ fcid: f.fcid, ordinal: f.ordinal })).sort((x, y) => x.ordinal - y.ordinal);
   if (faces.length === 0) return refuse("hoala-faces-dark", `no face the hand strung the hoʻāla lei for stands lit at this keeper, so its return licenses nothing here; ${HOALA_HAND_CURE}`);
   const payload: VestPayload = { node: at.keys.treeKey, faces: at.keys.faces.filter((f) => strung.has(f.fcid)).map((f) => ({ fcid: f.fcid, ordinal: f.ordinal, fck: f.fck, spent: 0 })), spent: 0, worn: at.worn };
-  const landed = await hoalaLand(records, by, device, { slot: read.slot, text: read.text, payload, image: at.image, lit: faces, closure: at.closure!, licensed: at.licensed });
+  const landed = await hoalaLand(records, by, device, { slot: read.slot, text: read.text, payload, image: at.image, lit: faces, closure: at.closure!, licensed: at.licensed, ...(typeof at.intent === "string" ? { intent: at.intent } : {}) });
   return "refusal" in landed ? landed : { ...landed, faces };
 }
 
@@ -287,6 +329,8 @@ export async function hoalaLand(records: SwarmWikiPort, by: KukuluSigner, device
   readonly closure: string;
   /** What the return licenses where it lights no keeper (`admit`); absent on a waking. */
   readonly licensed?: "admit";
+  /** The raise's intent the return spends for (`raiseIntent`); the receipt names it, so a later gate of this raise spends nothing. */
+  readonly intent?: string;
 }): Promise<{ readonly lei: string; readonly n: number; readonly of: number; readonly left: number; readonly receipt: string; readonly closure: string; readonly prior: string | null } | HoalaRefusal> {
   const b = at.slot.body;
   // UNDER A MOVED CLOSURE a failed check keeps what rests: the prior closure's keeper still opens this slot, and the host steps back to it.
@@ -304,7 +348,7 @@ export async function hoalaLand(records: SwarmWikiPort, by: KukuluSigner, device
     return refuse("hoala-lei-unverified", `no hoʻāla lei this house's keeper signed stands behind the slot; it and its device key stand destroyed; ${HOALA_HAND_CURE}`);
   }
   const n = b.n + 1;
-  const receipt = await signPulamaRecord<"hoala-woke">({ act: "hoala-woke", lei: b.lei, n, of: b.returns, slot: pulamaRecordCid(at.slot), closure: at.closure, ...(moved ? { prior: b.closure } : {}), image: at.image, faces: [...at.lit], nonce: randomUUID(), ...(at.licensed !== undefined ? { licensed: at.licensed } : {}) }, by);
+  const receipt = await signPulamaRecord<"hoala-woke">({ act: "hoala-woke", lei: b.lei, n, of: b.returns, slot: pulamaRecordCid(at.slot), closure: at.closure, ...(moved ? { prior: b.closure } : {}), image: at.image, faces: [...at.lit], nonce: randomUUID(), ...(at.licensed !== undefined ? { licensed: at.licensed } : {}), ...(at.intent !== undefined ? { intent: at.intent } : {}) }, by);
   // THE RETURN CLAIMS BEFORE ANYTHING MOVES OR SERVES: a receipt already standing at this count means the slot came back from an older copy.
   if (!(await records.writeNew(hoalaReceiptTitle(b.lei, n), JSON.stringify(receipt)))) {
     await destroy(records, device, "refused", b.lei);

@@ -157,7 +157,7 @@ import {
   keeperPayloadDrop, keeperRemainLine, keeperSlotBinds, keeperSlotOf, keeperVest, type KeeperEphemeral, type KeeperRiteReading, type KeeperStanding,
 } from "./pulama-keeper.js";
 import type { PulamaAdmissions } from "./pulama-admit.js";
-import { HOALA_HAND_CURE, HOALA_RETURNS_ASK_ABOVE, hoalaLand, hoalaOpen, hoalaSpendLit, hoalaPayloadDrop, hoalaStanding, hoalaString, hoalaUnstring, type HoalaDevice } from "./pulama-hoala.js";
+import { HOALA_HAND_CURE, HOALA_RETURNS_ASK_ABOVE, hoalaLand, hoalaOpen, hoalaSpendLit, hoalaPayloadDrop, hoalaStanding, hoalaString, hoalaUnstring, raiseIntent, type HoalaDevice } from "./pulama-hoala.js";
 import type { PulamaServer } from "./pulama-server.js";
 import type { RehiveOutcome } from "./face-rehive.js";
 import { rehiveLines } from "./face-rehive-lines.js";
@@ -629,11 +629,11 @@ export function pulamaHandDoor(a: {
         if (keys === null) return { op: "hoala-admit", reading: "pulama-locked", ...status() };
         try {
           // THE RETURN CLAIMS BEFORE THE ADMISSION RESTS: a refusal here spends nothing and admits nothing.
-          const spent = await hoalaSpendLit(a.records, by, a.hoala, { closure, keys, worn: a.worn?.() ?? null, image, licensed: "admit" });
+          const spent = await hoalaSpendLit(a.records, by, a.hoala, { closure, keys, worn: a.worn?.() ?? null, image, licensed: "admit", intent: raiseIntent(image, by.key) });
           if ("refusal" in spent) { log(`hoala-admit: ${spent.refusal}`); return { op: "hoala-admit", reading: spent.refusal, detail: `${spent.detail} (or admit this image by hand on a terminal: lares pulama admit)`, ...status() }; }
           const { tessera } = await a.admissions.admitByHand(image, spent.faces, by);
-          log(`admitted under the hoʻāla lei: the reported image now serves ${spent.faces.map((o) => `h${o.ordinal}`).join(", ")}; return ${spent.n} of ${spent.of} spent, no route asked`);
-          return { op: "hoala-admit", reading: "admitted", admitted: image, tessera, lei: spent.lei, n: spent.n, of: spent.of, left: spent.left, receipt: spent.receipt, lent: spent.faces.map((o) => o.ordinal), ...status() };
+          log(`admitted under the lei: the reported image now serves ${spent.faces.map((o) => `h${o.ordinal}`).join(", ")}; ${spent.reused ? `return ${spent.n} of ${spent.of} already spent for this raise's intent carries it, nothing spent twice` : `return ${spent.n} of ${spent.of} spent`}, no route asked`);
+          return { op: "hoala-admit", reading: "admitted", admitted: image, tessera, lei: spent.lei, n: spent.n, of: spent.of, left: spent.left, receipt: spent.receipt, lent: spent.faces.map((o) => o.ordinal), ...(spent.reused ? { intent: "spent-for-this-intent" } : {}), ...status() };
         } finally { keys.treeKey.fill(0); for (const face of keys.faces) face.fck.fill(0); }
       }
       case "hoala": {
@@ -654,7 +654,8 @@ export function pulamaHandDoor(a: {
             const lit = await holder.adoptFace?.(face.fcid, face.fck);
             if (lit?.reading === "opens" || lit?.reading === "already-unlocked") adopted.push({ fcid: face.fcid, ordinal: face.ordinal });
           }
-          const landed = await hoalaLand(a.records, by, a.hoala, { slot: opened.slot, text: opened.text, payload: opened.payload, image: a.image.raised(), lit: adopted, closure: closure ?? opened.slot.body.closure });
+          const intent = raiseIntent(a.image.raised(), by.key);
+          const landed = await hoalaLand(a.records, by, a.hoala, { slot: opened.slot, text: opened.text, payload: opened.payload, image: a.image.raised(), lit: adopted, closure: closure ?? opened.slot.body.closure, ...(intent !== null ? { intent } : {}) });
           if ("refusal" in landed) return red(landed.refusal, landed.detail);
           litBy = "hoala";
           server.refresh();
