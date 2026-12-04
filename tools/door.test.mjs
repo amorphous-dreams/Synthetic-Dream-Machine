@@ -463,6 +463,6 @@ test("RED tmpfs scratch: a tmpfs step runs with TMPDIR under /dev/shm and the di
   assert.equal(existsSync(seen[0]), false, "the scratch goes after the step");
   seen.length = 0;
   run({ sh }, { sh, planFn: () => plan1.map((s) => ({ ...s })) });
-  assert.equal(seen[0], "");
+  assert.equal(seen[0], process.env.TMPDIR ?? "", "the step keeps the TMPDIR the gate itself runs under");
   rmSync(shm, { recursive: true, force: true });
 });
