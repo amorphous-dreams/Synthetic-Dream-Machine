@@ -22,6 +22,12 @@
  *                                                     writes it). No count decides a crest: it runs once the engine reads quiet
  *                  $:/config/lares/wave/raise-owed    yes where a raise stands owed; it rests held until the raise window opens
  *                  $:/config/lares/wave/hold          yes holds every wave, no lets them run (default no)
+ *   THE STEP-IN  `$:/config/lares/wave/step-in` stands while a declared hand's act needs the wave aside (`lares rite kukulu` writes it
+ *                on start and ends it on its end; packages/lares-cli/src/wave-step-in.ts names the fields). While it stands and its
+ *                act lives, the wave yields: no wave, crest or raise starts, and what it owes waits. It steps back in by itself once
+ *                the record ends, its pid dies (read where the record's boot and pid namespace match this host's), or, for a pid the
+ *                host cannot read (the vessel, a forge bench), its beat stays unmoved for its lease of wave ticks; a dead pid or a
+ *                lapsed lease ends the record, named. The loop counts its own ticks; no clock decides.
  *   HEADS        a spirit lands `lares msg stream=<pet>#<n> to=<host>/<owner>/<repo>@<branch> about=<branch>@<sha> note=…`;
  *                the loop reads `[lares.inbox[<address>]]` (entries no entry of any stream names in re); a door refusal stops the tick.
  *                From a seated bench the line proves its head first (GateFirstInTheForge) and carries `verdict=<rev>`, which
@@ -46,7 +52,7 @@
  *                (read off these verdicts), each pinned first in the projection git's ash. It reports; it never blocks a raise.
  */
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -265,6 +271,35 @@ export function readPrefs(door, fallbackAddress) {
     hold: /^(yes|true|on)$/i.test(prefText(door, "hold") ?? ""),
     lastGood: prefText(door, "last-good") ?? "",
   };
+}
+
+/**
+ * THE STEP-IN (lar:///ha.ka.ba/kahua/memory/work/step-in): a hand act that needs the wave aside stands one record here
+ * (packages/lares-cli/src/wave-step-in.ts writes it for `lares rite kukulu`; any hand writes the same fields through the door).
+ */
+export const STEP_IN = `${PREF}step-in`;
+const STEP_IN_FIELDS = "state,who,act,pid,boot,pidns,head,since,beat,lease,ended";
+/** The wave ticks a beat may stay unmoved before a step-in whose pid the host cannot read lapses (its record's `lease` overrides). */
+export const STEP_IN_LEASE = 5;
+
+/** The standing step-in's fields, or null where none stands (an ended record, or none; a refused read reads as none). */
+export function readStepIn(door) {
+  try {
+    const f = fieldsOf(door.get({ title: STEP_IN, fields: STEP_IN_FIELDS }));
+    return f.state === "standing" ? f : null;
+  } catch (e) {
+    if (e instanceof DoorRefusal) return null;
+    throw e;
+  }
+}
+
+/** This process's kernel and pid table: a step-in's pid reads here only where both match. */
+export function hostIdentity() {
+  let pidns = "";
+  try { pidns = readlinkSync("/proc/self/ns/pid"); } catch { pidns = ""; }
+  let boot = "";
+  try { boot = bootId(); } catch { boot = ""; }
+  return { boot, pidns };
 }
 
 /** The nalu's resumable state as the house holds it (crest-owed, raise-owed), each defaulted where none stands. */
@@ -606,8 +641,31 @@ export function dryReport({ door, as = "lares-alpha#00001", root, fallback, sh =
 }
 
 /** The loop's state: one nalu per tended address, built on first sight. */
-export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer = benchAnswer, mark = () => {}, raiserFor = (branch) => makeRaiser({ door, root, branch, say, mark }), sh = realSh, say = console.log, now = () => performance.now(), clock = () => new Date(), ready = () => null }) {
+export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer = benchAnswer, mark = () => {}, raiserFor = (branch) => makeRaiser({ door, root, branch, say, mark }), sh = realSh, say = console.log, now = () => performance.now(), clock = () => new Date(), ready = () => null, host = hostIdentity(), alive: lives = alive }) {
   const nalus = new Map();
+  // THE STEP-IN'S LEASE, counted in this loop's own ticks (no clock): the record it reads, the beat it last saw, the ticks since.
+  let lease = { key: "", beat: "", ticks: 0 };
+  /** The step-in the wave yields to this tick, or null; a dead pid or a lapsed lease clears its record, named. */
+  const judgeStepIn = () => {
+    const rec = readStepIn(door);
+    if (!rec) { lease = { key: "", beat: "", ticks: 0 }; return null; }
+    const key = [rec.who, rec.act, rec.pid, rec.since].join("|");
+    const beat = String(rec.beat ?? "");
+    if (key !== lease.key) lease = { key, beat, ticks: 0 };
+    else if (beat !== lease.beat) lease = { key, beat, ticks: 0 };
+    else lease = { ...lease, ticks: lease.ticks + 1 };
+    const pid = Number(rec.pid);
+    const readable = Number.isInteger(pid) && pid > 1 && !!rec.boot && !!rec.pidns && rec.boot === host.boot && rec.pidns === host.pidns;
+    const ticks = Number(rec.lease) >= 1 ? Number(rec.lease) : STEP_IN_LEASE;
+    const why = readable ? (lives(pid) ? null : `pid ${pid} died`) : lease.ticks >= ticks ? `lease lapsed: beat ${beat || "0"} unmoved across ${lease.ticks} wave ticks` : null;
+    if (why) {
+      door.put({ title: STEP_IN, fields: JSON.stringify({ state: "ended", ended: why }) });
+      say(`wave: the step-in ${rec.who}'s ${rec.act} clears: ${why}`);
+      lease = { key: "", beat: "", ticks: 0 };
+      return null;
+    }
+    return { ...rec, readable, label: `${rec.who}'s ${rec.act}${readable ? ` (pid ${pid})` : ""}` };
+  };
   let stateFault = null; // an onState door fault, held for the tick to name
   const naluFor = async (address) => {
     let n = nalus.get(address);
@@ -627,9 +685,12 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
       if (refusal) { say(`wave: this tick stops: ${refusal}`); return { ran: false, refused: refusal }; }
       stateFault = null;
       const prefs = readPrefs(door, fallbackAddress);
+      const stepIn = judgeStepIn();
       const out = [];
       for (const address of prefs.tended) {
         const n = await naluFor(address);
+        // THE STEP-IN: the wave yields while a declared hand's act lives, and steps back in by itself once it ends
+        n.yieldTo(stepIn ? stepIn.label : null);
         // the target as it stands now, so the nalu judges each head against it (a failed fetch leaves the last-fetched target)
         sh("git", ["fetch", "-q", "origin", splitAddress(address).branch], { cwd: root });
         const entries = inbox(door, address);
@@ -655,6 +716,7 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
           say(`${address} ${c.word}: ${line}`);
         }
         await n.control(hold ? "hold" : "resume");
+        if (stepIn) { out.push({ address, landed: 0, stats: n.stats(), yielding: stepIn.label }); continue; }
         // THE RAISE WINDOW paces the raise: outside it a crest's raise rests owed; inside it the owed raise runs. The hour
         // read here paces, never decides what lands (no global now).
         let open = true;

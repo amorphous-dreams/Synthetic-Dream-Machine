@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DoorRefusal, HERM_RAISE, HERM_VERDICT, PREF, larCli, addressOf, controlOf, crestOtakiage, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, buildCheckout, CHECKOUT_BUILD, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock, markRaise, alive } from "./wave.mjs";
+import { STEP_IN, readStepIn, DoorRefusal, HERM_RAISE, HERM_VERDICT, PREF, larCli, addressOf, controlOf, crestOtakiage, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, buildCheckout, CHECKOUT_BUILD, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock, markRaise, alive } from "./wave.mjs";
 
 const ADDR = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
 const AS = "lares-alpha#00001";
@@ -30,7 +30,7 @@ function fakeHouse({ noInbox = false, refuse = false, prefs = {} } = {}) {
       if (refuse) throw new DoorRefusal("read-refused");
       if (p.title?.startsWith(PREF)) {
         if (!records.has(p.title)) throw new DoorRefusal("absent");
-        return { tiddler: { fields: { title: p.title, text: records.get(p.title) } } };
+        return { tiddler: { fields: { title: p.title, text: records.get(p.title), ...recordFields.get(p.title) } } };
       }
       if (p.title) return { tiddler: { fields: recordFields.get(p.title) ?? entries.find((e) => e.title === p.title), hash: "h" } };
       const f = p.filter;
@@ -55,6 +55,7 @@ function fakeNaluClass(log) {
   return class {
     constructor(opts) { this.opts = opts; this.raisesHeld = false; log.push(["new", opts.repo, opts.branch, Object.keys(opts).filter((k) => /crest|gate/i.test(k))]); this.opts = opts; }
     async idle() { log.push(["idle"]); }
+    yieldTo(who) { this.yielded = who; log.push(["yield", who]); }
     holds() { return { waves: false, raises: this.raisesHeld, raiseOwed: false }; }
     ingest(entries) { log.push(["ingest", entries.map((e) => e.about)]); }
     async control(word, o = {}) {
@@ -96,6 +97,7 @@ test("a tick builds one nalu per tended address, hands it the heads, and ticks i
   assert.equal(t.ran, true);
   assert.deepEqual(log, [
     ["new", "github.com/amorphous-dreams/Synthetic-Dream-Machine", "develop", []], // no crest count, no gate knobs: the nalu derives its own
+    ["yield", null], // no step-in stands: the wave runs
     ["ingest", [`spirit/a@${"1".repeat(40)}`]],
     ["control", "resume", ""],
     ["tick"], // no clock rides the tick: the nalu measures its own spans
@@ -848,4 +850,60 @@ test("a landed develop verdict states the lane head through the door", () => {
   const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: () => {} });
   doors.verdict({ kind: "landed", branch: "develop", head: { branch: "spirit/ferry", sha, owner: "ferry#1", entries: [] }, note: "landed" });
   assert.deepEqual(house.door.get({ title: "lar:///ha.ka.ba/kahua/memory/lane-head/ferry" }).tiddler.fields, { about: `spirit/ferry@${sha}`, ancestry: "in-develop" });
+});
+
+// THE STEP-IN (lar:///ha.ka.ba/kahua/memory/work/step-in): the wave yields to a declared hand and resumes by itself.
+const HOST = { boot: "boot-a", pidns: "pid:[1]" };
+const standing = (o = {}) => ({ state: "standing", who: "the operator at a terminal", act: "lares rite kukulu", pid: "4242", boot: HOST.boot, pidns: HOST.pidns, since: "2026-12-03T23:00:00Z", beat: "0", ...o });
+const stepIn = (house, fields) => house.door.put({ title: STEP_IN, fields: JSON.stringify(fields) });
+const yields = (log) => log.filter((l) => l[0] === "yield").map((l) => l[1]);
+
+test("step-in: a standing record whose pid lives here yields the wave: no tick runs, and the nalu hears who", async () => {
+  const house = fakeHouse();
+  stepIn(house, standing());
+  enqueue(house, "lu#1", "spirit/a", "1".repeat(40));
+  const log = [];
+  await loopOf(house, log, { host: HOST, alive: (pid) => pid === 4242 }).tick(ADDR);
+  assert.deepEqual(yields(log), ["the operator at a terminal's lares rite kukulu (pid 4242)"]);
+  assert.equal(log.some((l) => l[0] === "tick"), false);
+  assert.equal(readStepIn(house.door)?.who, "the operator at a terminal");
+});
+
+test("step-in: the act's end record frees the wave by itself; no record frees it too", async () => {
+  const house = fakeHouse();
+  const log = [];
+  const loop = loopOf(house, log, { host: HOST, alive: () => true });
+  stepIn(house, standing());
+  await loop.tick(ADDR);
+  stepIn(house, { ...standing(), state: "ended", ended: "the act ended" });
+  await loop.tick(ADDR);
+  assert.deepEqual(yields(log), ["the operator at a terminal's lares rite kukulu (pid 4242)", null]);
+  assert.equal(log.filter((l) => l[0] === "tick").length, 1);
+});
+
+test("step-in: a dead pid clears the record, named, and the wave runs the same tick", async () => {
+  const house = fakeHouse();
+  stepIn(house, standing());
+  const log = [], said = [];
+  await loopOf(house, log, { host: HOST, alive: () => false, say: (l) => said.push(l) }).tick(ADDR);
+  assert.deepEqual(yields(log), [null]);
+  assert.equal(readStepIn(house.door), null);
+  assert.match(said.join("\n"), /step-in .*clears: pid 4242 died/);
+  assert.equal(log.some((l) => l[0] === "tick"), true);
+});
+
+test("step-in across the container boundary: a pid the host cannot read rides its lease; beats renew it, an unmoved beat lapses it", async () => {
+  const house = fakeHouse();
+  const log = [], said = [];
+  const loop = loopOf(house, log, { host: HOST, alive: () => { throw new Error("a foreign pid never reads"); }, say: (l) => said.push(l) });
+  stepIn(house, standing({ pidns: "pid:[9]", lease: "2", who: "step-in#1", act: "a forge hand" }));
+  await loop.tick(ADDR); // ticks unmoved: 0
+  stepIn(house, { beat: "1" });
+  await loop.tick(ADDR); // the beat moved: 0 again
+  await loop.tick(ADDR); // 1
+  assert.deepEqual(yields(log), ["step-in#1's a forge hand", "step-in#1's a forge hand", "step-in#1's a forge hand"]);
+  await loop.tick(ADDR); // 2: the lease lapses
+  assert.equal(yields(log).at(-1), null);
+  assert.match(said.join("\n"), /lease lapsed: beat 1 unmoved across 2 wave ticks/);
+  assert.equal(readStepIn(house.door), null);
 });
