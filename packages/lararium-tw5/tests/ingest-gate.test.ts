@@ -44,8 +44,8 @@ describe("ingest-gate — the three-way gate decides", () => {
   test("framing-only edit → noop canonical-equivalent (gofmt-loop guard)", () => {
     // un-sort one meta line pair: swap two lines — parses to the same records
     const reframed = source.replace(
-      'cacheable = true\nl-space   = "stable"',
-      'l-space   = "stable"\ncacheable = true',
+      'cacheable = true\nnamespace = "&#x0950; &#x0901;"',
+      'namespace = "&#x0950; &#x0901;"\ncacheable = true',
     );
     expect(reframed).not.toBe(source);
     const d = decideIngest({
