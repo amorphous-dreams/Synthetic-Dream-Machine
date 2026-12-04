@@ -94,7 +94,7 @@ describe("a stream card names its own stream (lar:///ha.ka.ba/kahua/memory/work/
     const { cardText, seatHere, seatStamp, streamCardOf, streamCardPathOf, writeStreamCard } = await import("../src/seat-card.js");
     const b = mkdtempSync(join(tmpdir(), "stamp-"));
     try {
-      const card = { instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/kahua/memory/work/ferry", body: "codex" as const, bench: b, branch: "", stream: "ferry#1", holder: "ferry:writer", mandate: "m@x", shrine: "s", mirror: "lar:///ha.ka.ba/kahua/memory/seat/ferry/1", seated: "t", depth: "1", current: "auto", bearing: "ferry.seated.carries", session: "lar://ferry@b/ferry.seated.carries", gesture: "writer" };
+      const card = { instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/kahua/memory/work/ferry", body: "codex" as const, model: "unreported", bench: b, branch: "", stream: "ferry#1", holder: "ferry:writer", mandate: "m@x", shrine: "s", mirror: "lar:///ha.ka.ba/kahua/memory/seat/ferry/1", seated: "t", depth: "1", current: "auto", bearing: "ferry.seated.carries", session: "lar://ferry@b/ferry.seated.carries", gesture: "writer" };
       mkdirSync(join(b, ".lares")); writeFileSync(join(b, ".lares", "seat"), cardText(card));
       expect(streamCardOf(card, "reader")).toMatchObject({ gesture: "reader", holder: "ferry:reader" });
       const at = writeStreamCard(card, "reader");
