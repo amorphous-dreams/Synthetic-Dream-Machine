@@ -12,7 +12,18 @@ try {
     const r = spawnSync(process.execPath, [routed, ...argv], { stdio: "inherit", env: { ...process.env, [HOUSE_CLI_ENV]: routed } });
     process.exit(r.status ?? (r.signal ? 128 : 1));
   }
-  if (argv[0] === "mcp" && argv[1] === "aho" && (argv.length === 2 || argv[2] === "--")) {
+  // A RECORD CALL TAKES ITS DOOR'S OWN ENTRY (../dist/src/door-entry.js): no house root a person named, outside the vessel, a
+  // call word at the head; the house door answers it, and the dispatcher's whole table never loads.
+  const root = (process.env.LAR_ROOT ?? "").trim();
+  const ownRoot = root !== "" && root !== (process.env.LARES_THIN_HOUSE ?? "").trim();
+  const head = argv[0] ?? "";
+  const recordHead = ["get", "put", "delete", "rename", "msg", "watch"].includes(head) || head.startsWith("lar:///")
+    || /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(head);
+  if (!ownRoot && !(process.env.LARES_IN_CONTAINER ?? "").trim() && recordHead
+    && !argv.slice(1).some((t) => t === "help" || t.startsWith("help=") || t === "--help" || t === "-h")) {
+    const { doorMain } = await import("../dist/src/door-entry.js");
+    doorMain();
+  } else if (argv[0] === "mcp" && argv[1] === "aho" && (argv.length === 2 || argv[2] === "--")) {
     // THE AHO RUNS BEFORE THE DISPATCHER LOADS. A harness spawns this line as its MCP seat, and the seat sees every
     // tool call, so it loads its own module and the core alone: no custody, no vessel, no house root.
     const { ahoMain } = await import("../dist/src/mcp-aho.js");

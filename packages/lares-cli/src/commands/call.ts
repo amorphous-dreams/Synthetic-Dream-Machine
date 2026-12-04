@@ -25,19 +25,16 @@ import { extname } from "node:path";
 import { stdin, stdout } from "node:process";
 import { emit, exitFor, proseFirst } from "../render.js";
 import { DoorUsage, guardDoor, runDoor, tryDoor, type DoorPlan } from "./door-call.js";
-import { ghostAnswer, ghostTitle } from "@lararium/node";
-import { isApertureFault, isMuFault, reachesWhole, readAperture, readCarrierShape, readMu } from "@lararium/tw5";
+import { ghostAnswer, ghostTitle } from "@lararium/node/door";
+import { isApertureFault, isMuFault, reachesWhole, readAperture, readCarrierShape, readMu } from "@lararium/tw5/dials";
 import { mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle";
 import { niUriSha256FromHex } from "@lararium/mesh/crypto";
-import { stageBodyToCas } from "../cas-stage.js";
-import { landedFace } from "./meme-shared.js";
-import { actHostDoor } from "./act.js";
 import { summonedStream } from "../summoned-stream.js";
 import { beatStamp, seatHere, seatStamp, type SeatStamp } from "../seat-card.js";
+import { callWalk } from "../call-walk.js";
 import { liveResidueHouse, tallyOfCall, tallyWrite, type Tally } from "../residue-gauge.js";
 import { ArgsError, CALL_VERBS, splitCall, type CallLine, type ParsedArgs } from "../parse-args.js";
 import { cmdWatchLine } from "./watch-line.js";
-import { cmdWorkRead } from "./work.js";
 import type { WorkPorts } from "../work-door.js";
 
 /** The heads that name the msg door: its verb word and its address. */
@@ -66,10 +63,6 @@ export interface CallSources {
   readonly tally?: (tally: Tally) => Promise<void>;
 }
 
-/** Where the live seat walk starts: this process's directory, or the vessel's working directory where the host call rides
- *  the vessel's socket (`thin-call.ts`), so the walk reads as the vessel's own CLI read it. */
-export const callWalk = { from: (): string => process.cwd() };
-
 const LIVE_SOURCES: CallSources = {
   summoned: () => summonedStream(process.env),
   seat: () => { try { return seatStamp(seatHere(callWalk.from()), callWalk.from()); } catch (error) { throw new DoorUsage((error as Error).message); } },
@@ -91,11 +84,13 @@ interface FilePointer { readonly fields: Record<string, string>; readonly unset:
  * registry lacks rides `application/octet-stream`. The raw bytes stage into the content tier under their SHA-256, and the put
  * carries `_canonical_uri` and `_integrity` naming that digest; the door seats the pointer and verifies the staged bytes.
  */
-function filePointer(raw: Buffer, source: string, declared: string | null): FilePointer | null {
+async function filePointer(raw: Buffer, source: string, declared: string | null): Promise<FilePointer | null> {
   const binary = !Buffer.from(raw.toString("utf8"), "utf8").equals(raw);
   const type = declared ?? (binary ? mediaTypeFromExt(source === "-" ? "" : extname(source), true) : null);
   if (type === null || !(ridesAsPointer(type) || binary)) return null;
   // The stager decodes a `binary` carrier from base64 before it hashes, so the CID names the file's own bytes.
+  // The content tier's stager loads only for a pointer's bytes.
+  const { stageBodyToCas } = await import("../cas-stage.js");
   const staged = stageBodyToCas(raw.toString("base64"), { type: ridesAsPointer(type) ? type : "application/octet-stream", binary: true });
   const address = niUriSha256FromHex(staged.cid);
   return { fields: { type, _canonical_uri: address, _integrity: address, size: String(staged.size) }, unset: ["text"] };
@@ -125,7 +120,7 @@ export async function crossHost(params: Readonly<Record<string, string>>, source
   let raw: Buffer;
   try { raw = file === "-" ? await sources.stdin() : sources.read(file); }
   catch { throw new DoorUsage(`cannot read file=${file}`); }
-  const pointer = filePointer(raw, file, declaredType(out["fields"]));
+  const pointer = await filePointer(raw, file, declaredType(out["fields"]));
   if (pointer === null) return { ...out, text: raw.toString("utf8") };
   let declared: Record<string, unknown> = {};
   try { declared = out["fields"] === undefined ? {} : JSON.parse(out["fields"]) as Record<string, unknown>; } catch { declared = {}; }
@@ -170,6 +165,9 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
   return { plan: { verb: "call", args: { verb, params: crossed, surface: "cli" } }, face: face ?? null, nobody, tally };
 }
 
+/** The face a receipt names, as the answer prints it (meme-shared's own words). */
+const landedFace = (receipt: Record<string, unknown>): string => (typeof receipt["face"] === "number" ? ` (face h${receipt["face"]})` : "");
+
 /** The params a plan sent, by name. */
 const paramsOf = (plan: DoorPlan): Record<string, unknown> => (plan.args["params"] as Record<string, unknown> | undefined) ?? {};
 
@@ -207,7 +205,7 @@ export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOU
   // THE WORK READ RIDES GET: `get work=<seat>` (or `get work= branch=<ref>`) reads a writer's bench or pushed branch on the host,
   // where git and the bench live; the vessel's `call` never sees the line (commands/work.ts).
   const head = given.command === "get" ? (() => { try { return callLineOf(given); } catch { return null; } })() : null;
-  if (head !== null && head.words.length === 1 && head.params["work"] !== undefined) return await cmdWorkRead(given, head.params, sources.work);
+  if (head !== null && head.words.length === 1 && head.params["work"] !== undefined) return await (await import("./work.js")).cmdWorkRead(given, head.params, sources.work);
   return guardDoor(given, "call", async () => {
     const { plan, face, nobody, tally } = await callPlan(given, sources);
     if (nobody) console.error(`lares: ${nobody}`);
@@ -232,7 +230,7 @@ export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOU
     // and refuses `mu-cell-empty` before anything runs at any other, whatever the carrier's row claims.
     if (ran.output["handler"] === "host") {
       const address = String(ran.output["address"] ?? "");
-      const door = actHostDoor(address);
+      const door = (await import("./act.js")).actHostDoor(address);
       const mu = ran.output["mu"] as { carry?: unknown } | undefined;
       const carry = typeof mu?.carry === "string" ? mu.carry : null;
       if (door !== null && carry !== null && carry.includes("_") && !door.dry) {

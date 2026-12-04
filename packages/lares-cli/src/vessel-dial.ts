@@ -12,9 +12,9 @@
  * {@link dialRendezvous}: a plain unix socket where no relay stands seated (every vessel-side process, every scratch
  * LAR_ROOT, every test), the relay where the bridge seated one.
  *
- * THE COLD BOOT STAYS THE FALLBACK. The bridge seats the relay only after a probe reached the socket (the relay's
- * first byte, ACK, says it connected); a house with no running container, or a container whose socket answers nothing,
- * forwards through the shim exactly as before. The probe's connection serves the first dial, so a one-shot call costs one exec.
+ * ONE DOOR, NO FALLBACK. The bridge seats the relay only after a probe reached the socket (the relay's first byte, ACK, says
+ * it connected); a probe that reaches nothing refuses the call by name (thin-call.ts), and no second engine stands in. The
+ * probe's connection serves the first dial, so a one-shot call costs one exec.
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { createConnection } from "node:net";
@@ -49,15 +49,17 @@ export const RELAY_UNREACHED_EXIT = 3;
 /**
  * THE RELAY, as the vessel runs it (`node -e`): it derives the rendezvous as both sides do (`rendezvousPath`: the first 12
  * hex of sha256 over `<LAR_ROOT>/hearth/vessel`, under `/tmp/lares-<uid>`), connects, writes ACK, then pipes stdin to the
- * socket and the socket to stdout. Plain CommonJS with no import, so the vessel loads nothing of the house's code.
+ * socket and the socket to stdout. Its stdin's end (the host side gone, or done) ends it, so no relay outlives its caller. Where no daemon answers, it names the socket's fault and the standing the vessel
+ * published beside it (`<rendezvous>.standing`) on stderr, and exits {@link RELAY_UNREACHED_EXIT}. Plain CommonJS with no
+ * import, so the vessel loads nothing of the house's code.
  */
 export const RELAY_SOURCE = [
-  'const net=require("node:net"),crypto=require("node:crypto");',
+  'const net=require("node:net"),crypto=require("node:crypto"),fs=require("node:fs");',
   'const root=(process.env.LAR_ROOT||"/lar").replace(/\\/+$/,"");',
-  'const path="/tmp/lares-"+process.getuid()+"/"+crypto.createHash("sha256").update(root+"/hearth/vessel").digest("hex").slice(0,12)+".sock";',
-  "const s=net.createConnection(path);",
-  's.on("connect",()=>{process.stdout.write(Buffer.from([6]));process.stdin.pipe(s);s.pipe(process.stdout);});',
-  `s.on("error",(e)=>{process.stderr.write("relay: "+(e.code||e.message)+"\\n");process.exit(e.code==="ENOENT"||e.code==="ECONNREFUSED"?${RELAY_UNREACHED_EXIT}:1);});`,
+  'const base="/tmp/lares-"+process.getuid()+"/"+crypto.createHash("sha256").update(root+"/hearth/vessel").digest("hex").slice(0,12);',
+  'const s=net.createConnection(base+".sock");',
+  's.on("connect",()=>{process.stdout.write(Buffer.from([6]));process.stdin.on("data",(d)=>s.write(d));process.stdin.on("end",()=>{s.destroy();process.exit(0);});s.pipe(process.stdout);});',
+  `s.on("error",(e)=>{let st="unread";try{st=fs.readFileSync(base+".standing","utf8").trim()||"empty";}catch{}process.stderr.write("fault: "+(e.code||e.message)+"\\nstanding: "+st+"\\n");process.exit(${RELAY_UNREACHED_EXIT});});`,
   's.on("close",()=>process.exit(0));',
 ].join("");
 
@@ -74,8 +76,9 @@ const children = new Set<ChildProcess>();
  * Start one relay and wrap it as a socket: writes before ACK wait in order, `connect` fires on ACK, and a relay that ends
  * before ACK errors `ECONNREFUSED`, which every caller already reads as "no daemon holds the socket".
  */
-export function relaySocket(how: RelaySpawn): RendezvousSocket {
-  const child = spawn(how.command, [...how.args], { stdio: ["pipe", "pipe", "ignore"], ...(how.env ? { env: how.env } : {}) });
+export function relaySocket(how: RelaySpawn, heard?: (stderr: string) => void): RendezvousSocket {
+  const child = spawn(how.command, [...how.args], { stdio: ["pipe", "pipe", heard ? "pipe" : "ignore"], ...(how.env ? { env: how.env } : {}) });
+  if (heard) { let said = ""; child.stderr!.on("data", (d: Buffer) => { said += d.toString("utf8"); }); child.once("close", () => heard(said)); }
   children.add(child);
   let ready = false;
   const waiting: Buffer[] = [];

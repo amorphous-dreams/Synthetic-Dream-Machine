@@ -24,7 +24,7 @@ import { seatTtyWardGatherer } from "../ward-door.js";
 import { fileURLToPath } from "node:url";
 import { realpathSync }  from "node:fs";
 import { stdout }         from "node:process";
-import { parseArgs, ArgsError, GLOBAL_PARAMS, isCallWord, type ParsedArgs } from "../parse-args.js";
+import { parseArgs, ArgsError, GLOBAL_PARAMS, bearingArgv, isCallWord, type ParsedArgs } from "../parse-args.js";
 import { CustodyLocked, CustodyRecordUnavailable, SealedActRefused } from "@lararium/node";
 import { bridge, commandScope, shimHelpLines, HOUSE_ABSENT_EXIT } from "../host-bridge.js";
 import { armAskBudget } from "../local-connector.js";
@@ -680,7 +680,8 @@ async function drainStdout(): Promise<void> {
  * the exit code stays the verb's own, so one process serves one call and no caller reads a changed code.
  */
 export function runCli(): void {
-  const { argv, budgetMs } = takeEntryAsks(process.argv.slice(2));
+  const { argv: given, budgetMs } = takeEntryAsks(process.argv.slice(2));
+  const argv = [...bearingArgv(given)];
   const disarm = armAskBudget(budgetMs);
   // A KEYWORD LINE ROUTES AS THE LINE IT READS: the host reads it once (its set line echoed here), and the line it runs crosses the
   // bridge, so `lares rite=kukulu` stands where `lares rite kukulu` stands and `lares get=<title>` forwards into the vessel.

@@ -43,6 +43,19 @@ export const CALL_VERBS = ["get", "put", "delete", "rename", "msg", "watch"] as 
 export const isCallWord = (command: string | null): boolean =>
   command !== null && ((CALL_VERBS as readonly string[]).includes(command) || command === "-" || command.startsWith("lar:///"));
 
+/** A bare bearing: three dot-joined terms (`engine.record.reads`), each a word or a hyphen-joined compound. */
+const BEARING = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+
+/**
+ * ROUTING BY BEARING (lar:///ha.ka.ba/kahua/memory/work/thin-client, RULED): `lares <t1.t2.t3> name=value…` calls the act whose
+ * carrier title ends in that bearing. The line turns into the address call (`lar:///<t1.t2.t3>`) and the door resolves the
+ * carrier, so the bearing reads off the carrier titles alone and this side keeps no list. Any other line passes unchanged.
+ */
+export function bearingArgv(argv: readonly string[]): readonly string[] {
+  const head = argv[0] ?? "";
+  return BEARING.test(head) ? [`lar:///${head}`, ...argv.slice(1)] : argv;
+}
+
 /** A command line the grammar itself refuses (a dash flag, a word after a param); the dispatcher turns it into exit 2. */
 export class ArgsError extends Error {
   constructor(message: string) { super(message); this.name = "ArgsError"; }

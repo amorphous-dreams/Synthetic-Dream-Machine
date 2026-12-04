@@ -6,7 +6,6 @@
  * refuses here, before any door opens.
  */
 import type { ParsedArgs } from "./parse-args.js";
-import { sealedAct } from "./sealed-act-door.js";
 
 export class FaceOptionMalformed extends Error {
   override readonly name = "FaceOptionMalformed";
@@ -25,5 +24,7 @@ export function faceOption(args: ParsedArgs): { face?: number } {
 
 /** The face this command acts as: the one `face=` names, else the one the vessel resolves (the one face standing open). */
 export async function actingFace(args: ParsedArgs): Promise<number> {
+  // The custody door loads only where a face resolves: a call naming its face never boots it.
+  const { sealedAct } = await import("./sealed-act-door.js");
   return (await sealedAct<{ face: number }>("face.resolve", faceOption(args))).face;
 }

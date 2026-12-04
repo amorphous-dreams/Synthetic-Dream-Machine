@@ -83,6 +83,10 @@
     "./flowstate-gauges": {
       "import": "./dist/flowstate-gauges.js",
       "types": "./dist/flowstate-gauges.d.ts"
+    },
+    "./dials": {
+      "import": "./dist/dials.js",
+      "types": "./dist/dials.d.ts"
     }
   },
   "main": "./dist/index.js",

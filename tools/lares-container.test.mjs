@@ -186,7 +186,7 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       // THE VESSEL'S LIVE LOG (its tmpfs /lar/run/vessel-live.log): one JSON line per event change, as the sink writes them.
       `case " $* " in *" exec "*"/lar/run/vessel-live.log"*) [ -z "\${FAKE_VESSEL_LIVE:-}" ] || printf '%s\\n' "\${FAKE_VESSEL_LIVE}"; exit "\${FAKE_LIVE_RC:-0}";; esac\n` +
       `case " $* " in *" up -d --wait lares "*) [ "\${FAKE_UP_RC:-0}" = 0 ] || printf '%s\\n' 'compose readiness failed' >&2; exit "\${FAKE_UP_RC:-0}";; esac\n` +
-      (refuseInput ? `case " $* " in *" put "*) printf "lares put: usage refusal\\n" >&2; exit 2;; esac\n` : "") +
+      (refuseInput ? `case " $* " in *" put "*|*" residue "*) printf "lares put: usage refusal\\n" >&2; exit 2;; esac\n` : "") +
       `case " $* " in *" put "*" file=- "*|*" spirit "*" file=- "*|*" spirit "*" append=- "*) cat > "$CALL_LOG.stdin";; esac\n` +
       // A WEAR the vessel answers as a test scripts (its prose and its exit); unscripted, it answers as any exec does.
       `case " $* " in *" wear "*) if [ -n "\${FAKE_WEAR_OUT:-}" ]; then printf '%s\\n' "\${FAKE_WEAR_OUT}" >&2; exit "\${FAKE_WEAR_RC:-0}"; fi;; esac\n` +
@@ -323,41 +323,14 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
 const haveScript = spawnSync("script", ["--version"]).status === 0;
 
 for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
-  const standing = { LARES_HOUSE: "@HOUSE@", LARES_WORKSPACE: "/w", FAKE_RUNNING_ID: "vessel" };
-  const wire = ["put", "title=lar:///t/x", "base=sha256:1"];
-  test(`${name}: a put's file=<path> crosses as exact stdin bytes and the token reads file=-`, { skip }, async () => {
-    const bytes = Buffer.from("first\r\n\nlast\n", "utf8");
-    const landed = await run(shim, [...wire, "file=@HOST_FILE@"], { env: standing, hostInput: bytes });
-    assert.equal(landed.status, 0, landed.stderr);
-    assert.deepEqual(landed.received, bytes);
-    assert.match(landed.calls, / node \S+ put title=lar:\/\/\/t\/x base=sha256:1 file=-$/m);
-  });
-  test(`${name}: a put's file=- passes through and carries the shim's own stdin`, { skip }, async () => {
-    const bytes = Buffer.from("piped words\n", "utf8");
-    const piped = await run(shim, [...wire, "file=-"], { env: standing, input: bytes });
-    assert.equal(piped.status, 0, piped.stderr);
-    assert.deepEqual(piped.received, bytes);
-    assert.match(piped.calls, / put title=lar:\/\/\/t\/x base=sha256:1 file=-$/m);
-  });
-  test(`${name}: a put's missing host file, an empty file= and a repeated file= refuse before exec`, { skip }, async () => {
-    const missing = await run(shim, [...wire, "file=@HOST_FILE@"], { env: standing });
-    assert.notEqual(missing.status, 0);
-    assert.match(missing.stderr, /cannot read host file/);
-    assert.doesNotMatch(missing.calls, / node .* put /);
-    const empty = await run(shim, [...wire, "file="], { env: standing });
-    assert.notEqual(empty.status, 0);
-    assert.match(empty.stderr, /file= names no host file \(an empty value\)/);
-    assert.doesNotMatch(empty.calls, / node .* put /);
-    const twice = await run(shim, [...wire, "file=@HOST_FILE@", "file=-"], { env: standing, hostInput: "x" });
-    assert.notEqual(twice.status, 0);
-    assert.match(twice.stderr, /name one host file: file=, once/);
-    assert.doesNotMatch(twice.calls, / node .* put /);
-  });
-  test(`${name}: a put line with no file= streams nothing and rides every token untouched`, { skip }, async () => {
-    const plain = await run(shim, ["put", "title=Ledger", "append=-", "text=--file", "with=--x"], { env: standing });
-    assert.equal(plain.status, 0, plain.stderr);
-    assert.equal(plain.received, null);
-    assert.match(plain.calls, / put title=Ledger append=- text=--file with=--x$/m);
+  test(`${name}: a record call refuses by name before docker: it rides the house door from the host CLI`, { skip }, async () => {
+    const standing = { LARES_HOUSE: "@HOUSE@", LARES_WORKSPACE: "/w", FAKE_RUNNING_ID: "vessel" };
+    for (const wire of [["put", "title=T", "file=@HOST_FILE@"], ["get", "title=T"], ["msg", "note=x"], ["watch", "filter=[[x]]"], ["delete", "title=T"], ["rename", "title=T", "to=U"], ["lar:///engine.wave.steers", "control=hold"], ["-"]]) {
+      const r = await run(shim, wire, { env: standing, hostInput: "x" });
+      assert.equal(r.status, 2, wire.join(" "));
+      assert.match(r.stderr, /names a record call, which rides the house door from the host CLI/);
+      assert.doesNotMatch(r.calls, / node \S+ /, wire.join(" "));
+    }
   });
 }
 for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
@@ -590,14 +563,14 @@ for (const [name, shim] of shims) {
     assert.match(r.calls, /compose .*exec (?:-e LARES_EXEC_TAG )?-T lares node packages\/lares-cli\/bin\/lares\.mjs vessel read json=true/);
   });
 
-  test(`${name}: RED a summoned process's stream name (LARES_SUMMONED) crosses into the vessel by name alone, so its msg defaults to it`, async () => {
-    const r = await run(shim, ["msg", "note=built"], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid", LARES_SUMMONED: "braid#1" } });
+  test(`${name}: RED a summoned process's stream name (LARES_SUMMONED) crosses into the vessel by name alone, so a verb it runs reads it`, async () => {
+    const r = await run(shim, ["spirit", "om", "braid"], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid", LARES_SUMMONED: "braid#1" } });
     assert.equal(r.status, 0, r.stderr);
-    const exec = r.calls.split("\n").find((l) => / exec /.test(l) && / msg note=built$/.test(l));
+    const exec = r.calls.split("\n").find((l) => / exec /.test(l) && / spirit om braid$/.test(l));
     assert.ok(exec, r.calls);
     assert.match(exec, /(^| )-e LARES_SUMMONED( |$)/);
     assert.doesNotMatch(r.calls, /braid#1/, "the value never rides argv");
-    const bare = await run(shim, ["msg", "note=built"], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid" } });
+    const bare = await run(shim, ["spirit", "om", "braid"], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid" } });
     assert.doesNotMatch(bare.calls, /-e LARES_SUMMONED/);
   });
 
@@ -847,11 +820,11 @@ for (const [name, shim] of shims) {
   // ONE CLI PER CALL, AND NOTHING ASKS: the verb's own exec carries its argv alone, and the image's CLI REPORTS the standing as it
   // leaves (config/standing-report.<tag>); the shim reads the report, removes it, and the exit stays the verb's own.
   test(`${name}: RED a verb on a new image runs one CLI: its exec carries no standing word, the report reads attach, no observe follows, and no report outlives the call`, async () => {
-    const r = await run(shim, ["get", "title=lar:///x"], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid" } });
+    const r = await run(shim, ["vessel", "read"], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid" } });
     assert.equal(r.status, 0, r.stderr);
-    const execs = r.calls.split("\n").filter((line) => / lares node \S+ get title=/.test(line));
+    const execs = r.calls.split("\n").filter((line) => / lares node \S+ vessel read/.test(line));
     assert.equal(execs.length, 1, r.calls);
-    assert.match(execs[0], /exec -e LARES_EXEC_TAG (?:-e \S+ )*-T lares node \S+ get title=lar:\/\/\/x$/);
+    assert.match(execs[0], /exec -e LARES_EXEC_TAG (?:-e \S+ )*-T lares node \S+ vessel read$/);
     assert.doesNotMatch(r.calls, /--standing-report|LARES_STANDING_REPORT/);
     assert.match(r.calls, /^REPORT attach$/m);
     assert.doesNotMatch(r.calls, /observe=true/);
@@ -863,7 +836,7 @@ for (const [name, shim] of shims) {
   // HOST/IMAGE SKEW BREAKS NO CALL: an image older than the report runs the same exec (no word it could refuse), writes nothing,
   // and the shim takes one observe reading; its absence IS the capability signal.
   test(`${name}: RED an old image (no report) still serves the call: the exec carries no word it could refuse, one observe reading follows, and a restand there still lifts`, async () => {
-    const steady = await run(shim, ["get", "title=lar:///x"], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid", FAKE_OLD_IMAGE: "1" } });
+    const steady = await run(shim, ["bag", "list"], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid", FAKE_OLD_IMAGE: "1" } });
     assert.equal(steady.status, 0, steady.stderr);
     assert.doesNotMatch(steady.calls, /--standing-report|^REPORT /m);
     assert.equal((steady.calls.match(/vessel stand observe=true json=true/g) ?? []).length, 1, steady.calls);
@@ -910,9 +883,9 @@ for (const [name, shim] of shims) {
   });
 
   test(`${name}: a caller's ask budget rides the call's own argv to the vessel as its last word, and no environment name carries one`, async () => {
-    const r = await run(shim, ["get", "title=lar:///x", "ask-budget-ms=3500"], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid", LARES_ASK_BUDGET_MS: "9" } });
+    const r = await run(shim, ["vessel", "read", "ask-budget-ms=3500"], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid", LARES_ASK_BUDGET_MS: "9" } });
     assert.equal(r.status, 0, r.stderr);
-    assert.match(r.calls, /-T lares node \S+ get title=lar:\/\/\/x ask-budget-ms=3500$/m);
+    assert.match(r.calls, /-T lares node \S+ vessel read ask-budget-ms=3500$/m);
     assert.doesNotMatch(r.calls, /LARES_ASK_BUDGET_MS/);
   });
 
@@ -973,7 +946,7 @@ for (const [name, shim] of shims) {
   });
 
   test(`${name}: a verb the CLI refuses keeps its exit status, and no standing check follows`, async () => {
-    const r = await run(shim, ["get", "title=lar:///x", "aperture=arc"], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid", FAKE_EXEC_RC: "7" } });
+    const r = await run(shim, ["vessel", "read", "json=true"], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid", FAKE_EXEC_RC: "7" } });
     assert.equal(r.status, 7);
     assert.doesNotMatch(r.calls, /observe=true/);
   });
@@ -2963,7 +2936,7 @@ for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
       assert.notEqual(r.status, 0); assert.equal(r.calls, "");
     });
   }
-  test(`${name}: a spirit verb passes stdin and leaves a text value alone; a get streams nothing`, { skip }, async () => {
+  test(`${name}: a spirit verb passes stdin and leaves a text value alone`, { skip }, async () => {
     const piped = await run(shim, [...wire, "file=-"], { env, input: bytes });
     // A run that never reached its exec (a refusal, a spawn timeout under load) names itself here, never as a bare null below.
     assert.equal(piped.status, 0, `${piped.stderr}${piped.error ? ` (${piped.error.message})` : ""}${piped.signal ? ` (signal ${piped.signal})` : ""}`);
@@ -2973,16 +2946,13 @@ for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
     const appended = await run(shim, ["spirit", "ah", "lares-alpha", "text=--note", "slot=#/a", "append=@HOST_FILE@"], { env, hostInput: bytes });
     assert.equal(appended.status, 0, appended.stderr); assert.deepEqual(appended.received, bytes);
     assert.match(appended.calls, /append=-/);
-    const get = await run(shim, ["get", "title=T", "file=@HOST_FILE@"], { env, hostInput: bytes });
-    assert.equal(get.status, 0, get.stderr); assert.equal(get.received, null);
-    assert.match(get.calls, /file=.*host\.mem/);
   });
 }
 
 
 for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
   const env = { LARES_HOUSE: "@HOUSE@", LARES_WORKSPACE: "/w", FAKE_RUNNING_ID: "vessel" };
-  const wire = ["put", "title=T"];
+  const wire = ["spirit", "residue", "om-wright"];
   test(`${name}: a vessel refusal survives an unread host stream`, { skip }, async () => {
     for (const size of [10, 1024 * 1024]) {
       const r = await run(shim, [...wire, "file=@HOST_FILE@"], { env, hostInput: Buffer.alloc(size), refuseInput: true });
@@ -2996,7 +2966,7 @@ for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
     }
   });
   test(`${name}: param and verb spelling keep case`, { skip }, async () => {
-    for (const args of [[...wire, "FILE=@HOST_FILE@"], ["PUT", "title=T", "file=@HOST_FILE@"]]) {
+    for (const args of [[...wire, "FILE=@HOST_FILE@"], ["SPIRIT", "residue", "om-wright", "file=@HOST_FILE@"]]) {
       const r = await run(shim, args, { env, hostInput: "host" });
       assert.equal(r.status, 0, r.stderr); assert.equal(r.received, null); assert.match(r.calls, /host\.mem/);
     }
@@ -3014,14 +2984,14 @@ for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
 
 for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
   test(`${name}: a colon followed by dashes stays in the named file path`, { skip }, async () => {
-    const r = await run(shim, ["put", "title=T", "file=@HOST_FILE@"], { env: { LARES_HOUSE: "@HOUSE@", LARES_WORKSPACE: "/w", FAKE_RUNNING_ID: "vessel" }, hostName: "x:--y", hostInput: "named" });
+    const r = await run(shim, ["spirit", "residue", "om-wright", "file=@HOST_FILE@"], { env: { LARES_HOUSE: "@HOUSE@", LARES_WORKSPACE: "/w", FAKE_RUNNING_ID: "vessel" }, hostName: "x:--y", hostInput: "named" });
     assert.equal(r.status, 0, r.stderr); assert.deepEqual(r.received, Buffer.from("named"));
   });
 }
 for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
   const env = { LARES_HOUSE: "@HOUSE@", LARES_WORKSPACE: "/w", FAKE_RUNNING_ID: "vessel" };
   test(`${name}: dash-prefixed source paths preserve the host file or refuse before docker`, { skip }, async () => {
-    const lines = [["spirit", "residue", "om-wright", "file=-x:y"], ["spirit", "ah", "lares-alpha", "slot=#/a", "append=-x:y"], ["put", "title=T", "file=-x:y"]];
+    const lines = [["spirit", "residue", "om-wright", "file=-x:y"], ["spirit", "ah", "lares-alpha", "slot=#/a", "append=-x:y"]];
     for (const line of lines) {
       const r = await run(shim, line, { env, hostCwd: true, hostName: "-x:y", hostInput: "right", hostSibling: "wrong" });
       if (name === "ps1") {

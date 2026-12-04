@@ -342,7 +342,7 @@ describe.skipIf(!builtExists)("the built `lares` forwards through the real shim"
   it("a vessel verb forwards: argv faithful (quotes, spaces, empty, --), stdout untouched, -T off a TTY", () => {
     const b = bench();
     try {
-      const argv = ["get", "title=lar:///a b", "bag=", "it's", "--", "--json"];
+      const argv = ["bag", "list", "title=lar:///a b", "bag=", "it's", "--", "--json"];
       const r = spawnSync(process.execPath, [BIN, ...argv], { env: b.env, encoding: "utf8" });
       expect(r.status, r.stderr).toBe(0);
       expect(r.stdout).toBe("stdout-from-the-vessel\n");
@@ -393,15 +393,25 @@ describe.skipIf(!builtExists)("the built `lares` forwards through the real shim"
   it("the vessel's exit code returns unchanged", () => {
     const b = bench();
     try {
-      const r = spawnSync(process.execPath, [BIN, "get", "title=x", "bag=b"], { env: { ...b.env, FAKE_EXEC_RC: "4" }, encoding: "utf8" });
+      const r = spawnSync(process.execPath, [BIN, "bag", "list", "bag=b"], { env: { ...b.env, FAKE_EXEC_RC: "4" }, encoding: "utf8" });
       expect(r.status).toBe(4);
+    } finally { rmSync(b.dir, { recursive: true, force: true }); }
+  });
+
+  it("a record call never reaches the shim: with no door it refuses by name, its cure named, and docker execs nothing", () => {
+    const b = bench();
+    try {
+      const r = spawnSync(process.execPath, [BIN, "get", "title=x", "bag=b"], { env: b.env, encoding: "utf8" });
+      expect(r.status).toBe(3);
+      expect(r.stderr).toMatch(/^lares get: no-(house|vessel): .*cure: .*`lares up`/m);
+      expect(execCall(b)).toBeUndefined();
     } finally { rmSync(b.dir, { recursive: true, force: true }); }
   });
 
   it("display and debug env ride by NAME alone; nothing else crosses", () => {
     const b = bench();
     try {
-      spawnSync(process.execPath, [BIN, "get", "title=x", "bag=b"], {
+      spawnSync(process.execPath, [BIN, "bag", "list", "bag=b"], {
         env: { ...b.env, NO_COLOR: "1", TERM: "xterm-256color", LARES_DEBUG: "1", SOME_TOKEN: "s3cret" }, encoding: "utf8",
       });
       const exec = execCall(b)!;
@@ -490,7 +500,7 @@ describe.skipIf(!builtExists)("the built `lares` forwards through the real shim"
   it("Ctrl+C ends the host process with the child: no orphan", async () => {
     const b = bench();
     try {
-      const child = spawn(process.execPath, [BIN, "get", "title=x", "bag=b"], { env: { ...b.env, FAKE_SLEEP: "1" }, stdio: "ignore", detached: true });
+      const child = spawn(process.execPath, [BIN, "bag", "list", "bag=b"], { env: { ...b.env, FAKE_SLEEP: "1" }, stdio: "ignore", detached: true });
       const pidFile = `${b.log}.pid`;
       // The sleeper starts at the call's own exec, after a cold CLI start (4-4.5 s under load, BUILT_CLI_BUDGET) and the shim's
       // standing reads, so the wait for it spans 15 s inside the case's 60 s budget.
