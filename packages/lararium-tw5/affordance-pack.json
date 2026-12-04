@@ -25711,15 +25711,15 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.vessel.stops"
     },
     "lar:///engine.wave.steers": {
-      "bcc": "ni:///sha-256;OzuTrrQbxLsbOJIqEbVk8tRVLTMGNH29mZpCToigmvs",
+      "bcc": "ni:///sha-256;aukCn_20dFLAdqskeTlmU_hahdWkIIH9vLM1Iy6bYjM",
       "calls": {
         "mcp": [
-          "act lar:///engine.wave.steers(stream=\"lares-alpha#00001\", to=\"github.com/owner/repo@develop\", control=\"hold\")",
+          "act lar:///engine.wave.steers(stream=\"lares-alpha#00001\", to=\"github.com/owner/repo@develop\", control=\"take\")",
           "act lar:///engine.wave.steers(stream=\"lares-alpha#00001\", to=\"github.com/owner/repo@develop\", control=\"finish\", branch=\"spirit/x\")",
           "act lar:///engine.wave.steers(stream=\"lares-alpha#00001\", to=\"github.com/owner/repo@develop\", control=\"bounce\", branch=\"spirit/x\")",
-          "act lar:///engine.wave.steers(stream=\"<pet>#<n>\", to=\"<host>/<owner>/<repo>@<branch>\", control=\"hold\")",
+          "act lar:///engine.wave.steers(stream=\"<pet>#<n>\", to=\"<host>/<owner>/<repo>@<branch>\", control=\"take\")",
           "act lar:///engine.wave.steers(stream=\"<pet>#<n>\", to=\"<host>/<owner>/<repo>@<branch>\", control=\"finish\", branch=\"<branch>\")",
-          "act lar:///engine.wave.steers(stream=\"<pet>#<n>\", to=\"<host>/<owner>/<repo>@<branch>\", control=\"hold\")"
+          "act lar:///engine.wave.steers(stream=\"<pet>#<n>\", to=\"<host>/<owner>/<repo>@<branch>\", control=\"take\")"
         ]
       },
       "kinds": {
@@ -25736,7 +25736,7 @@
       "params": {
         "bag": "one bag, placed into directly; refused where this island cannot write it",
         "branch": "the head's branch, which finish, alone and bounce need",
-        "control": "hold · resume · take · finish · alone · bounce · raise · hold-raise · release-raise",
+        "control": "take · finish · alone · bounce · raise · hold-raise · release-raise",
         "realm": "beside bag, the realm whose registration resolves it",
         "recipe": "the wiki the act reads and writes; default names the worn face's daemon wiki",
         "stream": "the stream the control writes as, <pet>#<n>",
@@ -25756,20 +25756,21 @@
           ],
           "#/head": [
             "  one control word lands as an entry to a repository branch, and the wave loop answers it",
-            "  Every control of the landing waves rides this one act, for every peer alike (PeersAtTheControls): a human by glass press or CLI, an AI by MCP or CLI. The act lands one stream entry through the msg door (`engine.msg.lands`), addressed to the repository branch the waves land on (`to=<host>/<owner>/<repo>@<branch>`), its note `control <word> [<branch>]` and its `about` the head's branch where the word names one. The wave loop (`tools/wave.mjs`, the git nalu of `@lararium/mesh/git-nalu`) reads the branch's inbox, hands each control to the nalu and answers the entry with a verdict naming it in `re`, so an answered control leaves the inbox and its result rides the verdict's note.",
-            "  The words: `hold` and `resume` pause and resume the waves; `take` crests a wave now; `finish` re-admits a held head now, before its ref moves; `alone` reruns one head by itself (green lands it, red bounces it to its owner); `bounce` sends one head back to its owner; `raise` raises the house now; `hold-raise` keeps raises waiting (a green crest's raise rests owed) and `release-raise` lets the owed one run. The address stays a candidate until the operator reads the landing's list."
+            "  Every control of the landing waves rides this one act, for every peer alike (PeersAtTheControls): a human by glass press or CLI, an AI by MCP or CLI. The act lands one stream entry through the msg door (`engine.msg.lands`), addressed to the repository branch the waves land on (`to=<host>/<owner>/<repo>@<branch>`), its note `control <word> [<branch>]` and its `about` the head's branch where the word names one. The wave loop (`tools/wave.mjs`, the git nalu of `@lararium/mesh/git-nalu`) reads the branch's inbox, hands each control to the nalu once and answers the entry with a verdict naming it in `re`, so an answered control leaves the inbox and its result rides the verdict's note; an answer the door refused retries on the next tick, and the control never runs twice.",
+            "  The words: `take` crests a wave now; `finish` re-admits a held head now, before its ref moves; `alone` reruns one head by itself (green lands it, red bounces it to its owner); `bounce` sends one head back to its owner; `raise` raises the house now; `hold-raise` keeps raises waiting (a green crest's raise rests owed) and `release-raise` lets the owed one run.",
+            "  No word holds the waves. A hand act that needs the wave aside takes the wave's own kernel lock around its act (`lares rite kukulu` and `lares up` take it themselves); each wave tick takes the same lock, so while the hand holds it the tick yields and names the holder, and the kernel frees it the instant the hand ends or dies. `hold` and `resume` burned with that step-in (lar:///ha.ka.ba/kahua/memory/work/step-in) and refuse as `wave-control-unknown`. The address stays a candidate until the operator reads the landing's list."
           ],
           "#/loop": [],
           "#/refuses": [
-            "  wave-control-unknown  control names one of the nine words",
-            "    cure:  stream='<pet>#<n>' to='<host>/<owner>/<repo>@<branch>' control=hold",
+            "  wave-control-unknown  control names one of the seven words; hold and resume burned, so a hand steps in by taking the wave lock",
+            "    cure:  stream='<pet>#<n>' to='<host>/<owner>/<repo>@<branch>' control=take",
             "  wave-control-branch  finish, alone and bounce name the head's branch",
             "    cure:  stream='<pet>#<n>' to='<host>/<owner>/<repo>@<branch>' control=finish branch=<branch>",
             "  wave-address  to names a repository branch",
-            "    cure:  stream='<pet>#<n>' to='<host>/<owner>/<repo>@<branch>' control=hold"
+            "    cure:  stream='<pet>#<n>' to='<host>/<owner>/<repo>@<branch>' control=take"
           ],
           "#/shows": [
-            "   stream='lares-alpha#00001' to=github.com/owner/repo@develop control=hold    # the waves hold until a resume; heads still queue",
+            "   stream='lares-alpha#00001' to=github.com/owner/repo@develop control=take    # the queued heads crest now, ahead of the gate's own pace",
             "   stream='lares-alpha#00001' to=github.com/owner/repo@develop control=finish branch=spirit/x    # the held head rides the next wave without a new push",
             "   stream='lares-alpha#00001' to=github.com/owner/repo@develop control=bounce branch=spirit/x    # the head goes back to its owner with a bounced verdict"
           ],
@@ -25779,7 +25780,7 @@
           "#/takes": [
             "  stream <stream>  the stream the control writes as, <pet>#<n>",
             "  to <address>  the repository branch the waves land on, <host>/<owner>/<repo>@<branch>",
-            "  control <word>  hold · resume · take · finish · alone · bounce · raise · hold-raise · release-raise",
+            "  control <word>  take · finish · alone · bounce · raise · hold-raise · release-raise",
             "  branch <words>  the head's branch, which finish, alone and bounce need",
             "  recipe <slug>  the wiki the act reads and writes; default names the worn face's daemon wiki",
             "  bag <slug>  one bag, placed into directly; refused where this island cannot write it",
@@ -25787,26 +25788,27 @@
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
-            " — steer a repository's landing waves: hold, resume, take a wave, finish or rerun a held head, bounce one, raise or hold a raise"
+            " — steer a repository's landing waves: take a wave, finish or rerun a held head, bounce one, raise or hold a raise"
           ],
           "whole": [
             "usage: engine.wave.steers stream=<stream> to=<address> control=<word> [branch=<words>] (recipe=<slug> | bag=<slug>) [realm=<id>] [face=<handle>]",
             "",
-            " — steer a repository's landing waves: hold, resume, take a wave, finish or rerun a held head, bounce one, raise or hold a raise",
+            " — steer a repository's landing waves: take a wave, finish or rerun a held head, bounce one, raise or hold a raise",
             "",
             "  one control word lands as an entry to a repository branch, and the wave loop answers it",
-            "  Every control of the landing waves rides this one act, for every peer alike (PeersAtTheControls): a human by glass press or CLI, an AI by MCP or CLI. The act lands one stream entry through the msg door (`engine.msg.lands`), addressed to the repository branch the waves land on (`to=<host>/<owner>/<repo>@<branch>`), its note `control <word> [<branch>]` and its `about` the head's branch where the word names one. The wave loop (`tools/wave.mjs`, the git nalu of `@lararium/mesh/git-nalu`) reads the branch's inbox, hands each control to the nalu and answers the entry with a verdict naming it in `re`, so an answered control leaves the inbox and its result rides the verdict's note.",
-            "  The words: `hold` and `resume` pause and resume the waves; `take` crests a wave now; `finish` re-admits a held head now, before its ref moves; `alone` reruns one head by itself (green lands it, red bounces it to its owner); `bounce` sends one head back to its owner; `raise` raises the house now; `hold-raise` keeps raises waiting (a green crest's raise rests owed) and `release-raise` lets the owed one run. The address stays a candidate until the operator reads the landing's list.",
+            "  Every control of the landing waves rides this one act, for every peer alike (PeersAtTheControls): a human by glass press or CLI, an AI by MCP or CLI. The act lands one stream entry through the msg door (`engine.msg.lands`), addressed to the repository branch the waves land on (`to=<host>/<owner>/<repo>@<branch>`), its note `control <word> [<branch>]` and its `about` the head's branch where the word names one. The wave loop (`tools/wave.mjs`, the git nalu of `@lararium/mesh/git-nalu`) reads the branch's inbox, hands each control to the nalu once and answers the entry with a verdict naming it in `re`, so an answered control leaves the inbox and its result rides the verdict's note; an answer the door refused retries on the next tick, and the control never runs twice.",
+            "  The words: `take` crests a wave now; `finish` re-admits a held head now, before its ref moves; `alone` reruns one head by itself (green lands it, red bounces it to its owner); `bounce` sends one head back to its owner; `raise` raises the house now; `hold-raise` keeps raises waiting (a green crest's raise rests owed) and `release-raise` lets the owed one run.",
+            "  No word holds the waves. A hand act that needs the wave aside takes the wave's own kernel lock around its act (`lares rite kukulu` and `lares up` take it themselves); each wave tick takes the same lock, so while the hand holds it the tick yields and names the holder, and the kernel frees it the instant the hand ends or dies. `hold` and `resume` burned with that step-in (lar:///ha.ka.ba/kahua/memory/work/step-in) and refuse as `wave-control-unknown`. The address stays a candidate until the operator reads the landing's list.",
             "",
             "Examples:",
-            "   stream='lares-alpha#00001' to=github.com/owner/repo@develop control=hold    # the waves hold until a resume; heads still queue",
+            "   stream='lares-alpha#00001' to=github.com/owner/repo@develop control=take    # the queued heads crest now, ahead of the gate's own pace",
             "   stream='lares-alpha#00001' to=github.com/owner/repo@develop control=finish branch=spirit/x    # the held head rides the next wave without a new push",
             "   stream='lares-alpha#00001' to=github.com/owner/repo@develop control=bounce branch=spirit/x    # the head goes back to its owner with a bounced verdict",
             "",
             "Flags:",
             "  stream <stream>  the stream the control writes as, <pet>#<n>",
             "  to <address>  the repository branch the waves land on, <host>/<owner>/<repo>@<branch>",
-            "  control <word>  hold · resume · take · finish · alone · bounce · raise · hold-raise · release-raise",
+            "  control <word>  take · finish · alone · bounce · raise · hold-raise · release-raise",
             "  branch <words>  the head's branch, which finish, alone and bounce need",
             "  recipe <slug>  the wiki the act reads and writes; default names the worn face's daemon wiki",
             "  bag <slug>  one bag, placed into directly; refused where this island cannot write it",
@@ -25817,12 +25819,12 @@
             "  write: the entry rides the msg door's put law: the Kahu predicate, then the face's write cap on the bag the cascade lands in",
             "",
             "Refuses (each with its cure):",
-            "  wave-control-unknown  control names one of the nine words",
-            "    cure:  stream='<pet>#<n>' to='<host>/<owner>/<repo>@<branch>' control=hold",
+            "  wave-control-unknown  control names one of the seven words; hold and resume burned, so a hand steps in by taking the wave lock",
+            "    cure:  stream='<pet>#<n>' to='<host>/<owner>/<repo>@<branch>' control=take",
             "  wave-control-branch  finish, alone and bounce name the head's branch",
             "    cure:  stream='<pet>#<n>' to='<host>/<owner>/<repo>@<branch>' control=finish branch=<branch>",
             "  wave-address  to names a repository branch",
-            "    cure:  stream='<pet>#<n>' to='<host>/<owner>/<repo>@<branch>' control=hold",
+            "    cure:  stream='<pet>#<n>' to='<host>/<owner>/<repo>@<branch>' control=take",
             "",
             "Answers:",
             "  landed (exit 0)  the control's entry landed through the msg door; the wave loop's verdict answers it",
@@ -25851,20 +25853,21 @@
           ],
           "#/head": [
             "  one control word lands as an entry to a repository branch, and the wave loop answers it",
-            "  Every control of the landing waves rides this one act, for every peer alike (PeersAtTheControls): a human by glass press or CLI, an AI by MCP or CLI. The act lands one stream entry through the msg door (`engine.msg.lands`), addressed to the repository branch the waves land on (`to=<host>/<owner>/<repo>@<branch>`), its note `control <word> [<branch>]` and its `about` the head's branch where the word names one. The wave loop (`tools/wave.mjs`, the git nalu of `@lararium/mesh/git-nalu`) reads the branch's inbox, hands each control to the nalu and answers the entry with a verdict naming it in `re`, so an answered control leaves the inbox and its result rides the verdict's note.",
-            "  The words: `hold` and `resume` pause and resume the waves; `take` crests a wave now; `finish` re-admits a held head now, before its ref moves; `alone` reruns one head by itself (green lands it, red bounces it to its owner); `bounce` sends one head back to its owner; `raise` raises the house now; `hold-raise` keeps raises waiting (a green crest's raise rests owed) and `release-raise` lets the owed one run. The address stays a candidate until the operator reads the landing's list."
+            "  Every control of the landing waves rides this one act, for every peer alike (PeersAtTheControls): a human by glass press or CLI, an AI by MCP or CLI. The act lands one stream entry through the msg door (`engine.msg.lands`), addressed to the repository branch the waves land on (`to=<host>/<owner>/<repo>@<branch>`), its note `control <word> [<branch>]` and its `about` the head's branch where the word names one. The wave loop (`tools/wave.mjs`, the git nalu of `@lararium/mesh/git-nalu`) reads the branch's inbox, hands each control to the nalu once and answers the entry with a verdict naming it in `re`, so an answered control leaves the inbox and its result rides the verdict's note; an answer the door refused retries on the next tick, and the control never runs twice.",
+            "  The words: `take` crests a wave now; `finish` re-admits a held head now, before its ref moves; `alone` reruns one head by itself (green lands it, red bounces it to its owner); `bounce` sends one head back to its owner; `raise` raises the house now; `hold-raise` keeps raises waiting (a green crest's raise rests owed) and `release-raise` lets the owed one run.",
+            "  No word holds the waves. A hand act that needs the wave aside takes the wave's own kernel lock around its act (`lares rite kukulu` and `lares up` take it themselves); each wave tick takes the same lock, so while the hand holds it the tick yields and names the holder, and the kernel frees it the instant the hand ends or dies. `hold` and `resume` burned with that step-in (lar:///ha.ka.ba/kahua/memory/work/step-in) and refuse as `wave-control-unknown`. The address stays a candidate until the operator reads the landing's list."
           ],
           "#/loop": [],
           "#/refuses": [
-            "  wave-control-unknown  control names one of the nine words",
-            "    cure: $tw.lares.call(\"engine.wave.steers\", {\"stream\": \"<pet>#<n>\", \"to\": \"<host>/<owner>/<repo>@<branch>\", \"control\": \"hold\"})",
+            "  wave-control-unknown  control names one of the seven words; hold and resume burned, so a hand steps in by taking the wave lock",
+            "    cure: $tw.lares.call(\"engine.wave.steers\", {\"stream\": \"<pet>#<n>\", \"to\": \"<host>/<owner>/<repo>@<branch>\", \"control\": \"take\"})",
             "  wave-control-branch  finish, alone and bounce name the head's branch",
             "    cure: $tw.lares.call(\"engine.wave.steers\", {\"stream\": \"<pet>#<n>\", \"to\": \"<host>/<owner>/<repo>@<branch>\", \"control\": \"finish\", \"branch\": \"<branch>\"})",
             "  wave-address  to names a repository branch",
-            "    cure: $tw.lares.call(\"engine.wave.steers\", {\"stream\": \"<pet>#<n>\", \"to\": \"<host>/<owner>/<repo>@<branch>\", \"control\": \"hold\"})"
+            "    cure: $tw.lares.call(\"engine.wave.steers\", {\"stream\": \"<pet>#<n>\", \"to\": \"<host>/<owner>/<repo>@<branch>\", \"control\": \"take\"})"
           ],
           "#/shows": [
-            "  $tw.lares.call(\"engine.wave.steers\", {\"stream\": \"lares-alpha#00001\", \"to\": \"github.com/owner/repo@develop\", \"control\": \"hold\"})    # the waves hold until a resume; heads still queue",
+            "  $tw.lares.call(\"engine.wave.steers\", {\"stream\": \"lares-alpha#00001\", \"to\": \"github.com/owner/repo@develop\", \"control\": \"take\"})    # the queued heads crest now, ahead of the gate's own pace",
             "  $tw.lares.call(\"engine.wave.steers\", {\"stream\": \"lares-alpha#00001\", \"to\": \"github.com/owner/repo@develop\", \"control\": \"finish\", \"branch\": \"spirit/x\"})    # the held head rides the next wave without a new push",
             "  $tw.lares.call(\"engine.wave.steers\", {\"stream\": \"lares-alpha#00001\", \"to\": \"github.com/owner/repo@develop\", \"control\": \"bounce\", \"branch\": \"spirit/x\"})    # the head goes back to its owner with a bounced verdict"
           ],
@@ -25874,7 +25877,7 @@
           "#/takes": [
             "  stream <stream>  the stream the control writes as, <pet>#<n>",
             "  to <address>  the repository branch the waves land on, <host>/<owner>/<repo>@<branch>",
-            "  control <word>  hold · resume · take · finish · alone · bounce · raise · hold-raise · release-raise",
+            "  control <word>  take · finish · alone · bounce · raise · hold-raise · release-raise",
             "  branch <words>  the head's branch, which finish, alone and bounce need",
             "  recipe <slug>  the wiki the act reads and writes; default names the worn face's daemon wiki",
             "  bag <slug>  one bag, placed into directly; refused where this island cannot write it",
@@ -25882,26 +25885,27 @@
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
-            " — steer a repository's landing waves: hold, resume, take a wave, finish or rerun a held head, bounce one, raise or hold a raise"
+            " — steer a repository's landing waves: take a wave, finish or rerun a held head, bounce one, raise or hold a raise"
           ],
           "whole": [
             "engine.wave.steers(stream=<stream>, to=<address>, control=<word>, [branch=<words>], (recipe=<slug> | bag=<slug>), [realm=<id>], [face=<handle>])",
             "",
-            " — steer a repository's landing waves: hold, resume, take a wave, finish or rerun a held head, bounce one, raise or hold a raise",
+            " — steer a repository's landing waves: take a wave, finish or rerun a held head, bounce one, raise or hold a raise",
             "",
             "  one control word lands as an entry to a repository branch, and the wave loop answers it",
-            "  Every control of the landing waves rides this one act, for every peer alike (PeersAtTheControls): a human by glass press or CLI, an AI by MCP or CLI. The act lands one stream entry through the msg door (`engine.msg.lands`), addressed to the repository branch the waves land on (`to=<host>/<owner>/<repo>@<branch>`), its note `control <word> [<branch>]` and its `about` the head's branch where the word names one. The wave loop (`tools/wave.mjs`, the git nalu of `@lararium/mesh/git-nalu`) reads the branch's inbox, hands each control to the nalu and answers the entry with a verdict naming it in `re`, so an answered control leaves the inbox and its result rides the verdict's note.",
-            "  The words: `hold` and `resume` pause and resume the waves; `take` crests a wave now; `finish` re-admits a held head now, before its ref moves; `alone` reruns one head by itself (green lands it, red bounces it to its owner); `bounce` sends one head back to its owner; `raise` raises the house now; `hold-raise` keeps raises waiting (a green crest's raise rests owed) and `release-raise` lets the owed one run. The address stays a candidate until the operator reads the landing's list.",
+            "  Every control of the landing waves rides this one act, for every peer alike (PeersAtTheControls): a human by glass press or CLI, an AI by MCP or CLI. The act lands one stream entry through the msg door (`engine.msg.lands`), addressed to the repository branch the waves land on (`to=<host>/<owner>/<repo>@<branch>`), its note `control <word> [<branch>]` and its `about` the head's branch where the word names one. The wave loop (`tools/wave.mjs`, the git nalu of `@lararium/mesh/git-nalu`) reads the branch's inbox, hands each control to the nalu once and answers the entry with a verdict naming it in `re`, so an answered control leaves the inbox and its result rides the verdict's note; an answer the door refused retries on the next tick, and the control never runs twice.",
+            "  The words: `take` crests a wave now; `finish` re-admits a held head now, before its ref moves; `alone` reruns one head by itself (green lands it, red bounces it to its owner); `bounce` sends one head back to its owner; `raise` raises the house now; `hold-raise` keeps raises waiting (a green crest's raise rests owed) and `release-raise` lets the owed one run.",
+            "  No word holds the waves. A hand act that needs the wave aside takes the wave's own kernel lock around its act (`lares rite kukulu` and `lares up` take it themselves); each wave tick takes the same lock, so while the hand holds it the tick yields and names the holder, and the kernel frees it the instant the hand ends or dies. `hold` and `resume` burned with that step-in (lar:///ha.ka.ba/kahua/memory/work/step-in) and refuse as `wave-control-unknown`. The address stays a candidate until the operator reads the landing's list.",
             "",
             "Examples:",
-            "  $tw.lares.call(\"engine.wave.steers\", {\"stream\": \"lares-alpha#00001\", \"to\": \"github.com/owner/repo@develop\", \"control\": \"hold\"})    # the waves hold until a resume; heads still queue",
+            "  $tw.lares.call(\"engine.wave.steers\", {\"stream\": \"lares-alpha#00001\", \"to\": \"github.com/owner/repo@develop\", \"control\": \"take\"})    # the queued heads crest now, ahead of the gate's own pace",
             "  $tw.lares.call(\"engine.wave.steers\", {\"stream\": \"lares-alpha#00001\", \"to\": \"github.com/owner/repo@develop\", \"control\": \"finish\", \"branch\": \"spirit/x\"})    # the held head rides the next wave without a new push",
             "  $tw.lares.call(\"engine.wave.steers\", {\"stream\": \"lares-alpha#00001\", \"to\": \"github.com/owner/repo@develop\", \"control\": \"bounce\", \"branch\": \"spirit/x\"})    # the head goes back to its owner with a bounced verdict",
             "",
             "Arguments:",
             "  stream <stream>  the stream the control writes as, <pet>#<n>",
             "  to <address>  the repository branch the waves land on, <host>/<owner>/<repo>@<branch>",
-            "  control <word>  hold · resume · take · finish · alone · bounce · raise · hold-raise · release-raise",
+            "  control <word>  take · finish · alone · bounce · raise · hold-raise · release-raise",
             "  branch <words>  the head's branch, which finish, alone and bounce need",
             "  recipe <slug>  the wiki the act reads and writes; default names the worn face's daemon wiki",
             "  bag <slug>  one bag, placed into directly; refused where this island cannot write it",
@@ -25912,12 +25916,12 @@
             "  write: the entry rides the msg door's put law: the Kahu predicate, then the face's write cap on the bag the cascade lands in",
             "",
             "Refuses (each with its cure):",
-            "  wave-control-unknown  control names one of the nine words",
-            "    cure: $tw.lares.call(\"engine.wave.steers\", {\"stream\": \"<pet>#<n>\", \"to\": \"<host>/<owner>/<repo>@<branch>\", \"control\": \"hold\"})",
+            "  wave-control-unknown  control names one of the seven words; hold and resume burned, so a hand steps in by taking the wave lock",
+            "    cure: $tw.lares.call(\"engine.wave.steers\", {\"stream\": \"<pet>#<n>\", \"to\": \"<host>/<owner>/<repo>@<branch>\", \"control\": \"take\"})",
             "  wave-control-branch  finish, alone and bounce name the head's branch",
             "    cure: $tw.lares.call(\"engine.wave.steers\", {\"stream\": \"<pet>#<n>\", \"to\": \"<host>/<owner>/<repo>@<branch>\", \"control\": \"finish\", \"branch\": \"<branch>\"})",
             "  wave-address  to names a repository branch",
-            "    cure: $tw.lares.call(\"engine.wave.steers\", {\"stream\": \"<pet>#<n>\", \"to\": \"<host>/<owner>/<repo>@<branch>\", \"control\": \"hold\"})",
+            "    cure: $tw.lares.call(\"engine.wave.steers\", {\"stream\": \"<pet>#<n>\", \"to\": \"<host>/<owner>/<repo>@<branch>\", \"control\": \"take\"})",
             "",
             "Answers:",
             "  landed (exit 0)  the control's entry landed through the msg door; the wave loop's verdict answers it",
@@ -25935,12 +25939,13 @@
         },
         "mcp": {
           "line": [
-            "Steer a repository's landing waves: hold, resume, take a wave, finish or rerun a held head, bounce one, raise or hold a raise"
+            "Steer a repository's landing waves: take a wave, finish or rerun a held head, bounce one, raise or hold a raise"
           ],
           "whole": [
-            "Steer a repository's landing waves: hold, resume, take a wave, finish or rerun a held head, bounce one, raise or hold a raise",
-            "Every control of the landing waves rides this one act, for every peer alike (PeersAtTheControls): a human by glass press or CLI, an AI by MCP or CLI. The act lands one stream entry through the msg door (`engine.msg.lands`), addressed to the repository branch the waves land on (`to=<host>/<owner>/<repo>@<branch>`), its note `control <word> [<branch>]` and its `about` the head's branch where the word names one. The wave loop (`tools/wave.mjs`, the git nalu of `@lararium/mesh/git-nalu`) reads the branch's inbox, hands each control to the nalu and answers the entry with a verdict naming it in `re`, so an answered control leaves the inbox and its result rides the verdict's note.",
-            "The words: `hold` and `resume` pause and resume the waves; `take` crests a wave now; `finish` re-admits a held head now, before its ref moves; `alone` reruns one head by itself (green lands it, red bounces it to its owner); `bounce` sends one head back to its owner; `raise` raises the house now; `hold-raise` keeps raises waiting (a green crest's raise rests owed) and `release-raise` lets the owed one run. The address stays a candidate until the operator reads the landing's list.",
+            "Steer a repository's landing waves: take a wave, finish or rerun a held head, bounce one, raise or hold a raise",
+            "Every control of the landing waves rides this one act, for every peer alike (PeersAtTheControls): a human by glass press or CLI, an AI by MCP or CLI. The act lands one stream entry through the msg door (`engine.msg.lands`), addressed to the repository branch the waves land on (`to=<host>/<owner>/<repo>@<branch>`), its note `control <word> [<branch>]` and its `about` the head's branch where the word names one. The wave loop (`tools/wave.mjs`, the git nalu of `@lararium/mesh/git-nalu`) reads the branch's inbox, hands each control to the nalu once and answers the entry with a verdict naming it in `re`, so an answered control leaves the inbox and its result rides the verdict's note; an answer the door refused retries on the next tick, and the control never runs twice.",
+            "The words: `take` crests a wave now; `finish` re-admits a held head now, before its ref moves; `alone` reruns one head by itself (green lands it, red bounces it to its owner); `bounce` sends one head back to its owner; `raise` raises the house now; `hold-raise` keeps raises waiting (a green crest's raise rests owed) and `release-raise` lets the owed one run.",
+            "No word holds the waves. A hand act that needs the wave aside takes the wave's own kernel lock around its act (`lares rite kukulu` and `lares up` take it themselves); each wave tick takes the same lock, so while the hand holds it the tick yields and names the holder, and the kernel frees it the instant the hand ends or dies. `hold` and `resume` burned with that step-in (lar:///ha.ka.ba/kahua/memory/work/step-in) and refuse as `wave-control-unknown`. The address stays a candidate until the operator reads the landing's list.",
             "Gate (the carrier's testimony; the door checks): write: the entry rides the msg door's put law: the Kahu predicate, then the face's write cap on the bag the cascade lands in.",
             "Refuses: wave-control-unknown · wave-control-branch · wave-address.",
             "Answers band: landed.",
@@ -25961,20 +25966,21 @@
           ],
           "#/head": [
             "  one control word lands as an entry to a repository branch, and the wave loop answers it",
-            "  Every control of the landing waves rides this one act, for every peer alike (PeersAtTheControls): a human by glass press or CLI, an AI by MCP or CLI. The act lands one stream entry through the msg door (`engine.msg.lands`), addressed to the repository branch the waves land on (`to=<host>/<owner>/<repo>@<branch>`), its note `control <word> [<branch>]` and its `about` the head's branch where the word names one. The wave loop (`tools/wave.mjs`, the git nalu of `@lararium/mesh/git-nalu`) reads the branch's inbox, hands each control to the nalu and answers the entry with a verdict naming it in `re`, so an answered control leaves the inbox and its result rides the verdict's note.",
-            "  The words: `hold` and `resume` pause and resume the waves; `take` crests a wave now; `finish` re-admits a held head now, before its ref moves; `alone` reruns one head by itself (green lands it, red bounces it to its owner); `bounce` sends one head back to its owner; `raise` raises the house now; `hold-raise` keeps raises waiting (a green crest's raise rests owed) and `release-raise` lets the owed one run. The address stays a candidate until the operator reads the landing's list."
+            "  Every control of the landing waves rides this one act, for every peer alike (PeersAtTheControls): a human by glass press or CLI, an AI by MCP or CLI. The act lands one stream entry through the msg door (`engine.msg.lands`), addressed to the repository branch the waves land on (`to=<host>/<owner>/<repo>@<branch>`), its note `control <word> [<branch>]` and its `about` the head's branch where the word names one. The wave loop (`tools/wave.mjs`, the git nalu of `@lararium/mesh/git-nalu`) reads the branch's inbox, hands each control to the nalu once and answers the entry with a verdict naming it in `re`, so an answered control leaves the inbox and its result rides the verdict's note; an answer the door refused retries on the next tick, and the control never runs twice.",
+            "  The words: `take` crests a wave now; `finish` re-admits a held head now, before its ref moves; `alone` reruns one head by itself (green lands it, red bounces it to its owner); `bounce` sends one head back to its owner; `raise` raises the house now; `hold-raise` keeps raises waiting (a green crest's raise rests owed) and `release-raise` lets the owed one run.",
+            "  No word holds the waves. A hand act that needs the wave aside takes the wave's own kernel lock around its act (`lares rite kukulu` and `lares up` take it themselves); each wave tick takes the same lock, so while the hand holds it the tick yields and names the holder, and the kernel frees it the instant the hand ends or dies. `hold` and `resume` burned with that step-in (lar:///ha.ka.ba/kahua/memory/work/step-in) and refuse as `wave-control-unknown`. The address stays a candidate until the operator reads the landing's list."
           ],
           "#/loop": [],
           "#/refuses": [
-            "  wave-control-unknown  control names one of the nine words",
-            "    cure: <$ stream=\"<pet>#<n>\" to=\"<host>/<owner>/<repo>@<branch>\" control=\"hold\"/>",
+            "  wave-control-unknown  control names one of the seven words; hold and resume burned, so a hand steps in by taking the wave lock",
+            "    cure: <$ stream=\"<pet>#<n>\" to=\"<host>/<owner>/<repo>@<branch>\" control=\"take\"/>",
             "  wave-control-branch  finish, alone and bounce name the head's branch",
             "    cure: <$ stream=\"<pet>#<n>\" to=\"<host>/<owner>/<repo>@<branch>\" control=\"finish\" branch=\"<branch>\"/>",
             "  wave-address  to names a repository branch",
-            "    cure: <$ stream=\"<pet>#<n>\" to=\"<host>/<owner>/<repo>@<branch>\" control=\"hold\"/>"
+            "    cure: <$ stream=\"<pet>#<n>\" to=\"<host>/<owner>/<repo>@<branch>\" control=\"take\"/>"
           ],
           "#/shows": [
-            "  <$ stream=\"lares-alpha#00001\" to=\"github.com/owner/repo@develop\" control=\"hold\"/>    # the waves hold until a resume; heads still queue",
+            "  <$ stream=\"lares-alpha#00001\" to=\"github.com/owner/repo@develop\" control=\"take\"/>    # the queued heads crest now, ahead of the gate's own pace",
             "  <$ stream=\"lares-alpha#00001\" to=\"github.com/owner/repo@develop\" control=\"finish\" branch=\"spirit/x\"/>    # the held head rides the next wave without a new push",
             "  <$ stream=\"lares-alpha#00001\" to=\"github.com/owner/repo@develop\" control=\"bounce\" branch=\"spirit/x\"/>    # the head goes back to its owner with a bounced verdict"
           ],
@@ -25984,7 +25990,7 @@
           "#/takes": [
             "  stream <stream>  the stream the control writes as, <pet>#<n>",
             "  to <address>  the repository branch the waves land on, <host>/<owner>/<repo>@<branch>",
-            "  control <word>  hold · resume · take · finish · alone · bounce · raise · hold-raise · release-raise",
+            "  control <word>  take · finish · alone · bounce · raise · hold-raise · release-raise",
             "  branch <words>  the head's branch, which finish, alone and bounce need",
             "  recipe <slug>  the wiki the act reads and writes; default names the worn face's daemon wiki",
             "  bag <slug>  one bag, placed into directly; refused where this island cannot write it",
@@ -25992,26 +25998,27 @@
             "  face <handle>  the lit face this call wears, by handle or pet name"
           ],
           "line": [
-            " — steer a repository's landing waves: hold, resume, take a wave, finish or rerun a held head, bounce one, raise or hold a raise"
+            " — steer a repository's landing waves: take a wave, finish or rerun a held head, bounce one, raise or hold a raise"
           ],
           "whole": [
             "engine.wave.steers(stream=<stream>, to=<address>, control=<word>, [branch=<words>], (recipe=<slug> | bag=<slug>), [realm=<id>], [face=<handle>])",
             "",
-            " — steer a repository's landing waves: hold, resume, take a wave, finish or rerun a held head, bounce one, raise or hold a raise",
+            " — steer a repository's landing waves: take a wave, finish or rerun a held head, bounce one, raise or hold a raise",
             "",
             "  one control word lands as an entry to a repository branch, and the wave loop answers it",
-            "  Every control of the landing waves rides this one act, for every peer alike (PeersAtTheControls): a human by glass press or CLI, an AI by MCP or CLI. The act lands one stream entry through the msg door (`engine.msg.lands`), addressed to the repository branch the waves land on (`to=<host>/<owner>/<repo>@<branch>`), its note `control <word> [<branch>]` and its `about` the head's branch where the word names one. The wave loop (`tools/wave.mjs`, the git nalu of `@lararium/mesh/git-nalu`) reads the branch's inbox, hands each control to the nalu and answers the entry with a verdict naming it in `re`, so an answered control leaves the inbox and its result rides the verdict's note.",
-            "  The words: `hold` and `resume` pause and resume the waves; `take` crests a wave now; `finish` re-admits a held head now, before its ref moves; `alone` reruns one head by itself (green lands it, red bounces it to its owner); `bounce` sends one head back to its owner; `raise` raises the house now; `hold-raise` keeps raises waiting (a green crest's raise rests owed) and `release-raise` lets the owed one run. The address stays a candidate until the operator reads the landing's list.",
+            "  Every control of the landing waves rides this one act, for every peer alike (PeersAtTheControls): a human by glass press or CLI, an AI by MCP or CLI. The act lands one stream entry through the msg door (`engine.msg.lands`), addressed to the repository branch the waves land on (`to=<host>/<owner>/<repo>@<branch>`), its note `control <word> [<branch>]` and its `about` the head's branch where the word names one. The wave loop (`tools/wave.mjs`, the git nalu of `@lararium/mesh/git-nalu`) reads the branch's inbox, hands each control to the nalu once and answers the entry with a verdict naming it in `re`, so an answered control leaves the inbox and its result rides the verdict's note; an answer the door refused retries on the next tick, and the control never runs twice.",
+            "  The words: `take` crests a wave now; `finish` re-admits a held head now, before its ref moves; `alone` reruns one head by itself (green lands it, red bounces it to its owner); `bounce` sends one head back to its owner; `raise` raises the house now; `hold-raise` keeps raises waiting (a green crest's raise rests owed) and `release-raise` lets the owed one run.",
+            "  No word holds the waves. A hand act that needs the wave aside takes the wave's own kernel lock around its act (`lares rite kukulu` and `lares up` take it themselves); each wave tick takes the same lock, so while the hand holds it the tick yields and names the holder, and the kernel frees it the instant the hand ends or dies. `hold` and `resume` burned with that step-in (lar:///ha.ka.ba/kahua/memory/work/step-in) and refuse as `wave-control-unknown`. The address stays a candidate until the operator reads the landing's list.",
             "",
             "Examples:",
-            "  <$ stream=\"lares-alpha#00001\" to=\"github.com/owner/repo@develop\" control=\"hold\"/>    # the waves hold until a resume; heads still queue",
+            "  <$ stream=\"lares-alpha#00001\" to=\"github.com/owner/repo@develop\" control=\"take\"/>    # the queued heads crest now, ahead of the gate's own pace",
             "  <$ stream=\"lares-alpha#00001\" to=\"github.com/owner/repo@develop\" control=\"finish\" branch=\"spirit/x\"/>    # the held head rides the next wave without a new push",
             "  <$ stream=\"lares-alpha#00001\" to=\"github.com/owner/repo@develop\" control=\"bounce\" branch=\"spirit/x\"/>    # the head goes back to its owner with a bounced verdict",
             "",
             "Arguments:",
             "  stream <stream>  the stream the control writes as, <pet>#<n>",
             "  to <address>  the repository branch the waves land on, <host>/<owner>/<repo>@<branch>",
-            "  control <word>  hold · resume · take · finish · alone · bounce · raise · hold-raise · release-raise",
+            "  control <word>  take · finish · alone · bounce · raise · hold-raise · release-raise",
             "  branch <words>  the head's branch, which finish, alone and bounce need",
             "  recipe <slug>  the wiki the act reads and writes; default names the worn face's daemon wiki",
             "  bag <slug>  one bag, placed into directly; refused where this island cannot write it",
@@ -26022,12 +26029,12 @@
             "  write: the entry rides the msg door's put law: the Kahu predicate, then the face's write cap on the bag the cascade lands in",
             "",
             "Refuses (each with its cure):",
-            "  wave-control-unknown  control names one of the nine words",
-            "    cure: <$ stream=\"<pet>#<n>\" to=\"<host>/<owner>/<repo>@<branch>\" control=\"hold\"/>",
+            "  wave-control-unknown  control names one of the seven words; hold and resume burned, so a hand steps in by taking the wave lock",
+            "    cure: <$ stream=\"<pet>#<n>\" to=\"<host>/<owner>/<repo>@<branch>\" control=\"take\"/>",
             "  wave-control-branch  finish, alone and bounce name the head's branch",
             "    cure: <$ stream=\"<pet>#<n>\" to=\"<host>/<owner>/<repo>@<branch>\" control=\"finish\" branch=\"<branch>\"/>",
             "  wave-address  to names a repository branch",
-            "    cure: <$ stream=\"<pet>#<n>\" to=\"<host>/<owner>/<repo>@<branch>\" control=\"hold\"/>",
+            "    cure: <$ stream=\"<pet>#<n>\" to=\"<host>/<owner>/<repo>@<branch>\" control=\"take\"/>",
             "",
             "Answers:",
             "  landed (exit 0)  the control's entry landed through the msg door; the wave loop's verdict answers it",
@@ -26044,7 +26051,7 @@
           ]
         }
       },
-      "role": "steer a repository's landing waves: hold, resume, take a wave, finish or rerun a held head, bounce one, raise or hold a raise",
+      "role": "steer a repository's landing waves: take a wave, finish or rerun a held head, bounce one, raise or hold a raise",
       "takes": {
         "mcp": [
           "stream",
@@ -89344,7 +89351,7 @@
       ]
     }
   },
-  "hash": "sha256-d46f50f94e9c89a6a1801ea2b22fb76384f50e8ce6270bdc5e9077c2494244c0",
+  "hash": "sha256-9b405ff4b4c823338f96f923961cce224bfba968d60d0c581e52d6722dfd1784",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -89428,7 +89435,7 @@
       "  lares vessel read  inspect the vessel and start nothing, fallen or standing",
       "  lares vessel stand  bring the daemon up, attach or start, and report what stands",
       "  lares vessel stop  halt the daemon on its port, graceful, never a forced kill",
-      "  engine.wave.steers  steer a repository's landing waves: hold, resume, take a wave, finish or rerun a held head, bounce one, raise or hold a raise",
+      "  engine.wave.steers  steer a repository's landing waves: take a wave, finish or rerun a held head, bounce one, raise or hold a raise",
       "  lares wiki keep  keep a wiki warm on the worn face's keep list",
       "  lares wiki init  mint a wiki: its canonical bag, its draft bag and its recipe",
       "  lares wiki render  wikify a title or a span through the wiki's own engine",
@@ -90549,13 +90556,13 @@
     "lar:///ha.ka.ba/lares/afford/engine.wave.steers#/answers": "!! answers ~ landed\n\n```memetic-wikitext\n<<has entity=`band` name=`landed` params=`exit/0 fields/[[title stream prev root decision bag layer hash]] ~ the control's entry landed through the msg door; the wave loop's verdict answers it`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.wave.steers#/edges": "!! edges ~ affordance · engine.msg.lands\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/afford/engine.msg.lands`>>\nThe working-layer reference that names the steering's pattern integrities (lar:///ha.ka.ba/kahua/memory/reference/pattern-integrities) stays prose here: canon links no working note.",
     "lar:///ha.ka.ba/lares/afford/engine.wave.steers#/gate": "!! gate ~ write\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`write` params=`who/seat-or-hand ocap/write-on-the-landing-bag ~ the entry rides the msg door's put law: the Kahu predicate, then the face's write cap on the bag the cascade lands in`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.wave.steers#/head": "! engine.wave.steers ~ one control word lands as an entry to a repository branch, and the wave loop answers it\n\nEvery control of the landing waves rides this one act, for every peer alike (PeersAtTheControls): a human by glass press or CLI, an AI by MCP or CLI. The act lands one stream entry through the msg door (`engine.msg.lands`), addressed to the repository branch the waves land on (`to=<host>/<owner>/<repo>@<branch>`), its note `control <word> [<branch>]` and its `about` the head's branch where the word names one. The wave loop (`tools/wave.mjs`, the git nalu of `@lararium/mesh/git-nalu`) reads the branch's inbox, hands each control to the nalu and answers the entry with a verdict naming it in `re`, so an answered control leaves the inbox and its result rides the verdict's note.\n\nThe words: `hold` and `resume` pause and resume the waves; `take` crests a wave now; `finish` re-admits a held head now, before its ref moves; `alone` reruns one head by itself (green lands it, red bounces it to its owner); `bounce` sends one head back to its owner; `raise` raises the house now; `hold-raise` keeps raises waiting (a green crest's raise rests owed) and `release-raise` lets the owed one run. The address stays a candidate until the operator reads the landing's list.",
-    "lar:///ha.ka.ba/lares/afford/engine.wave.steers#/refuses": "!! refuses ~ wave-control-unknown · wave-control-branch · wave-address\n\n```memetic-wikitext\n<<has entity=`refusal` name=`wave-control-unknown` params=`cure/[[engine.wave.steers stream/<pet>#<n> to/<host>/<owner>/<repo>@<branch> control/hold]] ~ control names one of the nine words`>>\n<<has entity=`refusal` name=`wave-control-branch` params=`cure/[[engine.wave.steers stream/<pet>#<n> to/<host>/<owner>/<repo>@<branch> control/finish branch/<branch>]] ~ finish, alone and bounce name the head's branch`>>\n<<has entity=`refusal` name=`wave-address` params=`cure/[[engine.wave.steers stream/<pet>#<n> to/<host>/<owner>/<repo>@<branch> control/hold]] ~ to names a repository branch`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.wave.steers#/shows": "!! shows ~ hold-the-waves · finish-a-held-head · bounce-a-head\n\n```memetic-wikitext\n<<has entity=`example` name=`hold-the-waves` params=`stream/lares-alpha#00001 to/github.com/owner/repo@develop control/hold ~ the waves hold until a resume; heads still queue`>>\n<<has entity=`example` name=`finish-a-held-head` params=`stream/lares-alpha#00001 to/github.com/owner/repo@develop control/finish branch/spirit/x ~ the held head rides the next wave without a new push`>>\n<<has entity=`example` name=`bounce-a-head` params=`stream/lares-alpha#00001 to/github.com/owner/repo@develop control/bounce branch/spirit/x ~ the head goes back to its owner with a bounced verdict`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.wave.steers#/head": "! engine.wave.steers ~ one control word lands as an entry to a repository branch, and the wave loop answers it\n\nEvery control of the landing waves rides this one act, for every peer alike (PeersAtTheControls): a human by glass press or CLI, an AI by MCP or CLI. The act lands one stream entry through the msg door (`engine.msg.lands`), addressed to the repository branch the waves land on (`to=<host>/<owner>/<repo>@<branch>`), its note `control <word> [<branch>]` and its `about` the head's branch where the word names one. The wave loop (`tools/wave.mjs`, the git nalu of `@lararium/mesh/git-nalu`) reads the branch's inbox, hands each control to the nalu once and answers the entry with a verdict naming it in `re`, so an answered control leaves the inbox and its result rides the verdict's note; an answer the door refused retries on the next tick, and the control never runs twice.\n\nThe words: `take` crests a wave now; `finish` re-admits a held head now, before its ref moves; `alone` reruns one head by itself (green lands it, red bounces it to its owner); `bounce` sends one head back to its owner; `raise` raises the house now; `hold-raise` keeps raises waiting (a green crest's raise rests owed) and `release-raise` lets the owed one run.\n\nNo word holds the waves. A hand act that needs the wave aside takes the wave's own kernel lock around its act (`lares rite kukulu` and `lares up` take it themselves); each wave tick takes the same lock, so while the hand holds it the tick yields and names the holder, and the kernel frees it the instant the hand ends or dies. `hold` and `resume` burned with that step-in (lar:///ha.ka.ba/kahua/memory/work/step-in) and refuse as `wave-control-unknown`. The address stays a candidate until the operator reads the landing's list.",
+    "lar:///ha.ka.ba/lares/afford/engine.wave.steers#/refuses": "!! refuses ~ wave-control-unknown · wave-control-branch · wave-address\n\n```memetic-wikitext\n<<has entity=`refusal` name=`wave-control-unknown` params=`cure/[[engine.wave.steers stream/<pet>#<n> to/<host>/<owner>/<repo>@<branch> control/take]] ~ control names one of the seven words; hold and resume burned, so a hand steps in by taking the wave lock`>>\n<<has entity=`refusal` name=`wave-control-branch` params=`cure/[[engine.wave.steers stream/<pet>#<n> to/<host>/<owner>/<repo>@<branch> control/finish branch/<branch>]] ~ finish, alone and bounce name the head's branch`>>\n<<has entity=`refusal` name=`wave-address` params=`cure/[[engine.wave.steers stream/<pet>#<n> to/<host>/<owner>/<repo>@<branch> control/take]] ~ to names a repository branch`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.wave.steers#/shows": "!! shows ~ take-a-wave · finish-a-held-head · bounce-a-head\n\n```memetic-wikitext\n<<has entity=`example` name=`take-a-wave` params=`stream/lares-alpha#00001 to/github.com/owner/repo@develop control/take ~ the queued heads crest now, ahead of the gate's own pace`>>\n<<has entity=`example` name=`finish-a-held-head` params=`stream/lares-alpha#00001 to/github.com/owner/repo@develop control/finish branch/spirit/x ~ the held head rides the next wave without a new push`>>\n<<has entity=`example` name=`bounce-a-head` params=`stream/lares-alpha#00001 to/github.com/owner/repo@develop control/bounce branch/spirit/x ~ the head goes back to its owner with a bounced verdict`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.wave.steers#/skins": "!! skins ~ mcp\n\n<<~ kahea ahu slot=`#/skins/mcp`>>",
     "lar:///ha.ka.ba/lares/afford/engine.wave.steers#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/engine.wave.steers#/skins/mcp": "!!! act lar:///engine.wave.steers\n\n```memetic-wikitext\n<<has entity=`skin` name=`mcp` params=`spells/[[act lar:///engine.wave.steers]] omits/face ~ the seat; the vessel lands the entry`>>\n```",
-    "lar:///ha.ka.ba/lares/afford/engine.wave.steers#/takes": "!! takes ~ stream · to · control · branch · container · face\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`stream` params=`takes/stream needs/required ~ the stream the control writes as, <pet>#<n>`>>\n<<has entity=`arg` name=`to` params=`takes/address needs/required ~ the repository branch the waves land on, <host>/<owner>/<repo>@<branch>`>>\n<<has entity=`arg` name=`control` params=`takes/word needs/required ~ hold · resume · take · finish · alone · bounce · raise · hold-raise · release-raise`>>\n<<has entity=`arg` name=`branch` params=`takes/words ~ the head's branch, which finish, alone and bounce need`>>\n```",
+    "lar:///ha.ka.ba/lares/afford/engine.wave.steers#/takes": "!! takes ~ stream · to · control · branch · container · face\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`stream` params=`takes/stream needs/required ~ the stream the control writes as, <pet>#<n>`>>\n<<has entity=`arg` name=`to` params=`takes/address needs/required ~ the repository branch the waves land on, <host>/<owner>/<repo>@<branch>`>>\n<<has entity=`arg` name=`control` params=`takes/word needs/required ~ take · finish · alone · bounce · raise · hold-raise · release-raise`>>\n<<has entity=`arg` name=`branch` params=`takes/words ~ the head's branch, which finish, alone and bounce need`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.wiki.keeps": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///ha.ka.ba/lares/afford/engine.wiki.keeps#/edges": "!! edges ~ affordance · voices\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/voices#/seat-lares`>>",
     "lar:///ha.ka.ba/lares/afford/engine.wiki.keeps#/gate": "!! gate ~ seat\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code`>>\n```",
