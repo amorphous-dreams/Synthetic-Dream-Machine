@@ -52,3 +52,24 @@ describe("RED the struck fire counts fifty, and every vested handoff names the l
     expect(f.said.join("\n")).not.toMatch(/handed links? remains?/);
   });
 });
+
+describe("RED one lei: the kukulu lei's keeper half carries the wake and the admit, and no hoʻāla lei stands apart", () => {
+  it("a keeper owed its light raises under the kukulu lei's keeper half, and no line names a second lei", async () => {
+    const f = fakes({ reading: { pulama: "moved", lit: true, hoala: true }, keeper: { to: TO, closure: CLOSURE } });
+    expect((await riteKukulu(f.ports, {})).code).toBe(0);
+    const said = f.said.join("\n");
+    expect(said).toMatch(/the kukulu lei's keeper half holds a return: the raise wakes the keeper under the lei with no route/);
+    expect(said).not.toMatch(/hoʻāla lei/);
+  });
+
+  it("a new image with no vessel standing admits under the keeper half before the raise; a refusal names the kukulu lei's stringing, never rite=hoala", async () => {
+    const STOPPED: Partial<StandReading> = { pulama: "closure-level", lit: true, admitted: false, vessel: "down", hoala: true };
+    const ok = fakes({ reading: STOPPED, admitByLei: true });
+    await riteKukulu(ok.ports, {});
+    expect(ok.said.join("\n")).toMatch(/the kukulu lei's keeper half admitted the image of a{12} before the raise/);
+    const no = fakes({ reading: STOPPED, admitByLei: false });
+    await riteKukulu(no.ports, {});
+    expect(no.said.join("\n")).toMatch(/string the kukulu lei \(lares lei kui rite=kukulu returns=<n> all=true\)/);
+    expect(no.said.join("\n")).not.toMatch(/rite=hoala|hoʻāla lei/);
+  });
+});

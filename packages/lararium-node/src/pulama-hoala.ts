@@ -79,7 +79,7 @@ export const hoalaUnstrungTitle = (lei: string): string => `${PREFIX}unstrung/${
 /** A count above this asks the hand to confirm it, as a lei's does (`LEI_RETURNS_ASK_ABOVE`). */
 export const HOALA_RETURNS_ASK_ABOVE = 12;
 /** THE CURE every refusal that leaves the keeper dark names: the hand's light, then a fresh stringing. */
-export const HOALA_HAND_CURE = "light the keeper by hand on a terminal (`lares pulama light`), then string a hoʻāla lei again: lares lei kui rite=hoala returns=<n>";
+export const HOALA_HAND_CURE = "light the keeper by hand on a terminal (`lares pulama light`), then string the kukulu lei again (its keeper half strings with it): lares lei kui rite=kukulu returns=<n> all=true";
 
 const HOALA_INFO = new TextEncoder().encode("lares/pulama/hoala-slot");
 const hex = (b: Uint8Array): string => Buffer.from(b).toString("hex");

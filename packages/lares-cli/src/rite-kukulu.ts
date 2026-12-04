@@ -24,9 +24,9 @@
  *                   lit keeper's own held keys pass sealed to it, and the rite's begin spends the return); returns spent, or
  *                   no lei standing, names the hand's ONE act (`lares lei kui rite=kukulu …`), after which the seat restands
  *                   alone; a lei read that answered nothing twice stops as `kukulu-lei-unread` and asks no hand at all, unless a
- *                   hoʻāla lei holds a return, which then carries the light; the scheduled struck fire (`keeper: struck-due`)
+ *                   the kukulu lei's keeper half holds a return, which then carries the light; the scheduled struck fire (`keeper: struck-due`)
  *                   no lei carries, so it stops here before the begin and names the hand. A new vessel's image no admission and no offer carries
- *                   takes the hoʻāla lei's admit BEFORE the raise (`admitByLei`); a refusal stops as `kukulu-admit-refused`, so no
+ *                   takes the keeper half's admit BEFORE the raise (`admitByLei`); a refusal stops as `kukulu-admit-refused`, so no
  *                   raise stands a vessel the keeper would hold locked
  *   5. rite-begin   IN THE VESSEL, where a vessel stands: every lent face's kukulu lei returns once and rests its guest
  *                   half (`rite-begun`). No lei standing on the line runs the restand with no rite. FIRST the vessel reads
@@ -83,7 +83,7 @@ export const RETURNS_SPENT = "swarm-lei-returns-spent";
 /** The refusal `lei show` reads of a lei whose returns all lie spent (the begin's refill prompt owns it). */
 const RETURNS_SPENT_REFUSAL = "returns-spent";
 export const LEI_ABSENT = "swarm-lei-absent";
-/** The refusal a rite stops on, before its raise, where the hoʻāla lei admitted nothing for a new vessel's image. */
+/** The refusal a rite stops on, before its raise, where the kukulu lei's keeper half admitted nothing for a new vessel's image. */
 export const ADMIT_REFUSED = "kukulu-admit-refused";
 
 /** The returns per lent face a kūkulu lei strung on the spot carries, where the rite finds none standing. */
@@ -115,7 +115,8 @@ export interface StandReading {
   readonly current: boolean;
   readonly pulama: "off" | "absent" | "level" | "closure-level" | "moved" | "unread";
   /**
-   * A HOʻĀLA LEI STANDS WITH A RETURN LEFT at the pūlama (the shim reads its status). The hand's stringing already authorized the
+   * THE KUKULU LEI'S KEEPER HALF STANDS WITH A RETURN LEFT at the pūlama (one lei, operator ruling 2026-12-03 late: the sealed
+   * restart slot strings and unstrings with the kukulu lei; the hoʻāla lei's own verbs stand burned) (the shim reads its status). The hand's stringing already authorized the
    * waking's acts (operator rulings, 2026-11-26: standing lei caps carry the authorization until the lei expires by spends, and a
    * moved keeper code changes nothing, since the leis and the rollback cover it): the raise lights the keeper and admits the image
    * under the lei, one return each, with no route; the prior keeper image stays tagged as the rollback. Absent or false: as before.
@@ -192,7 +193,7 @@ export interface RitePorts {
   keeperLeiSpend?(revision: string, branch: string): Promise<boolean>;
   /**
    * THE PRE-RAISE ADMIT (the shim's `pulama admit` with no terminal): the keeper hears the image the tag holds and admits it under the
-   * hoʻāla lei, one return, no route. True where the image stands admitted; false where no standing lei covered it (its lines name
+   * kukulu lei's keeper half, on this raise's one return (keyed by intent), no route. True where the image stands admitted; false where no standing lei covered it (its lines name
    * why). Absent, the raise's own admit runs after the down, as before.
    */
   admitByLei?(): Promise<boolean>;
@@ -682,9 +683,9 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
   if (leiPath && leiRead === null && r.vessel === "standing" && ports.leiStands) {
     ports.say(`kūkulu: the kukulu lei on ${branch} answered no reading before the image step; the rite reads it once more here, where its return licenses the successor`);
     leiRead = await ports.leiStands(branch, opts.face).catch(() => null);
-    // A HOʻĀLA LEI CARRIES THE LIGHT where the kukulu lei reads nowhere (the vessel that reads it stands locked, the very day the
-    // rite heals it): the rite licenses no successor and wakes the keeper by the hoʻāla lei instead.
-    if (leiRead === null && r.hoala === true) ports.say(`kūkulu: the kukulu lei on ${branch} answered no reading twice (the vessel held the read, or stands locked); a hoʻāla lei holds a return, so the rite licenses no successor and the keeper wakes by the hoʻāla lei`);
+    // THE LEI'S KEEPER HALF CARRIES THE LIGHT where the kukulu lei reads nowhere (the vessel that reads it stands locked, the very day the
+    // rite heals it): the rite licenses no successor and wakes the keeper by the lei's keeper half instead.
+    if (leiRead === null && r.hoala === true) ports.say(`kūkulu: the kukulu lei on ${branch} answered no reading twice (the vessel held the read, or stands locked); the kukulu lei's keeper half holds a return, so the rite licenses no successor and the keeper wakes by that half`);
     else if (leiRead === null) {
       ports.say(`kūkulu: the kukulu lei on ${branch} answered no reading twice (the vessel held the read behind another act, or its door refused), so the rite licenses no successor and asks no route; the house stands as it stood, the image waits built, and nothing spent; read it with \`lares lei show rite=kukulu branch=${branch}\`, then run \`${HAND_ACT}\` again from this seat`);
       return { code: 1, data: { ...base, begun: false, stopped: "lei", refusal: LEI_UNREAD_REFUSAL } };
@@ -706,12 +707,12 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     ports.say(`kūkulu: ${why}; the house stands as it stood, the image waits built, and nothing spent; your hand: ${hand} on a terminal`);
     return { code: 0, data: { ...base, ...extra, begun: false, awaits: "hand", hand } };
   };
-  // THE HOʻĀLA LEI LICENSES THE LIGHT, a moved closure included: the raise spends its return where the keeper stands dark, and steps
+  // THE LEI'S KEEPER HALF LICENSES THE LIGHT, a moved closure included: the raise spends its return where the keeper stands dark, and steps
   // back to the prior keeper closure where the new code fails its waking. No hand gets asked while a return stands, save one: THE
   // SCHEDULED STRUCK FIRE (the handed run reached its count) keeps the hand's route practiced by law, so no lei carries it, and the
   // shim's restand refuses it as well; the rite stops here, before its begin spends a lei, rather than promise a wake the raise refuses.
   const hoalaLicenses = light && !tty && r.hoala === true && r.keeper !== "struck-due";
-  if (hoalaLicenses) ports.say(`kūkulu: the keeper owes its light (${r.pulama === "moved" ? "its code closure moved" : r.pulama === "absent" ? "no pūlama runs" : "it stands unlit"}), and a hoʻāla lei holds a return: the raise wakes the keeper under the lei with no route; the prior keeper image stays tagged as the rollback (lares rite kukulu rollback=true)`);
+  if (hoalaLicenses) ports.say(`kūkulu: the keeper owes its light (${r.pulama === "moved" ? "its code closure moved" : r.pulama === "absent" ? "no pūlama runs" : "it stands unlit"}), and the kukulu lei's keeper half holds a return: the raise wakes the keeper under the lei with no route; the prior keeper image stays tagged as the rollback (lares rite kukulu rollback=true)`);
   // THE LEI'S PATH NAMES ITS OWN CURE: where the lit keeper offers it and the line's lei licenses nothing, the hand's act strings
   // the lei (one route, once), never a route per restand; a guard that refused the licensed successor names its own cure above.
   if (!hoalaLicenses && light && leiPath) {
@@ -726,7 +727,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     }
   }
   if (!hoalaLicenses && light && !tty) {
-    const why = r.pulama === "moved" ? (r.keeper === "struck-due" ? "the pūlama's code closure moved and the keeper's handed run owes the struck fire (the run reached its count of handed links in a row; the scheduled passphrase light keeps your route practiced, so no vouch and no hoʻāla lei carries it, and the run starts over after it)" : "the pūlama's code closure moved") : r.pulama === "absent" ? "no pūlama runs" : "the pūlama stands unlit";
+    const why = r.pulama === "moved" ? (r.keeper === "struck-due" ? "the pūlama's code closure moved and the keeper's handed run owes the struck fire (the run reached its count of handed links in a row; the scheduled passphrase light keeps your route practiced, so no vouch and no lei carries it, and the run starts over after it)" : "the pūlama's code closure moved") : r.pulama === "absent" ? "no pūlama runs" : "the pūlama stands unlit";
     // A MOVED CLOSURE NAMES THE HANDED FIRE TOO: a successor on a terminal lets the next run vest the successor with no route.
     const handed = r.pulama === "moved" && r.lit === true && r.keeper !== "struck-due" ? " (or name its successor ahead on a terminal: lares pulama name-successor, and the next run hands it the living fire with no route; a kukulu lei with returns left on the line licenses that commit itself)" : "";
     return awaitsHand(`${why}, and its light reads your route on a terminal, which this seat holds none of${handed}`);
@@ -1021,20 +1022,20 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
   const begun = begunFaces.length > 0;
   // THE ADMIT GATE: a new vessel under a pūlama enters on an admission, a kukulu offer, or the hand's admit (a route).
   const raisesNew = !r.current || r.pulama === "absent" || r.pulama === "moved";
-  // A HOʻĀLA LEI WITH A RETURN LEFT LICENSES THE ADMIT TOO: the raise admits the image under it, and no hand gets asked.
+  // THE LEI'S KEEPER HALF LICENSES THE ADMIT TOO, on the same return: the raise admits the image under it, and no hand gets asked.
   if (pulama && !light && raisesNew && !begun && r.admitted !== true && !r.offer && !tty && r.hoala !== true) {
     return awaitsHand(`the pūlama has not admitted the image of ${short}, no kukulu lei carries it, and its admit reads your route on a terminal (or string a lei first: lares lei kui rite=kukulu branch=${branch} returns=<n> all=true)`, spent);
   }
   // THE ADMIT RIDES BEFORE THE RAISE, never after it: a new vessel on an image no admission and no offer carries, under a lit keeper
-  // whose hoʻāla lei holds a return, takes that lei's admit here (one return, no route). A refusal stops the rite before the down, so
+  // whose kukulu lei keeper half holds a return, takes that half's admit here (one return, no route). A refusal stops the rite before the down, so
   // no raise stands a vessel the keeper would hold locked.
   if (pulama && !light && raisesNew && !begun && r.admitted !== true && !r.offer && !tty && r.hoala === true && ports.admitByLei) {
     const admitted = await ports.admitByLei().catch(() => false);
     if (!admitted) {
-      ports.say(`kūkulu: the hoʻāla lei admitted nothing for the image of ${short} (the lines above name why), and a raise would stand the vessel locked; the house stands as it stood, the image waits built, and no kukulu lei spent; string a hoʻāla lei (lares lei kui rite=hoala returns=<n>) or admit the image by hand on a terminal (lares pulama admit), then run \`${HAND_ACT}\` again`);
+      ports.say(`kūkulu: the kukulu lei's keeper half admitted nothing for the image of ${short} (the lines above name why), and a raise would stand the vessel locked; the house stands as it stood, the image waits built, and no kukulu lei spent; string the kukulu lei (lares lei kui rite=kukulu returns=<n> all=true) or admit the image by hand on a terminal (lares pulama admit), then run \`${HAND_ACT}\` again`);
       return { code: 1, data: { ...base, ...spent, begun: false, stopped: "admit", refusal: ADMIT_REFUSED } };
     }
-    ports.say(`kūkulu: the hoʻāla lei admitted the image of ${short} before the raise; the new vessel enters by it`);
+    ports.say(`kūkulu: the kukulu lei's keeper half admitted the image of ${short} before the raise; the new vessel enters by it`);
   }
   const landCall = landCallOf(begunFaces);
   let offered = false;

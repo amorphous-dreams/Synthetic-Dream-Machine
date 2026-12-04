@@ -1987,7 +1987,26 @@ keeper_settle() {
 # reports the keeper's closure first (the lei licenses the keeper code it was strung under, and a keeper whose code moved takes
 # the hand's light). It answers 0 lit; else KL_WHY names why the lei lit nothing. No clock rides it: the lei counts returns.
 KL_BY=""; KL_WHY=""; KL_LEFT=""
-HOALA_LEI_STRING='lares lei kui rite=hoala returns=<n>'
+HOALA_LEI_STRING='lares lei kui rite=kukulu returns=<n> all=true'
+# THE KUKULU LEI'S KEEPER HALF (one lei, operator ruling 2026-12-03 late): after the vessel half lands, a kui strings the keeper's
+# sealed restart slot with the same returns (the keeper reads the route on this terminal), and an unstring destroys it with no route.
+# A restring leaves the keeper half standing. $1 = the act, $2 = the returns (the rite's own count where none rides), $3 = --yes.
+kukulu_keeper_half() {
+  case "$1" in
+    kui)
+      kh_returns=${2:-6}
+      printf '%s' "$kh_returns" | grep -Eq '^[1-9][0-9]{0,3}$' || die "the kukulu lei keeper half names its returns, a count of at least one: $HOALA_LEI_STRING (the vessel half stands; nothing more strung)"
+      kh_id=$(svc_running "$(pulama_svc)") || kh_id=""
+      kh_closure=$(closure_label container "$kh_id")
+      [ -z "$kh_closure" ] || compose --profile pulama exec -T "$(pulama_svc)" node "$PULAMA_MAIN" closure "$kh_closure" </dev/null >/dev/null 2>&1 || true
+      # THE CUSTODY IT MOVES, said before the route reads: what rests, where, and who could use it.
+      printf '%s\n' 'lares-container: the kukulu lei'"'"'s keeper half rests the keys this keeper holds on THIS machine, sealed, in two halves: the slot in the house (pulama/state), its key in the keeper'"'"'s own Docker volume. Whoever reads BOTH (Docker as you plus the house directory, or the raw disk) wakes the keeper and admits a raise with no route while a return stands. `lares lei unstring rite=kukulu` destroys both at once.' >&2
+      # shellcheck disable=SC2086
+      compose --profile pulama exec --no-TTY=false "$(pulama_svc)" node "$PULAMA_MAIN" hoala-string "$kh_returns" $3 ;;
+    unstring) compose --profile pulama exec -T "$(pulama_svc)" node "$PULAMA_MAIN" hoala-unstring </dev/null ;;
+    *) return 0 ;;
+  esac
+}
 keeper_wake_by_lei() {
   kb_svc=$(pulama_svc)
   kb_id=$(svc_running "$kb_svc") || kb_id=""
@@ -2001,16 +2020,16 @@ keeper_wake_by_lei() {
     woke)
       KL_BY=lei
       KL_LEFT=$(printf '%s' "$kb_flat" | sed -n 's/.*"left":\([0-9][0-9]*\).*/\1/p'); KL_LEFT=${KL_LEFT:-0}
-      printf 'lares-container: the keeper stands lit again by the hoʻāla lei: one return spent, %s left; it asked no route and left one receipt (`lares pulama tessera`)\n' "$KL_LEFT" >&2
-      [ "$KL_LEFT" != 0 ] || printf 'lares-container: the hoʻāla lei'"'"'s returns lie spent, so the next restart stops at the locked floor; string another on a terminal: %s\n' "$HOALA_LEI_STRING" >&2
+      printf 'lares-container: the keeper stands lit again by the kukulu lei keeper half: one return spent, %s left; it asked no route and left one receipt (`lares pulama tessera`)\n' "$KL_LEFT" >&2
+      [ "$KL_LEFT" != 0 ] || printf 'lares-container: the returns of the kukulu lei keeper half lie spent, so the next restart stops at the locked floor; string another on a terminal: %s\n' "$HOALA_LEI_STRING" >&2
       return 0 ;;
     keeper-lit) return 0 ;;
-    ''|hoala-lei-absent|hoala-unavailable) KL_WHY="no hoʻāla lei stands" ;;
-    hoala-returns-spent) KL_WHY="the hoʻāla lei's returns lie spent" ;;
-    hoala-lei-unstrung) KL_WHY="the hoʻāla lei stands unstrung" ;;
-    hoala-keeper-lived) KL_WHY="a hand locked this keeper, and a hoʻāla lei wakes a restarted keeper alone" ;;
-    closure-unreported) KL_WHY="the keeper's image carries no closure label, so the hoʻāla lei reads no keeper to license" ;;
-    *) KL_WHY="the hoʻāla lei refused ($kb_reading) and what rested stands destroyed" ;;
+    ''|hoala-lei-absent|hoala-unavailable) KL_WHY="no kukulu lei keeper half stands" ;;
+    hoala-returns-spent) KL_WHY="the returns of the kukulu lei keeper half lie spent" ;;
+    hoala-lei-unstrung) KL_WHY="the kukulu lei keeper half stands unstrung" ;;
+    hoala-keeper-lived) KL_WHY="a hand locked this keeper, and the kukulu lei keeper half wakes a restarted keeper alone" ;;
+    closure-unreported) KL_WHY="the keeper's image carries no closure label, so the kukulu lei keeper half reads no keeper to license" ;;
+    *) KL_WHY="the kukulu lei keeper half refused ($kb_reading) and what rested stands destroyed" ;;
   esac
   return 1
 }
@@ -2102,15 +2121,15 @@ keeper_admit_by_lei() {
     admitted)
       IA_BY=lei
       IA_LEFT=$(printf '%s' "$ka_flat" | sed -n 's/.*"left":\([0-9][0-9]*\).*/\1/p'); IA_LEFT=${IA_LEFT:-0}
-      printf 'lares-container: the pūlama admitted %s under the hoʻāla lei: one return spent, %s left; it asked no route and left one receipt (`lares pulama tessera`)\n' "$1" "$IA_LEFT" >&2
-      [ "$IA_LEFT" != 0 ] || printf 'lares-container: the hoʻāla lei'"'"'s returns lie spent; string another on a terminal: %s\n' "$HOALA_LEI_STRING" >&2
+      printf 'lares-container: the pūlama admitted %s under the kukulu lei keeper half: one return spent, %s left; it asked no route and left one receipt (`lares pulama tessera`)\n' "$1" "$IA_LEFT" >&2
+      [ "$IA_LEFT" != 0 ] || printf 'lares-container: the returns of the kukulu lei keeper half lie spent; string another on a terminal: %s\n' "$HOALA_LEI_STRING" >&2
       return 0 ;;
     already-admitted) return 0 ;;
-    ''|hoala-lei-absent|hoala-unavailable) IA_LEI_WHY="no hoʻāla lei stands" ;;
-    hoala-returns-spent) IA_LEI_WHY="the hoʻāla lei's returns lie spent" ;;
-    hoala-lei-unstrung) IA_LEI_WHY="the hoʻāla lei stands unstrung" ;;
-    closure-unreported) IA_LEI_WHY="the keeper's image carries no closure label, so the hoʻāla lei reads no keeper to license" ;;
-    *) IA_LEI_WHY="the hoʻāla lei refused ($ka_reading)" ;;
+    ''|hoala-lei-absent|hoala-unavailable) IA_LEI_WHY="no kukulu lei keeper half stands" ;;
+    hoala-returns-spent) IA_LEI_WHY="the returns of the kukulu lei keeper half lie spent" ;;
+    hoala-lei-unstrung) IA_LEI_WHY="the kukulu lei keeper half stands unstrung" ;;
+    closure-unreported) IA_LEI_WHY="the keeper's image carries no closure label, so the kukulu lei keeper half reads no keeper to license" ;;
+    *) IA_LEI_WHY="the kukulu lei keeper half refused ($ka_reading)" ;;
   esac
   return 1
 }
@@ -2178,7 +2197,7 @@ hoala_seat_gate() { # $1 = the data-bearing vessel act this run would take (the 
   # the stop of that same waking.
   [ "$KL_BY" != lei ] || return 0
   [ "$IA_BY" != lei ] || return 0
-  hoala_stop "the house waits on a hand: an AI seat's hoʻāla lights and admits by the hoʻāla lei and dials, and it may $1 only in a run where that lei spent a return; a hand runs \`lares rite hoala\` on a terminal"
+  hoala_stop "the house waits on a hand: an AI seat's hoʻāla lights and admits by the kukulu lei keeper half and dials, and it may $1 only in a run where that lei spent a return; a hand runs \`lares rite hoala\` on a terminal"
 }
 hoala_verb() {
   [ "$#" -eq 0 ] || die "rite hoala takes no argument: it reads where the house stands and walks only what that asks"
@@ -2200,9 +2219,9 @@ hoala_verb() {
         if keeper_light; then
           case "$KL_BY" in
             lei)
-              if [ -n "$KL_ROLLED" ]; then rs_note_found "the new keeper code failing its waking"; rs_note_did "stepped the keeper back to the prior closure on $KL_ROLLED and lit it there by the hoʻāla lei ($KL_LEFT return(s) left)"
-              elif [ -n "$KL_PRIOR" ]; then rs_note_found "the keeper's code moved"; rs_note_did "lit the keeper under its new code by the hoʻāla lei ($KL_LEFT return(s) left; rollback: the prior closure $(printf '%s' "$KL_PRIOR" | cut -c1-19) stays tagged, \`lares rite kukulu rollback=true\`)"
-              else rs_note_did "lit the keeper by the hoʻāla lei ($KL_LEFT return(s) left)"; fi ;;
+              if [ -n "$KL_ROLLED" ]; then rs_note_found "the new keeper code failing its waking"; rs_note_did "stepped the keeper back to the prior closure on $KL_ROLLED and lit it there by the kukulu lei keeper half ($KL_LEFT return(s) left)"
+              elif [ -n "$KL_PRIOR" ]; then rs_note_found "the keeper's code moved"; rs_note_did "lit the keeper under its new code by the kukulu lei keeper half ($KL_LEFT return(s) left; rollback: the prior closure $(printf '%s' "$KL_PRIOR" | cut -c1-19) stays tagged, \`lares rite kukulu rollback=true\`)"
+              else rs_note_did "lit the keeper by the kukulu lei keeper half ($KL_LEFT return(s) left)"; fi ;;
             hand) rs_note_did "lit the keeper by your route" ;;
             *) rs_note_did "the keeper stands lit" ;;
           esac
@@ -2211,7 +2230,7 @@ hoala_verb() {
     # 3  THE IMAGE: only where the vessel does not already stand unlocked on it.
     if [ -z "$rs_held" ]; then
       if admitted_image_or_name; then
-        if [ "$IA_BY" = lei ]; then rs_note_found "the tag on an image the keeper never admitted"; rs_note_did "admitted it under the hoʻāla lei ($IA_LEFT return(s) left)"; fi
+        if [ "$IA_BY" = lei ]; then rs_note_found "the tag on an image the keeper never admitted"; rs_note_did "admitted it under the kukulu lei keeper half ($IA_LEFT return(s) left)"; fi
         if [ -n "$IA_STEPPED" ]; then rs_note_found "the tag on an image the keeper never admitted"; rs_note_did "stepped the tag back to the admitted image $IMAGE_REPO:$IA_STEPPED"; stand_pulama; fi
       else
         rs_note_found "the tag on an image the keeper never admitted"
@@ -2327,7 +2346,7 @@ stand_house() {
   [ -z "$s_vest" ] || keeper_take_fire
   [ -z "$s_restand" ] || pulama_restand
   if [ -n "$s_wake" ]; then
-    printf '%s\n' 'lares-container: rebuild: the pūlama'"'"'s code closure moved and a hoʻāla lei holds a return; the keeper wakes under its new code by the lei, and asks no route' >&2
+    printf '%s\n' 'lares-container: rebuild: the pūlama'"'"'s code closure moved and the kukulu lei keeper half holds a return; the keeper wakes under its new code by the lei, and asks no route' >&2
     if keeper_wake_or_rollback; then
       [ -z "$KL_ROLLED" ] || printf 'lares-container: rebuild: the keeper stands on its prior closure (%s); the new keeper code waits for its cure, and `lares rite kukulu` raises it again\n' "$KL_ROLLED" >&2
       pulama_status_read "$s_digest"
@@ -2590,7 +2609,7 @@ case "$verb" in
           stand_pulama
           pa_digest=$(image_id) || pa_digest=""
           [ -n "$pa_digest" ] || die "pulama admit: the tag $IMAGE_REF reads no digest, so nothing admits"
-          keeper_admit_by_lei "$pa_digest" || die "pulama admit: $IA_LEI_WHY, so the image $pa_digest stands unadmitted; admit it by hand on a terminal (\`lares pulama admit\`), or string a hoʻāla lei: $HOALA_LEI_STRING"
+          keeper_admit_by_lei "$pa_digest" || die "pulama admit: $IA_LEI_WHY, so the image $pa_digest stands unadmitted; admit it by hand on a terminal (\`lares pulama admit\`), or string the kukulu lei: $HOALA_LEI_STRING"
           printf 'lares-container: pulama admit: %s stands admitted\n' "$pa_digest" >&2
           exit 0
         fi
@@ -2746,38 +2765,15 @@ case "$verb" in
     # object it prints, from its opening brace at the line's start to the end, joined onto one line. A signing that answers
     # no record lands nothing. Without a pūlama, every lei act routes as before.
     #
-    # THE HOʻĀLA LEI (`rite=hoala`) rides the keeper's own records, never the vessel's swarm: the keeper holds the keys it seals.
-    # Its stringing and unstringing belong to a HAND on a terminal (a seat spends a return through the start path alone, and
-    # strings, unstrings and reads none); `show` reads counts through the keeper's status, never a key.
+    # ONE KUKULU LEI (operator ruling, 2026-12-03 late: "the kukulu lei covers all the needed ocaps"): the kukulu lei carries every
+    # raise ocap, and its KEEPER HALF (the sealed restart slot the keeper's own records hold, which wakes a restarted keeper and admits
+    # a raise's image) strings and unstrings WITH it under the same hand act. The hoʻāla lei's own verbs stand burned: no second lei.
     lei_rite=""; lei_returns=""; lei_yes=""
     for lei_arg in "$@"; do
       case "$lei_arg" in rite=*) lei_rite=${lei_arg#rite=} ;; returns=*) lei_returns=${lei_arg#returns=} ;; yes=true) lei_yes=--yes ;; esac
     done
     if [ "$lei_rite" = hoala ]; then
-      [ -n "$PULAMA_MODE" ] || die "a hoʻāla lei wakes a pūlama, and this house holds its own custody (LARES_PULAMA unset): its vessel unlocks by your route at each waking (\`lares rite hoala\` on a terminal); nothing strung"
-      [ "$HOST_CHAIN" = hand ] || die "lei ${1:-} rite=hoala refused hand-act-only: an AI seat strings, unstrings and reads no hoʻāla lei; it spends a return through the start path alone (\`lares rite hoala\`). A hand runs \`lares lei ${1:-kui} rite=hoala\` at their own terminal (nothing moved)"
-      case "${1:-}" in
-        show)
-          command -v node >/dev/null 2>&1 || die "lei show rite=hoala reads the keeper's status with the host's node, and none answers here; read it raw: lares pulama status"
-          compose --profile pulama exec -T "$(pulama_svc)" node "$PULAMA_MAIN" status </dev/null | node -e 'let s="";process.stdin.on("data",(d)=>s+=d).on("end",()=>{let a={};try{a=JSON.parse(s)}catch{}const l=a.hoala;process.stdout.write(JSON.stringify({ok:true,data:{rite:"hoala",lit:a.lit===true,lei:l?{standing:l.left>0,cid:l.lei,returns:l.returns,returnsLeft:l.left,closure:l.closure,faces:l.faces,verified:l.verified===true}:{standing:false,why:"hoala-lei-absent"}}})+"\n")})'
-          exit $? ;;
-        unstring)
-          [ -n "$HAVE_TTY" ] || die "lei unstring rite=hoala is a hand's act on a terminal; run it on one (nothing moved)"
-          compose --profile pulama exec -T "$(pulama_svc)" node "$PULAMA_MAIN" hoala-unstring </dev/null
-          exit $? ;;
-        kui)
-          [ -n "$HAVE_TTY" ] || die "lei kui rite=hoala reads your route on a terminal; run it on one (nothing strung)"
-          printf '%s' "$lei_returns" | grep -Eq '^[1-9][0-9]{0,3}$' || die "a hoʻāla lei names its returns, a count of at least one: $HOALA_LEI_STRING (nothing strung)"
-          hl_id=$(svc_running "$(pulama_svc)") || hl_id=""
-          hl_closure=$(closure_label container "$hl_id")
-          [ -z "$hl_closure" ] || compose --profile pulama exec -T "$(pulama_svc)" node "$PULAMA_MAIN" closure "$hl_closure" </dev/null >/dev/null 2>&1 || true
-          # THE CUSTODY IT MOVES, said before the route reads: what rests, where, and who could use it.
-          printf '%s\n' 'lares-container: a hoʻāla lei rests the keys this keeper holds on THIS machine, sealed, in two halves: the slot in the house (pulama/state), its key in the keeper'"'"'s own Docker volume. Whoever reads BOTH (Docker as you plus the house directory, or the raw disk) opens the house with no route while a return stands. `lares lei unstring rite=hoala` destroys both at once.' >&2
-          # shellcheck disable=SC2086
-          compose --profile pulama exec --no-TTY=false "$(pulama_svc)" node "$PULAMA_MAIN" hoala-string "$lei_returns" $lei_yes
-          exit $? ;;
-        *) die "a hoʻāla lei takes kui, unstring or show: $HOALA_LEI_STRING" ;;
-      esac
+      die "lei ${1:-} rite=hoala refused: the hoʻāla lei folded into the kukulu lei: its keeper half strings and unstrings with it: lares lei ${1:-kui} rite=kukulu (nothing moved)"
     fi
     case "${1:-}" in
       kui|restring|unstring)
@@ -2791,8 +2787,10 @@ case "$verb" in
           answer=$(compose --profile pulama exec --no-TTY=false "$(pulama_svc)" node "$PULAMA_MAIN" lei "$act" "$terms" | tee /dev/stderr | tr -d '\r' | awk '/^\{/ { seen = 1; answer = "" } seen { answer = answer $0 } END { if (seen) print answer }')
           [ -n "$answer" ] || die "the pūlama signed nothing; nothing lands"
           # shellcheck disable=SC2046
-          waited_exec $(pass_env) -T lares node "$CLI" lei land "$answer" </dev/null
-          exit $?
+          waited_exec $(pass_env) -T lares node "$CLI" lei land "$answer" </dev/null || exit $?
+          # THE KUKULU LEI'S KEEPER HALF moves with the vessel half: a kui strings it with the same returns, an unstring ends it.
+          if [ "$lei_rite" = kukulu ]; then kukulu_keeper_half "$act" "$lei_returns" "$lei_yes"; exit $?; fi
+          exit 0
         fi ;;
     esac
     route_cli "$verb" "$@" ;;

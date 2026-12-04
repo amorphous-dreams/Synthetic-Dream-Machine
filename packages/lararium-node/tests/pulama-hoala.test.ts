@@ -24,7 +24,7 @@ import { SESSION_DERIVES, fixtureRoute, fixtureSlots, lend, openGate, standPulam
 vi.setConfig({ testTimeout: 180_000 });
 
 const D = "sha256:" + "d0".repeat(32), D2 = "sha256:" + "94".repeat(32), IMAGE = "sha256:" + "1a".repeat(32);
-const CURE = /lares pulama light.*lares lei kui rite=hoala returns=<n>/;
+const CURE = /lares pulama light.*lares lei kui rite=kukulu returns=<n> all=true/;
 let fx: PulamaFixture | null = null;
 const dirs: string[] = [];
 const scratch = (): string => { const d = mkdtempSync(join(tmpdir(), "lar-hoala-")); dirs.push(d); return d; };
