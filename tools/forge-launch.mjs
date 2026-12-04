@@ -106,7 +106,21 @@ export async function provisionBench(branch, { checkout = "/checkout", repos = "
     const list = (await exec("git", ["-C", mirror, "worktree", "list", "--porcelain"])).stdout;
     for (const entry of list.trim().split("\n\n")) {
       const lines = entry.split("\n");
-      if (lines.includes(`branch refs/heads/${branch}`)) throw new Error(`bench-branch-held: ${branch} held by ${lines[0].slice(9)}`);
+      if (lines.includes(`branch refs/heads/${branch}`)) {
+        const held = lines[0].slice(9);
+        // A timed-out launcher can leave a completed build linked to this work branch
+        // before it writes a seat card. Reuse only that unoccupied, built worktree;
+        // a seat card means another instance owns it and must remain exclusive.
+        let adopt = false;
+        try {
+          await access(join(held, "node_modules"));
+          await access(join(held, "dist"));
+          try { await access(join(held, ".lares", "seat")); }
+          catch (error) { if (error.code === "ENOENT") adopt = true; else throw error; }
+        } catch (error) { if (error.code !== "ENOENT") throw error; }
+        if (adopt) return held;
+        throw new Error(`bench-branch-held: ${branch} held by ${held}`);
+      }
     }
     const hasRef = async (ref) => {
       try { await exec("git", ["-C", mirror, "show-ref", "--verify", "--quiet", ref]); return true; }
