@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = true
 l-space   = "stable"
-role      = "steer a repository's landing waves: hold, resume, take a wave, finish or rerun a held head, bounce one, raise or hold a raise"
+role      = "steer a repository's landing waves: take a wave, finish or rerun a held head, bounce one, raise or hold a raise"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.wave.steers", "candidate"]
 title     = "lar:///ha.ka.ba/lares/afford/engine.wave.steers"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -17,18 +17,20 @@ uri-path  = "ha.ka.ba/lares/afford/engine.wave.steers"
 
 ! engine.wave.steers ~ one control word lands as an entry to a repository branch, and the wave loop answers it
 
-Every control of the landing waves rides this one act, for every peer alike (PeersAtTheControls): a human by glass press or CLI, an AI by MCP or CLI. The act lands one stream entry through the msg door (`engine.msg.lands`), addressed to the repository branch the waves land on (`to=<host>/<owner>/<repo>@<branch>`), its note `control <word> [<branch>]` and its `about` the head's branch where the word names one. The wave loop (`tools/wave.mjs`, the git nalu of `@lararium/mesh/git-nalu`) reads the branch's inbox, hands each control to the nalu and answers the entry with a verdict naming it in `re`, so an answered control leaves the inbox and its result rides the verdict's note.
+Every control of the landing waves rides this one act, for every peer alike (PeersAtTheControls): a human by glass press or CLI, an AI by MCP or CLI. The act lands one stream entry through the msg door (`engine.msg.lands`), addressed to the repository branch the waves land on (`to=<host>/<owner>/<repo>@<branch>`), its note `control <word> [<branch>]` and its `about` the head's branch where the word names one. The wave loop (`tools/wave.mjs`, the git nalu of `@lararium/mesh/git-nalu`) reads the branch's inbox, hands each control to the nalu once and answers the entry with a verdict naming it in `re`, so an answered control leaves the inbox and its result rides the verdict's note; an answer the door refused retries on the next tick, and the control never runs twice.
 
-The words: `hold` and `resume` pause and resume the waves; `take` crests a wave now; `finish` re-admits a held head now, before its ref moves; `alone` reruns one head by itself (green lands it, red bounces it to its owner); `bounce` sends one head back to its owner; `raise` raises the house now; `hold-raise` keeps raises waiting (a green crest's raise rests owed) and `release-raise` lets the owed one run. The address stays a candidate until the operator reads the landing's list.
+The words: `take` crests a wave now; `finish` re-admits a held head now, before its ref moves; `alone` reruns one head by itself (green lands it, red bounces it to its owner); `bounce` sends one head back to its owner; `raise` raises the house now; `hold-raise` keeps raises waiting (a green crest's raise rests owed) and `release-raise` lets the owed one run.
+
+No word holds the waves. A hand act that needs the wave aside (a kūkulu by hand, a peer stepping in) stands ONE step-in record, `$:/config/lares/wave/step-in` (who, which act, pid, boot, pid namespace, head, since, beat), on its start and ends it on its end; the wave yields while it stands and its act lives, and steps back in by itself once the record ends, its pid dies, or its beat (for a pid the host cannot read) stays unmoved for its lease of wave ticks. `hold` and `resume` burned with that step-in (lar:///ha.ka.ba/kahua/memory/work/step-in) and refuse as `wave-control-unknown`. The address stays a candidate until the operator reads the landing's list.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/shows`>>
 
-!! shows ~ hold-the-waves · finish-a-held-head · bounce-a-head
+!! shows ~ take-a-wave · finish-a-held-head · bounce-a-head
 
 ```memetic-wikitext
-<<has entity=`example` name=`hold-the-waves` params=`stream/lares-alpha#00001 to/github.com/owner/repo@develop control/hold ~ the waves hold until a resume; heads still queue`>>
+<<has entity=`example` name=`take-a-wave` params=`stream/lares-alpha#00001 to/github.com/owner/repo@develop control/take ~ the queued heads crest now, ahead of the gate's own pace`>>
 <<has entity=`example` name=`finish-a-held-head` params=`stream/lares-alpha#00001 to/github.com/owner/repo@develop control/finish branch/spirit/x ~ the held head rides the next wave without a new push`>>
 <<has entity=`example` name=`bounce-a-head` params=`stream/lares-alpha#00001 to/github.com/owner/repo@develop control/bounce branch/spirit/x ~ the head goes back to its owner with a bounced verdict`>>
 ```
@@ -45,7 +47,7 @@ The words: `hold` and `resume` pause and resume the waves; `take` crests a wave 
 ```memetic-wikitext
 <<has entity=`arg` name=`stream` params=`takes/stream needs/required ~ the stream the control writes as, <pet>#<n>`>>
 <<has entity=`arg` name=`to` params=`takes/address needs/required ~ the repository branch the waves land on, <host>/<owner>/<repo>@<branch>`>>
-<<has entity=`arg` name=`control` params=`takes/word needs/required ~ hold · resume · take · finish · alone · bounce · raise · hold-raise · release-raise`>>
+<<has entity=`arg` name=`control` params=`takes/word needs/required ~ take · finish · alone · bounce · raise · hold-raise · release-raise`>>
 <<has entity=`arg` name=`branch` params=`takes/words ~ the head's branch, which finish, alone and bounce need`>>
 ```
 
@@ -68,9 +70,9 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ wave-control-unknown · wave-control-branch · wave-address
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`wave-control-unknown` params=`cure/[[engine.wave.steers stream/<pet>#<n> to/<host>/<owner>/<repo>@<branch> control/hold]] ~ control names one of the nine words`>>
+<<has entity=`refusal` name=`wave-control-unknown` params=`cure/[[engine.wave.steers stream/<pet>#<n> to/<host>/<owner>/<repo>@<branch> control/take]] ~ control names one of the seven words; hold and resume burned, so a hand steps in through the step-in record`>>
 <<has entity=`refusal` name=`wave-control-branch` params=`cure/[[engine.wave.steers stream/<pet>#<n> to/<host>/<owner>/<repo>@<branch> control/finish branch/<branch>]] ~ finish, alone and bounce name the head's branch`>>
-<<has entity=`refusal` name=`wave-address` params=`cure/[[engine.wave.steers stream/<pet>#<n> to/<host>/<owner>/<repo>@<branch> control/hold]] ~ to names a repository branch`>>
+<<has entity=`refusal` name=`wave-address` params=`cure/[[engine.wave.steers stream/<pet>#<n> to/<host>/<owner>/<repo>@<branch> control/take]] ~ to names a repository branch`>>
 ```
 
 <<~/ahu>>
@@ -111,6 +113,6 @@ The working-layer reference that names the steering's pattern integrities (lar:/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;OzuTrrQbxLsbOJIqEbVk8tRVLTMGNH29mZpCToigmvs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kF4NkVmEH6wBqt2rYX4tEKZ5GcT_-Tvp0MoKakLme-0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

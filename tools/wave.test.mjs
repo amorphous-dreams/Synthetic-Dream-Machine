@@ -81,11 +81,11 @@ test("parse: as defaults to lares-alpha#00001; keys validate", () => {
 });
 
 test("preferences: each config record read, each defaulted where none stands", () => {
-  assert.deepEqual(readPrefs(fakeHouse().door, ADDR), { tended: [ADDR], cadence: 60, raiseWindow: "", hold: false, lastGood: "" });
+  assert.deepEqual(readPrefs(fakeHouse().door, ADDR), { tended: [ADDR], cadence: 60, raiseWindow: "", lastGood: "" });
   const other = "git.example.org/studio/game@main";
   const p = readPrefs(fakeHouse({ prefs: { tended: `${ADDR} [[${other}]]`, cadence: "5", "crest-k": "2", "raise-window": "02:00-05:00", hold: "yes" } }).door, ADDR);
-  // a crest-k record left in a house decides nothing: the engine's quiet crests
-  assert.deepEqual(p, { tended: [ADDR, other], cadence: 5, raiseWindow: "02:00-05:00", hold: true, lastGood: "" });
+  // a crest-k or hold record left in a house decides nothing: the engine's quiet crests, and only a step-in sets the wave aside
+  assert.deepEqual(p, { tended: [ADDR, other], cadence: 5, raiseWindow: "02:00-05:00", lastGood: "" });
   assert.equal(readPrefs(fakeHouse({ prefs: { cadence: "zero" } }).door, ADDR).cadence, 60);
 });
 
@@ -99,7 +99,6 @@ test("a tick builds one nalu per tended address, hands it the heads, and ticks i
     ["new", "github.com/amorphous-dreams/Synthetic-Dream-Machine", "develop", []], // no crest count, no gate knobs: the nalu derives its own
     ["yield", null], // no step-in stands: the wave runs
     ["ingest", [`spirit/a@${"1".repeat(40)}`]],
-    ["control", "resume", ""],
     ["tick"], // no clock rides the tick: the nalu measures its own spans
   ]);
 });
@@ -112,18 +111,37 @@ test("the loop hands the nalu its clock, which measures gate spans and arrivals"
   assert.equal([...loop.nalus.values()][0].opts.now, now);
 });
 
-test("a control entry reaches the nalu and a verdict answers it (re=); hold also writes the hold preference", async () => {
+test("a control entry reaches the nalu and a verdict answers it (re=); the burned hold and resume answer refused, naming the step-in", async () => {
   const house = fakeHouse();
+  const take = steer(house, "ka#2", "take").title;
   const hold = steer(house, "ka#2", "hold").title;
   const bounce = steer(house, "ka#2", "bounce", "spirit/none").title;
   const log = [];
   await loopOf(house, log).tick(ADDR);
-  assert.equal(house.records.get(`${PREF}hold`), "yes");
-  assert.deepEqual(log.at(-2), ["control", "hold", ""]); // the hold the tick ends on
+  assert.equal(house.records.has(`${PREF}hold`), false, "no hold preference lands");
+  assert.deepEqual(log.filter((l) => l[0] === "control").map((l) => l[1]), ["take", "bounce"]);
   const answers = house.entries.filter((e) => e.stream === AS);
-  assert.deepEqual(answers.map((e) => [e.re, e.to]), [[hold, "ka#2"], [bounce, "ka#2"]]);
-  assert.match(answers[1].note, /^bounce: refused: bounce: no live head on spirit\/none/);
+  assert.deepEqual(answers.map((e) => [e.re, e.to]), [[take, "ka#2"], [hold, "ka#2"], [bounce, "ka#2"]]);
+  assert.match(answers[1].note, /^hold: refused: hold names no wave control/);
+  assert.match(house.records.get(answers[1].title) ?? answers[1].note, /step-in/);
+  assert.match(answers[2].note, /^bounce: refused: bounce: no live head on spirit\/none/);
   assert.deepEqual(house.door.get({ filter: `[lares.inbox[${ADDR}]]` }).titles, []); // answered controls leave the inbox
+});
+
+test("a control applies once: an answer the door refused gets retried on the next tick, and the control never runs again", async () => {
+  const house = fakeHouse();
+  const take = steer(house, "ka#2", "take").title;
+  const msg = house.door.msg;
+  let refuse = true;
+  house.door.msg = (p) => { if (refuse && p.re === take) { refuse = false; throw new DoorRefusal("vessel restarting"); } return msg(p); };
+  const log = [];
+  const loop = loopOf(house, log);
+  const first = await loop.tick(ADDR);
+  assert.equal(first.ran, false);
+  await loop.tick(ADDR);
+  await loop.tick(ADDR);
+  assert.deepEqual(log.filter((l) => l[0] === "control").map((l) => l[1]), ["take"]);
+  assert.deepEqual(house.entries.filter((e) => e.re === take).map((e) => e.note), ["take: take done"]);
 });
 
 test("the verdict door names every entry the head's branch carried, to its owner; a crest lands as a thought", () => {
@@ -573,11 +591,11 @@ test("ensureFreshDist: a failed build refuses and names the command", () => {
 });
 
 test("dry=true reads what a tick would do and writes nothing: tended, inbox, contained heads, the crest, preferences, the dist", () => {
-  const house = fakeHouse({ prefs: { "crest-k": "2", hold: "no" } });
+  const house = fakeHouse({ prefs: { "crest-k": "2" } });
   enqueue(house, "ferry#1", "spirit/ferry", "a".repeat(40));
   enqueue(house, "harbor#1", "spirit/harbor", "b".repeat(40));
   enqueue(house, "old#1", "spirit/old", "c".repeat(40));
-  steer(house, "peer#1", "hold");
+  steer(house, "peer#1", "take");
   const before = JSON.stringify([house.entries, [...house.records]]);
   const sh = (cmd, args) => {
     assert.notEqual(args[0], "fetch", "dry reads no network");
@@ -590,7 +608,8 @@ test("dry=true reads what a tick would do and writes nothing: tended, inbox, con
   assert.equal(a.inbox, 4);
   assert.deepEqual(a.contained.map((h) => h.branch), ["spirit/old"]);
   assert.deepEqual(a.crest.map((h) => h.branch), ["spirit/ferry", "spirit/harbor"]);
-  assert.deepEqual(a.controls, ["hold"]);
+  assert.deepEqual(a.controls, ["take"]);
+  assert.doesNotMatch(r.text, /hold (yes|no)/);
   assert.equal("crestK" in r.prefs, false);
   assert.doesNotMatch(r.text, /crest-k/);
   assert.equal(r.dist.state, "stale");

@@ -93,11 +93,12 @@ export type GitVerdictKind = "landed" | "red" | "bounced" | "crest-green" | "cre
 
 /**
  * THE CONTROLS every peer calls through one act carrier (lar:///ha.ka.ba/lares/afford/house.wave.steers): each lands as an entry
- * to the repository branch, and the host loop hands it here. `hold`/`resume` pause and resume the waves; `take` crests a wave now;
+ * to the repository branch, and the host loop hands it here. No word holds the waves (a declared hand's step-in sets them aside,
+ * {@link GitNalu.yieldTo}); `take` crests a wave now;
  * `finish` re-admits a held head now; `alone` reruns one head by itself (green lands it, red bounces it); `bounce` sends a head back
  * to its owner; `raise` raises now; `hold-raise`/`release-raise` keep raises waiting and let the owed one run.
  */
-export const GIT_CONTROLS = ["hold", "resume", "take", "finish", "alone", "bounce", "raise", "hold-raise", "release-raise"] as const;
+export const GIT_CONTROLS = ["take", "finish", "alone", "bounce", "raise", "hold-raise", "release-raise"] as const;
 export type GitControl = (typeof GIT_CONTROLS)[number];
 export const isGitControl = (word: string): word is GitControl => (GIT_CONTROLS as readonly string[]).includes(word);
 
@@ -186,7 +187,6 @@ export class GitNalu {
   private readonly meter: GateMeter;
   private readonly crest: CoalesceGate;
   private readonly raises: KeyedReconcileGate<string>;
-  private held = false;
   /** THE STEP-IN (work/step-in): the declared hand the wave yields to, or null where none stands. */
   private yieldedTo: string | null = null;
   private raiseHeld = false;
@@ -268,9 +268,9 @@ export class GitNalu {
     }
   }
 
-  /** The backlog reads drained: the hot pool holds no head, or the waves hold (nothing will drain it). */
+  /** The backlog reads drained: the hot pool holds no head. */
   private drained(): boolean {
-    return this.held || this.nalu.depth() === 0;
+    return this.nalu.depth() === 0;
   }
 
   /**
@@ -323,7 +323,6 @@ export class GitNalu {
    *  already wrote its verdicts. */
   async tick(force = false): Promise<number> {
     if (this.yieldedTo !== null) return 0;
-    if (this.held) { this.breathe(); return 0; }
     this.clearLanded();
     this.flying = true;
     try {
@@ -348,12 +347,10 @@ export class GitNalu {
       return h;
     };
     switch (word) {
-      case "hold": this.held = true; return "the waves hold";
-      case "resume": this.held = false; return "the waves resume";
       case "take": {
         if (this.yieldedTo !== null) return `the wave yields to ${this.yieldedTo}: no wave taken (it resumes once that act ends)`;
         const n = await this.tick(true);
-        return this.held ? "the waves hold: no wave taken (resume first)" : `a wave taken: ${n} landed`;
+        return `a wave taken: ${n} landed`;
       }
       case "finish": {
         const h = needHead();
@@ -408,9 +405,9 @@ export class GitNalu {
     return this.yieldedTo;
   }
 
-  /** Whether the waves or the raises hold now (a readable state for the host loop's records). */
-  holds(): { readonly waves: boolean; readonly raises: boolean; readonly raiseOwed: boolean } {
-    return { waves: this.held, raises: this.raiseHeld, raiseOwed: this.raiseOwed };
+  /** Whether the raises hold now, and whether one stands owed (a readable state for the host loop's records). */
+  holds(): { readonly raises: boolean; readonly raiseOwed: boolean } {
+    return { raises: this.raiseHeld, raiseOwed: this.raiseOwed };
   }
 
   /** Observability: the wave's counters and the live heads. */

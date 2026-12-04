@@ -21,7 +21,6 @@
  *                  $:/config/lares/wave/crest-owed    yes where landed weight owes a crest; a fresh process resumes it (the nalu
  *                                                     writes it). No count decides a crest: it runs once the engine reads quiet
  *                  $:/config/lares/wave/raise-owed    yes where a raise stands owed; it rests held until the raise window opens
- *                  $:/config/lares/wave/hold          yes holds every wave, no lets them run (default no)
  *   THE STEP-IN  `$:/config/lares/wave/step-in` stands while a declared hand's act needs the wave aside (`lares rite kukulu` writes it
  *                on start and ends it on its end; packages/lares-cli/src/wave-step-in.ts names the fields). While it stands and its
  *                act lives, the wave yields: no wave, crest or raise starts, and what it owes waits. It steps back in by itself once
@@ -33,8 +32,9 @@
  *                From a seated bench the line proves its head first (GateFirstInTheForge) and carries `verdict=<rev>`, which
  *                rides to the nalu and the bench hand, so a fresh proof lands without a second gate.
  *   CONTROLS     every peer calls one act, `lares lar:///engine.wave.steers stream=… to=<address> control=<word> [branch=<b>]`,
- *                which lands an entry noted `control <word> [<branch>]`; the loop hands it to the nalu and answers it (re=) with
- *                what moved. `hold`/`resume` also write the hold preference, so the state rests readable in the house.
+ *                which lands an entry noted `control <word> [<branch>]`; the loop hands it to the nalu ONCE and answers it (re=) with
+ *                what moved; an answer the door refused gets retried on the next tick, never the control. No control and no
+ *                preference holds the waves: a hand that needs the wave aside stands a step-in (below), and the wave resumes by itself.
  *   VERDICTS     land on the runner's stream (`as=`, default lares-alpha#00001): re= every entry the head's branch carried,
  *                to= its owner, about=<branch>@<sha>; a crest or raise verdict lands as a thought on the runner's stream.
  *   THE RAISE    one kūkulu per crest, from the open house (HandOffWhileLit: no stop before it): `lares rite kukulu` on the
@@ -73,7 +73,9 @@ export const HERM_WAVE = "lar:///ha.ka.ba/herm/floor/wave";
 const HERM_RECIPE = "herm";
 /** How many of the kūkulu's last lines its raise row keeps. */
 const RAISE_WORDS = 60;
-export const DEFAULTS = Object.freeze({ cadence: 60, raiseWindow: "", hold: false });
+export const DEFAULTS = Object.freeze({ cadence: 60, raiseWindow: "" });
+/** The words the step-in burned: they answer refused, naming the step-in, and move nothing. */
+const BURNED_CONTROLS = new Set(["hold", "resume"]);
 
 /** `host/owner/repo` from a git remote url: ssh `git@host:owner/repo.git`, `ssh://git@host[:port]/owner/repo`, `https://host/owner/repo(.git)`, a self-hosted host alike. */
 export function repoPath(url) {
@@ -270,7 +272,6 @@ export function readPrefs(door, fallbackAddress) {
     tended: tended.length ? tended : fallbackAddress ? [fallbackAddress] : [],
     cadence: num("cadence", DEFAULTS.cadence, 1),
     raiseWindow: prefText(door, "raise-window") ?? DEFAULTS.raiseWindow,
-    hold: /^(yes|true|on)$/i.test(prefText(door, "hold") ?? ""),
     lastGood: prefText(door, "last-good") ?? "",
   };
 }
@@ -636,7 +637,7 @@ export function dryReport({ door, as = "lares-alpha#00001", root, fallback, sh =
       `  already contained (land without a crest): ${a.contained.map((h) => `${h.branch}@${h.sha.slice(0, 12)}`).join(", ") || "none"}`,
       `  the crest would form (${a.crest.length} head${a.crest.length === 1 ? "" : "s"}, in order): ${a.crest.map((h) => `${h.branch}@${h.sha.slice(0, 12)}`).join(" -> ") || "none"}`,
     ]),
-    `preferences: cadence ${prefs.cadence}s, hold ${prefs.hold ? "yes" : "no"}, raise-window ${prefs.raiseWindow || "every hour"}, last-good ${prefs.lastGood ? prefs.lastGood.slice(0, 12) : "unset"}`,
+    `preferences: cadence ${prefs.cadence}s, raise-window ${prefs.raiseWindow || "every hour"}, last-good ${prefs.lastGood ? prefs.lastGood.slice(0, 12) : "unset"}`,
     `git-nalu dist: ${dist.state}; ${dist.dist} mtime ${when(dist.distMtimeMs)}; newest mesh src ${when(dist.srcMtimeMs)}${dist.state === "fresh" ? "" : `; the live tick builds first (${MESH_BUILD.join(" ")})`}`,
   ].join("\n");
   return { tended: prefs.tended, addresses, prefs, dist, text };
@@ -647,7 +648,9 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
   const nalus = new Map();
   // THE STEP-IN'S LEASE, counted in this loop's own ticks (no clock): the record it reads, the beat it last saw, the ticks since.
   let lease = { key: "", beat: "", ticks: 0 };
-  let lastState = ""; // the state line the herm row last took: a row lands only where the line moved
+  let lastState = "";
+  /** Each control entry this loop applied, by title, with the line it answered: a control applies once, its answer retries. */
+  const applied = new Map(); // the state line the herm row last took: a row lands only where the line moved
   /** THE STATE LINE: one per tick, said and kept on the herm wave row. */
   const stateLine = (stepIn) => {
     const heads = [...nalus.values()].reduce((sum, n) => sum + (n.stats().live ?? 0), 0);
@@ -708,25 +711,24 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
         const heads = entries.filter((e) => !controlOf(e) && e.about.includes("@"));
         // a queue line's verdict id rides beside its about: the bench hand lands a fresh proof without a second gate
         n.ingest(heads.map((e) => ({ title: e.title, owner: e.stream, about: e.about, ...(e.verdict ? { verdict: e.verdict } : {}) })));
-        let hold = prefs.hold;
         for (const e of entries) {
           const c = controlOf(e);
           if (!c) continue;
-          let line;
-          try {
-            if (c.word === "hold" || c.word === "resume") {
-              hold = c.word === "hold";
-              door.put({ title: `${PREF}hold`, text: hold ? "yes" : "no" });
+          let line = applied.get(e.title);
+          if (line === undefined) {
+            try {
+              if (BURNED_CONTROLS.has(c.word)) throw new Error(`${c.word} names no wave control; a hand that needs the wave aside stands a step-in at ${STEP_IN} and the wave resumes by itself once it ends`);
+              line = await n.control(c.word, { branch: c.branch });
+            } catch (err) {
+              if (err instanceof DoorRefusal) throw err;
+              line = `refused: ${err instanceof Error ? err.message : String(err)}`;
             }
-            line = await n.control(c.word, { branch: c.branch });
-          } catch (err) {
-            if (err instanceof DoorRefusal) throw err;
-            line = `refused: ${err instanceof Error ? err.message : String(err)}`;
+            applied.set(e.title, line);
+            say(`${address} ${c.word}: ${line}`);
           }
+          // the title stays in `applied` for this process's life: an inbox read that lags the answer never runs it twice
           streamLine(door, { stream: as, to: e.stream, re: e.title }, `${c.word}: ${line}`);
-          say(`${address} ${c.word}: ${line}`);
         }
-        await n.control(hold ? "hold" : "resume");
         if (stepIn) { out.push({ address, landed: 0, stats: n.stats(), yielding: stepIn.label }); continue; }
         // THE RAISE WINDOW paces the raise: outside it a crest's raise rests owed; inside it the owed raise runs. The hour
         // read here paces, never decides what lands (no global now).
