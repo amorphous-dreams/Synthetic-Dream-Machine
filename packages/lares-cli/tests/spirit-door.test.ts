@@ -2302,26 +2302,26 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/kahua/memory/work/
     expect(openLine()).not.toContain("it runs now");
   });
 
-  test("RED: an unnamed span follows the aperture a hand names; an aperture of beat or narrower reads the pet's own talk alone", async () => {
+  test("RED: an unnamed span follows the aperture a hand names; a landed lane still folds its traces", async () => {
     stage({ rows: lane(), patch: "put" });
     const r = await run(humWith({ aperture: "beat" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(fd(r)).toMatchObject({ span: "beat" });
     expect(fd(r)["folded"]).toEqual(expect.arrayContaining([e("11111111", "claim"), e("33333333", "answer")]));
-    expect(fd(r)["folded"]).not.toContain(`${M}seat/lares-alpha/3`);
+    expect(fd(r)["folded"]).toContain(`${M}seat/lares-alpha/3`);
   });
 
   test("RED: a named span wins over the aperture; neither named folds the whole lane at measure", async () => {
     stage({ rows: lane(), patch: "put" });
     const r = await run(humWith({ aperture: "beat", span: "theme" }));
     expect(fd(r)).toMatchObject({ span: "theme" });
-    expect(fd(r)["folded"]).not.toContain(`${M}seat/lares-alpha/3`);
+    expect(fd(r)["folded"]).toContain(`${M}seat/lares-alpha/3`);
     stage({ rows: lane(), patch: "put" });
     const bare = await run(humLane());
     expect(fd(bare)).toMatchObject({ span: "measure" });
   });
 
-  test("RED (otakiage-lands act 4): the final hum (crest landed, seats revoked) lifts the ruling into #/findings, marks it, and hands the lane to o-takiage; a narrow aperture runs no final", async () => {
+  test("RED (otakiage-lands act 4): the final hum (crest landed, seats revoked) lifts the ruling into #/findings, marks it, and hands the lane to o-takiage; a narrow aperture still runs the final", async () => {
     stage({ rows: lane(), patch: "put" });
     const r = await run(humLane());
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
@@ -2337,7 +2337,8 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/kahua/memory/work/
     expect(h.calls.filter((c) => c.verb === "tiddler-delete")).toEqual([]);
     stage({ rows: lane(), patch: "put" });
     const narrow = await run(humWith({ aperture: "beat" }));
-    expect(data(narrow)["final"]).toBeUndefined();
+    expect(data(narrow)["final"]).toBeDefined();
+    expect(fd(narrow)["folded"]).toContain(`${M}seat/lares-alpha/3`);
   });
 
   test("RED: a span naming no rank refuses before any door opens", async () => {

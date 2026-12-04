@@ -29,7 +29,7 @@
  *                                   default `#/open`; answered findings to the work record's `#/findings`; protected rows to the
  *                                   day's ask) and, where hum's own lane-head gate reads the lane landed, the lane's other traces
  *                                   too (`@lararium/tw5/memory-close-fold`); each folded row takes `ash-ready` for o-takiage, and
- *                                   none deletes. `aperture=` bounds what the fold reads (beat or narrower: the pet's own talk alone) and `span=` scales the lines it writes (pulse the count, beat a cut note, measure and wider the note whole; unnamed, it follows the aperture). `streams=` and `lane=` retired: a
+ *                                   none deletes. `aperture=` bounds an unlanded or open lane's read (beat or narrower: its own talk alone); a closed, landed lane folds fully at every reach. `span=` scales the lines it writes (pulse the count, beat a cut note, measure and wider the note whole; unnamed, it follows the aperture). `streams=` and `lane=` retired: a
  *                                   passed one answers a note naming the bare form, then runs bare
  *   hooili    (the carry, hoʻoili)  land a compaction summary as `hooili/<spirit-id>-<hash12>` with its lineage (`parent`,
  *                                   `record-base`, `depth`, `instance`); it writes nothing to the card and hands back the #/instances
@@ -1231,10 +1231,12 @@ async function humFold(args: ParsedArgs, pet: string, ctx: Ctx, rec: SpiritRecor
   const listed = await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: `[prefix[${STREAM_STAGE}${pet}-]] [prefix[${M}seat/${pet}/]] [prefix[${M}touch/${pet}]] [prefix[${M}work/${pet}]] [prefix[${M}aftermath/${pet}]] [[${M}aftermath-invitation/${pet}]] [[${M}lane-head/${pet}]] [[${ASK}${day}]]`, fields: [...LANE_FIELDS] });
   const held = new Map<string, Record<string, string>>(rowsOf(listed).map((row) => [row.title, Object.fromEntries(Object.entries(row.fields).map(([k, v]) => [k, String(v)]))]));
   const world = { get: (t: string) => held.get(t), titles: (prefix: string) => [...held.keys()].filter((t) => t.startsWith(prefix)).sort() };
-  // APERTURE bounds the read (beat or narrower reads the pet's own talk, the lane's traces left); SPAN scales the lines it writes.
+  // APERTURE bounds non-final reads; SPAN scales the lines the fold writes.
   const taken = wordOf(args.options["aperture"]);
   const reach = taken === null ? null : unfoldRank(taken);
-  const fold = laneFold(world, pet, { day, settled, span: spanOf(args, "measure")!, talkOnly: reach === "pulse" || reach === "beat" });
+  let fold = laneFold(world, pet, { day, settled, span: spanOf(args, "measure")!, talkOnly: reach === "pulse" || reach === "beat" });
+  // Landing and closed seats, not presentation reach, decide the final fold.
+  if (fold.landed && !fold.open && (reach === "pulse" || reach === "beat")) fold = laneFold(world, pet, { day, settled, span: spanOf(args, "measure")! });
   const nothing = fold.lines.length === 0 && fold.ashReady.length === 0 && fold.findings === null && fold.ask === null;
   if (!nothing) crossingHolds(rec, wordOf(args.options["instance"]));
   // THE LINES FIRST: a mark never names a line the slot does not hold.
@@ -1256,7 +1258,7 @@ async function humFold(args: ParsedArgs, pet: string, ctx: Ctx, rec: SpiritRecor
   if (!fold.landed) out.push(`  the lane has not landed (lar:///ha.ka.ba/kahua/memory/lane-head/${pet} reads no head inside develop): its own talk folded, its other traces wait; hum again once it lands`);
   else if (fold.open) out.push("  a seat of this lane stands open: only settled stream entries folded; hum again after the last close");
   if (unmarked.length > 0) out.push(`  ${unmarked.length} refused the mark (a re-run marks them): ${unmarked.slice(0, 3).join(", ")}`);
-  return { data, lines: out, world, final: fold.landed && !fold.open && reach !== "pulse" && reach !== "beat", span: fold.span };
+  return { data, lines: out, world, final: fold.landed && !fold.open, span: fold.span };
 }
 
 /**

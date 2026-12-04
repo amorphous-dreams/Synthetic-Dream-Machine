@@ -840,3 +840,12 @@ test("a SIGTERM that ends the holder clears its record", async () => {
     assert.equal(readFileSync(file, "utf8").trim(), "");
   } finally { child.kill("SIGKILL"); }
 });
+
+
+test("a landed develop verdict states the lane head through the door", () => {
+  const house = fakeHouse();
+  const sha = "a".repeat(40);
+  const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: () => {} });
+  doors.verdict({ kind: "landed", branch: "develop", head: { branch: "spirit/ferry", sha, owner: "ferry#1", entries: [] }, note: "landed" });
+  assert.deepEqual(house.door.get({ title: "lar:///ha.ka.ba/kahua/memory/lane-head/ferry" }).tiddler.fields, { about: `spirit/ferry@${sha}`, ancestry: "in-develop" });
+});

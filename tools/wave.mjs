@@ -544,7 +544,14 @@ export function doorsFor({ door, as, root, answer = benchAnswer, raise, say = co
       const branchOf = h ? h.branch : v.branch;
       hermRow(door, { what: "verdict", title: `${HERM_VERDICT}${encodeURIComponent(branchOf)}`, text: line,
         fields: JSON.stringify({ kind: v.kind, branch: branchOf, ...(h ? { about: `${h.branch}@${h.sha}` } : {}), entry: entry.title }) }, say);
-      if (v.kind === "landed" && h) inviteAftermath(door, as, h, entry);
+      if (v.kind === "landed" && h) {
+        const lane = /^spirit\/([a-z0-9][a-z0-9-]{0,79})$/.exec(h.branch)?.[1];
+        if (branch === "develop" && lane && /^[a-f0-9]{40,64}$/.test(h.sha)) {
+          const title = `lar:///ha.ka.ba/kahua/memory/lane-head/${lane}`;
+          door.put({ title, fields: JSON.stringify({ about: `spirit/${lane}@${h.sha}`, ancestry: "in-develop" }) });
+        }
+        inviteAftermath(door, as, h, entry);
+      }
       if (v.kind === "crest-red") {
         const alone = /(?:^| · )red alone: (.*)/.exec(v.note)?.[1];
         const steps = /gate refused \(([^)]*)\)/.exec(v.note)?.[1]?.split(", ").filter(Boolean) ?? [];
