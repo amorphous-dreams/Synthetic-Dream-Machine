@@ -647,8 +647,15 @@ export function dryReport({ door, as = "lares-alpha#00001", root, fallback, sh =
   return { tended: prefs.tended, addresses, prefs, dist, text };
 }
 
+/** Read the revision carried by the running vessel; an unreadable label supplies no comparison. */
+export function houseRevision({ sh = realSh } = {}) {
+  const r = sh("docker", ["inspect", "-f", '{{index .Config.Labels "org.opencontainers.image.revision"}}', "lares-surface-lares-1"]);
+  const revision = r.stdout.trim();
+  return r.status === 0 && revision && revision !== "<no value>" ? revision : null;
+}
+
 /** The loop's state: one nalu per tended address, built on first sight. */
-export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer = benchAnswer, mark = () => {}, raiserFor = (branch) => makeRaiser({ door, root, branch, say, mark }), sh = realSh, say = console.log, now = () => performance.now(), clock = () => new Date(), ready = () => null, gate = async () => ({ release: async () => {} }) }) {
+export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer = benchAnswer, mark = () => {}, raiserFor = (branch) => makeRaiser({ door, root, branch, say, mark }), sh = realSh, say = console.log, now = () => performance.now(), clock = () => new Date(), ready = () => null, readHouseRevision = () => houseRevision({ sh }), gate = async () => ({ release: async () => {} }) }) {
   const nalus = new Map();
   let lastState = "";
   /** Each control entry this loop applied, by title, with the line it answered: a control applies once, its answer retries. */
@@ -679,7 +686,7 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
     const taken = await gate();
     if (taken.held) return { ran: false, yielding: taken.held, state: stateLine(taken.held) };
     try { return await tickHeld(fallbackAddress); }
-    finally { await taken.release(); }
+    finally { try { await idle(); } finally { await taken.release(); } }
   }
 
   async function tickHeld(fallbackAddress) {
@@ -720,11 +727,17 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
         let open = true;
         try { open = inWindow(prefs.raiseWindow, clock()); } catch (err) { say(`wave: ${err.message}; the raise rests held (cure: $:/config/lares/wave/raise-window HH:MM-HH:MM)`); open = false; }
         if (open !== !n.holds().raises) await n.control(open ? "release-raise" : "hold-raise");
+        // The vessel, not the previous process's preference, tells whether develop still owes a raise.
+        if (splitAddress(address).branch === "develop") {
+          const vessel = await readHouseRevision();
+          const target = sh("git", ["rev-parse", "origin/develop"], { cwd: root });
+          const revision = target.status === 0 ? target.stdout.trim() : "";
+          if (vessel && revision && vessel !== revision && !n.holds().raiseOwed) await n.control("raise");
+        }
         const landed = await n.tick();
         out.push({ address, landed, stats: n.stats() });
       }
       // no crest or raise flies outside the lock: the tick frees it only once every nalu reads idle
-      await idle();
       const state = stateLine(null);
       if (stateFault) return { ran: false, refused: `onState: ${stateFault}`, out, state };
       return { ran: true, out, state };

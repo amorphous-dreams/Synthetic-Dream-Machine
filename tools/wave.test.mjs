@@ -899,3 +899,23 @@ test("state line: a free lock runs the tick, frees the lock only once the loop r
   assert.deepEqual(log.slice(-3), [["tick"], ["idle"], ["release"]]);
   assert.equal(house.records.get(HERM_WAVE), "wave: free, 0 heads");
 });
+
+test("each idle tick compares the vessel revision to the fetched target and marks a stale house for raise", async () => {
+  const house = fakeHouse({ prefs: { "raise-owed": "no" } });
+  const log = []; let vessel = "old"; let reads = 0;
+  const loop = loopOf(house, log, { readHouseRevision: () => { reads++; return vessel; }, sh: (_cmd, args) => ({ status: 0, stdout: args[0] === "rev-parse" ? "new\n" : "", stderr: "" }) });
+  await loop.tick(ADDR);
+  assert.equal(reads, 1);
+  assert.ok(log.some((x) => x[0] === "control" && x[1] === "raise"));
+  log.length = 0; vessel = "new";
+  await loop.tick(ADDR);
+  assert.equal(reads, 2);
+  assert.equal(log.some((x) => x[0] === "control" && x[1] === "raise"), false);
+});
+
+test("a tick releases its gate after idle even when a door refuses after nalu work starts", async () => {
+  const house = fakeHouse(); const log = [];
+  const Nalu = class extends fakeNaluClass(log) { async tick() { throw new DoorRefusal("door down"); } };
+  await loopOf(house, log, { GitNalu: Nalu, gate: async () => ({ release: async () => log.push(["release"]) }) }).tick(ADDR);
+  assert.deepEqual(log.slice(-2), [["idle"], ["release"]]);
+});
