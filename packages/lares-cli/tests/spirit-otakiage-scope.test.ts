@@ -15,6 +15,10 @@ type Fields = Record<string, string>;
 const h = vi.hoisted(() => ({
   store: new Map<string, Record<string, string>>(),
   retain: new Set<string>(),
+  /** Titles whose next delete the door refuses once (a burn interrupted part way). */
+  refuse: new Set<string>(),
+  /** Replay the retired splicing delete door (rows it moved still stand live). */
+  splice: false,
   calls: [] as Array<{ verb: string; args: Record<string, unknown> }>,
 }));
 
@@ -57,7 +61,16 @@ function answer(verb: string, args: Record<string, unknown>): Record<string, unk
     const f = h.store.get(title);
     if (f === undefined) return { title, decision: "absent" };
     if (args["base"] !== hashOf(f)) return { title, decision: "conflict" };
+    if (h.refuse.delete(title)) return { title, decision: "refused" };
     h.store.delete(title);
+    // THE RETIRED SPLICE (the door before delete-native b64eee01f), replayed only where a test asks: the entry's successor in
+    // its stream re-linked past it, moving that successor's base after the mark. The native door moves no other record.
+    if (h.splice) for (const [t, g] of h.store) {
+      if (f["stream"] === undefined || g["stream"] !== f["stream"] || g["prev"] !== title) continue;
+      const after = { ...g };
+      if (f["prev"] === undefined) delete after["prev"]; else after["prev"] = f["prev"];
+      h.store.set(t, after);
+    }
     return { title, decision: "removed" };
   }
   return { refuse: `unknown verb ${verb}` };
@@ -105,7 +118,7 @@ const error = (r: { printed: Record<string, unknown> }) => r.printed["error"] as
 const put = (title: string, f: Fields) => h.store.set(title, { title, ...f });
 let pool = "";
 beforeEach(() => {
-  h.store.clear(); h.retain.clear(); h.calls.length = 0;
+  h.store.clear(); h.retain.clear(); h.refuse.clear(); h.splice = false; h.calls.length = 0;
   pool = mkdtempSync(join(tmpdir(), "otakiage-pool-"));
   const git = (...a: string[]) => execFileSync("git", ["-C", pool, ...a], { stdio: "ignore" });
   git("init", "-q"); git("config", "user.email", "t@t"); git("config", "user.name", "t"); git("config", "commit.gpgsign", "false"); git("commit", "-q", "--allow-empty", "-m", "root");
@@ -240,6 +253,69 @@ describe("o-takiage burns by a named scope", () => {
   });
 });
 
+describe("the burn resumes and leaves its row (lar:///ha.ka.ba/kahua/memory/work/burn-resumes)", () => {
+  const S = `${M}stream/oar-1-`;
+  /** The live lone-cards-home chain: summoned first, act 1 after it, act 2 after act 1; the title sort burns act 1 third. */
+  const chain = () => {
+    put(`${S}10000000-summoned`, { stream: "oar#1", note: "summoned", tags: "ash-ready" });
+    put(`${S}20000000-act-2`, { stream: "oar#1", note: "act 2", prev: `${S}30000000-act-1`, tags: "ash-ready" });
+    put(`${S}30000000-act-1`, { stream: "oar#1", note: "act 1", prev: `${S}10000000-summoned`, tags: "ash-ready" });
+    return [`${S}10000000-summoned`, `${S}20000000-act-2`, `${S}30000000-act-1`];
+  };
+
+  test("RED (act 1): a delete splices its successor's prev after the mark, and the burn still takes the successor by its mark's identity", async () => {
+    h.splice = true;
+    const rows = chain();
+    const r = await run(argv({ scope: "lane:oar", pool, day: "2026-12-04" }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect([...(data(r)["burned"] as string[])].sort()).toEqual([...rows, `${M}touch/oar`].sort());
+    for (const t of rows) expect(h.store.has(t)).toBe(false);
+  });
+
+  test("RED (act 2): a partial burn resumes on its own slug from the ash's last removed row; a row the retain law now reaches holds", async () => {
+    const rows = chain();
+    h.refuse.add(`${S}20000000-act-2`);
+    const first = await run(argv({ scope: "lane:oar", pool, day: "2026-12-04" }));
+    expect(error(first).code).toBe("burn-partial");
+    const slug = /slug=(\S+)/.exec(error(first).message)![1]!;
+    expect(h.store.has(rows[0]!)).toBe(false);
+    // The touch log cites a row the first pass removed: the retain law now reaches it, so the resume holds it.
+    h.retain.add(`${M}touch/oar`);
+    const again = await run(argv({ scope: "lane:oar", pool, day: "2026-12-04" }));
+    expect(again.exit, JSON.stringify(again.printed)).toBe(0);
+    expect(data(again)["slug"]).toBe(slug);
+    expect([...(data(again)["burned"] as string[])].sort()).toEqual([`${S}20000000-act-2`, `${S}30000000-act-1`]);
+    expect((data(again)["held"] as Array<{ title: string }>).map((x) => x.title)).toEqual([`${M}touch/oar`]);
+    for (const t of rows) expect(h.store.has(t)).toBe(false);
+    expect(h.store.has(`${M}touch/oar`)).toBe(true);
+    // One ash holds the whole burn: the resume pins no second.
+    expect(execFileSync("git", ["-C", pool, "tag", "--list", "ash/*"], { encoding: "utf8" }).trim()).toBe(`ash/${slug}`);
+    const receipts = [...h.store.values()].filter((f) => f["ghost-of"] !== undefined && rows.includes(f["ghost-of"]!));
+    expect(receipts.map((g) => [g["ash-slug"], g["burn-state"]])).toEqual(rows.map(() => [slug, "complete"]));
+  });
+
+  test("RED (act 3): every burn, whole or partial, writes its residue row in the herm; a pre-tally lane reads its tally unknown", async () => {
+    const { RESIDUE_ROOT } = await import("../src/residue-gauge.js");
+    const rows = chain();
+    h.refuse.add(`${S}20000000-act-2`);
+    const first = await run(argv({ scope: "lane:oar", pool, day: "2026-12-04" }));
+    expect(error(first).code).toBe("burn-partial");
+    const slug = /slug=(\S+)/.exec(error(first).message)![1]!;
+    const rowsOf = () => [...h.store.keys()].filter((t) => t.startsWith(`${RESIDUE_ROOT}/row/oar/`)).sort();
+    expect(rowsOf()).toHaveLength(1);
+    const partial = h.store.get(rowsOf()[0]!)!;
+    expect(partial).toMatchObject({ lane: "oar", burn: "partial", "rows-burned": "1", "ash-slug": slug, "written-bytes": "unknown", ratio: "" });
+    expect(Number(partial["bytes-freed"])).toBeGreaterThan(0);
+    const again = await run(argv({ scope: "lane:oar", pool, day: "2026-12-04" }));
+    expect(again.exit, JSON.stringify(again.printed)).toBe(0);
+    const whole = rowsOf().map((t) => h.store.get(t)!).find((f) => f["burn"] === "whole")!;
+    expect(whole).toMatchObject({ lane: "oar", "rows-burned": "3", "ash-slug": slug, "written-bytes": "unknown" });
+    expect(rows.every((t) => !h.store.has(t))).toBe(true);
+    // THE ROW RIDES THE HERM.
+    expect(h.calls.filter((c) => c.verb === "tiddler-put" && String(c.args["title"]).startsWith(`${RESIDUE_ROOT}/row/`)).every((c) => c.args["recipe"] === "herm")).toBe(true);
+  });
+});
+
 describe("the final hum lifts the gems, then hands the residue to o-takiage (otakiage-lands act 4)", () => {
   const lane = "ferry";
   const S = `${M}stream/ferry-1-`;
@@ -300,9 +376,15 @@ describe("the final hum lifts the gems, then hands the residue to o-takiage (ota
     // THE ROW RIDES THE HERM: its recipe names the herm, never the face's.
     expect(h.calls.filter((c) => c.verb === "tiddler-put" && String(c.args["title"]).startsWith(`${RESIDUE_ROOT}/row/`)).every((c) => c.args["recipe"] === "herm")).toBe(true);
   });
-  test("RED (residue-gauge act 4): a lane the operator wrote alone holds no tally, so its final hum writes no ratio row", async () => {
+  test("RED (residue-gauge act 4, trued by burn-resumes act 3): a lane with no tally still rows its burn, the tally read unknown; with no burn and no tally, no row", async () => {
     const { finalHum } = await import("../src/commands/spirit-otakiage.js");
     const { RESIDUE_ROOT } = await import("../src/residue-gauge.js");
+    const out = await finalHum(door, { lane, world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
+    const rows = [...h.store.keys()].filter((t) => t.startsWith(`${RESIDUE_ROOT}/row/`));
+    expect(rows).toHaveLength(1);
+    expect(h.store.get(rows[0]!)).toMatchObject({ lane, burn: "whole", "rows-burned": String(out.otakiage!.burned.length), "written-bytes": "unknown", ratio: "" });
+    expect(out.residue?.title).toBe(rows[0]);
+    h.store.delete(rows[0]!);
     await finalHum(door, { lane, world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
     expect([...h.store.keys()].some((t) => t.startsWith(`${RESIDUE_ROOT}/row/`))).toBe(false);
   });

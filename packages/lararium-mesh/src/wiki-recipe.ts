@@ -479,11 +479,15 @@ export function defaultWritableSlot(slug: string, writeSlot?: "personal"): SlotU
  * `defaultWritable` marks `defaultWritableSlot` alone; every other layer registers `false` so the
  * last-registered temp store never takes the office. A face that holds no writer's seat in the wiki's workbench
  * (`writeSlot: "personal"`) mounts the workbench it may read as a layer that takes no write, and its `personal` slot
- * takes the office.
+ * takes the office. The live house canon a household lays at a wiki's foot (`householdCanonOf`) mounts read-only beneath every
+ * wiki but its own and the hearth wiki.
  */
 export function slotLayerFlags(slot: SlotUri, slug: string, writeSlot?: "personal"): { writable: boolean; defaultWritable: boolean } {
   const readOnlyBench = writeSlot === "personal" && slot === wikiSlotUri(slug, "working");
-  return { writable: slot !== ORACLE_BAG && slot !== KAHUA_BAG && !readOnlyBench, defaultWritable: slot === defaultWritableSlot(slug, writeSlot) };
+  // THE HOUSE CANON AT A WIKI'S FOOT READS ONLY (the elyncia realm ruling, 2026-12-04: "a read-only lares Canon bag/layer at the
+  // bottom"): beneath any wiki but its own and the hearth wiki, which keeps the household's edit road, an edit copies up.
+  const houseFloor = canonFloorOf(slug).includes(slot) && slot !== wikiBagUri(slug) && !isHearthWiki(slug);
+  return { writable: slot !== ORACLE_BAG && slot !== KAHUA_BAG && !readOnlyBench && !houseFloor, defaultWritable: slot === defaultWritableSlot(slug, writeSlot) };
 }
 
 /** The four INSTANCE slots — minted per (PersonaGroup × fingerprint) by the resolver, threaded
