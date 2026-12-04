@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = true
 role      = "the house's named filters: the law index, course standing, waves and the memory stage as functions any layer may re-seat"
-tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "$:/tags/Global"]
 title     = "lar:///ha.ka.ba/lares/api/filters"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/filters"
@@ -68,6 +68,24 @@ These reference titles name the engineer face's instance of the attractor-store 
 [prefix[lar:///ha.ka.ba/kahua/memory/]!regexp[#]lar-refs:unreached[]]
 \end
 
+The compass reads each lar: title's bearing and its three terms from the title alone, so no record stores a ha, ka or ba field. Each reads its input titles, one at a time under `:filter` or `:map`.
+
+\function lar.bearing()
+[removeprefix[lar:///]split[/]first[]split[#]first[]] :filter[split[.]count[]match[3]]
+\end
+
+\function lar.ha()
+[lar.bearing[]split[.]nth[1]]
+\end
+
+\function lar.ka()
+[lar.bearing[]split[.]nth[2]]
+\end
+
+\function lar.ba()
+[lar.bearing[]split[.]nth[3]]
+\end
+
 <<~ ahu slot=`#/head`>>
 
 ! The house's named filters
@@ -81,6 +99,14 @@ The house filters stand here as `\function` definitions, defined for every filte
 !! Why the names carry a period
 
 TiddlyWiki resolves a user function as a filter operator only where its name holds a period (`filters/unknown.js`); a bare `law` would read as a field name. The `lares.` stem marks the house's own set.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/compass`>>
+
+!! The compass reads from the title
+
+Operator, 2026-12-04 (lar:///ha.ka.ba/kahua/memory/work/affords-surface, TRUED): no stored ha/ka/ba fields, //"maintenance crude even if automated"//. `[lar.bearing[]]` answers a lar: title's root, its three terms (`lar:///engine.record.reads` gives `engine.record.reads`, `lar:///ha.ka.ba/lares/api/pono/weave` the home bearing `ha.ka.ba`, a slot its root's); a title outside lar:, or a root of two or four terms, answers nothing. `[lar.ha[]]`, `[lar.ka[]]` and `[lar.ba[]]` answer the heading, the angle and the dynamic. The API surface facets its acts with them: `[tag[lar:///ha.ka.ba/lares/api]] :filter[lar.ha[]match[engine]]`. This carrier wears `$:/tags/Global`, so a page the engine renders reaches the same functions the door's filters reach.
 
 <<~/ahu>>
 
@@ -102,6 +128,6 @@ The memory stage's reads stand as operators too, since each folds a profile reco
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ay5tDXuF5cKpXWmL2548bek12WLsGHDaV633M_WrB2c`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;426W4-ByN48Gi4RRT6pbCJTqys4aurGb_LKMjSatKAk`>>
 
 <<^ code=`&#x0004;` to=`?`>>
