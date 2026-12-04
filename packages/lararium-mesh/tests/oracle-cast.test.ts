@@ -142,12 +142,14 @@ describe("oracle-cast — King Wen numbering, 1 to 64", () => {
     let read = 0;
     const slips: string[] = [];
     for (const source of ["doa", "e-jing"]) {
+      // The projector writes a digit-only field bare where TOML reads it back whole (`hexagram = 1`, `lines = 111111`) and
+      // quotes the rest (`"000001"`); each reading here takes either spelling.
       for (const file of readdirSync(join(shelf, source)).filter((f) => /^hexagram-\d\d\.mem$/.test(f))) {
         const text = readFileSync(join(shelf, source, file), "utf8");
-        const n = Number(/^hexagram\s*=\s*"(\d+)"/m.exec(text)?.[1]);
-        const lines = /^lines\s*=\s*"([01]{6})"/m.exec(text)?.[1];
+        const n = Number(/^hexagram\s*=\s*"?(\d+)"?/m.exec(text)?.[1]);
+        const lines = /^lines\s*=\s*"?([01]{6})"?/m.exec(text)?.[1];
         expect(lines, `${source}/${file}`).toBe(figureOf(n));
-        const page = /^page-lines\s*=\s*"([01]{6})"/m.exec(text)?.[1];
+        const page = /^page-lines\s*=\s*"?([01]{6})"?/m.exec(text)?.[1];
         if (page !== undefined) slips.push(`${source}:${n}->${hexagramOf(page).number}`);
         read += 1;
       }

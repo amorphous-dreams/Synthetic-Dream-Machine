@@ -4,10 +4,12 @@
  * recovered under that id (the vessel reads a retry under it as the receipt of the act that ran).
  */
 import { EventEmitter } from "node:events";
-import { expect, test, vi } from "vitest";
+import { afterEach, expect, test } from "vitest";
+import { seatDial, type RendezvousSocket } from "../src/vessel-dial.js";
 
-const netMock = vi.hoisted(() => ({ socket: undefined as unknown }));
-vi.mock("node:net", () => ({ createConnection: () => netMock.socket }));
+// The fake socket rides the dial seam (`seatDial`), where every rendezvous connection opens; a module mock of `node:net`
+// misses once a setup file has loaded the dial with the real socket.
+afterEach(() => seatDial(null));
 
 class FakeSocket extends EventEmitter {
   readonly frames: Array<Record<string, unknown>> = [];
@@ -30,7 +32,7 @@ type ActWithId = (name: string, args: Record<string, unknown>, options?: { reque
 
 test("RED: session act accepts and returns its caller recovery id", async () => {
   const socket = new FakeSocket();
-  netMock.socket = socket;
+  seatDial(() => socket as unknown as RendezvousSocket);
   const { openLocalSession } = await import("../src/session-connector.js");
   const session = await openLocalSession({ faceRef: "h0", dataDir: "/recovery-id-fixture" });
   const act = session.act as unknown as ActWithId;
@@ -42,7 +44,7 @@ test("RED: session act accepts and returns its caller recovery id", async () => 
 
 test("CONTROL: an act whose caller names no id still rides one id, and its answer still arrives", async () => {
   const socket = new FakeSocket();
-  netMock.socket = socket;
+  seatDial(() => socket as unknown as RendezvousSocket);
   const { openLocalSession } = await import("../src/session-connector.js");
   const session = await openLocalSession({ faceRef: "h0", dataDir: "/recovery-id-fixture" });
   const result = await (session.act as unknown as ActWithId)("fixture-act", {});

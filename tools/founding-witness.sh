@@ -39,9 +39,10 @@ trap 'rm -rf "$TB"' EXIT
 git ls-files -z genesis/ | xargs -0 -I{} cp --parents "{}" "$TB/" 2>/dev/null
 
 echo "founding-witness: founding under $TB"
-# The founding seals custody from birth; the scripted witness names its test route explicitly.
+# The founding seals custody from birth; the scripted witness names its test route explicitly, and loads the harness route
+# (`--import tools/test-ward-route.mjs`) that answers the card read-back and the ward where no terminal stands.
 node "$REPO/tools/test-scratch-marker.mjs" "$TB" && node "$REPO/tools/seed-test-custody.mjs" "$TB" || { echo "  could not seed the test custody route"; exit 1; }
-if ! LAR_ROOT="$TB" node "$REPO/packages/lares-cli/bin/lares.mjs" vessel found skip-build=true >"$TB/init.log" 2>&1; then
+if ! LAR_ROOT="$TB" node --import "$REPO/tools/test-ward-route.mjs" "$REPO/packages/lares-cli/bin/lares.mjs" vessel found skip-build=true >"$TB/init.log" 2>&1; then
   echo "  FOUNDING FAILED — tail of the log:"; tail -15 "$TB/init.log" | sed 's/^/    /'; exit 1
 fi
 
@@ -67,14 +68,14 @@ if (!process.exitCode) console.log("  ok (place) — @daemon stands, and nothing
 ' "$TB"
 
 echo "founding-witness: a face refuses on a place with no seed charter"
-if LAR_ROOT="$TB" node "$REPO/packages/lares-cli/bin/lares.mjs" persona new 0 name=founding-witness >"$TB/refused.log" 2>&1; then
+if LAR_ROOT="$TB" node --import "$REPO/tools/test-ward-route.mjs" "$REPO/packages/lares-cli/bin/lares.mjs" persona new 0 name=founding-witness >"$TB/refused.log" 2>&1; then
   echo "  MISMATCH: a face founded on a place with no seed charter — a face binds its hearth"; exit 1
 fi
 grep -q "no seed charter stands here" "$TB/refused.log" || { echo "  MISMATCH: the refusal names no seed charter:"; tail -5 "$TB/refused.log" | sed 's/^/    /'; exit 1; }
 echo "  ok (place) — persona zero refuses by name until the hearth founds"
 
 echo "founding-witness: the Stable founding act lifts the place to a hearth"
-if ! LAR_ROOT="$TB" node "$REPO/packages/lares-cli/bin/lares.mjs" vessel found hearth=true name=founding-witness skip-build=true >"$TB/face.log" 2>&1; then
+if ! LAR_ROOT="$TB" node --import "$REPO/tools/test-ward-route.mjs" "$REPO/packages/lares-cli/bin/lares.mjs" vessel found hearth=true name=founding-witness skip-build=true >"$TB/face.log" 2>&1; then
   echo "  FACE FAILED — tail of the log:"; tail -15 "$TB/face.log" | sed 's/^/    /'; exit 1
 fi
 

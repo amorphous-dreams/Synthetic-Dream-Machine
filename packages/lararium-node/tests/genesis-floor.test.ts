@@ -30,7 +30,7 @@ function fixture(lares: string[], lararium: string[], others: Record<string, str
   const files: string[] = [];
   for (const [bag, sources] of [["lares", lares], ["lararium", lararium], ...Object.entries(others)] as const) {
     sources.forEach((source, i) => {
-      const titleMatch = /^```toml meta\n[\s\S]*?title\s*=\s*"([^"]+)"/m.exec(source);
+      const titleMatch = /^```toml meta\n[\s\S]*?^title\s*=\s*"([^"]+)"/m.exec(source);
       if (!titleMatch) throw new Error("fixture carrier lacks a root title");
       const rel = `bags/${bag}/${titleMatch[1]!.slice("lar:///".length)}.mem`;
       const destination = join(root, rel);
@@ -135,7 +135,7 @@ describe("genesis floor carrier cut", () => {
     // The carrier keeps its path and declares another title in its meta.
     fixture([realA], []);
     const path = "bags/lares/ha.ka.ba/lares/ref/RFC-2119.mem";
-    writeFileSync(join(root, path), realA.replace('title          = "lar:///ha.ka.ba/lares/ref/RFC-2119"', 'title          = "lar:///ha.ka.ba/lares/ref/other-title"'));
+    writeFileSync(join(root, path), realA.replace(/^(title\s*=\s*)"lar:\/\/\/ha\.ka\.ba\/lares\/ref\/RFC-2119"/m, '$1"lar:///ha.ka.ba/lares/ref/other-title"'));
     expect(readFileSync(join(root, path), "utf8")).toContain("other-title");
     forgetCarrierFiles(root);
     expect(() => cutGenesisFloor(opts(root))).toThrow(`carrier title/path disagreement ${path}`);
