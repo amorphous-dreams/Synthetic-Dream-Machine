@@ -15,8 +15,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { invokeLocal, UdsUnreachable } from "../src/local-connector.js";
 import { relayReached, relaySocket, RELAY_SOURCE, releaseRelays, seatDial, seatRelay, type RelaySpawn } from "../src/vessel-dial.js";
-import { composeProject, relaySpawnFor, thinCallable, thinHouseNamed, THIN_HOUSE_ENV } from "../src/thin-call.js";
+import { composeProject, lifecycleCall, recordCall, relayFault, relaySpawnFor, seatDoor, thinHouseNamed, THIN_HOUSE_ENV } from "../src/thin-call.js";
+import { writeFileSync } from "node:fs";
 import { decideRoute, forwardEnvFor } from "../src/host-bridge.js";
+import { bearingArgv } from "../src/parse-args.js";
 
 const rendezvousOf = (root: string): string =>
   `/tmp/lares-${process.getuid!()}/${createHash("sha256").update(`${root}/hearth/vessel`).digest("hex").slice(0, 12)}.sock`;
@@ -74,22 +76,22 @@ describe("the relay carries the call path's line to the rendezvous", () => {
   });
 });
 
-describe("which calls ride the warm road", () => {
-  it("takes the call verbs whose bytes all cross as argv", () => {
-    expect(thinCallable(["get", "title=x", "face=1"])).toBe(true);
-    expect(thinCallable(["put", "title=x", "text=y", "work=lane"])).toBe(true);
-    expect(thinCallable(["msg", "stream=a#1", "note=hi"])).toBe(true);
-    expect(thinCallable(["delete", "title=x"])).toBe(true);
-    expect(thinCallable(["rename", "title=x", "to=y"])).toBe(true);
+describe("one house, one engine, one door", () => {
+  it("names every record call, the ones that read stdin, a host file or a bench included", () => {
+    for (const argv of [["get", "title=x"], ["put", "title=x", "file=/tmp/a"], ["put", "title=x", "append=-"], ["get", "work=thin-client"], ["watch", "filter=[[x]]", "hold=25000"], ["msg", "note=x"], ["delete", "title=x"], ["rename", "title=x", "to=y"], ["-"], ["lar:///engine.wave.steers", "control=hold"]]) {
+      expect(recordCall(argv), argv.join(" ")).toBe(true);
+    }
+    expect(recordCall(["vessel", "read"])).toBe(false);
+    expect(recordCall(["spirit", "om", "x"])).toBe(false);
   });
-  it("leaves stdin, host files, bench reads, watches and every other verb on the cold road", () => {
-    expect(thinCallable(["put", "title=x", "file=/tmp/a"])).toBe(false);
-    expect(thinCallable(["put", "title=x", "append=-"])).toBe(false);
-    expect(thinCallable(["get", "work=thin-client"])).toBe(false);
-    expect(thinCallable(["watch", "filter=[[x]]", "hold=25000"])).toBe(false);
-    expect(thinCallable(["-"])).toBe(false);
-    expect(thinCallable(["vessel", "stand"])).toBe(false);
-    expect(thinCallable(["lar:///engine.wave.steers", "control=hold"])).toBe(false);
+  it("names the lifecycle family by its verbs", () => {
+    expect(lifecycleCall(["up"])).toBe("up");
+    expect(lifecycleCall(["vessel", "found"])).toBe("vessel found");
+    expect(lifecycleCall(["vault", "unlock"])).toBe("vault unlock");
+    expect(lifecycleCall(["rite", "kukulu"])).toBe("rite kukulu");
+    expect(lifecycleCall(["persona", "new", "0"])).toBe("persona new");
+    expect(lifecycleCall(["get", "title=x"])).toBeNull();
+    expect(lifecycleCall(["vessel", "read"])).toBeNull();
   });
   it("reads the compose project and crosses the seat marks into the relay by name", () => {
     expect(composeProject("# x\nname: lares-surface\nservices:\n  lares:\n")).toBe("lares-surface");
@@ -97,9 +99,48 @@ describe("which calls ride the warm road", () => {
     const how = relaySpawnFor("abc123", { CLAUDECODE: "1", TERM: "xterm", SECRET: "no" });
     expect(how.args).toEqual(["exec", "-i", "-e", "TERM", "-e", "CLAUDECODE", "abc123", "node", "-e", RELAY_SOURCE]);
   });
+
+  const compose = (): string => { const f = join(mkdtempSync(join(tmpdir(), "thin-compose-")), "c.yml"); writeFileSync(f, "name: house-x\n"); return f; };
+  const ps = (id: string) => (() => ({ status: 0, stdout: id })) as never;
+
+  it("refuses by name where no container runs, its cure `lares up`", async () => {
+    const r = await seatDoor({ argv: ["get", "title=x"], composeFile: compose(), house: "/h/.lares", env: {} }, { run: ps("") });
+    expect(r).toEqual({ refused: expect.stringMatching(/^lares get: no-vessel: no container of the house \(house-x\) runs.*cure: `lares up`$/) });
+  });
+
+  it("refuses naming the daemon's standing where the socket answers nothing, its cure `lares vessel stand`; no second engine", async () => {
+    root = mkdtempSync(join(tmpdir(), "thin-root-"));
+    const at = rendezvousOf(root);
+    mkdirSync(join(at, ".."), { recursive: true, mode: 0o700 });
+    writeFileSync(at.replace(/\.sock$/, ".standing"), "restand face lit\n");
+    const r = await seatDoor({ argv: ["put", "title=x"], composeFile: compose(), house: "/h/.lares", env: {} }, { run: ps("cid"), relay: () => relayFor(root) });
+    rmSync(at.replace(/\.sock$/, ".standing"), { force: true });
+    expect(r).toEqual({ refused: expect.stringMatching(/^lares put: door-silent: the vessel \(house-x\) runs and its socket answers nothing \(ENOENT\); the daemon's standing: restand face lit; cure: `lares vessel stand`$/) });
+  });
+
+  it("seats the door where the probe reaches the daemon", async () => {
+    root = mkdtempSync(join(tmpdir(), "thin-root-"));
+    await standDaemon(rendezvousOf(root));
+    const before = { root: process.env["LAR_ROOT"], thin: process.env[THIN_HOUSE_ENV] };
+    try {
+      const r = await seatDoor({ argv: ["get", "title=x"], composeFile: compose(), house: "/h/.lares", env: {} }, { run: ps("cid"), relay: () => relayFor(root) });
+      expect(r).toEqual({ seated: true });
+      expect(process.env["LAR_ROOT"]).toBe("/h/.lares");
+      const answer = await invokeLocal("call", { verb: "get" }, "0xabc", { dataDir: "/nowhere/on/this/host", env: {} });
+      expect(answer).toMatchObject({ status: "ok", results: { heard: "call" } });
+    } finally {
+      if (before.root === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = before.root;
+      if (before.thin === undefined) delete process.env[THIN_HOUSE_ENV]; else process.env[THIN_HOUSE_ENV] = before.thin;
+    }
+  });
+
+  it("reads the relay's fault and standing words", () => {
+    expect(relayFault("fault: ECONNREFUSED\nstanding: attach\n")).toEqual({ fault: "ECONNREFUSED", standing: "attach" });
+    expect(relayFault("")).toEqual({ fault: "the relay said nothing", standing: "unread" });
+  });
 });
 
-describe("a root the thin road named", () => {
+describe("a root the door road named", () => {
   const probe = { exists: () => true };
   it("keeps a child's call on the bridge, where a root a person named keeps it local", () => {
     const bridged = { HOME: "/home/x", LAR_ROOT: "/home/x/.lares", [THIN_HOUSE_ENV]: "/home/x/.lares" };
@@ -111,5 +152,19 @@ describe("a root the thin road named", () => {
     const out = forwardEnvFor({ HOME: "/h", LAR_ROOT: "/h/.lares", [THIN_HOUSE_ENV]: "/h/.lares" }, "ai");
     expect(out).toEqual({ HOME: "/h", CLAUDECODE: "1" });
     expect(forwardEnvFor({ LAR_ROOT: "/scratch" }, "hand")).toEqual({ LAR_ROOT: "/scratch" });
+  });
+});
+
+describe("routing by bearing", () => {
+  it("turns a bare three-term bearing into the address call the door resolves by its carrier", () => {
+    expect(bearingArgv(["engine.law.indexes"])).toEqual(["lar:///engine.law.indexes"]);
+    expect(bearingArgv(["library.oracle.speaks", "query=x"])).toEqual(["lar:///library.oracle.speaks", "query=x"]);
+    expect(bearingArgv(["face.draft-row.stages", "a=b"])).toEqual(["lar:///face.draft-row.stages", "a=b"]);
+    expect(recordCall(bearingArgv(["engine.law.indexes"]))).toBe(true);
+  });
+  it("leaves every other line as written", () => {
+    for (const argv of [["get", "title=x"], ["a.b"], ["a.b.c.d"], ["lar:///engine.law.indexes"], ["vessel", "read"], ["x.y.z=1"], ["Engine.Law.Indexes"]]) {
+      expect(bearingArgv(argv)).toEqual(argv);
+    }
   });
 });

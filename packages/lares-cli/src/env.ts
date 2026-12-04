@@ -24,14 +24,15 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { repoRoot } from "@lararium/mesh/node";
-import { HouseRootUnnamed, larDataDir, larProjectionsHome, loadLaresConfig, loadVesselVerifyingKey, resolveGenesis, runtimeCasOverride } from "@lararium/node";
+import { HouseRootUnnamed, larDataDir, larProjectionsHome, loadLaresConfig, readVesselDid, resolveGenesis, runtimeCasOverride } from "@lararium/node/door";
+import { rendezvousRelayed } from "./vessel-dial.js";
 
 // The vessel runtime-state resolvers — defined once in @lararium/node, surfaced here.
 export {
   larHouseRoot, larDataDir, larIdentityDir, larProjectionCheckpointDir, larSealHome, larBootstrapPath,
   larHarvestCheckpointDir, larHarvestStagingDir, larStructurePalaceDir, larFormPalaceDir,
   larSensoriumsHome,
-} from "@lararium/node";
+} from "@lararium/node/door";
 
 /** The committed marker that opts a checkout in as the repo dev-preset corpus root. */
 const DEV_ROOT_MARKER = "lar-dev-root.json";
@@ -137,6 +138,9 @@ export function larPort(): number {
  */
 export async function vesselDid(): Promise<string> {
   try {
+    // A CALL ON THE VESSEL'S SOCKET names the place by its public half alone; the vessel behind the socket proves its own key.
+    if (rendezvousRelayed()) return readVesselDid();
+    const { loadVesselVerifyingKey } = await import("@lararium/node");
     return "0x" + (await loadVesselVerifyingKey());
   } catch {
     throw new Error(`no vessel key under ${larDataDir()} — run \`lares vessel found\` (or point LAR_ROOT at an initialized instance)`);

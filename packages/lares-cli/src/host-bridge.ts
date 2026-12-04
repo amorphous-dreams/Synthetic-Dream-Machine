@@ -5,8 +5,9 @@
  * root, exactly as before. A host shell that names none, while the operator's container house stands
  * (`~/.lares/lares-surface.env`, the file `tools/lares-container.sh` and the MCP seat's resolver both read), FORWARDS
  * every vessel verb to the checkout's shim with the same argv: the shim execs the CLI inside the standing vessel, or
- * runs the offline door when none stands. No socket crosses the container wall; the daemon's UDS stays in the
- * vessel's own /tmp.
+ * runs the offline door when none stands. A RECORD CALL never forwards (thin-call.ts): it runs here and rides the vessel's
+ * own socket through a relay `docker exec` starts, or refuses by name with its cure; the daemon's UDS stays in the vessel's
+ * own /tmp, and only bytes cross.
  *
  * HOST VERBS STAY HOME. `home` and `repo` edit this machine's homes and checkout; `help` (and every `lares help <door>`)
  * renders from the table; `mempalace` tends the guest comparator in this home;
@@ -35,12 +36,12 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join, posix, resolve } from "node:path";
 import { parseArgs, ArgsError, isCallWord, type ParsedArgs } from "./parse-args.js";
 import { envValue, IN_CONTAINER_ENV, surfaceEnvPath } from "./surface-env.js";
-import { ownPeerKind } from "@lararium/node";
+import { ownPeerKind } from "@lararium/node/door";
 import { beatStamp, seatHere, seatStamp } from "./seat-card.js";
 import { handRaiseVerb, waveLockFile } from "./wave-raise-hold.js";
 import { hostStepInPorts, stepIn } from "./wave-step-in.js";
 import { gateQueue, type QueueRun } from "./queue-gate.js";
-import { seatThinCall, thinHouseNamed, THIN_HOUSE_ENV } from "./thin-call.js";
+import { recordCall, seatDoor, thinHouseNamed, THIN_HOUSE_ENV } from "./thin-call.js";
 type PeerKind = ReturnType<typeof ownPeerKind>;
 
 export { envValue, IN_CONTAINER_ENV, surfaceEnvPath };
@@ -50,6 +51,9 @@ export const HOUSE_ABSENT_EXIT = 78;
 /** The container house stands and the checkout's shim does not (sysexits EX_UNAVAILABLE). */
 /** A credential verb with no terminal on both ends: the usage code the CLI's CredentialTtyRefusal reads. */
 export const CREDENTIAL_TTY_EXIT = 2;
+
+/** A record call no door answers (no container running, or its socket silent): the CLI's daemon-unreachable code. */
+export const DOOR_REFUSED_EXIT = 3;
 
 /** A host path in a forwarded argv that rests under no mount the container house binds. */
 export const PATH_OUTSIDE_EXIT = 64;
@@ -467,11 +471,15 @@ async function forwardAfterHold(argvIn: readonly string[], shim: string | null):
     return translated.error.code;
   }
   const env = forwardEnvFor(process.env, ownPeerKind(process.env));
-  // THE WARM ROAD (thin-call.ts): a call verb rides the vessel's socket from this process where the relay reaches it; the shim's
-  // cold exec stays the road for everything else and wherever the probe reaches no daemon.
-  const house = envValue("LARES_HOUSE", process.env, envFileText);
-  const composeFile = process.env["LARES_COMPOSE_FILE"]?.trim() || join(dirname(dirname(shim as string)), "docker-compose.surface.yml");
-  if (await seatThinCall({ argv: translated.argv, composeFile, house: house.startsWith("/") ? real(house) : house, env })) return { dispatch: translated.argv };
+  // ONE HOUSE, ONE ENGINE, ONE DOOR (thin-call.ts): a record call rides the vessel's socket from this process, or refuses by
+  // name with its cure; it never reaches the shim. The lifecycle family and every other vessel verb ride the shim's hand.
+  if (recordCall(translated.argv)) {
+    const house = envValue("LARES_HOUSE", process.env, envFileText);
+    const composeFile = process.env["LARES_COMPOSE_FILE"]?.trim() || join(dirname(dirname(shim as string)), "docker-compose.surface.yml");
+    const door = await seatDoor({ argv: translated.argv, composeFile, house: house.startsWith("/") ? real(house) : house, env });
+    if ("refused" in door) { console.error(door.refused); return DOOR_REFUSED_EXIT; }
+    return { dispatch: translated.argv };
+  }
   return await forwardToShim(shim as string, translated.argv, env);
 }
 

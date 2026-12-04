@@ -471,9 +471,14 @@ function VesselRead([string[]]$rest) {
 # vessel names the standing verdict as it leaves, and the shim lifts the vessel when the verdict asks for it.
 function RouteCli([string[]]$argv, [bool]$followUp) {
   $script:HostInputFile = $null
-  # A put's one host file rides the call shape's `file=` param (`lares put title=… file=<path>`); the spirit verbs take `file=`
-  # or `append=` the same way, each a token of its own. A token past a bare `--` rides untouched.
-  $isCallPut = $argv.Count -ge 2 -and $argv[0] -ceq 'put'
+  # ONE HOUSE, ONE ENGINE, ONE DOOR (lar:///ha.ka.ba/kahua/memory/work/thin-client.2): a record call rides the vessel's own socket
+  # from the host CLI (packages/lares-cli/src/thin-call.ts); no second CLI boots here for it.
+  if ($argv.Count -gt 0 -and ($argv[0] -cin @('get', 'put', 'delete', 'rename', 'msg', 'watch', '-') -or $argv[0].StartsWith('lar:///'))) {
+    [Console]::Error.WriteLine("lares-container: $($argv[0]) names a record call, which rides the house door from the host CLI; run ``lares $($argv[0]) ...``")
+    exit 2
+  }
+  # The spirit verbs take `file=` or `append=`, each a token of its own. A token past a bare `--` rides untouched.
+  $isCallPut = $false
   $isPut = $isCallPut -or ($argv.Count -ge 3 -and $argv[0] -ceq 'spirit' -and $argv[1] -cin @('ah', 'hooili', 'residue', 'handback'))
   if ($argv.Count -gt 0) {
     $sources = @()

@@ -11,6 +11,10 @@
     "./testing": {
       "import": "./dist/src/testing.js",
       "types": "./dist/src/testing.d.ts"
+    },
+    "./door": {
+      "import": "./dist/src/door.js",
+      "types": "./dist/src/door.d.ts"
     }
   },
   "main": "./dist/src/index.js",

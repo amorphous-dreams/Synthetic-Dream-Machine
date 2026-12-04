@@ -470,33 +470,19 @@ lift_vessel() {
 # that asked for the reading itself (`observe=true`) gets that reading alone.
 follow_up=yes
 route_cli() {
-  # A named host file crosses the container boundary as raw stdin (a put's `file=<path>`, and the spirit verbs that take `--file`: ah, the
-  # carry's verb (its word stands in packages/lares-cli/src/spirit-words.ts; a rename edits this match too), residue and handback).
-  # Rotate the positional
-  # arguments while replacing only the consuming value, preserving every other byte of argv.
+  # ONE HOUSE, ONE ENGINE, ONE DOOR (lar:///ha.ka.ba/kahua/memory/work/thin-client.2): a record call (get, put, delete, rename,
+  # msg, watch, an address, `-`) rides the vessel's own socket from the host CLI (packages/lares-cli/src/thin-call.ts), its
+  # stdin and host files read on the host; no second CLI boots here for it.
+  case "${1:-}" in
+    get|put|delete|rename|msg|watch|-|lar:///*)
+      printf 'lares-container: %s names a record call, which rides the house door from the host CLI; run `lares %s ...`\n' "$1" "$1" >&2
+      return 2 ;;
+  esac
+  # A named host file crosses the container boundary as raw stdin (the spirit verbs that take `--file`: ah, the carry's verb (its
+  # word stands in packages/lares-cli/src/spirit-words.ts; a rename edits this match too), residue and handback).
+  # Rotate the positional arguments while replacing only the consuming value, preserving every other byte of argv.
   stream_file=""
   stream_door=""
-  # THE CALL SHAPE'S PUT (`lares put title=… file=<path>`): its one host file rides the `file=` param, a token of its own; the
-  # path crosses as stdin and the token reads `file=-`. Every other token rides untouched.
-  if [ "${1:-}" = put ]; then
-    stream_n=0 stream_empty=""
-    for stream_arg do
-      case "$stream_arg" in file=*) stream_n=$((stream_n + 1)); [ -n "${stream_arg#file=}" ] || stream_empty=yes ;; esac
-    done
-    if [ "$stream_n" -gt 1 ]; then printf 'lares-container: name one host file: file=, once\n' >&2; return 2; fi
-    if [ -n "$stream_empty" ]; then printf 'lares-container: file= names no host file (an empty value)\n' >&2; return 2; fi
-    if [ "$stream_n" -eq 1 ]; then
-      stream_count=$# stream_i=0
-      while [ "$stream_i" -lt "$stream_count" ]; do
-        stream_arg=$1; shift; stream_i=$((stream_i + 1))
-        case "$stream_arg" in file=*) [ "${stream_arg#file=}" = - ] || { stream_file=${stream_arg#file=}; stream_arg=file=-; } ;; esac
-        set -- "$@" "$stream_arg"
-      done
-      if [ -n "$stream_file" ]; then
-        if [ "$(stat -f -c %T -- "$stream_file" 2>/dev/null || :)" = proc ] || [ ! -r "$stream_file" ] || [ ! -f "$stream_file" ]; then printf 'lares-container: cannot read host file %s\n' "$stream_file" >&2; return 2; fi
-      fi
-    fi
-  fi
   case "${1:-} ${2:-}" in "spirit ah"|"spirit hooili"|"spirit residue"|"spirit handback") stream_door=yes ;; esac
   if [ -n "$stream_door" ]; then
     stream_n=0 stream_kind="" stream_empty=""
