@@ -5,8 +5,8 @@
  * name, holding a stack of what it holds, in the seed's own shape (`<<~ has entity=`spirit` name=`<pet>` params=`…`>>`). The three
  * kinds (familiar, tasked, masked) read as PROFILES off the caps a record holds, never as three record shapes; a spirit may hold
  * several at once. No address signs a cap: the stack reads off what the record holds, wherever it stands. The lone cards
- * that once stood beside the one address (`spirit-card/<pet>`, `mask-card/<pet>`) came home into their shrines
- * (work/lone-cards-home), and their seats burned.
+ * (`spirit-card/<pet>`, `mask-card/<pet>`) rest in their shrines
+ * (work/lone-cards-home), and their seats stand burned.
  *
  * THE STACK, IN TWO GRAINS A FILTER CAN GATHER. A CAP rides as a three-term `lar:///` address in the record's `tags` and, where
  * the table below names one, a value in a field; every other field the record holds rides as plain metadata, so the stack

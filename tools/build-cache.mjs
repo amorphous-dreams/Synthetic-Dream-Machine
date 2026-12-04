@@ -25,7 +25,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { surfaceValue } from "./house-canon.mjs";
 
-export const FORMAT = "build-cache/2";
+export const FORMAT = "build-cache/keyed-by-source";
 const TOOLS = dirname(fileURLToPath(import.meta.url));
 
 /** The cache root the environment names, or null where none stands. */

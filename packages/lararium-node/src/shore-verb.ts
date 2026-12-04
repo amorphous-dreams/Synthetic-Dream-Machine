@@ -238,7 +238,7 @@ export async function shoreFlush(projector: LarDiskProjector, opts: { readonly s
   const owedBefore = projector.unsettled();
   const writesBefore = projector.fileWrites();
   projector.retryFailed();
-  const began = Date.now();
+  const began = performance.now();
   const progressMark = (): string => `${projector.unsettled().pending.length}/${projector.unsettled().failed.length}/${projector.fileWrites()}/${projector.reconcileBreath().ended}`;
   let isIdle = false;
   const idle = projector.idle().then(() => { isIdle = true; return "idle" as const; });
@@ -265,7 +265,7 @@ export async function shoreFlush(projector: LarDiskProjector, opts: { readonly s
     if (signal && cancel) signal.removeEventListener("abort", cancel);
   }
   const drained = isIdle;
-  const waitedMs = Date.now() - began;
+  const waitedMs = Math.round(performance.now() - began);
   const { pending, failed } = projector.unsettled();
   const left = new Set([...pending, ...failed].map((r) => r.uri));
   const seen = new Set<string>();

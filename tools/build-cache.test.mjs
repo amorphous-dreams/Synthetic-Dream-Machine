@@ -17,7 +17,7 @@ function fixture() {
   for (const c of [["init", "-q"], ["add", "-A"], ["-c", "user.email=a@b", "-c", "user.name=t", "commit", "-qm", "x"]]) spawnSync("git", c, { cwd: repo });
   const built = [];
   const exec = (p) => { built.push(p.dir); mkdirSync(join(repo, "packages", p.dir, "dist"), { recursive: true }); writeFileSync(join(repo, "packages", p.dir, "dist/out.js"), `built ${p.dir}`); return 0; };
-  return { repo, built, exec, root: join(repo, "..", `cache-${Date.now()}-${Math.random().toString(36).slice(2)}`) };
+  return { repo, built, exec, root: join(mkdtempSync(join(tmpdir(), "cache-")), "root") };
 }
 const run = (f) => { const packages = workspacePackages(f.repo); return buildAll({ repo: f.repo, packages, root: f.root, exec: f.exec, say: () => {} }); };
 

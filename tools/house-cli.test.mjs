@@ -46,7 +46,7 @@ test("ensure builds at the served revision once, stamps it, then reuses; a bench
   const again = ensureHouseCli({ scratch, sh: docker(), provision, log: () => {} });
   assert.equal(again.act, "reuse");
   assert.deepEqual(built, [REV], "a stamped tree builds nothing");
-  // the house raised onto a newer image: the next ensure builds that revision beside the old one
+  // a house raised onto another image: the next ensure builds that revision beside the standing one
   assert.equal(ensureHouseCli({ scratch, sh: docker({ label: NEWER }), provision, log: () => {} }).act, "build");
   assert.deepEqual(built, [REV, NEWER]);
   // a failed build leaves no stamp, so the next ensure builds again

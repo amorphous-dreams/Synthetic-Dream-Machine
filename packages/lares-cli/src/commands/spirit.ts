@@ -72,8 +72,8 @@
  *
  * A FIELD-SHAPED RECORD ANSWERS AS A CARD. Where the one address holds fields and no carrier (metadata as fields, naming its own
  * pet), the spirit wakes, trues and folds through those fields: `#/<name>` names the field `<name>`, written under the record's
- * live hash. Its presence, echoes and writers ride the same sibling record a shrine's do. The lone cards that once stood apart
- * (`spirit-card/<pet>`, `mask-card/<pet>`) came home into their shrines (work/lone-cards-home), and no door reads those seats.
+ * live hash. Its presence, echoes and writers ride the same sibling record a shrine's do. The lone cards
+ * (`spirit-card/<pet>`, `mask-card/<pet>`) rest in their shrines (work/lone-cards-home), and no door reads those seats.
  *
  * Meme: lar:///ha.ka.ba/kahua/memory/wave/spirit-om-ah-hum · research: lar:///ha.ka.ba/kahua/memory/research/spirit-lifecycle-code
  * · the ʻĀlana Circle: lar:///ha.ka.ba/lares/docs/pono/spirit-circle (ruling lar:///ha.ka.ba/kahua/memory/ruling/2026-11-25-alana-circle-code)

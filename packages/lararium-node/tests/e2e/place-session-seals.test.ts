@@ -3,13 +3,14 @@
  *
  * A session reads (face, anchor), and the anchor reads a Nexus or the place (session-contract#/the-hands). Every change
  * books the session that wrote it and its save signs under that session; an unbooked save refuses and waits in memory,
- * never written clear (stable-founding-road#/rulings, "A timer save signs under its session"). A vessel that dials
- * nothing still wears its face at its own place, so its saves seal under that place session and reach rest: holding them
- * in memory for a later dial would lose them at a restart.
+ * never written to rest (stable-founding-road#/rulings, "A timer save signs under its session"). A vessel that dials
+ * nothing still wears its face at its own place, so its saves book that place session and reach rest: holding them
+ * in memory for a later dial would lose them at a restart. A face's bag rests in the replica home, clear by its fate
+ * (fate-storage: a resting layer with a mirror), and custody holds only what no mirror rebuilds.
  *
  *   P1  RED: a founded, sovereign node that dials nothing writes into its face's own wiki bag: the save books the place
- *       session, seals and reaches rest (the stand-down counts no waiting save, the disk holds no clear byte of it), and
- *       a restart reads it back.
+ *       session, reaches rest (the stand-down counts no waiting save, the replica home holds it, custody holds no clear
+ *       byte of it), and a restart reads it back.
  *
  *   P2  RED: a lock drops the place session (session-sign-book: a lock, a close or a switch drops a session's signer):
  *       the lock recomposes the vessel through its teardown, and after it the place session's signer reads dropped and
@@ -96,7 +97,8 @@ describe("a sovereign node with no Nexus seals under its place session", () => {
       waiting = await first.sealedRestStandDown();
     } finally { await down(first); }
     expect(waiting, "no save waits in memory: the place session sealed every one").toBe(0);
-    expect(restsClear(at.storageDir, SECRET), "the disk holds no clear byte of the face's save").toBe(false);
+    expect(restsClear(join(at.storageDir, "replica"), SECRET), "the face's save rests in the replica home, which its fate names").toBe(true);
+    expect(restsClear(join(at.storageDir, "custody"), SECRET), "custody holds no clear byte of the face's save").toBe(false);
     const again = await open(at);
     try {
       expect(await readBack(again), "the restart reads the sealed save back").toBe(SECRET);
