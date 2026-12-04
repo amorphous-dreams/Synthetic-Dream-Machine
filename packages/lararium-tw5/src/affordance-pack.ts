@@ -127,3 +127,40 @@ export function packTool(tool: string, pack: AffordancePack = affordancePack()):
   if (carrier === undefined) return undefined;
   return { description: (carrier.renders["mcp"]?.["whole"] ?? []).join("\n"), params: carrier.params };
 }
+
+/**
+ * THE COMPASS, READ FROM THE TITLE ALONE (the TW5 functions `lar.bearing`, `lar.ha`, `lar.ka` and `lar.ba` in
+ * lar:///ha.ka.ba/lares/api/filters, which the API root runs; `tests/api-compass.test.ts` welds the two readings). A title's
+ * bearing stands as its root's three dot-joined terms; a root of any other count bears nothing.
+ */
+export function larBearing(title: string): string | null {
+  if (!title.startsWith("lar:///")) return null;
+  const root = title.slice("lar:///".length).split("/")[0]!.split("#")[0]!;
+  return root.split(".").length === 3 ? root : null;
+}
+
+/** The three terms of a title's bearing: heading (Ha), angle (Ka), dynamic (Ba); null where the title bears none. */
+export function larCompass(title: string): { readonly ha: string; readonly ka: string; readonly ba: string } | null {
+  const bearing = larBearing(title);
+  if (bearing === null) return null;
+  const [ha, ka, ba] = bearing.split(".") as [string, string, string];
+  return { ha, ka, ba };
+}
+
+/** The axes the API root facets by. */
+export type CompassAxis = "ha" | "ka" | "ba";
+
+/**
+ * Every act the pack holds (each carrier wearing the API tag at the bake), faceted by one compass axis: facet term to the
+ * addresses under it, both sorted. The CLI's `lares help` and the MCP seat's menu draw their act lists from this one reading.
+ */
+export function packCompass(axis: CompassAxis = "ha", pack: AffordancePack = affordancePack()): Map<string, string[]> {
+  const facets = new Map<string, string[]>();
+  for (const address of Object.keys(pack.carriers).sort()) {
+    const term = larCompass(address)?.[axis];
+    if (term === undefined) continue;
+    const held = facets.get(term);
+    if (held === undefined) facets.set(term, [address]); else held.push(address);
+  }
+  return new Map([...facets.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+}

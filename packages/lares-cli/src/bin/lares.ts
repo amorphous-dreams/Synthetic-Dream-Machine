@@ -66,7 +66,7 @@ import { cmdRite }                    from "../commands/rite.js";
 import { cmdSensorium }               from "../commands/sensorium.js";
 import { cmdHome, cmdRepo }           from "../commands/tunnel-door.js";
 import type { VerbTable } from "../verb-table.js";
-import { renderCommandHelp, helpDoor } from "../command-help.js";
+import { renderCommandHelp, helpDoor, compassHelpLines, bearingAddress, COMPASS_AXES } from "../command-help.js";
 import { affordancePack, packDoor, packRoute } from "@lararium/tw5/affordance-pack";
 import { emit, exitFor } from "../render.js";
 import { storeFailure } from "../store-door.js";
@@ -119,6 +119,7 @@ import { VAULT_VERBS } from "../commands/vault.js";
 import { VESSEL_SUBS } from "../commands/vessel.js";
 import { WALK_VERBS } from "../commands/walk-cmd.js";
 import { WIKI_VERBS } from "../commands/wiki.js";
+import type { CompassAxis } from "@lararium/tw5/affordance-pack";
 import { freshBuildGate, needsFreshBuild } from "../build-freshness.js";
 import { VERB_SURFACE, projectOntoSurface } from "@lararium/tw5";
 import { exitAfterStreams, guardClosedStreams } from "../closed-stream.js";
@@ -420,7 +421,7 @@ export const COMMAND_NAMES: readonly string[] = COMMANDS.map((c) => c.name);
  * these here rather than into a verb of their own keeps the CLI from spending a command on describing
  * commands.
  */
-function printHelp(surface: string = VERB_SURFACE.cli, executableOnly = false): void {
+function printHelp(surface: string = VERB_SURFACE.cli, executableOnly = false, axis: CompassAxis = "ha"): void {
   const shown = projectCommands(surface, executableOnly);
   // A row whose key rests on SOME sub-verbs alone names them beside its brief, so the ✍ mark never vows more than the doors do.
   // A brief that already lists the verbs (a packed door names them where its roles overrun the line) marks each signing
@@ -445,7 +446,14 @@ function printHelp(surface: string = VERB_SURFACE.cli, executableOnly = false): 
     console.log(`\nNo verbs project onto "${surface}" — a surface exposes what asked to be exposed.\n`);
     return;
   }
-  const groups: [string, string][] = [["host", "Host (runs on this machine)"], ["vessel", "Vessel (answers from the house)"], ["mixed", "Mixed (some of each)"]];
+  // THE ACTS COME FROM THE API SURFACE: every carrier wearing lar:///ha.ka.ba/lares/api, faceted by the compass the API root
+  // renders. The terminal's own surface reads them here; another face's projection lists the doors it exposes alone.
+  if (surface === VERB_SURFACE.cli && !executableOnly) {
+    console.log(`Acts, by ${axis.charAt(0).toUpperCase()}${axis.slice(1)} (${COMPASS_AXES[axis]}) — lares help compass=ha|ka|ba regroups; lares help <bearing> reads one card; lares <bearing> name=value runs it:`);
+    for (const line of compassHelpLines(axis)) console.log(line);
+    console.log("");
+  }
+  const groups: [string, string][] = [["host", "Lifecycle and door verbs (host)"], ["vessel", "Lifecycle and door verbs (vessel, answers from the house)"], ["mixed", "Lifecycle and door verbs (mixed, some of each)"]];
   // A blank parts two groups; the footer follows the last one.
   const listed = groups.map(([scope, title]) => [title, shown.filter((c) => commandScope(c.name) === scope)] as const).filter(([, rows]) => rows.length > 0);
   listed.forEach(([title, rows], at) => {
@@ -518,6 +526,9 @@ function helpFor(words: readonly string[]): number {
   const [door, ...rest] = words as [string, ...string[]];
   const cmd = COMMANDS.find((c) => c.name === door);
   if (cmd) { renderCommandHelp(helpDoor(cmd.name, rest), cmd.summary); return 0; }
+  // A BEARING NAMES ITS ACT: the full address or the bare three terms reads that carrier's card (role, takes, refusals).
+  const act = bearingAddress(door);
+  if (act !== undefined) { renderCommandHelp(act); return 0; }
   if (door.startsWith("lar:///")) { renderCommandHelp(door); return 0; }
   const shim = shimHelpLines(door);
   if (shim !== null) { for (const line of shim) console.log(line); return 0; }
@@ -557,6 +568,11 @@ export async function dispatch(rawArgv: readonly string[]): Promise<number> {
   const asked = args.command === "help" ? args.positional.find((t) => !t.includes("=")) : undefined;
   if (args.command === null || (args.command === "help" && asked === undefined)) {
     const surface = args.options["surface"] ?? VERB_SURFACE.cli;
+    const axis = args.options["compass"] ?? "ha";
+    if (!Object.prototype.hasOwnProperty.call(COMPASS_AXES, axis)) {
+      console.error(`lares: compass=${axis} names no axis; the compass reads ha (heading), ka (angle) or ba (dynamic).`);
+      return 2;
+    }
     const execOnly = args.flags["executable"] === true;
     if (args.flags["json"] === true) {
       // The shape another face consumes — `signs` rides even in the executable view (where it always reads
@@ -564,7 +580,7 @@ export async function dispatch(rawArgv: readonly string[]): Promise<number> {
       console.log(JSON.stringify({ ok: true, data: { surface, executable: execOnly, entries: projectCommands(surface, execOnly) } }));
       return 0;
     }
-    printHelp(surface, execOnly);
+    printHelp(surface, execOnly, axis as CompassAxis);
     return args.command === null ? 1 : 0;
   }
   if (args.command === "help") return helpFor(args.positional.filter((t) => !t.includes("=")));
