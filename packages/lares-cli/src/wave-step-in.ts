@@ -82,7 +82,7 @@ export function kernelLockHolder(file: string, proc = "/proc"): LockHolder | nul
 }
 
 /** Take the flock with `flock` (one try where `wait` stands false), holding it until the release closes the helper's stdin. */
-function flockOn(file: string, wait: boolean, as: string): Promise<Release | null> {
+export function flockOn(file: string, wait: boolean, as: string): Promise<Release | null> {
   let boot = "";
   try { boot = readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim(); } catch { boot = ""; }
   const holder = JSON.stringify({ pid: process.pid, boot, as });

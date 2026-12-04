@@ -1,6 +1,6 @@
 /**
- * `lares floor [ledger|run|stop]` — the machine's work floor (lar:///ha.ka.ba/lares/afford/engine.floor.paces). The wiki judges;
- * this door hands the host's facts in and holds the body (`../floor-gate.ts`). `run` takes everything after a bare `--` as
+ * `lares floor [ledger|run|stop]` — the machine's work floor (lar:///ha.ka.ba/lares/afford/engine.floor.paces). The kernel's
+ * flock holds the floor and the herm keeps each run's verdict (`../floor-gate.ts`). `run` takes everything after a bare `--` as
  * the command, as written; `stop key=<key>` asks a held run to stop; bare (or `ledger`) it reads the ledger. The door holds no verb table: the step rides
  * as its first positional param, as `lares ddate` takes its format.
  *
@@ -46,6 +46,6 @@ export async function cmdWorkFloor(args: ParsedArgs): Promise<number> {
   catch (err) { return refuseUsage(args, "floor", helpLines("floor"), (err as Error).message); }
   const house = liveHouse();
   if (line.step === "ledger") return await floorLedger(house);
-  if (line.step === "stop") return await floorStop(line.key, house);
+  if (line.step === "stop") return await floorStop(line.key);
   return await floorRun(line, { house, houseRoot: houseRoot(), root: CHECKOUT, provisioner: join(CHECKOUT, "tools", "provision-worktree.mjs") });
 }
