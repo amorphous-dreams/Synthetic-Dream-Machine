@@ -13,51 +13,58 @@
  * `json=true` exists, in this CLI's own help, "for agents/pipes" — the one sink that loses bytes. Every
  * agent reading this CLI through a pipe was reading a possibly-truncated answer.
  *
- * ── WHY A SOURCE GUARD RATHER THAN A LIVE PIPE ──────────────────────────────────────────────────
- * Reproducing it end-to-end needs a command whose JSON exceeds a pipe buffer, which needs a fed
- * vessel and a daemon — a ten-minute suite for a one-line property. The property is structural, so
- * this reads the BUILT entry point and holds the shape there. It runs in milliseconds and rides
- * `pnpm -r test`, where the e2e harness that first caught this deliberately does not.
+ * ── HOW IT RUNS ─────────────────────────────────────────────────────────────────────────────────
+ * The built entry point runs as a child whose stdout feeds a pipe. A preload queues 400,021 bytes on that stdout before the
+ * verb runs (the bulk a large `json=true` answer queues), so the run reproduces the isolated shape with no fed vessel and no
+ * daemon. The reader waits for the child to close, then counts: every byte arrives, and the exit code reaches the parent
+ * as the verb's own (0 for `help`, 2 for an unknown command).
  */
 import { describe, it, expect } from "vitest";
-import { readFileSync, existsSync } from "node:fs";
+import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const BUILT = join(HERE, "..", "dist", "src", "bin", "lares.js");
+const BULK = 400_021;
 
-/** The `runCli` body as the build emits it — the shape a pipe actually runs. */
-function runCliBody(): string {
-  const src = readFileSync(BUILT, "utf8");
-  const at = src.indexOf("function runCli");
-  expect(at, "runCli not found in the built entry point").toBeGreaterThan(-1);
-  return src.slice(at, at + 1600);
+/** A preload that queues BULK bytes on stdout, then lets the entry point run. */
+function bulkPreload(): string {
+  const dir = mkdtempSync(join(tmpdir(), "exit-drains-"));
+  const file = join(dir, "bulk.mjs");
+  writeFileSync(file, `process.stdout.write("x".repeat(${BULK - 1}) + "\\n");\n`, "utf8");
+  return file;
+}
+
+/** Run the built CLI with stdout on a pipe; answer the bytes the reader received and the exit code. */
+function runThroughPipe(args: readonly string[], preload: string): Promise<{ bytes: number; code: number | null; tail: string }> {
+  return new Promise((resolve, reject) => {
+    const root = mkdtempSync(join(tmpdir(), "exit-drains-root-"));
+    const child = spawn(process.execPath, ["--import", preload, BUILT, ...args], { stdio: ["ignore", "pipe", "ignore"], env: { ...process.env, LAR_ROOT: root } });
+    let bytes = 0;
+    let tail = "";
+    child.stdout.on("data", (chunk: Buffer) => { bytes += chunk.length; tail = (tail + chunk.toString("utf8")).slice(-200); });
+    child.on("error", reject);
+    child.on("close", (code) => resolve({ bytes, code, tail }));
+  });
 }
 
 describe("the CLI sets its exit code and lets stdout drain", () => {
-  it("★ the build exists — a source guard over a missing build proves nothing ★", () => {
+  it("the build exists: a run over a missing build proves nothing", () => {
     expect(existsSync(BUILT), `build first: ${BUILT}`).toBe(true);
   });
 
-  it("★ runCli sets `exitCode` ★", () => {
-    expect(runCliBody()).toMatch(/exitCode\s*=/);
-  });
+  it("a verb that succeeds delivers the queued bulk and its own answer through a pipe, exit 0", async () => {
+    const r = await runThroughPipe(["help"], bulkPreload());
+    expect(r.bytes).toBeGreaterThan(BULK);
+    expect(r.code).toBe(0);
+  }, 30_000);
 
-  it("★ the verdict waits behind the stdout pipe's ordered drain ★", () => {
-    const body = runCliBody();
-    expect(body).toMatch(/drainStdout/);
-    expect(body).toMatch(/await drainStdout\(\)/);
-  });
-
-  it("★ runCli does NOT call process.exit — that is the byte-dropping call ★", () => {
-    // The whole defect in one assertion. `process.exit()` here discards the undrained tail.
-    expect(runCliBody()).not.toMatch(/process\.exit\s*\(/);
-  });
-
-  it("★ the failure path also sets a code rather than exiting ★", () => {
-    const body = runCliBody();
-    expect(body).toMatch(/console\.error/);
-    expect(body).not.toMatch(/process\.exit\s*\(\s*1\s*\)/);
-  });
+  it("a verb that fails delivers the queued bulk and its refusal's code through a pipe, never a bare exit", async () => {
+    const r = await runThroughPipe(["nosuchverb"], bulkPreload());
+    expect(r.bytes).toBeGreaterThanOrEqual(BULK);
+    expect(r.code).toBe(2);
+  }, 30_000);
 });
