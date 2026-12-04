@@ -13,7 +13,7 @@
  * See lar:///ha.ka.ba/lararium/api/lares-lararium-binding.
  */
 
-import { createConnection } from "node:net";
+import { dialRendezvous, rendezvousRelayed } from "./vessel-dial.js";
 import { existsSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { rendezvousPath } from "@lararium/mesh/rendezvous-path";
@@ -56,6 +56,8 @@ export function udsSocketPresent(dataDir?: string | null): boolean {
   // "no daemon there", which is an answer about a hearth — and an unresolved root names no hearth to
   // answer about. Let it out; catch only the filesystem's own noise.
   const path = udsSocketPath(dataDir);
+  // A RELAYED RENDEZVOUS rests inside the vessel, where no host stat reaches; the bridge seated the relay only after its probe connected.
+  if (rendezvousRelayed()) return true;
   try { return existsSync(path); } catch { return false; }
 }
 
@@ -86,7 +88,7 @@ export async function udsAlive(dataDir?: string | null, timeoutMs = 1_500): Prom
       try { sock.destroy(); } catch { /* already gone */ }
       resolve(alive);
     };
-    const sock = createConnection(path);
+    const sock = dialRendezvous(path);
     // LIVENESS: a bound but wedged socket may never connect or report an error.
     sock.setTimeout(timeoutMs);
     sock.once("connect", () => done(true));
@@ -218,7 +220,7 @@ export function whoHolds(dataDir?: string | null, timeoutMs = 1_500, requestId?:
       try { sock.destroy(); } catch { /* already gone */ }
       resolve(v);
     };
-    const sock = createConnection(path);
+    const sock = dialRendezvous(path);
     // LIVENESS: a holder may accept the query and remain silent.
     sock.setTimeout(timeoutMs);
     sock.setEncoding("utf8");
@@ -329,7 +331,7 @@ function readOnlyQuery(op: ReadOnlyOp, requestId: string, opts: { dataDir?: stri
   const patienceMs = opts.patienceMs ?? DEFAULT_RECEIPT_PATIENCE_MS;
   return new Promise<ReceiptAnswer>((resolve, reject) => {
     let settled = false;
-    const sock = createConnection(socketPath);
+    const sock = dialRendezvous(socketPath);
     let buf = "";
     const settle = (fn: () => void) => {
       if (settled) return;
@@ -429,7 +431,7 @@ export async function invokeLocal(
   // vessel to stop, and it is never read by the vessel as a reason to drop the line.
   const requestId = opts.requestId ?? newRequestId();
   return await new Promise<SubmitResult>((resolve, reject) => {
-    const sock = createConnection(socketPath);
+    const sock = dialRendezvous(socketPath);
     let buf = "";
     let settled = false;
     const settle = (fn: () => void) => {

@@ -40,6 +40,7 @@ import { beatStamp, seatHere, seatStamp } from "./seat-card.js";
 import { handRaiseVerb, waveLockFile } from "./wave-raise-hold.js";
 import { hostStepInPorts, stepIn } from "./wave-step-in.js";
 import { gateQueue, type QueueRun } from "./queue-gate.js";
+import { seatThinCall, thinHouseNamed, THIN_HOUSE_ENV } from "./thin-call.js";
 type PeerKind = ReturnType<typeof ownPeerKind>;
 
 export { envValue, IN_CONTAINER_ENV, surfaceEnvPath };
@@ -145,7 +146,8 @@ function readsCredential(args: ParsedArgs): boolean {
  */
 export function decideRoute(input: RouteInput): Route {
   const { argv, env, fsProbe } = input;
-  if ((env["LAR_ROOT"] ?? "").trim() !== "") return "local";
+  // A LAR_ROOT the thin road named (a bridged parent's, `thin-call.ts`) keeps the bridge's route; any other names a house here.
+  if ((env["LAR_ROOT"] ?? "").trim() !== "" && !thinHouseNamed(env)) return "local";
   if ((env[IN_CONTAINER_ENV] ?? "").trim() !== "") return "local";
   const head = argv[0];
   // A CALL BY ADDRESS OR BY SIGIL answers in the vessel (comms-ux-enacts landing 8): `lares lar:///…` and `lares -` forward.
@@ -408,7 +410,10 @@ export function forwardToShim(shim: string, argv: readonly string[], env: NodeJS
  * The bridge as the entry point runs it: null when the verb runs in this process, else the exit code the forward
  * (or its refusal) answers.
  */
-export async function bridge(argvIn: readonly string[], commands: readonly string[]): Promise<number | null> {
+/** The bridge's answer where the call runs in this process over the vessel's socket: the argv to dispatch (the seat stamped). */
+export interface ThinDispatch { readonly dispatch: readonly string[] }
+
+export async function bridge(argvIn: readonly string[], commands: readonly string[]): Promise<number | null | ThinDispatch> {
   const argv: readonly string[] = argvIn;
   const shim = locateShim();
   const route = decideRoute({
@@ -433,7 +438,7 @@ export async function bridge(argvIn: readonly string[], commands: readonly strin
 }
 
 /** The bridge's forward past the step-in: the seat stamp, the queue gate, the path translation, then the shim. */
-async function forwardAfterHold(argvIn: readonly string[], shim: string | null): Promise<number> {
+async function forwardAfterHold(argvIn: readonly string[], shim: string | null): Promise<number | ThinDispatch> {
   let argv: readonly string[] = argvIn;
   const summoned = (process.env["LARES_SUMMONED"] ?? "").trim();
   if (argv[0] === "put" || argv[0] === "msg") {
@@ -461,7 +466,13 @@ async function forwardAfterHold(argvIn: readonly string[], shim: string | null):
     for (const line of translated.error.lines) console.error(line);
     return translated.error.code;
   }
-  return await forwardToShim(shim as string, translated.argv, forwardEnvFor(process.env, ownPeerKind(process.env)));
+  const env = forwardEnvFor(process.env, ownPeerKind(process.env));
+  // THE WARM ROAD (thin-call.ts): a call verb rides the vessel's socket from this process where the relay reaches it; the shim's
+  // cold exec stays the road for everything else and wherever the probe reaches no daemon.
+  const house = envValue("LARES_HOUSE", process.env, envFileText);
+  const composeFile = process.env["LARES_COMPOSE_FILE"]?.trim() || join(dirname(dirname(shim as string)), "docker-compose.surface.yml");
+  if (await seatThinCall({ argv: translated.argv, composeFile, house: house.startsWith("/") ? real(house) : house, env })) return { dispatch: translated.argv };
+  return await forwardToShim(shim as string, translated.argv, env);
 }
 
 /** The queue gate's spawn: the door's log rides stderr live (stdout stays the vessel's) and comes back whole for the read. */
@@ -505,5 +516,7 @@ export function seatStampArgv(argv: readonly string[], stamp: ReturnType<typeof 
  * (`CLAUDECODE=1`), which the shim hands into the vessel by name. Every hand verb inside then refuses as it refuses a seat.
  */
 export function forwardEnvFor(env: NodeJS.ProcessEnv, kind: PeerKind): NodeJS.ProcessEnv {
-  return kind === "hand" ? env : { ...env, CLAUDECODE: "1" };
+  // A root the thin road named stays this process's own: the shim and the vessel never read it.
+  const own = thinHouseNamed(env) ? (({ LAR_ROOT: _root, [THIN_HOUSE_ENV]: _thin, ...rest }) => rest)(env) : env;
+  return kind === "hand" ? own : { ...own, CLAUDECODE: "1" };
 }

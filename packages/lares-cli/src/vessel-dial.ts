@@ -1,0 +1,151 @@
+/**
+ * vessel-dial — THE CALL SPEAKS TO THE WARM HOUSE (lar:///ha.ka.ba/kahua/memory/work/thin-client, act 2).
+ *
+ * ONE DOOR, TWO MOUTHS. The MCP seat's get/put/act send the daemon verb `call` over the vessel's rendezvous socket
+ * (lares_uds.py); the CLI's get/put/delete/rename/msg send the same `call`. While a container house stands, the CLI's
+ * mouth used to stand inside the vessel: the shim exec'd a second, cold CLI there (its whole dist loaded per call, in the
+ * vessel's own CPU) only to write one line into that socket. This module subtracts that second boot: the host CLI keeps
+ * its own render and reaches the same socket through a relay, a few lines of plain Node the vessel runs by `docker exec`
+ * that pipe bytes to the rendezvous and back. The vessel loads no CLI.
+ *
+ * THE DIAL SEAM. Every rendezvous connection the call path opens (local-connector, session-connector) rides
+ * {@link dialRendezvous}: a plain unix socket where no relay stands seated (every vessel-side process, every scratch
+ * LAR_ROOT, every test), the relay where the bridge seated one.
+ *
+ * THE COLD BOOT STAYS THE FALLBACK. The bridge seats the relay only after a probe reached the socket (the relay's
+ * first byte, ACK, says it connected); a house with no running container, or a container whose socket answers nothing,
+ * forwards through the shim exactly as before. The probe's connection serves the first dial, so a one-shot call costs one exec.
+ */
+import { spawn, type ChildProcess } from "node:child_process";
+import { createConnection } from "node:net";
+import { Duplex } from "node:stream";
+
+/** A connection the call path reads and writes: a unix socket, or the relay standing in for one. */
+export type RendezvousSocket = Duplex & { setEncoding(encoding: BufferEncoding): unknown; setTimeout(ms: number): unknown };
+export type Dial = (path: string) => RendezvousSocket;
+
+let seated: Dial | null = null;
+
+/** Open the rendezvous at `path`: the seated relay where the bridge seated one, else the unix socket itself. */
+export function dialRendezvous(path: string): RendezvousSocket {
+  return seated !== null ? seated(path) : createConnection(path);
+}
+
+/** True where a relay stands seated: the socket file lives inside the vessel, so no host stat can read it. */
+export function rendezvousRelayed(): boolean {
+  return seated !== null;
+}
+
+/** Seat a dial (null unseats it). */
+export function seatDial(dial: Dial | null): void {
+  seated = dial;
+}
+
+/** The relay's first byte: it reached the rendezvous, and every later byte belongs to the socket. */
+export const RELAY_ACK = 0x06;
+/** The relay's exit where no daemon holds the rendezvous (ENOENT, ECONNREFUSED). */
+export const RELAY_UNREACHED_EXIT = 3;
+
+/**
+ * THE RELAY, as the vessel runs it (`node -e`): it derives the rendezvous as both sides do (`rendezvousPath`: the first 12
+ * hex of sha256 over `<LAR_ROOT>/hearth/vessel`, under `/tmp/lares-<uid>`), connects, writes ACK, then pipes stdin to the
+ * socket and the socket to stdout. Plain CommonJS with no import, so the vessel loads nothing of the house's code.
+ */
+export const RELAY_SOURCE = [
+  'const net=require("node:net"),crypto=require("node:crypto");',
+  'const root=(process.env.LAR_ROOT||"/lar").replace(/\\/+$/,"");',
+  'const path="/tmp/lares-"+process.getuid()+"/"+crypto.createHash("sha256").update(root+"/hearth/vessel").digest("hex").slice(0,12)+".sock";',
+  "const s=net.createConnection(path);",
+  's.on("connect",()=>{process.stdout.write(Buffer.from([6]));process.stdin.pipe(s);s.pipe(process.stdout);});',
+  `s.on("error",(e)=>{process.stderr.write("relay: "+(e.code||e.message)+"\\n");process.exit(e.code==="ENOENT"||e.code==="ECONNREFUSED"?${RELAY_UNREACHED_EXIT}:1);});`,
+  's.on("close",()=>process.exit(0));',
+].join("");
+
+/** One relay process: its argv (the docker exec, or a test's own node) and the environment it runs under. */
+export interface RelaySpawn {
+  readonly command: string;
+  readonly args: readonly string[];
+  readonly env?: NodeJS.ProcessEnv;
+}
+
+const children = new Set<ChildProcess>();
+
+/**
+ * Start one relay and wrap it as a socket: writes before ACK wait in order, `connect` fires on ACK, and a relay that ends
+ * before ACK errors `ECONNREFUSED`, which every caller already reads as "no daemon holds the socket".
+ */
+export function relaySocket(how: RelaySpawn): RendezvousSocket {
+  const child = spawn(how.command, [...how.args], { stdio: ["pipe", "pipe", "ignore"], ...(how.env ? { env: how.env } : {}) });
+  children.add(child);
+  let ready = false;
+  const waiting: Buffer[] = [];
+  const socket = new Duplex({
+    write(chunk: Buffer, _encoding, done) {
+      if (ready) child.stdin!.write(chunk, () => done());
+      else { waiting.push(chunk); done(); }
+    },
+    final(done) { child.stdin!.end(); done(); },
+    read() { /* the relay's stdout pushes as it arrives */ },
+    destroy(error, done) { try { child.stdin!.destroy(); child.kill(); } catch { /* already gone */ } done(error); },
+  }) as RendezvousSocket;
+  // An idle bound, as a socket's own: `timeout` fires once the span passes (0 clears it).
+  let idle: NodeJS.Timeout | undefined;
+  socket.setTimeout = (ms: number) => {
+    clearTimeout(idle);
+    idle = ms > 0 ? setTimeout(() => socket.emit("timeout"), ms) : undefined;
+    return socket;
+  };
+  socket.once("close", () => clearTimeout(idle));
+  child.stdout!.on("data", (chunk: Buffer) => {
+    let rest = chunk;
+    if (!ready) {
+      if (rest[0] !== RELAY_ACK) return;
+      ready = true;
+      for (const held of waiting.splice(0)) child.stdin!.write(held);
+      rest = rest.subarray(1);
+      queueMicrotask(() => socket.emit("connect"));
+    }
+    if (rest.length > 0) socket.push(rest);
+  });
+  child.stdin!.on("error", () => { /* the relay ended; its exit settles the socket */ });
+  child.once("error", (error) => { children.delete(child); socket.destroy(error); });
+  child.once("close", () => {
+    children.delete(child);
+    if (!ready) socket.destroy(Object.assign(new Error("the vessel's rendezvous answered nothing through the relay"), { code: "ECONNREFUSED" }));
+    else socket.push(null);
+  });
+  return socket;
+}
+
+/** Wait for a relay socket's ACK: true where it connected, false where it ended first. */
+export function relayReached(socket: RendezvousSocket): Promise<boolean> {
+  return new Promise((resolve) => {
+    socket.once("connect", () => resolve(true));
+    socket.once("error", () => resolve(false));
+    socket.once("close", () => resolve(false));
+  });
+}
+
+/**
+ * Seat the relay for this process from a probe that already reached the rendezvous: the first dial takes the probe's
+ * own connection, each later one starts a fresh relay.
+ */
+export function seatRelay(how: RelaySpawn, probe: RendezvousSocket): void {
+  let first: RendezvousSocket | null = probe;
+  seatDial(() => {
+    if (first !== null) {
+      const taken = first;
+      first = null;
+      // The probe already said connect; a caller listening for it hears it once more, on the next turn.
+      queueMicrotask(() => taken.emit("connect"));
+      return taken;
+    }
+    return relaySocket(how);
+  });
+}
+
+/** End every relay this process still holds (an untaken probe included), so none keeps the process alive. */
+export function releaseRelays(): void {
+  for (const child of children) { try { child.stdin?.end(); child.kill(); } catch { /* already gone */ } }
+  children.clear();
+}

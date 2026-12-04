@@ -1,4 +1,4 @@
-import { createConnection } from "node:net";
+import { dialRendezvous } from "./vessel-dial.js";
 import { newRequestId } from "@lararium/mesh/verb-tiddler";
 import { type SessionReceipt } from "@lararium/mesh/session-receipt";
 import type { Hand } from "@lararium/mesh/session-contract";
@@ -39,7 +39,7 @@ export interface LocalSession {
 }
 
 export async function openLocalSession(opts: { faceRef: string; hand?: Hand; dataDir?: string | null }): Promise<LocalSession> {
-  const sock = createConnection(udsSocketPath(opts.dataDir));
+  const sock = dialRendezvous(udsSocketPath(opts.dataDir));
   sock.setEncoding("utf8");
   let buffer = "";
   let closed = false;
