@@ -237,6 +237,11 @@ export interface RitePorts {
    */
   leiStands?(branch: string, face?: number): Promise<boolean | string | null>;
   /**
+   * THE RETURNS LEFT on the line's kukulu lei (the fewest any lent face holds), null where none reads. Where one return or none
+   * stands left, the rite says the dry-lei notice before anything spends, so the wave streams it ahead of the raise that runs dry.
+   */
+  leiLeft?(branch: string, face?: number): Promise<number | null>;
+  /**
    * The image the vessel stands from when the rite begins (its revision label and the tag the shim keeps it under as the
    * outgoing image); null where the host reads none. Absent, the answer names no prior.
    */
@@ -614,12 +619,19 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
   let absentSaid = false, leiGone = false, leiLicenses = false;
   /** What the line's lei read answered: undefined where no port reads one, null where the read answered nothing. */
   let leiRead: boolean | string | null | undefined;
+  /** The returns the line's lei holds left, where the port reads them. */
+  let leiLeft: number | null = null;
   if (ports.leiStands) {
     const line = opts.branch ?? (await ports.checkout()).branch;
     const stands = await ports.leiStands(line, opts.face).catch(() => null);
     leiRead = stands;
     // A LEI THAT STANDS WITH RETURNS LEFT licenses a successor with no route; a spent one waits for its refill and licenses none.
     leiLicenses = stands === true;
+    // THE DRY-LEI NOTICE (operator ruling, 2026-12-03 late): a lei near its last return says so before this raise spends one.
+    if (leiLicenses && ports.leiLeft) {
+      leiLeft = await ports.leiLeft(line, opts.face).catch(() => null);
+      if (leiLeft !== null && leiLeft <= 1) ports.say(`kūkulu: dry-lei notice: the kukulu lei on ${line} holds ${leiLeft} return${leiLeft === 1 ? "" : "s"} left; ${leiLeft === 1 ? "this raise spends it, and the next raise runs dry" : "this raise runs dry"}: string more on a terminal before it: lares lei kui rite=kukulu branch=${line} returns=${KUKULU_LEI_RETURNS} ${opts.face === undefined ? "all=true" : `face=${opts.face}`}`);
+    }
     if (stands === false || stands === "absent") {
       const offer = ports.refill ? await ports.refill({ rite: "kukulu", branch: line, absent: true, returns: KUKULU_LEI_RETURNS, ...(opts.face === undefined ? { all: true } : { face: opts.face }) }) : null;
       if (offer?.strung === true) ports.say(`kūkulu: a kukulu lei of ${KUKULU_LEI_RETURNS} returns per lent face stands on ${line}; the rite goes on`);
@@ -648,7 +660,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
   }
   let r = staged.reading;
   const head = r.revision, short = head.slice(0, 12);
-  const base = { rite: RITE_KUKULU, branch, head, ...(forward ? {} : { rollback: true }) };
+  const base = { rite: RITE_KUKULU, branch, head, ...(forward ? {} : { rollback: true }), ...(leiLeft !== null ? { leiLeft } : {}) };
   const asFace = opts.face === undefined ? {} : { face: opts.face };
   // THE IMAGE BINDS THE BEGIN: the begin names the digest the host made; each landing names the digest the raised vessel RUNS (the
   // tag may move between the stage and the raise), so a landing over another image reads no par.

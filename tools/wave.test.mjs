@@ -230,6 +230,15 @@ test("the raise door: a kūkulu that naps writes last-good; a missed nap throws 
   await assert.rejects(makeRaiser({ door: none.door, root: "/r", sh: failing, env, nap: async () => ({ ok: true }), say: () => {} })(), /the kūkulu exits 1: kukulu-checkout-stops/);
 });
 
+test("RED the dry-lei notice: a kūkulu that names the lei near its last return streams the notice through the wave's own voice", async () => {
+  const house = fakeHouse({ prefs: { "last-good": "f".repeat(40) } });
+  const notice = "kūkulu: dry-lei notice: the kukulu lei on develop holds 1 return left; this raise spends it, and the next raise runs dry: string more on a terminal before it: lares lei kui rite=kukulu branch=develop returns=6 all=true";
+  const sh = (cmd) => (cmd === "git" ? { status: 0, stdout: `${"e".repeat(40)}\n`, stderr: "" } : { status: 0, stdout: "", stderr: cmd === "lares" ? `kūkulu: begun\n${notice}\n` : "" });
+  const said = [];
+  await makeRaiser({ door: house.door, root: "/r", sh, env: { LARES_BIN: "lares" }, nap: async () => ({ ok: true, why: "calm" }), say: (l) => said.push(l) })();
+  assert.ok(said.includes(notice), said.join("\n"));
+});
+
 test("a house that serves no lares.inbox refuses the tick by name: no field:to read stands in", () => {
   const house = fakeHouse({ noInbox: true });
   enqueue(house, "lu#1", "spirit/a", "1".repeat(40));

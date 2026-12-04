@@ -22,6 +22,7 @@ function fakes(over: { reading?: Partial<StandReading>; tty?: boolean; keeper?: 
     raise: async (rev, keeper) => { calls.push(`raise ${rev}${keeper ? ` --keeper-to ${keeper.to}` : ""}`); return 0; },
     ...(over.keeper === undefined ? {} : { keeperStand: async () => { calls.push("keeper-stand"); return over.keeper ?? null; } }),
     ...(over.leiStands === undefined ? {} : { leiStands: async () => over.leiStands as boolean | string | null }),
+    ...(over.leiLeft === undefined ? {} : { leiLeft: async () => over.leiLeft as number | null }),
     ...(over.leiSpend === undefined ? {} : { keeperLeiSpend: async (rev: string, branch: string) => { calls.push(`keeper-lei-spend ${rev} ${branch}`); return over.leiSpend as boolean; } }),
     ...(over.admitByLei === undefined ? {} : { admitByLei: async () => { calls.push("admit-by-lei"); return over.admitByLei as boolean; } }),
     tty: () => over.tty ?? false,
@@ -71,5 +72,33 @@ describe("RED one lei: the kukulu lei's keeper half carries the wake and the adm
     await riteKukulu(no.ports, {});
     expect(no.said.join("\n")).toMatch(/string the kukulu lei \(lares lei kui rite=kukulu returns=<n> all=true\)/);
     expect(no.said.join("\n")).not.toMatch(/rite=hoala|hoʻāla lei/);
+  });
+});
+
+describe("RED the dry-lei notice: a lei near its last return says so before the raise that would run dry", () => {
+  it("one return left: the rite names the notice and the refill before anything spends; the answer carries the count", async () => {
+    const f = fakes({ leiStands: true, leiLeft: 1 });
+    const out = await riteKukulu(f.ports, {});
+    const said = f.said.join("\n");
+    expect(said).toMatch(/kūkulu: dry-lei notice: the kukulu lei on main holds 1 return left; this raise spends it, and the next raise runs dry: string more on a terminal before it: lares lei kui rite=kukulu branch=main returns=6 all=true/);
+    expect(said.indexOf("dry-lei notice")).toBeLessThan(said.indexOf("begun"));
+    expect(out.data).toMatchObject({ leiLeft: 1 });
+  });
+
+  it("CONTROL: returns to spare say no notice; a lei that reads nothing says none", async () => {
+    for (const leiLeft of [3, null]) {
+      const f = fakes({ leiStands: true, leiLeft });
+      await riteKukulu(f.ports, {});
+      expect(f.said.join("\n"), String(leiLeft)).not.toMatch(/dry-lei notice/);
+    }
+  });
+});
+
+describe("the host reads the returns left off `lei show`", () => {
+  it("the fewest a standing lei holds across lent faces; none standing reads null", async () => {
+    const { leiLeftOf } = await import("../src/commands/rite.js");
+    expect(leiLeftOf({ faces: [{ lei: { standing: true, returnsLeft: 4 } }, { lei: { standing: true, returnsLeft: 1 } }, { lei: { standing: false, refusal: "absent" } }] })).toBe(1);
+    expect(leiLeftOf({ lei: { standing: true, returnsLeft: 0 } })).toBe(0);
+    expect(leiLeftOf({ lei: { standing: false, refusal: "absent" } })).toBeNull();
   });
 });

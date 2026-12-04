@@ -469,6 +469,19 @@ async function hostLeiStands(branch: string, face?: number): Promise<boolean | s
   return shown.ok ? leiReading(shown.output) : null;
 }
 
+/** The fewest returns any lent face's standing kukulu lei holds left on the line; null where none reads. */
+async function hostLeiLeft(branch: string, face?: number): Promise<number | null> {
+  const shown = await cliVerb(["lei", "show", "rite=kukulu", `branch=${branch}`, ...(face !== undefined ? [`face=${face}`] : [])]);
+  return shown.ok ? leiLeftOf(shown.output) : null;
+}
+
+/** The returns left a `lei show` answer names: the fewest across the faces whose lei stands; null where none stands. */
+export function leiLeftOf(output: Record<string, unknown>): number | null {
+  const lines = Array.isArray(output["faces"]) ? (output["faces"] as Array<{ lei?: unknown }>).map((f) => f.lei) : [output["lei"]];
+  const left = lines.flatMap((l) => (typeof l === "object" && l !== null && (l as { standing?: unknown }).standing === true && Number.isSafeInteger((l as { returnsLeft?: unknown }).returnsLeft) ? [(l as { returnsLeft: number }).returnsLeft] : []));
+  return left.length === 0 ? null : Math.min(...left);
+}
+
 /** One `lei show` answer read into what the rite needs: see `hostLeiStands`. */
 export function leiReading(output: Record<string, unknown>): boolean | string | null {
   const lines = Array.isArray(output["faces"]) ? (output["faces"] as Array<{ lei?: unknown }>).map((f) => f.lei) : [output["lei"]];
@@ -593,6 +606,7 @@ function hostPorts(shim: string, say: (line: string) => void): RitePorts {
   return {
     refill: liveRefill,
     leiStands: hostLeiStands,
+    leiLeft: hostLeiLeft,
     prior: readPriorImage,
     board: async () => { const r = liveBoardReaders(CHECKOUT, process.env["LAR_ROOT"] ?? ""); return readBoard(r.houseRoot === "" ? { ...r, houseRoot: "\0" } : r); },
     seedOffer: (head) => hostSeedOffer(head).catch(() => null),   // a read-only line never stops the rite

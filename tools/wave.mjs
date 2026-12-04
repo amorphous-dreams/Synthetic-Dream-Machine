@@ -367,6 +367,8 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
     const tail = (r) => (r.stderr || r.stdout).trim().split("\n").find((line) => line.trim()) ?? "";
     // THE KŪKULU'S WORDS rest in the herm (one row per target branch, the latest raise), never only in the runner's log.
     const words = [raised.stdout, raised.stderr].filter((t) => t && t.trim()).join("\n").trim().split("\n").slice(-RAISE_WORDS).join("\n");
+    // THE DRY-LEI NOTICE the rite names streams through the wave's own voice, ahead of the raise that would run dry.
+    for (const line of words.split("\n")) if (/dry-lei notice/.test(line)) say(line.trim());
     const keep = (fields) => hermRow(door, { what: "raise", title: `${HERM_RAISE}${encodeURIComponent(branch)}`, text: words, fields: JSON.stringify({ branch, code: String(raised.status), ...fields }) }, say);
     if (raised.status !== 0) { keep({}); throw new Error(`the kūkulu exits ${raised.status}: ${tail(raised)}`); }
     const answer = riteAnswer(raised.stdout);
