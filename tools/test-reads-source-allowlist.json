@@ -114,7 +114,6 @@
   "packages/lararium-tw5/tests/weave.test.ts",
   "packages/lararium-web/tests/genesis-anchor.test.ts",
   "packages/lares-cli/tests/act-verb-timeout.test.ts",
-  "packages/lares-cli/tests/exit-drains-stdout.test.ts",
   "packages/lares-cli/tests/fresh-build-never-renders-the-engine.test.ts",
   "packages/lares-cli/tests/keyhive-trace-flag.test.ts",
   "packages/lares-cli/tests/laws/open-fields.law.test.ts",

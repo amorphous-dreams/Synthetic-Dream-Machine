@@ -69,8 +69,8 @@ GUARDS island-vessel-boot e2e smoke vessel-reboot boot-holds-the-store daemon-is
 GUARDS island-vessel-boot tool two-phase-boot
 
 SEAM uds-seat-gates trunk
-MOVES uds-seat-gates n uds-channel* uds-channel/* uds-peer* uds-session-door* socket-claim* socket-sorter* vessel-gates* hand-act-gate* seat-hand* seat-settle* session-sign-door* journal-append-gate* promote-act-gate*
-MOVES uds-seat-gates c local-connector* session-connector* sealed-act-door* port-control*
+MOVES uds-seat-gates n uds-channel* door uds-channel/* uds-peer* uds-session-door* socket-claim* socket-sorter* vessel-gates* hand-act-gate* seat-hand* seat-settle* session-sign-door* journal-append-gate* promote-act-gate*
+MOVES uds-seat-gates c local-connector* vessel-dial* session-connector* sealed-act-door* port-control*
 MOVES uds-seat-gates m session-* signed-act* signer-class* hand-refusal* ed25519-door* wait-handle*
 MOVES uds-seat-gates t native-door-gate* record-port-invoke-gate* tw5-module-gate*
 GUARDS uds-seat-gates node-e2e session-sign-reach session-sign-two-vessels.e2e place-session-seals seat-settle-before-mount
@@ -124,10 +124,10 @@ MOVES meme-grammar path packages/lararium-memetic-frame/src/** packages/tree-sit
 GUARDS meme-grammar e2e corpus-feed meme-orphan-walk
 
 SEAM cli-door-table whole=packages/lares-cli
-MOVES cli-door-table c verb-table* verb-call* verb-result* parse-args* command-help* problems* store-door* render* target-option* face-option* reality-tunnel/**
+MOVES cli-door-table c verb-table* verb-call* door-entry* thin-call* call-walk* verb-result* parse-args* command-help* problems* store-door* render* target-option* face-option* reality-tunnel/**
 MOVES cli-door-table path packages/lares-cli/bin/**
 MOVES cli-door-table n store-door-registry* store-door-verbs* routing-arg*
-MOVES cli-door-table t affordance-pack* affordance-read* affordance-rows* filters/afford* modules/afford-face*
+MOVES cli-door-table t affordance-pack* dials* affordance-read* affordance-rows* filters/afford* modules/afford-face*
 GUARDS cli-door-table e2e tiddler-door realm-select mcp-seat-binds-the-hearth
 GUARDS cli-door-table witness law-mutants-witness
 
