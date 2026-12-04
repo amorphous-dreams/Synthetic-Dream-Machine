@@ -2219,6 +2219,17 @@ describe.skipIf(wikiSkip)(`a bag takes the plain put and the delete through its 
     expect((await store.get("Bag note"))?.tiddler["text"]).toBe("two\nthree");
   });
 
+  test("RED (delete-native act 3): a stream entry leaves a bag as any record leaves it; the bag door reasons about no successor", async () => {
+    const r = await rig();
+    const store = r.composite.storeForBag(DAEMON)!;
+    const entry = "lar:///ha.ka.ba/kahua/memory/stream/skein-1-00000001-first";
+    await store.put({ tiddler: { title: entry, stream: "skein#1", note: "first" }, meta: {} }, { kind: "lares-verb", requestId: "seed" });
+    await r.landed();
+    const gone = await makeTiddlerDeleteReactor(r.opts)({ ...BAG, title: entry }, ctx());
+    expect(gone, JSON.stringify(gone)).toMatchObject({ decision: "removed" });
+    expect(await store.get(entry).then((x) => x?.meta?.deleted ?? x === null)).toBe(true);
+  });
+
   test("the bag's gates stand: a bag with no writable layer refuses by name, a hand with no admin cap refuses, a stay-home title and a rendered tiddler refuse; nothing lands", async () => {
     const r = await rig();
     const put = makeTiddlerPutReactor(r.opts);

@@ -115,7 +115,6 @@ import { refuseRenderedWrite, renderedWriteFault, RENDERED_DERIVES_REASON } from
 import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import { wikiSlotKindOf, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { type ChangeOrigin, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
-import { entryOf } from "./stream-entries.js";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
 import { parseTitleList, stringifyList } from "@lararium/mesh/field-form";
@@ -2634,7 +2633,6 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
   const from = { ...seat.landing, because };
   const before = await seat.read(title);
   if (!before) return { ...from, title, decision: "absent", tombstoned: [], retracted: [] };
-  if (entryOf(title, before)) throw new VerbRefusal("stream-delete-needs-wiki", `stream-delete-needs-wiki: a bag alone cannot prove where this entry's successors stand; delete through the wiki that composes the stream instead. Nothing moved.`);
   const hash = hashOf(before);
   const reading = await familyReadingIn(title, seat.sink);
   const refused = (refusal: string, why: string): Record<string, unknown> =>
