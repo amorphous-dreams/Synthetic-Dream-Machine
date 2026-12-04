@@ -66,9 +66,13 @@ export interface CallSources {
   readonly tally?: (tally: Tally) => Promise<void>;
 }
 
+/** Where the live seat walk starts: this process's directory, or the vessel's working directory where the host call rides
+ *  the vessel's socket (`thin-call.ts`), so the walk reads as the vessel's own CLI read it. */
+export const callWalk = { from: (): string => process.cwd() };
+
 const LIVE_SOURCES: CallSources = {
   summoned: () => summonedStream(process.env),
-  seat: () => { try { return seatStamp(seatHere(process.cwd()), process.cwd()); } catch (error) { throw new DoorUsage((error as Error).message); } },
+  seat: () => { try { return seatStamp(seatHere(callWalk.from()), callWalk.from()); } catch (error) { throw new DoorUsage((error as Error).message); } },
   read: (path) => readFileSync(path),
   stdin: async () => {
     const chunks: Buffer[] = [];

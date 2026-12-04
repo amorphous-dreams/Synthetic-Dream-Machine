@@ -1,30 +1,28 @@
 /**
  * floor-gate — THE HOST'S HALF OF THE MACHINE'S WORK FLOOR (lar:///ha.ka.ba/lares/afford/engine.floor.paces;
- * lar:///ha.ka.ba/kahua/memory/work/floor-in-the-wiki #/design §3). The wiki judges (`@lararium/tw5/floor-core`, folded by the
- * daemon island's `modules/floor`); this gate holds the body, each act one only the host can do:
+ * lar:///ha.ka.ba/kahua/memory/work/floor-in-the-wiki #/design §3): the gate holds the body, each act one only the host can do:
  *
- *   FACTS   C: free (`statfs /mnt/c`, the VHD's growth the container never sees), the one-minute load, the cores, this
- *           process's ancestry as keys (`/proc/<pid>/stat`: ppid and start tick, walked to pid 1), and which ledger keys
- *           have gone (no process with that pid and start tick).
- *   ASK     it puts its ask (`lar:///ha.ka.ba/herm/floor/ask/<key>`) through the record door, then holds a watch on it;
- *           the wiki answers `admitted`, `inside` or `waiting` with a reason. A waiter wakes when the wiki moves its
- *           `readmit` counter, or when the watch's hold span runs out (a load-only wait has no ledger move to hear), then
- *           re-reads its facts and re-asks. The span paces the read; the reading decides.
+ *   FACTS   C: free (`statfs /mnt/c`, the VHD's growth the container never sees) and this process's key and ancestry
+ *           (`/proc/<pid>/stat`: ppid and start tick, walked to pid 1), so a nested run reads itself inside.
+ *   HOLD    the kernel's flock on the floor lock (`floorLockFile`, beside the step-in's wave lock): one run holds the floor,
+ *           each other gate waits on the lock and names its holder; the kernel frees it the instant the gate ends or dies, so
+ *           no record, watch or long poll keeps the floor (lar:///ha.ka.ba/kahua/memory/work/thin-client, act 3).
  *   SPAWN   the command in its own process group, under `/usr/bin/time -f %O` where it stands; with `ref=`, inside an
  *           ephemeral bench worktree at that ref, removed after.
- *   METER   C: re-read at a pace; `c-free-now` lands on its hold only when it moved a meter step or more.
- *   KILL    SIGTERM to the group, SIGKILL after the grace, when C: falls under the floor or its hold reads `stop=asked`;
+ *   METER   C: re-read at a pace.
+ *   KILL    SIGTERM to the group, SIGKILL after the grace, when C: falls under the floor or a stop signals the gate;
  *           a signal the gate receives forwards to the group.
- *   ANSWER  `done` with the code, the verdict and the bytes lands on its ask; the verdict line prints; the command's code exits.
+ *   ANSWER  `last/<holder>` and `gauge/<key>` land in the herm with the code, the verdict and the bytes; the verdict line
+ *           prints; the command's code exits.
  *
- * DARK (the familiar's ruling, 2026-12-02): where no door answers (a kūkulu, a dark house) or no judge answers the ask, the
- * run proceeds as a METERED LONE RUN marked dark: the C: stop holds exactly as it does lit, and the run's `last/<holder>`
- * record lands in the herm's projection, which the house ingests at its next stand. Darkness alone never refuses.
+ * DARK: where no door answers (a kūkulu, a dark house) the run still holds the floor's lock and runs metered, marked dark;
+ * its `last/<holder>` and gauge rows land in the herm's projection, which the house ingests at its next stand.
  */
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statfsSync, writeFileSync } from "node:fs";
-import { cpus, loadavg, tmpdir, userInfo } from "node:os";
+import { tmpdir, userInfo } from "node:os";
 import { dirname, join } from "node:path";
+import { flockOn, kernelLockHolder } from "./wave-step-in.js";
 import { FLOOR_DEFAULTS, floorConfigOf, gb, stopVerdict, verdictOf, type FloorConfig } from "@lararium/tw5/floor-core";
 
 export const FLOOR_ROOT = "lar:///ha.ka.ba/herm/floor";
@@ -44,8 +42,6 @@ export interface FloorHouse {
   get(title: string): Promise<Fields | null | undefined>;
   /** The titles under a prefix, or undefined where no door answers. */
   titles(prefix: string): Promise<string[] | undefined>;
-  /** Hold until the record moves, the span runs out, or the signal aborts. */
-  wait(title: string, holdMs: number, signal?: AbortSignal): Promise<void>;
   /** Remove one record (a gate withdraws an ask no judge answered); false where no door answers. */
   delete?(title: string): Promise<boolean>;
 }
@@ -68,8 +64,6 @@ export interface HostFacts {
   /** `/proc/<pid>/stat`'s ppid and start tick, or null where no such process stands. */
   stat(pid: number): { readonly ppid: number; readonly start: string } | null;
   cFree(): number | null;
-  load(): number;
-  cores(): number;
 }
 
 /** `/proc/<pid>/stat`: the comm field may hold spaces and parens, so the fields after its last `)` read by position. */
@@ -93,8 +87,6 @@ export const LIVE_FACTS: HostFacts = {
   pid: process.pid,
   stat: (pid) => procStat(pid),
   cFree: () => cFree(),
-  load: () => loadavg()[0] ?? 0,
-  cores: () => cpus().length,
 };
 
 /** A process's key: `<pid>-<starttime>`, the kernel's identity for it. Null where no such process stands. */
@@ -116,15 +108,6 @@ export function ancestryOf(pid: number, facts: Pick<HostFacts, "stat">): string[
     at = s.ppid;
   }
   return out;
-}
-
-/** The keys among these whose process has gone: no such pid, or one with another start tick. */
-export function goneAmong(keys: readonly string[], facts: Pick<HostFacts, "stat">): string[] {
-  return keys.filter((key) => {
-    const m = /^(\d+)-(\S+)$/.exec(key);
-    if (!m) return false;
-    return facts.stat(Number(m[1]))?.start !== m[2];
-  });
 }
 
 /** The floor's line: the step, the params, the command after `--`. */
@@ -159,11 +142,6 @@ function safeUser(): string {
   try { return userInfo().username; } catch { return "unnamed"; }
 }
 
-/** The bytes a run reserves: its own budget, else the config's (plus a bench's with ref). */
-export function budgetBytesOf(line: Pick<FloorLine, "budgetGb" | "ref">, config: FloorConfig): number {
-  return (line.budgetGb ?? config.budgetGb + (line.ref ? config.benchGb : 0)) * GB;
-}
-
 /** The command a `ref=` run meters: its own worktree at the ref, provisioned by the floor's own tool, the command inside. */
 export function benchCommand(root: string, bench: string, ref: string, command: readonly string[], provisioner: string): string[] {
   return ["bash", "-c", 'set -e; git -C "$0" worktree add --detach "$1" "$2"; node "$3" --existing "$1"; cd "$1"; exec "${@:4}"', root, bench, ref, provisioner, ...command];
@@ -187,14 +165,11 @@ export interface RunResult {
 
 export interface MeterOptions {
   readonly floorBytes: number;
-  readonly meterStepBytes?: number;
   readonly readFree?: () => number | null;
   readonly cwd?: string;
   readonly pace?: number;
   readonly grace?: number;
   readonly say?: (line: string) => void;
-  /** Hears each meter step: C: moved a step or more since the last one it heard. */
-  readonly onMeter?: (freeNow: number) => void;
   /** Resolves when a hand asks this run to stop; the gate kills its group then. */
   readonly stopAsked?: Promise<void>;
   /** The environment the command runs under (the gate adds its own key, so a nested ask reads itself inside). */
@@ -204,9 +179,7 @@ export interface MeterOptions {
 /** Run the command in its own process group under the sampler; the C: floor or a stop ask kills the group. */
 export async function meteredRun(command: readonly string[], opts: MeterOptions): Promise<RunResult> {
   const { floorBytes, readFree = () => cFree(), pace = 2000, grace = 10000, say = (s) => console.error(s) } = opts;
-  const step = opts.meterStepBytes ?? GB;
   const free0 = readFree();
-  let lastMeter = free0;
   const scratch = mkdtempSync(join(tmpdir(), "floor-run-"));
   const timeOut = join(scratch, "time");
   const [bin, ...argv] = existsSync(TIME_BIN) ? [TIME_BIN, "-f", "%O", "-o", timeOut, ...command] : [...command];
@@ -229,7 +202,6 @@ export async function meteredRun(command: readonly string[], opts: MeterOptions)
     if (stopped) return;
     const now = readFree();
     if (stopVerdict({ freeNow: now, floorBytes })) { halt("floor"); return; }
-    if (now !== null && lastMeter !== null && Math.abs(lastMeter - now) >= step) { lastMeter = now; opts.onMeter?.(now); }
   }, pace);
   const code = await new Promise<number>((res) => {
     child.on("exit", (c, sig) => res(c ?? (sig ? 128 : 1)));
@@ -269,8 +241,6 @@ export function writeProjected(houseRoot: string, fields: Record<string, string>
   return file;
 }
 
-export const askTitle = (key: string): string => `${FLOOR_ROOT}/ask/${key}`;
-export const holdTitle = (key: string): string => `${FLOOR_ROOT}/hold/${key}`;
 /** The gauge record of one run: its bytes written, kept beside the printed line in the herm's own projection (never a face stage). */
 export const gaugeTitleOf = (key: string): string => `${FLOOR_ROOT}/gauge/${key}`;
 export const lastTitleOf = (holder: string): string => `${FLOOR_ROOT}/last/${encodeURIComponent(holder)}`;
@@ -284,162 +254,154 @@ export interface RunDeps {
   readonly provisioner?: string;
   /** The house root a dark run projects its record under; null where none stands. */
   readonly houseRoot?: string | null;
-  /** The watch's hold span, in milliseconds (25 s by default). */
-  readonly holdMs?: number;
-  /** The span a lit ask waits for a judge before it runs dark. */
-  readonly judgeMs?: number;
+  /** The floor's hold; the host's flock on the floor lock by default. */
+  readonly lock?: FloorLock;
+  /** Hears a stop for this run: calls back on one, answers the unsubscribe (the gate's stop signal by default). */
+  readonly stops?: (onStop: () => void) => () => void;
   /** The environment the gate reads its ancestor's key from and hands its command (process.env by default). */
   readonly env?: Readonly<Record<string, string | undefined>>;
   readonly meter?: Pick<MeterOptions, "pace" | "grace">;
 }
 
-/** The facts an ask carries, freshly read. */
-async function factsOf(line: FloorLine, budgetBytes: number, facts: HostFacts, house: FloorHouse, asked: number): Promise<Record<string, string>> {
-  const holds = ((await house.titles(`${FLOOR_ROOT}/hold/`)) ?? []).map((t) => t.slice(`${FLOOR_ROOT}/hold/`.length));
-  const free = facts.cFree();
+/** The floor's hold: the kernel's flock on the floor lock, the step-in's own (wave-step-in.ts). A test plants its own. */
+export interface FloorLock {
+  /** One try: the release, or null where another run holds the floor. */
+  tryTake(): Promise<(() => Promise<void>) | null>;
+  /** Wait for the floor, then answer its release. */
+  take(): Promise<() => Promise<void>>;
+  /** Who holds the floor now, off the kernel's table; null where none stands. */
+  holder(): { readonly pid: number; readonly cmdline: string } | null;
+}
+
+/** The floor lock beside the wave lock: `$LAR_ROOT/run/floor.lock` where a person named a root, else `<tmpdir>/floor.lock`.
+ *  A root the thin road named (thin-call.ts) names no house here, so every gate on one host meets one lock. */
+export function floorLockFile(env: Readonly<Record<string, string | undefined>>, tmp: string = tmpdir()): string {
+  const root = (env["LAR_ROOT"] ?? "").trim();
+  const named = root !== "" && root !== (env["LARES_THIN_HOUSE"] ?? "").trim();
+  return join(named ? join(root, "run") : tmp, "floor.lock");
+}
+
+/** The host's floor lock: the real flock on `file`, the kernel's table naming its holder. */
+export function hostFloorLock(file: string, as: string): FloorLock {
   return {
-    holder: line.holder, command: line.command.join(" "), cwd: process.cwd(), ref: line.ref, "budget-bytes": String(budgetBytes),
-    "c-free": free === null ? "" : String(free), load: String(facts.load()), cores: String(facts.cores()),
-    ancestry: ancestryOf(facts.pid, facts).join(" "), gone: goneAmong(holds, facts).join(" "), asked: String(asked),
+    tryTake: () => { mkdirSync(dirname(file), { recursive: true }); return flockOn(file, false, as); },
+    take: async () => {
+      mkdirSync(dirname(file), { recursive: true });
+      const release = await flockOn(file, true, as);
+      if (release === null) throw new Error(`floor: flock on ${file} answered nothing (cure: install util-linux flock, or free ${file})`);
+      return release;
+    },
+    holder: () => kernelLockHolder(file),
   };
 }
 
-/** `lares floor run`: ask, wait, run, meter, answer. Answers the exit code. */
+/** The signal a stop sends a held run's gate; the gate stops its group on it. */
+export const STOP_SIGNAL: NodeJS.Signals = "SIGUSR2";
+
+/** Hear a stop: the gate's own process takes the stop signal. Answers the unsubscribe. */
+const hearStop = (onStop: () => void): (() => void) => {
+  const fn = (): void => onStop();
+  process.on(STOP_SIGNAL, fn);
+  return () => { process.off(STOP_SIGNAL, fn); };
+};
+
+/**
+ * `lares floor run`: hold the floor, run, meter, answer. Answers the exit code.
+ *
+ * THE HOLD IS THE KERNEL'S (lar:///ha.ka.ba/kahua/memory/work/thin-client, act 3): the gate takes the floor lock (the step-in's
+ * flock), waiting where another run holds it and naming that holder; the kernel frees it the instant the gate ends or dies, so
+ * no record, watch or long poll keeps the floor. A stop reaches the gate as a signal on its own key's pid. The verdict rows
+ * (`last/<holder>`, `gauge/<key>`) still land in the herm through the record door, or in its projection where none answers.
+ */
 export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> {
-  const { house, facts = LIVE_FACTS, say = (s) => console.error(s), holdMs = 25000, judgeMs = holdMs } = deps;
+  const { house, facts = LIVE_FACTS, say = (s) => console.error(s) } = deps;
   const env = deps.env ?? process.env;
   const key = keyOf(facts.pid, facts) ?? `${facts.pid}-0`;
 
-  // INSIDE: an ancestor holds a run, so this one runs at once under that hold, with no ask and no ledger write (a nested
-  // ask would wait on its own ancestor). The C: stop still holds; it needs no house.
+  // INSIDE: an ancestor holds a run, so this one runs at once under that hold and takes no lock (a nested take would wait on
+  // its own ancestor). The C: stop still holds; it needs no house.
   const inside = insideKeyOf(env, facts);
   if (inside) say(`floor: run ${key} rides inside ${inside}`);
 
   const configFields = inside ? null : await house.get(`${FLOOR_ROOT}/config`);
   let config: FloorConfig = FLOOR_DEFAULTS;
   try { config = floorConfigOf(configFields ?? {}); } catch (err) { say(`floor: the config reads malformed (${(err as Error).message}); the defaults stand`); }
-  const budgetBytes = budgetBytesOf(line, config);
   const floorBytes = config.diskMinCGb * GB;
+  // A door that answered the config read stands lit; the verdict rows ride it. Where none answered, the run lands dark.
+  let band: "admitted" | "inside" | "dark" = inside ? "inside" : configFields === undefined ? "dark" : "admitted";
+  if (band === "dark") say("floor: no door answers; the run proceeds as a metered lone run, marked dark");
 
-  // THE ASK. A put no door answers runs dark; a put that lands waits for the wiki's judgment.
-  let asked = 1;
-  let band: "admitted" | "inside" | "dark" = inside ? "inside" : "dark";
-  let lit = !inside && await house.put(askTitle(key), await factsOf(line, budgetBytes, facts, house, asked), { create: true });
-  if (lit) {
-    let told = "";
-    let unjudged = 0;
-    for (;;) {
-      const ask = await house.get(askTitle(key));
-      if (ask === undefined) { say("floor: the door went dark mid-ask; the run proceeds dark"); break; }
-      const status = ask?.["status"] ?? "";
-      if (status === "admitted" || status === "inside") { band = status; if (status === "inside") say(`floor: run ${key} rides inside ${ask?.["inside-of"] ?? "a held ancestor"}`); break; }
-      if (status === "refused") { say(`floor: the judge refused the ask (${ask?.["reason"] ?? "no reason"}); the run proceeds dark`); break; }
-      if (status === "waiting") {
-        unjudged = 0;
-        const why = ask?.["reason"] ?? "";
-        if (why !== told) { say(`floor: run ${key} waits: ${why}`); told = why; }
-      } else if ((unjudged += holdMs) > judgeMs) {
-        say("floor: no judge answered the ask (the house carries no floor module yet); the run proceeds dark");
-        // The gate withdraws its own ask, so no unjudged ask stands in the ledger after it; the record lands dark instead.
-        if (await house.delete?.(askTitle(key))) lit = false;
-        break;
-      }
-      await house.wait(askTitle(key), holdMs);
-      if (status === "waiting") {
-        asked += 1;
-        await house.put(askTitle(key), await factsOf(line, budgetBytes, facts, house, asked));
-      }
+  // THE HOLD.
+  let release: (() => Promise<void>) | null = null;
+  if (!inside) {
+    const lock = deps.lock ?? hostFloorLock(floorLockFile(env), `floor run ${key} (${line.holder})`);
+    release = await lock.tryTake();
+    if (release === null) {
+      const h = lock.holder();
+      say(`floor: run ${key} waits: the floor stands held by ${h ? `pid ${h.pid} (${h.cmdline})` : "a holder the kernel's table no longer names"}`);
+      release = await lock.take();
     }
-  } else if (!inside) {
-    say("floor: no door answers; the run proceeds as a metered lone run, marked dark");
   }
 
-  // THE RUN, metered; a stop ask on its hold kills the group.
-  const ended = new AbortController();
-  const never = new Promise<void>(() => undefined);
-  const stopAsked = band === "admitted" ? (async () => {
-    while (!ended.signal.aborted) {
-      await house.wait(holdTitle(key), holdMs, ended.signal);
-      if (ended.signal.aborted) return never;
-      const hold = await house.get(holdTitle(key));
-      if (hold?.["stop"] === "asked") return;
-    }
-    return never;
-  })() : undefined;
+  // THE RUN, metered; a stop signal on this gate kills the group.
+  let unhear: () => void = () => undefined;
+  const stopAsked = inside ? undefined : new Promise<void>((resolve) => { unhear = (deps.stops ?? hearStop)(resolve); });
   let bench = "";
   let command = line.command;
-  if (line.ref) {
-    if (!deps.root || !deps.provisioner) { say("floor: ref= needs a checkout and its provisioner"); return 2; }
-    bench = mkdtempSync(join(tmpdir(), `floor-bench-${key}-`));
-    rmSync(bench, { recursive: true, force: true });
-    command = benchCommand(deps.root, bench, line.ref, line.command, deps.provisioner);
-  }
   let r: RunResult;
   try {
+    if (line.ref) {
+      if (!deps.root || !deps.provisioner) { say("floor: ref= needs a checkout and its provisioner"); return 2; }
+      bench = mkdtempSync(join(tmpdir(), `floor-bench-${key}-`));
+      rmSync(bench, { recursive: true, force: true });
+      command = benchCommand(deps.root, bench, line.ref, line.command, deps.provisioner);
+    }
     r = await meteredRun(command, {
-      floorBytes, meterStepBytes: config.meterStepGb * GB, readFree: () => facts.cFree(), say, ...deps.meter,
+      floorBytes, readFree: () => facts.cFree(), say, ...deps.meter,
       ...(stopAsked ? { stopAsked } : {}),
       env: inside ? env : { ...env, [FLOOR_KEY_ENV]: key },
-      onMeter: (now) => { if (band === "admitted") void house.put(holdTitle(key), { "c-free-now": String(now) }); },
     });
   } finally {
-    ended.abort();
+    unhear();
     if (bench && deps.root) removeBench(deps.root, bench);
+    await release?.();
   }
 
-  // THE ANSWER.
+  // THE ANSWER: the holder's last verdict and the run's gauge, through the record door, or into the projection where none takes them.
   const verdict = verdictOf(r);
-  const done = { done: "1", code: String(r.code), verdict, "wrote-bytes": Number.isFinite(r.wroteBytes) ? String(r.wroteBytes) : "", "c-drop-bytes": Number.isFinite(r.cDropBytes) ? String(r.cDropBytes) : "" };
-  if (lit) {
-    // The wiki folds the done ask: the hold leaves, last/<holder> takes the verdict, the ask leaves.
-    const landed = await house.put(askTitle(key), done);
-    if (!landed && band === "admitted") band = "dark";
-  }
-  if (band === "dark") {
-    const record = { title: lastTitleOf(line.holder), holder: line.holder, key, command: line.command.join(" "), ref: line.ref, verdict, code: done.code, "wrote-bytes": done["wrote-bytes"], "c-drop-bytes": done["c-drop-bytes"], band: "dark" };
-    if (deps.houseRoot) {
-      try { say(`floor: the dark run's record lands at ${writeProjected(deps.houseRoot, record)}`); } catch (err) { say(`floor: the dark run's record could not land (${(err as Error).message})`); }
+  const row = { holder: line.holder, key, command: line.command.join(" "), ref: line.ref, verdict, code: String(r.code), "wrote-bytes": Number.isFinite(r.wroteBytes) ? String(r.wroteBytes) : "", "c-drop-bytes": Number.isFinite(r.cDropBytes) ? String(r.cDropBytes) : "" };
+  if (!inside) {
+    const lastTook = band === "admitted" && await house.put(lastTitleOf(line.holder), { ...row, band: "admitted" }).catch(() => false);
+    if (!lastTook) band = "dark";
+    const gaugeTook = band === "admitted" && await house.put(gaugeTitleOf(key), row).catch(() => false);
+    if (!lastTook && deps.houseRoot) {
+      try { say(`floor: the dark run's record lands at ${writeProjected(deps.houseRoot, { title: lastTitleOf(line.holder), ...row, band: "dark" })}`); } catch (err) { say(`floor: the dark run's record could not land (${(err as Error).message})`); }
     }
-  }
-  // THE GAUGE: every run leaves its bytes-written as one record in the herm, so a later read can compare gates run over run.
-  // An admitted run puts it through the record door into the herm's working layer; only where no door takes it does it fall to the
-  // herm's projection, as the dark record does. A failed write says so and never changes the run's verdict.
-  const gauge = { title: gaugeTitleOf(key), holder: line.holder, key, command: line.command.join(" "), ref: line.ref, verdict, code: done.code, "wrote-bytes": done["wrote-bytes"], "c-drop-bytes": done["c-drop-bytes"] };
-  const { title: gaugeTitle, ...gaugeFields } = gauge;
-  const doorTook = band === "admitted" && await house.put(gaugeTitle, gaugeFields).catch(() => false);
-  if (!doorTook && deps.houseRoot) {
-    try { writeProjected(deps.houseRoot, gauge); } catch (err) { say(`floor: the gauge could not land (${(err as Error).message})`); }
+    if (!gaugeTook && deps.houseRoot) {
+      try { writeProjected(deps.houseRoot, { title: gaugeTitleOf(key), ...row }); } catch (err) { say(`floor: the gauge could not land (${(err as Error).message})`); }
+    }
   }
   say(verdictLine(key, r, line, band));
   return r.stopped === "floor" ? STOPPED_EXIT : r.code;
 }
 
-/** `lares floor stop key=`: put `stop=asked` on a held run; its own gate kills its group. */
-export async function floorStop(key: string, house: FloorHouse, say = (s: string) => console.error(s)): Promise<number> {
-  const hold = await house.get(holdTitle(key));
-  if (hold === undefined) { say("floor: no door answers; a stop needs the house standing"); return 64; }
-  if (hold === null) { say(`floor: no run holds key ${key} (lares floor reads the holds)`); return 2; }
-  await house.put(holdTitle(key), { stop: "asked" });
-  say(`floor: asked run ${key} (${hold["holder"] ?? "?"}) to stop`);
+/** `lares floor stop key=`: signal the held run's gate (its key names its pid and start tick); its gate kills its group. */
+export async function floorStop(key: string, facts: Pick<HostFacts, "stat"> = LIVE_FACTS, kill: (pid: number, signal: NodeJS.Signals) => void = (pid, sig) => process.kill(pid, sig), say = (s: string) => console.error(s)): Promise<number> {
+  const m = /^(\d+)-(\S+)$/.exec(key);
+  if (!m || facts.stat(Number(m[1]))?.start !== m[2]) { say(`floor: no run holds key ${key} (lares floor reads the hold)`); return 2; }
+  try { kill(Number(m[1]), STOP_SIGNAL); } catch (err) { say(`floor: the stop could not reach run ${key} (${(err as Error).message})`); return 2; }
+  say(`floor: asked run ${key} to stop`);
   return 0;
 }
 
-/** `lares floor ledger`: the holds, the waiting asks, each holder's last verdict, as lines. */
-export async function floorLedger(house: FloorHouse, print = (s: string) => console.log(s)): Promise<number> {
-  const all = await house.titles(`${FLOOR_ROOT}/`);
-  if (all === undefined) { print("floor: no door answers; the ledger reads dark"); return 0; }
-  const read = async (prefix: string): Promise<Fields[]> => {
-    const out: Fields[] = [];
-    for (const t of all.filter((x) => x.startsWith(prefix))) { const f = await house.get(t); if (f) out.push(f); }
-    return out;
-  };
-  const holds = await read(`${FLOOR_ROOT}/hold/`);
-  const asks = (await read(`${FLOOR_ROOT}/ask/`)).filter((a) => a["status"] === "waiting").sort((a, b) => Number(a["arrival"] ?? 0) - Number(b["arrival"] ?? 0));
-  const lasts = await read(`${FLOOR_ROOT}/last/`);
-  print(`holds (${holds.length}):`);
-  for (const h of holds) print(`  ${h["gate"] ?? "?"} ${h["holder"] ?? "?"} budget=${gb(Number(h["budget-bytes"]))}G${h["stop"] ? " stop=asked" : ""} · ${h["command"] ?? ""}`);
-  print(`waiting (${asks.length}):`);
-  for (const a of asks) print(`  ${a["title"]?.slice(`${FLOOR_ROOT}/ask/`.length) ?? "?"} ${a["holder"] ?? "?"} · ${a["reason"] ?? ""} · ${a["command"] ?? ""}`);
+/** `lares floor ledger`: who holds the floor (the kernel's table), then each holder's last verdict (the herm), as lines. */
+export async function floorLedger(house: FloorHouse, lock: Pick<FloorLock, "holder"> = hostFloorLock(floorLockFile(process.env), "floor ledger"), print = (s: string) => console.log(s)): Promise<number> {
+  const h = lock.holder();
+  print(h ? `hold: pid ${h.pid} · ${h.cmdline}` : "hold: none");
+  const all = await house.titles(`${FLOOR_ROOT}/last/`);
+  if (all === undefined) { print("floor: no door answers; the verdicts read dark"); return 0; }
+  const lasts: Fields[] = [];
+  for (const t of all) { const f = await house.get(t); if (f) lasts.push(f); }
   print(`last (${lasts.length}):`);
   for (const l of lasts) print(`  ${l["holder"] ?? "?"} ${l["verdict"] ?? "?"} exit=${l["code"] ?? "?"} · ${l["command"] ?? ""}`);
   return 0;
@@ -479,19 +441,6 @@ export function liveHouse(bin: readonly string[] = [process.execPath, process.ar
     async delete(title) {
       const r = await call(["delete", `title=${title}`]);
       return json(r.out)?.ok === true;
-    },
-    wait(title, holdMs, signal) {
-      // One held watch call: it answers when the record moves or its hold runs out; the gate then re-reads.
-      return new Promise((res) => {
-        const child = spawn(bin[0]!, [...bin.slice(1), "watch", `filter=[[${title}]]`, `hold=${Math.max(1000, Math.min(110000, holdMs))}`, `recipe=${FLOOR_RECIPE}`, "json=true"], { stdio: ["ignore", "pipe", "ignore"] });
-        let lines = 0;
-        const done = (): void => { clearTimeout(timer); try { child.kill("SIGTERM"); } catch { /* gone */ } res(); };
-        // The first line answers the bind; the next names a move.
-        child.stdout.on("data", (d: Buffer) => { lines += d.toString().split("\n").filter(Boolean).length; if (lines >= 2) done(); });
-        child.on("exit", () => done());
-        signal?.addEventListener("abort", done, { once: true });
-        const timer = setTimeout(done, holdMs + 2000);
-      });
     },
   };
 }

@@ -28,6 +28,7 @@ import { parseArgs, ArgsError, GLOBAL_PARAMS, isCallWord, type ParsedArgs } from
 import { CustodyLocked, CustodyRecordUnavailable, SealedActRefused } from "@lararium/node";
 import { bridge, commandScope, shimHelpLines, HOUSE_ABSENT_EXIT } from "../host-bridge.js";
 import { armAskBudget } from "../local-connector.js";
+import { releaseRelays } from "../vessel-dial.js";
 import { ASK_BUDGET_PARAM } from "../ask-budget.js";
 import { reportStanding, takeEntryAsks } from "../standing-report.js";
 import { seatOfflineCustody, OfflineCustodyRefused } from "../offline-custody.js";
@@ -689,8 +690,11 @@ export function runCli(): void {
   const routed = keyed !== null && !("refused" in keyed) ? [...keyed.argv] : argv.length === 0 ? [BARE_ADDRESS] : argv;
   // A READER THAT LEFT ENDS NOTHING BY CRASH: an EPIPE on stdout or stderr names itself once and the exit reads 141 (`closed-stream`).
   const pipes = guardClosedStreams([{ name: "stdout", stream: process.stdout }, { name: "stderr", stream: process.stderr }]);
-  bridge(forwardedArgv(routed, budgetMs), COMMAND_NAMES).then((forwarded) => forwarded ?? dispatch(routed)).then(
+  // A call the bridge seated on the vessel's socket (thin-call.ts) runs here with the argv it stamped, its entry asks taken again.
+  bridge(forwardedArgv(routed, budgetMs), COMMAND_NAMES).then((forwarded) => forwarded === null ? dispatch(routed)
+    : typeof forwarded === "number" ? forwarded : dispatch(takeEntryAsks([...forwarded.dispatch]).argv)).then(
     async (code) => {
+      releaseRelays();
       disarm?.();
       try { await drainStdout(); }
       catch (err) { if (pipes.closed() === null) console.error(err); process.exitCode = exitAfterStreams(pipes, 1); return; }
@@ -698,7 +702,7 @@ export function runCli(): void {
       // A forwarded call reports nothing here (the shim's exec ran the verb, and that process reports).
       await reportStanding(code);
     },
-    (err)  => { disarm?.(); console.error(crashReading(err)); process.exitCode = houseRootUnnamed(err) ? HOUSE_ABSENT_EXIT : 1; },
+    (err)  => { releaseRelays(); disarm?.(); console.error(crashReading(err)); process.exitCode = houseRootUnnamed(err) ? HOUSE_ABSENT_EXIT : 1; },
   );
 }
 
