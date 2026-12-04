@@ -340,13 +340,14 @@ import { readKeptAdmitBundles } from "./admit-bundle.js";
 import { readCasBlobFromFs } from "./node-cas.js";
 import { makeSourceCapture, type SourceCapture } from "./capture/capture-source.js";
 import { VesselIslandPool, NODE_WIKI_ACTIVATION_CAP } from "./vessel-island-pool.js";
+import { makeKeepBudgetCell } from "./keep-budget-cell.js";
 import { wikiSwitchVerb } from "./wiki-switch-verb.js";
 import { runFlow } from "./flow-run.js";
 import { hostWorkingFollower } from "./host-working-follow.js";
 
-/** Node advertises a few keep-warm wikis BESIDES the daemon bag (resource-rich vessel).
- *  Every face's keep list rides this one budget; the cap refuses by name past it and drops no keep. */
-const NODE_WIKI_KEEP_BUDGET = 3;
+// Node advertises keep-warm wikis BESIDES the daemon bag (resource-rich vessel). Every face's keep list rides one budget the
+// herm wiki's `$:/config/lares/wiki/keep-budget` record sets (default `KEEP_BUDGET_DEFAULT`, ten); the cap refuses by name past
+// it and drops no keep. The `keepBudgetCell` inside `openNodeVessel` holds the last reading.
 /** The daemon wiki's working slot (sealed-store#/owed, U1). */
 const DAEMON_WORKING_SLOT = wikiSlotUri("daemon", "working");
 
@@ -3083,9 +3084,14 @@ async function prepareNodeBootOn(
   // the alert hook reads the forward-declared mailbox at delivery time (long after boot).
   // The stowage cools by the realm's rolls — the same reading the CAS sweep ticks on, held in one cell.
   const realmPaceCell = makeRealmPaceCell();
+  // THE KEEP BUDGET READS FROM THE HERM WIKI: the cap's grant asks this cell at every keep, and the cell reads the herm's record
+  // afresh through the daemon island's one tiddler-get door (recipe `herm`), so a change re-grants with no restart.
+  const keepBudgetCell = makeKeepBudgetCell((verb, args) => islandAsk(daemonHolder)((ports) => askIslandVerb({
+    ...ports, verb, args, requestedBy: `0x${activeAtom?.key ?? ""}`, requestId: newRequestId(),
+  })).answer);
   const residencyWiring: VesselResidency = makeVesselResidency(
     () => vmManager,
-    { wikiActivationCap: NODE_WIKI_ACTIVATION_CAP, wikiKeepBudget: NODE_WIKI_KEEP_BUDGET, clock: realmPaceCell.read,
+    { wikiActivationCap: NODE_WIKI_ACTIVATION_CAP, wikiKeepBudget: () => keepBudgetCell.now().budget, clock: realmPaceCell.read,
       // THE WORK FLOOR'S ONE JUDGE: this vessel's own herm island judges the floor ledger (`IslandGrants.floorJudge`); a
       // browser view open on herm holds no grant (floor-in-the-wiki, "Ruling on step 4's fork").
       floorJudgeSlugs: ["herm"],
@@ -5275,6 +5281,7 @@ async function prepareNodeBootOn(
       const slug = routingString(args, "slug", "wiki-keep");
       if (!slug) throw new Error("wiki-keep: `slug` required");
       const holder = keepHolder("wiki-keep");
+      await keepBudgetCell.refresh();   // the herm's word first, so a budget it moved grants this keep
       const kept = await wikiActivation.keep(slug, holder);
       if (kept.ok) await writeKeepList((slugs) => keepListWith(slugs, slug));
       return { verb: "wiki-keep", slug, held: kept.ok, ...(kept.ok ? {} : { cause: kept.cause, detail: kept.detail }), holds: [...wikiActivation.kept(holder)], budget: wikiActivation.grant.keepBudget };
@@ -5289,10 +5296,12 @@ async function prepareNodeBootOn(
     });
     // wiki-active — the live switcher state: which wikis run now + which are held.
     registry.register("wiki-active", async () => {
+      const budget = await keepBudgetCell.refresh();
       const active = vmManager.inspect().filter((s) => s.temperature === "wela").map((s) => s.wikiId);
       return {
         verb: "wiki-active", active, held: [...(litHolder() === null ? [] : wikiActivation.kept(litHolder()!))],
         activationCap: wikiActivation.grant.activationCap, keepBudget: wikiActivation.grant.keepBudget,
+        keepBudgetSource: budget.source, ...(budget.note !== null ? { keepBudgetNote: budget.note } : {}),
       };
     });
 
@@ -5710,6 +5719,7 @@ async function prepareNodeBootOn(
       const holder = `face-${wornDeviceGroup}`;
       // A fault in the keep list costs the face its keeps, never its home: the home read runs either way.
       try {
+        await keepBudgetCell.refresh();   // the herm's budget stands before the keep list seats against it
         for (const slug of readKeepList(await daemonVm.composite.get(KEEP_LIST_TITLE))) {
           const kept = await wikiActivation.keep(slug, holder);
           if (!kept.ok) console.warn(`[keep-list] the face's keep of ${slug} refused: ${kept.cause}: ${kept.detail}`);

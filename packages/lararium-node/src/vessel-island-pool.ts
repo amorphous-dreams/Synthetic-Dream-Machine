@@ -41,8 +41,10 @@ export function nodeContentReader(cidDir: string | null, caps: CapabilityRecord)
 
 /** Node's default live-wiki activation cap — the vessel advertises this as the
  *  `wiki` typeCap on the ONE residency collector (the collector, not the pool, now
- *  bounds live wikis). A resource-rich vessel; the browser advertises a smaller grant. */
-export const NODE_WIKI_ACTIVATION_CAP = 4;
+ *  bounds live wikis). A resource-rich vessel; the browser advertises a smaller grant. Twelve holds room above the ten
+ *  wikis the default keep budget keeps warm: ten kept grains, the surface wiki and the daemon's own slot. Each live wiki is one
+ *  worker island with its own TiddlyWiki engine, so a full keep list costs several such engines of resident memory. */
+export const NODE_WIKI_ACTIVATION_CAP = 12;
 const DEFAULT_WORKER_URL = new URL("./node-wiki-island.js", import.meta.url);
 
 export interface VesselIslandPoolOptions {
