@@ -2360,7 +2360,7 @@ test(`${name}: pulama-admit-reaches-the-hand-door: admit forwards to the pūlama
     assert.doesNotMatch(lei.calls, /pulama-main\.js admit$/m);
     const none = await run(shim, ["pulama", "admit"], { envFile: PULAMA_ENV });
     assert.notEqual(none.status, 0);
-    assert.match(none.stderr, /pulama admit: no hoʻāla lei stands, so the image \S+ stands unadmitted; admit it by hand on a terminal \(`lares pulama admit`\)/);
+    assert.match(none.stderr, /pulama admit: no kukulu lei keeper half stands, so the image \S+ stands unadmitted; admit it by hand on a terminal \(`lares pulama admit`\)/);
   } else {
     const admit = await run(shim, ["pulama", "admit"], { envFile: PULAMA_ENV });
     assert.equal(admit.status, 0, admit.stderr);
@@ -3082,18 +3082,18 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
     assert.equal(lines.filter((l) => /pulama-main\.js hoala$/.test(l)).length, 1, "one return spent, by one waking");
     assert.doesNotMatch(r.calls, /pulama-main\.js light/, "no route was asked");
     assert.doesNotMatch(r.calls, / build |restart lares/, "the waking builds no image and restarts no vessel that opens");
-    assert.match(r.stderr, /the keeper stands lit again by the hoʻāla lei: one return spent, 2 left; it asked no route and left one receipt/);
-    assert.equal(verdict(r), "lares-container: hoala: found the keeper dark, the vessel locked; did lit the keeper by the hoʻāla lei (2 return(s) left), opened the vessel by the keeper's dial; now the keeper lit, the vessel unlocked, faces open: h0, h2, wearing h2");
+    assert.match(r.stderr, /the keeper stands lit again by the kukulu lei keeper half: one return spent, 2 left; it asked no route and left one receipt/);
+    assert.equal(verdict(r), "lares-container: hoala: found the keeper dark, the vessel locked; did lit the keeper by the kukulu lei keeper half (2 return(s) left), opened the vessel by the keeper's dial; now the keeper lit, the vessel unlocked, faces open: h0, h2, wearing h2");
   });
 
   test("sh: RED hoala-a-seat-spends-through-the-start-path: an AI seat's hoala wakes by the lei and dials, as a hand's does", async () => {
     const r = await run(shim, ["rite", "hoala"], { envFile: PULAMA_ENV, rawSeat: true, env: { ...RESTARTED, FAKE_HOALA_ANSWER: WOKE, CLAUDECODE: "1" } });
     assert.equal(r.status, 0, r.stderr);
-    assert.match(verdict(r), /did lit the keeper by the hoʻāla lei \(2 return\(s\) left\), opened the vessel by the keeper's dial/);
+    assert.match(verdict(r), /did lit the keeper by the kukulu lei keeper half \(2 return\(s\) left\), opened the vessel by the keeper's dial/);
     assert.doesNotMatch(r.calls, /pulama-main\.js light/);
   });
 
-  for (const [reading, why] of [["hoala-returns-spent", "the hoʻāla lei's returns lie spent"], ["hoala-lei-unstrung", "the hoʻāla lei stands unstrung"], ["hoala-lei-absent", "no hoʻāla lei stands"]]) {
+  for (const [reading, why] of [["hoala-returns-spent", "the returns of the kukulu lei keeper half lie spent"], ["hoala-lei-unstrung", "the kukulu lei keeper half stands unstrung"], ["hoala-lei-absent", "no kukulu lei keeper half stands"]]) {
     test(`sh: RED hoala-stops-at-the-locked-floor (${reading}): with no terminal the keeper stays dark, no route reads, no try spends, and the verdict names the hand's one act and the re-string cure`, async () => {
       const r = await run(shim, ["rite", "hoala"], { envFile: PULAMA_ENV, env: { ...RESTARTED, FAKE_HOALA_ANSWER: `{"op":"hoala","reading":"${reading}"}` } });
       assert.equal(r.status, 1, r.stderr);
@@ -3102,7 +3102,7 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
       assert.doesNotMatch(r.calls, /up -d --wait lares|restart lares/);
       const v = verdict(r);
       assert.ok(v.includes(`found the keeper dark; did nothing; now the keeper stays dark and the vessel at the locked floor: ${why}, and the keeper's light reads a hand's route on a terminal: run \`lares rite hoala\` on one`), v);
-      assert.match(v, /lares lei kui rite=hoala returns=<n>/);
+      assert.match(v, /lares lei kui rite=kukulu returns=<n> all=true/);
     });
   }
 
@@ -3114,7 +3114,7 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
     assert.equal(r.calls.split("\n").filter((l) => /pulama-main\.js hoala$/.test(l)).length, 1, "one return spent");
     assert.doesNotMatch(r.calls, /pulama-main\.js light|--force-recreate/, "no route asked and no step back: the new code woke");
     assert.match(r.stderr, /the keeper woke under its NEW code closure sha256:bbbbbbbbbbbb by the lei; the prior closure sha256:aaaaaaaaaaaa stays the rollback \(its image keeps its revision tag: `lares rite kukulu rollback=true`\)/);
-    assert.equal(verdict(r), "lares-container: hoala: found the keeper dark, the keeper's code moved, the vessel locked; did lit the keeper under its new code by the hoʻāla lei (2 return(s) left; rollback: the prior closure sha256:aaaaaaaaaaaa stays tagged, `lares rite kukulu rollback=true`), opened the vessel by the keeper's dial; now the keeper lit, the vessel unlocked, faces open: h0, h2, wearing h2");
+    assert.equal(verdict(r), "lares-container: hoala: found the keeper dark, the keeper's code moved, the vessel locked; did lit the keeper under its new code by the kukulu lei keeper half (2 return(s) left; rollback: the prior closure sha256:aaaaaaaaaaaa stays tagged, `lares rite kukulu rollback=true`), opened the vessel by the keeper's dial; now the keeper lit, the vessel unlocked, faces open: h0, h2, wearing h2");
   });
   test("sh: RED hoala-steps-back-when-the-new-code-fails: the new keeper code fails its own waking -> the keeper steps back to the kept image of the prior closure and wakes there by the same lei, named in the verdict; no route asked. With no kept image of that closure, the verdict names the failure and the missing rollback", async () => {
     const env = { ...RESTARTED, FAKE_PULAMA_STATUS: LEI_AT(CL("a")), FAKE_PULAMA_CLOSURE: CL("b"), FAKE_IMAGE_CLOSURE: CL("a"), FAKE_IMAGE_TAGS: "local\nrev-0123456789ab", FAKE_HOALA_FAILS_UNTIL_RECREATE: "hoala-slot-unsigned", FAKE_HOALA_ANSWER: WOKE };
@@ -3128,7 +3128,7 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
     assert.match(r.calls, /--force-recreate pulama\n(?:(?!compose |LARES_IMAGE=)[^\n]*\n)*LARES_IMAGE=lares-surface:rev-0123456789ab\n/, "the prior keeper image stands for that recreate");
     assert.doesNotMatch(r.calls, /pulama-main\.js light/);
     assert.match(r.stderr, /the new keeper code failed its waking \(hoala-slot-unsigned\) and locked, keeping what rests; the keeper steps back to the prior closure sha256:aaaaaaaaaaaa on lares-surface:rev-0123456789ab/);
-    assert.equal(verdict(r), "lares-container: hoala: found the keeper dark, the new keeper code failing its waking, the vessel locked; did stepped the keeper back to the prior closure on lares-surface:rev-0123456789ab and lit it there by the hoʻāla lei (2 return(s) left), opened the vessel by the keeper's dial; now the keeper lit, the vessel unlocked, faces open: h0, h2, wearing h2");
+    assert.equal(verdict(r), "lares-container: hoala: found the keeper dark, the new keeper code failing its waking, the vessel locked; did stepped the keeper back to the prior closure on lares-surface:rev-0123456789ab and lit it there by the kukulu lei keeper half (2 return(s) left), opened the vessel by the keeper's dial; now the keeper lit, the vessel unlocked, faces open: h0, h2, wearing h2");
     const none = await run(shim, ["rite", "hoala"], { envFile: PULAMA_ENV, env: { ...env, FAKE_IMAGE_TAGS: "local" } });
     assert.equal(none.status, 1, none.stderr);
     assert.doesNotMatch(none.calls, /--force-recreate|pulama-main\.js light/);
@@ -3181,7 +3181,7 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
     const r = await run(shim, ["up"], { envFile: PULAMA_ENV, env: { ...UNGATED, FAKE_IMAGE_TAGS: "local", FAKE_KEPT_ID: "" } });
     assert.equal(r.status, 2, r.stderr);
     assert.doesNotMatch(r.calls, /up -d --wait lares/);
-    assert.match(r.stderr, /up stops before a vessel starts: lares-surface:local holds sha256:ungated, an image the pūlama never admitted and no kūkulu offer carries, and no admitted image stands kept here; admit it by hand on a terminal \(`lares pulama admit`\), or raise it through its gate \(`lares rite kukulu`\); no standing lei covers the admit \(no hoʻāla lei stands: lares lei kui rite=hoala returns=<n>\) \(nothing started\)/);
+    assert.match(r.stderr, /up stops before a vessel starts: lares-surface:local holds sha256:ungated, an image the pūlama never admitted and no kūkulu offer carries, and no admitted image stands kept here; admit it by hand on a terminal \(`lares pulama admit`\), or raise it through its gate \(`lares rite kukulu`\); no standing lei covers the admit \(no kukulu lei keeper half stands: lares lei kui rite=kukulu returns=<n> all=true\) \(nothing started\)/);
     // CONTROL: an image the keeper admitted stands with no step and no stop.
     const ok = await run(shim, ["up"], { envFile: PULAMA_ENV, env: { ...UNGATED, FAKE_PULAMA_STATUS: litAdmitting("sha256:ungated") } });
     assert.equal(ok.status, 0, ok.stderr);
@@ -3194,12 +3194,12 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
     assert.doesNotMatch(r.calls, /up -d --wait lares/);
     assert.match(verdict(r), /found the tag on an image the keeper never admitted; did nothing; now nothing started: lares-surface:local holds sha256:ungated, an image the pūlama never admitted[\s\S]*`lares pulama admit`[\s\S]*`lares rite kukulu`/);
     // NO LEI COVERS IT, so the hand's admit gets named, with why the lei stood aside; a lei whose returns lie spent reads the same way.
-    assert.match(verdict(r), /no standing lei covers the admit \(no hoʻāla lei stands: lares lei kui rite=hoala returns=<n>\)/);
+    assert.match(verdict(r), /no standing lei covers the admit \(no kukulu lei keeper half stands: lares lei kui rite=kukulu returns=<n> all=true\)/);
     assert.equal(r.calls.split("\n").filter((l) => /pulama-main\.js hoala-admit$/.test(l)).length, 1, "the lei was asked once, and answered none stands");
     assert.doesNotMatch(r.calls, /pulama-main\.js admit$/m, "no terminal: the hand's admit gets named, never run");
     const spent = await run(shim, ["rite", "hoala"], { envFile: PULAMA_ENV, env: { ...UNGATED, FAKE_IMAGE_TAGS: "local", FAKE_KEPT_ID: "", FAKE_HOALA_ADMIT: '{"op":"hoala-admit","reading":"hoala-returns-spent"}' } });
     assert.equal(spent.status, 1, spent.stderr);
-    assert.match(verdict(spent), /`lares pulama admit`[\s\S]*no standing lei covers the admit \(the hoʻāla lei's returns lie spent: lares lei kui rite=hoala returns=<n>\)/);
+    assert.match(verdict(spent), /`lares pulama admit`[\s\S]*no standing lei covers the admit \(the returns of the kukulu lei keeper half lie spent: lares lei kui rite=kukulu returns=<n> all=true\)/);
   });
   test("sh: RED hoala-admits-under-the-lei: a standing hoʻāla lei with a return left + an unadmitted image -> admitted under the lei with no prompt and no terminal, one return spent, the receipt named, the vessel opened; a seat's run does the same; the lei comes before any step back", async () => {
     const ADMITS = '{"op":"hoala-admit","reading":"admitted","admitted":"sha256:ungated","n":1,"of":3,"left":2,"receipt":"r1"}';
@@ -3213,8 +3213,8 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
       assert.doesNotMatch(r.calls, /^tag /m, "the lei admits the standing image; nothing steps back");
       assert.doesNotMatch(r.calls, /restart lares| stop lares/, "the vessel that runs the image stays standing");
       assert.ok(lines.findIndex((l) => /hoala-admit$/.test(l)) < lines.findIndex((l) => /vault unlock all=true$/.test(l)), r.calls);
-      assert.match(r.stderr, /the pūlama admitted sha256:ungated under the hoʻāla lei: one return spent, 2 left; it asked no route and left one receipt/);
-      assert.equal(verdict(r), "lares-container: hoala: found the tag on an image the keeper never admitted, the vessel locked; did admitted it under the hoʻāla lei (2 return(s) left), opened the vessel by the keeper's dial; now the keeper lit, the vessel unlocked, faces open: h0, h2, wearing h2");
+      assert.match(r.stderr, /the pūlama admitted sha256:ungated under the kukulu lei keeper half: one return spent, 2 left; it asked no route and left one receipt/);
+      assert.equal(verdict(r), "lares-container: hoala: found the tag on an image the keeper never admitted, the vessel locked; did admitted it under the kukulu lei keeper half (2 return(s) left), opened the vessel by the keeper's dial; now the keeper lit, the vessel unlocked, faces open: h0, h2, wearing h2");
     }
     // `up` walks the same step: with no vessel standing, the lei admits the image the tag names and the vessel stands on it.
     if (!handless) {
@@ -3259,7 +3259,7 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
     const dark = await run(shim, ["vault", "unlock", "all=true"], { envFile: PULAMA_ENV, env: { ...RESTARTED } });
     assert.notEqual(dark.status, 0);
     assert.equal(dark.calls.split("\n").filter((l) => /vault unlock all=true$/.test(l)).length, 1, "one dial, no retry against a keeper still dark");
-    assert.match(dark.stderr, /the keeper stays dark: no hoʻāla lei stands, and the keeper's light reads a hand's route on a terminal: run `lares rite hoala` on one/);
+    assert.match(dark.stderr, /the keeper stays dark: no kukulu lei keeper half stands, and the keeper's light reads a hand's route on a terminal: run `lares rite hoala` on one/);
   });
   test("sh: RED unlock-over-a-dark-keeper-asks-the-route-once: on a hand's terminal with no lei, the keeper's own light reads the route (one prompt), then the vessel dials again", { skip: !haveScript || handless }, async () => {
     const r = await run(shim, ["vault", "unlock", "all=true"], { envFile: PULAMA_ENV, tty: "", env: { ...RESTARTED } });
@@ -3268,33 +3268,33 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
     assert.match(r.calls, /vault unlock all=true[\s\S]*pulama-main\.js light --admit[\s\S]*vault unlock all=true/);
   });
 
-  // THE HOʻĀLA LEI's own verbs: a hand's at a terminal; a seat strings, unstrings and reads none.
-  test("sh: RED hoala-lei-a-seat-string-refuses: an AI seat's kui, unstring and show of a hoʻāla lei each refuse hand-act-only and reach no keeper", async () => {
-    for (const act of [["kui", "rite=hoala", "returns=3"], ["unstring", "rite=hoala"], ["show", "rite=hoala"]]) {
-      const r = await run(shim, ["lei", ...act], { envFile: PULAMA_ENV, rawSeat: true, env: { FAKE_RUNNING_ID: "cid", FAKE_PULAMA_ID: "pid", CLAUDECODE: "1" } });
-      assert.equal(r.status, 2, r.stderr);
-      assert.match(r.stderr, /refused hand-act-only: an AI seat strings, unstrings and reads no hoʻāla lei; it spends a return through the start path alone \(`lares rite hoala`\)/);
-      assert.doesNotMatch(r.calls, /pulama-main\.js/);
+  // ONE KUKULU LEI (operator ruling, 2026-12-03 late): the kukulu lei carries every raise ocap; its keeper half (the sealed restart
+  // slot) strings and unstrings WITH it, and the hoʻāla lei's own verbs stand burned.
+  test("sh: RED one-lei-burns-the-hoala-verbs: kui, unstring and show of rite=hoala refuse by name, naming the kukulu lei, and reach no keeper, for a hand and a seat alike", async () => {
+    for (const seat of [{ tty: "" }, { rawSeat: true, env: { CLAUDECODE: "1" } }]) {
+      for (const act of [["kui", "rite=hoala", "returns=3"], ["unstring", "rite=hoala"], ["show", "rite=hoala"]]) {
+        const r = await run(shim, ["lei", ...act], { envFile: PULAMA_ENV, ...seat, env: { FAKE_RUNNING_ID: "cid", FAKE_PULAMA_ID: "pid", ...(seat.env ?? {}) } });
+        assert.equal(r.status, 2, r.stderr);
+        assert.match(`${r.stdout}${r.stderr}`, /the hoʻāla lei folded into the kukulu lei: its keeper half strings and unstrings with it: lares lei (kui|unstring|show) rite=kukulu/);
+        assert.doesNotMatch(r.calls, /pulama-main\.js/);
+      }
     }
   });
-  test("sh: RED hoala-lei-strings-on-a-hand's-terminal: kui names the custody it moves, then the keeper reads the route attached; with no terminal, no count or no pūlama it refuses and reaches no keeper; unstring destroys with no route", { skip: !haveScript || handless }, async () => {
-    const env = { FAKE_RUNNING_ID: "cid", FAKE_PULAMA_ID: "pid" };
-    const r = await run(shim, ["lei", "kui", "rite=hoala", "returns=3"], { envFile: PULAMA_ENV, tty: "", env });
+  test("sh: RED one-lei-strings-its-keeper-half: under a pūlama on a hand's terminal, lei kui rite=kukulu lands the vessel half, then strings the keeper half with the same returns and names the custody it moves; unstring ends both; a refused vessel half strings no keeper half", { skip: !haveScript || handless }, async () => {
+    const terms = '{"face":1,"rite":"kukulu","branch":"main","returns":3,"after":null}';
+    const answer = '{"op":"lei","reading":"signed","face":1,"record":{"body":{"act":"lei"}}}';
+    const env = { FAKE_RUNNING_ID: "cid", FAKE_PULAMA_ID: "pid", FAKE_LEI_TERMS: terms, FAKE_LEI_ANSWER: answer };
+    const r = await run(shim, ["lei", "kui", "rite=kukulu", "branch=main", "returns=3", "all=true"], { envFile: PULAMA_ENV, tty: "", env });
     assert.equal(r.status, 0, r.stdout);
-    assert.match(r.calls, /--profile pulama exec --no-TTY=false pulama node \S+pulama-main\.js hoala-string 3$/m);
-    assert.doesNotMatch(r.calls, / lei terms | lei land /, "a hoʻāla lei rides the keeper's own records, never the vessel's swarm");
-    assert.match(r.stdout, /a hoʻāla lei rests the keys this keeper holds on THIS machine[\s\S]*Whoever reads BOTH[\s\S]*`lares lei unstring rite=hoala` destroys both at once/);
-    const noTty = await run(shim, ["lei", "kui", "rite=hoala", "returns=3"], { envFile: PULAMA_ENV, env });
-    assert.equal(noTty.status, 2);
-    assert.match(noTty.stderr, /lei kui rite=hoala reads your route on a terminal; run it on one \(nothing strung\)/);
-    assert.doesNotMatch(noTty.calls, /pulama-main\.js/);
-    const noCount = await run(shim, ["lei", "kui", "rite=hoala"], { envFile: PULAMA_ENV, tty: "", env });
-    assert.match(noCount.stdout, /a hoʻāla lei names its returns, a count of at least one: lares lei kui rite=hoala returns=<n> \(nothing strung\)/);
-    assert.doesNotMatch(noCount.calls, /hoala-string/);
-    const noKeeper = await run(shim, ["lei", "kui", "rite=hoala", "returns=3"], { tty: "", env: { LARES_HOUSE: "@HOUSE@", LARES_WORKSPACE: "@HOUSE@/ws", FAKE_RUNNING_ID: "cid" } });
-    assert.match(noKeeper.stdout, /a hoʻāla lei wakes a pūlama, and this house holds its own custody/);
-    const un = await run(shim, ["lei", "unstring", "rite=hoala"], { envFile: PULAMA_ENV, tty: "", env });
-    assert.equal(un.status, 0, un.stdout);
+    const lines = r.calls.split("\n");
+    const land = lines.findIndex((l) => l.includes("lei land "));
+    const half = lines.findIndex((l) => /--profile pulama exec --no-TTY=false pulama node \S+pulama-main\.js hoala-string 3$/.test(l));
+    assert.ok(land >= 0 && half > land, `the vessel half lands, then the keeper half strings:\n${r.calls}`);
+    assert.match(r.stdout, /the kukulu lei's keeper half rests the keys this keeper holds on THIS machine[\s\S]*`lares lei unstring rite=kukulu` destroys both at once/);
+    const refused = await run(shim, ["lei", "kui", "rite=kukulu", "branch=main", "returns=3", "all=true"], { envFile: PULAMA_ENV, tty: "", env: { ...env, FAKE_LEI_ANSWER: "" } });
+    assert.notEqual(refused.status, 0);
+    assert.doesNotMatch(refused.calls, /hoala-string/);
+    const un = await run(shim, ["lei", "unstring", "rite=kukulu", "branch=main", "all=true"], { envFile: PULAMA_ENV, tty: "", env });
     assert.match(un.calls, /exec -T pulama node \S+pulama-main\.js hoala-unstring$/m);
   });
 

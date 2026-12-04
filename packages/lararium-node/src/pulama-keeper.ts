@@ -102,7 +102,14 @@ function cosignsRefusal(at: { readonly next: string; readonly prev: string | nul
 }
 
 /** Handed links in a row before the vest refuses and the hand strikes the fire anew (the lei's explicit-confirm threshold). */
-export const KEEPER_STRUCK_EVERY = 23;
+export const KEEPER_STRUCK_EVERY = 50;
+/** The handed links left before the struck fire, after `vestings` handed links in a row (operator ruling, 2026-12-03 late). */
+export const keeperLinksRemain = (vestings: number): number => Math.max(0, KEEPER_STRUCK_EVERY - vestings);
+/** The line every vested handoff says: the links left before the passphrase-lit raise. */
+export const keeperRemainLine = (vestings: number): string => {
+  const left = keeperLinksRemain(vestings);
+  return left === 0 ? "vested · 0 handed links remain: the next raise asks the struck fire" : `vested · ${left} handed ${left === 1 ? "link remains" : "links remain"} before the struck fire`;
+};
 /**
  * THE KEEPER LEI'S FLOOR (alpha: on). A code constant inside the pūlama closure, never an env var and never a tiddler: the pūlama
  * opens no document, and a flag the familiar could write would gate nothing. Turning it off moves D′, so the OFF switch itself lands
@@ -129,6 +136,8 @@ export interface KeeperFold {
   readonly successor: { readonly tessera: string; readonly v: number; readonly next: string; readonly begun: string; readonly devices: number | null; readonly body: KeeperBegunBody } | null;
   readonly vestings: number;
   readonly struckDue: boolean;
+  /** The handed links left before the struck fire falls due. */
+  readonly remain: number;
   readonly fork: boolean;
   /** Where the fork stands between live successors alone (no two landings at a link): their cids, which a fresh commit settles. */
   readonly forkCommits: readonly string[];
@@ -204,7 +213,7 @@ export async function keeperFold(records: SwarmWikiPort, by: KukuluSigner): Prom
   const spentBy = [...rows.begun].flatMap(([t, b]) => (b !== "refused" && !rows.landed.has(t) && linked(b) && rows.vested.get(t)?.begun === b.cid ? [b] : []));
   const vested = spentBy.length === 1 ? { tessera: spentBy[0]!.body.tessera, v: spentBy[0]!.body.v, next: spentBy[0]!.body.next, begun: spentBy[0]!.cid } : null;
   const forkCommits = fork && !landingFork ? live.map((b) => b.cid).sort() : [];
-  return { v: tip?.body.v ?? 0, tip: tip?.cid ?? null, pairs, successor: fork ? null : successor, vestings, struckDue: vestings >= KEEPER_STRUCK_EVERY, fork, forkCommits, vested: fork ? null : vested };
+  return { v: tip?.body.v ?? 0, tip: tip?.cid ?? null, pairs, successor: fork ? null : successor, vestings, struckDue: vestings >= KEEPER_STRUCK_EVERY, remain: keeperLinksRemain(vestings), fork, forkCommits, vested: fork ? null : vested };
 }
 
 /** One pair's red reading over the link before it (`prev`: that link's cid, null at the first link), or null for par. */

@@ -166,7 +166,7 @@ describe("kukulu-asks-a-route-only-where-the-day-owes-one", () => {
     expect(f.calls).toEqual(["checkout", STAGE]);
     const said = f.said.join("\n");
     expect(said).not.toMatch(/wakes the keeper under the lei/);
-    expect(said).toMatch(/owes the struck fire[\s\S]*no vouch and no hoʻāla lei carries it[\s\S]*your hand: lares rite kukulu on a terminal/);
+    expect(said).toMatch(/owes the struck fire[\s\S]*no vouch and no lei carries it[\s\S]*your hand: lares rite kukulu on a terminal/);
     const wake = fakes({ tty: false, reading: { pulama: "moved", lit: true, hoala: true }, keeper: { to, closure } });
     expect((await riteKukulu(wake.ports, {})).code).toBe(0);
     expect(wake.calls).toContain(`raise ${HEAD}`);
@@ -241,7 +241,7 @@ describe("kukulu-asks-a-route-only-where-the-day-owes-one", () => {
     expect(f.leiReads).toEqual(["main", "main"]);
     expect(f.calls).toContain(`raise ${HEAD}`);
     expect(f.calls.some((c) => c.startsWith("keeper-lei-spend"))).toBe(false);
-    expect(f.said.join("\n")).toMatch(/answered no reading twice[\s\S]*a hoʻāla lei holds a return, so the rite licenses no successor and the keeper wakes by the hoʻāla lei/);
+    expect(f.said.join("\n")).toMatch(/answered no reading twice[\s\S]*the kukulu lei's keeper half holds a return, so the rite licenses no successor and the keeper wakes by that half/);
     expect(out.data).not.toHaveProperty("refusal");
   });
 
@@ -250,7 +250,7 @@ describe("kukulu-asks-a-route-only-where-the-day-owes-one", () => {
     const f = fakes({ tty: false, reading: STOPPED, admitByLei: true });
     expect(await riteKukulu(f.ports, {})).toMatchObject({ code: 0, data: { begun: false, raised: true } });
     expect(f.calls).toEqual(["checkout", STAGE, "admit-by-lei", `raise ${HEAD}`]);
-    expect(f.said.join("\n")).toMatch(/the hoʻāla lei admitted the image of aaaaaaaaaaaa before the raise/);
+    expect(f.said.join("\n")).toMatch(/the kukulu lei's keeper half admitted the image of aaaaaaaaaaaa before the raise/);
     const no = fakes({ tty: false, reading: STOPPED, admitByLei: false });
     expect(await riteKukulu(no.ports, {})).toMatchObject({ code: 1, data: { begun: false, stopped: "admit", refusal: ADMIT_REFUSED } });
     expect(no.calls).toEqual(["checkout", STAGE, "admit-by-lei"]);
