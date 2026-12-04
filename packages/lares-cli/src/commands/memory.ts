@@ -2,7 +2,7 @@
  * `lares memory aftermath` carries the terminal's bounded request to the host ash hand. Judgment stays in the wiki VM;
  * capture, restoration and CAS disposal stay in the existing host tool. A preview writes nothing. `yes=true` confirms
  * execution, never supplies a familiar's or human's version-bound decision.
- * Meme: lar:///ha.ka.ba/lares/afford/engine.memory.settles
+ * Meme: lar:///engine.memory.settles
  */
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";

@@ -1,0 +1,111 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///rite.tend.aligns`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "align every harness seat in one pass: the operator's homes and the checkout's seat"
+tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
+title     = "lar:///rite.tend.aligns"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "rite.tend.aligns"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! rite.tend.aligns ~ tend ~ one host-side pass over `home tend` and `repo tend`
+
+`lares rite tend` composes the two tends through their one row engine (lar:///ha.ka.ba/lares/cli/reality-tunnel), the repo items then the home items, each radius keeping its own ledger. It reads by default: every row prints with its state (aligned, would write, refused), grouped by host (claude, codex, copilot, git). `yes=true` writes the rows that differ, and a second run writes nothing and says so. `json=true` answers one envelope listing every row. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds rows to write or a row refuses, 4 when a host stands unreachable. `undo` stays `lares repo undo` and `lares home undo`.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/shows`>>
+
+!! shows ~ tend · write
+
+```memetic-wikitext
+<<has entity=`example` name=`tend` params=`~ read every row, grouped by host, and write nothing`>>
+<<has entity=`example` name=`write` params=`yes/true ~ write every row that differs`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/takes`>>
+
+!! takes ~ yes · force · radius · familiar · root
+
+```memetic-wikitext
+<<has entity=`arg` name=`yes` params=`kind/switch ~ write the rows that differ; absent, the read writes nothing`>>
+<<has entity=`arg` name=`force` params=`kind/switch ~ take bytes the house does not own, the ledger keeping the old ones`>>
+<<has entity=`arg` name=`radius` params=`takes/name ~ repo or home alone; absent, both`>>
+<<has entity=`arg` name=`familiar` params=`takes/name ~ the familiar whose hooks the home tend seats`>>
+<<has entity=`arg` name=`root` params=`takes/path ~ the checkout the repo items keep`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gate`>>
+
+!! gate ~ hand
+
+Testimony: the door checks; this slot grants nothing.
+
+```memetic-wikitext
+<<has entity=`gate` name=`hand` params=`who/hand ~ writes the operator's homes and the checkout's seat from the host; yes=true stands for the consent a terminal asks`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ usage · rite-tend-refused · rite-tend-unreachable
+
+```memetic-wikitext
+<<has entity=`refusal` name=`usage` params=`cure/[[rite.tend.aligns]] ~ root names no directory, or radius names neither repo nor home`>>
+<<has entity=`refusal` name=`rite-tend-refused` params=`~ a row holds bytes the house does not own; the cure names the force=true line`>>
+<<has entity=`refusal` name=`rite-tend-unreachable` params=`~ a host a row needs stands unreachable; the cure names the host to fix`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ aligned · wrote · pending
+
+```memetic-wikitext
+<<has entity=`band` name=`aligned` params=`exit/0 fields/[[rite mode wrote rows exit]] ~ every row holds`>>
+<<has entity=`band` name=`wrote` params=`exit/3 fields/[[rite mode wrote rows exit]] ~ this run wrote`>>
+<<has entity=`band` name=`pending` params=`exit/1 fields/[[rite mode wrote rows exit]] ~ a dry read finds rows to write`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins`>>
+
+!! skins ~ cli
+
+<<~ ahu slot=`#/skins/cli`>>
+
+!!! lares rite tend
+
+```memetic-wikitext
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares rite tend]] ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance · reality-tunnel
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/cli/reality-tunnel`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pj7E_Pr4i5hgnye-cTjxlOTUeg56mUiP4db62DfYFQo`>>
+
+<<^ code=`&#x0004;` to=`?`>>

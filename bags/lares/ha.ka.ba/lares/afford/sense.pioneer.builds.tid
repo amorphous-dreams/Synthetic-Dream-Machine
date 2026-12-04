@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/sense.pioneer.builds
+forward-to: lar:///sense.pioneer.builds
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///sense.pioneer.builds``` mode="block"/>

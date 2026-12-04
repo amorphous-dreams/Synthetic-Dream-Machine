@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/carriage.draft.lifts
+forward-to: lar:///carriage.draft.lifts
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///carriage.draft.lifts``` mode="block"/>

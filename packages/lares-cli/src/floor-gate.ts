@@ -1,5 +1,5 @@
 /**
- * floor-gate — THE HOST'S HALF OF THE MACHINE'S WORK FLOOR (lar:///ha.ka.ba/lares/afford/engine.floor.paces;
+ * floor-gate — THE HOST'S HALF OF THE MACHINE'S WORK FLOOR (lar:///engine.floor.paces;
  * lar:///ha.ka.ba/kahua/memory/work/floor-in-the-wiki #/design §3): the gate holds the body, each act one only the host can do:
  *
  *   FACTS   C: free (`statfs /mnt/c`, the VHD's growth the container never sees) and this process's key and ancestry

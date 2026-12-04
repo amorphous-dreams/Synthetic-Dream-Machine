@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/realm.nexus.composes
+forward-to: lar:///realm.nexus.composes
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///realm.nexus.composes``` mode="block"/>

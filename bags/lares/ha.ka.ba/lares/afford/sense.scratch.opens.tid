@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/sense.scratch.opens
+forward-to: lar:///sense.scratch.opens
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///sense.scratch.opens``` mode="block"/>

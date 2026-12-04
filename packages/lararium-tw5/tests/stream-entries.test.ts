@@ -2,7 +2,7 @@
  * stream-entries — the log graph's law, read with no wiki booted: a stream's root and entry titles, the note's one line, the
  * heads (no clock), and the inbox (seen by direct naming in `re`, entity and instance both).
  *
- * Meme: lar:///ha.ka.ba/lares/afford/engine.msg.lands
+ * Meme: lar:///engine.msg.lands
  */
 import { describe, test, expect } from "vitest";
 import { ASH_READY, CLUE_STATES, NOTE_MAX, STREAM_STAGE, addressedTo, clueOf, clueStateOf, cluesOf, contactsOf, entryOf, entryTitleOf, headsOf, inboxOf, isAddress, noteFault, pointerOf, readStream, settledOf, slugOf, streamRootOf, type Pointer, type StreamEntry } from "../src/stream-entries.js";

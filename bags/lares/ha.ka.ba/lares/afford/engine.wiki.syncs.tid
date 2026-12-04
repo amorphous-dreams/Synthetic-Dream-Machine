@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/engine.wiki.syncs
+forward-to: lar:///engine.wiki.syncs
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///engine.wiki.syncs``` mode="block"/>

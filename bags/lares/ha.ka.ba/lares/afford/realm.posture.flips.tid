@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/realm.posture.flips
+forward-to: lar:///realm.posture.flips
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///realm.posture.flips``` mode="block"/>

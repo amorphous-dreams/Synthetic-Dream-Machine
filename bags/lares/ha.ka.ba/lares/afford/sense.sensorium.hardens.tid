@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/sense.sensorium.hardens
+forward-to: lar:///sense.sensorium.hardens
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///sense.sensorium.hardens``` mode="block"/>

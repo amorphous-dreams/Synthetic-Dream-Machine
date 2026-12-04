@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/face.handle.rotates
+forward-to: lar:///face.handle.rotates
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///face.handle.rotates``` mode="block"/>

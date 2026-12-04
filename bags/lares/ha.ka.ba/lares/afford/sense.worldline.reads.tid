@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/sense.worldline.reads
+forward-to: lar:///sense.worldline.reads
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///sense.worldline.reads``` mode="block"/>

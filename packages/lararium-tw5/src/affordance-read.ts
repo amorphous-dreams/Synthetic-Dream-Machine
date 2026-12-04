@@ -7,9 +7,9 @@
  * children (`uri#/takes`, `uri#/skins/cli`), so this adds no parser beyond the `has` row reader. A slot that calls a shared slot
  * by `kahea` (`#/takes/container` in the affordance law) reads that slot's rows in place, never a copy.
  *
- * WHICH CARRIER ANSWERS AN ADDRESS: THE STACK DECIDES (`carrierOf`, lar:///ha.ka.ba/lares/api/pono/affordance#/residency). The
- * canon walk seats no bare root, so a canon carrier rests at its stable seat (`lar:///ha.ka.ba/lares/afford/<address terms>`)
- * and TAGS its bare address; a working layer may seat one at the bare root itself. A record titled with the bare root wins
+ * WHICH CARRIER ANSWERS AN ADDRESS: THE STACK DECIDES (`carrierOf`, lar:///ha.ka.ba/lares/api/pono/affordance#/residency). Canon
+ * rests each carrier at its bearing (`lar:///<address terms>`, a file at its bag's top) and keeps a forwarder at the older seat
+ * (`lar:///ha.ka.ba/lares/afford/<address terms>`); a working layer may still seat a carrier there. A record titled with the bare root wins
  * where any layer holds one; else the stable seat answers; and TiddlyWiki's own shadow cascade picks the topmost layer for
  * either title, so a carrier a spirit or an operator seats above canon answers in canon's place, and a reveal returns canon.
  * Every view here resolves the title it takes through `carrierOf` first, then reads the records that hang under the carrier
@@ -35,7 +35,7 @@ export type TextOf = (title: string) => string | undefined;
 /** The bags whose stable seat (`lar:///ha.ka.ba/<bag>/afford/<address>`) a carrier may rest at, in the order they answer. */
 export const AFFORD_SEAT_BAGS = ["lares", "lararium"] as const;
 
-/** One address's stable seat in one bag: `lar:///ha.ka.ba/lares/afford/library.oracle.speaks`. */
+/** One address's older seat in one bag: `lar:///ha.ka.ba/lares/afford/library.oracle.speaks` (canon keeps a forwarder there). */
 export function seatTitleOf(address: string, bag: string = AFFORD_SEAT_BAGS[0]): string {
   return `lar:///ha.ka.ba/${bag}/afford/${address.replace(/^lar:\/\/\//, "")}`;
 }

@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/realm.label.renames
+forward-to: lar:///realm.label.renames
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///realm.label.renames``` mode="block"/>

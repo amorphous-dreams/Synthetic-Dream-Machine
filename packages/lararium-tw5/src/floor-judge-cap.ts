@@ -1,5 +1,5 @@
 /**
- * floor-judge-cap — the island cap that lends the work floor's judge role (lar:///ha.ka.ba/lares/afford/engine.floor.paces;
+ * floor-judge-cap — the island cap that lends the work floor's judge role (lar:///engine.floor.paces;
  * lar:///ha.ka.ba/kahua/memory/work/floor-in-the-wiki, "Ruling on step 4's fork").
  *
  * The floor's ledger lives in the herm wiki, and every island that mounts herm hears its changes: the vessel's own herm

@@ -1,6 +1,6 @@
 /**
  * `lares get work=<work slug | session> [path=<file>] [against=<ref>] [max-bytes=<n>]` or `lares get work= branch=<pushed branch>` — the
- * read-only work door (carrier lar:///ha.ka.ba/lares/afford/engine.work.reads; ruling lar:///ha.ka.ba/kahua/memory/work/work-door).
+ * read-only work door (carrier lar:///engine.work.reads; ruling lar:///ha.ka.ba/kahua/memory/work/work-door).
  *
  * A reader on the lanai sees the writer's code: a seat's bench diff against its base, or one file's content at a path; a pushed
  * branch reads through the library mirror. The door writes nothing and refuses any write-shaped arg by name (`work-door.ts`).

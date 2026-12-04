@@ -424,11 +424,11 @@ def test_a_record_tool_takes_an_answer_from_its_own_class_alone(daemon):
     with pytest.raises(Exception, match="tool-class-crossed"):
         t["get"](title="T", recipe="default", params={"text": "x"})
     assert len(daemon.lines) == 2
-    daemon.output = {"has": "<<~ has name=`T`>>", "decision": "put", "carrier": {"carrier": "lar:///ha.ka.ba/lares/afford/engine.record.puts", "bag": "b", "base": "x"}}
+    daemon.output = {"has": "<<~ has name=`T`>>", "decision": "put", "carrier": {"carrier": "lar:///engine.record.puts", "bag": "b", "base": "x"}}
     with pytest.raises(Exception, match="tool-class-crossed"):
         t["get"](title="T", recipe="default")
     # CONTROL: an answer its own carrier stamps returns whole.
-    daemon.output = {"has": "<<~ has name=`T`>>", "title": "T", "carrier": {"carrier": "lar:///ha.ka.ba/lares/afford/engine.record.reads", "bag": "b", "base": "x"}}
+    daemon.output = {"has": "<<~ has name=`T`>>", "title": "T", "carrier": {"carrier": "lar:///engine.record.reads", "bag": "b", "base": "x"}}
     assert t["get"](title="T", recipe="default")["title"] == "T"
 
 
@@ -458,7 +458,7 @@ def test_an_unlanded_write_raises_by_the_class_that_answered_through_act_too(dae
     """F2 through `act`: a record write asked by its address answers the same receipt, and the seat raises it by the class
     the answer's carrier names, whichever tool asked."""
     daemon.output = {"has": "<<~ has name=`T` params=`decision/conflict`>>", "title": "T", "decision": "conflict", "hash": "sha256-live",
-                     "carrier": {"carrier": "lar:///ha.ka.ba/lares/afford/engine.record.puts", "bag": "b", "base": "x"}}
+                     "carrier": {"carrier": "lar:///engine.record.puts", "bag": "b", "base": "x"}}
     is_error, said = _call(_mcp(), "act", {"address": "lar:///engine.record.puts", "args": {"title": "T", "text": "x", "base": "sha256-old", "recipe": "default"}})
     assert is_error and "put-conflict: nothing landed" in said and "sha256-live" in said
     # CONTROL: a landed receipt through `act` returns whole.

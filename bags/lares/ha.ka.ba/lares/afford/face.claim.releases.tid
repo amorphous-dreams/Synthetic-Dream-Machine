@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/face.claim.releases
+forward-to: lar:///face.claim.releases
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///face.claim.releases``` mode="block"/>

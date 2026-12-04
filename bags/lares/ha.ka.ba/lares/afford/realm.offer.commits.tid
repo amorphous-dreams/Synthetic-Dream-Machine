@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/realm.offer.commits
+forward-to: lar:///realm.offer.commits
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///realm.offer.commits``` mode="block"/>

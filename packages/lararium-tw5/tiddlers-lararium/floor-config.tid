@@ -6,4 +6,4 @@ budget-gb: 4
 bench-gb: 2
 meter-step-gb: 1
 
-The machine's work floor reads these fields (lar:///ha.ka.ba/lares/afford/engine.floor.paces): the C: floor in gigabytes, the load each core carries, the default run budget, a bench's extra budget, and the meter's step. A face may shadow a field on purpose in its own working layer.
+The machine's work floor reads these fields (lar:///engine.floor.paces): the C: floor in gigabytes, the load each core carries, the default run budget, a bench's extra budget, and the meter's step. A face may shadow a field on purpose in its own working layer.

@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/realm.cabal.vouches
+forward-to: lar:///realm.cabal.vouches
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///realm.cabal.vouches``` mode="block"/>

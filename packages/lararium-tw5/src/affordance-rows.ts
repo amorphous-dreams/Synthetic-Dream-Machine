@@ -2,7 +2,7 @@
  * affordance-rows — the pure reading an affordance carrier's slots take before any skin renders them.
  *
  * An affordance carrier (lar:///ha.ka.ba/lares/api/pono/affordance) answers its bare address (`lar:///library.oracle.speaks`)
- * from whichever title the bag stack seats it at (the bare root, or the stable seat canon gives it; `carrierOf` in
+ * from whichever title the bag stack seats it at (the bare root, where canon rests it, or an older seat a layer holds; `carrierOf` in
  * `affordance-read` decides) and keeps a closed slot set, in loop order: `#/head · #/shows · #/takes · #/gate · #/refuses · #/answers · #/skins · #/edges`.
  * Each slot leads with a digest line (`!! takes ~ recipe · asking · fresh`) and carries its rows as `has` lines with key/value
  * params, the `~` tail holding the row's one line:
@@ -22,8 +22,13 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
  */
 
-/** The type tag every affordance carrier wears, fully qualified (a bare-root title derives no bag scope). */
-export const AFFORDANCE_TAG = "lar:///ha.ka.ba/lares/api/pono/affordance";
+/**
+ * The tag every affordance carrier wears: the API root itself (operator, 2026-12-04, RULED on
+ * lar:///ha.ka.ba/kahua/memory/work/affords-surface). The API root gathers the law BY PATH (titles under
+ * `lar:///ha.ka.ba/lares/api/…`) and the acts BY TAG (carriers titled by their bearing, `lar:///<t1.t2.t3>`); the act kind reads
+ * from the bare-bearing title, so one tag serves. Fully qualified, since a bare-bearing title derives no bag scope.
+ */
+export const AFFORDANCE_TAG = "lar:///ha.ka.ba/lares/api";
 
 /** The surfaces a carrier may skin. `tw5` names the wiki skin (an action widget); `mcp` names the seat's tool. */
 export const AFFORD_SURFACES = ["cli", "mcp", "tw5", "console"] as const;
@@ -433,8 +438,9 @@ export function bareAddressOf(title: string): string | null {
 }
 
 /**
- * The address a carrier's title carries: the bare root itself (`lar:///library.oracle.speaks`), or the stable seat canon gives it
- * (`lar:///ha.ka.ba/lares/afford/library.oracle.speaks`, whose record tags the bare address). Null for any other title.
+ * The address a carrier's title carries: the bare root itself (`lar:///library.oracle.speaks`, where canon rests every carrier),
+ * or an older seat (`lar:///ha.ka.ba/lares/afford/library.oracle.speaks`, where canon now keeps a forwarder and a working layer
+ * may still seat a carrier that tags the bare address). Null for any other title.
  */
 export function addressOfTitle(title: string): string | null {
   const m = /^lar:\/\/\/(?:ha\.ka\.ba\/[a-z0-9-]+\/afford\/)?([a-z0-9-]+\.[a-z0-9-]+\.[a-z0-9-]+)$/.exec(title);

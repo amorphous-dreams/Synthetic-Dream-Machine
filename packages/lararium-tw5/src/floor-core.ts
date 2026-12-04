@@ -1,6 +1,6 @@
 /**
  * floor-core — THE FLOOR'S JUDGMENT, folded in the wiki VM (lar:///ha.ka.ba/kahua/memory/work/floor-in-the-wiki #/design §4;
- * carrier lar:///ha.ka.ba/lares/afford/engine.floor.paces). The host gate (`lares floor run`) hands the facts in (C: free, the
+ * carrier lar:///engine.floor.paces). The host gate (`lares floor run`) hands the facts in (C: free, the
  * load, the cores, its own ancestry as process keys, the keys whose processes have gone); this core hands the verdict out. It
  * reads no disk, no clock and no process, and imports only the mesh's pure band (gate-tuning), so the daemon wiki's startup
  * module and a test fold it alike.

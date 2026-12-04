@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/carriage.fresher.reads
+forward-to: lar:///carriage.fresher.reads
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///carriage.fresher.reads``` mode="block"/>

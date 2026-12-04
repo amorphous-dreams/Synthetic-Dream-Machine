@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/face.lei.reads
+forward-to: lar:///face.lei.reads
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///face.lei.reads``` mode="block"/>

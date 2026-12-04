@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/engine.census.counts
+forward-to: lar:///engine.census.counts
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///engine.census.counts``` mode="block"/>

@@ -45,7 +45,7 @@ caption: affordance carrier · the wiki view
 </div>
 \end
 
-<$list filter="[<currentTiddler>tag[lar:///ha.ka.ba/lares/api/pono/affordance]afford[match]]" variable="-">
+<$list filter="[<currentTiddler>tag[lar:///ha.ka.ba/lares/api]afford[match]]" variable="-">
 <div class="lar-afford">
 <p class="lar-afford-line"><code><$text text={{{ [<currentTiddler>afford[address]] }}}/></code> <$text text={{{ [<currentTiddler>get[role]] }}}/></p>
 <p class="lar-afford-testimony">The gate rows read as the carrier's testimony; the door checks the ocap (DAM law 1). Nothing on this card admits.</p>

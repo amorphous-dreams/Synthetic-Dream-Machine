@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/engine.record.puts
+forward-to: lar:///engine.record.puts
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///engine.record.puts``` mode="block"/>

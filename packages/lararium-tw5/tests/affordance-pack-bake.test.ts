@@ -197,7 +197,7 @@ describe.skipIf(wikiSkip)(`the core verbs bake from canon${skipNote}`, () => {
     expect(pack.doors["get"]!.addresses).toEqual(["lar:///engine.record.reads", "lar:///engine.filter.pages"]);
     expect(pack.doors["get"]!.help[0]).toMatch(/^usage: lares get title=<title> .*lares get filter=<filter> /);
     expect(pack.doors["get"]!.help).toEqual(expect.arrayContaining([...pack.carriers["lar:///engine.record.reads"]!.renders["cli"]!["whole"]!, ...pack.carriers["lar:///engine.filter.pages"]!.renders["cli"]!["whole"]!]));
-    for (const file of CORE_FILES) expect(readFileSync(path.join(REPO, "bags/lares/ha.ka.ba/lares/afford", `${file}.mem`), "utf8"), file).not.toContain("door/part");
+    for (const file of CORE_FILES) expect(readFileSync(path.join(REPO, "bags/lares", `${file}.mem`), "utf8"), file).not.toContain("door/part");
     // The persona hearing rides the filter's examples: a literal search beside the line lens, each param a shell word.
     expect(pack.carriers["lar:///engine.filter.pages"]!.calls["cli"]).toContain("lares get filter='[all[tiddlers]search:text:literal[Lares (Stranger)]]' match='Lares (Stranger)' recipe=default");
     // The seat spells every param by the one rule (snake case), with no map beside it: the seat hands each back to its neutral name.

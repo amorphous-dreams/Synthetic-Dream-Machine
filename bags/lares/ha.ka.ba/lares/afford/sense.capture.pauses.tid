@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/sense.capture.pauses
+forward-to: lar:///sense.capture.pauses
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///sense.capture.pauses``` mode="block"/>

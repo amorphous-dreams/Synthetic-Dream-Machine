@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/carriage.disk.restores
+forward-to: lar:///carriage.disk.restores
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///carriage.disk.restores``` mode="block"/>

@@ -1,0 +1,5 @@
+title: lar:///ha.ka.ba/lares/afford/engine.recipe.rotates
+forward-to: lar:///engine.recipe.rotates
+type: text/vnd.tiddlywiki
+
+<$transclude $tiddler=```lar:///engine.recipe.rotates``` mode="block"/>
