@@ -4,21 +4,19 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-cacheable      = true
-namespace      = "&#x2299;"
-reference-kind = "rfc"
-role           = "reference meme — cites IETF RFC 4151 by its own bibliographic metadata"
-tags           = ["lar:///ha.ka.ba/lares/ref"]
-title          = "lar:///ha.ka.ba/lares/ref/RFC-4151"
-type           = "text/memetic-wikitext+tiddlywiki"
-uri-path       = "ha.ka.ba/lares/ref/RFC-4151"
-
-[reference]
-author     = "T. Kindberg, S. Hawke"
-date       = "October 2005"
-seriesinfo = "Informational"
-target     = "https://www.rfc-editor.org/info/rfc4151"
-title      = "The 'tag' URI Scheme"
+cacheable            = true
+namespace            = "&#x2299;"
+reference-author     = "T. Kindberg, S. Hawke"
+reference-date       = "October 2005"
+reference-kind       = "rfc"
+reference-seriesinfo = "Informational"
+reference-target     = "https://www.rfc-editor.org/info/rfc4151"
+reference-title      = "The 'tag' URI Scheme"
+role                 = "reference meme — cites IETF RFC 4151 by its own bibliographic metadata"
+tags                 = ["lar:///ha.ka.ba/lares/ref"]
+title                = "lar:///ha.ka.ba/lares/ref/RFC-4151"
+type                 = "text/memetic-wikitext+tiddlywiki"
+uri-path             = "ha.ka.ba/lares/ref/RFC-4151"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -36,6 +34,6 @@ never invented — in `[reference]` above, so a pin at this address cites the wo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;6yS09n3T2T5Vvg5XJ0t9e8xcNrK1YHkKbu_OFPwqF28`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;o55bsPJsMx9USqTEFPsQKH2tE1EXm0Vtzf1LOc5v_Tg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

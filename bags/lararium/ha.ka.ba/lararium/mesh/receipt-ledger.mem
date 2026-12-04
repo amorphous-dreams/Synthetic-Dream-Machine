@@ -7,10 +7,10 @@
 cacheable     = true
 role          = "the receipt ledger as law — no receipt record rests: a receipt rides the door's answer and the act record (a write's verdict row, an effect's effect row); the door holds what it knows of a request id in memory for its life (the answer ring, the ask book); one winner per id, with every refusal named; abandonment by a causal event alone, never by a timer; the three receipts of a cancel (the caller's abandonment, the relay's delivery, the vessel's outcome), none standing in for another; a re-ask past memory reads the act record or runs again, honestly; what the direct leg holds, and what a leg across a herm adds and still owes"
 source-file   = "packages/lararium-node/src/uds-channel.ts"
+source-sha256 = "sha256:63b57fcbb2a3a4175789590b20b591d72985804a9138a09ba862e8705c19aa94"
 title         = "lar:///ha.ka.ba/lararium/mesh/receipt-ledger"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/receipt-ledger"
-source-sha256 = "sha256:63b57fcbb2a3a4175789590b20b591d72985804a9138a09ba862e8705c19aa94"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -184,6 +184,6 @@ A herm carries sealed frames between keys it proved, reads none of them, and hol
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;uGZXlTc4bF7Co-0v5yNLemlLhufP7JLVJQPnLZQCDu4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mkL7UOO6SdJIYs_xNPAxVgx7ECn1XwsTfuoYmvjw4Qg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

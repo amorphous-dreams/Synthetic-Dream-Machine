@@ -4,11 +4,11 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-source-sha256   = "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 cacheable       = true
 module-type     = "library"
 role            = "the module AGGREGATE the boot gate defines: the one library tiddler tw5-module-gate hands to tw.modules.define after any gated module injects"
 source-file     = "packages/lararium-tw5/src/tw5-module-gate.ts"
+source-sha256   = "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 tags            = ["tw5/tw5-module", "lar:///ha.ka.ba/lares/api/pono/meme"]
 title           = "lar:///ha.ka.ba/lararium/tw5/modules/tw5-modules"
 tw5-module-name = "lararium-tw5-modules"
@@ -38,6 +38,6 @@ The sigil declarations and render templates that make up the wikitext surface tr
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;sitpCB85N7MqTo2Q5TYS-6f-_exCoT_rM5DMLnzhz5g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xajLg0Tfjk-8gs3lhnvXdmU6-yu9t0OC5LKAWKKv7i4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

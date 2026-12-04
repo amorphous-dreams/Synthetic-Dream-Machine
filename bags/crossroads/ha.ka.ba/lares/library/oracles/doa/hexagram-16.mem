@@ -7,7 +7,7 @@
 attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share Alike, with the blessings of MoreWrong Reverend Rhizic Natterjacks; its hexagram texts carry the E-Jing-A-Ling Thing of 23ae.com"
 cacheable   = true
 caption     = "16. Robert Anton Wilson"
-hexagram    = "16"
+hexagram    = 16
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "000100"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -31,6 +31,6 @@ This hexagram has the opposite meaning of the previous hexagram. Instead of mode
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;eZIpC6EJmDQRFPIm2Gs8ByfKjYfHKj60PBWbM1QRP_Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1WADD9tJdUXldT1bzWaXAl_Jq4rkTJBDPeyRYeNy-A8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

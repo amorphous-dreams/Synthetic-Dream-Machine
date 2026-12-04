@@ -7,7 +7,7 @@
 attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share Alike, with the blessings of MoreWrong Reverend Rhizic Natterjacks; its hexagram texts carry the E-Jing-A-Ling Thing of 23ae.com"
 cacheable   = true
 caption     = "7. The Knights of the 5-Sided Temple"
-hexagram    = "7"
+hexagram    = 7
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "010000"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -31,6 +31,6 @@ This hexagram represents military strength, which implies that the situation you
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Q8eRwhyHiHq54Dt_zhrwJIGP3gXpRTo2-Y9gz5oAYbQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;dHsxAYHcLNDpRRESUIzC4hQ9ZL23IUc8NX9GsjjEhZo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -4,16 +4,17 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-uri-path = "ha.ka.ba/lares/docs/art-sigils/example-five-mixed-media"
-title    = "lar:///ha.ka.ba/lares/docs/art-sigils/example-five-mixed-media"
-type     = "text/memetic-wikitext+tiddlywiki"
 register = "Synthesis-Canon"
+retain   = true
 role     = "material counterpoint in a two-panel textile and wood work"
 status   = "draft"
-retain   = true
+title    = "lar:///ha.ka.ba/lares/docs/art-sigils/example-five-mixed-media"
+type     = "text/memetic-wikitext+tiddlywiki"
+uri-path = "ha.ka.ba/lares/docs/art-sigils/example-five-mixed-media"
 ```
 
 <<~ ahu slot=`#/inscription`>>
+
 ! Mixed media
 
 ```tiddlywiki
@@ -22,9 +23,11 @@ retain   = true
 <<~ art-facture scope=`left panel` support=`coarse undyed woven cloth` medium=`waxed thread` handling=`visible needle spacing, loose knots and slight puckering`>>
 <<~ art-facture scope=`right panel` support=`unfinished timber` medium=`thin matte earth pigment` handling=`pigment follows open grain and leaves pale voids`>>
 ```
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/verification`>>
+
 !! Check
 
 Inspect a shared interrupted arc and distinct fiber/wood facture. A digital depiction may simulate materials without proving physical manufacture.
@@ -33,5 +36,6 @@ Use counterpoint and facture only where each carries a separate artistic respons
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;JQGWz4JctmufVj-EoMHTgIOTVpitaTc8gDjaAPVb_qY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;eDWgwy5xE_TfN2pFDuNocDqtBlGBGzejaCyyQW9ZhA4`>>
+
 <<^ code=`&#x0004;` to=`?`>>

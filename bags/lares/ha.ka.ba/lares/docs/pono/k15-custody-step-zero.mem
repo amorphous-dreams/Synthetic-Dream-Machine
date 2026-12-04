@@ -149,7 +149,6 @@ The per-face slot tree carries wrapped FCK, slot identifiers and nonsecret KDF p
 
 ''Node S register.'' The node's named place signing record opens through `vesselPlaceSignerDoor`: `proveStandingKey` holds the private seed to the KEL head, and the door lends only seven framed floor duties. `vesselFloorKeyDoor` alone lends registered floor children. The random `relay-gate-seed` record belongs to the relay service, opens only by `openRelayGateSeed`, and rotates by explicit `rotateRelayGateSeed`; its public address pin changes and hearths re-pin. Neither record is a face ancestor or a custody S key. The SK tree has zero serving payload records. A container inherits these named records and mints no separate service authority.
 
-
 <<~/ahu>>
 
 <<~ ahu slot=`#/carrier-binding-and-overwrite`>>
@@ -281,6 +280,6 @@ Wave D audit of every child the sealed custody root derives and of the vessel's 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/research/custody-per-face-2026`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;m58sgWJDQVQOWmax59UC7xMkjM17UlbGxW58rD_tITU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;N6S7YXwfbnpVmphNrX7VtNi7MJiJOwYOJX92u9XpO4Y`>>
 
 <<^ code=`&#x0004;` to=`?`>>

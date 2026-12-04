@@ -4,21 +4,19 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-cacheable      = true
-namespace      = "&#x2299;"
-reference-kind = "rfc"
-role           = "reference meme — cites IETF RFC 2119 by its own bibliographic metadata; the house's usage law lives at api/pono/RFC-2119"
-tags           = ["lar:///ha.ka.ba/lares/ref"]
-title          = "lar:///ha.ka.ba/lares/ref/RFC-2119"
-type           = "text/memetic-wikitext+tiddlywiki"
-uri-path       = "ha.ka.ba/lares/ref/RFC-2119"
-
-[reference]
-author     = "S. Bradner"
-date       = "March 1997"
-seriesinfo = "BCP 14"
-target     = "https://www.rfc-editor.org/info/rfc2119"
-title      = "Key words for use in RFCs to Indicate Requirement Levels"
+cacheable            = true
+namespace            = "&#x2299;"
+reference-author     = "S. Bradner"
+reference-date       = "March 1997"
+reference-kind       = "rfc"
+reference-seriesinfo = "BCP 14"
+reference-target     = "https://www.rfc-editor.org/info/rfc2119"
+reference-title      = "Key words for use in RFCs to Indicate Requirement Levels"
+role                 = "reference meme — cites IETF RFC 2119 by its own bibliographic metadata; the house's usage law lives at api/pono/RFC-2119"
+tags                 = ["lar:///ha.ka.ba/lares/ref"]
+title                = "lar:///ha.ka.ba/lares/ref/RFC-2119"
+type                 = "text/memetic-wikitext+tiddlywiki"
+uri-path             = "ha.ka.ba/lares/ref/RFC-2119"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -41,6 +39,6 @@ normative verb set carrier laws cite rather than re-declare.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;x3agOkb0qgmxvEgOKqoyO-Z6952NlB8HhUy55924Jp8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4Lj_OSdwnOdHG_H4ym7xS-YWPyCUM9yBwLxPjPgagjU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -7,9 +7,9 @@
 attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share Alike, with the blessings of MoreWrong Reverend Rhizic Natterjacks; its hexagram texts carry the E-Jing-A-Ling Thing of 23ae.com"
 cacheable   = true
 caption     = "60. Mornington Crescent"
-hexagram    = "60"
+hexagram    = 60
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
-lines       = "110010"
+lines       = 110010
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
 source      = "Discordian Oracle AppleKatation (DOA.html), fuckup.solutions"
 source-cid  = "61d62100d2be6925c566a701bbbca897ad49117ebad8bf2f579d4a6a6782a07e"
@@ -57,6 +57,6 @@ This hexagram refers to limitations and the need to limit (or destroy completely
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XivxVHvF6uWzsP83kofUP_CHDm4nrvgxRz0SOwaxFb0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;j0Zy_-ThU8iwbZuCTFjKVAk9oNUFHmOeHlNw-uQmRpI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -4,21 +4,19 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-cacheable      = true
-namespace      = "&#x2299;"
-reference-kind = "rfc"
-role           = "reference meme — cites IETF RFC 8145 by its own bibliographic metadata"
-tags           = ["lar:///ha.ka.ba/lares/ref"]
-title          = "lar:///ha.ka.ba/lares/ref/RFC-8145"
-type           = "text/memetic-wikitext+tiddlywiki"
-uri-path       = "ha.ka.ba/lares/ref/RFC-8145"
-
-[reference]
-author     = "D. Wessels, W. Kumari, P. Hoffman"
-date       = "April 2017"
-seriesinfo = "Proposed Standard"
-target     = "https://www.rfc-editor.org/info/rfc8145"
-title      = "Signaling Trust Anchor Knowledge in DNS Security Extensions (DNSSEC)"
+cacheable            = true
+namespace            = "&#x2299;"
+reference-author     = "D. Wessels, W. Kumari, P. Hoffman"
+reference-date       = "April 2017"
+reference-kind       = "rfc"
+reference-seriesinfo = "Proposed Standard"
+reference-target     = "https://www.rfc-editor.org/info/rfc8145"
+reference-title      = "Signaling Trust Anchor Knowledge in DNS Security Extensions (DNSSEC)"
+role                 = "reference meme — cites IETF RFC 8145 by its own bibliographic metadata"
+tags                 = ["lar:///ha.ka.ba/lares/ref"]
+title                = "lar:///ha.ka.ba/lares/ref/RFC-8145"
+type                 = "text/memetic-wikitext+tiddlywiki"
+uri-path             = "ha.ka.ba/lares/ref/RFC-8145"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -36,6 +34,6 @@ never invented — in `[reference]` above, so a pin at this address cites the wo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;biH717XTCrl1NACdit2OcW6p7DqLfqcsLgYXi_kXdwo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Yk0bo4G-Mcm40DTY2lO4t8iI3-CatAlpMznb3BpG-0c`>>
 
 <<^ code=`&#x0004;` to=`?`>>

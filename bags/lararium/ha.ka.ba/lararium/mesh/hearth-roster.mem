@@ -7,10 +7,10 @@
 cacheable     = true
 role          = "the hearth roster as law: who is home, read where an agent wakes; the worn face per vessel and who holds the slot, the seats in two grains (here by presence, far by last signed act), the lanes a seat claims, the vota still waiting; one shape across the CLI, the MCP seat and the wake, clockless and isomorphic"
 source-file   = "packages/lararium-mesh/src/hearth-roster.ts"
+source-sha256 = "sha256:924f91c01cd2de9c4732a19d8808be848dc13d66bfaef70e13f79d743c07bcf8"
 title         = "lar:///ha.ka.ba/lararium/mesh/hearth-roster"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/hearth-roster"
-source-sha256 = "sha256:924f91c01cd2de9c4732a19d8808be848dc13d66bfaef70e13f79d743c07bcf8"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -82,6 +82,6 @@ The roster frames its rows by provenance and weight (<<~ loulou uri=`lar:///ha.k
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yAF51TxTKHZR20C7B7tRAHtp88EKV8wSM9csGYKbPLI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;PfKV4dOQx3qKFbu4fdlMA49PViEdYw56Zaoyyn9kRXA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

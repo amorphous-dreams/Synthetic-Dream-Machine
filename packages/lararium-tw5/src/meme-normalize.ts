@@ -28,7 +28,7 @@
 // THE FRAME IS ITS OWN PACKAGE, zero workspace dependencies — so this module stays bundleable into the
 // TW5 plugin (an import from the mesh would drag its automerge wasm into a bundle that cannot carry it).
 import {
-  fencedSpans, inMask, frameAlt,
+  fencedSpans, inMask, frameAlt, readFrame,
 } from "@lararium/memetic-frame";
 import { rootMetaFence, metaFences, metaValueRaw, metaKeyRedefinitions } from "./root-meta.js";
 // GENERATED_SIGILS is pure data (SigilRule[] literals, no runtime deps) — safe in this
@@ -336,6 +336,19 @@ export function normalizeMemeSource(src: string, opts: NormalizeOptions = {}): N
     if (next.charCodeAt(0) === 0xfeff) next = next.slice(1);
     if (next.includes("\r")) next = next.replace(/\r\n?/g, "\n");
     if (next !== seat.text) seat.apply("frame", next, () => "carrier bytes: BOM and CR line endings folded (UTF-8, LF, no BOM)");
+  }
+
+  // Match the frame writer's one blank line between the seal and release. Never
+  // rewrite content in a torn frame or anything but whitespace in this gap.
+  {
+    const frame = readFrame(seat.text);
+    if (frame.etx && frame.eot && frame.faults.length === 0) {
+      const gap = seat.text.slice(frame.etx.end, frame.eot.index);
+      if (/^\s*$/.test(gap) && gap !== "\n\n") {
+        const next = seat.text.slice(0, frame.etx.end) + "\n\n" + seat.text.slice(frame.eot.index);
+        seat.apply("frame", next, () => "frame release spacing: one blank line after ETX");
+      }
+    }
   }
 
   // ── 0. The declaration ────────────────────────────────────────────────────

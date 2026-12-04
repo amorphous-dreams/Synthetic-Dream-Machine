@@ -4,21 +4,19 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-cacheable      = true
-namespace      = "&#x2299;"
-reference-kind = "rfc"
-role           = "reference meme — cites IETF RFC 5011 by its own bibliographic metadata"
-tags           = ["lar:///ha.ka.ba/lares/ref"]
-title          = "lar:///ha.ka.ba/lares/ref/RFC-5011"
-type           = "text/memetic-wikitext+tiddlywiki"
-uri-path       = "ha.ka.ba/lares/ref/RFC-5011"
-
-[reference]
-author     = "M. StJohns"
-date       = "September 2007"
-seriesinfo = "STD 74"
-target     = "https://www.rfc-editor.org/info/rfc5011"
-title      = "Automated Updates of DNS Security (DNSSEC) Trust Anchors"
+cacheable            = true
+namespace            = "&#x2299;"
+reference-author     = "M. StJohns"
+reference-date       = "September 2007"
+reference-kind       = "rfc"
+reference-seriesinfo = "STD 74"
+reference-target     = "https://www.rfc-editor.org/info/rfc5011"
+reference-title      = "Automated Updates of DNS Security (DNSSEC) Trust Anchors"
+role                 = "reference meme — cites IETF RFC 5011 by its own bibliographic metadata"
+tags                 = ["lar:///ha.ka.ba/lares/ref"]
+title                = "lar:///ha.ka.ba/lares/ref/RFC-5011"
+type                 = "text/memetic-wikitext+tiddlywiki"
+uri-path             = "ha.ka.ba/lares/ref/RFC-5011"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -36,6 +34,6 @@ never invented — in `[reference]` above, so a pin at this address cites the wo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gOPKBcqRJ388YhyIvGNP-ZSRDu5yaD2HsuNX5pcYdOg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LK40JbhBTfValCVNW80WdxpeuObCx3U4iy0QXr3dAsU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

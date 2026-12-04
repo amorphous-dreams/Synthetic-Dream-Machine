@@ -17932,7 +17932,7 @@
       "title": "lar:///ha.ka.ba/lares/afford/engine.meme.sits"
     },
     "lar:///engine.memory.settles": {
-      "bcc": "ni:///sha-256;qQvug33fqOeY8_7ROWo0dviTNa6fbeQwB-odaMPTHgg",
+      "bcc": "ni:///sha-256;8dJyBaFaVP1L5ke0jXDQ5CkgC0RJV0bwLjc-eeP8inY",
       "calls": {
         "cli": [
           "lares memory aftermath work=<lane> mu='_?'"
@@ -89351,7 +89351,7 @@
       ]
     }
   },
-  "hash": "sha256-4140dd7ac4b6e6bef87cfc396a13071aab348f26ea4575ab24cc077939ed9480",
+  "hash": "sha256-4b440f0ae2a3185db66c00e29c62df6dadbfa717df7bd022b4bc32d0fa6d9909",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -90312,7 +90312,7 @@
     "lar:///ha.ka.ba/lares/afford/engine.memory.settles#/head": "! engine.memory.settles ~ settle one landed lane\n\n`lares memory aftermath work=<lane> mu=_?` previews the bound wiki profile's versioned ladder without writes. One `yes=true` executes its reviewed offers, dissent routes and approved ash through the host hand. The confirmation grants no authority: protected or disputed records still await the appointed human. Supply the face's projection pool for ash. Repeating a completed cast answers `standing`; partial retries keep their rooted ash and completed receipts, never recapture concurrent live versions.\n\nLaw: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage",
     "lar:///ha.ka.ba/lares/afford/engine.memory.settles#/refuses": "!! refuses ~ retained · moved · unappointed\n\n```memetic-wikitext\n<<has entity=`refusal` name=`retained` params=`cure/[[engine.memory.settles work/<lane> mu/_?]] ~ inspect the scoped preview; a yes overrides no source hold, missing appointment, structural pin or failed predicate`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.memory.settles#/skins": "<<~ kahea ahu slot=`#/skins/cli`>>",
-    "lar:///ha.ka.ba/lares/afford/engine.memory.settles#/skins/$postamble": "\n",
+    "lar:///ha.ka.ba/lares/afford/engine.memory.settles#/skins/$postamble": "\n\n",
     "lar:///ha.ka.ba/lares/afford/engine.memory.settles#/skins/cli": "!!! lares memory aftermath\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares memory aftermath]] ~ the bounded terminal cast`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.memory.settles#/takes": "!! takes ~ work · mu · pool · slug · stream\n\n```memetic-wikitext\n<<has entity=`arg` name=`work` params=`takes/slug needs/required ~ the landed lane; reads its aftermath request, never shared touches as disposal scope`>>\n<<has entity=`arg` name=`mu` params=`takes/word ~ _? previews with ground and relation; absent also previews until yes=true`>>\n<<has entity=`arg` name=`pool` params=`takes/host-path ~ the face's projection git for ash; LARES_ASH_POOL supplies the explicit host default`>>\n<<has entity=`arg` name=`slug` params=`takes/slug ~ the rooted ash key; absent derives from the request and profile, stable across partial retries`>>\n<<has entity=`arg` name=`stream` params=`takes/word ~ the accountable pet#instance routing any open stop to its appointed resolver`>>\n```",
     "lar:///ha.ka.ba/lares/afford/engine.msg.lands": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",

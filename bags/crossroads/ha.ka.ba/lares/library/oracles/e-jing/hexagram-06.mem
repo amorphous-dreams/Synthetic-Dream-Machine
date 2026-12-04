@@ -7,7 +7,7 @@
 attribution   = "the E-Jing-A-Ling Thing, by its unnamed authors at 23ae.com: \"we took the I-Ching and created Discordian answers\""
 cacheable     = true
 caption       = "6. The Original Snub"
-hexagram      = "6"
+hexagram      = 6
 license       = "(K)opyLeft: Copyright Is Reversed. Reprint What You Like. The quoted third-party snippets ride under fair use (operator ruling 2026-11-20), each kept with its attribution as the page gives it"
 lines         = "010111"
 role          = "one e-jing hexagram reading, imported once from the page the oracle scout carried in (oracles/e-jing/index)"
@@ -45,6 +45,6 @@ This hexagram represents conflict and opposition, and suggests that there will b
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;OfcyhPvEuF5t6V9SrUxAIaTHal9cZHwtxY011hV5kvg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ukcaslXHAKM0PFKfCo4aOcKY_9h5fIOcVlNAHRZx2Ag`>>
 
 <<^ code=`&#x0004;` to=`?`>>

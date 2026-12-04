@@ -7,7 +7,7 @@
 attribution   = "the E-Jing-A-Ling Thing, by its unnamed authors at 23ae.com: \"we took the I-Ching and created Discordian answers\""
 cacheable     = true
 caption       = "23. John Dillenger"
-hexagram      = "23"
+hexagram      = 23
 license       = "(K)opyLeft: Copyright Is Reversed. Reprint What You Like. The quoted third-party snippets ride under fair use (operator ruling 2026-11-20), each kept with its attribution as the page gives it"
 lines         = "000001"
 page-lines    = "010010"
@@ -39,6 +39,6 @@ This hexagram represents a splitting apart (or a 23-Skidooing). It does not futh
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;afO16VN3k6_ZfflXGVvBUeVXeDdK7tw9rYqopiqKLDw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-kAV_jyE3S9iSvDU51WEK9bgUvWFAAvGeXZb0RhkEIE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -29,6 +29,7 @@ Verbatim final message of Branch-Scout and Sweep-Reader (2026-10-18); only Markd
 ```text
 <<~ status text=`Branch-Scout: Lares (Tasked Spirit) — handback ready; no Git writes; core.bare=false on direct repo read (REACHED).` >>
 ```
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/branch-scout-handback/branch-handback`>>
@@ -36,6 +37,7 @@ Verbatim final message of Branch-Scout and Sweep-Reader (2026-10-18); only Markd
 ! Branch handback
 
 Claims marked INFERRED derive from `branch-inventory.tsv`; claims marked REACHED come directly from supplied PR/worktree files or the read-only direct-repository config query returned `false` (REACHED). PR state was re-read: no PR has state OPEN (REACHED). `merged-by` records evidence for the merge rule, not a human merger identity.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/branch-scout-handback/a-safe-to-delete`>>
@@ -76,6 +78,7 @@ Local branches and origin refs are listed separately.
 | `feature/lararium-node-4` | `31cf10dbc` | 2026-08-25 | INFERRED: inventory; REACHED: PR/worktree files | — | no | safe delete |
 | `feature/lararium-node-5` | `6460d02e4` | 2026-10-14 | INFERRED: inventory; REACHED: PR/worktree files | — | no | safe delete |
 | `main` | `e36b3e346` | 2026-10-15 | INFERRED: inventory; REACHED: PR/worktree files | — | no | safe delete |
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/branch-scout-handback/b-merged-but-held`>>
@@ -86,6 +89,7 @@ Local branches and origin refs are listed separately.
 | `feature/green-jello-dinosaur-5--mesh-goldens` | `65bdeeb49` | 2026-10-16 | INFERRED: inventory; REACHED: controller handoff | — | no | held: active wave-one lane (controller state) |
 | `feature/green-jello-dinosaur-5--mesh-goldens-2` | `5becb6b8e` | 2026-10-16 | INFERRED: inventory; REACHED: controller handoff | #45 MERGED | no | held: PR #45 merged; mesh-goldens work remains active (controller state) |
 | `feature/green-jello-dinosaur-5--w26-floor` | `fb82fbaa3` | 2026-10-16 | INFERRED: inventory; REACHED: controller handoff | — | yes | held: operator rulings unresolved; provisioning refused (controller state) |
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/branch-scout-handback/c-unmerged`>>
@@ -127,6 +131,7 @@ Local branches and origin refs are listed separately.
 | `fix/green-jello-dinosaur-4` | `0845e8f7f` | 2026-04-25 | INFERRED: inventory | — | no | ahead_of_span=22; prepare for branch swirch |
 | `fix/green-jello-dinosaurs-3` | `a10ef7859` | 2026-04-24 | INFERRED: inventory | — | no | ahead_of_span=221; save research g |
 | `github-pages` | `6bcf222a4` | 2026-01-07 | INFERRED: inventory | — | no | ahead_of_span=5; Merge branch 'main' into feature/github-pages-markdown |
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/branch-scout-handback/d-origin-ci-throwaways`>>
@@ -145,6 +150,7 @@ Local branches and origin refs are listed separately.
 | `ci/nexus-2` | `a50bfa2e2` | 2026-10-15 | INFERRED: inventory; REACHED: PR/worktree files | — | no | throwaway; merged by ancestry (INFERRED) |
 | `ci/nexus-3` | `e2df91d79` | 2026-10-15 | INFERRED: inventory; REACHED: PR/worktree files | — | no | throwaway; merged by ancestry (INFERRED) |
 | `ci/pre-fence-1` | `4a7378a3f` | 2026-10-15 | INFERRED: inventory; REACHED: PR/worktree files | — | no | throwaway; merged by ancestry (INFERRED) |
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/branch-scout-handback/commands-for-table-a-not-run`>>
@@ -182,6 +188,7 @@ Local branches and origin refs are listed separately.
 - `git push origin --delete feature/lararium-node-4`
 - `git push origin --delete feature/lararium-node-5`
 - `git push origin --delete main`
+
 <<~/ahu>>
 
 <<~/ahu>>
@@ -195,11 +202,13 @@ Local branches and origin refs are listed separately.
 ```text
 <<~ status text=`COLD READER: reviewed the script, inventory, PR record, and read-only Git state; no Git state changed; verdict: not pono as written`>>
 ```
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/sweep-reader-handback/cold-reader-lares-tasked-spirit-branch-sweep-handback`>>
 
 ! COLD READER: Lares (Tasked Spirit) — branch sweep handback
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/sweep-reader-handback/findings-ranked-by-consequence`>>
@@ -219,6 +228,7 @@ Local branches and origin refs are listed separately.
 6. ''Failure reporting will leave an uncertain partial state.'' [INFERRED: lines 126–136] A `read` EOF exits under `set -e` without the `REFUSED` explanation. A rejected `git branch -d` or `-D` may follow earlier successful deletions in its batch. A multi-ref `git push --delete` may delete some remote refs before reporting another ref's rejection; the final `core.bare` check and `Done` line then never run. Print a per-ref result or reconciliation command on failure, and do not present line 124 as a guarantee about the server's state at deletion time.
 
 7. ''The script ends by suggesting deletion of a branch the operator wants kept.'' [REACHED: lines 93–96, 135–136] The arrays correctly omit `worktree-agent-a522be6155f677695`, and the worktree listing confirms it remains checked out. Yet the final message tells the operator how to remove that worktree and force-delete its branch. Remove those two lines; their suggestion conflicts with the explicit keep ruling.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/sweep-reader-handback/mechanics-read`>>
@@ -226,6 +236,7 @@ Local branches and origin refs are listed separately.
 !! Mechanics read
 
 [REACHED: lines 98–116, 126–133] `core.bare=false` currently passes; its first check runs before `git fetch`. The worktree parser found no listed local delete target checked out, while the kept `a522be6155f677695` branch does have a worktree. `grep -qxF ... && refuse` correctly allows an absent match under `set -e`; a match calls `refuse`. A moved tracked tip sets `moved=1` and refuses before deletion, while a missing ref prints `gone already` and silently leaves that target out. `[ "${#A[@]}" -gt 0 ] && ...` and its B/O counterparts safely skip empty arrays under Bash `set -e`; a minimal Bash check confirmed that a false left side of `&&` continues. The `read` prompt, however, comes after the fetch, and `n` refuses only then. The short-tip comparison detects movement in fetched local refs, subject to the remote race above. `git fetch` without pruning can also leave a stale remote-tracking ref for an already deleted server branch; the later push can fail after other deletes.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/sweep-reader-handback/scope-read`>>
@@ -233,6 +244,7 @@ Local branches and origin refs are listed separately.
 !! Scope read
 
 [REACHED: lines 11–96] The arrays hold 13 local `-d`, 15 local `-D` for merged PRs, four harvested July locals, and 35 origin refs. Comparing them with `branch-inventory.tsv` found no protected name in a delete array and no omitted inventory branch already marked as an ancestor of the span or main, after the explicit keep list. The four harvested locals appear exactly once. `feature/ftls-powers` and `--art-sigils-yin` appear in `ORIGIN`; the latter has PR #46 marked `CLOSED`, while #47 reads `MERGED`. The live `--w26-own-canon` and `--browser-secrets` lanes stay out, as do the four parked lanes, `--w26-floor`, `fold-prep-local`, backup, `github-pages`, main, and the span. Targeted short-tip reads matched the script for a harvested spirit, `--browser-custody`, and `--art-sigils-yin`. I did not independently reread all 67 target refs; the scout inventory supplies that broader comparison.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/sweep-reader-handback/opinion-and-verdict`>>
@@ -242,6 +254,7 @@ Local branches and origin refs are listed separately.
 ''Not pono as written.'' First, repair `LOCAL_MERGED`: separate genuine ancestors from patch-equivalent or PR-merged old tips, and decide the latter's force deletion explicitly. Second, remove `ci/ctl-gjd-5` absent an expanded ruling. Third, protect remote deletion with expected-tip leases and a clear partial-failure report. Fourth, pin the repository, remote, and protected bases, then make list construction failures visible. Fifth, remove the closing suggestion to delete the kept worktree.
 
 The order `-d` then `-D` then remote deletion sensibly places Git's conservative local check first and the shared remote last. It does not provide a transaction or rollback. Once a batch fails, the operator should reconcile actual refs before retrying rather than assume an untouched set.
+
 <<~/ahu>>
 
 <<~/ahu>>
@@ -254,6 +267,6 @@ Sources: `in/branch-scout-luna.md; in/sweep-cold-reader.md`. Persona: Branch-Sco
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YRWFw0p4-pvEWz7Q6q3PheOyTSZ1KAxYWG6xfzgWu8I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;G4dMCjoxzLJrjZRq8RtsumiXzMHE5M9ELvw2lGwFH4Y`>>
 
 <<^ code=`&#x0004;` to=`?`>>

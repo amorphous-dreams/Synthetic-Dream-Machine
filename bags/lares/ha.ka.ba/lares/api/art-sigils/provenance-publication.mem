@@ -4,16 +4,17 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-uri-path = "ha.ka.ba/lares/api/art-sigils/provenance-publication"
-title    = "lar:///ha.ka.ba/lares/api/art-sigils/provenance-publication"
-type     = "text/memetic-wikitext+tiddlywiki"
 register = "Synthesis-Canon"
+retain   = true
 role     = "optional custody, rights, attribution and release procedure"
 status   = "draft"
-retain   = true
+title    = "lar:///ha.ka.ba/lares/api/art-sigils/provenance-publication"
+type     = "text/memetic-wikitext+tiddlywiki"
+uri-path = "ha.ka.ba/lares/api/art-sigils/provenance-publication"
 ```
 
 <<~ ahu slot=`#/bearing`>>
+
 ! Provenance and Publication
 
 Record the origin, permissions, edits and distribution conditions for each public derivative. File availability, visual resemblance and attribution text do not themselves grant reproduction rights. Preserve the distinction between artwork content and publication metadata.
@@ -21,6 +22,7 @@ Record the origin, permissions, edits and distribution conditions for each publi
 <<~/ahu>>
 
 <<~ ahu slot=`#/record`>>
+
 !! Record the source and handoff
 
 * Identify the original creator and source when supported by evidence.
@@ -33,6 +35,7 @@ Record the origin, permissions, edits and distribution conditions for each publi
 <<~/ahu>>
 
 <<~ ahu slot=`#/card`>>
+
 !! Release card
 
 ```toml
@@ -53,6 +56,7 @@ release_approval = "operator authorization"
 <<~/ahu>>
 
 <<~ ahu slot=`#/checks`>>
+
 !! Before publication
 
 * Verify literal credit strings and URLs. Generated typography may misspell them; use direct typesetting or inspection where needed.
@@ -66,5 +70,6 @@ Refer to [[Reference Roles|ha.ka.ba/lares/api/art-sigils/reference-roles]] and [
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZSTL8JLVmHFwRfDXo0_WxaTYvue2tb_wXmLNQZZRDSA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Lkz7aGRI35gUWH86IEYRz1PRHLXZZb5JsSvN8mF3xEE`>>
+
 <<^ code=`&#x0004;` to=`?`>>

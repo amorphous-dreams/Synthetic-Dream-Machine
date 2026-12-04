@@ -7,7 +7,7 @@
 attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share Alike, with the blessings of MoreWrong Reverend Rhizic Natterjacks; its hexagram texts carry the E-Jing-A-Ling Thing of 23ae.com"
 cacheable   = true
 caption     = "12. The Cabbage"
-hexagram    = "12"
+hexagram    = 12
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "000111"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -31,6 +31,6 @@ This hexagram symbolizes stagnation, decline, and decay. Get your shit together 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GctCJGke1c9hZbVWNqHTFm7rN5OVZ-gE-ool6fFi9wk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3aAdyDpdinuMBIC2o_W5BrAqxfV3Tx1lx2jINz0nR_s`>>
 
 <<^ code=`&#x0004;` to=`?`>>

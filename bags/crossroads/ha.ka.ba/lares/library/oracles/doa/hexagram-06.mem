@@ -7,7 +7,7 @@
 attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share Alike, with the blessings of MoreWrong Reverend Rhizic Natterjacks; its hexagram texts carry the E-Jing-A-Ling Thing of 23ae.com"
 cacheable   = true
 caption     = "6. The Original Snub"
-hexagram    = "6"
+hexagram    = 6
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "010111"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -45,6 +45,6 @@ This hexagram represents conflict and opposition, and suggests that there will b
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;G_X6Xqea2MKjj9l4xVI7mXveR-q8Z_23THE47kZ_0dI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;OuLhXzWaLobIyRdjVRy0BddPiLbyTKmwFLXWyD5r2LU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

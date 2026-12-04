@@ -7,9 +7,9 @@
 attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share Alike, with the blessings of MoreWrong Reverend Rhizic Natterjacks; its hexagram texts carry the E-Jing-A-Ling Thing of 23ae.com"
 cacheable   = true
 caption     = "10. The Turkey Curse"
-hexagram    = "10"
+hexagram    = 10
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
-lines       = "110111"
+lines       = 110111
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
 source      = "Discordian Oracle AppleKatation (DOA.html), fuckup.solutions"
 source-cid  = "61d62100d2be6925c566a701bbbca897ad49117ebad8bf2f579d4a6a6782a07e"
@@ -31,6 +31,6 @@ This hexagram represents ones social conduct and physical bearing. The original 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;DVT_EtSw-F9cHP0pttFm1IpktB8ump3zfpOQ-_w5608`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6-mLs3-okIDGjNmPbDR86YSl2OpeYuLT55kCcumxs9M`>>
 
 <<^ code=`&#x0004;` to=`?`>>

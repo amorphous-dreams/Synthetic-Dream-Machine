@@ -7,9 +7,9 @@
 attribution   = "the E-Jing-A-Ling Thing, by its unnamed authors at 23ae.com: \"we took the I-Ching and created Discordian answers\""
 cacheable     = true
 caption       = "9. The Discordian"
-hexagram      = "9"
+hexagram      = 9
 license       = "(K)opyLeft: Copyright Is Reversed. Reprint What You Like. The quoted third-party snippets ride under fair use (operator ruling 2026-11-20), each kept with its attribution as the page gives it"
-lines         = "111011"
+lines         = 111011
 role          = "one e-jing hexagram reading, imported once from the page the oracle scout carried in (oracles/e-jing/index)"
 source        = "E-Jing-A-Ling Thing Hexagrams, 23ae.com (Wayback capture 2006-02-18)"
 source-sha256 = "d1a27264fae6598cc29ef44cf2c1fd5a7858534fd91f1122538b3ddf9527746e"
@@ -38,6 +38,6 @@ This hexagram represents the power of small - the power of the individual agains
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gC7I9GowZiEEh39ypDgLNg55tJD9CtuuQhMGMi4sOHU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;vBwLPEO3t3vT1QnvzY5h-tewa8VNDr_RknvONGirO-k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -7,12 +7,12 @@
 cacheable     = true
 role          = "invariant law: the FLOOR PIN CLAIM. A place claims this exact gate pin at one head of its own KEL (place AID, seq, event digest, Nexus, tier, route), signed through its scoped signer under the place floor pin duty, and the reader resolves the signer at the named head. KEL descent orders the pin: a descendant claim replaces, a known ancestor refuses, a fork surfaces, arrival order selects nothing. The place's standing is a counted carry of the signer at the head, or an anchor conveyed apart from the card. Under the house ruling \"The admit's gate pin\"."
 source-file   = "packages/lararium-mesh/src/place-floor-pin.ts"
+source-sha256 = "sha256:324a55c0eea59c12afafef4cdfd599a7917c8298252b044bd8c53f6ff9ae25be"
 status        = "draft"
 status-why    = "lane reading, W14 to W16 built: the claim, its head, its two standings and the index's descent order; the sovereign tier's pins follow their own custody relation and a place-KEL claim never orders them"
 title         = "lar:///ha.ka.ba/lararium/mesh/place-floor-pin"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/place-floor-pin"
-source-sha256 = "sha256:324a55c0eea59c12afafef4cdfd599a7917c8298252b044bd8c53f6ff9ae25be"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -112,6 +112,6 @@ counted `uncarry` that descends from it leaves the place with no arm to present.
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/node/herm-carriage`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/node/carry-bundle`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;R9QDwKoFVTZiBPPUsxaEWyFYF_XrxsaimrYPimU-0pQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;JCtmlybZ7rJtz29frkCzCgTMRkw-EqAjtfD9i6WkXZk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

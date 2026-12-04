@@ -4,21 +4,19 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-cacheable      = true
-namespace      = "&#x2299;"
-reference-kind = "rfc"
-role           = "reference meme — cites IETF RFC 9591 by its own bibliographic metadata"
-tags           = ["lar:///ha.ka.ba/lares/ref"]
-title          = "lar:///ha.ka.ba/lares/ref/RFC-9591"
-type           = "text/memetic-wikitext+tiddlywiki"
-uri-path       = "ha.ka.ba/lares/ref/RFC-9591"
-
-[reference]
-author     = "D. Connolly, C. Komlo, I. Goldberg, C. A. Wood"
-date       = "June 2024"
-seriesinfo = "Informational (IRTF CFRG)"
-target     = "https://www.rfc-editor.org/info/rfc9591"
-title      = "The Flexible Round-Optimized Schnorr Threshold (FROST) Protocol for Two-Round Schnorr Signatures"
+cacheable            = true
+namespace            = "&#x2299;"
+reference-author     = "D. Connolly, C. Komlo, I. Goldberg, C. A. Wood"
+reference-date       = "June 2024"
+reference-kind       = "rfc"
+reference-seriesinfo = "Informational (IRTF CFRG)"
+reference-target     = "https://www.rfc-editor.org/info/rfc9591"
+reference-title      = "The Flexible Round-Optimized Schnorr Threshold (FROST) Protocol for Two-Round Schnorr Signatures"
+role                 = "reference meme — cites IETF RFC 9591 by its own bibliographic metadata"
+tags                 = ["lar:///ha.ka.ba/lares/ref"]
+title                = "lar:///ha.ka.ba/lares/ref/RFC-9591"
+type                 = "text/memetic-wikitext+tiddlywiki"
+uri-path             = "ha.ka.ba/lares/ref/RFC-9591"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -36,6 +34,6 @@ never invented — in `[reference]` above, so a pin at this address cites the wo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;n4oXlmqzhA4tvniC3rZpq28lUSuuu8yDyNWrcMpglYE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ttPbIKRX1aPF3AzZs58h6HlqX85cgLruGD3aCybnRSE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

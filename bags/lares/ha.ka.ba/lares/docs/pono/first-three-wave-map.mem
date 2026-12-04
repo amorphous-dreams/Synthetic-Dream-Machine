@@ -387,8 +387,9 @@ Each step names the call, the answer expected, and a mark: ''day one'' (reachabl
 * ''The bridge's move'': daemon-wiki cards re-put into `works`, then kāpae'd in the daemon wiki once each receipt stands. Default: re-put, never a residency `MOVE`, since the daemon working layer refuses every share.
 * ''The house wiki's name'': `house`. Default: `house`, a plain word every face reads.
 * ''The unit suites' JSON reporter'': a `ci.yml` edit. Default: the controller's hand, in `L42b`'s window.
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ReuylObXS1zIlbih9OSPqRLVG8V5nPjlX7tJsq8vJKE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QGc3sR8w99brKrGZwZp2IyqdXULhHjel4uI4H2-kEt4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

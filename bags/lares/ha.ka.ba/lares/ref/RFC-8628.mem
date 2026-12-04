@@ -4,21 +4,19 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-cacheable      = true
-namespace      = "&#x2299;"
-reference-kind = "rfc"
-role           = "reference meme — cites IETF RFC 8628 by its own bibliographic metadata"
-tags           = ["lar:///ha.ka.ba/lares/ref"]
-title          = "lar:///ha.ka.ba/lares/ref/RFC-8628"
-type           = "text/memetic-wikitext+tiddlywiki"
-uri-path       = "ha.ka.ba/lares/ref/RFC-8628"
-
-[reference]
-author     = "W. Denniss, J. Bradley, M. Jones, H. Tschofenig"
-date       = "August 2019"
-seriesinfo = "Proposed Standard"
-target     = "https://www.rfc-editor.org/info/rfc8628"
-title      = "OAuth 2.0 Device Authorization Grant"
+cacheable            = true
+namespace            = "&#x2299;"
+reference-author     = "W. Denniss, J. Bradley, M. Jones, H. Tschofenig"
+reference-date       = "August 2019"
+reference-kind       = "rfc"
+reference-seriesinfo = "Proposed Standard"
+reference-target     = "https://www.rfc-editor.org/info/rfc8628"
+reference-title      = "OAuth 2.0 Device Authorization Grant"
+role                 = "reference meme — cites IETF RFC 8628 by its own bibliographic metadata"
+tags                 = ["lar:///ha.ka.ba/lares/ref"]
+title                = "lar:///ha.ka.ba/lares/ref/RFC-8628"
+type                 = "text/memetic-wikitext+tiddlywiki"
+uri-path             = "ha.ka.ba/lares/ref/RFC-8628"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -36,6 +34,6 @@ never invented — in `[reference]` above, so a pin at this address cites the wo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;FfQ50t2tr4K9q1LgiWBrIyB3zr_DYoMJeZL3JqUHwqE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;E_Ozpu03_CtROC3PEiy0PSMbr_zgwTqF9Gx3HWoF0yk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

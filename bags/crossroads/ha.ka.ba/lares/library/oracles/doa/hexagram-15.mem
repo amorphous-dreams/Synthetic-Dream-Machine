@@ -7,7 +7,7 @@
 attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share Alike, with the blessings of MoreWrong Reverend Rhizic Natterjacks; its hexagram texts carry the E-Jing-A-Ling Thing of 23ae.com"
 cacheable   = true
 caption     = "15. Robert Shea"
-hexagram    = "15"
+hexagram    = 15
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "001000"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -31,6 +31,6 @@ This hexagram represents a quiet and successful modesty. Your achievements will 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;VRC-mjEbGvtv3vQcQnWYiwlQ40_EeYz0OMQOCWDB4jM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qzuj13dmddhc9iyWwyuuzoO2D3n8jdAwz8mGPPYI73s`>>
 
 <<^ code=`&#x0004;` to=`?`>>

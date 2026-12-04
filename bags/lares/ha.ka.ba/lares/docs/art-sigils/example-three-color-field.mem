@@ -4,24 +4,27 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-uri-path = "ha.ka.ba/lares/docs/art-sigils/example-three-color-field"
-title    = "lar:///ha.ka.ba/lares/docs/art-sigils/example-three-color-field"
-type     = "text/memetic-wikitext+tiddlywiki"
 register = "Synthesis-Canon"
+retain   = true
 role     = "abstract field with deliberate visual silence and no mandatory focal center"
 status   = "draft"
-retain   = true
+title    = "lar:///ha.ka.ba/lares/docs/art-sigils/example-three-color-field"
+type     = "text/memetic-wikitext+tiddlywiki"
+uri-path = "ha.ka.ba/lares/docs/art-sigils/example-three-color-field"
 ```
 
 <<~ ahu slot=`#/inscription`>>
+
 ! Nonrepresentational color field
 
 ```tiddlywiki
 <<~ art worktype=`nonrepresentational color-field painting` subject=`unequal rhythms of compression and release` read=`a held interval that rewards prolonged attention without resolving into a depicted scene` imagery=`overlapping diffuse fields, one spare hard-edged interruption, breathing unpainted space` treatment=`matte pigmented planes and delicate optical vibration; no representational light source` composition=`asymmetric all-over tension with no compulsory focal center` relation=`the hard interruption redirects the diffuse fields without illustrating a literal impact` depiction-scope=`only the painting's surface; no landscape, figure, or external spectator depicted`>>
 ```
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/verification`>>
+
 !! Check
 
 Inspect intervals, asymmetry and nonrepresentation. The unpainted area is part of the intended work, not a missing scene.
@@ -30,5 +33,6 @@ No scene, human figure, paper effect or central object enters from a default.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;SX-9DcCP_pheKW2vL0iZMeuFY4B1J17FhXyL23g2xEA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rXQPWbGgt7YPoYq4ctOPlcH6yb6ylxaxwufCn3lEvKQ`>>
+
 <<^ code=`&#x0004;` to=`?`>>

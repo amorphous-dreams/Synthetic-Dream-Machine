@@ -25,6 +25,7 @@ The crew lines that bind a running lane stand at <<~ loulou uri=`lar:///ha.ka.ba
 <<~/ahu>>
 
 <<~ ahu slot=`#/the-seats`>>
+
 !! The seats ~ which lineage holds what
 
 |! Seat |! Lineage |! Holds |! Never |
@@ -41,6 +42,7 @@ The crew lines that bind a running lane stand at <<~ loulou uri=`lar:///ha.ka.ba
 <<~/ahu>>
 
 <<~ ahu slot=`#/the-shapes`>>
+
 !! The shapes ~ how a crew stands
 
 * ''The work swarm.'' A lane runs one lead with the smallest crew that finishes the slice: Terra on file-listed edits, Luna and Sol reading, the Copilot seat reading the batch's Aftermath. Terra, Luna, Sol and `gpt-5.3-codex` share the OpenAI lineage, so their cross-read counts once; the lead reads every build as the second lineage, and the controller reads every chunk. A seat never reads a diff it wrote.
@@ -68,6 +70,7 @@ The crew lines that bind a running lane stand at <<~ loulou uri=`lar:///ha.ka.ba
 <<~/ahu>>
 
 <<~ ahu slot=`#/the-seat-law`>>
+
 !! The seat law ~ the brief section every Codex seat carries
 
 `tools/launch-codex.mjs` preflights each Codex seat and appends the bullets below to its brief, once, reading them from this section. It refuses a model missing from Codex's models cache, `gpt-6-sol`, a reported reached limit or an exhausted window, a pool line unreadable twice (never read as zero), a prompt past 120 KiB (it rides codex's argv, which Linux caps at 128 KiB per string), a seat directory outside `~/.lares-scratch/<lane>/`, a build seat on the main checkout, and a build seat over a stale dist. A window at or under its floor (10% for a build or research seat, 0% for a read seat, the operator letting readers spend the pool to its end for now; each reported window reads alone, `5h` and `7d`) prints a loud warning naming the window and still launches. It logs each attempt.
@@ -81,9 +84,11 @@ The crew lines that bind a running lane stand at <<~ loulou uri=`lar:///ha.ka.ba
 * A refusal that names its own cure gets that cure run once, then the step again. A refusal you cannot cure lands in your work doc (`!!! Question (<your seat>)`); then carry on with whatever else your work doc asks, and stop only when nothing else moves.
 * Hand your head to the house: push your branch and land `lares msg stream=<your seat> to=github.com/amorphous-dreams/Synthetic-Dream-Machine@develop about=<branch>@<sha> note=<one line>`. The wave runs the door's small tier, lands it green, and answers a red's first assertion on your stream; a red head re-enters only under a new sha.
 * A lane launches no Sol seat. Launch without `--ephemeral`, so the spend tally counts each rollout. Stdin closes (`< /dev/null`); `TMPDIR` and `TMPPREFIX` sit inside the seat directory.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/the-feature-unit`>>
+
 !! The feature unit ~ a PR lands one whole capability
 
 # ''A PR lands one capability'': a story a person carries out end to end, on every vessel class it names, its security fence complete. Slices live inside the PR as red and fix pairs, each read by the lead and the batch's Luna read; a slice never opens a PR alone.
@@ -95,9 +100,11 @@ The crew lines that bind a running lane stand at <<~ loulou uri=`lar:///ha.ka.ba
 # ''A feature waits on its dependency unbuilt, or stacks.'' A feature that needs another lane's land starts after that land, or stacks on that lane's branch and lands in the same batch. It never builds ahead and rests while the span moves.
 # ''Done means the story walks.'' The hand-back names the story and the one walk that proves it: the one e2e file, or a live stand where a vessel class carries it. A capability no walk proves stands "specified", never built (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/working-procedures`>> #/wiring-an-unreached-module).
 # ''The record rides with the capability'': each lane commit carries its own `Changed:` or `Breaking:` trailer for what a person can do (`tools/changelog-render.mjs` renders them), and each feature PR hands the controller its road-item text; the lane edits no road file.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/the-tiers`>>
+
 !! The tiers ~ each seat draws the tier that serves it
 
 ''The spend balance'' (operator, 2026-11-06, #/rulings): the tasked spirits' draw leans Codex about 80 to Claude 20 (the operator raised it from 70 : 30 the same night); the controller seat reads outside that ratio and keeps its own spend low by fresh sessions. Codex carries the lane steps (the lead in the `lead` mode, Terra building, Luna and Sol reading, Terra scouting); Claude carries the controller seat, the second lineage's read where Codex built (the blind Opus read of a custody step), and the few lanes a brief names for a Claude lead. The controller reads the balance per batch from what each tool writes (#/the-shapes) and steers the next launches toward it; the measure that compares a Claude transcript with a Codex rollout against their two pools rests owed to the spend scout's report.
@@ -111,9 +118,11 @@ The crew lines that bind a running lane stand at <<~ loulou uri=`lar:///ha.ka.ba
 * ''General-purpose subagents'' run Sonnet unless the roster names Opus or Fable.
 
 The measures behind each placement stand at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/research/model-tiers-2026`>>.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/the-battery`>>
+
 !! The battery ~ the local run and the verdict
 
 * ''A lane's CI makes its verdict; held-out runs per train.'' `.github/workflows/held-out.yml` fires on the span (`develop`), `main`, the weekly clock and by hand, never on a lane push (`develop--*`, `lane/*`); a push that changes only meme, docs or wiki paths (`tools/ci-ignored-paths.json`, read by held-out's `paths-ignore`, by CI's `Scope` job and by the train's road guard) raises no held-out run and runs CI's doorstep set alone, cancelling no run in flight on the span, and the guard carries such a road commit over its nearest green ancestor; a lane reads GREEN on its CI alone, its held-out reading prints but never gates (`held-out: not run (per train)` where no run stands), and the vigil on the span reads both after each land. The lane's local battery reads what it touched, in this order: `pnpm build`; each red's proof against its parent; `node tools/evergreen-boundary.mjs`; `bash tools/witness-all.sh --static` (or `--fast`, the FAST tier: `--static` minus `contract-witness`, `custody-census-witness` and `law-mutants-witness`, which the long tier and the train run; the docker witnesses, `household-https` and `household-resolver`, leave the lane battery; CI and the train run the whole roster);  `tools/typecheck-witness.sh`; the touched packages' related tests (vitest `--changed` or `related`, never the whole suite) under a scratch `HOME` and a scratch `LAR_ROOT` with `LAR_BAGS` unset; `node --test` over the touched tools; ONE e2e file that exercises the touched surface, named in the hand-back.
@@ -122,6 +131,7 @@ The measures behind each placement stand at <<~ loulou uri=`lar:///ha.ka.ba/lare
 * ''The floor: the heavy runs pass the work floor's admission, each admitted by measured headroom, the C: byte minimum shared'' (operator; mandate/floor-gate-1), since heavy runs churn the host's virtual disk until it crashes; that measured hazard sets the only limit, and no count of runs stands. ''A spirit checks its own work'' (operator, 2026-11-28) with the light runs, each writing little or nothing: one package's typecheck (`pnpm --filter <pkg> typecheck`, `tsc --noEmit -p <tsconfig>`, or the serial typecheck witnesses), `node --check`, `node --test tools/<file>.test.mjs` over named files (the VESSEL roster aside), and `npx vitest run <files>` over at most ten named files inside one package (no e2e, coverage or watch). Its source-only bench links the source tree's `node_modules`, so those runs work there. A tasked spirit edits, checks, commits, pushes and joins a wave (#/the-lanes); the PreToolUse hook `tools/bench-guard.mjs` (seated by `lares home tend`) admits the light runs and refuses its builds, installs, whole suites, e2e and image builds with the cure named (`lares floor run -- <command>`, the wave's door `node tools/door.mjs <sha> land=true`; the harness marks a sub-agent call by `agent_id`), and `provision-worktree`, `bench-gate`, `battery-legs` and the door re-enter the floor outside a held run (`tools/floor-held.mjs` `enterFloor`), so a Codex seat or a bare shell meets the same wall. The wave's door runs each heavy run through `lares floor run -- <command>` (<<~ loulou uri=`lar:///ha.ka.ba/lares/afford/engine.floor.paces`>>): the host gate asks the herm's floor ledger, whose one judge (the vessel's own herm island, by its manifest's grant) admits the run once the measurements hold (C: free, less its budget and every live run's unspent budget, holds the minimum; beside another run, the load stands under the cores), and hands its command the run's key (`LARES_FLOOR_KEY`), so a nested run beneath it runs at once and every admitted run flies at once; with `ref=<sha>` it proves that ref in an ephemeral worktree it provisions and removes, metered by the local resource meters (a gauge that surfaces uncertainty to the familiar and the operator; its present reading of the host disk, `C:` under WSL, rides as early-alpha configuration), stopped under the minimum, its verdict line named on stderr and each holder's latest verdict kept in the ledger (the ticket ledger burned with the wave: each wave's verdicts land as house entries). A dark house runs it as a metered lone run. Image builds ask the floor the same way (`holder=image-build`) and prune the build cache after (never an image). `lares floor` reads the ledger: each hold, each waiting ask with its reason, each holder's last verdict; `lares floor stop key=<key>` asks a held run to stop.
 * ''The heavy battery runs as named legs'': `node tools/battery-legs.mjs [--legs a,b,c]` re-enters itself through `lares floor run` outside a held run, runs the chosen legs (`--list` names them: build, the mesh, node, browser and cli suites, the shims, typecheck, and the bcc, evergreen, parity, vparity, domains and genesis witnesses) in table order under a scratch `LAR_ROOT` with `LAR_BAGS` unset, prints `== <leg>`, `rc=` and the leg's tallies, runs every chosen leg past a red one and exits 1 naming each red leg.
 * ''A red that clears with no edit names shared state'' (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/working-procedures`>> #/red-first).
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/the-lens-law`>>
@@ -163,6 +173,7 @@ A premium request counts per prompt, never per tool call.
 <<~/ahu>>
 
 <<~ ahu slot=`#/the-lanes`>>
+
 !! The lanes ~ a branch, the familiar's bench, a landing
 
 * ''A lane opens its own sub-branch'' of the work branch, `develop--<lane>`, cut from the span's head as it reads green. The lead commits there, in its own provisioned worktree, after `pnpm build`, with `git commit -F <msg> --only -- <paths>`; a subject reads `lar:///ha.ka.ba/<pkg-or-bag>/<area>/<w1.w2.w3> — summary`; a `Co-Authored-By` names each lineage that wrote lines, then the session line.
@@ -219,6 +230,7 @@ A lane closes with an o-takiage pass before its branch hands back, and the contr
 <<~/ahu>>
 
 <<~ ahu slot=`#/the-launch`>>
+
 !! The launch ~ one brief file, any lineage
 
 * ''A brief stands as a file'' that names the mask, the ground, the ruling it enacts, the house style and the handback shape.
@@ -247,6 +259,7 @@ A lane closes with an o-takiage pass before its branch hands back, and the contr
 <<~/ahu>>
 
 <<~ ahu slot=`#/rulings`>>
+
 !! Rulings ~ the operator's words the body rests on
 
 # 2026-11-06, crew bend (operator: //"Approve, OODA-HA."//): non-custody reds follow the lead's exact prose spec into Terra's hands; custody and ward reds stay Claude-authored, with blind Opus custody read. Big merges take Terra's hunk map, a Sol build seat and a Claude read where custody moves (#/the-shapes).
@@ -277,6 +290,7 @@ A lane closes with an o-takiage pass before its branch hands back, and the contr
 # 2026-11-07, the pool line (operator's words): "Set the codex pool limit down to 20% (its really a soft limit)." Lead, build and research seats launch until 20% of the weekly pool remains; read seats keep their 0% floor (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/seat-harness`>> #/the-spend-guard).
 # 2026-11-27, the pool line moves (operator's words): "Set pool lower limit to a 'fuzzy' 10%." Lead, build and research seats launch until 10% of the weekly pool remains (90% used), still soft; read seats keep their 0% floor (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/seat-harness`>> #/the-spend-guard).
 # 2026-11-28, the floor warns: the operator ruled the 10% floor a warning, not a wall. The launcher reads both Codex windows (`5h`, `7d`) and, at or past either window's floor or used line, prints a loud warning naming that window and still launches (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/seat-harness`>> #/the-spend-guard).
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/owed`>>
@@ -309,6 +323,6 @@ Ruled by the operator, 2026-11-05: "Does it apply to all tasked spirits... all l
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0_3knJlOAX0wD0wXplxMWJ-87co5iUDB7KEKzMfemng`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8hxl1Cggb6JzeQ6WZ81BRofP7YvjZioiapcmB4qmUU0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

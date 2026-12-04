@@ -7,7 +7,7 @@
 attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share Alike, with the blessings of MoreWrong Reverend Rhizic Natterjacks; its hexagram texts carry the E-Jing-A-Ling Thing of 23ae.com"
 cacheable   = true
 caption     = "39. The Eschaton"
-hexagram    = "39"
+hexagram    = 39
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "001010"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -31,6 +31,6 @@ This hexagram represents a dangerous abyss that can and should be overcome with 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ogNhyX76PSr55NzgqszFVisbs5DpAn4WNTGwgv-Ujqg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KqRI6bH9vthUV7Cv5cboAuFaA9urx5J_9dwXKyG9E_4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

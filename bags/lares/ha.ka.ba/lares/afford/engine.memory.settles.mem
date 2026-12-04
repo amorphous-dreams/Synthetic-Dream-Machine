@@ -68,6 +68,7 @@ Law: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
 <<~/ahu>>
 
 <<~ ahu slot=`#/skins`>>
+
 <<~ ahu slot=`#/skins/cli`>>
 
 !!! lares memory aftermath
@@ -77,8 +78,9 @@ Law: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
 ```
 
 <<~/ahu>>
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qQvug33fqOeY8_7ROWo0dviTNa6fbeQwB-odaMPTHgg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8dJyBaFaVP1L5ke0jXDQ5CkgC0RJV0bwLjc-eeP8inY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

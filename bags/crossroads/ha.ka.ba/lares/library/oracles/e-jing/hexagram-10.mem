@@ -7,9 +7,9 @@
 attribution   = "the E-Jing-A-Ling Thing, by its unnamed authors at 23ae.com: \"we took the I-Ching and created Discordian answers\""
 cacheable     = true
 caption       = "10. The Turkey Curse"
-hexagram      = "10"
+hexagram      = 10
 license       = "(K)opyLeft: Copyright Is Reversed. Reprint What You Like. The quoted third-party snippets ride under fair use (operator ruling 2026-11-20), each kept with its attribution as the page gives it"
-lines         = "110111"
+lines         = 110111
 role          = "one e-jing hexagram reading, imported once from the page the oracle scout carried in (oracles/e-jing/index)"
 source        = "E-Jing-A-Ling Thing Hexagrams, 23ae.com (Wayback capture 2006-02-18)"
 source-sha256 = "d1a27264fae6598cc29ef44cf2c1fd5a7858534fd91f1122538b3ddf9527746e"
@@ -31,6 +31,6 @@ This hexagram represents ones social conduct and physical bearing. The original 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ET9KLUfhBHVTH78h3a0FzcqiwDfb3dWHRmq7RUW_L_I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;aJF7u4exSQsgYK8nqchJFIoCDo8VtxyPE776REPqu28`>>
 
 <<^ code=`&#x0004;` to=`?`>>

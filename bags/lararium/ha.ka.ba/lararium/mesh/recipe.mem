@@ -7,10 +7,10 @@
 cacheable     = true
 role          = "RecipeTiddler schema + bag-stack parsing — the stored shape of a wiki's composition record"
 source-file   = "packages/lararium-mesh/src/recipe.ts"
+source-sha256 = "sha256:7f812ae209b8a22cb812864b0a9674897a5810c33c8d4f422993b099646ba42f"
 title         = "lar:///ha.ka.ba/lararium/mesh/recipe"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/recipe"
-source-sha256 = "sha256:7f812ae209b8a22cb812864b0a9674897a5810c33c8d4f422993b099646ba42f"
 ```
 
 <<~ ahu slot=`#/contract`>>
@@ -76,6 +76,6 @@ class, where the alert stays the permanent mechanism.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;lIpfcS_uTI9XxOhOLHj3Pqm4CH6hRnVPdrffPh7GWZo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;hSr761Ndal5a7qRWLqADzhDLpk3J9l-tYtEdErOiFVQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

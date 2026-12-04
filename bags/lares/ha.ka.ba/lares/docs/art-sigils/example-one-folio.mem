@@ -4,24 +4,27 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-uri-path = "ha.ka.ba/lares/docs/art-sigils/example-one-folio"
-title    = "lar:///ha.ka.ba/lares/docs/art-sigils/example-one-folio"
-type     = "text/memetic-wikitext+tiddlywiki"
 register = "Synthesis-Canon"
+retain   = true
 role     = "Example One expanded art-sigil folio and maritime research bearings"
 status   = "stable"
-retain   = true
+title    = "lar:///ha.ka.ba/lares/docs/art-sigils/example-one-folio"
+type     = "text/memetic-wikitext+tiddlywiki"
+uri-path = "ha.ka.ba/lares/docs/art-sigils/example-one-folio"
 ```
 
 <<~ ahu slot=`#/invitation`>>
+
 ! Art Sigils — Example One Folio
 
 The **Tide-Clock Monastery of the Black Lens** occupies a crescent of drowned basalt sea stacks. Its inhabitants read the skies while the sea erases familiar passages and returns an ambiguous reflection.
 
 The Folio develops this single visual inquiry through named studies, counterpoints and material scopes. [[Companion Inscription|ha.ka.ba/lares/docs/art-sigils/example-one-inscription]] presents the compact `~art` invocation. [[Procedure Grammar|ha.ka.ba/lares/api/art-sigils/procedures]] supplies the declarations outside the artistic source.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/folio-sigils`>>
+
 !! The complete copyable Folio
 
 Copy the entire **5897-character** block as one expanded artwork. The opening `~art` sets the whole work; studies, counterpoints and facture develop location, tide hazards, instruments, habitation and the abyss. Research URIs remain in the `research` ahu outside the copyable sigils.
@@ -47,9 +50,11 @@ Copy the entire **5897-character** block as one expanded artwork. The opening `~
 ```
 
 The Folio follows a practical 6,000-character ceiling and carries no URLs or procedure declarations. The adjacent research ahu preserves all source addresses for capable receivers. Midjourney may rephrase a long prompt; the compact Inscription offers the shorter alternative.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/research`>>
+
 !! Maritime and artistic bearings
 
 * [[Skellig Michael World Heritage|https://whc.unesco.org/en/list/757]] — exposed monastic occupation amid steep maritime terrain
@@ -57,22 +62,27 @@ The Folio follows a practical 6,000-character ceiling and carries no URLs or pro
 * [[Hiroshi Yoshida — Sailing Boats: Mist|https://asia-archive.si.edu/object/S2003.8.3459/]] — printmaking approaches to luminous coastal atmosphere
 
 Kay Nielsen guides ornamental rhythm; Roger Dean lends improbable architecture; Caspar David Friedrich supplies solitary weather; Hiroshi Yoshida offers layered marine light; Arthur Rackham shapes wiry line; Anna Podedworna informs believable fantasy materials. Those bounded bearings remain distinct from a wholesale imitation of any one artist.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/depiction`>>
+
 !! Pictorial and fictional boundaries
 
 The frame contains a single folio with one dominant oblique panorama and supporting studies on unequal paper supports. Monks, fishers and salvagers appear only *inside* depicted studies. Source photographs, printed artist names, studio furniture, navigational measurements and definite explanations of the Black Lens do not enter the painted work.
 
 The clock describes a plausible cycle without guaranteeing safe crossing. Mirrors, tide marks and the dark water invite rival explanations without proving an ancient machine or a living abyss. The monastery and its lore occupy a fictional setting; the terrestrial sources offer artistic bearings rather than canonical geography.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/aftermath`>>
+
 !! Aftermath — observed relation and withheld certainty
 
 The tide-clock provides order while its stairs lose access; the beacon studies outward while the central aperture appears to answer; gardens and repairs persist alongside peril. Each contrast draws meaning through visible relationships. An implied leviathan does not require a confirmed leviathan, and a reflected light need not settle the Black Lens's identity.
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WcwKhDKue7jmqspvdc8MtGQMMpImlFxuax_XUVBqaYQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nKw18s149hEXbE_yYh5nwLzUjBbI_5Qx3i5K7k16ffc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

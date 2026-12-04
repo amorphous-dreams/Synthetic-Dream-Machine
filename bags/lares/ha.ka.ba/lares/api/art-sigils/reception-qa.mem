@@ -4,16 +4,17 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-uri-path = "ha.ka.ba/lares/api/art-sigils/reception-qa"
-title    = "lar:///ha.ka.ba/lares/api/art-sigils/reception-qa"
-type     = "text/memetic-wikitext+tiddlywiki"
 register = "Synthesis-Canon"
+retain   = true
 role     = "observe and verify artistic, technical and situated outputs"
 status   = "draft"
-retain   = true
+title    = "lar:///ha.ka.ba/lares/api/art-sigils/reception-qa"
+type     = "text/memetic-wikitext+tiddlywiki"
+uri-path = "ha.ka.ba/lares/api/art-sigils/reception-qa"
 ```
 
 <<~ ahu slot=`#/bearing`>>
+
 ! Reception QA
 
 Compare an observed artifact with a known Art Sigil and any optional [[Artifact Contract|ha.ka.ba/lares/api/art-sigils/artifact-contract]]. Use [[Formal Analysis|ha.ka.ba/lares/api/art-sigils/formal-analysis]] for open-ended reading of an existing image. Neither process recovers a hidden original prompt.
@@ -21,6 +22,7 @@ Compare an observed artifact with a known Art Sigil and any optional [[Artifact 
 <<~/ahu>>
 
 <<~ ahu slot=`#/checks`>>
+
 !! Three independent judgments
 
 * `Technical` — required dimensions, alpha, cropping, registration, file integrity, exact text and editability.
@@ -32,6 +34,7 @@ Mark each `fulfilled`, `deviated`, `failed` or `unverified`. Attach an observati
 <<~/ahu>>
 
 <<~ ahu slot=`#/loop`>>
+
 !! Observe → compare → intervene → inspect → hold
 
 1. Retain the current artifact, source, references and known receiver conditions.
@@ -46,6 +49,7 @@ Changing several variables at once prevents claims about which one caused an imp
 <<~/ahu>>
 
 <<~ ahu slot=`#/cases`>>
+
 !! Probe cases
 
 | Work | Verify | Do not mistake |
@@ -59,6 +63,7 @@ Changing several variables at once prevents claims about which one caused an imp
 <<~/ahu>>
 
 <<~ ahu slot=`#/record`>>
+
 !! Review record
 
 ```toml
@@ -74,5 +79,6 @@ rollback = "retained source"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_oj0NHlxsobElvCCQ2MF2rA0p-kfg6COii9uBjvGM-0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jzQXuhBNnw-ssNJzv0zY2v7h_mXgtRI8QrKNG0AOG30`>>
+
 <<^ code=`&#x0004;` to=`?`>>

@@ -7,9 +7,9 @@
 attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share Alike, with the blessings of MoreWrong Reverend Rhizic Natterjacks; its hexagram texts carry the E-Jing-A-Ling Thing of 23ae.com"
 cacheable   = true
 caption     = "9. The Discordian"
-hexagram    = "9"
+hexagram    = 9
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
-lines       = "111011"
+lines       = 111011
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
 source      = "Discordian Oracle AppleKatation (DOA.html), fuckup.solutions"
 source-cid  = "61d62100d2be6925c566a701bbbca897ad49117ebad8bf2f579d4a6a6782a07e"
@@ -38,6 +38,6 @@ This hexagram represents the power of small - the power of the individual agains
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;AvSZblyhgspjfew2KWnl8RBBC4zjGNf8H3_QrOYyLtI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EGyvsfZApCvtGDkkJ7j0wPxgJYhqKxu_MsYkVp5_7BY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

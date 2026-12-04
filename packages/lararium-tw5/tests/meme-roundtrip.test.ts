@@ -77,6 +77,13 @@ describe("parse∘render — the recompose inverse on the boot meme", () => {
   });
 });
 
+test("canon write-back preserves the committed frame byte for byte", () => {
+  const path = join(REPO_ROOT, "bags/lares/ha.ka.ba/lares/docs/pono/spirit-circle/forge.mem");
+  const source = readFileSync(path, "utf8");
+  const uri = "lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge";
+  expect(expandMemeRefs(readerOf(recordsOf(source, uri)), uri)).toBe(source);
+});
+
 // ---------------------------------------------------------------------------
 // Fence-mask law (2026-06-11): quoted sigils stay content, never structure.
 // ---------------------------------------------------------------------------

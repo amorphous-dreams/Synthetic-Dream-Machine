@@ -7,7 +7,7 @@
 attribution   = "the E-Jing-A-Ling Thing, by its unnamed authors at 23ae.com: \"we took the I-Ching and created Discordian answers\""
 cacheable     = true
 caption       = "64. Eris"
-hexagram      = "64"
+hexagram      = 64
 license       = "(K)opyLeft: Copyright Is Reversed. Reprint What You Like. The quoted third-party snippets ride under fair use (operator ruling 2026-11-20), each kept with its attribution as the page gives it"
 lines         = "010101"
 role          = "one e-jing hexagram reading, imported once from the page the oracle scout carried in (oracles/e-jing/index)"
@@ -31,6 +31,6 @@ This hexagram stands for order changing into chaos. Every Discordian strives for
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kQYii-Lqwg-81Ta-oUyWG0OLO_NqLzRGB6ypsqZseU4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;skBvoRZkFgKpUpkiuOlMJKKmI2mnJOrHgWG08uZbs4s`>>
 
 <<^ code=`&#x0004;` to=`?`>>

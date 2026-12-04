@@ -7,9 +7,9 @@
 attribution   = "the E-Jing-A-Ling Thing, by its unnamed authors at 23ae.com: \"we took the I-Ching and created Discordian answers\""
 cacheable     = true
 caption       = "36. Greyface"
-hexagram      = "36"
+hexagram      = 36
 license       = "(K)opyLeft: Copyright Is Reversed. Reprint What You Like. The quoted third-party snippets ride under fair use (operator ruling 2026-11-20), each kept with its attribution as the page gives it"
-lines         = "101000"
+lines         = 101000
 page-lines    = "000101"
 role          = "one e-jing hexagram reading, imported once from the page the oracle scout carried in (oracles/e-jing/index)"
 source        = "E-Jing-A-Ling Thing Hexagrams, 23ae.com (Wayback capture 2006-02-18)"
@@ -37,6 +37,6 @@ This signifes a wounding that a being in a position of authority brings to wise 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZJSblNeN37aZrh7vBB3hV91ZWSEDkDtaOD_7fGk2Y1c`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZU9sPgnuSawh5ThxYGMFUyc8U7FFqIxPG_sobzO8h6U`>>
 
 <<^ code=`&#x0004;` to=`?`>>

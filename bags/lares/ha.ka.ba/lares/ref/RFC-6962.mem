@@ -4,21 +4,19 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-cacheable      = true
-namespace      = "&#x2299;"
-reference-kind = "rfc"
-role           = "reference meme — cites IETF RFC 6962 by its own bibliographic metadata"
-tags           = ["lar:///ha.ka.ba/lares/ref"]
-title          = "lar:///ha.ka.ba/lares/ref/RFC-6962"
-type           = "text/memetic-wikitext+tiddlywiki"
-uri-path       = "ha.ka.ba/lares/ref/RFC-6962"
-
-[reference]
-author     = "B. Laurie, A. Langley, E. Kasper"
-date       = "June 2013"
-seriesinfo = "Experimental; obsoleted by RFC 9162"
-target     = "https://www.rfc-editor.org/info/rfc6962"
-title      = "Certificate Transparency"
+cacheable            = true
+namespace            = "&#x2299;"
+reference-author     = "B. Laurie, A. Langley, E. Kasper"
+reference-date       = "June 2013"
+reference-kind       = "rfc"
+reference-seriesinfo = "Experimental; obsoleted by RFC 9162"
+reference-target     = "https://www.rfc-editor.org/info/rfc6962"
+reference-title      = "Certificate Transparency"
+role                 = "reference meme — cites IETF RFC 6962 by its own bibliographic metadata"
+tags                 = ["lar:///ha.ka.ba/lares/ref"]
+title                = "lar:///ha.ka.ba/lares/ref/RFC-6962"
+type                 = "text/memetic-wikitext+tiddlywiki"
+uri-path             = "ha.ka.ba/lares/ref/RFC-6962"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -40,6 +38,6 @@ both versions.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5UC--o9hGJUgLIgQENiMfoYjKTgYAMuYCXv0wO_nFv4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;M4MS1TXohWmJcra0x_N1kIm8_RFJ_ppVnWvi20cRyCc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

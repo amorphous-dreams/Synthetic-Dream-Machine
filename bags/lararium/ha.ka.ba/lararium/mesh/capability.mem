@@ -7,10 +7,10 @@
 cacheable     = true
 role          = "invariant law: the capability protocol — a provider-neutral authority shore. Mesh owns the SHAPE, adapters prove it. Names the binary gate, the opaque presenter, the refusal that explains itself, and what this interface deliberately does NOT decide."
 source-file   = "packages/lararium-mesh/src/capability.ts"
+source-sha256 = "sha256:3cc9f41675930c181f95f44fb1d6b9b225ea7845d321b75baf4a2a5f2ca5391a"
 title         = "lar:///ha.ka.ba/lararium/mesh/capability"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/capability"
-source-sha256 = "sha256:3cc9f41675930c181f95f44fb1d6b9b225ea7845d321b75baf4a2a5f2ca5391a"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -66,6 +66,6 @@ reader a check they could then fail to find.
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/keyhive-provider`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/causal-islands`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bCVL4GPAjzCTmgjBSTHMVYm74PAMtwSPCN7Eum_NwrQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;x4XmsjQeFDABNG6r4i8B4N0zIPqhmoEw0Pyy4-DlNOE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

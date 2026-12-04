@@ -7,7 +7,7 @@
 attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share Alike, with the blessings of MoreWrong Reverend Rhizic Natterjacks; its hexagram texts carry the E-Jing-A-Ling Thing of 23ae.com"
 cacheable   = true
 caption     = "53. Chapter 1"
-hexagram    = "53"
+hexagram    = 53
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "001011"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -31,6 +31,6 @@ This hexagram stands for the stages of development, or of gradual progress made 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1e5YrJnhHk7ezcsCZJsQieXxDC2vVvyemIFIFCU2UAA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;cYHlcjpTZ73-R_NN-Crl8wcVm1nqsn3-K_qKtkGblfM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -7,9 +7,9 @@
 attribution   = "the E-Jing-A-Ling Thing, by its unnamed authors at 23ae.com: \"we took the I-Ching and created Discordian answers\""
 cacheable     = true
 caption       = "54. Defining Discordia"
-hexagram      = "54"
+hexagram      = 54
 license       = "(K)opyLeft: Copyright Is Reversed. Reprint What You Like. The quoted third-party snippets ride under fair use (operator ruling 2026-11-20), each kept with its attribution as the page gives it"
-lines         = "110100"
+lines         = 110100
 role          = "one e-jing hexagram reading, imported once from the page the oracle scout carried in (oracles/e-jing/index)"
 source        = "E-Jing-A-Ling Thing Hexagrams, 23ae.com (Wayback capture 2006-02-18)"
 source-sha256 = "d1a27264fae6598cc29ef44cf2c1fd5a7858534fd91f1122538b3ddf9527746e"
@@ -31,6 +31,6 @@ This hexagram warns caution and reserve. Misunderstanding and disagreement are a
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;FNWc1TaMFeyP6RBGJowh0Zr7YNet1UeGf6pmhNVGJc8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;svG9xxHgLndev520s4Jf5B6y80AMzXCF9pg68BKYw1Y`>>
 
 <<^ code=`&#x0004;` to=`?`>>

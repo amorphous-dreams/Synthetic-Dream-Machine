@@ -4,16 +4,17 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-uri-path = "ha.ka.ba/lares/api/art-sigils/layer-composition"
-title    = "lar:///ha.ka.ba/lares/api/art-sigils/layer-composition"
-type     = "text/memetic-wikitext+tiddlywiki"
 register = "Synthesis-Canon"
+retain   = true
 role     = "optional reversible multi-component composition procedure"
 status   = "draft"
-retain   = true
+title    = "lar:///ha.ka.ba/lares/api/art-sigils/layer-composition"
+type     = "text/memetic-wikitext+tiddlywiki"
+uri-path = "ha.ka.ba/lares/api/art-sigils/layer-composition"
 ```
 
 <<~ ahu slot=`#/bearing`>>
+
 ! Layer Composition
 
 Use a layer stack where an artwork builds from independently controlled components. A layer earns its value only in relation to the full composition. This companion adds no `~art-layer` sigil and requires no worktype to use layers.
@@ -21,6 +22,7 @@ Use a layer stack where an artwork builds from independently controlled componen
 <<~/ahu>>
 
 <<~ ahu slot=`#/roles`>>
+
 !! Name component responsibilities
 
 * `source-bearing` — original material retained for provenance or editing.
@@ -36,6 +38,7 @@ One component can hold multiple roles. Record whether each should render in the 
 <<~/ahu>>
 
 <<~ ahu slot=`#/ledger`>>
+
 !! Composition ledger
 
 For each component record source identity, role, bounds, canvas, visibility, order, transforms, masks, pixel alpha, blend mode, layer opacity and expected relation. Track actual transformations rather than implied ones.
@@ -56,6 +59,7 @@ relation = "changes underlying hue without replacing subjects"
 <<~/ahu>>
 
 <<~ ahu slot=`#/process`>>
+
 !! Operate reversibly
 
 1. Preserve original pixels and working source assets when required.
@@ -71,5 +75,6 @@ See [[Artifact Contract|ha.ka.ba/lares/api/art-sigils/artifact-contract]] and [[
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Jvq5x7gRH6KUlsSH6IynBinT7NDkNUsS3iXuceBBjSE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kcyES7qmzmrL-hKinnt0I6SkhEQXr1cOB716GTCkUBI`>>
+
 <<^ code=`&#x0004;` to=`?`>>

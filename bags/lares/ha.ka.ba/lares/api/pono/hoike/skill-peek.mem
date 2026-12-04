@@ -16,7 +16,6 @@ uri-path  = "ha.ka.ba/lares/api/pono/hoike/skill-peek"
 The skill files, word for word, each a typed `text/markdown` slot. The frame spellings inside the fences frame nothing. Rebuild the skill from these and from <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/hoike/SKILL`>>.
 
 <<~ ahu slot=`#/skill`>>
-
 ```toml meta
 type = "text/markdown"
 ```
@@ -137,7 +136,6 @@ Read the three together and the grammar teaches itself: dissent gets a name and 
 
 <<~/ahu>>
 <<~ ahu slot=`#/hoike`>>
-
 ```toml meta
 type = "text/markdown"
 ```
@@ -257,6 +255,6 @@ The layer carries the Eduyot pattern: minority opinions kept with attribution so
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;b1cADI__Dy9O2XnE2DbEBbMzU6w4BTai7R0StcFDVYI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;E_1kkRGr7WOrV3I6UEKpmNawS77rwE0onfy66i-Goic`>>
 
 <<^ code=`&#x0004;` to=`?`>>

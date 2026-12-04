@@ -4,16 +4,17 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-uri-path = "ha.ka.ba/lares/docs/art-sigils/practice"
-title    = "lar:///ha.ka.ba/lares/docs/art-sigils/practice"
-type     = "text/memetic-wikitext+tiddlywiki"
 register = "Synthesis-Canon"
+retain   = true
 role     = "concise practice guide for composing, checking and handing off art artifacts"
 status   = "draft"
-retain   = true
+title    = "lar:///ha.ka.ba/lares/docs/art-sigils/practice"
+type     = "text/memetic-wikitext+tiddlywiki"
+uri-path = "ha.ka.ba/lares/docs/art-sigils/practice"
 ```
 
 <<~ ahu slot=`#/practice`>>
+
 ! Art Sigils Practice
 
 Use the shortest expression that conveys the intended work. Keep the Art Sigil about the artwork and introduce operational companions only for requirements that matter.
@@ -28,6 +29,7 @@ Use the shortest expression that conveys the intended work. Keep the Art Sigil a
 <<~/ahu>>
 
 <<~ ahu slot=`#/routes`>>
+
 !! Choose the companion by task
 
 | Task | Reference |
@@ -45,5 +47,6 @@ Specialist references: [[Cartography|ha.ka.ba/lares/docs/art-sigils/research/car
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;g1KalrRhSGFER8we5U1ShaRBNSXvbxQGLKtdNF3VQEo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zyckxnby6wf_EUD-Ll2VpI4kUKnIzS4SPWyhwUO6OrA`>>
+
 <<^ code=`&#x0004;` to=`?`>>

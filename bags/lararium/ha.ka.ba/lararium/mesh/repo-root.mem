@@ -7,10 +7,10 @@
 cacheable     = true
 role          = "self-documentation: TODO describe repo-root.ts"
 source-file   = "packages/lararium-mesh/src/repo-root.ts"
+source-sha256 = "sha256:83b314be5a15c6db45f83ef5898a4e549e877c2d49ece1265e462ed43b83cfc8"
 title         = "lar:///ha.ka.ba/lararium/mesh/repo-root"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/repo-root"
-source-sha256 = "sha256:83b314be5a15c6db45f83ef5898a4e549e877c2d49ece1265e462ed43b83cfc8"
 ```
 
 <<~ ahu slot=`#/contract`>>
@@ -19,6 +19,6 @@ TODO: describe the load-bearing surface this file owns.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HcaXpp8c3URZHsxjTqf0W6Y35PAGlKRp0BvNWR-amk4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QBbAyyyjwHm4hxATbvywYmqYzjfHIOTv_c41Tf4rSHs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

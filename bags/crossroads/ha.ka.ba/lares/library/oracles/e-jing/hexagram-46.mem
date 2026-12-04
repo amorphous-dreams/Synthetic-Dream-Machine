@@ -7,7 +7,7 @@
 attribution   = "the E-Jing-A-Ling Thing, by its unnamed authors at 23ae.com: \"we took the I-Ching and created Discordian answers\""
 cacheable     = true
 caption       = "46. The Tum Tum Tree"
-hexagram      = "46"
+hexagram      = 46
 license       = "(K)opyLeft: Copyright Is Reversed. Reprint What You Like. The quoted third-party snippets ride under fair use (operator ruling 2026-11-20), each kept with its attribution as the page gives it"
 lines         = "011000"
 role          = "one e-jing hexagram reading, imported once from the page the oracle scout carried in (oracles/e-jing/index)"
@@ -31,6 +31,6 @@ This hexagram represents "pushing upward", much in the same way that a tree slow
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mFlkjK0_KFksiGxDYdyWxNps-iM77ytDmntV8fW8ZOg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;sD2wv8HZfa-6h6NrmrF8gdRZH1ujrZ8yWwSTGBvsnbA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

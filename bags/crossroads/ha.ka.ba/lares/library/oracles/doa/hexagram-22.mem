@@ -7,9 +7,9 @@
 attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share Alike, with the blessings of MoreWrong Reverend Rhizic Natterjacks; its hexagram texts carry the E-Jing-A-Ling Thing of 23ae.com"
 cacheable   = true
 caption     = "22. Kallisti"
-hexagram    = "22"
+hexagram    = 22
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
-lines       = "101001"
+lines       = 101001
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
 source      = "Discordian Oracle AppleKatation (DOA.html), fuckup.solutions"
 source-cid  = "61d62100d2be6925c566a701bbbca897ad49117ebad8bf2f579d4a6a6782a07e"
@@ -31,6 +31,6 @@ This hexagram represents beauty of form. It covers all aspects of beauty - the b
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ADYswJSNG83DLcF_CaFYHNdWgbrP8G6A6qTX_VxtzKY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fVizXY5q6qi_8YBCwdSLtZ5KO6lUK2o4fxomz1isz18`>>
 
 <<^ code=`&#x0004;` to=`?`>>

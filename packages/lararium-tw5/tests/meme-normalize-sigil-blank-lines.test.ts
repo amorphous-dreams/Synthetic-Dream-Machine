@@ -53,3 +53,14 @@ describe("normalizeMemeSource — one blank line between sigils", () => {
     expect(twice.changed).toBe(false);
   });
 });
+
+ test("normalizes the live ETX-to-EOT gap, without changing the checked span", () => {
+  const etx = "<<^ code=`&#x0003;` bcc=`ni:///sha-256;example`>>";
+  const eot = "<<^ code=`&#x0004;` to=`?`>>";
+  const src = HEAD("text\n\n" + etx).replace("\n\n" + eot, "\n" + eot);
+  const result = normalizeMemeSource(src);
+  expect(result.text).toContain(etx + "\n\n" + eot);
+  expect(normalizeMemeSource(result.text).text).toBe(result.text);
+  const occupied = src.replace(etx + "\n" + eot, etx + "\ncontent\n" + eot);
+  expect(normalizeMemeSource(occupied).text).toContain(etx + "\ncontent\n" + eot);
+});

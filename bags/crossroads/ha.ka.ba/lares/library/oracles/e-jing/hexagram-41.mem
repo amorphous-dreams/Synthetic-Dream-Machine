@@ -7,9 +7,9 @@
 attribution   = "the E-Jing-A-Ling Thing, by its unnamed authors at 23ae.com: \"we took the I-Ching and created Discordian answers\""
 cacheable     = true
 caption       = "41. Hodge"
-hexagram      = "41"
+hexagram      = 41
 license       = "(K)opyLeft: Copyright Is Reversed. Reprint What You Like. The quoted third-party snippets ride under fair use (operator ruling 2026-11-20), each kept with its attribution as the page gives it"
-lines         = "110001"
+lines         = 110001
 role          = "one e-jing hexagram reading, imported once from the page the oracle scout carried in (oracles/e-jing/index)"
 source        = "E-Jing-A-Ling Thing Hexagrams, 23ae.com (Wayback capture 2006-02-18)"
 source-sha256 = "d1a27264fae6598cc29ef44cf2c1fd5a7858534fd91f1122538b3ddf9527746e"
@@ -31,6 +31,6 @@ This hexagram suggests a decrease, or a need for simplicity. Keep things straigh
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RxeLbcG9BhsBc0KGs2gCedgUkXzVP3lTM4Nf6s03YL0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QWLJdRYboLAEi6UOUghl7Vvy_enHak1Xj3mYuscmkTU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

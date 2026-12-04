@@ -4,10 +4,10 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-source-sha256 = "sha256:a31316c2e25c7209328b72006b8cfa76a65365403452a630b397508083e9a2ad"
 heleuma       = "ka"
 module-ref    = "lar:///ha.ka.ba/lararium/docs/meme-ast"
 role          = "heleuma ka: isomorphic memetic-wikitext AST parser bundle"
+source-sha256 = "sha256:a31316c2e25c7209328b72006b8cfa76a65365403452a630b397508083e9a2ad"
 source-symbol = "parseMemeText"
 status-date   = "2026-05-01"
 tags          = ["lar:///ha.ka.ba/lares/api/pono/heleuma/ka"]
@@ -55,6 +55,6 @@ Build: `pnpm --filter @lararium/tw5 build:plugin`
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;SH-vhl6ympowhwMFyrzTYSNbm8IBdIpifla7VTcGhGU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;XLicxobr1zONNtpXluD301wmukPj9PIxNTIwrB79-6o`>>
 
 <<^ code=`&#x0004;` to=`?`>>

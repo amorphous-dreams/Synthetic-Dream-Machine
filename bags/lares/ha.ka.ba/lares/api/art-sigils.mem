@@ -4,16 +4,17 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-uri-path = "ha.ka.ba/lares/api/art-sigils"
-title    = "lar:///ha.ka.ba/lares/api/art-sigils"
-type     = "text/memetic-wikitext+tiddlywiki"
 register = "Synthesis-Canon"
+retain   = true
 role     = "Art Sigils API index"
 status   = "stable"
-retain   = true
+title    = "lar:///ha.ka.ba/lares/api/art-sigils"
+type     = "text/memetic-wikitext+tiddlywiki"
+uri-path = "ha.ka.ba/lares/api/art-sigils"
 ```
 
 <<~ ahu slot=`#/index`>>
+
 ! Art Sigils — API
 
 Eight artistic dimensions: worktype, subject, read, imagery, treatment, composition, relation, depiction-scope.
@@ -40,12 +41,15 @@ Eight artistic dimensions: worktype, subject, read, imagery, treatment, composit
 * [[Cartography|ha.ka.ba/lares/docs/art-sigils/research/cartography]] · [[Art Methods|ha.ka.ba/lares/docs/art-sigils/research/art-methods]]
 
 Companions remain drafts. Every call rides the sharktooth form `<<~ art ...>>`; the eight-dimension `~art` nucleus holds steady across them.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/aftermath`>>
+
 The grammar governs expression, not an artwork's subject, medium or style.
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pi8Cvj7MCA-hKM4Irch2Ph45u-ZjGWEIFAZwJGQ4-2U`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LGRVKNPR3vD4FIS0mAABU2mnqLkAegKp-nr02tLSEGU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

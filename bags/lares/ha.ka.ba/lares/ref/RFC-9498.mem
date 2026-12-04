@@ -4,21 +4,19 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-cacheable      = true
-namespace      = "&#x2299;"
-reference-kind = "rfc"
-role           = "reference meme — cites IETF RFC 9498 by its own bibliographic metadata"
-tags           = ["lar:///ha.ka.ba/lares/ref"]
-title          = "lar:///ha.ka.ba/lares/ref/RFC-9498"
-type           = "text/memetic-wikitext+tiddlywiki"
-uri-path       = "ha.ka.ba/lares/ref/RFC-9498"
-
-[reference]
-author     = "M. Schanzenbach, C. Grothoff, B. Fix"
-date       = "November 2023"
-seriesinfo = "Informational"
-target     = "https://www.rfc-editor.org/info/rfc9498"
-title      = "The GNU Name System"
+cacheable            = true
+namespace            = "&#x2299;"
+reference-author     = "M. Schanzenbach, C. Grothoff, B. Fix"
+reference-date       = "November 2023"
+reference-kind       = "rfc"
+reference-seriesinfo = "Informational"
+reference-target     = "https://www.rfc-editor.org/info/rfc9498"
+reference-title      = "The GNU Name System"
+role                 = "reference meme — cites IETF RFC 9498 by its own bibliographic metadata"
+tags                 = ["lar:///ha.ka.ba/lares/ref"]
+title                = "lar:///ha.ka.ba/lares/ref/RFC-9498"
+type                 = "text/memetic-wikitext+tiddlywiki"
+uri-path             = "ha.ka.ba/lares/ref/RFC-9498"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -36,6 +34,6 @@ never invented — in `[reference]` above, so a pin at this address cites the wo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_CkBT8phJz35cw3kUwq5tKMKFT6ptoE1yA_pMgeEwvg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nuv2GDdFhif2AumaZhrWUcX2CdWu9qJgXX0mt1u0mfw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

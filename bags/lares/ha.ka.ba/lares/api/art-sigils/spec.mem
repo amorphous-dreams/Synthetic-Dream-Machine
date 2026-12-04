@@ -4,16 +4,17 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-uri-path = "ha.ka.ba/lares/api/art-sigils/spec"
-title    = "lar:///ha.ka.ba/lares/api/art-sigils/spec"
-type     = "text/memetic-wikitext+tiddlywiki"
 register = "Synthesis-Canon"
+retain   = true
 role     = "evergreen Art Sigils ontology, interpretive bounds, and art-house lexicons"
 status   = "stable"
-retain   = true
+title    = "lar:///ha.ka.ba/lares/api/art-sigils/spec"
+type     = "text/memetic-wikitext+tiddlywiki"
+uri-path = "ha.ka.ba/lares/api/art-sigils/spec"
 ```
 
 <<~ ahu slot=`#/purpose`>>
+
 ! Art Sigils — Semantic Specification
 
 Art Sigils articulate pictorial intentions across paintings, drawings, abstract works, maps, illustrations, photographs, posters, preparatory studies and images containing other images. An Inscription carries one compact, invocation-only artistic invitation; a Folio expresses that intention through one contiguous block of richer sigils, specialized material scopes and counterpoints. Reference URIs remain in adjacent research ahus, outside the transmitted Folio. Surrounding ahus preserve the research and interpretation outside the transmitted art.
@@ -21,9 +22,11 @@ Art Sigils articulate pictorial intentions across paintings, drawings, abstract 
 The specification governs artistic meaning, not the producer's internal generation algorithm. It neither promises a particular model's fidelity nor promotes rendered results into source canon. Articulation need not exhaust possibility: the maker may state a choice, delegate it, withhold it, or leave it silent.
 
 The Two Inks distinguish reusable red procedure definitions from subject-specific black invocations. Their different offices contribute to one artistic reading. Art Sigils inhabit the Lares sharktooth namespace: `<<~ art ...>>`, with optional `<<~ art-study ...>>`, `<<~ art-counterpoint ...>>` and `<<~ art-facture ...>>`; a bare `<<art ...>>` calls an inherited TW5 procedure, never the house sigil. The Inscription carries an invocation without a procedure definition. A receiving AI may interpret its structured language directly; a Lares-enabled wiki draws the definition from the Procedures meme.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/syntax`>>
+
 !! Lares sharktooth grammar — declaration / invocation
 
 Art Sigils ride the memetic-wikitext `<<~ ...>>` dispatch atop the TiddlyWiki5 procedure grammar, in **two distinct forms**, not one universal quotation style:
@@ -47,9 +50,11 @@ Image-facing Inscription pattern (the reusable definition resides in the Procedu
 ```
 
 A Folio presents one contiguous, copyable `tiddlywiki` block of at most **6,000 characters**. Its first `~art` invocation articulates the whole artwork; optional `art-study`, `art-counterpoint` and `art-facture` invocations develop visual studies, materials, uncertainties and pictorial relationships. **No URI, URL, webpage address or procedure declaration enters the block.** Source-aware AIs can read the adjacent research ahus alongside the sigils. Artistic findings from those sources belong in named parameters; raw addresses remain outside. Midjourney may rephrase long prompts; the compact Inscription offers a shorter form.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/nucleus`>>
+
 !! The eight artistic dimensions
 
 * ''worktype'' — category and communicative convention of the offered work, e.g. portrait, terrain plate, book illustration, concept board, installation, poster. Neither genre nor image file format alone substitutes for worktype.
@@ -62,9 +67,11 @@ A Folio presents one contiguous, copyable `tiddlywiki` block of at most **6,000 
 * ''depiction-scope'' — membership in the represented world or nested image: outer picture, embedded picture, depicted subject, viewer, maker and source reference. A viewer's address or a source photograph does not by itself insert a person or photograph into the image.
 
 The nucleus reads in this order: worktype / subject / read / imagery / treatment / composition / relation / depiction-scope. This order gives neither an object inventory nor a mandatory checklist: read carries the governing invitation, while other declared choices retain their own authority.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/optional`>>
+
 !! Yin — speech, delegation, silence, withholding
 
 * ''Specified'': the operator authors a concrete choice. Explicit subject, read, relation and scope claims govern interpretation within their declared boundaries.
@@ -75,9 +82,11 @@ The nucleus reads in this order: worktype / subject / read / imagery / treatment
 No intrinsic artistic virtue follows from filling all eight fields. A simple photograph or abstract painting may need few articulated dimensions. A multi-layer metapicture may require a precise depiction-scope. Neutral and delegated defaults must never silently require parchment, cinematic light, posed figures, fantasy, or extra diagrams.
 
 Interpretation priority: protect explicit choices; read the full subject and intended read together; allow delegated decisions within those boundaries; preserve expressly withheld unknowns. An added reference contributes evidence or technique according to its declared role and must not override the work's geographic, narrative or depiction boundary. Context reduction cuts secondary detail before cutting the artwork's defining visual relationship.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/scopes`>>
+
 !! Representation, address, and artifactual layers
 
 * **Outer artifact:** the complete work encountered by a viewer: a photograph, painted field, printed page, constructed object, installation or digital image.
@@ -89,9 +98,11 @@ Interpretation priority: protect explicit choices; read the full subject and int
 * **Material levels:** support, ground, applied medium, implement, technique and facture belong to the made artifact. An imitation of metal, skin, water or cloth belongs to depicted content; an image can also represent another work's physical support.
 * **Production traces:** erasures, overpainting, repair, seams, registration errors and pentimenti may carry evidence of revision. Their mere appearance does not prove a creator used the simulated technique.
 * **Source boundaries:** reference images, attributed methods, metadata and worldbuilding notes may inform the work without entering it as visible objects, labels or credited names. State a displayed inscription only when its pictorial presence matters.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/pictorial-evidence`>>
+
 !! Visual propositions, relations and evidence
 
 A picture can make a perceptual or interpretive **proposition** without proving it. An adjacent picture, repeated motif, alteration, blank interval or opposing gesture may answer, question or transform that proposition. This option applies to any worktype with consequential relations; Art Sigils never requires a pinboard, comparative studies or a visible research process.
@@ -106,9 +117,11 @@ A picture can make a perceptual or interpretive **proposition** without proving 
 * **Creative accident remains legible:** a generative receiver may find an unanticipated pictorial interpretation. Preserve the difference between a compelling departure and faithful fulfillment of the authored intention.
 
 The same eight dimensions accommodate both a solitary monochrome photograph and a many-part conceptual installation. Use discipline-specific terms only where the artwork earns them.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/lexicons`>>
+
 !! Art-house lexicons — optional vocabulary within values
 
 These terms offer handles inside the eight dimensions rather than enumerated allowed values, requirements, or promises of a particular renderer. Some carry different meanings across media; interpret each within its local artistic problem.
@@ -135,9 +148,11 @@ Thumbnail, color key, alternative, rejected proposal, edit, overlay, juxtapositi
 Anchorage, relay, pictorial title, caption, handwritten note, printed legend, calligraphy, visual poem, typographic rhythm, diagram key, image-text counterpoint. Distinguish deliberately depicted text from prompt source, attached reference, credits and metadata.
 
 For a specialized spatial, environmental or cartographic work, consult [[Cartographic Research|ha.ka.ba/lares/docs/art-sigils/research/cartography]]; the basic grammar neither inherits nor privileges its vocabulary.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/integrities`>>
+
 !! Pattern integrities across worktypes
 
 # ''One art language, multiple expressions.'' A Lares sharktooth Inscription, its transcluded prose reading, and a richer Folio preserve a recognizable artistic intention; none commands a single AI engine.
@@ -151,9 +166,11 @@ For a specialized spatial, environmental or cartographic work, consult [[Cartogr
 # ''Unknowns remain unknown.'' Neither Art Sigil nor Formal Analysis manufactures provenance, medium certainty, exact geographic routes or mythological identity from attractive ambiguity.
 # ''Creative surprise remains available.'' Specification states vital commitments without exhausting possible solutions. An unexpected visual reading supplies an alternative interpretation, not a silent replacement for the written Inscription.
 # ''Source authorities retain limits.'' Getty concepts inform terms, real geography informs appearance, and fictional canon governs fictional world facts only within its claimed scope.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/interop`>>
+
 !! Expression, execution, and reception
 
 Art Sigils distinguishes the **author's written intention**, its **literal Lares/TW5 rendering**, and any receiving artist or model's **visible interpretation**.
@@ -166,9 +183,11 @@ Art Sigils distinguishes the **author's written intention**, its **literal Lares
 * **Critical return:** compare a rendered work with its articulated read, composition, relations, material boundaries and scope. Treat visibly attractive divergences as optional discoveries, not automatic upgrades to the source.
 
 Formal Analysis carries the observational and comparative method; the Procedures meme carries the `~art` declaration and its Folio extensions. Both operate through the eight-dimensional semantic contract described here.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/production-interfaces`>>
+
 !! Production interfaces
 
 Art Sigils describes the intended artwork. Use [[Reference Roles|ha.ka.ba/lares/api/art-sigils/reference-roles]] to state what source material may influence; [[Artifact Contract|ha.ka.ba/lares/api/art-sigils/artifact-contract]] to specify checkable delivery properties; and [[Reception QA|ha.ka.ba/lares/api/art-sigils/reception-qa]] to inspect the result. [[Layer Composition|ha.ka.ba/lares/api/art-sigils/layer-composition]] and [[Provenance and Publication|ha.ka.ba/lares/api/art-sigils/provenance-publication]] apply only where relevant. [[Technical-Art Plate Fieldcraft|ha.ka.ba/lares/api/art-sigils/technical-art]] carries the specialist register for isolated image-generator plates: true-alpha silhouettes, atmospheric FX and their compositing.
@@ -176,9 +195,11 @@ Art Sigils describes the intended artwork. Use [[Reference Roles|ha.ka.ba/lares/
 Distinguish visible translucency, actual pixel alpha and composite layer opacity. Inspect exact text, dimensions, transparency, geometry and file structure where they are binding; neither a natural-language instruction nor visual resemblance proves technical compliance.
 
 These companions add no `~art` parameters or default production method.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/aftermath`>>
+
 !! Aftermath — interpretation and artistic bounds
 
 Artworks, instructions, references and interpretations carry distinct authorities. Formal criticism distinguishes what a work **shows**, what viewers **infer**, what credible sources **support**, and what the authored **read** invites. Neither a suggestive image nor an artist's name alone establishes technique, intention, identity or provenance.
@@ -186,8 +207,9 @@ Artworks, instructions, references and interpretations carry distinct authoritie
 Discipline-specific methods inhabit [[Cartographic Research|ha.ka.ba/lares/docs/art-sigils/research/cartography]] and [[Art Research|ha.ka.ba/lares/docs/art-sigils/research/art-methods]]; artwork-specific forms, fictional facts and materials inhabit their Folios; syntax belongs to Procedure Grammar; observation and inference belong to Formal Analysis. These boundaries protect an artwork from inheriting another worktype's conventions.
 
 The grammar accommodates portraits, abstract fields, textiles, photographs, installations and maps without requiring unrelated genres, parchment, monumental scenery, prescribed narratives or compulsory comparison boards.
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0Iomj5j6UMY5vEF63ska4MK7Zu9jcL60cUsLw_7pPns`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-jufR6vgM2ERfjZnLS3o9euYgZpjdlC2vv1aofF_kF4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

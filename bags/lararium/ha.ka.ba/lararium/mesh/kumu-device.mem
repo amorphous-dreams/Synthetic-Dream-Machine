@@ -8,11 +8,11 @@ cacheable     = true
 namespace     = "&#x0950; &#x0901;"
 role          = "type-level device contract: KumuDeviceSpec, KumuListenable, KumuSubscribable, KumuInstanceRef — the @editable boundary for kumu devices; spec derives from pranala edges, not TS class hierarchy"
 source-file   = "packages/lararium-mesh/src/kumu-device.ts"
+source-sha256 = "sha256:72b8107e90ffb121efa3f4d12a5a684875d15508283e788845c68259a8af3272"
 tags          = ["api/pono/meme"]
 title         = "lar:///ha.ka.ba/lararium/mesh/kumu-device"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/kumu-device"
-source-sha256 = "sha256:72b8107e90ffb121efa3f4d12a5a684875d15508283e788845c68259a8af3272"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -190,6 +190,6 @@ See: `lar:///ha.ka.ba/lares/api/pono/nalu#/yin-collapse-law`
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bsoUQ6JRwyQEC_kNnQwYitm0Fqv7I8CeJpSvh9K6Dto`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;JFPjrmWUQImjVQZ3e6p6gaykXAVHSCJOSedx-QYOoD8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,8 +5,8 @@
 
 ```toml meta
 cacheable     = false
-render-target = "chat-log:post-header"
 rating        = "kapu"
+render-target = "chat-log:post-header"
 role          = "binding-arc Elyncia narrative — YOLD 4992, the decade before the DreamNet conclave of 5002, seven acts (Confusion 28 → Aftermath 24) and one flash-forward (5492): the Lar, bound to a place, learns what binds a person — a writ, a knot someone can untie, a quorum of three — then watches hired crews and Telarus's own hands walk the founding rite on a hearth built to fall and rise; the keeper rite waits and the vein stays cut; referee-side readings ride sealed in their own slots"
 title         = "lar:///ha.ka.ba/lares/docs/history/the-lar-binds-place-and-person/the-parallel-at-the-crossroads"
 type          = "text/memetic-wikitext+tiddlywiki"
@@ -424,6 +424,6 @@ Forward, open:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YzLvhoys5yrWTNw1znFpEptRakqNZg9srG2Fn8sqKqc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HdawzR8jLq6KGi8KcG_YQVD1dYglAjdvXTkWVeywIM4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

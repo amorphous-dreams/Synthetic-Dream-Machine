@@ -4,16 +4,17 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-uri-path = "ha.ka.ba/lares/api/art-sigils/artifact-contract"
-title    = "lar:///ha.ka.ba/lares/api/art-sigils/artifact-contract"
-type     = "text/memetic-wikitext+tiddlywiki"
 register = "Synthesis-Canon"
+retain   = true
 role     = "optional checkable artifact and execution requirements"
 status   = "draft"
-retain   = true
+title    = "lar:///ha.ka.ba/lares/api/art-sigils/artifact-contract"
+type     = "text/memetic-wikitext+tiddlywiki"
+uri-path = "ha.ka.ba/lares/api/art-sigils/artifact-contract"
 ```
 
 <<~ ahu slot=`#/bearing`>>
+
 ! Artifact Contract
 
 Keep the artistic invitation, artifact requirements, and actual execution record distinct. Use this companion only when output properties need to be checked or enforced. Do not add new `~art` parameters.
@@ -21,6 +22,7 @@ Keep the artistic invitation, artifact requirements, and actual execution record
 <<~/ahu>>
 
 <<~ ahu slot=`#/registers`>>
+
 !! Keep three records
 
 * `Art Sigil` — the intended worktype, read, imagery, treatment, composition, relation and depiction-scope.
@@ -32,6 +34,7 @@ Do not treat a technically valid file as evidence of artistic success, or an att
 <<~/ahu>>
 
 <<~ ahu slot=`#/transparency`>>
+
 !! Distinguish transparency properties
 
 * `Artistic translucency` — represented or simulated light transmission.
@@ -43,6 +46,7 @@ Where a property is mandatory, inspect the delivered file or use an appropriate 
 <<~/ahu>>
 
 <<~ ahu slot=`#/card`>>
+
 !! Minimal contract
 
 ```toml
@@ -67,11 +71,13 @@ This is an example contract, not a universal schema. A physical artwork may spec
 <<~/ahu>>
 
 <<~ ahu slot=`#/handoff`>>
+
 !! Handoff
 
 Keep references in [[Reference Roles|ha.ka.ba/lares/api/art-sigils/reference-roles]]. Assess the outcome with [[Reception QA|ha.ka.ba/lares/api/art-sigils/reception-qa]]. Use [[Layer Composition|ha.ka.ba/lares/api/art-sigils/layer-composition]] where component operations require preservation and verification.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;oNtw3EKW1DJl5B3ZWQ_mXz8gC2OyKD6Jy8D2uIjQ35w`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0QQAry_-VYemQumQZXwExsvr6lbPX9vxifl5l41Ya2s`>>
+
 <<^ code=`&#x0004;` to=`?`>>

@@ -7,9 +7,9 @@
 attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share Alike, with the blessings of MoreWrong Reverend Rhizic Natterjacks; its hexagram texts carry the E-Jing-A-Ling Thing of 23ae.com"
 cacheable   = true
 caption     = "19. The Ways To Enlightenment"
-hexagram    = "19"
+hexagram    = 19
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
-lines       = "110000"
+lines       = 110000
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
 source      = "Discordian Oracle AppleKatation (DOA.html), fuckup.solutions"
 source-cid  = "61d62100d2be6925c566a701bbbca897ad49117ebad8bf2f579d4a6a6782a07e"
@@ -31,6 +31,6 @@ This hexagram indicates the ability to become great. It stands for light-giving,
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YNlUuEYw9Jid7BoujTDP_NTCPBiJOZyvrslepQhh9kA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;w-Fky78pxscQf9uX366Zr5OLgDunbFIDGxwkK0RuhIk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

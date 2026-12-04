@@ -4,16 +4,17 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-uri-path = "ha.ka.ba/lares/docs/art-sigils/example-zero-folio"
-title    = "lar:///ha.ka.ba/lares/docs/art-sigils/example-zero-folio"
-type     = "text/memetic-wikitext+tiddlywiki"
 register = "Synthesis-Canon"
+retain   = true
 role     = "Example Zero Folio: one copyable extended art-sigil sequence with supporting research ahus"
 status   = "stable"
-retain   = true
+title    = "lar:///ha.ka.ba/lares/docs/art-sigils/example-zero-folio"
+type     = "text/memetic-wikitext+tiddlywiki"
+uri-path = "ha.ka.ba/lares/docs/art-sigils/example-zero-folio"
 ```
 
 <<~ ahu slot=`#/invitation`>>
+
 ! Example Zero Folio — Olympos, Tempes, Phlegra
 
 This Folio presents one complete set of **expanded art sigils** for an artistic problem: which mountain passages survive, and which drawings warrant trust? The contiguous `folio-sigils` block carries the usable art direction, while the surrounding ahus preserve visual reasoning, methods, reference provenance and fictional boundaries. The companion Inscription offers the compact expression.
@@ -23,9 +24,11 @@ This Folio presents one complete set of **expanded art sigils** for an artistic 
 **Outside the image:** viewers, reviewers, artist biographies, source photos and references. **Inside:** the physical pinboard, its distinct paper media and any tiny figures within the subordinate drawings. No surrounding studio furniture or display apparatus.
 
 **Sharktooth expression:** the contiguous Folio code block contains invocation calls only; declaration syntax and defaults live in the linked Procedures meme. The block carries pictorial studies, material treatments and consequential relations; external research URIs remain in the surrounding ahus, not in the transmitted art sigils.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/folio-sigils`>>
+
 !! Example Zero — complete Folio art sigils
 
 Copy the **entire block below** as one expanded artistic invitation. The first `~art` call declares the overarching image; the subsequent studies, counterpoints and facture calls articulate subordinate pictorial and material questions. The copyable block contains artistic directions only. Source URIs and their provenance sit outside it in the `terrain-references` and `resources` research ahus, available alongside the Folio without turning into depicted labels, photos or credits.
@@ -55,9 +58,11 @@ Copy the **entire block below** as one expanded artistic invitation. The first `
 ```
 
 **Receiver scope:** The copyable Folio follows a practical 6,000-character ceiling, counting every character within its code block. It carries no URLs or procedure declarations. Research URI lists remain available in the surrounding `terrain-references` and `resources` ahus for source-aware receivers. Midjourney may still shorten or reinterpret a long structured prompt; the [[Example Zero Inscription|ha.ka.ba/lares/docs/art-sigils/example-zero-inscription]] offers a smaller alternative.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/visual-thesis`>>
+
 !! Dominant picture — regional terrain rather than a mountain portrait
 
 The main painting offers a **cartographic thesis**: continuous plan-oblique fantasy relief across the shattered heights of Olympos, the Rift of Tempes and the scarred margins of Phlegra. A monumental summit attracts attention without swallowing the surrounding ridges, watersheds, passes, ravines, shelves and inhabited lower valleys. The viewer can mentally follow the region rather than simply admire a peak.
@@ -65,9 +70,11 @@ The main painting offers a **cartographic thesis**: continuous plan-oblique fant
 **Hypsometric tints** move from green lower lands through ochre exposed elevations to pale snow and rock. **Shaded relief** gives slopes their form; **atmospheric recession** gives distant terrain air; **plan-oblique composition** joins the terrain into an elevated spatial argument. None supplies surveyed elevations or a canon route. Preserve the broad luminous panorama and enough quiet sky for the landform to read.
 
 The outer image shows the **flat pinned artboard alone**. No surrounding desk, room, wall perspective or physical terrain maquette. Embedded field studies may contain tiny travelers; neither the audience nor the artist enters the depicted studio by default. Supporting images surround and partly overlap the main painting without converting it into a grid of equal postcards.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/field-witnesses`>>
+
 !! Pinned witnesses — competing styles and narratives
 
 * **Cartographer:** graphite on translucent blue-gray vellum disputes the painter's high crossing. The red route terminates at a recognizable cliff; the white correction follows a lower saddle. Both views share a cliff, drainage or landmark; erasures show revision without pretending to certify the path.
@@ -77,9 +84,11 @@ The outer image shows the **flat pinned artboard alone**. No surrounding desk, r
 * **Observer of anomalies:** cyan, amber and violet scraps explore different localized appearances; avoid fabricated mechanisms, measurements or authoritative legends.
 
 These studies perform **distinct inquiries**, not decorative variety. Unequal finish, visible revisions and different material supports matter as much as a visually pleasing arrangement.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/questions`>>
+
 !! Four propositions in productive tension
 
 **1 — Pass:** the relief panorama suggests a high crossing; a graphite vellum correction challenges it using the same cliff, lower saddle and drainage. Preserve both marks, erasures and unresolved survey uncertainty.
@@ -91,9 +100,11 @@ These studies perform **distinct inquiries**, not decorative variety. Unequal fi
 **4 — Hazards:** cyan, amber and violet scraps investigate distinct appearances. Their physical mechanisms remain unproven.
 
 The papers communicate revision through actual erasures, changed routes and conflicting construction lines—not merely an inventory of captions saying the artists disagree.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/method`>>
+
 !! Support, marks, color and the limits of names
 
 * **Relief:** Tom Patterson and Bernhard Jenny share the primary cartographic attractor: shaded relief and legible ridges; Heinrich Berann joins only in panoramic orchestration. Use source artists as **method-bearing references**, not literal name labels.
@@ -103,9 +114,11 @@ The papers communicate revision through actual erasures, changed routes and conf
 * **Small life:** quiet green gouache and repairs demonstrate use and inhabitation amid ongoing danger.
 * **Color scraps:** localized cyan, amber and violet test pictorial alternatives. Avoid invented legends masquerading as measured hazards.
 * **Yin reserve:** unpainted sky, uncertain relic identity, aborted lines, partially finished studies and quiet intervals. The richer Folio does not require a busier picture.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/assembly`>>
+
 !! Board assembly, pictorial argument, and what remains offstage
 
 * **Composition:** a dominant region-scale plan-oblique hypsometric relief panorama across the upper work; supporting lower studies vary in size, orientation and resolution; charcoal relic study darkens one side while the modest refuge occupies a quieter counterweight. Avoid a uniformly polished portfolio grid.
@@ -123,9 +136,11 @@ Primary first read: a sweeping high, luminous relief-aware Olympos panorama. Sec
 Difference of opinion need not become explanatory text. Two mismatched drainage traces, an erased crossing, a stained scrap with revised colour, and a partly concealed earlier silhouette can communicate revision through their juxtaposition. Papers overlap because the artists compare something specific. Ground-level travel studies may inherit the embodied reference's viewpoint without depicting its photographer, while elevated paintings and map overlays draw on the aerial and terrain references for different tasks.
 
 Do not mistake the physical support of the *outer board* for the depicted geological rock of an embedded study. Avoid equal-sized postcard panels, generalized antique parchment, or extravagant technical circles that displace terrain inquiry. The upper panorama can remain bright even when the Phlegra sheets darken.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/artist-register`>>
+
 !! Artist lineage by contribution
 
 * **Tom Patterson** — shaded relief, mountain/seafloor coherence, colour and detail generalization.
@@ -143,9 +158,11 @@ Do not mistake the physical support of the *outer board* for the depicted geolog
 Influences concern craft techniques and viewer effects; do not reproduce specific identifiable artworks or print the artist registry on the board.
 
 Tom Patterson and Bernhard Jenny jointly inform the relief portrayal. Other artist references guide particular visual decisions without requiring printed artist credits.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/terrain-references`>>
+
 !! Real Olympus sources (research only)
 
 These URIs serve *non-depicted reference metadata*, not subject labels or commands to insert photographic prints into the board. Each resource supplies a different observational standpoint; none establishes the final geography of Elyncia's Olympos. An AI lacking URL retrieval needs the reference supplied as an attached image or a separately described observation. Preserve source credit and original license when reusing photographic material.
@@ -155,9 +172,11 @@ These URIs serve *non-depicted reference metadata*, not subject labels or comman
 * **EMBODIED / ground-level appearance:** https://commons.wikimedia.org/wiki/File:Olympus_Mytikas_from_Skala.jpg — view from Skala toward Mytikas (2011; Wikimedia Commons, CC0 derivative). Role: human-accessible ridge perspective, immediate drops, close geological silhouette and the traveler's implied position; the photographer/hiker does not enter the frame automatically.
 
 These three URIs remain in this research ahu **outside the Folio copyable**. A source-aware receiver can consult them alongside the art sigils; the image-facing block carries only their relevant visual consequences. Neither the Folio nor the compact Inscription asks for printed URLs or source photographs.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/canon-boundary`>>
+
 !! Elyncia bearings and withheld claims
 
 * Shattered Heights of Olympos, Rift of Tempes and Ash Plains of Phlegra occupy the Olympian Marches.
@@ -166,9 +185,11 @@ These three URIs remain in this research ahu **outside the Folio copyable**. A s
 * Following the maelstrom enclosure, the reopened corridor admits hazardous passage and pockets of survival.
 * Illyria's Necrospire impact lies in the Accursed Mountains, **not** on Olympos.
 * Exact route geometry, relic identity, settlements, supernatural mechanisms and boundaries remain open. The Gorgonne Diaspora counts among the established named regional powers, but no specific settlement or encounter follows automatically.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/resources`>>
+
 !! Critical and cartographic source register
 
 * Canon bearings: Elyncia regional and nexus worksheets, the Neo-Thracia referee worksheet (restricted register), and the region-worksheet template in the Synthetic Dream Machine repository. The source files, not this exploration, govern setting claims; do not transmit unrelated regional names into image-facing instructions.
@@ -180,9 +201,11 @@ These three URIs remain in this research ahu **outside the Folio copyable**. A s
 * Michael Baxandall, *Patterns of Intention*: inferred design problems and historically situated choices.
 * James Gurney, *Color and Light*: specific relationships among light, material and atmosphere.
 * Harvard Project Zero: https://pz.harvard.edu/resources/what-makes-you-say
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/aftermath`>>
+
 !! Aftermath — the artwork's unresolved claims
 
 The Folio assembles terrain, contested passage, uncertain remains, habitation and their contrasting visual treatments within one artboard. The primary painted relief proposes a landscape; route studies challenge its crossing; charcoal remnants sustain contrary identifications; a green refuge complicates apparent desolation.
@@ -190,8 +213,9 @@ The Folio assembles terrain, contested passage, uncertain remains, habitation an
 A path painted across a ridge cannot certify traversability. Bone-like and mechanical outlines do not establish archaeological provenance. A refuge study implies inhabitation without establishing a specific settlement. The three Olympus sources offer observational bearings, not surveys of fictional geography.
 
 Example Zero's geography, artists, supports, colors and narrative tensions belong to this Folio and its companion Inscription, without becoming assumptions of the general grammar.
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YRo4h3PIAqCIE8V_grnTIMH_6HRW_z9_sbRgfRUs-oQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;hvpyq6z9yIzwifr0-kl72XDf2cBZTMByMC0f-aibdBU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

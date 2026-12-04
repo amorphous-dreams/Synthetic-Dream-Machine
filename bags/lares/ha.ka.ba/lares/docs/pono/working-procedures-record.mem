@@ -28,7 +28,6 @@ This docs record keeps the incidents and earlier wording behind <<~ loulou uri=`
 * ''Storage.'' The rest-before-reload control R2 decided "rested" by searching IndexedDB for plaintext bytes, while the doc store rests encrypted and compressed; it read rests that never happened. The barrier is a rested count.
 * ''Network.'' automerge-repo's MessageChannel adapter never forwarded a port's close, so a vessel never learned an island died. The barrier is a disconnect event, and the adapter owes it.
 
-
 <<~/ahu>>
 
 <<~ ahu slot=`#/moved-text`>>
@@ -61,6 +60,6 @@ that names its act before it writes a vector, a wire or a count.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Q93ZYhLGJPbChfLzmhG0p3dr0isdKR1DEsGauba_c7I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3NDDT-TD6wYFozHJ67w2E1yVrXyX8hOb8QZTz9T0MYo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

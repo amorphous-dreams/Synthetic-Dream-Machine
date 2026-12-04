@@ -4,21 +4,19 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-cacheable      = true
-namespace      = "&#x2299;"
-reference-kind = "rfc"
-role           = "reference meme — cites IETF RFC 2693 by its own bibliographic metadata"
-tags           = ["lar:///ha.ka.ba/lares/ref"]
-title          = "lar:///ha.ka.ba/lares/ref/RFC-2693"
-type           = "text/memetic-wikitext+tiddlywiki"
-uri-path       = "ha.ka.ba/lares/ref/RFC-2693"
-
-[reference]
-author     = "C. M. Ellison, B. Frantz, B. Lampson, R. L. Rivest, B. M. Thomas, T. Ylonen"
-date       = "September 1999"
-seriesinfo = "Experimental"
-target     = "https://www.rfc-editor.org/info/rfc2693"
-title      = "SPKI Certificate Theory"
+cacheable            = true
+namespace            = "&#x2299;"
+reference-author     = "C. M. Ellison, B. Frantz, B. Lampson, R. L. Rivest, B. M. Thomas, T. Ylonen"
+reference-date       = "September 1999"
+reference-kind       = "rfc"
+reference-seriesinfo = "Experimental"
+reference-target     = "https://www.rfc-editor.org/info/rfc2693"
+reference-title      = "SPKI Certificate Theory"
+role                 = "reference meme — cites IETF RFC 2693 by its own bibliographic metadata"
+tags                 = ["lar:///ha.ka.ba/lares/ref"]
+title                = "lar:///ha.ka.ba/lares/ref/RFC-2693"
+type                 = "text/memetic-wikitext+tiddlywiki"
+uri-path             = "ha.ka.ba/lares/ref/RFC-2693"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -36,6 +34,6 @@ never invented — in `[reference]` above, so a pin at this address cites the wo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;PWAW6AmXHFRVLHsfGaLcrji5JC4y3Tt4vlZF9jecXJE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;T34YTIMjtst6bOV0yEh6ZceP0LSJQsHnrT4h7YrWNfc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

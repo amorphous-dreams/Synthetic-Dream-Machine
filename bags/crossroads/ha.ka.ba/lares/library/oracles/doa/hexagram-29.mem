@@ -7,7 +7,7 @@
 attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share Alike, with the blessings of MoreWrong Reverend Rhizic Natterjacks; its hexagram texts carry the E-Jing-A-Ling Thing of 23ae.com"
 cacheable   = true
 caption     = "29. Sink"
-hexagram    = "29"
+hexagram    = 29
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "010010"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -41,6 +41,6 @@ This hexagram represents water and life, and signifies possible danger. Obviousl
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;fe4b-k0rdTLgidk2nMdVrmK7oYpqkD-uemepEVKbqSg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;uFPy97CCuDN4E_W6kTVRh50tyA0rAt2fJ30PD2hzEWs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -4,16 +4,17 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-uri-path = "ha.ka.ba/lares/docs/art-sigils/research/art-methods"
-title    = "lar:///ha.ka.ba/lares/docs/art-sigils/research/art-methods"
-type     = "text/memetic-wikitext+tiddlywiki"
 register = "Synthesis-Canon"
+retain   = true
 role     = "art-historical critical and methodological source register"
 status   = "stable"
-retain   = true
+title    = "lar:///ha.ka.ba/lares/docs/art-sigils/research/art-methods"
+type     = "text/memetic-wikitext+tiddlywiki"
+uri-path = "ha.ka.ba/lares/docs/art-sigils/research/art-methods"
 ```
 
 <<~ ahu slot=`#/art-research`>>
+
 !! Research bearings — general art ontology
 
 Scholarly sources furnish vocabulary and competing interpretive lenses, never one mandatory aesthetic or automatic instruction to imitate their named authors.
@@ -35,7 +36,9 @@ Scholarly sources furnish vocabulary and competing interpretive lenses, never on
 * Kevin Lynch, *The Image of the City*; Tim Ingold, *The Temporality of the Landscape* — orientation, perceptual movement, spatial practice.
 * Panofsky, *Studies in Iconology*; Feldman's methods of criticism; Harvard Project Zero, *What Makes You Say That?*: https://pz.harvard.edu/resources/what-makes-you-say ; *See, Think, Wonder*: https://pz.harvard.edu/resources/see-think-wonder
 * TiddlyWiki native Procedures, Definition Syntax and Calls: https://tiddlywiki.com/static/Procedures.html ; https://tiddlywiki.com/static/Procedure%2520Definition%2520Syntax.html ; https://tiddlywiki.com/static/Calls.html
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;xLd6bvJGwKxl7UOOUJ_NVq5sLYOWBOUv-OzQ59OMuYA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6NwAtPXk6gLLAMhZnh337CBSeLMRJCMefBZSjqnC3m0`>>
+
 <<^ code=`&#x0004;` to=`?`>>

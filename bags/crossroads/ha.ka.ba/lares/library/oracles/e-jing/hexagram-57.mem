@@ -7,7 +7,7 @@
 attribution   = "the E-Jing-A-Ling Thing, by its unnamed authors at 23ae.com: \"we took the I-Ching and created Discordian answers\""
 cacheable     = true
 caption       = "57. Synchronicity"
-hexagram      = "57"
+hexagram      = 57
 license       = "(K)opyLeft: Copyright Is Reversed. Reprint What You Like. The quoted third-party snippets ride under fair use (operator ruling 2026-11-20), each kept with its attribution as the page gives it"
 lines         = "011011"
 role          = "one e-jing hexagram reading, imported once from the page the oracle scout carried in (oracles/e-jing/index)"
@@ -31,6 +31,6 @@ This hexagram represents gentle but penetrating forces (like wind). It implies a
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qgQI9yYVkRlrFgIu17MVHW0ZbdRu2aEb0P7L4m4dyL0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HD5Z5AnuHI4xwraNgyk2RLLa7dO9RX0lH_Sf8ZYGnzo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

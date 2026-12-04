@@ -4,24 +4,27 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-uri-path = "ha.ka.ba/lares/api/art-sigils/formal-analysis"
-title    = "lar:///ha.ka.ba/lares/api/art-sigils/formal-analysis"
-type     = "text/memetic-wikitext+tiddlywiki"
 register = "Synthesis-Canon"
+retain   = true
 role     = "evergreen inscription-first visual analysis and evidence-grounded interpretation"
 status   = "stable"
-retain   = true
+title    = "lar:///ha.ka.ba/lares/api/art-sigils/formal-analysis"
+type     = "text/memetic-wikitext+tiddlywiki"
+uri-path = "ha.ka.ba/lares/api/art-sigils/formal-analysis"
 ```
 
 <<~ ahu slot=`#/orientation`>>
+
 ! Art Sigils — Formal Analysis
 
 When the operator invokes Formal Analysis upon an existing image, examine the evidence before forming conclusions; **the first artistic output after the Lares turn opening must supply one complete Inscription**: a single `<<~ art ...>>` invocation, total transmitted source <= 1,024 characters, with no explanatory preamble between the opening ``set lares=`aim` `` and the Inscription. Then proceed with a *verbose natural-language analysis*. A Folio requires a distinct request rather than following automatically from Formal Analysis. The initial reverse-specified sigil remains a plausible artistic description, never a recovered original prompt or verified creator intention.
 
 The house core sigil bears the name `art`, invoked as `<<~ art ...>>`, while the discipline retains the name Art Sigils. The canonical declaration and its defaults live in [[Art Sigils Procedure Grammar|ha.ka.ba/lares/api/art-sigils/procedures]], outside the Inscription. A Lares-enabled wiki requires that procedure in scope; a model may read the invocation directly. The source block excludes definitions, critical prose and wrapper metadata from its character budget.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/discipline`>>
+
 !! Look before composing the descriptive Inscription
 
 Before the first visible source block, privately inspect the actual artwork:
@@ -35,9 +38,11 @@ Before the first visible source block, privately inspect the actual artwork:
 * **Sufficiency of evidence:** connect each claim to a visible feature or identified source. A convincing looking correction, restoration, annotation or scientific graphic remains an artistic claim, not verified evidence of accuracy.
 
 The opening Inscription may keep weakly evidenced fields delegated or broad. Its concise scope should clarify what the image presents and invites, not smuggle the analyst's unresolved inferences into a false fact.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/response`>>
+
 !! Required output shape for invoked Formal Analysis
 
 **First artistic output (after the opening ``set lares=`aim` ``):** one `<<~ art ...>>` invocation in a fenced `tiddlywiki` block, at most 1,024 characters including no procedure definition. Invocation arguments use backtick-wrapped values; the referenced canonical definition lives in the Procedures meme. Supply defensible `subject` and `read` values and other fields as supported. No explanatory preamble stands between the turn opening and this source block; the turn frame still brackets the whole response.
@@ -55,9 +60,11 @@ The opening Inscription may keep weakly evidenced fields delegated or broad. Its
 When closer inspection contradicts the opening Inscription, the analysis names the discrepancy rather than rationalizing an unsupported claim.
 
 **Distinct Folio expression:** a requested Folio may organize the reading through scoped studies, counterpoints and facture. Formal Analysis reports evidence and interpretation, not a recovered original prompt or privileged access to the artist's intentions.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/comparative-reading`>>
+
 !! Comparative reading across works, versions and receivers
 
 When an operator presents several versions of a work, make comparisons on **visible and source-grounded grounds**.
@@ -72,9 +79,11 @@ When an operator presents several versions of a work, make comparisons on **visi
 * **Preserve alternatives:** articulate competing readings and their tradeoffs without inserting a visual accident, interpretation or withheld identity into the authored source.
 
 The authored Inscription, any associated Folio and the rendered work occupy distinct evidentiary positions. A viewer's reading neither recovers an originating prompt nor supersedes the stated artistic intention.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/reception-interface`>>
+
 !! Formal Analysis and reception testing
 
 Formal Analysis describes what an artwork shows and what evidence supports a reading. [[Reception QA|ha.ka.ba/lares/api/art-sigils/reception-qa]] checks a known artifact against a known invitation and optional [[Artifact Contract|ha.ka.ba/lares/api/art-sigils/artifact-contract]]. Neither approach reconstructs a hidden original prompt.
@@ -91,9 +100,11 @@ When the assigned worktype names an isolated transparent technical-art asset, re
 * Record operator-approved state, unapproved companions, diagnostic settings and rollback sources. A small batch of generations offers examples and alternatives, never a causal benchmark.
 
 A post-process that can rescue a failed requirement never converts it into a completed one; an attractive failure keeps its recorded merit and provenance, and the operator chooses between reroll and surgical extraction.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/counter-read`>>
+
 !! Critical drift and failure modes
 
 * **Prompt archaeology:** visible effects do not reveal the originating model prompt, software, or private maker intention.
@@ -106,21 +117,26 @@ A post-process that can rescue a failed requirement never converts it into a com
 * **Sample overclaim:** favorites from generation batches, tiny comparison sets, and changes in multiple conditions cannot establish causal performance rankings.
 * **Source conflation:** an external source may support terminology or visual reference without validating every illustrated claim.
 * **Premature output:** the required first-*visible* Inscription follows private scrutiny; it never replaces the act of looking.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/aftermath`>>
+
 !! Aftermath — critical limits
 
 Formal reading distinguishes observable form, plausible inference, documented manufacture and interpretive possibility. An Inscription articulates artistic intention, an image communicates visible form and a viewer brings situated knowledge; none automatically authenticates the others.
 
 Across painting, print, photography, installation, abstraction and pictures within pictures, the same method examines what appears, how parts relate and what supports each claim. Specialist subject lore belongs to the artwork and its sources, not to the general analytical method.
+
 <<~/ahu>>
 <<~ ahu slot=`#/sources`>>
+
 !! Methodological anchors
 
 Getty CDWA subject analysis, material and facture; Harvard Project Zero's See, Think, Wonder and What Makes You Say That?; Panofsky, Arnheim, Baxandall, Kress/van Leeuwen, Mitchell and Warburg; Feldman's descriptive/interpretive/critical moves. See [[Art Methods|ha.ka.ba/lares/docs/art-sigils/research/art-methods]] for critical sources and [[Cartography|ha.ka.ba/lares/docs/art-sigils/research/cartography]] for terrain methods. No reference source alone settles the intention of an unknown artist.
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;cPgjagZIyCu7EQFJ3-_gDbaFVRWm5JBarumZnbiz_5k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CIvlNiub-7XuQanXOKbV4MijeOZuRrQOhxxdQnqap8Y`>>
 
 <<^ code=`&#x0004;` to=`?`>>

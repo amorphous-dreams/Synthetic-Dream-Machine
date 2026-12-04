@@ -4,10 +4,10 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-source-sha256 = "sha256:d689443fc704d96b7c2e3802de2f76541b33cd3f9fe422199387a4bd1ce74b21"
 heleuma       = "ka"
 module-ref    = "lar:///ha.ka.ba/lararium/tw5/modules/deserializer"
 role          = "heleuma ka: TW5 tiddlerdeserializer for text/memetic-wikitext"
+source-sha256 = "sha256:d689443fc704d96b7c2e3802de2f76541b33cd3f9fe422199387a4bd1ce74b21"
 source-symbol = "*"
 status-date   = "2026-05-01"
 tags          = ["lar:///ha.ka.ba/lares/api/pono/heleuma/ka"]
@@ -56,6 +56,6 @@ Build: `pnpm --filter @lararium/tw5 build:plugin`
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Jsw-a-7viPaXivyjKZoK-QPNkMftWkzIr3MYUvCPDe0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;n-_A7q3xFCXtgDlREuFhbSVmYfZgaTXf4Af3TJKX61E`>>
 
 <<^ code=`&#x0004;` to=`?`>>

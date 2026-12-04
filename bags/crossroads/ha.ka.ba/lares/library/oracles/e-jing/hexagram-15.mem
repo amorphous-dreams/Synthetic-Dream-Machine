@@ -7,7 +7,7 @@
 attribution   = "the E-Jing-A-Ling Thing, by its unnamed authors at 23ae.com: \"we took the I-Ching and created Discordian answers\""
 cacheable     = true
 caption       = "15. Robert Shea"
-hexagram      = "15"
+hexagram      = 15
 license       = "(K)opyLeft: Copyright Is Reversed. Reprint What You Like. The quoted third-party snippets ride under fair use (operator ruling 2026-11-20), each kept with its attribution as the page gives it"
 lines         = "001000"
 role          = "one e-jing hexagram reading, imported once from the page the oracle scout carried in (oracles/e-jing/index)"
@@ -31,6 +31,6 @@ This hexagram represents a quiet and successful modesty. Your achievements will 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;h2ZOfxmUg_a8VGb6rSCicXn77olx0WRxqHtMyy-8mKA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;UABLNNuYFKHxVJ4IO-kFDxzrW2_yeQPwdOSIJ9a6STc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -4,21 +4,19 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-cacheable      = true
-namespace      = "&#x2299;"
-reference-kind = "rfc"
-role           = "reference meme — cites IETF RFC 9420 by its own bibliographic metadata"
-tags           = ["lar:///ha.ka.ba/lares/ref"]
-title          = "lar:///ha.ka.ba/lares/ref/RFC-9420"
-type           = "text/memetic-wikitext+tiddlywiki"
-uri-path       = "ha.ka.ba/lares/ref/RFC-9420"
-
-[reference]
-author     = "R. Barnes, B. Beurdouche, J. Millican, E. Omara, K. Cohn-Gordon, R. Robert"
-date       = "July 2023"
-seriesinfo = "Proposed Standard"
-target     = "https://www.rfc-editor.org/info/rfc9420"
-title      = "The Messaging Layer Security (MLS) Protocol"
+cacheable            = true
+namespace            = "&#x2299;"
+reference-author     = "R. Barnes, B. Beurdouche, J. Millican, E. Omara, K. Cohn-Gordon, R. Robert"
+reference-date       = "July 2023"
+reference-kind       = "rfc"
+reference-seriesinfo = "Proposed Standard"
+reference-target     = "https://www.rfc-editor.org/info/rfc9420"
+reference-title      = "The Messaging Layer Security (MLS) Protocol"
+role                 = "reference meme — cites IETF RFC 9420 by its own bibliographic metadata"
+tags                 = ["lar:///ha.ka.ba/lares/ref"]
+title                = "lar:///ha.ka.ba/lares/ref/RFC-9420"
+type                 = "text/memetic-wikitext+tiddlywiki"
+uri-path             = "ha.ka.ba/lares/ref/RFC-9420"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -36,6 +34,6 @@ never invented — in `[reference]` above, so a pin at this address cites the wo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;j4SiP7C6gvhwUjtiZh-phqJdueLwcU2asQzqdYdtEXk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wI8uWo1wxFhlL2cvHkMYo7uHoi2BPxWp1C1yQJkRMpE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

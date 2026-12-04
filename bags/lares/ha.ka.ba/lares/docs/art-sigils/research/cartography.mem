@@ -4,16 +4,17 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-uri-path = "ha.ka.ba/lares/docs/art-sigils/research/cartography"
-title    = "lar:///ha.ka.ba/lares/docs/art-sigils/research/cartography"
-type     = "text/memetic-wikitext+tiddlywiki"
 register = "Synthesis-Canon"
+retain   = true
 role     = "optional specialist register for cartography, terrain, relief and spatial references"
 status   = "stable"
-retain   = true
+title    = "lar:///ha.ka.ba/lares/docs/art-sigils/research/cartography"
+type     = "text/memetic-wikitext+tiddlywiki"
+uri-path = "ha.ka.ba/lares/docs/art-sigils/research/cartography"
 ```
 
 <<~ ahu slot=`#/cartography-research`>>
+
 !! Cartography, terrain portrayal, and plan-oblique relief — optional specialist register
 
 A cartographic image may aim to convey spatial relationships, terrain morphology, travel affordances, or measured data. These intentions differ; visual appeal alone cannot validate a survey. **This ahu offers specialist research for terrain-related art; no cartographic convention enters the core `~art` defaults or its other applications.**
@@ -29,7 +30,9 @@ A cartographic image may aim to convey spatial relationships, terrain morphology
 * **Source provenance:** digital elevation models, imagery, survey notes, fictional world references and creative departures deserve separate evidentiary labels. Real geographic reference does not automatically establish an imagined world's terrain or authorize fictional canon.
 
 The same semantic grammar serves a technical topographic plate, a freely invented dream landscape, a narrative route painting or a terrain-themed installation. Use `worktype`, `read`, `treatment` and `relation` to determine what viewers should understand or question.
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zvTIWKdWzs7e_BhCVRW4JJwwrMueREupecVPMpzbvlQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_scMsreqH23SJjZ6cx1YGwaysBm1QngbkERR9vUsYJY`>>
+
 <<^ code=`&#x0004;` to=`?`>>

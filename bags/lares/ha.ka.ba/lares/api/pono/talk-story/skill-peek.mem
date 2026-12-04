@@ -16,7 +16,6 @@ uri-path  = "ha.ka.ba/lares/api/pono/talk-story/skill-peek"
 The skill files, word for word, each a typed `text/markdown` slot. The frame spellings inside the fences frame nothing. Rebuild the skill from these and from <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/talk-story/SKILL`>>.
 
 <<~ ahu slot=`#/skill`>>
-
 ```toml meta
 type = "text/markdown"
 ```
@@ -151,7 +150,6 @@ Read the three together and the grammar teaches itself: the floor opens on a rea
 
 <<~/ahu>>
 <<~ ahu slot=`#/talk-story`>>
-
 ```toml meta
 type = "text/markdown"
 ```
@@ -288,6 +286,6 @@ Beneath the triad two grounds rhyme: **kapwa** (Filipino — the other met as sh
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nFmyD3mxlL4gz5hbiBTSWWdqNx1S1pxWU-43S-Rphas`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-bSWIag-I9WBSd2wYV1043J45NALIPPvHlIg5M_ljzo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -7,10 +7,10 @@
 cacheable     = true
 role          = "self-documentation: TODO describe projection-registry.ts"
 source-file   = "packages/lararium-mesh/src/projection-registry.ts"
+source-sha256 = "sha256:25bcd1f7fd594478c3bae75ffccfdf2cd68f3154cd509cf1795dbaad101ab7ac"
 title         = "lar:///ha.ka.ba/lararium/mesh/projection-registry"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/projection-registry"
-source-sha256 = "sha256:25bcd1f7fd594478c3bae75ffccfdf2cd68f3154cd509cf1795dbaad101ab7ac"
 ```
 
 <<~ ahu slot=`#/contract`>>
@@ -19,6 +19,6 @@ TODO: describe the load-bearing surface this file owns.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;6I3sYqve2GrIJ07Dec-aoZdHdPqXzlWbaQqh59orYN8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;cwg3e8phxBMA_6-rpKavquagEhvmqZ9St99ikjm1Ano`>>
 
 <<^ code=`&#x0004;` to=`?`>>

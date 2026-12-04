@@ -7,7 +7,7 @@
 attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share Alike, with the blessings of MoreWrong Reverend Rhizic Natterjacks; its hexagram texts carry the E-Jing-A-Ling Thing of 23ae.com"
 cacheable   = true
 caption     = "31. The Primer For Erisian Evangelists"
-hexagram    = "31"
+hexagram    = 31
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "001110"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -40,6 +40,6 @@ This hexagram represents a strong influence - whether it be yourself doing the i
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;V6FSnXkRF1RDOoT71wbz1zk-lgAr9mQ-eFyg0QqhcY0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;dlLCwu0XHskoNcmx190cnPv4H93Uv3-_CmzOxA6l1BI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

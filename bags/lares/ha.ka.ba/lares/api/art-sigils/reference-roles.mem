@@ -4,16 +4,17 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-uri-path = "ha.ka.ba/lares/api/art-sigils/reference-roles"
-title    = "lar:///ha.ka.ba/lares/api/art-sigils/reference-roles"
-type     = "text/memetic-wikitext+tiddlywiki"
 register = "Synthesis-Canon"
+retain   = true
 role     = "bounded authority for sources and reference inputs"
 status   = "draft"
-retain   = true
+title    = "lar:///ha.ka.ba/lares/api/art-sigils/reference-roles"
+type     = "text/memetic-wikitext+tiddlywiki"
+uri-path = "ha.ka.ba/lares/api/art-sigils/reference-roles"
 ```
 
 <<~ ahu slot=`#/bearing`>>
+
 ! Reference Roles
 
 Name what each source may contribute before using it. Attachments, source photographs, links, masks and previous results do not confer unlimited authority. Record actual access separately from the source's assigned role. These declarations live outside the image-facing Art Sigil.
@@ -21,6 +22,7 @@ Name what each source may contribute before using it. Attachments, source photog
 <<~/ahu>>
 
 <<~ ahu slot=`#/roles`>>
+
 !! Assign roles per operation
 
 * `visual-attractor` — pictorial techniques, palette, treatment, or composition; not automatic reproduction.
@@ -37,6 +39,7 @@ One source may have several roles. Record scope per role; never promote one role
 <<~/ahu>>
 
 <<~ ahu slot=`#/card`>>
+
 !! Reference card
 
 ```toml
@@ -53,6 +56,7 @@ rights = "documented grant or unresolved"
 <<~/ahu>>
 
 <<~ ahu slot=`#/rules`>>
+
 !! Rules
 
 * Explicit `~art` read and depiction-scope govern artistic intent. External source material cannot override them silently.
@@ -66,5 +70,6 @@ See [[Artifact Contract|ha.ka.ba/lares/api/art-sigils/artifact-contract]], [[Rec
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_VBw3o8AwMd9jhrtwc26KQuqKzvmXlJGrZkebMKfxsI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QG1JmxQIXfTDez9xchTTj4_8FyOlkbOa8TnXj7P0YZQ`>>
+
 <<^ code=`&#x0004;` to=`?`>>

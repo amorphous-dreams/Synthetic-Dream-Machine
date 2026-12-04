@@ -4,21 +4,19 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-cacheable      = true
-namespace      = "&#x2299;"
-reference-kind = "rfc"
-role           = "reference meme — cites IETF RFC 8174 by its own bibliographic metadata"
-tags           = ["lar:///ha.ka.ba/lares/ref"]
-title          = "lar:///ha.ka.ba/lares/ref/RFC-8174"
-type           = "text/memetic-wikitext+tiddlywiki"
-uri-path       = "ha.ka.ba/lares/ref/RFC-8174"
-
-[reference]
-author     = "B. Leiba"
-date       = "May 2017"
-seriesinfo = "BCP 14"
-target     = "https://www.rfc-editor.org/info/rfc8174"
-title      = "Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"
+cacheable            = true
+namespace            = "&#x2299;"
+reference-author     = "B. Leiba"
+reference-date       = "May 2017"
+reference-kind       = "rfc"
+reference-seriesinfo = "BCP 14"
+reference-target     = "https://www.rfc-editor.org/info/rfc8174"
+reference-title      = "Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"
+role                 = "reference meme — cites IETF RFC 8174 by its own bibliographic metadata"
+tags                 = ["lar:///ha.ka.ba/lares/ref"]
+title                = "lar:///ha.ka.ba/lares/ref/RFC-8174"
+type                 = "text/memetic-wikitext+tiddlywiki"
+uri-path             = "ha.ka.ba/lares/ref/RFC-8174"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -38,6 +36,6 @@ never invented — in `[reference]` above, so a pin at this address cites the wo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9XT_2Rv-5uc2DzR1acBonwu7klZ51TubHEwun9PzWEE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tvg-fCZ5SJMkye1R8jU3g-Dj5HOlfCjSvDy-rjLrdrY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

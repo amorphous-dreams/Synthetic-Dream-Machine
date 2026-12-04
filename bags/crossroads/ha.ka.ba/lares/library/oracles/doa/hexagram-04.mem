@@ -7,7 +7,7 @@
 attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share Alike, with the blessings of MoreWrong Reverend Rhizic Natterjacks; its hexagram texts carry the E-Jing-A-Ling Thing of 23ae.com"
 cacheable   = true
 caption     = "4. The Bobbies"
-hexagram    = "4"
+hexagram    = 4
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
 lines       = "010001"
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
@@ -31,6 +31,6 @@ This hexagram indicates youthful folly - and therefore implies a temporariness t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tvtr1C8EKsfs3iuqqM_M_kT7-u71wC1UOW0zOHyqHjU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;r6_O01crvcA33XHfhTDpM_GZv_h6XGFcR-h5Kb9jOug`>>
 
 <<^ code=`&#x0004;` to=`?`>>

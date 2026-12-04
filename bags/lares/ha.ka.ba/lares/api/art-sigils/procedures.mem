@@ -4,24 +4,27 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-uri-path = "ha.ka.ba/lares/api/art-sigils/procedures"
-title    = "lar:///ha.ka.ba/lares/api/art-sigils/procedures"
-type     = "text/memetic-wikitext+tiddlywiki"
 register = "Synthesis-Canon"
+retain   = true
 role     = "evergreen Lares sharktooth art grammar, canonical inscription sigil, optional scoped extensions"
 status   = "stable"
-retain   = true
+title    = "lar:///ha.ka.ba/lares/api/art-sigils/procedures"
+type     = "text/memetic-wikitext+tiddlywiki"
+uri-path = "ha.ka.ba/lares/api/art-sigils/procedures"
 ```
 
 <<~ ahu slot=`#/bearing`>>
+
 ! Art Sigils — Procedure Grammar
 
 The portable Inscription carries **one Lares sharktooth `<<~ art ...>>` invocation**, without a procedure declaration. This meme holds the canonical `~art` definition. The memetic-wikitext layer dispatches `<<~ art ...>>` to the house procedure `~art`, so a rendering wiki needs that definition in scope; an image model familiar with wikitext may instead interpret the invocation's semantic structure directly. Neither path guarantees identical reception across models.
 
 The art-house lexicons live in the semantic specification and **inside values**, not in one procedure per artistic term. Only independently meaningful structural scopes warrant extended procedures. The 1,024-character target applies to the complete **invocation alone**, excluding the source code fence, meme wrapper, reference register and Folio.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/inscription`>>
+
 !! Canonical `~art` procedure
 
 The following definition governs Inscription and Folio calls. It stays in this grammar meme rather than in the transmitted artwork. Procedure declarations use colon plus double-quoted defaults (`worktype:"artwork"`); sharktooth invocations use equals plus backtick-wrapped values (`name=` followed by its tick-delimited contents), every value named. The two syntactic roles remain distinct. Plain TW5 parses `<<~ art ...>>` as a call without the house meaning; the memetic-wikitext layer supplies that dispatch.
@@ -35,9 +38,11 @@ The following definition governs Inscription and Folio calls. It stays in this g
 * A declaration default such as `composition:"serve the read"` supplies literal words for the renderer to transclude; an AI or human interprets that artistic invitation. Quotes inside a backtick call value survive as characters inside the rendered text; they do not function as parameter delimiters. No assumption of dynamic evaluation or of guaranteed AI understanding follows.
 * The declared defaults invite artistic freedom: omitted imagery follows subject and read, treatment suits the read, composition serves the read, relation arises only where meaningful, and scope follows worktype and imagery. Explicit values take precedence.
 * The procedure's subject and read do not prescribe genre, palette, medium, figures or photographic style. Context may deepen the *reading*, never secretly transplant source metadata as image content.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/folio-modules`>>
+
 !! Optional Folio procedures — scoped artistic extensions
 
 The eight-dimension `~art` call handles the artistic nucleus. A Folio can speak with ordinary art-house vocabulary in those same parameter values. The following three procedures offer **optional**, named scopes only when a separate investigation, consequential comparison or material condition merits independent expression.
@@ -53,9 +58,11 @@ The eight-dimension `~art` call handles the artistic nucleus. A Folio can speak 
 * **`art-facture`:** medium, support and handling in a specific work or region. Distinguish its physical surface from any object, substance or texture *depicted* within it. No medium or material becomes a default across unrelated parts.
 
 A Folio invokes these procedures only where an independent artistic question, consequential counterpoint or material condition benefits from its own scope. A portrait, an all-over painting, a photograph or a temporal installation may invoke only `~art`. Other artistic vocabulary belongs within parameter values.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/compositional-contract`>>
+
 !! Composition, relation, and nested artistic scope
 
 Let the nucleus name **what artwork the maker proposes**. Elaborate only the dimensions whose pictorial or experiential work benefits from more space.
@@ -69,9 +76,11 @@ Let the nucleus name **what artwork the maker proposes**. Elaborate only the dim
 * **Engine controls** and attached sources sit outside the art grammar unless the artwork itself expressly concerns them. The `~art` declaration articulates consistent dimensions across receivers; the invocation alone installs no handler.
 
 The extended procedures provide modular **ways of telling**, not mandatory steps in production, a universal artwork layout, or proof of the artist's intent.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/sample`>>
+
 !! Generic use — abstract textile diptych
 
 The following example deliberately leaves maps, genre illustration and studio boards aside. One artistic read unifies a two-panel material work and three optional elaborations.
@@ -84,9 +93,11 @@ The following example deliberately leaves maps, genre illustration and studio bo
 ```
 
 Load the house procedure definitions into a Lares-enabled wiki before rendering these calls; plain TW5 reads the syntax without the house dispatch, and a bare `<<art ...>>` would call a TW5 procedure, never the house sigil. This example demonstrates expressive portability without imposing requirements on other artworks.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/notation-contract`>>
+
 !! Procedure declaration, invocation and delegation
 
 * Canonical declarations use colon plus double-quoted defaults, e.g. `worktype:"artwork"` and `treatment:"suit the read"`.
@@ -95,14 +106,18 @@ Load the house procedure definitions into a Lares-enabled wiki before rendering 
 * Omitted parameters inherit declared defaults verbatim. The receiving artist or model, not the renderer, decides how to interpret their artistic delegation.
 * A default-free missing argument can yield empty output rather than an instruction to invent content. Where supported, intentional dynamic substitutions inside backtick payloads should declare their context; the portable Inscription favors literal values.
 * An artwork-specific Inscription carries one invocation; its surrounding meme may include a literal-rendering reference and a link to this grammar. The invocation alone binds no house sigil inside an unconfigured wiki.
+
 <<~/ahu>>
 <<~ ahu slot=`#/output-interface`>>
+
 !! Optional output contracts
 
 Use [[Artifact Contract|ha.ka.ba/lares/api/art-sigils/artifact-contract]] for checkable delivery requirements and [[Reference Roles|ha.ka.ba/lares/api/art-sigils/reference-roles]] for source authority. Neither adds a new Art Sigils procedure.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/technical-art-example`>>
+
 !! Optional technical-art Inscription — specialist example
 
 The same eight fields articulate an isolated, transparent FX plate without a further procedure. The image-facing call names the intended VISUAL result; generation flags, reference inputs, exact dimensions and alpha verification belong to the receiver and compositing notes in [[Technical-Art Plate Fieldcraft|ha.ka.ba/lares/api/art-sigils/technical-art]].
@@ -112,16 +127,20 @@ The same eight fields articulate an isolated, transparent FX plate without a fur
 ```
 
 A second plate for organism bodies takes its own call and its own generated output, never a two-panel sheet. A tool's transparent-background flag rides as receiver control, not a ninth Art Sigil argument. The example sets no universal palette, anatomy or plate dimensions.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/aftermath`>>
+
 !! Aftermath — meaning across representation
 
 The written call, its literal transclusion and the resulting artwork carry related but distinct meanings. A receiving artist's unexpected pictorial choices invite interpretation; they do not silently add parameters to the `~art` sigil.
 
 A support, motif, genre, material convention, named artist or depicted subject belongs to the artistic invitation that names it. The eight-dimensional nucleus and three optional Folio procedures impose no house style, narrative format or image layout.
+
 <<~/ahu>>
 <<~ ahu slot=`#/tw5-source`>>
+
 !! TiddlyWiki host syntax and Lares dispatch boundary
 
 * Procedures: https://tiddlywiki.com/static/Procedures.html
@@ -130,8 +149,9 @@ A support, motif, genre, material convention, named artist or depicted subject b
 * Substituted Attribute Values: https://tiddlywiki.com/static/Substituted%2520Attribute%2520Values.html
 
 These references ground the inherited TW5 procedure definitions and parameter literals. The memetic-wikitext layer binds the `<<~ ...>>` sigil namespace; neither these references nor the written examples attest live registration or execution. Hand-derived literal expansions express lexical expectations, not runtime results. An image-producing AI may read wikitext semantically without executing it.
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tVyVvdXf4HrReFKBCcPe8T9hkaUwknIt02604Uk7c3w`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3quPEBppIIdtHhN7otPRqHbNS_O31yeFb-nmvwQNXsQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

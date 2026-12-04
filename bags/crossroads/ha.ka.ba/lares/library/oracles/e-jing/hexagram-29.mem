@@ -7,7 +7,7 @@
 attribution   = "the E-Jing-A-Ling Thing, by its unnamed authors at 23ae.com: \"we took the I-Ching and created Discordian answers\""
 cacheable     = true
 caption       = "29. Sink"
-hexagram      = "29"
+hexagram      = 29
 license       = "(K)opyLeft: Copyright Is Reversed. Reprint What You Like. The quoted third-party snippets ride under fair use (operator ruling 2026-11-20), each kept with its attribution as the page gives it"
 lines         = "010010"
 role          = "one e-jing hexagram reading, imported once from the page the oracle scout carried in (oracles/e-jing/index)"
@@ -41,6 +41,6 @@ This hexagram represents water and life, and signifies possible danger. Obviousl
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;hEZ11WZ6ESJEpL7zMIcMeB8l0w_g54xSJ7iwcbkJSlU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Lbb-AFwi_XKM9MuaDcXv2y-f0pFy4mmx12YhBZyBwXM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

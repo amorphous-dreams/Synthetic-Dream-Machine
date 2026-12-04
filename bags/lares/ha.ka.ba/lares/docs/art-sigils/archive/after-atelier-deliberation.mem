@@ -4,16 +4,17 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-uri-path = "ha.ka.ba/lares/docs/art-sigils/archive/after-atelier-deliberation"
-title    = "lar:///ha.ka.ba/lares/docs/art-sigils/archive/after-atelier-deliberation"
-type     = "text/memetic-wikitext+tiddlywiki"
 register = "Synthesis-Canon"
+retain   = true
 role     = "historical Art Sigils proposal ratings and rationale; not operational guidance"
 status   = "draft"
-retain   = true
+title    = "lar:///ha.ka.ba/lares/docs/art-sigils/archive/after-atelier-deliberation"
+type     = "text/memetic-wikitext+tiddlywiki"
+uri-path = "ha.ka.ba/lares/docs/art-sigils/archive/after-atelier-deliberation"
 ```
 
 <<~ ahu slot=`#/history`>>
+
 ! Proposal deliberation (archived)
 
 Historical comparison of suggested changes. Scores are judgments, not measured system performance. Current instructions live in [[Art Sigils Practice|ha.ka.ba/lares/docs/art-sigils/practice]]; this archive is not an execution plan.
@@ -39,8 +40,8 @@ G gap severity (25%) · T transferability across worktypes (25%) · E observed e
 
 These are authorial priority judgments. No performance study establishes the rank order.
 
-
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;p2oKx_X4-ArRm7OJs4L9dDQoRsjHDATlP3rEoZEUNt0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;RXwaBh9O7SXQ7e89LpxnniAow9sqhr0pMhuvqc01SNw`>>
+
 <<^ code=`&#x0004;` to=`?`>>

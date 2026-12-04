@@ -4,24 +4,27 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-uri-path = "ha.ka.ba/lares/docs/art-sigils/example-four-transparent-veil"
-title    = "lar:///ha.ka.ba/lares/docs/art-sigils/example-four-transparent-veil"
-type     = "text/memetic-wikitext+tiddlywiki"
 register = "Synthesis-Canon"
+retain   = true
 role     = "overlay invitation with independent alpha deliverable requirement"
 status   = "draft"
-retain   = true
+title    = "lar:///ha.ka.ba/lares/docs/art-sigils/example-four-transparent-veil"
+type     = "text/memetic-wikitext+tiddlywiki"
+uri-path = "ha.ka.ba/lares/docs/art-sigils/example-four-transparent-veil"
 ```
 
 <<~ ahu slot=`#/inscription`>>
+
 ! Transparent veil
 
 ```tiddlywiki
 <<~ art worktype=`isolated atmospheric overlay for an existing composition` subject=`passing bands of luminous haze` read=`soft depth that leaves the underlying picture intelligible` imagery=`a few uneven veils of delicate color with large untouched intervals` treatment=`diffuse watercolor-like diffusion and gentle edge falloff` composition=`asymmetric partial coverage with broad clear margins` relation=`modulates the unseen base image without replacing its subjects or lettering` depiction-scope=`only the overlay component; no complete scene, page, or studio setup`>>
 ```
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/verification`>>
+
 !! Check
 
 Check actual pixel alpha and compositing against a reference canvas. A translucent appearance alone does not satisfy an RGBA requirement.
@@ -39,5 +42,6 @@ test = "inspect pixel alpha and the assembled composite"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;upK6IsNrtnc4pEIlGRgFvxljfr1qIwSlQPxdhzbbkCQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;VTcAjoTaz6IhAIH1AfNWHWxWSRXu-N-7xNauQSLy3bA`>>
+
 <<^ code=`&#x0004;` to=`?`>>

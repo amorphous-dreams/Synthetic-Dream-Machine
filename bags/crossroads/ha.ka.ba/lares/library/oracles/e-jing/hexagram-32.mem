@@ -7,7 +7,7 @@
 attribution   = "the E-Jing-A-Ling Thing, by its unnamed authors at 23ae.com: \"we took the I-Ching and created Discordian answers\""
 cacheable     = true
 caption       = "32. The Flat Earth Society"
-hexagram      = "32"
+hexagram      = 32
 license       = "(K)opyLeft: Copyright Is Reversed. Reprint What You Like. The quoted third-party snippets ride under fair use (operator ruling 2026-11-20), each kept with its attribution as the page gives it"
 lines         = "011100"
 role          = "one e-jing hexagram reading, imported once from the page the oracle scout carried in (oracles/e-jing/index)"
@@ -31,6 +31,6 @@ This hexagram represents endurance in the face of insurmountable obstacles, much
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;iOhRySEsclQaw1V4w-dSEtbsCU56BJOzI-0B0mZHgSU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;DCKGKytl5m4Xtc2CFaH5EUjj-EbngfLv3X0Zz-PzDuk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

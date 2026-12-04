@@ -7,10 +7,10 @@
 cacheable     = true
 role          = "invariant law: the persona-KEL — a stable identifier PREFIX the operational key rotates BENEATH, so continuity rides the LOG, never the key. Names the armed inception + rolling recovery commitment, Fork-B threshold-attest (nothing reconstructs), the provisional/veto contest folded structurally, the board as an additive per-Nexus CRDT, the frozen-for-alpha status, and duplicity-detection as the dual of a registry."
 source-file   = "packages/lararium-mesh/src/persona-kel.ts"
+source-sha256 = "sha256:ba2f37d04fae7e8f00479b86981eaf2391df5ff53e7eab41c95842a6f04d15cf"
 title         = "lar:///ha.ka.ba/lararium/mesh/persona-kel"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/persona-kel"
-source-sha256 = "sha256:ba2f37d04fae7e8f00479b86981eaf2391df5ff53e7eab41c95842a6f04d15cf"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -179,6 +179,6 @@ fold, the quorum, the veto — never on the board's liveness.
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/handle-card`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/registry-filter`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;LpyAPOUc862_GZBkrcJH95dVPxoH992SySc8zYmfNHI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6YmRO-EzC3WnRCOf7W3fHaz6YflCsoO41TJq1w_fApA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

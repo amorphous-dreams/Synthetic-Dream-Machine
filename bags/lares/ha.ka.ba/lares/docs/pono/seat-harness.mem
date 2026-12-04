@@ -23,6 +23,7 @@ A seat holds only the capabilities its wall grants. Every act runs under exactly
 <<~/ahu>>
 
 <<~ ahu slot=`#/the-trust-model`>>
+
 !! The trust model ~ who holds each capability, whose authority runs each act
 
 |! Actor |! Holds |! Runs under its own authority |! Never |
@@ -38,6 +39,7 @@ A seat holds only the capabilities its wall grants. Every act runs under exactly
 <<~/ahu>>
 
 <<~ ahu slot=`#/the-seat-spec`>>
+
 !! The seat spec ~ one shape, rendered per lineage
 
 A seat names its lineage, model, effort, mode, wall, seat directory under `~/.lares-scratch/<lane>/`, and its brief file. `tools/launch-codex.mjs` renders it into Codex flags and `tools/launch-copilot.mjs` into Copilot tool gates.
@@ -53,6 +55,7 @@ A seat names its lineage, model, effort, mode, wall, seat directory under `~/.la
 <<~/ahu>>
 
 <<~ ahu slot=`#/the-lead`>>
+
 !! The lead ~ fresh per step, never one long session
 
 ''The measured controller recipe'' (2026-11-06: G54 #177 and slot-wake #178 both landed). Provision with `node tools/provision-worktree.mjs <lane-root>/wt`, switch at its base with `git switch -c <branch>`, and run `pnpm build`. Write `<lane-root>/state.json` with `head`, `owed`, `seats`, `worktrees`, `next`, `step` and `trailers` (the session's attribution lines, set once; the brief carries them to every lead step); validate with `tools/lane-state.mjs` `readState`. Write a `--checks` JSON with a structural no-conflict-markers check, then start `node tools/commit-relay.mjs --lane-root … --worktree … --branch … --launcher <main-tree/tools/launch-codex.mjs> --checks … --remote-url …` in the harness's background mode. The install door also takes `--installer <the real pnpm, with node beside it> --store-dir <the pnpm store> --cache-dir <the pnpm metadata cache>`; the relay refuses an install by naming each flag it lacks, and a corepack shim cannot run inside the install wall.
@@ -68,6 +71,7 @@ Launch each step with `node tools/launch-codex.mjs --lead-step --lane-root … -
 <<~/ahu>>
 
 <<~ ahu slot=`#/the-broker`>>
+
 !! The broker ~ the hands outside a walled lead
 
 * ''Checks at the wall'' (measured 2026-11-06, G54): the broker refuses every commit without `--checks` ("no checks configured for the check seat"). The check seat's bwrap wall binds `/usr` alone, while Node lives under `~/.nvm`, so no house Node gate runs inside it. Until the owed toolchain binding lands, the controller runs the gate outside the wall in the lane worktree and the broker checks structurally for conflict markers.
@@ -85,6 +89,7 @@ Launch each step with `node tools/launch-codex.mjs --lead-step --lane-root … -
 <<~/ahu>>
 
 <<~ ahu slot=`#/the-spend-guard`>>
+
 !! The spend guard ~ true usage, read where each tool writes it
 
 * ''True usage'' reads from each Codex rollout's `token_count` events (`total_token_usage`: input, cached input, output, reasoning) and from each rollout's `rate_limits.primary.used_percent`. A seat's printed "tokens used" line understates the draw by orders of magnitude, so no tally reads it.
@@ -109,6 +114,7 @@ ruling 2026-11-05 window=pending max-used=100 floor=0
 <<~/ahu>>
 
 <<~ ahu slot=`#/the-swarm-controls`>>
+
 !! The swarm's controls ~ signed tiddlers in the daemon wiki, at standing
 
 The swarm's live controls rest in the live daemon wiki as signed records, verified when read. The operator ruled it at standing, built before the founding (2026-11-04): capability, not account; identity-as-relation; no key on a surface and no key file a seat can read. The flat push lei and the relay's in-memory HMAC key retire as the later slices land.
@@ -131,6 +137,7 @@ A lead may add note entries beside its roster entries under its own seat name; i
 <<~/ahu>>
 
 <<~ ahu slot=`#/the-ward`>>
+
 !! The ward ~ the face root opens fresh for one hand act, never from unlocked custody
 
 The operator ruled it (2026-11-04): users keep full caps over their own wikis, while the ward binds the daemon wiki and the kahua stage, their startup actions included. Never a passkey or WebAuthn: that binds the house to a web2.5 registry.
@@ -146,6 +153,7 @@ Residuals, named: the ward's strength rests on the passphrase, offline; a seed-d
 <<~/ahu>>
 
 <<~ ahu slot=`#/owed`>>
+
 !! Owed ~ the items this design still lacks
 
 # A deep read and debug pass over the whole harness once the wiki server stands (the Terra rounds continue there; the nine rounds so far found their classes by placement and authority, and the residuals named below stand open until then: the host process-group id after a reap, the sampled size ceiling, the ptrace and seccomp assumptions around the in-memory receipt key).
@@ -159,6 +167,7 @@ Residuals, named: the ward's strength rests on the passphrase, offline; a seed-d
 <<~/ahu>>
 
 <<~ ahu slot=`#/the-swarm-slices`>>
+
 !! Item 7's slices ~ order, state and the design of S3 to S6
 
 The wiki-daemon key cap stands in six slices, each red-first with its control. The operator ruled it at standing (2026-11-04) and ruled the ward's reach (2026-11-04 and 2026-11-05; <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-founding-road#/rulings`>>). The founding waits on `S1` to `S3`, `S2b`, `S3-pre-b` and `S3b`; `S4` to `S6` follow the standing.
@@ -251,6 +260,6 @@ This carrier gains its standing sections and rewrites the broker bullets and the
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;U-bKzUhjVHEsJyUYHTgpmJq46C1YZsoIcu_pP9qmNfs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ml8JVS4uxIqFDKbvrGhP3qNgYGrqJZgp4sYXGiRqKn0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

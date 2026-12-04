@@ -4,16 +4,17 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-uri-path = "ha.ka.ba/lares/docs/art-sigils"
-title    = "lar:///ha.ka.ba/lares/docs/art-sigils"
-type     = "text/memetic-wikitext+tiddlywiki"
 register = "Synthesis-Canon"
+retain   = true
 role     = "Art Sigils examples index"
 status   = "stable"
-retain   = true
+title    = "lar:///ha.ka.ba/lares/docs/art-sigils"
+type     = "text/memetic-wikitext+tiddlywiki"
+uri-path = "ha.ka.ba/lares/docs/art-sigils"
 ```
 
 <<~ ahu slot=`#/index`>>
+
 ! Art Sigils — Examples
 
 * **Zero · Shattered Olympos:** [[Inscription|ha.ka.ba/lares/docs/art-sigils/example-zero-inscription]] · [[Folio|ha.ka.ba/lares/docs/art-sigils/example-zero-folio]]
@@ -28,12 +29,15 @@ retain   = true
 [[Art Sigils Practice|ha.ka.ba/lares/docs/art-sigils/practice]] · [[Art Research|ha.ka.ba/lares/docs/art-sigils/research/art-methods]] · [[Cartography|ha.ka.ba/lares/docs/art-sigils/research/cartography]]
 
 [[Art Sigils API|ha.ka.ba/lares/api/art-sigils]]
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/aftermath`>>
+
 Examples demonstrate the grammar without defining its defaults.
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;wsstueS3hLE8fGzuLK0f3Y2EhMvph1VHzmulH5ijp9k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kNSYHN9vZh83qwQEmJTWsVq_3iSGoeCy4cIEjzWDNU0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

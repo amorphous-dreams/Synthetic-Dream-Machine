@@ -7,9 +7,9 @@
 attribution = "Discordian Oracle AppleKatation, Kopyleft 2022, Steal and Share Alike, with the blessings of MoreWrong Reverend Rhizic Natterjacks; its hexagram texts carry the E-Jing-A-Ling Thing of 23ae.com"
 cacheable   = true
 caption     = "11. The Contented Chao"
-hexagram    = "11"
+hexagram    = 11
 license     = "Kopyleft 2022, Steal and Share Alike; the quoted snippets ride under fair use, each kept as the page gives it"
-lines       = "111000"
+lines       = 111000
 role        = "one DOA hexagram reading, imported once from the bytes the library holds by CID (oracles/doa/index)"
 source      = "Discordian Oracle AppleKatation (DOA.html), fuckup.solutions"
 source-cid  = "61d62100d2be6925c566a701bbbca897ad49117ebad8bf2f579d4a6a6782a07e"
@@ -31,6 +31,6 @@ This hexagram states that perfect harmony is achieved and signifies the end to f
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mU-wo6TUstol1FtpgRHu-MIUB3523MjBod0o7miXybg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wUEMtEKZ7RM2t9yBj_zdtn_6woaXlTQjd06kXXiAmoo`>>
 
 <<^ code=`&#x0004;` to=`?`>>
