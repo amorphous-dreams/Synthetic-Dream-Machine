@@ -127,6 +127,7 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
     else if (v.startsWith("RETAIN ")) held.push({ title, why: v.slice(7) });
     else burnable.push(title);
   }
+  await holdChainSplits(door, R, burnable, held, (title) => cache.get(title)?.fields);
   const answer = (over: Partial<OtakiageAnswer>): OtakiageAnswer => ({
     scope: word, lanes, landings: landings.map((l) => l.title), burnable, burned: [], held, slug: null, ash: null, ghosts: [], bytes: { before, after: before }, dry: ask.dry, restore: null, ...(proving === null ? {} : { proof: { writes: 0 as const, doors: [...new Set(proving.called)].sort() } }), ...over,
   });
@@ -178,6 +179,57 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
   });
   if (!burn.ok) throw new SpiritRefusal(burn.code, `${burn.code}: ${burn.detail}; cure: ${burn.cure}`, 1);
   return answer({ burned: [...burn.burned].filter((t) => !t.includes("#")), slug, ash: burn.sha, ghosts: [...burn.ghosts], bytes: { before, after: standing() }, restore: restoreCommand(slug, "<title>", pool) });
+}
+
+/**
+ * THE CHAIN RULE LIVES HERE (lar:///ha.ka.ba/kahua/memory/work/delete-native act 2): the delete door removes one record through
+ * TW5 and moves no other, so o-takiage keeps each stream unsplit. A stream burns whole or from an end: a run of burning
+ * entries that a live entry precedes (its `prev` stands and does not burn) AND a live entry follows (a successor the wiki's own
+ * filter names, `[all[tiddlers]field:prev[<title>]field:stream[<stream>]]`) would split the chain, so the whole run holds,
+ * named `chain-splits`. Holding a run can turn its neighbours into a middle, so the read repeats until nothing more holds. A
+ * survivor keeps the `prev` it was written with: the ash's restore reconnects it, and a `prev` naming nothing forks nothing.
+ * `burnable` and `held` move in place.
+ */
+async function holdChainSplits(door: OtakiageDoor, R: string, burnable: string[], held: Array<{ title: string; why: string }>, fieldsOf: (title: string) => Fields | undefined): Promise<void> {
+  const entries = new Map<string, { stream: string; prev: string | null }>();
+  for (const title of burnable) {
+    const f = fieldsOf(title);
+    const stream = (f?.["stream"] ?? "").trim();
+    if (stream === "" || (f?.["note"] ?? "").trim() === "") continue;
+    entries.set(title, { stream, prev: (f?.["prev"] ?? "").trim() || null });
+  }
+  if (entries.size === 0) return;
+  const successors = new Map<string, string[]>();
+  for (const [title, e] of entries) successors.set(title, titlesOf(await door("wiki-filter", { recipe: R, filter: `[all[tiddlers]field:prev[${title}]field:stream[${e.stream}]]` })));
+  const standing = new Map<string, boolean>();
+  const stands = async (title: string): Promise<boolean> => {
+    if (!standing.has(title)) standing.set(title, titlesOf(await door("wiki-filter", { recipe: R, filter: `[[${title}]is[tiddler]]` })).includes(title));
+    return standing.get(title)!;
+  };
+  const burning = new Set(burnable);
+  for (let moved = true; moved;) {
+    moved = false;
+    for (const [title, e] of entries) {
+      if (!burning.has(title)) continue;
+      // The run's live entry before: walk back through burning entries to the first prev that does not burn.
+      let before = e.prev;
+      for (const seen = new Set<string>(); before !== null && burning.has(before) && !seen.has(before);) { seen.add(before); before = entries.get(before)?.prev ?? null; }
+      if (before === null || burning.has(before) || !(await stands(before))) continue;
+      // The run's live entry after: any successor, through burning entries, that does not burn.
+      let after: string | null = null;
+      for (const queue = [...(successors.get(title) ?? [])], seen = new Set<string>(); queue.length > 0 && after === null;) {
+        const next = queue.shift()!;
+        if (seen.has(next)) continue;
+        seen.add(next);
+        if (!burning.has(next)) after = next; else queue.push(...(successors.get(next) ?? []));
+      }
+      if (after === null) continue;
+      burning.delete(title);
+      held.push({ title, why: `chain-splits: ${before} stands before it and ${after} after it in ${e.stream}, so its burn would split the chain; a stream burns whole or from an end` });
+      moved = true;
+    }
+  }
+  burnable.splice(0, burnable.length, ...burnable.filter((title) => burning.has(title)));
 }
 
 // ── the final hum (lar:///ha.ka.ba/kahua/memory/work/otakiage-lands) ────────────────────────────────────────────────────

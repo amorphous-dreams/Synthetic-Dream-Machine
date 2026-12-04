@@ -99,7 +99,7 @@ export function readRoute(label: string, what: string, terminal: RouteTerminal =
   });
 }
 
-export const PULAMA_VERB_USAGE = `usage: pulama-main.js serve | light [--admit] | admit [face…] | unadmit <image digest> | rehive <face> | recard <face> | lei kui|restring|unstring '{"face":…,"rite":…,"branch":…,…}' | lei kui '{"faces":[…]}' | hoala-string <returns> [--yes] | hoala | hoala-admit | hoala-unstring | publish '{"face":…,"offering":{"offeror":…,"pluginsCid":…,"blobs":[…]}}' | sign '{"face":…,"kind":"kahua-act"|"plugin-offering","record":{…}}' | keep-seat | lock | status | image <digest> | image '{"digest":…,"seed":…,"closure":…}' | tessera | closure <sha256:…> | name-successor <sha256:…> [--devices <n>] [--cosign <json>] | keeper-offer | keeper-vest '{"to":…,"closure":…}' | keeper-receive '{"slot":…}' | keeper-land | take-fire`;
+export const PULAMA_VERB_USAGE = `usage: pulama-main.js serve | light [--admit] | admit [face…] | unadmit <image digest> | rehive <face> | recard <face> | lei kui|restring|unstring '{"face":…,"rite":…,"branch":…,…}' | lei kui '{"faces":[…]}' [--keeper <returns> [--yes]] | hoala-string <returns> [--yes] | hoala | hoala-admit | hoala-unstring | publish '{"face":…,"offering":{"offeror":…,"pluginsCid":…,"blobs":[…]}}' | sign '{"face":…,"kind":"kahua-act"|"plugin-offering","record":{…}}' | keep-seat | lock | status | image <digest> | image '{"digest":…,"seed":…,"closure":…}' | tessera | closure <sha256:…> | name-successor <sha256:…> [--devices <n>] [--cosign <json>] | keeper-offer | keeper-vest '{"to":…,"closure":…}' | keeper-receive '{"slot":…}' | keeper-land | take-fire`;
 
 /** A verb line the hand door holds no act for. */
 export class PulamaVerbUsage extends Error { override readonly name = "PulamaVerbUsage"; constructor() { super(PULAMA_VERB_USAGE); } }
@@ -170,9 +170,10 @@ export async function runHandVerb(verb: string, arg: string | readonly string[] 
     return ports.ask({ op: "unadmit", image: arg, credentials: [{ kind: "passphrase", passphrase }] });
   }
   if (verb === "lei") {
-    // THE LINE: an act and one JSON object of terms, nothing more; a route never rides it.
-    if (!Array.isArray(arg) || arg.length !== 2) throw new PulamaVerbUsage();
-    const [act, raw] = arg as readonly string[];
+    // THE LINE: an act and one JSON object of terms, and for a kukulu kui the keeper half's count (`--keeper <returns> [--yes]`);
+    // a route never rides it.
+    if (!Array.isArray(arg) || (arg.length !== 2 && arg.length !== 4 && arg.length !== 5)) throw new PulamaVerbUsage();
+    const [act, raw, flag, count, yes] = arg as readonly string[];
     if (act !== "kui" && act !== "restring" && act !== "unstring") throw new PulamaVerbUsage();
     let terms: unknown;
     try { terms = JSON.parse(raw!); } catch { throw new PulamaVerbUsage(); }
@@ -183,6 +184,14 @@ export async function runHandVerb(verb: string, arg: string | readonly string[] 
     if (every !== undefined && (!Array.isArray(every) || every.length === 0 || !every.every(termsOk))) throw new PulamaVerbUsage();
     const each: readonly Record<string, unknown>[] = every === undefined ? [terms] : every as Record<string, unknown>[];
     const t = each[0]!;
+    // THE KEEPER HALF (one proof, operator 2026-12-04): a kukulu kui names the keeper half's returns, and the ONE route this verb
+    // reads proves both halves: each door frame carries that same proof and proves it itself, so neither half takes a weaker one.
+    let keeper: { returns: number; confirm?: true } | null = null;
+    if (arg.length > 2) {
+      if (flag !== "--keeper" || !/^[1-9]\d{0,3}$/.test(count ?? "") || (yes !== undefined && yes !== "--yes")) throw new PulamaVerbUsage();
+      if (act !== "kui" || !each.every((f) => f["rite"] === "kukulu")) throw new PulamaVerbUsage();
+      keeper = { returns: Number(count), ...(yes === "--yes" ? { confirm: true as const } : {}) };
+    }
     // THE DOOR READS FIRST: an unlit pūlama refuses here, before anybody types a route.
     const standing = await ports.ask({ op: "status" });
     if (standing["lit"] !== true) return { op: "lei", reading: "pulama-locked", detail: "the pūlama stands unlit: light it first (`light`), then string the lei" };
@@ -192,18 +201,30 @@ export async function runHandVerb(verb: string, arg: string | readonly string[] 
       const ready = await ports.ask({ op: "lei", act, ...f, check: true });
       if (ready["reading"] !== "ready") return ready;
     }
+    // THE KEEPER HALF'S DOOR READS BEFORE THE ROUTE TOO: a refusal there (an unseated device, an unconfirmed count) strings the vessel
+    // half alone, sends the keeper no route, and rides the answer by name.
+    const keeperReady = keeper === null ? null : await ports.ask({ op: "hoala-string", ...keeper, check: true });
+    const keeperStrings = keeperReady !== null && keeperReady["reading"] === "ready";
     const what = act === "unstring" ? `unstring the ${String(t["rite"])} lei ${String(t["lei"])}` : `${act} a ${String(t["rite"])} lei`;
-    const passphrase = await ports.route(`pūlama route, to ${what} at "${String(t["branch"])}" for ${each.map((f) => `h${String(f["face"])}`).join(", ")}: `, "a lei");
+    const half = keeperStrings ? ` and its keeper half of ${keeper!.returns} return(s) (one route, both halves strung)` : "";
+    const passphrase = await ports.route(`pūlama route, to ${what} at "${String(t["branch"])}" for ${each.map((f) => `h${String(f["face"])}`).join(", ")}${half}: `, "a lei");
     const credentials = [{ kind: "passphrase", passphrase }];
-    if (every === undefined) return ports.ask({ op: "lei", act, ...t, credentials });
-    // The signing stops at the first face that refuses, so a mistyped route spends one attempt, never one per face.
-    const faces: PulamaHandAnswer[] = [];
-    for (const f of each) {
-      const answer = await ports.ask({ op: "lei", act, ...f, credentials });
-      faces.push(answer);
-      if (answer["reading"] !== "signed") return { op: "lei", act, reading: answer["reading"], faces };
+    let vessel: PulamaHandAnswer;
+    if (every === undefined) vessel = await ports.ask({ op: "lei", act, ...t, credentials });
+    else {
+      // The signing stops at the first face that refuses, so a mistyped route spends one attempt, never one per face.
+      const faces: PulamaHandAnswer[] = [];
+      let stopped: unknown = null;
+      for (const f of each) {
+        const answer = await ports.ask({ op: "lei", act, ...f, credentials });
+        faces.push(answer);
+        if (answer["reading"] !== "signed") { stopped = answer["reading"]; break; }
+      }
+      vessel = { op: "lei", act, reading: stopped ?? "signed", faces };
     }
-    return { op: "lei", act, reading: "signed", faces };
+    // A REFUSED VESSEL HALF STRINGS NO KEEPER HALF; a signed one hands the keeper the SAME proof, which its door proves again.
+    if (keeperReady === null || vessel["reading"] !== "signed") return vessel;
+    return { ...vessel, keeper: keeperStrings ? await ports.ask({ op: "hoala-string", ...keeper!, credentials }) : keeperReady };
   }
   if (verb === "publish") {
     // THE LINE: one JSON object of terms (the face and the closed descriptor), nothing more; a route never rides it.
