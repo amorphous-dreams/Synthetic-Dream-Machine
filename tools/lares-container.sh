@@ -1988,21 +1988,23 @@ keeper_settle() {
 # the hand's light). It answers 0 lit; else KL_WHY names why the lei lit nothing. No clock rides it: the lei counts returns.
 KL_BY=""; KL_WHY=""; KL_LEFT=""
 HOALA_LEI_STRING='lares lei kui rite=kukulu returns=<n> all=true'
-# THE KUKULU LEI'S KEEPER HALF (one lei, operator ruling 2026-12-03 late): after the vessel half lands, a kui strings the keeper's
-# sealed restart slot with the same returns (the keeper reads the route on this terminal), and an unstring destroys it with no route.
-# A restring leaves the keeper half standing. $1 = the act, $2 = the returns (the rite's own count where none rides), $3 = --yes.
+# THE KUKULU LEI'S KEEPER HALF (one lei, operator ruling 2026-12-03 late; one proof, 2026-12-04): a kui strings the keeper's sealed
+# restart slot with the same returns IN THE SAME pūlama exec as the vessel half, under the ONE route that exec reads (`lei kui
+# '<terms>' --keeper <returns>`); an unstring destroys it with no route. A restring leaves the keeper half standing.
+# `kukulu_keeper_half kui <returns> <--yes>` readies the keeper half before the route reads: it checks the count, reports the
+# keeper's closure, names the custody the half moves, and sets KH_ARGS (the words the one pūlama exec carries).
+KH_ARGS=""
 kukulu_keeper_half() {
   case "$1" in
     kui)
       kh_returns=${2:-6}
-      printf '%s' "$kh_returns" | grep -Eq '^[1-9][0-9]{0,3}$' || die "the kukulu lei keeper half names its returns, a count of at least one: $HOALA_LEI_STRING (the vessel half stands; nothing more strung)"
+      printf '%s' "$kh_returns" | grep -Eq '^[1-9][0-9]{0,3}$' || die "the kukulu lei keeper half names its returns, a count of at least one: $HOALA_LEI_STRING (nothing strung)"
       kh_id=$(svc_running "$(pulama_svc)") || kh_id=""
       kh_closure=$(closure_label container "$kh_id")
       [ -z "$kh_closure" ] || compose --profile pulama exec -T "$(pulama_svc)" node "$PULAMA_MAIN" closure "$kh_closure" </dev/null >/dev/null 2>&1 || true
       # THE CUSTODY IT MOVES, said before the route reads: what rests, where, and who could use it.
       printf '%s\n' 'lares-container: the kukulu lei'"'"'s keeper half rests the keys this keeper holds on THIS machine, sealed, in two halves: the slot in the house (pulama/state), its key in the keeper'"'"'s own Docker volume. Whoever reads BOTH (Docker as you plus the house directory, or the raw disk) wakes the keeper and admits a raise with no route while a return stands. `lares lei unstring rite=kukulu` destroys both at once.' >&2
-      # shellcheck disable=SC2086
-      compose --profile pulama exec --no-TTY=false "$(pulama_svc)" node "$PULAMA_MAIN" hoala-string "$kh_returns" $3 ;;
+      KH_ARGS="--keeper $kh_returns${3:+ $3}" ;;
     unstring) compose --profile pulama exec -T "$(pulama_svc)" node "$PULAMA_MAIN" hoala-unstring </dev/null ;;
     *) return 0 ;;
   esac
@@ -2782,14 +2784,32 @@ case "$verb" in
           [ -n "$HAVE_TTY" ] || die "lei under a pūlama reads its route on a terminal; run it on one (nothing signed)"
           # shellcheck disable=SC2046
           terms=$(compose exec $(pass_env) -T lares node "$CLI" lei terms "$@" </dev/null) || exit $?
+          # ONE PROOF: a kukulu kui readies its keeper half here, before the route reads, and the one exec below strings both halves.
+          KH_ARGS=""
+          if [ "$lei_rite" = kukulu ] && [ "$act" = kui ]; then kukulu_keeper_half kui "$lei_returns" "$lei_yes"; fi
           # The answer rides a pipe (tee, then the last printed object), and a captured stdout makes compose drop the pty, so the
           # exec forces one (`--no-TTY=false`): the pūlama reads the route on the operator's terminal.
-          answer=$(compose --profile pulama exec --no-TTY=false "$(pulama_svc)" node "$PULAMA_MAIN" lei "$act" "$terms" | tee /dev/stderr | tr -d '\r' | awk '/^\{/ { seen = 1; answer = "" } seen { answer = answer $0 } END { if (seen) print answer }')
+          # shellcheck disable=SC2086
+          answer=$(compose --profile pulama exec --no-TTY=false "$(pulama_svc)" node "$PULAMA_MAIN" lei "$act" "$terms" $KH_ARGS | tee /dev/stderr | tr -d '\r' | awk '/^\{/ { seen = 1; answer = "" } seen { answer = answer $0 } END { if (seen) print answer }')
           [ -n "$answer" ] || die "the pūlama signed nothing; nothing lands"
+          lk_reading=""
+          [ -z "$KH_ARGS" ] || lk_reading=$(printf '%s' "$answer" | tr -d ' \t\n' | sed -n 's/.*"keeper":{[^}]*"reading":"\([a-z-]*\)".*/\1/p')
           # shellcheck disable=SC2046
-          waited_exec $(pass_env) -T lares node "$CLI" lei land "$answer" </dev/null || exit $?
-          # THE KUKULU LEI'S KEEPER HALF moves with the vessel half: a kui strings it with the same returns, an unstring ends it.
-          if [ "$lei_rite" = kukulu ]; then kukulu_keeper_half "$act" "$lei_returns" "$lei_yes"; exit $?; fi
+          lk_rc=0; waited_exec $(pass_env) -T lares node "$CLI" lei land "$answer" </dev/null || lk_rc=$?
+          if [ "$lk_rc" != 0 ]; then
+            # A VESSEL HALF THAT LANDS NOTHING UNDOES THE KEEPER HALF the one signing strung: no keeper half outlives its vessel half.
+            if [ "$lk_reading" = strung ]; then
+              printf '%s\n' 'lares-container: the vessel half landed nothing, so the keeper half the same route strung gets unstrung; string the kukulu lei again' >&2
+              kukulu_keeper_half unstring >/dev/null || true
+            fi
+            exit "$lk_rc"
+          fi
+          # THE KUKULU LEI'S KEEPER HALF moved with the vessel half: a kui strung it under the same route, an unstring ends it.
+          if [ "$lei_rite" = kukulu ] && [ "$act" = unstring ]; then kukulu_keeper_half unstring; exit $?; fi
+          if [ -n "$KH_ARGS" ]; then
+            if [ "$lk_reading" = strung ]; then printf '%s\n' 'lares-container: one route, both halves strung: the vessel half landed, and the keeper half rests sealed under the same proof' >&2; exit 0; fi
+            die "the vessel half stands strung; the keeper half refused (${lk_reading:-no answer}); its cure: light the keeper (\`lares pulama light\`) or raise it with its device volume (\`lares rite kukulu\`), then $HOALA_LEI_STRING"
+          fi
           exit 0
         fi ;;
     esac

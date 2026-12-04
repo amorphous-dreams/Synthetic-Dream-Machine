@@ -3280,20 +3280,36 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
       }
     }
   });
-  test("sh: RED one-lei-strings-its-keeper-half: under a pūlama on a hand's terminal, lei kui rite=kukulu lands the vessel half, then strings the keeper half with the same returns and names the custody it moves; unstring ends both; a refused vessel half strings no keeper half", { skip: !haveScript || handless }, async () => {
+  // ONE PROOF (operator 2026-12-04: "it did ask for my password twice and that's friction"): ONE pūlama exec reads the route once
+  // and strings both halves of the kukulu lei under it (`lei kui '<terms>' --keeper <returns>`); no second `hoala-string` exec.
+  test("sh: RED one-proof-strings-both-halves: under a pūlama on a hand's terminal, lei kui rite=kukulu runs ONE pūlama exec that names the keeper half's returns, names the custody before the route, lands the vessel half and says one route, both halves strung; unstring ends both; a refused vessel half strings no keeper half", { skip: !haveScript || handless }, async () => {
     const terms = '{"face":1,"rite":"kukulu","branch":"main","returns":3,"after":null}';
-    const answer = '{"op":"lei","reading":"signed","face":1,"record":{"body":{"act":"lei"}}}';
+    const answer = '{"op":"lei","reading":"signed","face":1,"record":{"body":{"act":"lei"}},"keeper":{"op":"hoala-string","reading":"strung","returns":3}}';
     const env = { FAKE_RUNNING_ID: "cid", FAKE_PULAMA_ID: "pid", FAKE_LEI_TERMS: terms, FAKE_LEI_ANSWER: answer };
     const r = await run(shim, ["lei", "kui", "rite=kukulu", "branch=main", "returns=3", "all=true"], { envFile: PULAMA_ENV, tty: "", env });
-    assert.equal(r.status, 0, r.stdout);
+    assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
     const lines = r.calls.split("\n");
-    const land = lines.findIndex((l) => l.includes("lei land "));
-    const half = lines.findIndex((l) => /--profile pulama exec --no-TTY=false pulama node \S+pulama-main\.js hoala-string 3$/.test(l));
-    assert.ok(land >= 0 && half > land, `the vessel half lands, then the keeper half strings:\n${r.calls}`);
-    assert.match(r.stdout, /the kukulu lei's keeper half rests the keys this keeper holds on THIS machine[\s\S]*`lares lei unstring rite=kukulu` destroys both at once/);
+    const sign = lines.filter((l) => /pulama-main\.js lei kui /.test(l));
+    assert.equal(sign.length, 1, `one pūlama exec signs:\n${r.calls}`);
+    assert.match(sign[0], /--profile pulama exec --no-TTY=false pulama node \S+pulama-main\.js lei kui \S+ --keeper 3$/);
+    assert.doesNotMatch(r.calls, /pulama-main\.js hoala-string/);
+    assert.ok(lines.findIndex((l) => l.includes("lei land ")) > lines.indexOf(sign[0]), `the vessel half lands after the one signing:\n${r.calls}`);
+    assert.match(r.stdout, /the kukulu lei's keeper half rests the keys this keeper holds on THIS machine[\s\S]*`lares lei unstring rite=kukulu` destroys both at once[\s\S]*pūlama route[\s\S]*one route, both halves strung/);
+    // A YES confirms the keeper's count, and no returns= rides the rite's own count.
+    const yes = await run(shim, ["lei", "kui", "rite=kukulu", "branch=main", "all=true", "yes=true"], { envFile: PULAMA_ENV, tty: "", env });
+    assert.match(yes.calls, /pulama-main\.js lei kui \S+ --keeper 6 --yes$/m);
+    // A KEEPER HALF ITS DOOR REFUSED: the vessel half lands, the shim names the refusal and exits non-zero.
+    const kept = await run(shim, ["lei", "kui", "rite=kukulu", "branch=main", "returns=3", "all=true"], { envFile: PULAMA_ENV, tty: "", env: { ...env, FAKE_LEI_ANSWER: answer.replace('"reading":"strung"', '"reading":"hoala-device-unseated"') } });
+    assert.notEqual(kept.status, 0);
+    assert.match(kept.calls, /lei land /);
+    assert.match(`${kept.stdout}${kept.stderr}`, /the vessel half stands strung; the keeper half refused \(hoala-device-unseated\)/);
     const refused = await run(shim, ["lei", "kui", "rite=kukulu", "branch=main", "returns=3", "all=true"], { envFile: PULAMA_ENV, tty: "", env: { ...env, FAKE_LEI_ANSWER: "" } });
     assert.notEqual(refused.status, 0);
-    assert.doesNotMatch(refused.calls, /hoala-string/);
+    assert.doesNotMatch(refused.calls, /pulama-main\.js hoala-(string|unstring)|lei land /);
+    // A VESSEL HALF THAT LANDS NOTHING UNDOES THE KEEPER HALF the one signing strung, so no keeper half outlives its vessel half.
+    const unlanded = await run(shim, ["lei", "kui", "rite=kukulu", "branch=main", "returns=3", "all=true"], { envFile: PULAMA_ENV, tty: "", env: { ...env, FAKE_EXEC_RC: "1" } });
+    assert.notEqual(unlanded.status, 0);
+    assert.match(unlanded.calls, /lei land [\s\S]*exec -T pulama node \S+pulama-main\.js hoala-unstring$/m);
     const un = await run(shim, ["lei", "unstring", "rite=kukulu", "branch=main", "all=true"], { envFile: PULAMA_ENV, tty: "", env });
     assert.match(un.calls, /exec -T pulama node \S+pulama-main\.js hoala-unstring$/m);
   });
