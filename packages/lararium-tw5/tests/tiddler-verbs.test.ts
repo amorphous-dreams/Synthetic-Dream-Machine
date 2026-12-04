@@ -12,7 +12,8 @@ import { readFileSync } from "node:fs";
 import { sha256HexBytesSync, sha256HexSync } from "@lararium/mesh/crypto";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
-import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { slotLayerFlags, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { TW5_DEV_BAG, TW5_DOCS_BAG } from "../src/tw5-docs-library.js";
 import { VERB_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
 import { buildEffectRecordTiddler, effectRecordUri, LARES_EFFECT_RECORD_TAG } from "@lararium/mesh/effect-record";
 import { buildRetiredShellRecord, retiredShellUri, unionRetiredShell } from "@lararium/mesh/shell-leaving-record";
@@ -3335,6 +3336,23 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
     const refused = await makeTiddlerDeleteReactor(w.opts)({ ...A, title: c }, ctx());
     expect(refused).toMatchObject({ decision: "refused", refusal: "stream-splice-unread" });
     expect(String(refused["why"])).toContain(SIDE);
+  });
+
+  test("RED (splice-reads): the TW5 libraries mount by the island's own slot law (slotLayerFlags) and answer the face's read cap `bag not registered`, as the live default wiki lays them, and a stream entry's delete still lands", async () => {
+    // The live refusal after the raise to 6ad390a51 (2026-12-04): `stream-splice-unread … (bags/tw5-dev, bags/tw5-docs)`.
+    // The rig above mounted the library `writable: false` by hand; the live island takes its flags from `slotLayerFlags`,
+    // and no keyhive registers a library bag, so the face's read cap there answers `bag not registered`.
+    const r = await msgRig();
+    const a = String((await r.msg({ stream: "skein#1", note: "first" }))["title"]);
+    const b = String((await r.msg({ stream: "skein#1", note: "second" }))["title"]);
+    await r.hold(DAEMON, [a, b]);
+    for (const lib of [TW5_DOCS_BAG, TW5_DEV_BAG]) r.composite.addLayer({ bagId: lib, store: new MemoryTiddlerStore(lib), ...slotLayerFlags(lib, "daemon") });
+    const libraryUnregistered: Cap = async (access, bag) =>
+      (bag === TW5_DOCS_BAG || bag === TW5_DEV_BAG ? { ok: false, reason: `bag not registered: ${bag}` } : writer(access, bag));
+    const removed = await makeTiddlerDeleteReactor(r.opts)({ ...A, title: a }, ctx(libraryUnregistered));
+    await r.landed();
+    expect(removed["decision"], JSON.stringify(removed)).toBe("removed");
+    expect(r.fieldsOf(b)?.["prev"]).toBeUndefined();
   });
 
   test("RED: a dry msg walks the entry's put to the last step and lands nothing, its root included", async () => {
