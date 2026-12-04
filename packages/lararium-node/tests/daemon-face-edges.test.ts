@@ -51,7 +51,10 @@ test("M2: the Kahu door refuses a call that names no presenter; the mounted pres
   teardown.push(() => { void verifier.dispose?.(); });
   // CONTROL first: the mounted presenter holds the hand, so a refusal below reads the missing presenter and nothing else.
   await expect(verifier.kahuReach!(BAG_IDS.lares, "wiki-act", `0x${a.daemonAuth.atom.key}`)).resolves.toBeUndefined();
-  await expect(verifier.kahuReach!(BAG_IDS.lares, "wiki-act", `0x${b.daemonAuth.atom.key}`)).rejects.toMatchObject({ reason: "kahu-reach" });
+  // The household ruling (2026-12-03, work/edit-not-publish): a joined face this vessel lit stands in the household realm, so its
+  // edit act clears; a shape act (CREATE) from the same sibling never borrows the mounted face's chair, and goes on to the Kahu.
+  await expect(verifier.kahuReach!(BAG_IDS.lares, "wiki-act", `0x${b.daemonAuth.atom.key}`)).resolves.toBeUndefined();
+  await expect(verifier.kahuReach!(BAG_IDS.lares, "CREATE", `0x${b.daemonAuth.atom.key}`)).rejects.toMatchObject({ reason: "kahu-reach" });
   await expect(verifier.kahuReach!(BAG_IDS.lares, "wiki-act")).rejects.toMatchObject({ reason: "kahu-reach", message: expect.stringContaining("names no presenter") });
 });
 
