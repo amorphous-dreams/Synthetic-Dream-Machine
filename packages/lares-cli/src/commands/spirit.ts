@@ -1200,7 +1200,7 @@ async function streamRows(args: ParsedArgs): Promise<Row[]> {
 }
 
 /** The fields the lane's fold reads off each trace: the log graph's edges, its note and writer, its marks, its text. */
-const LANE_FIELDS = ["title", "stream", "prev", "re", "to", "note", "writer", "tags", "status", "text", "memory-kind", "memory-class", "memory-protection", "seat", "lane", "about", "aftermath-status", "asks", "ask-day"] as const;
+const LANE_FIELDS = ["title", "stream", "prev", "re", "to", "note", "writer", "tags", "status", "text", "memory-kind", "memory-class", "memory-protection", "seat", "lane", "about", "ancestry", "aftermath-status", "asks", "ask-day"] as const;
 
 /** One whole-record put the fold asks for: its text rides as text, the rest as fields. */
 async function foldPut(args: ParsedArgs, w: FoldWrite): Promise<string> {

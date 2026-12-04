@@ -2297,6 +2297,8 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/kahua/memory/work/
     const r = await run(humWith({ span: "pulse" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(fd(r)).toMatchObject({ span: "pulse" });
+    const read = h.calls.find((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lane-head/lares-alpha"));
+    expect(read?.args["fields"]).toContain("ancestry");
     expect(fd(r)["folded"]).toContain(`${M}seat/lares-alpha/3`);
     expect(openLine()).toContain(`* lares-alpha#3 · 3 folded through [[${e("33333333", "answer")}]]\n`);
     expect(openLine()).not.toContain("it runs now");
