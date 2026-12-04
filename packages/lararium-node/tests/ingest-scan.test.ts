@@ -413,9 +413,9 @@ describe("I10 — one owner of pending state: a wave's bases land in the tree of
     expect(new SyncedTree(dir).baseAt(key, file), "no doc-less row lands where no island projects the bag").toBeNull();
     expect(lines.some((l) => /1 base\(s\) .* reached no owner \(no island projects /.test(l))).toBe(true);
     // A seat's line refuses at the door by name, and that too lands nothing.
-    await wave([async () => ({ ok: false, refusal: "hand-act-only", why: "a seat lands no base at the disk shore" })]);
+    await wave([async () => ({ ok: false, refusal: "shore-answer-incomplete", why: "the island read the base ask as incomplete" })]);
     expect(new SyncedTree(dir).baseAt(key, file)).toBeNull();
-    expect(lines.some((l) => /reached no owner \(hand-act-only: a seat lands no base/.test(l))).toBe(true);
+    expect(lines.some((l) => /reached no owner \(shore-answer-incomplete: the island read the base ask as incomplete/.test(l))).toBe(true);
     // A fallen road passes the ask on: the island that projects the bag stands behind it, and its pin lands.
     const behind = islandShore(new SyncedTree(dir), { doc: "doc-working" });
     await wave([async () => { throw new Error("the island fell"); }, behind.road]);

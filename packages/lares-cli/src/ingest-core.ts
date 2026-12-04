@@ -41,7 +41,7 @@ const BASE_ASK_MS = 60_000;
  * the bag reads every agreement itself. Two roads reach the islands this socket reaches, the one that took the wave first:
  * the daemon island by the `shore` verb, and a wiki's island by `wiki-act` (the wave's own wiki where it ran in one, else the
  * active wiki). An island that holds no mirror of the bag passes the ask to the other road. A verb that failed outright
- * throws (a seat's line refuses here: a base asks from a person's terminal), and the door counts its page owed, with why.
+ * throws, and the door counts its page owed, with why. A seat's line asks its bases here as a person's does.
  */
 export function shoreBaseDoor(
   opts: Pick<SubmitIngestOpts, "did" | "inWiki" | "wiki">, tree: SyncedTree,
