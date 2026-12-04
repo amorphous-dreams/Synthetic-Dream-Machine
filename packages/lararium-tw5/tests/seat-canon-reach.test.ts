@@ -153,16 +153,33 @@ describe("seat-canon-reach — the AI seat never writes house canon live", () =>
   });
 });
 
-describe("seat-canon-reach guards shared tiers only (operator ruling 2026-11-28, fork 1)", () => {
-  test("RED: a household's canon takes a seat's disk wave (INGEST); its put still refuses; CONTROL: a shared tier refuses the seat's INGEST", async () => {
-    const { refuseSeatCanonReach, seatHouseCanon, houseCanonSlugsSeated } = await import("@lararium/mesh/kahu-canon-reach");
+describe("seat-canon-reach guards shared tiers and publication (operator ruling 2026-12-03: seats edit canon, only the Kahu publishes)", () => {
+  test("RED: a household's canon takes a seat's INGEST and put; publish and shape still refuse; CONTROL: a shared tier refuses the seat's INGEST", async () => {
+    const { refuseSeatPublish, seatHouseCanon, houseCanonSlugsSeated } = await import("@lararium/mesh/kahu-canon-reach");
     const seated = houseCanonSlugsSeated();
     try {
       seatHouseCanon(seated, { household: true });
-      expect(() => refuseSeatCanonReach(LARES, "INGEST", "seat")).not.toThrow();
-      expect(() => refuseSeatCanonReach(LARES, "tiddler put", "seat")).toThrow(/seat-canon-reach/);
+      for (const act of ["INGEST", "tiddler put", "tiddler delete", "draft", "ADD"]) expect(() => refuseSeatPublish(LARES, act, "seat"), act).not.toThrow();
+      for (const act of ["PUBLISH", "CAS CUT", "CID SIGN", "DREAMNET RELAY", "offer promote", "CREATE", "DROP"]) expect(() => refuseSeatPublish(LARES, act, "seat"), act).toThrow(/the AI seat never publishes house canon/);
       seatHouseCanon(seated);
-      expect(() => refuseSeatCanonReach(LARES, "INGEST", "seat")).toThrow(/seat-canon-reach/);
+      expect(() => refuseSeatPublish(LARES, "INGEST", "seat")).toThrow(/seat-canon-reach/);
+    } finally { seatHouseCanon(seated); }
+  });
+
+  test("RED: the routed gate reads the inner act: a household seat's wiki-act ADD clears, its wiki-act CREATE and offer promote refuse", async () => {
+    const { seatHouseCanon, houseCanonSlugsSeated } = await import("@lararium/mesh/kahu-canon-reach");
+    const seated = houseCanonSlugsSeated();
+    const dispatcher = new VerbDispatcher({
+      daemonVm: {} as never, daemon: new CompositeStore(), answers: new CompositeStore(), registry: new VerbTable(),
+      routeFn: async () => ({}), localOf: () => true, surfaceOf: () => false, askerOf: () => "seat",
+    });
+    const routed = (verb: string) =>
+      ({ requestId: "w1", title: "t", action: "wiki-act", args: { wiki: "trove", verb, args: { title: "W", "from-bag": WORKING, "to-bag": LARES } }, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "me", requestedAt: "" }) as unknown as Verb;
+    try {
+      seatHouseCanon(seated, { household: true });
+      expect(await reasonOf(() => dispatcher.clearRouted(routed("ADD")))).toBeNull();
+      expect(await reasonOf(() => dispatcher.clearRouted(routed("CREATE")))).toBe("seat-canon-reach");
+      expect(await reasonOf(() => dispatcher.clearRouted(routed("offer promote")))).toBe("seat-canon-reach");
     } finally { seatHouseCanon(seated); }
   });
 });

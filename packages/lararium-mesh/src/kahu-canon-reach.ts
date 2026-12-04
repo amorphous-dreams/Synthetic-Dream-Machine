@@ -185,33 +185,36 @@ export async function holdsKahuReach(source: KahuReachSource | undefined): Promi
 
 /**
  * The seat's half of the gate, for a door that clears house canon elsewhere (the routed verb's gate): throws a `VerbRefusal`
- * (reason `seat-canon-reach`) where the asker reads `seat` and `bag` stands in house canon; returns otherwise. The refusal
- * names the seat's own road (a copy-up through the wiki, then an offer), never a vault unlock.
+ * (reason `seat-canon-reach`) where the asker reads `seat`, `bag` stands in house canon and the act publishes or shapes canon.
+ * A seat wearing a household face edits canon (INGEST, a base settle, a lay, a put, a delete, a draft), so such an act returns;
+ * the floor or CAS cut, the CID signing, the DreamNet relay, an offer's promotion and a new or removed bag stay the Kahu's.
+ * A vessel with no household reading (a shared tier) keeps every seat act on canon refused.
  */
-export function refuseSeatCanonReach(bag: string, act: string, asker: Hand | undefined): void {
+export function refuseSeatPublish(bag: string, act: string, asker: Hand | undefined, household: boolean = HOUSEHOLD): void {
   if (asker !== "seat" || !isHouseCanonBag(bag)) return;
-  // A household face may edit existing canon; publishing and changing its shape remain Kahu acts.
-  if (HOUSEHOLD && (editsCanon(act) || KAHU_SHAPE_ACTS.includes(act.trim().toUpperCase()))) return;
-  // The seat offers and never promotes: a promotion's cure names the operator's own hand, every other act's the offer road.
+  if (household && editsCanon(act)) return;
   const cure = act === "offer promote"
     ? "the AI seat offers and never promotes; the promotion rides the operator's own hand: `lares meme offer promote <cid>` from the operator's own terminal."
-    : "write the wiki's working layer instead (`recipe=<slug>`, a copy-up), then offer the record toward the canon bag (`act(address='lar:///realm.offer.signs', args={...})` on the seat), and the steward promotes it.";
+    : household
+      ? `${act} publishes or shapes canon, which stays the Kahu face's; a seat edits the existing bag and the Kahu cuts what publishes.`
+      : "write the wiki's working layer instead (`recipe=<slug>`, a copy-up), then offer the record toward the canon bag (`act(address='lar:///realm.offer.signs', args={...})` on the seat), and the steward promotes it.";
   throw new VerbRefusal(SEAT_CANON_REACH_REASON,
-    `${SEAT_CANON_REACH_REASON}: ${act} into ${bag} refused — the AI seat never writes house canon live, whatever face it acts as; ${cure}`);
+    `${SEAT_CANON_REACH_REASON}: ${act} into ${bag} refused — the AI seat never publishes house canon, whatever face it acts as; ${cure}`);
 }
 
 /**
  * Every write door's one call. Returns at once for a bag outside house canon; for a house canon bag it throws a
- * `VerbRefusal` (reason `seat-canon-reach`) for an AI seat asker, before any Kahu read, and otherwise (reason `kahu-reach`)
+ * `VerbRefusal` (reason `seat-canon-reach`) for an AI seat asker's publish or shape act (or any act on a shared tier), before any Kahu read, and otherwise (reason `kahu-reach`)
  * unless the hand holds the cabal's reach. `act` names the door in the refusal; `asker` names the asker's hand as the
  * vessel's door read it (`VerbContext.asker`), absent where no door read one (the tab's record port, the steward's promote).
  */
 export async function requireKahuReach(bag: string, source: KahuReachSource | undefined, act: string, asker?: Hand): Promise<void> {
   if (!isHouseCanonBag(bag)) return;
   const facts = source === undefined ? null : await source();
-  // The seat may edit a household's existing canon, but never publishes or changes its shape.
-  if (asker === "seat" && facts?.household === true && editsCanon(act)) return;
-  refuseSeatCanonReach(bag, act, asker);
+  // A seat wearing a household face edits existing canon; publishing and shaping stay the Kahu face's.
+  const household = HOUSEHOLD || facts?.household === true;
+  refuseSeatPublish(bag, act, asker, household);
+  if (asker === "seat" && household) return;
   // EDIT PARTS FROM PUBLISH (operator ruling 2026-12-03): a household face edits an existing canon bag; shape stays the Kahu's. A
   // household's checkout wave (ruling 2026-11-28, fork 1) lands through this cap from whichever face the one operator wears.
   if (facts?.household === true && editsCanon(act)) return;

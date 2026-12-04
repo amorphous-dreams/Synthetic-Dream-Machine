@@ -93,11 +93,11 @@ describe("the island's shore door", () => {
     expect(posted[0]).toMatchObject({ type: "wiki:verb-result", requestId: "req-1", result: { ok: true, op: "list", pending: [{ uri: URI }] } });
   });
 
-  test("carries the asker the vessel's door read: a seat's base refuses at the island", async () => {
+  test("carries the asker the vessel's door read: a seat's removal settlement refuses at the island; its base answers", async () => {
     const s = await stand();
     const posted: Array<Record<string, unknown>> = [];
     const done = new Promise<void>((resolve) => {
-      claimShoreVerb("wiki:place-verb", place(SHORE_VERB, { op: "base", bag: BAG, bases: [{ uri: URI, file: s.file }] }, "req-5", "seat"), (msg) => { posted.push(msg as unknown as Record<string, unknown>); resolve(); }, () => s.projector);
+      claimShoreVerb("wiki:place-verb", place(SHORE_VERB, { op: "settle-removal", bag: BAG }, "req-5", "seat"), (msg) => { posted.push(msg as unknown as Record<string, unknown>); resolve(); }, () => s.projector);
     });
     await done;
     expect(posted[0]).toMatchObject({ requestId: "req-5", result: { ok: false, refusal: "hand-act-only" } });

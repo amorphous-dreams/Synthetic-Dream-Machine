@@ -14,7 +14,7 @@ import { editsCanon, houseCanonSlugsSeated, requireKahuReach, seatHouseCanon } f
 import { householdHand, kahuHand, strangerHand } from "./kahu-reach-fixture.js";
 
 const LARES = bagUri("lares");
-const EDITS = ["INGEST", "MOVE", "ADD", "COPY", "CLEAR", "tiddler put", "tiddler delete", "offer promote", "draft", "port write"];
+const EDITS = ["INGEST", "MOVE", "ADD", "COPY", "CLEAR", "tiddler put", "tiddler delete", "draft", "port write"];
 const SHAPES = ["CREATE", "DROP"];
 
 describe("the household realm edits canon; the Kahu shapes it (work/edit-not-publish)", () => {
@@ -24,6 +24,8 @@ describe("the household realm edits canon; the Kahu shapes it (work/edit-not-pub
     for (const act of EDITS) expect(editsCanon(act), act).toBe(true);
     for (const act of SHAPES) expect(editsCanon(act), act).toBe(false);
     expect(editsCanon("drop")).toBe(false);
+    // Publication cuts what leaves the household, so an offer's promotion reads as publish, never edit.
+    for (const act of ["PUBLISH", "FLOOR CUT", "CAS CUT", "CID SIGN", "DREAMNET RELAY", "offer promote"]) expect(editsCanon(act), act).toBe(false);
   });
 
   test.each([true, false])("RED: a household face outside the cabal edits house canon (household seat %s)", async (household) => {
@@ -54,7 +56,17 @@ describe("the household realm edits canon; the Kahu shapes it (work/edit-not-pub
     } finally { seatHouseCanon(seated); }
   });
 
-  test("CONTROL: a seat asker still refuses a put into canon, household mark or none", async () => {
-    await expect(requireKahuReach(LARES, await householdHand(), "tiddler put", "seat")).rejects.toMatchObject({ reason: "seat-canon-reach" });
+  test("a seat wearing a household face edits canon and never publishes or shapes it", async () => {
+    // SEAT EDITS ALL THE WAY (operator ruling 2026-12-03): the household's cap carries a seat's put, delete, INGEST and draft;
+    // the floor cut, the CID signing, the DreamNet relay and a new or removed bag stay the Kahu's.
+    const hand = await householdHand();
+    for (const act of ["tiddler put", "tiddler delete", "INGEST", "draft", "lay"]) await expect(requireKahuReach(LARES, hand, act, "seat"), act).resolves.toBeUndefined();
+    for (const act of ["PUBLISH", "FLOOR CUT", "CAS CUT", "CID SIGN", "DREAMNET RELAY", "offer promote", "CREATE", "DROP"]) {
+      await expect(requireKahuReach(LARES, hand, act, "seat"), act).rejects.toMatchObject({ reason: "seat-canon-reach", message: expect.stringContaining("the AI seat never publishes house canon") });
+    }
+  });
+
+  test("CONTROL: a seat on a hand that names no household refuses a put into canon", async () => {
+    await expect(requireKahuReach(LARES, await strangerHand("joined-without-admission"), "tiddler put", "seat")).rejects.toMatchObject({ reason: "seat-canon-reach" });
   });
 });

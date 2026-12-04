@@ -37,10 +37,9 @@
  *                  where the two agree, under its own document and heads, waiting on its seal. ONE OWNER OF PENDING STATE:
  *                  an agreement a pin already names waits with that pin. An island whose projector holds no mirror of the
  *                  bag refuses `bag-unprojected`, and the door asks the island that projects it. Answers counts
- *                  (`recorded`, `kept`, `waiting`, `unread`, `differs`) and how many pins still wait. A SEAT LANDS NO BASE:
- *                  the socket refuses the act from a seat and from an unread peer, as it refuses `restore` and `remove`
- *                  (`shoreHandCode`), and this door refuses a seat's booked asker by name; the projector pins the same
- *                  agreement by itself at its next reconcile, so a seat's wave loses nothing
+ *                  (`recorded`, `kept`, `waiting`, `unread`, `differs`) and how many pins still wait. A SEAT SETTLES ITS
+ *                  OWN BASES (operator ruling 2026-12-03, seats edit canon all the way): the act stands open to a seat, and the
+ *                  island still hashes and pins every agreement itself, so no caller's word lands
  *
  * A LIT SIBLING'S SHORE ANSWERS BY ITS FACE. The daemon island mounts one projector for the worn face and one for each lit
  * sibling (`mountLitFaceProjection`), each over its own root. An act that names `face` (a handle index) answers at that
@@ -48,7 +47,7 @@
  * answer without wearing it. A face that stands no projection here refuses `face-unprojected` by name. A flush that names no
  * face reaches the worn projector and every lit sibling's, each unwritten row naming its face.
  *
- * A REMOVAL'S ANSWER STAYS A HAND ACT. The socket refuses `restore`, `remove` and `base` from a seat and from an unread peer
+ * A REMOVAL'S ANSWER STAYS A HAND ACT. The socket refuses `restore`, `remove` and `settle-removal` from a seat and from an unread peer
  * (`shoreHandCode`, read per op), each refusal naming the command the operator runs at their own terminal.
  *
  * Every answer names the state the person read: for more than one pending removal, the count that stood pending. An answer
@@ -412,11 +411,10 @@ export function shoreFlushLines(reading: ShoreFlushReading): string[] {
  */
 export const SHORE_HAND_OPS: ReadonlySet<string> = new Set([...handCodesOf("shore").keys()].map((act) => act.slice(act.indexOf(" ") + 1)));
 /**
- * THE ACTS THE SOCKET ADMITS FROM A HAND ALONE: the removal answers, and `base`. A base pins an agreement in the Synced tree;
- * the vessel's own waves ask it on the vessel's own road, past the socket, and a person's gesture asks it from a terminal. A
- * seat's line and an unread peer's refuse at the socket by the same code and sentence as a removal answer.
+ * THE ACTS THE SOCKET ADMITS FROM A HAND ALONE: the removal answers (`restore`, `remove`, `settle-removal`). A seat's line and an
+ * unread peer's refuse at the socket by the same code and sentence. `base` stands open: the island reads every agreement itself.
  */
-export const SHORE_SOCKET_HAND_OPS: ReadonlySet<string> = new Set([...SHORE_HAND_OPS, "base", "settle-removal"]);
+export const SHORE_SOCKET_HAND_OPS: ReadonlySet<string> = new Set([...SHORE_HAND_OPS, "settle-removal"]);
 /** The refusal a seat's hand act at the shore reads: the siblings' code, as every hand act answers an AI seat (the one hand table's shore rows). */
 export const SHORE_HAND_CODE = handCodesOf("shore").get("shore restore")!;
 
@@ -629,8 +627,6 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
   }
   if (op === "flush") return { ok: true, op, ...(await shoreFlush(projector, signal ? { signal } : {})) };
   if (op === "base") {
-    // A SEAT LANDS NO BASE: the socket refuses the act first (`shoreHandCode`); this door refuses the asker it booked too.
-    if (asker === "seat") return { ok: false, op, refusal: "hand-act-only", why: "a seat lands no base at the disk shore: the projector pins each agreement it reads at its own reconcile, and a person's gesture asks from a terminal" };
     // THE ISLAND PINS ONLY WHAT IT READS ITSELF (`pinAgreement`): the wave names carriers and files, and every hash, the
     // document and the heads come from this projector. The rest gets asked once before the answer leaves, so a pin whose
     // heads already rest stands in the directory by the time the wave reads it.

@@ -206,10 +206,12 @@ describe("the shore's flush", () => {
     expect(new SyncedTree(dir).size).toBe(0);
     const made = { disk: "sha256:" + "a".repeat(64), records: "sha256:" + "b".repeat(64), heads: ["evil"], doc: "doc-evil" };
 
-    // A SEAT LANDS NO BASE: the socket's gate reads the op hand-only, and the door refuses the asker it booked.
-    expect(shoreHandCode("shore", { op: "base" })).toBe(SHORE_HAND_CODE);
-    expect(shoreHandCode("wiki-act", { verb: "shore", args: { op: "base" } })).toBe(SHORE_HAND_CODE);
-    expect(await answerShore(projector, { op: "base", bag: BAG, bases: [{ uri: LANDS, file }] }, "seat")).toMatchObject({ ok: false, refusal: "hand-act-only" });
+    // A SEAT SETTLES ITS BASES (operator ruling 2026-12-03): the socket reads the op open, and the door answers the asker it booked
+    // as it answers a person's gesture; the island still hashes and pins every agreement itself.
+    expect(shoreHandCode("shore", { op: "base" })).toBeNull();
+    expect(shoreHandCode("wiki-act", { verb: "shore", args: { op: "base" } })).toBeNull();
+    expect(shoreHandCode("shore", { op: "settle-removal" })).toBe(SHORE_HAND_CODE);
+    expect(await answerShore(projector, { op: "base", bag: BAG, bases: [{ uri: LANDS, file: join(aside, "never-written.mem") }] }, "seat")).toMatchObject({ ok: true, op: "base", unread: 1, recorded: 0 });
 
     // THE ECHO: the wave names the carrier and its file; the island reads the agreement itself, meets its own pin, and the
     // ask waits with it. Every hash, head and document a caller sends beside the path gets read by no one.
