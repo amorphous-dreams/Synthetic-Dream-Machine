@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DoorRefusal, HERM_RAISE, HERM_VERDICT, PREF, larCli, addressOf, controlOf, crestOtakiage, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, buildCheckout, CHECKOUT_BUILD, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock, markRaise, alive } from "./wave.mjs";
+import { HERM_WAVE, lockHolder, tryLock, DoorRefusal, HERM_RAISE, HERM_VERDICT, PREF, larCli, addressOf, controlOf, crestOtakiage, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, buildCheckout, CHECKOUT_BUILD, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock, alive } from "./wave.mjs";
 
 const ADDR = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
 const AS = "lares-alpha#00001";
@@ -30,7 +30,7 @@ function fakeHouse({ noInbox = false, refuse = false, prefs = {} } = {}) {
       if (refuse) throw new DoorRefusal("read-refused");
       if (p.title?.startsWith(PREF)) {
         if (!records.has(p.title)) throw new DoorRefusal("absent");
-        return { tiddler: { fields: { title: p.title, text: records.get(p.title) } } };
+        return { tiddler: { fields: { title: p.title, text: records.get(p.title), ...recordFields.get(p.title) } } };
       }
       if (p.title) return { tiddler: { fields: recordFields.get(p.title) ?? entries.find((e) => e.title === p.title), hash: "h" } };
       const f = p.filter;
@@ -80,11 +80,11 @@ test("parse: as defaults to lares-alpha#00001; keys validate", () => {
 });
 
 test("preferences: each config record read, each defaulted where none stands", () => {
-  assert.deepEqual(readPrefs(fakeHouse().door, ADDR), { tended: [ADDR], cadence: 60, raiseWindow: "", hold: false, lastGood: "" });
+  assert.deepEqual(readPrefs(fakeHouse().door, ADDR), { tended: [ADDR], cadence: 60, raiseWindow: "", lastGood: "" });
   const other = "git.example.org/studio/game@main";
   const p = readPrefs(fakeHouse({ prefs: { tended: `${ADDR} [[${other}]]`, cadence: "5", "crest-k": "2", "raise-window": "02:00-05:00", hold: "yes" } }).door, ADDR);
-  // a crest-k record left in a house decides nothing: the engine's quiet crests
-  assert.deepEqual(p, { tended: [ADDR, other], cadence: 5, raiseWindow: "02:00-05:00", hold: true, lastGood: "" });
+  // a crest-k or hold record left in a house decides nothing: the engine's quiet crests, and only a step-in sets the wave aside
+  assert.deepEqual(p, { tended: [ADDR, other], cadence: 5, raiseWindow: "02:00-05:00", lastGood: "" });
   assert.equal(readPrefs(fakeHouse({ prefs: { cadence: "zero" } }).door, ADDR).cadence, 60);
 });
 
@@ -97,8 +97,8 @@ test("a tick builds one nalu per tended address, hands it the heads, and ticks i
   assert.deepEqual(log, [
     ["new", "github.com/amorphous-dreams/Synthetic-Dream-Machine", "develop", []], // no crest count, no gate knobs: the nalu derives its own
     ["ingest", [`spirit/a@${"1".repeat(40)}`]],
-    ["control", "resume", ""],
     ["tick"], // no clock rides the tick: the nalu measures its own spans
+    ["idle"], // the lock frees only once the loop reads idle: no crest or raise flies outside it
   ]);
 });
 
@@ -110,18 +110,37 @@ test("the loop hands the nalu its clock, which measures gate spans and arrivals"
   assert.equal([...loop.nalus.values()][0].opts.now, now);
 });
 
-test("a control entry reaches the nalu and a verdict answers it (re=); hold also writes the hold preference", async () => {
+test("a control entry reaches the nalu and a verdict answers it (re=); the burned hold and resume answer refused, naming the lock a hand takes", async () => {
   const house = fakeHouse();
+  const take = steer(house, "ka#2", "take").title;
   const hold = steer(house, "ka#2", "hold").title;
   const bounce = steer(house, "ka#2", "bounce", "spirit/none").title;
   const log = [];
   await loopOf(house, log).tick(ADDR);
-  assert.equal(house.records.get(`${PREF}hold`), "yes");
-  assert.deepEqual(log.at(-2), ["control", "hold", ""]); // the hold the tick ends on
+  assert.equal(house.records.has(`${PREF}hold`), false, "no hold preference lands");
+  assert.deepEqual(log.filter((l) => l[0] === "control").map((l) => l[1]), ["take", "bounce"]);
   const answers = house.entries.filter((e) => e.stream === AS);
-  assert.deepEqual(answers.map((e) => [e.re, e.to]), [[hold, "ka#2"], [bounce, "ka#2"]]);
-  assert.match(answers[1].note, /^bounce: refused: bounce: no live head on spirit\/none/);
+  assert.deepEqual(answers.map((e) => [e.re, e.to]), [[take, "ka#2"], [hold, "ka#2"], [bounce, "ka#2"]]);
+  assert.match(answers[1].note, /^hold: refused: hold names no wave control/);
+  assert.match(house.records.get(answers[1].title) ?? answers[1].note, /takes the wave's own lock around its act/);
+  assert.match(answers[2].note, /^bounce: refused: bounce: no live head on spirit\/none/);
   assert.deepEqual(house.door.get({ filter: `[lares.inbox[${ADDR}]]` }).titles, []); // answered controls leave the inbox
+});
+
+test("a control applies once: an answer the door refused gets retried on the next tick, and the control never runs again", async () => {
+  const house = fakeHouse();
+  const take = steer(house, "ka#2", "take").title;
+  const msg = house.door.msg;
+  let refuse = true;
+  house.door.msg = (p) => { if (refuse && p.re === take) { refuse = false; throw new DoorRefusal("vessel restarting"); } return msg(p); };
+  const log = [];
+  const loop = loopOf(house, log);
+  const first = await loop.tick(ADDR);
+  assert.equal(first.ran, false);
+  await loop.tick(ADDR);
+  await loop.tick(ADDR);
+  assert.deepEqual(log.filter((l) => l[0] === "control").map((l) => l[1]), ["take"]);
+  assert.deepEqual(house.entries.filter((e) => e.re === take).map((e) => e.note), ["take: take done"]);
 });
 
 test("the verdict door names every entry the head's branch carried, to its owner; a crest lands as a thought", () => {
@@ -580,11 +599,11 @@ test("ensureFreshDist: a failed build refuses and names the command", () => {
 });
 
 test("dry=true reads what a tick would do and writes nothing: tended, inbox, contained heads, the crest, preferences, the dist", () => {
-  const house = fakeHouse({ prefs: { "crest-k": "2", hold: "no" } });
+  const house = fakeHouse({ prefs: { "crest-k": "2" } });
   enqueue(house, "ferry#1", "spirit/ferry", "a".repeat(40));
   enqueue(house, "harbor#1", "spirit/harbor", "b".repeat(40));
   enqueue(house, "old#1", "spirit/old", "c".repeat(40));
-  steer(house, "peer#1", "hold");
+  steer(house, "peer#1", "take");
   const before = JSON.stringify([house.entries, [...house.records]]);
   const sh = (cmd, args) => {
     assert.notEqual(args[0], "fetch", "dry reads no network");
@@ -597,7 +616,8 @@ test("dry=true reads what a tick would do and writes nothing: tended, inbox, con
   assert.equal(a.inbox, 4);
   assert.deepEqual(a.contained.map((h) => h.branch), ["spirit/old"]);
   assert.deepEqual(a.crest.map((h) => h.branch), ["spirit/ferry", "spirit/harbor"]);
-  assert.deepEqual(a.controls, ["hold"]);
+  assert.deepEqual(a.controls, ["take"]);
+  assert.doesNotMatch(r.text, /hold (yes|no)/);
   assert.equal("crestK" in r.prefs, false);
   assert.doesNotMatch(r.text, /crest-k/);
   assert.equal(r.dist.state, "stale");
@@ -658,32 +678,6 @@ test("a sub-branch spirit/<pet>.<k> invites its Spirit's aftermath under the pet
   const notices = house.entries.filter((e) => e.note === "aftermath owed: ferry");
   assert.equal(notices.length, 1);
   assert.equal(notices[0].about, "lar:///ha.ka.ba/kahua/memory/aftermath-invitation/ferry");
-});
-
-test("one raise holder: the wave marks its lock raising around its kūkulu, and its own kūkulu descends from it", async () => {
-  const file = join(mkdtempSync(join(tmpdir(), "wv-")), "wave.lock");
-  const release = await takeLock(file, { as: "raiser#1" });
-  try {
-    const house = fakeHouse();
-    const seen = [];
-    const sh = (cmd, args, o = {}) => {
-      if (cmd === "git") return { status: 0, stdout: `${"e".repeat(40)}\n`, stderr: "" };
-      if (args[0] === "rite") seen.push({ raising: JSON.parse(readFileSync(file, "utf8")).raising });
-      return { status: 0, stdout: "", stderr: "" };
-    };
-    const mark = (on) => markRaise(file, on);
-    await makeRaiser({ door: house.door, root: "/r", sh, env: { LARES_BIN: "lares" }, mark, nap: async () => ({ ok: true, why: "calm" }), say: () => {} })();
-    assert.deepEqual(seen, [{ raising: true }]);
-    const after = JSON.parse(readFileSync(file, "utf8"));
-    assert.equal(after.raising, undefined, "the mark clears once the raise ends");
-    assert.equal(after.as, "raiser#1", "the holder record stands");
-    // a failed kūkulu clears the mark too
-    const failing = (cmd, args, o) => (args[0] === "rite" ? (seen.push("x"), { status: 1, stdout: "", stderr: "boom" }) : sh(cmd, args, o));
-    await assert.rejects(makeRaiser({ door: house.door, root: "/r", sh: failing, env: {}, mark, nap: async () => ({ ok: true }), say: () => {} })(), /exits 1/);
-    assert.equal(JSON.parse(readFileSync(file, "utf8")).raising, undefined);
-    // the lock still holds after the rewrite: the inode stays and flock still excludes a contender
-    await assert.rejects(takeLock(file, { as: "second#1" }), /raiser#1/);
-  } finally { await release(); }
 });
 
 test("ingest: a queue entry's verdict id rides to the nalu beside its about (GateFirstInTheForge)", async () => {
@@ -857,4 +851,51 @@ test("a landed develop verdict states the lane head through the door", () => {
   const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: () => {} });
   doors.verdict({ kind: "landed", branch: "develop", head: { branch: "spirit/ferry", sha, owner: "ferry#1", entries: [] }, note: "landed" });
   assert.deepEqual(house.door.get({ title: "lar:///ha.ka.ba/kahua/memory/lane-head/ferry" }).tiddler.fields, { about: `spirit/ferry@${sha}`, ancestry: "in-develop" });
+});
+
+// THE STEP-IN IS THE LOCK (lar:///ha.ka.ba/kahua/memory/work/step-in, step-in.2): a hand that needs the wave aside takes the
+// same kernel flock the wave's tick takes; the kernel frees it the instant the holder ends or dies.
+test("tryLock: one try at the kernel lock; a held lock answers null, a freed one answers its release", async () => {
+  const file = join(mkdtempSync(join(tmpdir(), "wv-")), "wave.lock");
+  const hand = await takeLock(file, { as: "hand#1" });
+  assert.equal(await tryLock(file, { as: "wave#1" }), null);
+  await hand();
+  const wave = await tryLock(file, { as: "wave#1" });
+  assert.equal(typeof wave, "function");
+  await wave();
+});
+
+test("lockHolder reads the kernel's own lock table: the holding process's pid and its cmdline, never a record", async () => {
+  const file = join(mkdtempSync(join(tmpdir(), "wv-")), "wave.lock");
+  assert.equal(lockHolder(file), null);
+  const release = await takeLock(file, { as: "hand#1" });
+  try {
+    writeFileSync(file, JSON.stringify({ pid: 1234567, as: "a lie the kernel never told" }));
+    const held = lockHolder(file);
+    assert.equal(held?.pid, process.pid);
+    assert.match(held?.cmdline ?? "", /node/);
+  } finally { await release(); }
+  assert.equal(lockHolder(file), null);
+});
+
+test("state line: a held lock yields the whole tick (no ingest, control or tick) and names the holder; the herm row mirrors it", async () => {
+  const house = fakeHouse();
+  enqueue(house, "lu#1", "spirit/a", "1".repeat(40));
+  steer(house, "ka#2", "take");
+  const log = [], said = [];
+  const held = await loopOf(house, log, { gate: async () => ({ held: { pid: 77, cmdline: "node lares rite kukulu" } }), say: (l) => said.push(l) }).tick(ADDR);
+  assert.equal(held.state, "wave: yielding: the lock stands held by pid 77 (node lares rite kukulu)");
+  assert.deepEqual(log.filter((l) => l[0] !== "new"), []);
+  assert.ok(said.includes(held.state));
+  assert.equal(house.records.get(HERM_WAVE), held.state);
+});
+
+test("state line: a free lock runs the tick, frees the lock only once the loop reads idle, and says free", async () => {
+  const house = fakeHouse();
+  const log = [];
+  const gate = async () => ({ release: async () => { log.push(["release"]); } });
+  const free = await loopOf(house, log, { gate }).tick(ADDR);
+  assert.equal(free.state, "wave: free, 0 heads");
+  assert.deepEqual(log.slice(-3), [["tick"], ["idle"], ["release"]]);
+  assert.equal(house.records.get(HERM_WAVE), "wave: free, 0 heads");
 });

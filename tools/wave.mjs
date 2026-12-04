@@ -21,20 +21,26 @@
  *                  $:/config/lares/wave/crest-owed    yes where landed weight owes a crest; a fresh process resumes it (the nalu
  *                                                     writes it). No count decides a crest: it runs once the engine reads quiet
  *                  $:/config/lares/wave/raise-owed    yes where a raise stands owed; it rests held until the raise window opens
- *                  $:/config/lares/wave/hold          yes holds every wave, no lets them run (default no)
+ *   THE STEP-IN IS THE LOCK  each tick takes the kernel flock on the wave lock (`$LAR_ROOT/run/wave.lock`, or `<tmpdir>/wave.lock`)
+ *                with one try, holds it through the tick and until the loop reads idle (no crest or raise flies outside it), then frees
+ *                it. A hand that needs the wave aside takes the SAME lock around its act (`lares rite kukulu` and `lares up` take it
+ *                themselves); while it holds it, each tick yields whole and says who holds it, read off the kernel's lock table
+ *                (/proc/locks) and the holder's /proc cmdline. The kernel frees the lock the instant its holder ends or dies: no
+ *                record, lease or clock decides. One loop at a time rides a second lock beside it (`wave.loop.lock`).
  *   HEADS        a spirit lands `lares msg stream=<pet>#<n> to=<host>/<owner>/<repo>@<branch> about=<branch>@<sha> note=…`;
  *                the loop reads `[lares.inbox[<address>]]` (entries no entry of any stream names in re); a door refusal stops the tick.
  *                From a seated bench the line proves its head first (GateFirstInTheForge) and carries `verdict=<rev>`, which
  *                rides to the nalu and the bench hand, so a fresh proof lands without a second gate.
  *   CONTROLS     every peer calls one act, `lares lar:///engine.wave.steers stream=… to=<address> control=<word> [branch=<b>]`,
- *                which lands an entry noted `control <word> [<branch>]`; the loop hands it to the nalu and answers it (re=) with
- *                what moved. `hold`/`resume` also write the hold preference, so the state rests readable in the house.
+ *                which lands an entry noted `control <word> [<branch>]`; the loop hands it to the nalu ONCE and answers it (re=) with
+ *                what moved; an answer the door refused gets retried on the next tick, never the control. No control and no
+ *                preference holds the waves: a hand that needs the wave aside stands a step-in (below), and the wave resumes by itself.
  *   VERDICTS     land on the runner's stream (`as=`, default lares-alpha#00001): re= every entry the head's branch carried,
  *                to= its owner, about=<branch>@<sha>; a crest or raise verdict lands as a thought on the runner's stream.
  *   THE RAISE    one kūkulu per crest, from the open house (HandOffWhileLit: no stop before it): `lares rite kukulu` on the
- *                host with LAR_ROOT unset; ONE RAISE HOLDER: the loop marks its PID lock `raising` around it, and its kūkulu
- *                stands among its descendants (the hold walks its own ancestry for the lock's pid), so a hand raise (`lares rite kukulu`, `lares up`) refuses while the wave
- *                raises or owes a raise (packages/lares-cli/src/wave-raise-hold.ts) and the wave's own passes. Then THE NAP READ ("did the spirit nap?", TheSpiritNaps): the bare `lares` answers,
+ *                host with LAR_ROOT unset; ONE RAISE HOLDER: the kūkulu runs inside the tick, which holds the wave lock, so a hand
+ *                raise (`lares rite kukulu`, `lares up`) waits on that same lock (packages/lares-cli/src/wave-step-in.ts), and the
+ *                wave's own kūkulu, a descendant of the lock's holder, takes nothing. Then THE NAP READ ("did the spirit nap?", TheSpiritNaps): the bare `lares` answers,
  *                and the raised vessel's own readiness face answers ready at its current container boot. CPU and memory annotate only.
  *                A nap that holds writes the raised revision to last-good. A nap that fails throws the alert and rolls nothing back
  *                (`lares rite kukulu rollback=<last-good>`, or `rollback=true`, the image that ran before, where none rests) and
@@ -61,11 +67,16 @@ export const PREF = "$:/config/lares/wave/";
 export const HERM_VERDICT = "lar:///ha.ka.ba/herm/floor/verdict/";
 /** The herm's raise rows: the latest kūkulu's words per target branch. */
 export const HERM_RAISE = "lar:///ha.ka.ba/herm/floor/raise/";
+/** The herm's wave row: the loop's one state line, held or free, as of its latest tick. */
+export const HERM_WAVE = "lar:///ha.ka.ba/herm/floor/wave";
 /** The herm wiki's slug: its records rest in its working layer, which the place holds (herm-working). */
 const HERM_RECIPE = "herm";
 /** How many of the kūkulu's last lines its raise row keeps. */
 const RAISE_WORDS = 60;
-export const DEFAULTS = Object.freeze({ cadence: 60, raiseWindow: "", hold: false });
+export const DEFAULTS = Object.freeze({ cadence: 60, raiseWindow: "" });
+/** The words the step-in burned: they answer refused, naming the step-in, and move nothing. */
+const BURNED_CONTROLS = new Set(["hold", "resume"]);
+const BURNED_WHY = "a hand that needs the wave aside takes the wave's own lock around its act (lares rite kukulu and lares up take it themselves), and the wave runs again the instant the kernel frees it";
 
 /** `host/owner/repo` from a git remote url: ssh `git@host:owner/repo.git`, `ssh://git@host[:port]/owner/repo`, `https://host/owner/repo(.git)`, a self-hosted host alike. */
 export function repoPath(url) {
@@ -204,17 +215,47 @@ export async function takeLock(file, { as = "lares-alpha#00001", restart = false
   return null;
 }
 
+/** One try at the kernel lock: its release where this process took it, null where another holder keeps it. */
+export async function tryLock(file, { as = "lares-alpha#00001", boot = bootId() } = {}) {
+  mkdirSync(dirname(file), { recursive: true });
+  const holder = JSON.stringify({ pid: process.pid, boot, as });
+  const child = spawn("flock", ["-n", file, "sh", "-c", 'printf "%s\\n" "$1" > "$2"; printf "ready\\n"; cat >/dev/null', "wave-lock", holder, file], { stdio: ["pipe", "pipe", "pipe"] });
+  const acquired = await new Promise((resolve, reject) => {
+    child.once("error", reject);
+    child.stdout.once("data", () => resolve(true));
+    child.once("exit", () => resolve(false));
+  });
+  if (!acquired) return null;
+  return async () => { try { writeFileSync(file, ""); } catch { /* the flock still frees */ } child.stdin.end(); await new Promise((resolve) => child.once("close", resolve)); };
+}
+
 /**
- * ONE RAISE HOLDER: the wave marks its own lock `raising` around its kūkulu, so a hand raise (`lares rite kukulu`, `lares up`)
- * reads that a raise flies even while the vessel stands down. The rewrite keeps the inode (flock holds it), and the holder
- * record stands as it stood; a lock this process no longer holds takes no mark.
+ * Who holds the lock, read off the kernel's own lock table (/proc/locks matches the file's device and inode) and the holder's
+ * /proc cmdline; the `flock` helper that keeps the descriptor names its parent, the process that asked for the lock. Null where
+ * no holder stands. The text inside the lock file never answers here: only the kernel's table does.
  */
-export function markRaise(file, raising) {
-  let held;
-  try { held = JSON.parse(readFileSync(file, "utf8")); } catch { return; }
-  if (held?.pid !== process.pid) return;
-  const { raising: _was, ...holder } = held;
-  writeFileSync(file, `${JSON.stringify(raising ? { ...holder, raising: true } : holder)}\n`);
+export function lockHolder(file, { proc = "/proc" } = {}) {
+  let st;
+  try { st = statSync(file); } catch { return null; }
+  const major = Number((BigInt(st.dev) >> 8n) & 0xfffn), minor = Number((BigInt(st.dev) & 0xffn) | ((BigInt(st.dev) >> 12n) & 0xfff00n));
+  let table = "";
+  try { table = readFileSync(join(proc, "locks"), "utf8"); } catch { return null; }
+  const row = table.split("\n").map((l) => l.trim().split(/\s+/)).find((f) => {
+    const at = f.findIndex((w) => /^[0-9a-f]+:[0-9a-f]+:\d+$/.test(w));
+    if (at < 0 || !f.includes("FLOCK") || f.includes("->")) return false;
+    const [ma, mi, ino] = f[at].split(":");
+    return Number(ino) === st.ino && parseInt(ma, 16) === major && parseInt(mi, 16) === minor;
+  });
+  if (!row) return null;
+  let pid = Number(row[row.findIndex((w) => /^[0-9a-f]+:[0-9a-f]+:\d+$/.test(w)) - 1]);
+  const read = (p, f) => { try { return readFileSync(join(proc, String(p), f), "utf8"); } catch { return ""; } };
+  if (read(pid, "comm").trim() === "flock") {
+    const stat = read(pid, "stat");
+    const up = Number(stat.slice(stat.lastIndexOf(")") + 1).trim().split(/\s+/)[1]);
+    if (Number.isInteger(up) && up > 1) pid = up;
+  }
+  const cmdline = read(pid, "cmdline").split("\0").filter(Boolean).join(" ");
+  return { pid, cmdline: clip(cmdline || "cmdline unread", 160) };
 }
 
 /** Run the blocking bench hand in its own process group, so shutdown reaches its door and descendants. */
@@ -262,7 +303,6 @@ export function readPrefs(door, fallbackAddress) {
     tended: tended.length ? tended : fallbackAddress ? [fallbackAddress] : [],
     cadence: num("cadence", DEFAULTS.cadence, 1),
     raiseWindow: prefText(door, "raise-window") ?? DEFAULTS.raiseWindow,
-    hold: /^(yes|true|on)$/i.test(prefText(door, "hold") ?? ""),
     lastGood: prefText(door, "last-good") ?? "",
   };
 }
@@ -601,15 +641,26 @@ export function dryReport({ door, as = "lares-alpha#00001", root, fallback, sh =
       `  already contained (land without a crest): ${a.contained.map((h) => `${h.branch}@${h.sha.slice(0, 12)}`).join(", ") || "none"}`,
       `  the crest would form (${a.crest.length} head${a.crest.length === 1 ? "" : "s"}, in order): ${a.crest.map((h) => `${h.branch}@${h.sha.slice(0, 12)}`).join(" -> ") || "none"}`,
     ]),
-    `preferences: cadence ${prefs.cadence}s, hold ${prefs.hold ? "yes" : "no"}, raise-window ${prefs.raiseWindow || "every hour"}, last-good ${prefs.lastGood ? prefs.lastGood.slice(0, 12) : "unset"}`,
+    `preferences: cadence ${prefs.cadence}s, raise-window ${prefs.raiseWindow || "every hour"}, last-good ${prefs.lastGood ? prefs.lastGood.slice(0, 12) : "unset"}`,
     `git-nalu dist: ${dist.state}; ${dist.dist} mtime ${when(dist.distMtimeMs)}; newest mesh src ${when(dist.srcMtimeMs)}${dist.state === "fresh" ? "" : `; the live tick builds first (${MESH_BUILD.join(" ")})`}`,
   ].join("\n");
   return { tended: prefs.tended, addresses, prefs, dist, text };
 }
 
 /** The loop's state: one nalu per tended address, built on first sight. */
-export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer = benchAnswer, mark = () => {}, raiserFor = (branch) => makeRaiser({ door, root, branch, say, mark }), sh = realSh, say = console.log, now = () => performance.now(), clock = () => new Date(), ready = () => null }) {
+export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer = benchAnswer, mark = () => {}, raiserFor = (branch) => makeRaiser({ door, root, branch, say, mark }), sh = realSh, say = console.log, now = () => performance.now(), clock = () => new Date(), ready = () => null, gate = async () => ({ release: async () => {} }) }) {
   const nalus = new Map();
+  let lastState = "";
+  /** Each control entry this loop applied, by title, with the line it answered: a control applies once, its answer retries. */
+  const applied = new Map(); // the state line the herm row last took: a row lands only where the line moved
+  /** THE STATE LINE: one per tick, said and kept on the herm wave row. */
+  const stateLine = (held) => {
+    const heads = [...nalus.values()].reduce((sum, n) => sum + (n.stats().live ?? 0), 0);
+    const line = held ? `wave: yielding: the lock stands held by pid ${held.pid} (${held.cmdline})` : `wave: free, ${heads} head${heads === 1 ? "" : "s"}`;
+    say(line);
+    if (line !== lastState) { hermRow(door, { what: "wave", title: HERM_WAVE, text: line }, say); lastState = line; }
+    return line;
+  };
   let stateFault = null; // an onState door fault, held for the tick to name
   const naluFor = async (address) => {
     let n = nalus.get(address);
@@ -624,6 +675,14 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
 
   /** One tick over every tended address. A door refusal stops the tick and names it. */
   async function tick(fallbackAddress) {
+    // THE STEP-IN IS THE LOCK: a hand holding it yields this whole tick; held by the wave, it stays held until the loop reads idle
+    const taken = await gate();
+    if (taken.held) return { ran: false, yielding: taken.held, state: stateLine(taken.held) };
+    try { return await tickHeld(fallbackAddress); }
+    finally { await taken.release(); }
+  }
+
+  async function tickHeld(fallbackAddress) {
     try {
       const refusal = ready();
       if (refusal) { say(`wave: this tick stops: ${refusal}`); return { ran: false, refused: refusal }; }
@@ -638,25 +697,24 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
         const heads = entries.filter((e) => !controlOf(e) && e.about.includes("@"));
         // a queue line's verdict id rides beside its about: the bench hand lands a fresh proof without a second gate
         n.ingest(heads.map((e) => ({ title: e.title, owner: e.stream, about: e.about, ...(e.verdict ? { verdict: e.verdict } : {}) })));
-        let hold = prefs.hold;
         for (const e of entries) {
           const c = controlOf(e);
           if (!c) continue;
-          let line;
-          try {
-            if (c.word === "hold" || c.word === "resume") {
-              hold = c.word === "hold";
-              door.put({ title: `${PREF}hold`, text: hold ? "yes" : "no" });
+          let line = applied.get(e.title);
+          if (line === undefined) {
+            try {
+              if (BURNED_CONTROLS.has(c.word)) throw new Error(`${c.word} names no wave control; ${BURNED_WHY}`);
+              line = await n.control(c.word, { branch: c.branch });
+            } catch (err) {
+              if (err instanceof DoorRefusal) throw err;
+              line = `refused: ${err instanceof Error ? err.message : String(err)}`;
             }
-            line = await n.control(c.word, { branch: c.branch });
-          } catch (err) {
-            if (err instanceof DoorRefusal) throw err;
-            line = `refused: ${err instanceof Error ? err.message : String(err)}`;
+            applied.set(e.title, line);
+            say(`${address} ${c.word}: ${line}`);
           }
+          // the title stays in `applied` for this process's life: an inbox read that lags the answer never runs it twice
           streamLine(door, { stream: as, to: e.stream, re: e.title }, `${c.word}: ${line}`);
-          say(`${address} ${c.word}: ${line}`);
         }
-        await n.control(hold ? "hold" : "resume");
         // THE RAISE WINDOW paces the raise: outside it a crest's raise rests owed; inside it the owed raise runs. The hour
         // read here paces, never decides what lands (no global now).
         let open = true;
@@ -665,8 +723,11 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
         const landed = await n.tick();
         out.push({ address, landed, stats: n.stats() });
       }
-      if (stateFault) return { ran: false, refused: `onState: ${stateFault}`, out };
-      return { ran: true, out };
+      // no crest or raise flies outside the lock: the tick frees it only once every nalu reads idle
+      await idle();
+      const state = stateLine(null);
+      if (stateFault) return { ran: false, refused: `onState: ${stateFault}`, out, state };
+      return { ran: true, out, state };
     } catch (e) {
       if (!(e instanceof DoorRefusal)) throw e;
       say(`wave: the house door refused; this tick stops: ${e.message}`);
@@ -674,7 +735,7 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
     }
   }
   /** Resolve when no nalu holds a crest or raise in flight or owed. */
-  const idle = async () => { await Promise.all([...nalus.values()].map((n) => n.idle())); };
+  async function idle() { await Promise.all([...nalus.values()].map((n) => n.idle())); }
   return { tick, nalus, idle };
 }
 
@@ -705,13 +766,16 @@ if (process.argv[1] === SELF) {
     console.log(report.text);
     process.exit(0);
   }
-  const lockFile = join(process.env.LAR_ROOT ? join(process.env.LAR_ROOT, "run") : tmpdir(), "wave.lock");
+  const runDir = process.env.LAR_ROOT ? join(process.env.LAR_ROOT, "run") : tmpdir();
+  // the tick's lock, which a hand takes around its act (the step-in); one loop at a time rides the loop lock beside it
+  const lockFile = join(runDir, "wave.lock");
+  const loopLock = join(runDir, "wave.loop.lock");
   const controller = new AbortController();
   const stop = () => controller.abort();
   process.on("SIGINT", stop); process.on("SIGTERM", stop);
   let release;
   try {
-    release = await takeLock(lockFile, { as: opts.as, restart: opts.restart, signal: controller.signal });
+    release = await takeLock(loopLock, { as: opts.as, restart: opts.restart, signal: controller.signal });
     if (!release) process.exitCode = 0;
     else {
       ensureFreshDist({ root });
@@ -736,7 +800,11 @@ if (process.argv[1] === SELF) {
         if (!buildRed) reload = true;
         return buildRed;
       };
-      const loop = makeLoop({ door, as: opts.as, root, GitNalu, answer, ready, mark: (on) => markRaise(lockFile, on) });
+      const gate = async () => {
+        const free = await tryLock(lockFile, { as: opts.as });
+        return free ? { release: free } : { held: lockHolder(lockFile) ?? { pid: 0, cmdline: "the kernel's lock table names no holder; the next tick tries again" } };
+      };
+      const loop = makeLoop({ door, as: opts.as, root, GitNalu, answer, ready, gate });
       while (!controller.signal.aborted) {
         await loop.tick(fallback);
         if (reload && !controller.signal.aborted) {

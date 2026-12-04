@@ -353,15 +353,13 @@ describe("crest and raise", () => {
 });
 
 describe("the controls — one word each, any peer (house.wave.steers)", () => {
-  test("hold stops the waves, take crests a queue now, resume lets the gate run", async () => {
+  test("take crests a queue now; hold and resume name no control (the step-in burned them)", async () => {
     const h = harness();
     h.nalu.ingest([h.entry("a#1", "spirit/a@a1")]);
-    expect(await h.nalu.control("hold")).toBe("the waves hold");
-    expect(await h.nalu.tick()).toBe(0);
-    expect(await h.nalu.control("take")).toMatch(/no wave taken/);
-    expect(await h.nalu.control("resume")).toBe("the waves resume");
+    expect(mesh.GIT_CONTROLS).not.toContain("hold");
+    expect(mesh.GIT_CONTROLS).not.toContain("resume");
     expect(await h.nalu.control("take")).toBe("a wave taken: 1 landed");
-    expect(h.nalu.holds()).toEqual({ waves: false, raises: false, raiseOwed: false });
+    expect(h.nalu.holds()).toEqual({ raises: false, raiseOwed: false });
   });
 
   test("finish re-admits a held head before its ref moves; bounce sends one back; a head no wave holds refuses with its cure", async () => {

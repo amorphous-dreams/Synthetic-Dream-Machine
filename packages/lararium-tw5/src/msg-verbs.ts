@@ -54,7 +54,7 @@ export const MSG_ADDRESS = "lar:///engine.msg.lands";
 /** The waves' one control act: a control word lands as an entry to a repository branch (git-nalu's host loop answers it). */
 export const WAVE_STEERS_ADDRESS = "lar:///engine.wave.steers";
 /** The words the wave loop takes; finish, alone and bounce name a head's branch. Mirrors `GIT_CONTROLS` in @lararium/mesh/git-nalu. */
-export const WAVE_CONTROLS: readonly string[] = ["hold", "resume", "take", "finish", "alone", "bounce", "raise", "hold-raise", "release-raise"];
+export const WAVE_CONTROLS: readonly string[] = ["take", "finish", "alone", "bounce", "raise", "hold-raise", "release-raise"];
 const WAVE_HEAD_CONTROLS: readonly string[] = ["finish", "alone", "bounce"];
 const SCENT_MODES = ["recruit", "alarm", "trail", "gather", "prime", "gift"] as const;
 
@@ -371,8 +371,8 @@ export const MSG_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.freeze(
       const to = typeof rest["to"] === "string" ? rest["to"].trim() : "";
       const word = typeof control === "string" ? control.trim() : "";
       const head = typeof branch === "string" ? branch.trim() : "";
-      if (!isRepoAddress(to)) throw new CallRefusal("wave-address", `"${to}" reads no repository branch: to names <host>/<owner>/<repo>@<branch>`, cureCall("engine.wave.steers", { stream, to: "<host>/<owner>/<repo>@<branch>", control: word || "hold" }));
-      if (!WAVE_CONTROLS.includes(word)) throw new CallRefusal("wave-control-unknown", `"${word}" names no wave control; the words: ${WAVE_CONTROLS.join(" · ")}`, cureCall("engine.wave.steers", { stream, to, control: "hold" }));
+      if (!isRepoAddress(to)) throw new CallRefusal("wave-address", `"${to}" reads no repository branch: to names <host>/<owner>/<repo>@<branch>`, cureCall("engine.wave.steers", { stream, to: "<host>/<owner>/<repo>@<branch>", control: word || "take" }));
+      if (!WAVE_CONTROLS.includes(word)) throw new CallRefusal("wave-control-unknown", `"${word}" names no wave control; the words: ${WAVE_CONTROLS.join(" · ")} (no word holds the waves: a hand that needs them aside takes the wave's own lock around its act, as lares rite kukulu and lares up do, and the wave runs again the instant the kernel frees it)`, cureCall("engine.wave.steers", { stream, to, control: "take" }));
       if (WAVE_HEAD_CONTROLS.includes(word) && head === "") throw new CallRefusal("wave-control-branch", `${word} names the head's branch`, cureCall("engine.wave.steers", { stream, to, control: word, branch: "<branch>" }));
       return { ...rest, to, note: head === "" ? `control ${word}` : `control ${word} ${head}`, ...(head === "" ? {} : { about: head }) };
     },
