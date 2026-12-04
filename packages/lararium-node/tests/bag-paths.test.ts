@@ -27,6 +27,14 @@ describe("carrierBaseRelPath — the extension-less carrier siting function", ()
     expect(carrierBaseRelPath("$:/temp/x")).toBeNull();
   });
 
+  test("a bare bearing sites at its own root, the act a carrier titles by its bearing (lar:///ha.ka.ba/kahua/memory/work/affords-surface)", () => {
+    expect(carrierBaseRelPath("lar:///engine.record.reads")).toBe("engine.record.reads");
+    expect(carrierBaseRelPath("lar:///face.bundle.backs-up")).toBe("face.bundle.backs-up");
+    expect(carrierBaseRelPath("lar:///engine.record.reads#/takes")).toBeNull();
+    expect(carrierBaseRelPath("lar:///two.terms")).toBeNull();
+    expect(carrierBaseRelPath("lar:///four.terms.read.wrong")).toBeNull();
+  });
+
   test("unstable attitude roots DO site when projected (session-bag adoption path)", () => {
     expect(carrierBaseRelPath("lar:///threshold.uncertain.opens/note"))
       .toBe("threshold.uncertain.opens/note");
