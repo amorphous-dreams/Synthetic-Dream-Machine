@@ -91,13 +91,10 @@ describe("the house canon: ONE set, derived off the disk-sourced holdings", () =
       for (const act of ["INGEST", "lay", "put", "tiddler delete"]) {
         await expect(requireKahuReach(bagUri("elyncia"), householdSource, act, "seat")).resolves.toBeUndefined();
       }
-      for (const act of ["CREATE", "DROP"]) {
-        const err = await refusalOf(() => requireKahuReach(bagUri("elyncia"), householdSource, act, "seat"));
-        expect(isVerbRefusal(err) && err.reason).toBe("kahu-reach");
-      }
-      for (const act of ["PUBLISH", "offer promote"]) {
+      for (const act of ["CREATE", "DROP", "PUBLISH", "offer promote"]) {
         const err = await refusalOf(() => requireKahuReach(bagUri("elyncia"), householdSource, act, "seat"));
         expect(isVerbRefusal(err) && err.reason).toBe("seat-canon-reach");
+        expect(String((err as Error).message)).toContain("the AI seat never publishes house canon");
       }
     } finally { seatHouseCanon([]); }
   });

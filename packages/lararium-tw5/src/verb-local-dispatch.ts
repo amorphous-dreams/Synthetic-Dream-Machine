@@ -10,7 +10,7 @@
  */
 
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
-import { isHouseCanonBag, refuseSeatCanonReach } from "@lararium/mesh/kahu-canon-reach";
+import { isHouseCanonBag, refuseSeatPublish } from "@lararium/mesh/kahu-canon-reach";
 import { type CapabilityAccess, type CapabilityVerifyResult, type CapabilityVerifier } from "@lararium/mesh/capability";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
@@ -141,14 +141,14 @@ export class RoutedCapDenied extends Error {
 }
 
 /**
- * THE SEAT'S HALF OF THE ROUTED GATE: an AI seat asker (`VerbContext.asker`) names no house canon bag a routed act writes or
- * deletes (`seat-canon-reach`), with or without a verifier, since the wiki island behind main skips its own Kahu call
+ * THE SEAT'S HALF OF THE ROUTED GATE: an AI seat asker (`VerbContext.asker`) publishes or shapes no house canon bag through a routed act
+ * (`seat-canon-reach`; a household seat's edit clears), with or without a verifier, since the wiki island behind main skips its own Kahu call
  * (`kahuReachClearedAtGate`) and never sees the asker. A COPY's read-only source asks nothing.
  */
 export function refuseSeatCanonRouted(invocation: Verb, asker: Hand | undefined): void {
   if (asker !== "seat") return;
   const readOnly = routedReadOnlyBags(invocation);
-  for (const bag of routedInnerBags(invocation)) if (!readOnly.has(bag)) refuseSeatCanonReach(bag, invocation.action, asker);
+  for (const bag of routedInnerBags(invocation)) if (!readOnly.has(bag)) refuseSeatPublish(bag, routedActOf(invocation), asker);
 }
 
 /** The bags a routed envelope only reads: a COPY's source, where the act names it nowhere else. */
