@@ -51,7 +51,7 @@ import type {
   CreateAction,
 } from "@lararium/mesh/residency-actions";
 import type { WikiSlotKind } from "@lararium/mesh/wiki-recipe";
-import { isHouseCanonBag, holdsKahuReach, houseCanonIsHousehold, requireKahuReach } from "@lararium/mesh/kahu-canon-reach";
+import { isHouseCanonBag, holdsKahuReach, houseCanonIsHousehold, houseCanonSource, requireKahuReach } from "@lararium/mesh/kahu-canon-reach";
 import { plainRecordOrNull, ownEntry } from "@lararium/mesh/stored-value";
 import { resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
 import {
@@ -76,7 +76,7 @@ import { sha256HexBytesSync, carrierHash } from "@lararium/mesh/crypto";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
-import { CATALOG_DOC_URI, ORACLE_DOC_URI, SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
+import { CATALOG_DOC_URI, ORACLE_DOC_URI, SECRET_HOME_ID, bagUri } from "@lararium/mesh/lar-uris";
 import {
   ORIGINAL_TIDDLER_PATHS,
   parseProvenance,
@@ -381,6 +381,21 @@ function normalizedAbsolutePath(path: string): string | null {
   return `${drive || "/"}${parts.join("/")}`.replace(/\/$/, drive ? "/" : "") || "/";
 }
 
+/**
+ * Whether a disk wave's source rests under the household checkout's own holding for `bag` (`<houseCanonSource()>/<slug>`). A seat
+ * with no source, a source that normalizes outside that dir, or a bag the canon prefix does not name answers false.
+ */
+function restsUnderSeatedHolding(sourceUri: string, bag: string): boolean {
+  const seated = houseCanonSource();
+  const prefix = bagUri("");
+  if (seated === null || !bag.startsWith(prefix)) return false;
+  const slug = bag.slice(prefix.length);
+  if (!slug || slug.includes("/")) return false;
+  const source = normalizedAbsolutePath(sourceUri);
+  const root = normalizedAbsolutePath(`${seated}/${slug}`);
+  return source !== null && root !== null && (source === root || source.startsWith(`${root}/`));
+}
+
 function assertDiskWavePlacement(action: IngestAction, mirrors: ActionHandlerOptions["diskMirrors"]): void {
   if (mirrors === undefined) return; // non-vessel unit callers carry no filesystem capability
   const source = normalizedAbsolutePath(action.sourceUri);
@@ -630,8 +645,15 @@ export function makeActionReactorFor(verb: ActionVerb, opts: ActionHandlerOption
       throw new VerbRefusal("house-canon-unseated", `house-canon-unseated: ${action.bag} stands under the canon source as house canon, and this vessel booted before it stood there, so the Kahu realm names no document for it; restart the vessel (the steward's boot lands it in the realm at contract), then seed again. No catalog row ever mints canon.`);
     }
 
-    // THE ONE PREDICATE, before any other check: a hand outside the Kahu cabal lands nothing in house canon.
-    if (opts.kahuReachClearedAtGate !== true) {
+    // THE SEATED CHECKOUT'S BRIDGE (canon-live.2, held until the household edit cap reads live after a raise; the next lane burns
+    // it): the daemon island's checkout watch and `vessel lay` land a household's disk wave whose source rests under the seated
+    // checkout's own holding for its destination (`<seated source>/<slug>`), past the predicate and the cap ask alike.
+    const seatedCheckoutWave = action.verb === "INGEST" && houseCanonIsHousehold() && isHouseCanonBag(action.toBag)
+      && restsUnderSeatedHolding(action.sourceUri, action.toBag);
+
+    // THE ONE PREDICATE, before any other check: a hand outside the Kahu cabal lands nothing in house canon, save an edit the
+    // household realm's own face carries (work/edit-not-publish).
+    if (opts.kahuReachClearedAtGate !== true && !seatedCheckoutWave) {
       await requireKahuReach(destinationBag(action), opts.kahuReach, action.verb, ctx.asker);
       if (action.verb === "MOVE") await requireKahuReach(action.fromBag, opts.kahuReach, "MOVE out of canon", ctx.asker);
     }
@@ -672,11 +694,9 @@ export function makeActionReactorFor(verb: ActionVerb, opts: ActionHandlerOption
 
     // Cap-verify destination bag (every verb)
     const destBag = destinationBag(action);
-    // A HOUSEHOLD'S DISK WAVE INTO ITS CANON answers to the Kahu predicate alone (operator ruling 2026-11-28, fork 1): the predicate
-    // above already lets it land from whichever face the one operator wears, and the verifier's `admin` ask on house canon reads
-    // cabal admission, which would refuse the worn face's own checkout (work/canon-live). Every other act still asks the cap.
-    const householdWave = action.verb === "INGEST" && houseCanonIsHousehold() && isHouseCanonBag(destBag);
-    const destProof = householdWave ? { ok: true as const } : await ctx.cap("admin", destBag);
+    // The admin ask on house canon reads the household edit cap (`withKahuReach`): a face this vessel lit edits an existing canon
+    // bag, so a household's checkout wave clears here from whichever face it wears. Only the seated checkout's bridge skips it.
+    const destProof = seatedCheckoutWave ? { ok: true as const } : await ctx.cap("admin", destBag);
     if (!destProof.ok) throw new VerbRefusal("cap-denied", `cap-denied: admin on ${destBag} required (${destProof.reason ?? "no reason"})`);
 
     // THE SOURCE CARRIES A CAP TOO, and every transfer verb reaches across it. The caller names the

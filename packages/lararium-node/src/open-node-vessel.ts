@@ -60,7 +60,7 @@ import { signAsFaceAtom } from "@lararium/mesh/face-atom";
 import { seatMintCensus, capMintsUnpointed } from "@lararium/mesh/mint-census";
 import { wikiIslandWithholds, vesselDocBags, type WikiIslandMount } from "@lararium/mesh/wiki-island-reach";
 import { namesTw5Docs, refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
-import { houseCanonIsHousehold } from "@lararium/mesh/kahu-canon-reach";
+import { houseCanonIsHousehold, houseCanonSource } from "@lararium/mesh/kahu-canon-reach";
 import * as A from "@automerge/automerge";
 import { watchCallTouches, type CallTouches } from "@lararium/mesh/call-touches";
 import { awaitCallHeads, REST_OWED_SYNC_BOUND_MS } from "./call-heads.js";
@@ -2578,7 +2578,7 @@ async function prepareNodeBootOn(
   // The documents a resting engine fall names in flight ride in too: the daemon island's own store holds them back.
   // THE BREATH DIR rides in too: each island writes its boot breath there off the main thread (`island-breath`).
   const houseCanon = seatHouseCanonFromCheckout();
-  const casData: IslandCasData = { cidDir, corpusCasDir, houseCanon, household: houseCanonIsHousehold(), heldBack, breathDir: breathDirFromEnv() };
+  const casData: IslandCasData = { cidDir, corpusCasDir, houseCanon, household: houseCanonIsHousehold(), householdSource: houseCanonSource(), heldBack, breathDir: breathDirFromEnv() };
   const hermShore = hermCasTransitFromEnv();
   const resolveCid = makeNodeCasResolver({ cidDir, corpusCasDir, shore: hermShore });
   // The floor stack carries `resolveCid` as the record's `cas` (below): a boot that refuses before it composes leaves no `cas` behind.

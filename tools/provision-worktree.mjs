@@ -279,14 +279,15 @@ export function linkSourceModules(source, destination, log = console.log) {
 }
 
 /** `run` receives (executable, argv, cwd); injection lets tests avoid git, npm and network. `guard` reads the disk before any bulk lands. */
-export function provision({ source = ROOT, destination, run = defaultRun, log = console.log, guard = assertDisk }) {
+export function provision({ source = ROOT, destination, base = 'HEAD', run = defaultRun, log = console.log, guard = assertDisk }) {
   if (!destination) throw new Error(USAGE);
   source = realpathSync(source);
   destination = assertDestination(source, destination);
   guard();
   const bare = () => run('git', ['-C', source, 'config', '--get', 'core.bare'], source).trim();
   if (bare() !== 'false') throw new Error('core.bare must read false before worktree add');
-  run('git', ['-C', source, 'worktree', 'add', '--detach', destination, 'HEAD'], source);
+  // `base` names the revision the tree stands at: the source's HEAD, or the house's served revision (tools/house-cli.mjs)
+  run('git', ['-C', source, 'worktree', 'add', '--detach', destination, base], source);
   try {
   if (bare() !== 'false') throw new Error('core.bare must read false after worktree add');
   const head = run('git', ['-C', destination, 'rev-parse', 'HEAD'], destination).trim();

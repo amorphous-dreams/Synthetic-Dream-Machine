@@ -4,6 +4,14 @@
 // the cold-start wart found on the 2026-06-11 blank-slate rebuild).
 try {
   const argv = process.argv.slice(2);
+  // A BENCH SEATED WITH A HOUSE CLI hands the call to it (./house-cli-route.mjs), so the bench speaks the served house's doors.
+  const { houseCliRoute, HOUSE_CLI_ENV } = await import("./house-cli-route.mjs");
+  const routed = houseCliRoute({ cwd: process.cwd(), self: new URL(import.meta.url).pathname, env: process.env });
+  if (routed !== null) {
+    const { spawnSync } = await import("node:child_process");
+    const r = spawnSync(process.execPath, [routed, ...argv], { stdio: "inherit", env: { ...process.env, [HOUSE_CLI_ENV]: routed } });
+    process.exit(r.status ?? (r.signal ? 128 : 1));
+  }
   if (argv[0] === "mcp" && argv[1] === "aho" && (argv.length === 2 || argv[2] === "--")) {
     // THE AHO RUNS BEFORE THE DISPATCHER LOADS. A harness spawns this line as its MCP seat, and the seat sees every
     // tool call, so it loads its own module and the core alone: no custody, no vessel, no house root.

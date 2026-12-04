@@ -240,7 +240,7 @@ async function run(args: ParsedArgs, seams = {}): Promise<{ exit: number; printe
   const log = vi.spyOn(console, "log").mockImplementation((...p: unknown[]) => { chunks.push(p.join(" ") + "\n"); });
   const err = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
-    const exit = await cmdSpirit(args, { now: NOW, hand: HAND, ...seams });
+    const exit = await cmdSpirit(args, { now: NOW, hand: HAND, facePool: async () => { throw new Error("no face pool in this suite"); }, ...seams });
     return { exit, printed: JSON.parse(chunks.join("").trim().split("\n").at(-1)!) as Record<string, unknown> };
   } finally { out.mockRestore(); log.mockRestore(); err.mockRestore(); }
 }
@@ -2319,6 +2319,25 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/kahua/memory/work/
     stage({ rows: lane(), patch: "put" });
     const bare = await run(humLane());
     expect(fd(bare)).toMatchObject({ span: "measure" });
+  });
+
+  test("RED (otakiage-lands act 4): the final hum (crest landed, seats revoked) lifts the ruling into #/findings, marks it, and hands the lane to o-takiage; a narrow aperture runs no final", async () => {
+    stage({ rows: lane(), patch: "put" });
+    const r = await run(humLane());
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    const final = data(r)["final"] as { lifts: Array<{ id: string; home: string }>; list: string; refused: { code: string } | null; otakiage: unknown };
+    expect(final.lifts.map((l) => l.id)).toEqual(["44444444"]);
+    expect(final.lifts[0]!.home).toBe(`${M}work/lares-alpha#/findings`);
+    expect(final.list).toBe(`${M}lift/lares-alpha`);
+    const lifted = h.calls.find((c) => c.verb === "tiddler-put" && c.args["title"] === e("44444444", "ruling"));
+    expect(lifted!.args).toMatchObject({ fields: { folded: `${M}work/lares-alpha#/findings` }, tagsAdd: ["ash-ready"] });
+    // The rite ran in the lane's scope: this stage's retain law answers no verdict, so every row holds and nothing deletes.
+    expect(final.refused).toBeNull();
+    expect(final.otakiage).toMatchObject({ scope: "lane:lares-alpha", burned: [] });
+    expect(h.calls.filter((c) => c.verb === "tiddler-delete")).toEqual([]);
+    stage({ rows: lane(), patch: "put" });
+    const narrow = await run(humWith({ aperture: "beat" }));
+    expect(data(narrow)["final"]).toBeUndefined();
   });
 
   test("RED: a span naming no rank refuses before any door opens", async () => {

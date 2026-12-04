@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { PACKAGES, ROOT, SMALL_PYTEST, SMALL_TOOLS, SWIFT_SECONDS, VERDICT_KIND, VESSEL, plan, readWeights, runGate, tiers, touchedPackages, touchedTests, treeTests, verdictOf } from "./bench-gate.mjs";
+import { PACKAGES, ROOT, SMALL_PYTEST, SMALL_TOOLS, SWIFT_SECONDS, VERDICT_KIND, VESSEL, plan, readWeights, runGate, tiers, tmpfsScratch, touchedPackages, touchedTests, treeTests, verdictOf } from "./bench-gate.mjs";
 
 test("RED: a red step refuses by name and the later steps still run; CONTROL: all ok reads one green verdict line", () => {
   const ran = [];
@@ -160,4 +160,35 @@ test("landing builds and both heleuma stages lead packing and baking; the small 
 test("small tier retains both production and test typecheck witnesses", () => {
   const steps = plan({ tier: "small", door: true });
   assert.ok(steps.some((s) => s.cmd === "bash" && s.args.includes("tools/typecheck-tests-witness.sh")));
+});
+
+test("RED wrote gauge: each step's output blocks ride its run line and the step record, and the verdict line names the sum", () => {
+  const lines = [];
+  const blocks = { a: 2048, b: 0 };
+  const r = runGate([{ name: "a" }, { name: "b" }], () => 0, (l) => lines.push(l), { head: "abc", wrote: (s) => blocks[s.name] * 512 });
+  assert.deepEqual(r.steps.map((s) => s.wrote), [1048576, 0]);
+  assert.match(lines.join("\n"), /── a: ok \(\d+\.\d s, wrote=1\.0M\) ──/);
+  assert.match(r.line, /· wrote=1\.0M$/);
+  const plain = runGate([{ name: "a" }], () => 0, () => {}, {});
+  assert.ok(!/wrote=/.test(plain.line), "a run with no gauge names no wrote=");
+});
+
+test("RED tmpfs scratch: the tool tests ride memory in both tiers; the directory stands under the shm root, and a short or absent shm answers null, and no env var reads", async () => {
+  const { mkdtempSync, existsSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  for (const tier of ["small", "whole"]) {
+    const steps = plan({ tier, door: true, changed: ["tools/x.test.mjs"], touched: [] });
+    const t = steps.find((s) => s.name === "tool-tests");
+    if (tier === "whole") assert.equal(t?.tmpfs, true);
+    else if (t) assert.equal(t.tmpfs, true);
+  }
+  const shm = mkdtempSync(join(tmpdir(), "shm-"));
+  try {
+    const at = tmpfsScratch("tool-tests", { shm, minFree: 0 });
+    assert.ok(at && at.startsWith(join(shm, "gate-tool-tests-")) && existsSync(at));
+    assert.equal(tmpfsScratch("x", { shm, free: () => 1, minFree: 10 }), null, "less than minFree answers null");
+    assert.equal(tmpfsScratch("x", { shm: join(shm, "absent") }), null, "no shm answers null");
+    process.env.LARES_GATE_TMPFS = "0";
+    try { assert.ok(tmpfsScratch("x", { shm, minFree: 0 }), "no env var asks for the disk"); } finally { delete process.env.LARES_GATE_TMPFS; }
+  } finally { rmSync(shm, { recursive: true, force: true }); }
 });

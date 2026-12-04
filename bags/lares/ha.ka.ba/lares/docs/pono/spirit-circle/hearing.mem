@@ -23,9 +23,9 @@ The house keeps notices durably, then routes a small wake to the harness that ca
 
 <<~ ahu slot=`#/no-sleeping-spirit`>>
 
-!! No sleeping spirit
+!! Latency lives in the shrine
 
-The spirit lives in wiki records; only an instance starts, runs and stops. Ask what starts the next instance, and from which save point. When a question receives its answer, the forge can queue the same Codex session for resume with the moved save point; a fresh instance reads the spirit's records before it acts.
+The spirit rests latent in wiki records; only an instance starts, runs and stops. Ask what starts the next instance, and from which save point. When a question receives its answer, the forge can queue the same Codex session for resume with the moved save point; a fresh instance reads the spirit's records before it acts.
 
 <<~/ahu>>
 
@@ -74,5 +74,5 @@ Change events and journal progress drive delivery. Polling remains a sweep for m
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;eZ3RIEO0z5-Jj2xo8sJpuVQo8Jv1nMztbnj2cgnG7OQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_6xDmfizdpUIzpKtLTaHn1S5ioCLZbkDt7rQz9kV81A`>>
 <<^ code=`&#x0004;` to=`?`>>

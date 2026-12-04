@@ -47,7 +47,7 @@
  * runs (no lane diff names one); CI's full run, where it answers, rides beside the vest as annotation alone.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statfsSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -238,7 +238,7 @@ export function plan({ tier = "whole", door = false, weights = readWeights(), to
     }
     const own = changed.filter((p) => /^tools\/[^/]+\.test\.mjs$/.test(p) && !VESSEL.includes(p.slice("tools/".length)) && existsSync(join(root, p)));
     const tools = [...new Set(own)].sort();
-    if (tools.length) steps.push({ name: "tool-tests", cmd: "node", args: ["--test", ...tools], cwd: "." });
+    if (tools.length) steps.push({ name: "tool-tests", tmpfs: true, cmd: "node", args: ["--test", ...tools], cwd: "." });
     const py = changed.filter((t) => /^packages\/lararium-sensorium\/scripts\/test_[^/]+\.py$/.test(t) && existsSync(join(root, t))).sort();
     if (py.length) steps.push({ name: "pytest", cmd: python, args: ["-m", "pytest", "-q", ...py], cwd: "." });
     return steps;
@@ -246,7 +246,7 @@ export function plan({ tier = "whole", door = false, weights = readWeights(), to
   const tools = readdirSync(join(root, "tools")).filter((f) => f.endsWith(".test.mjs") && !VESSEL.includes(f)).sort().map((f) => `tools/${f}`);
   steps.push(
     { name: "carrier-pins", cmd: "node", args: ["tools/rite-walk.mjs", "--bind"], cwd: "." },
-    { name: "tool-tests", cmd: "node", args: ["--test", ...tools], cwd: "." },
+    { name: "tool-tests", tmpfs: true, cmd: "node", args: ["--test", ...tools], cwd: "." },
   );
   for (const dir of PACKAGES) {
     const { swift } = tiers(treeTests(dir, root), weights[dir]);
@@ -266,17 +266,24 @@ export function plan({ tier = "whole", door = false, weights = readWeights(), to
   return steps;
 }
 
+/** Bytes as the gate prints them: mebibytes under a gibibyte, gibibytes from it. */
+export const sizeOf = (n) => (n >= 2 ** 30 ? `${(n / 2 ** 30).toFixed(2)}G` : `${(n / 2 ** 20).toFixed(1)}M`);
+
 /** Runs every step through `run(step) -> exit code`; a red `stop` step ends the run. Returns { code, red, line, steps, secs }. */
-export function runGate(steps, run, say = console.log, { head = "", base = "", owes = "", clock = () => performance.now() } = {}) {
+export function runGate(steps, run, say = console.log, { head = "", base = "", owes = "", clock = () => performance.now(), wrote = () => undefined } = {}) {
   const red = [], ran = [];
+  let wroteSum = 0, metered = false;
   const t0 = clock();
   for (const s of steps) {
     const t = clock();
     say(`── gate step ${s.name} ──`);
     const rc = run(s);
     const took = (clock() - t) / 1000;
-    ran.push({ name: s.name, code: rc, secs: Math.round(took * 10) / 10 });
-    say(`── ${s.name}: ${rc === 0 ? "ok" : `RED exit ${rc}`} (${took.toFixed(1)} s) ──`);
+    // THE WROTE GAUGE: the step's own process tree names the bytes it sent to disk (undefined where no meter answers).
+    const w = wrote(s);
+    if (Number.isFinite(w)) { wroteSum += w; metered = true; }
+    ran.push({ name: s.name, code: rc, secs: Math.round(took * 10) / 10, ...(Number.isFinite(w) ? { wrote: w } : {}) });
+    say(`── ${s.name}: ${rc === 0 ? "ok" : `RED exit ${rc}`} (${took.toFixed(1)} s${Number.isFinite(w) ? `, wrote=${sizeOf(w)}` : ""}) ──`);
     if (rc !== 0) {
       red.push(`${s.name} (exit ${rc})`);
       if (s.stop) { say(`── ${s.name} stops the gate: every later step would read a tree that is not the sum ──`); break; }
@@ -284,9 +291,10 @@ export function runGate(steps, run, say = console.log, { head = "", base = "", o
   }
   const wall = Math.round((clock() - t0) / 1000);
   const secs = `${wall} s`;
+  const tail = metered ? ` · wrote=${sizeOf(wroteSum)}` : "";
   const line = red.length
-    ? `BENCH GATE REFUSES: ${red.join(", ")} · ${secs}`
-    : `BENCH GATE GREEN at ${head || "?"} over develop ${base || "?"} · ${steps.length} steps · ${secs}${owes ? ` · owes=${owes}` : ""}`;
+    ? `BENCH GATE REFUSES: ${red.join(", ")} · ${secs}${tail}`
+    : `BENCH GATE GREEN at ${head || "?"} over develop ${base || "?"} · ${steps.length} steps · ${secs}${owes ? ` · owes=${owes}` : ""}${tail}`;
   say(line);
   if (red.length) say("pono: cure each named step's finding (a red merge-develop: `git fetch origin && git merge origin/develop`), then run the gate again");
   return { code: red.length ? 1 : 0, red, line, steps: ran, secs: wall };
@@ -331,7 +339,32 @@ export function scratchEnv(name) {
   mkdirSync(env.LAR_ROOT, { recursive: true });
   return env;
 }
-const exec = (s) => spawnSync(s.cmd, s.args, { cwd: join(ROOT, s.cwd), stdio: "inherit", env: s.scratch ? scratchEnv(s.name) : process.env }).status ?? 1;
+/**
+ * THE SCRATCH ON MEMORY: a step marked `tmpfs` (the tool tests, whose scratch repos and shim copies wrote 1.5G of a gate's disk
+ * churn) takes a TMPDIR under the memory filesystem, where its scratch never reaches the VHD. Answers the directory, or null where
+ * no tmpfs stands or less than `minFree` bytes remain. The caller removes it after the step.
+ */
+export function tmpfsScratch(name, { shm = "/dev/shm", minFree = 2 * 2 ** 30, free = (p) => { const f = statfsSync(p); return f.bavail * f.bsize; } } = {}) {
+  try {
+    if (!existsSync(shm) || free(shm) < minFree) return null;
+    return mkdtempSync(join(shm, `gate-${name}-`));
+  } catch { return null; }
+}
+
+/** Output blocks per step, as `/usr/bin/time -f %O` reports them for the step's waited-for process tree (the floor's own meter). */
+export const wroteBlocks = new Map();
+const exec = (s) => {
+  const dir = mkdtempSync(join(tmpdir(), "bench-wrote-")), out = join(dir, "blocks");
+  const metered = existsSync("/usr/bin/time");
+  const mem = s.tmpfs ? tmpfsScratch(s.name) : null;
+  const [cmd, args] = metered ? ["/usr/bin/time", ["-f", "%O", "-o", out, s.cmd, ...s.args]] : [s.cmd, s.args];
+  const rc = spawnSync(cmd, args, { cwd: join(ROOT, s.cwd), stdio: "inherit", env: { ...(s.scratch ? scratchEnv(s.name) : process.env), ...(mem ? { TMPDIR: mem } : {}) } }).status ?? 1;
+  if (mem) rmSync(mem, { recursive: true, force: true });
+  try { const n = Number(readFileSync(out, "utf8").trim().split("\n").pop()); if (Number.isFinite(n)) wroteBlocks.set(s.name, n * 512); } catch { /* no time report */ }
+  rmSync(dir, { recursive: true, force: true });
+  return rc;
+};
+const wroteOf = (s) => wroteBlocks.get(s.name);
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
@@ -350,7 +383,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (args.includes("--base") || args.includes("--list")) { console.error("bench-gate: --verdict runs over the checkout's own revision; it takes no --base or --list"); process.exit(2); }
     if (git(["status", "--porcelain", "--untracked-files=no"]).stdout.trim() !== "") { console.error("bench-gate: --verdict reads a clean tracked tree, and this checkout carries uncommitted changes; commit or drop them, then run it again"); process.exit(2); }
     const rev = git(["rev-parse", "HEAD"]).stdout.trim(), tree = git(["rev-parse", "HEAD^{tree}"]).stdout.trim();
-    const r = runGate(plan({ verdict: true }), exec, console.log, { head: rev.slice(0, 9), base: "-" });
+    const r = runGate(plan({ verdict: true }), exec, console.log, { head: rev.slice(0, 9), base: "-", wrote: wroteOf });
     // A STEP THAT MOVED THE TRACKED TREE voids the verdict: a moved tree reads another revision than the one the verdict names.
     const moved = git(["status", "--porcelain", "--untracked-files=no"]).stdout.trim() !== "" || git(["rev-parse", "HEAD"]).stdout.trim() !== rev;
     const out = moved ? { ...r, code: 1, line: `BENCH GATE REFUSES: the tracked tree moved under the gate · ${r.secs} s` } : r;
@@ -373,6 +406,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // it through `lares floor run -- node tools/bench-gate.mjs`, and a tasked spirit hands that line back.
   enterFloor("bench-gate.mjs", args);
   const head = git(["rev-parse", "--short", "HEAD"]).stdout.trim();
-  const r = runGate(steps, (s) => (s.check === "owes" ? checkOwes(owed) : s.check ? checkDevelop(base) : exec(s)), console.log, { head, base: git(["rev-parse", "--short", base]).stdout.trim(), owes: owed.digest.slice(0, 16) });
+  const r = runGate(steps, (s) => (s.check === "owes" ? checkOwes(owed) : s.check ? checkDevelop(base) : exec(s)), console.log, { head, base: git(["rev-parse", "--short", base]).stdout.trim(), owes: owed.digest.slice(0, 16), wrote: wroteOf });
   process.exit(r.code);
 }

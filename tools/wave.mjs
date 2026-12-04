@@ -32,17 +32,21 @@
  *   VERDICTS     land on the runner's stream (`as=`, default lares-alpha#00001): re= every entry the head's branch carried,
  *                to= its owner, about=<branch>@<sha>; a crest or raise verdict lands as a thought on the runner's stream.
  *   THE RAISE    one kūkulu per crest, from the open house (HandOffWhileLit: no stop before it): `lares rite kukulu` on the
- *                host with LAR_ROOT unset. Then THE NAP READ ("did the spirit nap?", TheSpiritNaps): the bare `lares` answers,
+ *                host with LAR_ROOT unset; ONE RAISE HOLDER: the loop marks its PID lock `raising` around it, and its kūkulu
+ *                stands among its descendants (the hold walks its own ancestry for the lock's pid), so a hand raise (`lares rite kukulu`, `lares up`) refuses while the wave
+ *                raises or owes a raise (packages/lares-cli/src/wave-raise-hold.ts) and the wave's own passes. Then THE NAP READ ("did the spirit nap?", TheSpiritNaps): the bare `lares` answers,
  *                and the raised vessel's own readiness face answers ready at its current container boot. CPU and memory annotate only.
  *                A nap that holds writes the raised revision to last-good. A nap that fails throws the alert and rolls nothing back
  *                (`lares rite kukulu rollback=<last-good>`, or `rollback=true`, the image that ran before, where none rests) and
  *                the raise reads failed: its verdict entry, `raise-failed … ALERT`, names the nap's fault and the restand.
+ *                A kūkulu that ends `awaits: hand` keeps its last line and its hand: the verdict reads `raise-awaits-hand` (a hand act, not a failure), and no raise
+ *                runs the rite again until the vessel or the pūlama moves.
  *   O-TAKIAGE    behind the same nap read, a napped crest burns by scope: `lares spirit otakiage scope=crest:<rev>
  *                since=<last-good> day=<the crest's day>` takes the ash-ready rows hum marked across the lanes the crest landed
  *                (read off these verdicts), each pinned first in the projection git's ash. It reports; it never blocks a raise.
  */
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -104,7 +108,9 @@ export function larCli({ env = process.env, sh = realSh, recipe = "default" } = 
     const argv = [verb, ...Object.entries({ recipe, ...params }).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}=${v}`)];
     const r = bin.endsWith(".mjs") || bin.endsWith(".js") ? sh(process.execPath, [bin, ...argv], { env }) : sh(bin, argv, { env });
     let body;
-    try { body = JSON.parse(r.stdout); } catch { throw new DoorRefusal(`lares ${verb}: no JSON answer (exit ${r.status}) ${(r.stderr || r.stdout).trim().slice(0, 200)}`); }
+    try { body = JSON.parse(r.stdout); } catch { const heard = (r.stderr || r.stdout).trim().slice(0, 200);
+      throw new DoorRefusal(`lares ${verb}: no JSON answer (exit ${r.status}); ran: ${bin} ${argv.join(" ")}; ${heard || "stdout and stderr stood empty"}`);
+    }
     if (r.status !== 0 || body.ok === false) throw new DoorRefusal(`lares ${verb}: ${JSON.stringify(body.error ?? body).slice(0, 300)}`);
     return body.data ?? body;
   };
@@ -158,7 +164,14 @@ export function ensureFreshDist({ root, sh = realSh, say = console.log }) {
   return distStatus({ root });
 }
 
-const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; } };
+/** A pid reads alive when kill -0 reaches it and it has not ended: a zombie (state Z) awaits its parent's reap and reads dead. */
+export const alive = (pid) => {
+  try { process.kill(pid, 0); } catch (e) { return e.code === "EPERM"; }
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
+    return stat.slice(stat.lastIndexOf(")") + 2, stat.lastIndexOf(")") + 3) !== "Z";
+  } catch { return true; }
+};
 export const bootId = () => readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim();
 
 /** flock holds the inode until its stdin closes, even if this process dies. Never unlink the inode. */
@@ -174,7 +187,8 @@ export async function takeLock(file, { as = "lares-alpha#00001", restart = false
       child.stdout.once("data", () => resolve(true));
       child.once("exit", () => resolve(false));
     });
-    if (acquired) return async () => { child.stdin.end(); await new Promise((resolve) => child.once("close", resolve)); };
+    // The record clears while this process holds the flock, so a holder that ends leaves no name behind.
+    if (acquired) return async () => { try { writeFileSync(file, ""); } catch { /* the record stays; the flock still frees */ } child.stdin.end(); await new Promise((resolve) => child.once("close", resolve)); };
     let held;
     try { held = JSON.parse(readFileSync(file, "utf8")); } catch { await pause(); continue; }
     const live = Number.isInteger(held.pid) && held.pid > 1 && held.boot === boot && alive(held.pid);
@@ -188,6 +202,19 @@ export async function takeLock(file, { as = "lares-alpha#00001", restart = false
     await pause();
   }
   return null;
+}
+
+/**
+ * ONE RAISE HOLDER: the wave marks its own lock `raising` around its kūkulu, so a hand raise (`lares rite kukulu`, `lares up`)
+ * reads that a raise flies even while the vessel stands down. The rewrite keeps the inode (flock holds it), and the holder
+ * record stands as it stood; a lock this process no longer holds takes no mark.
+ */
+export function markRaise(file, raising) {
+  let held;
+  try { held = JSON.parse(readFileSync(file, "utf8")); } catch { return; }
+  if (held?.pid !== process.pid) return;
+  const { raising: _was, ...holder } = held;
+  writeFileSync(file, `${JSON.stringify(raising ? { ...holder, raising: true } : holder)}\n`);
 }
 
 /** Run the blocking bench hand in its own process group, so shutdown reaches its door and descendants. */
@@ -299,14 +326,42 @@ export async function readNap({ sh = realSh, env = process.env, root = ROOT, rev
   return { ok: true, why: `vessel ready at ${id}/${started} for ${revision}; ${annotation}` };
 }
 
+/** The rite's answer JSON off its stdout (the last line that parses), its `data` where one stands; null where none reads. */
+function riteAnswer(stdout) {
+  for (const line of String(stdout ?? "").trim().split("\n").reverse()) {
+    try { const body = JSON.parse(line); return body?.data && typeof body.data === "object" ? body.data : body; } catch { /* the next line up */ }
+  }
+  return null;
+}
+
 /**
  * THE RAISE DOOR: one kūkulu from the open house, then the nap read. A nap that holds writes last-good; a nap that fails
  * throws the alert, which the nalu writes as a raise-failed verdict; the raised image stands (no rollback).
  */
-export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = readNap, env = process.env, say = console.log }) {
+export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = readNap, env = process.env, say = console.log, mark = () => {} }) {
   const hostEnv = () => { const e = { ...env }; delete e.LAR_ROOT; return e; };
+  // the wave's own kūkulu descends from this pid, so the one-raise-holder hold lets it through by ancestry
   const kukulu = (words = []) => laresRun(sh, ["rite", "kukulu", ...words], { env: hostEnv(), cwd: root });
+  // THE HAND'S WAIT: a rite that ended `awaits: hand` keeps its words and the vessel/pūlama reading it stood under; no later raise
+  // runs the rite again until that reading moves (the hand act, or a restand, moves it).
+  let waiting = null;
+  const moveKey = () => {
+    const read = (args) => { const r = sh("docker", args, { env: hostEnv() }); return r.status === 0 ? r.stdout.trim() : "unread"; };
+    const vessel = read(["ps", "-q", "--filter", "label=com.docker.compose.service=lares", "--filter", "status=running"]);
+    const started = vessel === "unread" || vessel === "" ? "none" : read(["inspect", "--format", "{{.State.StartedAt}}", vessel.split(/\s+/)[0]]);
+    const pulama = read(["ps", "-q", "--status", "running", "pulama"]);
+    return `${vessel}|${started}|${pulama}`;
+  };
+  const handFault = (w) => Object.assign(new Error(`the kūkulu awaits hand: ${w.line}${w.hand ? ` (your hand: ${w.hand})` : ""}`), { awaitsHand: true, hand: w.hand });
   return async () => {
+    mark(true);
+    try {
+      if (waiting && moveKey() === waiting.key) throw handFault(waiting);
+      waiting = null;
+      await raiseOnce();
+    } finally { mark(false); }
+  };
+  async function raiseOnce() {
     const lastGood = readPrefs(door, "").lastGood;
     const raised = kukulu();
     const tail = (r) => (r.stderr || r.stdout).trim().split("\n").find((line) => line.trim()) ?? "";
@@ -314,6 +369,14 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
     const words = [raised.stdout, raised.stderr].filter((t) => t && t.trim()).join("\n").trim().split("\n").slice(-RAISE_WORDS).join("\n");
     const keep = (fields) => hermRow(door, { what: "raise", title: `${HERM_RAISE}${encodeURIComponent(branch)}`, text: words, fields: JSON.stringify({ branch, code: String(raised.status), ...fields }) }, say);
     if (raised.status !== 0) { keep({}); throw new Error(`the kūkulu exits ${raised.status}: ${tail(raised)}`); }
+    const answer = riteAnswer(raised.stdout);
+    if (answer?.awaits === "hand") {
+      const said = (raised.stderr || "").trim().split("\n").filter((line) => line.trim());
+      const line = said.findLast((l) => /your hand:|awaits|owes/.test(l)) ?? said.at(-1) ?? "the rite stopped and named no line";
+      waiting = { key: moveKey(), line, hand: typeof answer.hand === "string" ? answer.hand : "" };
+      keep({ awaits: "hand" });
+      throw handFault(waiting);
+    }
     const rev = sh("git", ["rev-parse", `origin/${branch}`], { cwd: root }).stdout.trim();
     const read = await nap({ sh, env: hostEnv(), root, revision: rev });
     keep({ rev, nap: read.why ?? "" });
@@ -327,7 +390,7 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
     // A missed nap reports and never rolls back (operator, 2026-11-30: the crest reports, never blocks): a vessel still busy
     // after its boot reads hot through its first readings, and a rollback to a stale last-good undoes landed raises.
     throw new Error(`ALERT the spirit did not nap (${read.why}); the raised image stands, last-good stays ${lastGood ? lastGood.slice(0, 12) : "unset"}`);
-  };
+  }
 }
 
 /**
@@ -369,7 +432,20 @@ export function controlOf(e) {
   return m ? { word: m[1], branch: e.about || m[2] || "" } : null;
 }
 
-/** Follow a landed develop without disturbing a dirty or diverged checkout. */
+/** The checkout's whole build (every workspace package but the web glass), the order pnpm's graph holds. */
+export const CHECKOUT_BUILD = ["pnpm", "-r", "--filter", "!@lararium/web", "build"];
+
+/** Build the checkout whole; answers null on green, else the refusal words (`checkout-build-red: ...`). */
+export function buildCheckout({ root, sh = realSh }) {
+  const [cmd, ...args] = CHECKOUT_BUILD;
+  const r = sh(cmd, args, { cwd: root });
+  if (r.status === 0) return null;
+  const line = (r.stderr || r.stdout).trim().split("\n").filter((l) => l.trim()).at(-1) ?? "";
+  return `checkout-build-red: ${CHECKOUT_BUILD.join(" ")} exits ${r.status} (cure: run it in ${root}): ${line}`;
+}
+
+/** Follow a landed develop without disturbing a dirty or diverged checkout. A fast-forward that moved HEAD builds the whole
+ *  checkout before any door call reads its dist; a red build answers `refused: "checkout-build-red"`. */
 export function followLanding({ root, sh = realSh }) {
   const git = (args) => sh("git", args, { cwd: root });
   const branch = git(["symbolic-ref", "--quiet", "--short", "HEAD"]);
@@ -381,6 +457,11 @@ export function followLanding({ root, sh = realSh }) {
   if (old.status !== 0) return { reload: false, why: `checkout revision refused: ${old.stderr.trim()}` };
   const merge = git(["merge", "--ff-only", "origin/develop"]);
   if (merge.status !== 0) return { reload: false, why: `develop fast-forward refused: ${(merge.stderr || merge.stdout).trim()}` };
+  const now = git(["rev-parse", "HEAD"]);
+  if (now.status === 0 && now.stdout.trim() !== old.stdout.trim()) {
+    const red = buildCheckout({ root, sh });
+    if (red) return { reload: false, refused: "checkout-build-red", why: red };
+  }
   const diff = git(["diff", "--name-only", old.stdout.trim(), "HEAD"]);
   if (diff.status !== 0) return { reload: true, why: `changed paths unreadable; reload conservatively: ${diff.stderr.trim()}` };
   return { reload: diff.stdout.split("\n").some((p) => p.startsWith("tools/") || p.startsWith("packages/lararium-mesh/")), why: "" };
@@ -518,14 +599,15 @@ export function dryReport({ door, as = "lares-alpha#00001", root, fallback, sh =
 }
 
 /** The loop's state: one nalu per tended address, built on first sight. */
-export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer = benchAnswer, raiserFor = (branch) => makeRaiser({ door, root, branch, say }), sh = realSh, say = console.log, now = () => performance.now(), clock = () => new Date() }) {
+export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer = benchAnswer, mark = () => {}, raiserFor = (branch) => makeRaiser({ door, root, branch, say, mark }), sh = realSh, say = console.log, now = () => performance.now(), clock = () => new Date(), ready = () => null }) {
   const nalus = new Map();
+  let stateFault = null; // an onState door fault, held for the tick to name
   const naluFor = async (address) => {
     let n = nalus.get(address);
     if (!n) {
       const { repo, branch } = splitAddress(address);
       // the wave gate derives inside the nalu from what it measures (gate-tuning); the loop hands it the clock that measures
-      n = new GitNalu({ repo, branch, now, state: readState(door), onState: (state) => writeState(door, state), doors: doorsFor({ door, as, root, answer, raise: raiserFor(branch), say, sh, branch }) });
+      n = new GitNalu({ repo, branch, now, state: readState(door), onState: (state) => { try { writeState(door, state); } catch (e) { stateFault = e instanceof Error ? e.message : String(e); say(`wave: onState could not write the nalu state: ${stateFault}`); } }, doors: doorsFor({ door, as, root, answer, raise: raiserFor(branch), say, sh, branch }) });
       nalus.set(address, n);
     }
     return n;
@@ -534,6 +616,9 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
   /** One tick over every tended address. A door refusal stops the tick and names it. */
   async function tick(fallbackAddress) {
     try {
+      const refusal = ready();
+      if (refusal) { say(`wave: this tick stops: ${refusal}`); return { ran: false, refused: refusal }; }
+      stateFault = null;
       const prefs = readPrefs(door, fallbackAddress);
       const out = [];
       for (const address of prefs.tended) {
@@ -571,6 +656,7 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
         const landed = await n.tick();
         out.push({ address, landed, stats: n.stats() });
       }
+      if (stateFault) return { ran: false, refused: `onState: ${stateFault}`, out };
       return { ran: true, out };
     } catch (e) {
       if (!(e instanceof DoorRefusal)) throw e;
@@ -623,16 +709,25 @@ if (process.argv[1] === SELF) {
       const { GitNalu } = await import(pathToFileURL(join(root, "packages/lararium-mesh/dist/git-nalu.js")).href);
       const door = larCli({ recipe: opts.recipe });
       let reload = false;
+      let buildRed = null; // the checkout-build-red words while the checkout's dist stands unbuilt
       const answer = async (votum, { cwd }) => {
         const result = await interruptibleAnswer(votum, { cwd, signal: controller.signal });
         if (votum.tier === "small" && (result.green || (result.sha && result.red?.length < votum.heads.length))) {
           const followed = followLanding({ root });
-          if (followed.why) streamLine(door, { stream: opts.as }, `develop follow: ${followed.why}`);
+          if (followed.refused) buildRed = followed.why;
+          if (followed.why) { try { streamLine(door, { stream: opts.as }, `develop follow: ${followed.why}`); } catch (e) { console.error(`wave: develop follow: ${followed.why} (${e.message})`); } }
           reload ||= followed.reload;
         }
         return result;
       };
-      const loop = makeLoop({ door, as: opts.as, root, GitNalu, answer });
+      // A red build holds the tick; each tick retries the build, and a green one clears the hold (and reloads, the dist having moved).
+      const ready = () => {
+        if (!buildRed) return null;
+        buildRed = buildCheckout({ root });
+        if (!buildRed) reload = true;
+        return buildRed;
+      };
+      const loop = makeLoop({ door, as: opts.as, root, GitNalu, answer, ready, mark: (on) => markRaise(lockFile, on) });
       while (!controller.signal.aborted) {
         await loop.tick(fallback);
         if (reload && !controller.signal.aborted) {

@@ -1166,11 +1166,22 @@ function carrierTitleOf(view: EngineWiki, title: string): string | null {
   return carrier === null || carrier === root ? null : `${carrier}${title.slice(root.length)}`;
 }
 
+/** `<title>@<64 hex>`: a title with the sha256 its reader holds; null where the string carries no trailing pin. */
+function pinOf(title: string): { readonly title: string; readonly hash: string } | null {
+  const m = /^(.+)@([0-9a-f]{64})$/.exec(title);
+  return m ? { title: m[1]!, hash: m[2]! } : null;
+}
+
 export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: TiddlerVerbOptions): VerbReactor => {
   return async (args, ctx) => {
     const container = readContainer(args, "tiddler-get");
-    const named = stringArg(args, "title");
-    if (!named) throw new Error("tiddler-get: args.title is required (the tiddler's title; a meme's root lar: URI beside `slot` reads one slot)");
+    const pinnedName = stringArg(args, "title");
+    if (!pinnedName) throw new Error("tiddler-get: args.title is required (the tiddler's title; a meme's root lar: URI beside `slot` reads one slot)");
+    // A TRAILING `@<64 hex>` PINS THE TITLE (the seat's mandate form `<uri>@<sha256>`): the title reads, and the pin checks the
+    // record's hash once it answers. A record titled by the whole string reads unpinned.
+    const pin = pinOf(pinnedName);
+    const named = pin !== null && opts.tw5.$tw.wiki.getTiddler(pinnedName) === undefined ? pin.title : pinnedName;
+    const pinHex = named === pinnedName ? null : pin!.hash;
     const asked = grainOf(args["grain"]);
     const lens = flagOn(args["meme"]);
     const slot = optionalStringArg(args, "slot");
@@ -1210,6 +1221,10 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
     if (!tiddler) return { ...answered, title, tiddler: null };
     const { fields, bag } = readRecord(tiddler);
     if (!(await mayRead(bag))) throw new Error(`cap-denied: read on ${bag} required (the bag that answers "${title}")`);
+    if (pinHex !== null) {
+      const held = [hashOf(fields), textHashOf(fields) ?? "", fields["mandate-hash"] ?? ""].map((h) => h.replace(/^sha256[-:]/, ""));
+      if (!held.includes(pinHex)) throw new VerbRefusal("pin-mismatch", `pin-mismatch: "${title}" holds ${held[0]} (its base), and the title pins ${pinHex}; read it unpinned (\`lares get title=${title}\`) for the record as it stands, or name the hash it holds. Nothing read.`);
+    }
     const read = await recordRead(engine, fields, title, args, asked, opts.resolveByCid);
     return recordAnswer({ recipe: anchor.recipe, layer: bag, answered }, title, read, bag, placeIn(title));
   };
@@ -2761,9 +2776,11 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
     const splices: Array<{ title: string; before: Record<string, string>; after: Record<string, string> }> = [];
     if (removedEntry) {
       const reach = await layerReach(opts, anchor, ctx.cap, mayRead, ctx.asker);
-      // A SUCCESSOR LANDS ONLY WHERE A MSG CAN WRITE: a read-only layer (canon, a library) holds no live stream entry, so the
-      // face's missing read grant there hides no successor. The layers that read short name themselves in the refusal.
-      const short = opts.composite.layerIds.filter((id) => opts.composite.unknownBeneath?.(id) || opts.composite.storeForBag(id)?.unknown?.() || (!reach.readable.includes(id) && opts.composite.hasWritableBag(id)));
+      // A SUCCESSOR LANDS ONLY WHERE A MSG CAN WRITE: a read-only layer (canon, a library) holds no live stream entry, so neither
+      // the face's missing read grant there nor a stand-in or an unreached slot there hides a successor (the live refusal of
+      // 2026-12-03 named two read-only libraries, tw5-dev and tw5-docs, and held every burn). A writable layer this wiki reads
+      // short (its store stands in for an unread document, or the face holds no read grant there) names itself in the refusal.
+      const short = opts.composite.layerIds.filter((id) => opts.composite.hasWritableBag(id) && (opts.composite.storeForBag(id)?.unknown?.() === true || !reach.readable.includes(id)));
       if (short.length > 0) {
         return refused("stream-splice-unread", `the wiki fails to read a layer completely (${short.join(", ")}), so it may hold a successor; open every layer and retry. Nothing moved.`);
       }

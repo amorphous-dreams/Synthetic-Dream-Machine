@@ -42,7 +42,10 @@ function answer(verb: string, args: Record<string, unknown>): Record<string, unk
   }
   if (verb === "tiddler-put") {
     const fields = Object.fromEntries(Object.entries((args["fields"] ?? {}) as Fields).map(([k, v]) => [k, String(v)]));
-    h.store.set(title, { ...(h.store.get(title) ?? {}), ...fields, title, ...(typeof args["text"] === "string" ? { text: args["text"] as string } : {}) });
+    const was = h.store.get(title) ?? {};
+    // The door's tag patch: `tagsAdd` joins the record's tags, each once.
+    const tags = [...new Set([...(was["tags"] ?? "").split(" ").filter(Boolean), ...((args["tagsAdd"] ?? []) as string[])])].join(" ");
+    h.store.set(title, { ...was, ...fields, title, ...(tags === "" ? {} : { tags }), ...(typeof args["text"] === "string" ? { text: args["text"] as string } : {}) });
     return { title, decision: "put" };
   }
   if (verb === "tiddler-delete") {
@@ -71,7 +74,7 @@ vi.mock("../src/verb-call.js", () => ({
 }));
 vi.mock("../src/env.js", async (orig) => ({ ...(await orig<typeof import("../src/env.js")>()), vesselDid: async () => "0x" + "ab".repeat(32) }));
 
-import { cmdSpirit } from "../src/commands/spirit.js";
+import { cmdSpirit, type SpiritSeams } from "../src/commands/spirit.js";
 import { COMMANDS, doorTakes } from "../src/bin/lares.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 
@@ -80,14 +83,14 @@ const A = "a".repeat(40), B = "b".repeat(40), C = "c".repeat(40);
 const AI = () => ({ refusal: "hand-act-only" }) as never;
 const argv = (options: Record<string, string>): ParsedArgs => ({ command: "spirit", positional: ["otakiage"], options, flags: { json: true } } as unknown as ParsedArgs);
 
-async function run(args: ParsedArgs): Promise<{ exit: number; printed: Record<string, unknown> }> {
+async function run(args: ParsedArgs, seams: Partial<SpiritSeams> = {}): Promise<{ exit: number; printed: Record<string, unknown> }> {
   const chunks: string[] = [];
   const out = vi.spyOn(process.stdout, "write").mockImplementation(((c: unknown) => { chunks.push(String(c)); return true; }) as never);
   const log = vi.spyOn(console, "log").mockImplementation((...p: unknown[]) => { chunks.push(p.join(" ") + "\n"); });
   const err = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
     // THE WAVE RUNS IT, no hand behind the line: the scoped rite burns only what hum marked, each title pinned for restore first.
-    const exit = await cmdSpirit(args, { now: () => new Date("2026-12-03T12:00:00Z"), hand: AI });
+    const exit = await cmdSpirit(args, { now: () => new Date("2026-12-03T12:00:00Z"), hand: AI, facePool: async () => { throw new Error("no face pool in this suite"); }, ...seams });
     return { exit, printed: JSON.parse(chunks.join("").trim().split("\n").at(-1)!) as Record<string, unknown> };
   } finally { out.mockRestore(); log.mockRestore(); err.mockRestore(); }
 }
@@ -192,6 +195,88 @@ describe("o-takiage burns by a named scope", () => {
       expect(error(r).message).toContain("pool=");
       expect(h.store.has(`${M}seat/ferry/1`)).toBe(true);
     } finally { if (prior !== undefined) process.env["LARES_ASH_POOL"] = prior; }
+  });
+
+  test("RED (otakiage-lands act 2): with no pool named, the pool derives from the face the burn answered under (its projection git)", async () => {
+    const prior = process.env["LARES_ASH_POOL"];
+    delete process.env["LARES_ASH_POOL"];
+    try {
+      const asked: Array<number | null> = [];
+      const r = await run(argv({ scope: "lane:ferry", day: "2026-12-03", face: "1" }), { facePool: async (face) => { asked.push(face); return pool; } });
+      expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+      expect(asked).toEqual([1]);
+      const slug = String(data(r)["slug"]);
+      expect(execFileSync("git", ["-C", pool, "tag", "--list", `ash/${slug}`], { encoding: "utf8" }).trim()).toBe(`ash/${slug}`);
+      expect(String(data(r)["restore"])).toContain(`pool=${pool}`);
+    } finally { if (prior !== undefined) process.env["LARES_ASH_POOL"] = prior; }
+  });
+});
+
+describe("the final hum lifts the gems, then hands the residue to o-takiage (otakiage-lands act 4)", () => {
+  const lane = "ferry";
+  const S = `${M}stream/ferry-1-`;
+  /** The lane's world as hum reads it: every record the map holds, by title. */
+  const world = () => ({ get: (t: string) => h.store.get(t), titles: (prefix: string) => [...h.store.keys()].filter((t) => t.startsWith(prefix)).sort() });
+  const door = async (verb: string, args: Record<string, unknown>) => answer(verb, args);
+
+  test("RED: a ruling, a catma and a lesson lift into their homes as lines, the lift list lands stamped, and the burn takes the lifted rows with the residue; operator words stay", async () => {
+    const { finalHum } = await import("../src/commands/spirit-otakiage.js");
+    put(`${S}55555555-catma`, { stream: "ferry#1", note: "catma: the burn keeps its restore" });
+    put(`${S}66666666-lesson`, { stream: "ferry#1", note: "lesson: commit the pool before a live delete" });
+    put(`${S}77777777-operator`, { stream: "ferry#1", writer: "operator", note: "operator said \"keep this\"" });
+    put(`${M}reference/discordian-catmas#/entry`, { text: "* //An old catma.//" });
+    const out = await finalHum(door, { lane, world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
+    // THE LIFTS: each gem lands one line at its home, its id leading; no line links the row it burns.
+    const findings = String(h.store.get(`${M}work/ferry#/findings`)?.["text"] ?? "");
+    expect(findings).toContain("* 33333333 · ruling: the fold rides hum");
+    const catmas = String(h.store.get(`${M}reference/discordian-catmas#/entry`)?.["text"]);
+    expect(catmas).toContain("* //An old catma.//");
+    expect(catmas).toContain("* 55555555 · catma: the burn keeps its restore");
+    expect(String(h.store.get(`${M}lesson/ferry`)?.["text"])).toContain("* 66666666 · lesson: commit the pool before a live delete");
+    for (const home of [findings, catmas]) expect(home).not.toContain("[[");
+    // THE LIFT LIST: the hum's own record, stamped by its writer; the burn day reads off it.
+    const list = h.store.get(`${M}lift/ferry`)!;
+    expect(list["created"]).toMatch(/^\d{17}$/);
+    expect(String(list["text"])).toContain(`33333333 · ruling -> ${M}work/ferry#/findings`);
+    expect(out.lifts.map((l) => l.id).sort()).toEqual(["33333333", "55555555", "66666666"]);
+    // THE RITE: the lifted rows and the earlier residue burn in the same scope; the ash tag roots them.
+    expect(out.otakiage).not.toBeNull();
+    expect([...out.otakiage!.burned].sort()).toEqual([`${M}seat/ferry/1`, `${S}11111111-claim`, `${S}33333333-ruling`, `${S}55555555-catma`, `${S}66666666-lesson`].sort());
+    expect(h.store.has(`${S}77777777-operator`)).toBe(true);
+    expect(execFileSync("git", ["-C", pool, "tag", "--list", `ash/${out.otakiage!.slug}`], { encoding: "utf8" }).trim()).toBe(`ash/${out.otakiage!.slug}`);
+    // A SECOND final hum lifts no line twice.
+    const again = await finalHum(door, { lane, world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
+    expect(again.lifts).toEqual([]);
+    expect(String(h.store.get(`${M}reference/discordian-catmas#/entry`)?.["text"]).match(/55555555/g)).toHaveLength(1);
+  });
+
+  test("RED (residue-gauge act 2): the final hum reads the lane's tally and touched rows, and writes one ratio row for the crest with the gems lifted", async () => {
+    const { finalHum } = await import("../src/commands/spirit-otakiage.js");
+    const { RESIDUE_ROOT, tallyTitleOf } = await import("../src/residue-gauge.js");
+    put(`${S}55555555-catma`, { stream: "ferry#1", note: "catma: the burn keeps its restore" });
+    put(`${S}77777777-operator`, { stream: "ferry#1", writer: "operator", note: "operator said \"keep this\"" });
+    put(tallyTitleOf("ferry"), { lane: "ferry", "written-bytes": "1000", writes: "5" });
+    put(`${M}touch/ferry`, { text: [`${S}11111111-claim`, `${S}33333333-ruling`, `${S}55555555-catma`, `${S}77777777-operator`].map((t) => `[[${t}]]`).join("\n") });
+    const out = await finalHum(door, { lane, world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
+    const keep = Buffer.byteLength(JSON.stringify(h.store.get(`${S}77777777-operator`)));
+    const rows = [...h.store.keys()].filter((t) => t.startsWith(`${RESIDUE_ROOT}/row/ferry/`));
+    expect(rows).toHaveLength(1);
+    const row = h.store.get(rows[0]!)!;
+    expect(row).toMatchObject({ lane: "ferry", "written-bytes": "1000", "standing-bytes": String(keep), ratio: (keep / 1000).toFixed(4), gems: String(out.lifts.length) });
+    expect(Number(row["gem-bytes"])).toBeGreaterThan(0);
+    expect(rows[0]).toMatch(/\/row\/ferry\/\d{17}$/);
+    // The crest's reading closes the tally: the next crest counts from nothing.
+    expect(h.store.get(tallyTitleOf("ferry"))).toMatchObject({ "written-bytes": "0", writes: "0" });
+    // The gauge's own rows never count as the lane's standing writing.
+    expect(row["standing-bytes"]).toBe(String(keep));
+    // THE ROW RIDES THE HERM: its recipe names the herm, never the face's.
+    expect(h.calls.filter((c) => c.verb === "tiddler-put" && String(c.args["title"]).startsWith(`${RESIDUE_ROOT}/row/`)).every((c) => c.args["recipe"] === "herm")).toBe(true);
+  });
+  test("RED (residue-gauge act 4): a lane the operator wrote alone holds no tally, so its final hum writes no ratio row", async () => {
+    const { finalHum } = await import("../src/commands/spirit-otakiage.js");
+    const { RESIDUE_ROOT } = await import("../src/residue-gauge.js");
+    await finalHum(door, { lane, world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
+    expect([...h.store.keys()].some((t) => t.startsWith(`${RESIDUE_ROOT}/row/`))).toBe(false);
   });
 });
 

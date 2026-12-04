@@ -48,6 +48,9 @@ export interface IslandCasData {
   readonly houseCanon?: readonly string[];
   /** Whether that canon follows a household's checkout (`houseCanonIsHousehold`): the island reads the vessel's one reading. */
   readonly household?: boolean;
+  /** The household checkout's canon source dir the vessel seated (`houseCanonSource`): the island grants each holding's disk wave
+   *  from `<source>/<slug>` into its canon bag. Absent or null: no checkout wave clears without a grant list. */
+  readonly householdSource?: string | null;
   /** The documents a resting engine fall names in flight (`engine-fall`): the island's own store holds them back from its
    *  engine as the vessel's does. Absent: none held. */
   readonly heldBack?: readonly string[];

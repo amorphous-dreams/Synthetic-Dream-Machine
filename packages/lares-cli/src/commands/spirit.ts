@@ -78,11 +78,13 @@
  * Meme: lar:///ha.ka.ba/kahua/memory/wave/spirit-om-ah-hum · research: lar:///ha.ka.ba/kahua/memory/research/spirit-lifecycle-code
  * · the ʻĀlana Circle: lar:///ha.ka.ba/lares/docs/pono/spirit-circle (ruling lar:///ha.ka.ba/kahua/memory/ruling/2026-11-25-alana-circle-code)
  */
-import { gestureNamed, holderOf, revokeStreamCard, seatNamed } from "../seat-card.js";
+import { gestureNamed, holderOf, revokeStreamCard, seatHere, seatNamed, seatStamp } from "../seat-card.js";
+import { ahTallyOf, liveResidueHouse, tallyWrite } from "../residue-gauge.js";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { stdin } from "node:process";
-import { readOwnHand, type HandReading } from "@lararium/node";
+import { faceRoot, readOwnHand, type HandReading } from "@lararium/node";
+import { liveSurfaceDoors } from "./surface.js";
 import { CARRIER_TYPE, isCarrierType } from "@lararium/mesh/carrier-type";
 import {
   SHRINE_SLOTS, ASH_ROUNDS, INSTANCE_ID, CAS_ROUNDS, DISTILL_SLOT, LINEAGE_FIELDS, MEMORY_PREFIX, PET_NAME, PRECOMPACT_CARD_CHARS,
@@ -102,14 +104,14 @@ import { STACK_SLOT, capHolder, capLine, profilesOf, sealedOf, spiritOf, stackBo
 import { FOLD_OPERATOR, UNFOLD_RANKS, WAKING_CARD_URI, WEAVE_URI, faceBound, narrowerRank, unfoldCall, unfoldRank, wakingCardCall, weaveCall, type UnfoldRank } from "@lararium/mesh/spirit-unfold";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import { ASH_READY, STREAM_STAGE, entryOf, readStream, settledOf, type StreamEntry } from "@lararium/tw5/stream-entries";
-import { ASK, laneFold, type FoldWrite } from "@lararium/tw5/memory-close-fold";
+import { ASK, laneFold, type FoldWorld, type FoldWrite } from "@lararium/tw5/memory-close-fold";
 import { stampCarrier } from "@lararium/memetic-frame";
 import { COMPACTION_DISPLAY, COMPACTION_WORD } from "../spirit-words.js";
 import { closeEdge, hostLaunch, landMandate, mandateWake, summonInstance, summonedStream, type Launch, type StreamLanding, type SummonCtx } from "./spirit-summon.js";
 import { closeHuman, closedLine, openStreamsOf, type CloseAnswer, closeOnHost, handbackOnHost, hostSideOf, revokeSeat, seatLane, seatOnHost, seatReturnOf, steerOnHost, steerSeat, type SeatReturn, type SeatSeams } from "./spirit-seat.js";
 import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
-import { otakiageScoped } from "./spirit-otakiage.js";
+import { finalHum, otakiageScoped } from "./spirit-otakiage.js";
 import { DoorUsage, guardDoor, runDoor, tryDoor, wordOf } from "./door-call.js";
 import { actsOf, heardFilter, heardLine, identityLine, openActsLine, seatOf, workOf } from "../wake-reads.js";
 import { owedLine } from "../verb-result.js";
@@ -171,6 +173,15 @@ async function door(args: ParsedArgs, label: string, verb: string, verbArgs: Rec
   const ran = await runDoor(args, `spirit ${label}`, { verb, args: verbArgs }, { carryOwed: owedCarry !== null });
   if (!ran.ok) throw new Printed(ran.exit);
   if (typeof ran.output["face"] === "number") answeredFace = ran.output["face"];
+  // THE RESIDUE TALLY (work/residue-gauge act 1): an `ah` write by a seated stream lands its bytes on its lane's tally; the
+  // operator's own hand holds no seat and tallies none. A failed tally never refuses the write.
+  if (label === "ah") {
+    try {
+      const seat = (() => { try { return seatStamp(seatHere(process.cwd()), process.cwd()); } catch { return null; } })();
+      const tally = ahTallyOf(label, verb, verbArgs, seat);
+      if (tally !== null) await tallyWrite(liveResidueHouse(), tally);
+    } catch { /* the gauge never refuses a write */ }
+  }
   const owed = owedCarry !== null ? owedLine(ran.output) : null;
   if (owed !== null) owedCarry!.push(owed);
   return ran.output;
@@ -614,8 +625,16 @@ async function echo(args: ParsedArgs, ctx: Ctx, pet: string, hash: string): Prom
 // ── the crossing ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The seams a suite names: the hand reading (the house gate over this command's own branch), the clock, the launch cap and the edge door. */
-export interface SpiritSeams { /** The stream a summons started this session under (`LARES_SUMMONED`); a suite names its own. */ readonly summoned?: () => string | null; readonly hand?: HandRead; readonly now?: () => Date; /** The host launch cap; a suite names a stub, so no test starts a model. */ readonly launch?: Launch; /** The door that closes a summons edge (see `EdgeClose`); the summons door's `closeEdge` where a suite names none. */ readonly edge?: EdgeClose; /** The host reads a seat cast takes (git, benches, provisioning, the seed); a suite names its own. */ readonly seat?: SeatSeams }
-interface Ctx { readonly now: () => Date; readonly hand: HandRead; readonly launch: Launch; readonly edge: EdgeClose; readonly summoned: () => string | null; readonly seat: SeatSeams }
+export interface SpiritSeams { /** The stream a summons started this session under (`LARES_SUMMONED`); a suite names its own. */ readonly summoned?: () => string | null; readonly hand?: HandRead; readonly now?: () => Date; /** The host launch cap; a suite names a stub, so no test starts a model. */ readonly launch?: Launch; /** The door that closes a summons edge (see `EdgeClose`); the summons door's `closeEdge` where a suite names none. */ readonly edge?: EdgeClose; /** The host reads a seat cast takes (git, benches, provisioning, the seed); a suite names its own. */ readonly seat?: SeatSeams; /** The face's projection root (its pool), for a face index or the worn face; a suite names its own. */ readonly facePool?: FacePool }
+interface Ctx { readonly now: () => Date; readonly hand: HandRead; readonly launch: Launch; readonly edge: EdgeClose; readonly summoned: () => string | null; readonly seat: SeatSeams; readonly facePool: FacePool }
+/** The face's projection root for a face index (null: the face the operator wears), where its projection git stands. */
+export type FacePool = (face: number | null) => Promise<string>;
+/** THE POOL THE FACE HOLDS: the surface door's own face root (`projections/faces/<pet name>`), as `lares surface commit` reads it. */
+const hostFacePool: FacePool = async (face) => {
+  const doors = liveSurfaceDoors();
+  const asked = { command: "surface", positional: [], options: face === null ? {} : { face: String(face) }, flags: {} } as unknown as ParsedArgs;
+  return faceRoot(doors.projections(), (await doors.face(asked)).petname);
+};
 /** What the summons door borrows from this one: its door call (the answering face kept), the hand read, the clock, the launch cap. */
 const summonCtx = (args: ParsedArgs, ctx: Ctx): SummonCtx => ({
   door: (label, verb, verbArgs) => door(args, label, verb, verbArgs), face: () => answeredFace, hand: () => handHolds(ctx), now: ctx.now, launch: ctx.launch,
@@ -1191,7 +1210,7 @@ async function foldPut(args: ParsedArgs, w: FoldWrite): Promise<string> {
 }
 
 /** What a fold of the lane answers: its data for the answer, and its human lines for the terminal. */
-interface HumFold { readonly data: Record<string, unknown>; readonly lines: string[] }
+interface HumFold { readonly data: Record<string, unknown>; readonly lines: string[]; /** The lane as the fold read it, for the final hum's lifts. */ readonly world: FoldWorld; /** True on the lane's final hum: its crest landed, its seats all revoked, the whole lane read. */ readonly final: boolean; readonly span: string }
 
 /**
  * THE WHOLE REST OF A BARE `hum <pet>` (lar:///ha.ka.ba/kahua/memory/work/hum-bare; close-folds before it: the close only closes).
@@ -1237,7 +1256,26 @@ async function humFold(args: ParsedArgs, pet: string, ctx: Ctx, rec: SpiritRecor
   if (!fold.landed) out.push(`  the lane has not landed (lar:///ha.ka.ba/kahua/memory/lane-head/${pet} reads no head inside develop): its own talk folded, its other traces wait; hum again once it lands`);
   else if (fold.open) out.push("  a seat of this lane stands open: only settled stream entries folded; hum again after the last close");
   if (unmarked.length > 0) out.push(`  ${unmarked.length} refused the mark (a re-run marks them): ${unmarked.slice(0, 3).join(", ")}`);
-  return { data, lines: out };
+  return { data, lines: out, world, final: fold.landed && !fold.open && reach !== "pulse" && reach !== "beat", span: fold.span };
+}
+
+/**
+ * THE FINAL HUM (`./spirit-otakiage.ts` `finalHum`): once the lane's crest landed and its seats stand revoked, the hum lifts the
+ * lane's gems into their homes, writes the lift list, and hands the residue to o-takiage in the same scope. The pool reads as
+ * the scoped rite reads it (`pool=`, LARES_ASH_POOL, else the face's own root).
+ */
+async function humFinal(args: ParsedArgs, ctx: Ctx, pet: string, fold: HumFold): Promise<{ data: Record<string, unknown>; lines: string[] }> {
+  const named = wordOf(args.options["face"]);
+  const out = await finalHum((verb, verbArgs) => door(args, "hum", verb, verbArgs), {
+    lane: pet, world: fold.world, recipe: RECIPE, pool: wordOf(args.options["pool"]), span: fold.span,
+    facePool: async () => ctx.facePool(named !== null && /^\d+$/.test(named) ? Number(named) : answeredFace),
+  });
+  const lines = [`  final: ${out.lifts.length} gem(s) lifted${out.homes.length === 0 ? "" : ` into ${out.homes.join(", ")}`}; lift list ${out.list}`];
+  for (const l of out.lifts) lines.push(`    ${l.id} · ${l.kind} -> ${l.home}`);
+  if (out.otakiage !== null) lines.push(`  o-takiage lane:${pet}: burned ${out.otakiage.burned.length}; held ${out.otakiage.held.length}; bytes ${out.otakiage.bytes.before} -> ${out.otakiage.bytes.after}${out.otakiage.ash === null ? "" : `; ash ${out.otakiage.slug} at ${out.otakiage.ash.slice(0, 12)}`}`);
+  if (out.refused !== null) lines.push(`  o-takiage lane:${pet} refused: ${out.refused.message}`);
+  if (out.residue !== null) lines.push(`  residue ${pet}: ${out.residue.fields["standing-bytes"]} of ${out.residue.fields["written-bytes"]} bytes stand (ratio ${out.residue.fields["ratio"] || "none"}); ${out.residue.fields["gems"]} gem(s), ${out.residue.fields["gem-bytes"]} bytes lifted; row ${out.residue.title}`);
+  return { data: { lifts: out.lifts, list: out.list, homes: out.homes, otakiage: out.otakiage, refused: out.refused, residue: out.residue }, lines };
 }
 
 /** The flags hum once took to pick its fold; a passed one answers a note naming the bare form, then runs bare. */
@@ -1260,16 +1298,18 @@ async function hum(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const folded = fold === null ? await foldSpirit(args, pet, ask, null) : null;
   if (fold === null) {
     const laneFolded = await humFold(args, pet, ctx, rec);
+    const final = laneFolded.final ? await humFinal(args, ctx, pet, laneFolded) : null;
     const stack = stackOf(rec.fields);
     const m = measure(rec);
     const over = m.slots.filter((s) => s.over);
     emit(args, {
-      ok: true, data: { pet, uri: rec.uri, profiles: profilesOf(stack), stack: stack.map((h) => ({ cap: h.cap, value: h.value, tagged: h.tagged })), ...m, advisory: advisoryLine(rec), every: rec.every, oversize: over.map((s) => s.slot), fold: laneFolded.data, ...(note === null ? {} : { note }), ...(folded === null ? {} : foldData(folded)) },
+      ok: true, data: { pet, uri: rec.uri, profiles: profilesOf(stack), stack: stack.map((h) => ({ cap: h.cap, value: h.value, tagged: h.tagged })), ...m, advisory: advisoryLine(rec), every: rec.every, oversize: over.map((s) => s.slot), fold: laneFolded.data, ...(final === null ? {} : { final: final.data }), ...(note === null ? {} : { note }), ...(folded === null ? {} : foldData(folded)) },
       human: () => {
         if (note !== null) console.log(note);
         if (folded !== null) console.log(`${folded.carrier ?? unfoldedLine(folded, rec.uri)}\n`);
         console.log(`lares spirit hum ${pet} · ${rec.uri}`);
         for (const line of laneFolded.lines) console.log(line);
+        for (const line of final?.lines ?? []) console.log(line);
         console.log(`  ${stackLine(pet, rec.fields)}`);
         console.log(`  ${STACK_SLOT.padEnd(14)} ${String(stack.length).padStart(5)} cap(s): lares spirit hum ${pet} fold='${STACK_SLOT}' lists them`);
         for (const s of m.slots) console.log(`  ${s.over ? "⚠" : " "} ${s.slot.padEnd(14)} ${String(s.bytes).padStart(5)}${s.budget === null ? "" : ` / ${s.budget}`}`);
@@ -1583,7 +1623,7 @@ async function seatAh(args: ParsedArgs, ctx: Ctx, seat: SeatReturn, record: stri
 
 async function otakiage(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const scope = wordOf(args.options["scope"]);
-  if (scope !== null) return await otakiageByScope(args, scope);
+  if (scope !== null) return await otakiageByScope(args, ctx, scope);
   const pet = petOf(args, "otakiage");
   releaseByHand(ctx.hand, `lares spirit otakiage ${pet}`);
   const rec = (await resolveRecord(args, "otakiage", pet))!;
@@ -1635,9 +1675,12 @@ async function otakiage(args: ParsedArgs, ctx: Ctx): Promise<number> {
 }
 
 /** `otakiage scope=…` — the rite by a named scope (`./spirit-otakiage.ts`): the wave runs it after a crest naps, or a hand does. */
-async function otakiageByScope(args: ParsedArgs, scope: string): Promise<number> {
+async function otakiageByScope(args: ParsedArgs, ctx: Ctx, scope: string): Promise<number> {
+  // THE POOL DERIVES FROM THE FACE unless named: the face `face=` names, else the face the burn's doors answered under.
+  const named = wordOf(args.options["face"]);
+  const facePool = async (): Promise<string> => ctx.facePool(named !== null && /^\d+$/.test(named) ? Number(named) : answeredFace);
   const out = await otakiageScoped((verb, verbArgs) => door(args, "otakiage", verb, verbArgs), {
-    scope, since: wordOf(args.options["since"]), pool: wordOf(args.options["pool"]), day: wordOf(args.options["day"]), dry: switchOf(args, "dry"), recipe: RECIPE,
+    scope, since: wordOf(args.options["since"]), pool: wordOf(args.options["pool"]), day: wordOf(args.options["day"]), dry: switchOf(args, "dry"), recipe: RECIPE, facePool,
   });
   emit(args, {
     ok: true, data: { ...out },
@@ -1695,6 +1738,7 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
     edge: seams.edge ?? ((ask) => closeEdge(summonCtx(args, ctx), ask)),
     summoned: seams.summoned ?? (() => summonedStream(process.env)),
     seat: seams.seat ?? {},
+    facePool: seams.facePool ?? hostFacePool,
   };
   answeredFace = null;
   return guardDoor(args, `spirit ${verb}`, async () => {

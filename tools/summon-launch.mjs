@@ -34,6 +34,10 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readPool, realReaders } from "./launch-codex.mjs";
 
+// The bench's AGENTS.override.md links the boot seed (about 42 KB); Codex's default project-doc budget (32 KB) cut its tail for every body (forge-bodies-finish, 2026-12-03).
+const CODEX_DOC_BYTES = 65536;
+// A seated body treated its handback as the finish line and left edits uncommitted or the work unstarted (forge-bodies-finish, 2026-12-03).
+const FINISH_LINE = "Finish the work before any handback: edit, build the package you touch, run the focused test, commit on the bench branch, push without force, and queue the crest; a handback before landing names its external blocker.";
 /** The one line a launch carries (the mesh core's `wakeLine` writes it). */
 export const WAKE_LINE = /^wake as ([a-z0-9][a-z0-9-]{0,62})#([A-Za-z0-9_-]{1,128}): lares spirit om ([a-z0-9][a-z0-9-]{0,62}) mandate=(lar:\/\/\/[^\s@]+)@([0-9a-f]{64})(?: face=(0|[1-9][0-9]{0,5}))?(?: work=(lar:\/\/\/[A-Za-z0-9._~/#%-]+))?$/;
 /** A model's slug: it leads with a letter or digit, so it never reads as a flag. */
@@ -49,7 +53,7 @@ export const LAUNCH_CAPS = {
   // approval ask, so a headless run never stalls; its reach rides the house's doors, never a tool list (Codex reads none).
   // Copilot starts only doors-only (the lanai launch); its plan refuses a bare launch by name.
   "copilot-cli": { bin: "copilot", argv: () => { throw new LaunchRefused("launch-copilot-doors-only", "launch-copilot-doors-only: a Copilot launch runs doors-only; nothing started. Name it: --doors-only"); } },
-  "codex-cli": { bin: "codex", argv: (prompt, model) => ["exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", prompt] },
+  "codex-cli": { bin: "codex", argv: (prompt, model) => ["exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-c", `project_doc_max_bytes=${CODEX_DOC_BYTES}`, prompt] },
 };
 
 /** The one MCP server a doors-only body mounts: the house's own door, through `lares mcp aho`. */
@@ -86,7 +90,7 @@ export function launchPlan({ cap, prompt, model = null, allowedTools = null, doo
   // A seated body with a shell reads its card first: the card answers at once, while the om read runs past ten seconds and a
   // tool that yields early (Codex's exec at 10s) would leave the body unaware of its seat (forge-body-runs, 2026-12-03).
   const card = seated && !doorsOnly ? `cat "$LARES_SEAT_CARD"\n` : "";
-  const wake = `${aim}\n${card}lares spirit om ${m[1]} mandate=${ref}${m[6] ? ` face=${m[6]}` : ""}\nlares get=lar:///ha.ka.ba/kahua/memory/state/operator-environment`;
+  const wake = `${aim}\n${card}lares spirit om ${m[1]} mandate=${ref}${m[6] ? ` face=${m[6]}` : ""}\nlares get=lar:///ha.ka.ba/kahua/memory/state/operator-environment${seated && !doorsOnly ? `\n${FINISH_LINE}` : ""}`;
   const argv = doorsOnly ? DOORS_ONLY[cap](cap === "copilot-cli" ? `${seed}\n\n${wake}` : wake, model) : held.argv(wake, model, allowedTools);
   argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", seed] : []));
   if (cap === "codex-cli") argv.splice(1, 0, "-c", `instructions=${JSON.stringify(seed)}`);
