@@ -249,6 +249,35 @@ describe("the final hum lifts the gems, then hands the residue to o-takiage (ota
     expect(again.lifts).toEqual([]);
     expect(String(h.store.get(`${M}reference/discordian-catmas#/entry`)?.["text"]).match(/55555555/g)).toHaveLength(1);
   });
+
+  test("RED (residue-gauge act 2): the final hum reads the lane's tally and touched rows, and writes one ratio row for the crest with the gems lifted", async () => {
+    const { finalHum } = await import("../src/commands/spirit-otakiage.js");
+    const { RESIDUE_ROOT, tallyTitleOf } = await import("../src/residue-gauge.js");
+    put(`${S}55555555-catma`, { stream: "ferry#1", note: "catma: the burn keeps its restore" });
+    put(`${S}77777777-operator`, { stream: "ferry#1", writer: "operator", note: "operator said \"keep this\"" });
+    put(tallyTitleOf("ferry"), { lane: "ferry", "written-bytes": "1000", writes: "5" });
+    put(`${M}touch/ferry`, { text: [`${S}11111111-claim`, `${S}33333333-ruling`, `${S}55555555-catma`, `${S}77777777-operator`].map((t) => `[[${t}]]`).join("\n") });
+    const out = await finalHum(door, { lane, world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
+    const keep = Buffer.byteLength(JSON.stringify(h.store.get(`${S}77777777-operator`)));
+    const rows = [...h.store.keys()].filter((t) => t.startsWith(`${RESIDUE_ROOT}/row/ferry/`));
+    expect(rows).toHaveLength(1);
+    const row = h.store.get(rows[0]!)!;
+    expect(row).toMatchObject({ lane: "ferry", "written-bytes": "1000", "standing-bytes": String(keep), ratio: (keep / 1000).toFixed(4), gems: String(out.lifts.length) });
+    expect(Number(row["gem-bytes"])).toBeGreaterThan(0);
+    expect(rows[0]).toMatch(/\/row\/ferry\/\d{17}$/);
+    // The crest's reading closes the tally: the next crest counts from nothing.
+    expect(h.store.get(tallyTitleOf("ferry"))).toMatchObject({ "written-bytes": "0", writes: "0" });
+    // The gauge's own rows never count as the lane's standing writing.
+    expect(row["standing-bytes"]).toBe(String(keep));
+    // THE ROW RIDES THE HERM: its recipe names the herm, never the face's.
+    expect(h.calls.filter((c) => c.verb === "tiddler-put" && String(c.args["title"]).startsWith(`${RESIDUE_ROOT}/row/`)).every((c) => c.args["recipe"] === "herm")).toBe(true);
+  });
+  test("RED (residue-gauge act 4): a lane the operator wrote alone holds no tally, so its final hum writes no ratio row", async () => {
+    const { finalHum } = await import("../src/commands/spirit-otakiage.js");
+    const { RESIDUE_ROOT } = await import("../src/residue-gauge.js");
+    await finalHum(door, { lane, world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
+    expect([...h.store.keys()].some((t) => t.startsWith(`${RESIDUE_ROOT}/row/`))).toBe(false);
+  });
 });
 
 describe("source over report: a dry otakiage proves it wrote nothing", () => {

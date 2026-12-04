@@ -28,6 +28,7 @@ import { ASH_READY } from "@lararium/tw5/stream-entries";
 import { liftListOf, liftsOf, type FoldWorld, type Lift } from "@lararium/tw5/memory-close-fold";
 import { stringifyDate } from "@lararium/mesh/field-form";
 import { SpiritRefusal, fieldsAndHashOf, rowsOf, titlesOf } from "@lararium/mesh/spirit-shrine";
+import { RESIDUE_RECIPE, isGaugeTitle, residueRowFields, rowTitleOf, tallyTitleOf } from "../residue-gauge.js";
 
 /** One door call, as the spirit door carries it. */
 export type OtakiageDoor = (verb: string, args: Record<string, unknown>) => Promise<Record<string, unknown>>;
@@ -188,6 +189,8 @@ export interface FinalHumAsk {
 export interface FinalHumAnswer {
   readonly lifts: Lift[]; readonly list: string | null; readonly homes: string[];
   readonly otakiage: OtakiageAnswer | null; readonly refused: { readonly code: string; readonly message: string } | null;
+  /** The residue ratio row this hum wrote in the herm (work/residue-gauge act 2), or null where the lane holds no tally. */
+  readonly residue: { readonly title: string; readonly fields: Record<string, string> } | null;
 }
 
 /**
@@ -200,6 +203,10 @@ export interface FinalHumAnswer {
  *   LAND     each home takes its lines, then the lift list (`lift/<lane>`) lands stamped by its writer: the burn day reads off it.
  *   MARK     each lifted row takes `ash-ready`, folded into its home.
  *   BURN     o-takiage takes the residue in the same scope (`lane:<lane>`), the lifted rows with it; a refusal rides the answer.
+ *   GAUGE    the lane's residue (lar:///ha.ka.ba/kahua/memory/work/residue-gauge): the herm's tally says the bytes the lane's seated
+ *            streams wrote; the touch log, read ahead of the burn, names the rows it wrote; after the burn, the bytes of those rows
+ *            that still stand over the bytes written reads as the ratio, one herm row per lane per crest, naming the gems lifted.
+ *            A lane the operator's hand wrote alone holds no tally, so no row lands.
  */
 export async function finalHum(door: OtakiageDoor, ask: FinalHumAsk): Promise<FinalHumAnswer> {
   const R = ask.recipe;
@@ -207,6 +214,9 @@ export async function finalHum(door: OtakiageDoor, ask: FinalHumAsk): Promise<Fi
     const got = await door("tiddler-get", { recipe: R, title });
     return got["tiddler"] ? stringy(fieldsAndHashOf(got).fields) : null;
   };
+  // THE TOUCHED ROWS, read ahead of the burn: the touch log names what the lane wrote, and the burn takes the log with them.
+  const touchLog = `lar:///ha.ka.ba/kahua/memory/touch/${ask.lane}`;
+  const touched = [...((await read(touchLog))?.["text"] ?? "").matchAll(/\[\[(.+?)\]\]/g)].map((m) => m[1]!).filter((t) => t !== touchLog && !isGaugeTitle(t));
   const standing = new Map<string, string>();
   const homeText = (home: string): string => standing.get(home) ?? "";
   const lifts0 = liftsOf(ask.world, ask.lane);
@@ -232,11 +242,37 @@ export async function finalHum(door: OtakiageDoor, ask: FinalHumAsk): Promise<Fi
   // MARK: each lifted row folds into its home.
   for (const l of lifts) await putOk(l.title, { fields: { folded: l.home }, tagsAdd: [ASH_READY] });
   // BURN: the residue, the lifted rows with it; the day reads off the lift list's stamp.
+  let otakiage: OtakiageAnswer | null = null;
+  let refused: { readonly code: string; readonly message: string } | null = null;
   try {
-    const otakiage = await otakiageScoped(door, { scope: `lane:${ask.lane}`, since: null, pool: ask.pool, day: `${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}`, dry: false, recipe: R, ...(ask.facePool === undefined ? {} : { facePool: ask.facePool }) });
-    return { lifts, list: listTitle, homes, otakiage, refused: null };
+    otakiage = await otakiageScoped(door, { scope: `lane:${ask.lane}`, since: null, pool: ask.pool, day: `${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}`, dry: false, recipe: R, ...(ask.facePool === undefined ? {} : { facePool: ask.facePool }) });
   } catch (e) {
     if (!(e instanceof SpiritRefusal)) throw e;
-    return { lifts, list: listTitle, homes, otakiage: null, refused: { code: e.code, message: e.message } };
+    refused = { code: e.code, message: e.message };
   }
+  const residue = await gaugeResidue(door, { lane: ask.lane, crest: stamp, touched, gems: lifts, read });
+  return { lifts, list: listTitle, homes, otakiage, refused, residue };
+}
+
+/**
+ * THE RESIDUE ROW (work/residue-gauge act 2): bytes standing over bytes written, after Aftermath. Written reads off the herm's
+ * tally; standing sums the touched rows that still read (a burned row leaves a ghost under another title, so it counts none).
+ * The row lands in the herm's working layer; a lane with no tally (the operator's hand wrote alone) lands none, and a failed
+ * write never changes the hum's answer.
+ */
+async function gaugeResidue(door: OtakiageDoor, a: { lane: string; crest: string; touched: readonly string[]; gems: readonly Lift[]; read: (title: string) => Promise<Fields | null> }): Promise<{ title: string; fields: Record<string, string> } | null> {
+  try {
+    const tally = await door("tiddler-get", { recipe: RESIDUE_RECIPE, title: tallyTitleOf(a.lane) });
+    if (!tally["tiddler"]) return null;
+    const written = Number(stringy(fieldsAndHashOf(tally).fields)["written-bytes"] ?? 0) || 0;
+    let standing = 0;
+    for (const title of a.touched) standing += bytesOf((await a.read(title)) ?? undefined);
+    const fields = residueRowFields({ lane: a.lane, crest: a.crest, written, standing, gems: a.gems.map((l) => ({ id: l.id, kind: l.kind, home: l.home, bytes: Buffer.byteLength(l.line) })) });
+    const title = rowTitleOf(a.lane, a.crest);
+    const put = await door("tiddler-put", { recipe: RESIDUE_RECIPE, title, fields });
+    if (!["put", "noop"].includes(String(put["decision"] ?? ""))) return null;
+    // The crest's reading closes the tally: the lane's next crest counts its own writing from nothing.
+    await door("tiddler-put", { recipe: RESIDUE_RECIPE, title: tallyTitleOf(a.lane), fields: { "written-bytes": "0", writes: "0", "last-crest": a.crest } });
+    return { title, fields };
+  } catch { return null; }
 }
