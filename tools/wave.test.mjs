@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { HERM_WAVE, lockHolder, tryLock, DoorRefusal, HERM_RAISE, HERM_VERDICT, PREF, larCli, addressOf, controlOf, crestOtakiage, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, buildCheckout, CHECKOUT_BUILD, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock, alive } from "./wave.mjs";
+import { HERM_WAVE, lockHolder, tryLock, DoorRefusal, HERM_RAISE, HERM_VERDICT, PREF, larCli, addressOf, controlOf, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, buildCheckout, CHECKOUT_BUILD, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock, alive } from "./wave.mjs";
 
 const ADDR = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
 const AS = "lares-alpha#00001";
@@ -43,6 +43,7 @@ function fakeHouse({ noInbox = false, refuse = false, prefs = {} } = {}) {
         const answered = new Set(entries.flatMap((e) => e.re.split(/\s+/)));
         return { titles: entries.filter((e) => e.to === m[1] && !answered.has(e.title)).map((e) => e.title) };
       }
+      if (f.includes("search:note,text:literal[FLOOR GATE LANDED]")) return { titles: entries.filter((e) => e.note.includes("FLOOR GATE LANDED")).map((e) => e.title) };
       if ((m = /^\[prefix\[(.+)\]\]$/.exec(f))) return { titles: entries.filter((e) => e.title.startsWith(m[1])).map((e) => e.title) };
       throw new Error(`fake door: ${f}`);
     },
@@ -235,9 +236,9 @@ test("the raise door: a kūkulu that naps writes last-good; a missed nap throws 
   const env = { LARES_BIN: "lares", LAR_ROOT: "/lar" };
   await makeRaiser({ door: house.door, root: "/r", sh, env, nap: async () => ({ ok: true, why: "calm" }), say: () => {} })();
   assert.equal(house.records.get(`${PREF}last-good`), "e".repeat(40));
-  // The napped crest runs its o-takiage behind the same nap read, scoped to the crest since the last good raise.
+  // The napped crest lays canon before its final hums.
   assert.deepEqual(calls.slice(0, 2), ["lares rite kukulu", "git rev-parse origin/develop"]);
-  assert.ok(calls.includes(`lares spirit otakiage scope=crest:${"e".repeat(40)} since=${"f".repeat(40)} json=true`), calls.join(" | "));
+  assert.deepEqual(calls.slice(2), ["lares vessel lay canon=true apply=true yes=true"]);
   calls.length = 0;
   await assert.rejects(makeRaiser({ door: house.door, root: "/r", sh, env, nap: async () => ({ ok: false, why: "CPU reads 60%" }), say: () => {} })(), /ALERT the spirit did not nap \(CPU reads 60%\); the raised image stands, last-good stays eeeeeeeeeeee/);
   assert.deepEqual(calls, ["lares rite kukulu", "git rev-parse origin/develop"], "a missed nap rolls nothing back");
@@ -392,30 +393,35 @@ test("red, bounced, refused and raise-failed verdicts keep their full text, what
   }
 });
 
-test("a napped crest burns by scope: o-takiage runs scoped to the crest since last-good, on the crest's own day, and reports without blocking", async () => {
-  const rev = "e".repeat(40), since = "f".repeat(40);
+test("a napped crest lays canon then hums each landed lane once, never calling o-takiage", async () => {
+  const rev = "e".repeat(40), prior = "d".repeat(40), since = "f".repeat(40);
+  const house = fakeHouse({ prefs: { "last-good": since } });
+  for (const [lane, sha, was] of [["ferry", rev, prior], ["oar", prior, since], ["ferry.2", prior, since]]) {
+    house.door.msg({ stream: "wave#1", note: `landed spirit/${lane}: FLOOR GATE LANDED ${sha} on develop (was ${was})` });
+  }
   const calls = [];
-  let answer = { ok: true, data: { scope: `crest:${rev}`, lanes: ["ferry", "oar"], burned: ["a", "b"], held: [{ title: "c", why: "a link" }], bytes: { before: 900, after: 300 }, slug: "otakiage-crest-1" } };
-  const sh = (cmd, args, o = {}) => {
-    calls.push({ line: [cmd, ...args].join(" "), env: o.env, cwd: o.cwd });
-    if (cmd === "git" && args[0] === "show") return { status: 0, stdout: "2026-12-03\n", stderr: "" };
-    if (args.includes("otakiage")) return { status: answer.ok ? 0 : 4, stdout: `${JSON.stringify(answer)}\n`, stderr: "" };
-    return { status: 0, stdout: "", stderr: "" };
+  const sh = (cmd, args) => {
+    calls.push([cmd, ...args].join(" "));
+    return { status: 0, stdout: cmd === "git" ? rev : "", stderr: "" };
   };
-  const said = [];
-  const body = crestOtakiage({ sh, env: { LARES_BIN: "lares", LARES_ASH_POOL: "/pool" }, root: "/r", rev, since, say: (l) => said.push(l) });
-  const run = calls.find((c) => c.line.includes("otakiage"));
-  assert.equal(run.line, `lares spirit otakiage scope=crest:${rev} since=${since} day=2026-12-03 pool=/pool json=true`);
-  assert.equal(run.cwd, "/r");
-  assert.equal(run.env.LARES_ASH_POOL, "/pool");
-  assert.equal(body.ok, true);
-  assert.match(said[0], /^o-takiage crest:eeeeeeeeeeee: burned 2, held 1 \(lanes ferry, oar\); bytes 900 -> 300/);
-  // A refusal (an empty scope, an unnamed pool) reports its code and cure, and never throws.
-  answer = { ok: false, error: { code: "otakiage-scope-empty", message: "otakiage-scope-empty: no landed verdict names eeeeeeeeeeee; read the wave's landings" } };
-  said.length = 0;
-  assert.equal(crestOtakiage({ sh, env: { LARES_BIN: "lares" }, root: "/r", rev, since: rev, say: (l) => said.push(l) }).ok, false);
-  assert.match(said[0], /^o-takiage crest:eeeeeeeeeeee refused: otakiage-scope-empty: no landed verdict/);
-  assert.ok(!calls.at(-1).line.includes("since="), "a since that names the crest itself rides no since");
+  await makeRaiser({ door: house.door, root: "/r", sh, env: { LARES_BIN: "lares" }, nap: async () => ({ ok: true, why: "calm" }), say: () => {} })();
+  assert.deepEqual(calls, ["lares rite kukulu", "git rev-parse origin/develop", "lares vessel lay canon=true apply=true yes=true", "lares spirit hum ferry aperture=arc", "lares spirit hum oar aperture=arc"]);
+});
+
+test("aftermath refusal preserves last-good and a lay refusal prevents hum", async () => {
+  const old = "f".repeat(40), rev = "e".repeat(40);
+  for (const fail of ["lay", "hum"]) {
+    const house = fakeHouse({ prefs: { "last-good": old } });
+    house.door.msg({ stream: "wave#1", note: `landed spirit/ferry: FLOOR GATE LANDED ${rev} on develop (was ${old})` });
+    const calls = [];
+    const sh = (cmd, args) => {
+      calls.push([cmd, ...args].join(" "));
+      return { status: args.includes(fail) ? 1 : 0, stdout: cmd === "git" ? rev : "", stderr: args.includes(fail) ? "refused" : "" };
+    };
+    await assert.rejects(makeRaiser({ door: house.door, root: "/r", sh, env: { LARES_BIN: "lares" }, nap: async () => ({ ok: true }), say: () => {} })(), /refused/);
+    assert.equal(house.records.get(`${PREF}last-good`), old);
+    if (fail === "lay") assert.equal(calls.some((c) => c.includes("spirit hum")), false);
+  }
 });
 
 test("raise failure keeps the first refusal line and its cure", async () => {
