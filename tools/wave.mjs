@@ -47,9 +47,7 @@
  *                the raise reads failed: its verdict entry, `raise-failed … ALERT`, names the nap's fault and the restand.
  *                A kūkulu that ends `awaits: hand` keeps its last line and its hand: the verdict reads `raise-awaits-hand` (a hand act, not a failure), and no raise
  *                runs the rite again until the vessel or the pūlama moves.
- *   O-TAKIAGE    behind the same nap read, a napped crest burns by scope: `lares spirit otakiage scope=crest:<rev>
- *                since=<last-good> day=<the crest's day>` takes the ash-ready rows hum marked across the lanes the crest landed
- *                (read off these verdicts), each pinned first in the projection git's ash. It reports; it never blocks a raise.
+ *   AFTERMATH    behind the nap read, lay canon, then hum each lane the crest landed; each hum lifts and runs its own rite.
  */
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -58,6 +56,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { surfaceValue } from "./house-canon.mjs";
 import { answer as benchAnswer, SELF as BENCH_HAND } from "./bench-hand.mjs";
 import { isGenerated } from "./landing-laws.mjs";
+import { LANDING_FILTER, landingOf, crestLanes } from "../packages/lararium-tw5/dist/otakiage-scope.js";
 
 const SELF = fileURLToPath(import.meta.url);
 const ROOT = join(dirname(SELF), "..");
@@ -423,10 +422,9 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
     const read = await nap({ sh, env: hostEnv(), root, revision: rev });
     keep({ rev, nap: read.why ?? "" });
     if (read.ok) {
-      if (rev) door.put({ title: `${PREF}last-good`, text: rev });
       say(`the spirit napped: ${read.why}`);
-      // BEHIND THE SAME NAP READ: the crest's o-takiage burns what hum marked across the lanes this crest landed.
-      if (rev) crestOtakiage({ sh, env: hostEnv(), root, rev, since: lastGood, say });
+      crestAftermath({ door, sh, env: hostEnv(), root, rev, since: lastGood, say });
+      if (rev) door.put({ title: `${PREF}last-good`, text: rev });
       return;
     }
     // A missed nap reports and never rolls back (operator, 2026-11-30: the crest reports, never blocks): a vessel still busy
@@ -435,32 +433,22 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
   }
 }
 
-/**
- * THE CREST'S O-TAKIAGE (lar:///ha.ka.ba/kahua/memory/work/crest-otakiage): once a crest's raise naps, one run of
- * `lares spirit otakiage scope=crest:<rev> since=<last-good>` burns the ash-ready rows hum marked across the lanes the crest
- * landed (the rite resolves them off the wave's own landed verdicts). The burn day rides the crest commit's own day, never the
- * clock; the ash's pool rides from LARES_ASH_POOL as `pool=`. It reports and never blocks: a refusal (an empty scope, an unnamed
- * pool) rides the said line with its cure.
- */
-export function crestOtakiage({ sh = realSh, env = process.env, root, rev, since, say = console.log }) {
-  const scope = `crest:${rev}`;
-  const day = sh("git", ["show", "-s", "--format=%cs", rev], { cwd: root }).stdout.trim();
-  const words = ["spirit", "otakiage", `scope=${scope}`, ...(since && since !== rev ? [`since=${since}`] : []), ...(/^\d{4}-\d{2}-\d{2}$/.test(day) ? [`day=${day}`] : []),
-    // The pool rides as a word: the host bridge translates a host path into the vessel's mount, where an env var never crosses.
-    ...(env.LARES_ASH_POOL ? [`pool=${env.LARES_ASH_POOL}`] : []), "json=true"];
-  let body = null;
-  try {
-    const ran = laresRun(sh, words, { env, cwd: root });
-    try { body = JSON.parse(ran.stdout.trim().split("\n").at(-1) ?? ""); } catch { body = { ok: false, error: { code: `exit-${ran.status}`, message: (ran.stderr || ran.stdout).trim().split("\n")[0] ?? "" } }; }
-  } catch (e) { body = { ok: false, error: { code: "spawn-failed", message: e instanceof Error ? e.message : String(e) } }; }
-  const named = `o-takiage crest:${rev.slice(0, 12)}`;
-  if (body?.ok) {
-    const d = body.data ?? {};
-    say(`${named}: burned ${(d.burned ?? []).length}, held ${(d.held ?? []).length} (lanes ${(d.lanes ?? []).join(", ") || "none"}); bytes ${d.bytes?.before ?? "?"} -> ${d.bytes?.after ?? "?"}${d.slug ? `; ash ${d.slug}` : ""}`);
-  } else {
-    say(`${named} refused: ${clip(String(body?.error?.message ?? body?.error?.code ?? "no answer"), 240)}`);
+/** Lay the raised checkout's canon, then let each landed lane's hum lift and feed its own rite. */
+export function crestAftermath({ door, sh = realSh, env = process.env, root, rev, since, say = console.log }) {
+  const lay = laresRun(sh, ["vessel", "lay", "canon=true", "apply=true", "yes=true"], { env, cwd: root });
+  if (lay.status !== 0) throw new Error(`canon lay refused: ${(lay.stderr || lay.stdout).trim()}`);
+  if (!rev) return;
+  const titles = door.get({ filter: LANDING_FILTER }).titles ?? [];
+  const landings = titles.map((title) => landingOf(title, door.get({ title }).tiddler?.fields ?? {})).filter(Boolean);
+  const { lanes } = crestLanes(landings, rev, since || null);
+  const failures = [];
+  for (const lane of lanes) {
+    try {
+      const hum = laresRun(sh, ["spirit", "hum", lane, "aperture=arc"], { env, cwd: root });
+      if (hum.status !== 0) failures.push(`hum ${lane} refused: ${(hum.stderr || hum.stdout).trim()}`);
+    } catch (e) { failures.push(`hum ${lane} failed: ${e.message}`); }
   }
-  return body;
+  if (failures.length) throw new Error(failures.join("; "));
 }
 
 /** The queue: entries addressed to <address> that no entry names in re= (`lares.inbox`); a refusal rides out to the tick. */
