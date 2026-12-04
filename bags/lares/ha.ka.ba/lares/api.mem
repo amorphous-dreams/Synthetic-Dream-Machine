@@ -1,0 +1,72 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/api`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "the API root: the law gathered by path, the acts gathered by tag, each act faceted by its compass"
+title     = "lar:///ha.ka.ba/lares/api"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/api"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! The API root ~ the law by path, the acts by tag
+
+Operator, 2026-12-04 (lar:///ha.ka.ba/kahua/memory/work/affords-surface, RULED): //"listing all affordances 'twice' may confuse the humans and AIs."// One name per act now: a carrier titles itself by its bearing (`lar:///engine.record.reads`) and wears this root as its tag. The API root holds two TiddlyWiki-native memberships, and renders both halves live:
+
+* ''The law, by path'' ~ every root meme titled under `lar:///ha.ka.ba/lares/api/…`: the seed, the pono law, the Mu family, the weave.
+* ''The acts, by tag'' ~ every carrier wearing `lar:///ha.ka.ba/lares/api`, faceted by its compass: heading (Ha), angle (Ka), dynamic (Ba), read from the title by `lar.ha`, `lar.ka` and `lar.ba` (lar:///ha.ka.ba/lares/api/filters#/compass), no stored field.
+
+A carrier any layer seats wearing the tag appears here at once; a forwarder at an older seat wears no tag and lists nowhere.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/acts`>>
+
+!! The acts ~ by tag, faceted by compass
+
+<$let api="lar:///ha.ka.ba/lares/api" compass={{{ [[$:/state/lares/api/compass]get[text]else[lar.ha]] }}}>
+<$radio tiddler="$:/state/lares/api/compass" value="lar.ha" default="lar.ha"> Ha (heading)</$radio> · <$radio tiddler="$:/state/lares/api/compass" value="lar.ka" default="lar.ha"> Ka (angle)</$radio> · <$radio tiddler="$:/state/lares/api/compass" value="lar.ba" default="lar.ha"> Ba (dynamic)</$radio>
+
+<$list filter="[all[shadows+tiddlers]tag<api>!is[draft]] :map[function<compass>] +[unique[]sort[]]" variable="facet">
+
+!!! <<facet>>
+
+<$list filter="[all[shadows+tiddlers]tag<api>!is[draft]sort[]] :filter[function<compass>match<facet>]">
+
+* <$link><$text text={{{ [<currentTiddler>removeprefix[lar:///]] }}}/></$link> ~ <$view field="role"/>
+
+</$list>
+</$list>
+</$let>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/law`>>
+
+!! The law ~ by path
+
+<$list filter="[all[shadows+tiddlers]prefix[lar:///ha.ka.ba/lares/api/]!regexp[#]!is[draft]sort[]]">
+
+* <$link><$text text={{{ [<currentTiddler>removeprefix[lar:///ha.ka.ba/lares/api/]] }}}/></$link> ~ <$view field="role"/>
+
+</$list>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance · filters · the work
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/filters`>>
+<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/work/affords-surface`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FQexjnAxb9ZBNWW8CMyCkLN6P56eIe67HSxWkBmF6To`>>
+
+<<^ code=`&#x0004;` to=`?`>>
