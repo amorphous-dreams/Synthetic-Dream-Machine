@@ -392,14 +392,34 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
     return `${vessel}|${started}|${pulama}`;
   };
   const handFault = (w) => Object.assign(new Error(`the kūkulu awaits hand: ${w.line}${w.hand ? ` (your hand: ${w.hand})` : ""}`), { awaitsHand: true, hand: w.hand });
-  return async () => {
+  const raise = async () => {
     mark(true);
     try {
       if (waiting && moveKey() === waiting.key) throw handFault(waiting);
       waiting = null;
-      await raiseOnce();
+      return await raiseOnce();
     } finally { mark(false); }
   };
+  raise.retry = retryAftermath;
+  return raise;
+  async function retryAftermath() {
+    const raw = prefText(door, `aftermath-owed-${branch}`);
+    if (!raw) return "";
+    const jobs = JSON.parse(raw);
+    let layVerdict = "";
+    const aftermathSay = (line) => { say(line); if (line.startsWith("canon lay:")) layVerdict = line; };
+    try {
+      while (jobs.length) {
+        const job = jobs[0];
+        const failures = crestAftermath({ door, sh, env: hostEnv(), root, ...job, say: aftermathSay });
+        if (failures.length) return [layVerdict, ...failures].filter(Boolean).join(" · ");
+        if (job.rev) door.put({ title: `${PREF}last-good`, text: job.rev });
+        jobs.shift();
+        door.put({ title: `${PREF}aftermath-owed-${branch}`, text: jobs.length ? JSON.stringify(jobs) : "" });
+      }
+      return layVerdict;
+    } catch (e) { return `aftermath owed: ${e.message}`; }
+  }
   async function raiseOnce() {
     const lastGood = readPrefs(door, "").lastGood;
     const raised = kukulu();
@@ -423,9 +443,11 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
     keep({ rev, nap: read.why ?? "" });
     if (read.ok) {
       say(`the spirit napped: ${read.why}`);
-      crestAftermath({ door, sh, env: hostEnv(), root, rev, since: lastGood, say });
-      if (rev) door.put({ title: `${PREF}last-good`, text: rev });
-      return;
+      const raw = prefText(door, `aftermath-owed-${branch}`);
+      const jobs = raw ? JSON.parse(raw) : [];
+      jobs.push({ rev, since: jobs.at(-1)?.rev || lastGood });
+      door.put({ title: `${PREF}aftermath-owed-${branch}`, text: JSON.stringify(jobs) });
+      return await retryAftermath();
     }
     // A missed nap reports and never rolls back (operator, 2026-11-30: the crest reports, never blocks): a vessel still busy
     // after its boot reads hot through its first readings, and a rollback to a stale last-good undoes landed raises.
@@ -436,19 +458,36 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
 /** Lay the raised checkout's canon, then let each landed lane's hum lift and feed its own rite. */
 export function crestAftermath({ door, sh = realSh, env = process.env, root, rev, since, say = console.log }) {
   const lay = laresRun(sh, ["vessel", "lay", "canon=true", "apply=true", "yes=true"], { env, cwd: root });
-  if (lay.status !== 0) throw new Error(`canon lay refused: ${(lay.stderr || lay.stdout).trim()}`);
-  if (!rev) return;
+  const verdict = (lay.stdout || lay.stderr).trim();
+  say(`canon lay: ${verdict || (lay.status === 0 ? "complete" : "no verdict")}`);
+  if (lay.status !== 0) return [`canon lay owed: ${verdict || lay.status}`];
+  if (!rev) return [];
   const titles = door.get({ filter: LANDING_FILTER }).titles ?? [];
-  const landings = titles.map((title) => landingOf(title, door.get({ title }).tiddler?.fields ?? {})).filter(Boolean);
-  const { lanes } = crestLanes(landings, rev, since || null);
+  const rows = new Map();
+  const landings = titles.map((title) => { const fields = door.get({ title }).tiddler?.fields ?? {}; rows.set(title, fields); return landingOf(title, fields); }).filter(Boolean);
+  const joined = crestLanes(landings, rev, since || null).landings;
+  const pets = new Set();
   const failures = [];
-  for (const lane of lanes) {
-    try {
-      const hum = laresRun(sh, ["spirit", "hum", lane, "aperture=arc"], { env, cwd: root });
-      if (hum.status !== 0) failures.push(`hum ${lane} refused: ${(hum.stderr || hum.stdout).trim()}`);
-    } catch (e) { failures.push(`hum ${lane} failed: ${e.message}`); }
+  for (const landing of joined) {
+    if (!words(rows.get(landing.title)?.re).length) failures.push(`hum owed: queue entry for ${landing.branch} (missing)`);
+    for (const title of words(rows.get(landing.title)?.re)) {
+      const stream = String(door.get({ title }).tiddler?.fields?.stream ?? "");
+      const pet = /^([a-z0-9][a-z0-9-]*)(?:#\d+)?$/.exec(stream)?.[1];
+      if (pet) pets.add(pet);
+      else failures.push(`hum owed: queue entry ${title} (missing-stream)`);
+    }
   }
-  if (failures.length) throw new Error(failures.join("; "));
+  for (const pet of pets) {
+    try {
+      const hum = laresRun(sh, ["spirit", "hum", pet, "aperture=arc"], { env, cwd: root });
+      if (hum.status !== 0) {
+        let code = "refused";
+        try { const body = JSON.parse(hum.stdout); code = body.error?.code ?? body.code ?? code; } catch { /* no structured code */ }
+        failures.push(`hum owed: ${pet} (${code})`);
+      }
+    } catch (e) { failures.push(`hum owed: ${pet} (${e.code ?? "failed"})`); }
+  }
+  return failures;
 }
 
 /** The queue: entries addressed to <address> that no entry names in re= (`lares.inbox`); a refusal rides out to the tick. */
@@ -542,6 +581,7 @@ export function hermRow(door, { what, ...row }, say = console.log) {
 
 /** The doors one repository's nalu runs on: vota through the bench hand, verdicts as entries through the msg door. */
 export function doorsFor({ door, as, root, answer = benchAnswer, raise, say = console.log, sh = realSh, branch = "develop" }) {
+  let raiseReport = "";
   return {
     // The one git fact the nalu's law asks: the target's sha where it already holds `sha`, else undefined (a sha git never fetched reads not contained).
     contained: (sha) => {
@@ -568,7 +608,8 @@ export function doorsFor({ door, as, root, answer = benchAnswer, raise, say = co
     offer: async (votum) => answer(votum, { cwd: root }),
     verdict: (v) => {
       const h = v.head;
-      const line = `${v.kind} ${h ? h.branch : v.branch}: ${v.note}`;
+      const line = `${v.kind} ${h ? h.branch : v.branch}: ${v.note}${v.kind === "raised" && raiseReport ? ` · ${raiseReport}` : ""}`;
+      if (v.kind === "raised") raiseReport = "";
       const entry = streamLine(door, { stream: as, ...(h ? { to: h.owner, re: h.entries.join(" "), about: `${h.branch}@${h.sha}` } : {}) }, line, { lean: LEAN_KINDS.has(v.kind) });
       // The entry speaks to the head's owner on the runner's stream; the herm keeps the verdict's row beside it.
       const branchOf = h ? h.branch : v.branch;
@@ -591,7 +632,7 @@ export function doorsFor({ door, as, root, answer = benchAnswer, raise, say = co
       }
       say(line);
     },
-    raise: raise ?? (async () => { throw new Error("no raise door wired"); }),
+    raise: async (...args) => { raiseReport = await (raise ?? (async () => { throw new Error("no raise door wired"); }))(...args) ?? ""; },
   };
 }
 
@@ -645,6 +686,7 @@ export function houseRevision({ sh = realSh } = {}) {
 /** The loop's state: one nalu per tended address, built on first sight. */
 export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer = benchAnswer, mark = () => {}, raiserFor = (branch) => makeRaiser({ door, root, branch, say, mark }), sh = realSh, say = console.log, now = () => performance.now(), clock = () => new Date(), ready = () => null, readHouseRevision = () => houseRevision({ sh }), gate = async () => ({ release: async () => {} }) }) {
   const nalus = new Map();
+  const raisers = new Map();
   let lastState = "";
   /** Each control entry this loop applied, by title, with the line it answered: a control applies once, its answer retries. */
   const applied = new Map(); // the state line the herm row last took: a row lands only where the line moved
@@ -662,7 +704,9 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
     if (!n) {
       const { repo, branch } = splitAddress(address);
       // the wave gate derives inside the nalu from what it measures (gate-tuning); the loop hands it the clock that measures
-      n = new GitNalu({ repo, branch, now, state: readState(door), onState: (state) => { try { writeState(door, state); } catch (e) { stateFault = e instanceof Error ? e.message : String(e); say(`wave: onState could not write the nalu state: ${stateFault}`); } }, doors: doorsFor({ door, as, root, answer, raise: raiserFor(branch), say, sh, branch }) });
+      const raise = raiserFor(branch);
+      raisers.set(address, raise);
+      n = new GitNalu({ repo, branch, now, state: readState(door), onState: (state) => { try { writeState(door, state); } catch (e) { stateFault = e instanceof Error ? e.message : String(e); say(`wave: onState could not write the nalu state: ${stateFault}`); } }, doors: doorsFor({ door, as, root, answer, raise, say, sh, branch }) });
       nalus.set(address, n);
     }
     return n;
@@ -686,6 +730,8 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
       const out = [];
       for (const address of prefs.tended) {
         const n = await naluFor(address);
+        const owed = await raisers.get(address)?.retry?.();
+        if (owed) say(`raised ${splitAddress(address).branch} · ${owed}`);
         // the target as it stands now, so the nalu judges each head against it (a failed fetch leaves the last-fetched target)
         sh("git", ["fetch", "-q", "origin", splitAddress(address).branch], { cwd: root });
         const entries = inbox(door, address);

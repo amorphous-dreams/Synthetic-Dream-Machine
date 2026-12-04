@@ -393,35 +393,25 @@ test("red, bounced, refused and raise-failed verdicts keep their full text, what
   }
 });
 
-test("a napped crest lays canon then hums each landed lane once, never calling o-takiage", async () => {
-  const rev = "e".repeat(40), prior = "d".repeat(40), since = "f".repeat(40);
-  const house = fakeHouse({ prefs: { "last-good": since } });
-  for (const [lane, sha, was] of [["ferry", rev, prior], ["oar", prior, since], ["ferry.2", prior, since]]) {
-    house.door.msg({ stream: "wave#1", note: `landed spirit/${lane}: FLOOR GATE LANDED ${sha} on develop (was ${was})` });
-  }
-  const calls = [];
+test("crest hums queue streams, reports lay and retries a refused hum without another raise", async () => {
+  const old = "f".repeat(40), rev = "e".repeat(40), house = fakeHouse({ prefs: { "last-good": old } });
+  const queue = house.door.msg({ stream: "churn-gauge#5", note: "crest", about: `spirit/churn-gauge-5@${rev}` });
+  house.door.msg({ stream: "wave#1", re: queue.title, note: `landed spirit/churn-gauge-5: FLOOR GATE LANDED ${rev} on develop (was ${old})` });
+  const calls = [], said = []; let refuse = true;
   const sh = (cmd, args) => {
     calls.push([cmd, ...args].join(" "));
-    return { status: 0, stdout: cmd === "git" ? rev : "", stderr: "" };
+    if (args.includes("hum") && refuse) return { status: 1, stdout: JSON.stringify({ ok: false, error: { code: "spirit-unknown" } }), stderr: "" };
+    return { status: 0, stdout: cmd === "git" ? rev : args.includes("lay") ? "canon laid" : "", stderr: "" };
   };
-  await makeRaiser({ door: house.door, root: "/r", sh, env: { LARES_BIN: "lares" }, nap: async () => ({ ok: true, why: "calm" }), say: () => {} })();
-  assert.deepEqual(calls, ["lares rite kukulu", "git rev-parse origin/develop", "lares vessel lay canon=true apply=true yes=true", "lares spirit hum ferry aperture=arc", "lares spirit hum oar aperture=arc"]);
-});
-
-test("aftermath refusal preserves last-good and a lay refusal prevents hum", async () => {
-  const old = "f".repeat(40), rev = "e".repeat(40);
-  for (const fail of ["lay", "hum"]) {
-    const house = fakeHouse({ prefs: { "last-good": old } });
-    house.door.msg({ stream: "wave#1", note: `landed spirit/ferry: FLOOR GATE LANDED ${rev} on develop (was ${old})` });
-    const calls = [];
-    const sh = (cmd, args) => {
-      calls.push([cmd, ...args].join(" "));
-      return { status: args.includes(fail) ? 1 : 0, stdout: cmd === "git" ? rev : "", stderr: args.includes(fail) ? "refused" : "" };
-    };
-    await assert.rejects(makeRaiser({ door: house.door, root: "/r", sh, env: { LARES_BIN: "lares" }, nap: async () => ({ ok: true }), say: () => {} })(), /refused/);
-    assert.equal(house.records.get(`${PREF}last-good`), old);
-    if (fail === "lay") assert.equal(calls.some((c) => c.includes("spirit hum")), false);
-  }
+  const raise = makeRaiser({ door: house.door, root: "/r", sh, env: { LARES_BIN: "lares" }, nap: async () => ({ ok: true }), say: (s) => said.push(s) });
+  const report = await raise();
+  assert.match(report, /hum owed: churn-gauge \(spirit-unknown\)/);
+  assert.ok(said.some((s) => s.includes("canon laid")));
+  assert.ok(calls.includes("lares spirit hum churn-gauge aperture=arc"));
+  assert.equal(house.records.get(`${PREF}last-good`), old);
+  refuse = false; await raise.retry();
+  assert.equal(calls.filter((c) => c === "lares rite kukulu").length, 1);
+  assert.equal(house.records.get(`${PREF}last-good`), rev);
 });
 
 test("raise failure keeps the first refusal line and its cure", async () => {
@@ -924,4 +914,21 @@ test("a tick releases its gate after idle even when a door refuses after nalu wo
   const Nalu = class extends fakeNaluClass(log) { async tick() { throw new DoorRefusal("door down"); } };
   await loopOf(house, log, { GitNalu: Nalu, gate: async () => ({ release: async () => log.push(["release"]) }) }).tick(ADDR);
   assert.deepEqual(log.slice(-2), [["idle"], ["release"]]);
+});
+
+test("raised verdict carries the owed hum rather than reporting a failed raise", async () => {
+  const house = fakeHouse();
+  const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: () => {}, raise: async () => "hum owed: ferry (spirit-unknown)" });
+  await doors.raise();
+  doors.verdict({ kind: "raised", branch: "develop", note: "raised from the crest" });
+  assert.match(house.entries[0].note, /^raised develop:.*hum owed: ferry \(spirit-unknown\)/);
+});
+
+test("each tick retries persisted aftermath without initiating a raise", async () => {
+  const house = fakeHouse(), log = []; let retries = 0;
+  const raise = async () => { throw new Error("unexpected raise"); };
+  raise.retry = async () => { retries++; return "hum owed: ferry (refused)"; };
+  const loop = loopOf(house, log, { raiserFor: () => raise, readHouseRevision: () => "" });
+  await loop.tick(ADDR); await loop.tick(ADDR);
+  assert.equal(retries, 2);
 });
