@@ -178,7 +178,7 @@ describe("the floor held by the kernel's flock", () => {
     chmodSync(base, 0o555);
     try {
       if (process.getuid?.() === 0) return;
-      expect(() => floorLockPlace({ LAR_ROOT: base })).toThrow(/cannot be written.*\$LARES_HOUSE\/lock.*lares up/);
+      expect(() => floorLockPlace({ LAR_ROOT: base })).toThrow(/refuses the write.*\$LARES_HOUSE\/lock.*lares up/);
     } finally { chmodSync(base, 0o755); rmSync(base, { recursive: true, force: true }); }
   });
 });

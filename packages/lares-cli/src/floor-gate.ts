@@ -288,7 +288,7 @@ export function floorLockPlace(env: Readonly<Record<string, string | undefined>>
     accessSync(dirname(file), constants.W_OK);
     return file;
   } catch (err) {
-    throw new Error(`floor: ${dirname(file)} cannot be written (${(err as NodeJS.ErrnoException).code ?? "refused"}); on a forge, docker-compose.surface.yml binds the host's $LARES_HOUSE/lock there, which takes effect at the next \`lares up\``);
+    throw new Error(`floor: ${dirname(file)} refuses the write (${(err as NodeJS.ErrnoException).code ?? "refused"}); on a forge, docker-compose.surface.yml binds the host's $LARES_HOUSE/lock there, which takes effect at the next \`lares up\``);
   }
 }
 
