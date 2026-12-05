@@ -1,12 +1,12 @@
 /**
  * landing-laws — the host SHORE of the laws a landing learned (tools/bench-hand.mjs merges heads onto the wave; tools/door.mjs
  * merges develop into the proved head). The decisions live in the wiki VM (packages/lararium-tw5/src/landing-laws.ts: GENERATED,
- * isGenerated, MERGE_CONFIG, the genesis and stage plans); this file senses git and the lock file and runs what the core names.
+ * isGenerated, MERGE_CONFIG, the genesis and stage plans); the floor merges before any build stands, so the host imports the core's source directly (node strips its types; no dist, always the checkout's own bytes); this file senses git and the lock file and runs what the core names.
  */
 
 import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { genesisPlanOf, stageStepsOf } from "../packages/lararium-tw5/dist/landing-laws.js";
+import { genesisPlanOf, stageStepsOf } from "../packages/lararium-tw5/src/landing-laws.ts";
 
 /**
  * LAW 1, genesis whole: the plan (packages/lararium-tw5/src/landing-laws.ts genesisPlanOf) names the steps; this shore runs them.
