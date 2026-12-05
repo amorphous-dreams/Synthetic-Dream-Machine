@@ -97,14 +97,14 @@ export function ownDirtyPaths(porcelain: string, titles: readonly string[]): str
   return paths.filter((p) => keys.some((k) => { const i = p.indexOf(`/${k}`); if (i < 0) return false; const rest = p.slice(i + k.length + 1); return rest === "" || rest.startsWith("/") || /^\.[a-z]+$/.test(rest); }));
 }
 
-/** Commit the ghosts a burn left (and nothing else) so the projection carries the burn's own record of the act. */
-export function pinGhosts(pool: string, titles: readonly string[], slug: string, git: GitRun = runGit): boolean {
+/** Commit the removals a burn made in the projection (and nothing else), so the git history carries the burn's own record of the act. */
+export function pinRemovals(pool: string, titles: readonly string[], slug: string, git: GitRun = runGit): boolean {
   const status = git(["status", "--porcelain", "--untracked-files=all"], pool);
   if (status.code !== 0) return false;
   const own = ownDirtyPaths(status.stdout, titles);
   if (!own.length) return true;
   if (git(["add", "-A", "--", ...own], pool).code !== 0) return false;
-  return git(["commit", "-q", "-m", `${ASH_SUBJECT_PREFIX}${slug} — the burn's own paths settled (candidates, ghosts)`, "--", ...own], pool).code === 0;
+  return git(["commit", "-q", "-m", `${ASH_SUBJECT_PREFIX}${slug} — the burn's own paths settled (candidates, removals)`, "--", ...own], pool).code === 0;
 }
 
 /**
@@ -180,7 +180,7 @@ export interface AshWiki {
   /** The `#`-slot titles standing under a base. */
   slotsOf?(base: string): readonly string[];
   put(title: string, fields: Fields): void | Promise<void>;
-  /** Where a wiki can remove a record: a restore lowers the ghost of each title it brings back (kāpae #/ash-sense). */
+  /** Where a wiki can remove a record. */
   remove?(title: string, expected?: Fields): void | Promise<void>;
 }
 
@@ -261,13 +261,6 @@ export async function restoreAsh(manifest: AshManifest, titles: readonly string[
     }
     restored.push(title);
   }
-  // Restore lowers the kāpae: each title back in the wiki takes its own ghost down in the same act.
-  if (live.remove) {
-    for (const title of [...order, ...(manifest.paperwork ?? [])]) {
-      const ghost = live.fields(ghostTitle(title));
-      if (ghost !== undefined && ghost["ghost-of"] === title) await live.remove(ghostTitle(title), ghost);
-    }
-  }
   return { ok: true, restored, standing, paperwork: brought };
 }
 
@@ -290,46 +283,11 @@ export async function restoreDrill(pool: string, slug: string, git: GitRun = run
   return { ok: true, sha: read.sha, verified: restored.restored };
 }
 
-// ── the ghosts ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-/** Where ghost entries stand: one record per burned title, keyed by the title's hash (any title, brackets and all, keys it). */
-export const GHOST_PREFIX = "lar:///ha.ka.ba/kahua/memory/ghost/";
-
-/** The ghost entry a burned title leaves. */
-export const ghostTitle = (title: string): string => `${GHOST_PREFIX}${createHash("sha256").update(title).digest("hex").slice(0, 32)}`;
+// ── the restore command ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The command that restores one burned title from its ash (the host tool that holds the projection git's hand). */
 export const restoreCommand = (slug: string, title: string, pool?: string): string =>
   `node tools/memory-ash.mjs restore slug=${slug} title=${title}${pool !== undefined ? ` pool=${pool}` : ""}`;
-
-/**
- * THE GHOSTS a burn leaves (research A5, B17: ARC's ghost list): each burned title's entry names it, the day, the ash slug and
- * revision and the restore command, so a later reach answers "burned on…, restore?" and a restored miss can feed scent.
- */
-export function ghostRecords(manifest: AshManifest, sha: string, day: string, pool?: string): Array<{ title: string; fields: Record<string, string> }> {
-  return manifest.records.map((record) => ({
-    title: ghostTitle(record.title),
-    fields: {
-      title: ghostTitle(record.title),
-      "ghost-of": record.title,
-      ash: sha,
-      "ash-slug": manifest.slug,
-      burned: day,
-      ...(pool !== undefined ? { "ash-pool": pool } : {}),
-      "memory-kind": "log",
-      text: `''Ghost.'' \`${record.title}\` burned on ${day} into the ash \`${manifest.slug}\` (projection-git ${sha}, root \`${ASH_TAG_PREFIX}${manifest.slug}\`).\n\nRestore: \`${restoreCommand(manifest.slug, record.title, pool)}\`\n`,
-    },
-  }));
-}
-
-/** The answer a reach for a burned title takes, read off its ghost entry; null where no ghost of that title stands. */
-export function ghostAnswer(title: string, ghost: Fields | undefined): string | null {
-  if (ghost === undefined || ghost["ghost-of"] !== title) return null;
-  const slug = String(ghost["ash-slug"] ?? "");
-  const sha = String(ghost["ash"] ?? "");
-  const pool = typeof ghost["ash-pool"] === "string" ? ghost["ash-pool"] : undefined;
-  return `${title} burned on ${String(ghost["burned"] ?? "?")} into ash ${slug} (${sha.slice(0, 12)}); restore? ${restoreCommand(slug, title, pool)}`;
-}
 
 // ── reachability and the burn ─────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -343,24 +301,24 @@ export interface BurnWiki extends AshWiki {
   reread?(title: string): Fields | undefined | Promise<Fields | undefined>;
 }
 
-export type Burn = { readonly ok: true; readonly sha: string; readonly burned: readonly string[]; readonly ghosts: readonly string[] } | AshFault;
+export type Burn = { readonly ok: true; readonly sha: string; readonly burned: readonly string[] } | AshFault;
 
 /**
  * THE BURN, in the design's order (#/decisions, Execute and verify): capture the family; gate every title on the retain verdict;
  * pin the ash (only its own paths commit; a neighbour's dirt stays); drill the restore from the rooted revision into an isolated target; only
- * then remove each record through the delete door, slots before their base, and leave a ghost per title. A refusal at any step
+ * then remove each record through the delete door, slots before their base, and leave no wiki ghost: the pin commit is the ash. A refusal at any step
  * before the removals removes nothing. The decision ladder (wave memory-stage-aftermath) stands above this call: a REVIEW verdict
  * grants eligibility, never approval.
  */
 export async function burnWithAsh(opts: {
   readonly pool: string; readonly slug: string; readonly titles: readonly string[]; readonly tests: readonly string[];
   readonly day: string; readonly wiki: BurnWiki; readonly git?: GitRun;
-  /** Resume only this rooted manifest; receipts reconcile interruptions without recapturing concurrent state. */
+  /** Resume only this rooted manifest; the rooted pin names every title it holds, so a record absent from the wiki reads burned. */
   readonly resume?: boolean;
   /** The wiki decision ladder rechecks the exact record immediately before each deletion. REVIEW alone never supplies it. */
   readonly authorize?: (record: AshRecord) => Gate | Promise<Gate>;
   readonly evidence?: ReadonlyArray<{ title: string; fields: Fields }>;
-  /** The request's paperwork (first the request itself): evidence titles the burn ashes after its candidates, leaving one receipt on the first. */
+  /** The request's paperwork (first the request itself): evidence titles the burn ashes after its candidates,  */
   readonly paperwork?: readonly string[];
   /** Titles of the ash a resume leaves standing (with their slots): the retain law reaches them now, so no delete touches them. */
   readonly hold?: readonly string[];
@@ -398,8 +356,8 @@ export async function burnWithAsh(opts: {
     if (holds.has(record.title) || holds.has(record.title.split("#", 1)[0]!)) continue;
     const live = opts.wiki.fields(record.title);
     if (!live) {
-      const receipt = opts.wiki.fields(ghostTitle(record.title));
-      if (!rooted || receipt?.["ash"] !== pinned.sha || receipt?.["ash-record-hash"] !== record.hash) return fault("burn-unreceipted", `${record.title} disappeared without this burn's receipt`, "inspect the rooted ash and the live record before resuming");
+      // THE PIN IS THE RECEIPT: a rooted ash names every title it holds, so a record absent from the wiki while its ash stands rooted was burned by it.
+      if (!rooted) return fault("burn-unreceipted", `${record.title} disappeared before this burn's pin`, "inspect the live record before burning again");
       completed.push(record.title);
     } else if (markHash(live) !== markHash(record.fields)) {
       return fault("burn-moved", `${record.title} moved since capture; no concurrent version gets removed`, "keep the live version and prepare a fresh preview");
@@ -434,30 +392,10 @@ export async function burnWithAsh(opts: {
   const drilled = await restoreDrill(opts.pool, opts.slug, git);
   if (!drilled.ok) return drilled;
   if (drilled.verified.length !== family.length) return fault("drill-short", `the drill verified ${drilled.verified.length} of ${family.length} record(s)`, `node tools/memory-ash.mjs drill slug=${opts.slug} pool=${opts.pool}`);
-  const ghosts = ghostRecords(manifest, pinned.sha, opts.day, opts.pool);
-  const ghostFor = (record: AshRecord, state: string) => {
-    const ghost = ghosts.find(g => g.fields["ghost-of"] === record.title)!;
-    return { title: ghost.title, fields: { ...ghost.fields, "ash-record-hash": record.hash, "burn-state": state } };
-  };
   const burned: string[] = [];
-  // A ghost standing over a live record reads stale (a restore left it): the burn replaces it with its own.
-  for (const record of remaining) {
-    const old = opts.wiki.fields(ghostTitle(record.title));
-    const ownPending = old?.["ash"] === pinned.sha && old?.["burn-state"] === "pending"; // this burn's own interrupted receipt stands
-    if (old !== undefined && old["ghost-of"] === record.title && !ownPending) await opts.wiki.remove(ghostTitle(record.title), old);
-  }
-  // Complete a receipt interrupted after delete. Never touch a completed title's live state on retry.
-  for (const title of completed) {
-    const ghost = ghostFor(manifest.records.find(r => r.title === title)!, "complete");
-    await opts.wiki.put(ghost.title, ghost.fields);
-  }
   const order = [...remaining].sort((a, b) => Number(b.title.includes("#")) - Number(a.title.includes("#")));
   for (const record of order) {
     try {
-      if (opts.resume) {
-        const pending = ghostFor(record, "pending");
-        await opts.wiki.put(pending.title, pending.fields);
-      }
       const fresh = await gateNow([record]);
       if (!fresh.ok) return fresh;
       // THE MARK, read fresh: an earlier removal in this burn may have spliced this record's link, so the delete carries the
@@ -467,8 +405,6 @@ export async function burnWithAsh(opts: {
       await opts.wiki.remove(record.title, live);
       if (opts.wiki.fields(record.title) !== undefined) return fault("burn-not-removed", `${record.title} still stands after delete`, "inspect the delete door's consequence; retain until its absence verifies");
       burned.push(record.title);
-      const ghost = ghostFor(record, "complete");
-      await opts.wiki.put(ghost.title, ghost.fields);
     } catch (err) {
       return fault("burn-partial", `${completed.length + burned.length} of ${family.length} removed before ${record.title} refused: ${err instanceof Error ? err.message : String(err)}`,
         `resume the same slug, scope and context, or ${restoreCommand(opts.slug, record.title.split("#", 1)[0]!, opts.pool)}`);
@@ -485,15 +421,6 @@ export async function burnWithAsh(opts: {
     }
     taken.push(title);
   }
-  const receipt = (manifest.paperwork ?? [])[0];
-  if (receipt !== undefined && taken.includes(receipt)) {
-    const held = (manifest.evidence ?? []).find(e => e.title === receipt)!;
-    const fields = { title: ghostTitle(receipt), "ghost-of": receipt, ash: pinned.sha, "ash-slug": manifest.slug, "ash-record-hash": held.hash, "ash-paperwork": String(manifest.paperwork!.length), burned: opts.day, "burn-state": "complete", "ash-pool": opts.pool, "memory-kind": "log",
-      text: `''Ghost.'' The paperwork \`${receipt}\` (with ${manifest.paperwork!.length - 1} more record(s)) burned on ${opts.day} into the ash \`${manifest.slug}\` (projection-git ${pinned.sha}).\n\nRestore: \`${restoreCommand(manifest.slug, receipt, opts.pool)}\`\n` };
-    const old = opts.wiki.fields(fields.title);
-    if (old !== undefined) await opts.wiki.remove(fields.title, old);
-    await opts.wiki.put(fields.title, fields);
-  }
-  if (!pinGhosts(opts.pool, [...family, ...ghosts.map(g => g.title), ...(manifest.paperwork ?? [])], opts.slug, git)) return fault("burn-ghosts-unsettled", "the ghosts stand in the wiki but their paths did not commit", `git -C ${opts.pool} status`);
-  return { ok: true, sha: pinned.sha, burned, ghosts: ghosts.map(g => g.title) };
+  if (!pinRemovals(opts.pool, [...family, ...(manifest.paperwork ?? [])], opts.slug, git)) return fault("burn-removals-unsettled", "the burn's removals stand in the wiki but their paths did not commit", `git -C ${opts.pool} status`);
+  return { ok: true, sha: pinned.sha, burned };
 }

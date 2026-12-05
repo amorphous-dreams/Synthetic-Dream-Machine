@@ -2361,7 +2361,7 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/kahua/memory/work/
     const final = data(r)["final"] as { lifts: Array<{ id: string; home: string }>; list: string; refused: { code: string } | null; otakiage: unknown };
     expect(final.lifts.map((l) => l.id)).toEqual(["44444444"]);
     expect(final.lifts[0]!.home).toBe(`${M}finding/lares-alpha#/findings`);
-    expect(final.list).toBe(`${M}lift/lares-alpha`);
+    expect(final.list).toBeUndefined();
     const lifted = h.calls.find((c) => c.verb === "tiddler-put" && c.args["title"] === e("44444444", "ruling"));
     expect(lifted!.args).toMatchObject({ fields: { folded: `${M}finding/lares-alpha#/findings` }, tagsAdd: ["ash-ready"] });
     // The rite ran in the lane's scope: this stage's retain law answers no verdict, so every row holds and nothing deletes.

@@ -1288,12 +1288,12 @@ async function humFinal(args: ParsedArgs, ctx: Ctx, pet: string, fold: HumFold):
     lane: pet, world: fold.world, recipe: RECIPE, pool: wordOf(args.options["pool"]), span: fold.span,
     facePool: async () => ctx.facePool(named !== null && /^\d+$/.test(named) ? Number(named) : answeredFace),
   });
-  const lines = [`  final: ${out.lifts.length} gem(s) lifted${out.homes.length === 0 ? "" : ` into ${out.homes.join(", ")}`}; lift list ${out.list}`];
+  const lines = [`  final: ${out.lifts.length} gem(s) lifted${out.homes.length === 0 ? "" : ` into ${out.homes.join(", ")}`}`];
   for (const l of out.lifts) lines.push(`    ${l.id} · ${l.kind} -> ${l.home}`);
   if (out.otakiage !== null) lines.push(`  o-takiage lane:${pet}: burned ${out.otakiage.burned.length}; held ${out.otakiage.held.length}; bytes ${out.otakiage.bytes.before} -> ${out.otakiage.bytes.after}${out.otakiage.ash === null ? "" : `; ash ${out.otakiage.slug} at ${out.otakiage.ash.slice(0, 12)}`}`);
   if (out.refused !== null) lines.push(`  o-takiage lane:${pet} refused: ${out.refused.message}`);
   if (out.residue !== null) lines.push(`  residue ${pet}: ${out.residue.fields["standing-bytes"]} of ${out.residue.fields["written-bytes"]} bytes stand (ratio ${out.residue.fields["ratio"] || "none"}); ${out.residue.fields["gems"]} gem(s), ${out.residue.fields["gem-bytes"]} bytes lifted; row ${out.residue.title}`);
-  return { data: { lifts: out.lifts, list: out.list, homes: out.homes, otakiage: out.otakiage, refused: out.refused, residue: out.residue }, lines };
+  return { data: { lifts: out.lifts, homes: out.homes, otakiage: out.otakiage, refused: out.refused, residue: out.residue }, lines };
 }
 
 /** The flags hum once took to pick its fold; a passed one answers a note naming the bare form, then runs bare. */
@@ -1687,7 +1687,7 @@ async function otakiage(args: ParsedArgs, ctx: Ctx): Promise<number> {
   }
   const distill = `lares spirit ah ${pet} distill=true`;
   // THE ASH IS THE GIT HISTORY: the scoped rite pins every row whole (fields, text, note) in the face projection's git, drills the
-  // restore from that commit, and only then deletes; the wiki keeps a ghost naming the commit.
+  // restore from that commit, and only then deletes; the wiki keeps one ledger line naming the commit.
   let burned: string[] = [];
   let ledger: string | null = null;
   if (burnable.length > 0) {
@@ -1743,7 +1743,7 @@ async function shedByLanded(args: ParsedArgs, ctx: Ctx, facePool: () => Promise<
   emit(args, {
     ok: true, data: { ...out },
     human: () => {
-      console.log(`lares spirit otakiage scope=landed${out.dry ? " dry=true" : ""}: ${out.lanes.length} landed lane(s) ${out.dry ? "would shed" : "shed"}; ${out.skipped.length} skipped`);
+      console.log(`lares spirit otakiage scope=landed${out.dry ? " dry=true" : ""}: ${out.lanes.length} landed lane(s) ${out.dry ? "would shed" : "shed"}; ${out.skipped.length} skipped; ${out.staleness}`);
       for (const l of out.lanes) console.log(`  ${l.lane}: ${out.dry ? `would mark ${l.marks}` : `burned ${l.burned}`} row(s), ${l.lifts} gem(s) lift${l.refused === null ? "" : `; refused: ${l.refused}`}`);
       for (const k of out.skipped) console.log(`  skipped ${k.lane}: ${k.why}`);
     },

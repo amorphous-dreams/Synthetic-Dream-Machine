@@ -48,9 +48,7 @@ const esc = (lane: string): string => lane.replace(/\./g, "\\.");
 
 /** The lane's findings slot, apart from its work record, so the work record burns whole once its words lift. */
 export const findingsOf = (lane: string): string => `${ROOT}finding/${lane}#/findings`;
-/** Where one work record's words lift verbatim before the work record burns: `work/<lane>…` -> `finding/<lane>/work…`. */
-export const workHomeOf = (lane: string, title: string): string => `${ROOT}finding/${lane}/work${title.slice(`${ROOT}work/${lane}`.length)}`;
-/** The slot the work record once held its findings in; the final hum carries what stands there to `findingsOf`, so the work record's words lift beside it. */
+/** The slot the work record once held its findings in; the final hum carries what stands there to `findingsOf`, so the work record burns whole into the git pin. */
 export const workFindingsOf = (lane: string): string => `${ROOT}work/${lane}#/findings`;
 
 /** True where the entry's own words come from the operator: the operator's stream or writer, a quoted operator line, or words beyond the note. */
@@ -232,18 +230,15 @@ export function laneFold(world: FoldWorld, lane: string, opts: { readonly day: s
 export const CATMAS = `${ROOT}reference/discordian-catmas#/entry`;
 /** A lane's lessons record, where a lifted lesson lands its line. */
 export const lessonsOf = (lane: string): string => `${ROOT}lesson/${lane}`;
-/** The lift list the final hum writes for a lane: what lifted, and where it landed. */
-export const liftListOf = (lane: string): string => `${ROOT}lift/${lane}`;
-
-export type LiftKind = "ruling" | "finding" | "catma" | "lesson";
+export type LiftKind = "ruling" | "finding" | "operator" | "catma" | "lesson";
 /** One gem the final hum lifts: its row, its id, its kind, its home, and the line it lands there. */
 export interface Lift { readonly title: string; readonly id: string; readonly kind: LiftKind; readonly home: string; readonly line: string }
 
 /**
- * THE GEMS A LANE HOLDS (the final hum's lift proposal). A ruling and a finding nobody answered land in the lane's
+ * THE GEMS A LANE HOLDS (the final hum's lift proposal). A ruling, the operator's words and a finding nobody answered land in the lane's
  * `finding/<lane>#/findings`; a `catma:` entry in the catma store; a `lesson:` entry in the lane's lessons record. Each line carries the
  * entry's id and its note whole (a gem keeps its words at every span) and never links its row, so the burn that follows finds
- * no link holding it. Hand-backs and operator words lift nowhere: they stay. A home that already holds the id lifts no line twice.
+ * no link holding it. Operator words lift whole beside the rulings; hand-backs lift nowhere and stay. A home that already holds the id lifts no line twice.
  */
 export function liftsOf(world: FoldWorld, lane: string, homes: (home: string) => string = () => ""): Lift[] {
   const out: Lift[] = [];
@@ -253,7 +248,7 @@ export function liftsOf(world: FoldWorld, lane: string, homes: (home: string) =>
     const note = text(world.get(row.title)?.["note"]).trim();
     if (id === null || note === "") continue;
     const gem = /^\s*(catma|lesson)s?\s*:/i.exec(note)?.[1]?.toLowerCase() as "catma" | "lesson" | undefined;
-    const kind: LiftKind | null = gem ?? (row.cls === "ruling" ? "ruling" : row.cls === "finding-open" ? "finding" : null);
+    const kind: LiftKind | null = gem ?? (row.cls === "ruling" ? "ruling" : row.cls === "finding-open" ? "finding" : row.cls === "operator-words" ? "operator" : null);
     if (kind === null) continue;
     const home = kind === "catma" ? CATMAS : kind === "lesson" ? lessonsOf(lane) : findingsOf(lane);
     if (foldedIds(homes(home)).has(id)) continue;
