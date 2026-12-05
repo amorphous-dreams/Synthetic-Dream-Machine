@@ -93,6 +93,7 @@ vi.mock("../src/verb-call.js", () => ({
 vi.mock("../src/env.js", async (orig) => ({ ...(await orig<typeof import("../src/env.js")>()), vesselDid: async () => "0x" + "ab".repeat(32) }));
 
 import { cmdSpirit, type SpiritSeams } from "../src/commands/spirit.js";
+import type { LandedRead } from "../src/commands/spirit-otakiage.js";
 import { COMMANDS, doorTakes } from "../src/bin/lares.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 
@@ -427,7 +428,7 @@ describe("a landed lane sheds its whole bookkeeping (lane-sheds-its-bookkeeping)
     put(`${M}touch/keel`, { text: "touched" });
     const seen: Array<Array<{ lane: string; about: string | null }>> = [];
     const fetches: boolean[] = [];
-    const landed = async (c: Array<{ lane: string; about: string | null }>, o: { fetch: boolean }) => { seen.push([...c]); fetches.push(o.fetch); return { lanes: c.map((x) => x.lane).filter((l) => ["ferry", "sail", "oar"].includes(l)), staleness: "origin/develop reads test" }; };
+    const landed: LandedRead = async (c, o) => { seen.push([...c]); fetches.push(o.fetch); return { lanes: c.map((x) => x.lane).filter((l) => ["ferry", "sail", "oar"].includes(l)), staleness: "origin/develop reads test" }; };
     const before = JSON.stringify([...h.store.entries()]);
     const dry = await run(argv({ scope: "landed", dry: "true", pool }), { landed });
     expect(dry.exit, JSON.stringify(dry.printed)).toBe(0);
@@ -461,7 +462,7 @@ describe("the ash is the git history: every burn pins each record whole, and the
     const slug = String(data(r)["slug"]);
     const read = readAsh(pool, slug);
     expect("manifest" in read, JSON.stringify(read)).toBe(true);
-    const held = (read as { manifest: { records: Array<{ title: string; fields: Fields }> } }).manifest.records.find((x) => x.title === title)!;
+    const held = (read as unknown as { manifest: { records: Array<{ title: string; fields: Fields }> } }).manifest.records.find((x) => x.title === title)!;
     expect(held.fields).toEqual(original);
     expect(held.fields["note"]!.length).toBeGreaterThan(600);
   });
@@ -477,7 +478,7 @@ describe("the ash is the git history: every burn pins each record whole, and the
     const out = await otakiageScoped(door, { scope: "pet:oar", since: null, pool, day: "2026-12-04", dry: false, recipe: "default", titles: [title] });
     expect(out.burned).toEqual([title]);
     expect(h.store.has(other)).toBe(true);
-    const read = readAsh(pool, out.slug!) as { manifest: { records: Array<{ title: string; fields: Fields }> } };
+    const read = readAsh(pool, out.slug!) as unknown as { manifest: { records: Array<{ title: string; fields: Fields }> } };
     expect(read.manifest.records.find((x) => x.title === title)!.fields).toEqual(original);
   });
 });
@@ -552,7 +553,7 @@ describe("scope=landed reads git's first-parent history, never a branch standing
     const { shedLanded } = await import("../src/commands/spirit-otakiage.js");
     put(`${M}work/design-only`, { text: "! a rite's own words" });
     const asked: string[] = [];
-    await shedLanded(async (verb, args) => answer(verb, args), { recipe: "default", pool, dry: true, landed: async (c) => { asked.push(...c.map((x) => x.lane)); return { lanes: [], staleness: "" }; } });
+    await shedLanded(async (verb, args) => answer(verb, args), { recipe: "default", pool, dry: true, landed: async (c: readonly { lane: string }[]) => { asked.push(...c.map((x) => x.lane)); return { lanes: [], staleness: "" }; } });
     expect(asked).toEqual(expect.arrayContaining(["ferry", "oar"]));
     expect(asked).not.toContain("design-only");
   });
@@ -581,7 +582,7 @@ describe("the work record sheds whole into the git pin, and the wiki measurably 
     expect([...h.store.keys()].some((t) => t.startsWith(`${M}finding/ferry/work`))).toBe(false);
     for (const t of [`${M}work/ferry`, `${M}work/ferry#/mandate`, `${M}lane-head/ferry`, `${M}touch/ferry`]) expect(h.store.has(t), t).toBe(false);
     expect(h.store.has(`${M}work/ferryboat`)).toBe(true);
-    const read = readAsh(pool, out.otakiage!.slug!) as { manifest: { records: Array<{ title: string; fields: Fields }> } };
+    const read = readAsh(pool, out.otakiage!.slug!) as unknown as { manifest: { records: Array<{ title: string; fields: Fields }> } };
     expect(read.manifest.records.find((r) => r.title === `${M}work/ferry#/mandate`)!.fields["text"]).toBe(mandate);
   });
 });
