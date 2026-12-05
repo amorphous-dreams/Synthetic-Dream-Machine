@@ -12,6 +12,7 @@ import { sha256HexSync } from "@lararium/mesh/crypto";
 import { aftermathOwns } from "./memory-aftermath-scope.js";
 import { type MemoryProfile } from "./memory-profile.js";
 
+const root = "lar:///ha.ka.ba/kahua/memory/";
 export const AFTERMATH = "lar:///ha.ka.ba/kahua/memory/aftermath/";
 /** The ancestry gate's fact, one record per lane (`tools/lane-ancestry.mjs`). */
 export const LANE_HEAD = "lar:///ha.ka.ba/kahua/memory/lane-head/";
@@ -100,19 +101,21 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
   const face = read.face();
   const gates = read.retain(candidates.map(c => c.title));
   const rows: AftermathRow[] = [];
+  /** Candidates this lane does not own or whose sources do not resolve: they retain and offer nothing (a lift names only the lane's own records). */
+  const refused = new Set<string>();
   const openStops = new Map<string, { title: string; version: string; resolver: string; reason: string; source: string }>();
   for (const c of candidates) {
     const f = read.fields(c.title);
     const version = recordVersion(read, c.title);
     const sources = [...new Set(c.sources)].sort().map(title => ({ title, version: recordVersion(read, title) }));
     const reasons: string[] = [];
-    if (!f) reasons.push("candidate absent");
-    if (!lanes.some(l => aftermathOwns(c.title, l, f, profile.owns))) reasons.push("outside lane scope; touches grant no disposal scope");
+    if (!f) reasons.push(`candidate absent; cure: name a record that stands (lares get title=${c.title})`);
+    if (!lanes.some(l => aftermathOwns(c.title, l, f, profile.owns))) { refused.add(c.title); reasons.push(`outside lane scope; touches grant no disposal scope; cure: list only records under ${root}{work,touch,residue}/${lane}, or name the owning lane in the request's lanes field`); }
     if (!landed || profile.values["fold-events"] !== "lane-landing") reasons.push("proved lane landing required");
     if (profile.faults.length || !face) reasons.push("profile incomplete or the wiki names no face");
     reasons.push(...reaching, ...gapRows.filter(g => gapNames(g, c.title)));
     if (!gates.some(r => r.startsWith(`REVIEW ${c.title} · `)) || gates.some(r => r.startsWith(`RETAIN ${c.title} · `))) reasons.push("structural proof retains; approval cannot override it");
-    if (sources.some(s => s.version === "absent")) reasons.push("source absent");
+    if (sources.some(s => s.version === "absent")) { refused.add(c.title); reasons.push(`source absent: ${sources.filter(s => s.version === "absent").map(s => s.title).join(" ")}; cure: cite sources that resolve (lares get title=<source>)`); }
     // A pending lift keeps its whole source even in another request. Neither a summary nor a newer proposal clears that hold.
     for (const t of titles.filter(t => (t.startsWith(AFTERMATH) || text(read.fields(t), "memory-kind") === "holding") && text(read.fields(t), "status") === "pending-review")) {
       const pending = read.fields(t);
@@ -166,5 +169,5 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
   const children = titles.filter(t => t.startsWith(`${request}/`));
   const closes = rows.every(r => r.action === "ash" && r.decision === "burn") && children.every(t => t.startsWith(`${request}/yes/`));
   const paperwork = closes ? [request, ...children.sort(), ...lanes.map(l => `${INVITATION}${l}`).filter(t => read.fields(t) !== undefined)] : [];
-  return { lane, lanes, paperwork, request, profile: profile.title, profileDigest: profile.digest, rows, gapsElsewhere: gapRows.length - named.size, stops: [...openStops.values()], offers: candidates.filter(c => c.action === "distill" && landed && !profile.faults.length && recordVersion(read, c.title) !== "absent" && !rows.find(r => r.title === c.title)!.sources.some(s => s.version === "absent")).map(c => ({ title: c.title, reason: c.reason, lift: c.lift || c.reason, holding: c.holding || "lar:///ha.ka.ba/kahua/memory/reference/practices", sources: [...new Map([{ title: c.title, version: recordVersion(read, c.title) }, ...rows.find(r => r.title === c.title)!.sources].map(s => [s.title, s])).values()], status: "pending-review" })) };
+  return { lane, lanes, paperwork, request, profile: profile.title, profileDigest: profile.digest, rows, gapsElsewhere: gapRows.length - named.size, stops: [...openStops.values()], offers: candidates.filter(c => c.action === "distill" && !refused.has(c.title) && landed && !profile.faults.length && recordVersion(read, c.title) !== "absent" && !rows.find(r => r.title === c.title)!.sources.some(s => s.version === "absent")).map(c => ({ title: c.title, reason: c.reason, lift: c.lift || c.reason, holding: c.holding || "lar:///ha.ka.ba/kahua/memory/reference/practices", sources: [...new Map([{ title: c.title, version: recordVersion(read, c.title) }, ...rows.find(r => r.title === c.title)!.sources].map(s => [s.title, s])).values()], status: "pending-review" })) };
 }

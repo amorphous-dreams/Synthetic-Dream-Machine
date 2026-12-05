@@ -34,6 +34,17 @@ describe("scoped Aftermath ladder", () => {
     expect(f.preview().rows[0]!.reasons.join(" ")).toContain("predicate failed");
     expect(f.preview().rows[0]!.decision).toBe("retain");
   });
+  test("a distill naming a record the lane does not own, or a source that does not resolve, offers nothing and names its cure", () => {
+    const foreign = root + "reference/shared";
+    const f = fixture("distill", false);
+    f.store.set(foreign, { ...fields, title: foreign });
+    f.store.get(request)!.text = JSON.stringify([{ title: foreign, action: "distill", reason: "lift", sources: [copy] }]);
+    expect(f.preview().offers).toEqual([]);
+    expect(f.preview().rows[0]!.reasons.join(" ")).toContain("cure:");
+    f.store.get(request)!.text = JSON.stringify([{ title, action: "distill", reason: "lift", sources: [root + "reference/ghost"] }]);
+    expect(f.preview().offers).toEqual([]);
+    expect(f.preview().rows[0]!.reasons.join(" ")).toMatch(/source absent: .*ghost; cure:/);
+  });
   test("a landed lane whose branch is gone proves its landing by develop's own merge", () => {
     const f = fixture();
     f.store.set(landing, { about: `develop@${"b".repeat(40)}`, ancestry: "in-develop" });
