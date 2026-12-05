@@ -378,6 +378,7 @@ MOVES verb-dispatch t msg-verbs* stream-entries* pointer-stands* modules/watch* 
 MOVES island-vessel-boot t host-globals-now*
 MOVES disk-shore m shore-votum*
 MOVES swarm-spirit-floor-queue t herm-eyes* modules/herm-eyes*
+MOVES island-vessel-boot t tag-index-holds* modules/tag-index-holds* change-event-cost*
 MOVES memory-stage t lane-found-verb* lane-founding* modules/lane-founding* living-lanes*
 MOVES verb-dispatch t stream-hearing*
 MOVES recovery-keep-backup c rite-board*
