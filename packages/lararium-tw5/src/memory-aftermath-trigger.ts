@@ -13,6 +13,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
+import { laneLanded } from "./living-lanes.js";
 import { parseCandidates } from "./memory-aftermath.js";
 
 const ROOT = "lar:///ha.ka.ba/kahua/memory/";
@@ -29,7 +30,6 @@ export interface TriggerWiki {
 }
 export type TriggerAnswer = "invited" | "standing" | "waiting";
 
-const LANE = /^[a-z0-9][a-z0-9.-]{0,79}$/;
 
 /** The candidate array a hand-back's report carries: a fenced block or the bare `[{ … }]` span, the first that parses whole. */
 export function candidateArrayOf(report: string): string | null {
@@ -70,7 +70,7 @@ function requestFollows(wiki: TriggerWiki, lane: string): void {
 export function triggerLane(wiki: TriggerWiki, lane: string): TriggerAnswer {
   const head = wiki.get(`${LANE_HEAD}${lane}`);
   const about = head?.["about"] ?? "";
-  const landed = LANE.test(lane) && head?.["ancestry"] === "in-develop" && new RegExp(`^spirit/${lane.replace(/\./g, "\\.")}@[a-f0-9]{40,64}$`).test(about);
+  const landed = laneLanded(head, lane);
   const done = wiki.titles(`${SEAT}${lane}/`).some((t) => wiki.get(t)?.["status"] === "revoked");
   if (!landed || !done) return "waiting";
   const title = `${INVITATION}${lane}`;

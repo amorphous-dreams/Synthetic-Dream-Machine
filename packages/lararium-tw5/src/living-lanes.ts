@@ -23,12 +23,19 @@ export interface LaneWorld {
 
 const text = (v: unknown): string => (typeof v === "string" ? v : Array.isArray(v) ? v.join(" ") : v == null ? "" : String(v));
 
+/**
+ * THE ONE LANDING-FACT READER. A lane's `lane-head/<lane>` fact reads landed where its `ancestry` holds `in-develop` and its
+ * `about` names the lane's own branch head (`spirit/<lane>@<sha>`) or, once the branch has gone, develop's landing merge
+ * (`develop@<sha>`); every reader of the fact asks here, so the shape and the check never part.
+ */
+export function laneLanded(head: Readonly<Record<string, unknown>> | undefined, lane: string): boolean {
+  if (!LANE.test(lane) || text(head?.["ancestry"]) !== "in-develop") return false;
+  return new RegExp(`^(spirit/${lane.replace(/\./g, "\\.")}|develop)@[a-f0-9]{40,64}$`).test(text(head?.["about"]));
+}
+
 /** True while the lane lives: an open seat, or no landed head. */
 export function laneLives(world: LaneWorld, lane: string): boolean {
-  const head = world.get(`${LANE_HEAD}${lane}`);
-  const about = text(head?.["about"]);
-  const landed = LANE.test(lane) && text(head?.["ancestry"]) === "in-develop" && (new RegExp(`^spirit/${lane.replace(/\./g, "\\.")}@[a-f0-9]{40,64}$`).test(about) || /^develop@[a-f0-9]{7,64}$/.test(about));
-  if (!landed) return true;
+  if (!laneLanded(world.get(`${LANE_HEAD}${lane}`), lane)) return true;
   const seats = world.titles(`${SEAT}${lane}/`).map((t) => text(world.get(t)?.["status"]));
   // A landed lane seated before the card wrote mirrors carries none; landed and seatless reads as ended.
   return seats.some((status) => status !== "revoked");
