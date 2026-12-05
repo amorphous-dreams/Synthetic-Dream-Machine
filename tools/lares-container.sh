@@ -623,7 +623,7 @@ vessel_read() {
 # THE CENSUS BEFORE A STOP, bounded: the census itself waits on its own lines (ten seconds for the custody door, fifteen
 # per island page), and this bound stands over the whole exec, so a wedged vessel never hangs `down`.
 CENSUS_WAIT_SECONDS=60
-census_out=""; census_err=""; census_timed_out=""
+census_out=""; census_err=""; census_timed_out=""; CENSUS_RESTARTED=""
 run_census() { # $1 = json=false (the default: the lines down prints) or json=true (the frame a mount read greps)
   census_fmt=${1:-json=false}
   census_dir=$(mktemp -d) || return 125
@@ -679,6 +679,7 @@ refuse_stop() {
 refuse_unread_stop() {
   printf '%s\n' 'lares-container: the vessel stands. The way on:' \
     '  - read why it does not answer: tools/lares-container.sh logs, then tools/lares-container.sh down again' \
+    '  - restart the vessel container on the same image (custody and image unchanged; docker compose restart lares), then tools/lares-container.sh down again' \
     '  - a vessel that never answers stops by hand, outside the census: docker stop <its container> (what its memory held reads unknown)' >&2
   die "down refuses: the census could not answer, so what the vessel holds reads unknown"
 }
@@ -717,6 +718,16 @@ census_before_stop() {
     # A KEY THAT OPENED AND SHUT AGAIN (or a vessel too old to say): what its memory holds reads UNREAD, never assumed lost or clean.
     printf '%s\n' 'lares-container: what the locked vessel holds reads unread (its key opened in this life, or its image predates the locked census); a vessel locked since it booted stops with no ask' >&2
     die "down refuses: vessel locked: run tools/lares-container.sh vault unlock, then down"
+  fi
+  # A VESSEL THAT ANSWERS NO CENSUS (a hung main thread, a census exec that ends in status 2) restarts on its own image where the
+  # seat holds a lei: custody and image stay as they stand, the lei already licensed this down at its entry, and one retry of the
+  # census follows. A hand takes the same restart by its own word (the line `refuse_unread_stop` offers). The restart runs once.
+  if [ "$rc" -ne 3 ] && [ "$HOST_CHAIN" = ai ] && [ -z "$CENSUS_RESTARTED" ]; then
+    CENSUS_RESTARTED=yes
+    printf '%s\n' 'lares-container: down: the census could not answer; the lei licenses a restart of the vessel container on the same image (custody and image unchanged), then the census runs once more' >&2
+    if compose restart lares && up_with_workspaces; then census_before_stop; return $?; fi
+    printf '%s\n' 'lares-container: the vessel did not answer healthy after its restart' >&2
+    refuse_unread_stop
   fi
   if [ "$rc" -eq 3 ] && [ -z "$census_timed_out" ]; then
     printf '%s\n' 'lares-container: down refuses: the census names content that rests nowhere yet, and a stop now drops it:' >&2
@@ -1605,28 +1616,49 @@ kukulu_lei_word() { # $1 = the branch
         process.stdout.write(causes.find((c) => c !== null && c !== "absent") ?? "absent");
       });' 2>/dev/null || true
 }
+# THE KUKULU LEI WHERE IT RESTS, with no vessel to ask: the pūlama's own records on the host (`pulama/state/records`) hold each lei
+# strung through its hand door, each return spent and each unstringing; tools/pulama-lei-read.mjs prints the same word
+# `kukulu_lei_word` does. A vessel whose main thread spins answers no reading, and the build that would cure it asks that reading.
+kukulu_lei_word_at_rest() { # $1 = the branch
+  command -v node >/dev/null 2>&1 || return 0
+  [ -f "$HERE/pulama-lei-read.mjs" ] || return 0
+  node "$HERE/pulama-lei-read.mjs" "$HOUSE/pulama/state/records" kukulu "$1" 2>/dev/null | tr -d '\r' || true
+}
 # THE RESTAND SPENDS THE LEI (course ai-restand-spends-lei): an AI seat on this shim's own host chain (`host_chain_kind` reads
 # `ai`) runs up, down, vessel stand, vessel stop and build only under a standing kukulu lei on the checkout's branch with a
 # return left, read as the rite reads it; one standing lei among the vessel's faces licenses. A hand (chain reads `hand`) passes
-# untouched. The rite's own steps (`rebuild`, `keeper-stand`, `keep-owed`) never come through here. With no vessel standing the
-# lei reads nowhere, and the refusal says so. A lei that answered no reading refuses too, and names the read to take again.
+# untouched. The rite's own steps (`rebuild`, `keeper-stand`, `keep-owed`) never come through here. The vessel's own reading wins
+# where it answers; where it answers nothing (no vessel stands, or its main thread spins) the lei reads where it rests, off the
+# pūlama's records (`kukulu_lei_word_at_rest`), so a hung vessel never blocks the build that cures it. Where neither reads, the
+# refusal says so and names the read to take again.
 ai_restand_gate() { # $1 = the verb as typed
   [ "$HOST_CHAIN" = ai ] || return 0
   ag_top=$(git -C "$SHIM_DIR" rev-parse --show-toplevel 2>/dev/null) || ag_top=""
   ag_branch=""
   if [ -n "$ag_top" ]; then ag_branch=$(git -C "$ag_top" rev-parse --abbrev-ref HEAD 2>/dev/null) || ag_branch=""; fi
-  ag_id=$(compose ps -q --status running lares 2>/dev/null) || ag_id=""
-  ag_id=$(printf '%s\n' "$ag_id" | tr -d '\r' | sed -n '1p')
-  # shellcheck disable=SC2016
-  [ -n "$ag_id" ] || die "$1 refused to an AI seat: no kukulu lei licenses it, because the lei reads nowhere while no vessel stands; a hand runs \`$1\` at their own terminal (nothing ran)"
   case "$ag_branch" in
     ''|HEAD) die "$1 refused to an AI seat: the checkout stands on no branch, so no kukulu lei reads for it; a hand runs \`$1\` at their own terminal (nothing ran)" ;;
   esac
-  ag_lei=$(kukulu_lei_word "$ag_branch") || ag_lei=""
+  ag_id=$(compose ps -q --status running lares 2>/dev/null) || ag_id=""
+  ag_id=$(printf '%s\n' "$ag_id" | tr -d '\r' | sed -n '1p')
+  ag_lei=""
+  if [ -n "$ag_id" ]; then ag_lei=$(kukulu_lei_word "$ag_branch") || ag_lei=""; fi
   if [ "$ag_lei" = yes ]; then return 0; fi
+  if [ -z "$ag_lei" ]; then
+    ag_lei=$(kukulu_lei_word_at_rest "$ag_branch") || ag_lei=""
+    if [ "$ag_lei" = yes ]; then
+      printf 'lares-container: the vessel answered no reading of the kukulu lei on %s; it reads at rest in the pūlama'"'"'s records, with a return left, and licenses %s\n' "$ag_branch" "$1" >&2
+      return 0
+    fi
+  fi
   case "$ag_lei" in
-    # A LEI UNREAD NAMES ITS READ, never a string: the vessel held the read behind another act, and a lei may stand there whole.
-    '') die "$1 refused to an AI seat: the kukulu lei on $ag_branch answered no reading, so nothing licenses it yet; read it with \`lares lei show rite=kukulu branch=$ag_branch\`, then run \`$1\` again (nothing ran)" ;;
+    # NO VESSEL AND NO ROW AT REST: the lei reads nowhere.
+    '') if [ -z "$ag_id" ]; then
+          # shellcheck disable=SC2016
+          die "$1 refused to an AI seat: no kukulu lei licenses it, because the lei reads nowhere while no vessel stands and the pūlama's records at rest hold none; a hand runs \`$1\` at their own terminal (nothing ran)"
+        fi
+        # A LEI UNREAD NAMES ITS READ, never a string: the vessel held the read behind another act, and a lei may stand there whole.
+        die "$1 refused to an AI seat: the kukulu lei on $ag_branch answered no reading, so nothing licenses it yet; read it with \`lares lei show rite=kukulu branch=$ag_branch\`, then run \`$1\` again (nothing ran)" ;;
     returns-spent) ag_why="the kukulu lei on $ag_branch stands with no return left" ;;
     *) ag_why="no standing kukulu lei on $ag_branch ($ag_lei)" ;;
   esac

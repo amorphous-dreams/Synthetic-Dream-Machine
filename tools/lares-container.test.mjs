@@ -98,6 +98,8 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
     await writeFile(join(dir, "docker"), `#!/bin/sh\nprintf '%s\\n' "$*" >> "$CALL_LOG"\n[ -z "\${LAR_KUKULU_OFFER:-}" ] || printf 'LAR_KUKULU_OFFER=%s\\n' "$LAR_KUKULU_OFFER" >> "$CALL_LOG"\n` +
       `for a in "$@"; do case "$a" in -f) :;; *override*|/tmp/*) [ -f "$a" ] && cat "$a" >> "$CALL_LOG";; esac; done\n` +
       `case " $* " in *" down --remove-orphans"*|*" stop "*lares*) : > "$CALL_LOG.down";; esac\n` +
+      // A same-image restart marks the run: a census after it answers FAKE_CENSUS_AFTER_RESTART where a test names one (a hung vessel that answers again).
+      `case " $* " in *" restart lares"*) : > "$CALL_LOG.restarted";; esac\n` +
       `case " $* " in *" ps -q --status running lares "*) printf '%s' "\${FAKE_RUNNING_ID:-}"; exit "\${FAKE_PS_RC:-0}";; esac\n` +
       `case " $* " in *" ps -q --status paused lares "*) printf '%s' "\${FAKE_PAUSED_ID:-}"; exit "\${FAKE_PS_RC:-0}";; esac\n` +
       `case " $* " in *" ps -q --status restarting lares "*) printf '%s' "\${FAKE_RESTARTING_ID:-}"; exit "\${FAKE_PS_RC:-0}";; esac\n` +
@@ -175,6 +177,7 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       `case " $* " in *" intent show "*) printf '%s\\n' "\${FAKE_INTENT_SHOW:-}"; exit 0;; esac\n` +
       `case " $* " in *" vessel census json=true "*) printf '%s\\n' "\${FAKE_CENSUS_JSON:-}"; exit 0;; esac\n` +
       // After a stop (a down marks the run), the census answers FAKE_CENSUS_AFTER where a test names one: the new vessel's census.
+      `case " $* " in *" vessel census "*) if [ -e "$CALL_LOG.restarted" ] && [ -n "\${FAKE_CENSUS_AFTER_RESTART:-}" ]; then printf '%s\\n' "\${FAKE_CENSUS_AFTER_RESTART}"; exit 0; fi;; esac\n` +
       `case " $* " in *" vessel census "*) if [ -e "$CALL_LOG.down" ] && [ -n "\${FAKE_CENSUS_AFTER:-}" ]; then printf '%s\\n' "\${FAKE_CENSUS_AFTER}"; exit "\${FAKE_CENSUS_AFTER_RC:-0}"; fi; [ -z "\${FAKE_CENSUS_OUTPUT:-}" ] || printf '%s\\n' "\${FAKE_CENSUS_OUTPUT}"; [ -z "\${FAKE_CENSUS_ERR:-}" ] || printf '%s\\n' "\${FAKE_CENSUS_ERR}" >&2; exit "\${FAKE_CENSUS_RC:-0}";; esac\n` +
       `case " $* " in *" vault status json=true "*) if [ -e "$CALL_LOG.unlocked" ] && [ -n "\${FAKE_CUSTODY_AFTER:-}" ]; then printf '%s\\n' "\${FAKE_CUSTODY_AFTER}"; else printf '%s\\n' "\${FAKE_CUSTODY_OUTPUT:-}"; fi; exit 0;; esac\n` +
       `case " $* " in *" ps -q lares "*) printf '%s' "\${FAKE_STOOD_ID:-\${FAKE_RUNNING_ID:-}}"; exit 0;; esac\n` +
@@ -236,7 +239,7 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       await writeFile(join(repo, "tools", "pulama-closure.mjs"), await readFile(join(ROOT, "tools", "pulama-closure.mjs"), "utf8"));
       // THE FLOOR's reader rides beside the shim too (mandate/floor-gate-1): an image build reads whether a `lares floor run`
       // ancestor already holds its place (tools/floor-held.mjs) before it asks the floor, as it does in the checkout.
-      for (const tool of ["floor-held.mjs", "raise-plan.mjs"]) {
+      for (const tool of ["floor-held.mjs", "raise-plan.mjs", "pulama-lei-read.mjs"]) {
         await writeFile(join(repo, "tools", tool), await readFile(join(ROOT, "tools", tool), "utf8"));
       }
       // "pulama": a clean checkout that carries a pūlama entry, so a build reads its code closure.
@@ -402,7 +405,7 @@ test("sh: RED reset under an AI seat refuses hand-act-only by name before the te
       const r = await run(SH, argv, { checkout: "clean", env: { ...AI }, rawSeat: true });
       assert.equal(r.status, 2, r.stderr);
       assert.match(r.stderr, new RegExp(`${label} refused to an AI seat`));
-      assert.match(r.stderr, /the lei reads nowhere while no vessel stands; a hand runs/);
+      assert.match(r.stderr, /the lei reads nowhere while no vessel stands and the pūlama's records at rest hold none; a hand runs/);
       assert.equal(acted(r.calls), false, r.calls);
     });
   }
@@ -420,6 +423,55 @@ test("sh: RED reset under an AI seat refuses hand-act-only by name before the te
     assert.doesNotMatch(stand.stderr, /refused to an AI seat/);
     const build = await run(SH, ["build"], { checkout: "clean", env: { ...AI, ...lei }, rawSeat: true });
     assert.doesNotMatch(build.stderr, /refused to an AI seat/);
+  });
+  // A LEI READS WHERE IT RESTS WHEN THE VESSEL ANSWERS NOTHING (a hung vessel blocks the build that would cure it): the pūlama's
+  // own records on disk (pulama/state/records) hold the lei, its returns and its unstringing, and tools/pulama-lei-read.mjs reads them.
+  const leiRow = (branch, cid, body) => [`pulama/state/records/${cid}-${branch}.json`, JSON.stringify({ title: `$:/lares/swarm/lei/kukulu/${encodeURIComponent(branch)}/${cid}`, text: JSON.stringify({ body: { act: "lei", rite: "kukulu", branch, after: null, reach: "wide", returns: 3, ...body }, signer: "s", sig: "g" }) })];
+  const spentRow = (cid, n) => [`pulama/state/records/${cid}-ret${n}.json`, JSON.stringify({ title: `$:/lares/swarm/lei-returned/${cid}/${n}`, text: "{}" })];
+  const onDisk = (cid, body, spent = 0) => ({ ...Object.fromEntries(["main", "master"].map((b) => leiRow(b, cid, { branch: b, ...body }))), ...Object.fromEntries(Array.from({ length: spent }, (_, i) => spentRow(cid, i + 1))) });
+  const CID = "a".repeat(64);
+  test("sh: RED lei-reads-where-it-rests: a hung vessel's silent lei read falls to the pūlama's records, and a lei with returns left licenses build", async () => {
+    const r = await run(SH, ["build"], { checkout: "clean", env: { ...AI, FAKE_RUNNING_ID: "cid" }, houseFiles: onDisk(CID, {}, 1), rawSeat: true });
+    assert.doesNotMatch(r.stderr, /refused to an AI seat/, r.stderr);
+  });
+  test("sh: RED lei-reads-where-it-rests: with no vessel standing the lei on disk licenses an AI seat's build", async () => {
+    const r = await run(SH, ["build"], { checkout: "clean", env: { ...AI }, houseFiles: onDisk(CID, {}, 1), rawSeat: true });
+    assert.doesNotMatch(r.stderr, /refused to an AI seat/, r.stderr);
+  });
+  test("sh: lei-reads-where-it-rests: a spent, unstrung or absent lei on disk refuses by its cause, and runs nothing", async () => {
+    const spent = await run(SH, ["build"], { checkout: "clean", env: { ...AI, FAKE_RUNNING_ID: "cid" }, houseFiles: onDisk(CID, {}, 3), rawSeat: true });
+    assert.equal(spent.status, 2, spent.stderr);
+    assert.match(spent.stderr, /build refused to an AI seat: the kukulu lei on \S+ stands with no return left/);
+    const unstrung = await run(SH, ["build"], { checkout: "clean", env: { ...AI, FAKE_RUNNING_ID: "cid" }, houseFiles: { ...onDisk(CID, {}, 0), [`pulama/state/records/u.json`]: JSON.stringify({ title: `$:/lares/swarm/lei-unstrung/${CID}`, text: "{}" }) }, rawSeat: true });
+    assert.match(unstrung.stderr, /no standing kukulu lei on \S+ \(unstrung\)/);
+    assert.equal(acted(spent.calls) || acted(unstrung.calls), false);
+  });
+  test("sh: lei-reads-where-it-rests: the vessel's own reading wins over the disk (a spent reading refuses though a row stands)", async () => {
+    const r = await run(SH, ["build"], { checkout: "clean", env: { ...AI, FAKE_RUNNING_ID: "cid", FAKE_LEI_SHOW: leiOf({ standing: true, returnsLeft: 0 }) }, houseFiles: onDisk(CID, {}, 0), rawSeat: true });
+    assert.match(r.stderr, /no return left/);
+  });
+  // A HUNG VESSEL IN DOWN: a census that cannot answer offers a same-image restart; an AI seat the lei licenses takes it and
+  // retries the census once, never a bare stop.
+  test("sh: RED hung-vessel-down: an AI seat licensed by the lei restarts the vessel on its own image when the census cannot answer, then retries the down", async () => {
+    const r = await run(SH, ["down"], { checkout: "clean", env: { ...AI, FAKE_RUNNING_ID: "cid", FAKE_LEI_SHOW: leiOf(standingLei), FAKE_CENSUS_RC: "2", FAKE_CENSUS_AFTER_RESTART: "census: clean" }, rawSeat: true });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stderr, /the census could not answer/);
+    assert.match(r.stderr, /same image/);
+    assert.ok(r.calls.indexOf(" restart lares") >= 0 && r.calls.indexOf(" restart lares") < r.calls.indexOf("down --remove-orphans"), r.calls);
+    assert.doesNotMatch(r.calls, / stop lares/);
+  });
+  test("sh: hung-vessel-down: a vessel that stays silent after its restart refuses, restarts once, and stops nothing", async () => {
+    const r = await run(SH, ["down"], { checkout: "clean", env: { ...AI, FAKE_RUNNING_ID: "cid", FAKE_LEI_SHOW: leiOf(standingLei), FAKE_CENSUS_RC: "2" }, rawSeat: true });
+    assert.equal(r.status, 2, r.stderr);
+    assert.equal((r.calls.match(/ restart lares/g) ?? []).length, 1, r.calls);
+    assert.match(r.stderr, /down refuses: the census could not answer/);
+    assert.equal(acted(r.calls) && / down --remove-orphans| stop lares/.test(r.calls), false, r.calls);
+  });
+  test("sh: CONTROL hung-vessel-down: a hand's refusal offers the same-image restart first, before any bare stop, and restarts nothing itself", { skip: SUITE_SEAT }, async () => {
+    const r = await run(SH, ["down"], { env: { ...MOUNT, FAKE_RUNNING_ID: "cid", FAKE_CENSUS_RC: "2" } });
+    assert.equal(r.status, 2, r.stderr);
+    assert.match(r.stderr, /restart lares[^\n]*same image[\s\S]*docker stop <its container>/);
+    assert.doesNotMatch(r.calls, / restart lares/);
   });
   test("sh: ai-restand-spends-the-lei: a read verb stays open to an AI seat (vessel stand --observe asks no lei)", async () => {
     const r = await run(SH, ["vessel", "stand", "observe=true", "json=true"], { checkout: "clean", env: { ...AI, FAKE_RUNNING_ID: "cid" }, rawSeat: true });
