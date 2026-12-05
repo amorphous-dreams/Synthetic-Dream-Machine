@@ -6,7 +6,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stopIfIdle } from './forge-lifecycle.mjs';
-import { isGenerated } from './landing-laws.mjs';
+import { isGenerated } from '../packages/lararium-tw5/src/landing-laws.ts';
 
 const PREFIX = 'lar:///ha.ka.ba/kahua/memory/summons/';
 const inside = (root, path) => { const rel = relative(resolve(root), resolve(path)); return rel !== '' && rel !== '..' && !rel.startsWith('../') && !isAbsolute(rel); };
