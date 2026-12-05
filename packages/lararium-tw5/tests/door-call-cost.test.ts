@@ -9,6 +9,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { callReaderOf, floorReaderOf, planCall } from "../src/modules/call.js";
+import { changeCountOf } from "../src/wiki-change-count.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 const API = "lar:///ha.ka.ba/lares/api";
@@ -69,5 +70,29 @@ describe.skipIf(wikiSkip)(`a door call over an unchanged wiki re-walks nothing${
     // A delete of a carrier's record leaves the route no more.
     for (const t of carrier("test.echo.answers", "echo")) wiki.deleteTiddler(t.title);
     expect(() => call("echo")).toThrow();
+  }, 120_000);
+
+  test("each plugin path alone moves the change count, so a held route rebuilds after it", async () => {
+    const engine = await bootTestWiki({ tiddlers: carrier("test.echo.answers", "echo") });
+    const wiki = engine.wiki as unknown as Record<string, (...a: unknown[]) => unknown>;
+    const calls: Record<string, unknown[]> = {
+      readPluginInfo: [["$:/plugins/test/none"]],
+      registerPluginTiddlers: ["plugin", ["$:/plugins/test/none"]],
+      unregisterPluginTiddlers: ["plugin", ["$:/plugins/test/none"]],
+      unpackPluginTiddlers: [],
+    };
+    for (const [name, args] of Object.entries(calls)) {
+      const planned = () => planCall(floorReaderOf(callReaderOf(wiki as never), null), "echo", {});
+      planned();
+      const before = changeCountOf(wiki);
+      wiki[name]!(...args);
+      expect(changeCountOf(wiki), name).toBeGreaterThan(before);
+      let walks = 0;
+      const original = wiki["eachShadowPlusTiddlers"] as (cb: unknown) => void;
+      wiki["eachShadowPlusTiddlers"] = ((cb: unknown) => { walks++; original.call(wiki, cb); }) as never;
+      planned();
+      expect(walks, name).toBeGreaterThan(0);
+      wiki["eachShadowPlusTiddlers"] = original as never;
+    }
   }, 120_000);
 });

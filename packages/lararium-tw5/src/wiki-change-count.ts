@@ -10,7 +10,7 @@
 interface Holder { n: number }
 
 /** Every method that moves a title's record or its shadow: a write or delete, and the plugin paths that seat shadows without an event. */
-const COUNTED = ["enqueueTiddlerEvent", "registerPluginTiddlers", "unregisterPluginTiddlers", "unpackPluginTiddlers"] as const;
+const COUNTED = ["enqueueTiddlerEvent", "readPluginInfo", "registerPluginTiddlers", "unregisterPluginTiddlers", "unpackPluginTiddlers"] as const;
 
 const HOLD = Symbol.for("lararium.wiki-change-count");
 
