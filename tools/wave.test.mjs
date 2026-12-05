@@ -980,7 +980,8 @@ test("RED the crest aftermath burns exactly the crest's lanes after the hums and
   let burned = false;
   const base = house.door.get;
   const door = { ...house.door, get(p) {
-    if (p.filter === "[all[tiddlers]]") { const n = burned ? 2 : 3, per = burned ? 100 : 400; return p.after ? { rows: [{ has: `bytes/${per}` }], next: null } : { rows: Array(n - 1).fill(0).map(() => ({ has: `<<~ has params=\`bytes/${per}\`>>` })), next: "c1" }; }
+    if (p.filter === "[all[tiddlers]count[]]") return { titles: [burned ? "2" : "3"] };
+    if (p.filter === "[all[tiddlers]get[text]length[]sum[]]") return { titles: [burned ? "200" : "1200"] };
     return base(p);
   } };
   const calls = [], said = [];
@@ -992,7 +993,7 @@ test("RED the crest aftermath burns exactly the crest's lanes after the hums and
   const failures = crestAftermath({ door, sh, env: { LARES_BIN: "lares" }, root: "/r", rev, since: old, say: (l) => said.push(l) });
   assert.deepEqual(failures, []);
   assert.deepEqual(calls.slice(-3), ["lares spirit hum churn-gauge aperture=arc", `lares spirit otakiage scope=crest:${rev} since=${old}`, "git rev-parse --short=12 origin/develop"]);
-  assert.ok(said.some((l) => l.includes("burned 2") && l.includes("1200 bytes / 3 records -> 200 bytes / 2 records")), said.join("\n"));
+  assert.ok(said.some((l) => l.includes("burned 2") && l.includes("1200 text-chars / 3 records -> 200 text-chars / 2 records")), said.join("\n"));
   assert.equal(hermVerdicts(house).filter(([k]) => k === "otakiage").length, 1);
 });
 

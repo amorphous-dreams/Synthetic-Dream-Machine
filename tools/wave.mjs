@@ -508,17 +508,17 @@ export function crestAftermath({ door, sh = realSh, env = process.env, root, rev
   return failures;
 }
 
-/** The face wiki's standing, one read per crest: the filter door pages at 32 rows and names the next cursor, so the read follows `next` as `after` to the end (a cursor that stands still refuses). */
+/**
+ * The face wiki's standing in two door reads: the wiki VM counts records and sums text length in one filter row each. The
+ * gauge reads `text-chars` (TW5's `length` counts UTF-16 units of the text field), never stored bytes. The door rides the recipe
+ * the loop names (`recipe=`, default `default`), which resolves the worn face's wiki.
+ */
 export function faceWikiStanding(door) {
-  let records = 0, bytes = 0, after;
-  for (;;) {
-    const page = door.get({ filter: "[all[tiddlers]]", fields: "title", aperture: "measure", ...(after ? { after } : {}) });
-    for (const row of page.rows ?? []) { records++; bytes += Number(/\bbytes\/(\d+)/.exec(String(row.has ?? ""))?.[1] ?? 0); }
-    const next = typeof page.next === "string" ? page.next : "";
-    if (!next) return { records, bytes };
-    if (next === after) throw new Error(`the filter's cursor stood still at ${next}`);
-    after = next;
-  }
+  const one = (filter) => Number((door.get({ filter }).titles ?? [])[0] ?? NaN);
+  const records = one("[all[tiddlers]count[]]");
+  const chars = one("[all[tiddlers]get[text]length[]sum[]]");
+  if (Number.isNaN(records) || Number.isNaN(chars)) throw new Error("the wiki VM answered no count");
+  return { records, chars };
 }
 
 /**
@@ -529,7 +529,7 @@ export function faceWikiStanding(door) {
 function burnCrest({ door, sh, env, root, rev, since, say, failures }) {
   const word = `crest:${rev}`;
   const measure = () => { try { return faceWikiStanding(door); } catch (e) { return { why: e.message }; } };
-  const show = (s) => (s.why ? `unmeasured (${s.why})` : `${s.bytes} bytes / ${s.records} records`);
+  const show = (s) => (s.why ? `unmeasured (${s.why})` : `${s.chars} text-chars / ${s.records} records`);
   try {
     const before = measure();
     const burn = laresRun(sh, ["spirit", "otakiage", `scope=${word}`, ...(since ? [`since=${since}`] : [])], { env, cwd: root });
