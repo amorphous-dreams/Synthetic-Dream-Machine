@@ -482,6 +482,18 @@ describe("the ash is the git history: every burn pins each record whole, and the
   });
 });
 
+describe("a burn whose ledger line fails reports failure, naming the pin", () => {
+  test("RED: a refused ledger write fails the answer with the ash slug and sha, so a resume finds it", async () => {
+    const { otakiageScoped } = await import("../src/commands/spirit-otakiage.js");
+    const title = `${M}stream/oar-1-55555555-claim`;
+    put(title, { stream: "oar#1", note: "claim: x", modified: "20261202101010000" });
+    const door = async (verb: string, args: Record<string, unknown>) => (verb === "tiddler-put" && String(args["title"]).startsWith(`${M}state/ashes-`)) ? { title: args["title"], decision: "conflict" } : answer(verb, args);
+    await expect(otakiageScoped(door, { scope: "pet:oar", since: null, pool, day: "2026-12-04", dry: false, recipe: "default", titles: [title] }))
+      .rejects.toMatchObject({ code: "otakiage-ledger-unwritten", message: expect.stringMatching(/otakiage-pet-[0-9a-f]+ at [0-9a-f]{40}/) });
+    expect(execFileSync("git", ["-C", pool, "tag", "--list", "ash/otakiage-pet-*"], { encoding: "utf8" }).trim()).not.toBe("");
+  });
+});
+
 describe("scope=landed reads git's first-parent history, never a branch standing at its base", () => {
   let repo = "";
   const git = (...a: string[]): string => execFileSync("git", ["-C", repo, ...a], { encoding: "utf8" }).trim();
@@ -522,6 +534,18 @@ describe("scope=landed reads git's first-parent history, never a branch standing
     git("merge", "-q", "--no-ff", "-m", "Merge gone", "spirit/gone"); sync();
     git("update-ref", "-d", "refs/remotes/origin/spirit/gone");
     expect((await landedReadIn(repo)([{ lane: "gone", about: tip }, { lane: "nobody", about: null }], { fetch: false })).lanes).toEqual(["gone"]);
+  });
+
+  test("RED: a revert of ANY commit in the lane's own range takes the lane back out, not the head or the merge alone", async () => {
+    const { landedReadIn } = await import("../src/commands/spirit-otakiage.js");
+    git("checkout", "-q", "-b", "spirit/ranged", "develop");
+    const first = commit("ranged first"); commit("ranged second");
+    const tip = git("rev-parse", "HEAD");
+    git("update-ref", "refs/remotes/origin/spirit/ranged", tip); git("checkout", "-q", "develop");
+    git("merge", "-q", "--no-ff", "-m", "Merge ranged", "spirit/ranged");
+    execFileSync("git", ["-C", repo, "commit", "-q", "--allow-empty", "-m", `Revert "ranged first"\n\nThis reverts commit ${first}.`]);
+    sync();
+    expect((await landedReadIn(repo)([{ lane: "ranged", about: null }], { fetch: false })).lanes).toEqual([]);
   });
 
   test("RED: bare work/ design records never make a candidate; only seat, lane-head and touch lanes do", async () => {

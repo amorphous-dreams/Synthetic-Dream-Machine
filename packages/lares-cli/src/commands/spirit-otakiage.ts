@@ -229,7 +229,11 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
   // THE BURN'S ONE LEDGER LINE: the git pin is the ash and holds each record whole; the wiki keeps a line naming the commit, the
   // count and the bytes. A burn cut short writes none, so its ash still reads open to a resume.
   const gemCount = ask.residue?.gems.length ?? 0;
-  await door("tiddler-put", { recipe: R, title: ashLedgerOf(new Date(`${day}T00:00:00Z`)), append: `* ${day} · otakiage ${word} burned ${facts.burned} row(s), ${facts.freed} bytes${gemCount > 0 ? `, ${gemCount} gem(s) lifted` : ""} · ash ${slug} at ${burn.sha.slice(0, 12)}`, create: true });
+  const ledgerTitle = ashLedgerOf(new Date(`${day}T00:00:00Z`));
+  const wrote = await door("tiddler-put", { recipe: R, title: ledgerTitle, append: `* ${day} · otakiage ${word} burned ${facts.burned} row(s), ${facts.freed} bytes${gemCount > 0 ? `, ${gemCount} gem(s) lifted` : ""} · ash ${slug} at ${burn.sha.slice(0, 12)}`, create: true });
+  if (String(wrote["decision"] ?? "") !== "put") {
+    throw new SpiritRefusal("otakiage-ledger-unwritten", `otakiage-ledger-unwritten: the burn pinned ash ${slug} at ${burn.sha} and removed its rows, but the ledger ${ledgerTitle} answered ${String(wrote["decision"] ?? "nothing")}; the ash tag stands with no ledger line, so a re-run resumes it: \`lares spirit otakiage scope=${word}\`. Restore one row: ${restoreCommand(slug, "<title>", pool)}`, 1);
+  }
   return answer({ burned: [...burn.burned].filter((t) => !t.includes("#")), slug, ash: burn.sha, bytes: { before, after: standing() }, restore: restoreCommand(slug, "<title>", pool) });
 }
 
@@ -483,18 +487,22 @@ export const landedReadIn = (root: string): LandedRead => async (candidates, opt
   const staleness = `origin/develop reads ${at ?? "unresolved"}${opts.fetch ? " (fetched)" : " (not fetched: a dry run reads the local refs)"}`;
   const chain = new Set<string>();
   const mergedAs = new Map<string, string>();
+  const mergeBase = new Map<string, string>();
   for (const line of (git("rev-list", "--first-parent", "--parents", "origin/develop") ?? "").split("\n")) {
     const [sha, , second] = line.split(" ");
     if (sha === undefined || sha === "") continue;
     chain.add(sha);
-    if (second !== undefined) mergedAs.set(second, sha);
+    if (second !== undefined) { mergedAs.set(second, sha); mergeBase.set(sha, line.split(" ")[1]!); }
   }
   const reverted = new Set([...(git("log", "--first-parent", "--format=%B", "--grep=This reverts commit", "origin/develop") ?? "").matchAll(/This reverts commit ([0-9a-f]{40})/g)].map((m) => m[1]!));
   const lanes: string[] = [];
   for (const c of candidates) {
     const tip = git("rev-parse", "--verify", "-q", `refs/remotes/origin/spirit/${c.lane}^{commit}`) ?? (c.about === null ? null : git("rev-parse", "--verify", "-q", `${c.about}^{commit}`));
     if (tip === null || tip === "" || chain.has(tip) || git("merge-base", "--is-ancestor", tip, "origin/develop") === null) continue;
-    if (reverted.has(tip) || reverted.has(mergedAs.get(tip) ?? "-")) continue;
+    // A first-parent revert of the head, the merge, or ANY commit of the lane's own range (the merge's first parent..head) takes the lane back out.
+    const merge = mergedAs.get(tip);
+    const range = new Set([tip, ...(merge === undefined ? [] : [merge, ...(git("rev-list", `${mergeBase.get(merge)!}..${tip}`) ?? "").split("\n")])]);
+    if ([...range].some((sha) => reverted.has(sha))) continue;
     lanes.push(c.lane);
   }
   return { lanes, staleness };
