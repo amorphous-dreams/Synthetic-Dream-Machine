@@ -2,24 +2,54 @@
 // Reap registered forge and scratch worktrees only after their recorded work closes.
 import { spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stopIfIdle } from './forge-lifecycle.mjs';
+import { isGenerated } from './landing-laws.mjs';
 
 const PREFIX = 'lar:///ha.ka.ba/kahua/memory/summons/';
 const inside = (root, path) => { const rel = relative(resolve(root), resolve(path)); return rel !== '' && rel !== '..' && !rel.startsWith('../') && !isAbsolute(rel); };
 export function parseWorktrees(text) {
   return text.split('\0\0').filter(Boolean).map(row => Object.fromEntries(row.split('\0').filter(Boolean).map(line => { const i = line.indexOf(' '); return i < 0 ? [line, true] : [line.slice(0, i), line.slice(i + 1)]; })));
 }
-export function decide({ dirty, edges, merged, readable = true }) {
+// One decision per bench, ranked: unsaved tracked work keeps it, a living seat keeps it, an unlanded head keeps it; past those
+// three it goes once its seat closed, or once it stood idle past IDLE_MS with no seat ever recorded. Generated output never counts as work.
+export const IDLE_MS = 3_600_000;
+export function decide({ dirty, live, closed, landed, idleMs = 0, readable = true }) {
   if (!readable) return ['kept', 'record or tree unreadable'];
   if (dirty) return ['kept', 'uncommitted work'];
-  if (edges.some(edge => !edge.handback)) return ['kept', 'summons edge open'];
-  // A bench goes only when its seat closed (a handed-back summons) and its branch landed; a landed head alone
-  // names a bench cut a moment ago at trunk, never a finished one.
-  if (!edges.length) return ['kept', 'no seat record closes this bench'];
-  if (!merged) return ['kept', 'seat closed, branch unlanded'];
-  return ['reap', 'seat closed and branch landed'];
+  if (live) return ['kept', 'seat lives'];
+  if (!landed) return ['kept', 'head neither landed nor pushed'];
+  if (closed) return ['reap', 'seat closed and head landed'];
+  if (idleMs >= IDLE_MS) return ['reap', 'no seat, head landed, bench idle'];
+  return ['kept', 'bench young, no seat record yet'];
+}
+// Tracked changes outside the generated paths (landing-laws' one list) read as work; untracked output and submodule pointers never do.
+export function dirtyOutsideGenerated(porcelainZ) {
+  const parts = porcelainZ.split('\0').filter(Boolean);
+  for (let i = 0; i < parts.length; i++) {
+    const code = parts[i].slice(0, 2), paths = [parts[i].slice(3)];
+    if (/[RC]/.test(code)) paths.push(parts[++i] ?? '');
+    if (code === '??') continue;
+    if (paths.some(path => !isGenerated(path))) return true;
+  }
+  return false;
+}
+// Seat evidence from the held logs a bench keeps (`.lares/body-*.log`): a start line with no exit line and a living pid names a live body.
+export function seatEvidence(texts, alive) {
+  const evidence = { live: false, closed: false };
+  for (const text of texts) {
+    const started = new Map();
+    for (const line of text.split('\n')) {
+      const start = /^== body start (\S+) .*pid=(\d+)/.exec(line);
+      if (start) started.set(start[1], Number(start[2]));
+      const exit = /^== body exit (\S+)/.exec(line);
+      if (exit) { started.delete(exit[1]); evidence.closed = true; }
+    }
+    for (const pid of started.values()) { if (alive(pid)) evidence.live = true; else evidence.closed = true; }
+  }
+  return evidence;
 }
 // A branch lands into trunk; a sub-branch spirit/<pet>.<k> also lands into its Spirit's branch (the mini-wave).
 export function landingTargets(branch) {
@@ -50,35 +80,73 @@ function readEdges(cwd) {
     return { dir, handback: fields.handback };
   });
 }
-export function reap({ cwd = process.cwd(), roots = ['/forge/benches', resolve(homedir(), '.lares-scratch')], git = (args, where = cwd) => call('git', args, where), edges = () => readEdges(cwd), out = console.log } = {}) {
-  const trees = parseWorktrees(git(['worktree', 'list', '--porcelain', '-z'])).filter(tree => tree.worktree && roots.some(root => inside(root, tree.worktree)));
-  let records, error;
-  try { records = edges(); } catch (e) { error = e.message; }
-  for (const tree of trees) {
-    let result;
-    try {
-      if (error) throw new Error(error);
-      if (inside(tree.worktree, cwd) || resolve(tree.worktree) === resolve(cwd)) throw new Error('current worktree');
-      const dirty = git(['status', '--porcelain=v1', '--untracked-files=all'], tree.worktree).length > 0;
-      const matching = records.filter(edge => edge.dir && (resolve(edge.dir) === resolve(tree.worktree) || inside(tree.worktree, edge.dir) || (!edge.handback && inside(edge.dir, tree.worktree))));
-      let merged = false;
-      if (!dirty && matching.length && tree.HEAD) {
-        for (const target of landingTargets(tree.branch)) {
-          try { git(['merge-base', '--is-ancestor', tree.HEAD, target]); merged = true; break; } catch { /* unmerged or unreadable: keep */ }
+const pidLives = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+// Real readers of a bench: its held logs, its provisioning marker, its age.
+function readBench(bench, alive = pidLives) {
+  const dir = resolve(bench, '.lares');
+  let names = [];
+  try { names = readdirSync(dir).filter(n => /^body-.*\.log$/.test(n)); } catch { /* no seat ever stood */ }
+  const texts = names.map(n => { try { return readFileSync(resolve(dir, n), 'utf8'); } catch { return ''; } });
+  const evidence = seatEvidence(texts, alive);
+  let idleMs = Infinity, provisioning = false;
+  try { idleMs = Date.now() - statSync(bench).mtimeMs; } catch { /* kept below as unreadable */ }
+  try { provisioning = Date.now() - statSync(resolve(bench, '.forge-owner')).mtimeMs < 600_000; } catch { /* no marker */ }
+  for (const n of names) { try { idleMs = Math.min(idleMs, Date.now() - statSync(resolve(dir, n)).mtimeMs); } catch { /* skip */ } }
+  return { ...evidence, live: evidence.live || provisioning, idleMs };
+}
+// Mirrors the forge cuts from: every bare repo under `repos` (the library mirrors, /lar/library/repos in the container).
+export function mirrorsIn(repos) {
+  try { return readdirSync(repos).filter(n => n.endsWith('.git')).map(n => resolve(repos, n)); } catch { return []; }
+}
+// Where this process finds benches: inside the container the library mirrors with /forge/benches; on the host the house root's own
+// library and forge, plus the scratch worktrees of the repository it runs in.
+export function defaultSources({ cwd = process.cwd(), env = process.env, home = homedir() } = {}) {
+  const sources = [];
+  const house = env.LAR_ROOT?.trim();
+  const inBox = env.LARES_IN_CONTAINER === '1';
+  const repos = inBox ? '/lar/library/repos' : house ? resolve(house, 'library', 'repos') : null;
+  const benches = inBox ? '/forge/benches' : house ? resolve(house, 'forge', 'benches') : null;
+  if (repos && benches) for (const mirror of mirrorsIn(repos)) sources.push({ repo: mirror, roots: [benches] });
+  sources.push({ repo: cwd, roots: [resolve(home, '.lares-scratch')] });
+  return sources;
+}
+export function reap({ cwd = process.cwd(), sources = defaultSources({ cwd }), git = (args, where) => call('git', args, where), edges = () => readEdges(cwd), bench = readBench, out = console.log } = {}) {
+  let records = [], edgeError = null;
+  try { records = edges(); } catch (e) { edgeError = e.message; }
+  let count = 0;
+  for (const { repo, roots } of sources) {
+    let trees;
+    try { trees = parseWorktrees(git(['worktree', 'list', '--porcelain', '-z'], repo)).filter(tree => tree.worktree && roots.some(root => inside(root, tree.worktree))); }
+    catch (e) { out(`${repo} · kept · ${e.message.replace(/\s+/g, ' ')}`); continue; }
+    for (const tree of trees) {
+      count++;
+      let result;
+      try {
+        if (inside(tree.worktree, cwd) || resolve(tree.worktree) === resolve(cwd)) throw new Error('current worktree');
+        const dirty = dirtyOutsideGenerated(git(['status', '--porcelain=v1', '-z', '--untracked-files=no', '--ignore-submodules=all'], tree.worktree));
+        const seat = bench(tree.worktree);
+        const open = records.some(edge => !edge.handback && edge.dir && (resolve(edge.dir) === resolve(tree.worktree) || inside(tree.worktree, edge.dir) || inside(edge.dir, tree.worktree)));
+        const handed = records.some(edge => edge.handback && edge.dir && (resolve(edge.dir) === resolve(tree.worktree) || inside(tree.worktree, edge.dir)));
+        let landed = false;
+        if (!dirty && !open && !seat.live && tree.HEAD) {
+          const name = typeof tree.branch === 'string' ? tree.branch.replace(/^refs\/heads\//, '') : null;
+          for (const target of [...landingTargets(tree.branch), ...(name ? [`origin/${name}`] : [])]) {
+            try { git(['merge-base', '--is-ancestor', tree.HEAD, target], repo); landed = true; break; } catch { /* unmerged or unreadable: keep */ }
+          }
         }
-      }
-      result = decide({ dirty, edges: matching, merged });
-      if (result[0] === 'reap') {
-        git(['worktree', 'remove', tree.worktree]);
-        // Do not prune other missing registrations without their own recorded close.
-        result[0] = 'reaped';
-        try { git(['worktree', 'prune', '--expire=never']); }
-        catch (e) { result[1] += `; prune failed: ${e.message.replace(/\s+/g, ' ')}`; }
-      }
-    } catch (e) { result = ['kept', e.message.replace(/\s+/g, ' ')]; }
-    out(`${tree.worktree} · ${result[0]} · ${result[1]}`);
+        result = decide({ dirty, live: open || seat.live, closed: seat.closed || handed, landed, idleMs: seat.idleMs });
+        if (result[0] === 'reap') {
+          git(['worktree', 'remove', '--force', tree.worktree], repo);
+          result[0] = 'reaped';
+          try { git(['worktree', 'prune', '--expire=never'], repo); }
+          catch (e) { result[1] += `; prune failed: ${e.message.replace(/\s+/g, ' ')}`; }
+        }
+      } catch (e) { result = ['kept', e.message.replace(/\s+/g, ' ')]; }
+      out(`${tree.worktree} · ${result[0]} · ${result[1]}`);
+    }
   }
-  return trees.length;
+  if (edgeError) out(`summons edges unread (${edgeError.replace(/\s+/g, ' ')}); seat logs decided alone`);
+  return count;
 }
 // After the reap, a forge with no open edge rests: the decision lives in stopIfIdle, the doors stand host-side.
 export async function reapThenRest({ forge, doors, ...rest } = {}) {
