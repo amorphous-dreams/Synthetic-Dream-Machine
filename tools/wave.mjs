@@ -476,7 +476,7 @@ function burnOlderVerdicts(door, say) {
   } catch (e) { say(`herm: the old verdict records could not burn (${e.message})`); }
 }
 
-/** Lay the raised checkout's canon, then let each landed lane's hum lift and feed its own rite. */
+/** Lay the raised checkout's canon, let each landed lane's hum lift, then burn the crest's lanes by scope. */
 export function crestAftermath({ door, sh = realSh, env = process.env, root, rev, since, say = console.log }) {
   const lay = laresRun(sh, ["vessel", "lay", "canon=true", "apply=true", "yes=true"], { env, cwd: root });
   const verdict = (lay.stdout || lay.stderr).trim();
@@ -508,7 +508,41 @@ export function crestAftermath({ door, sh = realSh, env = process.env, root, rev
       }
     } catch (e) { failures.push(`hum owed: ${pet} (${e.code ?? "failed"})`); }
   }
+  if (joined.length) burnCrest({ door, sh, env, root, rev, since, say, failures });
   return failures;
+}
+
+/** The engineer face wiki's standing, read through the get door: record count and the bytes each row's `has` line measures. */
+export function faceWikiStanding(door) {
+  const rows = door.get({ filter: "[all[tiddlers]]", fields: "title", aperture: "measure", all: "true" }).rows ?? [];
+  let bytes = 0;
+  for (const row of rows) bytes += Number(/\bbytes\/(\d+)/.exec(String(row.has ?? ""))?.[1] ?? 0);
+  return { records: rows.length, bytes };
+}
+
+/**
+ * After the hums, o-takiage burns the crest's own lanes (`scope=crest:<sha> since=<sha>`, the very walk the aftermath joined) and
+ * the aftermath says the face wiki's bytes before and after; the herm keeps the verdict. The rite stands no hand gate, so the
+ * wave's seat takes it. A refusal joins `failures` and never stops the aftermath; a crest whose hums marked nothing burns nothing.
+ */
+function burnCrest({ door, sh, env, root, rev, since, say, failures }) {
+  const word = `crest:${rev}`;
+  const measure = () => { try { return faceWikiStanding(door); } catch (e) { return { why: e.message }; } };
+  const show = (s) => (s.why ? `unmeasured (${s.why})` : `${s.bytes} bytes / ${s.records} records`);
+  try {
+    const before = measure();
+    const burn = laresRun(sh, ["spirit", "otakiage", `scope=${word}`, ...(since ? [`since=${since}`] : [])], { env, cwd: root });
+    let body = {};
+    try { body = JSON.parse(burn.stdout); } catch { /* no structured answer */ }
+    const code = body.error?.code ?? body.code;
+    if (burn.status !== 0 && code === "otakiage-scope-empty") { say(`o-takiage ${word}: nothing marked ash-ready; nothing burned`); return; }
+    if (burn.status !== 0) { failures.push(`o-takiage owed: ${word} (${code ?? "refused"})`); return; }
+    const out = body.data ?? body;
+    const after = measure();
+    const line = `o-takiage ${word}: burned ${(out.burned ?? []).length}; held ${(out.held ?? []).length}; face wiki ${show(before)} -> ${show(after)}`;
+    say(line);
+    hermRow(door, { what: "o-takiage verdict", title: `${HERM_WAVE_VERDICT}otakiage/${stampNow()}`, text: line }, say);
+  } catch (e) { failures.push(`o-takiage owed: ${word} (${e.code ?? e.message})`); }
 }
 
 /** The queue: entries addressed to <address> that no entry names in re= (`lares.inbox`); a refusal rides out to the tick. */
