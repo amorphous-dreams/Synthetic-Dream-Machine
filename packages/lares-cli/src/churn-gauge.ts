@@ -12,7 +12,7 @@ export interface ChurnHouse { put(title: string, fields: Record<string, string>,
 
 /** Count a carrier at most once per landing. Only current tracked carriers enter the population. */
 export function measureChurn(files: ReadonlyMap<string, string>, log: string, landings: number): ChurnRow[] {
-  if (!Number.isSafeInteger(landings) || landings < 1) throw new Error("landings must be a positive integer");
+  if (!Number.isSafeInteger(landings) || landings < 1) throw new Error("landings takes a positive integer");
   const titles = new Map<string, string>();
   for (const [path, text] of files) {
     const title = /^\s*title\s*=\s*"([^"]+)"/m.exec(text)?.[1] ?? /<<\^\s+code=`&#x0001;`[^>]*\bto=`([^`]+)`/.exec(text)?.[1];
@@ -38,7 +38,7 @@ export async function publishChurn(house: ChurnHouse, rows: readonly ChurnRow[],
 export const writeChurn = publishChurn;
 
 export async function runChurn(repo: string, landings: number): Promise<number> {
-  if (!Number.isSafeInteger(landings) || landings < 1) throw new Error("landings must be a positive integer");
+  if (!Number.isSafeInteger(landings) || landings < 1) throw new Error("landings takes a positive integer");
   const git = (...args: string[]) => execFileSync("git", args, { cwd: repo, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   const head = git("rev-parse", "HEAD").trim();
   const paths = git("ls-tree", "-r", "--name-only", "-z", head, "--", "bags").split("\0").filter(p => p.endsWith(".mem"));
