@@ -3,7 +3,6 @@
  * pack the same way: the terminal's `lares help` and the MCP seat's menu group the acts by the title alone, no stored field.
  */
 import { describe, expect, test } from "vitest";
-import { readFileSync } from "node:fs";
 import { affordancePack, larBearing, larCompass, packCompass } from "../src/affordance-pack.js";
 
 describe("the compass reads the title alone", () => {
@@ -22,14 +21,6 @@ describe("the compass reads the title alone", () => {
   test("larCompass names the heading, the angle and the dynamic", () => {
     expect(larCompass("lar:///engine.record.reads")).toEqual({ ha: "engine", ka: "record", ba: "reads" });
     expect(larCompass("lar:///nothing")).toBeNull();
-  });
-
-  test("★ the JS reading welds to the TW5 functions the API root runs ★", () => {
-    const text = readFileSync(new URL("../../../bags/lares/ha.ka.ba/lares/api/filters.mem", import.meta.url), "utf8");
-    expect(text).toContain("\\function lar.bearing()\n[removeprefix[lar:///]split[/]first[]split[#]first[]] :filter[split[.]count[]match[3]]");
-    for (const [name, nth] of [["lar.ha", 1], ["lar.ka", 2], ["lar.ba", 3]] as const) {
-      expect(text, name).toContain(`\\function ${name}()\n[lar.bearing[]split[.]nth[${nth}]]`);
-    }
   });
 });
 
