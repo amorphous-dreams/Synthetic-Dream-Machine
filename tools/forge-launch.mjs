@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { existsSync, watch } from "node:fs";
 import { homedir, hostname } from "node:os";
 import { run, LAUNCH_CAPS } from "./summon-launch.mjs";
+import { reap } from "./forge-reap.mjs";
 
 const exec = promisify(execFile);
 const HERE = fileURLToPath(new URL(".", import.meta.url));
@@ -138,6 +139,17 @@ export function provisionInvocation(bench, branch, { env = process.env, here = H
       // The build cache sits on the bench volume beside the benches (one filesystem, so a hit hardlinks): a package whose sources did not move builds once for every bench.
       LARES_BUILD_CACHE: env.LARES_BUILD_CACHE?.trim() || join(benches, ".build-cache") },
   };
+}
+
+// The forge reaps its own benches: a sweep at start, each ten minutes, and before each cut. One sweep at a time; a refusal logs and
+// leaves every bench standing. `reap` keeps any bench whose seat lives, whose head stands unlanded, or whose tracked files changed.
+let sweeping = false;
+export async function sweepBenches(doReap = reap, say = (line) => console.log(`forge-reap: ${line}`)) {
+  if (sweeping) return false;
+  sweeping = true;
+  // Each remove and prune takes the mirror's owner-checked lock, so a peer process's cut or merge never meets a half-removed bench.
+  try { await doReap({ out: say, lock: (repo, work) => repo.endsWith(".git") ? withMirrorLock(repo, work) : work() }); } catch (error) { say(`sweep refused: ${String(error?.message ?? error).replace(/\s+/g, " ")}`); } finally { sweeping = false; }
+  return true;
 }
 
 const inflight = new Map();
@@ -357,6 +369,7 @@ export function handler(req, res) {
   if (req.method === "GET" && req.url === "/health") { reply(200, { ok: true }); return; }
   if (req.method !== "POST" || (req.url !== "/launch" && req.url !== "/bench")) { reply(404, { error: "not found" }); return; }
   const cutting = req.url === "/bench";
+  sweepBenches();
   let body = "";
   req.setEncoding("utf8");
   req.on("data", (chunk) => { body += chunk; if (body.length > 65536) req.destroy(); });
@@ -375,5 +388,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const result = await readiness();
     console.log(JSON.stringify(result));
     process.exitCode = result.ok ? 0 : 1;
-  } else createServer(handler).listen(4789, "0.0.0.0");
+  } else {
+    createServer(handler).listen(4789, "0.0.0.0");
+    setImmediate(() => sweepBenches());
+    setInterval(() => sweepBenches(), 600_000).unref();
+  }
 }
