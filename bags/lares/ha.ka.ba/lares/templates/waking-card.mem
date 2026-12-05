@@ -46,6 +46,17 @@ wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 </$let>
 \end
 
+\procedure waking-card.affordances()
+<!-- only the carriers the open acts name: each token of the acts' text that stands as a tagged affordance carrier -->
+<$let acts={{{ [<pet>addprefix[lar:///ha.ka.ba/kahua/memory/work/]addsuffix[#/open-acts]get[text]] }}} sep="""[\s,;()'"`]+|\.(?=\s|$)""">
+<$list filter="[waking-card.rank[]!match[pulse]!match[beat]] :filter[<acts>!is[blank]]" variable="rank">
+<$list filter="[<acts>splitregexp<sep>unique[]] :filter[all[current]tag[lar:///ha.ka.ba/lares/api/pono/affordance]]" variable="carrier" counter="n"><$list filter="[<n>match[1]]" variable="first">Affordances the open acts call for (read one: `lares get title=<carrier> aperture=measure`):
+</$list>* <$text text=<<carrier>>/> ~ <$text text=`lares get title=$(carrier)$ aperture=measure`/>
+</$list>
+</$list>
+</$let>
+\end
+
 \procedure waking-card.comms-via-tiddlywiki()
 <$let stream=<<waking-card.stream>> heard={{{ [all[tiddlers]lares.heard<waking-card.stream>format:titlelist[]join[ ]] }}} open={{{ [all[tiddlers]lares.unanswered<waking-card.stream>format:titlelist[]join[ ]] }}}>
 Comms via TiddlyWiki: <$text text={{{ [enlist<heard>count[]] }}}/> unread on <$text text=<<stream>>/>, <$text text={{{ [enlist<open>count[]] }}}/> unanswered (⚠) · read them: <$text text=`lares get filter='[lares.heard[$(stream)$]]' recipe=default`/><$list filter="[enlist<heard>limit<waking-card.grain>]">
@@ -83,6 +94,8 @@ Close answers all: <$text text=`lares spirit ah close=true text='<template; shas
 
 <<waking-card.work-drives>>
 
+<<waking-card.affordances>>
+
 <<waking-card.comms-via-tiddlywiki>>
 
 <$transclude $variable="waking-card.land" pet=<<pet>> branch=<<waking-card.branch>> wave=<<waking-card.wave>>/>
@@ -93,6 +106,6 @@ Close answers all: <$text text=`lares spirit ah close=true text='<template; shas
 
 <$transclude $variable="waking-card.close" stream=<<waking-card.stream>>/>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jiShY2J9JDVwYex-WKD1aCikMrF7aI9p4yqk1sm7Gfc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9zmjmyyXuLIUyf6nZrgrXW6-N2panmhGCs1Rci4AuZU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

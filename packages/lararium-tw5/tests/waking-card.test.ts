@@ -25,6 +25,7 @@ const PET = "card-fixture";
 const SHRINE = `lar:///ha.ka.ba/shrine/spirit/${PET}`;
 const WORK = `lar:///ha.ka.ba/kahua/memory/work/${PET}`;
 const SEAT = `${SEAT_STAGE}${PET}/1`;
+const AFFORDANCE = "lar:///ha.ka.ba/lares/api/pono/affordance";
 const WAVE = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
 
 /** A carrier as the house lands one: the frame, the meta, the slots, normalized and stamped. */
@@ -52,7 +53,10 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
       ...canon("ha.ka.ba/lares/api/pono/weave.mem", "lar:///ha.ka.ba/lares/api/pono/weave"),
       ...canon("ha.ka.ba/lares/api/pono/working-procedures.mem", "lar:///ha.ka.ba/lares/api/pono/working-procedures"),
       ...carrier(SHRINE, [["#/entry", `! ${PET} ~ a seated spirit's record`], ["#/grant", "!! The grant\n\nThe grant covers edits, commits and pushes on spirit/card-fixture."]]),
-      ...carrier(WORK, [["#/open-acts", "# compose the card from transclusions\n# ✓ name the integrities"]]),
+      ...carrier(WORK, [["#/open-acts", "# compose the card from transclusions\n# ✓ name the integrities\n# read a carrier with `lar:///face.pool.lays`, then land it."]]),
+      { title: "lar:///face.pool.lays", tags: `${AFFORDANCE}`, text: "" },
+      { title: "lar:///realm.cabal.opens", tags: `${AFFORDANCE}`, text: "" },
+      { title: "lar:///face.never.named", text: "" },
       { title: SEAT, holder: `${PET}:writer`, current: "claude/opus", session: `lar://${PET}:writer@bench99/card.assembles.its-brief`, bench: "/benches/bench99", branch: `spirit/${PET}`, text: "" },
       ...BEATS,
     ] });
@@ -127,6 +131,16 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
       const open = e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", `\\import [[${WAKING_CARD_URI}]]\n<$let aperture="${rank}"><$text text=<<waking-card.weave-open>>/></$let>`);
       expect(open, rank).toBe(WEAVE_OPEN[rank].join(" "));
     }
+  });
+
+  test("RED: the card lists, at measure, the affordance carriers the open acts name and no other", () => {
+    const card = render("measure");
+    expect(card).toContain("Affordances the open acts call for");
+    expect(card).toContain("lar:///face.pool.lays");
+    expect(card).toContain("lares get title=lar:///face.pool.lays aperture=measure");
+    expect(card).not.toContain("lar:///realm.cabal.opens");
+    expect(card).not.toContain("lar:///face.never.named");
+    expect(render("pulse")).not.toContain("Affordances the open acts call for");
   });
 
   test("RED: a stream with no seat card wakes unseated, and the card still names its close", () => {
