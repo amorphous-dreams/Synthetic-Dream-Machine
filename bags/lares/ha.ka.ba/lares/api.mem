@@ -59,14 +59,13 @@ A carrier any layer seats wearing the tag appears here at once; a forwarder at a
 
 <<~ ahu slot=`#/edges`>>
 
-!! edges ~ affordance · filters · the work
+!! edges ~ affordance · filters
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/filters`>>
-<<~ loulou uri=`lar:///ha.ka.ba/kahua/memory/work/affords-surface`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;FQexjnAxb9ZBNWW8CMyCkLN6P56eIe67HSxWkBmF6To`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;vk_yy_d8UbvK_wEyGbdbuURkttGwgEJZlZdSLoQCjVE`>>
 
 <<^ code=`&#x0004;` to=`?`>>
