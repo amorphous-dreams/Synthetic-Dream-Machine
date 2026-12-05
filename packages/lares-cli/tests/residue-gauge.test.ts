@@ -11,7 +11,7 @@ import { callPlan, type CallSources } from "../src/commands/call.js";
 import { parseArgs } from "../src/parse-args.js";
 import type { SeatStamp } from "../src/seat-card.js";
 import {
-  RESIDUE_ROOT, ahTallyOf, bytesWritten, ratioOf, residueRowFields, rowTitleOf, tallyOf, tallyTitleOf, tallyWrite, type ResidueHouse,
+  RESIDUE_ROOT, ahTallyOf, bytesWritten, ratioOf, residueRowFields, rowTitleOf, tallyOf, tallyTitleOf, tallyWrite, wikiDelta, type ResidueHouse,
 } from "../src/residue-gauge.js";
 
 const SEATED: SeatStamp = { work: "ferry", holder: "ferry:writer", stream: "ferry#1", mirror: "lar:///ha.ka.ba/kahua/memory/seat/ferry/1" };
@@ -74,6 +74,10 @@ describe("the tally row accumulates per lane", () => {
 });
 
 describe("act 2: the residue ratio", () => {
+  test("wiki churn is the inverse of the stream's signed net delta", () => {
+    expect(wikiDelta(100, 135)).toEqual({ "wiki-bytes-at-om": "100", "wiki-bytes-after": "135", "net-delta": "35", churn: "-35" });
+    expect(wikiDelta(135, 100).churn).toBe("35");
+  });
   test("RED: ratio is the bytes standing over the bytes written; nothing written reads none", () => {
     expect(ratioOf(25, 100)).toBe("0.2500");
     expect(ratioOf(0, 100)).toBe("0.0000");
