@@ -980,7 +980,7 @@ test("RED the crest aftermath burns exactly the crest's lanes after the hums and
   let burned = false;
   const base = house.door.get;
   const door = { ...house.door, get(p) {
-    if (p.filter === "[all[tiddlers]]") return { rows: Array(burned ? 2 : 3).fill(0).map(() => ({ has: `<<~ has params=\`bytes/${burned ? 100 : 400}\`>>` })) };
+    if (p.filter === "[all[tiddlers]]") { const n = burned ? 2 : 3, per = burned ? 100 : 400; return p.after ? { rows: [{ has: `bytes/${per}` }], next: null } : { rows: Array(n - 1).fill(0).map(() => ({ has: `<<~ has params=\`bytes/${per}\`>>` })), next: "c1" }; }
     return base(p);
   } };
   const calls = [], said = [];
@@ -991,14 +991,14 @@ test("RED the crest aftermath burns exactly the crest's lanes after the hums and
   };
   const failures = crestAftermath({ door, sh, env: { LARES_BIN: "lares" }, root: "/r", rev, since: old, say: (l) => said.push(l) });
   assert.deepEqual(failures, []);
-  assert.deepEqual(calls.slice(-2), ["lares spirit hum churn-gauge aperture=arc", `lares spirit otakiage scope=crest:${rev} since=${old}`]);
+  assert.deepEqual(calls.slice(-3), ["lares spirit hum churn-gauge aperture=arc", `lares spirit otakiage scope=crest:${rev} since=${old}`, "git rev-parse --short=12 origin/develop"]);
   assert.ok(said.some((l) => l.includes("burned 2") && l.includes("1200 bytes / 3 records -> 200 bytes / 2 records")), said.join("\n"));
   assert.equal(hermVerdicts(house).filter(([k]) => k === "otakiage").length, 1);
 });
 
 test("RED a refused crest burn rides the failures list and an empty scope burns quietly", () => {
   const old = "f".repeat(40), rev = "e".repeat(40);
-  const run = (code) => crestAftermath({ door: crestHouse(rev, old).door, sh: (cmd, args) => (args.includes("otakiage") ? { status: 1, stdout: JSON.stringify({ ok: false, error: { code } }), stderr: "" } : { status: 0, stdout: "", stderr: "" }), env: { LARES_BIN: "lares" }, root: "/r", rev, say: () => {} });
-  assert.deepEqual(run("otakiage-ledger-unwritten"), [`o-takiage owed: crest:${rev} (otakiage-ledger-unwritten)`]);
+  const run = (code) => crestAftermath({ door: crestHouse(rev, old).door, sh: (cmd, args) => (args.includes("otakiage") ? { status: 1, stdout: JSON.stringify({ ok: false, error: { code, message: `resume: lares spirit otakiage scope=crest:${rev}` } }), stderr: "" } : { status: 0, stdout: "", stderr: "" }), env: { LARES_BIN: "lares" }, root: "/r", rev, say: () => {} });
+  assert.deepEqual(run("otakiage-ledger-unwritten"), [`o-takiage owed: crest:${rev} (otakiage-ledger-unwritten): resume: lares spirit otakiage scope=crest:${rev}`]);
   assert.deepEqual(run("otakiage-scope-empty"), []);
 });

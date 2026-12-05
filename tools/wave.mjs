@@ -508,12 +508,17 @@ export function crestAftermath({ door, sh = realSh, env = process.env, root, rev
   return failures;
 }
 
-/** The engineer face wiki's standing, read through the get door: record count and the bytes each row's `has` line measures. */
+/** The face wiki's standing, one read per crest: the filter door pages at 32 rows and names the next cursor, so the read follows `next` as `after` to the end (a cursor that stands still refuses). */
 export function faceWikiStanding(door) {
-  const rows = door.get({ filter: "[all[tiddlers]]", fields: "title", aperture: "measure", all: "true" }).rows ?? [];
-  let bytes = 0;
-  for (const row of rows) bytes += Number(/\bbytes\/(\d+)/.exec(String(row.has ?? ""))?.[1] ?? 0);
-  return { records: rows.length, bytes };
+  let records = 0, bytes = 0, after;
+  for (;;) {
+    const page = door.get({ filter: "[all[tiddlers]]", fields: "title", aperture: "measure", ...(after ? { after } : {}) });
+    for (const row of page.rows ?? []) { records++; bytes += Number(/\bbytes\/(\d+)/.exec(String(row.has ?? ""))?.[1] ?? 0); }
+    const next = typeof page.next === "string" ? page.next : "";
+    if (!next) return { records, bytes };
+    if (next === after) throw new Error(`the filter's cursor stood still at ${next}`);
+    after = next;
+  }
 }
 
 /**
@@ -532,12 +537,18 @@ function burnCrest({ door, sh, env, root, rev, since, say, failures }) {
     try { body = JSON.parse(burn.stdout); } catch { /* no structured answer */ }
     const code = body.error?.code ?? body.code;
     if (burn.status !== 0 && code === "otakiage-scope-empty") { say(`o-takiage ${word}: nothing marked ash-ready; nothing burned`); return; }
-    if (burn.status !== 0) { failures.push(`o-takiage owed: ${word} (${code ?? "refused"})`); return; }
+    if (burn.status !== 0) {
+      // A burn cut short keeps its ash tag, so the refusal's own words (what burned, the resume command) ride the failure and the herm.
+      const words = String(body.error?.message ?? (burn.stderr || burn.stdout)).trim().slice(0, 600);
+      failures.push(`o-takiage owed: ${word} (${code ?? "refused"}): ${words}`);
+      hermRow(door, { what: "o-takiage verdict", title: `${HERM_WAVE_VERDICT}otakiage/${developShaOf(sh, root)}`, text: `o-takiage ${word} refused (${code ?? "refused"}): ${words}` }, say);
+      return;
+    }
     const out = body.data ?? body;
     const after = measure();
     const line = `o-takiage ${word}: burned ${(out.burned ?? []).length}; held ${(out.held ?? []).length}; face wiki ${show(before)} -> ${show(after)}`;
     say(line);
-    hermRow(door, { what: "o-takiage verdict", title: `${HERM_WAVE_VERDICT}otakiage/${stampNow()}`, text: line }, say);
+    hermRow(door, { what: "o-takiage verdict", title: `${HERM_WAVE_VERDICT}otakiage/${developShaOf(sh, root)}`, text: line }, say);
   } catch (e) { failures.push(`o-takiage owed: ${word} (${e.code ?? e.message})`); }
 }
 
