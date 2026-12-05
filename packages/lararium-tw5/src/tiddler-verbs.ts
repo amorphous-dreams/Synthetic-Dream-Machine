@@ -132,6 +132,7 @@ import { pageFilterAnswer, filterCursor, checkFilter, lineLensOf, matchingLines,
 import { optionalStringArg, stringArg } from "./handler-args.js";
 import type { TW5Engine } from "./tw5-vm.js";
 import { wornOrigin, callHostNow } from "./verb-dispatcher.js";
+import { changeCountOf } from "./wiki-change-count.js";
 import { CallRefusal, evaluatorOf, type CallEvaluator, type EvaluatorWiki, VOICE_SLOTS, callReaderOf, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse, type VoiceSlot } from "./modules/call.js";
 import type { AffordancePack } from "./affordance-pack.js";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
@@ -383,8 +384,27 @@ function redactedAlert(tiddler: EngineTiddler): EngineTiddler {
   return new Make(fields);
 }
 
+/**
+ * THE WIKI'S BAG SURVEY, held while its change count stands still (lar:///door.stops.rewalking): each bag any record names, and
+ * each open alert. A reach weighs these on every read call, and the survey walks every record: a wiki no write has touched
+ * answers the walk it already made.
+ */
+const SURVEYS = new WeakMap<object, { count: number; seen: Set<string>; alerts: string[] }>();
+function surveyOf(wiki: EngineWiki): { seen: Set<string>; alerts: string[] } {
+  const count = changeCountOf(wiki);
+  const held = SURVEYS.get(wiki);
+  if (held !== undefined && held.count === count) return held;
+  const seen = new Set<string>();
+  wiki.each((tiddler) => { const bag = tiddler.fields[ORIGIN_BAG]; if (typeof bag === "string" && bag !== "") seen.add(bag); });
+  const alerts = wiki.allTitles().filter((title) => isOpenAlert(title));
+  const fresh = { count, seen, alerts };
+  SURVEYS.set(wiki, fresh);
+  return fresh;
+}
+
 function readerView(wiki: EngineWiki, visible: Visible, house?: { text: string; document: { createElement(tag: string): unknown } } | null): EngineWiki {
   const view = Object.create(wiki) as EngineWiki & Record<string, unknown>;
+  view["laresViewBase"] = wiki;
   view["filterCache"] = Object.create(null);
   view["filterCacheCount"] = 0;
   view["caches"] = Object.create(null);
@@ -452,13 +472,11 @@ async function viewFor(opts: TiddlerVerbOptions, anchor: Anchor, cap: VerbContex
    * not hold names no bag the door can check, so it shuts). The alert holds no bag of its own, so `hidden` alone never reaches it.
    */
   const weigh = async (may: (bag: string | null) => Promise<boolean>): Promise<void> => {
-    const seen = new Set<string>();
-    wiki.each((tiddler) => { const bag = tiddler.fields[ORIGIN_BAG]; if (typeof bag === "string" && bag !== "") seen.add(bag); });
+    const { seen, alerts } = surveyOf(wiki);
     const hiding = new Set<string>();
     for (const bag of seen) if (!(await may(bag))) hiding.add(bag);
     const shut = new Set<string>();
-    for (const title of wiki.allTitles()) {
-      if (!isOpenAlert(title)) continue;
+    for (const title of alerts) {
       for (const named of alertNamedTitles(title, wiki.getTiddler(title)?.fields ?? {})) {
         const record = wiki.getTiddler(named);
         const bag = record ? record.fields[ORIGIN_BAG] : undefined;
@@ -482,7 +500,10 @@ async function viewFor(opts: TiddlerVerbOptions, anchor: Anchor, cap: VerbContex
   const document = (engineOf(opts) as unknown as { fakeDocument?: { createElement(tag: string): unknown } }).fakeDocument;
   // THE REACH ASKED AGAIN: the door's own gate first (a face that lost the anchor's read refuses here), then every bag.
   const reweigh = async (): Promise<void> => { await weigh(await reachOf(opts, anchor, cap)); };
-  return { view: readerView(wiki, visible, document ? { text, document } : null), visible, mayRead, pragmas: functionPragmasOf(text), reweigh };
+  const view = readerView(wiki, visible, document ? { text, document } : null);
+  // THE VIEW'S REACH NAMES ITSELF: a reader that holds a derivation across calls keys it on the wiki's change count and this.
+  (view as unknown as Record<string, unknown>)["laresViewKey"] = `${[...hidden].sort().join(",")}|${[...shutAlerts].sort().join(",")}|${lasting}`;
+  return { view, visible, mayRead, pragmas: functionPragmasOf(text), reweigh };
 }
 
 /** What a sibling door reads of a reader's view: each record, one record, a filter run under the house widget. */

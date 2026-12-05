@@ -297,14 +297,14 @@ describe("the burn resumes and leaves its row (lar:///ha.ka.ba/kahua/memory/work
     expect(ledgerText.match(new RegExp(`ash ${slug} at `, "g"))).toHaveLength(1);
   });
 
-  test("RED (act 3): every burn, whole or partial, writes its residue row in the herm; a pre-tally lane reads its tally unknown", async () => {
+  test("RED (act 3): every burn, whole or partial, writes its residue record in the herm; a pre-tally lane reads its tally unknown", async () => {
     const { RESIDUE_ROOT } = await import("../src/residue-gauge.js");
     const rows = chain();
     h.refuse.add(`${S}20000000-act-2`);
     const first = await run(argv({ scope: "lane:oar", pool, day: "2026-12-04" }));
     expect(error(first).code).toBe("burn-partial");
     const slug = /slug=(\S+)/.exec(error(first).message)![1]!;
-    const rowsOf = () => [...h.store.keys()].filter((t) => t.startsWith(`${RESIDUE_ROOT}/row/oar/`)).sort();
+    const rowsOf = () => [...h.store.keys()].filter((t) => t.startsWith(`${RESIDUE_ROOT}/oar/`)).sort();
     expect(rowsOf()).toHaveLength(1);
     const partial = h.store.get(rowsOf()[0]!)!;
     expect(partial).toMatchObject({ lane: "oar", burn: "partial", "rows-burned": "1", "ash-slug": slug, "written-bytes": "unknown", ratio: "" });
@@ -314,8 +314,8 @@ describe("the burn resumes and leaves its row (lar:///ha.ka.ba/kahua/memory/work
     const whole = rowsOf().map((t) => h.store.get(t)!).find((f) => f["burn"] === "whole")!;
     expect(whole).toMatchObject({ lane: "oar", "rows-burned": "3", "ash-slug": slug, "written-bytes": "unknown" });
     expect(rows.every((t) => !h.store.has(t))).toBe(true);
-    // THE ROW RIDES THE HERM.
-    expect(h.calls.filter((c) => c.verb === "tiddler-put" && String(c.args["title"]).startsWith(`${RESIDUE_ROOT}/row/`)).every((c) => c.args["recipe"] === "herm")).toBe(true);
+    // THE RECORD RIDES THE HERM.
+    expect(h.calls.filter((c) => c.verb === "tiddler-put" && String(c.args["title"]).startsWith(`${RESIDUE_ROOT}/`)).every((c) => c.args["recipe"] === "herm")).toBe(true);
   });
 });
 
@@ -358,7 +358,7 @@ describe("the final hum lifts the gems, then hands the residue to o-takiage (ota
     expect(String(h.store.get(`${M}reference/discordian-catmas#/entry`)?.["text"]).match(/55555555/g)).toHaveLength(1);
   });
 
-  test("RED (residue-gauge act 2): the final hum reads the lane's tally and touched rows, and writes one ratio row for the crest with the gems lifted", async () => {
+  test("RED (residue-gauge act 2): the final hum reads the lane's tally and touched rows, and writes one ratio record for the crest with the gems lifted", async () => {
     const { finalHum } = await import("../src/commands/spirit-otakiage.js");
     const { RESIDUE_ROOT, tallyTitleOf } = await import("../src/residue-gauge.js");
     put(`${S}55555555-catma`, { stream: "ferry#1", note: "catma: the burn keeps its restore" });
@@ -367,30 +367,30 @@ describe("the final hum lifts the gems, then hands the residue to o-takiage (ota
     put(`${M}touch/ferry`, { text: [`${S}11111111-claim`, `${S}33333333-ruling`, `${S}55555555-catma`, `${S}77777777-operator`].map((t) => `[[${t}]]`).join("\n") });
     const out = await finalHum(door, { lane, world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
     const keep = Buffer.byteLength(JSON.stringify(h.store.get(`${S}77777777-operator`)));
-    const rows = [...h.store.keys()].filter((t) => t.startsWith(`${RESIDUE_ROOT}/row/ferry/`));
+    const rows = [...h.store.keys()].filter((t) => t.startsWith(`${RESIDUE_ROOT}/ferry/`));
     expect(rows).toHaveLength(1);
     const row = h.store.get(rows[0]!)!;
     expect(row).toMatchObject({ lane: "ferry", "written-bytes": "1000", "standing-bytes": String(keep), ratio: (keep / 1000).toFixed(4), gems: String(out.lifts.length) });
     expect(Number(row["gem-bytes"])).toBeGreaterThan(0);
-    expect(rows[0]).toMatch(/\/row\/ferry\/\d{17}$/);
+    expect(rows[0]).toMatch(/\/ferry\/\d{17}$/);
     // The crest's reading closes the tally: the next crest counts from nothing.
     expect(h.store.get(tallyTitleOf("ferry"))).toMatchObject({ "written-bytes": "0", writes: "0" });
-    // The gauge's own rows never count as the lane's standing writing.
+    // The gauge's own records never count as the lane's standing writing.
     expect(row["standing-bytes"]).toBe(String(keep));
-    // THE ROW RIDES THE HERM: its recipe names the herm, never the face's.
-    expect(h.calls.filter((c) => c.verb === "tiddler-put" && String(c.args["title"]).startsWith(`${RESIDUE_ROOT}/row/`)).every((c) => c.args["recipe"] === "herm")).toBe(true);
+    // THE RECORD RIDES THE HERM: its recipe names the herm, never the face's.
+    expect(h.calls.filter((c) => c.verb === "tiddler-put" && String(c.args["title"]).startsWith(`${RESIDUE_ROOT}/`)).every((c) => c.args["recipe"] === "herm")).toBe(true);
   });
-  test("RED (residue-gauge act 4, trued by burn-resumes act 3): a lane with no tally still rows its burn, the tally read unknown; with no burn and no tally, no row", async () => {
+  test("RED (residue-gauge act 4, trued by burn-resumes act 3): a lane with no tally still records its burn, the tally read unknown; with no burn and no tally, no record", async () => {
     const { finalHum } = await import("../src/commands/spirit-otakiage.js");
     const { RESIDUE_ROOT } = await import("../src/residue-gauge.js");
     const out = await finalHum(door, { lane, world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
-    const rows = [...h.store.keys()].filter((t) => t.startsWith(`${RESIDUE_ROOT}/row/`));
+    const rows = [...h.store.keys()].filter((t) => t.startsWith(`${RESIDUE_ROOT}/`));
     expect(rows).toHaveLength(1);
     expect(h.store.get(rows[0]!)).toMatchObject({ lane, burn: "whole", "rows-burned": String(out.otakiage!.burned.length), "written-bytes": "unknown", ratio: "" });
     expect(out.residue?.title).toBe(rows[0]);
     h.store.delete(rows[0]!);
     await finalHum(door, { lane, world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
-    expect([...h.store.keys()].some((t) => t.startsWith(`${RESIDUE_ROOT}/row/`))).toBe(false);
+    expect([...h.store.keys()].some((t) => t.startsWith(`${RESIDUE_ROOT}/`))).toBe(false);
   });
 });
 

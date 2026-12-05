@@ -1279,7 +1279,7 @@ async function humFold(args: ParsedArgs, pet: string, ctx: Ctx, rec: SpiritRecor
 
 /**
  * THE FINAL HUM (`./spirit-otakiage.ts` `finalHum`): once the lane's crest landed and its seats stand revoked, the hum lifts the
- * lane's gems into their homes, writes the lift list, and hands the residue to o-takiage in the same scope. The pool reads as
+ * lane's gems into their homes, and hands the residue to o-takiage in the same scope. The pool reads as
  * the scoped rite reads it (`pool=`, LARES_ASH_POOL, else the face's own root).
  */
 async function humFinal(args: ParsedArgs, ctx: Ctx, pet: string, fold: HumFold): Promise<{ data: Record<string, unknown>; lines: string[] }> {
@@ -1292,7 +1292,7 @@ async function humFinal(args: ParsedArgs, ctx: Ctx, pet: string, fold: HumFold):
   for (const l of out.lifts) lines.push(`    ${l.id} · ${l.kind} -> ${l.home}`);
   if (out.otakiage !== null) lines.push(`  o-takiage lane:${pet}: burned ${out.otakiage.burned.length}; held ${out.otakiage.held.length}; bytes ${out.otakiage.bytes.before} -> ${out.otakiage.bytes.after}${out.otakiage.ash === null ? "" : `; ash ${out.otakiage.slug} at ${out.otakiage.ash.slice(0, 12)}`}`);
   if (out.refused !== null) lines.push(`  o-takiage lane:${pet} refused: ${out.refused.message}`);
-  if (out.residue !== null) lines.push(`  residue ${pet}: ${out.residue.fields["standing-bytes"]} of ${out.residue.fields["written-bytes"]} bytes stand (ratio ${out.residue.fields["ratio"] || "none"}); ${out.residue.fields["gems"]} gem(s), ${out.residue.fields["gem-bytes"]} bytes lifted; row ${out.residue.title}`);
+  if (out.residue !== null) lines.push(`  residue ${pet}: ${out.residue.fields["standing-bytes"]} of ${out.residue.fields["written-bytes"]} bytes stand (ratio ${out.residue.fields["ratio"] || "none"}); ${out.residue.fields["gems"]} gem(s), ${out.residue.fields["gem-bytes"]} bytes lifted; record ${out.residue.title}`);
   return { data: { lifts: out.lifts, homes: out.homes, otakiage: out.otakiage, refused: out.refused, residue: out.residue }, lines };
 }
 

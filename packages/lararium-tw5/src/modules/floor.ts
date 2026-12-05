@@ -9,13 +9,12 @@ module-type: startup
  *
  * It hears every change to the floor ledger (lar:///ha.ka.ba/herm/floor/…) through the wiki's change event (the one
  * `$tw.filterTracker` itself hears) and hands the changed titles to `floorPass` (`../floor-ledger.ts`): an ask judged, a
- * finished run folded into `last/`, a hold leaving waking the waiters. The Background Action the plugin ships
- * (`$:/config/lares/floor/readmit`) moves `$:/state/lares/floor/readmit` when a hold enters or leaves; this module hears that
- * move too and runs one re-admission pass, so a hand may retune or shadow the trigger in its working layer.
+ * finished run folded into `last/`, a hold leaving waking the waiters. A hand that moves `$:/state/lares/floor/readmit` asks
+ * one re-admission pass; the plugin ships no Background Action for it, since a hold's own change already wakes the waiters and
+ * a shipped `track-filter` re-ran its whole-wiki scan on every change event in every island (lar:///vessel.stops.spinning).
  *
  * PLACEMENT (operator, 2026-12-02): the house runs TW5 as causal-island VMs over a CRDT virtual server, never as TW5's
- * node or browser platform, so this module reads no `$tw.node` / `$tw.browser` and the Background Action carries no
- * `platforms` field. The ledger's records live in the herm wiki, and every island mounting herm hears them, so the module
+ * node or browser platform, so this module reads no `$tw.node` / `$tw.browser`. The ledger's records live in the herm wiki, and every island mounting herm hears them, so the module
  * judges only where the vessel granted the judge role (familiar's ruling, 2026-12-02): the vessel's own herm island alone
  * carries `floorJudge` in its manifest, and `hasFloorJudge` (`../floor-judge-cap.ts`) lends it here as `$tw.lares.floorJudge`.
  * A browser view open on herm holds no grant and judges nothing.
@@ -35,7 +34,7 @@ export interface FloorTw5Wiki {
   addEventListener(type: string, fn: (changes: Record<string, unknown>) => void): void;
 }
 
-/** The counter the shipped Background Action moves. */
+/** The counter a hand moves to ask one re-admission pass. */
 export const READMIT_STATE = "$:/state/lares/floor/readmit";
 
 const asString = (v: unknown): string => (Array.isArray(v) ? v.join(" ") : v instanceof Date ? v.toISOString() : String(v));
