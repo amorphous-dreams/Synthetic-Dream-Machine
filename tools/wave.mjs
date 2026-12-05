@@ -422,6 +422,9 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
   }
   async function raiseOnce() {
     const lastGood = readPrefs(door, "").lastGood;
+    // THE PINNED SHA: the raise reads the revision it builds once, at its start; the nap and last-good compare against it, never
+    // against develop's moving head (a canon push landing mid-raise leaves the next raise owed, and the next tick marks it).
+    const rev = sh("git", ["rev-parse", `origin/${branch}`], { cwd: root }).stdout.trim();
     const raised = kukulu();
     const tail = (r) => (r.stderr || r.stdout).trim().split("\n").find((line) => line.trim()) ?? "";
     // THE KŪKULU'S WORDS rest in the herm (one row per target branch, the latest raise), never only in the runner's log.
@@ -438,7 +441,6 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
       keep({ awaits: "hand" });
       throw handFault(waiting);
     }
-    const rev = sh("git", ["rev-parse", `origin/${branch}`], { cwd: root }).stdout.trim();
     const read = await nap({ sh, env: hostEnv(), root, revision: rev });
     keep({ rev, nap: read.why ?? "" });
     if (read.ok) {
