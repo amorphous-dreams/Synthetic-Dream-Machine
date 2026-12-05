@@ -35,8 +35,10 @@
  *                which lands an entry noted `control <word> [<branch>]`; the loop hands it to the nalu ONCE and answers it (re=) with
  *                what moved; an answer the door refused gets retried on the next tick, never the control. No control and no
  *                preference holds the waves: a hand that needs the wave aside stands a step-in (below), and the wave resumes by itself.
- *   VERDICTS     land on the runner's stream (`as=`, default lares-alpha#00001): re= every entry the head's branch carried,
- *                to= its owner, about=<branch>@<sha>; a crest or raise verdict lands as a thought on the runner's stream.
+ *   VERDICTS     a lane's verdict lands on the LANE's stream (its queue entry's stream): re= every entry the head's branch carried,
+ *                to= its owner, about=<branch>@<sha>, so the lane's hum folds and burns it. A verdict no lane owns (crest, raise,
+ *                develop follow) lands as one herm record `lar:///ha.ka.ba/herm/wave/<kind>/<stamp>`, which the raise aftermath
+ *                burns once last-good moves past it. The wave writes nothing under its own `as=` stream.
  *   THE RAISE    one kūkulu per crest, from the open house (HandOffWhileLit: no stop before it): `lares rite kukulu` on the
  *                host with LAR_ROOT unset; ONE RAISE HOLDER: the kūkulu runs inside the tick, which holds the wave lock, so a hand
  *                raise (`lares rite kukulu`, `lares up`) waits on that same lock (packages/lares-cli/src/wave-step-in.ts), and the
@@ -62,8 +64,8 @@ const SELF = fileURLToPath(import.meta.url);
 const ROOT = join(dirname(SELF), "..");
 export const USAGE = "usage: node tools/wave.mjs [as=<pet>#<n>] [root=<checkout>] [recipe=default] [once=true] [restart=true] [dry=true]";
 export const PREF = "$:/config/lares/wave/";
-/** The herm's verdict rows (work/herm-homeostasis: the herm keeps crest verdicts as `log` rows): the latest per branch. */
-export const HERM_VERDICT = "lar:///ha.ka.ba/herm/floor/verdict/";
+/** The herm's house-wide verdict records, `<kind>/<stamp>`: a verdict no lane owns (crest, raise, develop follow). A lane's verdict rides the lane's own stream. */
+export const HERM_WAVE_VERDICT = "lar:///ha.ka.ba/herm/wave/";
 /** The herm's raise rows: the latest kūkulu's words per target branch. */
 export const HERM_RAISE = "lar:///ha.ka.ba/herm/floor/raise/";
 /** The herm's wave row: the loop's one state line, held or free, as of its latest tick. */
@@ -94,6 +96,13 @@ export function splitAddress(address) {
   if (at <= 0) throw new Error(`${address} reads no <host>/<owner>/<repo>@<branch>`);
   return { repo: address.slice(0, at), branch: address.slice(at + 1) };
 }
+/** A record title's tail that sorts as time: compact UTC to the millisecond. It paces and orders, never decides. */
+let lastStamp = "";
+export const stampNow = () => {
+  const t = new Date().toISOString().replace(/[-:.]/g, "");
+  lastStamp = t > lastStamp ? t : `${lastStamp}x`;
+  return lastStamp;
+};
 const clip = (text, n = 72) => (text.length <= n ? text : `${text.slice(0, n - 1)}…`);
 
 export function realSh(cmd, args, { cwd, env, capture = true } = {}) {
@@ -124,7 +133,7 @@ export function larCli({ env = process.env, sh = realSh, recipe = "default" } = 
     if (r.status !== 0 || body.ok === false) throw new DoorRefusal(`lares ${verb}: ${JSON.stringify(body.error ?? body).slice(0, 300)}`);
     return body.data ?? body;
   };
-  return { msg: (p) => call("msg", p), get: (p) => call("get", p), put: (p) => call("put", p) };
+  return { msg: (p) => call("msg", p), get: (p) => call("get", p), put: (p) => call("put", p), delete: (p) => call("delete", p) };
 }
 
 /** Reads the words: `{ as, root, recipe, once }`. Throws a usage fault by name. */
@@ -413,7 +422,7 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
         const job = jobs[0];
         const failures = crestAftermath({ door, sh, env: hostEnv(), root, ...job, say: aftermathSay });
         if (failures.length) return [layVerdict, ...failures].filter(Boolean).join(" · ");
-        if (job.rev) door.put({ title: `${PREF}last-good`, text: job.rev });
+        if (job.rev) { door.put({ title: `${PREF}last-good`, text: job.rev }); burnOlderVerdicts(door, say); }
         jobs.shift();
         door.put({ title: `${PREF}aftermath-owed-${branch}`, text: jobs.length ? JSON.stringify(jobs) : "" });
       }
@@ -453,6 +462,15 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
     // after its boot reads hot through its first readings, and a rollback to a stale last-good undoes landed raises.
     throw new Error(`ALERT the spirit did not nap (${read.why}); the raised image stands, last-good stays ${lastGood ? lastGood.slice(0, 12) : "unset"}`);
   }
+}
+
+/** The raise aftermath burns the herm's house-wide verdict records that stand older than the moment last-good moved; a refusal reports and never stops the aftermath. */
+function burnOlderVerdicts(door, say) {
+  try {
+    const cut = stampNow();
+    const titles = door.get({ recipe: HERM_RECIPE, filter: `[prefix[${HERM_WAVE_VERDICT}]]` }).titles ?? [];
+    for (const title of titles) if (title.slice(title.lastIndexOf("/") + 1) < cut) door.delete({ recipe: HERM_RECIPE, title });
+  } catch (e) { say(`herm: the old verdict records could not burn (${e.message})`); }
 }
 
 /** Lay the raised checkout's canon, then let each landed lane's hum lift and feed its own rite. */
@@ -541,6 +559,7 @@ const LEAN_KINDS = new Set(["landed", "crest-green", "raised"]);
 
 /** Keep a searchable lead in note; the complete line rides the entry's text, except a lean line the note already holds whole. */
 function streamLine(door, params, line, { lean = false } = {}) {
+  if (!params.stream) throw new Error("a stream line rides a lane's stream; a verdict with no lane lands in the herm");
   const note = clip(line.replace(/\s*\n\s*/g, " "), 72);
   const entry = door.msg({ ...params, note });
   if (!(lean && note === line)) door.put({ title: entry.title, text: line });
@@ -548,7 +567,7 @@ function streamLine(door, params, line, { lean = false } = {}) {
 }
 
 /** One invitation per landed lane/head, separate from the touched graph and every disposal decision. */
-export function inviteAftermath(door, as, head, landing) {
+export function inviteAftermath(door, head, landing) {
   // A sub-branch spirit/<pet>.<k> belongs to the same Spirit: its aftermath rides the pet name (a stage segment holds no dot).
   const lane = /^spirit\/([a-z0-9][a-z0-9-]{0,79})(?:\.\d+)?$/.exec(head.branch)?.[1];
   if (!lane) return;
@@ -565,7 +584,7 @@ export function inviteAftermath(door, as, head, landing) {
     if (receipt.decision === "exists" || receipt.decision === "conflict") return;
   }
   // Owed survives an interruption before msg. A crash after msg but before sent may redeliver, never authorize disposal twice.
-  streamLine(door, { stream: as, to: head.owner, re: same ? current.fields.landing : landing.title, about: title }, `aftermath owed: ${lane}`);
+  streamLine(door, { stream: head.owner, to: head.owner, re: same ? current.fields.landing : landing.title, about: title }, `aftermath owed: ${lane}`);
   const fresh = door.get({ title }).tiddler;
   if (fresh?.fields?.about === about) door.put({ title, base: fresh.hash, fields: JSON.stringify({ "aftermath-notice": "sent" }) });
 }
@@ -580,7 +599,7 @@ export function hermRow(door, { what, ...row }, say = console.log) {
 }
 
 /** The doors one repository's nalu runs on: vota through the bench hand, verdicts as entries through the msg door. */
-export function doorsFor({ door, as, root, answer = benchAnswer, raise, say = console.log, sh = realSh, branch = "develop" }) {
+export function doorsFor({ door, root, answer = benchAnswer, raise, say = console.log, sh = realSh, branch = "develop", stamp = stampNow }) {
   let raiseReport = "";
   return {
     // The one git fact the nalu's law asks: the target's sha where it already holds `sha`, else undefined (a sha git never fetched reads not contained).
@@ -610,18 +629,17 @@ export function doorsFor({ door, as, root, answer = benchAnswer, raise, say = co
       const h = v.head;
       const line = `${v.kind} ${h ? h.branch : v.branch}: ${v.note}${v.kind === "raised" && raiseReport ? ` · ${raiseReport}` : ""}`;
       if (v.kind === "raised") raiseReport = "";
-      const entry = streamLine(door, { stream: as, ...(h ? { to: h.owner, re: h.entries.join(" "), about: `${h.branch}@${h.sha}` } : {}) }, line, { lean: LEAN_KINDS.has(v.kind) });
-      // The entry speaks to the head's owner on the runner's stream; the herm keeps the verdict's row beside it.
-      const branchOf = h ? h.branch : v.branch;
-      hermRow(door, { what: "verdict", title: `${HERM_VERDICT}${encodeURIComponent(branchOf)}`, text: line,
-        fields: JSON.stringify({ kind: v.kind, branch: branchOf, ...(h ? { about: `${h.branch}@${h.sha}` } : {}), entry: entry.title }) }, say);
+      // A lane's verdict rides the lane's own stream (its hum folds and burns it); a verdict no lane owns lands one herm record.
+      let entry = null;
+      if (h) entry = streamLine(door, { stream: h.owner, to: h.owner, re: h.entries.join(" "), about: `${h.branch}@${h.sha}` }, line, { lean: LEAN_KINDS.has(v.kind) });
+      else hermRow(door, { what: "verdict", title: `${HERM_WAVE_VERDICT}${v.kind}/${stamp()}`, text: line, fields: JSON.stringify({ kind: v.kind, branch: v.branch }) }, say);
       if (v.kind === "landed" && h) {
         const lane = /^spirit\/([a-z0-9][a-z0-9-]{0,79})$/.exec(h.branch)?.[1];
         if (branch === "develop" && lane && /^[a-f0-9]{40,64}$/.test(h.sha)) {
           const title = `lar:///ha.ka.ba/kahua/memory/lane-head/${lane}`;
           door.put({ title, fields: JSON.stringify({ about: `spirit/${lane}@${h.sha}`, ancestry: "in-develop" }) });
         }
-        inviteAftermath(door, as, h, entry);
+        inviteAftermath(door, h, entry);
       }
       if (v.kind === "crest-red") {
         const alone = /(?:^| · )red alone: (.*)/.exec(v.note)?.[1];
@@ -706,7 +724,7 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
       // the wave gate derives inside the nalu from what it measures (gate-tuning); the loop hands it the clock that measures
       const raise = raiserFor(branch);
       raisers.set(address, raise);
-      n = new GitNalu({ repo, branch, now, state: readState(door), onState: (state) => { try { writeState(door, state); } catch (e) { stateFault = e instanceof Error ? e.message : String(e); say(`wave: onState could not write the nalu state: ${stateFault}`); } }, doors: doorsFor({ door, as, root, answer, raise, say, sh, branch }) });
+      n = new GitNalu({ repo, branch, now, state: readState(door), onState: (state) => { try { writeState(door, state); } catch (e) { stateFault = e instanceof Error ? e.message : String(e); say(`wave: onState could not write the nalu state: ${stateFault}`); } }, doors: doorsFor({ door, root, answer, raise, say, sh, branch }) });
       nalus.set(address, n);
     }
     return n;
@@ -754,7 +772,7 @@ export function makeLoop({ door, as = "lares-alpha#00001", root, GitNalu, answer
             say(`${address} ${c.word}: ${line}`);
           }
           // the title stays in `applied` for this process's life: an inbox read that lags the answer never runs it twice
-          streamLine(door, { stream: as, to: e.stream, re: e.title }, `${c.word}: ${line}`);
+          streamLine(door, { stream: e.stream, to: e.stream, re: e.title }, `${c.word}: ${line}`);
         }
         // THE RAISE WINDOW paces the raise: outside it a crest's raise rests owed; inside it the owed raise runs. The hour
         // read here paces, never decides what lands (no global now).
@@ -840,7 +858,7 @@ if (process.argv[1] === SELF) {
         if (votum.tier === "small" && (result.green || (result.sha && result.red?.length < votum.heads.length))) {
           const followed = followLanding({ root });
           if (followed.refused) buildRed = followed.why;
-          if (followed.why) { try { streamLine(door, { stream: opts.as }, `develop follow: ${followed.why}`); } catch (e) { console.error(`wave: develop follow: ${followed.why} (${e.message})`); } }
+          if (followed.why) { try { hermRow(door, { what: "develop-follow", title: `${HERM_WAVE_VERDICT}develop-follow/${stampNow()}`, text: `develop follow: ${followed.why}`, fields: JSON.stringify({ kind: "develop-follow", branch: "develop" }) }, console.error); } catch (e) { console.error(`wave: develop follow: ${followed.why} (${e.message})`); } }
           reload ||= followed.reload;
         }
         return result;
