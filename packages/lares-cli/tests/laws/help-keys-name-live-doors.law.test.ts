@@ -61,7 +61,7 @@ describe("the per-command help, read off the pack", () => {
     const flag = await said(["help", "wiki"]), word = await said(["wiki", "help"]);
     expect(flag.out).toBe(word.out);
     expect(flag.out).toBe(packDoor("wiki")!.help.join("\n"));
-    for (const verb of ["init", "share", "switch", "keep", "unkeep", "status", "render", "compact"]) expect(flag.out).toMatch(new RegExp(`lares wiki ${verb}\\b`));
+    for (const verb of ["init", "share", "switch", "hold", "release", "status", "render", "compact"]) expect(flag.out).toMatch(new RegExp(`lares wiki ${verb}\\b`));
     expect(flag.code).toBe(0);
   });
 
