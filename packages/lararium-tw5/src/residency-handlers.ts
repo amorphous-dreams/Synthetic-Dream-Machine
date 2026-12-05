@@ -15,7 +15,7 @@ export interface ResidencyHandlerOptions {
 
 // register-cold lives in @lararium/tw5 (worker-data-verbs) — it runs
 // in the daemon worker (sovereign-worker, verify-then-delegate gated) and command this
-// main-resident BagStowage via daemon:residency-op. A lit face holds what it needs warm (`holdLit`) and a face's keep list holds the wikis it names; no operator verb pins a bag. Only the `residency` stats
+// main-resident BagStowage via daemon:residency-op. A lit face holds what it needs warm (`holdLit`) and a face's hold list holds the wikis it names; no operator verb pins a bag. Only the `residency` stats
 // READ stays main (the manager lives here); the askMain research decides its eventual home.
 
 export function makeResidencyStatsReactor(opts: ResidencyHandlerOptions): VerbReactor {

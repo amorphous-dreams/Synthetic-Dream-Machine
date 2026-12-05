@@ -23,7 +23,7 @@ vi.mock("../src/verb-call.js", () => ({
       ? { status: "error", requestId: "", errorMessage: "face-not-open: face h3 stands shut on this vessel (face-locked); nothing ran" }
       : { status: "done", requestId: "r", results: { summary: { ok: true, output: ANSWER } } };
   },
-  runVerb: async (name: string) => ({ status: "done", requestId: "r", results: { summary: { ok: true, output: name === "wiki-active" ? { active: ["lares"], held: [], activeSurface: "lares", activationCap: 4, keepBudget: 3 } : ANSWER } } }),
+  runVerb: async (name: string) => ({ status: "done", requestId: "r", results: { summary: { ok: true, output: name === "wiki-active" ? { active: ["lares"], held: [], activeSurface: "lares", activationCap: 4, holdBudget: 3 } : ANSWER } } }),
 }));
 vi.mock("../src/env.js", async (orig) => ({
   ...(await orig<typeof import("../src/env.js")>()),
@@ -96,7 +96,7 @@ describe("lares wiki active", () => {
     const text = c.out();
     expect(text).toMatch(/daemon\s+\(always live; it holds one of the 4 slots and stands outside this list\)/);
     // CONTROL: the live wikis still list, counted against the cap.
-    expect(text).toMatch(/active wikis \(1\/4\)/);
+    expect(text).toMatch(/wela wikis \(1\/4/);
     expect(text).toMatch(/◀ surface lares/);
   });
 });

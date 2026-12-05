@@ -10,7 +10,7 @@
  *   list / which / resolve   — read & inspect: enumerate, presence-query, coordinate-resolve
  *   init / open / sync       — lifecycle: mint, set-active, ingest memes
  *   retire                   — the owner face's unmint of a shell it minted by mistake (canon untouched)
- *   keep / unkeep            — the worn face's keep list over the vessel's keep-warm cap
+ *   hold / release           — the worn face's hold list over the vessel's hold budget (a held wiki stands exempt from cooling)
  *   add-bag / remove-bag     — recipe composition (hot-reload via composite.addLayer)
  *   epoch / rotate-recipe    — bound history (snapshot-restart, Nix-generations)
  *   prune-stale              — surface stale drafts for residency-action-or-prune
@@ -121,20 +121,20 @@ export async function cmdWikiList(args: ParsedArgs): Promise<number> {
   return 0;
 }
 
-/** The keep a mint takes: kept within the budget, or a named refusal that drops no keep. */
+/** The hold a mint takes: held within the budget, or a named refusal that drops no hold. */
 async function holdTheMint(slug: string, did: string): Promise<{ held: boolean; note: string }> {
   const active = await call("wiki-active", {}, did);
-  const live = (active.status === "error" ? null : summaryOutput(active)) as { held?: unknown; keepBudget?: unknown } | null;
+  const live = (active.status === "error" ? null : summaryOutput(active)) as { held?: unknown; holdBudget?: unknown } | null;
   const holds = Array.isArray(live?.held) ? live.held.map(String) : [];
-  const budget = typeof live?.keepBudget === "number" ? live.keepBudget : null;
+  const budget = typeof live?.holdBudget === "number" ? live.holdBudget : null;
   if (budget !== null && holds.length >= budget && !holds.includes(slug)) {
-    return { held: false, note: `not kept: the keep budget stands full (${holds.length}/${budget}: ${holds.join(", ")}); \`lares wiki unkeep <slug>\` frees one, then \`lares wiki keep ${slug}\` keeps this wiki` };
+    return { held: false, note: `not held: the hold budget stands full (${holds.length}/${budget}: ${holds.join(", ")}); \`lares wiki release <slug>\` frees one, then \`lares wiki hold ${slug}\` holds this wiki` };
   }
-  const r = await call("wiki-keep", { slug }, did, { timeoutMs: 30_000 });
+  const r = await call("wiki-hold", { slug }, did, { timeoutMs: 30_000 });
   const out = (r.status === "error" ? null : summaryOutput(r)) as { held?: unknown; cause?: unknown; detail?: unknown } | null;
   const held = out?.held === true;
   const why = typeof out?.cause === "string" ? `${out.cause}: ${String(out.detail ?? "")}` : r.errorMessage ?? "the wiki would not activate";
-  return { held, note: held ? `kept warm (your keep list)` : `not kept: ${why}; \`lares wiki keep ${slug}\` retries` };
+  return { held, note: held ? `held (your hold list)` : `not held: ${why}; \`lares wiki hold ${slug}\` retries` };
 }
 
 /**
@@ -274,7 +274,7 @@ export async function cmdWikiRetire(args: ParsedArgs, realmDoors: RealmDoors = L
 
   // THE LOCAL HALF, idempotent: each step changes only what still stands.
   const localHalf = async (realmRetired: boolean) => {
-    const released = await call("wiki-unkeep", { slug }, await vesselDid());
+    const released = await call("wiki-release", { slug }, await vesselDid());
     const folder = setAsideWikiFolder(realmDoors, slug);
     const label = realmRetired ? releaseWikiRealm(realmDoors, slug) : null;
     return { holdReleased: released.status !== "error", folder, label };
@@ -400,62 +400,62 @@ export async function cmdWikiSwitch(args: ParsedArgs): Promise<number> {
   return active ? 0 : 5;
 }
 
-/** `lares wiki keep <slug>` — keep a wiki warm on the worn face's keep list. The vessel's one keep budget refuses by
- *  name when full (`keep-full`) and drops no keep; `wiki unkeep` frees one. */
-export async function cmdWikiKeep(args: ParsedArgs): Promise<number> {
+/** `lares wiki hold <slug>` — hold a wiki on the worn face's hold list, exempt from cooling. The vessel's one hold budget refuses by
+ *  name when full (`hold-full`) and drops no hold; `wiki release` frees one. */
+export async function cmdWikiHold(args: ParsedArgs): Promise<number> {
   const slug = args.positional[0];
   if (!slug) {
-    console.error("usage: lares wiki keep <slug>");
+    console.error("usage: lares wiki hold <slug>");
     return 2;
   }
   const did = await vesselDid();
-  const r = await call("wiki-keep", { slug }, did, { timeoutMs: 30_000 });
+  const r = await call("wiki-hold", { slug }, did, { timeoutMs: 30_000 });
   if (r.status === "error") {
-    console.error(`keep failed: ${r.errorMessage ?? "unknown"}`);
+    console.error(`hold failed: ${r.errorMessage ?? "unknown"}`);
     return 4;
   }
   const result = summaryOutput(r) ?? {};
   const held   = result["held"] === true;
   const holds  = (result["holds"] ?? []) as string[];
   console.log("");
-  if (held) console.log(`kept → ${slug}`);
-  else console.log(`keep ${slug}: not kept (${String(result["cause"] ?? "refused")}: ${String(result["detail"] ?? "the wiki would not activate")})`);
-  console.log(`  your keep list (${holds.length}/${result["budget"] ?? "?"} of the vessel's budget): ${holds.join(", ") || "(none)"}`);
+  if (held) console.log(`held → ${slug}`);
+  else console.log(`hold ${slug}: not held (${String(result["cause"] ?? "refused")}: ${String(result["detail"] ?? "the wiki would not activate")})`);
+  console.log(`  your hold list (${holds.length}/${result["budget"] ?? "?"} of the vessel's hold budget): ${holds.join(", ") || "(none)"}`);
   console.log("");
   return held ? 0 : 5;
 }
 
-/** `lares wiki unkeep <slug>` — drop a wiki from the worn face's keep list (it stays live, just becomes a cooling candidate). */
-export async function cmdWikiUnkeep(args: ParsedArgs): Promise<number> {
+/** `lares wiki release <slug>` — drop a wiki from the worn face's hold list (it stays live, just becomes a cooling candidate). */
+export async function cmdWikiRelease(args: ParsedArgs): Promise<number> {
   const slug = args.positional[0];
   if (!slug) {
-    console.error("usage: lares wiki unkeep <slug>");
+    console.error("usage: lares wiki release <slug>");
     return 2;
   }
   const did = await vesselDid();
-  const r = await call("wiki-unkeep", { slug }, did);
+  const r = await call("wiki-release", { slug }, did);
   if (r.status === "error") {
-    console.error(`unkeep failed: ${r.errorMessage ?? "unknown"}`);
+    console.error(`release failed: ${r.errorMessage ?? "unknown"}`);
     return 4;
   }
   const result = summaryOutput(r) ?? {};
   const holds  = (result["holds"] ?? []) as string[];
   console.log("");
-  console.log(`unkept ${slug}`);
-  console.log(`  your keep list (${holds.length}): ${holds.join(", ") || "(none)"}`);
+  console.log(`released ${slug}`);
+  console.log(`  your hold list (${holds.length}): ${holds.join(", ") || "(none)"}`);
   console.log("");
   return 0;
 }
 
-/** The status line for the keep budget: the number, where it came from, and the record that moves it. */
-export function keepBudgetLine(result: Record<string, unknown>): string {
-  const record = "$:/config/lares/wiki/keep-budget";
-  const source = result["keepBudgetSource"];
+/** The status line for the hold budget: the number, where it came from, and the record that moves it. */
+export function holdBudgetLine(result: Record<string, unknown>): string {
+  const record = "$:/config/lares/wiki/hold-budget";
+  const source = result["holdBudgetSource"];
   const from = source === "herm" ? `set by the herm wiki's ${record}`
     : source === "default" ? `the default; the herm wiki's ${record} sets it`
       : `set in the herm wiki's ${record}`;
-  const note = typeof result["keepBudgetNote"] === "string" ? ` (${result["keepBudgetNote"]})` : "";
-  return `  keep budget: ${result["keepBudget"] ?? "?"} — ${from}${note}`;
+  const note = typeof result["holdBudgetNote"] === "string" ? ` (${result["holdBudgetNote"]})` : "";
+  return `  hold budget: ${result["holdBudget"] ?? "?"} — ${from}${note}`;
 }
 
 /** `lares wiki status` — the live switcher state: which wikis run now + which are held. */
@@ -471,7 +471,7 @@ export async function cmdWikiActive(_args: ParsedArgs): Promise<number> {
   const held    = new Set((result["held"] ?? []) as string[]);
   const surface = result["activeSurface"];
   console.log("");
-  console.log(`active wikis (${active.length}/${result["activationCap"] ?? "?"}):`);
+  console.log(`wela wikis (${active.length}/${result["activationCap"] ?? "?"}; 📌 held, exempt from cooling; each other wiki cools to anu when idle):`);
   if (active.length === 0) console.log("  (none live)");
   for (const w of active) {
     const marks = [held.has(w) ? "📌" : "  ", surface === w ? "◀ surface" : ""].filter(Boolean).join(" ");
@@ -479,7 +479,7 @@ export async function cmdWikiActive(_args: ParsedArgs): Promise<number> {
   }
   // THE DAEMON'S STANDING SLOT: the daemon stands no wiki island, so this list never shows it, yet it holds one slot of the cap.
   console.log(`     daemon  (always live; it holds one of the ${result["activationCap"] ?? "?"} slots and stands outside this list)`);
-  console.log(keepBudgetLine(result));
+  console.log(holdBudgetLine(result));
   console.log("");
   return 0;
 }
@@ -866,8 +866,8 @@ const SUBCOMMANDS: Readonly<Record<string, WikiSubcommand>> = {
   "share":        cmdShare("wiki"),
   "switch":       cmdWikiSwitch,
   "sync":         cmdWikiSync,
-  "keep":         cmdWikiKeep,
-  "unkeep":       cmdWikiUnkeep,
+  "hold":         cmdWikiHold,
+  "release":      cmdWikiRelease,
   "add-bag":      cmdWikiAddBag,
   "remove-bag":   cmdWikiRemoveBag,
   "compact":      cmdWikiCompact,

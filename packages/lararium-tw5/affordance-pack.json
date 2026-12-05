@@ -26065,8 +26065,8 @@
       },
       "title": "lar:///engine.wave.steers"
     },
-    "lar:///engine.wiki.keeps": {
-      "bcc": "ni:///sha-256;_8ZqCsCtl86TwdKhy0AgyK6qycubGbAUZe46BD1F4-Q",
+    "lar:///engine.wiki.holds": {
+      "bcc": "ni:///sha-256;lkYVQmMVwfkWdUJ0mWVGV-JwQWZTg9MdjaosZDCCXa4",
       "calls": {
         "cli": [],
         "mcp": []
@@ -26091,31 +26091,31 @@
             "  seat: the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code"
           ],
           "#/head": [
-            "  keep a wiki warm",
-            "  `slug` names the wiki; a full keep budget refuses by name and drops no keep.",
-            "  The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.keeps\", args={…})`)."
+            "  hold a wiki",
+            "  `slug` names the wiki; a held wiki stands exempt from cooling, `wela` or `anu` by its own heat; a full hold budget refuses by name and drops no hold.",
+            "  The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.holds\", args={…})`)."
           ],
           "#/loop": [],
           "#/refuses": [],
           "#/shows": [],
           "#/skins": [
-            "  cli: lares wiki keep",
-            "  mcp: act lar:///engine.wiki.keeps"
+            "  cli: lares wiki hold",
+            "  mcp: act lar:///engine.wiki.holds"
           ],
           "#/takes": [
             "  <slug>  the wiki by slug"
           ],
           "line": [
-            "lares wiki keep — keep a wiki warm on the worn face's keep list"
+            "lares wiki hold — hold a wiki on the worn face's hold list, exempt from cooling"
           ],
           "whole": [
-            "usage: lares wiki keep <slug>",
+            "usage: lares wiki hold <slug>",
             "",
-            "lares wiki keep — keep a wiki warm on the worn face's keep list",
+            "lares wiki hold — hold a wiki on the worn face's hold list, exempt from cooling",
             "",
-            "  keep a wiki warm",
-            "  `slug` names the wiki; a full keep budget refuses by name and drops no keep.",
-            "  The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.keeps\", args={…})`).",
+            "  hold a wiki",
+            "  `slug` names the wiki; a held wiki stands exempt from cooling, `wela` or `anu` by its own heat; a full hold budget refuses by name and drops no hold.",
+            "  The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.holds\", args={…})`).",
             "",
             "Flags:",
             "  <slug>  the wiki by slug",
@@ -26124,15 +26124,15 @@
             "  seat: the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code",
             "",
             "Skins (one affordance, every door):",
-            "  cli: lares wiki keep",
-            "  mcp: act lar:///engine.wiki.keeps",
+            "  cli: lares wiki hold",
+            "  mcp: act lar:///engine.wiki.holds",
             "",
             "Law:",
             "  lar:///ha.ka.ba/lares/api/pono/affordance",
             "  lar:///ha.ka.ba/lares/api/voices#/seat-lares",
             "",
             "Read deeper (one slot: append #/takes, #/refuses, …):",
-            "  lares get title=lar:///engine.wiki.keeps recipe=lares aperture=measure"
+            "  lares get title=lar:///engine.wiki.holds recipe=lares aperture=measure"
           ]
         },
         "console": {
@@ -26145,31 +26145,31 @@
             "  seat: the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code"
           ],
           "#/head": [
-            "  keep a wiki warm",
-            "  `slug` names the wiki; a full keep budget refuses by name and drops no keep.",
-            "  The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.keeps\", args={…})`)."
+            "  hold a wiki",
+            "  `slug` names the wiki; a held wiki stands exempt from cooling, `wela` or `anu` by its own heat; a full hold budget refuses by name and drops no hold.",
+            "  The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.holds\", args={…})`)."
           ],
           "#/loop": [],
           "#/refuses": [],
           "#/shows": [],
           "#/skins": [
-            "  cli: lares wiki keep",
-            "  mcp: act lar:///engine.wiki.keeps"
+            "  cli: lares wiki hold",
+            "  mcp: act lar:///engine.wiki.holds"
           ],
           "#/takes": [
             "  slug <word>  the wiki by slug"
           ],
           "line": [
-            " — keep a wiki warm on the worn face's keep list"
+            " — hold a wiki on the worn face's hold list, exempt from cooling"
           ],
           "whole": [
-            "engine.wiki.keeps(slug=<word>)",
+            "engine.wiki.holds(slug=<word>)",
             "",
-            " — keep a wiki warm on the worn face's keep list",
+            " — hold a wiki on the worn face's hold list, exempt from cooling",
             "",
-            "  keep a wiki warm",
-            "  `slug` names the wiki; a full keep budget refuses by name and drops no keep.",
-            "  The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.keeps\", args={…})`).",
+            "  hold a wiki",
+            "  `slug` names the wiki; a held wiki stands exempt from cooling, `wela` or `anu` by its own heat; a full hold budget refuses by name and drops no hold.",
+            "  The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.holds\", args={…})`).",
             "",
             "Arguments:",
             "  slug <word>  the wiki by slug",
@@ -26178,28 +26178,28 @@
             "  seat: the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code",
             "",
             "Skins (one affordance, every door):",
-            "  cli: lares wiki keep",
-            "  mcp: act lar:///engine.wiki.keeps",
+            "  cli: lares wiki hold",
+            "  mcp: act lar:///engine.wiki.holds",
             "",
             "Law:",
             "  lar:///ha.ka.ba/lares/api/pono/affordance",
             "  lar:///ha.ka.ba/lares/api/voices#/seat-lares",
             "",
             "Read deeper (one slot: append #/takes, #/refuses, …):",
-            "  $tw.lares.afford.whole(\"engine.wiki.keeps\")"
+            "  $tw.lares.afford.whole(\"engine.wiki.holds\")"
           ]
         },
         "mcp": {
           "line": [
-            "Keep a wiki warm on the worn face's keep list"
+            "Hold a wiki on the worn face's hold list, exempt from cooling"
           ],
           "whole": [
-            "Keep a wiki warm on the worn face's keep list",
-            "`slug` names the wiki; a full keep budget refuses by name and drops no keep.",
-            "The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.keeps\", args={…})`).",
+            "Hold a wiki on the worn face's hold list, exempt from cooling",
+            "`slug` names the wiki; a held wiki stands exempt from cooling, `wela` or `anu` by its own heat; a full hold budget refuses by name and drops no hold.",
+            "The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.holds\", args={…})`).",
             "Gate (the carrier's testimony; the door checks): seat: the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code.",
-            "Mirrors: lares wiki keep (affordance engine.wiki.keeps).",
-            "Examples, cures, every band: tiddler_get(title=\"lar:///engine.wiki.keeps\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
+            "Mirrors: lares wiki hold (affordance engine.wiki.holds).",
+            "Examples, cures, every band: tiddler_get(title=\"lar:///engine.wiki.holds\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
           ]
         },
         "tw5": {
@@ -26212,31 +26212,31 @@
             "  seat: the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code"
           ],
           "#/head": [
-            "  keep a wiki warm",
-            "  `slug` names the wiki; a full keep budget refuses by name and drops no keep.",
-            "  The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.keeps\", args={…})`)."
+            "  hold a wiki",
+            "  `slug` names the wiki; a held wiki stands exempt from cooling, `wela` or `anu` by its own heat; a full hold budget refuses by name and drops no hold.",
+            "  The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.holds\", args={…})`)."
           ],
           "#/loop": [],
           "#/refuses": [],
           "#/shows": [],
           "#/skins": [
-            "  cli: lares wiki keep",
-            "  mcp: act lar:///engine.wiki.keeps"
+            "  cli: lares wiki hold",
+            "  mcp: act lar:///engine.wiki.holds"
           ],
           "#/takes": [
             "  slug <word>  the wiki by slug"
           ],
           "line": [
-            " — keep a wiki warm on the worn face's keep list"
+            " — hold a wiki on the worn face's hold list, exempt from cooling"
           ],
           "whole": [
-            "engine.wiki.keeps(slug=<word>)",
+            "engine.wiki.holds(slug=<word>)",
             "",
-            " — keep a wiki warm on the worn face's keep list",
+            " — hold a wiki on the worn face's hold list, exempt from cooling",
             "",
-            "  keep a wiki warm",
-            "  `slug` names the wiki; a full keep budget refuses by name and drops no keep.",
-            "  The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.keeps\", args={…})`).",
+            "  hold a wiki",
+            "  `slug` names the wiki; a held wiki stands exempt from cooling, `wela` or `anu` by its own heat; a full hold budget refuses by name and drops no hold.",
+            "  The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.holds\", args={…})`).",
             "",
             "Arguments:",
             "  slug <word>  the wiki by slug",
@@ -26245,26 +26245,26 @@
             "  seat: the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code",
             "",
             "Skins (one affordance, every door):",
-            "  cli: lares wiki keep",
-            "  mcp: act lar:///engine.wiki.keeps",
+            "  cli: lares wiki hold",
+            "  mcp: act lar:///engine.wiki.holds",
             "",
             "Law:",
             "  lar:///ha.ka.ba/lares/api/pono/affordance",
             "  lar:///ha.ka.ba/lares/api/voices#/seat-lares",
             "",
             "Read deeper (one slot: append #/takes, #/refuses, …):",
-            "  [[lar:///engine.wiki.keeps]]"
+            "  [[lar:///engine.wiki.holds]]"
           ]
         }
       },
-      "role": "keep a wiki warm on the worn face's keep list",
+      "role": "hold a wiki on the worn face's hold list, exempt from cooling",
       "takes": {
         "cli": [],
         "mcp": [
           "slug"
         ]
       },
-      "title": "lar:///engine.wiki.keeps"
+      "title": "lar:///engine.wiki.holds"
     },
     "lar:///engine.wiki.mints": {
       "bcc": "ni:///sha-256;zd-Wj_hcsFdxqEhj_nPCQIpD0ayX3_MnnIo4XixkSDo",
@@ -26550,6 +26550,207 @@
         ]
       },
       "title": "lar:///engine.wiki.mints"
+    },
+    "lar:///engine.wiki.releases": {
+      "bcc": "ni:///sha-256;PJAOLRrpvMjhvsMysaCP3cQiGKmPKTqY5Mata6QxbAo",
+      "calls": {
+        "cli": [],
+        "mcp": []
+      },
+      "kinds": {
+        "cli": {},
+        "mcp": {
+          "slug": "word"
+        }
+      },
+      "params": {
+        "slug": "the wiki by slug"
+      },
+      "renders": {
+        "cli": {
+          "#/answers": [],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/api/voices#/seat-lares"
+          ],
+          "#/gate": [
+            "  seat: the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code"
+          ],
+          "#/head": [
+            "  release a held wiki",
+            "  `slug` names the wiki the hold list releases; the wiki stays live and becomes a cooling candidate again.",
+            "  The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.releases\", args={…})`)."
+          ],
+          "#/loop": [],
+          "#/refuses": [],
+          "#/shows": [],
+          "#/skins": [
+            "  cli: lares wiki release",
+            "  mcp: act lar:///engine.wiki.releases"
+          ],
+          "#/takes": [
+            "  <slug>  the wiki by slug"
+          ],
+          "line": [
+            "lares wiki release — release a wiki from the worn face's hold list"
+          ],
+          "whole": [
+            "usage: lares wiki release <slug>",
+            "",
+            "lares wiki release — release a wiki from the worn face's hold list",
+            "",
+            "  release a held wiki",
+            "  `slug` names the wiki the hold list releases; the wiki stays live and becomes a cooling candidate again.",
+            "  The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.releases\", args={…})`).",
+            "",
+            "Flags:",
+            "  <slug>  the wiki by slug",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  seat: the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares wiki release",
+            "  mcp: act lar:///engine.wiki.releases",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/api/voices#/seat-lares",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  lares get title=lar:///engine.wiki.releases recipe=lares aperture=measure"
+          ]
+        },
+        "console": {
+          "#/answers": [],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/api/voices#/seat-lares"
+          ],
+          "#/gate": [
+            "  seat: the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code"
+          ],
+          "#/head": [
+            "  release a held wiki",
+            "  `slug` names the wiki the hold list releases; the wiki stays live and becomes a cooling candidate again.",
+            "  The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.releases\", args={…})`)."
+          ],
+          "#/loop": [],
+          "#/refuses": [],
+          "#/shows": [],
+          "#/skins": [
+            "  cli: lares wiki release",
+            "  mcp: act lar:///engine.wiki.releases"
+          ],
+          "#/takes": [
+            "  slug <word>  the wiki by slug"
+          ],
+          "line": [
+            " — release a wiki from the worn face's hold list"
+          ],
+          "whole": [
+            "engine.wiki.releases(slug=<word>)",
+            "",
+            " — release a wiki from the worn face's hold list",
+            "",
+            "  release a held wiki",
+            "  `slug` names the wiki the hold list releases; the wiki stays live and becomes a cooling candidate again.",
+            "  The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.releases\", args={…})`).",
+            "",
+            "Arguments:",
+            "  slug <word>  the wiki by slug",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  seat: the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares wiki release",
+            "  mcp: act lar:///engine.wiki.releases",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/api/voices#/seat-lares",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  $tw.lares.afford.whole(\"engine.wiki.releases\")"
+          ]
+        },
+        "mcp": {
+          "line": [
+            "Release a wiki from the worn face's hold list"
+          ],
+          "whole": [
+            "Release a wiki from the worn face's hold list",
+            "`slug` names the wiki the hold list releases; the wiki stays live and becomes a cooling candidate again.",
+            "The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.releases\", args={…})`).",
+            "Gate (the carrier's testimony; the door checks): seat: the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code.",
+            "Mirrors: lares wiki release (affordance engine.wiki.releases).",
+            "Examples, cures, every band: tiddler_get(title=\"lar:///engine.wiki.releases\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
+          ]
+        },
+        "tw5": {
+          "#/answers": [],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/api/voices#/seat-lares"
+          ],
+          "#/gate": [
+            "  seat: the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code"
+          ],
+          "#/head": [
+            "  release a held wiki",
+            "  `slug` names the wiki the hold list releases; the wiki stays live and becomes a cooling candidate again.",
+            "  The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.releases\", args={…})`)."
+          ],
+          "#/loop": [],
+          "#/refuses": [],
+          "#/shows": [],
+          "#/skins": [
+            "  cli: lares wiki release",
+            "  mcp: act lar:///engine.wiki.releases"
+          ],
+          "#/takes": [
+            "  slug <word>  the wiki by slug"
+          ],
+          "line": [
+            " — release a wiki from the worn face's hold list"
+          ],
+          "whole": [
+            "engine.wiki.releases(slug=<word>)",
+            "",
+            " — release a wiki from the worn face's hold list",
+            "",
+            "  release a held wiki",
+            "  `slug` names the wiki the hold list releases; the wiki stays live and becomes a cooling candidate again.",
+            "  The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.releases\", args={…})`).",
+            "",
+            "Arguments:",
+            "  slug <word>  the wiki by slug",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  seat: the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares wiki release",
+            "  mcp: act lar:///engine.wiki.releases",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/api/voices#/seat-lares",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  [[lar:///engine.wiki.releases]]"
+          ]
+        }
+      },
+      "role": "release a wiki from the worn face's hold list",
+      "takes": {
+        "cli": [],
+        "mcp": [
+          "slug"
+        ]
+      },
+      "title": "lar:///engine.wiki.releases"
     },
     "lar:///engine.wiki.renders": {
       "bcc": "ni:///sha-256;n-K27AXjialrozD3GrOzTikCRo9V_3MJEf2r6cNzLnw",
@@ -27707,207 +27908,6 @@
         "cli": []
       },
       "title": "lar:///engine.wiki.syncs"
-    },
-    "lar:///engine.wiki.unkeeps": {
-      "bcc": "ni:///sha-256;NqSIDIs9aKQcr3l7-rL4P3ETEKvMLjvYcPIpQskerLA",
-      "calls": {
-        "cli": [],
-        "mcp": []
-      },
-      "kinds": {
-        "cli": {},
-        "mcp": {
-          "slug": "word"
-        }
-      },
-      "params": {
-        "slug": "the wiki by slug"
-      },
-      "renders": {
-        "cli": {
-          "#/answers": [],
-          "#/edges": [
-            "  lar:///ha.ka.ba/lares/api/pono/affordance",
-            "  lar:///ha.ka.ba/lares/api/voices#/seat-lares"
-          ],
-          "#/gate": [
-            "  seat: the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code"
-          ],
-          "#/head": [
-            "  drop a wiki from the keep list",
-            "  `slug` names the wiki the keep list drops.",
-            "  The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.unkeeps\", args={…})`)."
-          ],
-          "#/loop": [],
-          "#/refuses": [],
-          "#/shows": [],
-          "#/skins": [
-            "  cli: lares wiki unkeep",
-            "  mcp: act lar:///engine.wiki.unkeeps"
-          ],
-          "#/takes": [
-            "  <slug>  the wiki by slug"
-          ],
-          "line": [
-            "lares wiki unkeep — drop a wiki from the worn face's keep list"
-          ],
-          "whole": [
-            "usage: lares wiki unkeep <slug>",
-            "",
-            "lares wiki unkeep — drop a wiki from the worn face's keep list",
-            "",
-            "  drop a wiki from the keep list",
-            "  `slug` names the wiki the keep list drops.",
-            "  The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.unkeeps\", args={…})`).",
-            "",
-            "Flags:",
-            "  <slug>  the wiki by slug",
-            "",
-            "Gate (the carrier's testimony; the door checks):",
-            "  seat: the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code",
-            "",
-            "Skins (one affordance, every door):",
-            "  cli: lares wiki unkeep",
-            "  mcp: act lar:///engine.wiki.unkeeps",
-            "",
-            "Law:",
-            "  lar:///ha.ka.ba/lares/api/pono/affordance",
-            "  lar:///ha.ka.ba/lares/api/voices#/seat-lares",
-            "",
-            "Read deeper (one slot: append #/takes, #/refuses, …):",
-            "  lares get title=lar:///engine.wiki.unkeeps recipe=lares aperture=measure"
-          ]
-        },
-        "console": {
-          "#/answers": [],
-          "#/edges": [
-            "  lar:///ha.ka.ba/lares/api/pono/affordance",
-            "  lar:///ha.ka.ba/lares/api/voices#/seat-lares"
-          ],
-          "#/gate": [
-            "  seat: the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code"
-          ],
-          "#/head": [
-            "  drop a wiki from the keep list",
-            "  `slug` names the wiki the keep list drops.",
-            "  The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.unkeeps\", args={…})`)."
-          ],
-          "#/loop": [],
-          "#/refuses": [],
-          "#/shows": [],
-          "#/skins": [
-            "  cli: lares wiki unkeep",
-            "  mcp: act lar:///engine.wiki.unkeeps"
-          ],
-          "#/takes": [
-            "  slug <word>  the wiki by slug"
-          ],
-          "line": [
-            " — drop a wiki from the worn face's keep list"
-          ],
-          "whole": [
-            "engine.wiki.unkeeps(slug=<word>)",
-            "",
-            " — drop a wiki from the worn face's keep list",
-            "",
-            "  drop a wiki from the keep list",
-            "  `slug` names the wiki the keep list drops.",
-            "  The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.unkeeps\", args={…})`).",
-            "",
-            "Arguments:",
-            "  slug <word>  the wiki by slug",
-            "",
-            "Gate (the carrier's testimony; the door checks):",
-            "  seat: the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code",
-            "",
-            "Skins (one affordance, every door):",
-            "  cli: lares wiki unkeep",
-            "  mcp: act lar:///engine.wiki.unkeeps",
-            "",
-            "Law:",
-            "  lar:///ha.ka.ba/lares/api/pono/affordance",
-            "  lar:///ha.ka.ba/lares/api/voices#/seat-lares",
-            "",
-            "Read deeper (one slot: append #/takes, #/refuses, …):",
-            "  $tw.lares.afford.whole(\"engine.wiki.unkeeps\")"
-          ]
-        },
-        "mcp": {
-          "line": [
-            "Drop a wiki from the worn face's keep list"
-          ],
-          "whole": [
-            "Drop a wiki from the worn face's keep list",
-            "`slug` names the wiki the keep list drops.",
-            "The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.unkeeps\", args={…})`).",
-            "Gate (the carrier's testimony; the door checks): seat: the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code.",
-            "Mirrors: lares wiki unkeep (affordance engine.wiki.unkeeps).",
-            "Examples, cures, every band: tiddler_get(title=\"lar:///engine.wiki.unkeeps\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
-          ]
-        },
-        "tw5": {
-          "#/answers": [],
-          "#/edges": [
-            "  lar:///ha.ka.ba/lares/api/pono/affordance",
-            "  lar:///ha.ka.ba/lares/api/voices#/seat-lares"
-          ],
-          "#/gate": [
-            "  seat: the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code"
-          ],
-          "#/head": [
-            "  drop a wiki from the keep list",
-            "  `slug` names the wiki the keep list drops.",
-            "  The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.unkeeps\", args={…})`)."
-          ],
-          "#/loop": [],
-          "#/refuses": [],
-          "#/shows": [],
-          "#/skins": [
-            "  cli: lares wiki unkeep",
-            "  mcp: act lar:///engine.wiki.unkeeps"
-          ],
-          "#/takes": [
-            "  slug <word>  the wiki by slug"
-          ],
-          "line": [
-            " — drop a wiki from the worn face's keep list"
-          ],
-          "whole": [
-            "engine.wiki.unkeeps(slug=<word>)",
-            "",
-            " — drop a wiki from the worn face's keep list",
-            "",
-            "  drop a wiki from the keep list",
-            "  `slug` names the wiki the keep list drops.",
-            "  The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.unkeeps\", args={…})`).",
-            "",
-            "Arguments:",
-            "  slug <word>  the wiki by slug",
-            "",
-            "Gate (the carrier's testimony; the door checks):",
-            "  seat: the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code",
-            "",
-            "Skins (one affordance, every door):",
-            "  cli: lares wiki unkeep",
-            "  mcp: act lar:///engine.wiki.unkeeps",
-            "",
-            "Law:",
-            "  lar:///ha.ka.ba/lares/api/pono/affordance",
-            "  lar:///ha.ka.ba/lares/api/voices#/seat-lares",
-            "",
-            "Read deeper (one slot: append #/takes, #/refuses, …):",
-            "  [[lar:///engine.wiki.unkeeps]]"
-          ]
-        }
-      },
-      "role": "drop a wiki from the worn face's keep list",
-      "takes": {
-        "cli": [],
-        "mcp": [
-          "slug"
-        ]
-      },
-      "title": "lar:///engine.wiki.unkeeps"
     },
     "lar:///engine.work.reads": {
       "bcc": "ni:///sha-256;Rt8X4uJBZcUMB6q8nEXfb4YYChji6zNnf0fuuR4PhoY",
@@ -89310,9 +89310,10 @@
       "addresses": [
         "lar:///engine.recipe.adds",
         "lar:///carriage.bag.compacts",
+        "lar:///engine.wiki.holds",
         "lar:///engine.wiki.mints",
-        "lar:///engine.wiki.keeps",
         "lar:///engine.draft.prunes",
+        "lar:///engine.wiki.releases",
         "lar:///engine.recipe.drops",
         "lar:///engine.wiki.renders",
         "lar:///engine.residency.resolves",
@@ -89322,10 +89323,9 @@
         "lar:///engine.layer.reads",
         "lar:///engine.wiki.switches",
         "lar:///engine.wiki.syncs",
-        "lar:///engine.wiki.unkeeps",
         "lar:///engine.record.locates"
       ],
-      "brief": "compact · add-bag · init · keep · prune-stale · remove-bag · render · resolve · retire · rotate-recipe · share · status · switch · sync · unkeep · which",
+      "brief": "compact · add-bag · hold · init · prune-stale · release · remove-bag · render · resolve · retire · rotate-recipe · share · status · switch · sync · which",
       "help": [
         "  lares bag compact  snapshot-restart one bag to bound its history; lossy by design",
         "  lares wiki prune-stale  surface a wiki's stale draft tiddlers for action or prune",
@@ -89335,13 +89335,13 @@
         "  lares wiki rotate-recipe  mint a fresh canonical bag, keeping the old one as an underlay",
         "  lares wiki which  list the bags holding one tiddler and the primary among them",
         "  lares wiki resolve  list every manifestation of a tiddler across bags, the winner marked",
-        "  lares wiki keep  keep a wiki warm on the worn face's keep list",
+        "  lares wiki hold  hold a wiki on the worn face's hold list, exempt from cooling",
         "  lares wiki init  mint a wiki: its canonical bag, its draft bag and its recipe",
+        "  lares wiki release  release a wiki from the worn face's hold list",
         "  lares wiki render  wikify a title or a span through the wiki's own engine",
         "  lares wiki retire  unmint a wiki shell the worn face minted, a person's hand alone",
         "  lares wiki switch  switch the live wiki",
         "  lares wiki sync  walk a wiki's memes folder and ingest it into its canonical bag",
-        "  lares wiki unkeep  drop a wiki from the worn face's keep list",
         "  lares wiki share  share a wiki with sibling faces through a private cabal",
         "",
         "Also spelled:",
@@ -89351,7 +89351,7 @@
       ]
     }
   },
-  "hash": "sha256-2cdc360c2517ea595031ee617785546cdc81b2b9d6cea615a10837874163c629",
+  "hash": "sha256-46c45f2d6484c23ffbac8f9b10debcd2b76639eb6bd34acd367299eb42601dd7",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -89436,13 +89436,13 @@
       "  lares vessel stand  bring the daemon up, attach or start, and report what stands",
       "  lares vessel stop  halt the daemon on its port, graceful, never a forced kill",
       "  engine.wave.steers  steer a repository's landing waves: take a wave, finish or rerun a held head, bounce one, raise or hold a raise",
-      "  lares wiki keep  keep a wiki warm on the worn face's keep list",
+      "  lares wiki hold  hold a wiki on the worn face's hold list, exempt from cooling",
       "  lares wiki init  mint a wiki: its canonical bag, its draft bag and its recipe",
+      "  lares wiki release  release a wiki from the worn face's hold list",
       "  lares wiki render  wikify a title or a span through the wiki's own engine",
       "  lares wiki retire  unmint a wiki shell the worn face minted, a person's hand alone",
       "  lares wiki switch  switch the live wiki",
       "  lares wiki sync  walk a wiki's memes folder and ingest it into its canonical bag",
-      "  lares wiki unkeep  drop a wiki from the worn face's keep list",
       "  engine.work.reads  read a seat's bench diff or a pushed branch's code, writing nothing",
       "  lares nexus admit-take  verify and keep an admit bundle offline against the held charter",
       "  lares vault backup  seal one face off the vessel into a bundle file",
@@ -90563,15 +90563,15 @@
     "lar:///engine.wave.steers#/skins/$postamble": "\n\n",
     "lar:///engine.wave.steers#/skins/mcp": "!!! act lar:///engine.wave.steers\n\n```memetic-wikitext\n<<has entity=`skin` name=`mcp` params=`spells/[[act lar:///engine.wave.steers]] omits/face ~ the seat; the vessel lands the entry`>>\n```",
     "lar:///engine.wave.steers#/takes": "!! takes ~ stream · to · control · branch · container · face\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`stream` params=`takes/stream needs/required ~ the stream the control writes as, <pet>#<n>`>>\n<<has entity=`arg` name=`to` params=`takes/address needs/required ~ the repository branch the waves land on, <host>/<owner>/<repo>@<branch>`>>\n<<has entity=`arg` name=`control` params=`takes/word needs/required ~ take · finish · alone · bounce · raise · hold-raise · release-raise`>>\n<<has entity=`arg` name=`branch` params=`takes/words ~ the head's branch, which finish, alone and bounce need`>>\n```",
-    "lar:///engine.wiki.keeps": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
-    "lar:///engine.wiki.keeps#/edges": "!! edges ~ affordance · voices\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/voices#/seat-lares`>>",
-    "lar:///engine.wiki.keeps#/gate": "!! gate ~ seat\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code`>>\n```",
-    "lar:///engine.wiki.keeps#/head": "! engine.wiki.keeps ~ keep a wiki warm\n\n`slug` names the wiki; a full keep budget refuses by name and drops no keep.\n\nThe address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.keeps\", args={…})`).",
-    "lar:///engine.wiki.keeps#/skins": "!! skins ~ cli · mcp\n\n<<~ kahea ahu slot=`#/skins/cli`>>\n\n<<~ kahea ahu slot=`#/skins/mcp`>>",
-    "lar:///engine.wiki.keeps#/skins/$postamble": "\n\n",
-    "lar:///engine.wiki.keeps#/skins/cli": "!!! lares wiki keep\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares wiki keep]] ~ the terminal`>>\n```",
-    "lar:///engine.wiki.keeps#/skins/mcp": "!!! act lar:///engine.wiki.keeps\n\n```memetic-wikitext\n<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///engine.wiki.keeps]] ~ the seat runs it in its own process`>>\n```",
-    "lar:///engine.wiki.keeps#/takes": "!! takes ~ slug\n\n```memetic-wikitext\n<<has entity=`arg` name=`slug` params=`takes/word needs/required seat/1 as/<slug> ~ the wiki by slug`>>\n```",
+    "lar:///engine.wiki.holds": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
+    "lar:///engine.wiki.holds#/edges": "!! edges ~ affordance · voices\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/voices#/seat-lares`>>",
+    "lar:///engine.wiki.holds#/gate": "!! gate ~ seat\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code`>>\n```",
+    "lar:///engine.wiki.holds#/head": "! engine.wiki.holds ~ hold a wiki\n\n`slug` names the wiki; a held wiki stands exempt from cooling, `wela` or `anu` by its own heat; a full hold budget refuses by name and drops no hold.\n\nThe address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.holds\", args={…})`).",
+    "lar:///engine.wiki.holds#/skins": "!! skins ~ cli · mcp\n\n<<~ kahea ahu slot=`#/skins/cli`>>\n\n<<~ kahea ahu slot=`#/skins/mcp`>>",
+    "lar:///engine.wiki.holds#/skins/$postamble": "\n\n",
+    "lar:///engine.wiki.holds#/skins/cli": "!!! lares wiki hold\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares wiki hold]] ~ the terminal`>>\n```",
+    "lar:///engine.wiki.holds#/skins/mcp": "!!! act lar:///engine.wiki.holds\n\n```memetic-wikitext\n<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///engine.wiki.holds]] ~ the seat runs it in its own process`>>\n```",
+    "lar:///engine.wiki.holds#/takes": "!! takes ~ slug\n\n```memetic-wikitext\n<<has entity=`arg` name=`slug` params=`takes/word needs/required seat/1 as/<slug> ~ the wiki by slug`>>\n```",
     "lar:///engine.wiki.mints": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///engine.wiki.mints#/answers": "!! answers ~ minted\n\n```memetic-wikitext\n<<has entity=`band` name=`minted` params=`exit/0 fields/[[slug status wikiUri canonBag wikiDocUrl draftBagId draftDocUrl recipeUri held holdNote realm]] ~ status reads minted, completed or already-exists`>>\n```",
     "lar:///engine.wiki.mints#/edges": "!! edges ~ affordance · cabal-realm\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm`>>",
@@ -90583,6 +90583,15 @@
     "lar:///engine.wiki.mints#/skins/$postamble": "\n\n",
     "lar:///engine.wiki.mints#/skins/cli": "!!! lares wiki init\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares wiki init]] ~ the terminal`>>\n```",
     "lar:///engine.wiki.mints#/takes": "!! takes ~ slug · realm\n\n```memetic-wikitext\n<<has entity=`arg` name=`slug` params=`takes/slug needs/required seat/1 as/<slug> ~ the wiki slug`>>\n<<has entity=`arg` name=`realm` params=`takes/name ~ an existing realm's pet name to place the wiki in`>>\n```",
+    "lar:///engine.wiki.releases": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
+    "lar:///engine.wiki.releases#/edges": "!! edges ~ affordance · voices\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/voices#/seat-lares`>>",
+    "lar:///engine.wiki.releases#/gate": "!! gate ~ seat\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code`>>\n```",
+    "lar:///engine.wiki.releases#/head": "! engine.wiki.releases ~ release a held wiki\n\n`slug` names the wiki the hold list releases; the wiki stays live and becomes a cooling candidate again.\n\nThe address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.releases\", args={…})`).",
+    "lar:///engine.wiki.releases#/skins": "!! skins ~ cli · mcp\n\n<<~ kahea ahu slot=`#/skins/cli`>>\n\n<<~ kahea ahu slot=`#/skins/mcp`>>",
+    "lar:///engine.wiki.releases#/skins/$postamble": "\n\n",
+    "lar:///engine.wiki.releases#/skins/cli": "!!! lares wiki release\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares wiki release]] ~ the terminal`>>\n```",
+    "lar:///engine.wiki.releases#/skins/mcp": "!!! act lar:///engine.wiki.releases\n\n```memetic-wikitext\n<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///engine.wiki.releases]] ~ the seat runs it in its own process`>>\n```",
+    "lar:///engine.wiki.releases#/takes": "!! takes ~ slug\n\n```memetic-wikitext\n<<has entity=`arg` name=`slug` params=`takes/word needs/required seat/1 as/<slug> ~ the wiki by slug`>>\n```",
     "lar:///engine.wiki.renders": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///engine.wiki.renders#/edges": "!! edges ~ affordance · voices\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/voices#/seat-lares`>>",
     "lar:///engine.wiki.renders#/gate": "!! gate ~ seat\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code`>>\n```",
@@ -90623,15 +90632,6 @@
     "lar:///engine.wiki.syncs#/skins/$postamble": "\n\n",
     "lar:///engine.wiki.syncs#/skins/cli": "!!! lares wiki sync\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares wiki sync]] ~ the terminal`>>\n```",
     "lar:///engine.wiki.syncs#/takes": "!! takes ~ slug\n\n```memetic-wikitext\n<<has entity=`arg` name=`slug` params=`takes/slug needs/required seat/1 as/<slug> ~ the wiki slug`>>\n```",
-    "lar:///engine.wiki.unkeeps": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
-    "lar:///engine.wiki.unkeeps#/edges": "!! edges ~ affordance · voices\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/voices#/seat-lares`>>",
-    "lar:///engine.wiki.unkeeps#/gate": "!! gate ~ seat\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code`>>\n```",
-    "lar:///engine.wiki.unkeeps#/head": "! engine.wiki.unkeeps ~ drop a wiki from the keep list\n\n`slug` names the wiki the keep list drops.\n\nThe address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address=\"lar:///engine.wiki.unkeeps\", args={…})`).",
-    "lar:///engine.wiki.unkeeps#/skins": "!! skins ~ cli · mcp\n\n<<~ kahea ahu slot=`#/skins/cli`>>\n\n<<~ kahea ahu slot=`#/skins/mcp`>>",
-    "lar:///engine.wiki.unkeeps#/skins/$postamble": "\n\n",
-    "lar:///engine.wiki.unkeeps#/skins/cli": "!!! lares wiki unkeep\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares wiki unkeep]] ~ the terminal`>>\n```",
-    "lar:///engine.wiki.unkeeps#/skins/mcp": "!!! act lar:///engine.wiki.unkeeps\n\n```memetic-wikitext\n<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///engine.wiki.unkeeps]] ~ the seat runs it in its own process`>>\n```",
-    "lar:///engine.wiki.unkeeps#/takes": "!! takes ~ slug\n\n```memetic-wikitext\n<<has entity=`arg` name=`slug` params=`takes/word needs/required seat/1 as/<slug> ~ the wiki by slug`>>\n```",
     "lar:///engine.work.reads": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///engine.work.reads#/answers": "!! answers ~ diff · file\n\n```memetic-wikitext\n<<has entity=`band` name=`diff` params=`exit/0 fields/[[kind via seat branch base baseSha headSha text bytes truncated untracked]] ~ the diff against the base, cut at max-bytes`>>\n<<has entity=`band` name=`file` params=`exit/0 fields/[[kind via seat branch base baseSha headSha path text bytes truncated]] ~ the file's content at the path, cut at max-bytes`>>\n```",
     "lar:///engine.work.reads#/edges": "!! edges ~ affordance\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n\nThe ruling that called this door rests on each face's memory stage, as the work record work-door; canon names it in prose, never by a link.",
@@ -93207,9 +93207,10 @@
       "wear": "lar:///face.mount.wears",
       "wiki add-bag": "lar:///engine.recipe.adds",
       "wiki compact": "lar:///carriage.bag.compacts",
+      "wiki hold": "lar:///engine.wiki.holds",
       "wiki init": "lar:///engine.wiki.mints",
-      "wiki keep": "lar:///engine.wiki.keeps",
       "wiki prune-stale": "lar:///engine.draft.prunes",
+      "wiki release": "lar:///engine.wiki.releases",
       "wiki remove-bag": "lar:///engine.recipe.drops",
       "wiki render": "lar:///engine.wiki.renders",
       "wiki resolve": "lar:///engine.residency.resolves",
@@ -93219,7 +93220,6 @@
       "wiki status": "lar:///engine.layer.reads",
       "wiki switch": "lar:///engine.wiki.switches",
       "wiki sync": "lar:///engine.wiki.syncs",
-      "wiki unkeep": "lar:///engine.wiki.unkeeps",
       "wiki which": "lar:///engine.record.locates"
     },
     "console": {
@@ -93306,13 +93306,13 @@
       "engine.vessel.stands": "lar:///engine.vessel.stands",
       "engine.vessel.stops": "lar:///engine.vessel.stops",
       "engine.wave.steers": "lar:///engine.wave.steers",
-      "engine.wiki.keeps": "lar:///engine.wiki.keeps",
+      "engine.wiki.holds": "lar:///engine.wiki.holds",
       "engine.wiki.mints": "lar:///engine.wiki.mints",
+      "engine.wiki.releases": "lar:///engine.wiki.releases",
       "engine.wiki.renders": "lar:///engine.wiki.renders",
       "engine.wiki.retires": "lar:///engine.wiki.retires",
       "engine.wiki.switches": "lar:///engine.wiki.switches",
       "engine.wiki.syncs": "lar:///engine.wiki.syncs",
-      "engine.wiki.unkeeps": "lar:///engine.wiki.unkeeps",
       "engine.work.reads": "lar:///engine.work.reads",
       "face.admit.takes": "lar:///face.admit.takes",
       "face.bundle.backs-up": "lar:///face.bundle.backs-up",
@@ -93541,10 +93541,10 @@
       "act lar:///engine.meme.projects": "lar:///engine.meme.projects",
       "act lar:///engine.msg.lands": "lar:///engine.msg.lands",
       "act lar:///engine.wave.steers": "lar:///engine.wave.steers",
-      "act lar:///engine.wiki.keeps": "lar:///engine.wiki.keeps",
+      "act lar:///engine.wiki.holds": "lar:///engine.wiki.holds",
+      "act lar:///engine.wiki.releases": "lar:///engine.wiki.releases",
       "act lar:///engine.wiki.renders": "lar:///engine.wiki.renders",
       "act lar:///engine.wiki.switches": "lar:///engine.wiki.switches",
-      "act lar:///engine.wiki.unkeeps": "lar:///engine.wiki.unkeeps",
       "act lar:///engine.work.reads": "lar:///engine.work.reads",
       "act lar:///face.draft.proposes": "lar:///face.draft.proposes",
       "act lar:///face.draft.reads": "lar:///face.draft.reads",

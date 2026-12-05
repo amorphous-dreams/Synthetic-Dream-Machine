@@ -98,13 +98,13 @@ MOVES sealed-store-rest t memory-store* wiki-store-adapter*
 GUARDS sealed-store-rest e2e boot-holds-the-store sealed-wiki-restart sealed-session-store vessel-sealed nexus-two-root face-catalog-split
 GUARDS sealed-store-rest node-e2e composer-mounts-working-first
 
-SEAM residency-keep-cap
-MOVES residency-keep-cap m bag-residency* residency-actions* capability capability-record* cap-compose* cap-tier* sink* chartered-classes* delegation-edge*
-MOVES residency-keep-cap t residency-handlers* residency-surface* keep-list* verb-caps* core-caps* island-caps* share-verbs*
-MOVES residency-keep-cap n node-caps* vessel-bag-tier* vessel-only-share*
-MOVES residency-keep-cap c commands/residency* share-doors*
-MOVES residency-keep-cap k share-apply* share-grant* kahua-cap*
-GUARDS residency-keep-cap e2e residency-create share-grant-reaches-face
+SEAM residency-hold-cap
+MOVES residency-hold-cap m bag-residency* residency-actions* capability capability-record* cap-compose* cap-tier* sink* chartered-classes* delegation-edge*
+MOVES residency-hold-cap t residency-handlers* residency-surface* hold-list* verb-caps* core-caps* island-caps* share-verbs*
+MOVES residency-hold-cap n node-caps* vessel-bag-tier* vessel-only-share*
+MOVES residency-hold-cap c commands/residency* share-doors*
+MOVES residency-hold-cap k share-apply* share-grant* kahua-cap*
+GUARDS residency-hold-cap e2e residency-create share-grant-reaches-face
 
 SEAM canon-carriers
 MOVES canon-carriers t carrier-* modules/carrier-filetype* meme-normalize* native-canonical* tw5-file-info*
@@ -352,9 +352,9 @@ MOVES recipe-wiki-bag m compose-follow* library-tier* shell-leaving-record* mint
 MOVES recipe-wiki-bag t recipe-planes* catalog-accessor* default-story* filter-page* modules/face-story-bridge* face-story-bridge*
 MOVES recipe-wiki-bag c commands/library*
 
-MOVES residency-keep-cap m share-config*
-MOVES residency-keep-cap t bag-tier-restamp* delegation-book*
-MOVES residency-keep-cap c commands/act* commands/share-cmd*
+MOVES residency-hold-cap m share-config*
+MOVES residency-hold-cap t bag-tier-restamp* delegation-book*
+MOVES residency-hold-cap c commands/act* commands/share-cmd*
 
 MOVES disk-shore t drain* modules/draft-compare*
 MOVES disk-shore c commands/draft*

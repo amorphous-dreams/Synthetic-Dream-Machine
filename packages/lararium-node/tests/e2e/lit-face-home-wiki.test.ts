@@ -20,7 +20,7 @@ import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
-import { HOME_WIKI_TITLE, homeWikiFilter, KEEP_LIST_TITLE, keepListFilter } from "@lararium/tw5";
+import { HOME_WIKI_TITLE, homeWikiFilter, HOLD_LIST_TITLE, holdListFilter } from "@lararium/tw5";
 import { withLarRoot } from "../../../../tests/harness/with-lar-root.js";
 import { direct } from "../direct-store.js";
 import { TEST_CUSTODY, TEST_PASSPHRASE, TEST_SLOT } from "../found-route.js";
@@ -135,14 +135,14 @@ async function mintWiki(at: Staged, vessel: NodeVesselResult, slug: string): Pro
   expect(minted["status"], `the face mints its wiki: ${JSON.stringify(minted)}`).toBe("done");
 }
 
-/** The face writes its keep list into its own daemon wiki's working layer, as `lares put title=… recipe=default` does. */
-async function putKeepList(at: Staged, vessel: NodeVesselResult, slugs: readonly string[]): Promise<void> {
-  await withLarRoot(at.root, () => vessel.daemon.composite.put({ tiddler: { title: KEEP_LIST_TITLE, text: keepListFilter(slugs) } },
-    { kind: "lares-verb", requestId: "lit-face-keep-put" } as never, { bag: DAEMON_WORKING }));
+/** The face writes its hold list into its own daemon wiki's working layer, as `lares put title=… recipe=default` does. */
+async function putHoldList(at: Staged, vessel: NodeVesselResult, slugs: readonly string[]): Promise<void> {
+  await withLarRoot(at.root, () => vessel.daemon.composite.put({ tiddler: { title: HOLD_LIST_TITLE, text: holdListFilter(slugs) } },
+    { kind: "lares-verb", requestId: "lit-face-hold-put" } as never, { bag: DAEMON_WORKING }));
 }
 
-/** The wikis the worn face keeps now, read through the `wiki-active` verb. */
-async function keptNow(at: Staged, vessel: NodeVesselResult): Promise<string[]> {
+/** The wikis the worn face holds now, read through the `wiki-active` verb. */
+async function heldNow(at: Staged, vessel: NodeVesselResult): Promise<string[]> {
   const answer = await askVerb(at, vessel, "wiki-active", {});
   const held = ((answer["results"] as { summary?: { output?: { held?: unknown } } } | undefined)?.summary?.output?.held
     ?? (answer["output"] as { held?: unknown } | undefined)?.held) as unknown;
@@ -181,18 +181,18 @@ describe("a lit face lands on its own home wiki", () => {
     expect(vessel.activeWikiSource).not.toBe("home-preference");
   }, 600_000);
 
-  test("K1 RED: the lit face's close frees its keeps at the cap, where its keep list seated them at light", async () => {
+  test("K1 RED: the lit face's close frees its holds at the budget, where its hold list seated them at light", async () => {
     const at = await stageFounded();
     const first = await composeLit(at, "lares");
-    await mintWiki(at, first.vessel, "keeps-own");
-    await putKeepList(at, first.vessel, ["keeps-own"]);
+    await mintWiki(at, first.vessel, "holds-own");
+    await putHoldList(at, first.vessel, ["holds-own"]);
     await first.down();
     const { vessel } = await composeLit(at, "lares");
     await vessel.homeWikiSettled();
-    expect(await keptNow(at, vessel), "the keep list seats its keep at light").toContain("keeps-own");
+    expect(await heldNow(at, vessel), "the hold list seats its hold at light").toContain("holds-own");
     const ordinal = vessel.mountOrdinal();
     expect(ordinal, "the worn face stands lit").not.toBeNull();
     await vessel.dropFace(ordinal!);
-    expect(await keptNow(at, vessel), "the face's close frees every keep it held").toEqual([]);
+    expect(await heldNow(at, vessel), "the face's close frees every hold it held").toEqual([]);
   }, 600_000);
 });

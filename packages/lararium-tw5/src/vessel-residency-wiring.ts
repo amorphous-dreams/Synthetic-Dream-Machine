@@ -12,7 +12,7 @@
  *   E. wiki-alert delivery (the single-flight ensureActive → placeWikiVerb orchestration).
  *
  * Everything genuinely vessel-specific rides a HOOK or a CONFIG value, never a copy-pasted block:
- *   - the live-wiki cap + keep budget (node runs the full grant, browser the minimal one) → config,
+ *   - the live-wiki cap + hold budget (node runs the full grant, browser the minimal one) → config,
  *   - the onEvict LOG (node narrates the cool; browser stays silent) → hooks.onWikiCooled/onBagCooled,
  *   - the undeliverable-alert TAIL (node PARKS in the durable mailbox; browser WARNS + drops
  *     best-effort) → hooks.onUndeliverableAlert,
@@ -86,8 +86,8 @@ export interface VesselResidencyHooks {
 export interface VesselResidencyConfig {
   /** Concurrent live-wiki cap — the collector's `wiki` typeCap (node 12, browser 2). */
   wikiActivationCap: number;
-  /** Keep-warm wiki budget BESIDES the daemon bag (node reads the herm's record, default 10; browser 1). A reader answers afresh at every keep, so a budget the herm moves re-grants with no restart. */
-  wikiKeepBudget: number | (() => number);
+  /** Hold budget over wikis BESIDES the daemon bag (node reads the herm's record, default 10; browser 1). A reader answers afresh at every hold, so a budget the herm moves re-grants with no restart. */
+  wikiHoldBudget: number | (() => number);
   /** Bag hot-cap override (default DEFAULT_HOT_CAP). */
   hotCap?: number;
   /** Idle-cool threshold override on the wall floor (default DEFAULT_IDLE_MS). Read only without `clock`. */
@@ -229,7 +229,7 @@ export function makeVesselResidency(
       pool,
       {
         activationCap: config.wikiActivationCap,
-        get keepBudget(): number { return typeof config.wikiKeepBudget === "function" ? config.wikiKeepBudget() : config.wikiKeepBudget; },
+        get holdBudget(): number { return typeof config.wikiHoldBudget === "function" ? config.wikiHoldBudget() : config.wikiHoldBudget; },
       },
       resolveWikiSpec,
     );
