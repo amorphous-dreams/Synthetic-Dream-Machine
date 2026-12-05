@@ -2,13 +2,13 @@
 // The forge's compose-network hand: accept one bounded launch ask and return the cap's receipt.
 import { createServer } from "node:http";
 import { execFile } from "node:child_process";
-import { access, readdir, mkdtemp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { access, readdir, mkdtemp, mkdir, readFile, rm, rename, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { existsSync, watch } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, hostname } from "node:os";
 import { run, LAUNCH_CAPS } from "./summon-launch.mjs";
 
 const exec = promisify(execFile);
@@ -29,28 +29,56 @@ export async function mirrorPath(checkout = "/checkout", repos = "/lar/library/r
   return { origin, mirror: join(repos, `${name}-${id}.git`) };
 }
 
-// One id per forge process: a lock directory naming another boot belongs to a process that died with its container.
+// One id per forge process, with the host it runs on: an owner record names pid + boot + host.
 const BOOT = `${process.pid}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+const HOST = hostname();
+const STALE_MS = 600_000;
+export const ownerRecord = (boot = BOOT, host = HOST, pid = process.pid) => JSON.stringify({ pid, boot, host });
+const pidLives = (pid) => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === "EPERM"; } };
+/**
+ * Does the process an owner record names still hold its act? Same host: the pid answers, and a pid that lives under another
+ * boot id counts as dead only once the record aged past STALE_MS (a recycled pid after a container restart). Another host (or
+ * pid namespace) cannot be probed: only age past STALE_MS clears it. An unreadable record clears by age alone.
+ */
+export function ownerLives(raw, ageMs, { boot = BOOT, host = HOST, probe = pidLives } = {}) {
+  let rec = null;
+  try { rec = JSON.parse(raw); } catch { /* an unreadable record */ }
+  if (!rec || typeof rec.pid !== "number") return ageMs <= 30_000;
+  if (rec.host !== host) return ageMs <= STALE_MS;
+  if (!probe(rec.pid)) return false;
+  return rec.boot === boot ? true : ageMs <= STALE_MS;
+}
+async function ageOf(path) { try { return Date.now() - (await stat(path)).mtimeMs; } catch { return Infinity; } }
+
 // The mirror lock covers one short git act (fetch, ref reads, worktree add or remove), never an install. A peer waits for it
-// (polling) rather than refusing at once, and a lock a dead boot left behind clears itself: a lone stale dir would otherwise
-// refuse every bench for good.
-export async function withMirrorLock(mirror, work, { waitMs = 120_000, pollMs = 200, boot = BOOT } = {}) {
+// (polling) rather than refusing at once. A lock whose owner no longer lives clears itself; release deletes only a lock this
+// acquisition still owns, so a slow holder never removes its successor's lock.
+export async function withMirrorLock(mirror, work, { waitMs = 120_000, pollMs = 200, boot = BOOT, host = HOST, probe = pidLives } = {}) {
   await mkdir(join(mirror, ".."), { recursive: true });
   const lock = `${mirror}.lock`;
+  const mine = `${ownerRecord(boot, host)}#${Math.random().toString(36).slice(2)}`;
   const deadline = Date.now() + waitMs;
   for (;;) {
-    try { await mkdir(lock); await writeFile(join(lock, "owner"), boot); break; }
+    try { await mkdir(lock); await writeFile(join(lock, "owner"), mine); break; }
     catch (error) {
       if (error.code !== "EEXIST") throw error;
-      let owner = null;
-      try { owner = (await readFile(join(lock, "owner"), "utf8")).trim(); } catch { /* the holder may still be writing its name */ }
-      if (owner !== null && owner !== boot) { await rm(lock, { recursive: true, force: true }); continue; }
-      if (owner === null) { try { if (Date.now() - (await stat(lock)).mtimeMs > 30_000) { await rm(lock, { recursive: true, force: true }); continue; } } catch { continue; } }
+      let owner = "";
+      try { owner = await readFile(join(lock, "owner"), "utf8"); } catch { /* the holder may still be writing its name */ }
+      if (!ownerLives(owner.split("#")[0], await ageOf(lock), { boot, host, probe })) {
+        // Re-read just before moving it aside: a successor may have replaced the dead holder's lock meanwhile.
+        let again = ""; try { again = await readFile(join(lock, "owner"), "utf8"); } catch { /* gone */ }
+        if (again === owner) { const aside = `${lock}.stale-${process.pid}-${Date.now()}`; try { await rename(lock, aside); await rm(aside, { recursive: true, force: true }); } catch { /* a peer cleared it first */ } }
+        continue;
+      }
       if (Date.now() >= deadline) throw new Error(`bench-mirror-busy: ${mirror}; another mirror operation held it for ${Math.round(waitMs / 1000)}s. Cure: read \`docker exec lares-surface-forge-1 ps -eo pid,etime,cmd\` for a stuck git, then retry`);
       await new Promise((r) => setTimeout(r, pollMs));
     }
   }
-  try { return await work(); } finally { await rm(lock, { recursive: true, force: true }); }
+  try { return await work(); }
+  finally {
+    let now = null; try { now = await readFile(join(lock, "owner"), "utf8"); } catch { /* already gone */ }
+    if (now === mine) await rm(lock, { recursive: true, force: true });
+  }
 }
 
 // Decision: the mirror fetches only when a head it cares about moved at the origin (trunk, or the branch a bench will cut or resume).
@@ -113,6 +141,20 @@ export function provisionInvocation(bench, branch, { env = process.env, here = H
 }
 
 const inflight = new Map();
+const MARKER = ".forge-owner";
+const markOwned = (bench) => writeFile(join(bench, MARKER), ownerRecord());
+const unmark = (bench) => rm(join(bench, MARKER), { force: true });
+// A bench stays owned from its cut until provisioning ends; the owner's death (not its silence) frees it for adoption.
+async function ownedByLiver(bench) {
+  const path = join(bench, MARKER);
+  let raw; try { raw = await readFile(path, "utf8"); } catch (error) { if (error.code === "ENOENT") return false; throw error; }
+  return ownerLives(raw, await ageOf(path));
+}
+// A built bench adopts only when the install finished (pnpm writes node_modules/.modules.yaml last) and the build output stands.
+async function builtIntact(bench) {
+  try { await access(join(bench, "node_modules", ".modules.yaml")); await access(join(bench, "dist")); return true; }
+  catch (error) { if (error.code === "ENOENT") return false; throw error; }
+}
 // One bench cut per branch at a time: a retry that lands while the first ask still provisions joins that ask and gets its answer.
 export function provisionBench(branch, opts = {}) {
   const key = `${opts.benches ?? "/forge/benches"}\0${branch}`;
@@ -148,12 +190,11 @@ async function cutBench(branch, { checkout = "/checkout", repos = "/lar/library/
         try { await access(join(held, ".lares", "seat")); }
         catch (error) { if (error.code === "ENOENT") seated = false; else throw error; }
         if (seated) throw new Error(`bench-branch-held: ${branch} held by ${held}; a seat card stands there. Cure: close that seat (\`lares spirit ah <pet> close=true\`) or name another branch`);
-        let built = true;
-        try { await access(join(held, "node_modules")); await access(join(held, "dist")); }
-        catch (error) { if (error.code === "ENOENT") built = false; else throw error; }
-        // A bench this forge cut for the branch (its own prefix) that never finished provisioning is the retry's own half-made bench: adopt it and finish.
+        if (await ownedByLiver(held)) throw new Error(`bench-branch-held: ${branch} held by ${held}; another process still provisions it. Cure: wait for it, or retry once it ends`);
+        const built = await builtIntact(held);
         if (built) return { bench: held, provision: false };
-        if (dirname(held) === benches && basename(held).startsWith(basename(prefix))) return { bench: held, provision: true, fresh: false };
+        // A bench this forge cut for the branch (its own prefix) that never finished provisioning, or whose install stands partial, is the retry's own half-made bench: adopt it and finish.
+        if (dirname(held) === benches && basename(held).startsWith(basename(prefix))) { await markOwned(held); return { bench: held, provision: true, fresh: false }; }
         throw new Error(`bench-branch-held: ${branch} held by ${held}; it stands unbuilt outside this forge's benches. Cure: \`git -C ${mirror} worktree remove --force ${held}\` once nothing uses it`);
       }
     }
@@ -166,12 +207,14 @@ async function cutBench(branch, { checkout = "/checkout", repos = "/lar/library/
     const bench = await mkdtemp(prefix);
     try {
       await exec("git", ["-C", mirror, "worktree", "add", ...(local ? [bench, branch] : ["-b", branch, bench, remote ? `refs/remotes/origin/${branch}` : from ? (await hasRef(`refs/heads/${from}`) ? `refs/heads/${from}` : `refs/remotes/origin/${from}`) : "refs/remotes/origin/develop"])]);
+      await markOwned(bench);
     } catch (error) { await rm(bench, { recursive: true, force: true }); throw error; }
     return { bench, provision: true, fresh: true };
   });
   if (!cut.provision) return cut.bench;
-  try { await run(cut.bench); }
+  try { await run(cut.bench); await unmark(cut.bench); }
   catch (error) {
+    if (!cut.fresh) await unmark(cut.bench);
     // A fresh bench that failed leaves nothing behind; an adopted half-made one stays for the next retry.
     if (cut.fresh) await withMirrorLock(mirror, () => exec("git", ["-C", mirror, "worktree", "remove", "--force", cut.bench]));
     throw error;

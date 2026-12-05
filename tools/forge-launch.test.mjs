@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { run } from "./summon-launch.mjs";
 import { deepStrictEqual, equal, ok } from "node:assert";
@@ -154,7 +155,7 @@ test("a built branch bench without a seat is adopted, while a seated bench stays
   git("-C", source, "remote", "add", "origin", remote); git("-C", source, "push", "origin", "develop"); git("clone", "--no-checkout", remote, checkout);
   const benches = join(root, "benches"); await mkdir(benches);
   const opts = { checkout, repos: join(root, "repos"), benches, provision: async (bench) => {
-    await mkdir(join(bench, "node_modules")); await mkdir(join(bench, "dist"));
+    await mkdir(join(bench, "node_modules")); await writeFile(join(bench, "node_modules", ".modules.yaml"), "x"); await mkdir(join(bench, "dist"));
   } };
   const first = await provisionBench("spirit/adopt", opts);
   equal(await provisionBench("spirit/adopt", opts), first);
@@ -346,9 +347,9 @@ test("a retry adopts its own half-made bench and finishes the provisioning", asy
   // a killed forge leaves the worktree linked: simulate by cutting without cleanup
   const { execFileSync: ex } = await import("node:child_process");
   const mid = await provisionBench("spirit/half2", { ...fx, provision: async () => {} });
-  const again = await provisionBench("spirit/half2", { ...fx, provision: async (bench) => { await mkdir(join(bench, "node_modules")); await mkdir(join(bench, "dist")); } });
+  const again = await provisionBench("spirit/half2", { ...fx, provision: async (bench) => { await mkdir(join(bench, "node_modules")); await writeFile(join(bench, "node_modules", ".modules.yaml"), "x"); await mkdir(join(bench, "dist")); } });
   equal(again, mid);
-  equal(ex("git", ["-C", again, "status", "--short"], { encoding: "utf8" }).trim(), "");
+  equal(ex("git", ["-C", again, "status", "--short"], { encoding: "utf8" }).includes(".forge-owner"), false);
 });
 
 test("provisioning runs outside the mirror lock, so a second branch cuts while the first installs", async (t) => {
@@ -388,7 +389,7 @@ test("a mirror lock left by a dead boot clears; a live peer's lock is waited for
   const root = await mkdtemp(join(tmpdir(), "forge-lock-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const mirror = join(root, "m.git");
-  await mkdir(`${mirror}.lock`); await writeFile(join(`${mirror}.lock`, "owner"), "another-boot");
+  await mkdir(`${mirror}.lock`); await writeFile(join(`${mirror}.lock`, "owner"), JSON.stringify({ pid: 999999, boot: "another-boot", host: (await import("node:os")).hostname() }));
   equal(await withMirrorLock(mirror, async () => "ran", { boot: "this-boot" }), "ran");
   let inner;
   const holder = withMirrorLock(mirror, () => new Promise((r) => { inner = r; }), { boot: "this-boot" });
@@ -401,4 +402,39 @@ test("a mirror lock left by a dead boot clears; a live peer's lock is waited for
   await new Promise((r) => setTimeout(r, 50));
   await rejects(withMirrorLock(mirror, async () => {}, { boot: "this-boot", waitMs: 60, pollMs: 10 }), (e) => { match(e.message, /bench-mirror-busy/); match(e.message, /Cure:/); return true; });
   hold(); await holder2;
+});
+
+test("a lock whose pid lives under another boot stays; a dead owner's clears; a slow holder never deletes its successor's lock", async (t) => {
+  const { withMirrorLock, ownerRecord } = await import("./forge-launch.mjs");
+  const { equal, rejects, match } = await import("node:assert/strict");
+  const root = await mkdtemp(join(tmpdir(), "forge-lock2-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const mirror = join(root, "m.git"), lock = `${mirror}.lock`;
+  // a live peer process (this test's own pid, another boot, young record) keeps the lock
+  await mkdir(lock); await writeFile(join(lock, "owner"), ownerRecord("peer-boot", "h", process.pid));
+  await rejects(withMirrorLock(mirror, async () => {}, { boot: "me", host: "h", waitMs: 60, pollMs: 10 }), /bench-mirror-busy/);
+  // a dead pid (probe false) clears
+  equal(await withMirrorLock(mirror, async () => "ok", { boot: "me", host: "h", probe: () => false }), "ok");
+  // a successor replacing the lock mid-work stays when the first holder releases
+  await withMirrorLock(mirror, async () => { await rm(lock, { recursive: true }); await mkdir(lock); await writeFile(join(lock, "owner"), ownerRecord("succ", "h", process.pid)); }, { boot: "me", host: "h" });
+  match(await readFile(join(lock, "owner"), "utf8"), /succ/);
+});
+
+test("a bench its owner still provisions stays held; a dead owner's half-made bench and a bench with no install stamp rebuild", async (t) => {
+  const { provisionBench, ownerRecord } = await import("./forge-launch.mjs");
+  const { equal, rejects, match } = await import("node:assert/strict");
+  const fx = await mirrorFixture(t, "owner");
+  // built-looking but no install stamp: rebuilt, not adopted as is
+  const first = await provisionBench("spirit/stamp", { ...fx, provision: async (b) => { await mkdir(join(b, "node_modules")); await mkdir(join(b, "dist")); } });
+  let rebuilt = 0;
+  equal(await provisionBench("spirit/stamp", { ...fx, provision: async () => { rebuilt += 1; } }), first);
+  equal(rebuilt, 1);
+  // a live foreign owner marker (another process on this host) holds the bench
+  await writeFile(join(first, ".forge-owner"), ownerRecord("other-boot", (await import("node:os")).hostname(), process.pid));
+  await rejects(provisionBench("spirit/stamp", { ...fx, provision: async () => {} }), (e) => { match(e.message, /bench-branch-held/); match(e.message, /Cure:/); return true; });
+  // a dead owner frees it
+  const dead = (await import("node:child_process")).spawnSync(process.execPath, ["-e", "0"]);
+  await writeFile(join(first, ".forge-owner"), ownerRecord("other-boot", (await import("node:os")).hostname(), dead.pid));
+  equal(await provisionBench("spirit/stamp", { ...fx, provision: async () => { rebuilt += 1; } }), first);
+  equal(rebuilt, 2);
 });
