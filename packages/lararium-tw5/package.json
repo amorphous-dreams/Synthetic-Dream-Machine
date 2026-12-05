@@ -28,6 +28,10 @@
       "import": "./dist/memory-close-fold.js",
       "types": "./dist/memory-close-fold.d.ts"
     },
+    "./residue-math": {
+      "import": "./dist/residue-math.js",
+      "types": "./dist/residue-math.d.ts"
+    },
     "./otakiage-scope": {
       "import": "./dist/otakiage-scope.js",
       "types": "./dist/otakiage-scope.d.ts"

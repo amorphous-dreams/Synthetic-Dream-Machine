@@ -29,7 +29,7 @@ import { ASH_READY } from "@lararium/tw5/stream-entries";
 import { liftListOf, liftsOf, type FoldWorld, type Lift } from "@lararium/tw5/memory-close-fold";
 import { stringifyDate } from "@lararium/mesh/field-form";
 import { SpiritRefusal, fieldsAndHashOf, rowsOf, titlesOf } from "@lararium/mesh/spirit-shrine";
-import { RESIDUE_RECIPE, isGaugeTitle, residueRecordFields, recordTitleOf, tallyTitleOf, type BurnFacts, type Gem } from "../residue-gauge.js";
+import { RESIDUE_RECIPE, isGaugeTitle, residueRecordFields, recordTitleOf, tallyTitleOf, type BurnFacts, type Gem } from "@lararium/tw5/residue-math";
 
 /** One door call, as the spirit door carries it. */
 export type OtakiageDoor = (verb: string, args: Record<string, unknown>) => Promise<Record<string, unknown>>;

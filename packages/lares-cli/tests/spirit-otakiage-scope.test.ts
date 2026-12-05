@@ -295,7 +295,7 @@ describe("the burn resumes and leaves its row (lar:///ha.ka.ba/kahua/memory/work
   });
 
   test("RED (act 3): every burn, whole or partial, writes its residue record in the herm; a pre-tally lane reads its tally unknown", async () => {
-    const { RESIDUE_ROOT } = await import("../src/residue-gauge.js");
+    const { RESIDUE_ROOT } = await import("@lararium/tw5/residue-math");
     const rows = chain();
     h.refuse.add(`${S}20000000-act-2`);
     const first = await run(argv({ scope: "lane:oar", pool, day: "2026-12-04" }));
@@ -356,7 +356,7 @@ describe("the final hum lifts the gems, then hands the residue to o-takiage (ota
 
   test("RED (residue-gauge act 2): the final hum reads the lane's tally and touched rows, and writes one ratio record for the crest with the gems lifted", async () => {
     const { finalHum } = await import("../src/commands/spirit-otakiage.js");
-    const { RESIDUE_ROOT, tallyTitleOf } = await import("../src/residue-gauge.js");
+    const { RESIDUE_ROOT, tallyTitleOf } = await import("@lararium/tw5/residue-math");
     put(`${S}55555555-catma`, { stream: "ferry#1", note: "catma: the burn keeps its restore" });
     put(`${S}77777777-operator`, { stream: "ferry#1", writer: "operator", note: "operator said \"keep this\"" });
     put(tallyTitleOf("ferry"), { lane: "ferry", "written-bytes": "1000", writes: "5" });
@@ -378,7 +378,7 @@ describe("the final hum lifts the gems, then hands the residue to o-takiage (ota
   });
   test("RED (residue-gauge act 4, trued by burn-resumes act 3): a lane with no tally still records its burn, the tally read unknown; with no burn and no tally, no record", async () => {
     const { finalHum } = await import("../src/commands/spirit-otakiage.js");
-    const { RESIDUE_ROOT } = await import("../src/residue-gauge.js");
+    const { RESIDUE_ROOT } = await import("@lararium/tw5/residue-math");
     const out = await finalHum(door, { lane, world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
     const rows = [...h.store.keys()].filter((t) => t.startsWith(`${RESIDUE_ROOT}/`));
     expect(rows).toHaveLength(1);

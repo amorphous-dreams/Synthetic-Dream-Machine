@@ -79,7 +79,8 @@
  * · the ʻĀlana Circle: lar:///ha.ka.ba/lares/docs/pono/spirit-circle (ruling lar:///ha.ka.ba/kahua/memory/ruling/2026-11-25-alana-circle-code)
  */
 import { gestureNamed, holderOf, revokeStreamCard, seatHere, seatNamed, seatStamp } from "../seat-card.js";
-import { ahTallyOf, liveResidueHouse, tallyWrite } from "../residue-gauge.js";
+import { ahTallyOf } from "@lararium/tw5/residue-math";
+import { liveResidueHouse, tallyWrite } from "../residue-gauge.js";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { stdin } from "node:process";
