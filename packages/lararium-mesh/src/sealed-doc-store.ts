@@ -57,6 +57,7 @@
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed (step three) · lar:///ha.ka.ba/lares/api/pono/session-contract#/the-document-view
  */
 import * as A from "@automerge/automerge";
+import { withLoaded } from "./automerge-loaded.js";
 import type { Chunk, StorageAdapterInterface, StorageKey } from "@automerge/automerge-repo";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { hex, utf8Bytes } from "./crypto.js";
@@ -331,9 +332,11 @@ function readPointer(bytes: Uint8Array): SealedAddress | null {
 }
 /** Does a byte run open as this store's pointer, well-formed or not? */
 const namesPointer = namesSealedPointer;
-function frontierOf(saved: Uint8Array): string[] {
-  try { return [...A.getHeads(A.load(saved))].sort(); } catch { return []; }
+/** A checkpoint's frontier: its heads, read through a load whose engine memory goes back before this returns. */
+export function checkpointFrontierOf(saved: Uint8Array): string[] {
+  try { return withLoaded(saved, (doc) => [...A.getHeads(doc)].sort()); } catch { return []; }
 }
+const frontierOf = checkpointFrontierOf;
 
 export class SealedDocumentStore implements StorageAdapterInterface {
   readonly #ports: SealedDocumentPorts;
@@ -978,8 +981,11 @@ export class SealedDocumentStore implements StorageAdapterInterface {
       const clear = (await this.#ports.inner.loadRange([documentId])).filter((c): c is Chunk & { data: Uint8Array } => ROLES[c.key[1] ?? ""] !== undefined && c.data !== undefined && readsClear(c.data));
       if (clear.length === 0) return;
       let whole = A.init<unknown>();
-      for (const chunk of [...clear.map((c) => c.data), data]) whole = A.loadIncremental(whole, chunk);
-      const snapshot = A.save(whole);
+      let snapshot: Uint8Array;
+      try {
+        for (const chunk of [...clear.map((c) => c.data), data]) whole = A.loadIncremental(whole, chunk);
+        snapshot = A.save(whole);
+      } finally { A.free(whole); }
       await this.#seal(bag, [documentId, "snapshot", hex(sha256(snapshot))], snapshot, session);
       for (const chunk of clear) await this.#ports.inner.remove(chunk.key);
     } catch (error) { this.#swept.delete(documentId); throw error; }
@@ -1199,16 +1205,18 @@ export class SealedDocumentStore implements StorageAdapterInterface {
 /** Found a new document from the live document's present values: one founding change, no earlier operation. */
 export function cutFreshBase(live: Uint8Array): FreshBase | null {
   try {
-    const present = A.toJS(A.load(live)) as Record<string, unknown>;
+    const present = withLoaded(live, (doc) => A.toJS(doc) as Record<string, unknown>);
     const fresh = A.from(present);
-    const frontier = [...A.getHeads(fresh)].sort();
-    return { plaintext: A.save(fresh), ref: hex(sha256(utf8Bytes(["lares-fresh-base", ...frontier].join("\u0000")))), frontier };
+    try {
+      const frontier = [...A.getHeads(fresh)].sort();
+      return { plaintext: A.save(fresh), ref: hex(sha256(utf8Bytes(["lares-fresh-base", ...frontier].join("\u0000")))), frontier };
+    } finally { A.free(fresh); }
   } catch { return null; }
 }
 
 /** Does `bytes` open to a fresh base: a whole document holding no change but its own founding one? */
 export function readsAsFreshBase(bytes: Uint8Array): boolean {
-  try { return A.getAllChanges(A.load(bytes)).length <= 1; } catch { return false; }
+  try { return withLoaded(bytes, (doc) => A.getAllChanges(doc).length <= 1); } catch { return false; }
 }
 
 /** The holder's `freshBase` port over the live document of each bag, as the document store holds it in memory. */

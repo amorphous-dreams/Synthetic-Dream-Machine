@@ -10,26 +10,29 @@
  *            answer names each with its reason. The rest burn.
  *   RECEIPT  memory-ash's burn (`burnWithAsh`): each burnable row (with its slots) pins whole into the face's projection git as
  *            one ash commit tagged `ash/<slug>`, the restore drills against that revision, and only then each row deletes
- *            under the base it reads at that moment (a neighbour's splice may have moved its link), leaving a ghost that
- *            names its restore (`node tools/memory-ash.mjs restore slug=… title=…`).
+ *            under the base it reads at that moment (a neighbour's splice may have moved its link). The wiki keeps no ghost:
+ *            one ledger line names the commit, the count and the bytes, and the restore reads the record back from the commit
+ *            (`node tools/memory-ash.mjs restore slug=… title=…`).
  *   POOL     `pool=` (or LARES_ASH_POOL) names the projection git; none named, the face's own root holds it
  *            (`projections/faces/<pet name>`, the git `lares surface commit` writes), read for `face=` or the face that answered.
  *   DAY      the causal day rides a recorded stamp, never the clock: `day=`, else the newest `modified`/`created` the rows
  *            carry (the wave hands the crest commit's own day).
- *   BYTES    the answer names the scope's bytes before (every ash-ready row it held) and after (what still stands, ghosts
- *            among it).
+ *   BYTES    the answer names the scope's bytes before (every ash-ready row it held) and after (what still stands).
  *
  * The wave runs it once a crest's raise naps; a hand may run it too. No hand gate stands here: what burns, hum already marked,
  * and every burn keeps its restore.
  */
+import { execFileSync } from "node:child_process";
+import { repoRoot } from "@lararium/mesh/node";
 import { createHash } from "node:crypto";
-import { GHOST_PREFIX, burnWithAsh, ghostTitle, readAsh, recordHash, restoreCommand, type BurnWiki } from "@lararium/node";
+import { burnWithAsh, readAsh, recordHash, restoreCommand, type BurnWiki } from "@lararium/node";
+import { ashLedgerOf } from "@lararium/mesh/spirit-shrine";
 import { LANDING_FILTER, crestLanes, inScope, landingOf, parseScope, scopeWord, type Landing, type OtakiageScope } from "@lararium/tw5/otakiage-scope";
 import { ASH_READY } from "@lararium/tw5/stream-entries";
-import { liftListOf, liftsOf, type FoldWorld, type Lift } from "@lararium/tw5/memory-close-fold";
+import { findingsOf, foldedIds, laneFold, liftsOf, workFindingsOf, type FoldWorld, type Lift } from "@lararium/tw5/memory-close-fold";
 import { stringifyDate } from "@lararium/mesh/field-form";
 import { SpiritRefusal, fieldsAndHashOf, rowsOf, titlesOf } from "@lararium/mesh/spirit-shrine";
-import { RESIDUE_RECIPE, isGaugeTitle, residueRowFields, rowTitleOf, tallyTitleOf, type BurnFacts, type Gem } from "../residue-gauge.js";
+import { RESIDUE_RECIPE, isGaugeTitle, residueRecordFields, recordTitleOf, tallyTitleOf, type BurnFacts, type Gem } from "@lararium/tw5/residue-math";
 
 /** One door call, as the spirit door carries it. */
 export type OtakiageDoor = (verb: string, args: Record<string, unknown>) => Promise<Record<string, unknown>>;
@@ -57,14 +60,16 @@ export interface OtakiageAsk {
   readonly scope: string; readonly since: string | null; readonly pool: string | null; readonly day: string | null; readonly dry: boolean; readonly recipe: string;
   /** The face's projection root, where no pool rides named: the face's own projection git holds its ash. */
   readonly facePool?: () => Promise<string>;
-  /** The final hum's lifts and touched rows for the burn's residue row; a bare rite lifts none and reads the touch log itself. */
-  readonly residue?: { readonly gems: readonly Gem[]; readonly touched: readonly string[]; readonly onRow?: (row: ResidueRow) => void };
+  /** A `pet:<name>` scope burns exactly these titles (the per-pet rite's held-back survivors), each pinned whole in ash like any scope's rows. */
+  readonly titles?: readonly string[];
+  /** The final hum's lifts and touched rows for the burn's residue record; a bare rite lifts none and reads the touch log itself. */
+  readonly residue?: { readonly gems: readonly Gem[]; readonly touched: readonly string[]; readonly onRecord?: (row: ResidueRecord) => void };
 }
-/** The residue row a burn wrote in the herm. */
-export type ResidueRow = { readonly title: string; readonly fields: Record<string, string> };
+/** The residue record a burn wrote in the herm. */
+export type ResidueRecord = { readonly title: string; readonly fields: Record<string, string> };
 export interface OtakiageAnswer {
   readonly scope: string; readonly lanes: string[]; readonly landings: string[]; readonly burnable: string[]; readonly burned: string[];
-  readonly held: Array<{ title: string; why: string }>; readonly slug: string | null; readonly ash: string | null; readonly ghosts: string[];
+  readonly held: Array<{ title: string; why: string }>; readonly slug: string | null; readonly ash: string | null;
   readonly bytes: { before: number; after: number }; readonly dry: boolean; readonly restore: string | null;
   /** A dry run's proof: the doors it called (reads alone) and the writes it made (none). */
   readonly proof?: { readonly writes: 0; readonly doors: string[] };
@@ -99,10 +104,12 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
   }
 
   // THE CANDIDATES: the ash-ready rows the scope holds, each read whole (its fields and its base).
-  const marked = rowsOf(await door("wiki-filter", { recipe: R, filter: `[tag[${ASH_READY}]]`, fields: ["title", "stream", "folded"] }));
-  const titles = marked.filter((r) => inScope(scope, lanes, r.title, r.fields)).map((r) => r.title).sort();
+  const named = new Set(scope.kind === "pet" ? ask.titles ?? [] : []);
+  const holds = (title: string, fields: Readonly<Record<string, unknown>>): boolean => scope.kind === "pet" ? named.has(title) : inScope(scope, lanes, title, fields);
+  const marked = scope.kind === "pet" ? [...named].map((title) => ({ title, fields: {} as Record<string, unknown> })) : rowsOf(await door("wiki-filter", { recipe: R, filter: `[tag[${ASH_READY}]]`, fields: ["title", "stream", "folded"] }));
+  const titles = marked.filter((r) => holds(r.title, r.fields)).map((r) => r.title).sort();
   if (titles.length === 0) {
-    const cure = scope.kind === "family" ? `hum marks what folds: \`lares spirit hum <pet>\`; read the family: \`lares get filter='[prefix[${scope.prefix}]]'\`` : lanes.map((l) => `\`lares spirit hum ${l}\``).join(" · ");
+    const cure = scope.kind === "pet" ? `read the residue: \`lares spirit otakiage ${scope.pet}\`` : scope.kind === "family" ? `hum marks what folds: \`lares spirit hum <pet>\`; read the family: \`lares get filter='[prefix[${scope.prefix}]]'\`` : lanes.map((l) => `\`lares spirit hum ${l}\``).join(" · ");
     throw new SpiritRefusal("otakiage-scope-empty", `otakiage-scope-empty: ${word} holds no ${ASH_READY} row (lanes: ${lanes.join(", ") || "none"}), so nothing burned; hum marks first: ${cure}`, 4);
   }
   const cache = new Map<string, { fields: Fields; hash: string | null } | null>();
@@ -113,8 +120,7 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
   for (const title of titles) await refresh(title);
   const slotTitles = titlesOf(await door("wiki-filter", { recipe: R, filter: titles.map((t) => `[prefix[${t}#]]`).join(" ") }));
   for (const title of slotTitles) await refresh(title);
-  for (const title of titles) await refresh(ghostTitle(title));
-  // The scope's bytes: every record this run read (the rows, their slots, any ghost standing over them), before and after.
+  // The scope's bytes: every record this run read (the rows and their slots), before and after.
   const standing = (): number => [...cache.values()].reduce((n, v) => n + bytesOf(v?.fields), 0);
   const before = standing();
 
@@ -134,7 +140,7 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
   }
   await holdChainSplits(door, R, burnable, held, (title) => cache.get(title)?.fields);
   const answer = (over: Partial<OtakiageAnswer>): OtakiageAnswer => ({
-    scope: word, lanes, landings: landings.map((l) => l.title), burnable, burned: [], held, slug: null, ash: null, ghosts: [], bytes: { before, after: before }, dry: ask.dry, restore: null, ...(proving === null ? {} : { proof: { writes: 0 as const, doors: [...new Set(proving.called)].sort() } }), ...over,
+    scope: word, lanes, landings: landings.map((l) => l.title), burnable, burned: [], held, slug: null, ash: null, bytes: { before, after: before }, dry: ask.dry, restore: null, ...(proving === null ? {} : { proof: { writes: 0 as const, doors: [...new Set(proving.called)].sort() } }), ...over,
   });
   if (ask.dry || burnable.length === 0) return answer({});
 
@@ -152,15 +158,14 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
   if (day === "") {
     throw new SpiritRefusal("otakiage-day-unread", `otakiage-day-unread: no row carries a modified or created stamp, and the burn day rides a recorded stamp, never the clock; name it: \`lares spirit otakiage scope=${word} day=<YYYY-MM-DD>\`. Nothing burned.`, 2);
   }
-  // THE RESUME: a partial burn's ghosts name its ash; while a row of that ash still stands, the rite carries on under that slug
+  // THE RESUME: a partial burn's ash tag stands with no ledger line; while a row of that ash still stands, the rite carries on under that slug
   // and burns the rows it left, so one ash holds the whole burn. A row the retain law reaches now holds; the rest burn.
-  const resumed = await partialAsh(door, R, pool, scope, lanes, async (title) => { if (!cache.has(title)) await refresh(title); return cache.get(title) ?? null; });
+  const resumed = await partialAsh(door, R, pool, scope, holds, async (title) => { if (!cache.has(title)) await refresh(title); return cache.get(title) ?? null; });
   let hold: string[] = [];
   let burnTitles = burnable;
   if (resumed !== null) {
     const standing = resumed.roots.filter((t) => cache.get(t) != null);
     for (const title of titlesOf(await door("wiki-filter", { recipe: R, filter: standing.map((t) => `[prefix[${t}#]]`).join(" ") }))) await refresh(title);
-    for (const title of resumed.roots) if (!cache.has(ghostTitle(title))) await refresh(ghostTitle(title));
     const again = new Map<string, string>();
     for (const row of titlesOf(await door("wiki-filter", { recipe: R, filter: `${standing.map((t) => `[[${t}]]`).join(" ")} +[lares.retain[]]` }))) {
       const m = /^(RETAIN|REVIEW) (.+?) · (.*)$/.exec(row);
@@ -206,46 +211,51 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
     // Each row re-reads in scope and still ash-ready right before its delete: a row hum un-marked or a move outside stays.
     authorize: (record) => {
       const f = cache.get(record.title)?.fields;
-      const ready = (f?.["tags"] ?? "").split(/\s+/).includes(ASH_READY) || record.title.includes("#");
-      return ready && f !== undefined && (record.title.includes("#") || inScope(scope, lanes, record.title, f))
+      const ready = scope.kind === "pet" || (f?.["tags"] ?? "").split(/\s+/).includes(ASH_READY) || record.title.includes("#");
+      return ready && f !== undefined && (record.title.includes("#") || holds(record.title, f))
         ? { ok: true } : { ok: false, code: "otakiage-unmarked", detail: `${record.title} no longer reads ${ASH_READY} inside ${word}`, cure: `lares spirit otakiage scope=${word} dry=true` };
     },
   });
-  // THE RESIDUE ROW, whole or partial: what this pass removed reads off the rows that stood before it and stand no more.
-  for (const title of stood.keys()) if (!title.startsWith(GHOST_PREFIX)) await refresh(title);
-  const gone = [...stood.keys()].filter((t) => !t.startsWith(GHOST_PREFIX) && stood.get(t)! > 0 && cache.get(t) == null);
+  // THE RESIDUE RECORD, whole or partial: what this pass removed reads off the rows that stood before it and stand no more.
+  for (const title of stood.keys()) await refresh(title);
+  const gone = [...stood.keys()].filter((t) => stood.get(t)! > 0 && cache.get(t) == null);
   const facts: BurnFacts = {
     state: burn.ok ? "whole" : gone.length > 0 ? "partial" : "refused", burned: gone.filter((t) => !t.includes("#")).length,
     freed: gone.reduce((n, t) => n + stood.get(t)!, 0), held: held.length, slug,
   };
-  const row = await burnRow(door, R, { lane: scope.kind === "lane" ? scope.lane : scope.kind, touched, gems: ask.residue?.gems ?? [], burn: facts });
-  if (row !== null) ask.residue?.onRow?.(row);
+  const row = await burnRecord(door, R, { lane: scope.kind === "lane" ? scope.lane : scope.kind === "pet" ? scope.pet : scope.kind, touched, gems: ask.residue?.gems ?? [], burn: facts });
+  if (row !== null) ask.residue?.onRecord?.(row);
   if (!burn.ok) throw new SpiritRefusal(burn.code, `${burn.code}: ${burn.detail}; cure: ${burn.cure}`, 1);
-  return answer({ burned: [...burn.burned].filter((t) => !t.includes("#")), slug, ash: burn.sha, ghosts: [...burn.ghosts], bytes: { before, after: standing() }, restore: restoreCommand(slug, "<title>", pool) });
+  // THE BURN'S ONE LEDGER LINE: the git pin is the ash and holds each record whole; the wiki keeps a line naming the commit, the
+  // count and the bytes. A burn cut short writes none, so its ash still reads open to a resume.
+  const gemCount = ask.residue?.gems.length ?? 0;
+  const ledgerTitle = ashLedgerOf(new Date(`${day}T00:00:00Z`));
+  const wrote = await door("tiddler-put", { recipe: R, title: ledgerTitle, append: `* ${day} · otakiage ${word} burned ${facts.burned} row(s), ${facts.freed} bytes${gemCount > 0 ? `, ${gemCount} gem(s) lifted` : ""} · ash ${slug} at ${burn.sha.slice(0, 12)}`, create: true });
+  if (String(wrote["decision"] ?? "") !== "put") {
+    throw new SpiritRefusal("otakiage-ledger-unwritten", `otakiage-ledger-unwritten: the burn pinned ash ${slug} at ${burn.sha} and removed its rows, but the ledger ${ledgerTitle} answered ${String(wrote["decision"] ?? "nothing")}; the ash tag stands with no ledger line, so a re-run resumes it: \`lares spirit otakiage scope=${word}\`. Restore one row: ${restoreCommand(slug, "<title>", pool)}`, 1);
+  }
+  return answer({ burned: [...burn.burned].filter((t) => !t.includes("#")), slug, ash: burn.sha, bytes: { before, after: standing() }, restore: restoreCommand(slug, "<title>", pool) });
 }
 
 /**
- * THE PARTIAL ASH a scope left (work/burn-resumes act 2): each ghost names the ash its row burned into; an ash of this scope's
- * kind, rooted in this pool, whose every row the scope holds and whose pending receipt stands over a live row, names a burn
- * cut short. The first such slug (in sort order) resumes; none standing, a fresh burn pins its own.
+ * THE PARTIAL ASH a scope left (work/burn-resumes act 2): an ash tag of this scope's
+ * kind, rooted in this pool, whose every row the scope holds and which no ledger line names complete while a row stands live,
+ * names a burn cut short. The first such slug (in sort order) resumes; none standing, a fresh burn pins its own.
  */
-async function partialAsh(door: OtakiageDoor, R: string, pool: string, scope: OtakiageScope, lanes: readonly string[],
+async function partialAsh(door: OtakiageDoor, R: string, pool: string, scope: OtakiageScope, holds: (title: string, fields: Readonly<Record<string, unknown>>) => boolean,
   live: (title: string) => Promise<{ fields: Fields } | null>): Promise<{ slug: string; roots: string[] } | null> {
-  // A cut-short burn leaves its PENDING receipt over the row its delete never removed (a restore lowers a complete one), so
-  // a complete burn whose row a restore brought back never reads as partial.
-  const ghosts = rowsOf(await door("wiki-filter", { recipe: R, filter: `[prefix[${GHOST_PREFIX}]]`, fields: ["title", "ghost-of", "ash-slug", "ash-pool", "burn-state"] }));
-  const pending: typeof ghosts = [];
-  for (const g of ghosts) {
-    if (!String(g.fields["ash-slug"] ?? "").startsWith(`otakiage-${scope.kind}-`) || g.fields["burn-state"] !== "pending") continue;
-    if (![undefined, "", pool].includes(g.fields["ash-pool"] as string | undefined)) continue;
-    if ((await live(String(g.fields["ghost-of"] ?? ""))) !== null) pending.push(g);
-  }
-  const slugs = [...new Set(pending.map((g) => String(g.fields["ash-slug"])))].sort();
+  // THE ASH IS THE GIT HISTORY: the pool's `ash/otakiage-<kind>-*` tags name every burn this scope began, and a burn's one ledger
+  // line names its slug once it completed. A tag with no ledger line stands cut short; a complete burn whose row a restore brought
+  // back never reads as partial.
+  let tags = "";
+  try { tags = execFileSync("git", ["-C", pool, "tag", "-l", `ash/otakiage-${scope.kind}-*`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }); } catch { return null; }
+  const ledgers = rowsOf(await door("wiki-filter", { recipe: R, filter: `[prefix[${M}state/ashes-]]`, fields: ["title", "text"] }));
+  const slugs = tags.split("\n").map((t) => t.trim().replace(/^ash\//, "")).filter((slug) => slug !== "" && !ledgers.some((l) => String(l.fields["text"] ?? "").includes(`ash ${slug} at `))).sort();
   for (const slug of slugs) {
     const read = readAsh(pool, slug);
     if (!read.ok) continue;
     const bases = read.manifest.records.filter((r) => !r.title.includes("#"));
-    if (!bases.every((r) => inScope(scope, lanes, r.title, r.fields))) continue;
+    if (!bases.every((r) => holds(r.title, r.fields))) continue;
     const roots = bases.map((r) => r.title);
     for (const title of roots) if ((await live(title)) !== null) return { slug, roots };
   }
@@ -303,6 +313,7 @@ async function holdChainSplits(door: OtakiageDoor, R: string, burnable: string[]
   burnable.splice(0, burnable.length, ...burnable.filter((title) => burning.has(title)));
 }
 
+const ROOT = "lar:///ha.ka.ba/kahua/memory/";
 // ── the final hum (lar:///ha.ka.ba/kahua/memory/work/otakiage-lands) ────────────────────────────────────────────────────
 
 export interface FinalHumAsk {
@@ -310,9 +321,9 @@ export interface FinalHumAsk {
   readonly facePool: (() => Promise<string>) | undefined; readonly span: string;
 }
 export interface FinalHumAnswer {
-  readonly lifts: Lift[]; readonly list: string | null; readonly homes: string[];
+  readonly lifts: Lift[]; readonly homes: string[];
   readonly otakiage: OtakiageAnswer | null; readonly refused: { readonly code: string; readonly message: string } | null;
-  /** The residue ratio row this hum wrote in the herm (work/residue-gauge act 2), or null where the lane holds no tally. */
+  /** The residue ratio record this hum wrote in the herm (work/residue-gauge act 2), or null where the lane holds no tally. */
   readonly residue: { readonly title: string; readonly fields: Record<string, string> } | null;
 }
 
@@ -321,10 +332,12 @@ export interface FinalHumAnswer {
  * that triggers o-takiage"). A lane's last hum, once its crest landed and its seats revoked:
  *
  *   GATHER   the lane's records, as hum already read them.
- *   PROPOSE  the leaf (`liftsOf`) names each gem and its home: rulings and open findings to the work record's `#/findings`,
+ *   PROPOSE  the leaf (`liftsOf`) names each gem and its home: rulings, operator words and open findings to the lane's `finding/<lane>#/findings`,
  *            catmas to the catma store, lessons to the lane's lessons record; an id a home already holds lifts no line twice.
- *   LAND     each home takes its lines, then the lift list (`lift/<lane>`) lands stamped by its writer: the burn day reads off it.
- *   MARK     each lifted row takes `ash-ready`, folded into its home.
+ *   LAND     each home takes its lines (a gem's continuation lines ride with it); no lift-list record lands, since the burn's one
+ *            ledger line names the gem count.
+ *   MARK     each lifted row takes `ash-ready`, folded into its home; every other trace of the lane, its work record among them,
+ *            takes the mark too, for the git pin holds each whole.
  *   BURN     o-takiage takes the residue in the same scope (`lane:<lane>`), the lifted rows with it; a refusal rides the answer.
  *   GAUGE    the lane's residue (lar:///ha.ka.ba/kahua/memory/work/residue-gauge): the herm's tally says the bytes the lane's seated
  *            streams wrote; the touch log, read ahead of the burn, names the rows it wrote; after the burn, the bytes of those rows
@@ -339,6 +352,19 @@ export async function finalHum(door: OtakiageDoor, ask: FinalHumAsk): Promise<Fi
   };
   // THE TOUCHED ROWS, read ahead of the burn: the touch log names what the lane wrote, and the burn takes the log with them.
   const touched = await touchedBy(door, R, ask.lane);
+  // THE LANE'S FINAL FOLD: the landing stands proved (git or the hum), the seats stand shut; every trace the lane left, its work
+  // record and lane-head among them, takes the mark once its findings (the answered ones, the work record's old slot) stand in
+  // `finding/<lane>`, a home the burn never reaches.
+  const stampNow = stringifyDate(new Date());
+  const fold = laneFold(ask.world, ask.lane, { day: `${stampNow.slice(0, 4)}-${stampNow.slice(4, 6)}-${stampNow.slice(6, 8)}`, settled: new Set(), final: true });
+  const homeNow = (await read(findingsOf(ask.lane)))?.["text"] ?? "";
+  const heldIds = foldedIds(homeNow);
+  const carried = [...(fold.findings?.fields["text"] ?? "").split("\n"), ...((await read(workFindingsOf(ask.lane)))?.["text"] ?? "").split("\n")]
+    .filter((l) => l.startsWith("* ")).filter((l, i, all) => { const id = /^\* ([0-9a-f]{8}) ·/.exec(l)?.[1]; return (id === undefined || !heldIds.has(id)) && all.indexOf(l) === i && !homeNow.includes(l); });
+  if (carried.length > 0) {
+    const put = await door("tiddler-put", { recipe: R, title: findingsOf(ask.lane), text: `${homeNow.trimEnd() || "!! Findings"}\n${carried.join("\n")}\n`, fields: { "memory-kind": "working" } });
+    if (!["put", "noop"].includes(String(put["decision"] ?? ""))) throw new SpiritRefusal("final-hum-lift-refused", `final-hum-lift-refused: ${findingsOf(ask.lane)} answered ${String(put["decision"] ?? "nothing")}, so no row was marked and nothing burned; read it: \`lares get title=${findingsOf(ask.lane)}\`.`, 4);
+  }
   const standing = new Map<string, string>();
   const homeText = (home: string): string => standing.get(home) ?? "";
   const lifts0 = liftsOf(ask.world, ask.lane);
@@ -355,28 +381,26 @@ export async function finalHum(door: OtakiageDoor, ask: FinalHumAsk): Promise<Fi
     const lines = lifts.filter((l) => l.home === home).map((l) => l.line);
     await putOk(home, { text: `${was === "" ? `!! Lifted · ${ask.lane}` : was}\n${lines.join("\n")}\n`, ...(was === "" ? { fields: { "memory-kind": "working" } } : {}) });
   }
-  // THE LIFT LIST, stamped by its writer: what lifted and where it landed (no link to a burned row).
   const stamp = stringifyDate(new Date());
-  const listTitle = liftListOf(ask.lane);
-  const listWas = (await read(listTitle))?.["text"]?.trimEnd() ?? "";
-  const listLines = lifts.map((l) => `* ${l.id} · ${l.kind} -> ${l.home}`);
-  await putOk(listTitle, { text: `${listWas === "" ? `!! Lifts · ${ask.lane}` : listWas}\n${listLines.length === 0 ? "* nothing lifted" : listLines.join("\n")}\n`, fields: { "memory-kind": "working", created: stamp, modified: stamp } });
   // MARK: each lifted row folds into its home.
   for (const l of lifts) await putOk(l.title, { fields: { folded: l.home }, tagsAdd: [ASH_READY] });
-  // BURN: the residue, the lifted rows with it; the day reads off the lift list's stamp.
+  // EVERYTHING ELSE SHEDS: the gems stand in their homes, so the rest of the lane (its work record and slots included) takes the mark
+  // and burns into the git pin, which holds each record whole.
+  for (const title of fold.ashReady) if (!lifts.some((l) => l.title === title)) await putOk(title, { fields: { folded: findingsOf(ask.lane) }, tagsAdd: [ASH_READY] });
+  // BURN: the residue, the lifted rows with it; the day reads off this hum's own stamp.
   let otakiage: OtakiageAnswer | null = null;
   let refused: { readonly code: string; readonly message: string } | null = null;
-  // THE BURN ROWS ITSELF (work/burn-resumes act 3), whole or partial; where no burn ran, the tally alone rows the crest.
-  let rowed: ResidueRow | null = null;
+  // THE BURN RECORDS ITSELF (work/burn-resumes act 3), whole or partial; where no burn ran, the tally alone records the crest.
+  let recorded: ResidueRecord | null = null;
   const gems = lifts.map((l) => ({ id: l.id, kind: l.kind, home: l.home, bytes: Buffer.byteLength(l.line) }));
   try {
-    otakiage = await otakiageScoped(door, { scope: `lane:${ask.lane}`, since: null, pool: ask.pool, day: `${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}`, dry: false, recipe: R, ...(ask.facePool === undefined ? {} : { facePool: ask.facePool }), residue: { gems, touched, onRow: (row) => { rowed = row; } } });
+    otakiage = await otakiageScoped(door, { scope: `lane:${ask.lane}`, since: null, pool: ask.pool, day: `${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}`, dry: false, recipe: R, ...(ask.facePool === undefined ? {} : { facePool: ask.facePool }), residue: { gems, touched, onRecord: (row) => { recorded = row; } } });
   } catch (e) {
     if (!(e instanceof SpiritRefusal)) throw e;
     refused = { code: e.code, message: e.message };
   }
-  const residue = rowed ?? await gaugeResidue(door, { lane: ask.lane, crest: stamp, touched, gems: lifts, read });
-  return { lifts, list: listTitle, homes, otakiage, refused, residue };
+  const residue = recorded ?? await gaugeResidue(door, { lane: ask.lane, crest: stamp, touched, gems: lifts, read });
+  return { lifts, homes, otakiage, refused, residue };
 }
 
 /** The rows a lane's touch log names (the burn may take the log with them, so it reads ahead), the gauge's own rows left out. */
@@ -388,11 +412,11 @@ async function touchedBy(door: OtakiageDoor, R: string, lane: string): Promise<s
 }
 
 /**
- * THE BURN'S ROW (work/burn-resumes act 3): every burn, whole or partial, rows itself in the herm: the rows it took, the bytes
+ * THE BURN'S RECORD (work/burn-resumes act 3): every burn, whole or partial, records itself in the herm: the rows it took, the bytes
  * it freed, its ash, and the lane's residue as the tally reads it (`unknown` for a lane with no tally). A tally the
  * row read closes for the lane's next crest. A failed write never changes the burn's answer.
  */
-async function burnRow(door: OtakiageDoor, R: string, a: { lane: string; touched: readonly string[]; gems: readonly Gem[]; burn: BurnFacts }): Promise<ResidueRow | null> {
+async function burnRecord(door: OtakiageDoor, R: string, a: { lane: string; touched: readonly string[]; gems: readonly Gem[]; burn: BurnFacts }): Promise<ResidueRecord | null> {
   try {
     const stamp = stringifyDate(new Date());
     const tally = await door("tiddler-get", { recipe: RESIDUE_RECIPE, title: tallyTitleOf(a.lane) });
@@ -402,8 +426,8 @@ async function burnRow(door: OtakiageDoor, R: string, a: { lane: string; touched
       const got = await door("tiddler-get", { recipe: R, title });
       if (got["tiddler"]) standing += bytesOf(stringy(fieldsAndHashOf(got).fields));
     }
-    const fields = residueRowFields({ lane: a.lane, crest: stamp, written, standing, gems: a.gems, burn: a.burn });
-    const title = rowTitleOf(a.lane, stamp);
+    const fields = residueRecordFields({ lane: a.lane, crest: stamp, written, standing, gems: a.gems, burn: a.burn });
+    const title = recordTitleOf(a.lane, stamp);
     const put = await door("tiddler-put", { recipe: RESIDUE_RECIPE, title, fields });
     if (!["put", "noop"].includes(String(put["decision"] ?? ""))) return null;
     if (written !== null) await door("tiddler-put", { recipe: RESIDUE_RECIPE, title: tallyTitleOf(a.lane), fields: { "written-bytes": "0", writes: "0", "last-crest": stamp } });
@@ -412,8 +436,8 @@ async function burnRow(door: OtakiageDoor, R: string, a: { lane: string; touched
 }
 
 /**
- * THE RESIDUE ROW (work/residue-gauge act 2): bytes standing over bytes written, after Aftermath. Written reads off the herm's
- * tally; standing sums the touched rows that still read (a burned row leaves a ghost under another title, so it counts none).
+ * THE RESIDUE RECORD (work/residue-gauge act 2): bytes standing over bytes written, after Aftermath. Written reads off the herm's
+ * tally; standing sums the touched rows that still read (a burned row stands no more, so it counts none).
  * The row lands in the herm's working layer; a lane with no tally (the operator's hand wrote alone) lands none, and a failed
  * write never changes the hum's answer.
  */
@@ -424,12 +448,119 @@ async function gaugeResidue(door: OtakiageDoor, a: { lane: string; crest: string
     const written = Number(stringy(fieldsAndHashOf(tally).fields)["written-bytes"] ?? 0) || 0;
     let standing = 0;
     for (const title of a.touched) standing += bytesOf((await a.read(title)) ?? undefined);
-    const fields = residueRowFields({ lane: a.lane, crest: a.crest, written, standing, gems: a.gems.map((l) => ({ id: l.id, kind: l.kind, home: l.home, bytes: Buffer.byteLength(l.line) })) });
-    const title = rowTitleOf(a.lane, a.crest);
+    const fields = residueRecordFields({ lane: a.lane, crest: a.crest, written, standing, gems: a.gems.map((l) => ({ id: l.id, kind: l.kind, home: l.home, bytes: Buffer.byteLength(l.line) })) });
+    const title = recordTitleOf(a.lane, a.crest);
     const put = await door("tiddler-put", { recipe: RESIDUE_RECIPE, title, fields });
     if (!["put", "noop"].includes(String(put["decision"] ?? ""))) return null;
     // The crest's reading closes the tally: the lane's next crest counts its own writing from nothing.
     await door("tiddler-put", { recipe: RESIDUE_RECIPE, title: tallyTitleOf(a.lane), fields: { "written-bytes": "0", writes: "0", "last-crest": a.crest } });
     return { title, fields };
   } catch { return null; }
+}
+
+// ── the landed sweep (lar:///ha.ka.ba/kahua/memory/work/lane-sheds-its-bookkeeping) ──────────────────────────────────────
+
+const M = ROOT;
+/** The families a lane's bookkeeping stands in; the sweep reads each for the lanes that left rows there. */
+const SHED_FAMILIES = ["seat/", "touch/", "lane-head/", "work/", "aftermath/", "aftermath-invitation/"] as const;
+/** The families that name a lane at all: a bare `work/` design record (a rite's own words) never makes a candidate. */
+const LANE_FAMILIES = ["seat/", "touch/", "lane-head/"] as const;
+/** The fields the lane's fold reads off each trace: the log graph's edges, its note and writer, its marks, its text. */
+export const LANE_FIELDS = ["title", "stream", "prev", "re", "to", "note", "writer", "tags", "status", "text", "memory-kind", "memory-class", "memory-protection", "seat", "lane", "about", "ancestry", "aftermath-status", "asks", "ask-day"] as const;
+
+/** A lane the sweep wonders about, with the head sha its `lane-head` record names (a pointer only: git reads the commit). */
+export interface LandedCandidate { readonly lane: string; readonly about: string | null }
+/** The host's git read: which candidates sit inside develop, and how stale the develop ref reads. A dry run never fetches. */
+export type LandedRead = (candidates: readonly LandedCandidate[], opts: { readonly fetch: boolean }) => Promise<{ readonly lanes: string[]; readonly staleness: string }>;
+
+/**
+ * THE GIT READ, run in the checkout (`repoRoot`, never the cwd); a real run fetches first, a dry run reads the local refs and
+ * names how old `origin/develop` stands. A lane counts landed where its head is an ancestor of `origin/develop` yet sits off
+ * develop's first-parent chain (the floor gate merges, never squashes, so a head came in by a merge; a branch at its base sits
+ * on that chain and never counts), and no commit on that chain reverts the head or the merge that took it. The head reads from
+ * `origin/spirit/<lane>`, else from the sha the lane-head record names (a pointer only: git judges the commit).
+ */
+export const landedReadIn = (root: string): LandedRead => async (candidates, opts) => {
+  const git = (...a: string[]): string | null => { try { return execFileSync("git", ["-C", root, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 256 << 20 }).trim(); } catch { return null; } };
+  if (opts.fetch) git("fetch", "-q", "origin");
+  const at = git("log", "-1", "--format=%h %cI", "origin/develop");
+  const staleness = `origin/develop reads ${at ?? "unresolved"}${opts.fetch ? " (fetched)" : " (not fetched: a dry run reads the local refs)"}`;
+  const chain = new Set<string>();
+  const mergedAs = new Map<string, string>();
+  const mergeBase = new Map<string, string>();
+  for (const line of (git("rev-list", "--first-parent", "--parents", "origin/develop") ?? "").split("\n")) {
+    const [sha, , second] = line.split(" ");
+    if (sha === undefined || sha === "") continue;
+    chain.add(sha);
+    if (second !== undefined) { mergedAs.set(second, sha); mergeBase.set(sha, line.split(" ")[1]!); }
+  }
+  const reverted = new Set([...(git("log", "--first-parent", "--format=%B", "--grep=This reverts commit", "origin/develop") ?? "").matchAll(/This reverts commit ([0-9a-f]{40})/g)].map((m) => m[1]!));
+  const lanes: string[] = [];
+  for (const c of candidates) {
+    const tip = git("rev-parse", "--verify", "-q", `refs/remotes/origin/spirit/${c.lane}^{commit}`) ?? (c.about === null ? null : git("rev-parse", "--verify", "-q", `${c.about}^{commit}`));
+    if (tip === null || tip === "" || chain.has(tip) || git("merge-base", "--is-ancestor", tip, "origin/develop") === null) continue;
+    // A first-parent revert of the head, the merge, or ANY commit of the lane's own range (the merge's first parent..head) takes the lane back out.
+    const merge = mergedAs.get(tip);
+    const range = new Set([tip, ...(merge === undefined ? [] : [merge, ...(git("rev-list", `${mergeBase.get(merge)!}..${tip}`) ?? "").split("\n")])]);
+    if ([...range].some((sha) => reverted.has(sha))) continue;
+    lanes.push(c.lane);
+  }
+  return { lanes, staleness };
+};
+export const defaultLandedRead: LandedRead = landedReadIn(repoRoot);
+
+/** The shas the lane's branches stand at now (`origin/spirit/<lane>` and the local `spirit/<lane>`), read in the checkout. */
+export const defaultHeads = async (lane: string): Promise<string[]> => {
+  const shas: string[] = [];
+  for (const ref of [`refs/remotes/origin/spirit/${lane}`, `refs/heads/spirit/${lane}`]) {
+    try { shas.push(execFileSync("git", ["-C", repoRoot, "rev-parse", "--verify", "-q", `${ref}^{commit}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim()); } catch { /* no such branch */ }
+  }
+  return [...new Set(shas)];
+};
+
+export interface ShedAsk { readonly recipe: string; readonly pool: string | null; readonly dry: boolean; readonly facePool?: () => Promise<string>; readonly landed: LandedRead }
+export interface ShedAnswer {
+  readonly scope: "landed"; readonly dry: boolean; /** How old the develop ref the proof read stands. */ readonly staleness: string;
+  readonly lanes: Array<{ lane: string; marks: number; lifts: number; burned: number; refused: string | null }>;
+  readonly skipped: Array<{ lane: string; why: string }>;
+  readonly proof?: { readonly writes: 0; readonly doors: string[] };
+}
+
+/**
+ * THE SWEEP: every lane git shows inside develop runs the final hum's law (lifts first, then the mark and burn of its
+ * bookkeeping: seats, touch, lane-head, invitation, request, talk and work record), each lane in its own `lane:<slug>` ash. A
+ * lane with a seat still open waits. A dry run reads, folds in memory and writes nothing (the door proves it).
+ */
+export async function shedLanded(realDoor: OtakiageDoor, ask: ShedAsk): Promise<ShedAnswer> {
+  const proving = ask.dry ? provingDryDoor(realDoor) : null;
+  const door: OtakiageDoor = proving === null ? realDoor : proving.door;
+  const R = ask.recipe;
+  const listed = rowsOf(await door("wiki-filter", { recipe: R, filter: LANE_FAMILIES.map((f) => `[prefix[${M}${f}]]`).join(" "), fields: ["title", "about"] }));
+  const slugs = new Set<string>();
+  const about = new Map<string, string>();
+  for (const r of listed) {
+    if (!LANE_FAMILIES.some((f) => r.title.startsWith(`${M}${f}`))) continue;
+    const lane = /^[a-z0-9][a-z0-9.-]{0,79}(?=[/#]|$)/.exec(r.title.slice(M.length).replace(/^[a-z-]+\//, ""))?.[0];
+    if (lane === undefined) continue;
+    slugs.add(lane);
+    const sha = /^spirit\/.+@([0-9a-f]{40,64})$/.exec(String(r.fields["about"] ?? ""))?.[1];
+    if (r.title.startsWith(`${M}lane-head/`) && sha !== undefined) about.set(lane, sha);
+  }
+  const read = await ask.landed([...slugs].sort().map((lane) => ({ lane, about: about.get(lane) ?? null })), { fetch: !ask.dry });
+  const landed = new Set(read.lanes);
+  const lanes: ShedAnswer["lanes"] = [];
+  const skipped: ShedAnswer["skipped"] = [];
+  for (const lane of [...slugs].sort()) {
+    if (!landed.has(lane)) continue;
+    const found = rowsOf(await door("wiki-filter", { recipe: R, filter: [`[prefix[${M}stream/${lane}-]]`, ...SHED_FAMILIES.map((f) => `[prefix[${M}${f}${lane}]]`)].join(" "), fields: [...LANE_FIELDS] }));
+    const held = new Map<string, Record<string, string>>(found.map((row) => [row.title, stringy(row.fields)]));
+    const world: FoldWorld = { get: (t) => held.get(t), titles: (prefix) => [...held.keys()].filter((t) => t.startsWith(prefix)).sort() };
+    const day = new Date().toISOString().slice(0, 10);
+    const fold = laneFold(world, lane, { day, settled: new Set(), final: true });
+    if (fold.open) { skipped.push({ lane, why: `a seat stands open (read it: \`lares get filter='[prefix[${M}seat/${lane}/]]'\`)` }); continue; }
+    if (ask.dry) { lanes.push({ lane, marks: fold.ashReady.length, lifts: liftsOf(world, lane).length, burned: 0, refused: null }); continue; }
+    const out = await finalHum(door, { lane, world, recipe: R, pool: ask.pool, span: "measure", facePool: ask.facePool });
+    lanes.push({ lane, marks: fold.ashReady.length, lifts: out.lifts.length, burned: out.otakiage?.burned.length ?? 0, refused: out.refused?.message ?? null });
+  }
+  return { scope: "landed", dry: ask.dry, staleness: read.staleness, lanes, skipped, ...(proving === null ? {} : { proof: { writes: 0, doors: proving.called } }) };
 }

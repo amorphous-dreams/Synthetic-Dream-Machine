@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
-import { forgeBench, forgeLaunch } from "../src/commands/spirit-summon.js";
+import { createServer } from "node:http";
+import { forgeBench, forgeLaunch, patientFetch } from "../src/commands/spirit-summon.js";
 
 const ask = { cap: "claude-cli", prompt: "wake line", model: null, allowedTools: "Bash", cwd: "/forge/benches/a", log: null };
 
@@ -40,5 +41,22 @@ describe("forge bench seam", () => {
   test("keeps the forge's refusal and reads a lost answer as no bench", async () => {
     expect(await forgeBench(async () => new Response(JSON.stringify({ ok: false, code: "launch-bench-refused", message: "no" })))("spirit/x")).toEqual({ ok: false, code: "launch-bench-refused", message: "no" });
     expect(await forgeBench(async () => { throw new Error("down"); })("spirit/x")).toMatchObject({ ok: false, code: "forge-bench-unanswered" });
+  });
+  test("names the transport's own words when the forge went unanswered, with a runnable cure", async () => {
+    const out = await forgeBench(async () => { throw Object.assign(new Error("fetch failed"), { cause: new Error("Headers Timeout Error") }); })("spirit/x");
+    expect(out).toMatchObject({ ok: false, code: "forge-bench-unanswered" });
+    if (!out.ok) { expect(out.message).toContain("fetch failed: Headers Timeout Error"); expect(out.message).toContain("Cure:"); expect(out.message).toContain("docker logs"); }
+    const bad = await forgeBench(async () => new Response("<html>", { status: 502 }))("spirit/x");
+    if (!bad.ok) expect(bad.message).toContain("is not valid JSON");
+  });
+  test("patientFetch posts, waits for a slow answer and reads status and body", async () => {
+    const server = createServer((req, res) => { let b = ""; req.on("data", (c) => { b += c; }); req.on("end", () => setTimeout(() => { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ ok: true, bench: `/b/${JSON.parse(b).branch}` })); }, 150)); });
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    try {
+      const port = (server.address() as { port: number }).port;
+      expect(await forgeBench(patientFetch, `http://127.0.0.1:${port}`)("spirit/slow")).toEqual({ ok: true, bench: "/b/spirit/slow" });
+      const dead = await forgeBench(patientFetch, "http://127.0.0.1:1")("spirit/x");
+      expect(dead).toMatchObject({ ok: false, code: "forge-bench-unanswered" });
+    } finally { server.close(); }
   });
 });

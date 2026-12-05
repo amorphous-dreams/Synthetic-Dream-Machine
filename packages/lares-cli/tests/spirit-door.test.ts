@@ -12,6 +12,15 @@ const h = vi.hoisted(() => ({
   /** The vessel's owed band for one call (`rest`), as the seat stamps it; null: the call's changes sealed. */
   restFor: (_verb: string, _args: Record<string, unknown>): Record<string, unknown> | null => null,
 }));
+/** THE ASH IS THE GIT HISTORY: the per-pet burn hands its survivors to the scoped rite; this suite reads the hand-off, the scope suite proves the pin and restore. */
+const scoped = vi.hoisted(() => ({ asks: [] as Array<{ scope: string; titles?: readonly string[] }> }));
+vi.mock("../src/commands/spirit-otakiage.js", async (orig) => ({
+  ...(await orig<typeof import("../src/commands/spirit-otakiage.js")>()),
+  otakiageScoped: async (_door: unknown, ask: { scope: string; titles?: readonly string[] }) => {
+    scoped.asks.push(ask);
+    return { scope: ask.scope, lanes: [], landings: [], burnable: [...ask.titles ?? []], burned: [...ask.titles ?? []], held: [], slug: "otakiage-pet-test", ash: "a".repeat(40), ghosts: [], bytes: { before: 0, after: 0 }, dry: false, restore: "node tools/memory-ash.mjs restore slug=otakiage-pet-test title=<title>" };
+  },
+}));
 vi.mock("../src/verb-call.js", () => ({
   DaemonUnreachable: class extends Error {},
   verbFailure: (err: unknown) => ({ code: "error", message: err instanceof Error ? err.message : String(err) }),
@@ -39,6 +48,7 @@ vi.mock("../src/env.js", async (orig) => ({
 }));
 
 import { cmdSpirit, shrineCarrier, SHRINE_SLOTS, omText, residueOf, slotBody, ashLedgerOf, OM_CAP_CHARS, WAKING_SLOT_BUDGETS, RECORD_BUDGET_BYTES, MEMORY_PREFIX, RESIDUE_CAP_CHARS } from "../src/commands/spirit.js";
+import { residueFilter } from "@lararium/mesh/spirit-shrine";
 import { COMPACTION_DISPLAY, COMPACTION_WORD } from "../src/spirit-words.js";
 import { COMMANDS, doorTakes } from "../src/bin/lares.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
@@ -764,17 +774,13 @@ describe("otakiage burns the residue and keeps the card", () => {
   });
 
   test("the ash lines land ahead of the deletes, a confirm line after, and the card stays", async () => {
-    stage({ titles: [round, hand, other], side: { distilled: "2026-11-20T00:00:00.000Z" }, residue: { [round]: old, [hand]: old } });
+    stage({ titles: [round, hand, other], side: { distilled: "2026-11-20T00:00:00.000Z" }, residue: { [round]: old, [hand]: { ...old, tags: "ash-ready" } } });
     const r = await run(argv(["otakiage", "lares-alpha"]));
     expect(data(r)["burned"]).toEqual([round, hand]);
-    const deleted = h.calls.filter((c) => c.verb === "tiddler-delete").map((c) => c.args["title"]);
-    expect(deleted).toEqual([round, hand]);
-    expect(deleted).not.toContain(URI);
-    const ledger = puts(LEDGER);
-    expect(ledger).toHaveLength(2);
-    expect(String(ledger[0]!.args["append"])).toContain(`burning ${round}`);
-    expect(String(ledger[1]!.args["append"])).toContain("burned 2 of 2");
-    expect(h.calls.findIndex((c) => c.verb === "tiddler-delete")).toBeGreaterThan(h.calls.indexOf(ledger[0]!));
+    // The scoped rite takes the survivors (never the card), pins them whole in the projection git, then deletes; no wiki ledger line writes.
+    expect(scoped.asks.at(-1)).toMatchObject({ scope: "pet:lares-alpha", titles: [round, hand] });
+    expect(h.calls.some((c) => c.verb === "tiddler-delete")).toBe(false);
+    expect(puts(LEDGER)).toHaveLength(0);
   });
 
   test("a distill mark standing on the card itself still reads where the sibling record holds none", async () => {
@@ -783,15 +789,8 @@ describe("otakiage burns the residue and keeps the card", () => {
     expect(data(r)["burned"]).toEqual([round]);
   });
 
-  test("a ledger that refuses its lines leaves every residue standing", async () => {
-    stage({ titles: [round, hand], put: "conflict", side: { distilled: "2026-11-20T00:00:00.000Z" }, residue: { [round]: old, [hand]: old } });
-    const r = await run(argv(["otakiage", "lares-alpha"]));
-    expect(error(r).code).toBe("spirit-ashes-refused");
-    expect(h.calls.some((c) => c.verb === "tiddler-delete")).toBe(false);
-  });
-
   test("residue the last distill mark leaves uncovered, or that a link still reaches, stays and names why", async () => {
-    stage({ titles: [round, fresh, hand], side: { distilled: "2026-11-20T00:00:00.000Z" }, residue: { [round]: old, [fresh]: { landed: "2026-11-23T00:00:00.000Z" }, [hand]: old }, backlinks: { [hand]: [`${MEMORY_PREFIX}state/handoff`] } });
+    stage({ titles: [round, fresh, hand], side: { distilled: "2026-11-20T00:00:00.000Z" }, residue: { [round]: old, [fresh]: { landed: "2026-11-23T00:00:00.000Z" }, [hand]: { ...old, tags: "ash-ready" } }, backlinks: { [hand]: [`${MEMORY_PREFIX}state/handoff`] } });
     const r = await run(argv(["otakiage", "lares-alpha"]));
     expect(data(r)["burned"]).toEqual([round]);
     const held = data(r)["held"] as Array<{ title: string; why: string }>;
@@ -805,6 +804,38 @@ describe("otakiage burns the residue and keeps the card", () => {
     const r = await run(argv(["otakiage", "lares-alpha"]));
     expect(data(r)["burned"]).toEqual([]);
     expect(h.calls.some((c) => c.verb === "tiddler-delete")).toBe(false);
+  });
+
+  test("the residue filter also reaches the spirit's own stream entries, ear-seen cursor and lane stubs, and nothing else under the stage", () => {
+    const M = MEMORY_PREFIX;
+    const stream = `${M}stream/lares-alpha-00001-0a1b2c`, streamId = `${M}stream/${ID}-00002-ffee`;
+    const cursor = `${M}state/ear-seen-lares-alpha`, lane = `${M}lanes/lares-alpha/head`;
+    const keep = [URI, `${M}presence/lares-alpha`, `${M}state/ash-lares-alpha-2026-12-01`, `${M}claude/lares-alpha-notes`, `${M}research/lares-alpha-study`,
+      `${M}stream/lares-alpha-two-00001-0a`, `${M}stream/other-00001-0a`, `${M}state/ear-seen-lares-alpha-two`, `${M}lanes/lares-alpha-two/head`, `${M}stream/lares-alpha-notes`];
+    expect(residueOf(["lares-alpha", ID], [stream, streamId, cursor, lane, ...keep])).toEqual([stream, streamId, cursor, lane]);
+    const filter = residueFilter(["lares-alpha"]);
+    for (const part of [`[prefix[${M}stream/lares-alpha-]]`, `[[${M}state/ear-seen-lares-alpha]]`, `[prefix[${M}lanes/lares-alpha/]]`]) expect(filter).toContain(part);
+  });
+
+  test("a stream entry stamped in the wiki's own time burns once the distill mark covers it, and holds past it", async () => {
+    const M = MEMORY_PREFIX;
+    const before = `${M}stream/lares-alpha-00001-0a1b2c`, after = `${M}stream/lares-alpha-00002-0a1b2c`, cursor = `${M}state/ear-seen-lares-alpha`;
+    stage({ titles: [before, after, cursor], side: { distilled: "2026-11-20T00:00:00.000Z" }, residue: { [before]: { created: "20261101120000000" }, [after]: { created: "20261123120000000" }, [cursor]: { modified: "20261101120000000" } } });
+    const r = await run(argv(["otakiage", "lares-alpha"]));
+    expect(data(r)["burned"]).toEqual([before, cursor]);
+    expect((data(r)["held"] as Array<{ title: string }>).map((x) => x.title)).toEqual([after]);
+  });
+
+  test("ah distill=true sets the distill mark on a card that holds no #/kulana, and the otakiage cure names that call", async () => {
+    stage({ titles: [], slotTexts: { "#/open": "!! Open" } });
+    const r = await run(argv(["ah", "lares-alpha"], { distill: "true" }));
+    expect(r.exit).toBe(0);
+    expect(puts(SIDE).some((c) => Boolean((c.args["fields"] as Record<string, string> | undefined)?.["distilled"]))).toBe(true);
+    expect(h.calls.some((c) => c.verb === "tiddler-put" && String(c.args["title"]).includes("#/kulana"))).toBe(false);
+    stage({ titles: [] });
+    const out = await run(argv(["otakiage", "lares-alpha"]));
+    expect(out.exit).toBe(0);
+    expect(data(out)["distill"]).toBe("lares spirit ah lares-alpha distill=true");
   });
 
   test("the residue filter reaches no sibling key's residue", () => {
@@ -1638,7 +1669,7 @@ describe("the cold read's cures", () => {
     const parent = `${MEMORY_PREFIX}${COMPACTION_WORD}/${ID}-aaaaaaaaaaaa`, child = `${MEMORY_PREFIX}${COMPACTION_WORD}/${ID}-bbbbbbbbbbbb`;
     const hand = `${MEMORY_PREFIX}spirit/lares-alpha-handback-cccccccccccc`;
     const old = { landed: "2026-11-01T00:00:00.000Z" };
-    stage({ titles: [parent, child, hand], side: { distilled: "2026-11-20T00:00:00.000Z" }, residue: { [parent]: old, [child]: { ...old, parent: "aaaaaaaaaaaa" }, [hand]: old }, mentions: { [hand]: [URI] } });
+    stage({ titles: [parent, child, hand], side: { distilled: "2026-11-20T00:00:00.000Z" }, residue: { [parent]: old, [child]: { ...old, parent: "aaaaaaaaaaaa" }, [hand]: { ...old, tags: "ash-ready" } }, mentions: { [hand]: [URI] } });
     const r = await run(argv(["otakiage", "lares-alpha"]));
     expect(data(r)["burned"]).toEqual([child]);
     const held = data(r)["held"] as Array<{ title: string; why: string }>;
@@ -2267,7 +2298,7 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/kahua/memory/work/
     for (const kept of [e("44444444", "ruling"), e("55555555", "close"), `${M}touch/lares-alpha`]) expect(d["folded"]).not.toContain(kept);
     expect(d["asked"]).toEqual([`${M}touch/lares-alpha`]);
     expect(d["ask"]).toBe(`${M}aftermath-ask/2026-11-24`);
-    const findings = h.calls.find((c) => c.verb === "tiddler-put" && c.args["title"] === `${M}work/lares-alpha#/findings`);
+    const findings = h.calls.find((c) => c.verb === "tiddler-put" && c.args["title"] === `${M}finding/lares-alpha#/findings`);
     expect(String(findings!.args["text"])).toContain("* 22222222 · finding: the test never runs -> answer: it runs now");
     const bytes = d["bytes"] as { before: number; after: number };
     expect(bytes.before).toBeGreaterThan(bytes.after);
@@ -2329,10 +2360,10 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/kahua/memory/work/
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     const final = data(r)["final"] as { lifts: Array<{ id: string; home: string }>; list: string; refused: { code: string } | null; otakiage: unknown };
     expect(final.lifts.map((l) => l.id)).toEqual(["44444444"]);
-    expect(final.lifts[0]!.home).toBe(`${M}work/lares-alpha#/findings`);
-    expect(final.list).toBe(`${M}lift/lares-alpha`);
+    expect(final.lifts[0]!.home).toBe(`${M}finding/lares-alpha#/findings`);
+    expect(final.list).toBeUndefined();
     const lifted = h.calls.find((c) => c.verb === "tiddler-put" && c.args["title"] === e("44444444", "ruling"));
-    expect(lifted!.args).toMatchObject({ fields: { folded: `${M}work/lares-alpha#/findings` }, tagsAdd: ["ash-ready"] });
+    expect(lifted!.args).toMatchObject({ fields: { folded: `${M}finding/lares-alpha#/findings` }, tagsAdd: ["ash-ready"] });
     // The rite ran in the lane's scope: this stage's retain law answers no verdict, so every row holds and nothing deletes.
     expect(final.refused).toBeNull();
     expect(final.otakiage).toMatchObject({ scope: "lane:lares-alpha", burned: [] });

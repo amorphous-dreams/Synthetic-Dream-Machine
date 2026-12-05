@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ASH_SUBJECT_PREFIX, GHOST_PREFIX, ashManifest, burnWithAsh, captureFamily, ghostAnswer, ghostRecords, ghostTitle, pinAsh, readAsh, restoreAsh, restoreCommand, restoreDrill, runGit } from "../src/index.js";
+import { ASH_SUBJECT_PREFIX, ashManifest, burnWithAsh, captureFamily, pinAsh, readAsh, restoreAsh, restoreDrill, runGit } from "../src/index.js";
 
 /** A pool with its own history and one committed plane, as `lares surface init` and a sitting's close leave it. */
 function pool(): string {
@@ -162,31 +162,6 @@ describe("verified restore", () => {
   });
 });
 
-describe("ghosts", () => {
-  const BASE = RECORDS[0]!.title;
-
-  it("leaves one ghost entry per burned title, naming the day, the ash commit and the restore command", () => {
-    const manifest = ashManifest("ghost-1", RECORDS, ["t"]);
-    const ghosts = ghostRecords(manifest, "a".repeat(40), "2026-12-02");
-    expect(ghosts.map((g) => g.fields["ghost-of"])).toEqual(RECORDS.map((r) => r.title));
-    const first = ghosts[0]!;
-    expect(first.title).toBe(ghostTitle(BASE));
-    expect(first.title.startsWith(GHOST_PREFIX)).toBe(true);
-    expect(first.fields["ash"]).toBe("a".repeat(40));
-    expect(first.fields["ash-slug"]).toBe("ghost-1");
-    expect(first.fields["burned"]).toBe("2026-12-02");
-    expect(String(first.fields["text"])).toContain(restoreCommand("ghost-1", BASE));
-  });
-
-  it("answers a later reach for a burned title with \"burned on…, restore?\" instead of a bare not-found", () => {
-    const [ghost] = ghostRecords(ashManifest("ghost-2", RECORDS, ["t"]), "b".repeat(40), "2026-12-02");
-    const line = ghostAnswer(BASE, ghost!.fields);
-    expect(line).toBe(`${BASE} burned on 2026-12-02 into ash ghost-2 (${"b".repeat(12)}); restore? ${restoreCommand("ghost-2", BASE)}`);
-    expect(ghostAnswer(BASE, undefined)).toBeNull();
-    expect(ghostAnswer(BASE, { ...ghost!.fields, "ghost-of": "lar:///other" })).toBeNull();
-  });
-});
-
 describe("reachability gates the burn", () => {
   const BASE = RECORDS[0]!.title;
   const SLOT = RECORDS[1]!.title;
@@ -214,7 +189,7 @@ describe("reachability gates the burn", () => {
     expect(runGit(["tag", "-l", "ash/*"], dir).stdout.trim()).toBe("");
   });
 
-  it("burns a REVIEW family only after the pin and the drill, slots before the base, leaving a ghost per title", async () => {
+  it("burns a REVIEW family only after the pin and the drill, slots before the base, leaving no ghost in the wiki", async () => {
     const dir = pool();
     const live = burnable({ [BASE]: `REVIEW ${BASE} · kind=working · owner=drill`, [SLOT]: `REVIEW ${SLOT} · kind=working · owner=drill` });
     const burn = await burnWithAsh({ pool: dir, slug: "burn-2", titles: [BASE], tests: ["t"], day: "2026-12-02", wiki: live });
@@ -222,8 +197,8 @@ describe("reachability gates the burn", () => {
     if (!burn.ok) return;
     expect(live.removed).toEqual([SLOT, BASE]);
     expect(runGit(["rev-parse", "refs/tags/ash/burn-2^{commit}"], dir).stdout.trim()).toBe(burn.sha);
-    expect(ghostAnswer(BASE, live.store.get(ghostTitle(BASE)))).toContain("burned on 2026-12-02 into ash burn-2");
-    expect(ghostAnswer(SLOT, live.store.get(ghostTitle(SLOT)))).toContain("restore?");
+    // THE PIN IS THE ASH: the wiki holds no ghost beside the burn.
+    expect([...live.store.keys()].some((t) => t.includes("/memory/ghost/"))).toBe(false);
     // And the ash restores what burned.
     const read = readAsh(dir, "burn-2");
     if (!read.ok) throw new Error(read.detail);
@@ -270,7 +245,6 @@ describe("Aftermath rechecks and resumes from the immutable ash", () => {
     const partial = await burnWithAsh(opts);
     expect(partial.ok === false && partial.code).toBe("burn-partial");
     expect(live.removed).toEqual([first]);
-    expect(live.fields(ghostTitle(first))?.["burn-state"]).toBe("complete");
     live.store.get(second)!.text = "concurrent version";
     live.retry();
     const moved = await burnWithAsh(opts);
@@ -325,55 +299,6 @@ describe("decision evidence stays separate from disposal", () => {
   });
 });
 
-describe("restore lowers its ghost; a burn reads a ghost over a live record as stale", () => {
-  const BASE = RECORDS[0]!.title;
-  const SLOT = RECORDS[1]!.title;
-  function standing(seed: typeof RECORDS) {
-    const store = new Map<string, Record<string, unknown>>(seed.map(r => [r.title, { ...r.fields }]));
-    const removed: string[] = [];
-    return {
-      store, removed,
-      fields: (t: string) => store.get(t),
-      slotsOf: (b: string) => [...store.keys()].filter(t => t.startsWith(`${b}#`)),
-      // The host put door: a standing record refuses unless the same ash and record hash receipt it.
-      put: (t: string, f: Record<string, unknown>) => {
-        const cur = store.get(t);
-        if (cur && !(cur["ash"] && cur["ash"] === f["ash"] && cur["ash-record-hash"] === f["ash-record-hash"])) throw new Error(`put refuses a standing record: ${t}`);
-        store.set(t, { ...f });
-      },
-      remove: (t: string) => { removed.push(t); store.delete(t); },
-      filter: () => [JSON.stringify({ ok: true })],
-    };
-  }
-  it("removes each restored title's ghost in the same act", async () => {
-    const dir = pool();
-    const live = standing(RECORDS);
-    const burn = await burnWithAsh({ pool: dir, slug: "lower-1", titles: [BASE], tests: ["t"], day: "2026-12-02", wiki: live });
-    expect(burn.ok).toBe(true);
-    expect(live.store.has(ghostTitle(BASE))).toBe(true);
-    const read = readAsh(dir, "lower-1");
-    if (!read.ok) throw new Error(read.detail);
-    const back = await restoreAsh(read.manifest, [BASE], live);
-    expect(back.ok).toBe(true);
-    expect(live.store.has(ghostTitle(BASE))).toBe(false);
-    expect(live.store.has(ghostTitle(SLOT))).toBe(false);
-  });
-  it("burns a second time over a stale ghost, replacing it", async () => {
-    const dir = pool();
-    const live = standing(RECORDS);
-    expect((await burnWithAsh({ pool: dir, slug: "stale-1", titles: [BASE], tests: ["t"], day: "2026-12-02", wiki: live })).ok).toBe(true);
-    const read = readAsh(dir, "stale-1");
-    if (!read.ok) throw new Error(read.detail);
-    // A restore from an older door left the ghost standing over a live record.
-    const ghost = { ...live.store.get(ghostTitle(BASE))! };
-    for (const r of RECORDS) live.store.set(r.title, { ...r.fields });
-    live.store.set(ghostTitle(BASE), ghost);
-    const second = await burnWithAsh({ pool: dir, slug: "stale-2", titles: [BASE], tests: ["t"], day: "2026-12-03", wiki: live });
-    expect(second.ok).toBe(true);
-    expect(live.store.get(ghostTitle(BASE))?.["ash-slug"]).toBe("stale-2");
-  });
-});
-
 describe("a burn takes its paperwork", () => {
   const a = "lar:///ha.ka.ba/kahua/memory/residue/ferry/a";
   const req = "lar:///ha.ka.ba/kahua/memory/aftermath/ferry";
@@ -392,15 +317,12 @@ describe("a burn takes its paperwork", () => {
     const burn = await burnWithAsh({ pool: dir, slug: "paper-1", titles: [a], tests: ["t"], day: "2026-12-02", wiki: live, evidence, paperwork: [req, yes, inv] });
     expect(burn.ok ? "" : `${burn.code} ${burn.detail}`).toBe("");
     for (const t of [a, req, yes, inv]) expect(live.store.has(t)).toBe(false);
-    expect(ghostAnswer(req, live.store.get(ghostTitle(req)))).toContain("burned on 2026-12-02 into ash paper-1");
-    expect(live.store.has(ghostTitle(yes))).toBe(false);
     const read = readAsh(dir, "paper-1");
     if (!read.ok) throw new Error(read.detail);
     expect(read.manifest.paperwork).toEqual([req, yes, inv]);
     const back = await restoreAsh(read.manifest, [a], live);
     expect(back.ok && back.paperwork).toEqual([req, yes, inv]);
     for (const t of [a, req, yes, inv]) expect(live.store.has(t)).toBe(true);
-    expect(live.store.has(ghostTitle(req))).toBe(false);
   });
   it("leaves a paperwork record standing that moved after capture, and refuses paperwork outside the evidence", async () => {
     const dir = pool();

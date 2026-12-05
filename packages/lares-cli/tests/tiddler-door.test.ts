@@ -12,7 +12,6 @@
  * daemon wire itself. Either way the row's `output` comes back verbatim as `json=true` `data`.
  */
 import { afterEach, describe, test, expect, vi } from "vitest";
-import { ashManifest, ghostRecords } from "@lararium/node";
 import { readFileSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -760,24 +759,6 @@ describe("a get aperture=arc answers the carrier through a pipe (the carrier-fir
     expect(r.exit).toBe(3);
     expect(r.out).toBe("");
     expect(r.err.join(" ")).toMatch(/no tiddler at lar:\/\/\/t\/x/);
-  });
-});
-
-/**
- * A GHOST ANSWERS A BURNED TITLE (lar:///ha.ka.ba/lares/docs/pono/working-memory-stage#/ash): where the read finds no record and
- * a ghost entry stands for the title, the not-found names the burn day, the ash and the restore command.
- */
-describe("a get of a burned title answers by its ghost", () => {
-  test("★ the not-found reads \"burned on…, restore?\" off the ghost entry, the exit unchanged ★", async () => {
-    const title = "lar:///ha.ka.ba/kahua/memory/work/burned";
-    const ghost = ghostRecords(ashManifest("ghost-cli", [{ title, fields: { title, text: "x" } }], ["t"]), "c".repeat(40), "2026-12-02")[0]!;
-    h.replyFor = (args) => JSON.stringify(args).includes("/memory/ghost/")
-      ? { recipe: "default", title: ghost.title, lens: "record", tiddler: { fields: ghost.fields, hash: "sha256-g", textHash: null, bag: null, position: "plain" }, ...by("engine.record.reads") }
-      : { recipe: "default", title, lens: "record", tiddler: null, ...by("engine.record.reads") };
-    const r = await prose(piped("get", `title=${title}`, "form=text"), true);
-    expect(r.exit).toBe(3);
-    expect(r.err.join(" ")).toContain(`${title} burned on 2026-12-02 into ash ghost-cli`);
-    expect(r.err.join(" ")).toContain(`restore? node tools/memory-ash.mjs restore slug=ghost-cli title=${title}`);
   });
 });
 

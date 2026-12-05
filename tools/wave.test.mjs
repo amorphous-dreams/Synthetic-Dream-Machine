@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { HERM_WAVE, lockHolder, tryLock, DoorRefusal, HERM_RAISE, HERM_VERDICT, PREF, larCli, addressOf, controlOf, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, buildCheckout, CHECKOUT_BUILD, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock, alive } from "./wave.mjs";
+import { HERM_WAVE, lockHolder, tryLock, DoorRefusal, HERM_RAISE, HERM_WAVE_VERDICT, PREF, larCli, addressOf, controlOf, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, buildCheckout, CHECKOUT_BUILD, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock, alive } from "./wave.mjs";
 
 const ADDR = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
 const AS = "lares-alpha#00001";
@@ -26,6 +26,7 @@ function fakeHouse({ noInbox = false, refuse = false, prefs = {} } = {}) {
       return { title };
     },
     put(p) { if (p.create && records.has(p.title)) return { decision: "exists" }; if (p.fields) recordFields.set(p.title, { ...recordFields.get(p.title), ...JSON.parse(p.fields) }); records.set(p.title, p.append === undefined ? (p.text ?? records.get(p.title)) : `${records.get(p.title) ?? ""}${p.append}`); return { title: p.title, decision: "put" }; },
+    delete(p) { records.delete(p.title); recordFields.delete(p.title); return { title: p.title, decision: "deleted" }; },
     get(p) {
       if (refuse) throw new DoorRefusal("read-refused");
       if (p.title?.startsWith(PREF)) {
@@ -44,12 +45,15 @@ function fakeHouse({ noInbox = false, refuse = false, prefs = {} } = {}) {
         return { titles: entries.filter((e) => e.to === m[1] && !answered.has(e.title)).map((e) => e.title) };
       }
       if (f.includes("search:note,text:literal[FLOOR GATE LANDED]")) return { titles: entries.filter((e) => e.note.includes("FLOOR GATE LANDED")).map((e) => e.title) };
-      if ((m = /^\[prefix\[(.+)\]\]$/.exec(f))) return { titles: entries.filter((e) => e.title.startsWith(m[1])).map((e) => e.title) };
+      if ((m = /^\[prefix\[(.+)\]\]$/.exec(f))) return { titles: [...entries.map((e) => e.title), ...records.keys()].filter((t) => t.startsWith(m[1])) };
       throw new Error(`fake door: ${f}`);
     },
   };
   return { door, entries, records };
 }
+
+/** The herm's house-wide verdict records, oldest first: [kind, text]. */
+const hermVerdicts = (house) => [...house.records.keys()].filter((t) => t.startsWith(HERM_WAVE_VERDICT)).sort().map((t) => [t.slice(HERM_WAVE_VERDICT.length).split("/")[0], house.records.get(t)]);
 
 /** A recording stand-in for the mesh's GitNalu: the loop's calls, in order. */
 function fakeNaluClass(log) {
@@ -120,7 +124,7 @@ test("a control entry reaches the nalu and a verdict answers it (re=); the burne
   await loopOf(house, log).tick(ADDR);
   assert.equal(house.records.has(`${PREF}hold`), false, "no hold preference lands");
   assert.deepEqual(log.filter((l) => l[0] === "control").map((l) => l[1]), ["take", "bounce"]);
-  const answers = house.entries.filter((e) => e.stream === AS);
+  const answers = house.entries.filter((e) => e.stream === "ka#2" && e.re);
   assert.deepEqual(answers.map((e) => [e.re, e.to]), [[take, "ka#2"], [hold, "ka#2"], [bounce, "ka#2"]]);
   assert.match(answers[1].note, /^hold: refused: hold names no wave control/);
   assert.match(house.records.get(answers[1].title) ?? answers[1].note, /takes the wave's own lock around its act/);
@@ -146,32 +150,34 @@ test("a control applies once: an answer the door refused gets retried on the nex
 
 test("the verdict door names every entry the head's branch carried, to its owner; a crest lands as a thought", () => {
   const house = fakeHouse();
-  const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: () => {} });
+  const doors = doorsFor({ door: house.door, root: "/r", say: () => {} });
   doors.verdict({ kind: "landed", repo: "r", branch: "develop", head: { branch: "spirit/a", sha: "abc", owner: "lu#1", entry: "e2", entries: ["e1", "e2"] }, note: "landed" });
   doors.verdict({ kind: "crest-green", repo: "r", branch: "develop", note: "green" });
   doors.verdict({ kind: "crest-red", repo: "r", branch: "develop", note: "red alone: tests/a.test.ts: AssertionError: expected 1" });
-  assert.deepEqual(house.entries.filter(e => !e.note.startsWith("aftermath owed:")).map((e) => [e.note, e.to, e.re, e.about]), [["landed spirit/a: landed", "lu#1", "e1 e2", "spirit/a@abc"], ["crest-green develop: green", "", "", ""], ["crest-red develop: red alone: tests/a.test.ts: AssertionError: expected…", "", "", ""]]);
+  // a lane's verdict rides the lane's stream (to= and re= kept); a crest verdict lands one herm record and no stream entry
+  assert.deepEqual(house.entries.filter(e => !e.note.startsWith("aftermath owed:")).map((e) => [e.stream, e.note, e.to, e.re, e.about]), [["lu#1", "landed spirit/a: landed", "lu#1", "e1 e2", "spirit/a@abc"]]);
+  assert.deepEqual(hermVerdicts(house), [["crest-green", "crest-green develop: green"], ["crest-red", "crest-red develop: red alone: tests/a.test.ts: AssertionError: expected 1"]]);
   assert.match(house.records.get("lar:///ha.ka.ba/kahua/memory/state/course"), /Crest reds[\s\S]*tests\/a\.test\.ts: AssertionError: expected 1/);
   doors.verdict({ kind: "crest-red", repo: "r", branch: "develop", note: "FLOOR GATE HOLDS: not landed, the gate refused (test-a, test-b) · red alone: test-a: AssertionError: first; test-b: Error: second" });
   assert.match(house.records.get("lar:///ha.ka.ba/kahua/memory/state/course"), /\* test-a: AssertionError: first\n\* test-b: Error: second/);
 });
 
-test("raise verdicts carry their reason to the door cap and the log carries the full line", () => {
+test("raise verdicts carry their reason whole to the herm record and the log", () => {
   const house = fakeHouse(), log = [];
-  const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: (s) => log.push(s) });
+  const doors = doorsFor({ door: house.door, root: "/r", say: (s) => log.push(s) });
   const reason = "ALERT the spirit did not nap: " + "reason ".repeat(50);
   for (const kind of ["raise", "raise-failed"]) {
     doors.verdict({ kind, branch: "develop", note: reason });
-    assert.ok(house.entries.at(-1).note.length <= 300);
-    assert.ok(house.entries.at(-1).note.length <= 72);
     assert.equal(log.at(-1), `${kind} develop: ${reason}`);
+    assert.equal(hermVerdicts(house).find(([k]) => k === kind)[1], `${kind} develop: ${reason}`);
   }
 });
 
 test("a failed merge remains visible when its conflict leaves the tree moved", () => {
   const house = fakeHouse();
-  const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: () => {} });
+  const doors = doorsFor({ door: house.door, root: "/r", say: () => {} });
   doors.verdict({ kind: "red", branch: "develop", head: { branch: "spirit/a", sha: "abc", owner: "lu#1", entries: ["e1"] }, note: "FLOOR GATE HOLDS: not landed, the gate refused (merge-develop (exit 1))" });
+  assert.equal(house.entries.at(-1).stream, "lu#1");
   assert.match(house.records.get(house.entries.at(-1).title), /merge-develop/);
 });
 
@@ -237,15 +243,15 @@ test("the raise door: a kūkulu that naps writes last-good; a missed nap throws 
   await makeRaiser({ door: house.door, root: "/r", sh, env, nap: async () => ({ ok: true, why: "calm" }), say: () => {} })();
   assert.equal(house.records.get(`${PREF}last-good`), "e".repeat(40));
   // The napped crest lays canon before its final hums.
-  assert.deepEqual(calls.slice(0, 2), ["lares rite kukulu", "git rev-parse origin/develop"]);
+  assert.deepEqual(calls.slice(0, 2), ["git rev-parse HEAD", "lares rite kukulu"]);
   assert.deepEqual(calls.slice(2), ["lares vessel lay canon=true apply=true yes=true"]);
   calls.length = 0;
   await assert.rejects(makeRaiser({ door: house.door, root: "/r", sh, env, nap: async () => ({ ok: false, why: "CPU reads 60%" }), say: () => {} })(), /ALERT the spirit did not nap \(CPU reads 60%\); the raised image stands, last-good stays eeeeeeeeeeee/);
-  assert.deepEqual(calls, ["lares rite kukulu", "git rev-parse origin/develop"], "a missed nap rolls nothing back");
+  assert.deepEqual(calls, ["git rev-parse HEAD", "lares rite kukulu"], "a missed nap rolls nothing back");
   const none = fakeHouse();
   calls.length = 0;
   await assert.rejects(makeRaiser({ door: none.door, root: "/r", sh, env, nap: async () => ({ ok: false, why: "x" }), say: () => {} })(), /last-good stays unset/);
-  assert.deepEqual(calls, ["lares rite kukulu", "git rev-parse origin/develop"]);
+  assert.deepEqual(calls, ["git rev-parse HEAD", "lares rite kukulu"]);
   const failing = (cmd, args, o) => (cmd === "lares" ? { status: 1, stdout: "", stderr: "kukulu-checkout-stops" } : sh(cmd, args, o));
   await assert.rejects(makeRaiser({ door: none.door, root: "/r", sh: failing, env, nap: async () => ({ ok: true }), say: () => {} })(), /the kūkulu exits 1: kukulu-checkout-stops/);
 });
@@ -362,35 +368,39 @@ test("landings fast-forward clean checkout and request reload when wave dependen
   assert.match(failed.why, /fast-forward/);
 });
 
-test("verdict entries carry the complete verdict in text and a short note", () => {
+test("a house-wide verdict carries its complete line in one herm record", () => {
   const house = fakeHouse();
   const reason = "refused: " + "long reason ".repeat(50) + "cure: renew";
-  doorsFor({ door: house.door, as: AS, root: "/r", say: () => {} }).verdict({ kind: "raise-failed", branch: "develop", note: reason });
-  const entry = house.entries.at(-1);
-  assert.ok(entry.note.length <= 72);
-  assert.equal(house.records.get(entry.title), `raise-failed develop: ${reason}`);
+  doorsFor({ door: house.door, root: "/r", say: () => {} }).verdict({ kind: "raise-failed", branch: "develop", note: reason });
+  assert.deepEqual(hermVerdicts(house), [["raise-failed", `raise-failed develop: ${reason}`]]);
+  assert.equal(house.entries.length, 0, "the wave writes nothing under its own stream");
 });
 
-test("a green, landed or already-in-develop verdict that fits the note carries the note alone; one too long keeps its full text", () => {
+test("a lane's lean verdict that fits the note carries the note alone; one too long keeps its full text; a crest verdict lands in the herm", () => {
   const house = fakeHouse();
-  const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: () => {} });
+  const doors = doorsFor({ door: house.door, root: "/r", say: () => {} });
   const head = { branch: "spirit/a", sha: "abc", owner: "lu#1", entry: "e1", entries: ["e1"] };
-  doors.verdict({ kind: "crest-green", branch: "develop", note: "green" });
   doors.verdict({ kind: "landed", branch: "develop", head, note: "already in develop@abc: nothing to merge" });
   const lean = house.entries.filter((e) => !e.note.startsWith("aftermath owed:"));
-  assert.equal(lean.length, 2);
-  for (const e of lean) assert.equal(house.records.has(e.title), false, e.note);
-  doors.verdict({ kind: "crest-green", branch: "develop", note: "long green note ".repeat(10) });
-  assert.match(house.records.get(house.entries.at(-1).title), /^crest-green develop: long green note/);
+  assert.equal(lean.length, 1);
+  assert.equal(house.records.has(lean[0].title), false, lean[0].note);
+  doors.verdict({ kind: "landed", branch: "develop", head, note: "long landed note ".repeat(10) });
+  assert.match(house.records.get(house.entries.filter((e) => !e.note.startsWith("aftermath owed:")).at(-1).title), /^landed spirit\/a: long landed note/);
+  doors.verdict({ kind: "crest-green", branch: "develop", note: "green" });
+  assert.deepEqual(hermVerdicts(house), [["crest-green", "crest-green develop: green"]]);
 });
 
-test("red, bounced, refused and raise-failed verdicts keep their full text, whatever their length", () => {
+test("a lane's red, bounced and refused verdicts keep their full text on the lane's stream; a house raise-failed lands in the herm", () => {
   const house = fakeHouse();
-  const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: () => {} });
-  for (const kind of ["crest-red", "red", "bounced", "refused", "raise-failed"]) {
-    doors.verdict({ kind, branch: "develop", note: "short" });
-    assert.equal(house.records.get(house.entries.at(-1).title), `${kind} develop: short`);
+  const doors = doorsFor({ door: house.door, root: "/r", say: () => {} });
+  const head = { branch: "spirit/a", sha: "abc", owner: "lu#1", entries: ["e1"] };
+  for (const kind of ["red", "bounced", "refused"]) {
+    doors.verdict({ kind, branch: "develop", head, note: "short" });
+    assert.equal(house.records.get(house.entries.at(-1).title), `${kind} spirit/a: short`);
+    assert.equal(house.entries.at(-1).stream, "lu#1");
   }
+  doors.verdict({ kind: "raise-failed", branch: "develop", note: "short" });
+  assert.deepEqual(hermVerdicts(house), [["raise-failed", "raise-failed develop: short"]]);
 });
 
 test("crest hums queue streams, reports lay and retries a refused hum without another raise", async () => {
@@ -412,6 +422,24 @@ test("crest hums queue streams, reports lay and retries a refused hum without an
   refuse = false; await raise.retry();
   assert.equal(calls.filter((c) => c === "lares rite kukulu").length, 1);
   assert.equal(house.records.get(`${PREF}last-good`), rev);
+});
+
+test("the raise pins the sha it builds: develop moving between the build and the nap still raises, and the next raise stays owed", async () => {
+  const built = "a".repeat(40), moved = "b".repeat(40);
+  const house = fakeHouse({ prefs: { "last-good": "f".repeat(40) } });
+  let head = "c".repeat(40); // origin already runs ahead of the lagging checkout at the raise start
+  const sh = (cmd, args) => {
+    // the checkout's HEAD stays at the built sha while origin runs ahead (a lagging checkout, a push landing mid-raise)
+    if (cmd === "git") return { status: 0, stdout: `${args.includes("HEAD") ? built : head}\n`, stderr: "" };
+    if (args.includes("kukulu")) head = moved; // a canon push lands while the rite builds
+    return { status: 0, stdout: "", stderr: "" };
+  };
+  const napped = [];
+  const nap = async ({ revision }) => { napped.push(revision); return revision === built ? { ok: true, why: "calm" } : { ok: false, why: `does not match (${built}; expected ${revision})` }; };
+  await makeRaiser({ door: house.door, root: "/r", sh, env: { LARES_BIN: "lares" }, nap, say: () => {} })();
+  assert.deepEqual(napped, [built], "the nap reads the sha the raise pinned at its start");
+  assert.equal(house.records.get(`${PREF}last-good`), built, "last-good names the built sha");
+  assert.notEqual(head, built, "origin ran ahead of the build, so the vessel revision differs and the next tick owes a raise");
 });
 
 test("raise failure keeps the first refusal line and its cure", async () => {
@@ -468,29 +496,27 @@ test("a raise that awaits the hand never retries until the vessel or the pūlama
 test("an awaits-hand verdict lands as raise-awaits-hand with the rite's last line and its hand, and keeps its full text", () => {
   const house = fakeHouse();
   const note = `the raise awaits the hand (${STRUCK}) · hand: lares rite kukulu`;
-  doorsFor({ door: house.door, as: AS, root: "/r", say: () => {} }).verdict({ kind: "raise-awaits-hand", branch: "develop", note });
-  const entry = house.entries.at(-1);
-  assert.ok(entry.note.length <= 72);
-  assert.equal(house.records.get(entry.title), `raise-awaits-hand develop: ${note}`);
+  doorsFor({ door: house.door, root: "/r", say: () => {} }).verdict({ kind: "raise-awaits-hand", branch: "develop", note });
+  assert.deepEqual(hermVerdicts(house), [["raise-awaits-hand", `raise-awaits-hand develop: ${note}`]]);
 });
 
 
 test("proved landing invites a scoped review once per lane head; a retry emits no second invitation", () => {
   const house = fakeHouse();
   const head = { branch: "spirit/ferry", sha: "a".repeat(40), owner: "ferry#1" };
-  inviteAftermath(house.door, AS, head, { title: "landing-1" });
-  inviteAftermath(house.door, AS, head, { title: "landing-2" });
+  inviteAftermath(house.door, head, { title: "landing-1" });
+  inviteAftermath(house.door, head, { title: "landing-2" });
   const notices = house.entries.filter(e => e.note === "aftermath owed: ferry");
   assert.equal(notices.length, 1);
   assert.equal(notices[0].re, "landing-1");
   assert.match(house.records.get(notices[0].about), /shared touches grant no burn scope/);
-  inviteAftermath(house.door, AS, { ...head, sha: "b".repeat(40) }, { title: "landing-3" });
+  inviteAftermath(house.door, { ...head, sha: "b".repeat(40) }, { title: "landing-3" });
   assert.equal(house.entries.filter(e => e.note === "aftermath owed: ferry").length, 2);
 });
 
 test("a multi-head collapse invites one review for each landed lane, not each queued entry", () => {
   const house = fakeHouse();
-  const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: () => {} });
+  const doors = doorsFor({ door: house.door, root: "/r", say: () => {} });
   for (const [lane, sha] of [["ferry", "a".repeat(40)], ["harbor", "b".repeat(40)]]) {
     const head = { branch: `spirit/${lane}`, sha, owner: `${lane}#1`, entry: `${lane}-2`, entries: [`${lane}-1`, `${lane}-2`] };
     doors.verdict({ kind: "landed", branch: "develop", head, note: "collapse landed" });
@@ -505,7 +531,7 @@ test("a multi-head collapse invites one review for each landed lane, not each qu
 test("doorsFor.contained: the target's sha where origin/<target> already holds the head, else undefined (an unfetched sha reads not contained)", () => {
   const calls = [];
   const sh = (cmd, args) => { calls.push(args.join(" ")); if (args[0] === "merge-base") return { status: args[2] === "old" ? 0 : 1, stdout: "", stderr: "" }; return { status: 0, stdout: "t9\n", stderr: "" }; };
-  const doors = doorsFor({ door: fakeHouse().door, as: AS, root: "/r", say: () => {}, sh });
+  const doors = doorsFor({ door: fakeHouse().door, root: "/r", say: () => {}, sh });
   assert.equal(doors.contained("old"), "t9");
   assert.equal(doors.contained("new"), undefined);
   assert.deepEqual(calls, ["merge-base --is-ancestor old origin/develop", "rev-parse origin/develop", "merge-base --is-ancestor new origin/develop"]);
@@ -517,7 +543,7 @@ test("doorsFor.touches: a head's work record names its touches (globs too) and t
   const house = fakeHouse();
   house.door.put({ title: "lar:///ha.ka.ba/kahua/memory/work/claims", fields: JSON.stringify({ touches: "./packages/lares-cli/src/**, tools/wave.mjs" }) });
   house.door.put({ title: "lar:///ha.ka.ba/kahua/memory/work/bare", fields: JSON.stringify({ title: "bare" }) });
-  const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: () => {}, sh });
+  const doors = doorsFor({ door: house.door, root: "/r", say: () => {}, sh });
   assert.deepEqual(doors.touches("abc", "spirit/claims"), ["packages/lares-cli/src/**", "tools/wave.mjs"]);
   assert.deepEqual(calls, []);
   assert.deepEqual(doors.touches("abc", "spirit/bare"), ["tools/wave.mjs"]);
@@ -532,7 +558,7 @@ test("doorsFor.touches: the files a head changes against origin/<target>, build-
     if (args.at(-1) === "origin/develop...bad") return { status: 128, stdout: "", stderr: "bad object" };
     return { status: 0, stdout: "tools/wave.mjs\ngenesis/seed.json\npackages/lararium-tw5/plugins/lares-lararium.json\npackages/lararium-mesh/src/git-nalu.ts\n", stderr: "" };
   };
-  const doors = doorsFor({ door: fakeHouse().door, as: AS, root: "/r", say: () => {}, sh });
+  const doors = doorsFor({ door: fakeHouse().door, root: "/r", say: () => {}, sh });
   assert.deepEqual(doors.touches("abc"), ["tools/wave.mjs", "packages/lararium-mesh/src/git-nalu.ts"]);
   assert.equal(doors.touches("bad"), undefined);
   assert.deepEqual(calls, ["diff --name-only origin/develop...abc", "diff --name-only origin/develop...bad"]);
@@ -552,7 +578,7 @@ test("a first invitation for a lane reads no missing record: the live door refus
     if (p.title && !house.records.has(p.title) && !house.entries.some((e) => e.title === p.title)) throw new DoorRefusal(`not-found no tiddler at ${p.title}`);
     return get(p);
   };
-  assert.doesNotThrow(() => inviteAftermath(house.door, AS, { branch: "spirit/fresh.2", sha: "c".repeat(40), owner: "fresh#1" }, { title: "landing-9" }));
+  assert.doesNotThrow(() => inviteAftermath(house.door, { branch: "spirit/fresh.2", sha: "c".repeat(40), owner: "fresh#1" }, { title: "landing-9" }));
   assert.equal(house.entries.filter((e) => e.note === "aftermath owed: fresh").length, 1);
 });
 
@@ -670,7 +696,7 @@ test("a stop signal while the crest flies leaves the image standing", async () =
 
 test("a sub-branch spirit/<pet>.<k> invites its Spirit's aftermath under the pet name (a stage segment holds no dot)", () => {
   const house = fakeHouse();
-  inviteAftermath(house.door, AS, { branch: "spirit/ferry.2", sha: "d".repeat(40), owner: "ferry#1" }, { title: "landing-7" });
+  inviteAftermath(house.door, { branch: "spirit/ferry.2", sha: "d".repeat(40), owner: "ferry#1" }, { title: "landing-7" });
   const notices = house.entries.filter((e) => e.note === "aftermath owed: ferry");
   assert.equal(notices.length, 1);
   assert.equal(notices[0].about, "lar:///ha.ka.ba/kahua/memory/aftermath-invitation/ferry");
@@ -756,22 +782,31 @@ test("an onState door fault ends the tick with its words and never hangs", async
   assert.ok(said.some((l) => /onState/.test(l)));
 });
 
-test("herm-logs: each verdict leaves one row in the herm (recipe=herm), the latest per branch; a refused herm put never stops the tick", () => {
+test("herm-logs: a lane's verdict leaves no herm row (it rides the lane's stream), a house verdict leaves one herm record; a refused herm put never stops the tick", () => {
   const house = fakeHouse(), puts = [], log = [];
   const put = house.door.put;
   house.door.put = (p) => { puts.push(p); return put(p); };
-  const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: (s) => log.push(s) });
+  const doors = doorsFor({ door: house.door, root: "/r", say: (s) => log.push(s) });
   doors.verdict({ kind: "landed", repo: "r", branch: "develop", head: { branch: "spirit/a", sha: "abc", owner: "lu#1", entries: ["e1"] }, note: "landed" });
   doors.verdict({ kind: "crest-green", repo: "r", branch: "develop", note: "green" });
   const herm = puts.filter((p) => p.recipe === "herm");
-  assert.deepEqual(herm.map((p) => p.title), [`${HERM_VERDICT}spirit%2Fa`, `${HERM_VERDICT}develop`]);
-  assert.deepEqual(JSON.parse(herm[0].fields), { kind: "landed", branch: "spirit/a", about: "spirit/a@abc", entry: house.entries[0].title });
-  assert.equal(herm[1].text, "crest-green develop: green");
-  // The herm's door refuses: the verdict still lands on the stream and the tick goes on, the refusal said.
+  assert.equal(herm.length, 1);
+  assert.match(herm[0].title, new RegExp(`^${HERM_WAVE_VERDICT}crest-green/\\d{8}T\\d{9}Z`));
+  assert.equal(herm[0].text, "crest-green develop: green");
+  assert.equal(house.entries[0].stream, "lu#1");
+  assert.equal([...house.records.keys()].some((t) => t.includes("herm/floor/verdict")), false, "the per-branch duplicate burned");
   house.door.put = (p) => { if (p.recipe === "herm") throw new DoorRefusal("bag not registered"); return put(p); };
   doors.verdict({ kind: "crest-red", repo: "r", branch: "develop", note: "red alone: x" });
-  assert.match(house.entries.at(-1).note, /^crest-red develop/);
   assert.ok(log.some((s) => /herm: the verdict row could not land \(bag not registered\)/.test(s)), log.join(" | "));
+});
+
+test("the raise aftermath burns the herm's house verdict records older than last-good and keeps newer ones", async () => {
+  const rev = "e".repeat(40), house = fakeHouse({ prefs: { "last-good": "f".repeat(40) } });
+  house.door.put({ title: `${HERM_WAVE_VERDICT}crest-red/20200101T000000000Z`, text: "crest-red develop: old" });
+  house.door.put({ title: `${HERM_WAVE_VERDICT}raised/29990101T000000000Z`, text: "raised develop: newer" });
+  const sh = (cmd) => ({ status: 0, stdout: cmd === "git" ? rev : "", stderr: "" });
+  await makeRaiser({ door: house.door, root: "/r", sh, env: { LARES_BIN: "lares" }, nap: async () => ({ ok: true }), say: () => {} })();
+  assert.deepEqual(hermVerdicts(house), [["raised", "raised develop: newer"]]);
 });
 
 test("herm-logs: the raise door keeps the kūkulu's words in the herm, napped or failed", async () => {
@@ -844,7 +879,7 @@ test("a SIGTERM that ends the holder clears its record", async () => {
 test("a landed develop verdict states the lane head through the door", () => {
   const house = fakeHouse();
   const sha = "a".repeat(40);
-  const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: () => {} });
+  const doors = doorsFor({ door: house.door, root: "/r", say: () => {} });
   doors.verdict({ kind: "landed", branch: "develop", head: { branch: "spirit/ferry", sha, owner: "ferry#1", entries: [] }, note: "landed" });
   assert.deepEqual(house.door.get({ title: "lar:///ha.ka.ba/kahua/memory/lane-head/ferry" }).tiddler.fields, { about: `spirit/ferry@${sha}`, ancestry: "in-develop" });
 });
@@ -918,10 +953,10 @@ test("a tick releases its gate after idle even when a door refuses after nalu wo
 
 test("raised verdict carries the owed hum rather than reporting a failed raise", async () => {
   const house = fakeHouse();
-  const doors = doorsFor({ door: house.door, as: AS, root: "/r", say: () => {}, raise: async () => "hum owed: ferry (spirit-unknown)" });
+  const doors = doorsFor({ door: house.door, root: "/r", say: () => {}, raise: async () => "hum owed: ferry (spirit-unknown)" });
   await doors.raise();
   doors.verdict({ kind: "raised", branch: "develop", note: "raised from the crest" });
-  assert.match(house.entries[0].note, /^raised develop:.*hum owed: ferry \(spirit-unknown\)/);
+  assert.match(hermVerdicts(house)[0][1], /^raised develop:.*hum owed: ferry \(spirit-unknown\)/);
 });
 
 test("each tick retries persisted aftermath without initiating a raise", async () => {

@@ -142,7 +142,7 @@ describe("the shore's flush", () => {
 
   test("RED S4 — the op keeps its verb, and the MCP seat reaches the shore through act", () => {
     expect(SHORE_VERB).toBe("shore");
-    expect(SHORE_OPS).toEqual(["list", "sense", "settle", "settle-removal", "restore", "remove", "census", "flush", "base"]);
+    expect(SHORE_OPS).toEqual(["list", "sense", "settle", "settle-removal", "restore", "remove", "tombstone", "census", "flush", "base"]);
     const here = dirname(fileURLToPath(import.meta.url));
     const fixture = JSON.parse(readFileSync(join(here, "../../lararium-sensorium/scripts/fixtures/cli-verbs.json"), "utf8")) as { mirrored: string[]; cli_forms: Record<string, string> };
     expect(fixture.mirrored).toContain("act");
