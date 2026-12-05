@@ -5,11 +5,12 @@ import { execFile } from "node:child_process";
 import { access, readdir, mkdtemp, mkdir, readFile, rm, rename, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { promisify } from "node:util";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { existsSync, watch } from "node:fs";
 import { homedir, hostname } from "node:os";
 import { run, LAUNCH_CAPS } from "./summon-launch.mjs";
+import { reap } from "./forge-reap.mjs";
 
 const exec = promisify(execFile);
 const HERE = fileURLToPath(new URL(".", import.meta.url));
@@ -30,7 +31,7 @@ export async function mirrorPath(checkout = "/checkout", repos = "/lar/library/r
 }
 
 // One id per forge process, with the host it runs on: an owner record names pid + boot + host.
-const BOOT = `${process.pid}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+const BOOT = `${process.pid}-${randomUUID()}`;
 const HOST = hostname();
 const STALE_MS = 600_000;
 export const ownerRecord = (boot = BOOT, host = HOST, pid = process.pid) => JSON.stringify({ pid, boot, host });
@@ -51,7 +52,7 @@ export function ownerLives(raw, ageMs, { boot = BOOT, host = HOST, probe = pidLi
 async function ageOf(path) { try { return Date.now() - (await stat(path)).mtimeMs; } catch { return Infinity; } }
 
 // The mirror lock covers one short git act (fetch, ref reads, worktree add or remove), never an install. A peer waits for it
-// (polling) rather than refusing at once. A lock whose owner no longer lives clears itself; release deletes only a lock this
+// (polling) rather than refusing at once. A lock whose owner died clears itself; release deletes only a lock this
 // acquisition still owns, so a slow holder never removes its successor's lock.
 export async function withMirrorLock(mirror, work, { waitMs = 120_000, pollMs = 200, boot = BOOT, host = HOST, probe = pidLives } = {}) {
   await mkdir(join(mirror, ".."), { recursive: true });
@@ -67,7 +68,7 @@ export async function withMirrorLock(mirror, work, { waitMs = 120_000, pollMs = 
       if (!ownerLives(owner.split("#")[0], await ageOf(lock), { boot, host, probe })) {
         // Re-read just before moving it aside: a successor may have replaced the dead holder's lock meanwhile.
         let again = ""; try { again = await readFile(join(lock, "owner"), "utf8"); } catch { /* gone */ }
-        if (again === owner) { const aside = `${lock}.stale-${process.pid}-${Date.now()}`; try { await rename(lock, aside); await rm(aside, { recursive: true, force: true }); } catch { /* a peer cleared it first */ } }
+        if (again === owner) { const aside = `${lock}.stale-${process.pid}-${randomUUID()}`; try { await rename(lock, aside); await rm(aside, { recursive: true, force: true }); } catch { /* a peer cleared it first */ } }
         continue;
       }
       if (Date.now() >= deadline) throw new Error(`bench-mirror-busy: ${mirror}; another mirror operation held it for ${Math.round(waitMs / 1000)}s. Cure: read \`docker exec lares-surface-forge-1 ps -eo pid,etime,cmd\` for a stuck git, then retry`);
@@ -138,6 +139,17 @@ export function provisionInvocation(bench, branch, { env = process.env, here = H
       // The build cache sits on the bench volume beside the benches (one filesystem, so a hit hardlinks): a package whose sources did not move builds once for every bench.
       LARES_BUILD_CACHE: env.LARES_BUILD_CACHE?.trim() || join(benches, ".build-cache") },
   };
+}
+
+// The forge reaps its own benches: a sweep at start, each ten minutes, and before each cut. One sweep at a time; a refusal logs and
+// leaves every bench standing. `reap` keeps any bench whose seat lives, whose head stands unlanded, or whose tracked files changed.
+let sweeping = false;
+export async function sweepBenches(doReap = reap, say = (line) => console.log(`forge-reap: ${line}`)) {
+  if (sweeping) return false;
+  sweeping = true;
+  // Each remove and prune takes the mirror's owner-checked lock, so a peer process's cut or merge never meets a half-removed bench.
+  try { await doReap({ out: say, lock: (repo, work) => repo.endsWith(".git") ? withMirrorLock(repo, work) : work() }); } catch (error) { say(`sweep refused: ${String(error?.message ?? error).replace(/\s+/g, " ")}`); } finally { sweeping = false; }
+  return true;
 }
 
 const inflight = new Map();
@@ -357,6 +369,7 @@ export function handler(req, res) {
   if (req.method === "GET" && req.url === "/health") { reply(200, { ok: true }); return; }
   if (req.method !== "POST" || (req.url !== "/launch" && req.url !== "/bench")) { reply(404, { error: "not found" }); return; }
   const cutting = req.url === "/bench";
+  sweepBenches();
   let body = "";
   req.setEncoding("utf8");
   req.on("data", (chunk) => { body += chunk; if (body.length > 65536) req.destroy(); });
@@ -375,5 +388,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const result = await readiness();
     console.log(JSON.stringify(result));
     process.exitCode = result.ok ? 0 : 1;
-  } else createServer(handler).listen(4789, "0.0.0.0");
+  } else {
+    createServer(handler).listen(4789, "0.0.0.0");
+    setImmediate(() => sweepBenches());
+    setInterval(() => sweepBenches(), 600_000).unref();
+  }
 }

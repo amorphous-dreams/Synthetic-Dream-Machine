@@ -363,7 +363,7 @@ export async function finalHum(door: OtakiageDoor, ask: FinalHumAsk): Promise<Fi
     .filter((l) => l.startsWith("* ")).filter((l, i, all) => { const id = /^\* ([0-9a-f]{8}) ·/.exec(l)?.[1]; return (id === undefined || !heldIds.has(id)) && all.indexOf(l) === i && !homeNow.includes(l); });
   if (carried.length > 0) {
     const put = await door("tiddler-put", { recipe: R, title: findingsOf(ask.lane), text: `${homeNow.trimEnd() || "!! Findings"}\n${carried.join("\n")}\n`, fields: { "memory-kind": "working" } });
-    if (!["put", "noop"].includes(String(put["decision"] ?? ""))) throw new SpiritRefusal("final-hum-lift-refused", `final-hum-lift-refused: ${findingsOf(ask.lane)} answered ${String(put["decision"] ?? "nothing")}, so no row was marked and nothing burned; read it: \`lares get title=${findingsOf(ask.lane)}\`.`, 4);
+    if (!["put", "noop"].includes(String(put["decision"] ?? ""))) throw new SpiritRefusal("final-hum-lift-refused", `final-hum-lift-refused: ${findingsOf(ask.lane)} answered ${String(put["decision"] ?? "nothing")}, so the fold marks no row and burns nothing; read it: \`lares get title=${findingsOf(ask.lane)}\`.`, 4);
   }
   const standing = new Map<string, string>();
   const homeText = (home: string): string => standing.get(home) ?? "";
@@ -372,7 +372,7 @@ export async function finalHum(door: OtakiageDoor, ask: FinalHumAsk): Promise<Fi
   const lifts = liftsOf(ask.world, ask.lane, homeText);
   const putOk = async (title: string, args: Record<string, unknown>): Promise<void> => {
     const put = await door("tiddler-put", { recipe: R, title, ...args });
-    if (!["put", "noop"].includes(String(put["decision"] ?? ""))) throw new SpiritRefusal("final-hum-lift-refused", `final-hum-lift-refused: ${title} answered ${String(put["decision"] ?? "nothing")}, so no row was marked and nothing burned; read it: \`lares get title=${title}\``, 4);
+    if (!["put", "noop"].includes(String(put["decision"] ?? ""))) throw new SpiritRefusal("final-hum-lift-refused", `final-hum-lift-refused: ${title} answered ${String(put["decision"] ?? "nothing")}, so the fold marks no row and burns nothing; read it: \`lares get title=${title}\``, 4);
   };
   // LAND: each home takes its fresh lines under the words it already holds.
   const homes = [...new Set(lifts.map((l) => l.home))];
@@ -552,10 +552,11 @@ export async function shedLanded(realDoor: OtakiageDoor, ask: ShedAsk): Promise<
   const skipped: ShedAnswer["skipped"] = [];
   for (const lane of [...slugs].sort()) {
     if (!landed.has(lane)) continue;
-    const found = rowsOf(await door("wiki-filter", { recipe: R, filter: [`[prefix[${M}stream/${lane}-]]`, ...SHED_FAMILIES.map((f) => `[prefix[${M}${f}${lane}]]`)].join(" "), fields: [...LANE_FIELDS] }));
+    const found = rowsOf(await door("wiki-filter", { recipe: R, filter: [`[prefix[${M}stream/${lane}-]]`, ...SHED_FAMILIES.map((f) => `[prefix[${M}${f}${lane}]]`)].join(" "), fields: [...LANE_FIELDS, "modified", "created"] }));
     const held = new Map<string, Record<string, string>>(found.map((row) => [row.title, stringy(row.fields)]));
     const world: FoldWorld = { get: (t) => held.get(t), titles: (prefix) => [...held.keys()].filter((t) => t.startsWith(prefix)).sort() };
-    const day = new Date().toISOString().slice(0, 10);
+    // The fold's day names its in-memory ask record and rides the newest stamp the lane's own rows carry, never the clock; a lane whose rows carry none reads "undated".
+    const day = found.flatMap((row) => [dayOf(stringy(row.fields)["modified"]), dayOf(stringy(row.fields)["created"])]).filter(Boolean).sort().at(-1) ?? "undated";
     const fold = laneFold(world, lane, { day, settled: new Set(), final: true });
     if (fold.open) { skipped.push({ lane, why: `a seat stands open (read it: \`lares get filter='[prefix[${M}seat/${lane}/]]'\`)` }); continue; }
     if (ask.dry) { lanes.push({ lane, marks: fold.ashReady.length, lifts: liftsOf(world, lane).length, burned: 0, refused: null }); continue; }

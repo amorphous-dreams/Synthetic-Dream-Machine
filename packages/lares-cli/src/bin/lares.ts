@@ -34,7 +34,6 @@ import { reportStanding, takeEntryAsks } from "../standing-report.js";
 import { seatOfflineCustody, OfflineCustodyRefused } from "../offline-custody.js";
 import { seatNewFaceRoute } from "../face-route-prompt.js";
 import { cmdHerm }                    from "../commands/herm.js";
-import { cmdMemory, MEMORY_VERBS } from "../commands/memory.js";
 import { cmdWorkFloor, FLOOR_VERBS } from "../commands/work-floor.js";
 import { cmdHost }                    from "../commands/host-cmd.js";
 import { cmdWalk }                    from "../commands/walk-cmd.js";
@@ -358,7 +357,6 @@ export const COMMANDS: readonly Command[] = [
   { name: "intent-relay", brief: packedBrief("intent-relay"), summary: packedAccount("intent-relay"), handler: cmdIntentRelay, verbs: INTENT_RELAY_VERBS, signs: true },
   { name: "vessel",        brief: packedBrief("vessel"), summary: packedAccount("vessel"), handler: cmdVessel, verbs: VESSEL_SUBS, signs: true /* found mints the vessel key + persona root; lay writes founding material */ },
   { name: "herm", brief: packedBrief("herm"), summary: packedAccount("herm"), handler: cmdHerm, verbs: HERM_VERBS },
-  { name: "memory", brief: packedBrief("memory"), summary: packedAccount("memory"), handler: cmdMemory, verbs: MEMORY_VERBS },
   { name: "floor", brief: packedBrief("floor"), summary: packedAccount("floor"), handler: cmdWorkFloor, verbs: FLOOR_VERBS, passesThrough: (a) => a.positional[0] === "run" },
   { name: "host",          brief: packedBrief("host"), summary: packedAccount("host"), handler: cmdHost, verbs: HOST_VERBS, signs: true },
   { name: "walk",          brief: packedBrief("walk"), summary: packedAccount("walk"), handler: cmdWalk, verbs: WALK_VERBS },

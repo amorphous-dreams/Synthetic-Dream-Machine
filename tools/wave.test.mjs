@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { HERM_WAVE, lockHolder, tryLock, DoorRefusal, HERM_RAISE, HERM_WAVE_VERDICT, PREF, larCli, addressOf, controlOf, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, buildCheckout, CHECKOUT_BUILD, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock, alive } from "./wave.mjs";
+import { crestAftermath, HERM_WAVE, lockHolder, tryLock, DoorRefusal, HERM_RAISE, HERM_WAVE_VERDICT, PREF, larCli, addressOf, controlOf, doorsFor, inWindow, inbox, interruptibleAnswer, makeLoop, makeRaiser, reexecAfterIdle, readState, followLanding, buildCheckout, CHECKOUT_BUILD, dryReport, ensureFreshDist, distStatus, parseArgs, parseStat, inviteAftermath, readNap, readPrefs, repoPath, splitAddress, takeLock, alive } from "./wave.mjs";
 
 const ADDR = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
 const AS = "lares-alpha#00001";
@@ -791,7 +791,7 @@ test("herm-logs: a lane's verdict leaves no herm row (it rides the lane's stream
   doors.verdict({ kind: "crest-green", repo: "r", branch: "develop", note: "green" });
   const herm = puts.filter((p) => p.recipe === "herm");
   assert.equal(herm.length, 1);
-  assert.match(herm[0].title, new RegExp(`^${HERM_WAVE_VERDICT}crest-green/\\d{8}T\\d{9}Z`));
+  assert.match(herm[0].title, new RegExp(`^${HERM_WAVE_VERDICT}crest-green/(?:[0-9a-f]{12}|unread)$`));
   assert.equal(herm[0].text, "crest-green develop: green");
   assert.equal(house.entries[0].stream, "lu#1");
   assert.equal([...house.records.keys()].some((t) => t.includes("herm/floor/verdict")), false, "the per-branch duplicate burned");
@@ -800,13 +800,13 @@ test("herm-logs: a lane's verdict leaves no herm row (it rides the lane's stream
   assert.ok(log.some((s) => /herm: the verdict row could not land \(bag not registered\)/.test(s)), log.join(" | "));
 });
 
-test("the raise aftermath burns the herm's house verdict records older than last-good and keeps newer ones", async () => {
+test("the raise aftermath burns every house verdict record standing when it begins, and no clock decides the cut", async () => {
   const rev = "e".repeat(40), house = fakeHouse({ prefs: { "last-good": "f".repeat(40) } });
-  house.door.put({ title: `${HERM_WAVE_VERDICT}crest-red/20200101T000000000Z`, text: "crest-red develop: old" });
-  house.door.put({ title: `${HERM_WAVE_VERDICT}raised/29990101T000000000Z`, text: "raised develop: newer" });
+  house.door.put({ title: `${HERM_WAVE_VERDICT}crest-red/aaaaaaaaaaaa`, text: "crest-red develop: old" });
+  house.door.put({ title: `${HERM_WAVE_VERDICT}raised/bbbbbbbbbbbb`, text: "raised develop: also standing" });
   const sh = (cmd) => ({ status: 0, stdout: cmd === "git" ? rev : "", stderr: "" });
   await makeRaiser({ door: house.door, root: "/r", sh, env: { LARES_BIN: "lares" }, nap: async () => ({ ok: true }), say: () => {} })();
-  assert.deepEqual(hermVerdicts(house), [["raised", "raised develop: newer"]]);
+  assert.deepEqual(hermVerdicts(house), []);
 });
 
 test("herm-logs: the raise door keeps the kūkulu's words in the herm, napped or failed", async () => {
@@ -966,4 +966,40 @@ test("each tick retries persisted aftermath without initiating a raise", async (
   const loop = loopOf(house, log, { raiserFor: () => raise, readHouseRevision: () => "" });
   await loop.tick(ADDR); await loop.tick(ADDR);
   assert.equal(retries, 2);
+});
+
+function crestHouse(rev, old) {
+  const house = fakeHouse({ prefs: { "last-good": old } });
+  const queue = house.door.msg({ stream: "churn-gauge#5", note: "crest", about: `spirit/churn-gauge-5@${rev}` });
+  house.door.msg({ stream: "wave#1", re: queue.title, note: `landed spirit/churn-gauge-5: FLOOR GATE LANDED ${rev} on develop (was ${old})` });
+  return house;
+}
+
+test("RED the crest aftermath burns exactly the crest's lanes after the hums and says the face wiki's bytes and the herm verdict", () => {
+  const old = "f".repeat(40), rev = "e".repeat(40), house = crestHouse(rev, old);
+  let burned = false;
+  const base = house.door.get;
+  const door = { ...house.door, get(p) {
+    if (p.filter === "[all[tiddlers]count[]]") return { titles: [burned ? "2" : "3"] };
+    if (p.filter === "[all[tiddlers]get[text]length[]sum[]]") return { titles: [burned ? "200" : "1200"] };
+    return base(p);
+  } };
+  const calls = [], said = [];
+  const sh = (cmd, args) => {
+    calls.push([cmd, ...args].join(" "));
+    if (args.includes("otakiage")) { burned = true; return { status: 0, stdout: JSON.stringify({ ok: true, data: { burned: ["a", "b"], held: [] } }), stderr: "" }; }
+    return { status: 0, stdout: "", stderr: "" };
+  };
+  const failures = crestAftermath({ door, sh, env: { LARES_BIN: "lares" }, root: "/r", rev, since: old, say: (l) => said.push(l) });
+  assert.deepEqual(failures, []);
+  assert.deepEqual(calls.slice(-3), ["lares spirit hum churn-gauge aperture=arc", `lares spirit otakiage scope=crest:${rev} since=${old}`, "git rev-parse --short=12 origin/develop"]);
+  assert.ok(said.some((l) => l.includes("burned 2") && l.includes("1200 text-chars / 3 records -> 200 text-chars / 2 records")), said.join("\n"));
+  assert.equal(hermVerdicts(house).filter(([k]) => k === "otakiage").length, 1);
+});
+
+test("RED a refused crest burn rides the failures list and an empty scope burns quietly", () => {
+  const old = "f".repeat(40), rev = "e".repeat(40);
+  const run = (code) => crestAftermath({ door: crestHouse(rev, old).door, sh: (cmd, args) => (args.includes("otakiage") ? { status: 1, stdout: JSON.stringify({ ok: false, error: { code, message: `resume: lares spirit otakiage scope=crest:${rev}` } }), stderr: "" } : { status: 0, stdout: "", stderr: "" }), env: { LARES_BIN: "lares" }, root: "/r", rev, say: () => {} });
+  assert.deepEqual(run("otakiage-ledger-unwritten"), [`o-takiage owed: crest:${rev} (otakiage-ledger-unwritten): resume: lares spirit otakiage scope=crest:${rev}`]);
+  assert.deepEqual(run("otakiage-scope-empty"), []);
 });

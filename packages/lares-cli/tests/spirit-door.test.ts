@@ -1502,6 +1502,31 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(data(r)["seat"]).toBeUndefined();
   });
 
+  test("RED: om closes on one line naming the effective span: the named span, else the aperture a hand names, else the rank the wake bound", async () => {
+    stage({ carrier: "<<c>>", weave: "<<w>>" });
+    const last = (r: { printed: Record<string, unknown> }): string => String(data(r)["text"]).split("\n").at(-1)!;
+    const named = await run(argv(["om", "lares-alpha"], { span: "beat", aperture: "theme" }));
+    expect(last(named)).toBe("span: beat");
+    expect(data(named)["span"]).toBe("beat");
+    const taken = await run(argv(["om", "lares-alpha"], { aperture: "theme" }));
+    expect(last(taken)).toBe("span: theme");
+    const bare = await run(argv(["om", "lares-alpha"]));
+    expect(last(bare)).toBe("span: measure");
+    expect(data(bare)["span"]).toBe("measure");
+    const off = await run(argv(["om", "lares-alpha"], { span: "wide" }));
+    expect(off.exit).not.toBe(0);
+  });
+
+  test("RED: where the card renders, the stack's has line stays off the testimony: the card speaks the holders itself", async () => {
+    stage({ kind: "none", one: { pet: "lares-alpha", tags: "stage/spirit lar:///spirit.lane.holds", lane: "read a PR cold", text: "{{||lar:///ha.ka.ba/kahua/memory/template/tasked-spirit}}" }, carrier: "<<c>>", weave: "<<w>>", wakingCard: "! Waking card ~ lares-alpha at measure\n\nThe stack it holds:\n* lane.holds (instance) set" });
+    const r = await run(argv(["om", "lares-alpha"]));
+    const text = String(data(r)["text"]);
+    expect(text).toContain("The stack it holds:\n* lane.holds");
+    expect(text).not.toContain("<<~ has entity=`spirit`");
+    expect(text).not.toContain("The stack (#/has");
+    expect((data(r)["stack"] as unknown[]).length).toBe(1);
+  });
+
   test("a first wake reads the weave above its starter shrine", async () => {
     stage({ kind: "none", weave: "<<the weave at measure>>" });
     const r = await run(argv(["om", "lares-alpha"]));

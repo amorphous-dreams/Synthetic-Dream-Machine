@@ -9,6 +9,7 @@
  */
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { sha256HexSync } from "@lararium/mesh/crypto";
+import { laneLanded } from "./living-lanes.js";
 import { aftermathOwns } from "./memory-aftermath-scope.js";
 import { type MemoryProfile } from "./memory-profile.js";
 
@@ -88,8 +89,7 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
   const titles = read.titles();
   // THE LANDING PROOF: the fact the ancestry gate writes (`lane-head/<lane>`: the lane's head sits inside develop), read whole.
   const landedLane = (l: string): boolean => {
-    const land = read.fields(`${LANE_HEAD}${l}`);
-    return text(land, "ancestry") === "in-develop" && new RegExp(`^(spirit/${l.replace(/\./g, "\\.")}|develop)@[a-f0-9]{40,64}$`).test(text(land, "about"));
+    return laneLanded(read.fields(`${LANE_HEAD}${l}`), l);
   };
   const landed = lanes.every(landedLane);
   // A profile fault rides every candidate; a GAP row rides only the candidates it names.
@@ -99,20 +99,24 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
   const named = new Set(gapRows.filter(g => candidates.some(c => gapNames(g, c.title))));
   const face = read.face();
   const gates = read.retain(candidates.map(c => c.title));
+  /** The runnable cure: the request rewritten with the offending claim struck, every value read off the row in hand. */
+  const rewrite = (kept: AftermathCandidate[]): string => `lares put title=${request} text=${JSON.stringify(JSON.stringify(kept))}`;
   const rows: AftermathRow[] = [];
+  /** Candidates outside the lift's own set, or whose sources fail to resolve, retain and offer nothing; a lift names only its own records. */
+  const refused = new Set<string>();
   const openStops = new Map<string, { title: string; version: string; resolver: string; reason: string; source: string }>();
   for (const c of candidates) {
     const f = read.fields(c.title);
     const version = recordVersion(read, c.title);
     const sources = [...new Set(c.sources)].sort().map(title => ({ title, version: recordVersion(read, title) }));
     const reasons: string[] = [];
-    if (!f) reasons.push("candidate absent");
-    if (!lanes.some(l => aftermathOwns(c.title, l, f, profile.owns))) reasons.push("outside lane scope; touches grant no disposal scope");
+    if (!f) reasons.push(`candidate absent; cure: ${rewrite(candidates.filter(o => o !== c))}`);
+    if (!lanes.some(l => aftermathOwns(c.title, l, f, profile.owns))) { refused.add(c.title); reasons.push(`outside lane scope; touches grant no disposal scope; cure: ${rewrite(candidates.filter(o => o !== c))}`); }
     if (!landed || profile.values["fold-events"] !== "lane-landing") reasons.push("proved lane landing required");
     if (profile.faults.length || !face) reasons.push("profile incomplete or the wiki names no face");
     reasons.push(...reaching, ...gapRows.filter(g => gapNames(g, c.title)));
     if (!gates.some(r => r.startsWith(`REVIEW ${c.title} · `)) || gates.some(r => r.startsWith(`RETAIN ${c.title} · `))) reasons.push("structural proof retains; approval cannot override it");
-    if (sources.some(s => s.version === "absent")) reasons.push("source absent");
+    if (sources.some(s => s.version === "absent")) { const gone = sources.filter(x => x.version === "absent").map(x => x.title); refused.add(c.title); reasons.push(`source absent: ${gone.join(" ")}; cure: ${rewrite(candidates.flatMap(o => o !== c ? [o] : o.sources.some(x => !gone.includes(x)) ? [{ ...o, sources: o.sources.filter(x => !gone.includes(x)) }] : []))}`); }
     // A pending lift keeps its whole source even in another request. Neither a summary nor a newer proposal clears that hold.
     for (const t of titles.filter(t => (t.startsWith(AFTERMATH) || text(read.fields(t), "memory-kind") === "holding") && text(read.fields(t), "status") === "pending-review")) {
       const pending = read.fields(t);
@@ -166,5 +170,5 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
   const children = titles.filter(t => t.startsWith(`${request}/`));
   const closes = rows.every(r => r.action === "ash" && r.decision === "burn") && children.every(t => t.startsWith(`${request}/yes/`));
   const paperwork = closes ? [request, ...children.sort(), ...lanes.map(l => `${INVITATION}${l}`).filter(t => read.fields(t) !== undefined)] : [];
-  return { lane, lanes, paperwork, request, profile: profile.title, profileDigest: profile.digest, rows, gapsElsewhere: gapRows.length - named.size, stops: [...openStops.values()], offers: candidates.filter(c => c.action === "distill" && landed && !profile.faults.length && recordVersion(read, c.title) !== "absent" && !rows.find(r => r.title === c.title)!.sources.some(s => s.version === "absent")).map(c => ({ title: c.title, reason: c.reason, lift: c.lift || c.reason, holding: c.holding || "lar:///ha.ka.ba/kahua/memory/reference/practices", sources: [...new Map([{ title: c.title, version: recordVersion(read, c.title) }, ...rows.find(r => r.title === c.title)!.sources].map(s => [s.title, s])).values()], status: "pending-review" })) };
+  return { lane, lanes, paperwork, request, profile: profile.title, profileDigest: profile.digest, rows, gapsElsewhere: gapRows.length - named.size, stops: [...openStops.values()], offers: candidates.filter(c => c.action === "distill" && !refused.has(c.title) && landed && !profile.faults.length && recordVersion(read, c.title) !== "absent" && !rows.find(r => r.title === c.title)!.sources.some(s => s.version === "absent")).map(c => ({ title: c.title, reason: c.reason, lift: c.lift || c.reason, holding: c.holding || "lar:///ha.ka.ba/kahua/memory/reference/practices", sources: [...new Map([{ title: c.title, version: recordVersion(read, c.title) }, ...rows.find(r => r.title === c.title)!.sources].map(s => [s.title, s])).values()], status: "pending-review" })) };
 }
