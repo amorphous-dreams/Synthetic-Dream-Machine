@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { approvable, runSettlement, type SettlementJournal } from "../src/shore-saga.js";
+import { approvable, confirmationWords, runSettlement, type SettlementJournal } from "../src/shore-saga.js";
 
 describe("shore settlement journals before applying, and resumes without rollback", () => {
   test("one approval journals all islands before the first family; refused rows do not stop siblings", async () => {
@@ -55,5 +55,23 @@ describe("shore settlement journals before applying, and resumes without rollbac
     expect(approvable(row, false)).toBe(false);
     expect(approvable({ settlement: { reason: "deletion-unobserved" } }, false)).toBe(false);
     expect(approvable({ settlement: { reason: "deletion-unobserved" } }, true)).toBe(true);
+  });
+
+  test("the journal keeps the person's exact confirmation words, and a resume keeps the first run's words", async () => {
+    const row = { uri: "a", island: "wiki", settlement: { reason: "deletion-unobserved" } };
+    let saved: SettlementJournal | null = null;
+    const ports = { save: async (j: SettlementJournal) => { saved = structuredClone(j); }, apply: async () => ({ status: "applied" as const }) };
+    const run = await runSettlement([row], null, true, ports, "settle=unobserved  Yes, I saw it go ");
+    expect(run.words).toBe("settle=unobserved  Yes, I saw it go ");
+    expect(saved!.words).toBe("settle=unobserved  Yes, I saw it go ");
+    const again = await runSettlement([], run, true, ports, "a later answer");
+    expect(again.words).toBe("settle=unobserved  Yes, I saw it go ");
+  });
+
+  test("confirmationWords names the typed answer verbatim, else the flag words, beside any settle option", () => {
+    expect(confirmationWords({ settle: "unobserved" }, true, "  yes please\n")).toBe("settle=unobserved   yes please\n");
+    expect(confirmationWords({ settle: "unobserved" }, true, undefined)).toBe("settle=unobserved yes=true");
+    expect(confirmationWords({}, true, "y")).toBe("y");
+    expect(confirmationWords({}, true, undefined)).toBe("yes=true");
   });
 });
