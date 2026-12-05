@@ -21,7 +21,7 @@
     "lararium-sensorium": 12,
     "lararium-tw5": 32,
     "lararium-web": 4,
-    "lares-cli": 28
+    "lares-cli": 27
   },
   "silent": [
     "tree-sitter-memetic-wikitext"

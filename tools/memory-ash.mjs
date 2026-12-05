@@ -12,7 +12,7 @@
  *   node tools/memory-ash.mjs review request=<aftermath/lane> stream=<seat>  register sourced offers and route open stops
  *
  * Burning belongs to o-takiage (`lares spirit otakiage scope=…`), which pins each row into the ash git and deletes it under its
- * base; this tool no longer burns.
+ * base; this tool leaves burning to that rite.
  *
  * `pool` names the face's projection root (`<projections>/faces/<pet name>`); LARES_ASH_POOL stands in where none rides. A
  * restore refuses where a differing live version stands (newer-live) and writes nothing; each put lands only where no record

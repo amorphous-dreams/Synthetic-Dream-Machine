@@ -450,13 +450,6 @@ describe("the home radius", () => {
     expect(JSON.parse(readFileSync(join(h.native, ".copilot/settings.json"), "utf8"))).toEqual({ commandHistoryMaxSize: 1000, model: "m" });
   });
 
-  it("the home catalog retires all bench guard hooks", () => {
-    const rows = declared(REPO).home;
-    for (const id of ["claude.bench-guard-hook", "codex.bench-guard-hook", "copilot.bench-guard-hook"]) {
-      expect(rows.find((row) => row.id === id)).toBeUndefined();
-    }
-  });
-
   it("hooks and the bin link aim at the main clone, and a tend converges", async () => {
     const root = clone();
     const h = homes();
@@ -773,8 +766,7 @@ describe("the home radius", () => {
     const held = d.home.filter((s) => typeof s["script"] === "string").map((s) => String(s["script"]).split("/").at(-1)!);
     const loaded = (name: string): boolean => held.some((h) => readFileSync(join(REPO, d.hooks, h), "utf8").includes(name));
     const scripts = readdirSync(join(REPO, d.hooks)).filter((f) => f !== "hooks.json");
-    // Retired adapters remain as no-op compatibility until existing homes remove their hooks.
-    expect(scripts.filter((f) => !held.includes(f) && !loaded(f))).toEqual(["lares-bench-guard-codex-hook.mjs", "lares-bench-guard-copilot-hook.mjs", "lares-bench-guard-hook.mjs", "lares-bench-guard-host.mjs"]);
+    expect(scripts.filter((f) => !held.includes(f) && !loaded(f))).toEqual([]);
   });
 
   it("a host whose home stands absent reads absent; a seat whose MCP pieces stand absent reads unreachable", () => {

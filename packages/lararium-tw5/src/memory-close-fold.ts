@@ -20,6 +20,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
+import { laneLanded } from "./living-lanes.js";
 import { ASH_READY } from "./stream-entries.js";
 import { entryIdOf, isFinding } from "./stream-hearing.js";
 
@@ -177,7 +178,7 @@ export function laneFold(world: FoldWorld, lane: string, opts: { readonly day: s
   // THE LANDED GATE: the ruling folds a landed lane's traces, so a head outside develop (or none) keeps every trace byte.
   const head = world.get(`${ROOT}lane-head/${lane}`);
   const headNamed = (opts.heads ?? []).every((sha) => text(head?.["about"]).endsWith(`@${sha}`));
-  const landed = opts.final === true || (text(head?.["ancestry"]) === "in-develop" && headNamed && new RegExp(`^(spirit/${esc(lane)}|develop)@[a-f0-9]{40,64}$`).test(text(head?.["about"])));
+  const landed = opts.final === true || (headNamed && laneLanded(head, lane));
   // The lane's own talk (a settled stream entry) folds by class always; every other trace waits on the landed gate and on its seats all revoked.
   const ready = rows.filter((r) => (ASHES.has(r.cls) || (opts.final === true && r.cls === "lane-record")) && !tagged(world.get(r.title)) && (opts.final === true && open ? false : r.title.startsWith(STREAM) && text(world.get(r.title)?.["note"]).trim() !== "" ? opts.final === true || opts.settled.has(r.title) : landed && !open && opts.talkOnly !== true));
   const asked = ready.filter((r) => marked(world.get(r.title) ?? {})).map((r) => r.title);

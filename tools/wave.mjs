@@ -282,7 +282,8 @@ export function interruptibleAnswer(votum, { cwd, signal, hand = BENCH_HAND }) {
 
 const words = (list) => (list ?? "").match(/\[\[[^\]]*\]\]|\S+/g)?.map((t) => t.replace(/^\[\[|\]\]$/g, "")).filter(Boolean) ?? [];
 const FIELDS = "about,stream,note,re,to,verdict";
-const fieldsOf = (d) => d.tiddler?.fields ?? d.fields ?? {};
+/** The fields one door answer carries: the record rides under `tiddler` in a stored answer, flat in a bare one. */
+const fieldsOf = (answer) => { const { tiddler, fields } = answer ?? {}; return tiddler?.fields ?? fields ?? {}; };
 const entryOf = (door, title) => {
   const f = fieldsOf(door.get({ title, fields: FIELDS }));
   return { title, about: f.about ?? "", stream: f.stream ?? "", note: f.note ?? "", re: words(f.re), to: f.to ?? "", ...(f.verdict ? { verdict: f.verdict } : {}) };
@@ -481,14 +482,14 @@ export function crestAftermath({ door, sh = realSh, env = process.env, root, rev
   if (!rev) return [];
   const titles = door.get({ filter: LANDING_FILTER }).titles ?? [];
   const rows = new Map();
-  const landings = titles.map((title) => { const fields = door.get({ title }).tiddler?.fields ?? {}; rows.set(title, fields); return landingOf(title, fields); }).filter(Boolean);
+  const landings = titles.map((title) => { const fields = fieldsOf(door.get({ title })); rows.set(title, fields); return landingOf(title, fields); }).filter(Boolean);
   const joined = crestLanes(landings, rev, since || null).landings;
   const pets = new Set();
   const failures = [];
   for (const landing of joined) {
     if (!words(rows.get(landing.title)?.re).length) failures.push(`hum owed: queue entry for ${landing.branch} (missing)`);
     for (const title of words(rows.get(landing.title)?.re)) {
-      const stream = String(door.get({ title }).tiddler?.fields?.stream ?? "");
+      const stream = String(fieldsOf(door.get({ title })).stream ?? "");
       const pet = /^([a-z0-9][a-z0-9-]*)(?:#\d+)?$/.exec(stream)?.[1];
       if (pet) pets.add(pet);
       else failures.push(`hum owed: queue entry ${title} (missing-stream)`);
@@ -660,7 +661,7 @@ export function doorsFor({ door, root, answer = benchAnswer, raise, say = consol
       const slug = /^spirit\/([a-z0-9][a-z0-9-]*)$/.exec(branchName ?? "")?.[1];
       if (slug !== undefined) {
         let claimed = "";
-        try { claimed = String(door.get({ title: `lar:///ha.ka.ba/kahua/memory/work/${slug}` })?.tiddler?.fields?.touches ?? ""); } catch { /* a record that will not read names nothing */ }
+        try { claimed = String(fieldsOf(door.get({ title: `lar:///ha.ka.ba/kahua/memory/work/${slug}` })).touches ?? ""); } catch { /* a record that will not read names nothing */ }
         const paths = claimed.split(/[\s,]+/).map((w) => w.replace(/^\.\//, "")).filter(Boolean);
         if (paths.length > 0) return paths;
       }

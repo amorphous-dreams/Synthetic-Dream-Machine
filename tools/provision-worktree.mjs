@@ -244,7 +244,7 @@ function seatBuildInputs({ tree, run, log }) {
 
 /**
  * A SOURCE-ONLY BENCH (mandate/floor-gate-1, operator Q3): a tasked spirit edits, commits, pushes and checks its own work
- * with the light runs (tools/bench-guard.mjs: typecheck, `node --test` over named tool files, one package's named vitest
+ * with the light runs (typecheck, `node --test` over named tool files, one package's named vitest
  * files), while builds and whole suites go through the floor; so its bench needs the tracked tree and the source tree's
  * modules: `git worktree add` (a new `branch` off `base`, default `origin/develop`, or a detached `base` with no branch named)
  * after the disk guard, then SYMLINKS to the source's `node_modules` (the root and each package's), never a copy. No
