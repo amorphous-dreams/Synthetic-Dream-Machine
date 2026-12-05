@@ -1225,6 +1225,12 @@ async function foldPut(args: ParsedArgs, w: FoldWrite): Promise<string> {
   return String(answer["decision"] ?? "");
 }
 
+/** True where stream entries stand under the pet's own family (`stream/<pet>-…`): the lane spoke through the house, whatever record stands behind it. */
+async function streamFamilyStands(args: ParsedArgs, pet: string): Promise<boolean> {
+  const listed = await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: `[prefix[${STREAM_STAGE}${pet}-]has[note]limit[1]]`, fields: ["title"] });
+  return rowsOf(listed).length > 0;
+}
+
 /** What a fold of the lane answers: its data for the answer, and its human lines for the terminal. */
 interface HumFold { readonly data: Record<string, unknown>; readonly lines: string[]; /** The lane as the fold read it, for the final hum's lifts. */ readonly world: FoldWorld; /** True on the lane's final hum: its crest landed, its seats all revoked, the whole lane read. */ readonly final: boolean; readonly span: string }
 
@@ -1312,8 +1318,11 @@ async function hum(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const fold = wordOf(args.options["fold"]);
   const lineWord = wordOf(args.options["line"]);
   if (lineWord !== null && fold === null) throw new DoorUsage(`line=<n> rides beside fold='#/<slot>' (\`lares spirit hum ${pet} fold='#/instances' line=3\`)`);
-  // Hum reads the pet's one record; where none answers, it refuses by name.
-  const rec = (await resolveRecord(args, "hum", pet))!;
+  // Hum reads the pet's one record. A bare hum (the lane fold) also marks, so a lane whose writers beat through `lares msg` and never
+  // woke as a spirit answers too: its stream family stands as the warrant and the starter shrine founds. Everything else refuses by name.
+  const rec = fold === null && (await resolveRecord(args, "hum", pet, true)) === null && await streamFamilyStands(args, pet)
+    ? await foundedRecord(args, ctx, "hum", pet)
+    : (await resolveRecord(args, "hum", pet))!;
   const folded = fold === null ? await foldSpirit(args, pet, ask, null) : null;
   if (fold === null) {
     const laneFolded = await humFold(args, pet, ctx, rec);

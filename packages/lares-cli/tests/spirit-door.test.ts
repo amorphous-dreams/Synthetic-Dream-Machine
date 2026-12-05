@@ -318,6 +318,22 @@ describe("the pet name resolves the record", () => {
     expect(error(r).message).toContain("lares get filter=");
   });
 
+  test("hum on a lane whose writers only beat through lares msg founds the record from its stream family, then folds", async () => {
+    stage({ kind: "none", rows: [{ title: `${MEMORY_PREFIX}stream/lane-sheds-2-aaa`, fields: { title: `${MEMORY_PREFIX}stream/lane-sheds-2-aaa`, stream: "lane-sheds-2", note: "beat" } }] });
+    const r = await run(argv(["hum", "lane-sheds-2"]));
+    expect(r.exit).toBe(0);
+    expect(shrinePuts().map((c) => c.args["title"])).toEqual([`lar:///ha.ka.ba/shrine/spirit/lane-sheds-2`]);
+    expect(h.calls.some((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes(`[prefix[${MEMORY_PREFIX}stream/lane-sheds-2-]`))).toBe(true);
+  });
+
+  test("hum on a name with no record and no stream family still refuses spirit-unknown, and a fold= read never founds", async () => {
+    stage({ kind: "none", rows: [{ title: `${MEMORY_PREFIX}stream/lane-sheds-2-aaa`, fields: { title: "x", note: "beat" } }] });
+    expect(error(await run(argv(["hum", "lane-sheds-2"], { fold: "#/open" }))).code).toBe("spirit-unknown");
+    stage({ kind: "none" });
+    expect(error(await run(argv(["hum", "lane-sheds-2"]))).code).toBe("spirit-unknown");
+    expect(shrinePuts()).toEqual([]);
+  });
+
   test("ah on a pet with no shrine founds the starter at the one root, then writes; no old root answers", async () => {
     stage({ kind: "familiar" });
     const r = await run(argv(["ah", "nobody"], { slot: "#/open", text: "y" }));
