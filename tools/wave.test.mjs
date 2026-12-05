@@ -791,7 +791,7 @@ test("herm-logs: a lane's verdict leaves no herm row (it rides the lane's stream
   doors.verdict({ kind: "crest-green", repo: "r", branch: "develop", note: "green" });
   const herm = puts.filter((p) => p.recipe === "herm");
   assert.equal(herm.length, 1);
-  assert.match(herm[0].title, new RegExp(`^${HERM_WAVE_VERDICT}crest-green/\\d{8}T\\d{9}Z`));
+  assert.match(herm[0].title, new RegExp(`^${HERM_WAVE_VERDICT}crest-green/(?:[0-9a-f]{12}|unread)$`));
   assert.equal(herm[0].text, "crest-green develop: green");
   assert.equal(house.entries[0].stream, "lu#1");
   assert.equal([...house.records.keys()].some((t) => t.includes("herm/floor/verdict")), false, "the per-branch duplicate burned");
@@ -800,13 +800,13 @@ test("herm-logs: a lane's verdict leaves no herm row (it rides the lane's stream
   assert.ok(log.some((s) => /herm: the verdict row could not land \(bag not registered\)/.test(s)), log.join(" | "));
 });
 
-test("the raise aftermath burns the herm's house verdict records older than last-good and keeps newer ones", async () => {
+test("the raise aftermath burns every house verdict record standing when it begins, and no clock decides the cut", async () => {
   const rev = "e".repeat(40), house = fakeHouse({ prefs: { "last-good": "f".repeat(40) } });
-  house.door.put({ title: `${HERM_WAVE_VERDICT}crest-red/20200101T000000000Z`, text: "crest-red develop: old" });
-  house.door.put({ title: `${HERM_WAVE_VERDICT}raised/29990101T000000000Z`, text: "raised develop: newer" });
+  house.door.put({ title: `${HERM_WAVE_VERDICT}crest-red/aaaaaaaaaaaa`, text: "crest-red develop: old" });
+  house.door.put({ title: `${HERM_WAVE_VERDICT}raised/bbbbbbbbbbbb`, text: "raised develop: also standing" });
   const sh = (cmd) => ({ status: 0, stdout: cmd === "git" ? rev : "", stderr: "" });
   await makeRaiser({ door: house.door, root: "/r", sh, env: { LARES_BIN: "lares" }, nap: async () => ({ ok: true }), say: () => {} })();
-  assert.deepEqual(hermVerdicts(house), [["raised", "raised develop: newer"]]);
+  assert.deepEqual(hermVerdicts(house), []);
 });
 
 test("herm-logs: the raise door keeps the kūkulu's words in the herm, napped or failed", async () => {
