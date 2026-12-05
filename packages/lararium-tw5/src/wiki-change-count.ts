@@ -7,8 +7,10 @@
  * moment it lands. A reader keys its derivation on this count and rebuilds only after a change moved it.
  */
 
-interface CountableWiki { enqueueTiddlerEvent?(title: string, isDeleted?: boolean): void }
 interface Holder { n: number }
+
+/** Every method that moves a title's record or its shadow: a write or delete, and the plugin paths that seat shadows without an event. */
+const COUNTED = ["enqueueTiddlerEvent", "registerPluginTiddlers", "unregisterPluginTiddlers", "unpackPluginTiddlers"] as const;
 
 const HOLD = Symbol.for("lararium.wiki-change-count");
 
@@ -19,17 +21,18 @@ export function baseWikiOf(wiki: object): object {
   return base;
 }
 
-/** The change count of a wiki (or of a view over one); seats the counting wrap on the base wiki on first ask. */
+/** The change count of a wiki (or of a view over one); seats the counting wraps on the base wiki on first ask. */
 export function changeCountOf(wiki: object): number {
-  const seated = baseWikiOf(wiki) as CountableWiki & { [HOLD]?: Holder };
-  const held = seated[HOLD];
+  const seated = baseWikiOf(wiki) as Record<string | symbol, unknown>;
+  const held = seated[HOLD] as Holder | undefined;
   if (held !== undefined) return held.n;
   const holder: Holder = { n: 0 };
-  const enqueue = seated.enqueueTiddlerEvent;
-  if (typeof enqueue === "function") {
-    seated.enqueueTiddlerEvent = function (this: unknown, ...args: [string, boolean?]) {
+  for (const name of COUNTED) {
+    const original = seated[name];
+    if (typeof original !== "function") continue;
+    seated[name] = function (this: unknown, ...args: unknown[]) {
       holder.n++;
-      return enqueue.apply(this, args);
+      try { return (original as (...a: unknown[]) => unknown).apply(this, args); } finally { holder.n++; }
     };
   }
   seated[HOLD] = holder;

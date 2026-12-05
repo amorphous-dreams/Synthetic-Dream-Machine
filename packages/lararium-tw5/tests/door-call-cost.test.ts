@@ -51,4 +51,23 @@ describe.skipIf(wikiSkip)(`a door call over an unchanged wiki re-walks nothing${
     engine.setTiddler({ title: "lar:///test.later.answers#/skins", text: "<<has entity=`skin` name=`cli` params=`spells/[[lares sooner]] grammar/call ~ the terminal`>>" });
     expect(call("sooner").address).toBe("lar:///test.later.answers");
   }, 120_000);
+
+  test("a carrier seated as a plugin shadow, and a deleted carrier, move the held routes too", async () => {
+    const engine = await bootTestWiki({ tiddlers: carrier("test.echo.answers", "echo") });
+    const wiki = engine.wiki as unknown as { addTiddler(t: unknown): void; deleteTiddler(title: string): void; readPluginInfo(titles?: string[]): unknown; registerPluginTiddlers(type: unknown, titles?: string[]): void; unpackPluginTiddlers(): void };
+    const call = (word: string) => planCall(floorReaderOf(callReaderOf(wiki as never), null), word, {});
+    expect(call("echo").address).toBe("lar:///test.echo.answers");
+    expect(() => call("shady")).toThrow();
+    // A plugin seats its carrier as shadows: no per-title event fires, only the plugin registration paths.
+    const members = Object.fromEntries(carrier("test.shady.answers", "shady").map((t) => [t.title, t]));
+    wiki.addTiddler({ title: "$:/plugins/test/shady", type: "application/json", "plugin-type": "plugin", text: JSON.stringify({ tiddlers: members }) });
+    expect(() => call("shady")).toThrow();   // held now, the plugin still unpacked nowhere
+    wiki.readPluginInfo(["$:/plugins/test/shady"]);
+    wiki.registerPluginTiddlers("plugin", ["$:/plugins/test/shady"]);
+    wiki.unpackPluginTiddlers();
+    expect(call("shady").address).toBe("lar:///test.shady.answers");
+    // A delete of a carrier's record leaves the route no more.
+    for (const t of carrier("test.echo.answers", "echo")) wiki.deleteTiddler(t.title);
+    expect(() => call("echo")).toThrow();
+  }, 120_000);
 });
