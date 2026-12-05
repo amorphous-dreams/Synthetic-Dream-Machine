@@ -9,7 +9,7 @@ import { emit, wantsJson } from "../render.js";
 import { runVerb } from "../verb-call.js";
 import { readVerbOutcome } from "../verb-result.js";
 import { askIsland, askShore, readShoreList, type ShoreIsland } from "../shore-core.js";
-import { approvable, runSettlement, type SettlementJournal } from "../shore-saga.js";
+import { approvable, confirmationWords, runSettlement, type SettlementJournal } from "../shore-saga.js";
 
 export function settlementPreview(rows: readonly Record<string, unknown>[], unobserved: boolean): string[] {
   const counts = new Map<string, number>();
@@ -60,6 +60,7 @@ export async function cmdShoreSettlement(args: ParsedArgs): Promise<number> {
       emit(args, { ok: true, data: { op: "settle", band: "standing", preview, applied: 0, refused: 0, pending: listed.pending.length, journal: null }, human: () => console.log(`standing · ${listed.pending.length} pending; each deferred reason appears above`) });
       return 0;
     }
+    let typed: string | undefined;
     if (!args.flags["yes"]) {
       if (wantsJson(args) || !stdin.isTTY) {
         emit(args, { ok: false, error: { code: "usage", message: "confirmation required: yes=true (and settle=unobserved for unobserved deletions)" }, data: { preview }, human: () => console.error("confirmation required: run at a terminal or pass yes=true") });
@@ -68,6 +69,7 @@ export async function cmdShoreSettlement(args: ParsedArgs): Promise<number> {
       const rl = createInterface({ input: stdin, output: stdout });
       const answer = await rl.question(`Remove ${approved.length} family(s) by guarded plain retraction${unobserved ? "; record your unobserved-deletion testimony" : ""}? [y/N] `);
       rl.close();
+      typed = answer;
       if (!/^y(es)?$/i.test(answer.trim())) return 1;
     }
     const journal = await runSettlement(listed.pending, prior, unobserved, {
@@ -93,7 +95,7 @@ export async function cmdShoreSettlement(args: ParsedArgs): Promise<number> {
         }, did);
         return answer.ok ? { status: "applied" } : { status: "refused", reason: `${answer.refusal}: ${answer.why}` };
       },
-    });
+    }, confirmationWords(args.options, args.flags["yes"] === true, typed));
     const applied = journal.rows.filter(r => r.status === "applied").length;
     const refused = journal.rows.filter(r => r.status === "refused");
     const after = await readShoreList(a => askShore(a, did), selected);
