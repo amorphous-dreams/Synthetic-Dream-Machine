@@ -213,7 +213,7 @@ import type { LarVessel } from "@lararium/mesh/lar-vessel";
 import { composeVessel } from "@lararium/mesh/cap-compose";
 import { islandFloorStack, islandLiftStack, larVesselOf } from "@lararium/mesh/lar-vessel";
 import {
-  DaemonRestarting, HOME_WIKI_TITLE, readHomeWikiSlug, KEEP_LIST_TITLE, keepListFilter, keepListWith, keepListWithout, readKeepList,
+  DaemonRestarting, HOME_WIKI_TITLE, readHomeWikiSlug, HOLD_LIST_TITLE, holdListFilter, holdListWith, holdListWithout, readHoldList,
   MemoryTiddlerStore,
   seedVesselDefaults,
   loadCatalogCorpora,
@@ -340,14 +340,14 @@ import { readKeptAdmitBundles } from "./admit-bundle.js";
 import { readCasBlobFromFs } from "./node-cas.js";
 import { makeSourceCapture, type SourceCapture } from "./capture/capture-source.js";
 import { VesselIslandPool, NODE_WIKI_ACTIVATION_CAP } from "./vessel-island-pool.js";
-import { makeKeepBudgetCell } from "./keep-budget-cell.js";
+import { makeHoldBudgetCell } from "./hold-budget-cell.js";
 import { wikiSwitchVerb } from "./wiki-switch-verb.js";
 import { runFlow } from "./flow-run.js";
 import { hostWorkingFollower } from "./host-working-follow.js";
 
-// Node advertises keep-warm wikis BESIDES the daemon bag (resource-rich vessel). Every face's keep list rides one budget the
-// herm wiki's `$:/config/lares/wiki/keep-budget` record sets (default `KEEP_BUDGET_DEFAULT`, ten); the cap refuses by name past
-// it and drops no keep. The `keepBudgetCell` inside `openNodeVessel` holds the last reading.
+// Node advertises held wikis BESIDES the daemon bag (resource-rich vessel). Every face's hold list rides one budget the
+// herm wiki's `$:/config/lares/wiki/hold-budget` record sets (default `HOLD_BUDGET_DEFAULT`, ten); the cap refuses by name past
+// it and drops no hold. The `holdBudgetCell` inside `openNodeVessel` holds the last reading.
 /** The daemon wiki's working slot (sealed-store#/owed, U1). */
 const DAEMON_WORKING_SLOT = wikiSlotUri("daemon", "working");
 
@@ -2941,13 +2941,13 @@ async function prepareNodeBootOn(
     await drainPlans(ordinal, plans, { drain: (session, docs) => sealedRest.drain(session, docs), waiting: (id) => sealedRest.store.waiting(id) });
   };
   /** A closed face's host side drops: what still waits unsaved (from memory, never to disk), its cache, session and keepers. */
-  /** A CLOSED FACE'S LIT LIFE ENDS: its keeps free at the keep-warm cap and the grains it held warm become cooling candidates.
-   *  The holder derives from the face's own group, so a close never frees another face's keeps. */
+  /** A CLOSED FACE'S LIT LIFE ENDS: its holds free at the hold budget and the grains it held become cooling candidates.
+   *  The holder derives from the face's own group, so a close never frees another face's holds. */
   const endLitLife = (ordinal: number): void => {
     const group = faceEntries.get(ordinal)?.personaGroupId ?? (ordinal === mountFace ? wornDeviceGroup : null);
     if (!group) return;
     const holder = `face-${group}`;
-    if (wikiActivation) wikiActivation.unkeepAll(holder);
+    if (wikiActivation) wikiActivation.releaseAll(holder);
     residency.dropLit(holder);
   };
   const teardownFaceHost = (ordinal: number, why?: "refused"): void => {
@@ -3076,7 +3076,7 @@ async function prepareNodeBootOn(
   let pendingVerbContribution: VerbContribution | null = null;
 
   // The ONE residency collector + pool-wiring, composed through the SHARED factory (both vessels
-  // call it). Node advertises the FULL grant (concurrent multi-wiki + keep-warm wikis besides
+  // call it). Node advertises the FULL grant (concurrent multi-wiki + held wikis besides
   // the daemon bag) and supplies its vessel-specific hooks: it NARRATES a cool (browser stays silent),
   // stamps the alert `kind`, and PARKS an undeliverable alert in the durable mailbox (a dropped
   // verb stays observable, never nowhere — the Akka /deadLetters lesson; browser has no mailbox,
@@ -3084,14 +3084,14 @@ async function prepareNodeBootOn(
   // the alert hook reads the forward-declared mailbox at delivery time (long after boot).
   // The stowage cools by the realm's rolls — the same reading the CAS sweep ticks on, held in one cell.
   const realmPaceCell = makeRealmPaceCell();
-  // THE KEEP BUDGET READS FROM THE HERM WIKI: the cap's grant asks this cell at every keep, and the cell reads the herm's record
+  // THE HOLD BUDGET READS FROM THE HERM WIKI: the cap's grant asks this cell at every hold, and the cell reads the herm's record
   // afresh through the daemon island's one tiddler-get door (recipe `herm`), so a change re-grants with no restart.
-  const keepBudgetCell = makeKeepBudgetCell((verb, args) => islandAsk(daemonHolder)((ports) => askIslandVerb({
+  const holdBudgetCell = makeHoldBudgetCell((verb, args) => islandAsk(daemonHolder)((ports) => askIslandVerb({
     ...ports, verb, args, requestedBy: `0x${activeAtom?.key ?? ""}`, requestId: newRequestId(),
   })).answer);
   const residencyWiring: VesselResidency = makeVesselResidency(
     () => vmManager,
-    { wikiActivationCap: NODE_WIKI_ACTIVATION_CAP, wikiKeepBudget: () => keepBudgetCell.now().budget, clock: realmPaceCell.read,
+    { wikiActivationCap: NODE_WIKI_ACTIVATION_CAP, wikiHoldBudget: () => holdBudgetCell.now().budget, clock: realmPaceCell.read,
       // THE WORK FLOOR'S ONE JUDGE: this vessel's own herm island judges the floor ledger (`IslandGrants.floorJudge`); a
       // browser view open on herm holds no grant (floor-in-the-wiki, "Ruling on step 4's fork").
       floorJudgeSlugs: ["herm"],
@@ -5257,51 +5257,51 @@ async function prepareNodeBootOn(
     // the grain (resolveWikiSpec wakes ANY registered wiki cold, single-flight). node is
     // headless — no #projection surface to flip — so a switch here is pure activation.
     registry.register("wiki-switch", (args) => wikiSwitchVerb(args, { activation: wikiActivation, pool: vmManager, holder: () => (wornDeviceGroup === null ? null : `face-${wornDeviceGroup}`) }));
-    // wiki-keep / wiki-unkeep — the worn face's KEEP LIST over the vessel's one keep-warm cap. The face's own record
-    // (`$:/config/lares/keep` in its daemon wiki) names what it keeps; a full cap refuses `keep-full` and drops no keep.
-    // This keeps the wiki GRAIN warm in the collector.
+    // wiki-hold / wiki-release — the worn face's HOLD LIST over the vessel's one hold budget. The face's own record
+    // (`$:/config/lares/hold` in its daemon wiki) names what it holds; a full budget refuses `hold-full` and drops no hold.
+    // A hold exempts the wiki GRAIN from cooling in the collector.
     // The holder rides the lit worn face's own group, never a shared ordinal; the anon floor holds none and refuses by name.
     const litHolder = (): string | null => (wornDeviceGroup === null ? null : `face-${wornDeviceGroup}`);
-    const keepHolder = (verb: string): string => {
+    const wikiHolder = (verb: string): string => {
       const holder = litHolder();
-      if (holder === null) throw new VerbRefusal("keep-floor-refused", `keep-floor-refused: ${verb} needs a lit face; the anon floor carries no wiki keeps, so wear a face and ask again`);
+      if (holder === null) throw new VerbRefusal("hold-floor-refused", `hold-floor-refused: ${verb} needs a lit face; the anon floor carries no wiki holds, so wear a face and ask again`);
       return holder;
     };
-    // The record's read-modify-write rides one queue, so two racing keeps each read the other's landing before they write.
-    let keepWrites: Promise<void> = Promise.resolve();
-    const writeKeepList = (change: (slugs: readonly string[]) => readonly string[]): Promise<void> => {
-      const run = keepWrites.then(async () => {
-        const slugs = change(readKeepList(await daemonVm.composite.get(KEEP_LIST_TITLE)));
-        await daemonVm.composite.put({ tiddler: { title: KEEP_LIST_TITLE, text: keepListFilter(slugs) } }, { kind: "lares-verb", requestId: `keep-${crypto.randomUUID()}` });
+    // The record's read-modify-write rides one queue, so two racing holds each read the other's landing before they write.
+    let holdWrites: Promise<void> = Promise.resolve();
+    const writeHoldList = (change: (slugs: readonly string[]) => readonly string[]): Promise<void> => {
+      const run = holdWrites.then(async () => {
+        const slugs = change(readHoldList(await daemonVm.composite.get(HOLD_LIST_TITLE)));
+        await daemonVm.composite.put({ tiddler: { title: HOLD_LIST_TITLE, text: holdListFilter(slugs) } }, { kind: "lares-verb", requestId: `hold-${crypto.randomUUID()}` });
       });
-      keepWrites = run.catch(() => {});
+      holdWrites = run.catch(() => {});
       return run;
     };
-    registry.register("wiki-keep", async (args) => {
-      const slug = routingString(args, "slug", "wiki-keep");
-      if (!slug) throw new Error("wiki-keep: `slug` required");
-      const holder = keepHolder("wiki-keep");
-      await keepBudgetCell.refresh();   // the herm's word first, so a budget it moved grants this keep
-      const kept = await wikiActivation.keep(slug, holder);
-      if (kept.ok) await writeKeepList((slugs) => keepListWith(slugs, slug));
-      return { verb: "wiki-keep", slug, held: kept.ok, ...(kept.ok ? {} : { cause: kept.cause, detail: kept.detail }), holds: [...wikiActivation.kept(holder)], budget: wikiActivation.grant.keepBudget };
+    registry.register("wiki-hold", async (args) => {
+      const slug = routingString(args, "slug", "wiki-hold");
+      if (!slug) throw new Error("wiki-hold: `slug` required");
+      const holder = wikiHolder("wiki-hold");
+      await holdBudgetCell.refresh();   // the herm's word first, so a budget it moved grants this hold
+      const held = await wikiActivation.hold(slug, holder);
+      if (held.ok) await writeHoldList((slugs) => holdListWith(slugs, slug));
+      return { verb: "wiki-hold", slug, held: held.ok, ...(held.ok ? {} : { cause: held.cause, detail: held.detail }), holds: [...wikiActivation.held(holder)], budget: wikiActivation.grant.holdBudget };
     });
-    registry.register("wiki-unkeep", async (args) => {
-      const slug = routingString(args, "slug", "wiki-unkeep");
-      if (!slug) throw new Error("wiki-unkeep: `slug` required");
-      const holder = keepHolder("wiki-unkeep");
-      wikiActivation.unkeep(slug, holder);
-      await writeKeepList((slugs) => keepListWithout(slugs, slug));
-      return { verb: "wiki-unkeep", slug, holds: [...wikiActivation.kept(holder)] };
+    registry.register("wiki-release", async (args) => {
+      const slug = routingString(args, "slug", "wiki-release");
+      if (!slug) throw new Error("wiki-release: `slug` required");
+      const holder = wikiHolder("wiki-release");
+      wikiActivation.release(slug, holder);
+      await writeHoldList((slugs) => holdListWithout(slugs, slug));
+      return { verb: "wiki-release", slug, holds: [...wikiActivation.held(holder)] };
     });
     // wiki-active — the live switcher state: which wikis run now + which are held.
     registry.register("wiki-active", async () => {
-      const budget = await keepBudgetCell.refresh();
+      const budget = await holdBudgetCell.refresh();
       const active = vmManager.inspect().filter((s) => s.temperature === "wela").map((s) => s.wikiId);
       return {
-        verb: "wiki-active", active, held: [...(litHolder() === null ? [] : wikiActivation.kept(litHolder()!))],
-        activationCap: wikiActivation.grant.activationCap, keepBudget: wikiActivation.grant.keepBudget,
-        keepBudgetSource: budget.source, ...(budget.note !== null ? { keepBudgetNote: budget.note } : {}),
+        verb: "wiki-active", active, held: [...(litHolder() === null ? [] : wikiActivation.held(litHolder()!))],
+        activationCap: wikiActivation.grant.activationCap, holdBudget: wikiActivation.grant.holdBudget,
+        holdBudgetSource: budget.source, ...(budget.note !== null ? { holdBudgetNote: budget.note } : {}),
       };
     });
 
@@ -5609,8 +5609,8 @@ async function prepareNodeBootOn(
 
   const afterLive: VesselOrchestration<VesselIslandPool>["afterLive"] = ({ wikiHandle: _wikiHandle }) => {
     // The daemon island stays always-live on its own (never pooled, never collected: the "daemon bag always
-    // there"). Every other wiki activates on reference through the cap, and a lit face's keep list holds up to
-    // keepBudget of them warm, exempt from collection.
+    // there"). Every other wiki activates on reference through the cap, and a lit face's hold list holds up to
+    // holdBudget of them, exempt from cooling.
     // mountPrimaryWiki already mounted + spec-retained the home wiki, so onHydrate → ensureWiki
     // sees it live and no-ops (idempotent).
     void pushPromoteSnapshot?.().catch(console.warn);
@@ -5713,18 +5713,18 @@ async function prepareNodeBootOn(
     // A preference whose wiki refuses activation leaves the boot's wiki standing and says why. The record rests in the
     // daemon wiki's working layer, which the host mounts once the island answers (`mountHostWorking`): the read waits on
     // that mount, or it reads the composite before the layer stands and finds no preference. The same light read seats the
-    // face's keep list: each wiki it names takes a keep where the cap grants one, and a refusal names its cause.
+    // face's hold list: each wiki it names takes a hold where the cap grants one, and a refusal names its cause.
     if (wornDeviceGroup !== null) homeWikiRead = (async () => {
       await mountHostWorking();
       const holder = `face-${wornDeviceGroup}`;
-      // A fault in the keep list costs the face its keeps, never its home: the home read runs either way.
+      // A fault in the hold list costs the face its holds, never its home: the home read runs either way.
       try {
-        await keepBudgetCell.refresh();   // the herm's budget stands before the keep list seats against it
-        for (const slug of readKeepList(await daemonVm.composite.get(KEEP_LIST_TITLE))) {
-          const kept = await wikiActivation.keep(slug, holder);
-          if (!kept.ok) console.warn(`[keep-list] the face's keep of ${slug} refused: ${kept.cause}: ${kept.detail}`);
+        await holdBudgetCell.refresh();   // the herm's budget stands before the hold list seats against it
+        for (const slug of readHoldList(await daemonVm.composite.get(HOLD_LIST_TITLE))) {
+          const held = await wikiActivation.hold(slug, holder);
+          if (!held.ok) console.warn(`[hold-list] the face's hold of ${slug} refused: ${held.cause}: ${held.detail}`);
         }
-      } catch (e: unknown) { console.warn(`[keep-list] the face's keep list did not seat: ${e instanceof Error ? e.message : String(e)}`); }
+      } catch (e: unknown) { console.warn(`[hold-list] the face's hold list did not seat: ${e instanceof Error ? e.message : String(e)}`); }
       const home = readHomeWikiSlug(await daemonVm.composite.get(HOME_WIKI_TITLE));
       if (home === null || home === slotActiveWikiId) return;
       const activation = await wikiActivation.ensureActive(home);

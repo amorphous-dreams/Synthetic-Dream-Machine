@@ -48,7 +48,7 @@ function countingHost(): { host: VesselIslandHost; spawns: () => number } {
 // requires every pool to carry a resolver, so a no-offerings floor stands in.
 const NO_OFFERINGS = async () => ({ ok: true as const, pluginCids: [] });
 
-function makeVesselTrio(wikiCap: number, resolveSpec?: ResolveWikiSpec, keepBudget = 1) {
+function makeVesselTrio(wikiCap: number, resolveSpec?: ResolveWikiSpec, holdBudget = 1) {
   const { host, spawns } = countingHost();
   const pool = new VesselIslandPoolCore({ host, resolvePluginCids: NO_OFFERINGS });
   const residency = new BagStowage({
@@ -56,7 +56,7 @@ function makeVesselTrio(wikiCap: number, resolveSpec?: ResolveWikiSpec, keepBudg
     onHydrate: async (id, t) => { if (t === "wiki") await pool.ensureWiki(id); },
     onEvict:   async (id, t) => { if (t === "wiki") await pool.unmountWiki(id); },
   });
-  const cap = makeWikiActivationCap(residency, pool, { activationCap: wikiCap, keepBudget }, resolveSpec);
+  const cap = makeWikiActivationCap(residency, pool, { activationCap: wikiCap, holdBudget }, resolveSpec);
   return { pool, residency, cap, spawns };
 }
 
@@ -165,72 +165,72 @@ describe("wiki-activation cap — activation-on-reference over the one collector
   });
 });
 
-describe("wiki-activation cap — the keep-warm budget over every face's keep list", () => {
+describe("wiki-activation cap — the hold budget over every face's hold list", () => {
   const W1 = "lar:///wiki/one", W2 = "lar:///wiki/two", W3 = "lar:///wiki/three";
   const anySpec: ResolveWikiSpec = async () => ({ ok: true, spec: spec() });
 
-  test("keep pins a live wiki for its holder; unkeep unpins it; kept() tracks the holder's set", async () => {
+  test("hold pins a live wiki for its holder; release unpins it; held() tracks the holder's set", async () => {
     const { residency, cap } = makeVesselTrio(4, anySpec);
-    expect(cap.grant.keepBudget).toBe(1);
-    expect(await cap.keep(W1, "face-0")).toEqual({ ok: true });
+    expect(cap.grant.holdBudget).toBe(1);
+    expect(await cap.hold(W1, "face-0")).toEqual({ ok: true });
     expect(residency.isPinned(W1)).toBe(true);           // exempt from collection
-    expect([...cap.kept("face-0")]).toEqual([W1]);
+    expect([...cap.held("face-0")]).toEqual([W1]);
 
-    cap.unkeep(W1, "face-0");
+    cap.release(W1, "face-0");
     expect(residency.isPinned(W1)).toBe(false);
-    expect([...cap.kept()]).toEqual([]);
+    expect([...cap.held()]).toEqual([]);
   });
 
-  test("a full budget refuses keep-full by name and moves no hold", async () => {
+  test("a full budget refuses hold-full by name and moves no hold", async () => {
     const { residency, cap } = makeVesselTrio(4, anySpec);
-    await cap.keep(W1, "face-0");
-    const refused = await cap.keep(W2, "face-1");
-    expect(refused).toMatchObject({ ok: false, cause: "keep-full" });
+    await cap.hold(W1, "face-0");
+    const refused = await cap.hold(W2, "face-1");
+    expect(refused).toMatchObject({ ok: false, cause: "hold-full" });
     const said = refused.ok ? "" : refused.detail;
     expect(said).toContain("1/1");
     expect(said).not.toContain("face-0");
     expect(said).not.toContain(W1);               // another holder's wiki never rides the refusal
-    expect(said).toContain("this face keeps none");
+    expect(said).toContain("this face holds none");
     expect(residency.isPinned(W1)).toBe(true);
     expect(residency.isPinned(W2)).toBe(false);
-    expect([...cap.kept()]).toEqual([W1]);
+    expect([...cap.held()]).toEqual([W1]);
   });
 
-  test("a second holder shares a kept grain; it unpins only when the last holder lets go", async () => {
+  test("a second holder shares a held grain; it unpins only when the last holder lets go", async () => {
     const { residency, cap } = makeVesselTrio(4, anySpec);
-    await cap.keep(W1, "face-0");
-    expect(await cap.keep(W1, "face-1")).toEqual({ ok: true });   // the same grain costs no second slot
-    cap.unkeep(W1, "face-0");
+    await cap.hold(W1, "face-0");
+    expect(await cap.hold(W1, "face-1")).toEqual({ ok: true });   // the same grain costs no second slot
+    cap.release(W1, "face-0");
     expect(residency.isPinned(W1)).toBe(true);
-    expect([...cap.kept("face-0")]).toEqual([]);
-    expect([...cap.kept("face-1")]).toEqual([W1]);
-    cap.unkeep(W1, "face-1");
+    expect([...cap.held("face-0")]).toEqual([]);
+    expect([...cap.held("face-1")]).toEqual([W1]);
+    cap.release(W1, "face-1");
     expect(residency.isPinned(W1)).toBe(false);
   });
 
-  test("unkeepAll frees every keep a holder carries and leaves another holder's", async () => {
+  test("releaseAll frees every hold a holder carries and leaves another holder's", async () => {
     const { residency, cap } = makeVesselTrio(4, anySpec, 3);
-    await cap.keep(W1, "face-0");
-    await cap.keep(W2, "face-0");
-    await cap.keep(W3, "face-1");
-    cap.unkeepAll("face-0");
+    await cap.hold(W1, "face-0");
+    await cap.hold(W2, "face-0");
+    await cap.hold(W3, "face-1");
+    cap.releaseAll("face-0");
     expect(residency.isPinned(W1)).toBe(false);
     expect(residency.isPinned(W2)).toBe(false);
     expect(residency.isPinned(W3)).toBe(true);
-    expect([...cap.kept()]).toEqual([W3]);
+    expect([...cap.held()]).toEqual([W3]);
   });
 
-  test("a keep on a grain that will not activate refuses with the activation cause and holds nothing", async () => {
+  test("a hold on a grain that will not activate refuses with the activation cause and holds nothing", async () => {
     const { cap } = makeVesselTrio(4, async () => ({ ok: false, cause: "no-such-bag", detail: W1 }));
-    expect(await cap.keep(W1, "face-0")).toMatchObject({ ok: false, cause: "no-such-bag" });
-    expect([...cap.kept()]).toEqual([]);
+    expect(await cap.hold(W1, "face-0")).toMatchObject({ ok: false, cause: "no-such-bag" });
+    expect([...cap.held()]).toEqual([]);
   });
 
-  test("kept(holder) lists that holder's keeps alone", async () => {
+  test("held(holder) lists that holder's holds alone", async () => {
     const { cap } = makeVesselTrio(4, anySpec, 3);
-    await cap.keep(W1, "face-0");
-    await cap.keep(W2, "face-1");
-    expect([...cap.kept("face-0")]).toEqual([W1]);
-    expect([...cap.kept("face-1")]).toEqual([W2]);
+    await cap.hold(W1, "face-0");
+    await cap.hold(W2, "face-1");
+    expect([...cap.held("face-0")]).toEqual([W1]);
+    expect([...cap.held("face-1")]).toEqual([W2]);
   });
 });

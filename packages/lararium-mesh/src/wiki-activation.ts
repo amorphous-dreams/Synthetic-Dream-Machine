@@ -11,12 +11,12 @@
  * pool.unmountWiki the LRU wiki), all single-flight (one sovereign body per stream).
  *
  * ONE cap, a SPECTRUM of grants (the vessel gradient): a resource-rich vessel
- * (node) advertises a high `activationCap` + `keepBudget` (concurrent multi-wiki);
+ * (node) advertises a high `activationCap` + `holdBudget` (concurrent multi-wiki);
  * a constrained vessel (browser) advertises a minimal grant (the daemon bag always + a
  * small active set), degrading gracefully — the resolver honors whatever grant the
  * vessel carries. The daemon bag's always-there pin holds on every grant level; the faces
- * together MAY keep up to `keepBudget` further wiki grains warm (vessel-resource scaled): each
- * keep belongs to the face that asked, and a full budget refuses by name, never dropping a hold.
+ * together MAY hold up to `holdBudget` further wiki grains (vessel-resource scaled): each
+ * hold belongs to the face that asked, and a full budget refuses by name, never dropping a hold.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/wiki-activation
  */
@@ -60,17 +60,17 @@ export type ResolveWikiSpec = (wikiId: string) => Promise<WikiSpecResolution>;
 /**
  * The vessel's activation GRANT — the spectrum point this vessel advertises.
  * `activationCap` bounds the concurrent live-wiki set (the collector's `wiki`
- * typeCap); `keepBudget` bounds the wiki grains the faces keep warm BESIDES the daemon bag.
+ * typeCap); `holdBudget` bounds the wiki grains the faces hold BESIDES the daemon bag.
  */
 export interface WikiActivationGrant {
   readonly activationCap: number;
-  readonly keepBudget:    number;
+  readonly holdBudget:    number;
 }
 
-/** The refusal a keep answers when the vessel's budget stands full: no hold moves. */
-export type WikiKeepResult =
+/** The refusal a hold answers when the vessel's budget stands full: no hold moves. */
+export type WikiHoldResult =
   | { readonly ok: true }
-  | { readonly ok: false; readonly cause: "keep-full" | "no-such-bag" | "record-unparsable" | "no-read-grant" | "unmounted"; readonly detail: string };
+  | { readonly ok: false; readonly cause: "hold-full" | "no-such-bag" | "record-unparsable" | "no-read-grant" | "unmounted"; readonly detail: string };
 
 export interface WikiActivationCap {
   /**
@@ -80,19 +80,19 @@ export interface WikiActivationCap {
    */
   ensureActive(wikiId: string): Promise<WikiActivationResult>;
   /**
-   * KEEP a wiki warm for one holder (a face, by its ordinal text): the grain stays exempt from collection while any holder
-   * keeps it. Activates it first (a keep means nothing on a dead grain), then pins it in the collector. The vessel's
-   * `keepBudget` bounds the distinct kept grains: past it the keep REFUSES `keep-full`, naming the holders, and no hold
-   * moves, so one face never loses a keep to seat another's. Idempotent for a grain the holder keeps already.
+   * HOLD a wiki for one holder (a face, by its ordinal text): the grain stays exempt from cooling while any holder
+   * holds it. Activates it first (a hold means nothing on a dead grain), then pins it in the collector. The vessel's
+   * `holdBudget` bounds the distinct held grains: past it the hold REFUSES `hold-full`, naming the holders, and no hold
+   * moves, so one face never loses a hold to seat another's. Idempotent for a grain the holder holds already.
    */
-  keep(wikiId: string, holder: string): Promise<WikiKeepResult>;
-  /** END one holder's keep on a grain. The grain stays live (a cooling candidate again) once no holder keeps it; a no-op
-   *  for a grain the holder never kept. */
-  unkeep(wikiId: string, holder: string): void;
-  /** END every keep a holder carries: the end of a face's lit life. */
-  unkeepAll(holder: string): void;
-  /** The wiki grains a holder keeps (every distinct kept grain where no holder names), in the order first kept. */
-  kept(holder?: string): readonly string[];
+  hold(wikiId: string, holder: string): Promise<WikiHoldResult>;
+  /** END one holder's hold on a grain. The grain stays live (a cooling candidate again) once no holder holds it; a no-op
+   *  for a grain the holder never held. */
+  release(wikiId: string, holder: string): void;
+  /** END every hold a holder carries: the end of a face's lit life. */
+  releaseAll(holder: string): void;
+  /** The wiki grains a holder holds (every distinct held grain where no holder names), in the order first held. */
+  held(holder?: string): readonly string[];
   /** This vessel's advertised grant (the gradient point the resolver honors). */
   readonly grant: WikiActivationGrant;
 }
@@ -108,25 +108,25 @@ export function makeWikiActivationCap(
   grant:     WikiActivationGrant,
   resolveSpec?: ResolveWikiSpec,
 ): WikiActivationCap {
-  // Kept grains (besides the daemon bag): wikiId -> the holders that keep it. The Map's insertion order carries first-kept order.
-  const keeps = new Map<string, Set<string>>();
-  const kept = (holder?: string): readonly string[] =>
-    [...keeps].filter(([, who]) => holder === undefined || who.has(holder)).map(([id]) => id);
-  // The refusal names the count and the asker's own keeps alone: another holder's wiki or ordinal never rides it.
-  const full = (wikiId: string, holder: string): WikiKeepResult | null => {
-    if (keeps.has(wikiId) || keeps.size < grant.keepBudget) return null;
-    const own = kept(holder);
-    return { ok: false, cause: "keep-full", detail: `the keep budget stands full (${keeps.size}/${grant.keepBudget}); this face keeps ${own.length === 0 ? "none" : own.join(", ")}` };
+  // Held grains (besides the daemon bag): wikiId -> the holders that hold it. The Map's insertion order carries first-held order.
+  const holds = new Map<string, Set<string>>();
+  const held = (holder?: string): readonly string[] =>
+    [...holds].filter(([, who]) => holder === undefined || who.has(holder)).map(([id]) => id);
+  // The refusal names the count and the asker's own holds alone: another holder's wiki or ordinal never rides it.
+  const full = (wikiId: string, holder: string): WikiHoldResult | null => {
+    if (holds.has(wikiId) || holds.size < grant.holdBudget) return null;
+    const own = held(holder);
+    return { ok: false, cause: "hold-full", detail: `the hold budget stands full (${holds.size}/${grant.holdBudget}); this face holds ${own.length === 0 ? "none" : own.join(", ")}` };
   };
-  const unkeep = (wikiId: string, holder: string): void => {
-    const holders = keeps.get(wikiId);
+  const release = (wikiId: string, holder: string): void => {
+    const holders = holds.get(wikiId);
     if (!holders?.delete(holder)) return;
     if (holders.size > 0) return;
     residency.unpin(wikiId);
-    keeps.delete(wikiId);
+    holds.delete(wikiId);
   };
 
-  // The one activation chokepoint — closed over so `keep` and the method share it
+  // The one activation chokepoint — closed over so `hold` and the method share it
   // (destructure-safe: no `this`).
   const ensureActive = async (wikiId: string): Promise<WikiActivationResult> => {
     // Already live → done (cheap, the common case for a pinned/active wiki).
@@ -152,25 +152,25 @@ export function makeWikiActivationCap(
   return {
     grant,
     ensureActive,
-    async keep(wikiId: string, holder: string): Promise<WikiKeepResult> {
+    async hold(wikiId: string, holder: string): Promise<WikiHoldResult> {
       const before = full(wikiId, holder);
       if (before) return before;
-      // A keep means nothing on a dead grain: activate first (resolves + mounts).
+      // A hold means nothing on a dead grain: activate first (resolves + mounts).
       const active = await ensureActive(wikiId);
       if (!active.ok) return active;
-      // The budget reads again past the await: a keep that landed meanwhile may have filled it.
+      // The budget reads again past the await: a hold that landed meanwhile may have filled it.
       const after = full(wikiId, holder);
       if (after) return after;
-      const holders = keeps.get(wikiId) ?? new Set<string>();
+      const holders = holds.get(wikiId) ?? new Set<string>();
       holders.add(holder);
-      keeps.set(wikiId, holders);
-      await residency.pin(wikiId, "face:keep", "wiki");
+      holds.set(wikiId, holders);
+      await residency.pin(wikiId, "face:hold", "wiki");
       return { ok: true };
     },
-    unkeep,
-    unkeepAll(holder: string): void {
-      for (const wikiId of [...keeps.keys()]) unkeep(wikiId, holder);
+    release,
+    releaseAll(holder: string): void {
+      for (const wikiId of [...holds.keys()]) release(wikiId, holder);
     },
-    kept,
+    held,
   };
 }
