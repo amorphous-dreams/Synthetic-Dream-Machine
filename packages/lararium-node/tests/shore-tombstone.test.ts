@@ -50,7 +50,7 @@ async function stand(deleteOnDevelop: readonly string[], opts: { feature?: boole
   await projector.idle();
   for (const uri of [GONE, KEPT]) rmSync(fileOf(uri), { force: true });
   expect((await answerShore(projector, { op: "list" }))["pendingCount"]).toBe(2);
-  const ports = { deleted: (paths: readonly string[]) => deletedOnDevelop(paths, [root]) };
+  const ports = { deleted: (rows: ReadonlyArray<{ uri: string; path: string }>) => deletedOnDevelop(rows, [root]) };
   return { projector, asked, ports };
 }
 
@@ -102,8 +102,42 @@ describe("tombstone: a pending removal follows a delete canon's history holds", 
 
   test("a file outside every named checkout reads as no delete", async () => {
     const s = await stand([GONE, KEPT]);
-    expect(deletedOnDevelop([fileOf(GONE)], [join(tmpdir(), "no-such-root-for-tombstones")]).size).toBe(0);
-    expect(deletedOnDevelop([fileOf(GONE)], [root]).size).toBe(1);
+    expect(deletedOnDevelop([{ uri: GONE, path: fileOf(GONE) }], [join(tmpdir(), "no-such-root-for-tombstones")]).size).toBe(0);
+    expect(deletedOnDevelop([{ uri: GONE, path: fileOf(GONE) }], [root]).size).toBe(1);
     void s;
+  });
+
+  test("a rename keeps the carrier on develop: the old path stands absent, yet the title stands, so nothing tombstones", async () => {
+    const s = await stand([]);
+    // develop moves the carrier's file: same title, new path.
+    writeFileSync(join(root, "renamed.mem"), `title: ${GONE}\n\nTHE RECORDS\n`);
+    git("rm", "-q", "--", `${GONE.slice("lar:///".length)}${MEME_EXT}`);
+    git("add", "-A"); git("commit", "-q", "-m", "rename the file");
+    const answer = await answerShore(s.projector, { op: "tombstone", bag: BAG, uris: [GONE], lei: "b" }, "seat", undefined, s.ports);
+    expect(answer).toMatchObject({ ok: false, refusal: "tombstone-needs-hand" });
+    expect(s.asked).toEqual([]);
+  });
+
+  test("a stale remote: origin/develop deleted the file, local develop holds it again, so nothing tombstones", async () => {
+    const s = await stand([GONE]);
+    git("update-ref", "refs/remotes/origin/develop", "HEAD");
+    git("checkout", "-q", "HEAD~1", "--", `${GONE.slice("lar:///".length)}${MEME_EXT}`);
+    git("commit", "-q", "-m", "local develop restores it");
+    rmSync(fileOf(GONE), { force: true });
+    expect(deletedOnDevelop([{ uri: GONE, path: fileOf(GONE) }], [root]).size).toBe(0);
+    // CONTROL: both refs agreeing on the delete licenses it.
+    git("rm", "-q", "--", `${GONE.slice("lar:///".length)}${MEME_EXT}`); git("commit", "-q", "-m", "gone again");
+    git("update-ref", "refs/remotes/origin/develop", "HEAD");
+    expect(deletedOnDevelop([{ uri: GONE, path: fileOf(GONE) }], [root]).size).toBe(1);
+  });
+
+  test("a shallow clone cannot show a deletion: it refuses", async () => {
+    await stand([GONE]);
+    const shallow = mkdtempSync(join(tmpdir(), "lar-tombstone-shallow-"));
+    try {
+      execFileSync("git", ["clone", "-q", "--depth", "1", `file://${root}`, join(shallow, "c")], { stdio: "ignore", env: { PATH: process.env["PATH"] ?? "", HOME: shallow } });
+      const c = join(shallow, "c");
+      expect(deletedOnDevelop([{ uri: GONE, path: join(c, `${GONE.slice("lar:///".length)}${MEME_EXT}`) }], [c]).size).toBe(0);
+    } finally { rmSync(shallow, { recursive: true, force: true }); }
   });
 });

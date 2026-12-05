@@ -518,7 +518,7 @@ export async function answerShoreSeats(seats: ShoreSeats, args: Readonly<Record<
  * Answer one shore act against one projector. A refusal comes back as `{ ok: false, refusal, why }` under
  * a stable name; an act that ran comes back `{ ok: true, ... }`.
  */
-export async function answerShore(projector: LarDiskProjector, args: Readonly<Record<string, unknown>>, asker?: Hand, signal?: AbortSignal, ports: { readonly deleted?: (paths: readonly string[]) => ReadonlyMap<string, string> } = {}): Promise<Record<string, unknown>> {
+export async function answerShore(projector: LarDiskProjector, args: Readonly<Record<string, unknown>>, asker?: Hand, signal?: AbortSignal, ports: { readonly deleted?: (rows: ReadonlyArray<{ readonly uri: string; readonly path: string }>) => ReadonlyMap<string, string> } = {}): Promise<Record<string, unknown>> {
   const op = text(args["op"]) ?? "list";
   const bag = text(args["bag"]);
   if (op === "list") {
@@ -633,7 +633,7 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
     if (rows.length === 0) return { ok: false, op, refusal: "not-pending", why: "no named carrier stands pending in this bag at this island's shore", count: 0 };
     const count = typeof args["count"] === "number" && Number.isInteger(args["count"]) ? args["count"] : undefined;
     if (all && count !== undefined && count !== rows.length) return { ok: false, op, refusal: "count-mismatch", why: `${rows.length} stand pending in ${bag}, and the act named ${count}; read \`lares shore\` again`, count: rows.length };
-    const deleted = (ports.deleted ?? deletedOnDevelop)(rows.map((r) => r.path));
+    const deleted = (ports.deleted ?? deletedOnDevelop)(rows.map((r) => ({ uri: r.uri, path: r.path })));
     const licensed = rows.filter((r) => deleted.has(r.path)).map((r) => r.uri);
     const needHand = rows.filter((r) => !deleted.has(r.path)).map((r) => r.uri);
     const line = `lares shore remove ${needHand.join(" ")} bag=${bag}`;

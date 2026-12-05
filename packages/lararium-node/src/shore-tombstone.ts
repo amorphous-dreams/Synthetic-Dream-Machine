@@ -57,15 +57,23 @@ export function houseCheckoutRoots(): string[] {
   return [...(bags ? [dirname(resolve(bags))] : []), "/workspace"];
 }
 
+const reEscape = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** One pending carrier: the address it names and the file whose absence made it pending. */
+export interface TombstoneRow { readonly uri: string; readonly path: string }
+
 /**
- * The deleting commit for each path that a house checkout's develop history deleted and whose tree no longer holds it;
- * a path outside every named checkout, still standing on develop, or never deleted there rides absent. Never throws.
+ * The deleting commit for each row that develop's history settled, keyed by path. A row stands settled only where EVERY develop
+ * ref the checkout holds (`origin/develop`, `develop`; at least one) agrees: the file stands absent from the tree, a commit in
+ * that ref's history deleted it, and no file of that tree carries the carrier's TITLE (a rename keeps the carrier in a new file).
+ * A shallow checkout reads nothing (its history cannot show a deletion), and a path outside every named checkout rides absent.
+ * Never throws.
  */
-export function deletedOnDevelop(paths: readonly string[], roots: readonly string[] = houseCheckoutRoots()): Map<string, string> {
+export function deletedOnDevelop(rows: readonly TombstoneRow[], roots: readonly string[] = houseCheckoutRoots()): Map<string, string> {
   const found = new Map<string, string>();
   try {
     const trusted = [...new Set(roots.map(real).filter((r): r is string => r !== null))];
-    for (const given of new Set(paths)) {
+    for (const { path: given, uri } of rows) {
       let standing = dirname(resolve(given));
       while (!isDir(standing) && dirname(standing) !== standing) standing = dirname(standing);
       const dir = real(standing);
@@ -79,13 +87,22 @@ export function deletedOnDevelop(paths: readonly string[], roots: readonly strin
       }
       if (top === null) continue;
       const git = gitIn(top);
+      if (git(["rev-parse", "--is-shallow-repository"]).stdout.trim() !== "false") continue;
       const rel = relative(top, join(dir, relative(standing, resolve(given)))).split(sep).join("/");
-      const ref = CANON_REFS.find((r) => git(["rev-parse", "--verify", "-q", `${r}^{commit}`]).ok);
-      if (ref === undefined) continue;
-      if (git(["--literal-pathspecs", "cat-file", "-e", `${ref}:${rel}`]).ok) continue;
-      const deleted = git(["--literal-pathspecs", "log", ref, "--no-show-signature", "--no-ext-diff", "--diff-filter=D", "--format=%h", "-1", "--", rel]);
-      const sha = deleted.stdout.trim();
-      if (deleted.ok && sha !== "") found.set(given, sha);
+      const refs = CANON_REFS.filter((r) => git(["rev-parse", "--verify", "-q", `${r}^{commit}`]).ok);
+      if (refs.length === 0) continue;
+      const u = reEscape(uri);
+      let sha = "";
+      const settled = refs.every((ref) => {
+        if (git(["--literal-pathspecs", "cat-file", "-e", `${ref}:${rel}`]).ok) return false;
+        // git grep exits 1 where nothing matches, which the run reads as not ok: a match (ok) holds the carrier.
+        if (git(["grep", "-l", "-E", "-e", `title[[:space:]]*=[[:space:]]*"${u}"`, "-e", `title:[[:space:]]*${u}[[:space:]]*$`, ref, "--"]).ok) return false;
+        const deleted = git(["--literal-pathspecs", "log", ref, "--no-show-signature", "--no-ext-diff", "--diff-filter=D", "--format=%h", "-1", "--", rel]);
+        if (!deleted.ok || deleted.stdout.trim() === "") return false;
+        sha ||= deleted.stdout.trim();
+        return true;
+      });
+      if (settled) found.set(given, sha);
     }
   } catch { /* a read that fails licenses nothing */ }
   return found;
