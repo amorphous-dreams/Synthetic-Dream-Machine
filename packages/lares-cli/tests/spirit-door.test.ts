@@ -2393,7 +2393,7 @@ describe("the weave shows what is new: om and ah answer the sibling beats since 
   ];
   /** The stage plus the weave's two reads: the stream's rows and the inbox, and the msg door's landing. */
   function weaveStage(opts: { side?: Record<string, string>; inbox?: Array<{ title: string; from: string; note: string }> } = {}) {
-    stage({ side: opts.side });
+    stage(opts.side ? { side: opts.side } : {});
     const base = h.answer;
     const landed: string[] = [];
     h.answer = (verb, args) => {
