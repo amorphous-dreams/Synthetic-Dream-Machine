@@ -45,14 +45,15 @@ describe("fewer front doors", () => {
   // call shape (comms-ux-enacts landing 8): `tiddler` burned and the four call verbs `get` · `put` · `delete` · `rename` stand. 47 when
   // landing 9 folds the `act` door into the one call; 48 with `msg` (landing 14): one entry lands in its stream; 49 with `watch`
   // (landing 16): a call verb whose line holds its calls in a loop, one has line per change. 50 with `floor`, which seats
-  // resource-governed commands through the house's floor door. 51 with `memory` (landing of the Aftermath cast): the single
-  // confirmed `lares memory aftermath` over the ash hand.
-  test("the front door holds 51 top-level verbs: `spirit`, `floor` and `memory` named past the fold, the call verbs in `tiddler`'s place", () => {
+  // resource-governed commands through the house's floor door. 51 with `memory` (the Aftermath cast); 50 again once o-takiage
+  // burns by scope and `memory` burns.
+  test("the front door holds 50 top-level verbs: `spirit` and `floor` named past the fold, the call verbs in `tiddler`'s place", () => {
     const names = COMMANDS.map((c) => c.name);
     expect(names).toContain("spirit");
     expect(names).toEqual(expect.arrayContaining(["get", "put", "delete", "rename", "msg", "watch", "floor"]));
     expect(names).not.toContain("tiddler");
-    expect(COMMANDS.length).toBe(51);
+    expect(names).not.toContain("memory");
+    expect(COMMANDS.length).toBe(50);
   });
 
   test("★ the signing seats stay: vessel and persona sign, and ingest keeps its own seat ★", () => {
