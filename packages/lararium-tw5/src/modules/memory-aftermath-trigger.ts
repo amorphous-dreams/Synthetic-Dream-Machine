@@ -5,8 +5,8 @@ module-type: startup
 \*/
 /**
  * memory-aftermath-trigger: TW5 startup module, the landed lane's Aftermath invitation in the wiki VM. It hears every change
- * through the wiki's change event and, on a lane-head fact or a seat mirror moving (or the shipped Background Action's counter,
- * `$:/config/lares/aftermath/trigger`, moving `$:/state/lares/aftermath/trigger`), runs one `triggerPass`
+ * through the wiki's change event and, on a lane-head fact or a seat mirror moving (or a hand moving
+ * `$:/state/lares/aftermath/trigger`), runs one `triggerPass`
  * (`../memory-aftermath-trigger.ts`). The pass writes only where an invitation lacks, so peers converge on one record.
  * The one host fact, git ancestry, arrives as `lane-head/<lane>` from `tools/lane-ancestry.mjs`; this module reads no `$tw.node`
  * or `$tw.browser`.
@@ -25,7 +25,7 @@ export interface TriggerTw5Wiki {
   addEventListener(type: string, fn: (changes: Record<string, unknown>) => void): void;
 }
 
-/** The counter the shipped Background Action moves. */
+/** The counter a hand moves to ask one pass. */
 export const TRIGGER_STATE = "$:/state/lares/aftermath/trigger";
 
 const asString = (v: unknown): string => (Array.isArray(v) ? v.join(" ") : v instanceof Date ? v.toISOString() : String(v));

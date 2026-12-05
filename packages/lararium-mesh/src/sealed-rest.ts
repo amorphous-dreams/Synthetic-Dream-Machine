@@ -22,6 +22,7 @@
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed
  */
 import * as A from "@automerge/automerge";
+import { withLoaded } from "./automerge-loaded.js";
 import { isValidDocumentId, type Chunk, type DocumentId, type Repo, type StorageAdapterInterface } from "@automerge/automerge-repo";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { PEER_WRITER_BOUND, type DocumentValue, type HolderRefusal, type OpenedValue } from "./content-key-holder.js";
@@ -103,7 +104,7 @@ export function chunkActors(data: Uint8Array): readonly string[] | null {
     const end = p + len;
     if (end > data.length) return null;
     try {
-      if (type === 0) for (const meta of A.getChangesMetaSince(A.load(data.subarray(at, end)), [])) actors.add(meta.actor);
+      if (type === 0) withLoaded(data.subarray(at, end), (doc) => { for (const meta of A.getChangesMetaSince(doc, [])) actors.add(meta.actor); });
       else actors.add(A.decodeChange(data.subarray(at, end) as A.Change).actor);
     } catch { return null; }
     at = end;

@@ -5,8 +5,8 @@ module-type: startup
 \*/
 /**
  * herm-eyes: TW5 startup module, the herm's eyes in the wiki VM. It hears every change through the wiki's change event and, on a
- * seat mirror, lane-head fact, Spirit stream entry, dial row or the held-out map moving (or the shipped Background Action's
- * counter, `$:/config/lares/herm-eyes`, moving `$:/state/lares/herm-eyes`), runs one `hermPass` (`../herm-eyes.ts`). The pass
+ * seat mirror, lane-head fact, Spirit stream entry, dial row or the held-out map moving (or a hand moving
+ * `$:/state/lares/herm-eyes`), runs one `hermPass` (`../herm-eyes.ts`). The pass
  * proposes and acts nowhere; each proposal opens on `$:/StoryList`, which the face layout carries to the face's river.
  */
 import { DIALS_ROOT } from "../flowstate-dials.js";
@@ -25,7 +25,7 @@ export interface HermTw5Wiki {
   addEventListener(type: string, fn: (changes: Record<string, unknown>) => void): void;
 }
 
-/** The counter the shipped Background Action moves. */
+/** The counter a hand moves to ask one pass. */
 export const HERM_STATE = "$:/state/lares/herm-eyes";
 const STORY = "$:/StoryList";
 
