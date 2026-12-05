@@ -24,8 +24,7 @@ import { readFileSync } from "node:fs";
 import { extname } from "node:path";
 import { stdin, stdout } from "node:process";
 import { emit, exitFor, proseFirst } from "../render.js";
-import { DoorUsage, guardDoor, runDoor, tryDoor, type DoorPlan } from "./door-call.js";
-import { ghostAnswer, ghostTitle } from "@lararium/node/door";
+import { DoorUsage, guardDoor, runDoor, type DoorPlan } from "./door-call.js";
 import { isApertureFault, isMuFault, reachesWhole, readAperture, readCarrierShape, readMu } from "@lararium/tw5/dials";
 import { mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle";
 import { niUriSha256FromHex } from "@lararium/mesh/crypto";
@@ -283,16 +282,6 @@ interface GotNext { grain: string; after?: string }
 /** The note a floor read carries: the bag's floor snapshot answered, since this face holds no read on the live house canon document. */
 const FLOOR_NOTE = "read from the floor snapshot: this face holds no read on the live house canon document (the Kahu steward's face reads it live)";
 
-/** The ghost answer a burned title leaves, read through the same door; null where no ghost stands or the read refuses. */
-async function ghostOf(args: ParsedArgs, plan: DoorPlan, title: string): Promise<string | null> {
-  const params = paramsOf(plan);
-  const recipe = typeof params["recipe"] === "string" ? { recipe: params["recipe"] } : {};
-  const answer = await tryDoor(args, { verb: plan.verb, args: { ...plan.args, params: { ...recipe, title: ghostTitle(title) } } }).catch(() => null);
-  if (answer === null || !answer.ok) return null;
-  const fields = (answer.output["tiddler"] as GotTiddler | null | undefined)?.fields;
-  return ghostAnswer(title, fields);
-}
-
 /**
  * A GET BY TITLE ANSWERS ON A GRADIENT. Every answer leads with its `<<~ has …>>` line (stderr, where stdout carries a body;
  * stdout, where the has-stack is the answer) and names the grain it applied and why. The record reaches stdout as a `.tid` reads
@@ -329,12 +318,10 @@ async function printRead(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
   // The family listing (a get with meme and no title) answers its roots.
   if (!meme && !tiddler && Array.isArray(output["roots"])) return printAnswer(args, ran);
   if (!meme && !tiddler) {
-    // A BURNED TITLE ANSWERS BY ITS GHOST: "burned on…, restore?" in place of the bare not-found (working-memory-stage#/ash).
-    const ghost = title === "" ? null : await ghostOf(args, plan, title);
-    const message = ghost ?? `no tiddler at ${title}`;
+    const message = `no tiddler at ${title}`;
     // A MISS READS AS A MISS: the data carries no `title` or `tiddler` field, which a check script would read as a hit.
     const { title: _missed, tiddler: _none, ...rest } = output;
-    emit(args, { ok: false, requestId: ran.requestId, data: ghost === null ? rest : { ...rest, ghost }, error: { code: "not-found", message }, human: () => console.error(`lares get: ${message}`) });
+    emit(args, { ok: false, requestId: ran.requestId, data: rest, error: { code: "not-found", message }, human: () => console.error(`lares get: ${message}`) });
     return exitFor("not-found");
   }
   const has = String(output["has"] ?? "");

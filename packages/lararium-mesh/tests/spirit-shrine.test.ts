@@ -188,7 +188,6 @@ describe("the merges the host loops ran inline", () => {
     expect(S.distillHold(null, "2026-11-01")).toBe("no distill mark stands yet");
     expect(S.distillHold("2026-11-10", "2026-11-20")).toBe("landed after the last distill mark");
     expect(S.distillHold("2026-11-10", "2026-11-01")).toBeNull();
-    expect(S.burnTally("2026-11-24", "p", ["a"], ["a", "b"])).toBe("* 2026-11-24 · otakiage p burned 1 of 2; still standing: b");
     expect(S.carryParents([{ title: "a", fields: { parent: "x" } }, { title: "b", fields: {} }], ["a", "b"])).toEqual(new Set(["x"]));
   });
   test("the record shapes from the doors' answers, and the spirit-id mints from address and base", () => {

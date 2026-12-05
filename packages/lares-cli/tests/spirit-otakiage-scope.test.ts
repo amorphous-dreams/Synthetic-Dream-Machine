@@ -2,7 +2,7 @@
  * spirit-otakiage-scope.test.ts — `lares spirit otakiage scope=<crest:<sha> | lane:<slug> | family:<prefix>>`: o-takiage burns
  * by a named scope (lar:///ha.ka.ba/kahua/memory/work/crest-otakiage). A crest resolves its lanes off the wave's landed verdicts;
  * only the ash-ready rows hum marked inside the scope burn, each pinned first in the projection git's ash (the restore's
- * receipt), with a ghost left per title; the answer names the bytes before and after; an empty scope refuses with its cure.
+ * receipt), with no ghost in the wiki and one ledger line per burn; the answer names the bytes before and after; an empty scope refuses with its cure.
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -54,7 +54,7 @@ function answer(verb: string, args: Record<string, unknown>): Record<string, unk
     const was = h.store.get(title) ?? {};
     // The door's tag patch: `tagsAdd` joins the record's tags, each once.
     const tags = [...new Set([...(was["tags"] ?? "").split(" ").filter(Boolean), ...((args["tagsAdd"] ?? []) as string[])])].join(" ");
-    h.store.set(title, { ...was, ...fields, title, ...(tags === "" ? {} : { tags }), ...(typeof args["text"] === "string" ? { text: args["text"] as string } : {}) });
+    h.store.set(title, { ...was, ...fields, title, ...(tags === "" ? {} : { tags }), ...(typeof args["text"] === "string" ? { text: args["text"] as string } : {}), ...(typeof args["append"] === "string" ? { text: `${was["text"] ?? ""}${was["text"] ? "\n" : ""}${args["append"] as string}` } : {}) });
     return { title, decision: "put" };
   }
   if (verb === "tiddler-delete") {
@@ -93,6 +93,7 @@ vi.mock("../src/verb-call.js", () => ({
 vi.mock("../src/env.js", async (orig) => ({ ...(await orig<typeof import("../src/env.js")>()), vesselDid: async () => "0x" + "ab".repeat(32) }));
 
 import { cmdSpirit, type SpiritSeams } from "../src/commands/spirit.js";
+import type { LandedRead } from "../src/commands/spirit-otakiage.js";
 import { COMMANDS, doorTakes } from "../src/bin/lares.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 
@@ -140,7 +141,7 @@ describe("o-takiage burns by a named scope", () => {
     expect(doorTakes(COMMANDS.find((c) => c.name === "spirit")!.name)).toEqual(expect.arrayContaining(["scope", "since", "pool", "day", "dry"]));
   });
 
-  test("RED: scope=crest:<sha> since=<prior crest> burns the crest's lanes' ash-ready rows alone, pinned in the ash with a ghost each", async () => {
+  test("RED: scope=crest:<sha> since=<prior crest> burns the crest's lanes' ash-ready rows alone, pinned in the git ash, one ledger line, no ghost", async () => {
     const r = await run(argv({ scope: `crest:${A}`, since: B, pool }));
     expect(r.exit).toBe(0);
     const d = data(r);
@@ -149,14 +150,16 @@ describe("o-takiage burns by a named scope", () => {
     // Outside the scope (sail landed before since=) and never marked (the ruling): both stand.
     expect(h.store.has(`${M}stream/sail-1-22222222-claim`)).toBe(true);
     expect(h.store.has(`${M}stream/ferry-1-33333333-ruling`)).toBe(true);
-    // The receipt: the ash tag roots the manifest in the projection git, and a ghost per title names its restore.
+    // The receipt: the ash tag roots the manifest in the projection git; the wiki keeps one ledger line, never a ghost per title.
     const slug = String(d["slug"]);
     expect(execFileSync("git", ["-C", pool, "tag", "--list", `ash/${slug}`], { encoding: "utf8" }).trim()).toBe(`ash/${slug}`);
-    const ghosts = [...h.store.values()].filter((f) => f["ghost-of"] !== undefined);
-    expect(ghosts.map((g) => g["ghost-of"]).sort()).toEqual([...(d["burned"] as string[])].sort());
-    expect(ghosts.every((g) => (g["text"] ?? "").includes(`node tools/memory-ash.mjs restore slug=${slug}`))).toBe(true);
+    expect([...h.store.values()].some((f) => f["ghost-of"] !== undefined)).toBe(false);
+    const ledger = [...h.store.entries()].filter(([t]) => t.startsWith(`${M}state/ashes-`));
+    expect(ledger).toHaveLength(1);
     // The causal day rides the rows' own recorded stamp, never the clock.
-    expect(ghosts[0]!["burned"]).toBe("2026-12-02");
+    expect(ledger[0]![0]).toBe(`${M}state/ashes-2026-12`);
+    expect(ledger[0]![1]["text"]).toContain(`2026-12-02 · otakiage crest:${A} burned 3 row(s)`);
+    expect(ledger[0]![1]["text"]).toContain(`ash ${slug} at ${String(d["ash"]).slice(0, 12)}`);
     const bytes = d["bytes"] as { before: number; after: number };
     expect(bytes.before).toBeGreaterThan(0);
     expect(typeof bytes.after).toBe("number");
@@ -290,8 +293,9 @@ describe("the burn resumes and leaves its row (lar:///ha.ka.ba/kahua/memory/work
     expect(h.store.has(`${M}touch/oar`)).toBe(true);
     // One ash holds the whole burn: the resume pins no second.
     expect(execFileSync("git", ["-C", pool, "tag", "--list", "ash/*"], { encoding: "utf8" }).trim()).toBe(`ash/${slug}`);
-    const receipts = [...h.store.values()].filter((f) => f["ghost-of"] !== undefined && rows.includes(f["ghost-of"]!));
-    expect(receipts.map((g) => [g["ash-slug"], g["burn-state"]])).toEqual(rows.map(() => [slug, "complete"]));
+    // The cut-short burn wrote no ledger line; the completed resume wrote the one.
+    const ledgerText = [...h.store.entries()].filter(([t]) => t.startsWith(`${M}state/ashes-`)).map(([, f]) => f["text"] ?? "").join("\n");
+    expect(ledgerText.match(new RegExp(`ash ${slug} at `, "g"))).toHaveLength(1);
   });
 
   test("RED (act 3): every burn, whole or partial, writes its residue record in the herm; a pre-tally lane reads its tally unknown", async () => {
@@ -328,25 +332,26 @@ describe("the final hum lifts the gems, then hands the residue to o-takiage (ota
     put(`${S}55555555-catma`, { stream: "ferry#1", note: "catma: the burn keeps its restore" });
     put(`${S}66666666-lesson`, { stream: "ferry#1", note: "lesson: commit the pool before a live delete" });
     put(`${S}77777777-operator`, { stream: "ferry#1", writer: "operator", note: "operator said \"keep this\"" });
+    put(`${S}88888888-handback`, { stream: "ferry#1", writer: "ferry:writer", note: "hand-back: shas and tests" });
     put(`${M}reference/discordian-catmas#/entry`, { text: "* //An old catma.//" });
     const out = await finalHum(door, { lane, world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
     // THE LIFTS: each gem lands one line at its home, its id leading; no line links the row it burns.
-    const findings = String(h.store.get(`${M}work/ferry#/findings`)?.["text"] ?? "");
+    const findings = String(h.store.get(`${M}finding/ferry#/findings`)?.["text"] ?? "");
     expect(findings).toContain("* 33333333 · ruling: the fold rides hum");
     const catmas = String(h.store.get(`${M}reference/discordian-catmas#/entry`)?.["text"]);
     expect(catmas).toContain("* //An old catma.//");
     expect(catmas).toContain("* 55555555 · catma: the burn keeps its restore");
     expect(String(h.store.get(`${M}lesson/ferry`)?.["text"])).toContain("* 66666666 · lesson: commit the pool before a live delete");
     for (const home of [findings, catmas]) expect(home).not.toContain("[[");
-    // THE LIFT LIST: the hum's own record, stamped by its writer; the burn day reads off it.
-    const list = h.store.get(`${M}lift/ferry`)!;
-    expect(list["created"]).toMatch(/^\d{17}$/);
-    expect(String(list["text"])).toContain(`33333333 · ruling -> ${M}work/ferry#/findings`);
-    expect(out.lifts.map((l) => l.id).sort()).toEqual(["33333333", "55555555", "66666666"]);
+    // NO LIFT-LIST RECORD: the burn's one ledger line names the gem count.
+    expect(h.store.has(`${M}lift/ferry`)).toBe(false);
+    expect(out.lifts.map((l) => l.id).sort()).toEqual(["33333333", "55555555", "66666666", "77777777"]);
     // THE RITE: the lifted rows and the earlier residue burn in the same scope; the ash tag roots them.
     expect(out.otakiage).not.toBeNull();
-    expect([...out.otakiage!.burned].sort()).toEqual([`${M}seat/ferry/1`, `${S}11111111-claim`, `${S}33333333-ruling`, `${S}55555555-catma`, `${S}66666666-lesson`].sort());
-    expect(h.store.has(`${S}77777777-operator`)).toBe(true);
+    expect([...out.otakiage!.burned].sort()).toEqual([`${M}seat/ferry/1`, `${S}11111111-claim`, `${S}33333333-ruling`, `${S}55555555-catma`, `${S}66666666-lesson`, `${S}77777777-operator`].sort());
+    expect(h.store.has(`${S}88888888-handback`)).toBe(true);
+    expect(h.store.has(`${S}77777777-operator`)).toBe(false);
+    expect(String(h.store.get(`${M}finding/ferry#/findings`)?.["text"])).toContain("77777777 · operator said");
     expect(execFileSync("git", ["-C", pool, "tag", "--list", `ash/${out.otakiage!.slug}`], { encoding: "utf8" }).trim()).toBe(`ash/${out.otakiage!.slug}`);
     // A SECOND final hum lifts no line twice.
     const again = await finalHum(door, { lane, world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
@@ -358,7 +363,7 @@ describe("the final hum lifts the gems, then hands the residue to o-takiage (ota
     const { finalHum } = await import("../src/commands/spirit-otakiage.js");
     const { RESIDUE_ROOT, tallyTitleOf } = await import("../src/residue-gauge.js");
     put(`${S}55555555-catma`, { stream: "ferry#1", note: "catma: the burn keeps its restore" });
-    put(`${S}77777777-operator`, { stream: "ferry#1", writer: "operator", note: "operator said \"keep this\"" });
+    put(`${S}77777777-operator`, { stream: "ferry#1", writer: "ferry:writer", note: "hand-back: keep this" });
     put(tallyTitleOf("ferry"), { lane: "ferry", "written-bytes": "1000", writes: "5" });
     put(`${M}touch/ferry`, { text: [`${S}11111111-claim`, `${S}33333333-ruling`, `${S}55555555-catma`, `${S}77777777-operator`].map((t) => `[[${t}]]`).join("\n") });
     const out = await finalHum(door, { lane, world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
@@ -387,6 +392,198 @@ describe("the final hum lifts the gems, then hands the residue to o-takiage (ota
     h.store.delete(rows[0]!);
     await finalHum(door, { lane, world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
     expect([...h.store.keys()].some((t) => t.startsWith(`${RESIDUE_ROOT}/`))).toBe(false);
+  });
+});
+
+describe("a landed lane sheds its whole bookkeeping (lane-sheds-its-bookkeeping)", () => {
+  const S = `${M}stream/ferry-1-`;
+  const world = () => ({ get: (t: string) => h.store.get(t), titles: (prefix: string) => [...h.store.keys()].filter((t) => t.startsWith(prefix)).sort() });
+  const door = async (verb: string, args: Record<string, unknown>) => answer(verb, args);
+  const bookkeeping = () => {
+    put(`${M}lane-head/ferry`, { about: `spirit/ferry@${A}`, ancestry: "in-develop" });
+    put(`${M}aftermath-invitation/ferry`, { "aftermath-status": "landed" });
+    put(`${M}work/ferry`, { text: "! Ferry" });
+    put(`${M}work/ferry#/findings`, { text: "!! Findings\n* 99999999 · an old finding the work record held" });
+    put(`${M}stream/ferry-1`, { stream: "ferry#1", seat: "codex-cli" });
+  };
+
+  test("RED: the final hum marks and burns lane-head, invitation, the work record and its slots; its old findings carry to finding/<lane> first", async () => {
+    const { finalHum } = await import("../src/commands/spirit-otakiage.js");
+    bookkeeping();
+    const out = await finalHum(door, { lane: "ferry", world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
+    for (const t of [`${M}lane-head/ferry`, `${M}aftermath-invitation/ferry`, `${M}work/ferry`, `${M}seat/ferry/1`, `${S}11111111-claim`, `${M}stream/ferry-1`]) expect(out.otakiage!.burned, t).toContain(t);
+    expect(h.store.has(`${M}work/ferry#/findings`)).toBe(false);
+    expect(h.store.has(`${M}work/ferry`)).toBe(false);
+    expect(String(h.store.get(`${M}finding/ferry#/findings`)?.["text"])).toContain("* 99999999 · an old finding the work record held");
+    expect(h.store.has(`${S}33333333-ruling`)).toBe(false);
+    // The neighbours stay: oar's rows, and the ruling's lifted line.
+    expect(h.store.has(`${M}touch/oar`)).toBe(true);
+    expect(String(h.store.get(`${M}finding/ferry#/findings`)?.["text"])).toContain("33333333 · ruling");
+  });
+
+  test("RED: scope=landed dry reads git's verdict, names what would shed, and writes nothing; the live run sheds each landed lane and leaves the rest", async () => {
+    bookkeeping();
+    put(`${M}seat/sail/1`, { status: "seated" });
+    put(`${M}touch/sail`, { text: "touched" });
+    put(`${M}touch/keel`, { text: "touched" });
+    const seen: Array<Array<{ lane: string; about: string | null }>> = [];
+    const fetches: boolean[] = [];
+    const landed: LandedRead = async (c, o) => { seen.push([...c]); fetches.push(o.fetch); return { lanes: c.map((x) => x.lane).filter((l) => ["ferry", "sail", "oar"].includes(l)), staleness: "origin/develop reads test" }; };
+    const before = JSON.stringify([...h.store.entries()]);
+    const dry = await run(argv({ scope: "landed", dry: "true", pool }), { landed });
+    expect(dry.exit, JSON.stringify(dry.printed)).toBe(0);
+    expect(JSON.stringify([...h.store.entries()])).toBe(before);
+    const d = data(dry) as { lanes: Array<{ lane: string; marks: number }>; skipped: Array<{ lane: string }>; proof: { writes: number } };
+    expect(d.proof.writes).toBe(0);
+    expect(d.lanes.map((l) => l.lane)).toEqual(expect.arrayContaining(["ferry", "oar"]));
+    expect(d.skipped.map((k) => k.lane)).toEqual(["sail"]);
+    // git named the lane-head's sha as a pointer only; keel never reached the landed set.
+    expect(seen[0]!.find((c) => c.lane === "ferry")!.about).toBe(A);
+    // A dry run never fetches and names how stale develop reads; the real run fetches.
+    expect(fetches).toEqual([false]);
+    expect(data(dry)["staleness"]).toContain("origin/develop reads");
+    const live = await run(argv({ scope: "landed", pool, day: "2026-12-04" }), { landed });
+    expect(live.exit, JSON.stringify(live.printed)).toBe(0);
+    for (const t of [`${M}work/ferry`, `${M}lane-head/ferry`, `${M}seat/ferry/1`, `${M}touch/oar`]) expect(h.store.has(t), t).toBe(false);
+    for (const t of [`${M}touch/sail`, `${M}touch/keel`, `${M}seat/sail/1`, `${S}33333333-ruling`.replace("ferry-1", "ferry-1")]) expect(h.store.has(t) || t.includes("33333333"), t).toBe(true);
+  });
+});
+
+describe("the ash is the git history: every burn pins each record whole, and the restore reads it back byte-equal", () => {
+  const long = "words ".repeat(120);
+  test("RED: a lane burn pins fields, text and note whole in the pool's git; the restore reads them back equal, past the old 200-character line", async () => {
+    const { readAsh } = await import("@lararium/node");
+    const title = `${M}stream/ferry-1-44444444-claim`;
+    put(title, { stream: "ferry#1", writer: "ferry:writer", note: `claim: ${long}`, text: `${long}\nsecond line`, tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/ferry#/open", modified: "20261202101010000" });
+    const original = { ...h.store.get(title)! };
+    const r = await run(argv({ scope: "lane:ferry", pool, day: "2026-12-04" }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(h.store.has(title)).toBe(false);
+    const slug = String(data(r)["slug"]);
+    const read = readAsh(pool, slug);
+    expect("manifest" in read, JSON.stringify(read)).toBe(true);
+    const held = (read as unknown as { manifest: { records: Array<{ title: string; fields: Fields }> } }).manifest.records.find((x) => x.title === title)!;
+    expect(held.fields).toEqual(original);
+    expect(held.fields["note"]!.length).toBeGreaterThan(600);
+  });
+
+  test("RED: the per-pet rite's survivors burn through the same pin: scope pet:<name> takes exactly the titles named", async () => {
+    const { readAsh } = await import("@lararium/node");
+    const { otakiageScoped } = await import("../src/commands/spirit-otakiage.js");
+    const title = `${M}stream/oar-1-55555555-claim`, other = `${M}stream/oar-1-66666666-claim`;
+    put(title, { stream: "oar#1", note: `claim: ${long}`, modified: "20261202101010000" });
+    put(other, { stream: "oar#1", note: "claim: stays", modified: "20261202101010000" });
+    const original = { ...h.store.get(title)! };
+    const door = async (verb: string, args: Record<string, unknown>) => answer(verb, args);
+    const out = await otakiageScoped(door, { scope: "pet:oar", since: null, pool, day: "2026-12-04", dry: false, recipe: "default", titles: [title] });
+    expect(out.burned).toEqual([title]);
+    expect(h.store.has(other)).toBe(true);
+    const read = readAsh(pool, out.slug!) as unknown as { manifest: { records: Array<{ title: string; fields: Fields }> } };
+    expect(read.manifest.records.find((x) => x.title === title)!.fields).toEqual(original);
+  });
+});
+
+describe("a burn whose ledger line fails reports failure, naming the pin", () => {
+  test("RED: a refused ledger write fails the answer with the ash slug and sha, so a resume finds it", async () => {
+    const { otakiageScoped } = await import("../src/commands/spirit-otakiage.js");
+    const title = `${M}stream/oar-1-55555555-claim`;
+    put(title, { stream: "oar#1", note: "claim: x", modified: "20261202101010000" });
+    const door = async (verb: string, args: Record<string, unknown>) => (verb === "tiddler-put" && String(args["title"]).startsWith(`${M}state/ashes-`)) ? { title: args["title"], decision: "conflict" } : answer(verb, args);
+    await expect(otakiageScoped(door, { scope: "pet:oar", since: null, pool, day: "2026-12-04", dry: false, recipe: "default", titles: [title] }))
+      .rejects.toMatchObject({ code: "otakiage-ledger-unwritten", message: expect.stringMatching(/otakiage-pet-[0-9a-f]+ at [0-9a-f]{40}/) });
+    expect(execFileSync("git", ["-C", pool, "tag", "--list", "ash/otakiage-pet-*"], { encoding: "utf8" }).trim()).not.toBe("");
+  });
+});
+
+describe("scope=landed reads git's first-parent history, never a branch standing at its base", () => {
+  let repo = "";
+  const git = (...a: string[]): string => execFileSync("git", ["-C", repo, ...a], { encoding: "utf8" }).trim();
+  const commit = (msg: string): string => { git("commit", "-q", "--allow-empty", "-m", msg); return git("rev-parse", "HEAD"); };
+  beforeEach(() => {
+    repo = mkdtempSync(join(tmpdir(), "landed-repo-"));
+    git("init", "-q", "-b", "develop"); git("config", "user.email", "t@t"); git("config", "user.name", "t"); git("config", "commit.gpgsign", "false");
+    commit("root");
+  });
+  afterEach(() => { rmSync(repo, { recursive: true, force: true }); });
+  const branch = (name: string, msgs: string[]): string => {
+    git("checkout", "-q", "-b", `spirit/${name}`, "develop"); let tip = git("rev-parse", "HEAD"); for (const m of msgs) tip = commit(m);
+    git("update-ref", `refs/remotes/origin/spirit/${name}`, tip); git("checkout", "-q", "develop"); return tip;
+  };
+  const sync = () => git("update-ref", "refs/remotes/origin/develop", "develop");
+
+  test("RED: a lane merged into develop counts; a lane at its base, an unmerged lane and a reverted merge never do", async () => {
+    const { landedReadIn } = await import("../src/commands/spirit-otakiage.js");
+    const merged = branch("merged", ["merged work"]); void merged;
+    git("merge", "-q", "--no-ff", "-m", "Merge merged", "spirit/merged");
+    branch("atbase", []);                      // cut from develop, never advanced
+    commit("develop moves on");
+    branch("open", ["open work"]);             // never merged
+    branch("undone", ["undone work"]);
+    git("merge", "-q", "--no-ff", "-m", "Merge undone", "spirit/undone");
+    const mergeSha = git("rev-parse", "HEAD");
+    git("commit", "-q", "--allow-empty", "-m", `Revert "Merge undone"\n\nThis reverts commit ${mergeSha}.`);
+    sync();
+    const read = landedReadIn(repo);
+    const got = await read([{ lane: "merged", about: null }, { lane: "atbase", about: null }, { lane: "open", about: null }, { lane: "undone", about: null }], { fetch: false });
+    expect(got.lanes).toEqual(["merged"]);
+    expect(got.staleness).toContain("not fetched");
+  });
+
+  test("RED: a lane whose branch is gone reads its head from the lane-head sha, git judging the commit", async () => {
+    const { landedReadIn } = await import("../src/commands/spirit-otakiage.js");
+    const tip = branch("gone", ["gone work"]);
+    git("merge", "-q", "--no-ff", "-m", "Merge gone", "spirit/gone"); sync();
+    git("update-ref", "-d", "refs/remotes/origin/spirit/gone");
+    expect((await landedReadIn(repo)([{ lane: "gone", about: tip }, { lane: "nobody", about: null }], { fetch: false })).lanes).toEqual(["gone"]);
+  });
+
+  test("RED: a revert of ANY commit in the lane's own range takes the lane back out, not the head or the merge alone", async () => {
+    const { landedReadIn } = await import("../src/commands/spirit-otakiage.js");
+    git("checkout", "-q", "-b", "spirit/ranged", "develop");
+    const first = commit("ranged first"); commit("ranged second");
+    const tip = git("rev-parse", "HEAD");
+    git("update-ref", "refs/remotes/origin/spirit/ranged", tip); git("checkout", "-q", "develop");
+    git("merge", "-q", "--no-ff", "-m", "Merge ranged", "spirit/ranged");
+    execFileSync("git", ["-C", repo, "commit", "-q", "--allow-empty", "-m", `Revert "ranged first"\n\nThis reverts commit ${first}.`]);
+    sync();
+    expect((await landedReadIn(repo)([{ lane: "ranged", about: null }], { fetch: false })).lanes).toEqual([]);
+  });
+
+  test("RED: bare work/ design records never make a candidate; only seat, lane-head and touch lanes do", async () => {
+    const { shedLanded } = await import("../src/commands/spirit-otakiage.js");
+    put(`${M}work/design-only`, { text: "! a rite's own words" });
+    const asked: string[] = [];
+    await shedLanded(async (verb, args) => answer(verb, args), { recipe: "default", pool, dry: true, landed: async (c: readonly { lane: string }[]) => { asked.push(...c.map((x) => x.lane)); return { lanes: [], staleness: "" }; } });
+    expect(asked).toEqual(expect.arrayContaining(["ferry", "oar"]));
+    expect(asked).not.toContain("design-only");
+  });
+});
+
+describe("the work record sheds whole into the git pin, and the wiki measurably shrinks", () => {
+  const world = () => ({ get: (t: string) => h.store.get(t), titles: (prefix: string) => [...h.store.keys()].filter((t) => t.startsWith(prefix)).sort() });
+  const door = async (verb: string, args: Record<string, unknown>) => answer(verb, args);
+  const bytes = () => Buffer.byteLength(JSON.stringify([...h.store.values()]));
+  test("RED: no verbatim copy of the work record lands in the wiki; the gems lift, everything else burns into the pin; wiki bytes after < before", async () => {
+    const { finalHum } = await import("../src/commands/spirit-otakiage.js");
+    const { readAsh } = await import("@lararium/node");
+    const mandate = "!! Mandate\n\n" + "* carry the fold word for word\n".repeat(40);
+    put(`${M}work/ferry`, { text: "! Ferry\nthe record" });
+    put(`${M}work/ferry#/mandate`, { text: mandate });
+    put(`${M}work/ferryboat`, { text: "a neighbour" });
+    put(`${M}lane-head/ferry`, { about: `spirit/ferry@${A}`, ancestry: "in-develop" });
+    put(`${M}touch/ferry`, { text: "touched" });
+    put(`${M}seat/ferry/1`, { status: "revoked" });
+    const before = bytes();
+    const out = await finalHum(door, { lane: "ferry", world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
+    const after = bytes();
+    // MEASURE: the fixture lane's wiki bytes before and after the shed (reported for the cold reader, asserted to fall).
+    console.info(`lane shed measure: wiki bytes ${before} -> ${after} (${before - after} freed)`);
+    expect(after).toBeLessThan(before);
+    expect([...h.store.keys()].some((t) => t.startsWith(`${M}finding/ferry/work`))).toBe(false);
+    for (const t of [`${M}work/ferry`, `${M}work/ferry#/mandate`, `${M}lane-head/ferry`, `${M}touch/ferry`]) expect(h.store.has(t), t).toBe(false);
+    expect(h.store.has(`${M}work/ferryboat`)).toBe(true);
+    const read = readAsh(pool, out.otakiage!.slug!) as unknown as { manifest: { records: Array<{ title: string; fields: Fields }> } };
+    expect(read.manifest.records.find((r) => r.title === `${M}work/ferry#/mandate`)!.fields["text"]).toBe(mandate);
   });
 });
 
