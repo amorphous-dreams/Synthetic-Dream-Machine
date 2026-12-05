@@ -9,6 +9,7 @@
  */
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { sha256HexSync } from "@lararium/mesh/crypto";
+import { laneLanded } from "./living-lanes.js";
 import { aftermathOwns } from "./memory-aftermath-scope.js";
 import { type MemoryProfile } from "./memory-profile.js";
 
@@ -88,8 +89,7 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
   const titles = read.titles();
   // THE LANDING PROOF: the fact the ancestry gate writes (`lane-head/<lane>`: the lane's head sits inside develop), read whole.
   const landedLane = (l: string): boolean => {
-    const land = read.fields(`${LANE_HEAD}${l}`);
-    return text(land, "ancestry") === "in-develop" && new RegExp(`^(spirit/${l.replace(/\./g, "\\.")}|develop)@[a-f0-9]{40,64}$`).test(text(land, "about"));
+    return laneLanded(read.fields(`${LANE_HEAD}${l}`), l);
   };
   const landed = lanes.every(landedLane);
   // A profile fault rides every candidate; a GAP row rides only the candidates it names.
