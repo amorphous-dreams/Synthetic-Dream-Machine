@@ -104,7 +104,7 @@ import { STACK_SLOT, capHolder, capLine, profilesOf, sealedOf, spiritOf, stackBo
 import { FOLD_OPERATOR, UNFOLD_RANKS, WAKING_CARD_URI, WEAVE_URI, faceBound, narrowerRank, unfoldCall, unfoldRank, wakingCardCall, weaveCall, type UnfoldRank } from "@lararium/mesh/spirit-unfold";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import { ASH_READY, STREAM_STAGE, entryOf, noteFault, readStream, settledOf, streamRootOf, type StreamEntry } from "@lararium/tw5/stream-entries";
-import { WEAVE_HEARD_FIELD, freshOf, heardCursorOf, heardEntryOf, heardLedgerMove, streamOrderOf, type HeardEntry } from "@lararium/tw5/stream-hearing";
+import { WEAVE_HEARD_FIELD, freshOf, heardCursorOf, heardEntryOf, heardLedgerMove, movesForward, streamOrderOf, type HeardEntry } from "@lararium/tw5/stream-hearing";
 import { ASK, laneFold, type FoldWorld, type FoldWrite } from "@lararium/tw5/memory-close-fold";
 import { stampCarrier } from "@lararium/memetic-frame";
 import { COMPACTION_DISPLAY, COMPACTION_WORD } from "../spirit-words.js";
@@ -954,7 +954,7 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   // THE WEAVE SHOWS WHAT IS NEW: the msgs pending and the sibling beats since this instance's cursor ride beside the wake, and the
   // cursor moves to the stream's head, since a wake that showed them has heard them.
   const hears = await weaveHears(args, rec, pet, instance);
-  if (hears !== null && instance !== null && hears.head !== null) await weaveMove(args, "om", rec, instance, hears.head);
+  if (hears !== null && instance !== null && hears.reached !== null) await weaveMove(args, "om", rec, instance, hears.reached, hears.order);
   const text = hears === null ? wakeText : `${wakeText}\n\n${hears.lines.join("\n")}`;
   const offered = offering === null ? {} : { mandate: { uri: offering.uri, hash: offering.hash, seq: offering.seq, lane: offering.lane, grant: offering.grant, offeredBy: offering.offeredBy, damaged: offering.damaged, echoed } };
   emit(args, {
@@ -1156,6 +1156,10 @@ interface Hearing {
   readonly inbox: ReadonlyArray<{ readonly title: string; readonly from: string; readonly note: string }>;
   /** The stream's last entry in chain order, read before any landing; null where the stream holds none. */
   readonly head: string | null;
+  /** The stream in chain order as the read saw it; a cursor never moves backward along it. */
+  readonly order: readonly string[];
+  /** The cursor this read earns: the last beat shown (the head where all showed); null where nothing earns a move. */
+  readonly reached: string | null;
   readonly lines: readonly string[];
 }
 
@@ -1182,25 +1186,35 @@ async function weaveHears(args: ParsedArgs, rec: Record_, pet: string, instance:
     const order = streamOrderOf(all, stream);
     const cursor = instance === null ? null : heardCursorOf(rec.sideFields[WEAVE_HEARD_FIELD], instance);
     const all5 = freshOf(all, stream, cursor, instance === null ? null : `${pet}#${instance}`);
-    const fresh = instance === null ? all5.slice(-WEAVE_SHOWN) : all5;
+    // An instance sees its fresh beats oldest first, WEAVE_SHOWN at a time, and its cursor moves only past what showed.
+    const fresh = instance === null ? all5.slice(-WEAVE_SHOWN) : all5.slice(0, WEAVE_SHOWN);
+    const waiting = instance === null ? 0 : all5.length - fresh.length;
     const asked = await tryDoor(args, { verb: "msg", args: { recipe: RECIPE, stream, read: "inbox" } });
     const inbox = asked.ok && Array.isArray(asked.output["inbox"]) ? (asked.output["inbox"] as Array<Record<string, unknown>>).map((e) => ({ title: String(e["title"] ?? ""), from: String(e["from"] ?? ""), note: String(e["note"] ?? "") })) : [];
-    const shown = fresh.slice(-WEAVE_SHOWN);
+    const shown = fresh;
     const lines = [
-      fresh.length === 0 ? `Weave ${stream}: no sibling beat new since ${instance === null ? "the tail" : "this instance's cursor"}.` : `Weave ${stream}: ${fresh.length} sibling beat${fresh.length === 1 ? "" : "s"} new since ${instance === null ? "the tail" : "this instance's cursor"}${fresh.length > shown.length ? ` (the newest ${shown.length} below)` : ""}:`,
+      fresh.length === 0 ? `Weave ${stream}: no sibling beat new since ${instance === null ? "the tail" : "this instance's cursor"}.` : `Weave ${stream}: ${fresh.length + waiting} sibling beat${fresh.length + waiting === 1 ? "" : "s"} new since ${instance === null ? "the tail" : "this instance's cursor"}${waiting > 0 ? ` (the oldest ${fresh.length} below; ${waiting} more wait for your next ah)` : ""}:`,
       ...shown.map((e) => `  ${tailOf(e.title)} · ${e.writer} · ${redactedText(e.note).slice(0, 200)}`),
       inbox.length === 0 ? "No msg pending." : `${inbox.length} msg pending (answer one with \`lares msg stream=${stream} re=<title> note=<line>\`):`,
       ...inbox.map((e) => `  ${tailOf(e.title)} · from ${e.from} · ${redactedText(e.note).slice(0, 200)}`),
     ];
-    return { stream, fresh, inbox, head: order.length === 0 ? null : order[order.length - 1]!.title, lines };
+    const head = order.length === 0 ? null : order[order.length - 1]!.title;
+    const reached = waiting > 0 ? fresh[fresh.length - 1]!.title : head;
+    return { stream, fresh, inbox, head, order: order.map((e) => e.title), reached, lines };
   } catch {
     return null;
   }
 }
 
 /** This instance's line in the sibling record's ledger moves to `title`: one small field, one write, no record per read. */
-async function weaveMove(args: ParsedArgs, label: string, rec: Record_, instance: string, title: string): Promise<void> {
-  await casFields(args, label, rec.side, (fields) => heardCursorOf(fields[WEAVE_HEARD_FIELD], instance) === title ? null : { patch: { [WEAVE_HEARD_FIELD]: heardLedgerMove(fields[WEAVE_HEARD_FIELD], instance, title) } });
+async function weaveMove(args: ParsedArgs, label: string, rec: Record_, instance: string, title: string, order: readonly string[]): Promise<void> {
+  // A move goes forward only (an older om finishing after a newer ah never pulls the cursor back), and the ledger's cap evicts no awake instance.
+  await casFields(args, label, rec.side, (fields) => {
+    const current = heardCursorOf(fields[WEAVE_HEARD_FIELD], instance);
+    if (current === title || !movesForward(order, current, title)) return null;
+    const live = new Set(presenceRead(fields).map((a) => a.instance));
+    return { patch: { [WEAVE_HEARD_FIELD]: heardLedgerMove(fields[WEAVE_HEARD_FIELD], instance, title, live) } };
+  });
 }
 
 /**
@@ -1226,8 +1240,9 @@ async function weaveBeat(args: ParsedArgs, ctx: Ctx, pet: string): Promise<numbe
   const prev = typeof landed["prev"] === "string" && landed["prev"] !== "" ? landed["prev"] : null;
   if (instance !== null) {
     // The cursor takes the beat only where it follows the head the read saw; a sibling between the two keeps its beat new.
-    const cursor = heard === null ? null : prev === heard.head ? title : heard.head;
-    if (String(landed["decision"] ?? "") === "put" && cursor !== null) await weaveMove(args, "ah", rec, instance, cursor);
+    // Where beats wait unshown, the cursor stops at the last one shown.
+    const cursor = heard === null ? null : heard.reached !== heard.head ? heard.reached : prev === heard.head ? title : heard.head;
+    if (String(landed["decision"] ?? "") === "put" && cursor !== null) await weaveMove(args, "ah", rec, instance, cursor, heard!.order);
     await joinPresence(args, rec, instance, ctx);
   }
   const lines = [`beat: ${tailOf(title)} on ${stream}`, ...(heard === null ? [`Weave ${stream}: unread this time; read it: lares get filter='[lares.fresh[${stream}],[${instance ?? "<instance>"}]]'`] : heard.lines)];

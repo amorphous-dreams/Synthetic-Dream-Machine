@@ -205,10 +205,27 @@ export function heardLedgerOf(raw: string | undefined): Array<{ instance: string
 /** The cursor one instance holds in a ledger, or null where it has heard nothing. */
 export const heardCursorOf = (raw: string | undefined, instance: string): string | null => heardLedgerOf(raw).find((row) => row.instance === instance)?.title ?? null;
 
-/** The ledger with `instance` moved to `title`, that instance last (newest-moved), the oldest past the cap dropped. */
-export function heardLedgerMove(raw: string | undefined, instance: string, title: string): string {
-  const rows = [...heardLedgerOf(raw).filter((row) => row.instance !== instance), { instance, title }].slice(-WEAVE_HEARD_CAP);
-  return rows.map((row) => `${row.instance} ${row.title}`).join("\n");
+/**
+ * The ledger with `instance` moved to `title`, that instance last (newest-moved). Past the cap the oldest-moved line leaves, but
+ * a line whose instance stands awake (`live`) stays: a returning live instance never reads the whole stream new.
+ */
+export function heardLedgerMove(raw: string | undefined, instance: string, title: string, live: ReadonlySet<string> = new Set()): string {
+  const rows = [...heardLedgerOf(raw).filter((row) => row.instance !== instance), { instance, title }];
+  let over = rows.length - WEAVE_HEARD_CAP;
+  const kept = rows.filter((row, i) => {
+    if (over <= 0 || i === rows.length - 1 || live.has(row.instance)) return true;
+    over--;
+    return false;
+  });
+  return kept.map((row) => `${row.instance} ${row.title}`).join("\n");
+}
+
+/** True where moving a cursor from `current` to `proposed` goes forward along `order` (the stream in chain order); a title the order never read counts as newer. */
+export function movesForward(order: readonly string[], current: string | null, proposed: string): boolean {
+  const at = current === null ? -1 : order.indexOf(current);
+  if (at < 0) return true;
+  const to = order.indexOf(proposed);
+  return to < 0 || to > at;
 }
 
 /**

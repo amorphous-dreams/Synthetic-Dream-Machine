@@ -2425,4 +2425,22 @@ describe("the weave shows what is new: om and ah answer the sibling beats since 
     expect(String(data(r)["text"])).toContain("scout: cursor rides the side record");
     expect(sidePuts()).toEqual([]);
   });
+
+  test("RED: past five fresh beats the answer shows the oldest five and the cursor stops at the fifth, so none skips", async () => {
+    stage({ side: { "weave-heard": `s-writer ${B("0")}` } });
+    const many = Array.from({ length: 8 }, (_, i) => ({ title: B(`${i + 1}`), fields: { stream: STREAM, note: `scout beat ${i + 1}`, writer: "lares-alpha#s-scout", ...(i === 0 ? { prev: B("0") } : { prev: B(`${i}`) }) } }));
+    const base = h.answer;
+    h.answer = (verb, args) => {
+      if (verb === "wiki-filter" && String(args["filter"]).startsWith(`[prefix[${ROOT}-]`)) return { rows: [{ title: B("0"), fields: { stream: STREAM, note: "scout beat 0", writer: "lares-alpha#s-scout" } }, ...many] };
+      if (verb === "msg" && args["read"] === "inbox") return { inbox: [] };
+      return base(verb, args);
+    };
+    const r = await run(argv(["om", "lares-alpha"], { instance: "s-writer" }));
+    const text = String(data(r)["text"]);
+    expect(text).toContain("scout beat 1");
+    expect(text).toContain("scout beat 5");
+    expect(text).not.toContain("scout beat 6");
+    expect(text).toContain("3 more wait");
+    expect((sidePuts().at(-1)!.args["fields"] as Record<string, string>)["weave-heard"]).toBe(`s-writer ${B("5")}`);
+  });
 });

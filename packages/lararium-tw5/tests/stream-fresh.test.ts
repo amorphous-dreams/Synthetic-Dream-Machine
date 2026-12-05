@@ -9,7 +9,7 @@ import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import { sideOf } from "@lararium/mesh/spirit-shrine";
 import { STREAM_STAGE } from "../src/stream-entries.js";
-import { WEAVE_HEARD_FIELD, freshOf, heardCursorOf, heardEntryOf, heardLedgerMove, heardLedgerOf } from "../src/stream-hearing.js";
+import { WEAVE_HEARD_FIELD, freshOf, heardCursorOf, heardEntryOf, heardLedgerMove, heardLedgerOf, movesForward } from "../src/stream-hearing.js";
 import { "lares.fresh" as fresh } from "../src/filters/stream.js";
 
 type Rec = { fields: Record<string, string> };
@@ -38,6 +38,26 @@ describe("the per-instance cursor", () => {
     expect(heardLedgerOf(moved)).toEqual([{ instance: "s-b", title: E("3") }, { instance: "s-a", title: E("4") }]);
     expect(heardCursorOf(moved, "s-a")).toBe(E("4"));
     expect(heardCursorOf(moved, "nobody")).toBeNull();
+  });
+
+  test("RED: a cursor moves forward along the stream only; a title the read never saw counts as newer", () => {
+    const order = [E("1"), E("2"), E("3")];
+    expect(movesForward(order, E("2"), E("3"))).toBe(true);
+    expect(movesForward(order, E("3"), E("1"))).toBe(false);
+    expect(movesForward(order, E("3"), E("3"))).toBe(false);
+    expect(movesForward(order, null, E("1"))).toBe(true);
+    expect(movesForward(order, E("2"), E("9"))).toBe(true);
+  });
+
+  test("RED: past the cap the ledger evicts the oldest-moved line that stands asleep, never an awake instance", () => {
+    let raw: string | undefined;
+    for (let i = 0; i < 16; i++) raw = heardLedgerMove(raw, `s-${i}`, E("1"));
+    const kept = heardLedgerMove(raw, "s-new", E("2"), new Set(["s-0"]));
+    const names = heardLedgerOf(kept).map((r) => r.instance);
+    expect(names).toHaveLength(16);
+    expect(names).toContain("s-0");
+    expect(names).not.toContain("s-1");
+    expect(names.at(-1)).toBe("s-new");
   });
 
   test("RED: fresh answers the entries past the cursor that another writer wrote", () => {
