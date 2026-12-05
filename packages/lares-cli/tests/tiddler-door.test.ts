@@ -392,10 +392,10 @@ describe("a bag names one store and no wiki", () => {
   });
 });
 
-describe("wiki keep and switch wire", () => {
+describe("wiki hold and switch wire", () => {
   test.each([
-    ["keep", "wiki-keep", { slug: "works" }],
-    ["unkeep", "wiki-unkeep", { slug: "works" }],
+    ["hold", "wiki-hold", { slug: "works" }],
+    ["release", "wiki-release", { slug: "works" }],
   ])("wiki %s sends %s", async (sub, verb, wireArgs) => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     await cmdWiki(argv("wiki", [sub, "works"], {}, {}));
@@ -425,7 +425,7 @@ describe("wiki keep and switch wire", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     expect(await cmdWiki(argv("wiki", ["status"], {}, { json: false }))).toBe(0);
     expect(h.calls.map(c => c.verb)).toEqual(["list-wikis", "wiki-active", "residency"]);
-    expect(log.mock.calls.flat().join(" ")).toContain("active wikis");
+    expect(log.mock.calls.flat().join(" ")).toContain("wela wikis");
     expect(log.mock.calls.flat().join(" ")).toContain("held (");
     log.mockRestore();
   });

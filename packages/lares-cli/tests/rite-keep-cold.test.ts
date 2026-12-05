@@ -1,13 +1,13 @@
 /**
  * rite-keep-cold — THE KEEP WAKES COLD WIKIS (K1). A page a face put into a wiki no island mounts rests in its layer and
  * projects nowhere, and the cut reads disk; so the keep's vessel half activates each cold wiki the house lists in turn (the
- * daemon aside) before it cuts. A wake takes no keep: no face's keep list and no keep budget moves, so no page escapes the backup.
+ * daemon aside) before it cuts. A wake takes no hold: no face's hold list and no hold budget moves, so no page escapes the backup.
  *
  *   C1  a lei standing: every cold listed wiki wakes, in slug order, AFTER the line reads and BEFORE the cut; the cut hears the
- *       slugs that woke, and the walk takes no keep;
+ *       slugs that woke, and the walk takes no hold;
  *   C2  a wake that never lands (the grain would not activate) leaves that wiki out of the woken set, so the cut still names it
  *       cold; the walk goes on to the next;
- *   C3  a cut that throws leaves the keep list as it stood;
+ *   C3  a cut that throws leaves the hold list as it stood;
  *   C4  no lei standing: no wiki wakes, and no wiki list reads.
  */
 import { closeScratch, openScratch, type Scratch } from "../../lararium-node/tests/support/scratch-fixture.js";
@@ -35,7 +35,7 @@ function writeBundle(dest: string): BundleManifest {
   return manifest;
 }
 
-/** A vessel with `listed` wikis and `active` ones running now; `kept` stands for a face's keep list, which a wake never moves. */
+/** A vessel with `listed` wikis and `active` ones running now; `kept` stands for a face's hold list, which a wake never moves. */
 function rig(over: { listed?: string[]; active?: string[]; kept?: string[]; refuse?: string[]; lei?: boolean; cutThrows?: boolean } = {}) {
   const calls: string[] = [];
   const state = { kept: [...(over.kept ?? [])], active: new Set(over.active ?? []) };

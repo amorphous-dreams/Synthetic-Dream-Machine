@@ -57,7 +57,7 @@ export class KeepRefused extends Error {
 
 /**
  * The vessel's wiki switcher, as the wake reads it: what the catalog lists and which wikis run now. `wake` activates one wiki
- * for the bounded read of the cut and answers whether it stands live; it occupies no face's keep list and no keep budget.
+ * for the bounded read of the cut and answers whether it stands live; it occupies no face's hold list and no hold budget.
  */
 export interface KeepWikiPorts {
   read(): Promise<{ readonly listed: readonly string[]; readonly active: readonly string[] }>;
@@ -180,7 +180,7 @@ const DAEMON_WIKI = "daemon";
 
 /**
  * THE WAKE: activate each listed wiki no island runs, in slug order, and answer the slugs that woke. An activation never takes a
- * keep, so no face's keep list moves and nothing hands back. A wake that never lands leaves its wiki cold, and the cut names it
+ * hold, so no face's hold list moves and nothing hands back. A wake that never lands leaves its wiki cold, and the cut names it
  * so; a switcher that will not read wakes nothing.
  */
 async function wakeColdWikis(wikis: KeepWikiPorts | undefined): Promise<readonly string[]> {
