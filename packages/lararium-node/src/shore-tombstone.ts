@@ -57,15 +57,17 @@ export function houseCheckoutRoots(): string[] {
   return [...(bags ? [dirname(resolve(bags))] : []), "/workspace"];
 }
 
-const reEscape = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** The canon roots a carrier lives under in a checkout: the bags and the wikis. */
+const CANON_ROOTS: readonly string[] = ["bags", "wikis"];
 
 /** One pending carrier: the address it names and the file whose absence made it pending. */
 export interface TombstoneRow { readonly uri: string; readonly path: string }
 
 /**
  * The deleting commit for each row that develop's history settled, keyed by path. A row stands settled only where EVERY develop
- * ref the checkout holds (`origin/develop`, `develop`; at least one) agrees: the file stands absent from the tree, a commit in
- * that ref's history deleted it, and no file of that tree carries the carrier's TITLE (a rename keeps the carrier in a new file).
+ * ref (`origin/develop` and `develop`) agrees: the file stands absent from the tree, a commit in
+ * that ref's history deleted it, and no file under the canon roots (`bags`, `wikis`) of that tree names the carrier's address anywhere (a rename, a JSON title or a
+ * lingering reference keeps the removal for the hand). Both refs must resolve.
  * A shallow checkout reads nothing (its history cannot show a deletion), and a path outside every named checkout rides absent.
  * Never throws.
  */
@@ -89,14 +91,15 @@ export function deletedOnDevelop(rows: readonly TombstoneRow[], roots: readonly 
       const git = gitIn(top);
       if (git(["rev-parse", "--is-shallow-repository"]).stdout.trim() !== "false") continue;
       const rel = relative(top, join(dir, relative(standing, resolve(given)))).split(sep).join("/");
+      // BOTH develop refs must resolve: a checkout holding one reads a stale or local-only view, and it refuses.
       const refs = CANON_REFS.filter((r) => git(["rev-parse", "--verify", "-q", `${r}^{commit}`]).ok);
-      if (refs.length === 0) continue;
-      const u = reEscape(uri);
+      if (refs.length !== CANON_REFS.length) continue;
       let sha = "";
       const settled = refs.every((ref) => {
         if (git(["--literal-pathspecs", "cat-file", "-e", `${ref}:${rel}`]).ok) return false;
-        // git grep exits 1 where nothing matches, which the run reads as not ok: a match (ok) holds the carrier.
-        if (git(["grep", "-l", "-E", "-e", `title[[:space:]]*=[[:space:]]*"${u}"`, "-e", `title:[[:space:]]*${u}[[:space:]]*$`, ref, "--"]).ok) return false;
+        // ANY OCCURRENCE OF THE CARRIER'S ADDRESS in develop's canon roots keeps the removal for the hand (a rename, a JSON title,
+        // a lingering reference alike): git grep answers ok on a match.
+        if (git(["grep", "-F", "-q", "-e", uri, ref, "--", ...CANON_ROOTS]).ok) return false;
         const deleted = git(["--literal-pathspecs", "log", ref, "--no-show-signature", "--no-ext-diff", "--diff-filter=D", "--format=%h", "-1", "--", rel]);
         if (!deleted.ok || deleted.stdout.trim() === "") return false;
         sha ||= deleted.stdout.trim();

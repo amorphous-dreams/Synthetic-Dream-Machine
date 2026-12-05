@@ -23,7 +23,7 @@ const BAG = "lar:///ha.ka.ba/bags/lares";
 const GONE = "lar:///engine.wiki.keeps";
 const KEPT = "lar:///engine.wiki.unkeeps";
 const git = (...args: string[]): string => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: { PATH: process.env["PATH"] ?? "", HOME: root } }).trim();
-const fileOf = (uri: string): string => join(root, `${uri.slice("lar:///".length)}${MEME_EXT}`);
+const fileOf = (uri: string): string => join(root, `bags/${uri.slice("lar:///".length)}${MEME_EXT}`);
 
 /** A checkout on `develop` holding both carriers' files; `deleteOnDevelop` names the carriers a commit there deletes. */
 async function stand(deleteOnDevelop: readonly string[], opts: { feature?: boolean } = {}) {
@@ -32,12 +32,13 @@ async function stand(deleteOnDevelop: readonly string[], opts: { feature?: boole
   for (const uri of [GONE, KEPT]) { mkdirSync(join(fileOf(uri), ".."), { recursive: true }); writeFileSync(fileOf(uri), `title: ${uri}\n\nTHE RECORDS\n`); }
   git("add", "-A"); git("commit", "-q", "-m", "carriers");
   if (opts.feature) git("checkout", "-q", "-b", "feature");
-  for (const uri of deleteOnDevelop) git("rm", "-q", "--", `${uri.slice("lar:///".length)}${MEME_EXT}`);
+  for (const uri of deleteOnDevelop) git("rm", "-q", "--", `bags/${uri.slice("lar:///".length)}${MEME_EXT}`);
   if (deleteOnDevelop.length > 0) git("commit", "-q", "-m", "the carriers burn");
+  git("update-ref", "refs/remotes/origin/develop", "refs/heads/develop");
   const live = new Map([[GONE, BAG], [KEPT, BAG]]);
   const asked: string[] = [];
   const projector = new LarDiskProjector({
-    mirrors: [{ bagId: BAG, mirrorRoot: root }],
+    mirrors: [{ bagId: BAG, mirrorRoot: join(root, "bags") }],
     carrierFileFn: async (uri: string) => ({ ext: MEME_EXT, body: `title: ${uri}\n\nTHE RECORDS\n`, encoding: "utf8" }),
     syncedTree: new SyncedTree(join(root, ".projection", "synced-tree")),
     removeCarrier: (uri: string) => { asked.push(uri); live.delete(uri); },
@@ -110,8 +111,8 @@ describe("tombstone: a pending removal follows a delete canon's history holds", 
   test("a rename keeps the carrier on develop: the old path stands absent, yet the title stands, so nothing tombstones", async () => {
     const s = await stand([]);
     // develop moves the carrier's file: same title, new path.
-    writeFileSync(join(root, "renamed.mem"), `title: ${GONE}\n\nTHE RECORDS\n`);
-    git("rm", "-q", "--", `${GONE.slice("lar:///".length)}${MEME_EXT}`);
+    writeFileSync(join(root, "bags", "renamed.mem"), `title: ${GONE}\n\nTHE RECORDS\n`);
+    git("rm", "-q", "--", `bags/${GONE.slice("lar:///".length)}${MEME_EXT}`);
     git("add", "-A"); git("commit", "-q", "-m", "rename the file");
     const answer = await answerShore(s.projector, { op: "tombstone", bag: BAG, uris: [GONE], lei: "b" }, "seat", undefined, s.ports);
     expect(answer).toMatchObject({ ok: false, refusal: "tombstone-needs-hand" });
@@ -121,12 +122,12 @@ describe("tombstone: a pending removal follows a delete canon's history holds", 
   test("a stale remote: origin/develop deleted the file, local develop holds it again, so nothing tombstones", async () => {
     const s = await stand([GONE]);
     git("update-ref", "refs/remotes/origin/develop", "HEAD");
-    git("checkout", "-q", "HEAD~1", "--", `${GONE.slice("lar:///".length)}${MEME_EXT}`);
+    git("checkout", "-q", "HEAD~1", "--", `bags/${GONE.slice("lar:///".length)}${MEME_EXT}`);
     git("commit", "-q", "-m", "local develop restores it");
     rmSync(fileOf(GONE), { force: true });
     expect(deletedOnDevelop([{ uri: GONE, path: fileOf(GONE) }], [root]).size).toBe(0);
     // CONTROL: both refs agreeing on the delete licenses it.
-    git("rm", "-q", "--", `${GONE.slice("lar:///".length)}${MEME_EXT}`); git("commit", "-q", "-m", "gone again");
+    git("rm", "-q", "--", `bags/${GONE.slice("lar:///".length)}${MEME_EXT}`); git("commit", "-q", "-m", "gone again");
     git("update-ref", "refs/remotes/origin/develop", "HEAD");
     expect(deletedOnDevelop([{ uri: GONE, path: fileOf(GONE) }], [root]).size).toBe(1);
   });
@@ -137,7 +138,24 @@ describe("tombstone: a pending removal follows a delete canon's history holds", 
     try {
       execFileSync("git", ["clone", "-q", "--depth", "1", `file://${root}`, join(shallow, "c")], { stdio: "ignore", env: { PATH: process.env["PATH"] ?? "", HOME: shallow } });
       const c = join(shallow, "c");
-      expect(deletedOnDevelop([{ uri: GONE, path: join(c, `${GONE.slice("lar:///".length)}${MEME_EXT}`) }], [c]).size).toBe(0);
+      expect(deletedOnDevelop([{ uri: GONE, path: join(c, `bags/${GONE.slice("lar:///".length)}${MEME_EXT}`) }], [c]).size).toBe(0);
     } finally { rmSync(shallow, { recursive: true, force: true }); }
+  });
+
+  test("a JSON-titled carrier on develop keeps the removal: the address stands in the tree under any shape", async () => {
+    const s = await stand([GONE]);
+    writeFileSync(join(root, "bags", "moved.json"), JSON.stringify({ title: GONE }));
+    git("add", "-A"); git("commit", "-q", "-m", "the carrier lives on as JSON");
+    git("update-ref", "refs/remotes/origin/develop", "HEAD");
+    expect(await answerShore(s.projector, { op: "tombstone", bag: BAG, uris: [GONE], lei: "b" }, "seat", undefined, s.ports)).toMatchObject({ ok: false, refusal: "tombstone-needs-hand" });
+    expect(s.asked).toEqual([]);
+  });
+
+  test("a checkout holding one develop ref alone refuses", async () => {
+    await stand([GONE]);
+    git("update-ref", "-d", "refs/remotes/origin/develop");
+    expect(deletedOnDevelop([{ uri: GONE, path: fileOf(GONE) }], [root]).size).toBe(0);
+    git("update-ref", "refs/remotes/origin/develop", "HEAD");
+    expect(deletedOnDevelop([{ uri: GONE, path: fileOf(GONE) }], [root]).size).toBe(1);
   });
 });
