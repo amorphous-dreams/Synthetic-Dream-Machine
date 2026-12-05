@@ -40,7 +40,7 @@ try {
       // Only an answer the door gave whole names the pet this session wears; a timeout or a refusal records nothing, and a
       // starter (an offer, no record yet) records no pet until a record stands.
       if (answer?.ok === true) {
-        const worn = answer.data?.starter === true ? null : typeof answer.data?.pet === "string" ? answer.data.pet : pet;
+        const worn = answer.data?.starter === true && answer.data?.founded !== true ? null : typeof answer.data?.pet === "string" ? answer.data.pet : pet;
         updateState(path, (cur) => ({
           ...cur, ...(worn !== null ? { pet: worn, offer: null } : { offer: typeof answer.data?.pet === "string" ? answer.data.pet : pet }), ...(title !== null ? { title } : {}),
           ...(Number.isSafeInteger(answer.data?.epoch) ? { epoch: answer.data.epoch } : {}),

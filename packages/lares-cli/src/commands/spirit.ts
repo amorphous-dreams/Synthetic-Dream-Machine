@@ -92,7 +92,7 @@ import {
   RESIDUE_CAP_CHARS, SLOT_DIGEST, SLUG_CHARS, SPIRIT_RECIPE, SPIRIT_SOURCES, SpiritRefusal, TRUE_UP_EVERY, OM_CAP_CHARS,
   advisoryLine, ashLedgerOf, attentionLines, attentionTitles, instancesLine, bytesOf, carryFields, carryFilter,
   carryDepth, carryInstanceOf, carryParent, carryParents, carryRows, compactionTitle, crossingRefusal, crossingWrite, digestOf, distillHold, landedOf,
-  fieldsAndHashOf, foldAshLine, foldOut, guardWords, handRefusal, isCarry, leaseClaim, ledgerDescription, measure, namesTitleIn,
+  fieldsAndHashOf, foldAshLine, foldOut, settledSlotLines, guardWords, handRefusal, isCarry, leaseClaim, ledgerDescription, measure, namesTitleIn,
   omText, pickLine, presenceJoin, presenceLine, presenceRead, presenceSeenLine, rawSlug, redactedText, residueCut,
   residueFields, residueFilter, residueHash, residueOf, residueTitle, rowsOf, secretCount, shq, shrineSource, sideOf, slotBody,
   slotDigest, slotMissing, slotWriteBody, spiritHash, spiritIdOf, spiritRecordOf, spiritUnknown, starterText,
@@ -846,8 +846,13 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   if (found === null) {
     // A first wake: no record yet. The instance reads the skeleton and lands its own shrine; a precompact hands back no shape.
     const weave = source === "precompact" ? null : await weaveOf(args, bound.rank, bound.face);
-    const text = source === "precompact" ? "" : bind([summoned?.lead ?? null, turn.line, weave!.text, starterText(pet)].flatMap((l) => (l === null ? [] : [l])).join("\n\n"));
-    emit(args, { ok: true, data: { pet, starter: true, ...(weave === null ? {} : weaveData(weave)), ...(turn.starter !== null ? { offer: true } : {}), source, every: TRUE_UP_EVERY, carryShape: null, chars: text.length, text }, human: () => console.log(text) });
+    // THE FIRST BREATH WRITES THE RECORD: a wake naming a pet outright (never a title's offer) founds the starter shrine, so the next ah and
+    // hum answer from this wake. A title's offer stays an offer until an ah lands: a title that came by itself founds nothing.
+    const foundedNow = source !== "precompact" && turn.starter === null;
+    if (foundedNow) await foundedRecord(args, ctx, "om", pet);
+    const foundedLine = foundedNow ? `Lares spirit om · ${pet}: this wake founded the starter shrine at ${spiritOf(pet)}; its slots hold their prompts, and \`lares spirit ah ${pet} slot=<slot> text=<words>\` answers each.` : null;
+    const text = source === "precompact" ? "" : bind([summoned?.lead ?? null, turn.line, weave!.text, foundedLine, starterText(pet)].flatMap((l) => (l === null ? [] : [l])).join("\n\n"));
+    emit(args, { ok: true, data: { pet, starter: true, ...(foundedNow ? { founded: true } : {}), ...(weave === null ? {} : weaveData(weave)), ...(turn.starter !== null ? { offer: true } : {}), source, every: TRUE_UP_EVERY, carryShape: null, chars: text.length, text }, human: () => console.log(text) });
     return 0;
   }
   const rec = found;
@@ -1303,6 +1308,52 @@ async function humFinal(args: ParsedArgs, ctx: Ctx, pet: string, fold: HumFold):
   return { data: { lifts: out.lifts, homes: out.homes, otakiage: out.otakiage, refused: out.refused, residue: out.residue }, lines };
 }
 
+/**
+ * A BARE HUM FOLDS AN OVER-BUDGET SLOT'S SETTLED LINES. The lane fold reads stream entries; the record's own slots grow by the
+ * instances' hands and past their budget nothing trimmed them. Each over-budget slot folds its dated-before-today lines oldest
+ * first, only as far as the excess runs, each through the manual fold's path (out of the slot, then burned to the month's ash
+ * ledger). A ruling or an operator's quoted words stand gems and an undated or current line stands unsettled: both hold, named, never burned.
+ */
+async function humSlots(args: ParsedArgs, ctx: Ctx, rec: Record_, pet: string): Promise<{ data: Array<Record<string, unknown>>; lines: string[] }> {
+  const day = ctx.now().toISOString().slice(0, 10);
+  const data: Array<Record<string, unknown>> = [];
+  const out: string[] = [];
+  for (const s of measure(rec).slots.filter((x) => x.over && x.slot !== STACK_SLOT && x.budget !== null)) {
+    const read = await readSlot(args, "hum", rec, s.slot);
+    if (read === null) continue;
+    const { fold, held } = settledSlotLines(read.body, day);
+    let excess = s.bytes - s.budget!;
+    const picked: string[] = [];
+    for (const line of fold) { if (excess <= 0) break; picked.push(line); excess -= bytesOf(line) + 1; }
+    const gems = held.filter((h) => h.why === "gem").length;
+    const burned: string[] = [];
+    if (picked.length > 0) {
+      crossingHolds(rec, wordOf(args.options["instance"]));
+      for (const line of picked) {
+        try { await foldLine(args, rec, s.slot, line); burned.push(line); } catch (e) { if (!(e instanceof SpiritRefusal && e.code === "spirit-fold-gone")) throw e; }
+      }
+    }
+    if (burned.length > 0) {
+      const stamp = ctx.now();
+      const ash = burned.map((line) => foldAshLine(stamp, pet, rec.uri, s.slot, line));
+      let ledger: string | null = null;
+      let last: unknown = null;
+      for (let round = 0; round < ASH_ROUNDS && ledger === null; round++) {
+        try { ledger = await burnToAshes(args, "hum", ash, stamp); } catch (e) { last = e; }
+      }
+      if (ledger === null) {
+        for (const line of burned) await mergeSlot(args, rec, s.slot, { add: line });
+        const why = last instanceof SpiritRefusal ? last.message : String(last);
+        throw new SpiritRefusal("spirit-ashes-refused", `spirit-ashes-refused: the ash ledger refused the ${burned.length} line(s) folded from ${rec.uri}${s.slot} (${why.slice(0, 300)}), so they returned to the slot's end. Hum again once the ledger answers: \`lares spirit hum ${pet}\``, 4);
+      }
+      await writeSide(args, "hum", rec, { distilled: stamp.toISOString() });
+    }
+    data.push({ slot: s.slot, bytes: s.bytes, budget: s.budget, folded: burned.length, held: held.map((h) => ({ why: h.why, line: redactedText(h.line.trim()).slice(0, 120) })) });
+    out.push(`  ${s.slot} ${s.bytes} / ${s.budget}: ${burned.length} settled line(s) folded to the ash ledger${gems > 0 ? `; ${gems} gem line(s) held for a lift` : ""}${held.length - gems > 0 ? `; ${held.length - gems} unsettled held` : ""}`);
+  }
+  return { data, lines: out };
+}
+
 /** The flags hum once took to pick its fold; a passed one answers a note naming the bare form, then runs bare. */
 const RETIRED_HUM_FLAGS = ["streams", "lane"] as const;
 function retiredHumNote(args: ParsedArgs, pet: string): string | null {
@@ -1326,17 +1377,19 @@ async function hum(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const folded = fold === null ? await foldSpirit(args, pet, ask, null) : null;
   if (fold === null) {
     const laneFolded = await humFold(args, pet, ctx, rec);
+    const slotFolded = await humSlots(args, ctx, rec, pet);
     const final = laneFolded.final ? await humFinal(args, ctx, pet, laneFolded) : null;
     const stack = stackOf(rec.fields);
     const m = measure(rec);
     const over = m.slots.filter((s) => s.over);
     emit(args, {
-      ok: true, data: { pet, uri: rec.uri, profiles: profilesOf(stack), stack: stack.map((h) => ({ cap: h.cap, value: h.value, tagged: h.tagged })), ...m, advisory: advisoryLine(rec), every: rec.every, oversize: over.map((s) => s.slot), fold: laneFolded.data, ...(final === null ? {} : { final: final.data }), ...(note === null ? {} : { note }), ...(folded === null ? {} : foldData(folded)) },
+      ok: true, data: { pet, uri: rec.uri, profiles: profilesOf(stack), stack: stack.map((h) => ({ cap: h.cap, value: h.value, tagged: h.tagged })), ...m, advisory: advisoryLine(rec), every: rec.every, oversize: over.map((s) => s.slot), fold: laneFolded.data, slotFold: slotFolded.data, ...(final === null ? {} : { final: final.data }), ...(note === null ? {} : { note }), ...(folded === null ? {} : foldData(folded)) },
       human: () => {
         if (note !== null) console.log(note);
         if (folded !== null) console.log(`${folded.carrier ?? unfoldedLine(folded, rec.uri)}\n`);
         console.log(`lares spirit hum ${pet} · ${rec.uri}`);
         for (const line of laneFolded.lines) console.log(line);
+        for (const line of slotFolded.lines) console.log(line);
         for (const line of final?.lines ?? []) console.log(line);
         console.log(`  ${stackLine(pet, rec.fields)}`);
         console.log(`  ${STACK_SLOT.padEnd(14)} ${String(stack.length).padStart(5)} cap(s): lares spirit hum ${pet} fold='${STACK_SLOT}' lists them`);

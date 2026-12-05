@@ -293,6 +293,13 @@ test("the hooks, spawned whole", async (t) => {
       spawn("lares-postcompact-hook.mjs", ["lares-alpha"], at({ session_id: "s-aw", compact_summary: "s" }));
       assert.ok(!calls().includes("lares-alpha"), calls());
     });
+    await t.test("om: a wake that founded its starter record (no offer) records the pet it founded", () => {
+      reset();
+      plant({ "vessel stand": UP, "spirit om fresh-pet": JSON.stringify({ ok: true, data: { starter: true, founded: true, pet: "fresh-pet", text: "founded" } }) });
+      spawn("lares-om-hook.mjs", ["fresh-pet"], at({ source: "startup", session_id: "s-fnd", session_title: "fresh-pet" }));
+      assert.equal(counter("s-fnd").pet, "fresh-pet");
+      assert.ok(!counter("s-fnd").offer);
+    });
     await t.test("om: the door's turn (the title's own record) names the pet the counter keeps", () => {
       reset();
       plant({ "vessel stand": UP, "spirit om lares-alpha": om("the awakens card", { pet: "lares-awakens" }) });

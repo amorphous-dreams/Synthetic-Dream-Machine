@@ -57,3 +57,25 @@ export function pickLine(lines: readonly string[], lineWord: string, expect: str
   const n = /^[1-9][0-9]*$/.test(lineWord) ? Number(lineWord) : NaN;
   return Number.isInteger(n) && lines[n - 1] !== undefined && slotDigest(lines[n - 1]!) === expect ? n - 1 : lines.findIndex((l) => slotDigest(l) === expect);
 }
+/** A slot line a bare hum holds back, with the reason it names. */
+export interface HeldLine { readonly line: string; readonly why: "gem" | "undated" | "current" }
+/**
+ * THE SETTLED LINES OF AN OVER-BUDGET SLOT. A line settles where it names a date (`YYYY-MM-DD`, read in its first 160 chars)
+ * before `day`; it folds oldest-first. A line carrying a ruling or the operator's own quoted words stands a gem: the fold
+ * holds it for a lift and never burns it. An undated line or one dated today or later holds too: a fold that cannot tell
+ * gem from trace holds. Headings and blank lines never fold.
+ */
+export function settledSlotLines(body: string, day: string): { readonly fold: string[]; readonly held: HeldLine[] } {
+  const dates = new Map<string, string>();
+  const fold: string[] = [];
+  const held: HeldLine[] = [];
+  for (const line of body.split("\n")) {
+    if (line.trim() === "" || /^\s*!/.test(line)) continue;
+    if (/\brul(?:ing|ed)s?\b|\boperator(?:'s)?\b[^'"“”`]{0,40}["“'`]|\boperator's (?:word|words|ruling)\b/i.test(line)) { held.push({ line, why: "gem" }); continue; }
+    const dated = /\b(20\d\d-\d\d-\d\d)\b/.exec(line.slice(0, 160))?.[1];
+    if (dated === undefined) held.push({ line, why: "undated" });
+    else if (dated < day) { fold.push(line); dates.set(line, dated); }
+    else held.push({ line, why: "current" });
+  }
+  return { fold: fold.sort((a, b) => (dates.get(a)! < dates.get(b)! ? -1 : dates.get(a)! > dates.get(b)! ? 1 : 0)), held };
+}

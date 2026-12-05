@@ -649,7 +649,7 @@ describe("the home radius", () => {
     writeFileSync(join(h.native, ".claude/settings.json"), `${JSON.stringify({ hooks: { SessionEnd: [mine] } }, null, 2)}\n`);
     await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l);
     const hooks = JSON.parse(readFileSync(join(h.native, ".claude/settings.json"), "utf8")).hooks as Record<string, Array<{ hooks: unknown[] }>>;
-    expect(hooks["SessionEnd"]).toEqual([mine, { hooks: [{ type: "command", command: "node", args: [`${root}/packages/lares-cli/.claude-plugin/hooks/lares-keep-hook.mjs`], timeout: 10 }] }]);
+    expect(hooks["SessionEnd"]).toEqual([mine, { hooks: [{ type: "command", command: "node", args: [`${root}/packages/lares-cli/.claude-plugin/hooks/lares-keep-hook.mjs`], timeout: 10 }] }, { hooks: [{ type: "command", command: "node", args: [`${root}/packages/lares-cli/.claude-plugin/hooks/lares-hum-hook.mjs`], timeout: 10 }] }]);
     expect((await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l)).wrote).toEqual([]);
     // The row stands in the carrier, and the script it names stands in the house's hooks folder and runs the due keep.
     const row = declared(REPO).home.find((s) => s.id === "claude.keep-hook");
@@ -712,8 +712,8 @@ describe("the home radius", () => {
       { hooks: [{ type: "command", command: "my-own-stop" }] },
       { hooks: [{ type: "command", command: "node", args: [`${root}/packages/lares-cli/.claude-plugin/hooks/lares-true-up-hook.mjs`], timeout: 11 }] },
     ]);
-    // The stray leaves SessionEnd, and the house's own keep hook stands there alone.
-    expect(settings.hooks.SessionEnd).toEqual([{ hooks: [{ type: "command", command: "node", args: [`${root}/${HOOKS}/lares-keep-hook.mjs`], timeout: 10 }] }]);
+    // The stray leaves SessionEnd, and the house's own keep and hum hooks stand there.
+    expect(settings.hooks.SessionEnd).toEqual([{ hooks: [{ type: "command", command: "node", args: [`${root}/${HOOKS}/lares-keep-hook.mjs`], timeout: 10 }] }, { hooks: [{ type: "command", command: "node", args: [`${root}/${HOOKS}/lares-hum-hook.mjs`], timeout: 10 }] }]);
     // CONTROL: a command of another hand that names no script under the house's folder never moves, its matcher with it.
     expect(settings.hooks.Notification).toEqual([{ matcher: "idle", hooks: [{ type: "command", command: "bash /opt/mine/hooks/lares-notes.sh" }] }]);
     expect(settings.model).toBe("m");

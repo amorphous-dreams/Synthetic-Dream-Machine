@@ -326,6 +326,22 @@ describe("the pet name resolves the record", () => {
     expect(h.calls.some((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes(`[prefix[${MEMORY_PREFIX}stream/lane-sheds-2-]`))).toBe(true);
   });
 
+  test("om on a pet no record answers founds the starter shrine at the first breath, so ah and hum answer from the first wake", async () => {
+    stage({ kind: "none" });
+    const r = await run(argv(["om", "fresh-pet"]));
+    expect(r.exit).toBe(0);
+    expect(shrinePuts().map((c) => c.args["title"])).toEqual([`lar:///ha.ka.ba/shrine/spirit/fresh-pet`]);
+    expect(data(r)).toMatchObject({ pet: "fresh-pet", starter: true, founded: true });
+    expect(String(data(r)["text"])).toContain("founded the starter shrine");
+  });
+
+  test("om never founds a record under a title's offer, nor at a precompact read", async () => {
+    stage({ kind: "none" });
+    await run(argv(["om", "lares-alpha"], { instance: "s-1", title: "Brand New Title" }));
+    await run(argv(["om", "lares-alpha"], { source: "precompact" }));
+    expect(shrinePuts()).toEqual([]);
+  });
+
   test("hum on a name with no record and no stream family still refuses spirit-unknown, and a fold= read never founds", async () => {
     stage({ kind: "none", rows: [{ title: `${MEMORY_PREFIX}stream/lane-sheds-2-aaa`, fields: { title: "x", note: "beat" } }] });
     expect(error(await run(argv(["hum", "lane-sheds-2"], { fold: "#/open" }))).code).toBe("spirit-unknown");
@@ -1553,6 +1569,30 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     stage({ kind: "none" });
     const r = await run(argv(["om", "lares-alpha"]));
     expect(data(r)["starter"]).toBe(true);
+  });
+
+  test("a bare hum folds an over-budget slot's settled dated lines to the ash ledger, holding gems and unsettled lines", async () => {
+    const old = "* ''Old loop (2026-11-20):'' settled thing";
+    const ruling = "* ''Rulings of the night (2026-11-21):'' the operator ruled \"reach 4\"";
+    const undated = "* ''The raise:'' owed";
+    const today = "* ''Today (2026-11-24):'' still moving";
+    stage({ open: `!! Open\n\n${old}\n${ruling}\n${undated}\n${today}`, slotBytes: { "#/open": OPEN_CAP + 10 } });
+    const r = await run(argv(["hum", "lares-alpha"]));
+    expect(r.exit).toBe(0);
+    expect(String(puts(LEDGER)[0]!.args["append"])).toContain("Old loop");
+    expect(String(puts(LEDGER)[0]!.args["append"])).not.toContain("Rulings");
+    expect(slotPuts().at(-1)!.args["text"]).toBe(`!! Open\n\n${ruling}\n${undated}\n${today}`);
+    const rows = data(r)["slotFold"] as Array<{ slot: string; folded: number; held: Array<{ why: string }> }>;
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ slot: "#/open", folded: 1 });
+    expect(rows[0]!.held.map((x) => x.why).sort()).toEqual(["current", "gem", "undated"]);
+  });
+
+  test("a bare hum leaves a slot inside its budget alone", async () => {
+    stage({ open: "!! Open\n\n* ''Old (2020-01-01):'' x" });
+    await run(argv(["hum", "lares-alpha"]));
+    expect(puts(LEDGER)).toEqual([]);
+    expect(slotPuts()).toEqual([]);
   });
 
   test("hum answers the carrier folded at pulse beside the slot measures", async () => {

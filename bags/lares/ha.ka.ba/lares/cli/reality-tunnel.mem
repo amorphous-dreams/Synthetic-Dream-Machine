@@ -373,6 +373,18 @@ timeout = 10
 what = "a Claude session's end runs `lares rite keep if-due=true`: the house and this device's sessions keep under a keep lei"
 
 [[home]]
+id = "claude.hum-hook"
+host = "claude"
+kind = "claude-hook"
+file = ".claude/settings.json"
+event = "SessionEnd"
+script = "packages/lares-cli/.claude-plugin/hooks/lares-hum-hook.mjs"
+runner = "node"
+timeout = 10
+familiar = "optional"
+what = "a Claude session's end hums the familiar (`lares spirit hum <pet>`, started detached): the pet's talk folds, an over-budget slot's settled lines fold to the ash ledger, and the breath that om opened closes"
+
+[[home]]
 id = "claude.mcp-seat"
 host = "claude"
 kind = "claude-mcp"
@@ -536,6 +548,6 @@ A fire that wakes into the house returns through `lares spirit handback <pet>[#<
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;sJFBEYdOtL4ycJb4i4pRS_1Go1AKxlN5hym7oXKvZxw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2_WPPtYnrFK813fKC2eYgyp9R60q6u_bu0CFncqhefM`>>
 
 <<^ code=`&#x0004;` to=`?`>>
