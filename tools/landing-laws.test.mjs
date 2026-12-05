@@ -5,12 +5,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { isGenerated, MERGE_CONFIG, resolveByStage, takeGenesisWhole, takeLanding } from "./landing-laws.mjs";
-
-test("isGenerated: genesis, the plugin packs and the mesh memes read build-written; source reads not", () => {
-  for (const p of ["genesis/cas/abc", "genesis/unbaked.json", "packages/lararium-tw5/affordance-pack.json", "bags/lararium/ha.ka.ba/lararium/mesh/x.mem"]) assert.ok(isGenerated(p), p);
-  for (const p of ["packages/lares-cli/src/x.ts", "tools/door.mjs"]) assert.ok(!isGenerated(p), p);
-});
+import { resolveByStage, takeGenesisWhole, takeLanding } from "./landing-laws.mjs";
 
 test("takeGenesisWhole: genesis paths ride one checkout of the side's tree, and the rest comes back", () => {
   const calls = [];
@@ -20,8 +15,6 @@ test("takeGenesisWhole: genesis paths ride one checkout of the side's tree, and 
   assert.deepEqual(takeGenesisWhole(() => { throw new Error("no spawn"); }, ["tools/x"], "HEAD"), ["tools/x"]);
   assert.equal(takeGenesisWhole(() => ({ status: 1 }), ["genesis/a"], "HEAD"), null);
 });
-
-test("MERGE_CONFIG names merge.renames=false", () => assert.deepEqual([...MERGE_CONFIG], ["-c", "merge.renames=false"]));
 
 test("resolveByStage over a real merge: theirs wins, ours-only stands", () => {
   const dir = mkdtempSync(join(tmpdir(), "stage-law-"));

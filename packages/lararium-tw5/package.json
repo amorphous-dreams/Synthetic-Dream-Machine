@@ -36,6 +36,10 @@
       "import": "./dist/otakiage-scope.js",
       "types": "./dist/otakiage-scope.d.ts"
     },
+    "./landing-laws": {
+      "import": "./dist/landing-laws.js",
+      "types": "./dist/landing-laws.d.ts"
+    },
     "./root-meta": {
       "import": "./dist/root-meta.js",
       "types": "./dist/root-meta.d.ts"

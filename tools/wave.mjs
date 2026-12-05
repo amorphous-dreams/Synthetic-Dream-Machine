@@ -57,7 +57,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { surfaceValue } from "./house-canon.mjs";
 import { answer as benchAnswer, SELF as BENCH_HAND } from "./bench-hand.mjs";
-import { isGenerated } from "./landing-laws.mjs";
+import { isGenerated } from "../packages/lararium-tw5/dist/landing-laws.js";
 import { LANDING_FILTER, landingOf, crestLanes } from "../packages/lararium-tw5/dist/otakiage-scope.js";
 
 const SELF = fileURLToPath(import.meta.url);
