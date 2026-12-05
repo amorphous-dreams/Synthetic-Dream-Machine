@@ -120,6 +120,16 @@ export function packRender(address: string, surface: string, depth: string, pack
   return pack.carriers[address]?.renders[surface]?.[depth];
 }
 
+/** One carrier's role line, trimmed; empty where the pack holds no such carrier. */
+export function packRole(address: string, pack: AffordancePack = affordancePack()): string {
+  return pack.carriers[address]?.role.trim() ?? "";
+}
+
+/** Whether the pack holds a carrier at this address. */
+export function packHolds(address: string, pack: AffordancePack = affordancePack()): boolean {
+  return Object.prototype.hasOwnProperty.call(pack.carriers, address);
+}
+
 /** The MCP skin of one tool: its description and each parameter's, from the carrier the tool's name routes to. */
 export function packTool(tool: string, pack: AffordancePack = affordancePack()): { description: string; params: Readonly<Record<string, string>> } | undefined {
   const address = packRoute("mcp", tool, pack);

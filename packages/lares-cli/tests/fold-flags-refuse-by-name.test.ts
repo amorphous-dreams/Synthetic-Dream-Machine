@@ -135,9 +135,9 @@ describe("★ each param binds by the kind its carrier states (kind/switch, or a
     expect(r.err).toContain("face=<handle-index>");
   });
   test("★ every cli carrier's arg row states its kind: kind/switch, a takes/ shape, or a seat; none rides inferred ★", () => {
-    const afford = join(import.meta.dirname, "..", "..", "..", "bags", "lares", "ha.ka.ba", "lares", "afford");
+    const afford = join(import.meta.dirname, "..", "..", "..", "bags", "lares");
     const unstated: string[] = [];
-    for (const file of readdirSync(afford).filter((f) => f.endsWith(".mem"))) {
+    for (const file of readdirSync(afford).filter((f) => f.endsWith(".mem") && f !== "README.mem")) {
       const text = readFileSync(join(afford, file), "utf8");
       for (const m of text.matchAll(/<<has entity=`arg` name=`([^`]+)` params=`([^`]*)`>>/g)) {
         if (!/(^|\s)(kind\/switch|takes\/\S+|seat\/\d+)/.test(m[2]!)) unstated.push(`${file} ${m[1]}`);
