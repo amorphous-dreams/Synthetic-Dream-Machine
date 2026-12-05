@@ -243,15 +243,15 @@ test("the raise door: a kūkulu that naps writes last-good; a missed nap throws 
   await makeRaiser({ door: house.door, root: "/r", sh, env, nap: async () => ({ ok: true, why: "calm" }), say: () => {} })();
   assert.equal(house.records.get(`${PREF}last-good`), "e".repeat(40));
   // The napped crest lays canon before its final hums.
-  assert.deepEqual(calls.slice(0, 2), ["lares rite kukulu", "git rev-parse origin/develop"]);
+  assert.deepEqual(calls.slice(0, 2), ["git rev-parse HEAD", "lares rite kukulu"]);
   assert.deepEqual(calls.slice(2), ["lares vessel lay canon=true apply=true yes=true"]);
   calls.length = 0;
   await assert.rejects(makeRaiser({ door: house.door, root: "/r", sh, env, nap: async () => ({ ok: false, why: "CPU reads 60%" }), say: () => {} })(), /ALERT the spirit did not nap \(CPU reads 60%\); the raised image stands, last-good stays eeeeeeeeeeee/);
-  assert.deepEqual(calls, ["lares rite kukulu", "git rev-parse origin/develop"], "a missed nap rolls nothing back");
+  assert.deepEqual(calls, ["git rev-parse HEAD", "lares rite kukulu"], "a missed nap rolls nothing back");
   const none = fakeHouse();
   calls.length = 0;
   await assert.rejects(makeRaiser({ door: none.door, root: "/r", sh, env, nap: async () => ({ ok: false, why: "x" }), say: () => {} })(), /last-good stays unset/);
-  assert.deepEqual(calls, ["lares rite kukulu", "git rev-parse origin/develop"]);
+  assert.deepEqual(calls, ["git rev-parse HEAD", "lares rite kukulu"]);
   const failing = (cmd, args, o) => (cmd === "lares" ? { status: 1, stdout: "", stderr: "kukulu-checkout-stops" } : sh(cmd, args, o));
   await assert.rejects(makeRaiser({ door: none.door, root: "/r", sh: failing, env, nap: async () => ({ ok: true }), say: () => {} })(), /the kūkulu exits 1: kukulu-checkout-stops/);
 });
@@ -422,6 +422,24 @@ test("crest hums queue streams, reports lay and retries a refused hum without an
   refuse = false; await raise.retry();
   assert.equal(calls.filter((c) => c === "lares rite kukulu").length, 1);
   assert.equal(house.records.get(`${PREF}last-good`), rev);
+});
+
+test("the raise pins the sha it builds: develop moving between the build and the nap still raises, and the next raise stays owed", async () => {
+  const built = "a".repeat(40), moved = "b".repeat(40);
+  const house = fakeHouse({ prefs: { "last-good": "f".repeat(40) } });
+  let head = "c".repeat(40); // origin already runs ahead of the lagging checkout at the raise start
+  const sh = (cmd, args) => {
+    // the checkout's HEAD stays at the built sha while origin runs ahead (a lagging checkout, a push landing mid-raise)
+    if (cmd === "git") return { status: 0, stdout: `${args.includes("HEAD") ? built : head}\n`, stderr: "" };
+    if (args.includes("kukulu")) head = moved; // a canon push lands while the rite builds
+    return { status: 0, stdout: "", stderr: "" };
+  };
+  const napped = [];
+  const nap = async ({ revision }) => { napped.push(revision); return revision === built ? { ok: true, why: "calm" } : { ok: false, why: `does not match (${built}; expected ${revision})` }; };
+  await makeRaiser({ door: house.door, root: "/r", sh, env: { LARES_BIN: "lares" }, nap, say: () => {} })();
+  assert.deepEqual(napped, [built], "the nap reads the sha the raise pinned at its start");
+  assert.equal(house.records.get(`${PREF}last-good`), built, "last-good names the built sha");
+  assert.notEqual(head, built, "origin ran ahead of the build, so the vessel revision differs and the next tick owes a raise");
 });
 
 test("raise failure keeps the first refusal line and its cure", async () => {
