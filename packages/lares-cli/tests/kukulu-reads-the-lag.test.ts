@@ -356,6 +356,59 @@ describe("the vessel half: `vessel lay lag=true` and `vessel lay canon=true`", (
     expect(answer.data.refused[0]).toContain(`lares shore remove all=true count=1 bag=${NOTES}`);
   });
 
+  /** A shore whose `remove` a hand alone answers and whose `tombstone` answers as `tomb` says; each op rides `calls`. */
+  function seatShore(pending: Array<Record<string, unknown>>, calls: Array<Record<string, unknown>>, tomb: (a: Record<string, unknown>) => Record<string, unknown>) {
+    return async () => async (a: Readonly<Record<string, unknown>>) => {
+      if (a["op"] === "list") return { ok: true, output: { standoffs: [], pending, standoffCount: 0, pendingCount: pending.length, mark: "m1" }, refusal: null, why: null };
+      calls.push({ ...a });
+      if (a["op"] === "remove") return { ok: false, output: {}, refusal: "verb-error", why: "hand-act-only: a seat asked" };
+      const out = tomb({ ...a });
+      return out["ok"] === true ? { ok: true, output: out, refusal: null, why: null } : { ok: false, output: out, refusal: String(out["refusal"]), why: String(out["why"]) };
+    };
+  }
+  const canonFollow = async (shore: ReturnType<typeof seatShore>, license: () => Promise<string | null>): Promise<{ code: number; data: CanonFollowReading }> => {
+    const { cmdLayCanon } = await import("../src/commands/lay.js");
+    const dir = corpus(true);
+    const written: string[] = [];
+    const write = process.stdout.write, log = console.log;
+    process.stdout.write = ((chunk: unknown) => { written.push(String(chunk)); return true; }) as typeof process.stdout.write;
+    console.log = () => {};
+    let code = -1;
+    try { code = await cmdLayCanon({ command: "vessel", positional: [], options: {}, flags: { canon: true, json: true } } as unknown as ParsedArgs, join(dir, "bags"), shore, license); }
+    finally { process.stdout.write = write; console.log = log; }
+    return { code, data: (JSON.parse(written.join("").trim().split("\n").at(-1)!) as { data: CanonFollowReading }).data };
+  };
+
+  it("RED: a hand-only remove under a standing lei falls to the tombstone inline: the lay names the lei's branch and the raise never stops on it", async () => {
+    const NOTES = "lar:///ha.ka.ba/bags/notes";
+    const calls: Array<Record<string, unknown>> = [];
+    const pending = [{ bagId: NOTES, uri: "lar:///ha.ka.ba/notes/gone-a" }, { bagId: NOTES, uri: "lar:///ha.ka.ba/notes/gone-b" }];
+    const r = await canonFollow(seatShore(pending, calls, () => ({ ok: true, done: ["a", "b"], doneCount: 2 })), async () => "spirit/lei-licenses-tombstones");
+    expect(calls).toEqual([{ op: "remove", all: true, count: 2, bag: NOTES }, { op: "tombstone", all: true, count: 2, bag: NOTES, lei: "spirit/lei-licenses-tombstones" }]);
+    expect(r.code).toBe(0);
+    expect(r.data).toMatchObject({ tombstoned: { [NOTES]: 2 }, refused: [] });
+  });
+
+  it("RED: no lei with a return left licenses nothing: the tombstone never asks, and the refusal still names the hand's line", async () => {
+    const NOTES = "lar:///ha.ka.ba/bags/notes";
+    const calls: Array<Record<string, unknown>> = [];
+    const r = await canonFollow(seatShore([{ bagId: NOTES, uri: "lar:///ha.ka.ba/notes/gone" }], calls, () => ({ ok: true })), async () => null);
+    expect(calls.map((c) => c["op"])).toEqual(["remove"]);
+    expect(r.code).toBe(1);
+    expect(r.data.refused[0]).toContain(`lares shore remove all=true count=1 bag=${NOTES}`);
+  });
+
+  it("RED: a removal with no git delete still needs the hand: the tombstone's partial answer counts what left and names the rest", async () => {
+    const NOTES = "lar:///ha.ka.ba/bags/notes";
+    const calls: Array<Record<string, unknown>> = [];
+    const pending = [{ bagId: NOTES, uri: "lar:///ha.ka.ba/notes/gone" }, { bagId: NOTES, uri: "lar:///ha.ka.ba/notes/kept" }];
+    const r = await canonFollow(seatShore(pending, calls, () => ({ ok: false, refusal: "tombstone-needs-hand", why: "1 carrier(s) stay pending; a hand runs `lares shore remove lar:///ha.ka.ba/notes/kept bag=x`", done: ["lar:///ha.ka.ba/notes/gone"], doneCount: 1 })), async () => "b");
+    expect(r.code).toBe(1);
+    expect(r.data.tombstoned).toEqual({ [NOTES]: 1 });
+    expect(r.data.refused[0]).toContain("tombstone-needs-hand");
+    expect(r.data.refused[0]).toContain("lares shore remove lar:///ha.ka.ba/notes/kept");
+  });
+
   it("CONTROL: a canon source in no checkout keeps a shared tier: `canon=true` refuses canon-source-shared and lays nothing", async () => {
     const { cmdLayCanon } = await import("../src/commands/lay.js");
     const { cmdIngest } = await import("../src/commands/ingest.js");

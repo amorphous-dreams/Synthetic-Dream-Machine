@@ -63,12 +63,13 @@ import { basePathsNamed } from "./ingest-scan.js";
 import { PENDING_UNREAD } from "./synced-tree.js";
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { UNREAD_LAYER } from "./shore-remove-door.js";
+import { TOMBSTONE_NEEDS_HAND, deletedOnDevelop } from "./shore-tombstone.js";
 
 /** The verb an island answers at its disk shore. */
 export const SHORE_VERB = "shore";
 
 /** The acts the verb carries. */
-export const SHORE_OPS = ["list", "sense", "settle", "settle-removal", "restore", "remove", "census", "flush", "base"] as const;
+export const SHORE_OPS = ["list", "sense", "settle", "settle-removal", "restore", "remove", "tombstone", "census", "flush", "base"] as const;
 export type ShoreOp = (typeof SHORE_OPS)[number];
 
 /**
@@ -517,7 +518,7 @@ export async function answerShoreSeats(seats: ShoreSeats, args: Readonly<Record<
  * Answer one shore act against one projector. A refusal comes back as `{ ok: false, refusal, why }` under
  * a stable name; an act that ran comes back `{ ok: true, ... }`.
  */
-export async function answerShore(projector: LarDiskProjector, args: Readonly<Record<string, unknown>>, asker?: Hand, signal?: AbortSignal): Promise<Record<string, unknown>> {
+export async function answerShore(projector: LarDiskProjector, args: Readonly<Record<string, unknown>>, asker?: Hand, signal?: AbortSignal, ports: { readonly deleted?: (paths: readonly string[]) => ReadonlyMap<string, string> } = {}): Promise<Record<string, unknown>> {
   const op = text(args["op"]) ?? "list";
   const bag = text(args["bag"]);
   if (op === "list") {
@@ -619,6 +620,28 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
     return answer.ok
       ? { ok: true, op, bag: target, done: answer.done, doneCount: answer.done.length, left: answer.left, leftCount: answer.left.length, ...(answer.unshadowed.length > 0 ? { unshadowed: answer.unshadowed, unshadowedCount: answer.unshadowed.length } : {}), ...(answer.raised.length > 0 ? { raised: answer.raised, raisedCount: answer.raised.length } : {}) }
       : { ok: false, op, bag: target, refusal: answer.refusal, why: answer.why, ...(answer.count !== undefined ? { count: answer.count } : {}), ...(answer.raising !== undefined ? { raising: answer.raising } : {}) };
+  }
+  if (op === "tombstone") {
+    // A SEAT'S TOMBSTONE FOLLOWS CANON'S OWN HISTORY: each named row whose source file develop deleted leaves its bag through the
+    // remove door; any other row stays pending and names the hand's line. The caller names the lei that licensed the act (`lei`).
+    const lei = text(args["lei"]);
+    if (bag === null || lei === null) return { ok: false, op, refusal: "shore-answer-incomplete", why: "tombstone names its bag (`bag`) and the branch whose standing kukulu lei licenses it (`lei`)" };
+    const uris = args["uris"] === undefined ? [] : uriList(args["uris"]);
+    const all = args["all"] === true;
+    if (uris === null || (all && uris.length > 0) || (!all && uris.length === 0)) return { ok: false, op, refusal: "shore-answer-incomplete", why: "tombstone names carriers (`uris`) or `all`, never both and never neither" };
+    const rows = projector.pendingRemovals().filter((p) => p.bagId === bag && (all || uris.includes(p.uri)));
+    if (rows.length === 0) return { ok: false, op, refusal: "not-pending", why: "no named carrier stands pending in this bag at this island's shore", count: 0 };
+    const count = typeof args["count"] === "number" && Number.isInteger(args["count"]) ? args["count"] : undefined;
+    if (all && count !== undefined && count !== rows.length) return { ok: false, op, refusal: "count-mismatch", why: `${rows.length} stand pending in ${bag}, and the act named ${count}; read \`lares shore\` again`, count: rows.length };
+    const deleted = (ports.deleted ?? deletedOnDevelop)(rows.map((r) => r.path));
+    const licensed = rows.filter((r) => deleted.has(r.path)).map((r) => r.uri);
+    const needHand = rows.filter((r) => !deleted.has(r.path)).map((r) => r.uri);
+    const line = `lares shore remove ${needHand.join(" ")} bag=${bag}`;
+    if (licensed.length === 0) return { ok: false, op, bag, refusal: TOMBSTONE_NEEDS_HAND, why: `no commit on develop deleted the file of ${needHand.join(", ")}; a hand runs \`${line}\``, needHand, needHandCount: needHand.length };
+    // The remove door's count reads the bag's whole pending set, so the answer names the count it stands at now.
+    const removed = await answerShore(projector, { op: "remove", bag, uris: licensed, count: projector.pendingRemovals().filter((p) => p.bagId === bag).length }, undefined, signal);
+    if (removed["ok"] !== true || needHand.length === 0) return { ...removed, op, tombstone: { lei, licensed, deletedBy: licensed.map((u) => deleted.get(rows.find((r) => r.uri === u)!.path)) } };
+    return { ...removed, ok: false, op, refusal: TOMBSTONE_NEEDS_HAND, why: `${needHand.length} carrier(s) stay pending, since no commit on develop deleted their files; a hand runs \`${line}\``, needHand, needHandCount: needHand.length };
   }
   if (op === "census") {
     const after = args["after"] === undefined ? null : text(args["after"]);
