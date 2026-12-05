@@ -243,7 +243,7 @@ After #/alpha passes its acceptance, these ranked rows seed the fresh course. Ea
 * The delegated duplicate-log predicate requires an unprotected plain log leaf, whole semantic-field equality except title and engine stamps, and an explicitly cited living survivor outside the entire candidate set. Provenance differences defeat it. The structural gate, roots, citations, holds, ownership and declared offline frontier still run. This first vertical retains meme families and slots; no family transaction or unattended verdict/queue/Q&A family follows from it.
 * A request's `/stop/<id>` carries `candidate`, optional `candidate-version`, `reason` and `source`; omit candidate to stop the whole request. Its resolver comes from the profile, never a model vote. `/release/<id>` carries `resolves`, exact `stop-version`, `by` (the appointed resolver) and `reason`. A changed stop reopens the hold. Disputed candidates still require the appointed human after release.
 * A request's `/yes/<id>` carries `candidate`, `candidate-digest` (from preview), `action`, `by` and `reason`. Exactly one matching accountable familiar yes permits ordinary semantic ash; protected rulings, stories, hand-backs and disputed records require the appointed human. Multiple matching yes records retain rather than count a quorum. A yes overrides no structural hold or failed deterministic predicate.
-* `node tools/memory-ash.mjs burn request=<request> slug=<unique-ash> pool=<projection>` runs the host hand. It captures candidate fields and full source/decision evidence separately, commits and roots the ash, reads it back, drills restoration, then re-previews and CAS-deletes each approved leaf through the engine. Pending/complete per-title receipts permit the same slug/request/profile retry without repeating deletion. Changed candidates and changed scope/context refuse; concurrent live versions survive. Evidence never enters the disposal set. `drill` and `restore` keep their existing commands; restore never overwrites differing live state.
+* Burning rides `lares spirit otakiage scope=<crest:<sha>|lane:<slug>|family:<prefix>>`: each row pins whole into the face's projection git as one ash commit, the restore drills against that revision, and each row deletes under the base it reads then. The host tool keeps `drill` and `restore` (`node tools/memory-ash.mjs restore slug=<slug> title=<title> pool=<projection>`); restore never overwrites differing live state.
 
 <<~/ahu>>
 
@@ -261,6 +261,6 @@ After #/alpha passes its acceptance, these ranked rows seed the fresh course. Ea
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;i-SzZgaesf_LmGqb9UwXchGjq821N4ldDnDzN9DLi6o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tpPKWW5RxHo30IgfcAjHkgVhxcD_ta4p8eBb-HX208c`>>
 
 <<^ code=`&#x0004;` to=`?`>>

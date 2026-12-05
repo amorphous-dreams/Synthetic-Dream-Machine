@@ -31,7 +31,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { existsSync, readFileSync } from "node:fs";
-import { MERGE_CONFIG, isGenerated, resolveByStage, takeGenesisWhole, takeLanding } from "./landing-laws.mjs";
+import { MERGE_CONFIG, isGenerated } from "../packages/lararium-tw5/src/landing-laws.ts";
+import { resolveByStage, takeGenesisWhole, takeLanding } from "./landing-laws.mjs";
 import { houseRoot, verdictPath } from "./door.mjs";
 
 export const SELF = fileURLToPath(import.meta.url);

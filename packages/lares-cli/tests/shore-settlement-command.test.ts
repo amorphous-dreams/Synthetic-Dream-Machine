@@ -28,6 +28,7 @@ describe("the keeper's command journals through the real receipt reader before a
     });
     expect(await cmdShoreSettlement(args())).toBe(0);
     expect(JSON.parse(text!).runs[0].rows[0].status).toBe("applied");
+    expect(JSON.parse(text!).runs[0].words).toBe("settle=unobserved yes=true");
     expect(await cmdShoreSettlement(args())).toBe(0);
     expect(fake.apply).toHaveBeenCalledTimes(1);
     expect(fake.emit.mock.calls.at(-1)?.[1].data).toMatchObject({ band: "standing", pending: 0 });
