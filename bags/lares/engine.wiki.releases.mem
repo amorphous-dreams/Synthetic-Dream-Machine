@@ -1,24 +1,24 @@
 <<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
 
-<<^ code=`&#x0001;` from=`?` to=`lar:///engine.wiki.unkeeps`>>
+<<^ code=`&#x0001;` from=`?` to=`lar:///engine.wiki.releases`>>
 <<^ code=`&#x0002;`>>
 
 ```toml meta
 cacheable = true
-role      = "drop a wiki from the worn face's keep list"
+role      = "release a wiki from the worn face's hold list"
 tags      = ["lar:///ha.ka.ba/lares/api"]
-title     = "lar:///engine.wiki.unkeeps"
+title     = "lar:///engine.wiki.releases"
 type      = "text/memetic-wikitext+tiddlywiki"
-uri-path  = "engine.wiki.unkeeps"
+uri-path  = "engine.wiki.releases"
 ```
 
 <<~ ahu slot=`#/head`>>
 
-! engine.wiki.unkeeps ~ drop a wiki from the keep list
+! engine.wiki.releases ~ release a held wiki
 
-`slug` names the wiki the keep list drops.
+`slug` names the wiki the hold list releases; the wiki stays live and becomes a cooling candidate again.
 
-The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address="lar:///engine.wiki.unkeeps", args={…})`).
+The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address="lar:///engine.wiki.releases", args={…})`).
 
 <<~/ahu>>
 
@@ -50,20 +50,20 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/skins/cli`>>
 
-!!! lares wiki unkeep
+!!! lares wiki release
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares wiki unkeep]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares wiki release]] ~ the terminal`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/skins/mcp`>>
 
-!!! act lar:///engine.wiki.unkeeps
+!!! act lar:///engine.wiki.releases
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///engine.wiki.unkeeps]] ~ the seat runs it in its own process`>>
+<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///engine.wiki.releases]] ~ the seat runs it in its own process`>>
 ```
 
 <<~/ahu>>
@@ -79,6 +79,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NqSIDIs9aKQcr3l7-rL4P3ETEKvMLjvYcPIpQskerLA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;PJAOLRrpvMjhvsMysaCP3cQiGKmPKTqY5Mata6QxbAo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

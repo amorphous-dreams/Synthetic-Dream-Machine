@@ -1,11 +1,11 @@
 // keep-cold — THE KEEP WAKES COLD WIKIS (K1), over one real house: a page put into a wiki no island mounts rests in its layer
 // and projects nowhere, so a keep that cut disk alone left it behind under `cold-wikis`.
 //
-//   W1  a scratch house mints four user wikis (each mint joins the face's keep list within the keep budget, the fourth names
-//       the budget full), restarts: the lit face reads its keep list at light and keeps `alpha`, `bravo` and `charlie` warm, and
+//   W1  a scratch house mints four user wikis (each mint joins the face's hold list within the hold budget, the fourth names
+//       the budget full), restarts: the lit face reads its hold list at light and holds `alpha`, `bravo` and `charlie`, and
 //       `delta` stands cold. One page goes into each. The cold wiki's page reaches no mirror. A keep lei strung, `rite keep-cut`
-//       wakes each cold wiki before it cuts, taking no keep: every page rests in the staged tree as a `wiki-working` row, the
-//       manifest names none of the woken wikis cold, and the keep list reads as it stood before the cut.
+//       wakes each cold wiki before it cuts, taking no hold: every page rests in the staged tree as a `wiki-working` row, the
+//       manifest names none of the woken wikis cold, and the hold list reads as it stood before the cut.
 //   W2  the same house, once every wiki holds a workbench folder (the keep woke each and its mirror rests on disk): a restart
 //       arms a watch over each folder, and the catch-up compares the folder with what the house last synced WITHOUT waking
 //       the wiki, so the cold wikis stay cold. Control: a file edited in one cold wiki's folder while the vessel stood down
@@ -68,8 +68,8 @@ test("W1 the keep wakes each cold wiki before it cuts, so a page put into a cold
   const scratch = mkdtempSync(join(tmpdir(), "lares-keep-cold-files-"));
   const h = await standHouse("w1", "steward");
   try {
-    // A mint holds the wiki it mints within the keep budget (three on node), so alpha, bravo and charlie stand held and
-    // `delta` names the full budget. The face's keep list rests in its daemon wiki, so a restart keeps the first three at light
+    // A mint holds the wiki it mints within the hold budget (three on node), so alpha, bravo and charlie stand held and
+    // `delta` names the full budget. The face's hold list rests in its daemon wiki, so a restart holds the first three at light
     // and `delta` stands cold as the keep meets it in a house that ran a while.
     const minted = SLUGS.map((slug) => h.answer(h.must(["wiki", "init", slug, "json=true"])).data);
     assert.deepEqual(minted.map((m) => m.held), [true, true, true, false], JSON.stringify(minted));
@@ -80,7 +80,7 @@ test("W1 the keep wakes each cold wiki before it cuts, so a page put into a cold
       writeFileSync(file, memeText(pageUri(slug), `a page in ${slug}`));
       h.must(["put", `title=${pageUri(slug)}`, `recipe=${slug}`, `file=${file}`, "json=true"]);
     }
-    /** The wikis the face keeps, as `wiki status` marks them. */
+    /** The wikis the face holds, as `wiki status` marks them. */
     const held = () => (h.answer(h.must(["wiki", "status", "json=true"])).data.activation.held ?? []).slice().sort();
     // A minted wiki stands in its own realm under its slug, the realm's default pet name, so its workbench mirror rests at
     // `projections/realms/<slug>/wikis/<slug>`.
@@ -101,7 +101,7 @@ test("W1 the keep wakes each cold wiki before it cuts, so a page put into a cold
     }
     const cold = manifest.omissions.find((o) => o.kind === "cold-wikis");
     for (const slug of SLUGS) assert.ok(!(cold?.items ?? []).includes(slug), `the keep woke ${slug}, so it names it cold nowhere: ${JSON.stringify(cold)}`);
-    assert.deepEqual(held(), ["alpha", "bravo", "charlie"], "the keep list reads as it stood before the cut");
+    assert.deepEqual(held(), ["alpha", "bravo", "charlie"], "the hold list reads as it stood before the cut");
   } finally {
     await h.stop();
     rmSync(h.root, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
@@ -109,11 +109,11 @@ test("W1 the keep wakes each cold wiki before it cuts, so a page put into a cold
   }
 });
 
-/** Wait until the lit face's keep list stands live: it reads at light, after the vessel answers. */
+/** Wait until the lit face's hold list stands live: it reads at light, after the vessel answers. */
 const keptStand = async (h, slugs) => {
   const up = () => (h.answer(h.must(["wiki", "status", "json=true"])).data.activation.active ?? []).map((w) => typeof w === "string" ? w : w.slug);
   for (let i = 0; i < 150 && !slugs.every((s) => up().includes(s)); i++) await new Promise((r) => setTimeout(r, 200));
-  assert.ok(slugs.every((s) => up().includes(s)), `the keep list stands live: ${up().join(", ")}`);
+  assert.ok(slugs.every((s) => up().includes(s)), `the hold list stands live: ${up().join(", ")}`);
 };
 /** The wikis `wiki status` lists as live (the daemon stands outside the list). */
 const liveWikis = (h) => {

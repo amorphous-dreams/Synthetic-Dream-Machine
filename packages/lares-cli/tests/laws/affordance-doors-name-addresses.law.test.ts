@@ -132,7 +132,7 @@ describe("W1 · every door names one address; every skin names a live door", () 
   test("SEED: the last four part doors route their seat carriers' verbs, `wiki compact` beside `bag compact`", () => {
     expect(pack().routes["cli"], REBAKE).toMatchObject({
       "meme project": "lar:///engine.meme.projects", "meme offer": "lar:///realm.offer.signs", "meme offer show": "lar:///realm.offer.shows",
-      "wiki switch": "lar:///engine.wiki.switches", "wiki keep": "lar:///engine.wiki.keeps", "wiki unkeep": "lar:///engine.wiki.unkeeps",
+      "wiki switch": "lar:///engine.wiki.switches", "wiki hold": "lar:///engine.wiki.holds", "wiki release": "lar:///engine.wiki.releases",
       "wiki render": "lar:///engine.wiki.renders", "wiki status": "lar:///engine.layer.reads", "wiki compact": "lar:///carriage.bag.compacts",
       "sense status": "lar:///sense.taxonomy.counts", "sense recall": "lar:///sense.memory.recalls", "sense pour": "lar:///sense.capture.pours",
       "sense worldline": "lar:///sense.worldline.reads", "sense analyze": "lar:///sense.rhythm.analyzes", "sense plane-record": "lar:///sense.plane.reads",
