@@ -54,7 +54,7 @@ describe("G2 the residency wiring grants the judge to the slugs its vessel names
     const daemon = { ...binding, onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, daemonHandle: {} };
     const { wireToPool } = makeVesselResidency(
       () => pool as never,
-      { wikiActivationCap: 4, wikiKeepBudget: 3, ...(floorJudgeSlugs ? { floorJudgeSlugs } : {}) },
+      { wikiActivationCap: 4, wikiHoldBudget: 3, ...(floorJudgeSlugs ? { floorJudgeSlugs } : {}) },
       { onUndeliverableAlert: () => {} },
     );
     const cap = wireToPool({ daemon: daemon as never, pool: pool as never, coreHash: "c0", islandUrl: url(), catalogHandle: { doc: () => catalog, url: url() } as never });
@@ -136,19 +136,19 @@ describe("G3 the hearer judges only under the lent grant", () => {
   });
 });
 
-describe("G3 the residency wiring grants a keep budget the vessel reads live", () => {
-  test("a reader in place of a number re-grants at each keep, with no restart", () => {
+describe("G3 the residency wiring grants a hold budget the vessel reads live", () => {
+  test("a reader in place of a number re-grants at each hold, with no restart", () => {
     let budget = 10;
     const pool = { has: () => false, knowsSpec: () => false, registerSpec: () => {}, ensureWiki: async () => {}, unmountWiki: async () => {}, placeWikiVerb: async () => ({}) };
     const daemon = { ...binding, onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, daemonHandle: {} };
     const { wireToPool } = makeVesselResidency(
       () => pool as never,
-      { wikiActivationCap: 12, wikiKeepBudget: () => budget },
+      { wikiActivationCap: 12, wikiHoldBudget: () => budget },
       { onUndeliverableAlert: () => {} },
     );
     const cap = wireToPool({ daemon: daemon as never, pool: pool as never, coreHash: "c0", islandUrl: url(), catalogHandle: { doc: () => ({ tiddlers: {} }), url: url() } as never });
-    expect(cap.grant.keepBudget).toBe(10);
+    expect(cap.grant.holdBudget).toBe(10);
     budget = 4;
-    expect(cap.grant.keepBudget).toBe(4);
+    expect(cap.grant.holdBudget).toBe(4);
   });
 });

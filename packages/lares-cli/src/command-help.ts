@@ -11,7 +11,7 @@
  * PURE DATA, SO ANY VESSEL CAN HOLD IT. This module reads no `node:fs` and no environment; the pack rides as data. A door's
  * law lines ride its carriers' help (`Law:`), and `lares get title=<carrier> aperture=arc` reads any carrier whole.
  */
-import { affordancePack, larBearing, packCompass, packDoor, packRender, packRoute, type AffordancePack, type CompassAxis } from "@lararium/tw5/affordance-pack";
+import { affordancePack, larBearing, packCompass, packDoor, packHolds, packRender, packRole, packRoute, type AffordancePack, type CompassAxis } from "@lararium/tw5/affordance-pack";
 
 /** The cure a word the pack has not baked names: the bake that gathers its carriers. */
 const REBAKE_CURE = "re-bake: pnpm --filter @lararium/tw5 build";
@@ -71,12 +71,12 @@ export const COMPASS_AXES: Readonly<Record<CompassAxis, string>> = { ha: "headin
  * `lar.ba`, read from the title alone). One header per facet term with its count, then one line per act: its bearing and its
  * carrier's role. No list stands beside the pack: a carrier seated and rebaked appears here with no edit.
  */
-export function compassHelpLines(axis: CompassAxis = "ha", pack: AffordancePack = affordancePack()): string[] {
+export function compassHelpLines(axis: CompassAxis = "ha", pack?: AffordancePack): string[] {
   const out: string[] = [];
   for (const [facet, addresses] of packCompass(axis, pack)) {
     out.push(`${facet} (${addresses.length})`);
     for (const address of addresses) {
-      const role = pack.carriers[address]?.role.trim() ?? "";
+      const role = packRole(address, pack);
       out.push(role ? `  ${larBearing(address)}  ${role}` : `  ${larBearing(address)}`);
     }
   }
@@ -87,7 +87,7 @@ export function compassHelpLines(axis: CompassAxis = "ha", pack: AffordancePack 
  * The address a help word names as an act: a full `lar:///<bearing>` or a bare bearing (`engine.record.reads`), where the pack
  * holds that carrier; undefined for any other word (a door name, a spelling no carrier bears).
  */
-export function bearingAddress(word: string, pack: AffordancePack = affordancePack()): string | undefined {
+export function bearingAddress(word: string, pack?: AffordancePack): string | undefined {
   const address = word.startsWith("lar:///") ? word : `lar:///${word}`;
-  return larBearing(address) !== null && Object.prototype.hasOwnProperty.call(pack.carriers, address) ? address : undefined;
+  return larBearing(address) !== null && packHolds(address, pack) ? address : undefined;
 }

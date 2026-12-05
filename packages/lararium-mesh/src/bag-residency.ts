@@ -82,7 +82,7 @@ export interface BagResidencyEntry {
   readonly temperature:  ResidencyTemperature;   // "wela" | "anu"
   readonly pinned:       boolean;  // orthogonal flag — exempt from cooling
   readonly idleFor:      number;   // the stowage clock's reading minus the last touch, in its own unit (rolls, or ms on the wall floor)
-  readonly pinReason?:   string;   // the keep's or the lit hold's reason
+  readonly pinReason?:   string;   // the wiki hold's or the lit hold's reason
   readonly syncActive?:  boolean;  // true when peers are mid-replication
 }
 
@@ -148,10 +148,10 @@ export interface BagStowageOptions {
 /** Internal per-grain residency state (single-map model). */
 interface ResidencyState {
   temperature: ResidencyTemperature;
-  /** Exempt from cooling: a keep stands (`kept`) or a lit face holds the grain (`lit`). Derived, never set alone. */
+  /** Exempt from cooling: a wiki hold stands (`held`) or a lit face holds the grain (`lit`). Derived, never set alone. */
   pinned:      boolean;
-  /** A keep stands: the activation cap's keep-warm grant over a wiki grain. */
-  kept:        boolean;
+  /** A wiki hold stands: the activation cap's hold grant over a wiki grain. */
+  held:        boolean;
   /** The lit holders (a lit face's group) whose lit life holds this grain warm; each ends with its own face. */
   lit:         Set<string>;
   lastTouched: number;
@@ -222,7 +222,7 @@ export class BagStowage {
   private _ensure(url: BagUrl, grainType: string = DEFAULT_GRAIN_TYPE): ResidencyState {
     let s = this._bags.get(url);
     if (!s) {
-      s = { temperature: "anu", pinned: false, kept: false, lit: new Set(), lastTouched: this.clock(), grainType };
+      s = { temperature: "anu", pinned: false, held: false, lit: new Set(), lastTouched: this.clock(), grainType };
       this._bags.set(url, s);
     }
     return s;
@@ -244,7 +244,7 @@ export class BagStowage {
   async pin(url: BagUrl, reason?: string, grainType: string = DEFAULT_GRAIN_TYPE): Promise<void> {
     const wasCold = (this._bags.get(url)?.temperature ?? "anu") === "anu";
     const s = this._ensure(url, grainType);
-    s.kept = true;
+    s.held = true;
     s.pinned = true;
     if (reason !== undefined) s.pinReason = reason;
     if (wasCold) {
@@ -258,8 +258,8 @@ export class BagStowage {
    *  (hot/warm); it simply becomes a cooling candidate again. */
   unpin(url: BagUrl): void {
     const s = this._bags.get(url);
-    if (!s || !s.kept) return;
-    s.kept = false;
+    if (!s || !s.held) return;
+    s.held = false;
     s.pinned = s.lit.size > 0;
     if (!s.pinned) delete s.pinReason;
   }
@@ -284,11 +284,11 @@ export class BagStowage {
     }
   }
 
-  /** End every hold one lit face carries. A grain no other lit face holds and no keep stands over becomes a cooling candidate. */
+  /** End every hold one lit face carries. A grain no other lit face holds and no wiki hold stands over becomes a cooling candidate. */
   dropLit(holder: string): void {
     for (const s of this._bags.values()) {
       if (!s.lit.delete(holder)) continue;
-      s.pinned = s.kept || s.lit.size > 0;
+      s.pinned = s.held || s.lit.size > 0;
       if (!s.pinned) delete s.pinReason;
     }
   }
@@ -317,7 +317,7 @@ export class BagStowage {
    *  temperature into a verdict depend on the difference. */
   registerCold(url: BagUrl, grainType: string = DEFAULT_GRAIN_TYPE, cause?: CoolingCause): void {
     if (this._bags.has(url)) return;
-    const s: ResidencyState = { temperature: "anu", pinned: false, kept: false, lit: new Set(), lastTouched: this.clock(), grainType };
+    const s: ResidencyState = { temperature: "anu", pinned: false, held: false, lit: new Set(), lastTouched: this.clock(), grainType };
     if (cause) s.cooledBy = cause;
     this._bags.set(url, s);
   }

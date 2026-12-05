@@ -22,18 +22,18 @@ async function run(argv: string[]): Promise<{ code: number; err: string }> {
 afterEach(() => vi.restoreAllMocks());
 
 describe("a folded sub-path refuses the flags it does not read", () => {
-  test("wiki keep paths refuse sibling flags, and a verb no door table holds meets the door's unknown-verb refusal", async () => {
-    for (const argv of [["wiki", "switch", "x", "rotate=true"], ["wiki", "switch", "x", "release=true"], ["wiki", "keep", "x", "release=true"], ["wiki", "unkeep", "x", "bag=true"], ["wiki", "keep", "x", "reason=why"]]) {
+  test("wiki hold paths refuse sibling flags, and a verb no door table holds meets the door's unknown-verb refusal", async () => {
+    for (const argv of [["wiki", "switch", "x", "rotate=true"], ["wiki", "switch", "x", "release=true"], ["wiki", "hold", "x", "release=true"], ["wiki", "release", "x", "bag=true"], ["wiki", "hold", "x", "reason=why"]]) {
       const r = await run([...argv, "json=false"]);
       expect(r.code).toBe(2);
       expect(r.err).toContain("unknown param");
     }
-    for (const [door, verb] of [["wiki", "list"], ["wiki", "active"], ["bag", "stats"], ["bag", "list"]] as const) {
+    for (const [door, verb] of [["wiki", "list"], ["wiki", "active"], ["wiki", "keep"], ["wiki", "unkeep"], ["bag", "stats"], ["bag", "list"]] as const) {
       const r = await run([door, verb, "x", "json=false"]);
       expect(r.code).toBe(2);
       expect(r.err).toContain(`lares ${door}: unknown verb "${verb}"`);
     }
-    for (const argv of [["wiki", "pin", "x"], ["wiki", "hold", "x"], ["wiki", "release", "x"], ["wiki", "unpin", "x"], ["bag", "pin", "x"], ["bag", "unpin", "x"]]) {
+    for (const argv of [["wiki", "pin", "x"], ["wiki", "unpin", "x"], ["bag", "pin", "x"], ["bag", "unpin", "x"]]) {
       const r = await run([...argv, "json=false"]);
       expect(r.code).toBe(2);
       expect(r.err).not.toContain("moved to");
@@ -135,9 +135,9 @@ describe("★ each param binds by the kind its carrier states (kind/switch, or a
     expect(r.err).toContain("face=<handle-index>");
   });
   test("★ every cli carrier's arg row states its kind: kind/switch, a takes/ shape, or a seat; none rides inferred ★", () => {
-    const afford = join(import.meta.dirname, "..", "..", "..", "bags", "lares", "ha.ka.ba", "lares", "afford");
+    const afford = join(import.meta.dirname, "..", "..", "..", "bags", "lares");
     const unstated: string[] = [];
-    for (const file of readdirSync(afford).filter((f) => f.endsWith(".mem"))) {
+    for (const file of readdirSync(afford).filter((f) => f.endsWith(".mem") && f !== "README.mem")) {
       const text = readFileSync(join(afford, file), "utf8");
       for (const m of text.matchAll(/<<has entity=`arg` name=`([^`]+)` params=`([^`]*)`>>/g)) {
         if (!/(^|\s)(kind\/switch|takes\/\S+|seat\/\d+)/.test(m[2]!)) unstated.push(`${file} ${m[1]}`);

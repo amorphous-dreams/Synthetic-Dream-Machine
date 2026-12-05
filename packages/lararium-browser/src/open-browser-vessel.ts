@@ -217,12 +217,12 @@ import { publishHandleBrowser }              from "./browser-handle-publish.js";
 import { burnFaceBrowser, attestFaceBrowser } from "./browser-handle-verbs.js";
 
 /** Browser advertises the MINIMAL grant (constrained vessel): a small live-wiki set
- *  (the daemon bag always + a couple more on reference) and ONE keep-warm wiki besides the daemon bag.
+ *  (the daemon bag always + a couple more on reference) and ONE held wiki besides the daemon bag.
  *  The resolver honors this smaller grant — the same cap, a lower point on the spectrum. */
 const BROWSER_WIKI_ACTIVATION_CAP = 2;
-const BROWSER_WIKI_KEEP_BUDGET     = 1;
-/** The holder a browser vessel's keeps ride under. A browser vessel wears one face at a time, so one holder names it. */
-const BROWSER_KEEP_HOLDER = "wearer";
+const BROWSER_WIKI_HOLD_BUDGET     = 1;
+/** The holder a browser vessel's holds ride under. A browser vessel wears one face at a time, so one holder names it. */
+const BROWSER_WIKI_HOLDER = "wearer";
 
 /** The founding persona's handle-index. A fresh browser founds its FIRST persona here (never the self-
  *  signed floor); the multitude adds h1, h2, … each with its own root (a stage-4+ UX). Kept explicit so
@@ -1629,7 +1629,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       verb: "switcher-state",
       args: {
         active:        active.join(" "),
-        held:          [...wikiActivation.kept(BROWSER_KEEP_HOLDER)].join(" "),
+        held:          [...wikiActivation.held(BROWSER_WIKI_HOLDER)].join(" "),
         surface:       activeSurfaceId,
         recipeSlug,
         recipe:        recipe.join(" "),
@@ -1669,13 +1669,13 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     void daemon.placeVerb({ origin: "channel", verb: "circle-list", args: { circle: circleId }, requestedBy: "circle" });
   };
   // The ONE residency collector + pool-wiring, composed through the SHARED factory (both vessels
-  // call it). Browser advertises the MINIMAL grant (a small live-wiki set + one keep-warm wiki
+  // call it). Browser advertises the MINIMAL grant (a small live-wiki set + one held wiki
   // besides the daemon bag) and supplies its vessel-specific hooks: it stays SILENT on a cool (node
   // narrates the cool) and holds NO durable mailbox, so an undeliverable alert WARNS + drops
   // best-effort (node parks it durably). getPool reads vmManager lazily (the forward-ref pattern).
   const residencyWiring: VesselResidency = makeVesselResidency(
     () => vmManager,
-    { wikiActivationCap: BROWSER_WIKI_ACTIVATION_CAP, wikiKeepBudget: BROWSER_WIKI_KEEP_BUDGET },
+    { wikiActivationCap: BROWSER_WIKI_ACTIVATION_CAP, wikiHoldBudget: BROWSER_WIKI_HOLD_BUDGET },
     {
       onUndeliverableAlert: (wikiId, verbOpts, reason) =>
         warnDroppedBrowserAlert(
@@ -2298,9 +2298,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           litDeviceGroup = null; litDeviceRelation = null;
           sealedCells.hold = null;
           docStoreDoor.lock();
-          // THE LIT LIFE ENDS AT THE LOCK: the wearer's keeps free at the cap and the grains the lit face held warm cool again.
-          if (wikiActivation) wikiActivation.unkeepAll(BROWSER_KEEP_HOLDER);
-          residency.dropLit(BROWSER_KEEP_HOLDER);
+          // THE LIT LIFE ENDS AT THE LOCK: the wearer's holds free at the budget and the grains the lit face held cool again.
+          if (wikiActivation) wikiActivation.releaseAll(BROWSER_WIKI_HOLDER);
+          residency.dropLit(BROWSER_WIKI_HOLDER);
           await lifted.dispose();
           closeSession();
         };
@@ -2482,31 +2482,31 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           activeSurfaceId = slug;   // flip the projection gate to the now-live wiki
           pushSwitcherState();      // reflect the new surface into the daemon widget
         }
-        return { verb: "wiki-switch", slug, active, held: [...wikiActivation.kept(BROWSER_KEEP_HOLDER)] };
+        return { verb: "wiki-switch", slug, active, held: [...wikiActivation.held(BROWSER_WIKI_HOLDER)] };
       });
-      // wiki-keep / wiki-unkeep — a keep on the vessel's one keep-warm cap (browser grant = one). A full cap refuses
-      // `keep-full` by name and drops no keep. The browser's one wearer holds them under one holder.
-      registry.register("wiki-keep", async (args) => {
+      // wiki-hold / wiki-release — a hold on the vessel's one hold budget (browser grant = one). A full budget refuses
+      // `hold-full` by name and drops no hold. The browser's one wearer holds them under one holder.
+      registry.register("wiki-hold", async (args) => {
         const slug = String(args["slug"] ?? "");
-        if (!slug) throw new Error("wiki-keep: `slug` required");
-        const kept = await wikiActivation.keep(slug, BROWSER_KEEP_HOLDER);
+        if (!slug) throw new Error("wiki-hold: `slug` required");
+        const held = await wikiActivation.hold(slug, BROWSER_WIKI_HOLDER);
         pushSwitcherState();
-        return { verb: "wiki-keep", slug, held: kept.ok, ...(kept.ok ? {} : { cause: kept.cause, detail: kept.detail }), holds: [...wikiActivation.kept(BROWSER_KEEP_HOLDER)], budget: wikiActivation.grant.keepBudget };
+        return { verb: "wiki-hold", slug, held: held.ok, ...(held.ok ? {} : { cause: held.cause, detail: held.detail }), holds: [...wikiActivation.held(BROWSER_WIKI_HOLDER)], budget: wikiActivation.grant.holdBudget };
       });
-      registry.register("wiki-unkeep", async (args) => {
+      registry.register("wiki-release", async (args) => {
         const slug = String(args["slug"] ?? "");
-        if (!slug) throw new Error("wiki-unkeep: `slug` required");
-        wikiActivation.unkeep(slug, BROWSER_KEEP_HOLDER);
+        if (!slug) throw new Error("wiki-release: `slug` required");
+        wikiActivation.release(slug, BROWSER_WIKI_HOLDER);
         pushSwitcherState();
-        return { verb: "wiki-unkeep", slug, holds: [...wikiActivation.kept(BROWSER_KEEP_HOLDER)] };
+        return { verb: "wiki-release", slug, holds: [...wikiActivation.held(BROWSER_WIKI_HOLDER)] };
       });
       // wiki-active — the live switcher state: which wikis run now + which are held +
       // which surface holds the projection. The daemon widget's state-tiddler reads this.
       registry.register("wiki-active", async () => {
         const active = vmManager.inspect().filter((s) => s.temperature === "wela").map((s) => s.wikiId);
         return {
-          verb: "wiki-active", active, held: [...wikiActivation.kept(BROWSER_KEEP_HOLDER)], activeSurface: activeSurfaceId,
-          activationCap: wikiActivation.grant.activationCap, keepBudget: wikiActivation.grant.keepBudget,
+          verb: "wiki-active", active, held: [...wikiActivation.held(BROWSER_WIKI_HOLDER)], activeSurface: activeSurfaceId,
+          activationCap: wikiActivation.grant.activationCap, holdBudget: wikiActivation.grant.holdBudget,
         };
       });
 
@@ -2667,7 +2667,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // lit, and the hold ends at the face's lock (`lockThenDrop`). The anon floor stands no face, so it holds none.
       if (litDeviceGroup !== null) {
         const pinFace = social.personaBagId ? personaSiblingBagIds(social.personaBagId) : null;
-        void residency.holdLit(BROWSER_KEEP_HOLDER, [
+        void residency.holdLit(BROWSER_WIKI_HOLDER, [
           BAG_IDS.catalog, BAG_IDS.oracle,
           ...(assembly.laresHandle ? [BAG_IDS.lares] : []),
           ...(pinFace ? [pinFace.identities, pinFace.circles, pinFace.sessions, pinFace.intents] : []),

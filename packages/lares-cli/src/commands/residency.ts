@@ -2,8 +2,8 @@
  * `lares wiki status` surveys vessel residency.
  * The internal `residency` wire verb carries the stowage snapshot.
  *
- * The collector derives what stays warm: a lit face holds the grains it needs for its lit life, and a face's keep list
- * holds the wikis it names over the vessel's one keep-warm cap. `residency` prints the current held / wela / anu snapshot.
+ * The collector derives what stays warm: a lit face holds the grains it needs for its lit life, and a face's hold list
+ * holds the wikis it names over the vessel's one hold budget. `residency` prints the current held / wela / anu snapshot.
  *
  * The collector's background sweeper (wired at boot, default tick 30s — bag-residency.ts's startSweeper/sweepOnce)
  * evicts an over-cap grain no hold covers, on its next tick.
