@@ -17931,259 +17931,6 @@
       },
       "title": "lar:///engine.meme.sits"
     },
-    "lar:///engine.memory.settles": {
-      "bcc": "ni:///sha-256;AwPl8viBiI-9hd2nBfqo0OvJ9xBncR1pTtpaWwyT8g4",
-      "calls": {
-        "cli": [
-          "lares memory aftermath work=<lane> mu='_?'"
-        ]
-      },
-      "kinds": {
-        "cli": {
-          "mu": "word",
-          "pool": "host-path",
-          "slug": "slug",
-          "stream": "word",
-          "work": "slug"
-        }
-      },
-      "params": {
-        "mu": "_? previews with ground and relation; absent also previews until yes=true",
-        "pool": "the face's projection git for ash; LARES_ASH_POOL supplies the explicit host default",
-        "slug": "the rooted ash key; absent derives from the request and profile, stable across partial retries",
-        "stream": "the accountable pet#instance routing any open stop to its appointed resolver",
-        "work": "the landed lane; reads its aftermath request, never shared touches as disposal scope"
-      },
-      "renders": {
-        "cli": {
-          "#/answers": [
-            "  preview (exit 0)  the version-bound ladder, with no writes",
-            "  standing (exit 0)  every requested act already stands; no second removal or offer"
-          ],
-          "#/edges": [],
-          "#/gate": [
-            "  review: the wiki judges scope, provenance, pins and authority; the host captures ash, drills restoration and crosses the live CAS delete door"
-          ],
-          "#/head": [
-            "  settle one landed lane",
-            "  `lares memory aftermath work=<lane> mu=_?` previews the bound wiki profile's versioned ladder without writes. One `yes=true` executes its reviewed offers, dissent routes and approved ash through the host hand. The confirmation grants no authority: protected or disputed records still await the appointed human. Supply the face's projection pool for ash. Repeating a completed cast answers `standing`; partial retries keep their rooted ash and completed receipts, never recapture concurrent live versions.",
-            "  Law: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage"
-          ],
-          "#/loop": [],
-          "#/refuses": [
-            "  retained  inspect the scoped preview; a yes overrides no source hold, missing appointment, structural pin or failed predicate",
-            "    cure: lares memory aftermath work=<lane> mu='_?'"
-          ],
-          "#/shows": [],
-          "#/skins": [
-            "  cli: lares memory aftermath"
-          ],
-          "#/takes": [
-            "  work <slug>  the landed lane; reads its aftermath request, never shared touches as disposal scope",
-            "  mu <word>  _? previews with ground and relation; absent also previews until yes=true",
-            "  pool <host-path>  the face's projection git for ash; LARES_ASH_POOL supplies the explicit host default",
-            "  slug <slug>  the rooted ash key; absent derives from the request and profile, stable across partial retries",
-            "  stream <word>  the accountable pet#instance routing any open stop to its appointed resolver"
-          ],
-          "line": [
-            "lares memory aftermath — preview a lane's Aftermath, then carry its reviewed lifts, stops and rooted ash"
-          ],
-          "whole": [
-            "usage: lares memory aftermath work=<slug> [mu=<word>] [pool=<host-path>] [slug=<slug>] [stream=<word>]",
-            "",
-            "lares memory aftermath — preview a lane's Aftermath, then carry its reviewed lifts, stops and rooted ash",
-            "",
-            "  settle one landed lane",
-            "  `lares memory aftermath work=<lane> mu=_?` previews the bound wiki profile's versioned ladder without writes. One `yes=true` executes its reviewed offers, dissent routes and approved ash through the host hand. The confirmation grants no authority: protected or disputed records still await the appointed human. Supply the face's projection pool for ash. Repeating a completed cast answers `standing`; partial retries keep their rooted ash and completed receipts, never recapture concurrent live versions.",
-            "  Law: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage",
-            "",
-            "Flags:",
-            "  work <slug>  the landed lane; reads its aftermath request, never shared touches as disposal scope",
-            "  mu <word>  _? previews with ground and relation; absent also previews until yes=true",
-            "  pool <host-path>  the face's projection git for ash; LARES_ASH_POOL supplies the explicit host default",
-            "  slug <slug>  the rooted ash key; absent derives from the request and profile, stable across partial retries",
-            "  stream <word>  the accountable pet#instance routing any open stop to its appointed resolver",
-            "",
-            "Gate (the carrier's testimony; the door checks):",
-            "  review: the wiki judges scope, provenance, pins and authority; the host captures ash, drills restoration and crosses the live CAS delete door",
-            "",
-            "Refuses (each with its cure):",
-            "  retained  inspect the scoped preview; a yes overrides no source hold, missing appointment, structural pin or failed predicate",
-            "    cure: lares memory aftermath work=<lane> mu='_?'",
-            "",
-            "Answers:",
-            "  preview (exit 0)  the version-bound ladder, with no writes",
-            "  standing (exit 0)  every requested act already stands; no second removal or offer",
-            "",
-            "Skins (one affordance, every door):",
-            "  cli: lares memory aftermath",
-            "",
-            "Read deeper (one slot: append #/takes, #/refuses, …):",
-            "  lares get title=lar:///engine.memory.settles recipe=lares aperture=measure"
-          ]
-        },
-        "console": {
-          "#/answers": [
-            "  preview (exit 0)  the version-bound ladder, with no writes",
-            "  standing (exit 0)  every requested act already stands; no second removal or offer"
-          ],
-          "#/edges": [],
-          "#/gate": [
-            "  review: the wiki judges scope, provenance, pins and authority; the host captures ash, drills restoration and crosses the live CAS delete door"
-          ],
-          "#/head": [
-            "  settle one landed lane",
-            "  `lares memory aftermath work=<lane> mu=_?` previews the bound wiki profile's versioned ladder without writes. One `yes=true` executes its reviewed offers, dissent routes and approved ash through the host hand. The confirmation grants no authority: protected or disputed records still await the appointed human. Supply the face's projection pool for ash. Repeating a completed cast answers `standing`; partial retries keep their rooted ash and completed receipts, never recapture concurrent live versions.",
-            "  Law: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage"
-          ],
-          "#/loop": [],
-          "#/refuses": [
-            "  retained  inspect the scoped preview; a yes overrides no source hold, missing appointment, structural pin or failed predicate",
-            "    cure: $tw.lares.call(\"engine.memory.settles\", {\"work\": \"<lane>\", \"mu\": \"_?\"})"
-          ],
-          "#/shows": [],
-          "#/skins": [
-            "  cli: lares memory aftermath"
-          ],
-          "#/takes": [
-            "  work <slug>  the landed lane; reads its aftermath request, never shared touches as disposal scope",
-            "  mu <word>  _? previews with ground and relation; absent also previews until yes=true",
-            "  pool <host-path>  the face's projection git for ash; LARES_ASH_POOL supplies the explicit host default",
-            "  slug <slug>  the rooted ash key; absent derives from the request and profile, stable across partial retries",
-            "  stream <word>  the accountable pet#instance routing any open stop to its appointed resolver"
-          ],
-          "line": [
-            " — preview a lane's Aftermath, then carry its reviewed lifts, stops and rooted ash"
-          ],
-          "whole": [
-            "engine.memory.settles(work=<slug>, [mu=<word>], [pool=<host-path>], [slug=<slug>], [stream=<word>])",
-            "",
-            " — preview a lane's Aftermath, then carry its reviewed lifts, stops and rooted ash",
-            "",
-            "  settle one landed lane",
-            "  `lares memory aftermath work=<lane> mu=_?` previews the bound wiki profile's versioned ladder without writes. One `yes=true` executes its reviewed offers, dissent routes and approved ash through the host hand. The confirmation grants no authority: protected or disputed records still await the appointed human. Supply the face's projection pool for ash. Repeating a completed cast answers `standing`; partial retries keep their rooted ash and completed receipts, never recapture concurrent live versions.",
-            "  Law: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage",
-            "",
-            "Arguments:",
-            "  work <slug>  the landed lane; reads its aftermath request, never shared touches as disposal scope",
-            "  mu <word>  _? previews with ground and relation; absent also previews until yes=true",
-            "  pool <host-path>  the face's projection git for ash; LARES_ASH_POOL supplies the explicit host default",
-            "  slug <slug>  the rooted ash key; absent derives from the request and profile, stable across partial retries",
-            "  stream <word>  the accountable pet#instance routing any open stop to its appointed resolver",
-            "",
-            "Gate (the carrier's testimony; the door checks):",
-            "  review: the wiki judges scope, provenance, pins and authority; the host captures ash, drills restoration and crosses the live CAS delete door",
-            "",
-            "Refuses (each with its cure):",
-            "  retained  inspect the scoped preview; a yes overrides no source hold, missing appointment, structural pin or failed predicate",
-            "    cure: $tw.lares.call(\"engine.memory.settles\", {\"work\": \"<lane>\", \"mu\": \"_?\"})",
-            "",
-            "Answers:",
-            "  preview (exit 0)  the version-bound ladder, with no writes",
-            "  standing (exit 0)  every requested act already stands; no second removal or offer",
-            "",
-            "Skins (one affordance, every door):",
-            "  cli: lares memory aftermath",
-            "",
-            "Read deeper (one slot: append #/takes, #/refuses, …):",
-            "  $tw.lares.afford.whole(\"engine.memory.settles\")"
-          ]
-        },
-        "mcp": {
-          "line": [
-            "Preview a lane's Aftermath, then carry its reviewed lifts, stops and rooted ash"
-          ],
-          "whole": [
-            "Preview a lane's Aftermath, then carry its reviewed lifts, stops and rooted ash",
-            "`lares memory aftermath work=<lane> mu=_?` previews the bound wiki profile's versioned ladder without writes. One `yes=true` executes its reviewed offers, dissent routes and approved ash through the host hand. The confirmation grants no authority: protected or disputed records still await the appointed human. Supply the face's projection pool for ash. Repeating a completed cast answers `standing`; partial retries keep their rooted ash and completed receipts, never recapture concurrent live versions.",
-            "Law: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage",
-            "Gate (the carrier's testimony; the door checks): review: the wiki judges scope, provenance, pins and authority; the host captures ash, drills restoration and crosses the live CAS delete door.",
-            "Refuses: retained.",
-            "Answers band: preview · standing.",
-            "Mirrors: lares memory aftermath (affordance engine.memory.settles).",
-            "Examples, cures, every band: tiddler_get(title=\"lar:///engine.memory.settles\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
-          ]
-        },
-        "tw5": {
-          "#/answers": [
-            "  preview (exit 0)  the version-bound ladder, with no writes",
-            "  standing (exit 0)  every requested act already stands; no second removal or offer"
-          ],
-          "#/edges": [],
-          "#/gate": [
-            "  review: the wiki judges scope, provenance, pins and authority; the host captures ash, drills restoration and crosses the live CAS delete door"
-          ],
-          "#/head": [
-            "  settle one landed lane",
-            "  `lares memory aftermath work=<lane> mu=_?` previews the bound wiki profile's versioned ladder without writes. One `yes=true` executes its reviewed offers, dissent routes and approved ash through the host hand. The confirmation grants no authority: protected or disputed records still await the appointed human. Supply the face's projection pool for ash. Repeating a completed cast answers `standing`; partial retries keep their rooted ash and completed receipts, never recapture concurrent live versions.",
-            "  Law: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage"
-          ],
-          "#/loop": [],
-          "#/refuses": [
-            "  retained  inspect the scoped preview; a yes overrides no source hold, missing appointment, structural pin or failed predicate",
-            "    cure: <$ work=\"<lane>\" mu=\"_?\"/>"
-          ],
-          "#/shows": [],
-          "#/skins": [
-            "  cli: lares memory aftermath"
-          ],
-          "#/takes": [
-            "  work <slug>  the landed lane; reads its aftermath request, never shared touches as disposal scope",
-            "  mu <word>  _? previews with ground and relation; absent also previews until yes=true",
-            "  pool <host-path>  the face's projection git for ash; LARES_ASH_POOL supplies the explicit host default",
-            "  slug <slug>  the rooted ash key; absent derives from the request and profile, stable across partial retries",
-            "  stream <word>  the accountable pet#instance routing any open stop to its appointed resolver"
-          ],
-          "line": [
-            " — preview a lane's Aftermath, then carry its reviewed lifts, stops and rooted ash"
-          ],
-          "whole": [
-            "engine.memory.settles(work=<slug>, [mu=<word>], [pool=<host-path>], [slug=<slug>], [stream=<word>])",
-            "",
-            " — preview a lane's Aftermath, then carry its reviewed lifts, stops and rooted ash",
-            "",
-            "  settle one landed lane",
-            "  `lares memory aftermath work=<lane> mu=_?` previews the bound wiki profile's versioned ladder without writes. One `yes=true` executes its reviewed offers, dissent routes and approved ash through the host hand. The confirmation grants no authority: protected or disputed records still await the appointed human. Supply the face's projection pool for ash. Repeating a completed cast answers `standing`; partial retries keep their rooted ash and completed receipts, never recapture concurrent live versions.",
-            "  Law: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage",
-            "",
-            "Arguments:",
-            "  work <slug>  the landed lane; reads its aftermath request, never shared touches as disposal scope",
-            "  mu <word>  _? previews with ground and relation; absent also previews until yes=true",
-            "  pool <host-path>  the face's projection git for ash; LARES_ASH_POOL supplies the explicit host default",
-            "  slug <slug>  the rooted ash key; absent derives from the request and profile, stable across partial retries",
-            "  stream <word>  the accountable pet#instance routing any open stop to its appointed resolver",
-            "",
-            "Gate (the carrier's testimony; the door checks):",
-            "  review: the wiki judges scope, provenance, pins and authority; the host captures ash, drills restoration and crosses the live CAS delete door",
-            "",
-            "Refuses (each with its cure):",
-            "  retained  inspect the scoped preview; a yes overrides no source hold, missing appointment, structural pin or failed predicate",
-            "    cure: <$ work=\"<lane>\" mu=\"_?\"/>",
-            "",
-            "Answers:",
-            "  preview (exit 0)  the version-bound ladder, with no writes",
-            "  standing (exit 0)  every requested act already stands; no second removal or offer",
-            "",
-            "Skins (one affordance, every door):",
-            "  cli: lares memory aftermath",
-            "",
-            "Read deeper (one slot: append #/takes, #/refuses, …):",
-            "  [[lar:///engine.memory.settles]]"
-          ]
-        }
-      },
-      "role": "preview a lane's Aftermath, then carry its reviewed lifts, stops and rooted ash",
-      "takes": {
-        "cli": [
-          "work",
-          "mu",
-          "pool",
-          "slug",
-          "stream"
-        ]
-      },
-      "title": "lar:///engine.memory.settles"
-    },
     "lar:///engine.msg.lands": {
       "bcc": "ni:///sha-256;us-A6rQGPz_tQPWhvOyT-Ec8DNN2YG62j6Jr1OHW2gE",
       "calls": {
@@ -88312,45 +88059,6 @@
         "Read one: lares help meme <verb>"
       ]
     },
-    "memory": {
-      "addresses": [
-        "lar:///engine.memory.settles"
-      ],
-      "brief": "preview a lane's Aftermath, then carry its reviewed lifts, stops and rooted ash",
-      "help": [
-        "usage: lares memory aftermath work=<slug> [mu=<word>] [pool=<host-path>] [slug=<slug>] [stream=<word>]",
-        "",
-        "lares memory aftermath — preview a lane's Aftermath, then carry its reviewed lifts, stops and rooted ash",
-        "",
-        "  settle one landed lane",
-        "  `lares memory aftermath work=<lane> mu=_?` previews the bound wiki profile's versioned ladder without writes. One `yes=true` executes its reviewed offers, dissent routes and approved ash through the host hand. The confirmation grants no authority: protected or disputed records still await the appointed human. Supply the face's projection pool for ash. Repeating a completed cast answers `standing`; partial retries keep their rooted ash and completed receipts, never recapture concurrent live versions.",
-        "  Law: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage",
-        "",
-        "Flags:",
-        "  work <slug>  the landed lane; reads its aftermath request, never shared touches as disposal scope",
-        "  mu <word>  _? previews with ground and relation; absent also previews until yes=true",
-        "  pool <host-path>  the face's projection git for ash; LARES_ASH_POOL supplies the explicit host default",
-        "  slug <slug>  the rooted ash key; absent derives from the request and profile, stable across partial retries",
-        "  stream <word>  the accountable pet#instance routing any open stop to its appointed resolver",
-        "",
-        "Gate (the carrier's testimony; the door checks):",
-        "  review: the wiki judges scope, provenance, pins and authority; the host captures ash, drills restoration and crosses the live CAS delete door",
-        "",
-        "Refuses (each with its cure):",
-        "  retained  inspect the scoped preview; a yes overrides no source hold, missing appointment, structural pin or failed predicate",
-        "    cure: lares memory aftermath work=<lane> mu='_?'",
-        "",
-        "Answers:",
-        "  preview (exit 0)  the version-bound ladder, with no writes",
-        "  standing (exit 0)  every requested act already stands; no second removal or offer",
-        "",
-        "Skins (one affordance, every door):",
-        "  cli: lares memory aftermath",
-        "",
-        "Read deeper (one slot: append #/takes, #/refuses, …):",
-        "  lares get title=lar:///engine.memory.settles recipe=lares aperture=measure"
-      ]
-    },
     "mempalace": {
       "addresses": [
         "lar:///sense.guest.passes",
@@ -89351,7 +89059,7 @@
       ]
     }
   },
-  "hash": "sha256-f50cb7c315091f32bd808a25eaceb1445856c69048cfe762ee3e82b58cdc353a",
+  "hash": "sha256-3ad48793c074766cd9741f6a2552a9c59200eaa107ed77b142b634737e6df36e",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -89413,7 +89121,6 @@
       "  lares meme normalize  re-frame and re-stamp named carriers' block checks in place",
       "  lares meme project  render a meme to a target: md, html, tid or json",
       "  lares meme sitting  survey who holds each named carrier, and the ones nobody reads",
-      "  lares memory aftermath  preview a lane's Aftermath, then carry its reviewed lifts, stops and rooted ash",
       "  lares msg  land one entry in a stream; read the inbox and the open clues; withdraw an unanswered entry",
       "  lares wiki add-bag  add a bag to a wiki's recipe at runtime",
       "  lares wiki remove-bag  remove a bag from a wiki's recipe, a soft remove",
@@ -90306,15 +90013,6 @@
     "lar:///engine.meme.sits#/skins/$postamble": "\n\n",
     "lar:///engine.meme.sits#/skins/cli": "!!! lares meme sitting\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares meme sitting]] ~ the terminal`>>\n```",
     "lar:///engine.meme.sits#/takes": "!! takes ~ files\n\n```memetic-wikitext\n<<has entity=`arg` name=`files` params=`takes/host-paths needs/required seat/1 as/<file.mem…> ~ the carriers to read, every word past the verb`>>\n```",
-    "lar:///engine.memory.settles": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>",
-    "lar:///engine.memory.settles#/answers": "!! answers ~ preview · reviewed · burned · standing\n\n```memetic-wikitext\n<<has entity=`band` name=`preview` params=`exit/0 ~ the version-bound ladder, with no writes`>>\n<<has entity=`band` name=`standing` params=`exit/0 ~ every requested act already stands; no second removal or offer`>>\n```",
-    "lar:///engine.memory.settles#/gate": "!! gate ~ host and wiki\n\n```memetic-wikitext\n<<has entity=`gate` name=`review` params=`who/seat-or-hand ~ the wiki judges scope, provenance, pins and authority; the host captures ash, drills restoration and crosses the live CAS delete door`>>\n```",
-    "lar:///engine.memory.settles#/head": "! engine.memory.settles ~ settle one landed lane\n\n`lares memory aftermath work=<lane> mu=_?` previews the bound wiki profile's versioned ladder without writes. One `yes=true` executes its reviewed offers, dissent routes and approved ash through the host hand. The confirmation grants no authority: protected or disputed records still await the appointed human. Supply the face's projection pool for ash. Repeating a completed cast answers `standing`; partial retries keep their rooted ash and completed receipts, never recapture concurrent live versions.\n\nLaw: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage",
-    "lar:///engine.memory.settles#/refuses": "!! refuses ~ retained · moved · unappointed\n\n```memetic-wikitext\n<<has entity=`refusal` name=`retained` params=`cure/[[engine.memory.settles work/<lane> mu/_?]] ~ inspect the scoped preview; a yes overrides no source hold, missing appointment, structural pin or failed predicate`>>\n```",
-    "lar:///engine.memory.settles#/skins": "<<~ kahea ahu slot=`#/skins/cli`>>",
-    "lar:///engine.memory.settles#/skins/$postamble": "\n\n",
-    "lar:///engine.memory.settles#/skins/cli": "!!! lares memory aftermath\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares memory aftermath]] ~ the bounded terminal cast`>>\n```",
-    "lar:///engine.memory.settles#/takes": "!! takes ~ work · mu · pool · slug · stream\n\n```memetic-wikitext\n<<has entity=`arg` name=`work` params=`takes/slug needs/required ~ the landed lane; reads its aftermath request, never shared touches as disposal scope`>>\n<<has entity=`arg` name=`mu` params=`takes/word ~ _? previews with ground and relation; absent also previews until yes=true`>>\n<<has entity=`arg` name=`pool` params=`takes/host-path ~ the face's projection git for ash; LARES_ASH_POOL supplies the explicit host default`>>\n<<has entity=`arg` name=`slug` params=`takes/slug ~ the rooted ash key; absent derives from the request and profile, stable across partial retries`>>\n<<has entity=`arg` name=`stream` params=`takes/word ~ the accountable pet#instance routing any open stop to its appointed resolver`>>\n```",
     "lar:///engine.msg.lands": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///engine.msg.lands#/answers": "!! answers ~ landed · founded · inbox · retracted · exists · dry\n\n```memetic-wikitext\n<<has entity=`band` name=`landed` params=`exit/0 fields/[[title stream prev root decision bag layer hash]] ~ the entry landed through the put law; decision reads put`>>\n<<has entity=`band` name=`founded` params=`exit/0 fields/[[founded root]] ~ the first msg of a stream founded its root beside the entry`>>\n<<has entity=`band` name=`inbox` params=`exit/0 fields/[[stream inbox total clues]] ~ the unseen entries addressed to the stream, each with its has line, and the open clues with their about and ward`>>\n<<has entity=`band` name=`retracted` params=`exit/0 fields/[[title decision withheld]] ~ the caller's own unanswered entry left`>>\n<<has entity=`band` name=`exists` params=`exit/4 ~ the same birth fields already landed this entry; nothing moved`>>\n<<has entity=`band` name=`dry` params=`exit/0 fields/[[dry needs founds]] ~ a dry landing: what the entry's put would land; nothing landed`>>\n```",
     "lar:///engine.msg.lands#/edges": "!! edges ~ affordance · engine.record.puts · filters · comms-ux\n\nThe intent door's `prev` keeps its own meaning, a chain head for a co-sign; this carrier's `prev` names an entry's place in its stream.\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///engine.record.puts`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/filters`>>",
@@ -93042,7 +92740,6 @@
       "meme project": "lar:///engine.meme.projects",
       "meme promote": "lar:///realm.canon.promotes",
       "meme sitting": "lar:///engine.meme.sits",
-      "memory aftermath": "lar:///engine.memory.settles",
       "mempalace": "lar:///sense.guest.passes",
       "mempalace harvest": "lar:///sense.guest.harvests",
       "mempalace install": "lar:///sense.guest.installs",
@@ -93283,7 +92980,6 @@
       "engine.meme.normalizes": "lar:///engine.meme.normalizes",
       "engine.meme.projects": "lar:///engine.meme.projects",
       "engine.meme.sits": "lar:///engine.meme.sits",
-      "engine.memory.settles": "lar:///engine.memory.settles",
       "engine.msg.lands": "lar:///engine.msg.lands",
       "engine.recipe.adds": "lar:///engine.recipe.adds",
       "engine.recipe.drops": "lar:///engine.recipe.drops",

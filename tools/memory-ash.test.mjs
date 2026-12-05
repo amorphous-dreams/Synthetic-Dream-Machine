@@ -41,8 +41,6 @@ test("a slug no tag roots refuses ash-unreachable, naming its cure", () => {
 });
 
 // A process-shaped wiki door: the production tool still crosses get/put/msg/delete, including engine base hashes.
-const landedSha = spawnSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).stdout.trim();
-const landedDay = spawnSync("git", ["show", "-s", "--format=%cs", landedSha], { cwd: ROOT, encoding: "utf8" }).stdout.trim();
 function wikiFixture() {
   const dir = mkdtempSync(join(tmpdir(), "aftermath-cli-"));
   const request = "lar:///ha.ka.ba/kahua/memory/aftermath/ferry";
@@ -56,7 +54,7 @@ function wikiFixture() {
     profile: { title: "profile", text: "adopted profile" },
     invitation: { title: "invitation", landing: "event" },
     event: { title: "event", text: "landed spirit/ferry" },
-    "lar:///ha.ka.ba/kahua/memory/lane-head/ferry": { title: "lar:///ha.ka.ba/kahua/memory/lane-head/ferry", about: "spirit/ferry@" + landedSha, ancestry: "in-develop" },
+    "lar:///ha.ka.ba/kahua/memory/lane-head/ferry": { title: "lar:///ha.ka.ba/kahua/memory/lane-head/ferry", about: "spirit/ferry@" + "0".repeat(40), ancestry: "in-develop" },
   }, messages: [], deletes: [], offers: [], stops: [], decision: "burn", moveOnDelete: false }));
   writeFileSync(bin, `import { readFileSync, writeFileSync } from 'node:fs';
 import { recordHash } from ${JSON.stringify(join(ROOT, "packages/lararium-node/dist/src/memory-ash.js"))};
@@ -117,30 +115,6 @@ test("preview never writes; review preserves sourced offers and routes a stop on
   assert.match(holding.sources, /sha256-/);
 });
 
-test("the CLI drills and CAS-deletes once, retains evidence and repeats its rooted burn harmlessly", () => {
-  const f = wikiFixture();
-  const dir = pool();
-  const args = ["slug=cli-burn", `pool=${dir}`];
-  const run = f.run("burn", args);
-  assert.equal(run.status, 0, run.stderr);
-  assert.equal(f.run("burn", args).status, 0);
-  assert.deepEqual(f.read().deletes, [f.candidate]);
-  const read = ash.readAsh(dir, "cli-burn");
-  assert.equal(read.ok, true);
-  assert.ok(read.manifest.evidence.some(r => r.title === "source" && r.fields.text === "complete provenance"));
-});
-
-test("a concurrent edit at the engine's delete CAS survives both the burn and its retry", () => {
-  const f = wikiFixture();
-  f.update(s => { s.moveOnDelete = true; });
-  const args = ["slug=cli-conflict", `pool=${pool()}`];
-  assert.equal(f.run("burn", args).status, 1);
-  assert.equal(f.read().records[f.candidate].text, "concurrent edit");
-  assert.equal(f.run("burn", args).status, 1);
-  assert.deepEqual(f.read().deletes, []);
-});
-
-
 test("a changed dissent appointment routes the still-open exact stop to its new resolver", () => {
   const f = wikiFixture();
   f.update(s => { s.stops = [{ title: f.request+"/stop/1", version: "sha256-stop-v1", resolver: "resolver#1", source: "source", reason: "hold" }]; });
@@ -151,44 +125,13 @@ test("a changed dissent appointment routes the still-open exact stop to its new 
   assert.deepEqual(f.read().deletes, []);
 });
 
-test("the single confirmed cast previews without writes, burns once and then answers standing", () => {
+test("burn and aftermath stand burned: o-takiage burns by scope, so the host tool refuses both as usage", () => {
   const f = wikiFixture();
-  const before = f.read();
-  const preview = f.run("aftermath", ["json=true"]);
-  assert.equal(preview.status, 0, preview.stderr);
-  assert.equal(JSON.parse(preview.stdout).data.mu, "_?");
-  assert.deepEqual(f.read(), before);
-  const args = ["yes=true", "json=true", `pool=${pool()}`];
-  const first = f.run("aftermath", args);
-  assert.equal(first.status, 0, first.stderr);
-  assert.equal(JSON.parse(first.stdout).data.decision, "burned");
-  const again = f.run("aftermath", args);
-  assert.equal(again.status, 0, again.stderr);
-  assert.equal(JSON.parse(again.stdout).data.decision, "standing");
-  assert.deepEqual(f.read().deletes, [f.candidate]);
-});
-
-// A request shaped like lar:///ha.ka.ba/kahua/memory/aftermath/seat-wake carries lane, memory-kind, title and text, with no stamp.
-const burnedDays = f => Object.values(f.read().records).map(r => r.burned).filter(Boolean);
-const burnWith = (f, extra = []) => f.run("aftermath", ["yes=true", "json=true", `pool=${pool()}`, ...extra]);
-
-test("a stampless request burns on the day its landing commit names, with no clock and no refusal", () => {
-  const f = wikiFixture();
-  f.update(s => { s.records[f.request] = { title: f.request, lane: "ferry", "memory-kind": "working", text: "request-v1" }; });
-  const run = burnWith(f);
-  assert.equal(run.status, 0, run.stderr);
-  assert.deepEqual(burnedDays(f), [landedDay]);
-});
-
-test("the burn day reads created (TW5 form), else modified, then day=", () => {
-  const stamped = (fields, extra) => {
-    const f = wikiFixture();
-    f.update(s => { Object.assign(s.records[f.request], fields); });
-    const run = burnWith(f, extra);
-    assert.equal(run.status, 0, run.stderr);
-    return burnedDays(f);
-  };
-  assert.deepEqual(stamped({ created: "20261120101500123", modified: "20261121000000000" }, ["day=2026-11-22"]), ["2026-11-20"]);
-  assert.deepEqual(stamped({ modified: "20261121000000000" }, ["day=2026-11-22"]), ["2026-11-21"]);
-  assert.deepEqual(stamped({}, ["day=2026-11-22"]), ["2026-11-22"]);
+  for (const verb of ["burn", "aftermath"]) {
+    const run = f.run(verb, ["slug=x", `pool=${pool()}`, "yes=true"]);
+    assert.equal(run.status, 2, verb);
+    assert.match(run.stderr, /usage: node tools\/memory-ash\.mjs preview/);
+    assert.doesNotMatch(run.stderr, /burn request=/);
+  }
+  assert.deepEqual(f.read().deletes, []);
 });
