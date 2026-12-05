@@ -36,6 +36,8 @@
  */
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { request as httpRequest } from "node:http";
+import { request as httpsRequest } from "node:https";
 import { stdin } from "node:process";
 import { carrierMarkPattern, headSigil, maskedExec, matchCarrierHead, readFrame, rootMetaFence, stampCarrier } from "@lararium/memetic-frame";
 import { CARRIER_TYPE, isCarrierType } from "@lararium/mesh/carrier-type";
@@ -86,8 +88,32 @@ export interface StreamLanding {
 }
 
 const RECIPE = "default";
+
+/**
+ * A POST that waits as long as the forge works. The runtime's bundled fetch cuts a request at 300 seconds without response
+ * headers, and a first bench provisioning outlasts that, so the asker would read a working forge as silent. This sender
+ * carries no header timer; the caller's own signal bounds the whole wait.
+ */
+export const patientFetch: typeof fetch = (input, init) => new Promise<Response>((resolve, reject) => {
+  const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : (input as Request).url);
+  const request = (url.protocol === "https:" ? httpsRequest : httpRequest)(url, { method: init?.method ?? "GET", headers: init?.headers as Record<string, string> | undefined, signal: init?.signal ?? undefined }, (res) => {
+    const chunks: Buffer[] = [];
+    res.on("data", (c: Buffer) => chunks.push(c));
+    res.on("end", () => resolve(new Response(Buffer.concat(chunks), { status: res.statusCode ?? 502 })));
+    res.on("error", reject);
+  });
+  request.on("error", reject);
+  request.end(typeof init?.body === "string" ? init.body : undefined);
+});
+
+/** Why a forge call went unanswered, named for the reader: the transport's own words, never a bare "unusable". */
+const unansweredWhy = (error: unknown): string => {
+  if (!(error instanceof Error)) return "no reply came back";
+  const cause = error.cause instanceof Error ? `: ${error.cause.message}` : "";
+  return `${error.name === "TimeoutError" ? "the 30-minute wait ran out" : error.message}${cause}`;
+};
 /** The compose forge owns the launch. A lost receipt leaves the lane held: the arm may have started. */
-export const forgeLaunch = (send: typeof fetch = fetch): Launch => async (ask) => {
+export const forgeLaunch = (send: typeof fetch = patientFetch): Launch => async (ask) => {
   try {
     const { place = "http://forge:4789", ...launchAsk } = ask;
     const response = await send(`${place}/launch`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(launchAsk), signal: AbortSignal.timeout(1_800_000) });
@@ -106,7 +132,8 @@ export const hostLaunch: Launch = forgeLaunch();
 export type BenchCut = { readonly ok: true; readonly bench: string } | { readonly ok: false; readonly code: string; readonly message: string };
 /** The bench seam: ask the forge to cut one bench for a branch from the library mirror; a suite names a stub. */
 export type CutBench = (branch: string) => Promise<BenchCut>;
-export const forgeBench = (send: typeof fetch = fetch, place = "http://forge:4789"): CutBench => async (branch) => {
+export const forgeBench = (send: typeof fetch = patientFetch, place = "http://forge:4789"): CutBench => async (branch) => {
+  let why = "the forge sent a reply no bench could be read from";
   try {
     const response = await send(`${place}/bench`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ branch }), signal: AbortSignal.timeout(1_800_000) });
     const out: unknown = await response.json();
@@ -114,8 +141,8 @@ export const forgeBench = (send: typeof fetch = fetch, place = "http://forge:478
       if (out.ok === true && "bench" in out && typeof out.bench === "string") return { ok: true, bench: out.bench };
       if (out.ok === false && "code" in out && typeof out.code === "string" && "message" in out && typeof out.message === "string") return { ok: false, code: out.code, message: out.message };
     }
-  } catch { /* the forge never answered */ }
-  return { ok: false, code: "forge-bench-unanswered", message: "forge-bench-unanswered: the forge answered no usable bench; nothing landed. Read the forge before retrying." };
+  } catch (error) { why = unansweredWhy(error); }
+  return { ok: false, code: "forge-bench-unanswered", message: `forge-bench-unanswered: ${why}; nothing landed. Cure: read \`docker logs --tail 40 lares-surface-forge-1\` and \`docker exec lares-surface-forge-1 ps -eo pid,etime,cmd\`, then retry; a retry adopts a half-made bench.` };
 };
 export const hostBench: CutBench = forgeBench();
 

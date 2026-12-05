@@ -2,7 +2,7 @@
 // The forge's compose-network hand: accept one bounded launch ask and return the cap's receipt.
 import { createServer } from "node:http";
 import { execFile } from "node:child_process";
-import { access, readdir, mkdtemp, mkdir, readFile, rm, stat } from "node:fs/promises";
+import { access, readdir, mkdtemp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { createHash } from "node:crypto";
@@ -29,12 +29,26 @@ export async function mirrorPath(checkout = "/checkout", repos = "/lar/library/r
   return { origin, mirror: join(repos, `${name}-${id}.git`) };
 }
 
-async function withMirrorLock(mirror, work) {
+// One id per forge process: a lock directory naming another boot belongs to a process that died with its container.
+const BOOT = `${process.pid}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+// The mirror lock covers one short git act (fetch, ref reads, worktree add or remove), never an install. A peer waits for it
+// (polling) rather than refusing at once, and a lock a dead boot left behind clears itself: a lone stale dir would otherwise
+// refuse every bench for good.
+export async function withMirrorLock(mirror, work, { waitMs = 120_000, pollMs = 200, boot = BOOT } = {}) {
   await mkdir(join(mirror, ".."), { recursive: true });
   const lock = `${mirror}.lock`;
-  try { await mkdir(lock); } catch (error) {
-    if (error.code === "EEXIST") throw new Error(`bench-mirror-busy: ${mirror}; retry after the other mirror operation finishes`);
-    throw error;
+  const deadline = Date.now() + waitMs;
+  for (;;) {
+    try { await mkdir(lock); await writeFile(join(lock, "owner"), boot); break; }
+    catch (error) {
+      if (error.code !== "EEXIST") throw error;
+      let owner = null;
+      try { owner = (await readFile(join(lock, "owner"), "utf8")).trim(); } catch { /* the holder may still be writing its name */ }
+      if (owner !== null && owner !== boot) { await rm(lock, { recursive: true, force: true }); continue; }
+      if (owner === null) { try { if (Date.now() - (await stat(lock)).mtimeMs > 30_000) { await rm(lock, { recursive: true, force: true }); continue; } } catch { continue; } }
+      if (Date.now() >= deadline) throw new Error(`bench-mirror-busy: ${mirror}; another mirror operation held it for ${Math.round(waitMs / 1000)}s. Cure: read \`docker exec lares-surface-forge-1 ps -eo pid,etime,cmd\` for a stuck git, then retry`);
+      await new Promise((r) => setTimeout(r, pollMs));
+    }
   }
   try { return await work(); } finally { await rm(lock, { recursive: true, force: true }); }
 }
@@ -98,10 +112,29 @@ export function provisionInvocation(bench, branch, { env = process.env, here = H
   };
 }
 
-export async function provisionBench(branch, { checkout = "/checkout", repos = "/lar/library/repos", benches = "/forge/benches", provision, from } = {}) {
+const inflight = new Map();
+// One bench cut per branch at a time: a retry that lands while the first ask still provisions joins that ask and gets its answer.
+export function provisionBench(branch, opts = {}) {
+  const key = `${opts.benches ?? "/forge/benches"}\0${branch}`;
+  const running = inflight.get(key);
+  if (running) return running;
+  const made = cutBench(branch, opts).finally(() => inflight.delete(key));
+  inflight.set(key, made);
+  return made;
+}
+
+async function cutBench(branch, { checkout = "/checkout", repos = "/lar/library/repos", benches = "/forge/benches", provision, from } = {}) {
   const prefix = benchPrefix(branch, benches);
   const { origin, mirror } = await mirrorPath(checkout, repos);
-  return withMirrorLock(mirror, async () => {
+  const run = async (bench) => {
+    if (provision) await provision(bench);
+    else {
+      const { args, env } = provisionInvocation(bench, branch);
+      await exec(process.execPath, args, { env, maxBuffer: 16 * 1024 * 1024 });
+    }
+  };
+  // Under the lock: fetch, find a held bench or add a fresh worktree. Provisioning (the install) runs after the lock lifts.
+  const cut = await withMirrorLock(mirror, async () => {
     await refreshLocked(origin, mirror, [branch, ...(from ? [from] : [])]);
     const list = (await exec("git", ["-C", mirror, "worktree", "list", "--porcelain"])).stdout;
     for (const entry of list.trim().split("\n\n")) {
@@ -109,17 +142,19 @@ export async function provisionBench(branch, { checkout = "/checkout", repos = "
       if (lines.includes(`branch refs/heads/${branch}`)) {
         const held = lines[0].slice(9);
         // A timed-out launcher can leave a completed build linked to this work branch
-        // before it writes a seat card. Reuse only that unoccupied, built worktree;
+        // before it writes a seat card. Reuse only that unoccupied worktree;
         // a seat card means another instance owns it and must remain exclusive.
-        let adopt = false;
-        try {
-          await access(join(held, "node_modules"));
-          await access(join(held, "dist"));
-          try { await access(join(held, ".lares", "seat")); }
-          catch (error) { if (error.code === "ENOENT") adopt = true; else throw error; }
-        } catch (error) { if (error.code !== "ENOENT") throw error; }
-        if (adopt) return held;
-        throw new Error(`bench-branch-held: ${branch} held by ${held}`);
+        let seated = true;
+        try { await access(join(held, ".lares", "seat")); }
+        catch (error) { if (error.code === "ENOENT") seated = false; else throw error; }
+        if (seated) throw new Error(`bench-branch-held: ${branch} held by ${held}; a seat card stands there. Cure: close that seat (\`lares spirit ah <pet> close=true\`) or name another branch`);
+        let built = true;
+        try { await access(join(held, "node_modules")); await access(join(held, "dist")); }
+        catch (error) { if (error.code === "ENOENT") built = false; else throw error; }
+        // A bench this forge cut for the branch (its own prefix) that never finished provisioning is the retry's own half-made bench: adopt it and finish.
+        if (built) return { bench: held, provision: false };
+        if (dirname(held) === benches && basename(held).startsWith(basename(prefix))) return { bench: held, provision: true, fresh: false };
+        throw new Error(`bench-branch-held: ${branch} held by ${held}; it stands unbuilt outside this forge's benches. Cure: \`git -C ${mirror} worktree remove --force ${held}\` once nothing uses it`);
       }
     }
     const hasRef = async (ref) => {
@@ -129,22 +164,19 @@ export async function provisionBench(branch, { checkout = "/checkout", repos = "
     const local = await hasRef(`refs/heads/${branch}`);
     const remote = await hasRef(`refs/remotes/origin/${branch}`);
     const bench = await mkdtemp(prefix);
-    let added = false;
     try {
       await exec("git", ["-C", mirror, "worktree", "add", ...(local ? [bench, branch] : ["-b", branch, bench, remote ? `refs/remotes/origin/${branch}` : from ? (await hasRef(`refs/heads/${from}`) ? `refs/heads/${from}` : `refs/remotes/origin/${from}`) : "refs/remotes/origin/develop"])]);
-      added = true;
-      if (provision) await provision(bench);
-      else {
-        const { args, env } = provisionInvocation(bench, branch);
-        await exec(process.execPath, args, { env, maxBuffer: 16 * 1024 * 1024 });
-      }
-      return bench;
-    } catch (error) {
-      if (added) await exec("git", ["-C", mirror, "worktree", "remove", "--force", bench]);
-      else await rm(bench, { recursive: true, force: true });
-      throw error;
-    }
+    } catch (error) { await rm(bench, { recursive: true, force: true }); throw error; }
+    return { bench, provision: true, fresh: true };
   });
+  if (!cut.provision) return cut.bench;
+  try { await run(cut.bench); }
+  catch (error) {
+    // A fresh bench that failed leaves nothing behind; an adopted half-made one stays for the next retry.
+    if (cut.fresh) await withMirrorLock(mirror, () => exec("git", ["-C", mirror, "worktree", "remove", "--force", cut.bench]));
+    throw error;
+  }
+  return cut.bench;
 }
 
 const cures = {
