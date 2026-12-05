@@ -22,6 +22,12 @@ describe("aftermath trigger", () => {
     expect(triggerPass(h.wiki)).toEqual({ ferry: "invited" });
     expect(h.store.get(`${INVITATION}ferry`)).toMatchObject({ "aftermath-lane": "ferry", "aftermath-status": "landed", "aftermath-notice": "owed", about: `spirit/ferry@${sha}`, request: "lar:///ha.ka.ba/kahua/memory/aftermath/ferry" });
   });
+  test("a lane whose branch is gone states its landing as develop's merge and still invites", () => {
+    const h = house(); h.stand();
+    h.store.set(`${LANE_HEAD}ferry`, { title: `${LANE_HEAD}ferry`, about: `develop@${sha}`, ancestry: "in-develop" });
+    expect(triggerPass(h.wiki)).toEqual({ ferry: "invited" });
+    expect(h.store.get(`${INVITATION}ferry`)).toMatchObject({ about: `develop@${sha}` });
+  });
   test("a second stir answers standing and writes nothing", () => {
     const h = house(); h.stand(); triggerPass(h.wiki);
     const seen = JSON.stringify([...h.store]);

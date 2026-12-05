@@ -37,7 +37,7 @@
  *                preference holds the waves: a hand that needs the wave aside stands a step-in (below), and the wave resumes by itself.
  *   VERDICTS     a lane's verdict lands on the LANE's stream (its queue entry's stream): re= every entry the head's branch carried,
  *                to= its owner, about=<branch>@<sha>, so the lane's hum folds and burns it. A verdict no lane owns (crest, raise,
- *                develop follow) lands as one herm record `lar:///ha.ka.ba/herm/wave/<kind>/<stamp>`, which the raise aftermath
+ *                develop follow) lands as one herm record `lar:///ha.ka.ba/herm/wave/<kind>/<develop sha>`, which the raise aftermath
  *                burns once last-good moves past it. The wave writes nothing under its own `as=` stream.
  *   THE RAISE    one kūkulu per crest, from the open house (HandOffWhileLit: no stop before it): `lares rite kukulu` on the
  *                host with LAR_ROOT unset; ONE RAISE HOLDER: the kūkulu runs inside the tick, which holds the wave lock, so a hand
@@ -96,13 +96,9 @@ export function splitAddress(address) {
   if (at <= 0) throw new Error(`${address} reads no <host>/<owner>/<repo>@<branch>`);
   return { repo: address.slice(0, at), branch: address.slice(at + 1) };
 }
-/** A record title's tail that sorts as time: compact UTC to the millisecond. It paces and orders, never decides. */
-let lastStamp = "";
-export const stampNow = () => {
-  const t = new Date().toISOString().replace(/[-:.]/g, "");
-  lastStamp = t > lastStamp ? t : `${lastStamp}x`;
-  return lastStamp;
-};
+/** A house-wide verdict's title tail: the develop it speaks about (12 hex), the latest verdict of a kind per develop standing. */
+export const developShaOf = (sh, root, branch = "develop") =>
+  (sh("git", ["rev-parse", "--short=12", `origin/${branch}`], { cwd: root }).stdout || "").trim() || "unread";
 const clip = (text, n = 72) => (text.length <= n ? text : `${text.slice(0, n - 1)}…`);
 
 export function realSh(cmd, args, { cwd, env, capture = true } = {}) {
@@ -467,16 +463,16 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
   }
 }
 
-/** The raise aftermath burns the herm's house-wide verdict records that stand older than the moment last-good moved; a refusal reports and never stops the aftermath. */
+/** The raise aftermath burns every house-wide verdict record standing when it begins: each spoke about a develop the raise now carries.
+ * No clock decides the cut (clocks pace and annotate, never decide); a refusal reports and never stops the aftermath. */
 function burnOlderVerdicts(door, say) {
   try {
-    const cut = stampNow();
     const titles = door.get({ recipe: HERM_RECIPE, filter: `[prefix[${HERM_WAVE_VERDICT}]]` }).titles ?? [];
-    for (const title of titles) if (title.slice(title.lastIndexOf("/") + 1) < cut) door.delete({ recipe: HERM_RECIPE, title });
+    for (const title of titles) door.delete({ recipe: HERM_RECIPE, title });
   } catch (e) { say(`herm: the old verdict records could not burn (${e.message})`); }
 }
 
-/** Lay the raised checkout's canon, then let each landed lane's hum lift and feed its own rite. */
+/** Lay the raised checkout's canon, let each landed lane's hum lift, then burn the crest's lanes by scope. */
 export function crestAftermath({ door, sh = realSh, env = process.env, root, rev, since, say = console.log }) {
   const lay = laresRun(sh, ["vessel", "lay", "canon=true", "apply=true", "yes=true"], { env, cwd: root });
   const verdict = (lay.stdout || lay.stderr).trim();
@@ -508,7 +504,52 @@ export function crestAftermath({ door, sh = realSh, env = process.env, root, rev
       }
     } catch (e) { failures.push(`hum owed: ${pet} (${e.code ?? "failed"})`); }
   }
+  if (joined.length) burnCrest({ door, sh, env, root, rev, since, say, failures });
   return failures;
+}
+
+/**
+ * The face wiki's standing in two door reads: the wiki VM counts records and sums text length in one filter row each. The
+ * gauge reads `text-chars` (TW5's `length` counts UTF-16 units of the text field), never stored bytes. The door rides the recipe
+ * the loop names (`recipe=`, default `default`), which resolves the worn face's wiki.
+ */
+export function faceWikiStanding(door) {
+  const one = (filter) => Number((door.get({ filter }).titles ?? [])[0] ?? NaN);
+  const records = one("[all[tiddlers]count[]]");
+  const chars = one("[all[tiddlers]get[text]length[]sum[]]");
+  if (Number.isNaN(records) || Number.isNaN(chars)) throw new Error("the wiki VM answered no count");
+  return { records, chars };
+}
+
+/**
+ * After the hums, o-takiage burns the crest's own lanes (`scope=crest:<sha> since=<sha>`, the very walk the aftermath joined) and
+ * the aftermath says the face wiki's bytes before and after; the herm keeps the verdict. The rite stands no hand gate, so the
+ * wave's seat takes it. A refusal joins `failures` and never stops the aftermath; a crest whose hums marked nothing burns nothing.
+ */
+function burnCrest({ door, sh, env, root, rev, since, say, failures }) {
+  const word = `crest:${rev}`;
+  const measure = () => { try { return faceWikiStanding(door); } catch (e) { return { why: e.message }; } };
+  const show = (s) => (s.why ? `unmeasured (${s.why})` : `${s.chars} text-chars / ${s.records} records`);
+  try {
+    const before = measure();
+    const burn = laresRun(sh, ["spirit", "otakiage", `scope=${word}`, ...(since ? [`since=${since}`] : [])], { env, cwd: root });
+    let body = {};
+    try { body = JSON.parse(burn.stdout); } catch { /* no structured answer */ }
+    const code = body.error?.code ?? body.code;
+    if (burn.status !== 0 && code === "otakiage-scope-empty") { say(`o-takiage ${word}: nothing marked ash-ready; nothing burned`); return; }
+    if (burn.status !== 0) {
+      // A burn cut short keeps its ash tag, so the refusal's own words (what burned, the resume command) ride the failure and the herm.
+      const words = String(body.error?.message ?? (burn.stderr || burn.stdout)).trim().slice(0, 600);
+      failures.push(`o-takiage owed: ${word} (${code ?? "refused"}): ${words}`);
+      hermRow(door, { what: "o-takiage verdict", title: `${HERM_WAVE_VERDICT}otakiage/${developShaOf(sh, root)}`, text: `o-takiage ${word} refused (${code ?? "refused"}): ${words}` }, say);
+      return;
+    }
+    const out = body.data ?? body;
+    const after = measure();
+    const line = `o-takiage ${word}: burned ${(out.burned ?? []).length}; held ${(out.held ?? []).length}; face wiki ${show(before)} -> ${show(after)}`;
+    say(line);
+    hermRow(door, { what: "o-takiage verdict", title: `${HERM_WAVE_VERDICT}otakiage/${developShaOf(sh, root)}`, text: line }, say);
+  } catch (e) { failures.push(`o-takiage owed: ${word} (${e.code ?? e.message})`); }
 }
 
 /** The queue: entries addressed to <address> that no entry names in re= (`lares.inbox`); a refusal rides out to the tick. */
@@ -602,7 +643,7 @@ export function hermRow(door, { what, ...row }, say = console.log) {
 }
 
 /** The doors one repository's nalu runs on: vota through the bench hand, verdicts as entries through the msg door. */
-export function doorsFor({ door, root, answer = benchAnswer, raise, say = console.log, sh = realSh, branch = "develop", stamp = stampNow }) {
+export function doorsFor({ door, root, answer = benchAnswer, raise, say = console.log, sh = realSh, branch = "develop", stamp = () => developShaOf(sh, root, branch) }) {
   let raiseReport = "";
   return {
     // The one git fact the nalu's law asks: the target's sha where it already holds `sha`, else undefined (a sha git never fetched reads not contained).
@@ -861,7 +902,7 @@ if (process.argv[1] === SELF) {
         if (votum.tier === "small" && (result.green || (result.sha && result.red?.length < votum.heads.length))) {
           const followed = followLanding({ root });
           if (followed.refused) buildRed = followed.why;
-          if (followed.why) { try { hermRow(door, { what: "develop-follow", title: `${HERM_WAVE_VERDICT}develop-follow/${stampNow()}`, text: `develop follow: ${followed.why}`, fields: JSON.stringify({ kind: "develop-follow", branch: "develop" }) }, console.error); } catch (e) { console.error(`wave: develop follow: ${followed.why} (${e.message})`); } }
+          if (followed.why) { try { hermRow(door, { what: "develop-follow", title: `${HERM_WAVE_VERDICT}develop-follow/${developShaOf(realSh, root)}`, text: `develop follow: ${followed.why}`, fields: JSON.stringify({ kind: "develop-follow", branch: "develop" }) }, console.error); } catch (e) { console.error(`wave: develop follow: ${followed.why} (${e.message})`); } }
           reload ||= followed.reload;
         }
         return result;

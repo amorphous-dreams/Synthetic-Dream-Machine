@@ -10,7 +10,9 @@
  *
  *   node tools/memory-ash.mjs preview request=<aftermath/lane>            read the scoped wiki decision ladder (no writes)
  *   node tools/memory-ash.mjs review request=<aftermath/lane> stream=<seat>  register sourced offers and route open stops
- *   node tools/memory-ash.mjs burn request=<aftermath/lane> slug=<ash> pool=<dir>  recheck, pin, drill and CAS-delete approved leaves
+ *
+ * Burning belongs to o-takiage (`lares spirit otakiage scope=…`), which pins each row into the ash git and deletes it under its
+ * base; this tool no longer burns.
  *
  * `pool` names the face's projection root (`<projections>/faces/<pet name>`); LARES_ASH_POOL stands in where none rides. A
  * restore refuses where a differing live version stands (newer-live) and writes nothing; each put lands only where no record
@@ -25,15 +27,15 @@ import { distModule } from "./corpus-read.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = join(ROOT, "packages/lararium-node/dist/src");
-const USAGE = "usage: node tools/memory-ash.mjs preview request=<aftermath/lane> | review request=<aftermath/lane> stream=<seat> | burn request=<aftermath/lane> slug=<unique-ash> pool=<dir> | drill slug=<slug> [pool=<dir>] | restore slug=<slug> title=<title> [pool=<dir>]";
+const USAGE = "usage: node tools/memory-ash.mjs preview request=<aftermath/lane> | review request=<aftermath/lane> stream=<seat> | drill slug=<slug> [pool=<dir>] | restore slug=<slug> title=<title> [pool=<dir>]";
 
 const [verb, ...rest] = process.argv.slice(2);
 const opts = Object.fromEntries(rest.map((a) => { const at = a.indexOf("="); return at > 0 ? [a.slice(0, at), a.slice(at + 1)] : [a, ""]; }));
 const pool = opts.pool || process.env.LARES_ASH_POOL || "";
-if (!["drill", "restore", "preview", "review", "burn", "aftermath"].includes(verb) ||
-    (["drill", "restore", "burn"].includes(verb) && (!opts.slug || !pool)) ||
+if (!["drill", "restore", "preview", "review"].includes(verb) ||
+    (["drill", "restore"].includes(verb) && (!opts.slug || !pool)) ||
     (verb === "restore" && !opts.title) ||
-    (["preview", "review", "burn", "aftermath"].includes(verb) && (!opts.request || /[[\]]/.test(opts.request)))) {
+    (["preview", "review"].includes(verb) && (!opts.request || /[[\]]/.test(opts.request)))) {
   console.error(USAGE);
   process.exit(2);
 }
@@ -68,12 +70,6 @@ const live = {
   fields(title) { return get(title)?.tiddler?.fields; },
   slotsOf(base) { return filter(`[prefix[${base}#]]`); },
   filter,
-  remove(title, expected) {
-    const found = get(title)?.tiddler;
-    if (!found?.hash || ash.recordHash(found.fields) !== ash.recordHash(expected)) throw new Error("candidate moved before compare-and-set delete");
-    const data = answer(["delete", `title=${title}`, `base=${found.hash}`]);
-    if (data?.decision !== "removed") throw new Error(`delete refused: ${JSON.stringify(data)}`);
-  },
   put(title, fields) {
     const { text, title: _t, ...rest } = fields;
     const flat = Object.fromEntries(Object.entries(rest).filter(([k]) => !ash.VOLATILE_FIELDS.has(k)).map(([k, v]) => [k, Array.isArray(v) ? v.join(" ") : String(v)]));
@@ -94,74 +90,27 @@ const report = (reading, ok) => {
   process.exit(0);
 };
 
-if (["preview", "review", "burn", "aftermath"].includes(verb)) {
+if (["preview", "review"].includes(verb)) {
   try {
     const plan = preview();
-    const cast = verb === "aftermath";
-    const emit = data => console.log(JSON.stringify(opts.json === "true" ? { ok: true, data } : data, null, 2));
-    if (verb === "preview" || (cast && opts.yes !== "true")) { emit({ decision: "preview", mu: "_?", ...plan }); process.exit(0); }
-    if (cast) opts.slug ||= `aftermath-${plan.lane}-${ash.recordHash({ request: ash.recordHash(live.fields(opts.request)), profile: plan.profileDigest }).slice(-16)}`;
-    let changed = 0;
-    if (verb === "review" || cast) {
-      if (plan.stops.length && !opts.stream) throw new Error("review names its accountable stream=<pet>#<n>");
-      for (const offer of plan.offers) {
-        const row = plan.rows.find(r => r.title === offer.title);
-        const title = `${opts.request}/offer/${row.digest}`;
-        const data = answer(["put", `title=${title}`, "create=true", `fields=${JSON.stringify({ "memory-kind": "holding", status: "pending-review", "offer-into": offer.holding, "offer-of": offer.title, "candidate-version": row.version, sources: JSON.stringify(offer.sources), "profile-digest": plan.profileDigest })}`, "file=-"], `!! Sourced holding offer awaiting review\n* Offer into [[${offer.holding}]].\n* ${offer.lift || offer.reason}\n* Scope: ${plan.lane}; reason: ${offer.reason}\n${offer.sources.map(s => `* [[${s.title}]] at ${s.version}`).join("\n")}\n* No source disposal or reference promotion follows this offer.\n`);
-        if (!["put", "exists", "noop"].includes(data?.decision)) throw new Error(`offer refused: ${JSON.stringify(data)}`);
-        if (data.decision === "put") changed++;
-      }
-      for (const stop of plan.stops) {
-        if (!stop.resolver) throw new Error(`stop ${stop.title} lacks its appointed resolver`);
-        const receipt = `${opts.request}/route/${ash.recordHash({ stop: stop.title, version: stop.version, resolver: stop.resolver }).replace("sha256-", "")}`;
-        if (live.fields(receipt)?.status === "sent") continue;
-        const sent = answer(["msg", `stream=${opts.stream}`, `to=${stop.resolver}`, `re=${stop.title}`, `about=${opts.request}`, "note=!! Stop signal - read source and release the exact version"]);
-        const routed = answer(["put", `title=${receipt}`, "create=true", `fields=${JSON.stringify({ "memory-kind": "log", status: "sent", stop: stop.title, "stop-version": stop.version, resolver: stop.resolver, message: sent.title })}`]);
-        if (!["put", "exists", "noop"].includes(routed?.decision)) throw new Error("stop route receipt refused");
-        if (routed.decision === "put") changed++;
-      }
-      if (!cast) { console.log(`memory-ash review: ${plan.offers.length} sourced pending offer(s), ${plan.stops.length} routed stop(s); nothing removed`);
-      process.exit(0); }
+    if (verb === "preview") { console.log(JSON.stringify({ decision: "preview", mu: "_?", ...plan }, null, 2)); process.exit(0); }
+    if (plan.stops.length && !opts.stream) throw new Error("review names its accountable stream=<pet>#<n>");
+    for (const offer of plan.offers) {
+      const row = plan.rows.find(r => r.title === offer.title);
+      const title = `${opts.request}/offer/${row.digest}`;
+      const data = answer(["put", `title=${title}`, "create=true", `fields=${JSON.stringify({ "memory-kind": "holding", status: "pending-review", "offer-into": offer.holding, "offer-of": offer.title, "candidate-version": row.version, sources: JSON.stringify(offer.sources), "profile-digest": plan.profileDigest })}`, "file=-"], `!! Sourced holding offer awaiting review\n* Offer into [[${offer.holding}]].\n* ${offer.lift || offer.reason}\n* Scope: ${plan.lane}; reason: ${offer.reason}\n${offer.sources.map(s => `* [[${s.title}]] at ${s.version}`).join("\n")}\n* No source disposal or reference promotion follows this offer.\n`);
+      if (!["put", "exists", "noop"].includes(data?.decision)) throw new Error(`offer refused: ${JSON.stringify(data)}`);
     }
-    const pinned = new Map(plan.rows.map(r => [r.title, r.version]));
-    const titles = plan.rows.filter(r => r.action === "ash").map(r => r.title);
-    if (!titles.length) {
-      if (cast) { emit({ decision: changed ? "reviewed" : "standing", offers: plan.offers.length, stops: plan.stops.length }); process.exit(0); }
-      throw new Error("no ash candidates; sourced lifts remain pending review");
+    for (const stop of plan.stops) {
+      if (!stop.resolver) throw new Error(`stop ${stop.title} lacks its appointed resolver`);
+      const receipt = `${opts.request}/route/${ash.recordHash({ stop: stop.title, version: stop.version, resolver: stop.resolver }).replace("sha256-", "")}`;
+      if (live.fields(receipt)?.status === "sent") continue;
+      const sent = answer(["msg", `stream=${opts.stream}`, `to=${stop.resolver}`, `re=${stop.title}`, `about=${opts.request}`, "note=!! Stop signal - read source and release the exact version"]);
+      const routed = answer(["put", `title=${receipt}`, "create=true", `fields=${JSON.stringify({ "memory-kind": "log", status: "sent", stop: stop.title, "stop-version": stop.version, resolver: stop.resolver, message: sent.title })}`]);
+      if (!["put", "exists", "noop"].includes(routed?.decision)) throw new Error("stop route receipt refused");
     }
-    if (cast && !pool) throw new Error("the reviewed ash cast needs pool=<projection> or LARES_ASH_POOL");
-    const tests = ["packages/lararium-node/tests/memory-ash.test.ts", "packages/lararium-tw5/tests/memory-aftermath.test.ts", `aftermath:${opts.request}`, `request:${ash.recordHash(live.fields(opts.request))}`, `profile:${plan.profileDigest}`];
-    const rooted = ash.readAsh(pool, opts.slug);
-    // The island's preview names the request's paperwork and every lane it carries; this tool only captures them as evidence.
-    const landingHeads = plan.lanes.map(l => `lar:///ha.ka.ba/kahua/memory/lane-head/${l}`);
-    const evidenceTitles = new Set([opts.request, plan.profile, ...landingHeads, ...plan.paperwork, ...plan.rows.flatMap(r => r.sources.map(s => s.title)), ...filter(`[prefix[${opts.request}/]]`)].filter(Boolean));
-    const evidence = rooted.ok ? [...(rooted.manifest.evidence ?? [])] : [...evidenceTitles].map(title => ({ title, fields: live.fields(title) }));
-    if (evidence.some(r => !r.fields)) throw new Error("decision evidence disappeared before capture");
-    if (!rooted.ok) evidence.push({ title: `${opts.request}/captured-preview`, fields: { title: `${opts.request}/captured-preview`, text: JSON.stringify(plan) } });
-    // The burn day rides a recorded stamp, never a clock: the request's own created field, else its modified field (TW5 or ISO
-    // form), then a day=<YYYY-MM-DD> argument, then the day the lane's landing commit names (the lane-head record's sha, read
-    // from the checkout). A request shaped like aftermath/seat-wake carries no stamp and still burns on its landing's day.
-    const dayOf = v => { const m = /^(\d{4})-?(\d{2})-?(\d{2})/.exec(String(v ?? "")); return m ? `${m[1]}-${m[2]}-${m[3]}` : ""; };
-    const landingDay = () => {
-      const about = live.fields(`lar:///ha.ka.ba/kahua/memory/lane-head/${plan.lane}`)?.about ?? "";
-      const sha = /@([0-9a-f]{40,64})$/.exec(about)?.[1];
-      return sha ? dayOf(spawnSync("git", ["show", "-s", "--format=%cs", sha], { cwd: ROOT, encoding: "utf8" }).stdout.trim()) : "";
-    };
-    const asked = live.fields(opts.request);
-    const burnDay = dayOf(asked?.created) || dayOf(asked?.modified) || dayOf(opts.day) || landingDay();
-    if (!burnDay) throw new Error(`the request ${opts.request} carries no created or modified stamp, no day= was named, and its lane-head names no landing commit`);
-    const burned = await ash.burnWithAsh({ pool, slug: opts.slug, titles, tests, evidence, day: burnDay, wiki: live, resume: true, paperwork: plan.paperwork,
-      authorize: record => {
-        const row = preview().rows.find(r => r.title === record.title);
-        // The preview's version hashes the wiki-side tiddler (tags as lists, dates); the door's record hash hashes the door's shape. Never one against the other: bind to the version this cast's own preview read, which the engine CAS then holds at delete.
-        return row?.decision === "burn" && row.version === pinned.get(record.title) ? { ok: true } : { ok: false, code: "aftermath-retained", detail: `${record.title}: ${row?.reasons.join("; ") || "no exact scoped decision"}`, cure: `node tools/memory-ash.mjs preview request=${opts.request}` };
-      },
-    });
-    if (cast && burned.ok) {
-      emit({ decision: burned.burned.length ? "burned" : changed ? "reviewed" : "standing", ash: burned.sha, removed: burned.burned, offers: plan.offers.length, stops: plan.stops.length });
-      process.exit(0);
-    }
-    report(burned, r => `memory-ash burn: ${r.burned.length} removed from rooted ash ${r.sha}; completed receipts survive retries`);
+    console.log(`memory-ash review: ${plan.offers.length} sourced pending offer(s), ${plan.stops.length} routed stop(s); nothing removed`);
+    process.exit(0);
   } catch (err) {
     report({ ok: false, code: "aftermath-refused", detail: err instanceof Error ? err.message : String(err), cure: `node tools/memory-ash.mjs preview request=${opts.request}` });
   }
