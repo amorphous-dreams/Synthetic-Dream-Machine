@@ -138,3 +138,15 @@ describe("the lane's final fold sheds the work record too", () => {
     expect(laneFold(h.world, "ferry", { day: DAY, settled: new Set(), final: true }).ashReady).toEqual([]);
   });
 });
+
+describe("a continuing lane's earlier round never reads landed", () => {
+  test("RED: the lane-head fact must name every branch head standing now", () => {
+    const h = house();
+    const A = "a".repeat(40), B = "b".repeat(40);
+    h.put(`${root}lane-head/ferry`, { about: `spirit/ferry@${A}`, ancestry: "in-develop" });
+    expect(laneFold(h.world, "ferry", { day: DAY, settled: ALL, heads: [A] }).landed).toBe(true);
+    expect(laneFold(h.world, "ferry", { day: DAY, settled: ALL, heads: [A, B] }).landed).toBe(false);
+    expect(laneFold(h.world, "ferry", { day: DAY, settled: ALL, heads: [B] }).ashReady.filter((t) => t.includes("touch/"))).toEqual([]);
+  });
+});
+

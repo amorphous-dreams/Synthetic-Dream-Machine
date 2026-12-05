@@ -19,7 +19,9 @@ import { isLaneTrace } from "./memory-close-fold.js";
 export type OtakiageScope =
   | { readonly kind: "crest"; readonly sha: string; readonly since: string | null }
   | { readonly kind: "lane"; readonly lane: string }
-  | { readonly kind: "family"; readonly prefix: string };
+  | { readonly kind: "family"; readonly prefix: string }
+  /** A spirit's own residue, the titles its per-pet rite named (the door hands them; no row filter reads them). */
+  | { readonly kind: "pet"; readonly pet: string };
 
 /** One landed verdict as the wave wrote it: the lane (a sub-branch folds to its pet), the develop sha it landed at, the sha before. */
 export interface Landing { readonly title: string; readonly lane: string; readonly branch: string; readonly sha: string; readonly was: string }
@@ -44,12 +46,13 @@ export function parseScope(word: string, since: string | null = null): OtakiageS
   }
   if (kind === "lane") return LANE.test(value) ? { kind, lane: value } : refuse(`"${value}" reads as no lane slug`);
   if (kind === "family") return value.trim() !== "" && !/[[\]]/.test(value) ? { kind, prefix: value } : refuse("a family names a title prefix the filter grammar can quote");
+  if (kind === "pet") return LANE.test(value) ? { kind, pet: value } : refuse(`"${value}" reads as no pet name`);
   return refuse(`"${word}" names no scope`);
 }
 
 /** The scope as one word, the way the line typed it (the ash slug and the receipts carry it). */
 export const scopeWord = (scope: OtakiageScope): string =>
-  scope.kind === "crest" ? `crest:${scope.sha}` : scope.kind === "lane" ? `lane:${scope.lane}` : `family:${scope.prefix}`;
+  scope.kind === "crest" ? `crest:${scope.sha}` : scope.kind === "lane" ? `lane:${scope.lane}` : scope.kind === "pet" ? `pet:${scope.pet}` : `family:${scope.prefix}`;
 
 const LANDED = /^landed (spirit\/([a-z0-9][a-z0-9-]{0,79})(?:\.\d+)?): FLOOR GATE LANDED ([0-9a-f]{7,64}) on \S+ \(was ([0-9a-f]{7,64})\)/;
 
@@ -90,6 +93,7 @@ function laneHolds(lane: string, title: string, fields: Readonly<Record<string, 
 
 /** True where the scope holds the row; `lanes` names the lanes a crest resolved (a lane scope names its own). */
 export function inScope(scope: OtakiageScope, lanes: readonly string[], title: string, fields: Readonly<Record<string, unknown>>): boolean {
+  if (scope.kind === "pet") return false;
   if (scope.kind === "family") return title.startsWith(scope.prefix);
   return (scope.kind === "lane" ? [scope.lane] : lanes).some((lane) => laneHolds(lane, title, fields));
 }

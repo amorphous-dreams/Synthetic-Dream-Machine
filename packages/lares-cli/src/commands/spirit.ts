@@ -89,7 +89,7 @@ import { CARRIER_TYPE, isCarrierType } from "@lararium/mesh/carrier-type";
 import {
   SHRINE_SLOTS, ASH_ROUNDS, INSTANCE_ID, CAS_ROUNDS, DISTILL_SLOT, LINEAGE_FIELDS, MEMORY_PREFIX, PET_NAME, PRECOMPACT_CARD_CHARS,
   RESIDUE_CAP_CHARS, SLOT_DIGEST, SLUG_CHARS, SPIRIT_RECIPE, SPIRIT_SOURCES, SpiritRefusal, TRUE_UP_EVERY, OM_CAP_CHARS,
-  advisoryLine, ashLedgerOf, attentionLines, attentionTitles, instancesLine, burnLine, burnTally, bytesOf, carryFields, carryFilter,
+  advisoryLine, ashLedgerOf, attentionLines, attentionTitles, instancesLine, bytesOf, carryFields, carryFilter,
   carryDepth, carryInstanceOf, carryParent, carryParents, carryRows, compactionTitle, crossingRefusal, crossingWrite, digestOf, distillHold, landedOf,
   fieldsAndHashOf, foldAshLine, foldOut, guardWords, handRefusal, isCarry, leaseClaim, ledgerDescription, measure, namesTitleIn,
   omText, pickLine, presenceJoin, presenceLine, presenceRead, presenceSeenLine, rawSlug, redactedText, residueCut,
@@ -104,14 +104,14 @@ import { STACK_SLOT, capHolder, capLine, profilesOf, sealedOf, spiritOf, stackBo
 import { FOLD_OPERATOR, UNFOLD_RANKS, WAKING_CARD_URI, WEAVE_URI, faceBound, narrowerRank, unfoldCall, unfoldRank, wakingCardCall, weaveCall, type UnfoldRank } from "@lararium/mesh/spirit-unfold";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import { ASH_READY, STREAM_STAGE, entryOf, readStream, settledOf, type StreamEntry } from "@lararium/tw5/stream-entries";
-import { ASK, laneFold, type FoldWorld, type FoldWrite } from "@lararium/tw5/memory-close-fold";
+import { ASK, entryClassOf, laneFold, type FoldWorld, type FoldWrite } from "@lararium/tw5/memory-close-fold";
 import { stampCarrier } from "@lararium/memetic-frame";
 import { COMPACTION_DISPLAY, COMPACTION_WORD } from "../spirit-words.js";
 import { closeEdge, hostLaunch, landMandate, mandateWake, summonInstance, summonedStream, type Launch, type StreamLanding, type SummonCtx } from "./spirit-summon.js";
 import { closeHuman, closedLine, openStreamsOf, type CloseAnswer, closeOnHost, handbackOnHost, hostSideOf, revokeSeat, seatLane, seatOnHost, seatReturnOf, steerOnHost, steerSeat, type SeatReturn, type SeatSeams } from "./spirit-seat.js";
 import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
-import { LANE_FIELDS, defaultLandedRead, finalHum, otakiageScoped, shedLanded, type LandedRead } from "./spirit-otakiage.js";
+import { LANE_FIELDS, defaultHeads, defaultLandedRead, finalHum, otakiageScoped, shedLanded, type LandedRead } from "./spirit-otakiage.js";
 import { DoorUsage, guardDoor, runDoor, tryDoor, wordOf } from "./door-call.js";
 import { actsOf, heardFilter, heardLine, identityLine, openActsLine, seatOf, workOf } from "../wake-reads.js";
 import { owedLine } from "../verb-result.js";
@@ -625,8 +625,8 @@ async function echo(args: ParsedArgs, ctx: Ctx, pet: string, hash: string): Prom
 // ── the crossing ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The seams a suite names: the hand reading (the house gate over this command's own branch), the clock, the launch cap and the edge door. */
-export interface SpiritSeams { /** The stream a summons started this session under (`LARES_SUMMONED`); a suite names its own. */ readonly summoned?: () => string | null; readonly hand?: HandRead; readonly now?: () => Date; /** The host launch cap; a suite names a stub, so no test starts a model. */ readonly launch?: Launch; /** The door that closes a summons edge (see `EdgeClose`); the summons door's `closeEdge` where a suite names none. */ readonly edge?: EdgeClose; /** The host reads a seat cast takes (git, benches, provisioning, the seed); a suite names its own. */ readonly seat?: SeatSeams; /** The face's projection root (its pool), for a face index or the worn face; a suite names its own. */ readonly facePool?: FacePool; /** Which lanes git shows inside develop (`scope=landed`); a suite names its own. */ readonly landed?: LandedRead }
-interface Ctx { readonly now: () => Date; readonly hand: HandRead; readonly launch: Launch; readonly edge: EdgeClose; readonly summoned: () => string | null; readonly seat: SeatSeams; readonly facePool: FacePool; readonly landed: LandedRead }
+export interface SpiritSeams { /** The stream a summons started this session under (`LARES_SUMMONED`); a suite names its own. */ readonly summoned?: () => string | null; readonly hand?: HandRead; readonly now?: () => Date; /** The host launch cap; a suite names a stub, so no test starts a model. */ readonly launch?: Launch; /** The door that closes a summons edge (see `EdgeClose`); the summons door's `closeEdge` where a suite names none. */ readonly edge?: EdgeClose; /** The host reads a seat cast takes (git, benches, provisioning, the seed); a suite names its own. */ readonly seat?: SeatSeams; /** The face's projection root (its pool), for a face index or the worn face; a suite names its own. */ readonly facePool?: FacePool; /** Which lanes git shows inside develop (`scope=landed`); a suite names its own. */ readonly landed?: LandedRead; /** The shas a lane\'s branches stand at now (a hum\'s final reads the latest head); a suite names its own. */ readonly heads?: (lane: string) => Promise<string[]> }
+interface Ctx { readonly now: () => Date; readonly hand: HandRead; readonly launch: Launch; readonly edge: EdgeClose; readonly summoned: () => string | null; readonly seat: SeatSeams; readonly facePool: FacePool; readonly landed: LandedRead; readonly heads: (lane: string) => Promise<string[]> }
 /** The face's projection root for a face index (null: the face the operator wears), where its projection git stands. */
 export type FacePool = (face: number | null) => Promise<string>;
 /** THE POOL THE FACE HOLDS: the surface door's own face root (`projections/faces/<pet name>`), as `lares surface commit` reads it. */
@@ -1249,9 +1249,10 @@ async function humFold(args: ParsedArgs, pet: string, ctx: Ctx, rec: SpiritRecor
   // APERTURE bounds non-final reads; SPAN scales the lines the fold writes.
   const taken = wordOf(args.options["aperture"]);
   const reach = taken === null ? null : unfoldRank(taken);
-  let fold = laneFold(world, pet, { day, settled, span: spanOf(args, "measure")!, talkOnly: reach === "pulse" || reach === "beat" });
+  const heads = await ctx.heads(pet);
+  let fold = laneFold(world, pet, { day, settled, heads, span: spanOf(args, "measure")!, talkOnly: reach === "pulse" || reach === "beat" });
   // Landing and closed seats, not presentation reach, decide the final fold.
-  if (fold.landed && !fold.open && (reach === "pulse" || reach === "beat")) fold = laneFold(world, pet, { day, settled, span: spanOf(args, "measure")! });
+  if (fold.landed && !fold.open && (reach === "pulse" || reach === "beat")) fold = laneFold(world, pet, { day, settled, heads, span: spanOf(args, "measure")! });
   const nothing = fold.lines.length === 0 && fold.ashReady.length === 0 && fold.findings === null && fold.ask === null;
   if (!nothing) crossingHolds(rec, wordOf(args.options["instance"]));
   // THE LINES FIRST: a mark never names a line the slot does not hold.
@@ -1638,6 +1639,19 @@ async function seatAh(args: ParsedArgs, ctx: Ctx, seat: SeatReturn, record: stri
 
 // ── otakiage ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
+/**
+ * WORDS NO HOME HOLDS: a stream entry the class law reads as a ruling, a hand-back, the operator's words or an open finding, and a
+ * hand-back record, burn only once a hum lifted them (the `ash-ready` mark); a distill mark alone never unlocks them.
+ */
+function unliftedWords(title: string, fields: Readonly<Record<string, string>>): string | null {
+  if ((fields["tags"] ?? "").split(/\s+/).includes(ASH_READY)) return null;
+  if (title.startsWith(STREAM_STAGE) && (fields["note"] ?? "").trim() !== "") {
+    const cls = entryClassOf(fields);
+    return cls === "plain" ? null : `it carries ${cls === "finding" ? "an open finding" : cls === "operator-words" ? "the operator's words" : `a ${cls}`}; hum lifts it first (\`lares spirit hum <pet>\`)`;
+  }
+  return /-handback-/.test(title) ? "a hand-back record holds words no home keeps yet; hum lifts it first" : null;
+}
+
 async function otakiage(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const scope = wordOf(args.options["scope"]);
   if (scope !== null) return await otakiageByScope(args, ctx, scope);
@@ -1652,32 +1666,39 @@ async function otakiage(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const parents = carryParents(rowsOf(listed), titles);
   const stamp = ctx.now();
   const day = stamp.toISOString().slice(0, 10);
-  // Hold what the last distill mark leaves uncovered and what a link still reaches; burn the rest.
-  const burnable: Array<{ title: string; line: string }> = [];
+  // Hold what the last distill mark leaves uncovered, what a link still reaches, and every row whose words no home holds yet.
+  const burnable: string[] = [];
   const held: Array<{ title: string; why: string }> = [];
   for (const title of titles) {
     const got = await door(args, "otakiage", "tiddler-get", { recipe: RECIPE, title });
-    const t = got["tiddler"] as { fields?: Record<string, string>; textHash?: string | null } | null | undefined;
+    const t = got["tiddler"] as { fields?: Record<string, string> } | null | undefined;
     const fields = t?.fields ?? {};
     const landed = landedOf(fields);
     const undistilled = distillHold(rec.distilled, landed);
     if (undistilled !== null) { held.push({ title, why: undistilled }); continue; }
+    const wordsHeld = unliftedWords(title, fields);
+    if (wordsHeld !== null) { held.push({ title, why: wordsHeld }); continue; }
     if (isCarry(title) && parents.has(title.slice(-12))) { held.push({ title, why: `a standing ${COMPACTION_DISPLAY} names it as its parent` }); continue; }
     const links = titlesOf(await door(args, "otakiage", "wiki-filter", { recipe: RECIPE, filter: `[[${title}]backlinks[]]` }));
     if (links.length > 0) { held.push({ title, why: `${links.length} link(s) still reach it (${links.slice(0, 3).join(", ")})` }); continue; }
     const mentions = titlesOf(await door(args, "otakiage", "wiki-filter", { recipe: RECIPE, filter: `[search[${title}]] -[[${title}]]` }));
     if (mentions.length > 0) { held.push({ title, why: `${mentions.length} record(s) still name it (${mentions.slice(0, 3).join(", ")})` }); continue; }
-    burnable.push({ title, line: burnLine(day, pet, title, fields["text"] ?? "", t?.textHash) });
+    burnable.push(title);
   }
   const distill = `lares spirit ah ${pet} distill=true`;
-  // Write ahead: the ash lines land first, so a burn that stops halfway reads its own intent; a re-run completes it.
-  const ledger = burnable.length > 0 ? await burnToAshes(args, "otakiage", burnable.map((b) => b.line), stamp) : null;
-  const burned: string[] = [];
-  for (const { title } of burnable) {
-    const gone = await door(args, "otakiage", "tiddler-delete", { recipe: RECIPE, title });
-    if (String(gone["decision"] ?? "") === "removed") burned.push(title);
+  // THE ASH IS THE GIT HISTORY: the scoped rite pins every row whole (fields, text, note) in the face projection's git, drills the
+  // restore from that commit, and only then deletes; the wiki keeps a ghost naming the commit.
+  let burned: string[] = [];
+  let ledger: string | null = null;
+  if (burnable.length > 0) {
+    const named = wordOf(args.options["face"]);
+    const out = await otakiageScoped((verb, verbArgs) => door(args, "otakiage", verb, verbArgs), {
+      scope: `pet:${pet}`, since: null, pool: wordOf(args.options["pool"]), day, dry: false, recipe: RECIPE, titles: burnable,
+      facePool: async () => ctx.facePool(named !== null && /^\d+$/.test(named) ? Number(named) : answeredFace),
+    });
+    burned = out.burned; ledger = out.ash === null ? null : `ash ${out.slug} at ${out.ash.slice(0, 12)}; restore one: ${out.restore}`;
+    for (const h of out.held) held.push(h);
   }
-  if (ledger !== null) await burnToAshes(args, "otakiage", [burnTally(day, pet, burned, burnable.map((b) => b.title))], stamp);
   emit(args, {
     ok: true, data: { pet, uri: rec.uri, kept: rec.uri, burned, held, ledger, distill },
     human: () => {
@@ -1775,6 +1796,7 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
     seat: seams.seat ?? {},
     facePool: seams.facePool ?? hostFacePool,
     landed: seams.landed ?? defaultLandedRead,
+    heads: seams.heads ?? defaultHeads,
   };
   answeredFace = null;
   return guardDoor(args, `spirit ${verb}`, async () => {

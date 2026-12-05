@@ -32,14 +32,6 @@ export const carryParents = (rows: readonly SpiritRow[], titles: readonly string
 /** Why the distill mark holds a residue (no mark yet, or landed after it); null where the mark covers it. */
 export const distillHold = (distilled: string | null, landed: string): string | null =>
   (distilled === null || landed === "" || landed >= distilled ? (distilled === null ? "no distill mark stands yet" : "landed after the last distill mark") : null);
-/** The ash line a burn writes ahead for one residue. */
-export function burnLine(day: string, pet: string, title: string, text: string, textHash: string | null | undefined): string {
-  const first = text.split("\n").find((l) => l.trim() !== "")?.trim().slice(0, 200) ?? "";
-  return `* ${day} · otakiage ${pet} burning ${title} (${bytesOf(text)} bytes, ${textHash ?? "?"})${first ? `: ${first}` : ""}`;
-}
-/** The ash line a burn closes on: how many burned, and what still stands. */
-export const burnTally = (day: string, pet: string, burned: readonly string[], burnable: readonly string[]): string =>
-  `* ${day} · otakiage ${pet} burned ${burned.length} of ${burnable.length}${burned.length < burnable.length ? `; still standing: ${burnable.filter((t) => !burned.includes(t)).join(", ")}` : ""}`;
 /**
  * A FIELD-SHAPED RECORD AT THE ONE ADDRESS (metadata as fields, a text that transcludes its template) answers the slot verbs
  * through its FIELDS: `#/<name>` reads and writes the field `<name>` (reference/tasked-spirit names such a card "metadata as

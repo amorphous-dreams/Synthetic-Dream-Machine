@@ -7,8 +7,8 @@
  * THE CLASSES (the work record's words):
  *   plain             claims, finding-less beats, touch, seat mirrors, stream roots, invitations, requests: one line per stream
  *                     (and one for the other traces) lands in the shrine's slot, and each row takes `ash-ready`.
- *   finding-answered  a `finding:` entry another writer answered: its own line, with its answer, lands in the work record's
- *                     `#/findings`, then the entry takes `ash-ready`.
+ *   finding-answered  a `finding:` entry another writer answered: its own line, with its answer, lands in the lane's
+ *                     `finding/<lane>#/findings`, then the entry takes `ash-ready`.
  *   finding-open      a finding nobody answered: it stays.
  *   ruling · hand-back · operator-words   stay.
  *   lane-record       the work record and its slots: they stay through the live fold; the lane's final fold (`final: true`) marks
@@ -46,9 +46,11 @@ const text = (v: unknown): string => (typeof v === "string" ? v : Array.isArray(
 const bytesOf = (f: Fields | undefined): number => (f === undefined ? 0 : new TextEncoder().encode(JSON.stringify(Object.fromEntries(Object.entries(f).map(([k, v]) => [k, text(v)])))).length);
 const esc = (lane: string): string => lane.replace(/\./g, "\\.");
 
-/** The findings slot of a lane's work record. */
+/** The lane's findings slot, apart from its work record, so the work record burns whole once its words lift. */
 export const findingsOf = (lane: string): string => `${ROOT}finding/${lane}#/findings`;
-/** The slot the work record once held its findings in; the final hum carries what stands there to `findingsOf`, so the work record burns whole. */
+/** Where one work record's words lift verbatim before the work record burns: `work/<lane>…` -> `finding/<lane>/work…`. */
+export const workHomeOf = (lane: string, title: string): string => `${ROOT}finding/${lane}/work${title.slice(`${ROOT}work/${lane}`.length)}`;
+/** The slot the work record once held its findings in; the final hum carries what stands there to `findingsOf`, so the work record's words lift beside it. */
 export const workFindingsOf = (lane: string): string => `${ROOT}work/${lane}#/findings`;
 
 /** True where the entry's own words come from the operator: the operator's stream or writer, a quoted operator line, or words beyond the note. */
@@ -149,7 +151,7 @@ export interface LaneFold {
   readonly lines: string[];
   /** The rows hum marks `ash-ready` once the lines land. */
   readonly ashReady: string[];
-  /** The work record's `#/findings` slot, whole, where an answered finding adds its line. */
+  /** The lane's `finding/<lane>#/findings` slot, whole, where an answered finding adds its line. */
   readonly findings: FoldWrite | null;
   /** The day's ask record, whole, where a row waits on the face's named human. */
   readonly ask: FoldWrite | null;
@@ -166,7 +168,7 @@ export interface LaneFold {
  * marked `ash-ready` count in the bytes and fold no second time. `bytes.after` reads what stands once o-takiage burns the
  * rows this fold marks: the lane's bytes, less the marked rows, plus the lines the fold writes.
  */
-export function laneFold(world: FoldWorld, lane: string, opts: { readonly day: string; readonly settled: ReadonlySet<string>; /** The scale the lines speak at; unnamed reads measure. */ readonly span?: Span; /** True where the read reaches the pet's own talk alone, the lane's other traces left unread. */ readonly talkOnly?: boolean; /** The lane's final fold (the final hum, the landed sweep): git or the hum proved the landing, every stream entry counts settled, and the work record sheds with the rest. The caller holds the seats shut. */ readonly final?: boolean }): LaneFold {
+export function laneFold(world: FoldWorld, lane: string, opts: { readonly day: string; readonly settled: ReadonlySet<string>; /** The scale the lines speak at; unnamed reads measure. */ readonly span?: Span; /** True where the read reaches the pet's own talk alone, the lane's other traces left unread. */ readonly talkOnly?: boolean; /** The lane's final fold (the final hum, the landed sweep): git or the hum proved the landing, every stream entry counts settled, and the work record sheds with the rest. The caller holds the seats shut. */ readonly final?: boolean; /** The shas the lane\'s branches stand at now. A continuing lane\'s earlier round never counts as landed: the lane-head fact must name every one. */ readonly heads?: readonly string[] }): LaneFold {
   const span: Span = opts.span ?? "measure";
   if (!LANE.test(lane)) throw new Error(`lane-malformed: "${lane}" reads no lane slug`);
   const rows = classesOf(world, lane);
@@ -176,7 +178,8 @@ export function laneFold(world: FoldWorld, lane: string, opts: { readonly day: s
   const before = laneBytes(world, lane);
   // THE LANDED GATE: the ruling folds a landed lane's traces, so a head outside develop (or none) keeps every trace byte.
   const head = world.get(`${ROOT}lane-head/${lane}`);
-  const landed = opts.final === true || text(head?.["ancestry"]) === "in-develop" && new RegExp(`^(spirit/${esc(lane)}|develop)@[a-f0-9]{40,64}$`).test(text(head?.["about"]));
+  const headNamed = (opts.heads ?? []).every((sha) => text(head?.["about"]).endsWith(`@${sha}`));
+  const landed = opts.final === true || (text(head?.["ancestry"]) === "in-develop" && headNamed && new RegExp(`^(spirit/${esc(lane)}|develop)@[a-f0-9]{40,64}$`).test(text(head?.["about"])));
   // The lane's own talk (a settled stream entry) folds by class always; every other trace waits on the landed gate and on its seats all revoked.
   const ready = rows.filter((r) => (ASHES.has(r.cls) || (opts.final === true && r.cls === "lane-record")) && !tagged(world.get(r.title)) && (opts.final === true && open ? false : r.title.startsWith(STREAM) && text(world.get(r.title)?.["note"]).trim() !== "" ? opts.final === true || opts.settled.has(r.title) : landed && !open && opts.talkOnly !== true));
   const asked = ready.filter((r) => marked(world.get(r.title) ?? {})).map((r) => r.title);
@@ -237,8 +240,8 @@ export type LiftKind = "ruling" | "finding" | "catma" | "lesson";
 export interface Lift { readonly title: string; readonly id: string; readonly kind: LiftKind; readonly home: string; readonly line: string }
 
 /**
- * THE GEMS A LANE HOLDS (the final hum's lift proposal). A ruling and a finding nobody answered land in the work record's
- * `#/findings`; a `catma:` entry in the catma store; a `lesson:` entry in the lane's lessons record. Each line carries the
+ * THE GEMS A LANE HOLDS (the final hum's lift proposal). A ruling and a finding nobody answered land in the lane's
+ * `finding/<lane>#/findings`; a `catma:` entry in the catma store; a `lesson:` entry in the lane's lessons record. Each line carries the
  * entry's id and its note whole (a gem keeps its words at every span) and never links its row, so the burn that follows finds
  * no link holding it. Hand-backs and operator words lift nowhere: they stay. A home that already holds the id lifts no line twice.
  */

@@ -440,6 +440,126 @@ describe("a landed lane sheds its whole bookkeeping (lane-sheds-its-bookkeeping)
   });
 });
 
+describe("the ash is the git history: every burn pins each record whole, and the restore reads it back byte-equal", () => {
+  const long = "words ".repeat(120);
+  test("RED: a lane burn pins fields, text and note whole in the pool's git; the restore reads them back equal, past the old 200-character line", async () => {
+    const { readAsh } = await import("@lararium/node");
+    const title = `${M}stream/ferry-1-44444444-claim`;
+    put(title, { stream: "ferry#1", writer: "ferry:writer", note: `claim: ${long}`, text: `${long}\nsecond line`, tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/ferry#/open", modified: "20261202101010000" });
+    const original = { ...h.store.get(title)! };
+    const r = await run(argv({ scope: "lane:ferry", pool, day: "2026-12-04" }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(h.store.has(title)).toBe(false);
+    const slug = String(data(r)["slug"]);
+    const read = readAsh(pool, slug);
+    expect("manifest" in read, JSON.stringify(read)).toBe(true);
+    const held = (read as { manifest: { records: Array<{ title: string; fields: Fields }> } }).manifest.records.find((x) => x.title === title)!;
+    expect(held.fields).toEqual(original);
+    expect(held.fields["note"]!.length).toBeGreaterThan(600);
+  });
+
+  test("RED: the per-pet rite's survivors burn through the same pin: scope pet:<name> takes exactly the titles named", async () => {
+    const { readAsh } = await import("@lararium/node");
+    const { otakiageScoped } = await import("../src/commands/spirit-otakiage.js");
+    const title = `${M}stream/oar-1-55555555-claim`, other = `${M}stream/oar-1-66666666-claim`;
+    put(title, { stream: "oar#1", note: `claim: ${long}`, modified: "20261202101010000" });
+    put(other, { stream: "oar#1", note: "claim: stays", modified: "20261202101010000" });
+    const original = { ...h.store.get(title)! };
+    const door = async (verb: string, args: Record<string, unknown>) => answer(verb, args);
+    const out = await otakiageScoped(door, { scope: "pet:oar", since: null, pool, day: "2026-12-04", dry: false, recipe: "default", titles: [title] });
+    expect(out.burned).toEqual([title]);
+    expect(h.store.has(other)).toBe(true);
+    const read = readAsh(pool, out.slug!) as { manifest: { records: Array<{ title: string; fields: Fields }> } };
+    expect(read.manifest.records.find((x) => x.title === title)!.fields).toEqual(original);
+  });
+});
+
+describe("scope=landed reads git's first-parent history, never a branch standing at its base", () => {
+  let repo = "";
+  const git = (...a: string[]): string => execFileSync("git", ["-C", repo, ...a], { encoding: "utf8" }).trim();
+  const commit = (msg: string): string => { git("commit", "-q", "--allow-empty", "-m", msg); return git("rev-parse", "HEAD"); };
+  beforeEach(() => {
+    repo = mkdtempSync(join(tmpdir(), "landed-repo-"));
+    git("init", "-q", "-b", "develop"); git("config", "user.email", "t@t"); git("config", "user.name", "t"); git("config", "commit.gpgsign", "false");
+    commit("root");
+  });
+  afterEach(() => { rmSync(repo, { recursive: true, force: true }); });
+  const branch = (name: string, msgs: string[]): string => {
+    git("checkout", "-q", "-b", `spirit/${name}`, "develop"); let tip = git("rev-parse", "HEAD"); for (const m of msgs) tip = commit(m);
+    git("update-ref", `refs/remotes/origin/spirit/${name}`, tip); git("checkout", "-q", "develop"); return tip;
+  };
+  const sync = () => git("update-ref", "refs/remotes/origin/develop", "develop");
+
+  test("RED: a lane merged into develop counts; a lane at its base, an unmerged lane and a reverted merge never do", async () => {
+    const { landedReadIn } = await import("../src/commands/spirit-otakiage.js");
+    const merged = branch("merged", ["merged work"]); void merged;
+    git("merge", "-q", "--no-ff", "-m", "Merge merged", "spirit/merged");
+    branch("atbase", []);                      // cut from develop, never advanced
+    commit("develop moves on");
+    branch("open", ["open work"]);             // never merged
+    branch("undone", ["undone work"]);
+    git("merge", "-q", "--no-ff", "-m", "Merge undone", "spirit/undone");
+    const mergeSha = git("rev-parse", "HEAD");
+    git("commit", "-q", "--allow-empty", "-m", `Revert "Merge undone"\n\nThis reverts commit ${mergeSha}.`);
+    sync();
+    const read = landedReadIn(repo);
+    expect(await read([{ lane: "merged", about: null }, { lane: "atbase", about: null }, { lane: "open", about: null }, { lane: "undone", about: null }])).toEqual(["merged"]);
+  });
+
+  test("RED: a lane whose branch is gone reads its head from the lane-head sha, git judging the commit", async () => {
+    const { landedReadIn } = await import("../src/commands/spirit-otakiage.js");
+    const tip = branch("gone", ["gone work"]);
+    git("merge", "-q", "--no-ff", "-m", "Merge gone", "spirit/gone"); sync();
+    git("update-ref", "-d", "refs/remotes/origin/spirit/gone");
+    expect(await landedReadIn(repo)([{ lane: "gone", about: tip }, { lane: "nobody", about: null }])).toEqual(["gone"]);
+  });
+
+  test("RED: bare work/ design records never make a candidate; only seat, lane-head and touch lanes do", async () => {
+    const { shedLanded } = await import("../src/commands/spirit-otakiage.js");
+    put(`${M}work/design-only`, { text: "! a rite's own words" });
+    const asked: string[] = [];
+    await shedLanded(async (verb, args) => answer(verb, args), { recipe: "default", pool, dry: true, landed: async (c) => { asked.push(...c.map((x) => x.lane)); return []; } });
+    expect(asked).toEqual(expect.arrayContaining(["ferry", "oar"]));
+    expect(asked).not.toContain("design-only");
+  });
+});
+
+describe("the work record sheds last, after a verbatim lift (lane-sheds-2)", () => {
+  const world = () => ({ get: (t: string) => h.store.get(t), titles: (prefix: string) => [...h.store.keys()].filter((t) => t.startsWith(prefix)).sort() });
+  const door = async (verb: string, args: Record<string, unknown>) => answer(verb, args);
+  const mandate = "!! Mandate\n\n* carry the fold\n* keep every word\n\nTwo paragraphs,\nmany lines.";
+  test("RED: every work slot lifts word for word into finding/<lane>/work…, reads back equal, and only then takes the mark and burns", async () => {
+    const { finalHum } = await import("../src/commands/spirit-otakiage.js");
+    put(`${M}work/ferry`, { text: "! Ferry\nthe record" });
+    put(`${M}work/ferry#/mandate`, { text: mandate });
+    put(`${M}work/ferry#/open`, { text: "!! Open questions\n* who holds the far bank?" });
+    put(`${M}work/ferryboat`, { text: "a neighbour" });
+    put(`${M}seat/ferry/1`, { status: "revoked" });
+    const out = await finalHum(door, { lane: "ferry", world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
+    expect(h.store.get(`${M}finding/ferry/work#/mandate`)?.["text"]).toBe(mandate);
+    expect(h.store.get(`${M}finding/ferry/work#/open`)?.["text"]).toBe("!! Open questions\n* who holds the far bank?");
+    expect(h.store.get(`${M}finding/ferry/work`)?.["text"]).toBe("! Ferry\nthe record");
+    expect(h.store.has(`${M}work/ferry`)).toBe(false);
+    expect(h.store.has(`${M}work/ferry#/mandate`)).toBe(false);
+    expect(h.store.has(`${M}work/ferryboat`)).toBe(true);
+    expect(out.otakiage!.burned).toContain(`${M}work/ferry`);
+  });
+
+  test("RED: a lift that reads back unequal leaves the work record unmarked and standing", async () => {
+    const { finalHum } = await import("../src/commands/spirit-otakiage.js");
+    put(`${M}work/ferry`, { text: "! Ferry\nthe record" });
+    put(`${M}seat/ferry/1`, { status: "revoked" });
+    const bent = async (verb: string, args: Record<string, unknown>) => {
+      const out = answer(verb, args);
+      if (verb === "tiddler-put" && String(args["title"]).startsWith(`${M}finding/ferry/work`)) h.store.set(String(args["title"]), { title: String(args["title"]), text: "bent" });
+      return out;
+    };
+    await finalHum(bent, { lane: "ferry", world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
+    expect(h.store.has(`${M}work/ferry`)).toBe(true);
+    expect(h.store.get(`${M}work/ferry`)?.["tags"] ?? "").not.toContain("ash-ready");
+  });
+});
+
 describe("source over report: a dry otakiage proves it wrote nothing", () => {
   test("RED: provingDryDoor refuses a write door before it runs and names the read doors a dry run called", async () => {
     const { provingDryDoor, DRY_READ_DOORS } = await import("../src/commands/spirit-otakiage.js");
