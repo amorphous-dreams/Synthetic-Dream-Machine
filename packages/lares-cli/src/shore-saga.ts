@@ -3,7 +3,14 @@ export interface SettlementRow extends Record<string, unknown> {
   status: "approved" | "applying" | "applied" | "refused";
   reason?: string;
 }
-export interface SettlementJournal { testimony: "unobserved" | "observed"; rows: SettlementRow[] }
+/** `words` holds the person's confirmation exactly as given; `testimony` stays the run-level reading the guarded door takes. */
+export interface SettlementJournal { testimony: "unobserved" | "observed"; words: string; rows: SettlementRow[] }
+/** The words one confirmation carries: a typed answer verbatim, else the flag words, each beside a named settle option. */
+export function confirmationWords(options: Record<string, unknown>, yes: boolean, typed: string | undefined): string {
+  const settle = options["settle"] !== undefined ? `settle=${String(options["settle"])}` : "";
+  const said = typed ?? (yes ? "yes=true" : "");
+  return settle === "" ? said : said === "" ? settle : `${settle} ${said}`;
+}
 export interface SettlementPorts {
   save(journal: SettlementJournal): Promise<void>;
   apply(row: SettlementRow): Promise<{ status: "applied" | "refused"; reason?: string }>;
@@ -16,10 +23,10 @@ export function approvable(row: Record<string, unknown>, unobserved: boolean): b
   return (!Array.isArray(row["beneath"]) || row["beneath"].length === 0) && unobserved && reason === "deletion-unobserved";
 }
 export async function runSettlement(
-  rows: readonly Record<string, unknown>[], prior: SettlementJournal | null, unobserved: boolean, ports: SettlementPorts,
+  rows: readonly Record<string, unknown>[], prior: SettlementJournal | null, unobserved: boolean, ports: SettlementPorts, words = "",
 ): Promise<SettlementJournal> {
   const journal: SettlementJournal = prior ? structuredClone(prior)
-    : { testimony: unobserved ? "unobserved" : "observed", rows: rows.filter(r => approvable(r, unobserved)).map(r => ({ ...r, status: "approved" })) };
+    : { testimony: unobserved ? "unobserved" : "observed", words, rows: rows.filter(r => approvable(r, unobserved)).map(r => ({ ...r, status: "approved" })) };
   await ports.save(journal);
   for (const row of journal.rows) {
     if (row.status === "applied") continue;
