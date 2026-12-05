@@ -924,7 +924,7 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   }
   digests[STACK_SLOT] = slotDigest(stackBody(stack));
   // The whole stack rides one has line in the seed's own shape, past the carrier's release (the wake still parses as one carrier).
-  testimony.push(`The stack (${STACK_SLOT}: \`lares spirit hum ${pet} fold='${STACK_SLOT}'\` lists it cap by cap): ${stackLine(pet, rec.fields)}`);
+  const stackAt = testimony.length;
   testimony.push(`Slot digests (a whole-slot ah names its slot's as base=; add= needs none): ${Object.entries(digests).map(([k, v]) => `${k}=${v}`).join(" ")}`);
   const advisory = advisoryLine(rec);
   if (advisory !== null) testimony.push(advisory);
@@ -938,6 +938,8 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   // THE CARD FIRST: where the canon template stands, one render carries the weave, identity, acts, comms, landing, floor, grant
   // and close, so the line-by-line reads below stay unread.
   const card = await cardOfWake(args, pet, stream, bound.rank, bound.face);
+  // The card speaks the cap and stack holders itself (its holders procedure); a wake with no card carries the stack as the has line.
+  if (card === null) testimony.splice(stackAt, 0, `The stack (${STACK_SLOT}: \`lares spirit hum ${pet} fold='${STACK_SLOT}'\` lists it cap by cap): ${stackLine(pet, rec.fields)}`);
   const woven: Weave = card !== null ? { rank: bound.rank, text: card, folded: true } : await weaveOf(args, bound.rank, bound.face);
   // The work's open acts ride beneath the weave: the weave tells how streams move, the work names what they carry.
   const work = card !== null ? null : await workOfWake(args, pet, bound.rank);

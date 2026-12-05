@@ -39,6 +39,19 @@ wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 </$let>
 \end
 
+\function waking-card.cap-rows() [enlist[face=face.serves lane=lane.holds canon=canon.transcludes mandate-hash=mandate.offers grant=grant.attenuates inbox=message.receives outbox=message.sends]]
+
+\procedure waking-card.holders()
+<!-- the stack as the record holds it: each cap that stands by its tag or its value, with its holder; a sealed field names itself and never its value -->
+<$let spirit={{{ [<pet>addprefix[lar:///ha.ka.ba/shrine/spirit/]] }}} capre="""^lar:///[^/.]+\.[^/.]+\.[^/.]+$""" ws="""\s+""" cutre="""^([\s\S]{71})[\s\S]+$""" cutto="$1…" spacey="""^([\s\S]*\s[\s\S]*)$""" wrap="""[[$1]]""">
+<$list filter="[<spirit>is[tiddler]]" variable="held">The stack it holds:
+<$let sealed={{{ [<spirit>get[sealed]] }}}><$list filter="[waking-card.cap-rows[]]" variable="row"><$let field={{{ [<row>split[=]first[]] }}} name={{{ [<row>split[=]last[]] }}} cap={{{ [<name>addprefix[lar:///spirit.]] }}} value={{{ [<spirit>get<field>] }}}><$list filter="[<spirit>tags[]match<cap>] [<value>!is[blank]] +[limit[1]]" variable="standing">* <$let shown={{{ [enlist<sealed>match<field>then[sealed]] ~[<value>!is[blank]search-replace:g:regexp<ws>,[ ]search-replace:g:regexp<cutre>,<cutto>search-replace:g:regexp<spacey>,<wrap>] }}}><$text text={{{ [<name>] [<shown>!is[blank]] +[join[/]] }}}/></$let> (<$text text={{{ [<field>match[mandate-hash]then[door]] ~[[instance]] }}}/>)
+</$list></$let></$list></$let><$list filter="[<spirit>tags[]regexp<capre>!prefix[lar:///spirit.]]" variable="bare">* <$text text={{{ [<bare>removeprefix[lar:///]] }}}/> (instance)
+</$list>
+</$list>
+</$let>
+\end
+
 \procedure waking-card.work-drives()
 <$let work={{{ [<pet>addprefix[lar:///ha.ka.ba/kahua/memory/work/]] }}} acts={{{ [<pet>addprefix[lar:///ha.ka.ba/kahua/memory/work/]addsuffix[#/open-acts]] }}}>
 <$list filter="[<acts>is[tiddler]] :filter[<waking-card.rank>!match[pulse]]" emptyMessage="""The work drives: read its open acts and claim one with a beat (claims: &lt;act&gt;): <$transclude $variable="waking-card.read" title=<<work>>/>""">The work drives; its open acts (claim one with a beat, claims: &lt;act&gt;):
@@ -90,6 +103,8 @@ Close answers all: <$text text=`lares spirit ah close=true text='<template; shas
 
 <<waking-card.card-speaks>>
 
+<<waking-card.holders>>
+
 <<waking-card.stand-the-house>>
 
 <<waking-card.work-drives>>
@@ -106,6 +121,6 @@ Close answers all: <$text text=`lares spirit ah close=true text='<template; shas
 
 <$transclude $variable="waking-card.close" stream=<<waking-card.stream>>/>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9zmjmyyXuLIUyf6nZrgrXW6-N2panmhGCs1Rci4AuZU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gErvKh8g4ZazCxO6ng3QBVTOpDqq79M2urLW1KgiTZE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -52,7 +52,8 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
       ...canon("ha.ka.ba/lares/templates/waking-card.mem", WAKING_CARD_URI),
       ...canon("ha.ka.ba/lares/api/pono/weave.mem", "lar:///ha.ka.ba/lares/api/pono/weave"),
       ...canon("ha.ka.ba/lares/api/pono/working-procedures.mem", "lar:///ha.ka.ba/lares/api/pono/working-procedures"),
-      ...carrier(SHRINE, [["#/entry", `! ${PET} ~ a seated spirit's record`], ["#/grant", "!! The grant\n\nThe grant covers edits, commits and pushes on spirit/card-fixture."]]),
+      ...carrier(SHRINE, [["#/entry", `! ${PET} ~ a seated spirit's record`], ["#/grant", "!! The grant\n\nThe grant covers edits, commits and pushes on spirit/card-fixture."]])
+        .map((t) => ({ ...t, tags: "lar:///spirit.lane.holds lar:///spirit.mandate.offers lar:///feed.mail.moves", lane: "read a PR cold", "mandate-hash": "abc123", inbox: "secret-box", sealed: "inbox" })),
       ...carrier(WORK, [["#/open-acts", "# compose the card from transclusions\n# ✓ name the integrities\n# read a carrier with `lar:///face.pool.lays`, then land it."]]),
       { title: "lar:///face.pool.lays", tags: `${AFFORDANCE}`, text: "" },
       { title: "lar:///realm.cabal.opens", tags: `${AFFORDANCE}`, text: "" },
@@ -141,6 +142,14 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     expect(card).not.toContain("lar:///realm.cabal.opens");
     expect(card).not.toContain("lar:///face.never.named");
     expect(render("pulse")).not.toContain("Affordances the open acts call for");
+  });
+
+  test("RED: the card speaks the cap and stack holders: each cap with its value and holder, a sealed value never", () => {
+    const card = render("measure");
+    expect(card).toContain("The stack it holds:\n* lane.holds/[[read a PR cold]] (instance)\n* mandate.offers/abc123 (door)\n* message.receives/sealed (instance)\n* feed.mail.moves (instance)");
+    expect(card).not.toContain("secret-box");
+    expect(card.indexOf("The stack it holds")).toBeLessThan(card.indexOf("The work drives"));
+    expect(render("pulse")).toContain("The stack it holds:\n* lane.holds/[[read a PR cold]] (instance)");
   });
 
   test("RED: a stream with no seat card wakes unseated, and the card still names its close", () => {
