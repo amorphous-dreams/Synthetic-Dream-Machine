@@ -39,6 +39,7 @@
  * disk edit live (`writer: disk`). A shared tier's canon fills through promote and the floor's sealed cut: no raise lays it.
  */
 
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { houseCanonSlugs } from "@lararium/mesh/kahu-canon-reach";
@@ -50,6 +51,7 @@ import { larBagsDir, larProjectionsDirOrNone, larRoot, larWikisDir, vesselDid } 
 import { fileToUriForSource, openSyncedTree, scanSource } from "../ingest-core.js";
 import type { CanonFollowHolding, CanonFollowReading, HouseLag, LagHolding } from "../rite-kukulu.js";
 import { askShore, readShoreList, type ShoreAnswer } from "../shore-core.js";
+import { leiLeftOf } from "./rite.js";
 import { cmdIngest, type FresherCanonReading, type IngestSink } from "./ingest.js";
 import { cmdAct } from "./act.js";
 import { LIVE_MIRROR_DOORS, readBenchLag, type MirrorDoors } from "../seed-mirrors.js";
@@ -395,15 +397,35 @@ export type CanonShore = (shoreArgs: Readonly<Record<string, unknown>>) => Promi
 const liveCanonShore = async (): Promise<CanonShore> => { const did = await vesselDid(); return (a) => askShore(a, did); };
 
 /**
+ * THE LEI THAT LICENSES A SEAT'S TOMBSTONE: the checkout's branch whose standing kukulu lei holds a return left, read through the
+ * store door's `swarm-show` as the rite reads it; null where the checkout stands on no branch or no such lei reads. The removal
+ * door never spends a return; it asks that one stands.
+ */
+export type CanonLicense = () => Promise<string | null>;
+
+const liveCanonLicense = (bagsDir: string): CanonLicense => async () => {
+  try {
+    const top = dirname(bagsDir);
+    const branch = execFileSync("git", ["-C", top, "rev-parse", "--abbrev-ref", "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 3_000 }).trim();
+    if (branch === "" || branch === "HEAD") return null;
+    const { output } = await storeVerb("swarm-show", { rite: "kukulu", branch, leiOnly: true });
+    const left = leiLeftOf(output);
+    return left !== null && left > 0 ? branch : null;
+  } catch { return null; }
+};
+
+/**
  * A HOUSEHOLD'S CANON FOLLOWS ITS CHECKOUT (`lares vessel lay canon=true`; operator ruling 2026-11-28, forks 1 and 3). The kūkulu asks
  * it of the vessel after a raise, under the license the rite's lei carries: the holdings leg alone, applied (each disk-sourced
  * holding's CREATE, then its diff-gated INGEST into its canon bag), so canon stands at the head the raise stood; then every carrier
  * the head switch carried off (each removal the shore lists pending in a bag this lay fed) tombstones, one batch answer per bag. A
  * canon source in no checkout keeps a shared tier, and the follow refuses by name: that canon fills through promote and the cut.
- * The answer names each holding's verdict, the tombstones per bag and each refused step; it answers ok whatever a holding said, so
- * the rite reads the rows.
+ * A seat's `remove` refuses (a person's hand alone answers it), so the follow falls to the shore's `tombstone` under a standing kukulu
+ * lei with a return left (`CanonLicense`): the island tombstones each carrier whose source file a commit on develop deleted, and names
+ * every other for the hand's `lares shore remove`. The answer names each holding's verdict, the tombstones per bag and each refused
+ * step; it answers ok whatever a holding said, so the rite reads the rows.
  */
-export async function cmdLayCanon(args: ParsedArgs, bagsDir: string = larBagsDir(), shore: () => Promise<CanonShore> = liveCanonShore): Promise<number> {
+export async function cmdLayCanon(args: ParsedArgs, bagsDir: string = larBagsDir(), shore: () => Promise<CanonShore> = liveCanonShore, license: CanonLicense = liveCanonLicense(bagsDir)): Promise<number> {
   if (!canonSourceIsCheckout(bagsDir)) {
     const message = `canon-source-shared: ${bagsDir} stands in no checkout, so its canon keeps a shared tier and follows no head; it fills through promote and the floor's sealed cut (\`lares meme offer promote <cid>\`, then \`lares nexus release <manifest-file> cut=true\`)`;
     emit(args, { ok: false, error: { code: "canon-source-shared", message }, human: () => console.error(`lares vessel lay: ${message}`) });
@@ -436,8 +458,16 @@ export async function cmdLayCanon(args: ParsedArgs, bagsDir: string = larBagsDir
       else {
         for (const [bag, n] of pendingByBag(listed.pending, fed)) {
           const answer = await ask({ op: "remove", all: true, count: n, bag });
-          if (answer.ok) tombstoned[bag] = n;
-          else refused.push(`${bag}: ${n} pending removal(s) stand (${answer.refusal ?? answer.why ?? "the shore refused"}); \`lares shore remove all=true count=${n} bag=${bag}\` tombstones them`);
+          if (answer.ok) { tombstoned[bag] = n; continue; }
+          const cure = `\`lares shore remove all=true count=${n} bag=${bag}\` tombstones them`;
+          // A SEAT'S REMOVE REFUSES; THE TOMBSTONE FOLLOWS CANON. Under a standing lei with a return left, the island tombstones each
+          // carrier a commit on develop deleted and names any other for the hand, so the raise never stops on a removal canon settled.
+          const lei = await license();
+          if (lei === null) { refused.push(`${bag}: ${n} pending removal(s) stand (${answer.refusal ?? answer.why ?? "the shore refused"}); no standing kukulu lei with a return left licenses a seat's tombstone; ${cure}`); continue; }
+          const tomb = await ask({ op: "tombstone", all: true, count: n, bag, lei });
+          const done = Number(tomb.output["doneCount"] ?? (tomb.ok ? n : 0));
+          if (done > 0) tombstoned[bag] = done;
+          if (!tomb.ok) refused.push(`${bag}: ${n - done} pending removal(s) stand (${tomb.refusal ?? "the shore refused"}: ${tomb.why ?? "named no reason"}); ${cure}`);
         }
       }
     } catch (e) {
