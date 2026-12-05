@@ -1588,6 +1588,25 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(rows[0]!.held.map((x) => x.why).sort()).toEqual(["current", "gem", "undated"]);
   });
 
+  test("a bare hum holds every dated line that names the operator in any form, a approval, an ask, or any quote mark; only a plain dated trace folds", async () => {
+    const plain = "* ''Old loop (2026-11-20):'' settled thing";
+    const shapes = [
+      "* (2026-11-20) the operator asked for the wider read",
+      "* (2026-11-20) Telarus wants the door shut by noon",
+      "* (2026-11-20) approved: the plan stands",
+      "* (2026-11-20) the human asked for a pause",
+      "* (2026-11-20) it wants a retry",
+      "* (2026-11-20) the word \"keep\" rides here",
+    ];
+    stage({ open: `!! Open\n\n${plain}\n${shapes.join("\n")}`, slotBytes: { "#/open": OPEN_CAP + 10 } });
+    const r = await run(argv(["hum", "lares-alpha"]));
+    const rows = data(r)["slotFold"] as Array<{ folded: number; held: Array<{ why: string }> }>;
+    expect(String(puts(LEDGER)[0]!.args["append"])).toContain("Old loop");
+    for (const line of shapes) expect(String(puts(LEDGER)[0]!.args["append"])).not.toContain(line.slice(2, 30));
+    expect(rows[0]!.folded).toBe(1);
+    expect(rows[0]!.held.filter((x) => x.why === "gem")).toHaveLength(shapes.length);
+  });
+
   test("a bare hum leaves a slot inside its budget alone", async () => {
     stage({ open: "!! Open\n\n* ''Old (2020-01-01):'' x" });
     await run(argv(["hum", "lares-alpha"]));
