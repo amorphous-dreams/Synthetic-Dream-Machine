@@ -35,7 +35,7 @@ const apply = (h: ReturnType<typeof house>, f: ReturnType<typeof laneFold>) => {
 describe("a bare hum folds the lane by class", () => {
   test("RED: plain talk and the other traces take ash-ready; rulings, hand-backs, operator words and open findings stay", () => {
     const f = fold(house());
-    expect(f.classes).toMatchObject({ plain: 7, "finding-answered": 1, "finding-open": 1, ruling: 1, "operator-words": 1, "hand-back": 1, "lane-record": 1 });
+    expect(f.classes).toMatchObject({ plain: 8, "finding-answered": 1, "finding-open": 1, ruling: 1, "operator-words": 1, "hand-back": 1, "lane-record": 1 });
     expect(f.ashReady).toEqual(expect.arrayContaining([s("11111111", "claim"), s("33333333", "answer"), s("22222222", "finding-the-test"), `${root}seat/ferry/1`, `${root}touch/ferry`, `${root}stream/ferry-1`, `${root}aftermath-invitation/ferry`, `${root}aftermath/ferry`]));
     for (const kept of [s("44444444", "finding-open"), s("55555555", "ruling"), s("66666666", "operator"), s("77777777", "hand-back"), `${root}work/ferry`]) expect(f.ashReady).not.toContain(kept);
     expect(f.lines).toContain(`* ferry#1 · 3 folded through [[${s("33333333", "answer")}]] · answer: the test runs now`);
@@ -123,5 +123,18 @@ describe("span sets the scale of the lines a fold writes (aperture sets how much
     const f = at("pulse").findings!.fields["text"]!;
     expect(f).toContain("* 22222222 · answered");
     expect(f).not.toContain("the test never runs");
+  });
+});
+
+describe("the lane's final fold sheds the work record too", () => {
+  test("RED: final marks lane-head and the work record, counts every stream entry settled, and waits while a seat stands open", () => {
+    const h = house();
+    const live = laneFold(h.world, "ferry", { day: DAY, settled: ALL });
+    expect(live.ashReady).not.toContain(`${root}work/ferry`);
+    const fin = laneFold(h.world, "ferry", { day: DAY, settled: new Set(), final: true });
+    expect(fin.ashReady).toEqual(expect.arrayContaining([`${root}work/ferry`, `${root}lane-head/ferry`, s("11111111", "claim")]));
+    expect(findingsOf("ferry")).toBe(`${root}finding/ferry#/findings`);
+    h.put(`${root}seat/ferry/2`, { status: "seated" });
+    expect(laneFold(h.world, "ferry", { day: DAY, settled: new Set(), final: true }).ashReady).toEqual([]);
   });
 });

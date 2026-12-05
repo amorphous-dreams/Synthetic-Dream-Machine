@@ -2300,7 +2300,7 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/kahua/memory/work/
     for (const kept of [e("44444444", "ruling"), e("55555555", "close"), `${M}touch/lares-alpha`]) expect(d["folded"]).not.toContain(kept);
     expect(d["asked"]).toEqual([`${M}touch/lares-alpha`]);
     expect(d["ask"]).toBe(`${M}aftermath-ask/2026-11-24`);
-    const findings = h.calls.find((c) => c.verb === "tiddler-put" && c.args["title"] === `${M}work/lares-alpha#/findings`);
+    const findings = h.calls.find((c) => c.verb === "tiddler-put" && c.args["title"] === `${M}finding/lares-alpha#/findings`);
     expect(String(findings!.args["text"])).toContain("* 22222222 · finding: the test never runs -> answer: it runs now");
     const bytes = d["bytes"] as { before: number; after: number };
     expect(bytes.before).toBeGreaterThan(bytes.after);
@@ -2362,10 +2362,10 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/kahua/memory/work/
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     const final = data(r)["final"] as { lifts: Array<{ id: string; home: string }>; list: string; refused: { code: string } | null; otakiage: unknown };
     expect(final.lifts.map((l) => l.id)).toEqual(["44444444"]);
-    expect(final.lifts[0]!.home).toBe(`${M}work/lares-alpha#/findings`);
+    expect(final.lifts[0]!.home).toBe(`${M}finding/lares-alpha#/findings`);
     expect(final.list).toBe(`${M}lift/lares-alpha`);
     const lifted = h.calls.find((c) => c.verb === "tiddler-put" && c.args["title"] === e("44444444", "ruling"));
-    expect(lifted!.args).toMatchObject({ fields: { folded: `${M}work/lares-alpha#/findings` }, tagsAdd: ["ash-ready"] });
+    expect(lifted!.args).toMatchObject({ fields: { folded: `${M}finding/lares-alpha#/findings` }, tagsAdd: ["ash-ready"] });
     // The rite ran in the lane's scope: this stage's retain law answers no verdict, so every row holds and nothing deletes.
     expect(final.refused).toBeNull();
     expect(final.otakiage).toMatchObject({ scope: "lane:lares-alpha", burned: [] });

@@ -22,11 +22,12 @@
  * The wave runs it once a crest's raise naps; a hand may run it too. No hand gate stands here: what burns, hum already marked,
  * and every burn keeps its restore.
  */
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { GHOST_PREFIX, burnWithAsh, ghostTitle, readAsh, recordHash, restoreCommand, type BurnWiki } from "@lararium/node";
 import { LANDING_FILTER, crestLanes, inScope, landingOf, parseScope, scopeWord, type Landing, type OtakiageScope } from "@lararium/tw5/otakiage-scope";
 import { ASH_READY } from "@lararium/tw5/stream-entries";
-import { liftListOf, liftsOf, type FoldWorld, type Lift } from "@lararium/tw5/memory-close-fold";
+import { findingsOf, foldedIds, laneFold, liftListOf, liftsOf, workFindingsOf, type FoldWorld, type Lift } from "@lararium/tw5/memory-close-fold";
 import { stringifyDate } from "@lararium/mesh/field-form";
 import { SpiritRefusal, fieldsAndHashOf, rowsOf, titlesOf } from "@lararium/mesh/spirit-shrine";
 import { RESIDUE_RECIPE, isGaugeTitle, residueRowFields, rowTitleOf, tallyTitleOf, type BurnFacts, type Gem } from "../residue-gauge.js";
@@ -339,6 +340,19 @@ export async function finalHum(door: OtakiageDoor, ask: FinalHumAsk): Promise<Fi
   };
   // THE TOUCHED ROWS, read ahead of the burn: the touch log names what the lane wrote, and the burn takes the log with them.
   const touched = await touchedBy(door, R, ask.lane);
+  // THE LANE'S FINAL FOLD: the landing stands proved (git or the hum), the seats stand shut; every trace the lane left, its work
+  // record and lane-head among them, takes the mark once the findings (the answered ones, the work record's old slot) stand in
+  // `finding/<lane>`, a home the burn never reaches.
+  const stampNow = stringifyDate(new Date());
+  const fold = laneFold(ask.world, ask.lane, { day: `${stampNow.slice(0, 4)}-${stampNow.slice(4, 6)}-${stampNow.slice(6, 8)}`, settled: new Set(), final: true });
+  const homeNow = (await read(findingsOf(ask.lane)))?.["text"] ?? "";
+  const heldIds = foldedIds(homeNow);
+  const carried = [...(fold.findings?.fields["text"] ?? "").split("\n"), ...((await read(workFindingsOf(ask.lane)))?.["text"] ?? "").split("\n")]
+    .filter((l) => l.startsWith("* ")).filter((l, i, all) => { const id = /^\* ([0-9a-f]{8}) ·/.exec(l)?.[1]; return (id === undefined || !heldIds.has(id)) && all.indexOf(l) === i && !homeNow.includes(l); });
+  if (carried.length > 0) {
+    const put = await door("tiddler-put", { recipe: R, title: findingsOf(ask.lane), text: `${homeNow.trimEnd() || "!! Findings"}\n${carried.join("\n")}\n`, fields: { "memory-kind": "working" } });
+    if (!["put", "noop"].includes(String(put["decision"] ?? ""))) throw new SpiritRefusal("final-hum-lift-refused", `final-hum-lift-refused: ${findingsOf(ask.lane)} answered ${String(put["decision"] ?? "nothing")}, so no row was marked and nothing burned; read it: \`lares get title=${findingsOf(ask.lane)}\`.`, 4);
+  }
   const standing = new Map<string, string>();
   const homeText = (home: string): string => standing.get(home) ?? "";
   const lifts0 = liftsOf(ask.world, ask.lane);
@@ -363,6 +377,7 @@ export async function finalHum(door: OtakiageDoor, ask: FinalHumAsk): Promise<Fi
   await putOk(listTitle, { text: `${listWas === "" ? `!! Lifts · ${ask.lane}` : listWas}\n${listLines.length === 0 ? "* nothing lifted" : listLines.join("\n")}\n`, fields: { "memory-kind": "working", created: stamp, modified: stamp } });
   // MARK: each lifted row folds into its home.
   for (const l of lifts) await putOk(l.title, { fields: { folded: l.home }, tagsAdd: [ASH_READY] });
+  for (const title of fold.ashReady) if (!lifts.some((l) => l.title === title)) await putOk(title, { fields: { folded: listTitle }, tagsAdd: [ASH_READY] });
   // BURN: the residue, the lifted rows with it; the day reads off the lift list's stamp.
   let otakiage: OtakiageAnswer | null = null;
   let refused: { readonly code: string; readonly message: string } | null = null;
@@ -432,4 +447,76 @@ async function gaugeResidue(door: OtakiageDoor, a: { lane: string; crest: string
     await door("tiddler-put", { recipe: RESIDUE_RECIPE, title: tallyTitleOf(a.lane), fields: { "written-bytes": "0", writes: "0", "last-crest": a.crest } });
     return { title, fields };
   } catch { return null; }
+}
+
+// ── the landed sweep (lar:///ha.ka.ba/kahua/memory/work/lane-sheds-its-bookkeeping) ──────────────────────────────────────
+
+const M = "lar:///ha.ka.ba/kahua/memory/";
+/** The families a lane's bookkeeping stands in; the sweep reads each for the lanes that left rows there. */
+const SHED_FAMILIES = ["seat/", "touch/", "lane-head/", "work/", "aftermath/", "aftermath-invitation/"] as const;
+/** The fields the lane's fold reads off each trace: the log graph's edges, its note and writer, its marks, its text. */
+export const LANE_FIELDS = ["title", "stream", "prev", "re", "to", "note", "writer", "tags", "status", "text", "memory-kind", "memory-class", "memory-protection", "seat", "lane", "about", "ancestry", "aftermath-status", "asks", "ask-day"] as const;
+
+/** A lane the sweep wonders about, with the head sha its `lane-head` record names (a pointer only: git reads the commit). */
+export interface LandedCandidate { readonly lane: string; readonly about: string | null }
+/** The host's git read: which candidates sit inside develop. */
+export type LandedRead = (candidates: readonly LandedCandidate[]) => Promise<string[]>;
+
+/**
+ * THE GIT READ: a lane's head reads from its `origin/spirit/<lane>` branch where one stands, else from the sha its lane-head
+ * record names; the lane counts landed where that commit sits inside `origin/develop`. A candidate with no commit git knows stays out.
+ */
+export const defaultLandedRead: LandedRead = async (candidates) => {
+  const git = (...a: string[]): string | null => { try { return execFileSync("git", a, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return null; } };
+  const out: string[] = [];
+  for (const c of candidates) {
+    const tip = git("rev-parse", "--verify", "-q", `refs/remotes/origin/spirit/${c.lane}`) ?? (c.about === null ? null : git("rev-parse", "--verify", "-q", `${c.about}^{commit}`));
+    if (tip !== null && tip !== "" && git("merge-base", "--is-ancestor", tip, "origin/develop") !== null) out.push(c.lane);
+  }
+  return out;
+};
+
+export interface ShedAsk { readonly recipe: string; readonly pool: string | null; readonly dry: boolean; readonly facePool?: () => Promise<string>; readonly landed: LandedRead }
+export interface ShedAnswer {
+  readonly scope: "landed"; readonly dry: boolean;
+  readonly lanes: Array<{ lane: string; marks: number; lifts: number; burned: number; refused: string | null }>;
+  readonly skipped: Array<{ lane: string; why: string }>;
+  readonly proof?: { readonly writes: 0; readonly doors: string[] };
+}
+
+/**
+ * THE SWEEP: every lane git shows inside develop runs the final hum's law (lifts first, then the mark and burn of its
+ * bookkeeping: seats, touch, lane-head, invitation, request, talk and work record), each lane in its own `lane:<slug>` ash. A
+ * lane with a seat still open waits. A dry run reads, folds in memory and writes nothing (the door proves it).
+ */
+export async function shedLanded(realDoor: OtakiageDoor, ask: ShedAsk): Promise<ShedAnswer> {
+  const proving = ask.dry ? provingDryDoor(realDoor) : null;
+  const door: OtakiageDoor = proving === null ? realDoor : proving.door;
+  const R = ask.recipe;
+  const listed = rowsOf(await door("wiki-filter", { recipe: R, filter: SHED_FAMILIES.map((f) => `[prefix[${M}${f}]]`).join(" "), fields: ["title", "about"] }));
+  const slugs = new Set<string>();
+  const about = new Map<string, string>();
+  for (const r of listed) {
+    const lane = /^[a-z0-9][a-z0-9.-]{0,79}(?=[/#]|$)/.exec(r.title.slice(M.length).replace(/^[a-z-]+\//, ""))?.[0];
+    if (lane === undefined) continue;
+    slugs.add(lane);
+    const sha = /^spirit\/.+@([0-9a-f]{40,64})$/.exec(String(r.fields["about"] ?? ""))?.[1];
+    if (r.title.startsWith(`${M}lane-head/`) && sha !== undefined) about.set(lane, sha);
+  }
+  const landed = new Set(await ask.landed([...slugs].sort().map((lane) => ({ lane, about: about.get(lane) ?? null }))));
+  const lanes: ShedAnswer["lanes"] = [];
+  const skipped: ShedAnswer["skipped"] = [];
+  for (const lane of [...slugs].sort()) {
+    if (!landed.has(lane)) continue;
+    const found = rowsOf(await door("wiki-filter", { recipe: R, filter: [`[prefix[${M}stream/${lane}-]]`, ...SHED_FAMILIES.map((f) => `[prefix[${M}${f}${lane}]]`)].join(" "), fields: [...LANE_FIELDS] }));
+    const held = new Map<string, Record<string, string>>(found.map((row) => [row.title, stringy(row.fields)]));
+    const world: FoldWorld = { get: (t) => held.get(t), titles: (prefix) => [...held.keys()].filter((t) => t.startsWith(prefix)).sort() };
+    const day = new Date().toISOString().slice(0, 10);
+    const fold = laneFold(world, lane, { day, settled: new Set(), final: true });
+    if (fold.open) { skipped.push({ lane, why: `a seat stands open (read it: \`lares get filter='[prefix[${M}seat/${lane}/]]'\`)` }); continue; }
+    if (ask.dry) { lanes.push({ lane, marks: fold.ashReady.length, lifts: liftsOf(world, lane).length, burned: 0, refused: null }); continue; }
+    const out = await finalHum(door, { lane, world, recipe: R, pool: ask.pool, span: "measure", facePool: ask.facePool });
+    lanes.push({ lane, marks: fold.ashReady.length, lifts: out.lifts.length, burned: out.otakiage?.burned.length ?? 0, refused: out.refused?.message ?? null });
+  }
+  return { scope: "landed", dry: ask.dry, lanes, skipped, ...(proving === null ? {} : { proof: { writes: 0, doors: proving.called } }) };
 }

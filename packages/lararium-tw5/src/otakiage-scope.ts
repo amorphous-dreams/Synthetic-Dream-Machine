@@ -27,7 +27,7 @@ export interface Landing { readonly title: string; readonly lane: string; readon
 const LANE = /^[a-z0-9][a-z0-9.-]{0,79}$/;
 const SHA = /^[0-9a-f]{7,64}$/;
 /** The words a scope takes, which every refusal teaches. */
-export const SCOPE_FORMS = "scope=crest:<develop sha> [since=<sha>] · scope=lane:<slug> · scope=family:<title prefix>";
+export const SCOPE_FORMS = "scope=crest:<develop sha> [since=<sha>] · scope=lane:<slug> · scope=family:<title prefix> · scope=landed [dry=true] (every lane git shows inside develop)";
 /** The filter that lists the wave's landed verdicts (each one's whole line rides its text where the note clips it). */
 export const LANDING_FILTER = "[prefix[lar:///ha.ka.ba/kahua/memory/stream/]search:note,text:literal[FLOOR GATE LANDED]]";
 
@@ -83,9 +83,8 @@ export function crestLanes(landings: readonly Landing[], sha: string, since: str
 /** The spirit records a hum names in `folded` (`<record>#/<slot>`), whatever root the record stands under. */
 const FOLDED = /^lar:\/\/\/ha\.ka\.ba\/(?:shrine\/spirit|kahua\/memory\/(?:familiar|spirit))\/([a-z0-9][a-z0-9-]*)(?:#|$)/;
 
-/** True where one lane's scope holds the row: its own trace (never its work record, which receives the fold), or a row its own hum marked. */
+/** True where one lane's scope holds the row: its own trace (seats, touch, lane-head, invitation, talk, and the work record, which burns only once the final hum marked it), or a row its own hum marked. */
 function laneHolds(lane: string, title: string, fields: Readonly<Record<string, unknown>>): boolean {
-  if (title === `lar:///ha.ka.ba/kahua/memory/work/${lane}` || title.startsWith(`lar:///ha.ka.ba/kahua/memory/work/${lane}#`) || title.startsWith(`lar:///ha.ka.ba/kahua/memory/work/${lane}/`)) return false;
   return isLaneTrace(title, fields, lane) || FOLDED.exec(String(fields["folded"] ?? ""))?.[1] === lane;
 }
 
