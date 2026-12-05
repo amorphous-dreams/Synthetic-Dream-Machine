@@ -144,10 +144,11 @@ export function provisionInvocation(bench, branch, { env = process.env, here = H
 // The forge reaps its own benches: a sweep at start, each ten minutes, and before each cut. One sweep at a time; a refusal logs and
 // leaves every bench standing. `reap` keeps any bench whose seat lives, whose head stands unlanded, or whose tracked files changed.
 let sweeping = false;
-export function sweepBenches(doReap = reap, say = (line) => console.log(`forge-reap: ${line}`)) {
+export async function sweepBenches(doReap = reap, say = (line) => console.log(`forge-reap: ${line}`)) {
   if (sweeping) return false;
   sweeping = true;
-  try { doReap({ out: say }); } catch (error) { say(`sweep refused: ${String(error?.message ?? error).replace(/\s+/g, " ")}`); } finally { sweeping = false; }
+  // Each remove and prune takes the mirror's owner-checked lock, so a peer process's cut or merge never meets a half-removed bench.
+  try { await doReap({ out: say, lock: (repo, work) => repo.endsWith(".git") ? withMirrorLock(repo, work) : work() }); } catch (error) { say(`sweep refused: ${String(error?.message ?? error).replace(/\s+/g, " ")}`); } finally { sweeping = false; }
   return true;
 }
 

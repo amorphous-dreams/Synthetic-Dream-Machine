@@ -25,13 +25,12 @@ export function decide({ dirty, live, closed, landed, idleMs = 0, readable = tru
   if (idleMs >= IDLE_MS) return ['reap', 'no seat, head landed, bench idle'];
   return ['kept', 'bench young, no seat record yet'];
 }
-// Tracked changes outside the generated paths (landing-laws' one list) read as work; untracked output and submodule pointers never do.
+// Changes outside the generated paths (landing-laws' one list) read as work, a new untracked source file included; generated output and submodule pointers never do.
 export function dirtyOutsideGenerated(porcelainZ) {
   const parts = porcelainZ.split('\0').filter(Boolean);
   for (let i = 0; i < parts.length; i++) {
     const code = parts[i].slice(0, 2), paths = [parts[i].slice(3)];
     if (/[RC]/.test(code)) paths.push(parts[++i] ?? '');
-    if (code === '??') continue;
     if (paths.some(path => !isGenerated(path))) return true;
   }
   return false;
@@ -110,7 +109,7 @@ export function defaultSources({ cwd = process.cwd(), env = process.env, home = 
   sources.push({ repo: cwd, roots: [resolve(home, '.lares-scratch')] });
   return sources;
 }
-export function reap({ cwd = process.cwd(), sources = defaultSources({ cwd }), git = (args, where) => call('git', args, where), edges = () => readEdges(cwd), bench = readBench, out = console.log } = {}) {
+export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd }), git = (args, where) => call('git', args, where), edges = () => readEdges(cwd), bench = readBench, lock = (_repo, work) => work(), out = console.log } = {}) {
   let records = [], edgeError = null;
   try { records = edges(); } catch (e) { edgeError = e.message; }
   let count = 0;
@@ -123,7 +122,7 @@ export function reap({ cwd = process.cwd(), sources = defaultSources({ cwd }), g
       let result;
       try {
         if (inside(tree.worktree, cwd) || resolve(tree.worktree) === resolve(cwd)) throw new Error('current worktree');
-        const dirty = dirtyOutsideGenerated(git(['status', '--porcelain=v1', '-z', '--untracked-files=no', '--ignore-submodules=all'], tree.worktree));
+        const dirty = dirtyOutsideGenerated(git(['status', '--porcelain=v1', '-z', '--untracked-files=all', '--ignore-submodules=all'], tree.worktree));
         const seat = bench(tree.worktree);
         const open = records.some(edge => !edge.handback && edge.dir && (resolve(edge.dir) === resolve(tree.worktree) || inside(tree.worktree, edge.dir) || inside(edge.dir, tree.worktree)));
         const handed = records.some(edge => edge.handback && edge.dir && (resolve(edge.dir) === resolve(tree.worktree) || inside(tree.worktree, edge.dir)));
@@ -136,10 +135,13 @@ export function reap({ cwd = process.cwd(), sources = defaultSources({ cwd }), g
         }
         result = decide({ dirty, live: open || seat.live, closed: seat.closed || handed, landed, idleMs: seat.idleMs });
         if (result[0] === 'reap') {
-          git(['worktree', 'remove', '--force', tree.worktree], repo);
+          // The mirror's own lock (the forge's cut and the bench-hand take it too) covers each remove and prune.
+          await lock(repo, async () => {
+            git(['worktree', 'remove', '--force', tree.worktree], repo);
+            try { git(['worktree', 'prune', '--expire=never'], repo); }
+            catch (e) { result[1] += `; prune failed: ${e.message.replace(/\s+/g, ' ')}`; }
+          });
           result[0] = 'reaped';
-          try { git(['worktree', 'prune', '--expire=never'], repo); }
-          catch (e) { result[1] += `; prune failed: ${e.message.replace(/\s+/g, ' ')}`; }
         }
       } catch (e) { result = ['kept', e.message.replace(/\s+/g, ' ')]; }
       out(`${tree.worktree} · ${result[0]} · ${result[1]}`);
@@ -150,11 +152,11 @@ export function reap({ cwd = process.cwd(), sources = defaultSources({ cwd }), g
 }
 // After the reap, a forge with no open edge rests: the decision lives in stopIfIdle, the doors stand host-side.
 export async function reapThenRest({ forge, doors, ...rest } = {}) {
-  const count = reap(rest);
+  const count = await reap(rest);
   const rested = doors ? await stopIfIdle(forge, doors) : { decision: 'no doors' };
   return { count, rested };
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv.slice(2).includes('--help')) console.log('Run node tools/forge-reap.mjs from the repository to reap closed forge and scratch benches.');
-  else try { reap(); } catch (e) { console.error(`forge-reap: ${e.message}`); process.exitCode = 1; }
+  else try { const { withMirrorLock } = await import('./forge-launch.mjs'); await reap({ lock: (repo, work) => repo.endsWith('.git') ? withMirrorLock(repo, work) : work() }); } catch (e) { console.error(`forge-reap: ${e.message}`); process.exitCode = 1; }
 }

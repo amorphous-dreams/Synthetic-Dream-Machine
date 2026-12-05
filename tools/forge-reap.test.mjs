@@ -15,7 +15,8 @@ test('the decision table ranks work, a living seat and an unlanded head above cl
 
 test('generated output and submodule pointers never read as work; a tracked source edit does', () => {
   const z = (...rows) => rows.join('\0') + '\0';
-  assert.equal(dirtyOutsideGenerated(z(' M genesis/seed.json', ' M packages/lararium-tw5/affordance-pack.json', '?? tools/new.mjs')), false);
+  assert.equal(dirtyOutsideGenerated(z(' M genesis/seed.json', ' M packages/lararium-tw5/affordance-pack.json', '?? genesis/cas/abc')), false);
+  assert.equal(dirtyOutsideGenerated(z('?? packages/x/src/new-file.ts')), true);
   assert.equal(dirtyOutsideGenerated(z(' M genesis/seed.json', ' M tools/forge-reap.mjs')), true);
   assert.equal(dirtyOutsideGenerated(z('R  tools/new.mjs', 'genesis/old')), true);
   assert.equal(dirtyOutsideGenerated(''), false);
@@ -36,53 +37,62 @@ test('sources list the mirrors under the library repos and the scratch root of t
 
 const lists = {
   '/m1': 'worktree /m1\0HEAD z\0\0worktree /b/dead\0HEAD d1\0branch refs/heads/spirit/dead\0\0worktree /b/gen\0HEAD d2\0branch refs/heads/spirit/gen\0\0worktree /b/live\0HEAD d3\0branch refs/heads/spirit/live\0\0',
-  '/m2': 'worktree /m2\0HEAD z\0\0worktree /b/other\0HEAD d4\0branch refs/heads/spirit/other\0\0worktree /b/open\0HEAD d5\0branch refs/heads/spirit/open\0\0worktree /b/unlanded\0HEAD d6\0branch refs/heads/spirit/unlanded\0\0',
+  '/m2': 'worktree /m2\0HEAD z\0\0worktree /b/other\0HEAD d4\0branch refs/heads/spirit/other\0\0worktree /b/open\0HEAD d5\0branch refs/heads/spirit/open\0\0worktree /b/unlanded\0HEAD d6\0branch refs/heads/spirit/unlanded\0\0worktree /b/newsrc\0HEAD d7\0branch refs/heads/spirit/newsrc\0\0',
 };
-test('two mirrors: generated-only dirt, a dead landed seat reap; a live seat, an open edge and an unlanded head stay', () => {
+test('two mirrors: generated-only dirt, a dead landed seat reap; a live seat, an open edge, an unlanded head and a new untracked source file stay', async () => {
   const removed = [], lines = [];
   const git = (args, where) => {
     if (args[1] === 'list') return lists[where];
-    if (args[0] === 'status') return where === '/b/gen' ? ' M genesis/seed.json\0 M packages/lararium-tw5/plugins/lares-lararium.json\0' : '';
+    if (args[0] === 'status') return where === '/b/gen' ? ' M genesis/seed.json\0?? genesis/cas/f\0 M packages/lararium-tw5/plugins/lares-lararium.json\0' : where === '/b/unlanded' ? '' : where === '/b/open' ? '' : where === '/b/newsrc' ? '?? src/brand-new.ts\0' : '';
     if (args[0] === 'merge-base') { if (args[2] === 'd6') throw Error('unlanded'); return ''; }
     if (args[1] === 'remove') removed.push([where, args[3]]);
     return '';
   };
-  const bench = tree => ({ '/b/dead': { live: false, closed: true, idleMs: 5 }, '/b/gen': { live: false, closed: true, idleMs: 5 }, '/b/live': { live: true, closed: false, idleMs: 5 }, '/b/other': { live: false, closed: true, idleMs: 5 }, '/b/open': { live: false, closed: true, idleMs: 5 }, '/b/unlanded': { live: false, closed: true, idleMs: 5 } })[tree];
-  const n = reap({ cwd: '/elsewhere', sources: [{ repo: '/m1', roots: ['/b'] }, { repo: '/m2', roots: ['/b'] }], git, bench, edges: () => [{ dir: '/b/open', handback: '' }], out: x => lines.push(x) });
-  assert.equal(n, 6);
+  const bench = tree => ({ '/b/dead': { live: false, closed: true, idleMs: 5 }, '/b/gen': { live: false, closed: true, idleMs: 5 }, '/b/live': { live: true, closed: false, idleMs: 5 }, '/b/other': { live: false, closed: true, idleMs: 5 }, '/b/open': { live: false, closed: true, idleMs: 5 }, '/b/unlanded': { live: false, closed: true, idleMs: 5 }, '/b/newsrc': { live: false, closed: true, idleMs: 5 } })[tree];
+  const locked = [];
+  const lock = async (repo, work) => { locked.push(repo); return work(); };
+  const n = await reap({ lock, cwd: '/elsewhere', sources: [{ repo: '/m1', roots: ['/b'] }, { repo: '/m2', roots: ['/b'] }], git, bench, edges: () => [{ dir: '/b/open', handback: '' }], out: x => lines.push(x) });
+  assert.equal(n, 7);
+  assert.deepEqual(locked.sort(), ['/m1', '/m1', '/m2']);
+  assert.match(lines.join('\n'), /\/b\/newsrc · kept · uncommitted work/);
   assert.deepEqual(removed.sort(), [['/m1', '/b/dead'], ['/m1', '/b/gen'], ['/m2', '/b/other']]);
   assert.match(lines.join('\n'), /\/b\/live · kept · seat lives/);
   assert.match(lines.join('\n'), /\/b\/open · kept · seat lives/);
   assert.match(lines.join('\n'), /\/b\/unlanded · kept · head neither/);
 });
 
-test('an unreadable edge list never keeps a benched seat that its own logs show closed', () => {
+test('an unreadable edge list never keeps a benched seat that its own logs show closed', async () => {
   const removed = [];
   const git = (args, where) => { if (args[1] === 'list') return lists['/m2']; if (args[1] === 'remove') removed.push(args[3]); return ''; };
   const lines = [];
-  reap({ cwd: '/e', sources: [{ repo: '/m2', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true, idleMs: 1 }), edges: () => { throw Error('offline'); }, out: x => lines.push(x) });
-  assert.equal(removed.length, 3);
+  await reap({ cwd: '/e', sources: [{ repo: '/m2', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true, idleMs: 1 }), edges: () => { throw Error('offline'); }, out: x => lines.push(x) });
+  assert.equal(removed.length, 4);
   assert.match(lines.at(-1), /edges unread/);
 });
 
-test('a sub-branch lands into its Spirit branch or trunk; a pushed branch counts landed', () => {
+test('a sub-branch lands into its Spirit branch or trunk; a pushed branch counts landed', async () => {
   assert.deepEqual(landingTargets('refs/heads/spirit/p.2'), ['spirit/p', 'origin/develop']);
   assert.deepEqual(landingTargets(undefined), ['origin/develop']);
   const asked = [];
   const git = (args, where) => { if (args[1] === 'list') return 'worktree /b/s\0HEAD h\0branch refs/heads/spirit/p.2\0\0'; if (args[0] === 'merge-base') { asked.push(args[3]); if (args[3] !== 'origin/spirit/p.2') throw Error('no'); } return ''; };
   const lines = [];
-  reap({ cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true, idleMs: 1 }), edges: () => [], out: x => lines.push(x) });
+  await reap({ cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true, idleMs: 1 }), edges: () => [], out: x => lines.push(x) });
   assert.deepEqual(asked, ['spirit/p', 'origin/develop', 'origin/spirit/p.2']);
   assert.match(lines[0], /reaped/);
 });
 
-test('the forge sweeps one at a time and a refusal leaves a line, never a throw', () => {
+test('the forge sweeps one at a time and a refusal leaves a line, never a throw', async () => {
   const said = [];
-  assert.equal(sweepBenches(() => { throw Error('boom'); }, x => said.push(x)), true);
+  assert.equal(await sweepBenches(() => { throw Error('boom'); }, x => said.push(x)), true);
   assert.match(said[0], /sweep refused: boom/);
   let inner;
-  sweepBenches(() => { inner = sweepBenches(() => {}, () => {}); }, () => {});
+  await sweepBenches(async () => { inner = await sweepBenches(() => {}, () => {}); }, () => {});
   assert.equal(inner, false);
+});
+test('the sweep hands reap a lock that takes the mirror lock for a .git repo and passes a checkout straight', async () => {
+  let given;
+  await sweepBenches(async opts => { given = opts; }, () => {});
+  assert.equal(await given.lock('/repo', async () => 'plain'), 'plain');
 });
 
 test('after a reap the forge rests through stopIfIdle only when the doors stand', async () => {
