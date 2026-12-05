@@ -29,7 +29,7 @@ import { ASH_READY } from "@lararium/tw5/stream-entries";
 import { liftListOf, liftsOf, type FoldWorld, type Lift } from "@lararium/tw5/memory-close-fold";
 import { stringifyDate } from "@lararium/mesh/field-form";
 import { SpiritRefusal, fieldsAndHashOf, rowsOf, titlesOf } from "@lararium/mesh/spirit-shrine";
-import { RESIDUE_RECIPE, isGaugeTitle, residueRowFields, rowTitleOf, tallyTitleOf, type BurnFacts, type Gem } from "../residue-gauge.js";
+import { RESIDUE_RECIPE, isGaugeTitle, residueRecordFields, recordTitleOf, tallyTitleOf, type BurnFacts, type Gem } from "../residue-gauge.js";
 
 /** One door call, as the spirit door carries it. */
 export type OtakiageDoor = (verb: string, args: Record<string, unknown>) => Promise<Record<string, unknown>>;
@@ -57,11 +57,11 @@ export interface OtakiageAsk {
   readonly scope: string; readonly since: string | null; readonly pool: string | null; readonly day: string | null; readonly dry: boolean; readonly recipe: string;
   /** The face's projection root, where no pool rides named: the face's own projection git holds its ash. */
   readonly facePool?: () => Promise<string>;
-  /** The final hum's lifts and touched rows for the burn's residue row; a bare rite lifts none and reads the touch log itself. */
-  readonly residue?: { readonly gems: readonly Gem[]; readonly touched: readonly string[]; readonly onRow?: (row: ResidueRow) => void };
+  /** The final hum's lifts and touched rows for the burn's residue record; a bare rite lifts none and reads the touch log itself. */
+  readonly residue?: { readonly gems: readonly Gem[]; readonly touched: readonly string[]; readonly onRecord?: (row: ResidueRecord) => void };
 }
-/** The residue row a burn wrote in the herm. */
-export type ResidueRow = { readonly title: string; readonly fields: Record<string, string> };
+/** The residue record a burn wrote in the herm. */
+export type ResidueRecord = { readonly title: string; readonly fields: Record<string, string> };
 export interface OtakiageAnswer {
   readonly scope: string; readonly lanes: string[]; readonly landings: string[]; readonly burnable: string[]; readonly burned: string[];
   readonly held: Array<{ title: string; why: string }>; readonly slug: string | null; readonly ash: string | null; readonly ghosts: string[];
@@ -211,15 +211,15 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
         ? { ok: true } : { ok: false, code: "otakiage-unmarked", detail: `${record.title} no longer reads ${ASH_READY} inside ${word}`, cure: `lares spirit otakiage scope=${word} dry=true` };
     },
   });
-  // THE RESIDUE ROW, whole or partial: what this pass removed reads off the rows that stood before it and stand no more.
+  // THE RESIDUE RECORD, whole or partial: what this pass removed reads off the rows that stood before it and stand no more.
   for (const title of stood.keys()) if (!title.startsWith(GHOST_PREFIX)) await refresh(title);
   const gone = [...stood.keys()].filter((t) => !t.startsWith(GHOST_PREFIX) && stood.get(t)! > 0 && cache.get(t) == null);
   const facts: BurnFacts = {
     state: burn.ok ? "whole" : gone.length > 0 ? "partial" : "refused", burned: gone.filter((t) => !t.includes("#")).length,
     freed: gone.reduce((n, t) => n + stood.get(t)!, 0), held: held.length, slug,
   };
-  const row = await burnRow(door, R, { lane: scope.kind === "lane" ? scope.lane : scope.kind, touched, gems: ask.residue?.gems ?? [], burn: facts });
-  if (row !== null) ask.residue?.onRow?.(row);
+  const row = await burnRecord(door, R, { lane: scope.kind === "lane" ? scope.lane : scope.kind, touched, gems: ask.residue?.gems ?? [], burn: facts });
+  if (row !== null) ask.residue?.onRecord?.(row);
   if (!burn.ok) throw new SpiritRefusal(burn.code, `${burn.code}: ${burn.detail}; cure: ${burn.cure}`, 1);
   return answer({ burned: [...burn.burned].filter((t) => !t.includes("#")), slug, ash: burn.sha, ghosts: [...burn.ghosts], bytes: { before, after: standing() }, restore: restoreCommand(slug, "<title>", pool) });
 }
@@ -312,7 +312,7 @@ export interface FinalHumAsk {
 export interface FinalHumAnswer {
   readonly lifts: Lift[]; readonly list: string | null; readonly homes: string[];
   readonly otakiage: OtakiageAnswer | null; readonly refused: { readonly code: string; readonly message: string } | null;
-  /** The residue ratio row this hum wrote in the herm (work/residue-gauge act 2), or null where the lane holds no tally. */
+  /** The residue ratio record this hum wrote in the herm (work/residue-gauge act 2), or null where the lane holds no tally. */
   readonly residue: { readonly title: string; readonly fields: Record<string, string> } | null;
 }
 
@@ -366,16 +366,16 @@ export async function finalHum(door: OtakiageDoor, ask: FinalHumAsk): Promise<Fi
   // BURN: the residue, the lifted rows with it; the day reads off the lift list's stamp.
   let otakiage: OtakiageAnswer | null = null;
   let refused: { readonly code: string; readonly message: string } | null = null;
-  // THE BURN ROWS ITSELF (work/burn-resumes act 3), whole or partial; where no burn ran, the tally alone rows the crest.
-  let rowed: ResidueRow | null = null;
+  // THE BURN RECORDS ITSELF (work/burn-resumes act 3), whole or partial; where no burn ran, the tally alone records the crest.
+  let recorded: ResidueRecord | null = null;
   const gems = lifts.map((l) => ({ id: l.id, kind: l.kind, home: l.home, bytes: Buffer.byteLength(l.line) }));
   try {
-    otakiage = await otakiageScoped(door, { scope: `lane:${ask.lane}`, since: null, pool: ask.pool, day: `${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}`, dry: false, recipe: R, ...(ask.facePool === undefined ? {} : { facePool: ask.facePool }), residue: { gems, touched, onRow: (row) => { rowed = row; } } });
+    otakiage = await otakiageScoped(door, { scope: `lane:${ask.lane}`, since: null, pool: ask.pool, day: `${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}`, dry: false, recipe: R, ...(ask.facePool === undefined ? {} : { facePool: ask.facePool }), residue: { gems, touched, onRecord: (row) => { recorded = row; } } });
   } catch (e) {
     if (!(e instanceof SpiritRefusal)) throw e;
     refused = { code: e.code, message: e.message };
   }
-  const residue = rowed ?? await gaugeResidue(door, { lane: ask.lane, crest: stamp, touched, gems: lifts, read });
+  const residue = recorded ?? await gaugeResidue(door, { lane: ask.lane, crest: stamp, touched, gems: lifts, read });
   return { lifts, list: listTitle, homes, otakiage, refused, residue };
 }
 
@@ -388,11 +388,11 @@ async function touchedBy(door: OtakiageDoor, R: string, lane: string): Promise<s
 }
 
 /**
- * THE BURN'S ROW (work/burn-resumes act 3): every burn, whole or partial, rows itself in the herm: the rows it took, the bytes
+ * THE BURN'S RECORD (work/burn-resumes act 3): every burn, whole or partial, records itself in the herm: the rows it took, the bytes
  * it freed, its ash, and the lane's residue as the tally reads it (`unknown` for a lane with no tally). A tally the
  * row read closes for the lane's next crest. A failed write never changes the burn's answer.
  */
-async function burnRow(door: OtakiageDoor, R: string, a: { lane: string; touched: readonly string[]; gems: readonly Gem[]; burn: BurnFacts }): Promise<ResidueRow | null> {
+async function burnRecord(door: OtakiageDoor, R: string, a: { lane: string; touched: readonly string[]; gems: readonly Gem[]; burn: BurnFacts }): Promise<ResidueRecord | null> {
   try {
     const stamp = stringifyDate(new Date());
     const tally = await door("tiddler-get", { recipe: RESIDUE_RECIPE, title: tallyTitleOf(a.lane) });
@@ -402,8 +402,8 @@ async function burnRow(door: OtakiageDoor, R: string, a: { lane: string; touched
       const got = await door("tiddler-get", { recipe: R, title });
       if (got["tiddler"]) standing += bytesOf(stringy(fieldsAndHashOf(got).fields));
     }
-    const fields = residueRowFields({ lane: a.lane, crest: stamp, written, standing, gems: a.gems, burn: a.burn });
-    const title = rowTitleOf(a.lane, stamp);
+    const fields = residueRecordFields({ lane: a.lane, crest: stamp, written, standing, gems: a.gems, burn: a.burn });
+    const title = recordTitleOf(a.lane, stamp);
     const put = await door("tiddler-put", { recipe: RESIDUE_RECIPE, title, fields });
     if (!["put", "noop"].includes(String(put["decision"] ?? ""))) return null;
     if (written !== null) await door("tiddler-put", { recipe: RESIDUE_RECIPE, title: tallyTitleOf(a.lane), fields: { "written-bytes": "0", writes: "0", "last-crest": stamp } });
@@ -412,7 +412,7 @@ async function burnRow(door: OtakiageDoor, R: string, a: { lane: string; touched
 }
 
 /**
- * THE RESIDUE ROW (work/residue-gauge act 2): bytes standing over bytes written, after Aftermath. Written reads off the herm's
+ * THE RESIDUE RECORD (work/residue-gauge act 2): bytes standing over bytes written, after Aftermath. Written reads off the herm's
  * tally; standing sums the touched rows that still read (a burned row leaves a ghost under another title, so it counts none).
  * The row lands in the herm's working layer; a lane with no tally (the operator's hand wrote alone) lands none, and a failed
  * write never changes the hum's answer.
@@ -424,8 +424,8 @@ async function gaugeResidue(door: OtakiageDoor, a: { lane: string; crest: string
     const written = Number(stringy(fieldsAndHashOf(tally).fields)["written-bytes"] ?? 0) || 0;
     let standing = 0;
     for (const title of a.touched) standing += bytesOf((await a.read(title)) ?? undefined);
-    const fields = residueRowFields({ lane: a.lane, crest: a.crest, written, standing, gems: a.gems.map((l) => ({ id: l.id, kind: l.kind, home: l.home, bytes: Buffer.byteLength(l.line) })) });
-    const title = rowTitleOf(a.lane, a.crest);
+    const fields = residueRecordFields({ lane: a.lane, crest: a.crest, written, standing, gems: a.gems.map((l) => ({ id: l.id, kind: l.kind, home: l.home, bytes: Buffer.byteLength(l.line) })) });
+    const title = recordTitleOf(a.lane, a.crest);
     const put = await door("tiddler-put", { recipe: RESIDUE_RECIPE, title, fields });
     if (!["put", "noop"].includes(String(put["decision"] ?? ""))) return null;
     // The crest's reading closes the tally: the lane's next crest counts its own writing from nothing.

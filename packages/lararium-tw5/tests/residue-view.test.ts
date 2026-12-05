@@ -1,13 +1,13 @@
 /**
  * residue-view: THE HERM SHOWS THE RATIO ACROSS LANES AND CREST (lar:///ha.ka.ba/kahua/memory/work/residue-gauge act 3).
- * The view reads the herm's tally and row records; it renders a list per lane, one line per crest, tracked over time.
+ * The view reads the herm's tally and records; it renders a list per lane, one line per crest, tracked over time.
  */
 import { describe, expect, test } from "vitest";
 import { bootTestWiki, wikiSkip, skipNote, GLOBAL_IMPORT } from "./test-wiki.js";
 
 const ROOT = "lar:///ha.ka.ba/herm/residue";
 const row = (lane: string, crest: string, written: number, standing: number, gems: number) => ({
-  title: `${ROOT}/row/${lane}/${crest}`, lane, crest, "written-bytes": String(written), "standing-bytes": String(standing),
+  title: `${ROOT}/${lane}/${crest}`, lane, crest, "written-bytes": String(written), "standing-bytes": String(standing),
   ratio: (standing / written).toFixed(4), gems: String(gems), "gem-bytes": String(gems * 40),
 });
 
@@ -32,7 +32,7 @@ describe.skipIf(!!wikiSkip)(`the herm residue view${skipNote}`, () => {
     expect(html).toContain("321");
     expect(html.match(/<td>tern<\/td>/g) ?? []).toHaveLength(0);
   });
-  test("RED: with no row the view says no crest has read a ratio yet", async () => {
+  test("RED: with no record the view says no crest has read a ratio yet", async () => {
     const engine = await bootTestWiki();
     engine.setTiddler({ title: "$:/test/residue-host", type: "text/vnd.tiddlywiki", text: `${GLOBAL_IMPORT}{{${ROOT}}}` });
     expect(engine.wiki.renderTiddler("text/html", "$:/test/residue-host")).toContain("No crest has read a ratio yet");

@@ -3,7 +3,7 @@
  *
  * Act 1: every write a seated stream makes (msg, put, ah) stamps its lane and lands a byte tally in the herm's working layer.
  * Act 4: the operator's own hand (no seat) never enters a tally.
- * Act 2: the final hum reads the tally and the lane's touched rows, writes one ratio row per lane per crest.
+ * Act 2: the final hum reads the tally and the lane's touched rows, writes one ratio record per lane per crest.
  * Act 3: the herm shows the ratio across lanes and crests.
  */
 import { describe, expect, test } from "vitest";
@@ -11,7 +11,7 @@ import { callPlan, type CallSources } from "../src/commands/call.js";
 import { parseArgs } from "../src/parse-args.js";
 import type { SeatStamp } from "../src/seat-card.js";
 import {
-  RESIDUE_ROOT, ahTallyOf, bytesWritten, ratioOf, residueRowFields, rowTitleOf, tallyOf, tallyTitleOf, tallyWrite, wikiDelta, type ResidueHouse,
+  RESIDUE_ROOT, ahTallyOf, bytesWritten, ratioOf, residueRecordFields, recordTitleOf, tallyOf, tallyTitleOf, tallyWrite, wikiDelta, type ResidueHouse,
 } from "../src/residue-gauge.js";
 
 const SEATED: SeatStamp = { work: "ferry", holder: "ferry:writer", stream: "ferry#1", mirror: "lar:///ha.ka.ba/kahua/memory/seat/ferry/1" };
@@ -84,8 +84,8 @@ describe("act 2: the residue ratio", () => {
     expect(ratioOf(10, 0)).toBe("");
   });
   test("RED: a row names its lane, crest, tally, standing bytes, ratio and gems; its title keys lane then crest", () => {
-    const row = residueRowFields({ lane: "ferry", crest: "20261203T1", written: 200, standing: 50, gems: [{ id: "a", kind: "ruling", home: "lar:///h", bytes: 30 }] });
-    expect(rowTitleOf("ferry", "20261203T1")).toBe(`${RESIDUE_ROOT}/row/ferry/20261203T1`);
+    const row = residueRecordFields({ lane: "ferry", crest: "20261203T1", written: 200, standing: 50, gems: [{ id: "a", kind: "ruling", home: "lar:///h", bytes: 30 }] });
+    expect(recordTitleOf("ferry", "20261203T1")).toBe(`${RESIDUE_ROOT}/ferry/20261203T1`);
     expect(row).toMatchObject({ lane: "ferry", crest: "20261203T1", "written-bytes": "200", "standing-bytes": "50", ratio: "0.2500", gems: "1", "gem-bytes": "30" });
     expect(row["gem-list"]).toContain("a");
   });

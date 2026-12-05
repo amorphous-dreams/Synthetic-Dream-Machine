@@ -5,7 +5,7 @@
  * working layer (the place's own floor document, never a face stage):
  *
  *   TALLY  `<ROOT>/tally/<lane>`            written-bytes and writes, grown by every write a seated stream makes (msg, put, ah)
- *   ROW    `<ROOT>/row/<lane>/<crest>`      each burn's reading (whole or partial), or a final hum's where nothing burned:
+ *   RECORD `<ROOT>/<lane>/<crest>`      each burn's reading (whole or partial), or a final hum's where nothing burned:
  *                                           written, standing, ratio, the gems it lifted, and what the burn took
  *
  * The operator's own hand holds no seat, so it stamps no lane and enters no tally. A tally's own writes never tally.
@@ -18,7 +18,7 @@ export const RESIDUE_ROOT = "lar:///ha.ka.ba/herm/residue";
 export const RESIDUE_RECIPE = "herm";
 
 export const tallyTitleOf = (lane: string): string => `${RESIDUE_ROOT}/tally/${lane}`;
-export const rowTitleOf = (lane: string, crest: string): string => `${RESIDUE_ROOT}/row/${lane}/${crest}`;
+export const recordTitleOf = (lane: string, crest: string): string => `${RESIDUE_ROOT}/${lane}/${crest}`;
 
 /** A stream's net change to wiki bytes: positive means the wiki grew. */
 export function wikiDelta(before: number, after: number): { "wiki-bytes-at-om": string; "wiki-bytes-after": string; "net-delta": string; churn: string } {
@@ -90,10 +90,10 @@ export interface Gem { readonly id: string; readonly kind: string; readonly home
 export interface BurnFacts { readonly state: "whole" | "partial" | "refused"; readonly burned: number; readonly freed: number; readonly held: number; readonly slug: string }
 
 /**
- * One lane's residue row for one crest or burn. A lane with no tally (no stream counted its writes, or the operator's hand wrote it
- * alone) reads its written bytes `unknown` and its ratio empty; a burn's row also names what the burn did.
+ * One lane's residue record for one crest or burn. A lane with no tally (no stream counted its writes, or the operator's hand wrote it
+ * alone) reads its written bytes `unknown` and its ratio empty; a burn's record also names what the burn did.
  */
-export function residueRowFields(a: { lane: string; crest: string; written: number | null; standing: number; gems: readonly Gem[]; burn?: BurnFacts; wikiBytesAtOm?: number | null; wikiBytesAfter?: number | null }): Record<string, string> {
+export function residueRecordFields(a: { lane: string; crest: string; written: number | null; standing: number; gems: readonly Gem[]; burn?: BurnFacts; wikiBytesAtOm?: number | null; wikiBytesAfter?: number | null }): Record<string, string> {
   const wiki = a.wikiBytesAtOm === undefined || a.wikiBytesAtOm === null || a.wikiBytesAfter === undefined || a.wikiBytesAfter === null ? {} : wikiDelta(a.wikiBytesAtOm, a.wikiBytesAfter);
   return {
     lane: a.lane, crest: a.crest, "written-bytes": a.written === null ? "unknown" : String(a.written), "standing-bytes": String(a.standing), ratio: a.written === null ? "" : ratioOf(a.standing, a.written),
