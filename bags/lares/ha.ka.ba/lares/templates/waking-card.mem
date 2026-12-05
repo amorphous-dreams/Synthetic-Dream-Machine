@@ -39,10 +39,34 @@ wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 </$let>
 \end
 
+\function waking-card.cap-rows() [enlist[face=face.serves lane=lane.holds canon=canon.transcludes mandate-hash=mandate.offers grant=grant.attenuates inbox=message.receives outbox=message.sends]]
+
+\procedure waking-card.holders()
+<!-- the stack by shape: each cap that stands set (by its tag or its field), with its holder; the card prints no value -->
+<$let spirit={{{ [<pet>addprefix[lar:///ha.ka.ba/shrine/spirit/]] }}} capre="""^lar:///[^/.]+\.[^/.]+\.[^/.]+$""">
+<$list filter="[<spirit>is[tiddler]]" variable="held">The stack it holds:
+<$list filter="[waking-card.cap-rows[]]" variable="row"><$let field={{{ [<row>split[=]first[]] }}} name={{{ [<row>split[=]last[]] }}} cap={{{ [<name>addprefix[lar:///spirit.]] }}} value={{{ [<spirit>get<field>] }}}><$list filter="[<spirit>tags[]match<cap>] [<value>!is[blank]] +[limit[1]]" variable="standing">* <$text text=<<name>>/> (<$text text={{{ [<field>match[mandate-hash]then[door]] ~[[instance]] }}}/>) set
+</$list></$let></$list><$list filter="[<spirit>tags[]regexp<capre>!prefix[lar:///spirit.]]" variable="bare">* <$text text={{{ [<bare>removeprefix[lar:///]] }}}/> (instance) set
+</$list>
+</$list>
+</$let>
+\end
+
 \procedure waking-card.work-drives()
 <$let work={{{ [<pet>addprefix[lar:///ha.ka.ba/kahua/memory/work/]] }}} acts={{{ [<pet>addprefix[lar:///ha.ka.ba/kahua/memory/work/]addsuffix[#/open-acts]] }}}>
 <$list filter="[<acts>is[tiddler]] :filter[<waking-card.rank>!match[pulse]]" emptyMessage="""The work drives: read its open acts and claim one with a beat (claims: &lt;act&gt;): <$transclude $variable="waking-card.read" title=<<work>>/>""">The work drives; its open acts (claim one with a beat, claims: &lt;act&gt;):
 <$transclude $tiddler=<<acts>> $mode="inline"/></$list>
+</$let>
+\end
+
+\procedure waking-card.affordances()
+<!-- only the carriers the open acts name: each token of the acts' text that stands as a tagged affordance carrier -->
+<$let acts={{{ [<pet>addprefix[lar:///ha.ka.ba/kahua/memory/work/]addsuffix[#/open-acts]get[text]] }}} sep="""[\s,;()'"`]+|\.(?=\s|$)""">
+<$list filter="[waking-card.rank[]!match[pulse]!match[beat]] :filter[<acts>!is[blank]]" variable="rank">
+<$list filter="[<acts>splitregexp<sep>unique[]] :filter[all[current]tag[lar:///ha.ka.ba/lares/api/pono/affordance]]" variable="carrier" counter="n"><$list filter="[<n>match[1]]" variable="first">Affordances the open acts call for (read one: `lares get title=<carrier> aperture=measure`):
+</$list>* <$text text=<<carrier>>/> ~ <$text text=`lares get title=$(carrier)$ aperture=measure`/>
+</$list>
+</$list>
 </$let>
 \end
 
@@ -79,9 +103,13 @@ Close answers all: <$text text=`lares spirit ah close=true text='<template; shas
 
 <<waking-card.card-speaks>>
 
+<<waking-card.holders>>
+
 <<waking-card.stand-the-house>>
 
 <<waking-card.work-drives>>
+
+<<waking-card.affordances>>
 
 <<waking-card.comms-via-tiddlywiki>>
 
@@ -93,6 +121,6 @@ Close answers all: <$text text=`lares spirit ah close=true text='<template; shas
 
 <$transclude $variable="waking-card.close" stream=<<waking-card.stream>>/>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jiShY2J9JDVwYex-WKD1aCikMrF7aI9p4yqk1sm7Gfc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;oMKXIJ4vk5JyiWf8RuNXBsYxLNNmd3nAp6K3YOA7OMM`>>
 
 <<^ code=`&#x0004;` to=`?`>>
