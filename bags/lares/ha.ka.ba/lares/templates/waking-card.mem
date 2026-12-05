@@ -42,11 +42,11 @@ wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 \function waking-card.cap-rows() [enlist[face=face.serves lane=lane.holds canon=canon.transcludes mandate-hash=mandate.offers grant=grant.attenuates inbox=message.receives outbox=message.sends]]
 
 \procedure waking-card.holders()
-<!-- the stack as the record holds it: each cap that stands by its tag or its value, with its holder; a sealed field names itself and never its value -->
-<$let spirit={{{ [<pet>addprefix[lar:///ha.ka.ba/shrine/spirit/]] }}} capre="""^lar:///[^/.]+\.[^/.]+\.[^/.]+$""" ws="""\s+""" cutre="""^([\s\S]{71})[\s\S]+$""" cutto="$1…" spacey="""^([\s\S]*\s[\s\S]*)$""" wrap="""[[$1]]""">
+<!-- the stack by shape: each cap that stands set (by its tag or its field), with its holder; the card prints no value -->
+<$let spirit={{{ [<pet>addprefix[lar:///ha.ka.ba/shrine/spirit/]] }}} capre="""^lar:///[^/.]+\.[^/.]+\.[^/.]+$""">
 <$list filter="[<spirit>is[tiddler]]" variable="held">The stack it holds:
-<$let sealed={{{ [<spirit>get[sealed]] }}}><$list filter="[waking-card.cap-rows[]]" variable="row"><$let field={{{ [<row>split[=]first[]] }}} name={{{ [<row>split[=]last[]] }}} cap={{{ [<name>addprefix[lar:///spirit.]] }}} value={{{ [<spirit>get<field>] }}}><$list filter="[<spirit>tags[]match<cap>] [<value>!is[blank]] +[limit[1]]" variable="standing">* <$let shown={{{ [enlist<sealed>match<field>then[sealed]] ~[<value>!is[blank]search-replace:g:regexp<ws>,[ ]search-replace:g:regexp<cutre>,<cutto>search-replace:g:regexp<spacey>,<wrap>] }}}><$text text={{{ [<name>] [<shown>!is[blank]] +[join[/]] }}}/></$let> (<$text text={{{ [<field>match[mandate-hash]then[door]] ~[[instance]] }}}/>)
-</$list></$let></$list></$let><$list filter="[<spirit>tags[]regexp<capre>!prefix[lar:///spirit.]]" variable="bare">* <$text text={{{ [<bare>removeprefix[lar:///]] }}}/> (instance)
+<$list filter="[waking-card.cap-rows[]]" variable="row"><$let field={{{ [<row>split[=]first[]] }}} name={{{ [<row>split[=]last[]] }}} cap={{{ [<name>addprefix[lar:///spirit.]] }}} value={{{ [<spirit>get<field>] }}}><$list filter="[<spirit>tags[]match<cap>] [<value>!is[blank]] +[limit[1]]" variable="standing">* <$text text=<<name>>/> (<$text text={{{ [<field>match[mandate-hash]then[door]] ~[[instance]] }}}/>) set
+</$list></$let></$list><$list filter="[<spirit>tags[]regexp<capre>!prefix[lar:///spirit.]]" variable="bare">* <$text text={{{ [<bare>removeprefix[lar:///]] }}}/> (instance) set
 </$list>
 </$list>
 </$let>
@@ -121,6 +121,6 @@ Close answers all: <$text text=`lares spirit ah close=true text='<template; shas
 
 <$transclude $variable="waking-card.close" stream=<<waking-card.stream>>/>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gErvKh8g4ZazCxO6ng3QBVTOpDqq79M2urLW1KgiTZE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;oMKXIJ4vk5JyiWf8RuNXBsYxLNNmd3nAp6K3YOA7OMM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

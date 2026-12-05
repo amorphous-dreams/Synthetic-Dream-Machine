@@ -144,12 +144,12 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     expect(render("pulse")).not.toContain("Affordances the open acts call for");
   });
 
-  test("RED: the card speaks the cap and stack holders: each cap with its value and holder, a sealed value never", () => {
+  test("RED: the card speaks the cap and stack holders: each cap with its holder and that it stands set, never a value", () => {
     const card = render("measure");
-    expect(card).toContain("The stack it holds:\n* lane.holds/[[read a PR cold]] (instance)\n* mandate.offers/abc123 (door)\n* message.receives/sealed (instance)\n* feed.mail.moves (instance)");
-    expect(card).not.toContain("secret-box");
+    expect(card).toContain("The stack it holds:\n* lane.holds (instance) set\n* mandate.offers (door) set\n* message.receives (instance) set\n* feed.mail.moves (instance) set");
+    for (const value of ["secret-box", "abc123", "read a PR cold"]) expect(card).not.toContain(value);
     expect(card.indexOf("The stack it holds")).toBeLessThan(card.indexOf("The work drives"));
-    expect(render("pulse")).toContain("The stack it holds:\n* lane.holds/[[read a PR cold]] (instance)");
+    expect(render("pulse")).toContain("The stack it holds:\n* lane.holds (instance) set");
   });
 
   test("RED: a stream with no seat card wakes unseated, and the card still names its close", () => {

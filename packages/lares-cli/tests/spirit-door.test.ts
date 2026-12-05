@@ -1486,10 +1486,10 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
   });
 
   test("RED: where the card renders, the stack's has line stays off the testimony: the card speaks the holders itself", async () => {
-    stage({ kind: "none", one: { pet: "lares-alpha", tags: "stage/spirit lar:///spirit.lane.holds", lane: "read a PR cold", text: "{{||lar:///ha.ka.ba/kahua/memory/template/tasked-spirit}}" }, carrier: "<<c>>", weave: "<<w>>", wakingCard: "! Waking card ~ lares-alpha at measure\n\nThe stack it holds: lane.holds/[[read a PR cold]] (instance)" });
+    stage({ kind: "none", one: { pet: "lares-alpha", tags: "stage/spirit lar:///spirit.lane.holds", lane: "read a PR cold", text: "{{||lar:///ha.ka.ba/kahua/memory/template/tasked-spirit}}" }, carrier: "<<c>>", weave: "<<w>>", wakingCard: "! Waking card ~ lares-alpha at measure\n\nThe stack it holds:\n* lane.holds (instance) set" });
     const r = await run(argv(["om", "lares-alpha"]));
     const text = String(data(r)["text"]);
-    expect(text).toContain("The stack it holds: lane.holds");
+    expect(text).toContain("The stack it holds:\n* lane.holds");
     expect(text).not.toContain("<<~ has entity=`spirit`");
     expect(text).not.toContain("The stack (#/has");
     expect((data(r)["stack"] as unknown[]).length).toBe(1);
