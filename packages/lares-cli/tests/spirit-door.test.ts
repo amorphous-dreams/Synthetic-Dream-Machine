@@ -39,6 +39,7 @@ vi.mock("../src/env.js", async (orig) => ({
 }));
 
 import { cmdSpirit, shrineCarrier, SHRINE_SLOTS, omText, residueOf, slotBody, ashLedgerOf, OM_CAP_CHARS, WAKING_SLOT_BUDGETS, RECORD_BUDGET_BYTES, MEMORY_PREFIX, RESIDUE_CAP_CHARS } from "../src/commands/spirit.js";
+import { residueFilter } from "@lararium/mesh/spirit-shrine";
 import { COMPACTION_DISPLAY, COMPACTION_WORD } from "../src/spirit-words.js";
 import { COMMANDS, doorTakes } from "../src/bin/lares.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
@@ -805,6 +806,38 @@ describe("otakiage burns the residue and keeps the card", () => {
     const r = await run(argv(["otakiage", "lares-alpha"]));
     expect(data(r)["burned"]).toEqual([]);
     expect(h.calls.some((c) => c.verb === "tiddler-delete")).toBe(false);
+  });
+
+  test("the residue filter also reaches the spirit's own stream entries, ear-seen cursor and lane stubs, and nothing else under the stage", () => {
+    const M = MEMORY_PREFIX;
+    const stream = `${M}stream/lares-alpha-00001-0a1b2c`, streamId = `${M}stream/${ID}-00002-ffee`;
+    const cursor = `${M}state/ear-seen-lares-alpha`, lane = `${M}lanes/lares-alpha/head`;
+    const keep = [URI, `${M}presence/lares-alpha`, `${M}state/ash-lares-alpha-2026-12-01`, `${M}claude/lares-alpha-notes`, `${M}research/lares-alpha-study`,
+      `${M}stream/lares-alpha-two-00001-0a`, `${M}stream/other-00001-0a`, `${M}state/ear-seen-lares-alpha-two`, `${M}lanes/lares-alpha-two/head`, `${M}stream/lares-alpha-notes`];
+    expect(residueOf(["lares-alpha", ID], [stream, streamId, cursor, lane, ...keep])).toEqual([stream, streamId, cursor, lane]);
+    const filter = residueFilter(["lares-alpha"]);
+    for (const part of [`[prefix[${M}stream/lares-alpha-]]`, `[[${M}state/ear-seen-lares-alpha]]`, `[prefix[${M}lanes/lares-alpha/]]`]) expect(filter).toContain(part);
+  });
+
+  test("a stream entry stamped in the wiki's own time burns once the distill mark covers it, and holds past it", async () => {
+    const M = MEMORY_PREFIX;
+    const before = `${M}stream/lares-alpha-00001-0a1b2c`, after = `${M}stream/lares-alpha-00002-0a1b2c`, cursor = `${M}state/ear-seen-lares-alpha`;
+    stage({ titles: [before, after, cursor], side: { distilled: "2026-11-20T00:00:00.000Z" }, residue: { [before]: { created: "20261101120000000" }, [after]: { created: "20261123120000000" }, [cursor]: { modified: "20261101120000000" } } });
+    const r = await run(argv(["otakiage", "lares-alpha"]));
+    expect(data(r)["burned"]).toEqual([before, cursor]);
+    expect((data(r)["held"] as Array<{ title: string }>).map((x) => x.title)).toEqual([after]);
+  });
+
+  test("ah distill=true sets the distill mark on a card that holds no #/kulana, and the otakiage cure names that call", async () => {
+    stage({ titles: [], slotTexts: { "#/open": "!! Open" } });
+    const r = await run(argv(["ah", "lares-alpha"], { distill: "true" }));
+    expect(r.exit).toBe(0);
+    expect(puts(SIDE).some((c) => Boolean((c.args["fields"] as Record<string, string> | undefined)?.["distilled"]))).toBe(true);
+    expect(h.calls.some((c) => c.verb === "tiddler-put" && String(c.args["title"]).includes("#/kulana"))).toBe(false);
+    stage({ titles: [] });
+    const out = await run(argv(["otakiage", "lares-alpha"]));
+    expect(out.exit).toBe(0);
+    expect(data(out)["distill"]).toBe("lares spirit ah lares-alpha distill=true");
   });
 
   test("the residue filter reaches no sibling key's residue", () => {

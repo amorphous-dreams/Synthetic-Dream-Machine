@@ -13,7 +13,19 @@ import { SpiritRefusal } from "./refusal.js";
 
 /** The filter listing every residue under a spirit's keys. */
 export const residueFilter = (keys: readonly string[]): string =>
-  keys.flatMap((k) => [`[prefix[${MEMORY_PREFIX}${COMPACTION_WORD}/${k}-]]`, `[prefix[${MEMORY_PREFIX}spirit/${k}-handback-]]`]).join(" ");
+  keys.flatMap((k) => [
+    `[prefix[${MEMORY_PREFIX}${COMPACTION_WORD}/${k}-]]`, `[prefix[${MEMORY_PREFIX}spirit/${k}-handback-]]`,
+    `[prefix[${MEMORY_PREFIX}stream/${k}-]]`, `[[${MEMORY_PREFIX}state/ear-seen-${k}]]`, `[prefix[${MEMORY_PREFIX}lanes/${k}/]]`,
+  ]).join(" ");
+/**
+ * When a residue landed: its own `landed` stamp (a carry or handback), else the wiki's `created` then `modified` stamp (a stream entry,
+ * a cursor, a stub), the wiki's 14-17 digit form read as the ISO instant it names. "" where no stamp stands.
+ */
+export function landedOf(fields: Readonly<Record<string, string>>): string {
+  const raw = fields["landed"] || fields["created"] || fields["modified"] || "";
+  const m = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\d{0,3})$/.exec(raw);
+  return m ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}.${(m[7] ?? "").padEnd(3, "0")}Z` : raw;
+}
 /** The parents a standing carry names: a carry one names holds the chain, so the child burns first. */
 export const carryParents = (rows: readonly SpiritRow[], titles: readonly string[]): Set<string> =>
   new Set(rows.filter((r) => titles.includes(r.title)).map((r) => r.fields["parent"] ?? "").filter((p) => p !== ""));

@@ -90,7 +90,7 @@ import {
   SHRINE_SLOTS, ASH_ROUNDS, INSTANCE_ID, CAS_ROUNDS, DISTILL_SLOT, LINEAGE_FIELDS, MEMORY_PREFIX, PET_NAME, PRECOMPACT_CARD_CHARS,
   RESIDUE_CAP_CHARS, SLOT_DIGEST, SLUG_CHARS, SPIRIT_RECIPE, SPIRIT_SOURCES, SpiritRefusal, TRUE_UP_EVERY, OM_CAP_CHARS,
   advisoryLine, ashLedgerOf, attentionLines, attentionTitles, instancesLine, burnLine, burnTally, bytesOf, carryFields, carryFilter,
-  carryDepth, carryInstanceOf, carryParent, carryParents, carryRows, compactionTitle, crossingRefusal, crossingWrite, digestOf, distillHold,
+  carryDepth, carryInstanceOf, carryParent, carryParents, carryRows, compactionTitle, crossingRefusal, crossingWrite, digestOf, distillHold, landedOf,
   fieldsAndHashOf, foldAshLine, foldOut, guardWords, handRefusal, isCarry, leaseClaim, ledgerDescription, measure, namesTitleIn,
   omText, pickLine, presenceJoin, presenceLine, presenceRead, presenceSeenLine, rawSlug, redactedText, residueCut,
   residueFields, residueFilter, residueHash, residueOf, residueTitle, rowsOf, secretCount, shq, shrineSource, sideOf, slotBody,
@@ -1081,6 +1081,22 @@ async function closeReach(args: ParsedArgs, ctx: Ctx): Promise<number> {
   return 0;
 }
 
+/**
+ * `lares spirit ah <pet> distill=true` ~ THE DISTILL MARK BY ITSELF: the hand names that the residue's lesson already stands in the
+ * record (any slot the card holds), and the mark lands on the sibling record whatever shape the card takes, so otakiage burns what
+ * landed before it. A card with no #/kulana takes this where the slot write refuses `spirit-slot-missing`.
+ */
+async function distillMark(args: ParsedArgs, ctx: Ctx, pet: string): Promise<number> {
+  const rec = await foundedRecord(args, ctx, "ah", pet);
+  const stamp = ctx.now().toISOString();
+  await writeSide(args, "ah", rec, { distilled: stamp });
+  emit(args, {
+    ok: true, data: { pet, uri: rec.uri, distilled: stamp },
+    human: () => console.log(`distill mark set: ${rec.uri} (otakiage burns the residue that landed before ${stamp})`),
+  });
+  return 0;
+}
+
 async function ah(args: ParsedArgs, ctx: Ctx): Promise<number> {
   if (args.flags["close"] === true || args.options["close"] === "true") return await closeReach(args, ctx);
   const pet = petOf(args, "ah");
@@ -1090,6 +1106,7 @@ async function ah(args: ParsedArgs, ctx: Ctx): Promise<number> {
   if (echoWord !== null) return await echo(args, ctx, pet, echoWord);
   // SPAN: the scale this utterance speaks at, validated before any door opens; the aperture a hand names never stands in for it.
   const spoke = wordOf(args.options["span"]) === null ? null : spanOf(args, null);
+  if (switchOf(args, "distill")) return await distillMark(args, ctx, pet);
   const slot = wordOf(args.options["slot"]);
   if (!slot || !/^#\/[^\s$]+$/.test(slot)) throw new DoorUsage(`slot='#/<name>' names the slot to true (\`lares spirit hum ${pet}\` lists them)`);
   const file = wordOf(args.options["file"]);
@@ -1644,7 +1661,7 @@ async function otakiage(args: ParsedArgs, ctx: Ctx): Promise<number> {
     const got = await door(args, "otakiage", "tiddler-get", { recipe: RECIPE, title });
     const t = got["tiddler"] as { fields?: Record<string, string>; textHash?: string | null } | null | undefined;
     const fields = t?.fields ?? {};
-    const landed = fields["landed"] ?? "";
+    const landed = landedOf(fields);
     const undistilled = distillHold(rec.distilled, landed);
     if (undistilled !== null) { held.push({ title, why: undistilled }); continue; }
     if (isCarry(title) && parents.has(title.slice(-12))) { held.push({ title, why: `a standing ${COMPACTION_DISPLAY} names it as its parent` }); continue; }
@@ -1654,6 +1671,7 @@ async function otakiage(args: ParsedArgs, ctx: Ctx): Promise<number> {
     if (mentions.length > 0) { held.push({ title, why: `${mentions.length} record(s) still name it (${mentions.slice(0, 3).join(", ")})` }); continue; }
     burnable.push({ title, line: burnLine(day, pet, title, fields["text"] ?? "", t?.textHash) });
   }
+  const distill = `lares spirit ah ${pet} distill=true`;
   // Write ahead: the ash lines land first, so a burn that stops halfway reads its own intent; a re-run completes it.
   const ledger = burnable.length > 0 ? await burnToAshes(args, "otakiage", burnable.map((b) => b.line), stamp) : null;
   const burned: string[] = [];
@@ -1663,14 +1681,14 @@ async function otakiage(args: ParsedArgs, ctx: Ctx): Promise<number> {
   }
   if (ledger !== null) await burnToAshes(args, "otakiage", [burnTally(day, pet, burned, burnable.map((b) => b.title))], stamp);
   emit(args, {
-    ok: true, data: { pet, uri: rec.uri, kept: rec.uri, burned, held, ledger },
+    ok: true, data: { pet, uri: rec.uri, kept: rec.uri, burned, held, ledger, distill },
     human: () => {
       console.log(`lares spirit otakiage ${pet}: the card stays at ${rec.uri}`);
       if (burned.length === 0 && held.length === 0) console.log("  no residue stands under this spirit");
       for (const title of burned) console.log(`  burned ${title}`);
       for (const h of held) console.log(`  held ${h.title}: ${h.why}`);
       if (ledger) console.log(`  ashes: ${ledger}`);
-      console.log(`  distill what the residue taught into #/kulana (it sets the distill mark): lares spirit ah ${pet} slot='#/kulana' add='<tell>'`);
+      console.log(`  distill what the residue taught into a slot the card holds, then set the mark (a card of any shape takes it): ${distill}`);
     },
   });
   return 0;
