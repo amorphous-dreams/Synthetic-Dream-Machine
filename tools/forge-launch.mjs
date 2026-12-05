@@ -295,10 +295,33 @@ export function handler(req, res) {
   });
 }
 
+// THE GROUND HEALS BY RESTART. A container's bind and volume mounts bind where it starts, and a probe re-dials the ground each time
+// it runs, so a ground that stays broken while the vessel's socket answers (the house moved under the forge's mounts) mends only where
+// the container starts again. The server reads its own ground; one broken for the whole hold ends the process, and docker's
+// `restart: unless-stopped` stands the forge anew on the vessel's current mounts. A silent socket names a vessel down: that resets the hold.
+export const GROUND_HOLD_MS = 180_000;
+export function groundWatch() {
+  let since = null;
+  return {
+    note(result, at) {
+      if (result.ok || result.relation !== "ground") { since = null; return false; }
+      since ??= at;
+      return at - since >= GROUND_HOLD_MS;
+    },
+  };
+}
+export async function watchGround({ probe = readiness, now = Date.now, rest = (ms) => new Promise((r) => setTimeout(r, ms)), leave = (code) => process.exit(code) } = {}) {
+  const watch = groundWatch();
+  for (;;) {
+    if (watch.note(await probe(), now())) { console.error("forge: the ground stayed broken for the whole hold; the forge ends so docker stands it anew"); leave(1); return; }
+    await rest(30_000);
+  }
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv[2] === "--healthcheck") {
     const result = await readiness();
     console.log(JSON.stringify(result));
     process.exitCode = result.ok ? 0 : 1;
-  } else createServer(handler).listen(4789, "0.0.0.0");
+  } else { createServer(handler).listen(4789, "0.0.0.0"); void watchGround(); }
 }

@@ -272,6 +272,8 @@ services:
       dockerfile: Dockerfile.forge
     user: "${LARES_UID:-1000}:${LARES_GID:-1000}"
     init: true
+    # The forge ends itself where its ground stays broken (tools/forge-launch.mjs, watchGround); docker stands it anew on current mounts.
+    restart: unless-stopped
     mem_limit: ${LARES_FORGE_MEMORY:-8g}
     cpus: ${LARES_FORGE_CPUS:-4}
     pids_limit: ${LARES_FORGE_PIDS:-512}
