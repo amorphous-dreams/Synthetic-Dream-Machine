@@ -2350,3 +2350,79 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/kahua/memory/work/
     expect(h.calls).toEqual([]);
   });
 });
+
+describe("the weave shows what is new: om and ah answer the sibling beats since the instance's cursor and the pending msgs", () => {
+  const STREAM = "lares-alpha#1";
+  const ROOT = "lar:///ha.ka.ba/kahua/memory/stream/lares-alpha-1";
+  const B = (n: string) => `${ROOT}-0000000${n}-beat-${n}`;
+  const beats = (): Array<{ title: string; fields: Record<string, string> }> => [
+    { title: B("1"), fields: { stream: STREAM, note: "scout: the filter lives in stream.ts", writer: "lares-alpha#s-scout" } },
+    { title: B("2"), fields: { stream: STREAM, note: "writer: red test up", prev: B("1"), writer: "lares-alpha#s-writer" } },
+    { title: B("3"), fields: { stream: STREAM, note: "scout: cursor rides the side record", prev: B("2"), writer: "lares-alpha#s-scout" } },
+  ];
+  /** The stage plus the weave's two reads: the stream's rows and the inbox, and the msg door's landing. */
+  function weaveStage(opts: { side?: Record<string, string>; inbox?: Array<{ title: string; from: string; note: string }> } = {}) {
+    stage({ side: opts.side });
+    const base = h.answer;
+    const landed: string[] = [];
+    h.answer = (verb, args) => {
+      if (verb === "wiki-filter" && String(args["filter"]).startsWith(`[prefix[${ROOT}-]`)) return { rows: beats() };
+      if (verb === "msg" && args["read"] === "inbox") return { inbox: opts.inbox ?? [], total: (opts.inbox ?? []).length };
+      if (verb === "msg") { landed.push(String(args["note"])); return { decision: "put", title: B("4"), prev: B("3"), stream: args["stream"] }; }
+      return base(verb, args);
+    };
+    return landed;
+  }
+  const sidePuts = () => h.calls.filter((c) => c.verb === "tiddler-put" && c.args["title"] === SIDE && (c.args["fields"] as Record<string, string> | undefined)?.["weave-heard"] !== undefined);
+
+  test("RED: ah with no slot lands its beat on the Spirit's stream as the instance's writer, and answers the sibling beats since its cursor", async () => {
+    const landed = weaveStage({ side: { "weave-heard": `s-writer ${B("1")}` }, inbox: [{ title: `${ROOT}-0000000a-ask`, from: "other#1", note: "who holds the cursor?" }] });
+    const r = await run(argv(["ah", "lares-alpha"], { text: "writer: green", instance: "s-writer" }));
+    expect(r.exit).toBe(0);
+    expect(landed).toEqual(["writer: green"]);
+    const msg = h.calls.find((c) => c.verb === "msg" && c.args["read"] === undefined)!;
+    expect(msg.args).toMatchObject({ stream: STREAM, note: "writer: green", writer: "lares-alpha#s-writer" });
+    // new since B1, own beat B2 left out: only B3
+    expect((data(r)["fresh"] as Array<{ title: string }>).map((e) => e.title)).toEqual([B("3")]);
+    expect((data(r)["inbox"] as Array<{ note: string }>).map((e) => e.note)).toEqual(["who holds the cursor?"]);
+    expect(String(data(r)["text"])).toContain("scout: cursor rides the side record");
+    expect(String(data(r)["text"])).toContain("who holds the cursor?");
+  });
+
+  test("RED: the cursor rides one field on the Spirit's sibling record, moved to the beat just landed", async () => {
+    weaveStage({ side: { "weave-heard": `s-writer ${B("1")}\ns-scout ${B("2")}` } });
+    await run(argv(["ah", "lares-alpha"], { text: "writer: green", instance: "s-writer" }));
+    const moved = sidePuts();
+    expect(moved).toHaveLength(1);
+    expect((moved[0]!.args["fields"] as Record<string, string>)["weave-heard"]).toBe(`s-scout ${B("2")}\ns-writer ${B("4")}`);
+    // never a record per read: no put names a title outside the side record, the landing and the presence
+    expect(h.calls.filter((c) => c.verb === "tiddler-put").every((c) => [SIDE].includes(String(c.args["title"])))).toBe(true);
+  });
+
+  test("RED: a sibling beat that landed between the read and the landing stays new: the cursor stops at what was read", async () => {
+    const base = weaveStage();
+    const wrapped = h.answer;
+    h.answer = (verb, args) => (verb === "msg" && args["read"] === undefined ? { ...(wrapped(verb, args) as Record<string, unknown>), prev: `${ROOT}-0000000z-late` } : wrapped(verb, args));
+    void base;
+    await run(argv(["ah", "lares-alpha"], { text: "writer: green", instance: "s-writer" }));
+    expect((sidePuts()[0]!.args["fields"] as Record<string, string>)["weave-heard"]).toBe(`s-writer ${B("3")}`);
+  });
+
+  test("RED: om renders, beside the wake, the pending msgs and the sibling beats since the cursor, and moves the cursor to the head", async () => {
+    weaveStage({ side: { "weave-heard": `s-writer ${B("2")}` }, inbox: [{ title: `${ROOT}-0000000a-ask`, from: "other#1", note: "who holds the cursor?" }] });
+    const r = await run(argv(["om", "lares-alpha"], { instance: "s-writer" }));
+    expect(r.exit).toBe(0);
+    const text = String(data(r)["text"]);
+    expect(text).toContain("scout: cursor rides the side record");
+    expect(text).not.toContain("scout: the filter lives in stream.ts");
+    expect(text).toContain("who holds the cursor?");
+    expect((sidePuts().at(-1)!.args["fields"] as Record<string, string>)["weave-heard"]).toBe(`s-writer ${B("3")}`);
+  });
+
+  test("RED: a hand naming no instance reads the tail and moves no cursor", async () => {
+    weaveStage();
+    const r = await run(argv(["om", "lares-alpha"], {}));
+    expect(String(data(r)["text"])).toContain("scout: cursor rides the side record");
+    expect(sidePuts()).toEqual([]);
+  });
+});

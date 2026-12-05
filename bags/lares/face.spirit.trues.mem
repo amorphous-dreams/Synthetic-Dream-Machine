@@ -18,17 +18,20 @@ uri-path  = "face.spirit.trues"
 
 `lares spirit ah <pet> slot='#/<name>'` replaces the slot's whole body from one source (`file=<path|->` or `text=<words>`) or adds one line at its end (`add=<line>`). A whole-slot write from an AI seat names the slot digest it read (`base=`, 16 hex); where the slot moved since, both versions land in a marked conflict stanza for hum to settle, and an `add=` re-reads past a conflict so a sibling's line survives. The stack slot `#/has` takes one cap per `add=`. `instance=` names the writer, joins the presence, and refuses during that instance's crossing.
 
+`lares spirit ah <pet> text=<one line> instance=<session>` (no slot) lands a beat on the Spirit's stream as that instance and answers the sibling beats new since the instance's cursor and the msgs pending, then moves the cursor (one line per instance in the `weave-heard` field of the Spirit's presence record).
+
 Three other modes ride the verb. `new=true` lands a whole shrine from one source. `offer=true` lands an offering (ʻālana) on the spirit's shelf before any instance wakes: the mandate words (else the card's own `lane`), `lane=` its memory pointer, `grant=` the grant's slice; a seat names its own `instance=`. `echo=<hash> instance=<id>` lands an instance's echo of the mandate om handed it. Words pass the strict secret-shape guard first.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/shows`>>
 
-!! shows ~ add-line · replace · offer · echo
+!! shows ~ add-line · replace · beat · offer · echo
 
 ```memetic-wikitext
 <<has entity=`example` name=`add-line` params=`pet/lares-alpha slot/#/open add/[[the next road]] ~ one line lands at the slot's end`>>
 <<has entity=`example` name=`replace` params=`pet/lares-alpha slot/#/open file/open.txt base/<digest> ~ the slot's whole body, under the digest read`>>
+<<has entity=`example` name=`beat` params=`pet/weave text/[[writer: green]] instance/s-01 ~ the beat lands and the answer names the sibling beats new since the cursor`>>
 <<has entity=`example` name=`offer` params=`pet/ferry-read offer/true file/mandate.md ~ an offering lands on the shelf`>>
 <<has entity=`example` name=`echo` params=`pet/ferry-read echo/<hash> instance/s-01 ~ the instance echoes the mandate`>>
 ```
@@ -136,6 +139,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;scAaLE0jE_gJ-6mETPrOmW_J7P5JZaxTmLOizFGK9JQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Lv1YnR9cReI0VVXrbOvl8cKNuwXk8kkqevncieMkprs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

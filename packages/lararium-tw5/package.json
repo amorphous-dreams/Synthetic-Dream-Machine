@@ -24,6 +24,10 @@
       "import": "./dist/stream-entries.js",
       "types": "./dist/stream-entries.d.ts"
     },
+    "./stream-hearing": {
+      "import": "./dist/stream-hearing.js",
+      "types": "./dist/stream-hearing.d.ts"
+    },
     "./memory-close-fold": {
       "import": "./dist/memory-close-fold.js",
       "types": "./dist/memory-close-fold.d.ts"

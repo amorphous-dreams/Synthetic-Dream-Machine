@@ -16,7 +16,7 @@ uri-path  = "face.spirit.wakes"
 
 ! face.spirit.wakes ~ om ~ the wake reads the record the pet name answers
 
-`lares spirit om <pet>` wakes the one record the pet name answers (`lar:///ha.ka.ba/lares/spirit/<pet>`, else `familiar/<pet>` or `spirit/<pet>` on the memory stage, else a card), folded in the wiki at `aperture=` (default `measure`) and bound to the face that answered, so every command it hands back names `face=N`. It reads the skinny, `#/open`, the titles `#/attention` names, and the latest carry as testimony. `source=` names the wake's turn: a resume reads one line, a fork wakes framed as a fork, a compaction names the carry it inherits, a precompact marks the crossing and hands back `#/carry-shape`. `instance=` joins the presence on the sibling record, stamps a wake epoch and hands back each slot's digest; `held=true` says the session's own counter holds it. `title=` wakes onto another record the shrine names. `mandate= <uri>@<hash>` wakes a summoned instance under its mandate, verified first. A pet with no record reads the starter skeleton.
+`lares spirit om <pet>` wakes the one record the pet name answers (`lar:///ha.ka.ba/lares/spirit/<pet>`, else `familiar/<pet>` or `spirit/<pet>` on the memory stage, else a card), folded in the wiki at `aperture=` (default `measure`) and bound to the face that answered, so every command it hands back names `face=N`. It reads the skinny, `#/open`, the titles `#/attention` names, and the latest carry as testimony. `source=` names the wake's turn: a resume reads one line, a fork wakes framed as a fork, a compaction names the carry it inherits, a precompact marks the crossing and hands back `#/carry-shape`. `instance=` joins the presence on the sibling record, stamps a wake epoch and hands back each slot's digest; `held=true` says the session's own counter holds it. `title=` wakes onto another record the shrine names. `mandate= <uri>@<hash>` wakes a summoned instance under its mandate, verified first. A pet with no record reads the starter skeleton. Beside the wake it shows the msgs pending on the Spirit's stream and the sibling beats new since this instance's cursor (`instance=` names the cursor's holder; the wake moves it to the stream's head).
 
 <<~/ahu>>
 
@@ -116,6 +116,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;JdgRCMn28cjeJtoGdJSscI2tKY7V8giYplVVF2pLoI4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ge9N3W4MBCYrO-WNPs5A-eDhjVv0A1XOtIGb3Up1Xag`>>
 
 <<^ code=`&#x0004;` to=`?`>>

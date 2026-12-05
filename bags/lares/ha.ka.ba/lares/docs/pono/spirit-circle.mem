@@ -39,7 +39,7 @@ A freely written prompt that launches a sub-agent carries no deterministic conte
 |mandate |what the house asks |the lane's work record, founded from its course item (the row moves into the record whole and verbatim, and leaves the course in the same act; the record carries the mandate) |its proof lands |
 |grant |what the spirit may do |an attenuated, leased register entry |it lapses or the hand revokes it |
 
-''A spirit reads as an arm of intent.'' Our intent (operator and familiar, combined in talk) parts into slices the familiar names; the Lararium seats each slice at its own bench as one pet-named arm, and the arm works that slice through any number of agents, serial or parallel, each drawing its current from any ley-line. A spirit outlives many instances. Restarts of instances stay bounded per round (an alert past the bound, never a silent loop); the spirit and its mandate persist until the proof lands or the hand retires them.
+''A spirit reads as an arm of intent.'' Our intent (operator and familiar, combined in talk) parts into slices the familiar names; the Lararium seats each slice at its own bench as one pet-named arm, and the arm works that slice through any number of agents, serial or parallel, each drawing its current from any ley-line. The arms talk through the weave, never through the familiar: `lares spirit om <pet>` shows an instance the msgs pending and the sibling beats new since its cursor, and `lares spirit ah <pet> text=<one line> instance=<session>` lands its beat and answers the same. A spirit outlives many instances. Restarts of instances stay bounded per round (an alert past the bound, never a silent loop); the spirit and its mandate persist until the proof lands or the hand retires them.
 
 ''The myth ~ the Pono Pacific Northwest Tree Octopus'' (operator). //Octopus paxarbolis//, the arboreal cephalopod of the Olympic rainforest, holds the pattern integrity for every spirit, and it holds it because it never lived: a gentle web hoax that teaches its readers to ask how they came to believe a thing. The house keeps it as catma, knowingly invented, for the truth it carries:
 
@@ -238,6 +238,6 @@ This root names the circle; its code designs stand beside it, each one a meme of
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ndXRWtiESNwGs7k7E8rfhpCYgzTUqf1_-s3jg7JUPeM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;cZHPXVTOflNcuePAGaB2BeaiJtXaaoZ01nbF-Tbr7EQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>
