@@ -72,6 +72,7 @@ import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { LaresCallDoor, LaresTw5Extension } from "../types/lares-globals.js";
 import type { TW5Instance } from "../types/tiddlywiki.js";
 import { AFFORDANCE_TAG, AFFORD_SURFACES, type AffordSurface, type HasRow, addressOfTitle, bareAddressOf, renderCall, sigilQuote, skinOmits, skinRow } from "../affordance-rows.js";
+import { baseWikiOf, changeCountOf } from "../wiki-change-count.js";
 import { argOnSurface, carrierOf, routeOfCall, routesOf, seatHintRows, skinRows, takesRows, type AffordRoutes, type CarrierView, type TextOf } from "../affordance-read.js";
 import { param } from "../has-line.js";
 import { HOUSE_FILTERS_FLOOR, filtersTextOfWiki, houseBlocksOf } from "../house-filters.js";
@@ -89,6 +90,8 @@ export interface CallReader {
   readonly textOf: TextOf;
   /** The titles the routes read: every carrier root and `#/skins` slot the view holds (a superset reads the same). */
   titles(): Iterable<string>;
+  /** The routes over this view, held while the wiki's change count and the view's reach stand still; absent, `resolveCall` derives them. */
+  routes?(): AffordRoutes;
   readonly carriers: CarrierView;
   /** The receipt one carrier record hands: its bag (the layer that answered) and its base (the record hash a writer names). */
   receiptOf(title: string): CallReceipt;
@@ -573,7 +576,7 @@ function groupOf(row: HasRow, kind: "one-of" | "all-of"): string[] | null {
  * no address refuses `call-ambiguous` naming each choice as a call; a word nothing spells refuses `call-unrouted` with the
  * nearest spelling.
  */
-export function resolveCall(reader: CallReader, word: string, params: Readonly<Record<string, unknown>>, routes: AffordRoutes = routesOf(reader.textOf, reader.titles(), reader.carriers)): { address: string; carrier: string } {
+export function resolveCall(reader: CallReader, word: string, params: Readonly<Record<string, unknown>>, routes: AffordRoutes = reader.routes?.() ?? routesOf(reader.textOf, reader.titles(), reader.carriers)): { address: string; carrier: string } {
   const route = routeOfCall(routes, word, params);
   if (route === null) {
     const spellings = AFFORD_SURFACES.flatMap((s) => [...Object.keys(routes.routes[s]), ...Object.keys(routes.chosen[s])]);
@@ -973,20 +976,46 @@ function compassWidgetOf(wiki: ReaderWiki): unknown {
   return deepest.makeFakeWidgetWithVariables({});
 }
 
+/**
+ * What one wiki's reads derive across calls, held while its change count and its view's reach stand still (lar:///door.stops.rewalking):
+ * the title list, the routes, the compass widget and each bearing's listing. A call over an unchanged wiki reads them; a change
+ * the wiki takes, or a reach that moved, drops them all and the next call derives them once.
+ */
+interface CallDerived { key: string; titles?: string[]; routes?: AffordRoutes; compass?: { widget: unknown }; listed: Map<string, readonly string[]> }
+const DERIVED = new WeakMap<object, CallDerived>();
+
+function derivedOf(wiki: ReaderWiki): CallDerived {
+  const base = baseWikiOf(wiki);
+  const reach = (wiki as { laresViewKey?: string }).laresViewKey ?? "";
+  const key = `${changeCountOf(wiki)}|${reach}`;
+  const held = DERIVED.get(base);
+  if (held !== undefined && held.key === key) return held;
+  const fresh: CallDerived = { key, listed: new Map() };
+  DERIVED.set(base, fresh);
+  return fresh;
+}
+
 /** A reader over one wiki's live records: the topmost layer answers each title, a shadow included. */
 export function callReaderOf(wiki: ReaderWiki): CallReader {
-  let compass: unknown;
   const fieldsOf = (title: string): Record<string, string> | undefined => {
     const t = wiki.getTiddler(title) as { getFieldStrings?: () => Record<string, string>; fields?: Record<string, unknown> } | undefined;
     if (t === undefined) return undefined;
     return t.getFieldStrings ? t.getFieldStrings() : Object.fromEntries(Object.entries(t.fields ?? {}).map(([k, v]) => [k, String(v)]));
   };
+  const textOf = (title: string): string | undefined => { const f = fieldsOf(title); return f === undefined ? undefined : f["text"] ?? ""; };
+  const carriers = { has: (title: string) => wiki.getTiddler(title) !== undefined };
+  const titles = (): string[] => {
+    const d = derivedOf(wiki);
+    return d.titles ??= wiki.filterTiddlers("[all[shadows+tiddlers]prefix[lar:///]!is[draft]]");
+  };
   return {
-    textOf: (title) => { const f = fieldsOf(title); return f === undefined ? undefined : f["text"] ?? ""; },
-    titles: () => wiki.filterTiddlers("[all[shadows+tiddlers]prefix[lar:///]!is[draft]]"),
-    carriers: {
-      has: (title) => wiki.getTiddler(title) !== undefined,
+    textOf,
+    titles,
+    routes: () => {
+      const d = derivedOf(wiki);
+      return d.routes ??= routesOf(textOf, titles(), carriers);
     },
+    carriers,
     receiptOf: (title) => {
       const f = fieldsOf(title) ?? {};
       return { carrier: title, bag: f["$origin-bag"] || "wiki", base: recordBase(f) };
@@ -994,9 +1023,16 @@ export function callReaderOf(wiki: ReaderWiki): CallReader {
     listed: (address) => {
       const bearing = bareAddressOf(addressOfTitle(address) ?? address);
       if (bearing === null) return [];
-      compass ??= compassWidgetOf(wiki);
-      if (compass === null) return [...wiki.filterTiddlers(`[all[shadows+tiddlers]tag[${AFFORDANCE_TAG}]!is[draft]]`)].filter((t) => t === `lar:///${bearing}`);
-      return (wiki.filterTiddlers as (f: string, w?: unknown) => string[])(`[all[shadows+tiddlers]tag[${AFFORDANCE_TAG}]!is[draft]] :filter[lar.bearing[]match[${bearing}]] +[sort[]]`, compass);
+      const d = derivedOf(wiki);
+      const known = d.listed.get(bearing);
+      if (known !== undefined) return known;
+      d.compass ??= { widget: compassWidgetOf(wiki) };
+      const compass = d.compass.widget;
+      const found = compass === null
+        ? [...wiki.filterTiddlers(`[all[shadows+tiddlers]tag[${AFFORDANCE_TAG}]!is[draft]]`)].filter((t) => t === `lar:///${bearing}`)
+        : (wiki.filterTiddlers as (f: string, w?: unknown) => string[])(`[all[shadows+tiddlers]tag[${AFFORDANCE_TAG}]!is[draft]] :filter[lar.bearing[]match[${bearing}]] +[sort[]]`, compass);
+      d.listed.set(bearing, found);
+      return found;
     },
   };
 }
@@ -1019,9 +1055,18 @@ export function floorReaderOf(stack: CallReader, floor: CallFloor | null | undef
   const held = (title: string): boolean => Object.prototype.hasOwnProperty.call(records, title);
   if (Object.keys(records).length === 0) return stack;
   const roots = Object.keys(records).filter((title) => !title.includes("#/"));
-  return {
+  const floored: CallReader = {
     textOf: (title) => stack.textOf(title) ?? (held(title) ? records[title] : undefined),
     titles: () => new Set([...stack.titles(), ...Object.keys(records)]),
+    // The routes over the stack with the pack beneath, held for as long as the stack's own routes stand (the same object).
+    ...(stack.routes ? { routes: (): AffordRoutes => {
+      const under = stack.routes!();
+      const kept = FLOOR_ROUTES.get(floor);
+      if (kept !== undefined && kept.under === under) return kept.routes;
+      const routes = routesOf(floored.textOf, floored.titles(), floored.carriers);
+      FLOOR_ROUTES.set(floor, { under, routes });
+      return routes;
+    } } : {}),
     carriers: {
       has: (title) => stack.carriers.has(title) || held(title),
     },
@@ -1029,7 +1074,11 @@ export function floorReaderOf(stack: CallReader, floor: CallFloor | null | undef
     // The pack bakes only carriers wearing the API tag, so each baked root at a bearing lists beneath the stack's own listing.
     ...(stack.listed ? { listed: (address: string) => [...new Set([...stack.listed!(address), ...roots.filter((title) => bareAddressOf(title) !== null && addressOfTitle(title) === addressOfTitle(address))])].sort() } : {}),
   };
+  return floored;
 }
+
+/** The routes over a stack with a floor beneath it, by floor, held while the stack's routes stand. */
+const FLOOR_ROUTES = new WeakMap<CallFloor, { under: AffordRoutes; routes: AffordRoutes }>();
 
 /** A leading word that opens a bracketed call: the call reads it as a sigil. */
 export const isCallSigil = (word: string): boolean => word.trimStart().startsWith("<<");
