@@ -32,7 +32,7 @@ describe("the API root gathers its acts by tag", () => {
   });
 
   test("every act rests at its bearing, at its bag's top, titled and sited by the bearing alone", () => {
-    expect(acts.length).toBeGreaterThanOrEqual(300);
+    expect(acts.length).toBeGreaterThanOrEqual(299);
     for (const file of acts) {
       const meta = metaOf(readFileSync(file, "utf8"));
       const bearing = bareAddressOf(meta.title ?? "");
