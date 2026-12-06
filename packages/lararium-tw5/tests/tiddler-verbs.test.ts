@@ -3093,11 +3093,13 @@ describe.skipIf(wikiSkip)(`dry previews every write and act: the door walks its 
     const wiki = r.engine.wiki;
     wiki.addTiddler({ title: "Shelf", list: "[[Note 03]]", "$origin-bag": DAEMON });
     wiki.addTiddler({ title: "Prose", text: "see Note 03 here", "$origin-bag": DAEMON });
+    wiki.addTiddler({ title: "$:/temp/lares/hidden-referrer", text: "also names Note 03", "$origin-bag": DAEMON });
     await r.hold(DAEMON, ["Note 03", "Shelf", "Prose"]);
     const dry = await dryly(r, "rename", { title: "Note 03", to: "Note 03b", mu: "pentacle" });
-    const preview = dry["preview"] as { relinks: { count: number; titles: string[] }; stays: { count: number; titles: string[] } };
-    expect(preview.relinks.count).toBe(1);
-    expect(preview.stays.count).toBe(1);
+    const preview = dry["preview"] as { relinks: { count: number; titles: string[] }; stays: { count: number; titles: string[]; withheld?: number } };
+    expect(preview.relinks).toEqual({ count: 1, titles: ["Shelf"] });
+    expect(preview.stays).toEqual({ count: 2, titles: ["Prose"], withheld: 1 });
+    expect(JSON.stringify(dry)).not.toContain("hidden-referrer");
     // CONTROL on the shape: each list carries count, titles the face reads, and withheld only where some stay hidden.
     expect(Object.keys(preview.relinks).every((k) => ["count", "titles", "withheld"].includes(k))).toBe(true);
   });
