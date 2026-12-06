@@ -24,7 +24,7 @@ export const FLOOR_UNKEYED = "floor-unkeyed";
 export type FloorKeyRefusal = "vessel-locked" | typeof FLOOR_UNKEYED;
 
 const WHY: Record<FloorKeyRefusal, string> = {
-  "vessel-locked": "the vessel's key stays shut, so the floor's rest key derives from nothing until `lares vault unlock` opens it",
+  "vessel-locked": "the vessel's key stays shut, so the floor's rest key derives from nothing until `lares vault unlock` reopens it (it re-dials the pūlama, which reopens it; no route asked where a pūlama stands)",
   [FLOOR_UNKEYED]: "this place derives no floor key (a herm never unlocks), so it stands no floor document and registers none",
 };
 

@@ -46,7 +46,7 @@ export class VesselUnavailable extends Error {
   }
 }
 
-const LOCKED_WHY = "the vessel's key stays shut, so no act that needs it runs until `lares vault unlock` opens it";
+const LOCKED_WHY = "the vessel's key stays shut, so no act that needs it runs until `lares vault unlock` reopens it (it re-dials the pūlama, which reopens it; no route asked where a pūlama stands)";
 const FACELESS_WHY = "this place holds no face, and a vessel's acts stand with the face; light one with `lares persona new 0`";
 
 /** The refusal a locked vessel answers. */
