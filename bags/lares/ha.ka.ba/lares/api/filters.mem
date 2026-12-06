@@ -90,7 +90,7 @@ The compass reads each lar: title's bearing and its three terms from the title a
 
 ! The house's named filters
 
-The house filters stand here as `\function` definitions, defined for every filter the house runs: `[lares.law[]]` (the law index: the pins first, then every canon root meme under a bag's `api/` tree, each row answered from a canon layer), `[lares.law.pins[]]` (the pins that stand as canon law), `[lares.road[state]]` (the road reader until stage road items move; a later change retires it under the canon retirement law), `[lares.course[open]]` (course items whose proof reads blank), `[lares.course[closed]]` (items carrying proof), `[lares.course[ash-ready]]` (proved items without inbound citations), `[lares.waves[]]` (wave titles) and `[lares.stage[state]]` (every title under `lar:///ha.ka.ba/kahua/memory/<stage>/`, slots too; `[lares.stage[state]!regexp[#]]` keeps the root memes). Citations count only from other memory-stage titles, excluding the item and its slots; literal text matches case and a whole title, with links also checked through backlinks. `lares get filter='[lares.law[]]'`, the wake and the MCP seat's `act(address="lar:///engine.law.indexes")` all run these same functions.
+The house filters stand here as `\function` definitions, defined for every filter the house runs: `[lares.law[]]` (the law index: the pins first, then every canon root meme under a bag's `api/` tree, each row answered from a canon layer), `[lares.law.pins[]]` (the pins that stand as canon law), `[lares.road[state]]` (the road reader until stage road items move; a later change retires it under the canon retirement law), `[lares.course[open]]` (course items whose proof reads blank), `[lares.course[closed]]` (items carrying proof), `[lares.course[ash-ready]]` (proved items without inbound citations), `[lares.waves[]]` (wave titles) and `[lares.stage[state]]` (every title under `lar:///ha.ka.ba/memory/<stage>/`, slots too; `[lares.stage[state]!regexp[#]]` keeps the root memes). Citations count only from other memory-stage titles, excluding the item and its slots; literal text matches case and a whole title, with links also checked through backlinks. `lares get filter='[lares.law[]]'`, the wake and the MCP seat's `act(address="lar:///engine.law.indexes")` all run these same functions.
 
 <<~/ahu>>
 
@@ -128,6 +128,6 @@ The memory stage's reads stand as operators too, since each folds a profile reco
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;uR-rJMbTJp6UQH-01oOO0P6QLqBDaMNE2ptNVV-exEk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;U_UojhPGpIEnC4UAOHyq6sN9iOfkk1wgCVyH2Wv_c3E`>>
 
 <<^ code=`&#x0004;` to=`?`>>

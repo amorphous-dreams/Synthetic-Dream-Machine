@@ -6,8 +6,9 @@
  * Every stage write and every stage read derives from `STAGE_ROOT`. Tiddlers that stand under `lar:///ha.ka.ba/kahua/`
  * stay where they stand as plain tiddlers any filter reaches by title or prefix; no code path treats them as the live stage.
  *
- * Class words keep their names under the root (`stream/`, `seat/`, `state/`, `aftermath/`, `lane-head/`, `touch/`). A forge
- * lane's work mandate lands at `FORGE_BRANCH` (`memory/forge/<slug>`).
+ * Class words keep their names under the root (`stream/`, `seat/`, `state/`, `aftermath/`, `lane-head/`, `touch/`). The
+ * operator's branches stand beside them: `forge/` (a forge lane's work mandate lands at `FORGE_BRANCH`, `memory/forge/<slug>`),
+ * `rulings/` and `standing/`. The predicate reads the prefix alone and names no branch.
  *
  * Meme: lar:///ha.ka.ba/memory/rulings/kahua-names-a-layer
  */
