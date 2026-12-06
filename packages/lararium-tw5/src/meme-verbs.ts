@@ -58,7 +58,7 @@ import { isHouseCanonBag, requireKahuReach, type KahuReachSource } from "@larari
 import { resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { designatedBagOf } from "@lararium/mesh/recipe";
-import { expandRecipe, recipeFromRecord, wikiSlotKindOf, type WikiSlotKind } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG, expandRecipe, recipeFromRecord, wikiSlotKindOf, type WikiSlotKind } from "@lararium/mesh/wiki-recipe";
 import {
   REALM_ID_TIDDLER,
   realmDocPointer,
@@ -105,6 +105,8 @@ export interface MemeVerbOptions {
   readonly tw5: Pick<TW5Engine, "$tw">;
   /** A wiki's recipe record by slug, or null when no plane holds one. Absent = no named recipes. */
   readonly recipeOf?: (slug: string) => Promise<LarTiddlerRecord | null>;
+  /** The slugs of every wiki whose effective recipe stacks this bag, for the `wiki-layer-unstacked` answer. Absent = none named. */
+  readonly recipesStacking?: (bag: string) => Promise<readonly string[]>;
   /** A registered bag's own store by its registry KEY, presented as `bag`; null = unregistered. */
   readonly reach?: (key: string, bag: string, realm?: string) => Promise<LarTiddlerStore | null>;
   /** THE STEWARD WRITE PATH. A bag the REALM carries, as a WRITABLE store, when this vessel's own steward
@@ -168,6 +170,19 @@ export function memeVerbOptions(
     },
     // The vessel's own composition shadows a system wiki's default: the one reader, own first.
     recipeOf: async (slug) => (await effectiveRecipeOf(slug, { catalog, oracle }))?.record ?? null,
+    recipesStacking: async (bag) => {
+      const slugs = new Set<string>();
+      for (const accessor of planes) {
+        const titles = Object.keys((await accessor.handle().catch(() => null))?.doc()?.tiddlers ?? {});
+        for (const title of titles) { const m = /\/recipes\/([^/#]+)$/.exec(title); if (m) slugs.add(m[1]!); }
+      }
+      const stacking: string[] = [];
+      for (const slug of [...slugs].sort()) {
+        const rec = (await effectiveRecipeOf(slug, { catalog, oracle }))?.record;
+        if (rec && expandRecipe(recipeFromRecord(rec, slug)).includes(bag)) stacking.push(slug);
+      }
+      return stacking;
+    },
     reach: async (key, bag, namedRealm) => {
       // THE REALM PLANE FIRST. A bag the relation carries (registered on the realm's shared CRDT by its
       // stewards' own signatures) shadows this vessel's own bag of the same name: the ford's one book,
@@ -273,22 +288,39 @@ function unmarked(slug: string | null): string | null {
 }
 
 /**
- * THE CONTAINER LAW, for every meme verb at this door: at most one of `args.recipe` (a wiki, read or written AS
- * that wiki) or `args.bag` (that one bag) stands, and naming neither reads the worn face's daemon wiki,
- * `recipe: "default"` (comms-ux-enacts fork 5, the default the shared `#/takes/container` row carries). Both
- * refuse as `no-container` before any cap ask, read or write.
+ * THE ADDRESS CONTRACT, for every record call at this door: the call names a wiki (`args.recipe`), and naming none reads the
+ * worn face's daemon wiki, `recipe: "default"` (the binding fills it from `#/takes/container`, so a door call that names only a bag
+ * reaches `recipe: "default"` beside it); the answer names it. A reactor handed a bag alone stays a direct-store call that crest 2 retires.
+ * `args.bag` beside `args.recipe` picks one layer inside that wiki's own stack (`refuseUnstackedLayer` proves the membership).
+ * A realm names the island of a realm bag (`bag=` + `realm=`, a route crest 2 folds under a recipe) and never rides beside a recipe.
  */
 export function readContainer(args: Readonly<Record<string, unknown>>, verb: string): Omit<MemeArgs, "uri"> {
   const recipe = unmarked(optionalStringArg(args, "recipe"));
   const bag = unmarked(optionalStringArg(args, "bag"));
   const realm = optionalStringArg(args, "realm")?.trim().toLowerCase() || null;
   if (realm && recipe) throw new VerbRefusal("no-container", `no-container: ${verb} realm= names a bag's realm; it cannot accompany args.recipe.`);
-  if (recipe && bag) throw new VerbRefusal("no-container", `no-container: ${verb} names both args.recipe and args.bag; name one of them, never both.`);
   if (!recipe && !bag) {
     if (realm) throw new VerbRefusal("no-container", `no-container: ${verb} realm= names a bag's realm; name args.bag beside it.`);
     return { recipe: "default", bag: null, realm: null };
   }
   return { recipe: recipe ?? null, bag: bag ?? null, realm };
+}
+
+/**
+ * THE LAYER BELONGS TO THE WIKI: a bag named beside a recipe stands only where that wiki's own stack holds it (its expanded
+ * recipe, or a layer its engine mounts). A bag the stack lacks refuses `wiki-layer-unstacked`, moves nothing, and names the
+ * wikis whose recipes stack it, so the caller names one of them.
+ */
+export async function refuseUnstackedLayer(opts: Pick<MemeVerbOptions, "composite" | "recipeOf" | "recipesStacking">, target: { readonly recipe: string | null; readonly bag: string | null }, verb: string): Promise<void> {
+  if (target.recipe === null || target.bag === null) return;
+  const bag = bagUriOf(target.bag);
+  const slug = target.recipe === "default" ? DAEMON_WIKI_SLUG : target.recipe;
+  if (opts.composite.storeForBag(bag)) return;
+  const rec = await opts.recipeOf?.(slug);
+  if (rec && expandRecipe(recipeFromRecord(rec, slug)).includes(bag)) return;
+  const others = ((await opts.recipesStacking?.(bag)) ?? []).filter((s) => s !== slug);
+  const named = others.length > 0 ? `the wikis whose recipes stack it: ${others.map((s) => `recipe=${s}`).join(" · ")}` : "no wiki's recipe stacks it that this face reads";
+  throw new VerbRefusal("wiki-layer-unstacked", `wiki-layer-unstacked: ${verb} wiki "${target.recipe}" holds no layer "${bag}" in its stack; ${named}. Nothing moved.`);
 }
 
 /** A bag's own store, by the three reaches in order: a mounted layer (writable for a put), an
@@ -414,6 +446,7 @@ export function anchorBagOf(opts: Pick<MemeVerbOptions, "tw5">): string {
 
 async function resolveSink(opts: MemeVerbOptions, target: Omit<MemeArgs, "uri"> & { readonly uri?: string }, origin: ChangeOrigin, mode: "put" | "get"): Promise<Resolved> {
   if (opts.faceLane) return laneResolved(opts.faceLane, target, origin);
+  await refuseUnstackedLayer(opts, target, "meme");
   if (target.bag) {
     const bag = bagUriOf(target.bag);
     if (target.realm) {
