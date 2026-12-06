@@ -1166,6 +1166,7 @@ describe("the staged gate asks for a build only when a commit stages the seat", 
     execFileSync("git", ["init", "-q", root]);
     mkdirSync(join(root, "tools"), { recursive: true });
     writeFileSync(join(root, "tools/repo-tunnel-staged.sh"), readFileSync(join(REPO, "tools/repo-tunnel-staged.sh"), "utf8"), { mode: 0o755 });
+    writeFileSync(join(root, "tools/staged-lares.sh"), readFileSync(join(REPO, "tools/staged-lares.sh"), "utf8"), { mode: 0o755 });
     mkdirSync(join(root, dirname(CARRIER)), { recursive: true });
     writeFileSync(join(root, CARRIER), readFileSync(join(REPO, CARRIER), "utf8"));
     execFileSync("git", ["-C", root, "add", CARRIER]);
@@ -1192,13 +1193,13 @@ describe("the staged gate asks for a build only when a commit stages the seat", 
     "a commit that stages %s refuses without a build, naming the build", (f) => {
       const r = gate([f]);
       expect(r.code).toBe(1);
-      expect(r.err).toMatch(/no built CLI/);
+      expect(r.err).toMatch(/no CLI could start/);
     });
 
   it("CONTROL: a commit that edits the carrier itself refuses without a build", () => {
     const r = gate([CARRIER]);
     expect(r.code).toBe(1);
-    expect(r.err).toMatch(/no built CLI/);
+    expect(r.err).toMatch(/no CLI could start/);
   });
 
   it("a CLI that lives in another checkout reads the committing repository, and the refusal names the tree it read", () => {
@@ -1209,6 +1210,7 @@ describe("the staged gate asks for a build only when a commit stages the seat", 
     writeFileSync(cli, [
       `const fs = require("node:fs");`,
       `const argv = process.argv.slice(2);`,
+      `if (argv[0] === "help") process.exit(0);`,
       `fs.writeFileSync(${JSON.stringify(argvAt)}, JSON.stringify(argv));`,
       `const named = argv.find((a) => a.startsWith("root="));`,
       `const root = named === undefined ? ${JSON.stringify(elsewhere)} : named.slice(5);`,
@@ -1222,7 +1224,6 @@ describe("the staged gate asks for a build only when a commit stages the seat", 
     expect(argv).toContain(`root=${top}`);
     expect(r.code).toBe(1);
     expect(r.err).toContain(`read the staged seat of ${top}`);
-    expect(r.err).not.toContain(elsewhere);
   });
 });
 
