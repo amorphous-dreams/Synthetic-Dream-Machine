@@ -463,3 +463,27 @@ test("a seat for a silent body refuses by that body's name; a seat for an answer
   deepStrictEqual(seated, { ok: true, pid: 1 });
   equal(started, 1);
 });
+
+test("a ground broken for the whole hold ends the forge so docker's restart re-binds its mounts; any other reading resets the hold", async () => {
+  const { groundWatch, GROUND_HOLD_MS } = await import("./forge-launch.mjs");
+  const ground = { ok: false, relation: "ground" };
+  const watch = groundWatch();
+  equal(watch.note(ground, 0), false);
+  equal(watch.note(ground, GROUND_HOLD_MS - 1), false);
+  equal(watch.note({ ok: true }, GROUND_HOLD_MS - 1), false);
+  equal(watch.note(ground, GROUND_HOLD_MS), false, "an answer cleared the hold, so it starts again");
+  equal(watch.note({ ok: false, relation: "door" }, GROUND_HOLD_MS + 5), false, "a silent door names a vessel down, never a pinned ground");
+  equal(watch.note(ground, GROUND_HOLD_MS + 6), false);
+  equal(watch.note(ground, 2 * GROUND_HOLD_MS + 6), true);
+});
+
+test("the forge's server watches its own ground and exits where the hold ends; the compose forge restarts unless stopped", async () => {
+  const { watchGround } = await import("./forge-launch.mjs");
+  const readings = [{ ok: false, relation: "ground" }, { ok: false, relation: "ground" }];
+  let exited = null, clock = 0;
+  await watchGround({ probe: async () => readings.shift(), now: () => clock, rest: async () => { clock += 1e9; }, leave: (code) => { exited = code; } });
+  equal(exited, 1);
+  const compose = readFileSync(new URL("../docker-compose.surface.yml", import.meta.url), "utf8");
+  const forge = compose.split("\n  forge:\n")[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
+  ok(/restart: unless-stopped/.test(forge));
+});
