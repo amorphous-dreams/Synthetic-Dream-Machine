@@ -22,8 +22,11 @@ describe("a crest's share per lane (residue-gauge goalpost 1)", () => {
     expect(isCrestSha(sha)).toBe(true);
     expect(isCrestSha("20261203T1")).toBe(false);
   });
-  test("RED: a lane that wrote nothing measurable records none", () => {
-    expect(crestGaugeOf({ lane: "ferry", sha, at: "x", tally: null, standingNow: 0, rows: [] })).toBeNull();
+  test("RED: a lane with no tally and no hum rows still lands a record, written unknown", () => {
+    const g = crestGaugeOf({ lane: "ferry", sha, at: "x", tally: null, standingNow: 42, rows: [] });
+    expect(g).not.toBeNull();
+    expect(g!.fields["written-bytes"]).toBe("unknown");
+    expect(g!.fields["standing-bytes"]).toBe(String(42));
   });
 });
 

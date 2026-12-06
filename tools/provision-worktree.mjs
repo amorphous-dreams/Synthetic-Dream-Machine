@@ -173,7 +173,7 @@ function seedIdentity(storeSeed) {
 
 const SEED_STAMP = '.forge-seed';
 
-/** The bench volume holds one pnpm store beside the benches, so every bench installs by hardlink from it. A provision copies the
+/** The bench volume holds one pnpm store beside the benches, so every bench installs from it (the install copies, so no bench shares an inode with the store). A provision copies the
  *  image's store there (a hardlink cannot cross from the image layer) and stamps it with the seed's identity; a later one finds
  *  the stamp matching and copies nothing. A store whose stamp differs or stands absent (pnpm minted it bare on an offline
  *  refusal, or an older image seeded it) takes the seed whole: a hardlinked bench keeps its inodes when the replaced store leaves.
@@ -212,12 +212,11 @@ export function provisionExisting({ worktree, run = defaultRun, log = console.lo
   guard();
   const common = resolve(worktree, run('git', ['-C', worktree, 'rev-parse', '--git-common-dir'], worktree).trim());
   initSubmodules({ source: dirname(common), destination: worktree, run, log });
-  // The default import method hardlinks out of the volume store (same filesystem as the bench): each bench shares inodes with
-  // that store by design, so no shared-inode refusal stands here.
+  // The install copies out of the volume store, so a bench holds its own inodes and the launcher's shared-inode law (tools/module-inodes.mjs) reads it clean.
   if (store?.startsWith('/') || store?.includes(sep)) seatVolumeStore({ store, storeSeed, log });
-  try { run('pnpm', ['install', '--frozen-lockfile', '--offline'], worktree); }
+  try { run('pnpm', ['install', '--frozen-lockfile', '--offline', '--package-import-method=copy'], worktree); }
   catch (error) { throw new Error(`bench-install-failed: ${tailOf(error.message)}; nothing launches into this bench. Cure: seed the store (rebuild the forge image) and cut the bench again`, { cause: error }); }
-  log('INSTALLED node_modules by pnpm install --frozen-lockfile --offline (hardlinks from the store)');
+  log('INSTALLED node_modules by pnpm install --frozen-lockfile --offline (copies from the store)');
   assertNoLinkedModules(worktree);
   if (!existsSync(join(worktree, 'node_modules'))) throw new Error('pnpm install left no root node_modules');
   seatBuildInputs({ tree: worktree, run, log });

@@ -125,8 +125,7 @@ export const isCrestSha = (crest: string): boolean => /^[0-9a-f]{40,64}$/.test(c
  */
 export function crestGaugeOf(a: { lane: string; sha: string; at: string; tally: number | null; rows: ReadonlyArray<{ title: string; fields: Readonly<Record<string, string>> }>; standingNow: number }): { title: string; fields: Record<string, string>; claims: string[] } | null {
   const mine = a.rows.filter((r) => r.fields["lane"] === a.lane && !isCrestSha(r.fields["crest"] ?? "") && r.fields["claimed-by"] === undefined && Number.isFinite(Number(r.fields["written-bytes"])));
-  if (a.tally === null && mine.length === 0) return null;
-  const written = (a.tally ?? 0) + mine.reduce((n, r) => n + Number(r.fields["written-bytes"]), 0);
+  const written = a.tally === null && mine.length === 0 ? null : (a.tally ?? 0) + mine.reduce((n, r) => n + Number(r.fields["written-bytes"]), 0);
   const standing = a.standingNow + mine.reduce((n, r) => n + (Number(r.fields["standing-bytes"]) || 0), 0);
   return { title: recordTitleOf(a.lane, a.sha), fields: { ...residueRecordFields({ lane: a.lane, crest: a.sha, written, standing, gems: [] }), at: a.at }, claims: mine.map((r) => r.title) };
 }
