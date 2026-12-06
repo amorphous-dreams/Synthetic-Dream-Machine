@@ -83,9 +83,29 @@ const stringy = (f: Record<string, unknown>): Fields => Object.fromEntries(Objec
 /** THE TESTS each ash names as the proof of its restore. */
 const TESTS = ["packages/lares-cli/tests/spirit-otakiage-scope.test.ts", "packages/lararium-node/tests/memory-ash.test.ts"];
 
+/**
+ * THE WHOLE ANSWER: a `wiki-filter` door answers one page (32 rows) and names `next` where more stand; this door follows
+ * the cursor to its end, so a scope reads every record its filter names, never the first page alone.
+ */
+export function pagedDoor(door: OtakiageDoor): OtakiageDoor {
+  return async (verb, args) => {
+    const first = await door(verb, args);
+    if (verb !== "wiki-filter" || typeof first["next"] !== "string") return first;
+    const titles: unknown[] = [...(Array.isArray(first["titles"]) ? first["titles"] : [])];
+    const rows: unknown[] = [...(Array.isArray(first["rows"]) ? first["rows"] : [])];
+    let page = first;
+    for (let n = 0; typeof page["next"] === "string" && n < 1000; n++) {
+      page = await door(verb, { ...args, after: page["next"] });
+      if (Array.isArray(page["titles"])) titles.push(...page["titles"]);
+      if (Array.isArray(page["rows"])) rows.push(...page["rows"]);
+    }
+    return { ...first, ...(Array.isArray(first["titles"]) ? { titles } : {}), ...(Array.isArray(first["rows"]) ? { rows } : {}), next: null };
+  };
+}
+
 export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): Promise<OtakiageAnswer> {
   const proving = ask.dry ? provingDryDoor(realDoor) : null;
-  const door: OtakiageDoor = proving === null ? realDoor : proving.door;
+  const door: OtakiageDoor = pagedDoor(proving === null ? realDoor : proving.door);
   const scope = parseScope(ask.scope, ask.since);
   if ("refusal" in scope) throw new SpiritRefusal("otakiage-scope-malformed", scope.refusal, 2);
   const word = scopeWord(scope);
@@ -110,7 +130,11 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
   const titles = marked.filter((r) => holds(r.title, r.fields)).map((r) => r.title).sort();
   if (titles.length === 0) {
     const cure = scope.kind === "pet" ? `read the residue: \`lares spirit otakiage ${scope.pet}\`` : scope.kind === "family" ? `hum marks what folds: \`lares spirit hum <pet>\`; read the family: \`lares get filter='[prefix[${scope.prefix}]]'\`` : lanes.map((l) => `\`lares spirit hum ${l}\``).join(" · ") + (lanes.length > 0 ? " (a lane whose writers only beat through lares msg founds its record at hum)" : "");
-    throw new SpiritRefusal("otakiage-scope-empty", `otakiage-scope-empty: ${word} holds no ${ASH_READY} row (lanes: ${lanes.join(", ") || "none"}), so nothing burned; hum marks first: ${cure}`, 4);
+    // THE TALLY: a refusal names what it read, so an empty scope never hides a record it failed to see.
+    const tally = scope.kind === "family"
+      ? `the prefix held ${titlesOf(await door("wiki-filter", { recipe: R, filter: `[prefix[${scope.prefix}]]` })).length} records and ${marked.filter((r) => r.title.startsWith(scope.prefix)).length} carried ${ASH_READY} (${marked.length} ${ASH_READY} records stand in the house)`
+      : `${marked.length} ${ASH_READY} records stand in the house and none fell inside the scope`;
+    throw new SpiritRefusal("otakiage-scope-empty", `otakiage-scope-empty: ${word} holds no ${ASH_READY} row (${tally}; lanes: ${lanes.join(", ") || "none"}), so nothing burned; hum marks first: ${cure}`, 4);
   }
   const cache = new Map<string, { fields: Fields; hash: string | null } | null>();
   const refresh = async (title: string): Promise<void> => {
@@ -533,7 +557,7 @@ export interface ShedAnswer {
  */
 export async function shedLanded(realDoor: OtakiageDoor, ask: ShedAsk): Promise<ShedAnswer> {
   const proving = ask.dry ? provingDryDoor(realDoor) : null;
-  const door: OtakiageDoor = proving === null ? realDoor : proving.door;
+  const door: OtakiageDoor = pagedDoor(proving === null ? realDoor : proving.door);
   const R = ask.recipe;
   const listed = rowsOf(await door("wiki-filter", { recipe: R, filter: LANE_FAMILIES.map((f) => `[prefix[${M}${f}]]`).join(" "), fields: ["title", "about"] }));
   const slugs = new Set<string>();
