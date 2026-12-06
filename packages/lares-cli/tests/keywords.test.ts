@@ -21,6 +21,7 @@ vi.mock("../src/verb-call.js", () => ({
     return { status: "done", requestId: "r", results: { summary: { ok: true, output: h.reply } } };
   },
 }));
+vi.mock("../src/local-connector.js", async (orig) => ({ ...(await orig<typeof import("../src/local-connector.js")>()), udsSocketPresent: () => true }));
 vi.mock("../src/env.js", async (orig) => ({
   ...(await orig<typeof import("../src/env.js")>()),
   vesselDid: async () => "0x" + "ab".repeat(32),

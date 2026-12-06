@@ -40,6 +40,8 @@ vi.mock("../src/store-door.js", () => ({
   storeVerb: async (verb: string, args: Record<string, unknown>) => { h.calls.push({ verb, args }); return { output: h.reply }; },
   StoreDoorRefusal: class extends Error {},
 }));
+// A daemon stands for these doors (the mocked verbs answer for it); a bench with no socket reads the house-down answer otherwise.
+vi.mock("../src/local-connector.js", async (orig) => ({ ...(await orig<typeof import("../src/local-connector.js")>()), udsSocketPresent: () => true }));
 vi.mock("../src/env.js", async (orig) => ({
   ...(await orig<typeof import("../src/env.js")>()),
   vesselDid: async () => "0x" + "ab".repeat(32),

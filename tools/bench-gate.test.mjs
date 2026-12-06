@@ -154,12 +154,12 @@ test("landing commits the heleuma carriers before the host build, and again afte
   }
 });
 
-test("landing builds and both heleuma stages lead packing and baking; the small tier builds the host alone, the whole tier every package", () => {
+test("landing builds and both heleuma stages lead packing and baking; both tiers build every package", () => {
   for (const tier of ["small", "whole"]) {
     const steps = plan({ tier, door: true });
     const build = steps.find((s) => s.name === "build");
     // The whole tier runs every package's swift tier, and lararium-node's weld test reads lararium-web's built dist: it builds whole.
-    assert.deepEqual([build.cmd, ...build.args], ["node", "tools/build-cache.mjs", "build", ...(tier === "small" ? ["--host"] : [])]);
+    assert.deepEqual([build.cmd, ...build.args], ["node", "tools/build-cache.mjs", "build"]);
     const commit = steps.findIndex((s) => s.name === "heleuma-commit");
     const sync = steps.findIndex((s) => s.name === "heleuma");
     assert.ok(commit > 0 && commit < sync);

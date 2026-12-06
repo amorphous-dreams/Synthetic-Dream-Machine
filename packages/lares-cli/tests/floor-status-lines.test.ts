@@ -126,7 +126,7 @@ describe("the five drifts, each by its own word, and the one card", () => {
     expect(first.card).toMatchObject({ decision: "put", state: "armed" });
     expect(second.card).toMatchObject({ decision: "noop" });
     expect(puts[0]).toEqual(puts[1]);
-    expect(puts[0]!.title).toMatch(/^lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/state\/floor-[0-9a-f]{12}$/);
+    expect(puts[0]!.title).toMatch(/^lar:\/\/\/ha\.ka\.ba\/memory\/state\/floor-[0-9a-f]{12}$/);
     expect(puts[0]!.text).toContain("seed offer");
     expect(puts[0]!.text).toContain("read with `lares vessel floor adopt`");
     status = driftedStatus({ floorDrift: { manifest: "f".repeat(64), count: 2, carriers: [CREST, `${CREST}-two`], slugs: [], unread: [] } });
@@ -208,7 +208,7 @@ describe("the five drifts, each by its own word, and the one card", () => {
   test("RED: the card's title never stands in canon's lares namespace, where an offer or a promote could carry it", async () => {
     const puts: Array<{ title: string; text: string; fields: Record<string, string> }> = [];
     await readFloorStatus({}, doorsOver(() => driftedStatus({ nexus: "aid" }), puts));
-    expect(puts[0]!.title).toMatch(/^lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/state\/floor-[0-9a-f]{12}-[0-9a-f]{12}$/);
+    expect(puts[0]!.title).toMatch(/^lar:\/\/\/ha\.ka\.ba\/memory\/state\/floor-[0-9a-f]{12}-[0-9a-f]{12}$/);
     for (const canon of ["lares", "lararium", "crossroads"]) expect(puts[0]!.title.startsWith(`lar:///ha.ka.ba/${canon}/`)).toBe(false);
   });
 });

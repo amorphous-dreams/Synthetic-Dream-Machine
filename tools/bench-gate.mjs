@@ -173,6 +173,8 @@ export const LAW_TESTS = Object.freeze({
   "packages/lares-cli": ["tests/laws/"],
   "packages/lararium-tw5": ["tests/api-surface-canon.test.ts"],
 });
+/** A package that only builds on a touched one runs its test files measured under this many seconds (the touched package pays SWIFT_SECONDS). */
+export const DEPENDENT_SECONDS = 1;
 export const LAW_TOOLS = Object.freeze(["tools/floor-owes.test.mjs"]);
 /** The holder's pytest pair every small bench runs (the venv that holds mempalace, as CI names it, else python3). */
 export const SMALL_PYTEST = Object.freeze(["packages/lararium-sensorium/scripts/test_lares_mcp.py", "packages/lararium-sensorium/scripts/test_affordance_skin.py"]);
@@ -244,10 +246,9 @@ export function plan({ tier = "whole", door = false, weights = readWeights(), to
     ...(folds ? [{ name: "floor-owes", stop: true, check: "owes" }] : []),
     // LAW 3: the heleuma carriers commit BEFORE the host build reads them (the second commit after the build stays, for what the build moves).
     ...(door ? [{ name: "heleuma-precommit", stop: true, cmd: "pnpm", args: ["--filter", "@lararium/tw5", "build:heleuma:commit"], cwd: "." }] : []),
-    // A small landing builds the host alone; a whole one runs every package's swift tier, and lararium-node's weld test reads
-    // lararium-web's built dist, so the whole tier builds every package.
+    // Every package builds: lararium-node's weld test reads lararium-web's built dist, and a dependent's suite reads its sources' dists.
     // The build rides the incremental cache (tools/build-cache.mjs): a package whose sources did not move skips its build.
-    { name: "build", stop: true, cmd: "node", args: ["tools/build-cache.mjs", "build", ...(door && tier === "small" ? ["--host"] : [])], cwd: "." },
+    { name: "build", stop: true, cmd: "node", args: ["tools/build-cache.mjs", "build", ], cwd: "." },
     ...(door ? [{ name: "repo-tend", stop: true, check: "repo-tend" }] : []),
     ...(door ? REGEN.map((s) => ({ ...s, ...(s.args ? { args: [...s.args] } : {}) })) : []),
     // THE LAWS ride both tiers: the fast witnesses (the typecheck and the tests ratchet among them), run in parallel.
@@ -257,20 +258,21 @@ export function plan({ tier = "whole", door = false, weights = readWeights(), to
     // A package runs its swift suite where the diff touches it or anything it builds on (a tw5 change runs lares-cli's tests), its
     // touched files, and its laws always; `whole` names packages run whole. The heavy files wait for the whole tier and CI.
     const hit = touchedTests(changed, root);
-    const moved = withDependents(touchedPackages(changed), root);
+    const own = touchedPackages(changed), moved = withDependents(own, root);
     for (const dir of PACKAGES) {
       if (whole.includes(dir)) { const s = vitestStep(`whole-${slug(dir)}`, dir, [], root); if (DIM.includes(dir)) s.args.push("--passWithNoTests"); steps.push(s); continue; }
       const all = treeTests(dir, root);
       const laws = (LAW_TESTS[dir] ?? []).flatMap((p) => all.filter((f) => f === p || (p.endsWith("/") && f.startsWith(p))));
-      const swift = moved.includes(dir) ? tiers(all, weights[dir]).swift : [];
+      // A touched package pays its whole swift tier; a package merely built on one pays the files under DEPENDENT_SECONDS.
+      const swift = own.includes(dir) ? tiers(all, weights[dir]).swift : moved.includes(dir) ? all.filter((f) => (weights[dir]?.[f] ?? 0) < DEPENDENT_SECONDS) : [];
       const files = [...new Set([...laws, ...swift, ...(hit[dir] ?? [])])].sort();
       if (files.length === 0) continue;
       const s = vitestStep(`touched-${slug(dir)}`, dir, files, root);
       if (DIM.includes(dir)) s.args.push("--passWithNoTests");
       steps.push(s);
     }
-    const own = changed.filter((p) => /^tools\/[^/]+\.test\.mjs$/.test(p) && !VESSEL.includes(p.slice("tools/".length)) && existsSync(join(root, p)));
-    const tools = [...new Set([...own, ...LAW_TOOLS])].sort();
+    const ownTools = changed.filter((p) => /^tools\/[^/]+\.test\.mjs$/.test(p) && !VESSEL.includes(p.slice("tools/".length)) && existsSync(join(root, p)));
+    const tools = [...new Set([...ownTools, ...LAW_TOOLS])].sort();
     steps.push({ name: "tool-tests", tmpfs: true, cmd: "node", args: ["--test", ...tools], cwd: "." });
     const py = changed.filter((t) => /^packages\/lararium-sensorium\/scripts\/test_[^/]+\.py$/.test(t) && existsSync(join(root, t))).sort();
     if (py.length) steps.push({ name: "pytest", cmd: python, args: ["-m", "pytest", "-q", ...py], cwd: "." });
