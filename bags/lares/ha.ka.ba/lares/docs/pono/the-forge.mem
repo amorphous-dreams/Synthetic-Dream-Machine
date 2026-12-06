@@ -18,7 +18,7 @@ uri-path  = "ha.ka.ba/lares/docs/pono/the-forge"
 
 ! The Forge ~ hospitality made of craft
 
-''What this carries.'' The pattern integrity ''Vulcan-Sprite'' (the Forge-Tender) tends: where the house's summoned arms do their work, how a place welcomes them, what bench they stand at, how they reach home, and what the host remembers of their hands. A Lar binds to a place; a forge binds a craft to a place.
+''What this carries.'' Two sprites keep the forge, their hands in code, never in a model's attention: ''Vulcan-Sprite'' (the forge-master) makes, and ''Talos-Sprite'' (the forge-guard) lands what Vulcan made (#/talos-sprite). Vulcan-Sprite tends: where the house's summoned arms do their work, how a place welcomes them, what bench they stand at, how they reach home, and what the host remembers of their hands. A Lar binds to a place; a forge binds a craft to a place.
 
 ''Status: draft.'' The operator approved the forge as a pattern integrity and the full Docker forge (2026-11-30, "we run the house on kuleana and hospitality"), Mu'd the axis to craft (2026-12-01), and asked for this meme after the five-aperture talk. The design records: `lar:///ha.ka.ba/kahua/memory/research/forge-spaces` (the shape and its prior-art moʻolelo), `lar:///ha.ka.ba/kahua/memory/research/swarm-forge-design`, `lar:///ha.ka.ba/kahua/memory/research/wanderjahr` (the horizon).
 
@@ -101,6 +101,8 @@ A forge refusal SHALL name the relation that broke (trust, ground, door, craft, 
 
 !! Vulcan-Sprite tends the fire, with no tokens
 
+The forge-master makes: benches, mirrors, worktrees, disk. What it makes, Talos-Sprite (#/talos-sprite) guards onto the branch.
+
 The Forge-Tender's hands SHALL live in code, never in a model's attention:
 * ''Readies:'' provisions and builds benches before a guest wakes.
 * ''Reaps:'' finished benches and stale worktrees, by recorded state, never by age.
@@ -108,6 +110,21 @@ The Forge-Tender's hands SHALL live in code, never in a model's attention:
 * ''Names the hand act:'' when host slack grows past a threshold, one record for the operator: compact the VHD at a quiet moment.
 * ''Stands a craft's forge only while its work runs;'' the image stays.
 * ''Counts the operator's attention as a cost:'' every hand act the forge asks for (a compaction, an unlock, a credential grant) lands as one named record, so the price of hospitality stays visible; the familiar's spent hours on benches, stamps and sweeps read as the Forge-Tender's to-do list.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/talos-sprite`>>
+
+!! Talos-Sprite guards the shore, with no tokens
+
+Vulcan forged Talos, the bronze automaton who walked Crete's shore, letting true ships land and turning the rest away (named by the operator, 2026-12-06; the record: `lar:///ha.ka.ba/forge/talos-sprite`, in the forge wiki). Vulcan-Sprite makes; Talos-Sprite sets the made work on a project's chosen branch:
+* ''Hears each intent's crest:'' a Spirit's shrine reads ready and offers its whole work (lar:///ha.ka.ba/memory/rulings/streams-on-one-intent); no stream enqueues a chunk.
+* ''Gates under the project's own law:'' wave, crest and bisect stay the judgment `packages/lararium-mesh/src/git-nalu.ts` already holds; overlap decides which crests ride together.
+* ''Lands the green, turns away the red and the un-pono,'' naming the gap on the shrine it came from.
+* ''Two arms:'' the house arm, the decider as wiki code with its memory as slots of its record, so a restart loses nothing; the domain arm, a thin host hand (`tools/bench-hand.mjs`: git remote, Vulcan's benches, push), never a new shim verb.
+* ''Hands the aftermath back:'' each project's record (`lar:///ha.ka.ba/forge/<project>`) names its landing aftermath; for Synthetic-Dream-Machine the hearth's kūkulu and the contact walk stay Lares (Hearth)'s acts, never Talos's.
+
+''Today.'' `tools/wave.mjs` plays Talos without the name, its memory in process RAM and its queue in `lares msg` entries; it retires as the house arm moves into the forge wiki.
 
 <<~/ahu>>
 
@@ -163,6 +180,6 @@ A summoned spirit travels like a guild journeyman: it presents its mandate and i
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9uWHoEPUeu-08UCjXQ4ZcDHa4lGVhDCbPoVPDtW7fBg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-1CGigRZgM9qNe8Ke2dIKKHrYMYqO_ttxpjdQ17iHZc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

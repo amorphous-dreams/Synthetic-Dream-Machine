@@ -1,5 +1,7 @@
 /**
- * git-nalu — the FOURTH projection-nalu instance: node lararium → git.
+ * git-nalu — the FOURTH projection-nalu instance: node lararium → git. The house arm of TALOS-SPRITE (the forge-guard,
+ * lar:///ha.ka.ba/lares/docs/pono/the-forge#/talos-sprite): it lands what Vulcan-Sprite's benches made; its home moves into the
+ * forge wiki as wiki code, its memory as slots of `lar:///ha.ka.ba/forge/talos-sprite`.
  *
  * The engine stays fixed; the SINK carries the capability (projection-nalu.ts). Landings ride three
  * of the five apertures through the three gate engines, literally reused:
@@ -20,7 +22,7 @@
  *                  drained or held), reads the newest target lazily and offers a whole-tier votum. One crest
  *                  flies at a time; a landing during its flight owes one more. No count decides.
  *   raise@arc      {@link KeyedReconcileGate} keyed by repo: a finished crest owes a raise, which runs once
- *                  the engine reads quiet and no crest stays owed. The raise door (tools/wave.mjs) raises from the open
+ *                  the engine reads quiet and no crest stays owed. The raise belongs to each project's landing aftermath (Lares (Hearth)'s act, never Talos's); today tools/wave.mjs raises from the open
  *                  house inside the raise window and reads the nap after.
  *
  * THE RESERVE = THE INBOX: an entry no verdict names in `re` stays in the inbox, so a head the hot pool

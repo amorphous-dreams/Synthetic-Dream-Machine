@@ -16,7 +16,7 @@ uri-path  = "ha.ka.ba/lares/docs/pono/spirit-circle/forge"
 
 ! The forge ~ stateless arms, a herm that remembers
 
-The forge starts and releases instance arms for the ʻĀlana Circle. The herm wiki holds the process world; daemon faces hold work and memory; git holds pushed heads. Each world links to the others without copying their records.
+The forge starts and releases instance arms for the ʻĀlana Circle. The herm wiki holds the process world; daemon faces hold work and memory; git holds pushed heads. Each world links to the others without copying their records. Two sprites keep the forge (lar:///ha.ka.ba/lares/docs/pono/the-forge): Vulcan-Sprite, the forge-master, makes the benches; Talos-Sprite, the forge-guard, lands each intent's whole work on its branch.
 
 <<~/ahu>>
 
@@ -91,6 +91,6 @@ Containers may replace process groups as the supervisor when disk-I/O pressure o
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2_CP9JsOwcZNL56mq6hwZ371WioL-7wwfS5qVMjI-Kk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;V2e_Q10J-F1UBgBoXQLGFcvEtJ5wVFcLxtYIONAh_Jg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

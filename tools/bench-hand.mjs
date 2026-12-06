@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * bench-hand — THE HERM'S BENCH HAND: it answers one bench votum (the git nalu's, packages/lararium-mesh/src/git-nalu.ts) by
+ * bench-hand — THE HERM'S BENCH HAND, Talos-Sprite's domain arm (the forge-guard; lar:///ha.ka.ba/lares/docs/pono/the-forge#/talos-sprite): it answers one bench votum (the git nalu's, packages/lararium-mesh/src/git-nalu.ts) by
  * running the landing door (tools/door.mjs) once, as a host process. The daemon-face wiki holds the judgment and offers the
  * votum; this hand holds the bench and answers it, one answer per votum.
  *

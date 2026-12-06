@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * wave — THE WAVE LOOP: a thin host loop around the git nalu (packages/lararium-mesh/src/git-nalu.ts, the fourth
+ * wave — THE WAVE LOOP, Talos-Sprite played without its name (lar:///ha.ka.ba/lares/docs/pono/the-forge#/talos-sprite; it retires as
+ * the forge-guard's house arm moves into the forge wiki): a thin host loop around the git nalu (packages/lararium-mesh/src/git-nalu.ts, the fourth
  * projection-nalu instance). The nalu holds the judgment (waves accumulate, crests coalesce, raises reconcile per repo); this
  * loop only carries the house's records to it and its words back, and answers its vota with the herm's bench hand
  * (tools/bench-hand.mjs, which runs tools/door.mjs once per answer).
