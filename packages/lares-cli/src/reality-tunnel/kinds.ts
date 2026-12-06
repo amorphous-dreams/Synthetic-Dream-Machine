@@ -317,8 +317,11 @@ export const headLine = (line: string, render: string, pointer?: string): Transf
 export const headPointer = (line: string): Transform => (cur) => {
   if (cur === null) return `${line}\n`;
   const lines = cur.split("\n");
-  if (lines[0] === line && !lines.slice(1).some((l) => l.startsWith(POINTER_MARK))) return cur;
-  const body = lines.filter((l) => !l.startsWith(POINTER_MARK)).join("\n").replace(/^\n+/, "");
+  // A harness shows a memory file's lines under a `> ` mark and a hand may keep the file without it: either spelling names the pointer.
+  const bare = (l: string): string => l.replace(/^> /, "");
+  const isPointer = (l: string): boolean => bare(l).startsWith(bare(POINTER_MARK));
+  if (bare(lines[0]!) === bare(line) && !lines.slice(1).some(isPointer)) return cur;
+  const body = lines.filter((l) => !isPointer(l)).join("\n").replace(/^\n+/, "");
   return body === "" ? `${line}\n` : `${line}\n\n${body}`;
 };
 
