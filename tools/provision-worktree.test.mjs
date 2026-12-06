@@ -331,7 +331,7 @@ test('an existing branch worktree takes the submodules with the file transport a
     assert.equal(git.length, 2);
     for (const args of git) assert.deepEqual(args.slice(0, 2), ['-c', 'protocol.file.allow=always']);
     const install = f.calls.filter(([cmd, args]) => cmd === 'pnpm' && args[0] === 'install');
-    assert.deepEqual(install.map(([, args, cwd]) => [args, cwd]), [[['install', '--frozen-lockfile', '--offline'], f.worktree]]);
+    assert.deepEqual(install.map(([, args, cwd]) => [args, cwd]), [[['install', '--frozen-lockfile', '--offline', '--package-import-method=copy'], f.worktree]]);
   } finally { f.close(); }
 });
 
@@ -382,7 +382,7 @@ test('RED: no seed in the image leaves the store to pnpm (it fills the volume st
   } finally { f.close(); }
 });
 
-test('RED: a hardlink import from the volume store passes provisioning (the bench shares inodes with its store by design)', () => {
+test('RED: a hardlink import from the volume store still passes the provisioner own check (the launcher law refuses shared inodes at seat time)', () => {
   const f = existingFixture();
   try {
     const run = (cmd, args, cwd) => {

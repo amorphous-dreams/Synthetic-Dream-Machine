@@ -567,6 +567,7 @@ function burnCrest({ door, sh, env, root, rev, since, say, failures }) {
     const after = measure();
     const line = `o-takiage ${word}: burned ${(out.burned ?? []).length}; held ${(out.held ?? []).length}; face wiki ${show(before)} -> ${show(after)}`;
     say(line);
+    for (const g of out.gauges ?? []) say(`residue ${word}: ${g}`);
     hermRow(door, { what: "o-takiage verdict", title: `${HERM_WAVE_VERDICT}otakiage/${developShaOf(sh, root)}`, text: line }, say);
   } catch (e) { failures.push(`o-takiage owed: ${word} (${e.code ?? e.message})`); }
 }

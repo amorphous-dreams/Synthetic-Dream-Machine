@@ -73,7 +73,7 @@ export interface OtakiageAnswer {
   readonly held: Array<{ title: string; why: string }>; readonly slug: string | null; readonly ash: string | null;
   readonly bytes: { before: number; after: number }; readonly dry: boolean; readonly restore: string | null;
   /** A dry run's proof: the doors it called (reads alone) and the writes it made (none). */
-  readonly proof?: { readonly writes: 0; readonly doors: string[] };
+  readonly proof?: { readonly writes: 0; readonly doors: string[] }; readonly gauges?: string[];
 }
 
 type Fields = Record<string, string>;
@@ -286,12 +286,13 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
   // THE RESIDUE RECORD, whole or partial: what this pass removed reads off the rows that stood before it and stand no more.
   for (const title of stood.keys()) await refresh(title);
   const gone = [...stood.keys()].filter((t) => stood.get(t)! > 0 && cache.get(t) == null);
+  const gauges: string[] = [];
   const facts: BurnFacts = {
     state: burn.ok ? "whole" : gone.length > 0 ? "partial" : "refused", burned: gone.filter((t) => !t.includes("#")).length,
     freed: gone.reduce((n, t) => n + stood.get(t)!, 0), held: held.length, slug,
   };
   // A crest names its lanes: each lane's share lands as one gauge row keyed by the crest sha. Any other scope records its burn as before.
-  if (scope.kind === "crest") { for (const lane of lanes) await crestGauge(door, R, { lane, sha: scope.sha, touched: crestTouched.get(lane) ?? [] }); }
+  if (scope.kind === "crest") { for (const lane of lanes) gauges.push(`${lane}: ${await crestGauge(door, R, { lane, sha: scope.sha, touched: crestTouched.get(lane) ?? [] })}`); }
   else {
     const row = await burnRecord(door, R, { lane: scope.kind === "lane" ? scope.lane : scope.kind === "pet" ? scope.pet : scope.kind, touched, gems: ask.residue?.gems ?? [], burn: facts });
     if (row !== null) ask.residue?.onRecord?.(row);
@@ -305,7 +306,7 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
   if (String(wrote["decision"] ?? "") !== "put") {
     throw new SpiritRefusal("otakiage-ledger-unwritten", `otakiage-ledger-unwritten: the burn pinned ash ${slug} at ${burn.sha} and removed its tiddlers, but the ledger ${ledgerTitle} answered ${String(wrote["decision"] ?? "nothing")}; the ash tag stands with no ledger line, so a re-run resumes it: \`lares spirit otakiage scope=${word}\`. Restore one row: ${restoreCommand(slug, "<title>", pool)}`, 1);
   }
-  return answer({ burned: [...burn.burned].filter((t) => !t.includes("#")), slug, ash: burn.sha, bytes: { before, after: standing() }, restore: restoreCommand(slug, "<title>", pool) });
+  return answer({ burned: [...burn.burned].filter((t) => !t.includes("#")), slug, ash: burn.sha, bytes: { before, after: standing() }, restore: restoreCommand(slug, "<title>", pool), gauges });
 }
 
 /**
@@ -486,7 +487,7 @@ async function touchedBy(door: OtakiageDoor, R: string, lane: string): Promise<s
  * THE CREST'S SHARE (work/residue-gauge, goalpost 1): after the burn, one lane's written and standing bytes land as one herm row keyed
  * by the crest sha, the hum rows it counted marked `claimed-by`, and the open tally closed. A failed write never changes the burn's answer.
  */
-async function crestGauge(door: OtakiageDoor, R: string, a: { lane: string; sha: string; touched: readonly string[] }): Promise<void> {
+async function crestGauge(door: OtakiageDoor, R: string, a: { lane: string; sha: string; touched: readonly string[] }): Promise<string> {
   try {
     const tally = await door("tiddler-get", { recipe: RESIDUE_RECIPE, title: tallyTitleOf(a.lane) });
     const open = tally["tiddler"] ? Number(stringy(fieldsAndHashOf(tally).fields)["written-bytes"] ?? 0) || 0 : null;
@@ -498,12 +499,12 @@ async function crestGauge(door: OtakiageDoor, R: string, a: { lane: string; sha:
     }
     const at = stringifyDate(new Date());
     const g = crestGaugeOf({ lane: a.lane, sha: a.sha, at, tally: open, standingNow, rows: hums.map((r) => ({ title: r.title, fields: stringy(r.fields) })) });
-    if (g === null) return;
     const put = await door("tiddler-put", { recipe: RESIDUE_RECIPE, title: g.title, fields: g.fields });
-    if (!["put", "noop"].includes(String(put["decision"] ?? ""))) return;
+    if (!["put", "noop"].includes(String(put["decision"] ?? ""))) return `refused ${String(put["decision"] ?? "")}`;
     for (const title of g.claims) await door("tiddler-put", { recipe: RESIDUE_RECIPE, title, fields: { "claimed-by": a.sha } });
     if (open !== null) await door("tiddler-put", { recipe: RESIDUE_RECIPE, title: tallyTitleOf(a.lane), fields: { "written-bytes": "0", writes: "0", "last-crest": a.sha } });
-  } catch { /* the gauge never changes the burn's answer */ }
+    return `landed ${g.title}`;
+  } catch (e) { return `fault ${e instanceof Error ? e.message : String(e)}`; /* the gauge never changes the burn's answer */ }
 }
 
 /**
