@@ -403,7 +403,7 @@ export function mandateWakeLines(mandate: SpiritMandate, cut = 2400): string {
   return [
     `mandate: ${refLine(mandate.uri, mandate.hash)} · you wake as ${mandate.tag}, offered by ${mandate.offerer || "hand"}${mandate.face === null ? "" : ` · face h${mandate.face}`}${mandate.model === null ? "" : ` · model ${mandate.model}`}`,
     `om (the seed, then the card below): lares get title=lar:///ha.ka.ba/lares/api/noosphere-boot recipe=default${face} aperture=arc`,
-    `environment: lares get title=lar:///ha.ka.ba/kahua/memory/state/operator-environment recipe=default${face}`,
+    `environment: lares get title=${MEMORY_PREFIX}state/operator-environment recipe=default${face}`,
     ...mandate.reads.map((f) => `reads: lares get filter=${shq(f)} recipe=default${face} aperture=measure fields=title,description`),
     ...mandate.links.map((l) => `link: lares get title=${shq(l)} recipe=default${face} aperture=measure`),
     `reach: ${launchReach(mandate).split(",").join(" ")}`,

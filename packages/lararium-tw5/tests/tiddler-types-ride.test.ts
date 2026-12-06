@@ -1,7 +1,7 @@
 /**
  * EVERY TW5 TYPE RIDES AS A TIDDLER · A POINTER TIDDLER NAMES BYTES BY THEIR HASH.
  *
- * Two rows of lar:///ha.ka.ba/kahua/memory/course/all-tiddlers-meme-verb-retires, read through the tiddler door on the same
+ * Two rows of lar:///ha.ka.ba/memory/course/all-tiddlers-meme-verb-retires, read through the tiddler door on the same
  * booted engine and layered store the door's own suite stands (`bootTestWiki`, a `CompositeStore` of memory layers).
  *
  *   · ANY TW5 TYPE RIDES (step 5). One witness per content type TiddlyWiki registers a reading for: the record lands through

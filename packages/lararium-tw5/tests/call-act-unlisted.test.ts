@@ -2,7 +2,7 @@
  * call-act-unlisted — THE SURFACE AS THE DOOR (shape 5, the leap): a call resolves its bearing through the API surface's own
  * filter, `[tag[lar:///ha.ka.ba/lares/api]] :filter[lar.bearing[]match<bearing>]`, so what the surface shows equals what the
  * door does. A carrier the stack seats without the API tag routes nowhere: the call refuses `act-unlisted` and names the
- * listing as its cure (operator, 2026-12-04, RULED on lar:///ha.ka.ba/kahua/memory/work/affords-surface).
+ * listing as its cure (operator, 2026-12-04, RULED on lar:///ha.ka.ba/memory/work/affords-surface).
  *
  * Meme: lar:///ha.ka.ba/lares/api
  */

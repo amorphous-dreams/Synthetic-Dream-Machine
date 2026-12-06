@@ -25,7 +25,7 @@ function pool() {
 
 test("the drill restores the fixture's ash into an isolated target and names the revision", () => {
   const dir = pool();
-  const title = "lar:///ha.ka.ba/kahua/memory/work/tool-drill";
+  const title = "lar:///ha.ka.ba/memory/forge/tool-drill";
   const pinned = ash.pinAsh(dir, ash.ashManifest("tool-drill", [{ title, fields: { title, text: "! Drill\n" } }, { title: `${title}#/open`, fields: { title: `${title}#/open`, text: "!! Open\n" } }], ["tools/memory-ash.test.mjs"]));
   assert.equal(pinned.ok, true);
   const run = spawnSync(process.execPath, [TOOL, "drill", "slug=tool-drill", `pool=${dir}`], { encoding: "utf8" });
@@ -43,8 +43,8 @@ test("a slug no tag roots refuses ash-unreachable, naming its cure", () => {
 // A process-shaped wiki door: the production tool still crosses get/put/msg/delete, including engine base hashes.
 function wikiFixture() {
   const dir = mkdtempSync(join(tmpdir(), "aftermath-cli-"));
-  const request = "lar:///ha.ka.ba/kahua/memory/aftermath/ferry";
-  const candidate = "lar:///ha.ka.ba/kahua/memory/residue/ferry/old";
+  const request = "lar:///ha.ka.ba/memory/aftermath/ferry";
+  const candidate = "lar:///ha.ka.ba/memory/residue/ferry/old";
   const state = join(dir, "wiki.json");
   const bin = join(dir, "lares.mjs");
   writeFileSync(state, JSON.stringify({ records: {
@@ -54,7 +54,7 @@ function wikiFixture() {
     profile: { title: "profile", text: "adopted profile" },
     invitation: { title: "invitation", landing: "event" },
     event: { title: "event", text: "landed spirit/ferry" },
-    "lar:///ha.ka.ba/kahua/memory/lane-head/ferry": { title: "lar:///ha.ka.ba/kahua/memory/lane-head/ferry", about: "spirit/ferry@" + "0".repeat(40), ancestry: "in-develop" },
+    "lar:///ha.ka.ba/memory/lane-head/ferry": { title: "lar:///ha.ka.ba/memory/lane-head/ferry", about: "spirit/ferry@" + "0".repeat(40), ancestry: "in-develop" },
   }, messages: [], deletes: [], offers: [], stops: [], decision: "burn", moveOnDelete: false }));
   writeFileSync(bin, `import { readFileSync, writeFileSync } from 'node:fs';
 import { recordHash } from ${JSON.stringify(join(ROOT, "packages/lararium-node/dist/src/memory-ash.js"))};
@@ -97,7 +97,7 @@ test("preview never writes; review preserves sourced offers and routes a stop on
   assert.equal(f.run("preview").status, 0);
   assert.deepEqual(f.read(), before);
   f.update(s => {
-    s.offers = [{ title: f.candidate, reason: "lesson with source", lift: "Preserve provenance when folding logs", holding: "lar:///ha.ka.ba/kahua/memory/reference/practices", sources: [{ title: f.candidate, version: ash.recordHash(s.records[f.candidate]) }], status: "pending-review" }];
+    s.offers = [{ title: f.candidate, reason: "lesson with source", lift: "Preserve provenance when folding logs", holding: "lar:///ha.ka.ba/memory/reference/practices", sources: [{ title: f.candidate, version: ash.recordHash(s.records[f.candidate]) }], status: "pending-review" }];
     s.stops = [{ title: f.request+"/stop/1", version: "sha256-stop-v1", resolver: "resolver#1", source: "source", reason: "missing evidence" }];
   });
   for (let i = 0; i < 2; i++) {
@@ -110,7 +110,7 @@ test("preview never writes; review preserves sourced offers and routes a stop on
   const holding = f.read().records[f.request+"/offer/digest-v1"];
   assert.equal(holding.status, "pending-review");
   assert.equal(holding["memory-kind"], "holding");
-  assert.equal(holding["offer-into"], "lar:///ha.ka.ba/kahua/memory/reference/practices");
+  assert.equal(holding["offer-into"], "lar:///ha.ka.ba/memory/reference/practices");
   assert.match(holding.text, /Preserve provenance/);
   assert.match(holding.sources, /sha256-/);
 });

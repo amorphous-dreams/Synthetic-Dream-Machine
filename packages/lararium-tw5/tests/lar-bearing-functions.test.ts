@@ -1,7 +1,7 @@
 /**
  * lar-bearing-functions — the compass reads from the title: `lar.bearing`, `lar.ha`, `lar.ka` and `lar.ba` stand as global
  * TiddlyWiki functions in the house's filters carrier, so no record stores a ha/ka/ba field and every filter the door runs
- * facets an act by its heading, angle or dynamic (operator, 2026-12-04, TRUED on lar:///ha.ka.ba/kahua/memory/work/affords-surface).
+ * facets an act by its heading, angle or dynamic (operator, 2026-12-04, TRUED on lar:///ha.ka.ba/memory/work/affords-surface).
  *
  * Meme: lar:///ha.ka.ba/lares/api/filters
  */

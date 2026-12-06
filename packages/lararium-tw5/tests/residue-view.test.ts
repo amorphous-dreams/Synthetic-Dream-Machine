@@ -1,5 +1,5 @@
 /**
- * residue-view: THE HERM SHOWS THE RATIO ACROSS LANES AND CREST (lar:///ha.ka.ba/kahua/memory/work/residue-gauge act 3).
+ * residue-view: THE HERM SHOWS THE RATIO ACROSS LANES AND CREST (lar:///ha.ka.ba/memory/work/residue-gauge act 3).
  * The view reads the herm's tally and records; it renders a list per lane, one line per crest, tracked over time.
  */
 import { describe, expect, test } from "vitest";

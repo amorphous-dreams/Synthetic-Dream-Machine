@@ -20,7 +20,7 @@ const OTHER = `${STREAM_STAGE}braid-2-0d0d0d0d-elsewhere`;
 const FIXTURE: Array<Record<string, string>> = [
   { title: ROOT, stream: "skein#1", seat: "claude-code" },
   { title: A, stream: "skein#1", note: "the first entry", modified: "20261128120000000", text: "Ink-Clerk (Lorekeeper): a span stays inline" },
-  { title: B, stream: "skein#1", note: "the second entry", prev: A, re: OTHER, about: "lar:///ha.ka.ba/kahua/memory/state/course", aperture: "6/beat", "drift-ward": "a clue", modified: "20261128100000000" },
+  { title: B, stream: "skein#1", note: "the second entry", prev: A, re: OTHER, about: "lar:///ha.ka.ba/memory/state/course", aperture: "6/beat", "drift-ward": "a clue", modified: "20261128100000000" },
   { title: C, stream: "skein#1", note: "the forked entry", prev: A, modified: "20261128110000000" },
   { title: OTHER, stream: "braid#2", note: "an entry elsewhere", to: "skein#1" },
 ];

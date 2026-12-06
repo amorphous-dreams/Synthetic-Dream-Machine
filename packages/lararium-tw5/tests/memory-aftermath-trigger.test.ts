@@ -17,10 +17,19 @@ function house() {
 }
 
 describe("aftermath trigger", () => {
+  // RED (era-sever): records under the prior layer's prefix stay plain tiddlers; the trigger reads the one root alone.
+  test("lane-head and seat records under the kahua layer invite nothing", () => {
+    const h = house();
+    const prior = "lar:///ha.ka.ba/kahua/memory/";
+    h.store.set(`${prior}lane-head/ferry`, { title: `${prior}lane-head/ferry`, about: `spirit/ferry@${sha}`, ancestry: "in-develop" });
+    h.store.set(`${prior}seat/ferry/1`, { title: `${prior}seat/ferry/1`, status: "revoked" });
+    expect(triggerPass(h.wiki)).toEqual({});
+    expect([...h.store.keys()].some((t) => t.includes("invitation"))).toBe(false);
+  });
   test("a head inside develop with its done marker invites its lane once", () => {
     const h = house(); h.stand();
     expect(triggerPass(h.wiki)).toEqual({ ferry: "invited" });
-    expect(h.store.get(`${INVITATION}ferry`)).toMatchObject({ "aftermath-lane": "ferry", "aftermath-status": "landed", "aftermath-notice": "owed", about: `spirit/ferry@${sha}`, request: "lar:///ha.ka.ba/kahua/memory/aftermath/ferry" });
+    expect(h.store.get(`${INVITATION}ferry`)).toMatchObject({ "aftermath-lane": "ferry", "aftermath-status": "landed", "aftermath-notice": "owed", about: `spirit/ferry@${sha}`, request: "lar:///ha.ka.ba/memory/aftermath/ferry" });
   });
   test("a lane whose branch is gone states its landing as develop's merge and still invites", () => {
     const h = house(); h.stand();
@@ -63,7 +72,7 @@ describe("aftermath trigger", () => {
     h.store.set(`${SEAT}ferry/1`, { title: `${SEAT}ferry/1`, status: "revoked", handback: BACK, ...mirror });
     h.store.set(BACK, { title: BACK, text });
   };
-  const REQUEST = "lar:///ha.ka.ba/kahua/memory/aftermath/ferry";
+  const REQUEST = "lar:///ha.ka.ba/memory/aftermath/ferry";
   test("the hand-back's candidate array writes the lane's request when the trigger invites, once", () => {
     const h = house(); landed(h, `Shas and tests.\n\nAftermath candidates:\n\n\`\`\`json\n${JSON.stringify(ARRAY, null, 1)}\n\`\`\`\n`);
     expect(triggerPass(h.wiki)).toEqual({ ferry: "invited" });

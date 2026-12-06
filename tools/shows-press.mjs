@@ -414,7 +414,7 @@ export const SEED_RECORDS = [
   { title: "Room 5", text: "[[Room 4]]" },
   { title: "Ledger", text: "the first line" },
   { title: "Old Note", text: "to be struck" },
-  { title: "lar:///ha.ka.ba/kahua/memory/x", text: "<<~ ahu slot=`#/why`>>\n\nthe reason\n\n<<~/ahu>>", tag: "memory" },
+  { title: "lar:///ha.ka.ba/memory/x", text: "<<~ ahu slot=`#/why`>>\n\nthe reason\n\n<<~/ahu>>", tag: "memory" },
 ];
 
 /** One press through the terminal's door: `lares -` reads the sigil on stdin and hands it whole to the vessel's `call`. */

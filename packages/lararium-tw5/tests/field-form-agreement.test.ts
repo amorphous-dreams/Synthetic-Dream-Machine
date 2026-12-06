@@ -3,7 +3,7 @@
  * booted `$tw.Tiddler.fieldModules` declares, and a plugin's list-parsing field module brings its field into members by
  * TW5's own registry, with no house table to edit. The port's parse agrees with the engine's `new $tw.Tiddler`.
  *
- * Research: lar:///ha.ka.ba/kahua/memory/research/tw5-field-forms-crdt-bindings
+ * Research: lar:///ha.ka.ba/memory/research/tw5-field-forms-crdt-bindings
  */
 import { describe, expect, test, beforeAll } from "vitest";
 import { BOOT_FIELD_FORMS, STAMP_FIELDS, fieldString, formOf, formsOfModules, moduleParse, parseStructure, type FieldModule } from "@lararium/mesh/field-form";

@@ -61,17 +61,17 @@ test("seat launch carries its checkout seed exactly in Codex instructions", () =
   const arg = codexOf(spawned).args.find((v) => v.startsWith("instructions="));
   assert.equal(createHash("sha256").update(JSON.parse(arg.slice("instructions=".length))).digest("hex"), createHash("sha256").update(seed).digest("hex"));
   const prompt = codexOf(spawned).args.at(-1);
-  assert.match(prompt, /from=`lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/state\/course` to=`lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/work\/lane`/);
-  assert.match(prompt, /lares spirit om lane\nlares get=lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/state\/operator-environment/);
+  assert.match(prompt, /from=`lar:\/\/\/ha\.ka\.ba\/memory\/state\/course` to=`lar:\/\/\/ha\.ka\.ba\/memory\/forge\/lane`/);
+  assert.match(prompt, /lares spirit om lane\nlares get=lar:\/\/\/ha\.ka\.ba\/memory\/state\/operator-environment/);
 });
 
 test("seat launch carries an explicit mandate and work in its pointers", () => {
-  const w = world(), spawned = [], mandate = `lar:///test.mandate.holds/one@${"a".repeat(64)}`, work = "lar:///ha.ka.ba/kahua/memory/work/example";
+  const w = world(), spawned = [], mandate = `lar:///test.mandate.holds/one@${"a".repeat(64)}`, work = "lar:///ha.ka.ba/memory/forge/example";
   const door = () => ({ ok: true, data: { tiddler: { fields: { brief: "Do the work." } } } });
   assert.equal(run(["--mode", "build", "--model", "gpt-6.1-terra", "--effort", "high", "--seat-dir", w.seatDir, "--worktree", w.wt, "--seat", "example:writer", "--work", work, "--mandate", mandate], { readers: w.readers, door, spawn: (cmd, args, opts) => { spawned.push({ cmd, args, opts }); return { pid: 42 }; }, log() {} }), 0);
   const prompt = codexOf(spawned).args.at(-1);
   assert.ok(prompt.includes(`from=\`${mandate}\` to=\`${work}\``));
-  assert.ok(prompt.includes(`lares spirit om example mandate=${mandate}\nlares get=lar:///ha.ka.ba/kahua/memory/state/operator-environment`));
+  assert.ok(prompt.includes(`lares spirit om example mandate=${mandate}\nlares get=lar:///ha.ka.ba/memory/state/operator-environment`));
 });
 const refuses = (w, o, re, readers) => assert.throws(() => preflight(ask(w, o), readers ?? w.readers), re);
 /** The preflight passes AND one of its WARNING lines matches `re`: a floor or used line warns, never walls. */
@@ -465,11 +465,11 @@ test("run: a real launch appends the law once, logs the attempt, spawns codex wi
   assert.doesNotMatch(out.join("\n"), /until \[/);
   const callsToDoor = [];
   const door = (args) => { callsToDoor.push(args); return { ok: true, data: { tiddler: { fields: { brief: "house brief" } } } }; };
-  const work = "lar:///ha.ka.ba/kahua/memory/work/test-work";
+  const work = "lar:///ha.ka.ba/memory/forge/test-work";
   const args = ["--mode", "build", "--model", "gpt-6.1-terra", "--effort", "high", "--work", work, "--worktree", w.wt];
   assert.equal(run(args, { readers: w.readers, spawn, door, log: () => {} }), 0);
   const auto = join(w.home, ".lares-scratch", "work-seats", "test-work-1");
-  assert.match(readFileSync(join(auto, "brief.tid"), "utf8"), /^title: lar:\/\/\/ha.ka.ba\/kahua\/memory\/work\/test-work#\/brief\ntype: text\/vnd.tiddlywiki\n\nhouse brief/);
+  assert.match(readFileSync(join(auto, "brief.tid"), "utf8"), /^title: lar:\/\/\/ha.ka.ba\/memory\/forge\/test-work#\/brief\ntype: text\/vnd.tiddlywiki\n\nhouse brief/);
   assert.deepEqual(callsToDoor[0], ["get", `title=${work}`, "recipe=default", "fields=brief", "json=true"]);
   assert.ok(spawned.at(-1).args.includes("--work"));
   assert.ok(spawned.at(-1).args.includes(work));

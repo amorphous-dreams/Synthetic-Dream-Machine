@@ -7,17 +7,18 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
+import { FORGE_BRANCH, stageTitleOf } from "@lararium/mesh/stage-roots";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { sha256HexSync } from "@lararium/mesh/crypto";
 import { laneLanded } from "./living-lanes.js";
 import { aftermathOwns } from "./memory-aftermath-scope.js";
 import { type MemoryProfile } from "./memory-profile.js";
 
-export const AFTERMATH = "lar:///ha.ka.ba/kahua/memory/aftermath/";
+export const AFTERMATH = stageTitleOf("aftermath/");
 /** The ancestry gate's fact, one record per lane (`tools/lane-ancestry.mjs`). */
-export const LANE_HEAD = "lar:///ha.ka.ba/kahua/memory/lane-head/";
+export const LANE_HEAD = stageTitleOf("lane-head/");
 /** The invitation a landed lane's stir writes (`memory-aftermath-trigger.ts`); a finished burn takes it with its request. */
-const INVITATION = "lar:///ha.ka.ba/kahua/memory/aftermath-invitation/";
+const INVITATION = stageTitleOf("aftermath-invitation/");
 type Fields = Readonly<Record<string, unknown>>;
 export interface AftermathRead {
   fields(title: string): Fields | undefined;
@@ -63,8 +64,8 @@ function protectedRecord(title: string, f: Fields, profile: MemoryProfile): bool
   const protectedKinds = new Set(["ruling", "rulings", "story", "stories", "hand-back", "handback", "player", "referee", ...words(profile.values["protected-kinds"] ?? "")]);
   const markers = [...words(text(f, "tags")), text(f, "memory-class"), text(f, "memory-kind"), text(f, "memory-protection")];
   // Hand-backs can live inside a work record; a stream lane does not establish the author of each entry.
-  const handback = title.startsWith("lar:///ha.ka.ba/kahua/memory/work/") && /^!{1,6}\s+hand[ -]?back\b/im.test(text(f, "text"));
-  const streamEntry = title.startsWith("lar:///ha.ka.ba/kahua/memory/stream/") && !!text(f, "note");
+  const handback = title.startsWith(FORGE_BRANCH) && /^!{1,6}\s+hand[ -]?back\b/im.test(text(f, "text"));
+  const streamEntry = title.startsWith(stageTitleOf("stream/")) && !!text(f, "note");
   return handback || streamEntry || markers.some(m => protectedKinds.has(m) || protectedKinds.has(m.split("/").pop()!)) ||
     [...protectedKinds].some(k => title.includes(`/${k}/`)) || /\/spirit\/[^/]+-handback-[a-f0-9]{12}$/.test(title) || text(f, "memory-protection") === "human";
 }
@@ -170,5 +171,5 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
   const children = titles.filter(t => t.startsWith(`${request}/`));
   const closes = rows.every(r => r.action === "ash" && r.decision === "burn") && children.every(t => t.startsWith(`${request}/yes/`));
   const paperwork = closes ? [request, ...children.sort(), ...lanes.map(l => `${INVITATION}${l}`).filter(t => read.fields(t) !== undefined)] : [];
-  return { lane, lanes, paperwork, request, profile: profile.title, profileDigest: profile.digest, rows, gapsElsewhere: gapRows.length - named.size, stops: [...openStops.values()], offers: candidates.filter(c => c.action === "distill" && !refused.has(c.title) && landed && !profile.faults.length && recordVersion(read, c.title) !== "absent" && !rows.find(r => r.title === c.title)!.sources.some(s => s.version === "absent")).map(c => ({ title: c.title, reason: c.reason, lift: c.lift || c.reason, holding: c.holding || "lar:///ha.ka.ba/kahua/memory/reference/practices", sources: [...new Map([{ title: c.title, version: recordVersion(read, c.title) }, ...rows.find(r => r.title === c.title)!.sources].map(s => [s.title, s])).values()], status: "pending-review" })) };
+  return { lane, lanes, paperwork, request, profile: profile.title, profileDigest: profile.digest, rows, gapsElsewhere: gapRows.length - named.size, stops: [...openStops.values()], offers: candidates.filter(c => c.action === "distill" && !refused.has(c.title) && landed && !profile.faults.length && recordVersion(read, c.title) !== "absent" && !rows.find(r => r.title === c.title)!.sources.some(s => s.version === "absent")).map(c => ({ title: c.title, reason: c.reason, lift: c.lift || c.reason, holding: c.holding || stageTitleOf("reference/practices"), sources: [...new Map([{ title: c.title, version: recordVersion(read, c.title) }, ...rows.find(r => r.title === c.title)!.sources].map(s => [s.title, s])).values()], status: "pending-review" })) };
 }

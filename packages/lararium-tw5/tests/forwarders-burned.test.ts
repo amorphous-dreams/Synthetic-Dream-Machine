@@ -1,7 +1,7 @@
 /**
  * forwarders-burned — no tracked file names the former affordance seat: every carrier answers at its bearing alone
  * (`lar:///<t1.t2.t3>`), and the forwarders that once stood at the old titles burned (operator, 2026-12-04, on
- * lar:///ha.ka.ba/kahua/memory/work/forwarders-burn). The work record and git history keep the name; the tree holds none.
+ * lar:///ha.ka.ba/memory/work/forwarders-burn). The work record and git history keep the name; the tree holds none.
  *
  * The needle rides in parts, so this file never names what it forbids.
  *

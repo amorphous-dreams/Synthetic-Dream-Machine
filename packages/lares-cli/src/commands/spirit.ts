@@ -78,6 +78,7 @@
  * Meme: lar:///ha.ka.ba/kahua/memory/wave/spirit-om-ah-hum · research: lar:///ha.ka.ba/kahua/memory/research/spirit-lifecycle-code
  * · the ʻĀlana Circle: lar:///ha.ka.ba/lares/docs/pono/spirit-circle (ruling lar:///ha.ka.ba/kahua/memory/ruling/2026-11-25-alana-circle-code)
  */
+import { FORGE_BRANCH, STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { gestureNamed, holderOf, revokeStreamCard, seatHere, seatNamed, seatStamp } from "../seat-card.js";
 import { ahTallyOf } from "@lararium/tw5/residue-math";
 import { liveResidueHouse, tallyWrite } from "../residue-gauge.js";
@@ -1375,8 +1376,8 @@ async function humFold(args: ParsedArgs, pet: string, ctx: Ctx, rec: SpiritRecor
   const rows = await streamRows(args);
   const entries = rows.map((row) => entryOf(row.title, row.fields)).filter((entry): entry is StreamEntry => entry !== null);
   const settled = new Set(settledOf(entries, entries, pet));
-  const M = "lar:///ha.ka.ba/kahua/memory/";
-  const listed = await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: `[prefix[${STREAM_STAGE}${pet}-]] [prefix[${M}seat/${pet}/]] [prefix[${M}touch/${pet}]] [prefix[${M}work/${pet}]] [prefix[${M}aftermath/${pet}]] [[${M}aftermath-invitation/${pet}]] [[${M}lane-head/${pet}]] [[${ASK}${day}]]`, fields: [...LANE_FIELDS] });
+  const M = STAGE_ROOT;
+  const listed = await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: `[prefix[${STREAM_STAGE}${pet}-]] [prefix[${M}seat/${pet}/]] [prefix[${M}touch/${pet}]] [prefix[${FORGE_BRANCH}${pet}]] [prefix[${M}aftermath/${pet}]] [[${M}aftermath-invitation/${pet}]] [[${M}lane-head/${pet}]] [[${ASK}${day}]]`, fields: [...LANE_FIELDS] });
   const held = new Map<string, Record<string, string>>(rowsOf(listed).map((row) => [row.title, Object.fromEntries(Object.entries(row.fields).map(([k, v]) => [k, String(v)]))]));
   const world = { get: (t: string) => held.get(t), titles: (prefix: string) => [...held.keys()].filter((t) => t.startsWith(prefix)).sort() };
   // APERTURE bounds non-final reads; SPAN scales the lines the fold writes.
@@ -1404,7 +1405,7 @@ async function humFold(args: ParsedArgs, pet: string, ctx: Ctx, rec: SpiritRecor
   for (const line of fold.lines) out.push(`  ${line}`);
   if (fold.findings !== null) out.push(`  answered findings folded into ${fold.findings.title}`);
   if (fold.asked.length > 0) out.push(`  ${fold.asked.length} entr(ies) wait on the face's named human yes in ${fold.ask?.title ?? `${ASK}${day}`}`);
-  if (!fold.landed) out.push(`  the lane has not landed (lar:///ha.ka.ba/kahua/memory/lane-head/${pet} reads no head inside develop): its own talk folded, its other traces wait; hum again once it lands`);
+  if (!fold.landed) out.push(`  the lane has not landed (${STAGE_ROOT}lane-head/${pet} reads no head inside develop): its own talk folded, its other traces wait; hum again once it lands`);
   else if (fold.open) out.push("  a seat of this lane stands open: only settled stream entries folded; hum again after the last close");
   if (unmarked.length > 0) out.push(`  ${unmarked.length} refused the mark (a re-run marks them): ${unmarked.slice(0, 3).join(", ")}`);
   return { data, lines: out, world, final: fold.landed && !fold.open, span: fold.span };

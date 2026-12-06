@@ -13,6 +13,7 @@
  * The host benches stay behind one selection seam (`tools/seat-bench.mjs`) until forge-managed benches land; this door reads
  * that seam and hands it the git and provisioning reads, each of which a suite seams.
  */
+import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { execFile, spawn } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
@@ -145,8 +146,8 @@ function argvOf(args: ParsedArgs, over: Readonly<Record<string, string>>, forceJ
   return [args.command ?? "spirit", ...args.positional, ...Object.entries(options).map(([k, v]) => `${k}=${v}`), ...Object.entries(args.flags).filter(([k]) => !forceJson || k !== "json").map(([k, v]) => `${k}=${v}`), ...(forceJson ? ["json=true"] : [])];
 }
 
-const AFTERMATH_STAGE = "lar:///ha.ka.ba/kahua/memory/aftermath/";
-const INVITATION_STAGE = "lar:///ha.ka.ba/kahua/memory/aftermath-invitation/";
+const AFTERMATH_STAGE = stageTitleOf("aftermath/");
+const INVITATION_STAGE = stageTitleOf("aftermath-invitation/");
 
 /** The slice of the Aftermath's exported preview this hum reads. */
 interface HumPreview { readonly rows?: ReadonlyArray<{ readonly decision: string }>; readonly stops?: readonly unknown[]; readonly offers?: readonly unknown[] }

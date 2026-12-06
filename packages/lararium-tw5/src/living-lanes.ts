@@ -8,9 +8,10 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
+import { STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { entityOf } from "./stream-entries.js";
 
-const ROOT = "lar:///ha.ka.ba/kahua/memory/";
+const ROOT = STAGE_ROOT;
 const LANE_HEAD = `${ROOT}lane-head/`;
 const SEAT = `${ROOT}seat/`;
 const LANE = /^[a-z0-9][a-z0-9.-]{0,79}$/;

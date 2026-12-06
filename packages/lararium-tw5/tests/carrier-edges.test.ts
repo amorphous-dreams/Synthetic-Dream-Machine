@@ -123,15 +123,15 @@ describe("carrier-edges — every address a carrier points at", () => {
 
   test("the memory-stage class reads one stage record alone, never a neighbour that shares its letters", () => {
     for (const a of [
-      "ha.ka.ba/kahua/memory/work/memory-stage",
-      "ha.ka.ba/kahua/memory/reference/discordian-catmas",
-      "ha.ka.ba/kahua/memory/research/keeper-tessera",
+      "ha.ka.ba/memory/work/memory-stage",
+      "ha.ka.ba/memory/reference/discordian-catmas",
+      "ha.ka.ba/memory/research/keeper-tessera",
     ]) expect(homedInTheMemoryStage(a), a).toBe(true);
     for (const a of [
-      "ha.ka.ba/kahua/memory",
-      "ha.ka.ba/kahua/memory/work",
-      "ha.ka.ba/kahua/memory/work/a/b",
-      "ha.ka.ba/kahua/memoryx/work/a",
+      "ha.ka.ba/memory",
+      "ha.ka.ba/memory/work",
+      "ha.ka.ba/memory/forge/a/b",
+      "ha.ka.ba/memoryx/forge/a",
       "ha.ka.ba/lares/memory/build-leverage-ledger",
     ]) expect(homedInTheMemoryStage(a), a).toBe(false);
   });

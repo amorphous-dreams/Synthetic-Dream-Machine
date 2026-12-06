@@ -89,7 +89,7 @@ describe("pointer lines and prose", () => {
 });
 
 describe("the memory pointer heads its files", () => {
-  const PTR = "> **Memory lives in the Lararium.** points at the stages.";
+  const PTR = "**Memory lives in the Lararium.** points at the stages.";
   const IMP = "@.claude/noosphere-boot";
   it("a head-import row names the pointer first and the import second; a lower copy moves up, and a second pass moves no byte", () => {
     const t = headLine(IMP, IMP + "\n", PTR);
@@ -290,7 +290,7 @@ describe("the repo radius", () => {
     expect(readlinkSync(join(root, ".claude/noosphere-boot"))).toBe(`../${declared(REPO).seed}`);
     const head = readFileSync(join(root, "CLAUDE.md"), "utf8").split("\n");
     expect(head.slice(0, 3)).toEqual([String(declared(REPO).repo.find((s) => s.id === "claude.seed-import")!["pointer"]), "", "@.claude/noosphere-boot"]);
-    expect(head[0]).toMatch(/^> \*\*Memory lives in the Lararium\.\*\*/);
+    expect(head[0]).toMatch(/^\*\*Memory lives in the Lararium\.\*\*/);
     expect(readFileSync(join(root, ".claude/agents/Explore.md"), "utf8")).toContain("disallowedTools: Agent, Edit, Write");
   });
 

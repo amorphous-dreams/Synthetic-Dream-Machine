@@ -24,7 +24,7 @@ describe('the founding ground over a bag store', () => {
     expect(a.decision).toBe('founded');
     expect((await store.get(COURSE))!.tiddler['text']).toBe("!! Rank\n\n# ''B.'' Beta.\n");
     expect((await store.get(workTitleOf('alpha')))!.tiddler['text']).toContain("# ''A.'' Alpha.\n## child\n");
-    expect((await store.get('lar:///ha.ka.ba/kahua/memory/touch/alpha'))!.tiddler['text']).toContain(`[[${COURSE}]]`);
+    expect((await store.get('lar:///ha.ka.ba/memory/touch/alpha'))!.tiddler['text']).toContain(`[[${COURSE}]]`);
     await repo.shutdown();
   });
   it('a dry founding previews and leaves the course and the work title untouched', async () => {

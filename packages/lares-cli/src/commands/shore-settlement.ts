@@ -2,6 +2,7 @@
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
+import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { fieldsAndHashOf } from "@lararium/mesh/spirit-shrine";
 import type { ParsedArgs } from "../parse-args.js";
 import { vesselDid } from "../env.js";
@@ -33,7 +34,7 @@ export async function cmdShoreSettlement(args: ParsedArgs): Promise<number> {
     const did = await vesselDid();
     const scope = JSON.stringify([did, args.options["face"] ?? "worn", args.options["bag"] ?? "all"]);
     const h8 = sha256HexBytesSync(new TextEncoder().encode(scope)).slice(0, 8);
-    const title = `lar:///ha.ka.ba/kahua/memory/state/shore-settlement/${h8}`;
+    const title = stageTitleOf(`state/shore-settlement/${h8}`);
     const call = async (name: string, a: Record<string, unknown>) => {
       const answer = readVerbOutcome(await runVerb(name, a, did, { timeoutMs: 30_000 }));
       if (!answer.ok) throw new Error(answer.error ?? "the journal door refused");

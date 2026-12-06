@@ -1,5 +1,5 @@
 /**
- * residue-math: THE RESIDUE ARITHMETIC LIVES IN THE WIKI VM (lar:///ha.ka.ba/kahua/memory/work/residue-in-wiki).
+ * residue-math: THE RESIDUE ARITHMETIC LIVES IN THE WIKI VM (lar:///ha.ka.ba/memory/work/residue-in-wiki).
  * The pure bodies the CLI gauge once held stand here once; the herm's residue view reads them through `lares.residue`,
  * and the CLI imports this same module.
  */

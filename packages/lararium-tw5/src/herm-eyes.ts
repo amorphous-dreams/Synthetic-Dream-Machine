@@ -10,12 +10,13 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
+import { STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { parseTitleList } from "@lararium/mesh/field-form";
 import { entityOf } from "./stream-entries.js";
 import { gaugeTitle } from "./flowstate-gauges.js";
 import { dialsOf, settleDials } from "./flowstate-dials.js";
 
-const ROOT = "lar:///ha.ka.ba/kahua/memory/";
+const ROOT = STAGE_ROOT;
 export const SEAT = `${ROOT}seat/`;
 export const LANE_HEAD = `${ROOT}lane-head/`;
 export const HELD_OUT_MAP = `${ROOT}state/held-out-map`;
@@ -54,7 +55,7 @@ export function nearbyRows(map: string): string[] {
   let inside = false;
   for (const line of map.split("\n")) {
     if (/^!!\s/.test(line)) { inside = /^!!\s+Held off, nearby/.test(line); continue; }
-    const m = inside ? /^#\s+\[\[[^\]]*\/work\/([a-z0-9][a-z0-9.-]*)\]\]/.exec(line) : null;
+    const m = inside ? /^#\s+\[\[[^\]]*\/(?:work|forge)\/([a-z0-9][a-z0-9.-]*)\]\]/.exec(line) : null;
     if (m) out.push(m[1]!);
   }
   return out;
@@ -100,7 +101,7 @@ function questionWants(wiki: HermWiki): Want[] {
   const answered = new Set(entries.flatMap((e) => parseTitleList(e.f["re"] ?? "")));
   return entries.filter((e) => e.f["mode"] === "question" && !answered.has(e.title)).map(({ title, f }) => {
     const spirit = entityOf((f["stream"] ?? "").trim());
-    const record = [`${ROOT}work/${spirit}`, `${SHRINE}${spirit}`].find((r) => wiki.get(r) !== undefined) ?? `${ROOT}work/${spirit}`;
+    const record = [`${ROOT}forge/${spirit}`, `${SHRINE}${spirit}`].find((r) => wiki.get(r) !== undefined) ?? `${ROOT}forge/${spirit}`;
     const lines = answerLines(f["note"] ?? "", wiki.get(record)?.["text"] ?? "");
     return {
       title: `${PROPOSAL}answer/${title.slice(STREAM.length)}`,

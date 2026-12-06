@@ -8,8 +8,8 @@ import { runGit } from "../../lararium-node/src/watch-core.js";
 import { FACE_PROFILE, MEMORY_PROFILE_BINDING } from "../src/memory-profile.js";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 
-const title = "lar:///ha.ka.ba/kahua/memory/misc/burn-door-orphan";
-const profile = "lar:///ha.ka.ba/kahua/memory/state/burn-door-profile";
+const title = "lar:///ha.ka.ba/memory/misc/burn-door-orphan";
+const profile = "lar:///ha.ka.ba/memory/state/burn-door-profile";
 function pool() {
   const dir = mkdtempSync(join(tmpdir(), "burn-door-"));
   const git = (...args: string[]) => { const r = runGit(args, dir); if (r.code) throw new Error(r.stderr); };

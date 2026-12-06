@@ -5,7 +5,7 @@ import type { MemoryProfile } from "../src/memory-profile.js";
 
 const lane = "ferry";
 const request = AFTERMATH + lane;
-const root = "lar:///ha.ka.ba/kahua/memory/";
+const root = "lar:///ha.ka.ba/memory/";
 const title = root + "residue/ferry/old";
 const copy = root + "reference/kept";
 const landing = root + "lane-head/ferry";
@@ -124,7 +124,7 @@ describe("scoped Aftermath ladder", () => {
   });
   test("embedded hand-backs and stream entries require the human", () => {
     for (const [candidate, fields] of [
-      [root + "work/ferry", { text: "! Work\n!!! Hand-back (ferry#1)\n* Whole report", "memory-kind": "working" }],
+      [root + "forge/ferry", { text: "! Work\n!!! Hand-back (ferry#1)\n* Whole report", "memory-kind": "working" }],
       [root + "stream/operator-1-12345678-note", { stream: "operator#1", note: "instruction", about: `spirit/ferry@${"a".repeat(40)}`, text: "operator words" }],
       [root + "stream/ferry-1-12345678-note", { stream: "ferry#1", note: "instruction", text: "operator words on a lane stream" }],
     ] as const) {

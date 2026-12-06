@@ -195,7 +195,7 @@ export function profileOf(title: string, fields: Fields | undefined, schema: Mem
   }
   if (fields !== undefined) {
     if (roots.length === 0) faults.push({ code: "roots-absent", detail: `${title} declares no ROOT line: an empty inventory pins nothing and would read as nothing live`, cure: `lares get title=${FACE_PROFILE} (its ROOT lines), then lares put title=${title} append=-` });
-    if (reach.length === 0) faults.push({ code: "reach-absent", detail: `${title} declares no REACH prefix: the closure would follow nothing`, cure: `lares put title=${title} append=- (a line: REACH lar:///ha.ka.ba/kahua/memory/)` });
+    if (reach.length === 0) faults.push({ code: "reach-absent", detail: `${title} declares no REACH prefix: the closure would follow nothing`, cure: `lares put title=${title} append=- (a line: REACH lar:///ha.ka.ba/memory/)` });
   }
   const canonical = [
     ...schema.fields.map((rule) => `${rule.name}=${values[rule.name] ?? ""}`),

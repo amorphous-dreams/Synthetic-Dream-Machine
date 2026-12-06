@@ -13,13 +13,14 @@ const entry = (title: string, stream: string, more: Partial<Omit<StreamEntry, "t
   ({ title, stream, prev: more.prev ?? null, re: more.re ?? [], to: more.to ?? null });
 
 describe("a stream's titles", () => {
-  test("a stream name reads <pet>#<n>; its root and entries hold the seed's four path segments and a two-segment stage path", () => {
+  test("a stream name reads <pet>#<n>; its root and entries land under the new stage root, three path segments and a two-segment stage path", () => {
     expect(readStream("lares-alpha#00003")).toEqual({ pet: "lares-alpha", n: "00003" });
     for (const bad of ["lares-alpha", "Lares#1", "skein#", "#1", "skein 1", "skein#1#2"]) expect(readStream(bad), bad).toBeNull();
     expect(streamRootOf("lares-alpha#00003")).toBe(`${STREAM_STAGE}lares-alpha-00003`);
     expect(entryTitleOf("skein#1", "0a1b2c3d", "built")).toBe(`${STREAM_STAGE}skein-1-0a1b2c3d-built`);
     const path = entryTitleOf("skein#1", "0a1b2c3d", "built").replace("lar:///ha.ka.ba/", "").split("/");
-    expect(path).toHaveLength(4);
+    expect(path).toHaveLength(3);
+    expect(entryTitleOf("skein#1", "0a1b2c3d", "built").startsWith("lar:///ha.ka.ba/memory/stream/")).toBe(true);
     expect(entryTitleOf("skein#1", "0a1b2c3d", "built")).not.toContain("#");
   });
 

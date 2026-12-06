@@ -18,6 +18,7 @@
  *
  * Meme: lar:///ha.ka.ba/kahua/memory/research/floor-mu#/shape
  */
+import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { createHash } from "node:crypto";
 import { ratchetsDiffer, type RatchetDifference, seedRatchetStances, seedStanceWords, SEED_HELD_NEXT, SEED_OFFER_NEXT } from "@lararium/mesh/genesis-compare";
 import { type FloorDrift } from "@lararium/mesh/floor-drift";
@@ -177,7 +178,7 @@ const shortOf = (value: string): string => createHash("sha256").update(value).di
 
 /** The card's title: a kahua state title (never canon's lares namespace), one per vessel and one more per Nexus a charter names. */
 export const floorCardTitle = (vessel: string, nexus?: string): string =>
-  `lar:///ha.ka.ba/kahua/memory/state/floor-${shortOf(vessel)}${nexus ? `-${shortOf(nexus)}` : ""}`;
+  stageTitleOf(`state/floor-${shortOf(vessel)}${nexus ? `-${shortOf(nexus)}` : ""}`);
 
 const cell = (s: string): string => s.replace(/\|/g, "&#124;").replace(/\r?\n/g, " ");
 

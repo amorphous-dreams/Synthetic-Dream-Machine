@@ -14,6 +14,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
+import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { isLaneTrace } from "./memory-close-fold.js";
 
 export type OtakiageScope =
@@ -31,7 +32,7 @@ const SHA = /^[0-9a-f]{7,64}$/;
 /** The words a scope takes, which every refusal teaches. */
 export const SCOPE_FORMS = "scope=crest:<develop sha> [since=<sha>] · scope=lane:<slug> · scope=family:<title prefix> · scope=landed [dry=true] (every lane git shows inside develop)";
 /** The filter that lists the wave's landed verdicts (each one's whole line rides its text where the note clips it). */
-export const LANDING_FILTER = "[prefix[lar:///ha.ka.ba/kahua/memory/stream/]search:note,text:literal[FLOOR GATE LANDED]]";
+export const LANDING_FILTER = `[prefix[${stageTitleOf("stream/")}]search:note,text:literal[FLOOR GATE LANDED]]`;
 
 /** A scope word read whole, or the refusal naming the forms it takes. */
 export function parseScope(word: string, since: string | null = null): OtakiageScope | { readonly refusal: string } {

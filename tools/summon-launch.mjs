@@ -33,6 +33,7 @@ import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSyn
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readPool, realReaders } from "./launch-codex.mjs";
+import { stageTitleOf } from "./stage-root.mjs";
 
 // The bench's AGENTS.override.md links the boot seed (about 42 KB); Codex's default project-doc budget (32 KB) cut its tail for every body (forge-bodies-finish, 2026-12-03).
 const CODEX_DOC_BYTES = 65536;
@@ -90,7 +91,7 @@ export function launchPlan({ cap, prompt, model = null, allowedTools = null, doo
   // A seated body with a shell reads its card first: the card answers at once, while the om read runs past ten seconds and a
   // tool that yields early (Codex's exec at 10s) would leave the body unaware of its seat (forge-body-runs, 2026-12-03).
   const card = seated && !doorsOnly ? `cat "$LARES_SEAT_CARD"\n` : "";
-  const wake = `${aim}\n${card}lares spirit om ${m[1]} mandate=${ref}${m[6] ? ` face=${m[6]}` : ""}\nlares get=lar:///ha.ka.ba/kahua/memory/state/operator-environment${seated && !doorsOnly ? `\n${FINISH_LINE}` : ""}`;
+  const wake = `${aim}\n${card}lares spirit om ${m[1]} mandate=${ref}${m[6] ? ` face=${m[6]}` : ""}\nlares get=${stageTitleOf("state/operator-environment")}${seated && !doorsOnly ? `\n${FINISH_LINE}` : ""}`;
   const argv = doorsOnly ? DOORS_ONLY[cap](cap === "copilot-cli" ? `${seed}\n\n${wake}` : wake, model) : held.argv(wake, model, allowedTools);
   argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", seed] : []));
   if (cap === "codex-cli") argv.splice(1, 0, "-c", `instructions=${JSON.stringify(seed)}`);

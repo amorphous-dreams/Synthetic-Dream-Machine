@@ -1,5 +1,5 @@
 /*
- * The familiar's hooks (lar:///ha.ka.ba/kahua/memory/wave/spirit-om-ah-hum): the pure parts of `lares-spirit-core.mjs`, then
+ * The familiar's hooks (lar:///ha.ka.ba/memory/wave/spirit-om-ah-hum): the pure parts of `lares-spirit-core.mjs`, then
  * each hook spawned whole against a stub shim that logs its argv and its stdin, fed the harness's stdin shapes. Every hook
  * exits 0, and none reaches a door verb unless the vessel answers up.
  */

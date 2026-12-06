@@ -17,29 +17,29 @@ frontier-policy: retain
 # #/profiles). A face binds it by writing its title into $:/config/lares/memory-stage/profile; scent stays
 # off until collapse-seven lands. Grammar: lar:///ha.ka.ba/lararium/tw5/memory-stage/schema.
 
-REACH lar:///ha.ka.ba/kahua/memory/
+REACH lar:///ha.ka.ba/memory/
 
 # Live roots (#/pins): what stays reachable whatever an archive takes.
-ROOT course [[lar:///ha.ka.ba/kahua/memory/state/course]] [tag[stage/course]!regexp[#]!has[proof]]
-ROOT reference [prefix[lar:///ha.ka.ba/kahua/memory/reference/]!regexp[#]]
-ROOT ruling [prefix[lar:///ha.ka.ba/kahua/memory/ruling/]!regexp[#]]
-ROOT familiar [prefix[lar:///ha.ka.ba/kahua/memory/familiar/]!regexp[#]]
+ROOT course [[lar:///ha.ka.ba/memory/state/course]] [tag[stage/course]!regexp[#]!has[proof]]
+ROOT reference [prefix[lar:///ha.ka.ba/memory/reference/]!regexp[#]]
+ROOT ruling [prefix[lar:///ha.ka.ba/memory/ruling/]!regexp[#]]
+ROOT familiar [prefix[lar:///ha.ka.ba/memory/familiar/]!regexp[#]]
 ROOT shrine [prefix[lar:///ha.ka.ba/shrine/spirit/]!regexp[#]]
-ROOT work [prefix[lar:///ha.ka.ba/kahua/memory/work/]!regexp[#]!tag[work/landed]!tag[work/rejected]]
-ROOT stream [prefix[lar:///ha.ka.ba/kahua/memory/stream/]lares.living-lanes[]lares.heads[]] [prefix[lar:///ha.ka.ba/kahua/memory/stream/]has[stream]!has[note]lares.living-lanes[]]
+ROOT work [prefix[lar:///ha.ka.ba/memory/forge/]!regexp[#]!tag[work/landed]!tag[work/rejected]]
+ROOT stream [prefix[lar:///ha.ka.ba/memory/stream/]lares.living-lanes[]lares.heads[]] [prefix[lar:///ha.ka.ba/memory/stream/]has[stream]!has[note]lares.living-lanes[]]
 ROOT clue [lares.clues[open]]
-ROOT herm [prefix[lar:///ha.ka.ba/kahua/memory/]!regexp[#]regexp[/herm]]
+ROOT herm [prefix[lar:///ha.ka.ba/memory/]!regexp[#]regexp[/herm]]
 
 # Outside pointers: the seed's and the spirit briefs' references, read in the wiki; the host scan carries the rest.
 OUTSIDE seed text [prefix[lar:///ha.ka.ba/lares/api/noosphere-boot]]
-OUTSIDE brief brief [prefix[lar:///ha.ka.ba/kahua/memory/work/]has[brief]]
-SCAN lar:///ha.ka.ba/kahua/memory/state/outside-pointers
+OUTSIDE brief brief [prefix[lar:///ha.ka.ba/memory/forge/]has[brief]]
+SCAN lar:///ha.ka.ba/memory/state/outside-pointers
 
 # Kinds by stage, where a record declares no memory-kind; two kinds on one record read as unknown.
-KINDOF holding [prefix[lar:///ha.ka.ba/kahua/memory/reference/]] [prefix[lar:///ha.ka.ba/kahua/memory/ruling/]] [prefix[lar:///ha.ka.ba/kahua/memory/familiar/]] [prefix[lar:///ha.ka.ba/kahua/memory/claude/]] [prefix[lar:///ha.ka.ba/kahua/memory/spirit/]!regexp[-handback-]]
-KINDOF working [prefix[lar:///ha.ka.ba/kahua/memory/work/]] [prefix[lar:///ha.ka.ba/kahua/memory/course/]] [prefix[lar:///ha.ka.ba/kahua/memory/state/]] [prefix[lar:///ha.ka.ba/kahua/memory/plan/]] [prefix[lar:///ha.ka.ba/kahua/memory/draft/]] [prefix[lar:///ha.ka.ba/kahua/memory/wave/]] [prefix[lar:///ha.ka.ba/kahua/memory/road/]]
-KINDOF log [prefix[lar:///ha.ka.ba/kahua/memory/stream/]] [prefix[lar:///ha.ka.ba/kahua/memory/touch/]] [prefix[lar:///ha.ka.ba/kahua/memory/spirit/]regexp[-handback-]]
+KINDOF holding [prefix[lar:///ha.ka.ba/memory/reference/]] [prefix[lar:///ha.ka.ba/memory/ruling/]] [prefix[lar:///ha.ka.ba/memory/familiar/]] [prefix[lar:///ha.ka.ba/memory/claude/]] [prefix[lar:///ha.ka.ba/memory/spirit/]!regexp[-handback-]]
+KINDOF working [prefix[lar:///ha.ka.ba/memory/forge/]] [prefix[lar:///ha.ka.ba/memory/course/]] [prefix[lar:///ha.ka.ba/memory/state/]] [prefix[lar:///ha.ka.ba/memory/plan/]] [prefix[lar:///ha.ka.ba/memory/draft/]] [prefix[lar:///ha.ka.ba/memory/wave/]] [prefix[lar:///ha.ka.ba/memory/road/]]
+KINDOF log [prefix[lar:///ha.ka.ba/memory/stream/]] [prefix[lar:///ha.ka.ba/memory/touch/]] [prefix[lar:///ha.ka.ba/memory/spirit/]regexp[-handback-]]
 
 # Lane namespaces: the segment after each prefix names the owning lane.
-OWNS lar:///ha.ka.ba/kahua/memory/work/
-OWNS lar:///ha.ka.ba/kahua/memory/touch/
+OWNS lar:///ha.ka.ba/memory/forge/
+OWNS lar:///ha.ka.ba/memory/touch/

@@ -21,12 +21,13 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/weave
  */
 import { parseTitleList } from "@lararium/mesh/field-form";
+import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { GateMeter, breathingGate, type GateMeasure } from "@lararium/mesh/gate-tuning";
 import { takeCrest } from "@lararium/mesh/wave-crest";
 import { chainOf, isPetName, readStream } from "./stream-entries.js";
 
 /** Where the wiki mirrors each seat card: the memory stage's seat class. */
-export const SEAT_STAGE = "lar:///ha.ka.ba/kahua/memory/seat/";
+export const SEAT_STAGE = stageTitleOf("seat/");
 
 /** The seat field that holds the reader's cursor. */
 export const HEARD_FIELD = "heard";
@@ -162,7 +163,7 @@ export const isFinding = (note: string): boolean => FINDING.test(note);
 
 /** An entry's id: the eight hex of its birth hash, read off its title; null where the title carries none. */
 export function entryIdOf(title: string): string | null {
-  const m = /\/kahua\/memory\/stream\/[a-z0-9-]+?-([0-9a-f]{8})-[a-z0-9-]+$/.exec(title);
+  const m = /\/memory\/stream\/[a-z0-9-]+?-([0-9a-f]{8})-[a-z0-9-]+$/.exec(title);
   return m === null ? null : m[1]!;
 }
 

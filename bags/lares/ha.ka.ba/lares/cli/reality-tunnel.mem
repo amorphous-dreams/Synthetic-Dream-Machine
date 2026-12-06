@@ -71,7 +71,7 @@ host = "claude"
 kind = "head-import"
 file = "CLAUDE.md"
 line = "@.claude/noosphere-boot"
-pointer = "> **Memory lives in the Lararium.** Each face's daemon wiki holds a memory stage (`lar:///ha.ka.ba/memory/…`): read it through `lares get` or the `lares` MCP `get`, write it through `lares put`. This file serves only as the fallback while the Lararium stands unraised."
+pointer = "**Memory lives in the Lararium.** Each face's daemon wiki holds a memory stage (`lar:///ha.ka.ba/memory/…`): read it through `lares get` or the `lares` MCP `get`, write it through `lares put`. This file serves only as the fallback while the Lararium stands unraised."
 render = "@.claude/noosphere-boot\n\n## Claude Adapter Surface\n\n- Keep this file thin.\n- Add only Claude-specific customizations here.\n"
 what = "CLAUDE.md opens with the memory pointer, then the seed's import (one row owns the head), and Copilot reads the seed through it"
 
@@ -194,7 +194,7 @@ id = "claude.memory-pointer"
 host = "claude"
 kind = "head-pointer"
 file = ".claude/projects/{project}/memory/MEMORY.md"
-line = "> **Memory lives in the Lararium.** Each face's daemon wiki holds a memory stage (`lar:///ha.ka.ba/memory/…`): read it through `lares get` or the `lares` MCP `get`, write it through `lares put`. This file serves only as the fallback while the Lararium stands unraised."
+line = "**Memory lives in the Lararium.** Each face's daemon wiki holds a memory stage (`lar:///ha.ka.ba/memory/…`): read it through `lares get` or the `lares` MCP `get`, write it through `lares put`. This file serves only as the fallback while the Lararium stands unraised."
 what = "the operator's Claude project memory index opens with the pointer to the Lararium's memory stages and stands as the fallback surface; every other line stays below it"
 
 [[home]]
@@ -575,6 +575,6 @@ A fire that wakes into the house returns through `lares spirit handback <pet>[#<
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gyTYMdiIuXRysK4RwP54AMtD0FNghnY5d7gUmgZDjls`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;htz_DIw09LfjAMYiyE43DeDnE96tPC9G4FI3XLqy6Ec`>>
 
 <<^ code=`&#x0004;` to=`?`>>

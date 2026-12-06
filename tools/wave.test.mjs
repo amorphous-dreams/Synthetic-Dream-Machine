@@ -10,7 +10,7 @@ import { crestAftermath, HERM_WAVE, lockHolder, tryLock, DoorRefusal, HERM_RAISE
 
 const ADDR = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
 const AS = "lares-alpha#00001";
-const P = "lar:///ha.ka.ba/kahua/memory/stream/";
+const P = "lar:///ha.ka.ba/memory/stream/";
 
 /** A fake house door: stream entries and config records in memory, answering msg, put and the inbox / prefix / title reads. */
 function fakeHouse({ noInbox = false, refuse = false, prefs = {} } = {}) {
@@ -157,9 +157,9 @@ test("the verdict door names every entry the head's branch carried, to its owner
   // a lane's verdict rides the lane's stream (to= and re= kept); a crest verdict lands one herm record and no stream entry
   assert.deepEqual(house.entries.filter(e => !e.note.startsWith("aftermath owed:")).map((e) => [e.stream, e.note, e.to, e.re, e.about]), [["lu#1", "landed spirit/a: landed", "lu#1", "e1 e2", "spirit/a@abc"]]);
   assert.deepEqual(hermVerdicts(house), [["crest-green", "crest-green develop: green"], ["crest-red", "crest-red develop: red alone: tests/a.test.ts: AssertionError: expected 1"]]);
-  assert.match(house.records.get("lar:///ha.ka.ba/kahua/memory/state/course"), /Crest reds[\s\S]*tests\/a\.test\.ts: AssertionError: expected 1/);
+  assert.match(house.records.get("lar:///ha.ka.ba/memory/state/course"), /Crest reds[\s\S]*tests\/a\.test\.ts: AssertionError: expected 1/);
   doors.verdict({ kind: "crest-red", repo: "r", branch: "develop", note: "FLOOR GATE HOLDS: not landed, the gate refused (test-a, test-b) · red alone: test-a: AssertionError: first; test-b: Error: second" });
-  assert.match(house.records.get("lar:///ha.ka.ba/kahua/memory/state/course"), /\* test-a: AssertionError: first\n\* test-b: Error: second/);
+  assert.match(house.records.get("lar:///ha.ka.ba/memory/state/course"), /\* test-a: AssertionError: first\n\* test-b: Error: second/);
 });
 
 test("raise verdicts carry their reason whole to the herm record and the log", () => {
@@ -541,8 +541,8 @@ test("doorsFor.touches: a head's work record names its touches (globs too) and t
   const calls = [];
   const sh = (cmd, args) => { calls.push(args.join(" ")); return { status: 0, stdout: "tools/wave.mjs\n", stderr: "" }; };
   const house = fakeHouse();
-  house.door.put({ title: "lar:///ha.ka.ba/kahua/memory/work/claims", fields: JSON.stringify({ touches: "./packages/lares-cli/src/**, tools/wave.mjs" }) });
-  house.door.put({ title: "lar:///ha.ka.ba/kahua/memory/work/bare", fields: JSON.stringify({ title: "bare" }) });
+  house.door.put({ title: "lar:///ha.ka.ba/memory/forge/claims", fields: JSON.stringify({ touches: "./packages/lares-cli/src/**, tools/wave.mjs" }) });
+  house.door.put({ title: "lar:///ha.ka.ba/memory/forge/bare", fields: JSON.stringify({ title: "bare" }) });
   const doors = doorsFor({ door: house.door, root: "/r", say: () => {}, sh });
   assert.deepEqual(doors.touches("abc", "spirit/claims"), ["packages/lares-cli/src/**", "tools/wave.mjs"]);
   assert.deepEqual(calls, []);
@@ -699,7 +699,7 @@ test("a sub-branch spirit/<pet>.<k> invites its Spirit's aftermath under the pet
   inviteAftermath(house.door, { branch: "spirit/ferry.2", sha: "d".repeat(40), owner: "ferry#1" }, { title: "landing-7" });
   const notices = house.entries.filter((e) => e.note === "aftermath owed: ferry");
   assert.equal(notices.length, 1);
-  assert.equal(notices[0].about, "lar:///ha.ka.ba/kahua/memory/aftermath-invitation/ferry");
+  assert.equal(notices[0].about, "lar:///ha.ka.ba/memory/aftermath-invitation/ferry");
 });
 
 test("ingest: a queue entry's verdict id rides to the nalu beside its about (GateFirstInTheForge)", async () => {
@@ -881,10 +881,10 @@ test("a landed develop verdict states the lane head through the door", () => {
   const sha = "a".repeat(40);
   const doors = doorsFor({ door: house.door, root: "/r", say: () => {} });
   doors.verdict({ kind: "landed", branch: "develop", head: { branch: "spirit/ferry", sha, owner: "ferry#1", entries: [] }, note: "landed" });
-  assert.deepEqual(house.door.get({ title: "lar:///ha.ka.ba/kahua/memory/lane-head/ferry" }).tiddler.fields, { about: `spirit/ferry@${sha}`, ancestry: "in-develop" });
+  assert.deepEqual(house.door.get({ title: "lar:///ha.ka.ba/memory/lane-head/ferry" }).tiddler.fields, { about: `spirit/ferry@${sha}`, ancestry: "in-develop" });
 });
 
-// THE STEP-IN IS THE LOCK (lar:///ha.ka.ba/kahua/memory/work/step-in, step-in.2): a hand that needs the wave aside takes the
+// THE STEP-IN IS THE LOCK (lar:///ha.ka.ba/memory/forge/step-in, step-in.2): a hand that needs the wave aside takes the
 // same kernel flock the wave's tick takes; the kernel frees it the instant the holder ends or dies.
 test("tryLock: one try at the kernel lock; a held lock answers null, a freed one answers its release", async () => {
   const file = join(mkdtempSync(join(tmpdir(), "wv-")), "wave.lock");

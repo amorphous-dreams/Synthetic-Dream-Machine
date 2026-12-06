@@ -23,7 +23,7 @@ caption: a stream · walked from each head along `prev`
 </div>
 \end
 
-<$list filter="[<currentTiddler>prefix[lar:///ha.ka.ba/kahua/memory/stream/]has[stream]!has[note]]" variable="_">
+<$list filter="[<currentTiddler>prefix[lar:///ha.ka.ba/memory/stream/]has[stream]!has[note]]" variable="_">
 
 <div class="lar-stream">
 <$let stream={{{ [<currentTiddler>get[stream]] }}}>

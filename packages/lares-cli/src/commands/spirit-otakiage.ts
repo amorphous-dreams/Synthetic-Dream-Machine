@@ -22,6 +22,7 @@
  * The wave runs it once a crest's raise naps; a hand may run it too. No hand gate stands here: what burns, hum already marked,
  * and every burn keeps its restore.
  */
+import { STAGE_ROOT, stageTitleOf } from "@lararium/mesh/stage-roots";
 import { execFileSync } from "node:child_process";
 import { repoRoot } from "@lararium/mesh/node";
 import { createHash } from "node:crypto";
@@ -378,7 +379,7 @@ async function holdChainSplits(door: OtakiageDoor, R: string, burnable: string[]
   burnable.splice(0, burnable.length, ...burnable.filter((title) => burning.has(title)));
 }
 
-const ROOT = "lar:///ha.ka.ba/kahua/memory/";
+const ROOT = STAGE_ROOT;
 // ── the final hum (lar:///ha.ka.ba/kahua/memory/work/otakiage-lands) ────────────────────────────────────────────────────
 
 export interface FinalHumAsk {
@@ -470,7 +471,7 @@ export async function finalHum(door: OtakiageDoor, ask: FinalHumAsk): Promise<Fi
 
 /** The rows a lane's touch log names (the burn may take the log with them, so it reads ahead), the gauge's own rows left out. */
 async function touchedBy(door: OtakiageDoor, R: string, lane: string): Promise<string[]> {
-  const touchLog = `lar:///ha.ka.ba/kahua/memory/touch/${lane}`;
+  const touchLog = stageTitleOf(`touch/${lane}`);
   const got = await door("tiddler-get", { recipe: R, title: touchLog });
   const text = got["tiddler"] ? String(stringy(fieldsAndHashOf(got).fields)["text"] ?? "") : "";
   return [...text.matchAll(/\[\[(.+?)\]\]/g)].map((m) => m[1]!).filter((t) => t !== touchLog && !isGaugeTitle(t));
@@ -527,7 +528,7 @@ async function gaugeResidue(door: OtakiageDoor, a: { lane: string; crest: string
 
 const M = ROOT;
 /** The families a lane's bookkeeping stands in; the sweep reads each for the lanes that left rows there. */
-const SHED_FAMILIES = ["seat/", "touch/", "lane-head/", "work/", "aftermath/", "aftermath-invitation/"] as const;
+const SHED_FAMILIES = ["seat/", "touch/", "lane-head/", "forge/", "aftermath/", "aftermath-invitation/"] as const;
 /** The families that name a lane at all: a bare `work/` design record (a rite's own words) never makes a candidate. */
 const LANE_FAMILIES = ["seat/", "touch/", "lane-head/"] as const;
 /** The fields the lane's fold reads off each trace: the log graph's edges, its note and writer, its marks, its text. */

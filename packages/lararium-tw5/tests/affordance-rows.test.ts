@@ -1,6 +1,6 @@
 /**
  * affordance-rows — the pure reading of an affordance carrier's rows, and the spellings every skin derives by rule
- * (lar:///ha.ka.ba/kahua/memory/plan/cap-memes-loom #/slots). RED-FIRST: written by smith#1, run by the familiar.
+ * (lar:///ha.ka.ba/memory/plan/cap-memes-loom #/slots). RED-FIRST: written by smith#1, run by the familiar.
  */
 import { beforeAll, describe, expect, test } from "vitest";
 import {

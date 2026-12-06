@@ -7,7 +7,7 @@ import { landingHum } from "../src/commands/spirit-seat.js";
 import type { SeatCard } from "../src/seat-card.js";
 
 const card = { instance: "ferry#1", pet: "ferry", n: "1" } as SeatCard;
-const root = "lar:///ha.ka.ba/kahua/memory/";
+const root = "lar:///ha.ka.ba/memory/";
 
 function house(opts: { invitation?: boolean; request?: boolean; plans: unknown[] }) {
   const plans = [...opts.plans];

@@ -72,7 +72,7 @@ export const HOUSE_FILTERS_FLOOR = String.raw`\function lares.law.pins()
 \end
 
 \function lares.course.citers(pattern,t)
-[all[tiddlers]prefix[lar:///ha.ka.ba/kahua/memory/]!match<t>search:text:literal,casesensitive<t>regexp:text<pattern>] :filter[<currentTiddler>removeprefix<t>prefix[#/]then[no]else[yes]match[yes]]
+[all[tiddlers]prefix[lar:///ha.ka.ba/memory/]!match<t>search:text:literal,casesensitive<t>regexp:text<pattern>] :filter[<currentTiddler>removeprefix<t>prefix[#/]then[no]else[yes]match[yes]]
 \end
 
 \function lares.course.text-uncited(t)
@@ -80,7 +80,7 @@ export const HOUSE_FILTERS_FLOOR = String.raw`\function lares.law.pins()
 \end
 
 \function lares.course.uncited(t)
-[<t>backlinks[]prefix[lar:///ha.ka.ba/kahua/memory/]!match<t>] :filter[<currentTiddler>removeprefix<t>prefix[#/]then[no]else[yes]match[yes]] +[count[]match[0]] :filter[lares.course.text-uncited<t>]
+[<t>backlinks[]prefix[lar:///ha.ka.ba/memory/]!match<t>] :filter[<currentTiddler>removeprefix<t>prefix[#/]then[no]else[yes]match[yes]] +[count[]match[0]] :filter[lares.course.text-uncited<t>]
 \end
 
 \function lares.course.standing(t)
@@ -97,20 +97,20 @@ export const HOUSE_FILTERS_FLOOR = String.raw`\function lares.law.pins()
 
 \function lares.attractors()
 [[discordian-catmas]] [[pattern-integrities]] [[practices]]
-+[addprefix[lar:///ha.ka.ba/kahua/memory/reference/]]
++[addprefix[lar:///ha.ka.ba/memory/reference/]]
 :filter[is[tiddler]]
 \end
 
 \function lares.stage(name)
-[prefix[lar:///ha.ka.ba/kahua/memory/]] :filter[<currentTiddler>removeprefix[lar:///ha.ka.ba/kahua/memory/]removeprefix<name>removeprefix[/]]
+[prefix[lar:///ha.ka.ba/memory/]] :filter[<currentTiddler>removeprefix[lar:///ha.ka.ba/memory/]removeprefix<name>removeprefix[/]]
 \end
 
 \function lares.broken()
-[prefix[lar:///ha.ka.ba/kahua/memory/]lar-refs:out[]prefix[lar:///ha.ka.ba/kahua/memory/]] :filter[is[missing]]
+[prefix[lar:///ha.ka.ba/memory/]lar-refs:out[]prefix[lar:///ha.ka.ba/memory/]] :filter[is[missing]]
 \end
 
 \function lares.unreached()
-[prefix[lar:///ha.ka.ba/kahua/memory/]!regexp[#]lar-refs:unreached[]]
+[prefix[lar:///ha.ka.ba/memory/]!regexp[#]lar-refs:unreached[]]
 \end
 
 \function lar.bearing()

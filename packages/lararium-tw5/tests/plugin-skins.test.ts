@@ -7,7 +7,7 @@
  * unsorted. A wiki booted with both skins resolves a route and the oracle widget; a wiki booted with the grammar alone still
  * parses a meme and holds no route.
  *
- * Meme: lar:///ha.ka.ba/kahua/memory/wave/three-skins-two-roads
+ * Meme: lar:///ha.ka.ba/memory/wave/three-skins-two-roads
  */
 
 import { describe, test, expect, afterEach } from "vitest";

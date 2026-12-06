@@ -3,7 +3,7 @@
  * 15; the model's #/msg and #/streams slots, lar:///ha.ka.ba/kahua/memory/draft/comms-ux).
  *
  * A stream holds one body's log, named `<pet>#<n>` (`lares-alpha#00003`). Its root record stands at
- * `lar:///ha.ka.ba/kahua/memory/stream/<pet>-<n>` and names the stream's seat, face, model and mandate; each entry lands as one
+ * `lar:///ha.ka.ba/memory/stream/<pet>-<n>` and names the stream's seat, face, model and mandate; each entry lands as one
  * record at `<root>-<h8>-<slug>`, where `h8` reads the first eight hex of the SHA-256 over the entry's birth fields and never
  * recomputes, so an edit of its note keeps its title. The `#` of `pet#n` stays out of titles (it marks a slot); the `stream`
  * and `to` fields carry `pet#n` whole. Every title holds four path segments past the root (`kahua/memory/stream/<x>`), the
@@ -24,9 +24,10 @@
  * Meme: lar:///engine.msg.lands
  */
 import { parseTitleList } from "@lararium/mesh/field-form";
+import { stageTitleOf } from "@lararium/mesh/stage-roots";
 
 /** Where every stream's records stand: the stream class of the memory stage. */
-export const STREAM_STAGE = "lar:///ha.ka.ba/kahua/memory/stream/";
+export const STREAM_STAGE = stageTitleOf("stream/");
 
 /** The longest note an entry carries, in characters: one line, the role law. */
 export const NOTE_MAX = 300;
@@ -58,7 +59,7 @@ export const isAddress = (raw: string): boolean => ENTITY_NAME.test(raw) || STRE
 /** The entity a stream or an address names: the pet name before any `#`. */
 export const entityOf = (name: string): string => name.split("#")[0]!;
 
-/** A stream's root record title: `lar:///ha.ka.ba/kahua/memory/stream/<pet>-<n>`. */
+/** A stream's root record title: `lar:///ha.ka.ba/memory/stream/<pet>-<n>`. */
 export function streamRootOf(stream: string): string {
   const read = readStream(stream);
   if (read === null) throw new Error(`stream-malformed: "${stream}" reads no <pet>#<n> name`);

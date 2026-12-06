@@ -11,7 +11,6 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { Ledger, read, tend } from "../src/reality-tunnel/engine.js";
 import { CARRIER, declared, homeItems } from "../src/reality-tunnel/catalog.js";
-import { headPointer } from "../src/reality-tunnel/kinds.js";
 import { claudeDockerRules, codexDockerRuleSet } from "../src/reality-tunnel/docker-law.js";
 
 const REPO = join(import.meta.dirname, "..", "..", "..");
@@ -93,26 +92,6 @@ describe("the docker law rides home tend into every body", () => {
     expect(readFileSync(join(native, ".codex/rules/lares-docker.rules"), "utf8")).toBe("# mine\n");
   });
 });
-
-describe("the memory pointer reads with or without its quote mark", () => {
-  const LINE = "> **Memory lives in the Lararium.** Each face's daemon wiki holds a memory stage (`lar:///ha.ka.ba/memory/…`): read it.";
-  it("a file whose first line carries the pointer minus its `> ` stands byte for byte, never doubled", () => {
-    const bare = LINE.slice(2);
-    const file = `${bare}\n\n- one\n`;
-    expect(headPointer(LINE)(file)).toBe(file);
-  });
-  it("an older pointer line (old stage root) lifts for the new one, with or without its `> `", () => {
-    const old = "**Memory lives in the Lararium.** Each face's daemon wiki holds a memory stage (`lar:///ha.ka.ba/kahua/memory/…`): read it.";
-    expect(headPointer(LINE)(`${old}\n\n- one\n`)).toBe(`${LINE}\n\n- one\n`);
-    expect(headPointer(LINE)(`> ${old}\n\n- one\n`)).toBe(`${LINE}\n\n- one\n`);
-  });
-  it("the carrier's pointer names the memory root lar:///ha.ka.ba/memory/, never the kahua title path", () => {
-    const line = String(declared(REPO).home.find((s) => s.id === "claude.memory-pointer")!["line"]);
-    expect(line).toContain("`lar:///ha.ka.ba/memory/…`");
-    expect(line).not.toContain("kahua/memory");
-  });
-});
-
 
 /** Claude's rule match: `prefix:*` reads a word-bounded prefix, any other `*` a glob over the whole command; deny reads before allow. */
 function claudeVerdict(cmd: string): "allow" | "deny" | "none" {

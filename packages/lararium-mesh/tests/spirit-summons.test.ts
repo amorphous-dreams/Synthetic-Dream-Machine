@@ -10,7 +10,7 @@ import * as S from "../src/spirit-summons.js";
 import { SpiritRefusal } from "../src/spirit-shrine.js";
 import { sha256HexSync } from "../src/crypto.js";
 
-const M = "lar:///ha.ka.ba/kahua/memory/";
+const M = "lar:///ha.ka.ba/memory/";
 const WORDS = "Read PR 412 cold and hand back three findings.";
 const land = (covered: Partial<Record<S.MandateField, string>>, text = WORDS) => {
   const w = S.mandateWrite(covered, text);
@@ -81,7 +81,7 @@ test("work joins the mandate hash and the wake line", () => {
   expect(mandate.work).toBe(fields.work);
   expect(S.wakeLine(mandate)).toContain(`work=${fields.work}`);
   expect(() => S.mandateRead(made.w.uri, { ...made.stored, work: `${fields.work}-changed` }, made.w.hash)).toThrow(/mandate-moved/);
-  expect(S.mandateWakeLines(mandate)).toContain("lar:///ha.ka.ba/kahua/memory/state/operator-environment");
+  expect(S.mandateWakeLines(mandate)).toContain("lar:///ha.ka.ba/memory/state/operator-environment");
 });
 
 describe("the one wake line", () => {

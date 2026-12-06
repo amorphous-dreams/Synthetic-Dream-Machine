@@ -1,8 +1,8 @@
 /**
- * herm-routes — THE HERM'S RECORDS FIND THEIR BAG (lar:///ha.ka.ba/kahua/memory/work/herm-routes).
+ * herm-routes — THE HERM'S RECORDS FIND THEIR BAG (lar:///ha.ka.ba/memory/work/herm-routes).
  *
  * The herm's records (`lar:///ha.ka.ba/herm/…`) belong in the herm's working layer, which the place holds under every face
- * (herm-working: `floor/slot/herm/working`, lar:///ha.ka.ba/kahua/memory/work/herm-working). The cascade names that layer through
+ * (herm-working: `floor/slot/herm/working`, lar:///ha.ka.ba/memory/work/herm-working). The cascade names that layer through
  * the pointer `current-wiki-herm`, which the composition seeds from the mounted bindings; no title alone grants it. Where no
  * working layer mounts, the pointer holds nothing and a herm record refuses by name with its cure: no face's `personal` layer
  * stands in for the herm's working layer. Every other `lar:` title keeps its own road.

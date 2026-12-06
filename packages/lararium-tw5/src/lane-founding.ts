@@ -12,14 +12,15 @@
  *
  * Meme: lar:///ha.ka.ba/kahua/memory/work/lane-found
  */
+import { FORGE_BRANCH, stageTitleOf } from "@lararium/mesh/stage-roots";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { selectCourseRow } from "./lane-course-row.js";
 
-export const COURSE = "lar:///ha.ka.ba/kahua/memory/state/course";
+export const COURSE = stageTitleOf("state/course");
 export const SECTION = "The course row this lane consumed";
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-export const workTitleOf = (slug: string): string => `lar:///ha.ka.ba/kahua/memory/work/${slug}`;
+export const workTitleOf = (slug: string): string => `${FORGE_BRANCH}${slug}`;
 
 /** A record as the ground reads it: its string fields and the hash that guards it. */
 export interface FoundingRecord { readonly fields: Record<string, string>; readonly hash: string }
