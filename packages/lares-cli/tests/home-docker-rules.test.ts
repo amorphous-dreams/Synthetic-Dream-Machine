@@ -6,12 +6,13 @@
  */
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { Ledger, read, tend } from "../src/reality-tunnel/engine.js";
 import { CARRIER, declared, homeItems } from "../src/reality-tunnel/catalog.js";
 import { headPointer } from "../src/reality-tunnel/kinds.js";
+import { claudeDockerRules, codexDockerRuleSet } from "../src/reality-tunnel/docker-law.js";
 
 const REPO = join(import.meta.dirname, "..", "..", "..");
 const MCP = { command: "/usr/bin/python3", args: ["/clone/lares_mcp.py"], env: { PYTHONPATH: "/clone/mp" } };
@@ -112,4 +113,61 @@ describe("the memory pointer reads with or without its quote mark", () => {
   });
 });
 
-void realpathSync;
+
+/** Claude's rule match: `prefix:*` reads a word-bounded prefix, any other `*` a glob over the whole command; deny reads before allow. */
+function claudeVerdict(cmd: string): "allow" | "deny" | "none" {
+  const { allow, deny } = claudeDockerRules();
+  const hit = (rules: string[]): boolean => rules.some((r) => {
+    const body = r.slice("Bash(".length, -1);
+    if (body.endsWith(":*")) { const p = body.slice(0, -2); return cmd === p || cmd.startsWith(`${p} `); }
+    return new RegExp(`^${body.split("*").map((x) => x.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*")}$`).test(cmd);
+  });
+  return hit(deny) ? "deny" : hit(allow) ? "allow" : "none";
+}
+/** Codex's rule match: an argv prefix whose tokens each name one word or a list; the strictest verdict wins. */
+function codexVerdict(cmd: string): "allow" | "deny" | "none" {
+  const argv = cmd.split(" ");
+  const rules = codexDockerRuleSet({ home: "/h", clone: "/clone" }).filter((r) =>
+    r.pattern.length <= argv.length && r.pattern.every((t, i) => (typeof t === "string" ? t === argv[i] : t.includes(argv[i]!))));
+  return rules.some((r) => r.decision === "forbidden") ? "deny" : rules.length > 0 ? "allow" : "none";
+}
+
+describe("the argv the shim and the tools build meets the law, in both bodies", () => {
+  const E = "--env-file /h/.lares/lares-surface.env -f /clone/docker-compose.surface.yml";
+  const N = "--env-file /dev/null -f /clone/docker-compose.surface.yml";
+  const cases: Array<[string, "allow" | "deny" | "none"]> = [
+    [`docker compose ${E} up -d --wait lares forge`, "allow"],
+    [`docker compose ${E} --profile pulama up -d --no-recreate pulama`, "allow"],
+    [`docker compose ${E} ps -q --status running lares`, "allow"],
+    [`docker compose ${N} restart lares`, "allow"],
+    [`docker compose ${N} build lares`, "allow"],
+    [`docker compose -f docker-compose.surface.yml config --hash lares,forge`, "allow"],
+    [`docker compose -p lares-surface logs lares`, "allow"],
+    [`docker compose ${E} down`, "deny"],
+    [`docker compose ${N} stop lares`, "deny"],
+    [`docker compose ${E} --profile pulama rm -f pulama`, "deny"],
+    [`docker compose -p lares-surface down -v`, "deny"],
+    [`docker restart lares-surface-lares-1`, "allow"],
+    [`docker rm lares-surface-lares-1`, "deny"],
+    [`docker rm -f lares-surface-lares-1`, "deny"],
+    [`docker rm --force lares-surface-forge-1`, "deny"],
+    [`docker rm -f -v lares-surface-pulama-1`, "deny"],
+    [`docker rm -fv lares-surface-lares-1`, "deny"],
+    [`docker stop lares-surface-lares-1`, "deny"],
+    [`docker stop -t 10 lares-surface-pulama-1`, "deny"],
+    [`docker kill -s KILL lares-surface-lares-1`, "deny"],
+    [`docker system prune -af`, "deny"],
+    [`docker volume rm lares-surface_data`, "deny"],
+    [`docker image prune -f`, "deny"],
+    [`docker ps -a`, "allow"],
+    [`docker logs --tail 50 lares-surface-lares-1`, "allow"],
+    [`docker inspect lares-surface-lares-1`, "allow"],
+    [`docker stats --no-stream`, "allow"],
+  ];
+  for (const [cmd, want] of cases) {
+    it(`${want}: ${cmd}`, () => {
+      expect(claudeVerdict(cmd)).toBe(want);
+      expect(codexVerdict(cmd)).toBe(want);
+    });
+  }
+});

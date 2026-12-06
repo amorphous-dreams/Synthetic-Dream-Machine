@@ -27,6 +27,8 @@ const HOUSE_CONTAINER_NAMES = HOUSE_SERVICES.map((s) => `${HOUSE_CONTAINERS}${s}
 /** The first line of the Codex rules file; a file without it belongs to another hand. */
 export const CODEX_MARKER = "# written by lares home tend";
 
+// The engine's reads stay broad on purpose: ps, logs, inspect and stats across every container harm nothing, and the house
+// rules hospitality over permission anxiety (operator ruling), so no read scopes to the house project.
 const READS = ["ps", "logs", "inspect", "stats"];
 const COMPOSE_READS = ["ps", "logs", "config"];
 const COMPOSE_TENDS = ["up", "restart", "build"];
@@ -42,7 +44,9 @@ export interface Rendered { readonly allow: string[]; readonly deny: string[] }
 
 /** Claude Code's Bash rule syntax (`Bash(prefix:*)` and glob forms). A compose scope names the project or reaches the file by any path. */
 export function claudeDockerRules(): Rendered {
-  const scopes = [`-p ${HOUSE_PROJECT} `, `*${HOUSE_COMPOSE_FILE} `];
+  // The shim emits `docker compose --env-file <env> -f <file> [--profile pulama] <verb>`, so the file scope reaches past the env-file
+  // and the profile; the project scope covers `-p lares-surface <verb>`.
+  const scopes = [`-p ${HOUSE_PROJECT} `, `*${HOUSE_COMPOSE_FILE} `, `*${HOUSE_COMPOSE_FILE} --profile pulama `];
   const allow = [
     ...READS.map((v) => `Bash(docker ${v}:*)`),
     ...scopes.flatMap((s) => [...COMPOSE_READS, ...COMPOSE_TENDS].map((v) => `Bash(docker compose ${s}${v}*)`)),
@@ -56,27 +60,56 @@ export function claudeDockerRules(): Rendered {
   return { allow, deny };
 }
 
-const list = (xs: readonly string[]): string => `[${xs.map((x) => JSON.stringify(x)).join(", ")}]`;
-const alt = (xs: readonly string[]): string => (xs.length === 1 ? JSON.stringify(xs[0]) : list(xs));
+/** One Codex `prefix_rule`: an argv prefix whose tokens each name one word or a list of alternatives. */
+export interface CodexRule { readonly pattern: ReadonlyArray<string | readonly string[]>; readonly decision: "allow" | "forbidden"; readonly why: string }
+export interface CodexWhere { readonly home: string; readonly clone: string }
 
-/** Codex's execpolicy file: `prefix_rule` rows over argv prefixes (alternatives ride a list; a house container name stays a prefix of nothing, so each stands by name). */
-export function codexDockerRules(containers: readonly string[] = HOUSE_CONTAINER_NAMES): string {
-  const rule = (pattern: string, decision: "allow" | "forbidden", why: string): string =>
-    `prefix_rule(\n    pattern = ${pattern},\n    decision = "${decision}",\n    justification = ${JSON.stringify(why)},\n)\n`;
-  const scopes = [["-p", HOUSE_PROJECT], ["-f", HOUSE_COMPOSE_FILE]];
-  const compose = (s: string[], verbs: readonly string[]): string => `["docker", "compose", ${s.map((t) => JSON.stringify(t)).join(", ")}, ${alt(verbs)}]`;
-  const out: string[] = [
+const STOP_WHY = "Never stop the house ahead of `lares rite kukulu`: the rite begins on an open vessel. Stop through `lares down` or the rite.";
+/** The flag runs a stop, kill or rm carries before its container: none, or one flag form (Codex matches argv prefixes, so each form stands by name). */
+const FLAG_RUNS: Record<string, string[][]> = {
+  rm: [[], ["-f"], ["--force"], ["-v"], ["--volumes"], ["-fv"], ["-vf"], ["-f", "-v"], ["-v", "-f"], ["--force", "--volumes"]],
+  stop: [[], ...["0", "1", "5", "10", "30", "60"].flatMap((n) => [["-t", n], ["--time", n]])],
+  kill: [[], ...["KILL", "TERM", "9", "15"].flatMap((n) => [["-s", n], ["--signal", n]])],
+};
+
+/**
+ * Codex's rules as data. A compose scope reaches every argv the shim and the tools build: `-p lares-surface`, `-f <file>` and
+ * `--env-file <env> -f <file>` (the env a home's `~/.lares/lares-surface.env` or `/dev/null`, the file the main clone's compose
+ * file or its bare name), each with or without `--profile pulama`.
+ */
+export function codexDockerRuleSet(where: CodexWhere, containers: readonly string[] = HOUSE_CONTAINER_NAMES): CodexRule[] {
+  const files = [HOUSE_COMPOSE_FILE, `${where.clone}/${HOUSE_COMPOSE_FILE}`];
+  const envs = [`${where.home}/.lares/lares-surface.env`, "/dev/null"];
+  const scopes: Array<Array<string | readonly string[]>> = [
+    ["-p", HOUSE_PROJECT], ["-f", files], ["-f", files, "--profile", "pulama"],
+    ["--env-file", envs, "-f", files], ["--env-file", envs, "-f", files, "--profile", "pulama"],
+  ];
+  const compose = (scope: Array<string | readonly string[]>, verbs: readonly string[]) => ["docker", "compose", ...scope, verbs] as const;
+  const stops = CONTAINER_STOPS.flatMap((v) => (FLAG_RUNS[v] ?? [[]]).map((flags) => ({
+    pattern: ["docker", v, ...flags, containers] as CodexRule["pattern"], decision: "forbidden" as const, why: STOP_WHY,
+  })));
+  return [
+    { pattern: ["docker", READS], decision: "allow", why: "Reads of the engine change nothing." },
+    { pattern: ["docker", "image", "inspect"], decision: "allow", why: "Reads of the engine change nothing." },
+    ...scopes.map((s) => ({ pattern: compose(s, [...COMPOSE_READS, ...COMPOSE_TENDS]), decision: "allow" as const, why: `The house project (${HOUSE_PROJECT}) tends its own services.` })),
+    { pattern: ["docker", CONTAINER_TENDS, containers], decision: "allow", why: "A restart of a house container counts as house tending." },
+    ...DESTROYS.map(([n, v]) => ({ pattern: ["docker", n, v] as CodexRule["pattern"], decision: "forbidden" as const, why: "This destroys house state; the operator runs it by hand." })),
+    ...scopes.map((s) => ({ pattern: compose(s, COMPOSE_STOPS), decision: "forbidden" as const, why: STOP_WHY })),
+    ...stops,
+  ];
+}
+
+const tok = (t: string | readonly string[]): string => (typeof t === "string" ? JSON.stringify(t) : t.length === 1 ? JSON.stringify(t[0]) : `[${t.map((x) => JSON.stringify(x)).join(", ")}]`);
+
+/** Codex's execpolicy file, one `prefix_rule` per rule. */
+export function codexDockerRules(where: CodexWhere, containers: readonly string[] = HOUSE_CONTAINER_NAMES): string {
+  const rules = codexDockerRuleSet(where, containers).map((r) =>
+    `prefix_rule(\n    pattern = [${r.pattern.map(tok).join(", ")}],\n    decision = "${r.decision}",\n    justification = ${JSON.stringify(r.why)},\n)\n`);
+  return [
     CODEX_MARKER,
     "# The house's docker law (packages/lares-cli/src/reality-tunnel/docker-law.ts), the same list Claude's permissions carry.",
     "# Codex compares argument prefixes and splits only simple chains: a spelling inside a compound shell script can slip past a rule.",
     "",
-    rule(`["docker", ${alt(READS)}]`, "allow", "Reads of the engine change nothing."),
-    rule(`["docker", "image", "inspect"]`, "allow", "Reads of the engine change nothing."),
-    ...scopes.map((s) => rule(compose(s, [...COMPOSE_READS, ...COMPOSE_TENDS]), "allow", `The house project (${HOUSE_PROJECT}) tends its own services.`)),
-    rule(`["docker", ${alt(CONTAINER_TENDS)}, ${alt(containers)}]`, "allow", "A restart of a house container counts as house tending."),
-    ...DESTROYS.map(([n, v]) => rule(`["docker", "${n}", "${v}"]`, "forbidden", "This destroys house state; the operator runs it by hand.")),
-    ...scopes.map((s) => rule(compose(s, COMPOSE_STOPS), "forbidden", "Never stop the house ahead of `lares rite kukulu`: the rite begins on an open vessel. Stop through `lares down` or the rite.")),
-    ...CONTAINER_STOPS.map((v) => rule(`["docker", "${v}", ${alt(containers)}]`, "forbidden", "Never stop the house ahead of `lares rite kukulu`: the rite begins on an open vessel. Stop through `lares down` or the rite.")),
-  ];
-  return out.join("\n");
+    ...rules,
+  ].join("\n");
 }
