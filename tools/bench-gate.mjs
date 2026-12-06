@@ -48,7 +48,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statfsSync, statSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { cpus, homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { enterFloor } from "./floor-held.mjs";
@@ -166,8 +166,14 @@ export function owedSteps({ owed, weights = {}, touched = [], root = ROOT, expan
 /** The bench tiers: `whole` runs the fixed floor, every package's swift tier and what the ticket rule owes; `small` runs the
  *  lane's own touched test files and any explicitly named packages whole. */
 export const TIERS = Object.freeze(["small", "whole"]);
-/** The fixed small-tier tool roster, kept for consumers that compare plans. */
-export const SMALL_TOOLS = Object.freeze(["tools/lares-container.test.mjs", "tools/launch-codex.test.mjs"]);
+/** THE LAWS: repo-wide invariants that ride every small bench whatever the diff touches (a law one lane breaks reads red where
+ *  the lane lands, never in the sweep after). Each reads the tree and nothing else, so each runs in seconds. The witnesses ride
+ *  `witness-all.sh --fast`; these name the test files: per package, the files (relative to it; a trailing `*` takes a prefix), and the tools' own. */
+export const LAW_TESTS = Object.freeze({
+  "packages/lares-cli": ["tests/laws/"],
+  "packages/lararium-tw5": ["tests/api-surface-canon.test.ts"],
+});
+export const LAW_TOOLS = Object.freeze(["tools/floor-owes.test.mjs"]);
 /** The holder's pytest pair every small bench runs (the venv that holds mempalace, as CI names it, else python3). */
 export const SMALL_PYTEST = Object.freeze(["packages/lararium-sensorium/scripts/test_lares_mcp.py", "packages/lararium-sensorium/scripts/test_affordance_skin.py"]);
 export const pythonOf = (home = homedir()) => (existsSync(join(home, ".venv/bin/python3")) ? join(home, ".venv/bin/python3") : "python3");
@@ -189,6 +195,25 @@ export const REGEN = Object.freeze([
   { name: "commit-build", stop: true, check: "commit" },
 ]);
 
+/** The packages that depend on any package of `dirs`, transitively, by the workspace's own `package.json` ranges (dependencies and
+ *  devDependencies naming another package's `name`); `dirs` itself comes back too. A change in a package runs the suites of everything built on it. */
+export function withDependents(dirs, root = ROOT, packages = PACKAGES) {
+  const name = new Map(), deps = new Map();
+  for (const dir of packages) {
+    const file = join(root, dir, "package.json");
+    if (!existsSync(file)) continue;
+    const pj = JSON.parse(readFileSync(file, "utf8"));
+    name.set(pj.name, dir);
+    deps.set(dir, Object.keys({ ...pj.dependencies, ...pj.devDependencies }));
+  }
+  const hit = new Set(dirs);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const [dir, ds] of deps) if (!hit.has(dir) && ds.some((d) => hit.has(name.get(d)))) { hit.add(dir); grew = true; }
+  }
+  return [...hit].sort();
+}
+
 /** The test files a diff touches in each package (relative to it; e2e aside, deleted files dropped by the tree walk). */
 export function touchedTests(changed, root = ROOT, packages = PACKAGES) {
   const out = {};
@@ -207,8 +232,8 @@ export function touchedTests(changed, root = ROOT, packages = PACKAGES) {
  * merge, no fold) and the landing door (`door` true: merge, build, re-render, commit; `tier` small or whole).
  * whole: the fixed steps, the swift tier of every package, then what the ticket rule owes (`owed`, as `tools/floor-owes.mjs`
  *   answers it); with no `owed` the heavy files of the touched packages ride. `whole` names packages whose heavy files ride too.
- * small: the lane's own touched test files per package (`changed`, the diff's paths), each package `whole` names run whole, the
- *   lane's touched tool and Python test files (VESSEL aside); typecheck replaces the fixed witness sweep.
+ * small: the laws (the fast witnesses, LAW_TESTS, LAW_TOOLS) always; per package the swift suite of every touched package and
+ *   every package built on one (withDependents), the touched files, each package `whole` names run whole; the lane's touched tool and Python test files (VESSEL aside).
  */
 export function plan({ tier = "whole", door = false, weights = readWeights(), touched = [], changed = [], whole = [], root = ROOT, verdict = false, owed, expand, python = pythonOf() } = {}) {
   if (!TIERS.includes(tier)) throw new Error(`bench-gate: tier reads "${tier}"; name one of ${TIERS.join(", ")}`);
@@ -225,20 +250,28 @@ export function plan({ tier = "whole", door = false, weights = readWeights(), to
     { name: "build", stop: true, cmd: "node", args: ["tools/build-cache.mjs", "build", ...(door && tier === "small" ? ["--host"] : [])], cwd: "." },
     ...(door ? [{ name: "repo-tend", stop: true, check: "repo-tend" }] : []),
     ...(door ? REGEN.map((s) => ({ ...s, ...(s.args ? { args: [...s.args] } : {}) })) : []),
-    ...(tier === "small" ? [{ name: "typecheck", cmd: "bash", args: ["tools/typecheck-witness.sh"], cwd: "." }, { name: "typecheck-tests", cmd: "bash", args: ["tools/typecheck-tests-witness.sh"], cwd: "." }] : [{ name: "witnesses-fast", cmd: "bash", args: ["tools/witness-all.sh", "--fast"], cwd: "." }]),
+    // THE LAWS ride both tiers: the fast witnesses (the typecheck and the tests ratchet among them), run in parallel.
+    { name: "witnesses-fast", cmd: "bash", args: ["tools/witness-all.sh", "--fast", "--jobs", String(Math.max(2, Math.min(8, cpus().length)))], cwd: "." },
   ];
   if (tier === "small") {
+    // A package runs its swift suite where the diff touches it or anything it builds on (a tw5 change runs lares-cli's tests), its
+    // touched files, and its laws always; `whole` names packages run whole. The heavy files wait for the whole tier and CI.
     const hit = touchedTests(changed, root);
+    const moved = withDependents(touchedPackages(changed), root);
     for (const dir of PACKAGES) {
       if (whole.includes(dir)) { const s = vitestStep(`whole-${slug(dir)}`, dir, [], root); if (DIM.includes(dir)) s.args.push("--passWithNoTests"); steps.push(s); continue; }
-      if (!hit[dir]) continue;
-      const s = vitestStep(`touched-${slug(dir)}`, dir, hit[dir], root);
+      const all = treeTests(dir, root);
+      const laws = (LAW_TESTS[dir] ?? []).flatMap((p) => all.filter((f) => f === p || (p.endsWith("/") && f.startsWith(p))));
+      const swift = moved.includes(dir) ? tiers(all, weights[dir]).swift : [];
+      const files = [...new Set([...laws, ...swift, ...(hit[dir] ?? [])])].sort();
+      if (files.length === 0) continue;
+      const s = vitestStep(`touched-${slug(dir)}`, dir, files, root);
       if (DIM.includes(dir)) s.args.push("--passWithNoTests");
       steps.push(s);
     }
     const own = changed.filter((p) => /^tools\/[^/]+\.test\.mjs$/.test(p) && !VESSEL.includes(p.slice("tools/".length)) && existsSync(join(root, p)));
-    const tools = [...new Set(own)].sort();
-    if (tools.length) steps.push({ name: "tool-tests", tmpfs: true, cmd: "node", args: ["--test", ...tools], cwd: "." });
+    const tools = [...new Set([...own, ...LAW_TOOLS])].sort();
+    steps.push({ name: "tool-tests", tmpfs: true, cmd: "node", args: ["--test", ...tools], cwd: "." });
     const py = changed.filter((t) => /^packages\/lararium-sensorium\/scripts\/test_[^/]+\.py$/.test(t) && existsSync(join(root, t))).sort();
     if (py.length) steps.push({ name: "pytest", cmd: python, args: ["-m", "pytest", "-q", ...py], cwd: "." });
     return steps;

@@ -45,7 +45,6 @@ declare -A SLOW=(
   [contract-witness]="373s — founds vessels and walks the contract handshake end to end"
   [custody-census-witness]="69s — walks the custody census over every carrier"
   [law-mutants-witness]="134s — kills every mutant of the law tables"
-  [evergreen-boundary-witness]="guards wording (narration, history, version literals), never runtime; the long tier and CI hold it (operator ruling, 2026-12-02)"
   [authoring-witness]="re-runs grammar-in-a-wiki, which round-trip-witness already runs per head; the long tier and CI hold it"
   [ahu-sections-witness]="re-runs the carrier round trip round-trip-witness already guards per head; the long tier and CI hold it"
 )
@@ -59,9 +58,11 @@ static=0
 fast=0
 only=""
 list=0
+jobs=1
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --list) list=1 ;;
+    --jobs) jobs="${2:-1}"; shift ;;
     --except-apart) mode=except ;;
     --static) static=1 ;;
     --fast) static=1; fast=1 ;;
@@ -77,6 +78,7 @@ if [ "$mode" = only ] && ! is_apart "$only"; then
 fi
 
 status=0
+logs="$(mktemp -d)"
 held=()
 apart_skipped=()
 docker_skipped=()
@@ -95,6 +97,13 @@ for path in tools/*witness*.sh; do
     only) [ "$w" = "$only" ] || continue ;;
   esac
   if [ "$list" -eq 1 ]; then echo "$w"; continue; fi
+  if [ "$jobs" -gt 1 ]; then
+    # Parallel: each witness logs to its own file, the log prints whole below in roster order.
+    while [ "$(jobs -rp | wc -l)" -ge "$jobs" ]; do wait -n; done
+    ( "$path" >"$logs/$w.log" 2>&1; echo $? >"$logs/$w.rc" ) &
+    order+=("$w")
+    continue
+  fi
   echo "── $w ──"
   "$path"
   rc=$?
@@ -102,6 +111,15 @@ for path in tools/*witness*.sh; do
   exit_of[$w]=$rc
   [ "$rc" -gt "$status" ] && status="$rc"
 done
+wait
+if [ "$jobs" -gt 1 ]; then
+  for w in "${order[@]}"; do
+    echo "── $w ──"; cat "$logs/$w.log"
+    rc="$(cat "$logs/$w.rc")"; exit_of[$w]=$rc
+    [ "$rc" -gt "$status" ] && status="$rc"
+  done
+  rm -rf "$logs"
+fi
 # AN ENTRY POINT OUTSIDE THE GLOB IS STILL NAMED. `mesh-scenarios` carries no "witness" in its name, so
 # the glob never sees it; a held-out declared here but never listed would be a silent omission wearing
 # a declaration. Every declared hold-out that stands as a file is reported, glob or no glob.

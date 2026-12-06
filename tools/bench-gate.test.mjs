@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { PACKAGES, ROOT, SMALL_PYTEST, SMALL_TOOLS, SWIFT_SECONDS, VERDICT_KIND, VESSEL, plan, readWeights, runGate, tiers, tmpfsScratch, touchedPackages, touchedTests, treeTests, verdictOf } from "./bench-gate.mjs";
+import { LAW_TESTS, LAW_TOOLS, PACKAGES, ROOT, SMALL_PYTEST, SWIFT_SECONDS, VERDICT_KIND, VESSEL, plan, readWeights, runGate, tiers, tmpfsScratch, touchedPackages, touchedTests, treeTests, verdictOf, withDependents } from "./bench-gate.mjs";
 
 test("RED: a red step refuses by name and the later steps still run; CONTROL: all ok reads one green verdict line", () => {
   const ran = [];
@@ -88,7 +88,7 @@ test("RED door plan: merge, build, the re-renders and commit-build each stop the
   for (const tier of ["small", "whole"]) {
     const steps = plan({ tier, door: true, touched: [] });
     const head = steps.slice(0, 12).map((s) => s.name);
-    assert.deepEqual(head, ["merge-develop", "heleuma-precommit", "build", "repo-tend", "cli-verbs", "heleuma-commit", "heleuma", "affordance-pack", "genesis-bake", "census", "commit-build", tier === "small" ? "typecheck" : "witnesses-fast"], tier);
+    assert.deepEqual(head, ["merge-develop", "heleuma-precommit", "build", "repo-tend", "cli-verbs", "heleuma-commit", "heleuma", "affordance-pack", "genesis-bake", "census", "commit-build", "witnesses-fast"], tier);
     assert.equal(steps[0].check, "merge", "the door MERGES develop; the bench gate only checks it");
     assert.ok(steps.slice(0, 11).filter((s) => s.name !== "census").every((s) => s.stop), `${tier}: a red prefix step must stop the gate`);
   }
@@ -103,10 +103,10 @@ test("RED small tier: touched test files and a named package whole; no swift swe
   const steps = plan({ tier: "small", door: true, changed, whole: ["tests"], python: "py" });
   const by = Object.fromEntries(steps.map((s) => [s.name, s]));
   assert.ok(!steps.some((s) => /^(swift|heavy|carrier)/.test(s.name)), "the small tier sweeps no package");
-  assert.deepEqual(by["touched-lares-cli"].args.slice(-cli.length), cli);
+  for (const f of cli) assert.ok(by["touched-lares-cli"].args.includes(f), `${f} rides as a touched file`);
   assert.ok(by["whole-tests"], "whole=tests runs the harness whole");
   assert.equal(by["whole-tests"].args.filter((a) => /\.test\./.test(a)).length, 0, "a whole step names no files: the package's own test script runs whole");
-  assert.deepEqual(by["tool-tests"].args, ["--test", ...["tools/bench-gate.test.mjs"]], "the vessel suite and a deleted file stay out");
+  assert.deepEqual(by["tool-tests"].args, ["--test", ...["tools/bench-gate.test.mjs", ...LAW_TOOLS].sort()], "the lane's tests and the laws ride; the vessel suite and a deleted file stay out");
   assert.equal(by.pytest, undefined);
 });
 
@@ -116,14 +116,25 @@ test("whole tier with whole=: the named package's heavy files ride even untouche
   assert.equal(steps.some((s) => s.name === "heavy-lares-cli"), heavy.length > 0);
 });
 
-// The small landing tier pays for the changed tests, not a fixed unrelated suite.
-test("RED small door keeps typechecking and touched tests without the fixed sweep", () => {
-  const steps = plan({ tier: "small", door: true, changed: ["tools/bench-gate.test.mjs"] });
-  const names = steps.map((s) => s.name);
-  assert.ok(names.includes("typecheck"));
-  assert.ok(!names.includes("witnesses-fast"));
-  assert.ok(!names.includes("pytest"));
-  assert.deepEqual(steps.find((s) => s.name === "tool-tests").args, ["--test", "tools/bench-gate.test.mjs"]);
+// THE LAWS RIDE EVERY SMALL BENCH; A PACKAGE RUNS ITS SWIFT SUITE WHERE IT OR ANYTHING UNDER IT MOVED.
+test("RED small tier: the laws ride a lane that touches nothing, and a tw5 change runs lares-cli's swift suite", () => {
+  const bare = plan({ tier: "small", door: true, changed: [], weights: {} });
+  const names = bare.map((s) => s.name);
+  assert.ok(names.includes("witnesses-fast") && !names.includes("typecheck"), "the fast witnesses carry the typecheck");
+  assert.deepEqual(bare.find((s) => s.name === "tool-tests").args, ["--test", ...LAW_TOOLS]);
+  for (const [dir, laws] of Object.entries(LAW_TESTS)) {
+    const step = bare.find((s) => s.name === `touched-${dir.split("/").pop()}`);
+    assert.ok(step, `${dir}: its laws ride with no touched path`);
+    assert.ok(step.args.some((a) => laws.some((l) => a.startsWith(l))), `${dir}: the law files lead the step`);
+    assert.ok(step.args.length < 6 + treeTests(dir).length, `${dir}: untouched, only the laws ride`);
+  }
+  const tw5 = plan({ tier: "small", door: true, changed: ["packages/lararium-tw5/src/x.ts"], weights: {} });
+  const cli = tw5.find((s) => s.name === "touched-lares-cli");
+  assert.ok(cli.args.includes("tests/tiddler-door.test.ts"), "the dependent's swift suite rides");
+  assert.ok(!tw5.some((s) => s.name === "touched-lararium-memetic-frame"), "a package tw5 builds on stays out");
+  const dependents = withDependents(["packages/lararium-mesh"]);
+  assert.ok(["packages/lararium-tw5", "packages/lararium-node", "packages/lares-cli"].every((d) => dependents.includes(d)), "the graph reads transitive dependents");
+  assert.deepEqual(withDependents(["packages/lares-cli"]), ["packages/lares-cli"], "a leaf has no dependents");
 });
 
 test("small tier runs touched Python tests and no untouched Python tests", () => {
@@ -155,11 +166,6 @@ test("landing builds and both heleuma stages lead packing and baking; the small 
     assert.deepEqual(steps[commit].args, ["--filter", "@lararium/tw5", "build:heleuma:commit"]);
     assert.ok(sync < steps.findIndex((s) => s.name === "affordance-pack"));
   }
-});
-
-test("small tier retains both production and test typecheck witnesses", () => {
-  const steps = plan({ tier: "small", door: true });
-  assert.ok(steps.some((s) => s.cmd === "bash" && s.args.includes("tools/typecheck-tests-witness.sh")));
 });
 
 test("RED wrote gauge: each step's output blocks ride its run line and the step record, and the verdict line names the sum", () => {

@@ -7,7 +7,8 @@
  *   node tools/door.mjs <ref> [tier=small|whole] [whole=<pkg,...>] [land=true] [holder=<name>]
  *
  *   <ref>     the branch or commit to prove (resolved in the floor's checkout: `spirit/x`, `origin/spirit/x`, a sha)
- *   tier      small (the default): typecheck and the lane's touched test files;
+ *   tier      small (the default): the laws (fast witnesses, law tests), the swift suites of every touched package and every
+ *             package built on one, and the lane's touched test files; the land=true crest gate runs this tier over the merged tree;
  *             whole: the bench gate's full floor plus what the ticket rule owes. Both share ONE plan (tools/bench-gate.mjs `plan`)
  *   whole     packages run whole beside the tier (a slug, `lares-cli`, or its dir, `packages/lares-cli`), comma-joined
  *   land      true pushes HEAD:develop once every step reads clean and develop still stands where the bench merged it
