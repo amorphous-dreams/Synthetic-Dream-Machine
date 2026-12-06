@@ -54,7 +54,7 @@ export async function cmdShoreSettlement(args: ParsedArgs): Promise<number> {
     const approved = prior ? prior.rows.filter(r => r.status !== "applied") : listed.pending.filter(r => approvable(r, unobserved));
     if (!wantsJson(args)) {
       for (const line of preview) console.log(line);
-      console.log(`${approved.length} family removal(s) ${prior ? "resume from" : "can enter"} ${title}; ${listed.pending.length} row(s) stand pending now`);
+      console.log(`${approved.length} family removal(s) ${prior ? "resume from" : "can enter"} ${title}; ${listed.pending.length} entr(ies) stand pending now`);
       if (!unobserved) console.log("deletion-unobserved stays pending; name settle=unobserved beside yes to testify for that unwatched interval");
     }
     if (approved.length === 0) {

@@ -105,8 +105,8 @@ export async function tendReport(ports: TendPorts, o: TendOpts): Promise<TendRep
     }
   }
   const refused = rows.filter((r) => r.state === "refused"), unreachable = rows.filter((r) => r.state === "unreachable");
-  if (unreachable.length > 0) return { rows, wrote, code: EXIT.unreachable, refusal: { code: "rite-tend-unreachable", message: `${unreachable.length} row(s) stand unreachable: ${unreachable.map((r) => r.id).join(", ")}; cure: ${unreachable[0]!.cure}` } };
-  if (refused.length > 0) return { rows, wrote, code: EXIT.drift, refusal: { code: "rite-tend-refused", message: `${refused.length} row(s) hold bytes the house does not own: ${refused.map((r) => r.id).join(", ")}; cure: ${refused[0]!.cure}` } };
+  if (unreachable.length > 0) return { rows, wrote, code: EXIT.unreachable, refusal: { code: "rite-tend-unreachable", message: `${unreachable.length} item(s) stand unreachable: ${unreachable.map((r) => r.id).join(", ")}; cure: ${unreachable[0]!.cure}` } };
+  if (refused.length > 0) return { rows, wrote, code: EXIT.drift, refusal: { code: "rite-tend-refused", message: `${refused.length} item(s) hold bytes the house does not own: ${refused.map((r) => r.id).join(", ")}; cure: ${refused[0]!.cure}` } };
   if (wrote > 0) return { rows, wrote, code: EXIT.foreign };
   if (rows.some((r) => r.state === "would-write")) return { rows, wrote, code: EXIT.drift };
   return { rows, wrote, code: EXIT.aligned };
@@ -154,7 +154,7 @@ export async function riteTend(args: ParsedArgs, portsOf: (repo: string) => Tend
       for (const l of tendLines(report.rows)) console.log(l);
       const would = report.rows.filter((r) => r.state === "would-write").length;
       if (report.wrote > 0) console.log(`rite tend: wrote ${report.wrote} target(s)`);
-      else if (!yes && would > 0) console.log(`rite tend: dry; ${would} row(s) would write; run: lares rite tend yes=true`);
+      else if (!yes && would > 0) console.log(`rite tend: dry; ${would} item(s) would write; run: lares rite tend yes=true`);
       else if (report.refusal === undefined) console.log("rite tend: every row holds; nothing written");
       if (report.refusal !== undefined) console.error(`lares rite tend: ${report.refusal.code}: ${report.refusal.message}`);
     },

@@ -84,9 +84,56 @@ const stringy = (f: Record<string, unknown>): Fields => Object.fromEntries(Objec
 /** THE TESTS each ash names as the proof of its restore. */
 const TESTS = ["packages/lares-cli/tests/spirit-otakiage-scope.test.ts", "packages/lararium-node/tests/memory-ash.test.ts"];
 
+/**
+ * THE WHOLE ANSWER: a `wiki-filter` door answers one page (32 rows) and names `next` where more stand; this door follows
+ * the cursor to its end, so a scope reads every record its filter names, never the first page alone.
+ */
+export function pagedDoor(door: OtakiageDoor): OtakiageDoor {
+  return async (verb, args) => {
+    const first = await door(verb, args);
+    if (verb !== "wiki-filter" || typeof first["next"] !== "string") return first;
+    const titles: unknown[] = [...(Array.isArray(first["titles"]) ? first["titles"] : [])];
+    const rows: unknown[] = [...(Array.isArray(first["rows"]) ? first["rows"] : [])];
+    let page = first;
+    for (let n = 0; typeof page["next"] === "string" && n < 1000; n++) {
+      page = await door(verb, { ...args, after: page["next"] });
+      if (Array.isArray(page["titles"])) titles.push(...page["titles"]);
+      if (Array.isArray(page["rows"])) rows.push(...page["rows"]);
+    }
+    return { ...first, ...(Array.isArray(first["titles"]) ? { titles } : {}), ...(Array.isArray(first["rows"]) ? { rows } : {}), next: null };
+  };
+}
+
+/**
+ * THE BURNED TITLES: every record an ash in the pool pinned (the rows and their paperwork), read off the `ash/otakiage-*` tags.
+ * A citation into one of them resolves (its bytes stand in git), so a RETAIN whose every reason names such a citation reads REVIEW.
+ */
+export function burnedTitles(pool: string): Set<string> {
+  const burned = new Set<string>();
+  let tags = "";
+  try { tags = execFileSync("git", ["-C", pool, "tag", "-l", "ash/otakiage-*"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }); } catch { return burned; }
+  for (const tag of tags.split("\n").map((t) => t.trim()).filter(Boolean)) {
+    const read = readAsh(pool, tag.replace(/^ash\//, ""));
+    if (!read.ok) continue;
+    for (const r of [...read.manifest.records, ...(read.manifest.evidence ?? [])]) burned.add(r.title.split("#", 1)[0]!);
+  }
+  return burned;
+}
+
+/** A retain verdict (`RETAIN <reasons>` / `REVIEW …`) where each reason cites a record already burned reads resolved: REVIEW. */
+export function resolveBurnedCitations(verdict: string, burned: ReadonlySet<string>): string {
+  if (!verdict.startsWith("RETAIN ") || burned.size === 0) return verdict;
+  const reasons = verdict.slice(7).split(" ; ");
+  const resolved = reasons.every((r) => {
+    const m = /^citation unresolved (\S+)/.exec(r);
+    return m !== null && burned.has(m[1]!.replace(/@[0-9a-f]{16,64}$/, "").split("#", 1)[0]!);
+  });
+  return resolved ? "REVIEW citations resolve into ash" : verdict;
+}
+
 export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): Promise<OtakiageAnswer> {
   const proving = ask.dry ? provingDryDoor(realDoor) : null;
-  const door: OtakiageDoor = proving === null ? realDoor : proving.door;
+  const door: OtakiageDoor = pagedDoor(proving === null ? realDoor : proving.door);
   const scope = parseScope(ask.scope, ask.since);
   if ("refusal" in scope) throw new SpiritRefusal("otakiage-scope-malformed", scope.refusal, 2);
   const word = scopeWord(scope);
@@ -104,6 +151,16 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
     }
   }
 
+  // THE FACE'S POOL asks once: the burn and the burned-title read share one answer.
+  let facePooled: Promise<string> | null = null;
+  const facePool = ask.facePool === undefined ? undefined : () => (facePooled ??= ask.facePool!());
+  let burned: ReadonlySet<string> = new Set();
+  const burnedOf = async (): Promise<ReadonlySet<string>> => {
+    let rest: string | null = [ask.pool, process.env["LARES_ASH_POOL"]].find((p): p is string => typeof p === "string" && p.trim() !== "") ?? null;
+    if (rest === null && facePool !== undefined) { try { rest = await facePool(); } catch { rest = null; } }
+    return rest !== null && rest.trim() !== "" ? burnedTitles(rest) : new Set();
+  };
+
   // THE CANDIDATES: the ash-ready rows the scope holds, each read whole (its fields and its base).
   const named = new Set(scope.kind === "pet" ? ask.titles ?? [] : []);
   const holds = (title: string, fields: Readonly<Record<string, unknown>>): boolean => scope.kind === "pet" ? named.has(title) : inScope(scope, lanes, title, fields);
@@ -111,7 +168,11 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
   const titles = marked.filter((r) => holds(r.title, r.fields)).map((r) => r.title).sort();
   if (titles.length === 0) {
     const cure = scope.kind === "pet" ? `read the residue: \`lares spirit otakiage ${scope.pet}\`` : scope.kind === "family" ? `hum marks what folds: \`lares spirit hum <pet>\`; read the family: \`lares get filter='[prefix[${scope.prefix}]]'\`` : lanes.map((l) => `\`lares spirit hum ${l}\``).join(" · ") + (lanes.length > 0 ? " (a lane whose writers only beat through lares msg founds its record at hum)" : "");
-    throw new SpiritRefusal("otakiage-scope-empty", `otakiage-scope-empty: ${word} holds no ${ASH_READY} row (lanes: ${lanes.join(", ") || "none"}), so nothing burned; hum marks first: ${cure}`, 4);
+    // THE TALLY: a refusal names what it read, so an empty scope never hides a record it failed to see.
+    const tally = scope.kind === "family"
+      ? `the prefix held ${titlesOf(await door("wiki-filter", { recipe: R, filter: `[prefix[${scope.prefix}]]` })).length} records and ${marked.filter((r) => r.title.startsWith(scope.prefix)).length} carried ${ASH_READY} (${marked.length} ${ASH_READY} records stand in the house)`
+      : `${marked.length} ${ASH_READY} records stand in the house and none fell inside the scope`;
+    throw new SpiritRefusal("otakiage-scope-empty", `otakiage-scope-empty: ${word} holds no ${ASH_READY} row (${tally}; lanes: ${lanes.join(", ") || "none"}), so nothing burned; hum marks first: ${cure}`, 4);
   }
   const cache = new Map<string, { fields: Fields; hash: string | null } | null>();
   const refresh = async (title: string): Promise<void> => {
@@ -126,10 +187,13 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
   const before = standing();
 
   // THE HOLD: the house's retain law answers per title; RETAIN (or no verdict) holds, REVIEW lets the burn proceed.
+  // A citation into a record already burned stands resolved: its ash rests in the pool's git, read only where a verdict cites an unresolved record.
   const verdict = new Map<string, string>();
-  for (const row of titlesOf(await door("wiki-filter", { recipe: R, filter: `${titles.map((t) => `[[${t}]]`).join(" ")} +[lares.retain[]]` }))) {
+  const rows = titlesOf(await door("wiki-filter", { recipe: R, filter: `${titles.map((t) => `[[${t}]]`).join(" ")} +[lares.retain[]]` }));
+  if (rows.some((row) => row.includes("citation unresolved"))) burned = await burnedOf();
+  for (const row of rows) {
     const m = /^(RETAIN|REVIEW) (.+?) · (.*)$/.exec(row);
-    if (m) verdict.set(m[2]!, `${m[1]} ${m[3]}`);
+    if (m) verdict.set(m[2]!, resolveBurnedCitations(`${m[1]} ${m[3]}`, burned));
   }
   const held: Array<{ title: string; why: string }> = [];
   const burnable: string[] = [];
@@ -148,8 +212,8 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
   // THE POOL: named (`pool=`, LARES_ASH_POOL), else the face's own projection root, the git `lares surface commit` writes.
   let pool = [ask.pool, process.env["LARES_ASH_POOL"]].find((p): p is string => typeof p === "string" && p.trim() !== "") ?? null;
   let unread = "no pool rides";
-  if (pool === null && ask.facePool !== undefined) {
-    try { pool = await ask.facePool(); } catch (e) { unread = `the face's pool reads none (${e instanceof Error ? e.message : String(e)})`; }
+  if (pool === null && facePool !== undefined) {
+    try { pool = await facePool(); } catch (e) { unread = `the face's pool reads none (${e instanceof Error ? e.message : String(e)})`; }
   }
   if (pool === null || pool.trim() === "") {
     throw new SpiritRefusal("otakiage-pool-unnamed", `otakiage-pool-unnamed: each burn pins its ash in the face's projection git first, and ${unread}; name it: \`lares spirit otakiage scope=${word} pool=<projections>/faces/<face>\` (or set LARES_ASH_POOL). Nothing burned.`, 2);
@@ -168,9 +232,10 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
     const standing = resumed.roots.filter((t) => cache.get(t) != null);
     for (const title of titlesOf(await door("wiki-filter", { recipe: R, filter: standing.map((t) => `[prefix[${t}#]]`).join(" ") }))) await refresh(title);
     const again = new Map<string, string>();
+    if (burned.size === 0) burned = await burnedOf();
     for (const row of titlesOf(await door("wiki-filter", { recipe: R, filter: `${standing.map((t) => `[[${t}]]`).join(" ")} +[lares.retain[]]` }))) {
       const m = /^(RETAIN|REVIEW) (.+?) · (.*)$/.exec(row);
-      if (m) again.set(m[2]!, `${m[1]} ${m[3]}`);
+      if (m) again.set(m[2]!, resolveBurnedCitations(`${m[1]} ${m[3]}`, burned));
     }
     held.length = 0; burnable.length = 0;
     for (const title of standing) {
@@ -231,9 +296,9 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
   // count and the bytes. A burn cut short writes none, so its ash still reads open to a resume.
   const gemCount = ask.residue?.gems.length ?? 0;
   const ledgerTitle = ashLedgerOf(new Date(`${day}T00:00:00Z`));
-  const wrote = await door("tiddler-put", { recipe: R, title: ledgerTitle, append: `* ${day} · otakiage ${word} burned ${facts.burned} row(s), ${facts.freed} bytes${gemCount > 0 ? `, ${gemCount} gem(s) lifted` : ""} · ash ${slug} at ${burn.sha.slice(0, 12)}`, create: true });
+  const wrote = await door("tiddler-put", { recipe: R, title: ledgerTitle, append: `* ${day} · otakiage ${word} burned ${facts.burned} tiddler(s), ${facts.freed} bytes${gemCount > 0 ? `, ${gemCount} gem(s) lifted` : ""} · ash ${slug} at ${burn.sha.slice(0, 12)}`, create: true });
   if (String(wrote["decision"] ?? "") !== "put") {
-    throw new SpiritRefusal("otakiage-ledger-unwritten", `otakiage-ledger-unwritten: the burn pinned ash ${slug} at ${burn.sha} and removed its rows, but the ledger ${ledgerTitle} answered ${String(wrote["decision"] ?? "nothing")}; the ash tag stands with no ledger line, so a re-run resumes it: \`lares spirit otakiage scope=${word}\`. Restore one row: ${restoreCommand(slug, "<title>", pool)}`, 1);
+    throw new SpiritRefusal("otakiage-ledger-unwritten", `otakiage-ledger-unwritten: the burn pinned ash ${slug} at ${burn.sha} and removed its tiddlers, but the ledger ${ledgerTitle} answered ${String(wrote["decision"] ?? "nothing")}; the ash tag stands with no ledger line, so a re-run resumes it: \`lares spirit otakiage scope=${word}\`. Restore one row: ${restoreCommand(slug, "<title>", pool)}`, 1);
   }
   return answer({ burned: [...burn.burned].filter((t) => !t.includes("#")), slug, ash: burn.sha, bytes: { before, after: standing() }, restore: restoreCommand(slug, "<title>", pool) });
 }
@@ -534,7 +599,7 @@ export interface ShedAnswer {
  */
 export async function shedLanded(realDoor: OtakiageDoor, ask: ShedAsk): Promise<ShedAnswer> {
   const proving = ask.dry ? provingDryDoor(realDoor) : null;
-  const door: OtakiageDoor = proving === null ? realDoor : proving.door;
+  const door: OtakiageDoor = pagedDoor(proving === null ? realDoor : proving.door);
   const R = ask.recipe;
   const listed = rowsOf(await door("wiki-filter", { recipe: R, filter: LANE_FAMILIES.map((f) => `[prefix[${M}${f}]]`).join(" "), fields: ["title", "about"] }));
   const slugs = new Set<string>();

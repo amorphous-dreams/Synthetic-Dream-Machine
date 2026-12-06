@@ -135,7 +135,7 @@ describe("vault door — one face's own tree", () => {
     out.length = 0;
     expect(await cmdVault(parseArgs(["vault", "status", "json=false"]))).toBe(0);
     const text = out.join("\n");
-    expect(text).toMatch(/face h0 +[0-9a-f]{12}…  \d+ row\(s\): \d+ sealed under its key, 0 at fault +group 111111111111…/);
+    expect(text).toMatch(/face h0 +[0-9a-f]{12}…  \d+ record\(s\): \d+ sealed under its key, 0 at fault +group 111111111111…/);
     expect(text).not.toMatch(/face-owner/);
   });
 
