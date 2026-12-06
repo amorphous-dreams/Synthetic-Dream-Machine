@@ -1,7 +1,7 @@
 /**
  * `lares spirit mandate | summon <pet>#<n>`, and the edge half of `handback` — THE HOUSE STARTS ITS OWN ARMS (plan/mandate-summons).
  *
- *   mandate   `<pet>#<n> file=<carrier|-> | --text <words> [--parent <uri>@<hash>] [--model <slug>] [--cap <launch cap>]
+ *   mandate   `<pet>#<n> file=<carrier|-> | --text <words> | title=<lar: uri> [--parent <uri>@<hash>] [--model <slug>] [--cap <launch cap>]
  *              [--allowed-tools <rules | +rules>] [--workdir <host dir>] [branch=<spirit/name>] [--log <host file>]
  *              [--reads <filters, one per line>] [--links <titles, one per line>] [--paths <words>] [--caps <words>]
  *              [grants=<words>] [lanes=<n>] [--handback <shape>]`
@@ -271,11 +271,18 @@ async function claimLane(ctx: SummonCtx, coordinator: SpiritMandate, edge: strin
 const releaseLane = (ctx: SummonCtx, label: string, coordinator: Pick<InstanceTag, "pet" | "instance" | "tag">, edge: string): Promise<boolean> =>
   lanesMove(ctx, label, coordinator, (held) => laneRelease(held, edge));
 
-async function words(args: ParsedArgs, what: string): Promise<string> {
+async function words(args: ParsedArgs, what: string, ctx: Pick<SummonCtx, "door">): Promise<string> {
   const file = wordOf(args.options["file"]);
   const text = typeof args.options["text"] === "string" ? args.options["text"] : null;
-  if ((file === null) === (text === null)) throw new DoorUsage(`${what}: file=<path|-> or text=<words> (one of them)`);
+  const title = wordOf(args.options["title"]);
+  if ([file, text, title].filter((one) => one !== null).length !== 1) throw new DoorUsage(`${what}: file=<path|->, text=<words> or title=<lar: uri> (exactly one of them)`);
   if (text !== null) return text;
+  if (title !== null) {
+    if (!title.startsWith("lar:///")) throw new DoorUsage(`title=names a mandate tiddler by its lar: address (got "${title}")`);
+    const body = (await fieldsAt(ctx as SummonCtx, "mandate", title)).fields["text"];
+    if (typeof body !== "string" || body.trim() === "") throw new DoorUsage(`title=${title} holds no text to mandate; read it: \`lares get title=${shq(title)}\``);
+    return body;
+  }
   if (file !== "-") return readFileSync(file!, "utf8");
   const chunks: Buffer[] = [];
   for await (const chunk of stdin) chunks.push(chunk as Buffer);
@@ -320,7 +327,7 @@ async function foundMandate(ctx: SummonCtx, covered: Readonly<Partial<Record<Man
 /** `lares spirit mandate <pet>#<n>`: the carrier lands, keyed by its own hash. */
 export async function landMandate(args: ParsedArgs, ctx: SummonCtx): Promise<number> {
   const tag = tagOf(args, "mandate");
-  const text = await words(args, "a mandate names its carrier");
+  const text = await words(args, "a mandate names its carrier", ctx);
   if (text.trim() === "") throw new DoorUsage("a mandate carries words: the task, its grounds and the hand-back it asks");
   const lanes = wordOf(args.options["lanes"]);
   if (lanes !== null && !/^[0-9]{1,4}$/.test(lanes)) throw new DoorUsage(`lanes=names the arm-lane ceiling as a count (got "${lanes}")`);
