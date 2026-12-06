@@ -38,7 +38,7 @@ import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { casBlobPreloads } from "../../src/module-pins.js";
 import { makeTiddlerRenameReactor } from "../../src/tiddler-verbs.js";
 import type { VerbContext } from "../../src/verb-dispatcher.js";
-import { bootTestWiki, skipNote, wikiSkip } from "../../tests/test-wiki.js";
+import { bootTestWiki, renderWikitext, skipNote, wikiSkip } from "../../tests/test-wiki.js";
 
 interface SourceBlob { readonly id: string; readonly version: string; readonly sha256: string; readonly provenance: PluginProvenance; readonly file: string }
 interface SourceDescriptor { readonly blobs: readonly SourceBlob[] }
@@ -150,7 +150,7 @@ const slotText = (title: string): string =>
 const pairText = (title: string): string =>
   `<<~ ahu slot=\`#/a\`>>\n\n<<~ loulou uri=\`${title}\`>>\n\nSee [[${title}]].\n\n<<~/ahu>>\n`;
 
-async function island(withRelink: boolean) {
+async function island(withRelink: boolean, dry?: "summary" | "diff") {
   const blob = descriptor.blobs[0]!;
   const bytes = new Uint8Array(readFileSync(new URL(`./${blob.file}`, import.meta.url)));
   const engine = await bootTestWiki({
@@ -162,18 +162,19 @@ async function island(withRelink: boolean) {
       { title: "Handover", type: "text/vnd.tiddlywiki", text: `Tonight: {{${OLD}}}`, ...HOME },
       { title: SLOT, type: CARRIER_TYPE, text: slotText(OLD), "$fragment-parent": "lar:///t/shrine", ...HOME },
       { title: "Pair", type: CARRIER_TYPE, text: pairText(OLD), ...HOME },
+      { title: "Caller", type: CARRIER_TYPE, text: `<<~ kahea uri=\`${OLD}\`>>\n`, ...HOME },
       { title: "Bystander", type: CARRIER_TYPE, text: "<<~ loulou uri=`lar:///t/older`>>\n\n[[lar:///t/older]]\n", ...HOME },
     ],
   });
-  const rename = await makeTiddlerRenameReactor({ composite: new CompositeStore(), tw5: engine })({ recipe: "default", title: OLD, to: NEW }, ctx);
-  return { wiki: engine.wiki, rename };
+  const rename = await makeTiddlerRenameReactor({ composite: new CompositeStore(), tw5: engine })({ recipe: "default", title: OLD, to: NEW, ...(dry ? { dry } : {}) }, ctx);
+  return { wiki: engine.wiki, engine, rename };
 }
 
 describe.skipIf(wikiSkip)(`the relink offering inside a scratch island (rides the tiddler door rename verb)${skipNote}`, () => {
   test("a rename dry run captures a rewritten [[Old]] link, a {{Old}} transclusion and a meme slot's lar: references (a container pair's body included) when the offering stands in the boot plugin set; CONTROL: a title that only shares the prefix stays", async () => {
     const { wiki, rename } = await island(true);
     expect(rename).toMatchObject({ decision: "renamed", forwarder: OLD });
-    expect([...(rename["relinked"] as string[])].sort()).toEqual(["Handover", "Linker", "Pair", SLOT].sort());
+    expect([...(rename["relinked"] as string[])].sort()).toEqual(["Caller", "Handover", "Linker", "Pair", SLOT].sort());
     expect(wiki.getTiddler("Linker")!.fields["text"]).toBe(`see [[${NEW}]] today`);
     expect(wiki.getTiddler("Handover")!.fields["text"]).toBe(`Tonight: {{${NEW}}}`);
     expect(wiki.getTiddler(SLOT)!.fields["text"]).toBe(slotText(NEW));
@@ -186,5 +187,22 @@ describe.skipIf(wikiSkip)(`the relink offering inside a scratch island (rides th
     expect(rename).toMatchObject({ decision: "renamed", forwarder: OLD });
     expect(rename["relinked"]).toEqual([]);
     expect(wiki.getTiddler(SLOT)!.fields["text"]).toBe(slotText(OLD));
+  });
+  test.each(["summary", "diff"] as const)("a rename under dry=%s (mu=_ / mu=_!) answers a dry run and moves no record, referencing or renamed", async (dry) => {
+    const { wiki, rename } = await island(true, dry);
+    expect(rename).toMatchObject({ dry });
+    expect(rename["decision"]).not.toBe("refused");
+    expect(wiki.getTiddler(OLD)).toBeDefined();
+    expect(wiki.getTiddler(NEW)).toBeUndefined();
+    expect(wiki.getTiddler("Linker")!.fields["text"]).toBe(`see [[${OLD}]] today`);
+    expect(wiki.getTiddler(SLOT)!.fields["text"]).toBe(slotText(OLD));
+    expect(wiki.getTiddler("Pair")!.fields["text"]).toBe(pairText(OLD));
+    if (dry === "diff") expect(JSON.stringify(rename)).toContain("Pair");
+  });
+
+  test("after a real rename a referencing meme's sigil resolves the moved record: its kahea reads the record's text under the new title", async () => {
+    const { engine, wiki } = await island(true);
+    expect(wiki.getTiddler("Caller")!.fields["text"]).toBe(`<<~ kahea uri=\`${NEW}\`>>\n`);
+    expect(renderWikitext(engine, "{{Caller}}", "lar:///t/probe")).toContain("the record that moves");
   });
 });
