@@ -15,6 +15,7 @@ function house(over: Record<string, Ran> = {}) {
     const key = argv[0] === "spirit" ? `spirit ${argv[1]}` : argv[0] === "oracle" ? "oracle" : argv[0]!;
     if (over[key] !== undefined) return over[key]!;
     if (argv[0] === "put" && argv.includes("text=three")) return okEnvelope({ decision: "conflict" });
+    if (argv[0] === "get" && argv[1]?.endsWith("-moved")) return { code: 1, out: `${JSON.stringify({ ok: false, error: { code: "not-found" } })}\n` };
     if (argv[0] === "get" && argv[1]?.startsWith("title=")) return okEnvelope({ has: "walked-fixed", base: "sha256-x" });
     if (argv[0] === "get") return okEnvelope({ titles: ["lar:///ha.ka.ba/memory/stream/cw-fixed-1"] });
     if (argv[0] === "rename") return okEnvelope({ decision: "renamed" });
@@ -35,7 +36,7 @@ describe("the contact walk", () => {
     const deleted = h.lines.filter((l) => l[0] === "delete").map((l) => l[1]);
     expect(deleted).toContain("title=lar:///ha.ka.ba/shrine/spirit/cw-fixed");
     expect(deleted).toContain("title=lar:///ha.ka.ba/memory/stream/cw-fixed-1-entry");
-    expect(h.lines.find((l) => l[0] === "rename")).toContain("mu=pentacle");
+    expect(h.lines.find((l) => l[0] === "rename")).toContain("mu=_0");
   });
 
   test("a door that refuses reads red with its own code; the walk goes on and the verdict names it", async () => {
@@ -54,6 +55,13 @@ describe("the contact walk", () => {
     const answer = await walkHouse(async (argv) => (argv.includes("text=three") ? okEnvelope({ decision: "put" }) : orig(argv)), { id: "fixed", doors: ["meme"], revision: () => "unread" });
     expect(answer.red).toEqual(["meme:stale-base-moved"]);
     expect((await walkHouse(h.run, { id: "fixed", doors: ["meme"], revision: () => "unread" })).verdict).toBe("ok");
+  });
+
+  test("a rename preview that lands reads red", async () => {
+    const h = house();
+    const orig = h.run;
+    const answer = await walkHouse(async (argv) => (argv[0] === "get" && argv[1]?.endsWith("-moved") ? okEnvelope() : orig(argv)), { id: "fixed", doors: ["rename"], revision: () => "unread" });
+    expect(answer.red).toEqual(["rename:preview-landed"]);
   });
 
   test("a get that returns other bytes and a rename that lands read red", async () => {

@@ -133,7 +133,12 @@ export async function walkHouse(
   });
   await touch("put", ["put", `title=${scratch}`, `text=${text}`]);
   await touch("get", ["get", `title=${scratch}`], (_data, out) => (out.includes(text) ? null : "text-unread"));
-  await touch("rename", ["rename", `title=${scratch}`, `to=${scratch}-moved`, "mu=pentacle"], (data) => (data["decision"] === "renamed" ? null : `decision-${String(data["decision"])}`));
+  await touch("rename", ["rename", `title=${scratch}`, `to=${scratch}-moved`, "mu=_0"], (data) => (data["decision"] === "renamed" ? null : `decision-${String(data["decision"])}`));
+  // THE PREVIEW LANDS NOTHING: the moved title reads absent afterward, else the rename door red.
+  if (wanted.has("rename") && doors.at(-1)?.door === "rename" && doors.at(-1)?.ok === true) {
+    const moved = envelopeOf((await run(["get", `title=${scratch}-moved`, "json=true"]).catch(() => ({ code: 1, out: "" }))).out);
+    if (moved?.ok === true) doors[doors.length - 1] = { door: "rename", ok: false, code: "preview-landed" };
+  }
   await touch("oracle", ["oracle", "cast", `asking=${ORACLE_ASKING}`]);
   await baseDoor();
   await touch("delete", ["delete", `title=${scratch}`]);

@@ -130,6 +130,7 @@ MOVES cli-door-table n store-door-registry* store-door-verbs* routing-arg*
 MOVES cli-door-table t affordance-pack* dials* affordance-read* affordance-rows* filters/afford* modules/afford-face*
 GUARDS cli-door-table e2e tiddler-door realm-select mcp-seat-binds-the-hearth
 GUARDS cli-door-table witness law-mutants-witness
+GUARDS cli-door-table path packages/lares-cli/tests/house-answers.test.ts
 
 SEAM verb-dispatch
 MOVES verb-dispatch t verb-dispatcher* verb-local-dispatch* action-handler* handler-args* tiddler-verbs* meme-verbs* receipt* modules/call* widgets/action-call* modules/mu* modules/aperture*
