@@ -112,7 +112,7 @@ async function hostRoll(args: ParsedArgs): Promise<number> {
         console.log(`  act on:    ${String(r["docUrl"])}  (${via === "daemon" ? "the standing vessel's replica" : "this vessel's store"})`);
         console.log("  every grant and token two epochs back is now dead; roll again to end the previous epoch too.");
         console.log("  note: the walker route ships SHUT by name (the shut-routes house ruling, stable-founding-road #/rulings): the epoch is written, but no gate seats a walker on it until a live grant reader opens the route.");
-        if (Number(r["unswept"]) > 0) console.log(`  ${String(r["unswept"])} spend row(s) of dead epochs refused removal (bytes this vessel's key does not open); they stay on disk.`);
+        if (Number(r["unswept"]) > 0) console.log(`  ${String(r["unswept"])} spend record(s) of dead epochs refused removal (bytes this vessel's key does not open); they stay on disk.`);
       },
     });
     return 0;

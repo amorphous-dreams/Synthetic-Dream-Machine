@@ -69,7 +69,7 @@ The Elyncia frame carries the architecture, and it carries it as ''specification
 * ''Categorisation gets priced before attribution.'' Attribution harms individuals; categorisation ends institutions. Any anchor that makes a seat unmintable also makes it attributable — the trap the anti-Sybil work kept walking into — and the mesh's answer runs ''tolerance, never detection'': bound the reach, never adjudicate who counts as real. A Sybil detector IS a refugee detector, and that reads as measured rather than argued.
 * ''Fluid rank, never frozen.'' Standing decays, erodes, re-earns. Nothing holds still — for founder and newcomer alike — so no list survives long enough to become a census.
 * ''No global now, at every shore.'' In and out. A wall clock reads as an unreliable witness; a position on a walkable chain reads as the honest instrument.
-* ''No container, therefore no wall.'' A realm ''mints no DID and hosts on no single machine''; nobody dwelling outside a realm can delete it. No row exists to delete, and no platform seat from which to delete it.
+* ''No container, therefore no wall.'' A realm ''mints no DID and hosts on no single machine''; nobody dwelling outside a realm can delete it. No record exists to delete, and no platform seat from which to delete it.
 * ''The rites belong to the communities.'' The mesh supplies `nohopapa` — that dwelling deposits, that depth proves real, that unfed erodes. ''Each realm supplies its own thing-event.''
 
 <<~/ahu>>
@@ -161,6 +161,6 @@ on the ordering as a judgement across the cases; the individual attributions hol
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;g8QaazYR6RgZvJ9E4T9NHA9_0U1vof08aSenwErUx4w`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EOiHRwqpK6zIrViApidSemHCS5cHj1MiMg7T1mTDCiA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

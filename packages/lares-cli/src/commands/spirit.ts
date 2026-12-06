@@ -1403,7 +1403,7 @@ async function humFold(args: ParsedArgs, pet: string, ctx: Ctx, rec: SpiritRecor
   out.push(`  classes: ${Object.entries(fold.classes).map(([k, n]) => `${k}/${n}`).join(" ")}`);
   for (const line of fold.lines) out.push(`  ${line}`);
   if (fold.findings !== null) out.push(`  answered findings folded into ${fold.findings.title}`);
-  if (fold.asked.length > 0) out.push(`  ${fold.asked.length} row(s) wait on the face's named human yes in ${fold.ask?.title ?? `${ASK}${day}`}`);
+  if (fold.asked.length > 0) out.push(`  ${fold.asked.length} entr(ies) wait on the face's named human yes in ${fold.ask?.title ?? `${ASK}${day}`}`);
   if (!fold.landed) out.push(`  the lane has not landed (lar:///ha.ka.ba/kahua/memory/lane-head/${pet} reads no head inside develop): its own talk folded, its other traces wait; hum again once it lands`);
   else if (fold.open) out.push("  a seat of this lane stands open: only settled stream entries folded; hum again after the last close");
   if (unmarked.length > 0) out.push(`  ${unmarked.length} refused the mark (a re-run marks them): ${unmarked.slice(0, 3).join(", ")}`);
@@ -1909,7 +1909,7 @@ async function otakiageByScope(args: ParsedArgs, ctx: Ctx, scope: string): Promi
   emit(args, {
     ok: true, data: { ...out },
     human: () => {
-      console.log(`lares spirit otakiage scope=${out.scope}${out.dry ? " dry=true" : ""}: ${out.dry ? `would burn ${out.burnable.length}` : `burned ${out.burned.length}`} ash-ready row(s); held ${out.held.length}; bytes ${out.bytes.before} -> ${out.bytes.after}`);
+      console.log(`lares spirit otakiage scope=${out.scope}${out.dry ? " dry=true" : ""}: ${out.dry ? `would burn ${out.burnable.length}` : `burned ${out.burned.length}`} ash-ready tiddler(s); held ${out.held.length}; bytes ${out.bytes.before} -> ${out.bytes.after}`);
       if (out.lanes.length > 0) console.log(`  lanes: ${out.lanes.join(", ")}`);
       for (const title of out.dry ? out.burnable : out.burned) console.log(`  ${out.dry ? "would burn" : "burned"} ${title}`);
       for (const h of out.held) console.log(`  held ${h.title}: ${h.why}`);
@@ -1928,7 +1928,7 @@ async function shedByLanded(args: ParsedArgs, ctx: Ctx, facePool: () => Promise<
     ok: true, data: { ...out },
     human: () => {
       console.log(`lares spirit otakiage scope=landed${out.dry ? " dry=true" : ""}: ${out.lanes.length} landed lane(s) ${out.dry ? "would shed" : "shed"}; ${out.skipped.length} skipped; ${out.staleness}`);
-      for (const l of out.lanes) console.log(`  ${l.lane}: ${out.dry ? `would mark ${l.marks}` : `burned ${l.burned}`} row(s), ${l.lifts} gem(s) lift${l.refused === null ? "" : `; refused: ${l.refused}`}`);
+      for (const l of out.lanes) console.log(`  ${l.lane}: ${out.dry ? `would mark ${l.marks}` : `burned ${l.burned}`} tiddler(s), ${l.lifts} gem(s) lift${l.refused === null ? "" : `; refused: ${l.refused}`}`);
       for (const k of out.skipped) console.log(`  skipped ${k.lane}: ${k.why}`);
     },
   });

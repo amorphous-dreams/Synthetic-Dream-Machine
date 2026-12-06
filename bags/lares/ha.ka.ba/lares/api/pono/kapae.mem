@@ -321,7 +321,7 @@ A marker that outlives its work turns forgetting into a second heap. So a kāpae
 | (b) membership, edges | the set-aside party could still act | the party's standing ends |
 | (c) ash | a pointer or reach names the title, or a vessel of the face has not synced past the burn | no pointer and no reach name it, and every vessel of the face has seen the burn |
 
-* ''Pack, never pile:'' the kāpae still at work in one fold cycle ride as rows of one ledger record (titles, reasons, the ash slug), never one record each.
+* ''Pack, never pile:'' the kāpae still at work in one fold cycle ride as entries of one ledger record (titles, reasons, the ash slug), never one record each.
 * ''The ash compacts too:'' an ash slug past its restore horizon (its burn seen everywhere, no pointer, no restore across its cycles) squashes into the pool's history: a git hand can still recover it, and it stops standing as a live pin.
 * ''The rhythm watches:'' kāpae and ash count as flux in a wiki's rhythm band; markers growing past the band read as an incident (something burns faster than it folds), never as a refusal.
 
@@ -353,7 +353,7 @@ Discordian catmas, never dogmas: each holds until a sharper one replaces it.
 * A projection MUST carry a raised kāpae to disk as a shadow file where the carrier stood, and an ingest of that export MUST raise the kāpae again; a retract to absent MUST leave no shadow (#/disk-sense).
 * Lowering a kāpae MUST stay a deliberate gesture and MUST write an effect record; a record MUST NOT un-shadow silently.
 * A burn MUST raise an ash kāpae over its title, and a restore MUST lower it; a rename MUST retract its source to absent with a forwarder (#/ash-sense).
-* A kāpae MUST fold once it shadows nothing (#/never-a-heap); still-working markers SHOULD pack as ledger rows per fold cycle.
+* A kāpae MUST fold once it shadows nothing (#/never-a-heap); still-working markers SHOULD pack as ledger entries per fold cycle.
 
 <<~/ahu>>
 
@@ -367,6 +367,6 @@ Discordian catmas, never dogmas: each holds until a sharper one replaces it.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;eq8zPNY2UyLGUJoLrhCO1T--gY4y6wTQHFCISvAx5lw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wYay5s6jHETufJrdEE6bWFxZ37sGffH8OIRQjFnN1Kc`>>
 
 <<^ code=`&#x0004;` to=`?`>>
