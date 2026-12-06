@@ -146,10 +146,20 @@ export async function plan(root, specFile) {
 function land(root, p, lares) {
   const put = (args) => {
     const r = spawnSync(lares, ["put", "recipe=default", "create=true", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-    if (r.status !== 0) throw new Error(`forge-shards: put refused: ${(r.stdout + r.stderr).slice(0, 300)}`);
+    const said = r.stdout + r.stderr;
+    if (r.status !== 0 && !/exists/.test(said)) return said;
+    return "";
   };
-  for (const s of p.shards) put([`title=${s.fields.title}`, `file=${join(root, s.path)}`, `fields=${JSON.stringify(s.fields)}`]);
+  const bare = [];
+  for (const s of p.shards) {
+    const fields = `fields=${JSON.stringify(s.fields)}`;
+    const said = put([`title=${s.fields.title}`, `file=${join(root, s.path)}`, fields]);
+    // A file that frames a whole carrier (a fixture) refuses as bytes; its shard lands as fields alone, the cid naming what the checkout holds.
+    if (said !== "" && /carrier-speaks-whole/.test(said)) { bare.push(s.path); put([`title=${s.fields.title}`, fields]); }
+    else if (said !== "") throw new Error(`forge-shards: put refused: ${said.slice(0, 300)}`);
+  }
   put([`title=${p.manifest.title}`, `text=${p.manifest.text}`, `fields=${JSON.stringify({ cid: p.manifest.cid, head: p.head, tags: "forge manifest" })}`]);
+  process.stdout.write(JSON.stringify({ landed: p.count, bare }) + "\n");
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
