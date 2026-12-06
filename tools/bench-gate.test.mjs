@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { LAW_TESTS, LAW_TOOLS, PACKAGES, ROOT, SMALL_PYTEST, SWIFT_SECONDS, VERDICT_KIND, VESSEL, plan, readWeights, runGate, tiers, tmpfsScratch, touchedPackages, touchedTests, treeTests, verdictOf, importersOf, withDependents } from "./bench-gate.mjs";
+import { LAW_TESTS, LAW_TOOLS, PACKAGES, ROOT, SMALL_PYTEST, SWIFT_SECONDS, VERDICT_KIND, VESSEL, plan, readWeights, runGate, tiers, tmpfsScratch, touchedPackages, touchedTests, treeTests, verdictOf, importersOf, withDependents, censusTests } from "./bench-gate.mjs";
 
 test("RED: a red step refuses by name and the later steps still run; CONTROL: all ok reads one green verdict line", () => {
   const ran = [];
@@ -138,6 +138,14 @@ test("RED small tier: the laws ride a lane that touches nothing, and a tw5 chang
   const none = importersOf("packages/lares-cli", treeTests("packages/lares-cli"), [{ name: "@lararium/no-such", dir: "packages/no-such" }]);
   assert.deepEqual(none, [], "a dependent runs only the files that import the touched package");
   assert.ok(cli.args.filter((a) => /\.test\./.test(a)).length < treeTests("packages/lares-cli").length / 2, "the dependent runs its importers, never its whole suite");
+});
+
+test("the census tests ride every small bench, whatever the diff touches", () => {
+  const census = censusTests("packages/lararium-mesh");
+  assert.ok(census.includes("tests/o-takiage-names.test.ts"), "a repo-wide text walk reads as a census test");
+  const steps = plan({ tier: "small", door: true, changed: ["tools/x.mjs"], weights: {} });
+  const mesh = steps.find((s) => s.name === "touched-lararium-mesh");
+  assert.ok(mesh && census.every((f) => mesh.args.includes(f)), "an untouched package still runs its census tests");
 });
 
 test("small tier runs touched Python tests and no untouched Python tests", () => {

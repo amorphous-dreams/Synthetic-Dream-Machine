@@ -230,6 +230,17 @@ export function importersOf(dir, files, targets, root = ROOT) {
   });
 }
 
+/** The census tests of `dir`: the files that walk the repo's source trees (a tree walk skipping node_modules, rooted at "packages" or a
+ *  ROOTS list) and read all text, so any change can turn one red; they ride every small bench as dependents of every change. Found by
+ *  what they read, never by name. */
+export function censusTests(dir, root = ROOT) {
+  return treeTests(dir, root).filter((f) => {
+    let text = "";
+    try { text = readFileSync(join(root, dir, f), "utf8"); } catch { return false; }
+    return /\breaddirSync\b/.test(text) && /node_modules/.test(text) && /"packages"|\bROOTS\b/.test(text);
+  });
+}
+
 /** The test files a diff touches in each package (relative to it; e2e aside, deleted files dropped by the tree walk). */
 export function touchedTests(changed, root = ROOT, packages = PACKAGES) {
   const out = {};
@@ -281,7 +292,7 @@ export function plan({ tier = "whole", door = false, weights = readWeights(), to
       const under = (limit) => all.filter((f) => (weights[dir]?.[f] ?? 0) < limit);
       const swift = own.includes(dir) ? under(TOUCHED_SECONDS)
         : moved.includes(dir) ? importersOf(dir, under(SWIFT_SECONDS), moved.filter((d) => d !== dir).map((d) => ({ name: [...moved.names].find(([, v]) => v === d)?.[0], dir: d })), root) : [];
-      const files = [...new Set([...laws, ...swift, ...(hit[dir] ?? [])])].sort();
+      const files = [...new Set([...laws, ...censusTests(dir, root), ...swift, ...(hit[dir] ?? [])])].sort();
       if (files.length === 0) continue;
       const s = vitestStep(`touched-${slug(dir)}`, dir, files, root);
       if (DIM.includes(dir)) s.args.push("--passWithNoTests");
