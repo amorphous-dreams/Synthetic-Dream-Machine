@@ -35,7 +35,7 @@ uri-path  = "ha.ka.ba/lares/docs/pono/the-forge"
 The purpose of a system reads in what it does. Today the forge does a third of this meme:
 * ''One container,'' `lares-surface-forge-1`, built `FROM` the vessel image plus git, ssh, pnpm, Codex, Claude Code and CA roots.
 * ''It wears the vessel's house binds'' (one bind list both services read, `12db6e47c`), so its `lares` reads and writes the live house through the shared door.
-* ''The summon road reaches it:'' `lares spirit mandate` → `lares spirit summon` → the forge launch execs an agent with one wake line → `lares spirit om` → mandate by hash → `lares spirit handback`. Proved end to end by `first-summon#3` (`lar:///ha.ka.ba/kahua/memory/spirit/first-summon-handback-fa4fe1506453`).
+* ''The summon road reaches it:'' `lares spirit mandate` (its body from `file=`, `text=` or `title=<lar: uri>`, exactly one) → `lares spirit summon` → the forge launch execs an agent with one wake line → `lares spirit om` → mandate by hash → `lares spirit handback`. Proved end to end by `first-summon#3` (`lar:///ha.ka.ba/kahua/memory/spirit/first-summon-handback-fa4fe1506453`).
 * ''It makes no benches yet and tends nothing:'' build agents still ride host launchers and hand-built benches; reaping and disk care still fall to the familiar.
 
 <<~/ahu>>
@@ -163,6 +163,6 @@ A summoned spirit travels like a guild journeyman: it presents its mandate and i
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;rYY4UGWfA-_G_WIGAUR_23_QjWstT3HQEWJmUeyHudQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9uWHoEPUeu-08UCjXQ4ZcDHa4lGVhDCbPoVPDtW7fBg`>>
 
 <<^ code=`&#x0004;` to=`?`>>
