@@ -2540,11 +2540,17 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
           const text = readRecord(record).fields["text"];
           if (typeof text === "string" && text.includes(title)) stale.push(name);
         });
-        const staleOpen = stale.filter(seen).sort();
+        // EVERY LIST NAMES ONLY TITLES THIS FACE READS and counts the rest under `withheld` (the door's own withheld law).
+        const named = (titles: readonly string[]): { count: number; titles: string[]; withheld?: number } => {
+          const open = titles.filter(seen).sort();
+          return { count: titles.length, titles: open, ...(titles.length > open.length ? { withheld: titles.length - open.length } : {}) };
+        };
+        const relinkNames = [...captured.keys()].filter((name) => !family.has(name));
+        const heldMoves = members.filter(seen);
         const preview = {
-          moves: Object.fromEntries(members.map((member) => [member, target(member)])),
-          relinks: [...captured.keys()].map((name) => (family.has(name) ? target(name) : name)).filter((name) => !family.has(name) && !members.some((member) => target(member) === name)).sort(),
-          stays: { count: stale.length, titles: staleOpen, ...(stale.length > staleOpen.length ? { withheld: stale.length - staleOpen.length } : {}) },
+          moves: { count: members.length, titles: Object.fromEntries(heldMoves.map((member) => [member, target(member)])), ...(members.length > heldMoves.length ? { withheld: members.length - heldMoves.length } : {}) },
+          relinks: named(relinkNames),
+          stays: named(stale),
           forwarder: title,
         };
         return dryAnswer({

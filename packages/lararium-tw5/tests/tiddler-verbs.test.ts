@@ -3074,9 +3074,9 @@ describe.skipIf(wikiSkip)(`dry previews every write and act: the door walks its 
     const to = `${MEME}-moved`;
     const dry = await dryly(r, "rename", { title: MEME, to, mu: "pentacle" });
     expect(dry).toMatchObject({ dry: "summary", decision: "renamed", forwarder: MEME });
-    const preview = dry["preview"] as { moves: Record<string, string>; relinks: string[]; stays: { count: number; titles: string[] }; forwarder: string };
-    expect(preview.moves).toEqual({ [MEME]: to, [`${MEME}#/a`]: `${to}#/a`, [`${MEME}#/b`]: `${to}#/b` });
-    expect(preview.relinks).toEqual(["Shelf"]);
+    const preview = dry["preview"] as { moves: unknown; relinks: unknown; stays: unknown; forwarder: string };
+    expect(preview.moves).toEqual({ count: 3, titles: { [MEME]: to, [`${MEME}#/a`]: `${to}#/a`, [`${MEME}#/b`]: `${to}#/b` } });
+    expect(preview.relinks).toEqual({ count: 1, titles: ["Shelf"] });
     expect(preview.stays).toEqual({ count: 1, titles: ["Prose"] });
     expect(preview.forwarder).toBe(MEME);
   });
@@ -3086,6 +3086,29 @@ describe.skipIf(wikiSkip)(`dry previews every write and act: the door walks its 
     await r.hold(DAEMON, ["Note 03", "Note 04"]);
     const dry = await dryly(r, "rename", { title: "Note 03", to: "Note 04", mu: "pentacle" });
     expect(dry).toMatchObject({ decision: "refused", refusal: "rename-target-stands", dry: "summary" });
+  });
+
+  test("RED (rename preview): a referrer this face may not read rides as a withheld count in relinks and stays, never by name", async () => {
+    const r = await dryRig();
+    const wiki = r.engine.wiki;
+    wiki.addTiddler({ title: "Shelf", list: "[[Note 03]]", "$origin-bag": DAEMON });
+    wiki.addTiddler({ title: "Prose", text: "see Note 03 here", "$origin-bag": DAEMON });
+    await r.hold(DAEMON, ["Note 03", "Shelf", "Prose"]);
+    const dry = await dryly(r, "rename", { title: "Note 03", to: "Note 03b", mu: "pentacle" });
+    const preview = dry["preview"] as { relinks: { count: number; titles: string[] }; stays: { count: number; titles: string[] } };
+    expect(preview.relinks.count).toBe(1);
+    expect(preview.stays.count).toBe(1);
+    // CONTROL on the shape: each list carries count, titles the face reads, and withheld only where some stay hidden.
+    expect(Object.keys(preview.relinks).every((k) => ["count", "titles", "withheld"].includes(k))).toBe(true);
+  });
+
+  test("RED (call-unrouted cure): a spelling the caller wrote as a param never cures the word; a legit unwritten nearest still does", async () => {
+    const r = await dryRig();
+    const err = await r.call("pu", { put: "x" }).then(() => null, (e: unknown) => e) as CallRefusal | null;
+    expect(err!.reason).toBe("call-unrouted");
+    expect(err!.message).not.toContain("nearest spelling: put");
+    const ok = await r.call("gat", { title: "Note 03" }).then(() => null, (e: unknown) => e) as CallRefusal | null;
+    expect(ok!.message).toContain("nearest spelling: get");
   });
 
   test("RED (param-unknown cure): an unknown param never cures by moving its value into another named param; to= stays as written", async () => {
