@@ -437,7 +437,7 @@ id = "codex.docker-rules"
 host = "codex"
 kind = "docker-codex"
 file = ".codex/rules/lares-docker.rules"
-what = "Codex carries the same docker law as Claude through its execpolicy rules (a `prefix_rule` per row: allow reads, the house project's tending, the cache-only prunes and the stateless services' stops; forbid the four kapu). A prefix rule cannot carve an exception from a broader one, so a bare compose stop names no rule here and falls to Codex's own approval; a rules file the house never wrote stays as it stands"
+what = "Codex carries the same docker law as Claude through its execpolicy rules (a `prefix_rule` per row: allow reads, the house project's tending, the cache-only prunes and the stateless containers' docker stops; forbid the four kapu). A prefix rule cannot carve an exception from a broader one and Codex bodies run with approval_policy never, so Codex forbids every compose stop, kill, rm and down outright (a stateless service restands through compose restart or up -d --force-recreate, both allowed) while Claude keeps the finer law; a rules file the house never wrote stays as it stands"
 
 [[home]]
 id = "codex.retain"
@@ -575,6 +575,6 @@ A fire that wakes into the house returns through `lares spirit handback <pet>[#<
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;A18R4xp-7uiMn6AW6Wka0cuAXRuVsuB7AyK7knlQPqM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CXVLYl_32m7K5yD7_v2cY1JTs1VsmkEfk7cHWcUsdqA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

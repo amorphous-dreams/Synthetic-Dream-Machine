@@ -115,7 +115,7 @@ describe("the argv the shim and the tools build meets the law, in both bodies", 
   const E = "--env-file /h/.lares/lares-surface.env -f /clone/docker-compose.surface.yml";
   const N = "--env-file /dev/null -f /clone/docker-compose.surface.yml";
   type V = "allow" | "deny" | "none";
-  // [command, Claude's verdict, Codex's verdict]; a bare compose stop names no service, which a prefix rule cannot carve out.
+  // [command, Claude's verdict, Codex's verdict]; Codex shuts every compose stop, kill, rm and down, since a prefix rule cannot carve the stateless exception.
   const cases: Array<[string, V, V?]> = [
     [`docker compose ${E} up -d --wait lares forge`, "allow"],
     [`docker compose ${E} --profile pulama up -d --no-recreate pulama`, "allow"],
@@ -129,7 +129,9 @@ describe("the argv the shim and the tools build meets the law, in both bodies", 
     [`docker compose ${N} stop lares`, "deny"],
     [`docker compose ${E} --profile pulama rm -f pulama`, "deny"],
     [`docker compose -p lares-surface kill pulama-b`, "deny"],
-    [`docker compose ${E} stop`, "deny", "none"],
+    [`docker compose ${E} stop`, "deny"],
+    [`docker compose ${N} up -d --force-recreate forge`, "allow"],
+    [`docker compose ${N} restart forge`, "allow"],
     [`docker stop lares-surface-lares-1`, "deny"],
     [`docker stop -t 10 lares-surface-pulama-1`, "deny"],
     [`docker kill -s KILL lares-surface-lares-1`, "deny"],
@@ -153,9 +155,9 @@ describe("the argv the shim and the tools build meets the law, in both bodies", 
     [`docker builder prune -af`, "allow"],
     [`docker image prune`, "allow"],
     [`docker image prune -f`, "allow"],
-    [`docker compose ${N} stop forge`, "allow"],
-    [`docker compose ${E} rm -f forge`, "allow"],
-    [`docker compose -p lares-surface kill herm`, "allow"],
+    [`docker compose ${N} stop forge`, "allow", "deny"],
+    [`docker compose ${E} rm -f forge`, "allow", "deny"],
+    [`docker compose -p lares-surface kill herm`, "allow", "deny"],
     [`docker stop lares-surface-forge-1`, "allow"],
     [`docker rm -f lares-surface-forge-1`, "allow"],
     [`docker kill -s KILL lares-surface-terminator-1`, "allow"],

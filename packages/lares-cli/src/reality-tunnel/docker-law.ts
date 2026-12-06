@@ -25,7 +25,8 @@
  *      prune stay shut beside it.
  *
  * `lares home tend` seats the Claude rendering in `permissions.allow` and `permissions.deny` and the Codex rendering as one
- * execpolicy rules file; both read this one list, so the bodies never drift apart.
+ * execpolicy rules file; both read this one list, so the bodies never drift apart. The one divergence: Codex shuts every compose
+ * stop/kill/rm/down (see codexDockerRuleSet), since a prefix rule cannot carve the stateless exception and its approval policy never asks.
  */
 
 export const HOUSE_PROJECT = "lares-surface";
@@ -103,8 +104,10 @@ const PRUNE_ALL = [["-a"], ["--all"], ["-af"], ["-fa"], ["-f", "-a"], ["-f", "--
 /**
  * Codex's rules as data. A compose scope reaches every argv the shim and the tools build: `-p lares-surface`, `-f <file>` and
  * `--env-file <env> -f <file>` (the env a home's `~/.lares/lares-surface.env` or `/dev/null`, the file the main clone's compose
- * file or its bare name), each with or without `--profile pulama`. A prefix rule cannot carve an exception from a broader one,
- * so a bare compose stop (no service named) stands unruled here and falls to the harness's own approval; Claude's glob shuts it.
+ * file or its bare name), each with or without `--profile pulama`. A prefix rule cannot carve an exception from a broader one, and
+ * Codex bodies run with approval_policy never, so an unruled bare compose stop would simply run: Codex forbids every compose
+ * stop, kill, rm and down outright (a Codex familiar tends a stateless service through `compose restart <svc>` or `up -d
+ * --force-recreate <svc>`, both allowed), while Claude keeps the finer law (stateless services open, the vessel and pulama shut).
  */
 export function codexDockerRuleSet(where: CodexWhere, containers: readonly string[] = VESSEL_SERVICES.map(containerOf)): CodexRule[] {
   const files = [HOUSE_COMPOSE_FILE, `${where.clone}/${HOUSE_COMPOSE_FILE}`];
@@ -115,9 +118,8 @@ export function codexDockerRuleSet(where: CodexWhere, containers: readonly strin
   ];
   const compose = (scope: Array<string | readonly string[]>, verbs: readonly string[]) => ["docker", "compose", ...scope, verbs] as const;
   const names = (svcs: readonly string[]): string[] => svcs.map(containerOf);
-  const stopsOf = (svcs: readonly string[], containersOf: readonly string[], decision: "allow" | "forbidden", why: string): CodexRule[] => [
+  const stopsOf = (containersOf: readonly string[], decision: "allow" | "forbidden", why: string): CodexRule[] => [
     ...STOPS.flatMap((v) => (FLAG_RUNS[v] ?? [[]]).map((flags) => ({ pattern: ["docker", v, ...flags, containersOf] as CodexRule["pattern"], decision, why }))),
-    ...scopes.flatMap((s) => COMPOSE_STOPS.flatMap((v) => (FLAG_RUNS[v] ?? [[]]).map((flags) => ({ pattern: [...compose(s, [v]).slice(0, -1), v, ...flags, svcs] as CodexRule["pattern"], decision, why })))),
   ];
   return [
     { pattern: ["docker", READS], decision: "allow", why: "Reads of the engine change nothing." },
@@ -127,9 +129,10 @@ export function codexDockerRuleSet(where: CodexWhere, containers: readonly strin
     ...CACHE_PRUNES.map(([n, v]) => ({ pattern: ["docker", n, v] as CodexRule["pattern"], decision: "allow" as const, why: "Cache-only prunes after each kukulu keep the VHD from filling." })),
     ...PRUNE_ALL.map((f) => ({ pattern: ["docker", "image", "prune", ...f] as CodexRule["pattern"], decision: "forbidden" as const, why: ROLLBACK_WHY })),
     ...KAPU_PRUNES.map(([n, v]) => ({ pattern: ["docker", n, v] as CodexRule["pattern"], decision: "forbidden" as const, why: n === "volume" || n === "system" ? VOLUME_WHY : "This reaches stopped house containers; the operator runs it by hand." })),
+    ...scopes.map((s) => ({ pattern: compose(s, COMPOSE_STOPS), decision: "forbidden" as const, why: `${STOP_WHY} A Codex familiar tends a stateless service through compose restart or up -d --force-recreate.` })),
     ...scopes.map((s) => ({ pattern: compose(s, ["down"]), decision: "forbidden" as const, why: `${STOP_WHY} ${VOLUME_WHY}` })),
-    ...stopsOf(VESSEL_SERVICES, containers, "forbidden", STOP_WHY),
-    ...stopsOf(STATELESS_SERVICES, names(STATELESS_SERVICES), "allow", "A stateless service holds no shore and restands from the image."),
+    ...stopsOf(containers, "forbidden", STOP_WHY),
+    ...stopsOf(names(STATELESS_SERVICES), "allow", "A stateless service holds no shore and restands from the image."),
   ];
 }
 
