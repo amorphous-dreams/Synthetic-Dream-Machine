@@ -113,3 +113,20 @@ export function deltaOfRecord(f: Readonly<Record<string, unknown>>): ReturnType<
   const a = Number(at), b = Number(after);
   return Number.isFinite(a) && Number.isFinite(b) ? wikiDelta(a, b) : null;
 }
+
+/** A crest's key reads as a git sha (a hum's own stamp reads as a timestamp), so the sha-keyed rows stay apart from the hum rows they claim. */
+export const isCrestSha = (crest: string): boolean => /^[0-9a-f]{40,64}$/.test(crest);
+
+/**
+ * ONE LANE'S SHARE AT ONE CREST (work/residue-gauge, goalpost 1): the bytes the lane wrote since its last crest (the open tally plus
+ * each unclaimed hum row's written bytes) and the bytes of them still standing after the burn (those hum rows' standing plus the
+ * touched rows that still read now). The hum rows it consumed come back as `claims`, so the next crest counts none of them twice.
+ * The record keys by the crest sha (`<ROOT>/<lane>/<sha>`) and carries `at`, the stamp the view orders by.
+ */
+export function crestGaugeOf(a: { lane: string; sha: string; at: string; tally: number | null; rows: ReadonlyArray<{ title: string; fields: Readonly<Record<string, string>> }>; standingNow: number }): { title: string; fields: Record<string, string>; claims: string[] } | null {
+  const mine = a.rows.filter((r) => r.fields["lane"] === a.lane && !isCrestSha(r.fields["crest"] ?? "") && r.fields["claimed-by"] === undefined && Number.isFinite(Number(r.fields["written-bytes"])));
+  if (a.tally === null && mine.length === 0) return null;
+  const written = (a.tally ?? 0) + mine.reduce((n, r) => n + Number(r.fields["written-bytes"]), 0);
+  const standing = a.standingNow + mine.reduce((n, r) => n + (Number(r.fields["standing-bytes"]) || 0), 0);
+  return { title: recordTitleOf(a.lane, a.sha), fields: { ...residueRecordFields({ lane: a.lane, crest: a.sha, written, standing, gems: [] }), at: a.at }, claims: mine.map((r) => r.title) };
+}

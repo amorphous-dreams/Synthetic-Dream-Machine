@@ -332,6 +332,24 @@ describe("the burn resumes and leaves its row (lar:///ha.ka.ba/kahua/memory/work
     expect(ledgerText.match(new RegExp(`ash ${slug} at `, "g"))).toHaveLength(1);
   });
 
+  test("RED (residue-gauge goalpost 1): a crest scope writes one gauge row per lane keyed by the crest sha, claims the hum rows it counted, and counts none twice", async () => {
+    const { RESIDUE_ROOT, tallyTitleOf } = await import("@lararium/tw5/residue-math");
+    put(`${RESIDUE_ROOT}/ferry/20261203T1`, { lane: "ferry", crest: "20261203T1", "written-bytes": "1000", "standing-bytes": "250" });
+    put(tallyTitleOf("oar"), { lane: "oar", "written-bytes": "400", writes: "3" });
+    const r = await run(argv({ scope: `crest:${A}`, since: B, pool, day: "2026-12-03" }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    const ferry = h.store.get(`${RESIDUE_ROOT}/ferry/${A}`)!;
+    expect(ferry).toMatchObject({ lane: "ferry", crest: A, "written-bytes": "1000", ratio: "0.2500" });
+    expect(Number(ferry["standing-bytes"])).toBeGreaterThanOrEqual(250);
+    expect(ferry["at"]).toMatch(/^\d{8}T?\d+/);
+    expect(h.store.get(`${RESIDUE_ROOT}/ferry/20261203T1`)!["claimed-by"]).toBe(A);
+    expect(h.store.get(`${RESIDUE_ROOT}/oar/${A}`)).toMatchObject({ lane: "oar", crest: A, "written-bytes": "400" });
+    expect(h.store.get(tallyTitleOf("oar"))!["written-bytes"]).toBe("0");
+    // No junk lane named for the scope's kind.
+    expect([...h.store.keys()].some((t) => t.startsWith(`${RESIDUE_ROOT}/crest/`))).toBe(false);
+    expect(h.calls.filter((c) => c.verb === "tiddler-put" && String(c.args["title"]).startsWith(`${RESIDUE_ROOT}/`)).every((c) => c.args["recipe"] === "herm")).toBe(true);
+  });
+
   test("RED (act 3): every burn, whole or partial, writes its residue record in the herm; a pre-tally lane reads its tally unknown", async () => {
     const { RESIDUE_ROOT } = await import("@lararium/tw5/residue-math");
     const rows = chain();

@@ -32,7 +32,7 @@ import { ASH_READY } from "@lararium/tw5/stream-entries";
 import { findingsOf, foldedIds, laneFold, liftsOf, workFindingsOf, type FoldWorld, type Lift } from "@lararium/tw5/memory-close-fold";
 import { stringifyDate } from "@lararium/mesh/field-form";
 import { SpiritRefusal, fieldsAndHashOf, rowsOf, titlesOf } from "@lararium/mesh/spirit-shrine";
-import { RESIDUE_RECIPE, isGaugeTitle, residueRecordFields, recordTitleOf, tallyTitleOf, type BurnFacts, type Gem } from "@lararium/tw5/residue-math";
+import { RESIDUE_RECIPE, crestGaugeOf, isGaugeTitle, residueRecordFields, recordTitleOf, tallyTitleOf, type BurnFacts, type Gem } from "@lararium/tw5/residue-math";
 
 /** One door call, as the spirit door carries it. */
 export type OtakiageDoor = (verb: string, args: Record<string, unknown>) => Promise<Record<string, unknown>>;
@@ -270,6 +270,7 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
   };
   // THE TOUCHED ROWS, read ahead of the burn (the burn may take the touch log with them).
   const touched = ask.residue?.touched ?? (scope.kind === "lane" ? await touchedBy(door, R, scope.lane) : []);
+  const crestTouched = new Map<string, string[]>(scope.kind === "crest" ? await Promise.all(lanes.map(async (l) => [l, await touchedBy(door, R, l)] as const)) : []);
   const stood = new Map([...cache.entries()].map(([t, v]) => [t, bytesOf(v?.fields)] as const));
   const burn = await burnWithAsh({
     pool, slug, titles: burnTitles, tests: [...TESTS, `scope:${word}`], day, wiki, resume: true, hold,
@@ -288,8 +289,12 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
     state: burn.ok ? "whole" : gone.length > 0 ? "partial" : "refused", burned: gone.filter((t) => !t.includes("#")).length,
     freed: gone.reduce((n, t) => n + stood.get(t)!, 0), held: held.length, slug,
   };
-  const row = await burnRecord(door, R, { lane: scope.kind === "lane" ? scope.lane : scope.kind === "pet" ? scope.pet : scope.kind, touched, gems: ask.residue?.gems ?? [], burn: facts });
-  if (row !== null) ask.residue?.onRecord?.(row);
+  // A crest names its lanes: each lane's share lands as one gauge row keyed by the crest sha. Any other scope records its burn as before.
+  if (scope.kind === "crest") { for (const lane of lanes) await crestGauge(door, R, { lane, sha: scope.sha, touched: crestTouched.get(lane) ?? [] }); }
+  else {
+    const row = await burnRecord(door, R, { lane: scope.kind === "lane" ? scope.lane : scope.kind === "pet" ? scope.pet : scope.kind, touched, gems: ask.residue?.gems ?? [], burn: facts });
+    if (row !== null) ask.residue?.onRecord?.(row);
+  }
   if (!burn.ok) throw new SpiritRefusal(burn.code, `${burn.code}: ${burn.detail}; cure: ${burn.cure}`, 1);
   // THE BURN'S ONE LEDGER LINE: the git pin is the ash and holds each record whole; the wiki keeps a line naming the commit, the
   // count and the bytes. A burn cut short writes none, so its ash still reads open to a resume.
@@ -474,6 +479,30 @@ async function touchedBy(door: OtakiageDoor, R: string, lane: string): Promise<s
   const got = await door("tiddler-get", { recipe: R, title: touchLog });
   const text = got["tiddler"] ? String(stringy(fieldsAndHashOf(got).fields)["text"] ?? "") : "";
   return [...text.matchAll(/\[\[(.+?)\]\]/g)].map((m) => m[1]!).filter((t) => t !== touchLog && !isGaugeTitle(t));
+}
+
+/**
+ * THE CREST'S SHARE (work/residue-gauge, goalpost 1): after the burn, one lane's written and standing bytes land as one herm row keyed
+ * by the crest sha, the hum rows it counted marked `claimed-by`, and the open tally closed. A failed write never changes the burn's answer.
+ */
+async function crestGauge(door: OtakiageDoor, R: string, a: { lane: string; sha: string; touched: readonly string[] }): Promise<void> {
+  try {
+    const tally = await door("tiddler-get", { recipe: RESIDUE_RECIPE, title: tallyTitleOf(a.lane) });
+    const open = tally["tiddler"] ? Number(stringy(fieldsAndHashOf(tally).fields)["written-bytes"] ?? 0) || 0 : null;
+    const hums = rowsOf(await door("wiki-filter", { recipe: RESIDUE_RECIPE, filter: `[prefix[${recordTitleOf(a.lane, "")}]]`, fields: ["title", "lane", "crest", "written-bytes", "standing-bytes", "claimed-by"] }));
+    let standingNow = 0;
+    for (const title of a.touched) {
+      const got = await door("tiddler-get", { recipe: R, title });
+      if (got["tiddler"]) standingNow += bytesOf(stringy(fieldsAndHashOf(got).fields));
+    }
+    const at = stringifyDate(new Date());
+    const g = crestGaugeOf({ lane: a.lane, sha: a.sha, at, tally: open, standingNow, rows: hums.map((r) => ({ title: r.title, fields: stringy(r.fields) })) });
+    if (g === null) return;
+    const put = await door("tiddler-put", { recipe: RESIDUE_RECIPE, title: g.title, fields: g.fields });
+    if (!["put", "noop"].includes(String(put["decision"] ?? ""))) return;
+    for (const title of g.claims) await door("tiddler-put", { recipe: RESIDUE_RECIPE, title, fields: { "claimed-by": a.sha } });
+    if (open !== null) await door("tiddler-put", { recipe: RESIDUE_RECIPE, title: tallyTitleOf(a.lane), fields: { "written-bytes": "0", writes: "0", "last-crest": a.sha } });
+  } catch { /* the gauge never changes the burn's answer */ }
 }
 
 /**

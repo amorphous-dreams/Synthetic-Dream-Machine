@@ -5,9 +5,27 @@
  */
 import { describe, expect, test } from "vitest";
 import {
-  RESIDUE_ROOT, ahTallyOf, bytesWritten, isGaugeTitle, ratioOf, recordTitleOf, residueRecordFields, tallyOf, tallyOfCall, tallyTitleOf, wikiDelta,
+  RESIDUE_ROOT, ahTallyOf, bytesWritten, isGaugeTitle, ratioOf, recordTitleOf, residueRecordFields, tallyOf, tallyOfCall, tallyTitleOf, wikiDelta, crestGaugeOf, isCrestSha,
 } from "../src/residue-math.js";
 import { bootTestWiki, wikiSkip, skipNote, GLOBAL_IMPORT } from "./test-wiki.js";
+
+describe("a crest's share per lane (residue-gauge goalpost 1)", () => {
+  const sha = "a".repeat(40);
+  const hum = (crest: string, w: string, st: string, extra: Record<string, string> = {}) => ({ title: `${RESIDUE_ROOT}/ferry/${crest}`, fields: { lane: "ferry", crest, "written-bytes": w, "standing-bytes": st, ...extra } });
+  test("RED: written sums the open tally and the unclaimed hum rows; standing sums theirs plus what still stands; the hum rows come back as claims", () => {
+    const g = crestGaugeOf({ lane: "ferry", sha, at: "20261204T1", tally: 100, standingNow: 30, rows: [
+      hum("20261203T1", "1000", "250"), hum("20261203T2", "unknown", "0"), hum("20261202T1", "500", "500", { "claimed-by": "b".repeat(40) }), hum("c".repeat(40), "9", "9"),
+    ] })!;
+    expect(g.title).toBe(`${RESIDUE_ROOT}/ferry/${sha}`);
+    expect(g.fields).toMatchObject({ lane: "ferry", crest: sha, "written-bytes": "1100", "standing-bytes": "280", ratio: "0.2545", at: "20261204T1" });
+    expect(g.claims).toEqual([`${RESIDUE_ROOT}/ferry/20261203T1`]);
+    expect(isCrestSha(sha)).toBe(true);
+    expect(isCrestSha("20261203T1")).toBe(false);
+  });
+  test("RED: a lane that wrote nothing measurable records none", () => {
+    expect(crestGaugeOf({ lane: "ferry", sha, at: "x", tally: null, standingNow: 0, rows: [] })).toBeNull();
+  });
+});
 
 describe("the pure residue kernel", () => {
   test("titles key lane then crest with no row/ segment", () => {
