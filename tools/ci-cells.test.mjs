@@ -177,10 +177,10 @@ test("C8c RED: witness-all --fast is the static roster minus exactly the slow se
     return r.stdout.split("\n").filter(Boolean);
   };
   const stat = list("--static"), fast = list("--fast");
-  assert.deepEqual(stat.filter((w) => !fast.includes(w)).sort(), ["ahu-sections-witness", "authoring-witness", "contract-witness", "custody-census-witness", "evergreen-boundary-witness", "law-mutants-witness"]);
+  assert.deepEqual(stat.filter((w) => !fast.includes(w)).sort(), ["ahu-sections-witness", "authoring-witness", "contract-witness", "custody-census-witness", "law-mutants-witness"]);
   assert.equal(fast.every((w) => stat.includes(w)), true);
   assert.equal(fast.some((w) => w.includes("household")), false, "--fast implies --static");
-  for (const w of ["ahu-sections-witness", "authoring-witness", "contract-witness", "custody-census-witness", "evergreen-boundary-witness", "law-mutants-witness"]) assert.ok(stat.includes(w), `${w} leaves --static`);
+  for (const w of ["ahu-sections-witness", "authoring-witness", "contract-witness", "custody-census-witness", "law-mutants-witness"]) assert.ok(stat.includes(w), `${w} leaves --static`);
 });
 
 test("C9 RED: a cell's report name carries its cell and package, and the table keeps every package's script one plain vitest run", () => {
