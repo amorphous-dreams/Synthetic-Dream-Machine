@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "open the vessel key, or a named face's, from a human route on a TTY"
+role      = "reopen the vessel key: a pūlama-standing vessel re-dials its pūlama; a face or a pūlama-less vessel takes a route on a TTY"
 tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
 title     = "lar:///face.custody.unlocks"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -14,9 +14,9 @@ uri-path  = "face.custody.unlocks"
 
 <<~ ahu slot=`#/head`>>
 
-! face.custody.unlocks ~ unlock opens custody; the route rides a TTY
+! face.custody.unlocks ~ unlock reopens custody; a pūlama asks no route
 
-`lares vault unlock` gathers a route on the terminal and hands it to the standing vessel's custody door, which opens the vessel key (`face=N`: that face's key under its own route; `all=true`: every face its routes open). The door reads first: a vessel standing by a pūlama takes no route here and asks the pūlama; a key already held takes no second route and points at `lares wear N`; `face=N` on a held key wears N where it stands open, and refuses a face the vessel holds nowhere. A face that lights lands its shares. A credential rides a TTY alone: no flag, no environment variable and no pipe carries one, nothing echoes one, and it drops the instant the act returns.
+On a vessel that stands by its pūlama, `lares vault unlock` asks no route: it sends the custody unlock frame, which re-dials the pūlama, and the pūlama reopens the vessel key. A route on a TTY rides only a vessel with no pūlama, or a named face's key: `lares vault unlock` then gathers the route on the terminal and hands it to the standing vessel's custody door, which opens the key (`face=N`: that face's key under its own route; `all=true`: every face its routes open). A key already held takes no second route and points at `lares wear N`; `face=N` on a held key wears N where it stands open, and refuses a face the vessel holds nowhere. A face that lights lands its shares. A credential rides a TTY alone: no flag, no environment variable and no pipe carries one, nothing echoes one, and it drops the instant the act returns.
 
 <<~/ahu>>
 
@@ -115,6 +115,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QWQzllie4JjykRtUr8x2ZuxVK3UfanZId7iimEt25dM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bKI3KOnSz7sQ-s0WbZR3zBADcFkahnOzjlU5Q9UOH6E`>>
 
 <<^ code=`&#x0004;` to=`?`>>

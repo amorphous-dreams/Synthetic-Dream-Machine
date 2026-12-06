@@ -32388,7 +32388,7 @@
       "title": "lar:///face.custody.reads"
     },
     "lar:///face.custody.unlocks": {
-      "bcc": "ni:///sha-256;QWQzllie4JjykRtUr8x2ZuxVK3UfanZId7iimEt25dM",
+      "bcc": "ni:///sha-256;bKI3KOnSz7sQ-s0WbZR3zBADcFkahnOzjlU5Q9UOH6E",
       "calls": {
         "cli": [
           "lares vault unlock",
@@ -32424,8 +32424,8 @@
             "  hand: a person types the route at their own terminal; an AI seat names the command"
           ],
           "#/head": [
-            "  unlock opens custody; the route rides a TTY",
-            "  `lares vault unlock` gathers a route on the terminal and hands it to the standing vessel's custody door, which opens the vessel key (`face=N`: that face's key under its own route; `all=true`: every face its routes open). The door reads first: a vessel standing by a pūlama takes no route here and asks the pūlama; a key already held takes no second route and points at `lares wear N`; `face=N` on a held key wears N where it stands open, and refuses a face the vessel holds nowhere. A face that lights lands its shares. A credential rides a TTY alone: no flag, no environment variable and no pipe carries one, nothing echoes one, and it drops the instant the act returns."
+            "  unlock reopens custody; a pūlama asks no route",
+            "  On a vessel that stands by its pūlama, `lares vault unlock` asks no route: it sends the custody unlock frame, which re-dials the pūlama, and the pūlama reopens the vessel key. A route on a TTY rides only a vessel with no pūlama, or a named face's key: `lares vault unlock` then gathers the route on the terminal and hands it to the standing vessel's custody door, which opens the key (`face=N`: that face's key under its own route; `all=true`: every face its routes open). A key already held takes no second route and points at `lares wear N`; `face=N` on a held key wears N where it stands open, and refuses a face the vessel holds nowhere. A face that lights lands its shares. A credential rides a TTY alone: no flag, no environment variable and no pipe carries one, nothing echoes one, and it drops the instant the act returns."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -32462,15 +32462,15 @@
             "  all  open every face the gathered routes open"
           ],
           "line": [
-            "lares vault unlock — open the vessel key, or a named face's, from a human route on a TTY"
+            "lares vault unlock — reopen the vessel key: a pūlama-standing vessel re-dials its pūlama; a face or a pūlama-less vessel takes a route on a TTY"
           ],
           "whole": [
             "usage: lares vault unlock [face=<handle-index>] [all=<true>]",
             "",
-            "lares vault unlock — open the vessel key, or a named face's, from a human route on a TTY",
+            "lares vault unlock — reopen the vessel key: a pūlama-standing vessel re-dials its pūlama; a face or a pūlama-less vessel takes a route on a TTY",
             "",
-            "  unlock opens custody; the route rides a TTY",
-            "  `lares vault unlock` gathers a route on the terminal and hands it to the standing vessel's custody door, which opens the vessel key (`face=N`: that face's key under its own route; `all=true`: every face its routes open). The door reads first: a vessel standing by a pūlama takes no route here and asks the pūlama; a key already held takes no second route and points at `lares wear N`; `face=N` on a held key wears N where it stands open, and refuses a face the vessel holds nowhere. A face that lights lands its shares. A credential rides a TTY alone: no flag, no environment variable and no pipe carries one, nothing echoes one, and it drops the instant the act returns.",
+            "  unlock reopens custody; a pūlama asks no route",
+            "  On a vessel that stands by its pūlama, `lares vault unlock` asks no route: it sends the custody unlock frame, which re-dials the pūlama, and the pūlama reopens the vessel key. A route on a TTY rides only a vessel with no pūlama, or a named face's key: `lares vault unlock` then gathers the route on the terminal and hands it to the standing vessel's custody door, which opens the key (`face=N`: that face's key under its own route; `all=true`: every face its routes open). A key already held takes no second route and points at `lares wear N`; `face=N` on a held key wears N where it stands open, and refuses a face the vessel holds nowhere. A face that lights lands its shares. A credential rides a TTY alone: no flag, no environment variable and no pipe carries one, nothing echoes one, and it drops the instant the act returns.",
             "",
             "Examples:",
             "  lares vault unlock    # open the vessel key",
@@ -32533,8 +32533,8 @@
             "  hand: a person types the route at their own terminal; an AI seat names the command"
           ],
           "#/head": [
-            "  unlock opens custody; the route rides a TTY",
-            "  `lares vault unlock` gathers a route on the terminal and hands it to the standing vessel's custody door, which opens the vessel key (`face=N`: that face's key under its own route; `all=true`: every face its routes open). The door reads first: a vessel standing by a pūlama takes no route here and asks the pūlama; a key already held takes no second route and points at `lares wear N`; `face=N` on a held key wears N where it stands open, and refuses a face the vessel holds nowhere. A face that lights lands its shares. A credential rides a TTY alone: no flag, no environment variable and no pipe carries one, nothing echoes one, and it drops the instant the act returns."
+            "  unlock reopens custody; a pūlama asks no route",
+            "  On a vessel that stands by its pūlama, `lares vault unlock` asks no route: it sends the custody unlock frame, which re-dials the pūlama, and the pūlama reopens the vessel key. A route on a TTY rides only a vessel with no pūlama, or a named face's key: `lares vault unlock` then gathers the route on the terminal and hands it to the standing vessel's custody door, which opens the key (`face=N`: that face's key under its own route; `all=true`: every face its routes open). A key already held takes no second route and points at `lares wear N`; `face=N` on a held key wears N where it stands open, and refuses a face the vessel holds nowhere. A face that lights lands its shares. A credential rides a TTY alone: no flag, no environment variable and no pipe carries one, nothing echoes one, and it drops the instant the act returns."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -32571,15 +32571,15 @@
             "  all  open every face the gathered routes open"
           ],
           "line": [
-            " — open the vessel key, or a named face's, from a human route on a TTY"
+            " — reopen the vessel key: a pūlama-standing vessel re-dials its pūlama; a face or a pūlama-less vessel takes a route on a TTY"
           ],
           "whole": [
             "face.custody.unlocks([face=<handle-index>], [all])",
             "",
-            " — open the vessel key, or a named face's, from a human route on a TTY",
+            " — reopen the vessel key: a pūlama-standing vessel re-dials its pūlama; a face or a pūlama-less vessel takes a route on a TTY",
             "",
-            "  unlock opens custody; the route rides a TTY",
-            "  `lares vault unlock` gathers a route on the terminal and hands it to the standing vessel's custody door, which opens the vessel key (`face=N`: that face's key under its own route; `all=true`: every face its routes open). The door reads first: a vessel standing by a pūlama takes no route here and asks the pūlama; a key already held takes no second route and points at `lares wear N`; `face=N` on a held key wears N where it stands open, and refuses a face the vessel holds nowhere. A face that lights lands its shares. A credential rides a TTY alone: no flag, no environment variable and no pipe carries one, nothing echoes one, and it drops the instant the act returns.",
+            "  unlock reopens custody; a pūlama asks no route",
+            "  On a vessel that stands by its pūlama, `lares vault unlock` asks no route: it sends the custody unlock frame, which re-dials the pūlama, and the pūlama reopens the vessel key. A route on a TTY rides only a vessel with no pūlama, or a named face's key: `lares vault unlock` then gathers the route on the terminal and hands it to the standing vessel's custody door, which opens the key (`face=N`: that face's key under its own route; `all=true`: every face its routes open). A key already held takes no second route and points at `lares wear N`; `face=N` on a held key wears N where it stands open, and refuses a face the vessel holds nowhere. A face that lights lands its shares. A credential rides a TTY alone: no flag, no environment variable and no pipe carries one, nothing echoes one, and it drops the instant the act returns.",
             "",
             "Examples:",
             "  $tw.lares.call(\"face.custody.unlocks\", {})    # open the vessel key",
@@ -32631,11 +32631,11 @@
         },
         "mcp": {
           "line": [
-            "Open the vessel key, or a named face's, from a human route on a TTY"
+            "Reopen the vessel key: a pūlama-standing vessel re-dials its pūlama; a face or a pūlama-less vessel takes a route on a TTY"
           ],
           "whole": [
-            "Open the vessel key, or a named face's, from a human route on a TTY",
-            "`lares vault unlock` gathers a route on the terminal and hands it to the standing vessel's custody door, which opens the vessel key (`face=N`: that face's key under its own route; `all=true`: every face its routes open). The door reads first: a vessel standing by a pūlama takes no route here and asks the pūlama; a key already held takes no second route and points at `lares wear N`; `face=N` on a held key wears N where it stands open, and refuses a face the vessel holds nowhere. A face that lights lands its shares. A credential rides a TTY alone: no flag, no environment variable and no pipe carries one, nothing echoes one, and it drops the instant the act returns.",
+            "Reopen the vessel key: a pūlama-standing vessel re-dials its pūlama; a face or a pūlama-less vessel takes a route on a TTY",
+            "On a vessel that stands by its pūlama, `lares vault unlock` asks no route: it sends the custody unlock frame, which re-dials the pūlama, and the pūlama reopens the vessel key. A route on a TTY rides only a vessel with no pūlama, or a named face's key: `lares vault unlock` then gathers the route on the terminal and hands it to the standing vessel's custody door, which opens the key (`face=N`: that face's key under its own route; `all=true`: every face its routes open). A key already held takes no second route and points at `lares wear N`; `face=N` on a held key wears N where it stands open, and refuses a face the vessel holds nowhere. A face that lights lands its shares. A credential rides a TTY alone: no flag, no environment variable and no pipe carries one, nothing echoes one, and it drops the instant the act returns.",
             "Gate (the carrier's testimony; the door checks): hand: a person types the route at their own terminal; an AI seat names the command.",
             "Refuses: usage · custody-probe-unread · pulama-waits · face-not-standing · offline-beside-pulama · daemon-unreachable · no-slot-opens · attempts-spent · face-refused · face-not-named · tree-absent · tree-unreadable · root-unopenable · unlock-incomplete · error.",
             "Answers band: opens · already-unlocked.",
@@ -32656,8 +32656,8 @@
             "  hand: a person types the route at their own terminal; an AI seat names the command"
           ],
           "#/head": [
-            "  unlock opens custody; the route rides a TTY",
-            "  `lares vault unlock` gathers a route on the terminal and hands it to the standing vessel's custody door, which opens the vessel key (`face=N`: that face's key under its own route; `all=true`: every face its routes open). The door reads first: a vessel standing by a pūlama takes no route here and asks the pūlama; a key already held takes no second route and points at `lares wear N`; `face=N` on a held key wears N where it stands open, and refuses a face the vessel holds nowhere. A face that lights lands its shares. A credential rides a TTY alone: no flag, no environment variable and no pipe carries one, nothing echoes one, and it drops the instant the act returns."
+            "  unlock reopens custody; a pūlama asks no route",
+            "  On a vessel that stands by its pūlama, `lares vault unlock` asks no route: it sends the custody unlock frame, which re-dials the pūlama, and the pūlama reopens the vessel key. A route on a TTY rides only a vessel with no pūlama, or a named face's key: `lares vault unlock` then gathers the route on the terminal and hands it to the standing vessel's custody door, which opens the key (`face=N`: that face's key under its own route; `all=true`: every face its routes open). A key already held takes no second route and points at `lares wear N`; `face=N` on a held key wears N where it stands open, and refuses a face the vessel holds nowhere. A face that lights lands its shares. A credential rides a TTY alone: no flag, no environment variable and no pipe carries one, nothing echoes one, and it drops the instant the act returns."
           ],
           "#/loop": [],
           "#/refuses": [
@@ -32694,15 +32694,15 @@
             "  all  open every face the gathered routes open"
           ],
           "line": [
-            " — open the vessel key, or a named face's, from a human route on a TTY"
+            " — reopen the vessel key: a pūlama-standing vessel re-dials its pūlama; a face or a pūlama-less vessel takes a route on a TTY"
           ],
           "whole": [
             "face.custody.unlocks([face=<handle-index>], [all])",
             "",
-            " — open the vessel key, or a named face's, from a human route on a TTY",
+            " — reopen the vessel key: a pūlama-standing vessel re-dials its pūlama; a face or a pūlama-less vessel takes a route on a TTY",
             "",
-            "  unlock opens custody; the route rides a TTY",
-            "  `lares vault unlock` gathers a route on the terminal and hands it to the standing vessel's custody door, which opens the vessel key (`face=N`: that face's key under its own route; `all=true`: every face its routes open). The door reads first: a vessel standing by a pūlama takes no route here and asks the pūlama; a key already held takes no second route and points at `lares wear N`; `face=N` on a held key wears N where it stands open, and refuses a face the vessel holds nowhere. A face that lights lands its shares. A credential rides a TTY alone: no flag, no environment variable and no pipe carries one, nothing echoes one, and it drops the instant the act returns.",
+            "  unlock reopens custody; a pūlama asks no route",
+            "  On a vessel that stands by its pūlama, `lares vault unlock` asks no route: it sends the custody unlock frame, which re-dials the pūlama, and the pūlama reopens the vessel key. A route on a TTY rides only a vessel with no pūlama, or a named face's key: `lares vault unlock` then gathers the route on the terminal and hands it to the standing vessel's custody door, which opens the key (`face=N`: that face's key under its own route; `all=true`: every face its routes open). A key already held takes no second route and points at `lares wear N`; `face=N` on a held key wears N where it stands open, and refuses a face the vessel holds nowhere. A face that lights lands its shares. A credential rides a TTY alone: no flag, no environment variable and no pipe carries one, nothing echoes one, and it drops the instant the act returns.",
             "",
             "Examples:",
             "  <$/>    # open the vessel key",
@@ -32753,7 +32753,7 @@
           ]
         }
       },
-      "role": "open the vessel key, or a named face's, from a human route on a TTY",
+      "role": "reopen the vessel key: a pūlama-standing vessel re-dials its pūlama; a face or a pūlama-less vessel takes a route on a TTY",
       "takes": {
         "cli": [
           "face",
@@ -89111,7 +89111,7 @@
         "  lares vault recard  light a face again whose archive fell behind its own cards",
         "  lares vault lock  drop the vessel key, or one face's, and confirm by census",
         "  lares vault status  read every custody file the vessel stands on, opening nothing",
-        "  lares vault unlock  open the vessel key, or a named face's, from a human route on a TTY",
+        "  lares vault unlock  reopen the vessel key: a pūlama-standing vessel re-dials its pūlama; a face or a pūlama-less vessel takes a route on a TTY",
         "  lares vault rehive  stand a shut face's hive again from its own seed",
         "  lares vault reseat  reseat the keep pair from a proved vessel route",
         "  lares vault bind  bind one more human route that opens the vessel key or a face",
@@ -89348,7 +89348,7 @@
       ]
     }
   },
-  "hash": "sha256-80145245d6ebb9d389d70051252db3da9502e9be711cdd7792d76a335fd922cc",
+  "hash": "sha256-5970b69a95f834520d3f09d19dcd440a4e4bba1fc735369a5e834d7919548f44",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -89456,7 +89456,7 @@
       "  lares intent takeover  take over a standing claim on an intent",
       "  lares vault lock  drop the vessel key, or one face's, and confirm by census",
       "  lares vault status  read every custody file the vessel stands on, opening nothing",
-      "  lares vault unlock  open the vessel key, or a named face's, from a human route on a TTY",
+      "  lares vault unlock  reopen the vessel key: a pūlama-standing vessel re-dials its pūlama; a face or a pūlama-less vessel takes a route on a TTY",
       "  lares intent delegate  delegate a verb prefix to an agent under the face's root",
       "  lares intent delegations  list the face's delegations and whether each stands",
       "  lares intent delegate-revoke  revoke a delegation under the face's root",
@@ -90811,7 +90811,7 @@
     "lar:///face.custody.unlocks#/answers": "!! answers ~ opens · already-unlocked\n\n```memetic-wikitext\n<<has entity=`band` name=`opens` params=`exit/0 fields/[[reading slot standing shares]] ~ the key stands held; shares landed for each face now open`>>\n<<has entity=`band` name=`already-unlocked` params=`exit/0 fields/[[reading standing next]] ~ the key stood held; no route asked, and next names lares wear N`>>\n```",
     "lar:///face.custody.unlocks#/edges": "!! edges ~ affordance · custody\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/custody`>>",
     "lar:///face.custody.unlocks#/gate": "!! gate ~ hand\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`hand` params=`who/hand key/route ~ a person types the route at their own terminal; an AI seat names the command`>>\n```",
-    "lar:///face.custody.unlocks#/head": "! face.custody.unlocks ~ unlock opens custody; the route rides a TTY\n\n`lares vault unlock` gathers a route on the terminal and hands it to the standing vessel's custody door, which opens the vessel key (`face=N`: that face's key under its own route; `all=true`: every face its routes open). The door reads first: a vessel standing by a pūlama takes no route here and asks the pūlama; a key already held takes no second route and points at `lares wear N`; `face=N` on a held key wears N where it stands open, and refuses a face the vessel holds nowhere. A face that lights lands its shares. A credential rides a TTY alone: no flag, no environment variable and no pipe carries one, nothing echoes one, and it drops the instant the act returns.",
+    "lar:///face.custody.unlocks#/head": "! face.custody.unlocks ~ unlock reopens custody; a pūlama asks no route\n\nOn a vessel that stands by its pūlama, `lares vault unlock` asks no route: it sends the custody unlock frame, which re-dials the pūlama, and the pūlama reopens the vessel key. A route on a TTY rides only a vessel with no pūlama, or a named face's key: `lares vault unlock` then gathers the route on the terminal and hands it to the standing vessel's custody door, which opens the key (`face=N`: that face's key under its own route; `all=true`: every face its routes open). A key already held takes no second route and points at `lares wear N`; `face=N` on a held key wears N where it stands open, and refuses a face the vessel holds nowhere. A face that lights lands its shares. A credential rides a TTY alone: no flag, no environment variable and no pipe carries one, nothing echoes one, and it drops the instant the act returns.",
     "lar:///face.custody.unlocks#/refuses": "!! refuses ~ usage · custody-probe-unread · pulama-waits · face-not-standing · offline-beside-pulama · daemon-unreachable · no-slot-opens · attempts-spent · face-refused · face-not-named · tree-absent · tree-unreadable · root-unopenable · unlock-incomplete · error\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[face.custody.unlocks face/2]] ~ face= names a handle index, a whole number from 0`>>\n<<has entity=`refusal` name=`custody-probe-unread` params=`~ the house names a pūlama and its custody probe went unread; nothing was asked`>>\n<<has entity=`refusal` name=`pulama-waits` params=`~ the pūlama keeps custody and waits on its own hand door; the line names its next act`>>\n<<has entity=`refusal` name=`face-not-standing` params=`cure/[[face.custody.unlocks face/2]] ~ the vessel holds no face of that index; nothing was asked`>>\n<<has entity=`refusal` name=`offline-beside-pulama` params=`~ no vessel answers and a pūlama keeps custody; stand the vessel, then unlock through it`>>\n<<has entity=`refusal` name=`daemon-unreachable` params=`cure/[[face.custody.unlocks]] ~ the vessel stopped answering before the unlock landed`>>\n<<has entity=`refusal` name=`no-slot-opens` params=`cure/[[face.custody.unlocks]] ~ the route typed opens no slot; a try spent`>>\n<<has entity=`refusal` name=`attempts-spent` params=`~ this boot's unlock tries ran out; restand the vessel`>>\n<<has entity=`refusal` name=`face-refused` params=`~ the face refused to light under the route`>>\n<<has entity=`refusal` name=`face-not-named` params=`~ no face of that index stands in the floor index`>>\n<<has entity=`refusal` name=`tree-absent` params=`~ no slot tree stands to open`>>\n<<has entity=`refusal` name=`tree-unreadable` params=`~ the slot tree does not read`>>\n<<has entity=`refusal` name=`root-unopenable` params=`~ the face's root does not open`>>\n<<has entity=`refusal` name=`unlock-incomplete` params=`~ the door answered a reading this door does not know`>>\n<<has entity=`refusal` name=`error` params=`~ the custody door's named refusals lead the line by class (OccupiedStoreRefusal, CustodyRefusal, TreeKeyRefusal, CensusRefusal, CustodyLockRefused, CustodyFoundingRefused, CredentialTtyRefusal, RotationSlotsRefused), exit 1`>>\n```",
     "lar:///face.custody.unlocks#/shows": "!! shows ~ unlock · one-face · every-face\n\n```memetic-wikitext\n<<has entity=`example` name=`unlock` params=`~ open the vessel key`>>\n<<has entity=`example` name=`one-face` params=`face/2 ~ open face h2 under its own route`>>\n<<has entity=`example` name=`every-face` params=`all/true ~ open every face the routes open`>>\n```",
     "lar:///face.custody.unlocks#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
