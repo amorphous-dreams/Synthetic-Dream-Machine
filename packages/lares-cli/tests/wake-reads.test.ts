@@ -5,7 +5,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/weave#/work-drives
  */
 import { describe, expect, test } from "vitest";
-import { actsOf, heardLine, identityLine, openActsLine, SEAT_PREFIX, seatOf, WORK_PREFIX, workOf } from "../src/wake-reads.js";
+import { actsOf, authorOf, heardLine, identityLine, openActLines, openActsLine, SEAT_PREFIX, seatOf, WORK_PREFIX, workOf } from "../src/wake-reads.js";
 
 const INLINE = "! Weave lives\n\nFound 2026-12-03. Acts: (1) find why the meme never entered the live wiki and cure it; (2) om shows the stream's work record's OPEN ACTS; (3) om shows the stream's unread entries by crest (`lares.since`, S6). Red tests first.";
 const LISTED = "! Develop reads green\n\n!! Lane one\n# The RecordingStore test double overrides writeFamily.\n# ✓ Every bag= put lands.\n!! Lane two\n# ~~The ward reads green~~\n# The witness reads the head.";
@@ -104,5 +104,28 @@ describe("the stream's identity from its seat card (widened act 4)", () => {
     expect(pulse).not.toContain("bench /home");
     expect(identityLine(SEAT, null, "measure")).toBeNull();
     expect(identityLine(SEAT, {}, "measure")).toBeNull();
+  });
+});
+
+describe("the card inlines the acts and names each author (goalpost 3)", () => {
+  const acts = actsOf("Acts: (1) find the cause of `lar:///engine.record.reads`; (2) ✓ show the acts; (3) land it. Red tests first.");
+
+  test("RED: the open acts ride as one line each at the rank, capped with a count of the rest; pulse and an all-closed record give none", () => {
+    const measure = openActLines(acts, "measure")!;
+    expect(measure.lines).toBe("(1) find the cause of `lar:///engine.record.reads`\n(3) land it");
+    expect(measure.scan).toContain("lar:///engine.record.reads");
+    const many = actsOf(Array.from({ length: 6 }, (_, i) => `(${i + 1}) act number ${i + 1}`).join("; "));
+    expect(openActLines(many, "beat")!.lines).toBe("(1) act number 1\n(2) act number 2\n(3) act number 3\n… 3 more open: read the record whole");
+    expect(openActLines(acts, "pulse")).toBeNull();
+    expect(openActLines([{ n: 1, text: "done", open: false }], "measure")).toBeNull();
+    expect(openActLines(null, "measure")).toBeNull();
+  });
+
+  test("RED: an entry with no writer names its author from its stream, then its seat, and the line never prints a bare question mark", () => {
+    expect(authorOf({ writer: "a:writer", stream: "b#1" })).toBe("a:writer");
+    expect(authorOf({ stream: "b#1", seat: "codex" })).toBe("b#1");
+    expect(authorOf({ seat: "codex" })).toBe("codex");
+    const line = heardLine("p#1", [{ title: "e", fields: { note: "a beat", stream: "partner#2" } }, { title: "f", fields: { note: "another", seat: "codex" } }], "measure")!;
+    expect(line).toContain("partner#2: a beat; codex: another");
   });
 });
