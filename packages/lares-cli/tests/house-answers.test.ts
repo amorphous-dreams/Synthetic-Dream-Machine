@@ -45,7 +45,7 @@ describe("the contact walk", () => {
     expect(answer.doors.find((d) => d.door === "oracle")).toEqual({ door: "oracle", ok: false, code: "exit3" });
     expect(answer.doors.find((d) => d.door === "hum")?.ok).toBe(true);
     expect(answer.verdict).toBe("red");
-    expect(answer.red).toEqual(["put:write-refused", "oracle:exit3"]);
+    expect(answer.red).toEqual(["put:write-refused", "oracle:exit3", "meme:write-refused"]);
   });
 
   test("the meme door reads red where a stale base moves the record", async () => {
@@ -59,7 +59,7 @@ describe("the contact walk", () => {
   test("a get that returns other bytes and a rename that lands read red", async () => {
     const h = house({ get: okEnvelope({ has: "other" }), rename: okEnvelope({ decision: "conflict" }) });
     const answer = await walkHouse(h.run, { id: "fixed", revision: () => "unread" });
-    expect(answer.red).toEqual(["get:text-unread", "rename:decision-conflict"]);
+    expect(answer.red).toEqual(["get:text-unread", "rename:decision-conflict", "meme:base-unread"]);
   });
 
   test("a subset walks only the named doors, in walk order, and a stray word refuses", async () => {
