@@ -312,12 +312,12 @@ describe("meme-get — a named recipe READS THE STACK", () => {
 });
 
 describe("the container law", () => {
-  test("recipe AND bag together refuse, at the read and at the bag put alike", async () => {
+  test("a bag the named recipe does not stack refuses wiki-layer-unstacked, at the read and at the put alike", async () => {
     const r = rig();
-    await expect(makeMemeGetReactor(r.opts)({ recipe: "sdm", bag: "sdm", uri: URI }, ctx()))
-      .rejects.toMatchObject({ name: "VerbRefusal", reason: "no-container" });
-    await expect(makeTiddlerPutReactor(r.opts)({ recipe: "sdm", bag: "sdm", because: "custody", title: URI, text: meme(["a"]) }, ctx()))
-      .rejects.toMatchObject({ name: "VerbRefusal", reason: "no-container" });
+    await expect(makeMemeGetReactor(r.opts)({ recipe: "default", bag: "elsewhere", uri: URI }, ctx()))
+      .rejects.toMatchObject({ name: "VerbRefusal", reason: "wiki-layer-unstacked" });
+    await expect(makeTiddlerPutReactor(r.opts)({ recipe: "default", bag: "elsewhere", because: "custody", title: URI, text: meme(["a"]) }, ctx()))
+      .rejects.toMatchObject({ name: "VerbRefusal", reason: "wiki-layer-unstacked" });
   });
   test("no container at all reads the daemon wiki: the read answers what recipe default answers; a realm alone still refuses", async () => {
     const settle = (p: Promise<Record<string, unknown>>): Promise<unknown> => p.then((v) => v, (e: Error & { reason?: unknown }) => ({ refused: e.reason ?? e.message }));
@@ -430,9 +430,9 @@ describe("meme-list — roots by default, the slot tree on request", () => {
     expect(out["roots"]).toEqual([{ uri: URI, canonicalHash: expect.stringMatching(/^sha256:/), slots: [{ slot: "#/a", uri: `${URI}#/a`, slots: [] }] }]);
   });
 
-  test("recipe AND bag together refuse", async () => {
+  test("a listing beside a recipe that does not stack the bag refuses wiki-layer-unstacked", async () => {
     const r = rig();
-    await expect(makeMemeListReactor(r.opts)({ recipe: "sdm", bag: "sdm" }, ctx())).rejects.toMatchObject({ name: "VerbRefusal", reason: "no-container" });
+    await expect(makeMemeListReactor(r.opts)({ recipe: "default", bag: "elsewhere" }, ctx())).rejects.toMatchObject({ name: "VerbRefusal", reason: "wiki-layer-unstacked" });
   });
 });
 

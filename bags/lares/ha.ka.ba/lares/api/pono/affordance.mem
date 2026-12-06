@@ -116,8 +116,8 @@ Rows ride the `has` grammar and its `key/value` params; `[[…]]` brackets a val
 !!! container ~ recipe · bag · realm
 
 ```memetic-wikitext
-<<has entity=`arg` name=`recipe` params=`takes/slug needs/one-of:recipe,bag default/default ~ the wiki the act reads and writes; default names the worn face's daemon wiki`>>
-<<has entity=`arg` name=`bag` params=`takes/slug needs/one-of:recipe,bag ~ one bag, placed into directly; refused where this island cannot write it`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug default/default ~ the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it`>>
+<<has entity=`arg` name=`bag` params=`takes/slug ~ one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it`>>
 <<has entity=`arg` name=`realm` params=`takes/id ~ beside bag, the realm whose registration resolves it`>>
 ```
 
@@ -202,6 +202,6 @@ A verb that lands an act record MUST read its slot names, their order and their 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;uw3AjFl4nCuqbFeOxZhNecB5G8JWCsO2I3GqssNHnbY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;UbW__OCgU6G2gIg0k_w9muMovxKwmTkvQVAJQ8b-qbM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

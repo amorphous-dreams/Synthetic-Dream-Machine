@@ -2229,7 +2229,7 @@ describe.skipIf(wikiSkip)(`a bag takes the plain put and the delete through its 
     await expect(put({ ...BAG, title: "x", text: "y" }, ctx(reader))).rejects.toThrow(/cap-denied: admin/);
     await expect(put({ ...BAG, title: "$:/temp/lares/secret", text: "y" }, ctx())).rejects.toMatchObject({ reason: "tiddler-withheld" });
     await expect(put({ ...BAG, title: "x", text: "y", fields: { "rendered-from": "lar:///t/road" } }, ctx())).rejects.toMatchObject({ reason: "rendered-derives" });
-    await expect(put({ ...BAG, recipe: "default", title: "x", text: "y" }, ctx())).rejects.toMatchObject({ reason: "no-container" });
+    await expect(put({ ...BAG, bag: "elsewhere", recipe: "default", title: "x", text: "y" }, ctx())).rejects.toMatchObject({ reason: "wiki-layer-unstacked" });
     expect(await store.get("x")).toBeNull();
   });
 
@@ -2541,7 +2541,7 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     expect(r.engine.wiki.getTiddler("Fresh two")?.fields["tags"]).toEqual(["stamped"]);
   });
 
-  test("RED: the binding refuses by name with a cure: an unknown param names the nearest, both containers double, a shared word naming both choices names both", async () => {
+  test("RED: the binding refuses by name with a cure: an unknown param names the nearest, a bag the recipe does not stack refuses, a shared word naming both choices names both", async () => {
     const r = await callRig();
     // A shared word naming neither choice takes the `default/true` row (the record read), whose binding names the nearest param.
     await expect(r.call("get", { titel: "Note 04" })).rejects.toMatchObject({ reason: "param-unknown" });
@@ -2549,7 +2549,7 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     await expect(r.call("get", { title: "Note 04", titel: "x" })).rejects.toMatchObject({ reason: "param-unknown" });
     await expect(r.call("get", { title: "Note 04", titel: "x" })).rejects.toThrow(/\(its takes: [^)]*\)$/);
     await expect(r.call("get", { titel: "Note 04" })).rejects.toThrow(/the nearest: title.*cure: <<~ lares get=`Note 04`>>$/);
-    await expect(r.call("get", { title: "Note 04", recipe: "default", bag: "lares" })).rejects.toMatchObject({ reason: "one-of-doubled" });
+    await expect(r.call("get", { title: "Note 04", recipe: "default", bag: "elsewhere" })).rejects.toMatchObject({ reason: "wiki-layer-unstacked" });
     await expect(r.call("put", { text: "no title" })).rejects.toMatchObject({ reason: "param-needed" });
     await expect(r.call("fetch", { title: "Note 04" })).rejects.toMatchObject({ reason: "call-unrouted" });
   });
@@ -2782,10 +2782,10 @@ describe.skipIf(wikiSkip)(`a terminal's call: words turn by their row's kind, an
     expect((card["tiddler"] as { fields: Record<string, string> }).fields["text"]).toBeUndefined();
   });
 
-  test("RED: a read naming neither recipe nor bag reads the daemon wiki; naming both still refuses no-container", async () => {
+  test("RED: a read naming neither recipe nor bag reads the daemon wiki; a bag the recipe does not stack refuses wiki-layer-unstacked", async () => {
     const r = await rig();
     expect(await makeTiddlerGetReactor(r.opts)({ title: "Note 04" }, ctx())).toMatchObject({ recipe: "default", title: "Note 04", tiddler: { fields: { title: "Note 04" } } });
-    await expect(makeTiddlerGetReactor(r.opts)({ recipe: "default", bag: "daemon", title: "Note 04" }, ctx())).rejects.toMatchObject({ reason: "no-container" });
+    await expect(makeTiddlerGetReactor(r.opts)({ recipe: "default", bag: "elsewhere", title: "Note 04" }, ctx())).rejects.toMatchObject({ reason: "wiki-layer-unstacked" });
   });
 });
 

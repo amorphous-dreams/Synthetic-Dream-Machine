@@ -78,11 +78,23 @@ describe("the container law at the daemon door: naming neither reads the daemon 
     expect(fields, "the wiki takes no write").toBe(0);
   });
 
-  test("every content verb refuses both containers together under the same code", async () => {
-    const { refusals, caps, fields } = await refusalsOf({ recipe: "default", bag: "lares" });
-    expect(refusals.map((r) => r.reason)).toEqual(["no-container", "no-container", "no-container", "no-container", "no-container"]);
+  test("a bag beside a recipe that does not stack it refuses wiki-layer-unstacked, names the wikis that stack it, and moves nothing", async () => {
+    const r = rig();
+    const caps: string[] = [];
+    const opts: MemeVerbOptions = { ...r.opts, recipesStacking: async () => ["lares-docs", "daemon"] };
+    const put = makeTiddlerPutReactor(opts)({ title: URI, text: BODY, recipe: "default", bag: "lar:///ha.ka.ba/bags/elsewhere" }, ctx(caps));
+    await expect(put).rejects.toMatchObject({ reason: "wiki-layer-unstacked", message: expect.stringContaining("recipe=lares-docs") });
+    await expect(makeTiddlerDeleteReactor(opts)({ title: URI, recipe: "default", bag: "lar:///ha.ka.ba/bags/elsewhere" }, ctx(caps))).rejects.toMatchObject({ reason: "wiki-layer-unstacked" });
+    await expect(makeMemeGetReactor(opts)({ uri: URI, recipe: "default", bag: "lar:///ha.ka.ba/bags/elsewhere" }, ctx(caps))).rejects.toMatchObject({ reason: "wiki-layer-unstacked" });
     expect(caps).toEqual([]);
-    expect(fields).toBe(0);
+    expect(r.fields.size).toBe(1);
+  });
+
+  test("a bag beside a recipe that stacks it picks that layer, never one-of-doubled", async () => {
+    const r = rig();
+    const bags: string[] = [];
+    await makeTiddlerPutReactor(r.opts)({ title: URI, text: BODY, recipe: "default", bag: WORKING, because: "custody" }, ctx(bags));
+    expect(await r.composite.storeForBag(WORKING)!.get(URI)).not.toBeNull();
   });
 
   test("CONTROL: the daemon's own wiki answers to its explicit name", async () => {
@@ -96,10 +108,10 @@ describe("the container law at the daemon door: naming neither reads the daemon 
     expect((read["meme"] as { text?: string } | null)?.text).toContain("container-default");
   });
 
-  test("CONTROL: an explicit bag goes through unchanged", async () => {
+  test("CONTROL: an explicit bag beside its recipe goes through unchanged", async () => {
     const r = rig();
     const bags: string[] = [];
-    const receipt = await makeTiddlerPutReactor(r.opts)({ bag: WORKING, because: "sibling-lane", title: URI, text: BODY }, ctx(bags));
+    const receipt = await makeTiddlerPutReactor(r.opts)({ recipe: "default", bag: WORKING, because: "sibling-lane", title: URI, text: BODY }, ctx(bags));
     expect(receipt).toMatchObject({ decision: "put", bag: WORKING, layer: "working" });
     expect(bags).toEqual([WORKING]);
     expect((await r.composite.storeForBag(WORKING)!.get(URI))?.tiddler.title).toBe(URI);
