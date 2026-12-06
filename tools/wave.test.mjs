@@ -207,9 +207,10 @@ test("inWindow: a plain window, one wrapping midnight, the empty window, and a m
 test("the nap reads the raised vessel's readiness; CPU and memory only annotate", async () => {
   assert.deepEqual(parseStat("0.42% 512MiB / 7.6GiB"), { cpu: 0.42, mem: 512 * 1024 ** 2 });
   const rev = "e".repeat(40);
+  let walkStatus = 0, walk = { verdict: "ok", red: [], revision: rev };
   let status = "ready", boot = "boot-1", image = rev, stat = "99% 1GiB / 8GiB", healthStatus = 0, inspections = 0, change = false;
   const sh = (cmd, args) => {
-    if (cmd === "lares") return { status: 0, stdout: "house", stderr: "" };
+    if (cmd === "lares") return { status: walkStatus, stdout: JSON.stringify({ ok: walkStatus === 0, data: walk }), stderr: "" };
     if (args[0] === "ps") return { status: 0, stdout: "abc123\n", stderr: "" };
     if (args[0] === "inspect") return { status: 0, stdout: `true|${change && inspections++ ? "boot-2" : boot}|${image}\n`, stderr: "" };
     if (args[0] === "exec") return { status: healthStatus, stdout: JSON.stringify({ ok: status === "ready", status }), stderr: "" };
@@ -227,7 +228,12 @@ test("the nap reads the raised vessel's readiness; CPU and memory only annotate"
   assert.equal((await read()).ok, false);
   healthStatus = 0; stat = "--";
   assert.match((await read()).why, /resource reading unavailable/);
-  assert.match((await readNap({ sh: () => ({ status: 1, stdout: "", stderr: "dark" }), env: { LARES_BIN: "lares" }, revision: rev })).why, /bare lares exits 1: dark/);
+  assert.match((await readNap({ sh: () => ({ status: 1, stdout: "", stderr: "dark" }), env: { LARES_BIN: "lares" }, revision: rev })).why, /contact walk reads red at the walk exits 1: dark/);
+  // A RED WALK NAMES THE DOOR AND ITS CODE; a walk over another image revision reads red too.
+  walkStatus = 1; walk = { verdict: "red", red: ["put:write-refused", "hum:exit3"], revision: rev };
+  assert.match((await read()).why, /contact walk reads red at put:write-refused, hum:exit3/);
+  walkStatus = 0; walk = { verdict: "ok", red: [], revision: "old" };
+  assert.match((await read()).why, /reads the vessel image at old; expected e+/);
 });
 
 test("the raise door: a kūkulu that naps writes last-good; a missed nap throws the alert and rolls nothing back", async () => {
@@ -253,7 +259,12 @@ test("the raise door: a kūkulu that naps writes last-good; a missed nap throws 
   await assert.rejects(makeRaiser({ door: none.door, root: "/r", sh, env, nap: async () => ({ ok: false, why: "x" }), say: () => {} })(), /last-good stays unset/);
   assert.deepEqual(calls, ["git rev-parse HEAD", "lares rite kukulu"]);
   const failing = (cmd, args, o) => (cmd === "lares" ? { status: 1, stdout: "", stderr: "kukulu-checkout-stops" } : sh(cmd, args, o));
-  await assert.rejects(makeRaiser({ door: none.door, root: "/r", sh: failing, env, nap: async () => ({ ok: true }), say: () => {} })(), /the kūkulu exits 1: kukulu-checkout-stops/);
+  await assert.rejects(makeRaiser({ door: none.door, root: "/r", sh: failing, env, nap: async () => ({ ok: false, why: "walk red" }), say: () => {} })(), /the kūkulu exits 1: kukulu-checkout-stops; the spirit did not nap \(walk red\)/);
+  // THE VERDICT READS THE VESSEL'S IMAGE REVISION, NEVER THE RITE'S EXIT PATH: a rite that exits 1 over a vessel that naps at the pinned revision reads raised.
+  const said = [];
+  await makeRaiser({ door: none.door, root: "/r", sh: failing, env, nap: async () => ({ ok: true, why: "calm" }), say: (line) => said.push(line) })();
+  assert.ok(said.some((line) => /the kūkulu exited 1 \(kukulu-checkout-stops\); the vessel serves eeeeeeeeeeee/.test(line)), said.join("\n"));
+  assert.ok(said.some((line) => /the spirit napped: calm/.test(line)));
 });
 
 test("RED the dry-lei notice: a kūkulu that names the lei near its last return streams the notice through the wave's own voice", async () => {
@@ -821,7 +832,7 @@ test("herm-logs: the raise door keeps the kūkulu's words in the herm, napped or
   assert.deepEqual(JSON.parse(raised[0].fields), { branch: "develop", code: "0", rev: "e".repeat(40), nap: "calm" });
   puts.length = 0;
   const failing = (cmd, args, o) => (cmd === "lares" ? { status: 1, stdout: "", stderr: "kukulu-checkout-stops" } : sh(cmd, args, o));
-  await assert.rejects(makeRaiser({ door: house.door, root: "/r", sh: failing, env: { LARES_BIN: "lares" }, nap: async () => ({ ok: true }), say: () => {} })(), /the kūkulu exits 1/);
+  await assert.rejects(makeRaiser({ door: house.door, root: "/r", sh: failing, env: { LARES_BIN: "lares" }, nap: async () => ({ ok: false, why: "walk red" }), say: () => {} })(), /the kūkulu exits 1/);
   const failed = puts.filter((p) => p.recipe === "herm");
   assert.equal(failed.length, 1);
   assert.match(failed[0].text, /kukulu-checkout-stops/);

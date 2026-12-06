@@ -45,6 +45,7 @@ import { cmdCall } from "../commands/call.js";
 import { KeywordUsage, isKeywordLine, readKeywords, type KeywordLine } from "../keywords.js";
 import { BARE_ADDRESS, cmdBare, liveReaders, statusHostDoor } from "../commands/bare.js";
 import { POOL_COMMITS, seatHostDoor, surfaceCommitHostDoor } from "../commands/act.js";
+import { HOUSE_ANSWERS, houseAnswersHostDoor } from "../commands/house-answers.js";
 import { cmdIngest }                  from "../commands/ingest.js";
 import { cmdExport }                  from "../commands/export.js";
 import { cmdImport }                  from "../commands/import.js";
@@ -506,6 +507,8 @@ async function bareDoor(params: Readonly<Record<string, string>>, args?: ParsedA
 seatHostDoor(BARE_ADDRESS, statusHostDoor(bareDoor));
 // THE POOL COMMIT, ONE CALL ROAD: the address runs `lares surface commit` through this dispatcher.
 seatHostDoor(POOL_COMMITS, surfaceCommitHostDoor((argv) => dispatch(argv)));
+// THE CONTACT WALK, ONE CALL ROAD: the address walks each door once as a child of this CLI (lar:///engine.house.answers).
+seatHostDoor(HOUSE_ANSWERS, houseAnswersHostDoor());
 
 /** The set line a keyword call rode, echoed on stderr where it names any of the panel's own keywords. */
 function echoSet(line: KeywordLine): void {

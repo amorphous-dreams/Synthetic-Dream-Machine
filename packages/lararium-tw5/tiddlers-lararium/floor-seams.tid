@@ -40,7 +40,7 @@ MOVES projector-base-pin n disk-projector* disk-projector/* disk-capture* heads-
 MOVES projector-base-pin m projection-* mirror-paths* pinned-doc* override-base*
 MOVES projector-base-pin t tw5-projection* landed-ledger* wave-landing* override-bases*
 MOVES projector-base-pin c seed-mirrors* commands/refresh*
-GUARDS projector-base-pin e2e carrier-roundtrip corpus-feed nonmeme-parity minted-canon-projection meme-orphan-walk promotion-publish-diff wikis-ingest-back ingest-quiescence dogfood-memory-restand meme-live-contact
+GUARDS projector-base-pin e2e carrier-roundtrip corpus-feed nonmeme-parity minted-canon-projection meme-orphan-walk promotion-publish-diff wikis-ingest-back ingest-quiescence dogfood-memory-restand
 GUARDS projector-base-pin path packages/lares-cli/tests/ingest-settles-every-row.test.ts packages/lares-cli/tests/shore-*.test.ts
 
 SEAM ingest-gate
@@ -65,7 +65,7 @@ MOVES island-vessel-boot n breath-health* open-node-vessel* open-daemon-vm* node
 MOVES island-vessel-boot m island-breath* island-protocol* island-protocol/* island-repo* open-vessel-core* lar-vessel* lararium-vessel* boot-resolver*
 MOVES island-vessel-boot t island-* daemon-vm-* tw5-vm* verb-vm* sovereign-kernel* vessel-steps* boot-census* nalu-form*
 MOVES island-vessel-boot c closed-stream* vessel-readiness-wait* commands/vessel* commands/stand* standup* spawn* env house-config* wave-raise-hold*
-GUARDS island-vessel-boot e2e smoke vessel-reboot boot-holds-the-store daemon-island-reopen face-lit-stays-bootable sealed-wiki-restart
+GUARDS island-vessel-boot e2e smoke vessel-reboot boot-holds-the-store face-lit-stays-bootable sealed-wiki-restart
 GUARDS island-vessel-boot tool two-phase-boot
 
 SEAM uds-seat-gates trunk
@@ -81,7 +81,7 @@ SEAM vault-custody-unlock trunk
 MOVES vault-custody-unlock n custody-* face-custody* face-key-custody* face-anchor-store* face-atom-store* secret-home-store* cadence-key-store*
 MOVES vault-custody-unlock m keyslot* kdf-native* crypto fck* lockbox-wrap* content-key-* tree-key* secret-home* sealed-box* face-anchor* face-atom*
 MOVES vault-custody-unlock c custody-door* custody-prompt* vault-* offline-custody* prompt-secret*
-GUARDS vault-custody-unlock e2e vessel-sealed daemon-island-reopen first-admit-lands-second promote-probe
+GUARDS vault-custody-unlock e2e vessel-sealed first-admit-lands-second promote-probe
 GUARDS vault-custody-unlock node-e2e floor-user-wiki-refuses lit-face-home-wiki
 GUARDS vault-custody-unlock tool custody-door vault-backup-door vault-restore-door
 GUARDS vault-custody-unlock witness custody-census-witness
@@ -124,7 +124,7 @@ MOVES meme-grammar path packages/lararium-memetic-frame/src/** packages/tree-sit
 GUARDS meme-grammar e2e corpus-feed meme-orphan-walk
 
 SEAM cli-door-table whole=packages/lares-cli
-MOVES cli-door-table c verb-table* verb-call* door-entry* thin-call* call-walk* verb-result* parse-args* command-help* problems* store-door* render* target-option* face-option* reality-tunnel/**
+MOVES cli-door-table c commands/house-answers* verb-table* verb-call* door-entry* thin-call* call-walk* verb-result* parse-args* command-help* problems* store-door* render* target-option* face-option* reality-tunnel/**
 MOVES cli-door-table path packages/lares-cli/bin/**
 MOVES cli-door-table n store-door-registry* store-door-verbs* routing-arg*
 MOVES cli-door-table t affordance-pack* dials* affordance-read* affordance-rows* filters/afford* modules/afford-face*
@@ -141,7 +141,7 @@ SEAM tiddler-meme-doors
 MOVES tiddler-meme-doors t routes/** meme-write* meme-project* delete-gate* read-gradient* modules/meme-* filters/meme-pin* house-filters*
 MOVES tiddler-meme-doors c commands/call* commands/meme* commands/read* commands/export*
 MOVES tiddler-meme-doors m meme-provider*
-GUARDS tiddler-meme-doors e2e tiddler-door mcp-seat-binds-the-hearth meme-live-contact recipe-parity meme-realm-bag meme-two-vessel-bag book-put-then-promote
+GUARDS tiddler-meme-doors e2e tiddler-door mcp-seat-binds-the-hearth recipe-parity meme-realm-bag meme-two-vessel-bag book-put-then-promote
 
 SEAM recipe-wiki-bag
 MOVES recipe-wiki-bag m recipe recipe-* wiki-recipe* wiki-activation* surface-recipe* bag-* catalog-* register-bags* workbench* domains*

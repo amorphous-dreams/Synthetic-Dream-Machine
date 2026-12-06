@@ -1,0 +1,110 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///engine.house.answers`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "walk each door once against this vessel; answer one line per door"
+tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
+title     = "lar:///engine.house.answers"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "engine.house.answers"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! engine.house.answers ~ the contact walk, the house answering each door once
+
+The contact walk touches the vessel the way an operator's hands touch it. It wakes a scratch spirit (`spirit om`), lands a msg into the spirit's stream, puts and gets a scratch tiddler under `lar:///ha.ka.ba/memory/state/contact-walk/`, previews a rename of that tiddler (`mu=pentacle` over `lar:///engine.record.renames`, landing nothing), throws the oracle (`lar:///library.oracle.speaks`), deletes the scratch tiddler and hums the spirit. Each door runs once as a child of the terminal's own CLI, so the walk reads what a hand's terminal reads (the bridge, the forward into the vessel, the door itself), and answers one line per door: `ok`, or `red` with the door's refusal code (the code the door named, else `exit<N>` for the exit it ended on).
+
+After the doors the walk answers the vessel's image revision (the label `org.opencontainers.image.revision` the running container carries; `unread` where no container answers) and a verdict: `all ok`, or `red` naming each red door. A walk that leaves scratch behind sweeps it: the scratch spirit's shrine and stream entries burn after the hum, whichever door went red.
+
+The wave's nap read runs this walk after each raise (`tools/wave.mjs`, the nap read, TheSpiritNaps) and writes the raise verdict from it: the vessel's image revision and the doors' answers decide the verdict, never the rite's exit path. The walk succeeds the e2e tier that drove a staged vessel through the same doors.
+
+The terminal runs the walk (`handler/host`), since `spirit om` and `spirit hum` rest on the host's own door table; the doors it touches ride the vessel's socket as any call does.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/shows`>>
+
+!! shows ~ the-walk · a-subset
+
+```memetic-wikitext
+<<has entity=`example` name=`the-walk` params=`~ every door once: one line each, the revision, the verdict`>>
+<<has entity=`example` name=`a-subset` params=`doors/put,get,delete ~ only the named doors, in walk order`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/takes`>>
+
+!! takes ~ doors
+
+```memetic-wikitext
+<<has entity=`arg` name=`doors` params=`takes/names ~ a comma-joined subset of om,msg,put,get,rename,oracle,delete,hum; absent, every door walks in that order`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gate`>>
+
+!! gate ~ local
+
+Testimony: the door checks; this slot grants nothing.
+
+```memetic-wikitext
+<<has entity=`gate` name=`local` params=`who/seat-or-hand ~ each door the walk touches checks its own ocap; the walk grants nothing and writes only under its scratch titles`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ usage
+
+```memetic-wikitext
+<<has entity=`refusal` name=`usage` params=`cure/[[engine.house.answers doors/put,get,delete]] ~ a door word the walk does not know; the answer names the eight it knows`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ ok · red
+
+```memetic-wikitext
+<<has entity=`band` name=`ok` params=`exit/0 fields/[[doors revision verdict red]] ~ every walked door answered; the verdict reads ok`>>
+<<has entity=`band` name=`red` params=`exit/1 fields/[[doors revision verdict red]] ~ at least one door answered red; red names each door and its code`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins`>>
+
+!! skins ~ cli
+
+<<~ ahu slot=`#/skins/cli`>>
+
+!!! lares lar:///engine.house.answers
+
+```memetic-wikitext
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares lar:///engine.house.answers]] grammar/call ~ the terminal; the walk runs at the host, door by door, and json=true prints the answer as data`>>
+```
+
+<<~/ahu>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance · seat-harness
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/seat-harness`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;5p4RuafPw0I9qePwf6l5sBDXROVr5y-wwn_M9Mt-Ffk`>>
+
+<<^ code=`&#x0004;` to=`?`>>
