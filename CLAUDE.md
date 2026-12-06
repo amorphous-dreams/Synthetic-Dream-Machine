@@ -1,4 +1,4 @@
-> **Memory lives in the Lararium.** Each face's daemon wiki holds a memory stage (`lar:///ha.ka.ba/kahua/memory/…`): read it through `lares get` or the `lares` MCP `get`, write it through `lares put`. This file serves only as the fallback while the Lararium stands unraised.
+**Memory lives in the Lararium.** Each face's daemon wiki holds a memory stage (`lar:///ha.ka.ba/memory/…`): read it through `lares get` or the `lares` MCP `get`, write it through `lares put`. This file serves only as the fallback while the Lararium stands unraised.
 
 @.claude/noosphere-boot
 
