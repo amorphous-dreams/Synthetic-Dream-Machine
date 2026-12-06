@@ -955,12 +955,13 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const span = spanOf(args, bound.rank)!;
   const wakeText = `${bind(fold.carrier !== null
     ? foldedWake(pet, { ...fold, carrier: fold.carrier }, { lead: leadText, testimony, attention, weave: weave.text }, ask.named ? null : OM_CAP_CHARS)
-    : omText(rec, { open: open?.text ?? null, testimony: [...testimony, unfoldedLine(fold, rec.uri), weave.text], attention, lead: leadText }))}\nspan: ${span}`;
+    : omText(rec, { open: open?.text ?? null, testimony: [...testimony, unfoldedLine(fold, rec.uri), weave.text], attention, lead: leadText }))}`;
   // THE WEAVE SHOWS WHAT IS NEW: the msgs pending and the sibling beats since this instance's cursor ride beside the wake, and the
   // cursor moves to the stream's head, since a wake that showed them has heard them.
   const hears = await weaveHears(args, rec, pet, instance);
   if (hears !== null && instance !== null && hears.reached !== null) await weaveMove(args, "om", rec, instance, hears.reached, hears.order);
-  const text = hears === null ? wakeText : `${wakeText}\n\n${hears.lines.join("\n")}`;
+  // The span line closes the wake, after the weave's hearing.
+  const text = `${hears === null ? wakeText : `${wakeText}\n\n${hears.lines.join("\n")}`}\nspan: ${span}`;
   const offered = offering === null ? {} : { mandate: { uri: offering.uri, hash: offering.hash, seq: offering.seq, lane: offering.lane, grant: offering.grant, offeredBy: offering.offeredBy, damaged: offering.damaged, echoed } };
   emit(args, {
     ok: true, data: { ...data, ...offered, ...(summoned === null ? {} : { summons: { uri: summoned.mandate.uri, hash: summoned.mandate.hash, instance: summoned.mandate.tag, offerer: summoned.mandate.offerer, face: summoned.mandate.face } }), ...foldData(fold), ...weaveData(weave), span, ...(card === null ? {} : { card: { uri: WAKING_CARD_URI, aperture: bound.rank } }), ...(work === null ? {} : { work: { uri: work.uri, open: work.open } }), ...(heard === null ? {} : { heard: { stream: heard.stream, unread: heard.unread } }), ...(seat === null ? {} : { seat: { uri: seat.uri, holder: seat.holder } }), ...(hears === null ? {} : { hears: { stream: hears.stream, fresh: hears.fresh.length, inbox: hears.inbox.length } }), latest: carry?.title ?? null, digests, chars: text.length, cap: OM_CAP_CHARS, text },
