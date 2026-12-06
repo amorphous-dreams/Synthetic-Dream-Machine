@@ -118,3 +118,18 @@ test("the vendor render skips where the submodule did not move", () => {
   assert.equal(renders, 1);
   assert.equal(readFileSync(join(f.repo, "packages/lararium-tw5/tw5-core/c.js"), "utf8"), "core");
 });
+
+test("the web build's Pronaos receipt, written outside the package, replays on a hit", () => {
+  const f = fixture();
+  const dir = "lararium-web";
+  const put = (rel, body) => { mkdirSync(join(f.repo, rel, ".."), { recursive: true }); writeFileSync(join(f.repo, rel), body); };
+  put(`packages/${dir}/package.json`, JSON.stringify({ name: "@lararium/web", scripts: { build: "x" } }));
+  put(`packages/${dir}/src/a.ts`, "export const web = 1;");
+  for (const c of [["add", "-A"], ["-c", "user.email=a@b", "-c", "user.name=t", "commit", "-qm", "web"]]) spawnSync("git", c, { cwd: f.repo });
+  const exec = (p) => { f.exec(p); if (p.dir === dir) put(".pronaos-build/pronaos-artifact.json", "{}"); return 0; };
+  const packages = workspacePackages(f.repo);
+  buildAll({ repo: f.repo, packages, root: f.root, exec, say: () => {} });
+  rmSync(join(f.repo, ".pronaos-build"), { recursive: true, force: true });
+  buildAll({ repo: f.repo, packages, root: f.root, exec: () => { throw new Error("built on a hit"); }, say: () => {} });
+  assert.equal(readFileSync(join(f.repo, ".pronaos-build/pronaos-artifact.json"), "utf8"), "{}");
+});

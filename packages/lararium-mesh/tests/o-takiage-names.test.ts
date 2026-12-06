@@ -51,7 +51,9 @@ const TOKENS: Record<string, string> = Object.fromEntries([
     // The library shelves the consult names by kind: the shelf prefix, the default kind, a shelf's index title, the verb's options.
     "ORACLE_SHELF_PREFIX", "DEFAULT_ORACLE_KIND", "oracleShelfTitle", "OracleConsultOptions",
     // The cast's MCP tool spelling, which the affordance bake and row tests render.
-    "oracle_cast"].map((t) => [t, DIVINATION] as const),
+    "oracle_cast",
+    // The contact walk (`lares house answers`) casts the divination as one door: the question it asks.
+    "ORACLE_ASKING"].map((t) => [t, DIVINATION] as const),
 ]);
 
 const FILES: Record<string, string> = {

@@ -25,7 +25,10 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { surfaceValue } from "./house-canon.mjs";
 
-export const FORMAT = "build-cache/keyed-by-source";
+export const FORMAT = "build-cache/keyed-by-source+root-outs";
+
+/** Outputs a package build writes outside its own directory: the web build's Pronaos receipt rides its entry, so a hit seats it beside `dist/`. */
+export const ROOT_OUTS = { "lararium-web": [".pronaos-build/pronaos-artifact.json"] };
 const TOOLS = dirname(fileURLToPath(import.meta.url));
 
 /** The cache root the environment names, or null where none stands. */
@@ -107,7 +110,8 @@ export function linkTree(from, to) {
 export function movedFiles(repo, dir) {
   const r = git(repo, ["status", "--porcelain", "-z", "--untracked-files=all", "--ignored=matching", "--", `packages/${dir}`]);
   if (r.status !== 0) return [];
-  return r.stdout.split("\0").filter(Boolean).map((l) => l.slice(3)).filter((f) => !/(^|\/)(dist|node_modules|tw5-core)\//.test(f) && !f.endsWith("/") && existsSync(join(repo, f)));
+  const outs = (ROOT_OUTS[dir] ?? []).filter((f) => existsSync(join(repo, f)));
+  return outs.concat(r.stdout.split("\0").filter(Boolean).map((l) => l.slice(3)).filter((f) => !/(^|\/)(dist|node_modules|tw5-core)\//.test(f) && !f.endsWith("/") && existsSync(join(repo, f))));
 }
 
 const entryOf = (root, dir, key) => join(root, dir, key);
