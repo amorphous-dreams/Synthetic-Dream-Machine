@@ -13,6 +13,13 @@ cd "$(dirname "$0")/.." || exit 1
 REPO_ROOT="$(pwd)"
 HOOK="$REPO_ROOT/tools/meme-check-staged.sh"
 LARES="$REPO_ROOT/packages/lares-cli/dist/src/bin/lares.js"
+# A worktree without a build borrows the common checkout's CLI to stamp fixtures; the hook itself resolves the same way (tools/staged-lares.sh).
+if [ ! -f "$LARES" ]; then
+  COMMON="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+  LARES="$COMMON/packages/lares-cli/dist/src/bin/lares.js"
+fi
+# The scratch repo stands as its own common dir, so the hook takes the CLI by explicit choice here.
+export LARES_BIN="$LARES"
 
 FAILED=0
 step() { printf '  %-58s' "$*"; }
@@ -84,12 +91,14 @@ echo hello > "$WORK/note.txt"
 git -C "$WORK" add note.txt
 if (cd "$WORK" && LARES_BIN=/nonexistent "$HOOK" >/dev/null 2>&1); then ok; else bad "refused with no carrier staged"; fi
 
-step "⑤ a carrier staged and NO binary → refuses (fail closed), naming the build"
+step "⑤ a carrier staged and NO binary → refuses (fail closed), naming the CLI that could not start"
 git -C "$WORK" add bags/t/stale.mem
 sed -i 's/^! a$/! a again/' "$WORK/bags/t/stale.mem"; git -C "$WORK" add bags/t/stale.mem
-if OUT=$(cd "$WORK" && LARES_BIN=/nonexistent "$HOOK" 2>&1); then bad "passed with no instrument"
-elif printf '%s' "$OUT" | grep -q 'no built CLI'; then ok
-else bad "refused without naming the build"; fi
+# The hook copied into the scratch repo leaves no checkout CLI beside it or in its common dir, so no candidate can start.
+mkdir -p "$WORK/tools" && cp "$HOOK" "$REPO_ROOT/tools/staged-lares.sh" "$WORK/tools/"
+if OUT=$(cd "$WORK" && LARES_BIN=/nonexistent "$WORK/tools/$(basename "$HOOK")" 2>&1); then bad "passed with no instrument"
+elif printf '%s' "$OUT" | grep -q 'no CLI could start'; then ok
+else bad "refused without naming the main checkout CLI"; fi
 
 if [ "$FAILED" -eq 0 ]; then echo "meme-check-hook-witness: the gate refuses a stale check, passes a canonical one, and reads the index"
 else echo "meme-check-hook-witness: $FAILED check(s) failed"; fi

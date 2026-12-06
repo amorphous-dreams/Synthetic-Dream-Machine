@@ -9,27 +9,23 @@
 # every line it prints names the repo-relative file. The scratch tree is a git tree of its own, so the
 # check's dirty-carrier scan reads an empty answer rather than an absent one.
 #
-# FAIL CLOSED. A missing binary refuses with the build named; a check that cannot run never passes.
-# `git commit --no-verify` remains the operator's override, and says so in the refusal.
+# FAIL CLOSED. A CLI that cannot start refuses with the main checkout named; a check that cannot run never passes.
+# The refusal never advises skipping the hook: a dist-less worktree reaches the common checkout's CLI instead (tools/staged-lares.sh).
 #
 #   install:  git config core.hooksPath .githooks        (`.githooks/pre-commit` execs this script)
 #   witness:  tools/meme-check-hook-witness.sh
 set -uo pipefail
 REPO="$(git rev-parse --show-toplevel)" || exit 1
 cd "$REPO" || exit 1
-# The binary sits beside THIS script's checkout, never the committing repo's: the same hook gates a
-# corpus checkout that carries no build of its own.
+# Resolve the explicit CLI, the common checkout, then the script checkout when the gate fires.
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-LARES="${LARES_BIN:-$HERE/packages/lares-cli/dist/src/bin/lares.js}"
+GATE="meme-check-staged"
+source "$HERE/tools/staged-lares.sh"
 
 mapfile -d '' STAGED < <(git diff --cached --name-only --diff-filter=ACMR -z -- '*.mem')
 [ "${#STAGED[@]}" -eq 0 ] && exit 0
 
-if [ ! -f "$LARES" ]; then
-  echo "[meme-check-staged] REFUSED — ${#STAGED[@]} .mem file(s) staged and no built CLI at $LARES" >&2
-  echo "  build it (pnpm --filter @lares/cli build), or commit with --no-verify to skip the check." >&2
-  exit 1
-fi
+resolve_staged_lares || exit 1
 
 SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/meme-check-staged-XXXXXX")" || exit 1
 trap 'rm -rf "$SCRATCH"' EXIT
@@ -51,8 +47,12 @@ if [ "$CODE" -eq 0 ]; then
   echo "[meme-check-staged] ${#STAGED[@]} staged carrier(s) canonical"
   exit 0
 fi
+if ! printf '%s\n' "$OUT" | grep -Eq '^(would normalize|flagged): '; then
+  printf '[meme-check-staged] REFUSED — CLI check failed at %s:\n%s\n' "$LARES" "$OUT" >&2
+  exit 1
+fi
 echo "[meme-check-staged] REFUSED — a staged carrier drifted from canonical form:" >&2
 printf '%s\n' "$OUT" | grep -E '^(would normalize|flagged): ' | sed 's/^/  /' >&2
 printf '%s\n' "$OUT" | grep -E '^  - ' | sed 's/^/  /' >&2
-echo "  re-stamp with: lares meme normalize <file>   then stage it again (or --no-verify to override)." >&2
+echo "  re-stamp with: lares meme normalize <file>   then stage it again." >&2
 exit 1

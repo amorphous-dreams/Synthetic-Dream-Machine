@@ -211,7 +211,7 @@ A lane closes with an o-takiage pass before its branch hands back, and the contr
 # ''A witness that catches burned names burns itself'' once it reads green over the tree.
 # ''Roadmaps move what stands finished'' onto their own o-takiage shelf, verbatim, and keep only what stays owed on the road.
 # ''Owed items travel first.'' A road item that names nothing still owed moves to `#/o-takiage`; an item owed for another item moves to that item before the move.
-# ''Scratch returns too.'' A lane worktree leaves after a census proves every file it holds landed, by a plain `git worktree remove`; one that refuses plain removal waits for the operator's hand. The land script force-removes the train worktree it made, once it has proven the final tree equals the pushed span tree.
+# ''Scratch returns too.'' A lane worktree leaves after a census proves every file it holds landed, by a plain `git worktree remove`; one that refuses plain removal waits for the operator's hand. The door removes the ephemeral bench it stood at the proven ref once its run ends; a head lands through the wave queue (`lares msg`), never a land script.
 
 <<~/ahu>>
 
@@ -323,6 +323,6 @@ Ruled by the operator, 2026-11-05: "Does it apply to all tasked spirits... all l
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HJrHP6OU1gkKowQe981JA8A0XISkT7z3yd3-52ed69o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;MD4kGULKxhHa2cQ4n6qHT2ZFC1p8frb4gGHi8N_3FH8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

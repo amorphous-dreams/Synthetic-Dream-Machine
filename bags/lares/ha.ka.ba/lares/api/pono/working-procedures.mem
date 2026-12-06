@@ -202,7 +202,7 @@ The cadence the house keeps while an operator and a familiar move one intent thr
 ** ''The CLI'' (`packages/lares-cli/src`): argv into a door call and the answer back out; it carries no record law.
 ** ''A host gate'' (git, docker, a file lock, a harness hook, the bench): `tools/`, each file naming itself a host gate in its head comment and the one fact it carries across; it carries no record law either.
 ** Every new source file takes its floor-seams row (`packages/lararium-tw5/tiddlers-lararium/floor-seams.tid`) in the same commit, so the census reads unmapped=0.
-* ''Waves, never timers.'' Pacing rides the nalu: a queue of families, a crest that lands whole, the next crest after the landing. No timer decides a flush, an expiry or a violation, since a timer hands the decision to whoever moves the clock. A raise waits until every seat hands back: a raise downs the daemon under the seats it would strand.
+* ''Waves, never timers.'' Pacing rides the nalu: a queue of families, a crest that lands whole, the next crest after the landing. No timer decides a flush, an expiry or a violation, since a timer hands the decision to whoever moves the clock. A clock and a hosted verdict share that one reason: each sits outside the house's causal island, where another hand can move it or darken it, so each paces or annotates while causes inside the island decide (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/no-global-now`>>). A raise waits until every seat hands back: a raise downs the daemon under the seats it would strand.
 * ''Talk story, a few at a time.'' The floors convene over held questions in small batches, each closing by a ruling, a kept dispute or an honest open hand.
 
 <<~/ahu>>
@@ -274,6 +274,6 @@ git config merge.mem-seal.driver "node tools/mem-merge-driver.mjs %O %A %B %P %L
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NFKvUX_pg4ChldwmxenLAawZgdqYph7IsLtuvZd0u7A`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FpZz7ICgmJTUHEEeTKFX2NzYnQLOqy9oIc2x9Dh_o8o`>>
 
 <<^ code=`&#x0004;` to=`?`>>
