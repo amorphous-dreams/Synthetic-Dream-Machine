@@ -22,7 +22,7 @@ import type { HostDoor } from "./act.js";
 export const HOUSE_ANSWERS = "lar:///engine.house.answers";
 
 /** The doors the walk touches, in walk order. */
-export const WALK_DOORS = ["om", "msg", "put", "get", "rename", "oracle", "delete", "hum"] as const;
+export const WALK_DOORS = ["om", "msg", "put", "get", "rename", "oracle", "meme", "delete", "hum"] as const;
 export type WalkDoor = (typeof WALK_DOORS)[number];
 
 const SCRATCH_ROOT = "lar:///ha.ka.ba/memory/state/contact-walk";
@@ -106,6 +106,25 @@ export async function walkHouse(
     doors.push(wrong === null ? { door, ok: true } : { door, ok: false, code: wrong });
   };
 
+  // THE BASE DOOR: a put under the base last read lands, a put under a stale base answers conflict and moves nothing.
+  const based = `${scratch}-base`;
+  const baseDoor = async (): Promise<void> => {
+    if (!wanted.has("meme")) return;
+    const fail = (code: string): void => { doors.push({ door: "meme", ok: false, code }); };
+    try {
+      const first = envelopeOf((await run(["put", `title=${based}`, "text=one", "json=true"])).out);
+      if (first?.ok !== true) return fail(first?.error?.code ?? "put-refused");
+      const read = envelopeOf((await run(["get", `title=${based}`, "json=true"])).out);
+      const base = read?.data?.["base"];
+      if (typeof base !== "string") return fail("base-unread");
+      const fresh = envelopeOf((await run(["put", `title=${based}`, "text=two", `base=${base}`, "json=true"])).out);
+      if (fresh?.ok !== true) return fail(fresh?.error?.code ?? "fresh-base-refused");
+      const stale = envelopeOf((await run(["put", `title=${based}`, "text=three", `base=${base}`, "json=true"])).out);
+      if (stale?.data?.["decision"] !== "conflict") return fail("stale-base-moved");
+      doors.push({ door: "meme", ok: true });
+    } catch (error) { fail(error instanceof Error ? error.name : "thrown"); }
+  };
+
   await touch("om", ["spirit", "om", pet]);
   await touch("msg", ["msg", `stream=${pet}`, "to=lar:///engine.house.answers", "note=the contact walk speaks"], (data) => {
     const title = data["title"];
@@ -116,6 +135,7 @@ export async function walkHouse(
   await touch("get", ["get", `title=${scratch}`], (_data, out) => (out.includes(text) ? null : "text-unread"));
   await touch("rename", ["rename", `title=${scratch}`, `to=${scratch}-moved`, "mu=pentacle"], (data) => (data["decision"] === "renamed" ? null : `decision-${String(data["decision"])}`));
   await touch("oracle", ["oracle", "cast", `asking=${ORACLE_ASKING}`]);
+  await baseDoor();
   await touch("delete", ["delete", `title=${scratch}`]);
   await touch("hum", ["spirit", "hum", pet]);
 
@@ -127,6 +147,7 @@ export async function walkHouse(
   const streams = (envelopeOf(left?.out ?? "")?.data?.["titles"] as string[] | undefined) ?? [];
   for (const title of new Set([...streams, ...(entry === null ? [] : [entry])])) await sweep(title, false);
   await sweep(scratch, false);
+  await sweep(based, false);
   await sweep(`${scratch}-moved`, false);
   await sweep(`${SHRINE_ROOT}/${pet}`, true);
 
@@ -134,7 +155,7 @@ export async function walkHouse(
   return { doors, revision: (opts.revision ?? imageRevision)(), verdict: red.length === 0 ? "ok" : "red", red };
 }
 
-/** The doors a `doors=` word names; an unknown word refuses by naming the eight. */
+/** The doors a `doors=` word names; an unknown word refuses by naming the nine. */
 export function doorsOf(word: unknown): readonly WalkDoor[] | undefined {
   const named = (Array.isArray(word) ? word.map(String) : typeof word === "string" ? word.split(",") : []).map((d) => d.trim()).filter((d) => d !== "");
   if (named.length === 0) return undefined;

@@ -14,7 +14,8 @@ function house(over: Record<string, Ran> = {}) {
     lines.push([...argv]);
     const key = argv[0] === "spirit" ? `spirit ${argv[1]}` : argv[0] === "oracle" ? "oracle" : argv[0]!;
     if (over[key] !== undefined) return over[key]!;
-    if (argv[0] === "get" && argv[1]?.startsWith("title=")) return okEnvelope({ has: "walked-fixed" });
+    if (argv[0] === "put" && argv.includes("text=three")) return okEnvelope({ decision: "conflict" });
+    if (argv[0] === "get" && argv[1]?.startsWith("title=")) return okEnvelope({ has: "walked-fixed", base: "sha256-x" });
     if (argv[0] === "get") return okEnvelope({ titles: ["lar:///ha.ka.ba/memory/stream/cw-fixed-1"] });
     if (argv[0] === "rename") return okEnvelope({ decision: "renamed" });
     if (argv[0] === "msg") return okEnvelope({ title: "lar:///ha.ka.ba/memory/stream/cw-fixed-1-entry" });
@@ -45,6 +46,14 @@ describe("the contact walk", () => {
     expect(answer.doors.find((d) => d.door === "hum")?.ok).toBe(true);
     expect(answer.verdict).toBe("red");
     expect(answer.red).toEqual(["put:write-refused", "oracle:exit3"]);
+  });
+
+  test("the meme door reads red where a stale base moves the record", async () => {
+    const h = house();
+    const orig = h.run;
+    const answer = await walkHouse(async (argv) => (argv.includes("text=three") ? okEnvelope({ decision: "put" }) : orig(argv)), { id: "fixed", doors: ["meme"], revision: () => "unread" });
+    expect(answer.red).toEqual(["meme:stale-base-moved"]);
+    expect((await walkHouse(h.run, { id: "fixed", doors: ["meme"], revision: () => "unread" })).verdict).toBe("ok");
   });
 
   test("a get that returns other bytes and a rename that lands read red", async () => {

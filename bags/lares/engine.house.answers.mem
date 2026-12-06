@@ -16,11 +16,11 @@ uri-path  = "engine.house.answers"
 
 ! engine.house.answers ~ the contact walk, the house answering each door once
 
-The contact walk touches the vessel the way an operator's hands touch it. It wakes a scratch spirit (`spirit om`), lands a msg into the spirit's stream, puts and gets a scratch tiddler under `lar:///ha.ka.ba/memory/state/contact-walk/`, previews a rename of that tiddler (`mu=pentacle` over `lar:///engine.record.renames`, landing nothing), throws the oracle (`lar:///library.oracle.speaks`), deletes the scratch tiddler and hums the spirit. Each door runs once as a child of the terminal's own CLI, so the walk reads what a hand's terminal reads (the bridge, the forward into the vessel, the door itself), and answers one line per door: `ok`, or `red` with the door's refusal code (the code the door named, else `exit<N>` for the exit it ended on).
+The contact walk touches the vessel the way an operator's hands touch it. It wakes a scratch spirit (`spirit om`), lands a msg into the spirit's stream, puts and gets a scratch tiddler under `lar:///ha.ka.ba/memory/state/contact-walk/`, previews a rename of that tiddler (`mu=pentacle` over `lar:///engine.record.renames`, landing nothing), throws the oracle (`lar:///library.oracle.speaks`), puts a second scratch tiddler under a fresh base (it lands) and under a stale base (it answers conflict and moves nothing: the `meme` door), deletes the scratch tiddler and hums the spirit. Each door runs once as a child of the terminal's own CLI, so the walk reads what a hand's terminal reads (the bridge, the forward into the vessel, the door itself), and answers one line per door: `ok`, or `red` with the door's refusal code (the code the door named, else `exit<N>` for the exit it ended on).
 
 After the doors the walk answers the vessel's image revision (the label `org.opencontainers.image.revision` the running container carries; `unread` where no container answers) and a verdict: `all ok`, or `red` naming each red door. A walk that leaves scratch behind sweeps it: the scratch spirit's shrine and stream entries burn after the hum, whichever door went red.
 
-The wave's nap read runs this walk after each raise (`tools/wave.mjs`, the nap read, TheSpiritNaps) and writes the raise verdict from it: the vessel's image revision and the doors' answers decide the verdict, never the rite's exit path. The walk succeeds the e2e tier that drove a staged vessel through the same doors.
+The wave's nap read runs this walk after each raise (`tools/wave.mjs`, the nap read, TheSpiritNaps) and writes the raise verdict from it: the vessel's image revision and the doors' answers decide the verdict, never the rite's exit path. The walk succeeds the e2e tier that drove a staged vessel through the same doors. Owed doors, the unique reach of the retired `e2e/meme-live-contact` that only unit suites hold now: `meme project` to md and html over a scratch meme family, and the residency MOVE of a daemon-wiki carrier into `bags/crossroads` (the png pointer too).
 
 The terminal runs the walk (`handler/host`), since `spirit om` and `spirit hum` rest on the host's own door table; the doors it touches ride the vessel's socket as any call does.
 
@@ -42,7 +42,7 @@ The terminal runs the walk (`handler/host`), since `spirit om` and `spirit hum` 
 !! takes ~ doors
 
 ```memetic-wikitext
-<<has entity=`arg` name=`doors` params=`takes/names ~ a comma-joined subset of om,msg,put,get,rename,oracle,delete,hum; absent, every door walks in that order`>>
+<<has entity=`arg` name=`doors` params=`takes/names ~ a comma-joined subset of om,msg,put,get,rename,oracle,meme,delete,hum; absent, every door walks in that order`>>
 ```
 
 <<~/ahu>>
@@ -64,7 +64,7 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ usage
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[engine.house.answers doors/put,get,delete]] ~ a door word the walk does not know; the answer names the eight it knows`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[engine.house.answers doors/put,get,delete]] ~ a door word the walk does not know; the answer names the nine it knows`>>
 ```
 
 <<~/ahu>>
@@ -105,6 +105,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5p4RuafPw0I9qePwf6l5sBDXROVr5y-wwn_M9Mt-Ffk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;DckM9WGp57ZoJqN0JyHmQwCtz1ccGJjgnXnhH1BqAkg`>>
 
 <<^ code=`&#x0004;` to=`?`>>
