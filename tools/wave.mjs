@@ -42,7 +42,7 @@
  *   THE RAISE    one kūkulu per crest, from the open house (HandOffWhileLit: no stop before it): `lares rite kukulu` on the
  *                host with LAR_ROOT unset; ONE RAISE HOLDER: the kūkulu runs inside the tick, which holds the wave lock, so a hand
  *                raise (`lares rite kukulu`, `lares up`) waits on that same lock (packages/lares-cli/src/wave-step-in.ts), and the
- *                wave's own kūkulu, a descendant of the lock's holder, takes nothing. Then THE NAP READ ("did the spirit nap?", TheSpiritNaps): the bare `lares` answers,
+ *                wave's own kūkulu, a descendant of the lock's holder, takes nothing. Then THE NAP READ ("did the spirit nap?", TheSpiritNaps): the contact walk (`lares lar:///engine.house.answers`) answers ok at every door,
  *                and the raised vessel's own readiness face answers ready at its current container boot. CPU and memory annotate only.
  *                A nap that holds writes the raised revision to last-good. A nap that fails throws the alert and rolls nothing back
  *                (`lares rite kukulu rollback=<last-good>`, or `rollback=true`, the image that ran before, where none rests) and
@@ -350,8 +350,14 @@ export function parseStat(line) {
 /** Read the raised container's own health face, bound to its image revision and current container start.
  * The kūkulu already waits on readiness and breath; a refusal here reports the evidence rather than counting polls. */
 export async function readNap({ sh = realSh, env = process.env, root = ROOT, revision } = {}) {
-  const bare = laresRun(sh, [], { env });
-  if (bare.status !== 0) return { ok: false, why: `the bare lares exits ${bare.status}: ${(bare.stderr || bare.stdout).trim().split("\n")[0] ?? ""}` };
+  // THE CONTACT WALK (lar:///engine.house.answers): each door answers once against the raised vessel; a red walk names the door and its code.
+  const walk = laresRun(sh, ["lar:///engine.house.answers", "json=true"], { env });
+  const walked = walkAnswer(walk.stdout);
+  if (walk.status !== 0 || walked?.verdict !== "ok") {
+    const red = walked?.red?.length ? walked.red.join(", ") : `the walk exits ${walk.status}: ${(walk.stderr || walk.stdout).trim().split("\n")[0] ?? ""}`;
+    return { ok: false, why: `the contact walk reads red at ${red}` };
+  }
+  if (revision && walked.revision !== revision) return { ok: false, why: `the contact walk reads the vessel image at ${walked.revision ?? "unread"}; expected ${revision}` };
   const ps = sh("docker", ["ps", "-q", "--filter", "label=com.docker.compose.service=lares", "--filter", "status=running"], { env });
   const ids = ps.stdout.trim().split(/\s+/).filter(Boolean);
   if (ps.status !== 0 || ids.length !== 1) return { ok: false, why: "the running vessel container does not read uniquely" };
@@ -370,6 +376,14 @@ export async function readNap({ sh = realSh, env = process.env, root = ROOT, rev
   const annotation = stats.status === 0 && parseStat(stats.stdout) ? stats.stdout.trim() : "resource reading unavailable";
   if (health.status !== 0 || body?.ok !== true || body.status !== "ready") return { ok: false, why: `vessel readiness reads ${body?.status ?? "unavailable"}; ${annotation}` };
   return { ok: true, why: `vessel ready at ${id}/${started} for ${revision}; ${annotation}` };
+}
+
+/** The contact walk's answer data off its stdout (the last line that parses), or null where none reads. */
+function walkAnswer(stdout) {
+  for (const line of String(stdout ?? "").trim().split("\n").reverse()) {
+    try { const body = JSON.parse(line); if (body?.data && typeof body.data === "object") return body.data; } catch { /* the next line up */ }
+  }
+  return null;
 }
 
 /** The rite's answer JSON off its stdout (the last line that parses), its `data` where one stands; null where none reads. */
@@ -440,8 +454,9 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
     // THE DRY-LEI NOTICE the rite names streams through the wave's own voice, ahead of the raise that would run dry.
     for (const line of words.split("\n")) if (/dry-lei notice/.test(line)) say(line.trim());
     const keep = (fields) => hermRow(door, { what: "raise", title: `${HERM_RAISE}${encodeURIComponent(branch)}`, text: words, fields: JSON.stringify({ branch, code: String(raised.status), ...fields }) }, say);
-    if (raised.status !== 0) { keep({}); throw new Error(`the kūkulu exits ${raised.status}: ${tail(raised)}`); }
-    const answer = riteAnswer(raised.stdout);
+    // THE VERDICT READS THE VESSEL'S IMAGE REVISION, NEVER THE RITE'S EXIT PATH: a rite that exits nonzero after the vessel
+    // stands at the pinned revision still reads raised, and a rite that exits 0 over an older image reads red at the nap.
+    const answer = raised.status === 0 ? riteAnswer(raised.stdout) : null;
     if (answer?.awaits === "hand") {
       const said = (raised.stderr || "").trim().split("\n").filter((line) => line.trim());
       const line = said.findLast((l) => /your hand:|awaits|owes/.test(l)) ?? said.at(-1) ?? "the rite stopped and named no line";
@@ -451,6 +466,8 @@ export function makeRaiser({ door, root, branch = "develop", sh = realSh, nap = 
     }
     const read = await nap({ sh, env: hostEnv(), root, revision: rev });
     keep({ rev, nap: read.why ?? "" });
+    if (raised.status !== 0 && read.ok) say(`the kūkulu exited ${raised.status} (${tail(raised)}); the vessel serves ${rev.slice(0, 12)}`);
+    if (raised.status !== 0 && !read.ok) throw new Error(`ALERT the kūkulu exits ${raised.status}: ${tail(raised)}; the spirit did not nap (${read.why}); the raised image stands, last-good stays ${lastGood ? lastGood.slice(0, 12) : "unset"}`);
     if (read.ok) {
       say(`the spirit napped: ${read.why}`);
       const raw = prefText(door, `aftermath-owed-${branch}`);
