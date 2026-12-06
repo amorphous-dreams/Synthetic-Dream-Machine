@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { REGEN, VERDICT_KIND, tmpfsScratch } from "./bench-gate.mjs";
-import { assertionOf, failingOf, floorCommand, gate, houseRoot, parseArgs, rerunKind, rerunSpawns, verdictPath } from "./door.mjs";
+import { assertionOf, failingOf, floorCommand, gate, houseRoot, parseArgs, rerunKind, rerunSpawns, verdictPath, yieldPrefix } from "./door.mjs";
 
 const BASE = "b".repeat(40), HEAD = "a".repeat(40), TREE = "c".repeat(40), MOVED = "d".repeat(40);
 const PLAN = [
@@ -54,7 +54,7 @@ function fakeRepo({ red = [], developAfter = BASE, pushStatus = 0, remote = HEAD
 
 const run = (repo, over = {}) => {
   const said = [], written = {};
-  const r = gate({ root: "/bench", sh: repo.sh, say: (l) => said.push(l), house: "/house", planFn: () => PLAN.map((s) => ({ ...s })), write: (f, t) => { written[f] = t; }, clock: (() => { let t = 0; return () => (t += 1000); })(), ...over });
+  const r = gate({ root: "/bench", sh: repo.sh, yieldTo: [], say: (l) => said.push(l), house: "/house", planFn: () => PLAN.map((s) => ({ ...s })), write: (f, t) => { written[f] = t; }, clock: (() => { let t = 0; return () => (t += 1000); })(), ...over });
   return { r, said, written };
 };
 
@@ -465,4 +465,22 @@ test("RED tmpfs scratch: a tmpfs step runs with TMPDIR under /dev/shm and the di
   run({ sh }, { sh, planFn: () => plan1.map((s) => ({ ...s })) });
   assert.equal(seen[0], process.env.TMPDIR ?? "", "the step keeps the TMPDIR the gate itself runs under");
   rmSync(shm, { recursive: true, force: true });
+});
+
+test("RED the bench yields: yieldPrefix names nice and ionice where present, leaves the absent one out, and plain where neither stands", () => {
+  assert.deepEqual(yieldPrefix(() => true), ["nice", "-n", "10", "ionice", "-c3"]);
+  assert.deepEqual(yieldPrefix((n) => n === "nice"), ["nice", "-n", "10"]);
+  assert.deepEqual(yieldPrefix((n) => n === "ionice"), ["ionice", "-c3"]);
+  assert.deepEqual(yieldPrefix(() => false), []);
+});
+
+test("RED every step launch leads with the yield prefix; git reads stay plain; CONTROL: an empty prefix runs plain", () => {
+  const repo = fakeRepo();
+  const plan1 = [{ name: "tool-tests", cmd: "node", args: ["--test", "tools/a.test.mjs"], cwd: "." }];
+  run(repo, { yieldTo: yieldPrefix(() => true), planFn: () => plan1.map((s) => ({ ...s })) });
+  assert.ok(repo.calls.includes("nice -n 10 ionice -c3 node --test tools/a.test.mjs"), repo.calls.join("\n"));
+  assert.ok(repo.calls.every((c) => !/^nice .* git /.test(c)), "git reads never ride the prefix");
+  const plain = fakeRepo();
+  run(plain, { yieldTo: [], planFn: () => plan1.map((s) => ({ ...s })) });
+  assert.ok(plain.calls.includes("node --test tools/a.test.mjs"));
 });

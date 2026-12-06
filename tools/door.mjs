@@ -91,6 +91,13 @@ export function realSh(cmd, args, { cwd, env, capture = false } = {}) {
   return { status: r.status ?? 1, stdout: r.stdout ?? "", stderr: r.stderr ?? (r.error ? String(r.error.message) : "") };
 }
 
+/** THE BENCH YIELDS: the words a gate step's launch leads with, so a bench's heavy suites give way to hands and editors and cost
+ *  nothing on an idle box: `nice -n 10 ionice -c3` where each tool stands on PATH, the absent one left out, `[]` where neither stands.
+ *  `have` reads one tool name (a test hands it a fake); the gate reads the answer once and holds it for its whole run. */
+export function yieldPrefix(have = (name) => (process.env.PATH ?? "").split(":").some((d) => d && existsSync(join(d, name)))) {
+  return [...(have("nice") ? ["nice", "-n", "10"] : []), ...(have("ionice") ? ["ionice", "-c3"] : [])];
+}
+
 /** The house root the rite reads verdicts under: LARES_HOUSE, the environment first, else the surface env file; "" where none. */
 export function houseRoot(env = process.env) {
   const h = surfaceValue("LARES_HOUSE", env);
@@ -248,7 +255,7 @@ export function rerunAlone({ step, first, sh, cwd, envFor, say = console.log }) 
  * THE GATE, inside the bench: every git read and every step through `sh`, so a test hands it a fake. Answers
  * `{ code, line, landed, verdict, file }`; `code` reads 0 only where the gate read green and (where asked) develop took HEAD.
  */
-export function gate({ root, tier = "small", whole = [], land = false, sh = realSh, say = console.log, env = process.env, house = houseRoot(env), planFn = plan, owesFn = floorOwes, censusFn = floorCensus, meter = false, memScratch = false, tmpfsFn = tmpfsScratch, weights, write = (file, text) => { mkdirSync(join(file, ".."), { recursive: true }); writeFileSync(file, text); }, clock } = {}) {
+export function gate({ root, tier = "small", whole = [], land = false, sh = realSh, say = console.log, env = process.env, house = houseRoot(env), planFn = plan, owesFn = floorOwes, censusFn = floorCensus, meter = false, yieldTo = yieldPrefix(), memScratch = false, tmpfsFn = tmpfsScratch, weights, write = (file, text) => { mkdirSync(join(file, ".."), { recursive: true }); writeFileSync(file, text); }, clock } = {}) {
   const git = (args, extra = {}) => sh("git", args, { cwd: root, capture: true, ...extra });
   const out1 = (args) => git(args).stdout.trim();
   const fetched = git(["fetch", "-q", "origin", "develop"]);
@@ -273,10 +280,12 @@ export function gate({ root, tier = "small", whole = [], land = false, sh = real
   // THE WROTE GAUGE: with `meter` on, each step's spawn rides `/usr/bin/time -f %O` (the floor's own meter), so the step's waited-for
   // process tree names its output blocks; the gate prints them per step and the line sums them.
   const wrote = new Map();
+  // THE ONE LAUNCH POINT of a step (its first run and its rerun alone): the yield prefix leads the argv, so the bench gives way to hands.
+  const stepLaunch = (cmd, args, o) => (yieldTo.length ? sh(yieldTo[0], [...yieldTo.slice(1), cmd, ...args], o) : sh(cmd, args, o));
   const meteredSh = (name) => (cmd, args, o) => {
-    if (!meter) return sh(cmd, args, o);
+    if (!meter) return stepLaunch(cmd, args, o);
     const dir = mkdtempSync(join(tmpdir(), "door-wrote-")), out = join(dir, "blocks");
-    const r = sh("/usr/bin/time", ["-f", "%O", "-o", out, cmd, ...args], o);
+    const r = stepLaunch("/usr/bin/time", ["-f", "%O", "-o", out, cmd, ...args], o);
     try { const n = Number(readFileSync(out, "utf8").trim().split("\n").pop()); if (Number.isFinite(n)) wrote.set(name, (wrote.get(name) ?? 0) + n * 512); } catch { /* no time report */ }
     rmSync(dir, { recursive: true, force: true });
     return r;
@@ -340,7 +349,7 @@ export function gate({ root, tier = "small", whole = [], land = false, sh = real
     const log = `${first.stdout ?? ""}\n${first.stderr ?? ""}`;
     if (log.trim()) say(log.replace(/\s+$/, ""));
     if (first.status === 0) return 0;
-    const again = rerunAlone({ step: s, first: { status: first.status, stdout: first.stdout ?? "", stderr: first.stderr ?? "" }, sh, cwd, envFor, say });
+    const again = rerunAlone({ step: s, first: { status: first.status, stdout: first.stdout ?? "", stderr: first.stderr ?? "" }, sh: stepLaunch, cwd, envFor, say });
     if (again.code === 0) reran.push(...again.files);
     else if (again.files.length) redAlone.push(`${s.name}: ${again.assertion}`);
     return again.code;
