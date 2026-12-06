@@ -15,6 +15,8 @@ type Fields = Record<string, string>;
 const h = vi.hoisted(() => ({
   store: new Map<string, Record<string, string>>(),
   retain: new Set<string>(),
+  /** A RETAIN reason the retain law words for one title (default: a link still reaches it). */
+  reasons: new Map<string, string>(),
   /** Titles whose next delete the door refuses once (a burn interrupted part way). */
   refuse: new Set<string>(),
   /** Replay the retired splicing delete door (rows it moved still stand live). */
@@ -35,7 +37,7 @@ function answer(verb: string, args: Record<string, unknown>): Record<string, unk
   if (verb === "wiki-filter") {
     const f = String(args["filter"]);
     const named = [...f.matchAll(/\[\[([^\]]+)\]\]/g)].map((m) => m[1]!);
-    if (f.endsWith("+[lares.retain[]]")) return { titles: named.map((t) => `${h.retain.has(t) ? "RETAIN" : "REVIEW"} ${t} · ${h.retain.has(t) ? "a link still reaches it" : "eligible"}`) };
+    if (f.endsWith("+[lares.retain[]]")) return { titles: named.map((t) => `${h.retain.has(t) ? "RETAIN" : "REVIEW"} ${t} · ${h.retain.has(t) ? (h.reasons.get(t) ?? "a link still reaches it") : "eligible"}`) };
     if (f.endsWith("+[lares.burn-gate[]]")) {
       const kept = named.filter((t) => h.retain.has(t));
       return { titles: [JSON.stringify(kept.length ? { ok: false, code: "burn-retained", detail: kept.join(", "), cure: "read it" } : { ok: true })] };
@@ -247,6 +249,19 @@ describe("o-takiage burns by a named scope", () => {
     const r = await run(argv({ scope: `family:${M}quiet/`, pool }));
     expect(error(r).code).toBe("otakiage-scope-empty");
     expect(error(r).message).toContain("the prefix held 3 records and 0 carried ash-ready");
+  });
+
+  test("RED: a citation into a record already burned reads resolved, never a hold", async () => {
+    put(`${M}zz/gone`, { text: "burns first", tags: "ash-ready" });
+    const first = await run(argv({ scope: `family:${M}zz/gone`, pool, day: "2026-12-04" }));
+    expect(data(first)["burned"]).toEqual([`${M}zz/gone`]);
+    put(`${M}zz/citer`, { text: `cites ${M}zz/gone`, tags: "ash-ready" });
+    put(`${M}zz/stray`, { text: "cites a record never burned", tags: "ash-ready" });
+    h.retain.add(`${M}zz/citer`); h.reasons.set(`${M}zz/citer`, `citation unresolved ${M}zz/gone (cure: x)`);
+    h.retain.add(`${M}zz/stray`); h.reasons.set(`${M}zz/stray`, `citation unresolved ${M}zz/never-was (cure: x)`);
+    const dry = await run(argv({ scope: `family:${M}zz/`, pool, dry: "true" }));
+    expect(data(dry)["burnable"]).toEqual([`${M}zz/citer`]);
+    expect((data(dry)["held"] as Array<{ title: string }>).map((x) => x.title)).toEqual([`${M}zz/stray`]);
   });
 
   test("RED: a burn names its pool, else refuses with the cure (no receipt, no burn)", async () => {

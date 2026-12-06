@@ -103,6 +103,33 @@ export function pagedDoor(door: OtakiageDoor): OtakiageDoor {
   };
 }
 
+/**
+ * THE BURNED TITLES: every record an ash in the pool pinned (the rows and their paperwork), read off the `ash/otakiage-*` tags.
+ * A citation into one of them resolves (its bytes stand in git), so a RETAIN whose every reason names such a citation reads REVIEW.
+ */
+export function burnedTitles(pool: string): Set<string> {
+  const burned = new Set<string>();
+  let tags = "";
+  try { tags = execFileSync("git", ["-C", pool, "tag", "-l", "ash/otakiage-*"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }); } catch { return burned; }
+  for (const tag of tags.split("\n").map((t) => t.trim()).filter(Boolean)) {
+    const read = readAsh(pool, tag.replace(/^ash\//, ""));
+    if (!read.ok) continue;
+    for (const r of [...read.manifest.records, ...(read.manifest.evidence ?? [])]) burned.add(r.title.split("#", 1)[0]!);
+  }
+  return burned;
+}
+
+/** A retain verdict (`RETAIN <reasons>` / `REVIEW …`) where each reason cites a record already burned reads resolved: REVIEW. */
+export function resolveBurnedCitations(verdict: string, burned: ReadonlySet<string>): string {
+  if (!verdict.startsWith("RETAIN ") || burned.size === 0) return verdict;
+  const reasons = verdict.slice(7).split(" ; ");
+  const resolved = reasons.every((r) => {
+    const m = /^citation unresolved (\S+)/.exec(r);
+    return m !== null && burned.has(m[1]!.replace(/@[0-9a-f]{16,64}$/, "").split("#", 1)[0]!);
+  });
+  return resolved ? "REVIEW citations resolve into ash" : verdict;
+}
+
 export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): Promise<OtakiageAnswer> {
   const proving = ask.dry ? provingDryDoor(realDoor) : null;
   const door: OtakiageDoor = pagedDoor(proving === null ? realDoor : proving.door);
@@ -122,6 +149,16 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
       throw new SpiritRefusal("otakiage-scope-empty", `otakiage-scope-empty: no landed verdict names ${scope.sha.slice(0, 12)}${scope.since === null ? "" : ` before ${scope.since.slice(0, 12)}`}, so the crest resolves no lane and nothing burned; read the wave's landings: \`lares get filter='${LANDING_FILTER.replace("FLOOR GATE LANDED", `FLOOR GATE LANDED ${scope.sha.slice(0, 9)}`)}'\`, or name a lane: \`lares spirit otakiage scope=lane:<slug>\``, 4);
     }
   }
+
+  // THE FACE'S POOL asks once: the burn and the burned-title read share one answer.
+  let facePooled: Promise<string> | null = null;
+  const facePool = ask.facePool === undefined ? undefined : () => (facePooled ??= ask.facePool!());
+  let burned: ReadonlySet<string> = new Set();
+  const burnedOf = async (): Promise<ReadonlySet<string>> => {
+    let rest: string | null = [ask.pool, process.env["LARES_ASH_POOL"]].find((p): p is string => typeof p === "string" && p.trim() !== "") ?? null;
+    if (rest === null && facePool !== undefined) { try { rest = await facePool(); } catch { rest = null; } }
+    return rest !== null && rest.trim() !== "" ? burnedTitles(rest) : new Set();
+  };
 
   // THE CANDIDATES: the ash-ready rows the scope holds, each read whole (its fields and its base).
   const named = new Set(scope.kind === "pet" ? ask.titles ?? [] : []);
@@ -149,10 +186,13 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
   const before = standing();
 
   // THE HOLD: the house's retain law answers per title; RETAIN (or no verdict) holds, REVIEW lets the burn proceed.
+  // A citation into a record already burned stands resolved: its ash rests in the pool's git, read only where a verdict cites an unresolved record.
   const verdict = new Map<string, string>();
-  for (const row of titlesOf(await door("wiki-filter", { recipe: R, filter: `${titles.map((t) => `[[${t}]]`).join(" ")} +[lares.retain[]]` }))) {
+  const rows = titlesOf(await door("wiki-filter", { recipe: R, filter: `${titles.map((t) => `[[${t}]]`).join(" ")} +[lares.retain[]]` }));
+  if (rows.some((row) => row.includes("citation unresolved"))) burned = await burnedOf();
+  for (const row of rows) {
     const m = /^(RETAIN|REVIEW) (.+?) · (.*)$/.exec(row);
-    if (m) verdict.set(m[2]!, `${m[1]} ${m[3]}`);
+    if (m) verdict.set(m[2]!, resolveBurnedCitations(`${m[1]} ${m[3]}`, burned));
   }
   const held: Array<{ title: string; why: string }> = [];
   const burnable: string[] = [];
@@ -171,8 +211,8 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
   // THE POOL: named (`pool=`, LARES_ASH_POOL), else the face's own projection root, the git `lares surface commit` writes.
   let pool = [ask.pool, process.env["LARES_ASH_POOL"]].find((p): p is string => typeof p === "string" && p.trim() !== "") ?? null;
   let unread = "no pool rides";
-  if (pool === null && ask.facePool !== undefined) {
-    try { pool = await ask.facePool(); } catch (e) { unread = `the face's pool reads none (${e instanceof Error ? e.message : String(e)})`; }
+  if (pool === null && facePool !== undefined) {
+    try { pool = await facePool(); } catch (e) { unread = `the face's pool reads none (${e instanceof Error ? e.message : String(e)})`; }
   }
   if (pool === null || pool.trim() === "") {
     throw new SpiritRefusal("otakiage-pool-unnamed", `otakiage-pool-unnamed: each burn pins its ash in the face's projection git first, and ${unread}; name it: \`lares spirit otakiage scope=${word} pool=<projections>/faces/<face>\` (or set LARES_ASH_POOL). Nothing burned.`, 2);
@@ -191,9 +231,10 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
     const standing = resumed.roots.filter((t) => cache.get(t) != null);
     for (const title of titlesOf(await door("wiki-filter", { recipe: R, filter: standing.map((t) => `[prefix[${t}#]]`).join(" ") }))) await refresh(title);
     const again = new Map<string, string>();
+    if (burned.size === 0) burned = await burnedOf();
     for (const row of titlesOf(await door("wiki-filter", { recipe: R, filter: `${standing.map((t) => `[[${t}]]`).join(" ")} +[lares.retain[]]` }))) {
       const m = /^(RETAIN|REVIEW) (.+?) · (.*)$/.exec(row);
-      if (m) again.set(m[2]!, `${m[1]} ${m[3]}`);
+      if (m) again.set(m[2]!, resolveBurnedCitations(`${m[1]} ${m[3]}`, burned));
     }
     held.length = 0; burnable.length = 0;
     for (const title of standing) {
