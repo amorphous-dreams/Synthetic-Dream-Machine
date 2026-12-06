@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { answerHouseDown, houseDownGet, projectionFileFor } from "../src/house-down-get.js";
 import { cmdCall } from "../src/commands/call.js";
+import { writeFaceLabels } from "../src/face-labels.js";
 import { parseArgs } from "../src/parse-args.js";
 
 let house = "";
@@ -30,17 +31,73 @@ describe("a stood-down house answers a title with its projection's bare path", (
   it("finds a realm wiki's meme, never its .meta sidecar", () => {
     plant("projections/realms/r/wikis/w/ha.ka.ba/kahua/memory/state/held-thoughts.meta");
     const file = plant("projections/realms/r/wikis/w/ha.ka.ba/kahua/memory/state/held-thoughts.mem");
-    expect(projectionFileFor(house, TITLE, null)).toBe(file);
+    expect(projectionFileFor(house, TITLE, null).map((h) => h.path)).toEqual([file]);
   });
   it("finds a record under the canon source", () => {
     const canon = join(house, "checkout", "bags");
     const file = join(canon, "lares", "ha.ka.ba", "lares", "api", "x.mem");
     mkdirSync(join(file, ".."), { recursive: true }); writeFileSync(file, "x");
-    expect(projectionFileFor(house, "lar:///ha.ka.ba/lares/api/x", canon)).toBe(file);
+    expect(projectionFileFor(house, "lar:///ha.ka.ba/lares/api/x", canon).map((h) => h.path)).toEqual([file]);
   });
   it("answers the whole-range aperture with the path as well", () => {
     const file = plant("projections/bags/b/ha.ka.ba/kahua/memory/state/held-thoughts.tid");
     expect(houseDownGet(["get", `title=${TITLE}`, "aperture=arc"], house)).toMatchObject({ kind: "path", path: file });
+  });
+});
+
+describe("more than one holding never prints one guessed path", () => {
+  const REL = "ha.ka.ba/kahua/memory/state/held-thoughts.tid";
+  it("lists every path, each labeled by its holding, where no face decides", () => {
+    const a = plant(`projections/faces/alpha/wikis/daemon/${REL}`);
+    const b = plant(`projections/faces/beta/wikis/daemon/${REL}`);
+    const answer = houseDownGet(["get", `title=${TITLE}`], house);
+    expect(answer).toEqual({ kind: "paths", title: TITLE, holdings: [
+      { holding: "projections/faces/alpha/wikis/daemon", path: a }, { holding: "projections/faces/beta/wikis/daemon", path: b }] });
+    const said: string[] = [];
+    answerHouseDown(["get", `title=${TITLE}`], house, null, (t) => said.push(t));
+    expect(said[0]).toBe(`projections/faces/alpha/wikis/daemon: ${a}\nprojections/faces/beta/wikis/daemon: ${b}\n`);
+  });
+  it("prints the named face's own holding first: face=<pet name>, or face=N by the face labels", () => {
+    plant(`projections/faces/alpha/wikis/daemon/${REL}`);
+    const b = plant(`projections/faces/beta/wikis/daemon/${REL}`);
+    expect(houseDownGet(["get", `title=${TITLE}`, "face=beta"], house)).toEqual({ kind: "path", title: TITLE, path: b });
+    writeFaceLabels([{ relation: "11111111-1111-4111-8111-111111111111", petname: "beta", handleIndex: 2 }], join(house, "projections"));
+    expect(houseDownGet(["get", `title=${TITLE}`, "face=2"], house)).toEqual({ kind: "path", title: TITLE, path: b });
+  });
+  it("lists the canon source's copy beside a face's, never choosing between them", () => {
+    plant(`projections/faces/alpha/wikis/daemon/${REL}`);
+    const canon = join(house, "co", "bags");
+    mkdirSync(join(canon, "lares", "ha.ka.ba/kahua/memory/state"), { recursive: true });
+    writeFileSync(join(canon, "lares", REL.replace(".tid", ".mem")), "x");
+    expect(houseDownGet(["get", `title=${TITLE}`], house, canon)?.kind).toBe("paths");
+  });
+});
+
+describe("the house root: the host's LARES_HOUSE, the vessel's LAR_ROOT, never a fallback", () => {
+  it("an unnamed root answers the await naming the cure, never a throw", () => {
+    const answer = houseDownGet(["get", `title=${TITLE}`], null);
+    expect(answer).toMatchObject({ kind: "await" });
+    expect((answer as { why: string }).why).toContain("LARES_HOUSE");
+  });
+  it("the CLI door reads LARES_HOUSE with LAR_ROOT unset", async () => {
+    const file = plant("projections/faces/f1/wikis/daemon/ha.ka.ba/kahua/memory/state/held-thoughts.tid");
+    vi.stubEnv("LAR_ROOT", "");
+    vi.stubEnv("LARES_HOUSE", house);
+    vi.stubEnv("LAR_BAGS", "");
+    const said: string[] = [];
+    vi.spyOn(process.stdout, "write").mockImplementation((chunk: string | Uint8Array) => { said.push(String(chunk)); return true; });
+    expect(await cmdCall(parseArgs(["get", `title=${TITLE}`]))).toBe(0);
+    expect(said.join("")).toBe(`${file}\n`);
+    vi.unstubAllEnvs();
+  });
+  it("the CLI door with no root named awaits (exit 0), never throws", async () => {
+    vi.stubEnv("LAR_ROOT", "");
+    vi.stubEnv("LARES_HOUSE", "");
+    const said: string[] = [];
+    vi.spyOn(process.stdout, "write").mockImplementation((chunk: string | Uint8Array) => { said.push(String(chunk)); return true; });
+    expect(await cmdCall(parseArgs(["get", `title=${TITLE}`]))).toBe(0);
+    expect(said.join("")).toContain("house-down await");
+    vi.unstubAllEnvs();
   });
 });
 

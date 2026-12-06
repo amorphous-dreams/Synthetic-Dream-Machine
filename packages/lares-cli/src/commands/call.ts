@@ -34,7 +34,6 @@ import { callWalk } from "../call-walk.js";
 import { answerHouseDown } from "../house-down-get.js";
 import { DaemonUnreachable } from "../verb-call.js";
 import { udsSocketPresent } from "../local-connector.js";
-import { larHouseRoot } from "@lararium/node";
 import { tallyOfCall, type Tally } from "@lararium/tw5/residue-math";
 import { liveResidueHouse, tallyWrite } from "../residue-gauge.js";
 import { ArgsError, CALL_VERBS, splitCall, type CallLine, type ParsedArgs } from "../parse-args.js";
@@ -213,14 +212,24 @@ export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOU
   return guardDoor(given, "call", async () => {
     // A HOUSE THAT STANDS DOWN ANSWERS A `get` FROM ITS PROJECTION: no daemon holds the socket, so the bare file path (or the
     // await naming the command to run once the house stands) answers in the vessel's place (`house-down-get.ts`).
-    const down = (): number | null => answerHouseDown(["get", ...given.positional], larHouseRoot());
-    if (given.command === "get" && !udsSocketPresent()) { const said = down(); if (said !== null) return said; }
+    const down = (): number | null => answerHouseDown(["get", ...given.positional], houseRootNamed());
+    if (given.command === "get" && !socketStands()) { const said = down(); if (said !== null) return said; }
     try { return await cmdCallLive(given, sources); }
     catch (error) {
       if (given.command === "get" && error instanceof DaemonUnreachable) { const said = down(); if (said !== null) return said; }
       throw error;
     }
   });
+}
+
+/** The house root this process names: `LAR_ROOT` (the vessel's, or a scratch house), else the host's `LARES_HOUSE`; null where neither
+ *  names one (an await then names the cure). No home or XDG fallback stands. */
+/** True where a daemon socket stands; an unnamed root names no hearth, so none stands. */
+function socketStands(): boolean { try { return udsSocketPresent(); } catch { return false; } }
+
+function houseRootNamed(): string | null {
+  for (const name of ["LAR_ROOT", "LARES_HOUSE"]) { const word = (process.env[name] ?? "").trim(); if (word !== "") return word; }
+  return null;
 }
 
 async function cmdCallLive(given: ParsedArgs, sources: CallSources): Promise<number> {
