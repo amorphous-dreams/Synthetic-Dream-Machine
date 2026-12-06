@@ -48,6 +48,15 @@ test("floorRunArgv speaks `lares floor run` with its params before the bare --; 
   assert.match(laresBin({}), /packages\/lares-cli\/bin\/lares\.mjs$/);
 });
 
+test("laresBin: an unbuilt branch worktree enters the floor through the main checkout's built bin; a built one keeps its own", () => {
+  const main = () => "/main/packages/lares-cli/bin/lares.mjs";
+  assert.equal(laresBin({}, { built: (b) => b === main(), main }), main());
+  assert.match(laresBin({}, { built: () => true, main }), /tools\/..\/packages|packages\/lares-cli\/bin\/lares\.mjs$/);
+  assert.notEqual(laresBin({}, { built: () => true, main }), main());
+  assert.match(laresBin({}, { built: () => false, main: () => null }), /packages\/lares-cli\/bin\/lares\.mjs$/);
+  assert.equal(laresBin({ LARES_BIN: "/x" }, { built: () => false, main }), "/x");
+});
+
 // RED-FIRST (floor-in-the-wiki#4): the tool wall reads the floor's key alone, and battery.sh and bench-lock.mjs burn.
 const TOOLS = fileURLToPath(new URL(".", import.meta.url));
 
