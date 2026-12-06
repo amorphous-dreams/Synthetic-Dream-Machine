@@ -123,7 +123,7 @@ export const isCrestSha = (crest: string): boolean => /^[0-9a-f]{40,64}$/.test(c
  * touched rows that still read now). The hum rows it consumed come back as `claims`, so the next crest counts none of them twice.
  * The record keys by the crest sha (`<ROOT>/<lane>/<sha>`) and carries `at`, the stamp the view orders by.
  */
-export function crestGaugeOf(a: { lane: string; sha: string; at: string; tally: number | null; rows: ReadonlyArray<{ title: string; fields: Readonly<Record<string, string>> }>; standingNow: number }): { title: string; fields: Record<string, string>; claims: string[] } | null {
+export function crestGaugeOf(a: { lane: string; sha: string; at: string; tally: number | null; rows: ReadonlyArray<{ title: string; fields: Readonly<Record<string, string>> }>; standingNow: number }): { title: string; fields: Record<string, string>; claims: string[] } {
   const mine = a.rows.filter((r) => r.fields["lane"] === a.lane && !isCrestSha(r.fields["crest"] ?? "") && r.fields["claimed-by"] === undefined && Number.isFinite(Number(r.fields["written-bytes"])));
   const written = a.tally === null && mine.length === 0 ? null : (a.tally ?? 0) + mine.reduce((n, r) => n + Number(r.fields["written-bytes"]), 0);
   const standing = a.standingNow + mine.reduce((n, r) => n + (Number(r.fields["standing-bytes"]) || 0), 0);
