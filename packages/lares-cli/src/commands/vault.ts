@@ -187,7 +187,7 @@ function printCustody(c: CustodyStatus, verbose: boolean): void {
     const sealedHere = mine.filter((r) => r.reading === "sealed" && !r.fault).length;
     const faultsHere = mine.filter((r) => r.fault).length;
     const dg = (d: string | null): string => (d === null ? "-" : `${d.slice(0, 12)}…`);
-    console.log(`  face h${ordinal}        ${f.fcid.slice(0, 12)}…  ${mine.length} row(s): ${sealedHere} sealed under its key, ${faultsHere} at fault   group ${dg(f.group)}  ask ${dg(f.ask)}`);
+    console.log(`  face h${ordinal}        ${f.fcid.slice(0, 12)}…  ${mine.length} record(s): ${sealedHere} sealed under its key, ${faultsHere} at fault   group ${dg(f.group)}  ask ${dg(f.ask)}`);
   });
   const sealed = c.rows.filter((r) => r.reading === "sealed" && !r.fault).length;
   const byLaw = c.rows.filter((r) => r.bare !== null && !r.fault).length;
@@ -688,7 +688,7 @@ async function vaultUnbindFace(args: ParsedArgs, homes: CustodyHomes, io: FsCust
   void entry;
   const say = (line: string): void => { if (!wantsJson(args)) console.log(line); };
   say(`unbound: slot ${slotId} no longer opens face h${face} (${out.tree.slots.length} slot(s) stand). The node tree stands untouched.`);
-  say(out.rotated ? "rotated: a new face key seals this face's rows; the removed route opens nothing." : "not rotated: a copy of the face tree taken before this unbind still opens the face key through the removed slot. `rotate=true` ends that route.");
+  say(out.rotated ? "rotated: a new face key seals this face's records; the removed route opens nothing." : "not rotated: a copy of the face tree taken before this unbind still opens the face key through the removed slot. `rotate=true` ends that route.");
   emit(args, { ok: true, data: { face, slotId, rotated: out.rotated, slots: out.tree.slots.length }, human: () => undefined });
   return 0;
 }

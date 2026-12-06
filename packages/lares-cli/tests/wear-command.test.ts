@@ -151,7 +151,7 @@ describe("RED lares wear N", () => {
     expect(await cmdWear(parseArgs(["wear", "2", "json=false"]))).toBe(0);
     expect(landings, "one landing, naming every face by handle index and pet-name").toEqual([{ faces: [{ handleIndex: 0, petname: "steward" }, { handleIndex: 2, petname: "referee" }] }]);
     expect(out.join("\n")).toMatch(/face h2 stands worn already/);
-    expect(out.join("\n")).toMatch(/shares: 1 granted row\(s\) now stand in h2's catalog/);
+    expect(out.join("\n")).toMatch(/shares: 1 granted share\(s\) now stand in h2's catalog/);
     // The envelope carries the landing beside the wear's answer.
     out = []; landings.length = 0;
     expect(await wear("2")).toBe(0);

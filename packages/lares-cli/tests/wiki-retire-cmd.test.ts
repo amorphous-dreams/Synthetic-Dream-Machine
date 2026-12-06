@@ -140,7 +140,7 @@ test("RED (referee walk #5, the record of leaving stays) --dry-run and the lande
   answer = { status: "done", output: { slug: SLUG, status: "would-retire", catalogRows: ["a"], realmId: ID, records: { working: 0, draft: 0, personal: 0, effects: 1 }, total: 0, carryTo: where } };
   expect(await run("dry-run=true")).toBe(0);
   expect(text).toMatch(/authored records: 0 \(working 0, draft 0, personal 0\)/);
-  expect(text).toMatch(/effect records:\s+1 \(the house's own residency rows; carried to lar:\/\/\/ha\.ka\.ba\/lararium\/shell-leavings\/elyncia-referee in lar:\/\/\/ha\.ka\.ba\/wikis\/daemon\/working before the shell goes\)/);
+  expect(text).toMatch(/effect records:\s+1 \(the house's own residency records; carried to lar:\/\/\/ha\.ka\.ba\/lararium\/shell-leavings\/elyncia-referee in lar:\/\/\/ha\.ka\.ba\/wikis\/daemon\/working before the shell goes\)/);
   text = "";
   answer = retired(ID);
   (answer.output!["records"] as Record<string, number>)["effects"] = 1;

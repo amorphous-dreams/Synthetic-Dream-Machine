@@ -125,7 +125,7 @@ export async function restoreFromCards(args: {
 export function restoreLines(landed: RestoreLanded): string[] {
   const lines = [
     `${landed.resumed ? "restored (a restore that stood pending completed)" : "restored"}: the face ${landed.face.verifyingKey.slice(0, 16)}… stands at h${landed.face.handleIndex} under its own fixed prefix ${landed.prefix.slice(0, 16)}….`,
-    "  a recovery act, never a row copy: this vessel derived its OWN veil and took a NEW seat. No seat of the lost vessel stands again.",
+    "  a recovery act, never a record copy: this vessel derived its OWN veil and took a NEW seat. No seat of the lost vessel stands again.",
     `  landed: the root and its roster line, ${landed.landed.faceProofKeys} face proof key(s), ${landed.landed.handleBook.landed} handle-book record(s) (${landed.landed.handleBook.kept} already held)` +
       `${landed.landed.petname ? ", its pet-name" : ""}${landed.landed.handle ? ", its declared Handle" : ""}. A name this vessel already held stays.`,
     landed.checked.from === "board"
@@ -149,7 +149,7 @@ export function restoreLines(landed: RestoreLanded): string[] {
 
 /** What a restore says of the face's recovery contact set, where its key history commits one. */
 function recoveryContactLines(set: RestoreLanded["recoveryContactSet"]): string[] {
-  if (set === "landed") return ["  recovery contacts: the bundle carried the set the face's key history commits, and this vessel holds its sealed row."];
+  if (set === "landed") return ["  recovery contacts: the bundle carried the set the face's key history commits, and this vessel holds its sealed record."];
   if (set === "held") return ["  recovery contacts: this vessel already held the set the face's key history commits; it stays as it stood."];
   if (set === "absent") {
     return ["  recovery contacts: the face's key history commits a recovery contact set this bundle did not carry (it was cut before the enrolment). The recovery contacts still hold their own keys; cut a fresh bundle from a vessel that holds the set to carry it."];

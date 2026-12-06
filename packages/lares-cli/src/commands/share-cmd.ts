@@ -108,7 +108,7 @@ function resolvedOf(row: ShareEntry, rows: readonly ShareEntry[], faces: readonl
 }
 
 export function shareListLines(rows: readonly ShareEntry[], faces: readonly ShareFace[]): string[] {
-  if (rows.length === 0) return ["share: no row stands; house canon reads the floor for every face, and every other bag stays its owner's"];
+  if (rows.length === 0) return ["share: no entry stands; house canon reads the floor for every face, and every other bag stays its owner's"];
   const out: string[] = [];
   for (const row of rows) {
     const a = resolvedOf(row, rows, faces);
@@ -270,7 +270,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
         } else doors.out(`  waits: "${unownedSlug}" stands in no catalog the daemon mount reads: run the daemon mount under the face that owns it (\`lares vault unlock face=N\`) and share again, or stand it first (\`lares wiki init ${unownedSlug}\`)`);
       }
     }
-    for (const w of resolveShare({ bag: shareEntryBag(row), rows: next, faces }).waiting) doors.err(`  "${w}" names no face here; the row keeps it, and it lands when a face carries that pet-name`);
+    for (const w of resolveShare({ bag: shareEntryBag(row), rows: next, faces }).waiting) doors.err(`  "${w}" names no face here; the entry keeps it, and it lands when a face carries that pet-name`);
     return unhandedSeats > 0 ? 1 : 0;
   };
 }

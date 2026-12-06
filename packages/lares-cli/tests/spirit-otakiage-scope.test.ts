@@ -158,7 +158,7 @@ describe("o-takiage burns by a named scope", () => {
     expect(ledger).toHaveLength(1);
     // The causal day rides the rows' own recorded stamp, never the clock.
     expect(ledger[0]![0]).toBe(`${M}state/ashes-2026-12`);
-    expect(ledger[0]![1]["text"]).toContain(`2026-12-02 · otakiage crest:${A} burned 3 row(s)`);
+    expect(ledger[0]![1]["text"]).toContain(`2026-12-02 · otakiage crest:${A} burned 3 tiddler(s)`);
     expect(ledger[0]![1]["text"]).toContain(`ash ${slug} at ${String(d["ash"]).slice(0, 12)}`);
     const bytes = d["bytes"] as { before: number; after: number };
     expect(bytes.before).toBeGreaterThan(0);

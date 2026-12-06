@@ -230,9 +230,9 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
   // count and the bytes. A burn cut short writes none, so its ash still reads open to a resume.
   const gemCount = ask.residue?.gems.length ?? 0;
   const ledgerTitle = ashLedgerOf(new Date(`${day}T00:00:00Z`));
-  const wrote = await door("tiddler-put", { recipe: R, title: ledgerTitle, append: `* ${day} · otakiage ${word} burned ${facts.burned} row(s), ${facts.freed} bytes${gemCount > 0 ? `, ${gemCount} gem(s) lifted` : ""} · ash ${slug} at ${burn.sha.slice(0, 12)}`, create: true });
+  const wrote = await door("tiddler-put", { recipe: R, title: ledgerTitle, append: `* ${day} · otakiage ${word} burned ${facts.burned} tiddler(s), ${facts.freed} bytes${gemCount > 0 ? `, ${gemCount} gem(s) lifted` : ""} · ash ${slug} at ${burn.sha.slice(0, 12)}`, create: true });
   if (String(wrote["decision"] ?? "") !== "put") {
-    throw new SpiritRefusal("otakiage-ledger-unwritten", `otakiage-ledger-unwritten: the burn pinned ash ${slug} at ${burn.sha} and removed its rows, but the ledger ${ledgerTitle} answered ${String(wrote["decision"] ?? "nothing")}; the ash tag stands with no ledger line, so a re-run resumes it: \`lares spirit otakiage scope=${word}\`. Restore one row: ${restoreCommand(slug, "<title>", pool)}`, 1);
+    throw new SpiritRefusal("otakiage-ledger-unwritten", `otakiage-ledger-unwritten: the burn pinned ash ${slug} at ${burn.sha} and removed its tiddlers, but the ledger ${ledgerTitle} answered ${String(wrote["decision"] ?? "nothing")}; the ash tag stands with no ledger line, so a re-run resumes it: \`lares spirit otakiage scope=${word}\`. Restore one row: ${restoreCommand(slug, "<title>", pool)}`, 1);
   }
   return answer({ burned: [...burn.burned].filter((t) => !t.includes("#")), slug, ash: burn.sha, bytes: { before, after: standing() }, restore: restoreCommand(slug, "<title>", pool) });
 }

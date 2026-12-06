@@ -42,7 +42,7 @@ export const TEST_ROUTE_PASSPHRASE = "test-founding-passphrase";
 export class OfflineCustodyRefused extends Error {
   override readonly name = "OfflineCustodyRefused";
   constructor(detail: string) {
-    super(`this command reads rows sealed under the vessel key, and the key did not open: ${detail}`);
+    super(`this command reads records sealed under the vessel key, and the key did not open: ${detail}`);
   }
 }
 
@@ -91,7 +91,7 @@ export async function openOfflineCustody(holder: CustodyHolder): Promise<void> {
       "or stand the vessel, run `lares vault unlock`, and run it again so the vessel answers it.",
     );
   }
-  process.stdout.write("This command opens rows sealed under the vessel key.\n");
+  process.stdout.write("This command opens records sealed under the vessel key.\n");
   for (;;) {
     const typed = await gatherCredentials("this command", { kind: "vessel" });
     const u = await holder.unlock(typed);

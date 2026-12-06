@@ -370,7 +370,7 @@ export async function askShore(shoreArgs: Readonly<Record<string, unknown>>, did
             const rows = o[kind];
             const count = o[`${kind}Count`];
             if (!Array.isArray(rows) || (typeof count === "number" && count !== rows.length)) {
-              return { ok: false, output: {}, refusal: "shore-answer-incomplete", why: `the ${island === "wiki" ? "active wiki's" : "daemon"} island's settle answer carries no whole ${kind} rows` };
+              return { ok: false, output: {}, refusal: "shore-answer-incomplete", why: `the ${island === "wiki" ? "active wiki's" : "daemon"} island's settle answer carries no whole ${kind} records` };
             }
             for (const uri of rows as string[]) {
               let held = reading.get(uri);
