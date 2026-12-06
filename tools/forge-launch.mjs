@@ -430,7 +430,7 @@ export function groundWatch() {
     },
   };
 }
-export async function watchGround({ probe = readiness, now = Date.now, rest = (ms) => new Promise((r) => setTimeout(r, ms)), leave = (code) => process.exit(code) } = {}) {
+export async function watchGround({ probe = readiness, now = () => performance.now(), rest = (ms) => new Promise((r) => setTimeout(r, ms)), leave = (code) => process.exit(code) } = {}) {
   const watch = groundWatch();
   for (;;) {
     if (watch.note(await probe(), now())) { console.error("forge: the ground stayed broken for the whole hold; the forge ends so docker stands it anew"); leave(1); return; }
