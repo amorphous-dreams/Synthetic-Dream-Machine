@@ -47,7 +47,8 @@ import { emit } from "../render.js";
 import type { HostDoor } from "./act.js";
 
 /** The carrier the bare door spells, and its pin records. */
-export const BARE_ADDRESS = "lar:///lares.lararium.status";
+import { BARE_ADDRESS } from "../host-door-addresses.js";
+export { BARE_ADDRESS };
 export const HOUSE_PINS = "lar:///ha.ka.ba/lares/lararium/pins";
 export const FACE_PINS = "lar:///ha.ka.ba/kahua/lararium/pins";
 

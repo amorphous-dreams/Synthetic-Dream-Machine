@@ -19,7 +19,10 @@ try {
   const head = argv[0] ?? "";
   const recordHead = ["get", "put", "delete", "rename", "msg", "watch"].includes(head) || head.startsWith("lar:///")
     || /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(head);
-  if (!ownRoot && !(process.env.LARES_IN_CONTAINER ?? "").trim() && recordHead
+  // A HOST DOOR NEEDS THE DISPATCHER: the fast road seats none, so an address the bin seats as a host door goes to runCli.
+  const { HOST_DOOR_ADDRESSES } = await import("../dist/src/host-door-addresses.js");
+  const hostDoor = HOST_DOOR_ADDRESSES.includes(head);
+  if (!ownRoot && !hostDoor && !(process.env.LARES_IN_CONTAINER ?? "").trim() && recordHead
     && !argv.slice(1).some((t) => t === "help" || t.startsWith("help=") || t === "--help" || t === "-h")) {
     const { doorMain } = await import("../dist/src/door-entry.js");
     doorMain();
