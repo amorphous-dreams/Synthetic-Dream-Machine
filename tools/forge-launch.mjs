@@ -181,6 +181,15 @@ export function provisionBench(branch, opts = {}) {
   return made;
 }
 
+async function fastForward(mirror, branch) {
+  const rev = async (ref) => (await exec("git", ["-C", mirror, "rev-parse", "--verify", ref])).stdout.trim();
+  const mine = await rev(`refs/heads/${branch}`), theirs = await rev(`refs/remotes/origin/${branch}`);
+  if (mine === theirs) return;
+  try { await exec("git", ["-C", mirror, "merge-base", "--is-ancestor", mine, theirs]); }
+  catch (error) { if (error.code === 1) return; throw error; }
+  await exec("git", ["-C", mirror, "update-ref", `refs/heads/${branch}`, theirs, mine]);
+}
+
 async function cutBench(branch, { checkout = "/checkout", repos = "/lar/library/repos", benches = "/forge/benches", provision, from } = {}) {
   const prefix = benchPrefix(branch, benches);
   const { origin, mirror } = await mirrorPath(checkout, repos);
@@ -220,6 +229,9 @@ async function cutBench(branch, { checkout = "/checkout", repos = "/lar/library/
     };
     const local = await hasRef(`refs/heads/${branch}`);
     const remote = await hasRef(`refs/remotes/origin/${branch}`);
+    // A resumed bench carries the origin's pushed head where the mirror's own branch stands strictly behind it (a refused cut
+    // left it at its base); a branch holding work the origin lacks keeps its own head.
+    if (local && remote) await fastForward(mirror, branch);
     const bench = await mkdtemp(prefix);
     try {
       await exec("git", ["-C", mirror, "worktree", "add", ...(local ? [bench, branch] : ["-b", branch, bench, remote ? `refs/remotes/origin/${branch}` : from ? (await hasRef(`refs/heads/${from}`) ? `refs/heads/${from}` : `refs/remotes/origin/${from}`) : "refs/remotes/origin/develop"])]);

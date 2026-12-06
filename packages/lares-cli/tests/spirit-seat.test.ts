@@ -813,6 +813,11 @@ describe("names speak the seed's session form", () => {
     for (const word of ["ferry#1", "ferry#1.2", "ferry:writer", "lar://ferry@b/river.crossing.holds", "lar://ferry:writer@b/river.crossing.holds"]) expect(seatNamed(card, word), word).toBe(true);
     for (const word of ["ferry#2", "tern:writer", "lar://ferry@c/river.crossing.holds"]) expect(seatNamed(card, word), word).toBe(false);
   });
+  test("RED: a body that names its bare pet inside its bench hands back as the bench's seat (a forge-started Terra named `house-hands-plan` and the card stayed)", () => {
+    const card = readCard(cardText({ ...baseCard("/b"), session: "lar://ferry@b/river.crossing.holds", bearing: "river.crossing.holds", gesture: "writer", holder: "ferry:writer" }))!;
+    expect(seatNamed(card, "ferry")).toBe(true);
+    expect(seatNamed(card, "tern")).toBe(false);
+  });
   test("RED: a hand-back naming the old pet#n reaches the same seat as its session", async () => {
     h.store.set(spiritOf("ferry"), { fields: { pet: "ferry", instances: "" }, rev: 1 });
     const b = bench("bench1");
