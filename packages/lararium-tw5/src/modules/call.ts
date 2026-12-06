@@ -645,7 +645,11 @@ export function bindCall(reader: CallReader, address: string, carrier: string, w
   const names = new Set(rows.map((r) => r.name));
   for (const key of Object.keys(params)) {
     if (names.has(key)) continue;
-    const near = nearestName(key, names);
+    // THE CURE NAMES A PARAM THE CALLER NEVER WROTE: a name already riding the call stays out of the candidates, so the cure
+    // never moves the unknown param's value over a param the caller set (`mu=pentacle` never rewrites `to=`).
+    // A name further than a typo's reach (two edits) offers no cure: a far guess reads as a value swap.
+    const guess = nearestName(key, [...names].filter((n) => params[n] === undefined));
+    const near = guess !== null && distance(key, guess) <= 2 ? guess : null;
     const { [key]: _drop, ...rest } = params;
     throw new CallRefusal("param-unknown", `${bare(address)} takes no param "${key}"${near ? `; the nearest: ${near}` : ""} (its takes: ${[...names].join(" · ")})`,
       near ? cureCall(word, { ...rest, [near]: params[key] }) : undefined);

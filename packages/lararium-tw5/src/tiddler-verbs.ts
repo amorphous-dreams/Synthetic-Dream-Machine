@@ -2405,7 +2405,9 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
       if (!(await mayRead(bag))) throw new Error(`cap-denied: read on ${bag} required (the bag that answers "${title}")`);
       const hash = hashOf(fields);
       const refused = (refusal: string, why: string, more: Record<string, unknown> = {}): Record<string, unknown> =>
-        ({ recipe: anchor.recipe, title, to, decision: "refused", refusal, why: `${refusal}: ${why}`, hash, ...more });
+        ({ recipe: anchor.recipe, title, to, decision: "refused", refusal, why: `${refusal}: ${why}`, hash, ...more,
+          // A DRY RENAME THE DOOR WOULD REFUSE answers the refusal and says it ran dry.
+          ...(dryOf(args) !== null ? { dry: dryOf(args), note: "a dry run: the door walked its law to the refusal and landed nothing" } : {}) });
       if (round >= RENAME_SETTLE_ROUNDS) return { recipe: anchor.recipe, title, to, decision: "conflict", hash, unsettled: round };
       if (to === title) return refused("rename-same-title", `"${title}" already stands at that title; name a different new title.`);
       if (base !== null && base !== hash) return { recipe: anchor.recipe, title, to, decision: "conflict", hash };
@@ -2529,8 +2531,24 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
           const held = wiki.getTiddler(name);
           rows.push(changeOf(name, held ? readRecord(held).fields : null, readRecord(record).fields));
         }
+        // THE PREVIEW NAMES WHAT THE MOVE WOULD LEAVE BEHIND: a record outside the family that the relinkers left untouched yet
+        // quotes the moved title in its text (wikitext or prose, where no relink plugin mounts) keeps a stale quote. The titles this
+        // face reads ride by name; the rest ride as a count.
+        const stale: string[] = [];
+        wiki.each((record, name) => {
+          if (family.has(name) || captured.has(name) || name === title) return;
+          const text = readRecord(record).fields["text"];
+          if (typeof text === "string" && text.includes(title)) stale.push(name);
+        });
+        const staleOpen = stale.filter(seen).sort();
+        const preview = {
+          moves: Object.fromEntries(members.map((member) => [member, target(member)])),
+          relinks: [...captured.keys()].map((name) => (family.has(name) ? target(name) : name)).filter((name) => !family.has(name) && !members.some((member) => target(member) === name)).sort(),
+          stays: { count: stale.length, titles: staleOpen, ...(stale.length > staleOpen.length ? { withheld: stale.length - staleOpen.length } : {}) },
+          forwarder: title,
+        };
         return dryAnswer({
-          recipe: anchor.recipe, title, to, decision: "renamed", forwarder: title, relinked: [...captured.keys()].map((name) => (family.has(name) ? target(name) : name)),
+          recipe: anchor.recipe, title, to, decision: "renamed", forwarder: title, preview, relinked: [...captured.keys()].map((name) => (family.has(name) ? target(name) : name)),
           ...(landsAs !== null ? { hash: landsAs } : {}), ...(skipped > 0 ? { skipped } : {}),
           ...(read.position === "root" ? { moves: Object.fromEntries(members.map((member) => [member, target(member)])) } : {}), ...answers,
         }, dry, { base: hash }, dry === "diff" ? changesOf(rows) : null);

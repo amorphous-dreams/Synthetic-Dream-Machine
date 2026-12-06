@@ -2547,7 +2547,8 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     await expect(r.call("get", { titel: "Note 04" })).rejects.toMatchObject({ reason: "param-unknown" });
     await expect(r.call("get", { title: "Note 04", filter: "[all[]]" })).rejects.toMatchObject({ reason: "call-ambiguous" });
     await expect(r.call("get", { title: "Note 04", titel: "x" })).rejects.toMatchObject({ reason: "param-unknown" });
-    await expect(r.call("get", { title: "Note 04", titel: "x" })).rejects.toThrow(/the nearest: title.*cure: <<~ lares get=`x`>>$/);
+    await expect(r.call("get", { title: "Note 04", titel: "x" })).rejects.toThrow(/\(its takes: [^)]*\)$/);
+    await expect(r.call("get", { titel: "Note 04" })).rejects.toThrow(/the nearest: title.*cure: <<~ lares get=`Note 04`>>$/);
     await expect(r.call("get", { title: "Note 04", recipe: "default", bag: "lares" })).rejects.toMatchObject({ reason: "one-of-doubled" });
     await expect(r.call("put", { text: "no title" })).rejects.toMatchObject({ reason: "param-needed" });
     await expect(r.call("fetch", { title: "Note 04" })).rejects.toMatchObject({ reason: "call-unrouted" });
@@ -2676,7 +2677,8 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     expect(await r.call("get", { filter: "[tag[memory]limit[2]]" })).toMatchObject({ titles: ["Note 01", "Note 02"], carrier: { bag: "pack" } });
     expect(await r.cli("get", { title: "Note 04" })).toMatchObject({ title: "Note 04", carrier: { bag: "pack" } });
     // A cure still names a runnable call, read off the pack's #/takes.
-    await expect(r.call("get", { title: "Note 04", titel: "x" })).rejects.toThrow(/the nearest: title.*cure: <<~ lares get=`x`>>$/);
+    await expect(r.call("get", { title: "Note 04", titel: "x" })).rejects.toThrow(/\(its takes: [^)]*\)$/);
+    await expect(r.call("get", { titel: "Note 04" })).rejects.toThrow(/the nearest: title.*cure: <<~ lares get=`Note 04`>>$/);
   });
 
   test("CONTROL: a carrier the stack seats re-spells its address and wins over the pack; the pack fills only the slot the stack leaves silent", { timeout: 60_000 }, async () => {
@@ -3060,6 +3062,40 @@ describe.skipIf(wikiSkip)(`dry previews every write and act: the door walks its 
     const real = await r.call("rename", { title: "Note 03", to: "Note 03b" });
     await r.landed();
     expect(real).toMatchObject({ decision: "renamed", hash: dry["hash"], relinked: dry["relinked"] });
+  });
+
+  test("RED (rename preview): a dry rename of a meme root names the slots that would move, the referrers that relink, the prose referrers that would NOT follow, the forwarder, and lands nothing", async () => {
+    const r = await dryRig();
+    const wiki = r.engine.wiki;
+    wiki.addTiddler({ title: "Shelf", list: `[[${MEME}]] Other`, "$origin-bag": DAEMON });
+    wiki.addTiddler({ title: "Prose", text: `the room at ${MEME} stays named here`, "$origin-bag": DAEMON });
+    wiki.addTiddler({ title: "Bystander", text: "no mention", "$origin-bag": DAEMON });
+    await r.hold(DAEMON, [MEME, `${MEME}#/a`, `${MEME}#/b`, "Shelf", "Prose", "Bystander"]);
+    const to = `${MEME}-moved`;
+    const dry = await dryly(r, "rename", { title: MEME, to, mu: "pentacle" });
+    expect(dry).toMatchObject({ dry: "summary", decision: "renamed", forwarder: MEME });
+    const preview = dry["preview"] as { moves: Record<string, string>; relinks: string[]; stays: { count: number; titles: string[] }; forwarder: string };
+    expect(preview.moves).toEqual({ [MEME]: to, [`${MEME}#/a`]: `${to}#/a`, [`${MEME}#/b`]: `${to}#/b` });
+    expect(preview.relinks).toEqual(["Shelf"]);
+    expect(preview.stays).toEqual({ count: 1, titles: ["Prose"] });
+    expect(preview.forwarder).toBe(MEME);
+  });
+
+  test("RED (rename preview): a dry rename the door would refuse answers the refusal, marked dry, landing nothing", async () => {
+    const r = await dryRig();
+    await r.hold(DAEMON, ["Note 03", "Note 04"]);
+    const dry = await dryly(r, "rename", { title: "Note 03", to: "Note 04", mu: "pentacle" });
+    expect(dry).toMatchObject({ decision: "refused", refusal: "rename-target-stands", dry: "summary" });
+  });
+
+  test("RED (param-unknown cure): an unknown param never cures by moving its value into another named param; to= stays as written", async () => {
+    const r = await dryRig();
+    await r.hold(DAEMON, ["Note 03"]);
+    const err = await r.call("rename", { title: "Note 03", to: "Note 03b", tp: "pentacle" }).then(() => null, (e: unknown) => e) as CallRefusal | null;
+    expect(err).toBeInstanceOf(CallRefusal);
+    expect(err!.reason).toBe("param-unknown");
+    expect(err!.cure ?? "").not.toContain("to=`pentacle`");
+    expect(err!.cure ?? "").toContain("to=`Note 03b`");
   });
 
   test("RED: an act whose seat walks no dry path refuses mu-cell-empty and names the plain call, even where a layer tables the cell; a door the host runs refuses the same", async () => {
