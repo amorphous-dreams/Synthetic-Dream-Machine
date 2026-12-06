@@ -15236,6 +15236,281 @@
       },
       "title": "lar:///engine.home.verifies"
     },
+    "lar:///engine.house.answers": {
+      "bcc": "ni:///sha-256;7Q2xzi7-EpqU3VYlJ2G9ym5R_usElbGUFpV4k8zr2pQ",
+      "calls": {
+        "cli": [
+          "lares lar:///engine.house.answers",
+          "lares lar:///engine.house.answers doors=put,get,delete",
+          "lares lar:///engine.house.answers doors=put,get,delete"
+        ]
+      },
+      "kinds": {
+        "cli": {
+          "doors": "names"
+        }
+      },
+      "params": {
+        "doors": "a comma-joined subset of om,msg,put,get,rename,oracle,meme,delete,hum; absent, every door walks in that order"
+      },
+      "renders": {
+        "cli": {
+          "#/answers": [
+            "  ok (exit 0)  every walked door answered; the verdict reads ok",
+            "  red (exit 1)  at least one door answered red; red names each door and its code"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/docs/pono/seat-harness"
+          ],
+          "#/gate": [
+            "  local: each door the walk touches checks its own ocap; the walk grants nothing and writes only under its scratch titles"
+          ],
+          "#/head": [
+            "  the contact walk, the house answering each door once",
+            "  The contact walk touches the vessel the way an operator's hands touch it. It wakes a scratch spirit (`spirit om`), lands a msg into the spirit's stream, puts and gets a scratch tiddler under `lar:///ha.ka.ba/memory/state/contact-walk/`, previews a rename of that tiddler (`mu=_0`, the pentacle, over `lar:///engine.record.renames`, landing nothing, the moved title read absent afterward), throws the oracle (`lar:///library.oracle.speaks`), puts a second scratch tiddler under a fresh base (it lands) and under a stale base (it answers conflict and moves nothing: the `meme` door), deletes the scratch tiddler and hums the spirit. Each door runs once as a child of the terminal's own CLI, so the walk reads what a hand's terminal reads (the bridge, the forward into the vessel, the door itself), and answers one line per door: `ok`, or `red` with the door's refusal code (the code the door named, else `exit<N>` for the exit it ended on).",
+            "  After the doors the walk answers the vessel's image revision (the label `org.opencontainers.image.revision` the running container carries; `unread` where no container answers) and a verdict: `all ok`, or `red` naming each red door. A walk that leaves scratch behind sweeps it: the scratch spirit's shrine and stream entries burn after the hum, whichever door went red.",
+            "  The wave's nap read runs this walk after each raise (`tools/wave.mjs`, the nap read, TheSpiritNaps) and writes the raise verdict from it: the vessel's image revision and the doors' answers decide the verdict, never the rite's exit path. The walk succeeds the e2e tier that drove a staged vessel through the same doors. Owed doors, the unique reach of the retired `e2e/meme-live-contact` that only unit suites hold now: `meme project` to md and html over a scratch meme family, and the residency MOVE of a daemon-wiki carrier into `bags/crossroads` (the png pointer too).",
+            "  The terminal runs the walk (`handler/host`), since `spirit om` and `spirit hum` rest on the host's own door table; the doors it touches ride the vessel's socket as any call does."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  usage  a door word the walk does not know; the answer names the nine it knows",
+            "    cure: lares lar:///engine.house.answers doors=put,get,delete"
+          ],
+          "#/shows": [
+            "  lares lar:///engine.house.answers    # every door once: one line each, the revision, the verdict",
+            "  lares lar:///engine.house.answers doors=put,get,delete    # only the named doors, in walk order"
+          ],
+          "#/skins": [
+            "  cli: lares lar:///engine.house.answers"
+          ],
+          "#/takes": [
+            "  doors <names>  a comma-joined subset of om,msg,put,get,rename,oracle,meme,delete,hum; absent, every door walks in that order"
+          ],
+          "line": [
+            "lares lar:///engine.house.answers — walk each door once against this vessel; answer one line per door"
+          ],
+          "whole": [
+            "usage: lares lar:///engine.house.answers [doors=<names>]",
+            "",
+            "lares lar:///engine.house.answers — walk each door once against this vessel; answer one line per door",
+            "",
+            "  the contact walk, the house answering each door once",
+            "  The contact walk touches the vessel the way an operator's hands touch it. It wakes a scratch spirit (`spirit om`), lands a msg into the spirit's stream, puts and gets a scratch tiddler under `lar:///ha.ka.ba/memory/state/contact-walk/`, previews a rename of that tiddler (`mu=_0`, the pentacle, over `lar:///engine.record.renames`, landing nothing, the moved title read absent afterward), throws the oracle (`lar:///library.oracle.speaks`), puts a second scratch tiddler under a fresh base (it lands) and under a stale base (it answers conflict and moves nothing: the `meme` door), deletes the scratch tiddler and hums the spirit. Each door runs once as a child of the terminal's own CLI, so the walk reads what a hand's terminal reads (the bridge, the forward into the vessel, the door itself), and answers one line per door: `ok`, or `red` with the door's refusal code (the code the door named, else `exit<N>` for the exit it ended on).",
+            "  After the doors the walk answers the vessel's image revision (the label `org.opencontainers.image.revision` the running container carries; `unread` where no container answers) and a verdict: `all ok`, or `red` naming each red door. A walk that leaves scratch behind sweeps it: the scratch spirit's shrine and stream entries burn after the hum, whichever door went red.",
+            "  The wave's nap read runs this walk after each raise (`tools/wave.mjs`, the nap read, TheSpiritNaps) and writes the raise verdict from it: the vessel's image revision and the doors' answers decide the verdict, never the rite's exit path. The walk succeeds the e2e tier that drove a staged vessel through the same doors. Owed doors, the unique reach of the retired `e2e/meme-live-contact` that only unit suites hold now: `meme project` to md and html over a scratch meme family, and the residency MOVE of a daemon-wiki carrier into `bags/crossroads` (the png pointer too).",
+            "  The terminal runs the walk (`handler/host`), since `spirit om` and `spirit hum` rest on the host's own door table; the doors it touches ride the vessel's socket as any call does.",
+            "",
+            "Examples:",
+            "  lares lar:///engine.house.answers    # every door once: one line each, the revision, the verdict",
+            "  lares lar:///engine.house.answers doors=put,get,delete    # only the named doors, in walk order",
+            "",
+            "Flags:",
+            "  doors <names>  a comma-joined subset of om,msg,put,get,rename,oracle,meme,delete,hum; absent, every door walks in that order",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  local: each door the walk touches checks its own ocap; the walk grants nothing and writes only under its scratch titles",
+            "",
+            "Refuses (each with its cure):",
+            "  usage  a door word the walk does not know; the answer names the nine it knows",
+            "    cure: lares lar:///engine.house.answers doors=put,get,delete",
+            "",
+            "Answers:",
+            "  ok (exit 0)  every walked door answered; the verdict reads ok",
+            "  red (exit 1)  at least one door answered red; red names each door and its code",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares lar:///engine.house.answers",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/docs/pono/seat-harness",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  lares get title=lar:///engine.house.answers recipe=lares aperture=measure"
+          ]
+        },
+        "console": {
+          "#/answers": [
+            "  ok (exit 0)  every walked door answered; the verdict reads ok",
+            "  red (exit 1)  at least one door answered red; red names each door and its code"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/docs/pono/seat-harness"
+          ],
+          "#/gate": [
+            "  local: each door the walk touches checks its own ocap; the walk grants nothing and writes only under its scratch titles"
+          ],
+          "#/head": [
+            "  the contact walk, the house answering each door once",
+            "  The contact walk touches the vessel the way an operator's hands touch it. It wakes a scratch spirit (`spirit om`), lands a msg into the spirit's stream, puts and gets a scratch tiddler under `lar:///ha.ka.ba/memory/state/contact-walk/`, previews a rename of that tiddler (`mu=_0`, the pentacle, over `lar:///engine.record.renames`, landing nothing, the moved title read absent afterward), throws the oracle (`lar:///library.oracle.speaks`), puts a second scratch tiddler under a fresh base (it lands) and under a stale base (it answers conflict and moves nothing: the `meme` door), deletes the scratch tiddler and hums the spirit. Each door runs once as a child of the terminal's own CLI, so the walk reads what a hand's terminal reads (the bridge, the forward into the vessel, the door itself), and answers one line per door: `ok`, or `red` with the door's refusal code (the code the door named, else `exit<N>` for the exit it ended on).",
+            "  After the doors the walk answers the vessel's image revision (the label `org.opencontainers.image.revision` the running container carries; `unread` where no container answers) and a verdict: `all ok`, or `red` naming each red door. A walk that leaves scratch behind sweeps it: the scratch spirit's shrine and stream entries burn after the hum, whichever door went red.",
+            "  The wave's nap read runs this walk after each raise (`tools/wave.mjs`, the nap read, TheSpiritNaps) and writes the raise verdict from it: the vessel's image revision and the doors' answers decide the verdict, never the rite's exit path. The walk succeeds the e2e tier that drove a staged vessel through the same doors. Owed doors, the unique reach of the retired `e2e/meme-live-contact` that only unit suites hold now: `meme project` to md and html over a scratch meme family, and the residency MOVE of a daemon-wiki carrier into `bags/crossroads` (the png pointer too).",
+            "  The terminal runs the walk (`handler/host`), since `spirit om` and `spirit hum` rest on the host's own door table; the doors it touches ride the vessel's socket as any call does."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  usage  a door word the walk does not know; the answer names the nine it knows",
+            "    cure: $tw.lares.call(\"engine.house.answers\", {\"doors\": \"put,get,delete\"})"
+          ],
+          "#/shows": [
+            "  $tw.lares.call(\"engine.house.answers\", {})    # every door once: one line each, the revision, the verdict",
+            "  $tw.lares.call(\"engine.house.answers\", {\"doors\": \"put,get,delete\"})    # only the named doors, in walk order"
+          ],
+          "#/skins": [
+            "  cli: lares lar:///engine.house.answers"
+          ],
+          "#/takes": [
+            "  doors <names>  a comma-joined subset of om,msg,put,get,rename,oracle,meme,delete,hum; absent, every door walks in that order"
+          ],
+          "line": [
+            " — walk each door once against this vessel; answer one line per door"
+          ],
+          "whole": [
+            "engine.house.answers([doors=<names>])",
+            "",
+            " — walk each door once against this vessel; answer one line per door",
+            "",
+            "  the contact walk, the house answering each door once",
+            "  The contact walk touches the vessel the way an operator's hands touch it. It wakes a scratch spirit (`spirit om`), lands a msg into the spirit's stream, puts and gets a scratch tiddler under `lar:///ha.ka.ba/memory/state/contact-walk/`, previews a rename of that tiddler (`mu=_0`, the pentacle, over `lar:///engine.record.renames`, landing nothing, the moved title read absent afterward), throws the oracle (`lar:///library.oracle.speaks`), puts a second scratch tiddler under a fresh base (it lands) and under a stale base (it answers conflict and moves nothing: the `meme` door), deletes the scratch tiddler and hums the spirit. Each door runs once as a child of the terminal's own CLI, so the walk reads what a hand's terminal reads (the bridge, the forward into the vessel, the door itself), and answers one line per door: `ok`, or `red` with the door's refusal code (the code the door named, else `exit<N>` for the exit it ended on).",
+            "  After the doors the walk answers the vessel's image revision (the label `org.opencontainers.image.revision` the running container carries; `unread` where no container answers) and a verdict: `all ok`, or `red` naming each red door. A walk that leaves scratch behind sweeps it: the scratch spirit's shrine and stream entries burn after the hum, whichever door went red.",
+            "  The wave's nap read runs this walk after each raise (`tools/wave.mjs`, the nap read, TheSpiritNaps) and writes the raise verdict from it: the vessel's image revision and the doors' answers decide the verdict, never the rite's exit path. The walk succeeds the e2e tier that drove a staged vessel through the same doors. Owed doors, the unique reach of the retired `e2e/meme-live-contact` that only unit suites hold now: `meme project` to md and html over a scratch meme family, and the residency MOVE of a daemon-wiki carrier into `bags/crossroads` (the png pointer too).",
+            "  The terminal runs the walk (`handler/host`), since `spirit om` and `spirit hum` rest on the host's own door table; the doors it touches ride the vessel's socket as any call does.",
+            "",
+            "Examples:",
+            "  $tw.lares.call(\"engine.house.answers\", {})    # every door once: one line each, the revision, the verdict",
+            "  $tw.lares.call(\"engine.house.answers\", {\"doors\": \"put,get,delete\"})    # only the named doors, in walk order",
+            "",
+            "Arguments:",
+            "  doors <names>  a comma-joined subset of om,msg,put,get,rename,oracle,meme,delete,hum; absent, every door walks in that order",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  local: each door the walk touches checks its own ocap; the walk grants nothing and writes only under its scratch titles",
+            "",
+            "Refuses (each with its cure):",
+            "  usage  a door word the walk does not know; the answer names the nine it knows",
+            "    cure: $tw.lares.call(\"engine.house.answers\", {\"doors\": \"put,get,delete\"})",
+            "",
+            "Answers:",
+            "  ok (exit 0)  every walked door answered; the verdict reads ok",
+            "  red (exit 1)  at least one door answered red; red names each door and its code",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares lar:///engine.house.answers",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/docs/pono/seat-harness",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  $tw.lares.afford.whole(\"engine.house.answers\")"
+          ]
+        },
+        "mcp": {
+          "line": [
+            "Walk each door once against this vessel; answer one line per door"
+          ],
+          "whole": [
+            "Walk each door once against this vessel; answer one line per door",
+            "The contact walk touches the vessel the way an operator's hands touch it. It wakes a scratch spirit (`spirit om`), lands a msg into the spirit's stream, puts and gets a scratch tiddler under `lar:///ha.ka.ba/memory/state/contact-walk/`, previews a rename of that tiddler (`mu=_0`, the pentacle, over `lar:///engine.record.renames`, landing nothing, the moved title read absent afterward), throws the oracle (`lar:///library.oracle.speaks`), puts a second scratch tiddler under a fresh base (it lands) and under a stale base (it answers conflict and moves nothing: the `meme` door), deletes the scratch tiddler and hums the spirit. Each door runs once as a child of the terminal's own CLI, so the walk reads what a hand's terminal reads (the bridge, the forward into the vessel, the door itself), and answers one line per door: `ok`, or `red` with the door's refusal code (the code the door named, else `exit<N>` for the exit it ended on).",
+            "After the doors the walk answers the vessel's image revision (the label `org.opencontainers.image.revision` the running container carries; `unread` where no container answers) and a verdict: `all ok`, or `red` naming each red door. A walk that leaves scratch behind sweeps it: the scratch spirit's shrine and stream entries burn after the hum, whichever door went red.",
+            "The wave's nap read runs this walk after each raise (`tools/wave.mjs`, the nap read, TheSpiritNaps) and writes the raise verdict from it: the vessel's image revision and the doors' answers decide the verdict, never the rite's exit path. The walk succeeds the e2e tier that drove a staged vessel through the same doors. Owed doors, the unique reach of the retired `e2e/meme-live-contact` that only unit suites hold now: `meme project` to md and html over a scratch meme family, and the residency MOVE of a daemon-wiki carrier into `bags/crossroads` (the png pointer too).",
+            "The terminal runs the walk (`handler/host`), since `spirit om` and `spirit hum` rest on the host's own door table; the doors it touches ride the vessel's socket as any call does.",
+            "Gate (the carrier's testimony; the door checks): local: each door the walk touches checks its own ocap; the walk grants nothing and writes only under its scratch titles.",
+            "Refuses: usage.",
+            "Answers band: ok · red.",
+            "Mirrors: lares lar:///engine.house.answers (affordance engine.house.answers).",
+            "Examples, cures, every band: tiddler_get(title=\"lar:///engine.house.answers\", recipe=\"lares\", meme=True, grain=\"slot\", slot=\"#/shows\")"
+          ]
+        },
+        "tw5": {
+          "#/answers": [
+            "  ok (exit 0)  every walked door answered; the verdict reads ok",
+            "  red (exit 1)  at least one door answered red; red names each door and its code"
+          ],
+          "#/edges": [
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/docs/pono/seat-harness"
+          ],
+          "#/gate": [
+            "  local: each door the walk touches checks its own ocap; the walk grants nothing and writes only under its scratch titles"
+          ],
+          "#/head": [
+            "  the contact walk, the house answering each door once",
+            "  The contact walk touches the vessel the way an operator's hands touch it. It wakes a scratch spirit (`spirit om`), lands a msg into the spirit's stream, puts and gets a scratch tiddler under `lar:///ha.ka.ba/memory/state/contact-walk/`, previews a rename of that tiddler (`mu=_0`, the pentacle, over `lar:///engine.record.renames`, landing nothing, the moved title read absent afterward), throws the oracle (`lar:///library.oracle.speaks`), puts a second scratch tiddler under a fresh base (it lands) and under a stale base (it answers conflict and moves nothing: the `meme` door), deletes the scratch tiddler and hums the spirit. Each door runs once as a child of the terminal's own CLI, so the walk reads what a hand's terminal reads (the bridge, the forward into the vessel, the door itself), and answers one line per door: `ok`, or `red` with the door's refusal code (the code the door named, else `exit<N>` for the exit it ended on).",
+            "  After the doors the walk answers the vessel's image revision (the label `org.opencontainers.image.revision` the running container carries; `unread` where no container answers) and a verdict: `all ok`, or `red` naming each red door. A walk that leaves scratch behind sweeps it: the scratch spirit's shrine and stream entries burn after the hum, whichever door went red.",
+            "  The wave's nap read runs this walk after each raise (`tools/wave.mjs`, the nap read, TheSpiritNaps) and writes the raise verdict from it: the vessel's image revision and the doors' answers decide the verdict, never the rite's exit path. The walk succeeds the e2e tier that drove a staged vessel through the same doors. Owed doors, the unique reach of the retired `e2e/meme-live-contact` that only unit suites hold now: `meme project` to md and html over a scratch meme family, and the residency MOVE of a daemon-wiki carrier into `bags/crossroads` (the png pointer too).",
+            "  The terminal runs the walk (`handler/host`), since `spirit om` and `spirit hum` rest on the host's own door table; the doors it touches ride the vessel's socket as any call does."
+          ],
+          "#/loop": [],
+          "#/refuses": [
+            "  usage  a door word the walk does not know; the answer names the nine it knows",
+            "    cure: <$ doors=\"put,get,delete\"/>"
+          ],
+          "#/shows": [
+            "  <$/>    # every door once: one line each, the revision, the verdict",
+            "  <$ doors=\"put,get,delete\"/>    # only the named doors, in walk order"
+          ],
+          "#/skins": [
+            "  cli: lares lar:///engine.house.answers"
+          ],
+          "#/takes": [
+            "  doors <names>  a comma-joined subset of om,msg,put,get,rename,oracle,meme,delete,hum; absent, every door walks in that order"
+          ],
+          "line": [
+            " — walk each door once against this vessel; answer one line per door"
+          ],
+          "whole": [
+            "engine.house.answers([doors=<names>])",
+            "",
+            " — walk each door once against this vessel; answer one line per door",
+            "",
+            "  the contact walk, the house answering each door once",
+            "  The contact walk touches the vessel the way an operator's hands touch it. It wakes a scratch spirit (`spirit om`), lands a msg into the spirit's stream, puts and gets a scratch tiddler under `lar:///ha.ka.ba/memory/state/contact-walk/`, previews a rename of that tiddler (`mu=_0`, the pentacle, over `lar:///engine.record.renames`, landing nothing, the moved title read absent afterward), throws the oracle (`lar:///library.oracle.speaks`), puts a second scratch tiddler under a fresh base (it lands) and under a stale base (it answers conflict and moves nothing: the `meme` door), deletes the scratch tiddler and hums the spirit. Each door runs once as a child of the terminal's own CLI, so the walk reads what a hand's terminal reads (the bridge, the forward into the vessel, the door itself), and answers one line per door: `ok`, or `red` with the door's refusal code (the code the door named, else `exit<N>` for the exit it ended on).",
+            "  After the doors the walk answers the vessel's image revision (the label `org.opencontainers.image.revision` the running container carries; `unread` where no container answers) and a verdict: `all ok`, or `red` naming each red door. A walk that leaves scratch behind sweeps it: the scratch spirit's shrine and stream entries burn after the hum, whichever door went red.",
+            "  The wave's nap read runs this walk after each raise (`tools/wave.mjs`, the nap read, TheSpiritNaps) and writes the raise verdict from it: the vessel's image revision and the doors' answers decide the verdict, never the rite's exit path. The walk succeeds the e2e tier that drove a staged vessel through the same doors. Owed doors, the unique reach of the retired `e2e/meme-live-contact` that only unit suites hold now: `meme project` to md and html over a scratch meme family, and the residency MOVE of a daemon-wiki carrier into `bags/crossroads` (the png pointer too).",
+            "  The terminal runs the walk (`handler/host`), since `spirit om` and `spirit hum` rest on the host's own door table; the doors it touches ride the vessel's socket as any call does.",
+            "",
+            "Examples:",
+            "  <$/>    # every door once: one line each, the revision, the verdict",
+            "  <$ doors=\"put,get,delete\"/>    # only the named doors, in walk order",
+            "",
+            "Arguments:",
+            "  doors <names>  a comma-joined subset of om,msg,put,get,rename,oracle,meme,delete,hum; absent, every door walks in that order",
+            "",
+            "Gate (the carrier's testimony; the door checks):",
+            "  local: each door the walk touches checks its own ocap; the walk grants nothing and writes only under its scratch titles",
+            "",
+            "Refuses (each with its cure):",
+            "  usage  a door word the walk does not know; the answer names the nine it knows",
+            "    cure: <$ doors=\"put,get,delete\"/>",
+            "",
+            "Answers:",
+            "  ok (exit 0)  every walked door answered; the verdict reads ok",
+            "  red (exit 1)  at least one door answered red; red names each door and its code",
+            "",
+            "Skins (one affordance, every door):",
+            "  cli: lares lar:///engine.house.answers",
+            "",
+            "Law:",
+            "  lar:///ha.ka.ba/lares/api/pono/affordance",
+            "  lar:///ha.ka.ba/lares/docs/pono/seat-harness",
+            "",
+            "Read deeper (one slot: append #/takes, #/refuses, …):",
+            "  [[lar:///engine.house.answers]]"
+          ]
+        }
+      },
+      "role": "walk each door once against this vessel; answer one line per door",
+      "takes": {
+        "cli": [
+          "doors"
+        ]
+      },
+      "title": "lar:///engine.house.answers"
+    },
     "lar:///engine.house.raises": {
       "bcc": "ni:///sha-256;2bhjIKOtOq5wOS50FzeRNAjaQwq4xntkx0SWdonoqRw",
       "calls": {
@@ -89073,7 +89348,7 @@
       ]
     }
   },
-  "hash": "sha256-b7c46f91f0bc235df65ceb353395e2262b3c01a6471728a5671a6181f4d3e1e9",
+  "hash": "sha256-80145245d6ebb9d389d70051252db3da9502e9be711cdd7792d76a335fd922cc",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -89125,6 +89400,7 @@
       "  lares home tend  converge the operator's homes's tunnel, writing only on difference",
       "  lares home undo  restore one ledger generation of the operator's homes's tunnel",
       "  lares home verify  read what each host loads from the operator's homes's tunnel",
+      "  lares lar:///engine.house.answers  walk each door once against this vessel; answer one line per door",
       "  lares rite kukulu  raise the house again around its hearth on the host: kūkulu",
       "  lares rite hoala  stand and wake the keeper and the vessel through the host shim",
       "  lares law index  read the house's law, pinned first, derived from canon by filter",
@@ -89919,6 +90195,17 @@
     "lar:///engine.home.verifies#/skins/$postamble": "\n\n",
     "lar:///engine.home.verifies#/skins/cli": "!!! lares home verify\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares home verify]] ~ the terminal`>>\n```",
     "lar:///engine.home.verifies#/takes": "!! takes ~ familiar · probe\n\n```memetic-wikitext\n<<has entity=`arg` name=`familiar` params=`takes/pet-name ~ the familiar whose hooks a home tend seats; absent, the one already seated stands`>>\n<<has entity=`arg` name=`probe` params=`kind/switch ~ run each host's own load probe`>>\n```",
+    "lar:///engine.house.answers": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
+    "lar:///engine.house.answers#/answers": "!! answers ~ ok · red\n\n```memetic-wikitext\n<<has entity=`band` name=`ok` params=`exit/0 fields/[[doors revision verdict red]] ~ every walked door answered; the verdict reads ok`>>\n<<has entity=`band` name=`red` params=`exit/1 fields/[[doors revision verdict red]] ~ at least one door answered red; red names each door and its code`>>\n```",
+    "lar:///engine.house.answers#/edges": "!! edges ~ affordance · seat-harness\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/seat-harness`>>",
+    "lar:///engine.house.answers#/gate": "!! gate ~ local\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`local` params=`who/seat-or-hand ~ each door the walk touches checks its own ocap; the walk grants nothing and writes only under its scratch titles`>>\n```",
+    "lar:///engine.house.answers#/head": "! engine.house.answers ~ the contact walk, the house answering each door once\n\nThe contact walk touches the vessel the way an operator's hands touch it. It wakes a scratch spirit (`spirit om`), lands a msg into the spirit's stream, puts and gets a scratch tiddler under `lar:///ha.ka.ba/memory/state/contact-walk/`, previews a rename of that tiddler (`mu=_0`, the pentacle, over `lar:///engine.record.renames`, landing nothing, the moved title read absent afterward), throws the oracle (`lar:///library.oracle.speaks`), puts a second scratch tiddler under a fresh base (it lands) and under a stale base (it answers conflict and moves nothing: the `meme` door), deletes the scratch tiddler and hums the spirit. Each door runs once as a child of the terminal's own CLI, so the walk reads what a hand's terminal reads (the bridge, the forward into the vessel, the door itself), and answers one line per door: `ok`, or `red` with the door's refusal code (the code the door named, else `exit<N>` for the exit it ended on).\n\nAfter the doors the walk answers the vessel's image revision (the label `org.opencontainers.image.revision` the running container carries; `unread` where no container answers) and a verdict: `all ok`, or `red` naming each red door. A walk that leaves scratch behind sweeps it: the scratch spirit's shrine and stream entries burn after the hum, whichever door went red.\n\nThe wave's nap read runs this walk after each raise (`tools/wave.mjs`, the nap read, TheSpiritNaps) and writes the raise verdict from it: the vessel's image revision and the doors' answers decide the verdict, never the rite's exit path. The walk succeeds the e2e tier that drove a staged vessel through the same doors. Owed doors, the unique reach of the retired `e2e/meme-live-contact` that only unit suites hold now: `meme project` to md and html over a scratch meme family, and the residency MOVE of a daemon-wiki carrier into `bags/crossroads` (the png pointer too).\n\nThe terminal runs the walk (`handler/host`), since `spirit om` and `spirit hum` rest on the host's own door table; the doors it touches ride the vessel's socket as any call does.",
+    "lar:///engine.house.answers#/refuses": "!! refuses ~ usage\n\n```memetic-wikitext\n<<has entity=`refusal` name=`usage` params=`cure/[[engine.house.answers doors/put,get,delete]] ~ a door word the walk does not know; the answer names the nine it knows`>>\n```",
+    "lar:///engine.house.answers#/shows": "!! shows ~ the-walk · a-subset\n\n```memetic-wikitext\n<<has entity=`example` name=`the-walk` params=`~ every door once: one line each, the revision, the verdict`>>\n<<has entity=`example` name=`a-subset` params=`doors/put,get,delete ~ only the named doors, in walk order`>>\n```",
+    "lar:///engine.house.answers#/skins": "!! skins ~ cli\n\n<<~ kahea ahu slot=`#/skins/cli`>>",
+    "lar:///engine.house.answers#/skins/$postamble": "\n\n",
+    "lar:///engine.house.answers#/skins/cli": "!!! lares lar:///engine.house.answers\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares lar:///engine.house.answers]] grammar/call ~ the terminal; the walk runs at the host, door by door, and json=true prints the answer as data`>>\n```",
+    "lar:///engine.house.answers#/takes": "!! takes ~ doors\n\n```memetic-wikitext\n<<has entity=`arg` name=`doors` params=`takes/names ~ a comma-joined subset of om,msg,put,get,rename,oracle,meme,delete,hum; absent, every door walks in that order`>>\n```",
     "lar:///engine.house.raises": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
     "lar:///engine.house.raises#/answers": "!! answers ~ stands · stopped\n\n```memetic-wikitext\n<<has entity=`band` name=`stands` params=`exit/0 ~ the house stands; awaits names a hand or an unlock the landing still waits on`>>\n<<has entity=`band` name=`stopped` params=`exit/1 fields/[[stopped refusal]] ~ the rite stopped at checkout, image, lei, offer, pulama, raise or standing`>>\n```",
     "lar:///engine.house.raises#/edges": "!! edges ~ affordance · seat-harness\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/seat-harness`>>",
@@ -92729,6 +93016,7 @@
       "lar:///carriage.bundle.repacks": "lar:///carriage.bundle.repacks",
       "lar:///carriage.draft.pulls": "lar:///carriage.draft.pulls",
       "lar:///carriage.record.adds": "lar:///carriage.record.adds",
+      "lar:///engine.house.answers": "lar:///engine.house.answers",
       "lares": "lar:///lares.lararium.status",
       "law index": "lar:///engine.law.indexes",
       "law pin": "lar:///engine.law.pins",
@@ -92984,6 +93272,7 @@
       "engine.home.tends": "lar:///engine.home.tends",
       "engine.home.undoes": "lar:///engine.home.undoes",
       "engine.home.verifies": "lar:///engine.home.verifies",
+      "engine.house.answers": "lar:///engine.house.answers",
       "engine.house.raises": "lar:///engine.house.raises",
       "engine.house.wakes": "lar:///engine.house.wakes",
       "engine.law.indexes": "lar:///engine.law.indexes",
