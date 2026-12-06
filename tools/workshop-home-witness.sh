@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # workshop-home-witness — does the workshop wiki's home hold exactly the carriers its waves landed, each at its own address?
 #
-# The workshop history moves wave by wave from `scratch/` into the `workshop` wiki under `wikis/`, landing in that wiki's working
+# The workshop history stands in the `workshop` wiki under `wikis/`, each wave landing in that wiki's working
 # layer through INGEST (lar:///ha.ka.ba/kahua/memory/research/workshop-home). The wikis siting rule reads the first segment under
 # `wikis/` as the slug and the interior as the name, so `wikis/workshop/<interior>.mem` answers at `lar:///<interior>`. This
 # witness holds three readings over that home:

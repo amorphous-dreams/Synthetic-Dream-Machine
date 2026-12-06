@@ -43,7 +43,7 @@ export function oldSpellingsIn(text: string): string[] {
 
 function trackedFiles(): string[] {
   const out = execFileSync("git", ["ls-files", "-z"], { cwd: REPO, maxBuffer: 256 * 1024 * 1024 }).toString("utf8");
-  return out.split("\0").filter((f) => f !== "" && !f.startsWith("scratch/") && !f.startsWith("genesis/cas/") && join(REPO, f) !== HERE);
+  return out.split("\0").filter((f) => f !== "" && !f.startsWith("genesis/cas/") && join(REPO, f) !== HERE);
 }
 
 describe("the wiki-keep sense stands renamed to hold", () => {
@@ -55,7 +55,7 @@ describe("the wiki-keep sense stands renamed to hold", () => {
       for (const row of oldSpellingsIn(text)) found.push(`${relative(REPO, join(REPO, file))}:${row}`);
     }
     expect(found, "wikis are held and the rite keeps; rename each line to its hold word").toEqual([]);
-  });
+  }, 60_000); // the sweep reads every tracked file: a loaded disk takes past the 5 s default
 
   test("CONTROL: a planted line reads red", () => {
     expect(oldSpellingsIn("see lar:///engine.wiki.keeps and `lares wiki keep x`")).toHaveLength(2);

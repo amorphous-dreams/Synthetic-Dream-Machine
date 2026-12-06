@@ -41,7 +41,6 @@ test('each tracked path reads one kind by rule', () => {
     'wikis/lares/ha.ka.ba/lares/docs/y.mem': 'carrier',
     'packages/lararium-tw5/tiddlers/z.tid': 'tiddler',
     'bags/sdm/ha.ka.ba/sdm/procedures/p.css.meta': 'sidecar',
-    'scratch/notes/draft.mem': 'scratch',
     'packages/a/tests/fixtures/f.mem': 'fixture',
     'packages/a/tests/one.test.ts': 'test',
     'packages/a/src/one.test.ts': 'test',
@@ -95,7 +94,7 @@ test('a wiki resident reads wiki, a named file reads bound, the rest read unboun
 });
 
 test('a carrier outside every wiki binds nothing', () => {
-  const draft = 'scratch/notes/draft.mem';
+  const draft = 'docs/notes/draft.mem';
   const result = read([draft, 'packages/a/src/one.ts'], { [draft]: codeMeme('packages/a/src/one.ts') });
   assert.equal(stateOf(result, draft), 'unbound');
   assert.equal(stateOf(result, 'packages/a/src/one.ts'), 'unbound');
