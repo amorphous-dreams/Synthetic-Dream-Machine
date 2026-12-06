@@ -21803,7 +21803,7 @@
       "title": "lar:///engine.record.removes"
     },
     "lar:///engine.record.renames": {
-      "bcc": "ni:///sha-256;Gs2849QHH_HMeuAWMw4qB8rYi45vkDIgdmdr_oknu8I",
+      "bcc": "ni:///sha-256;xoavTATgi5FaSOocd3kG3BbhXBZe8WycLTto_8KJxhk",
       "calls": {
         "cli": [
           "lares rename title='Room 4' to='Room Four' recipe=default",
@@ -21859,7 +21859,7 @@
             "  absent (exit 3)  no record stands at the old title",
             "  refused (exit 4)  a fence refused by name; nothing moved",
             "  conflict (exit 4)  the base read stale; nothing moved",
-            "  dry (exit 0)  a dry rename: the answer the real rename would give, the base it needs and the carrier's seat hints; nothing landed"
+            "  dry (exit 0)  a dry rename: the answer the real rename would give, the base it needs and a preview (moves: the record and its slots with their new titles; relinks: the referrers the relinkers rewrite; stays: the count and the titles this face reads of records whose text still quotes the old title and would not follow; forwarder: the old title left behind); a refusal the door would raise answers as refused with the dry mark; nothing landed"
           ],
           "#/edges": [
             "  lar:///ha.ka.ba/lares/api/pono/affordance",
@@ -21971,7 +21971,7 @@
             "  absent (exit 3)  no record stands at the old title",
             "  refused (exit 4)  a fence refused by name; nothing moved",
             "  conflict (exit 4)  the base read stale; nothing moved",
-            "  dry (exit 0)  a dry rename: the answer the real rename would give, the base it needs and the carrier's seat hints; nothing landed",
+            "  dry (exit 0)  a dry rename: the answer the real rename would give, the base it needs and a preview (moves: the record and its slots with their new titles; relinks: the referrers the relinkers rewrite; stays: the count and the titles this face reads of records whose text still quotes the old title and would not follow; forwarder: the old title left behind); a refusal the door would raise answers as refused with the dry mark; nothing landed",
             "",
             "Skins (one affordance, every door):",
             "  cli: lares rename",
@@ -21992,7 +21992,7 @@
             "  absent (exit 3)  no record stands at the old title",
             "  refused (exit 4)  a fence refused by name; nothing moved",
             "  conflict (exit 4)  the base read stale; nothing moved",
-            "  dry (exit 0)  a dry rename: the answer the real rename would give, the base it needs and the carrier's seat hints; nothing landed"
+            "  dry (exit 0)  a dry rename: the answer the real rename would give, the base it needs and a preview (moves: the record and its slots with their new titles; relinks: the referrers the relinkers rewrite; stays: the count and the titles this face reads of records whose text still quotes the old title and would not follow; forwarder: the old title left behind); a refusal the door would raise answers as refused with the dry mark; nothing landed"
           ],
           "#/edges": [
             "  lar:///ha.ka.ba/lares/api/pono/affordance",
@@ -22104,7 +22104,7 @@
             "  absent (exit 3)  no record stands at the old title",
             "  refused (exit 4)  a fence refused by name; nothing moved",
             "  conflict (exit 4)  the base read stale; nothing moved",
-            "  dry (exit 0)  a dry rename: the answer the real rename would give, the base it needs and the carrier's seat hints; nothing landed",
+            "  dry (exit 0)  a dry rename: the answer the real rename would give, the base it needs and a preview (moves: the record and its slots with their new titles; relinks: the referrers the relinkers rewrite; stays: the count and the titles this face reads of records whose text still quotes the old title and would not follow; forwarder: the old title left behind); a refusal the door would raise answers as refused with the dry mark; nothing landed",
             "",
             "Skins (one affordance, every door):",
             "  cli: lares rename",
@@ -22141,7 +22141,7 @@
             "  absent (exit 3)  no record stands at the old title",
             "  refused (exit 4)  a fence refused by name; nothing moved",
             "  conflict (exit 4)  the base read stale; nothing moved",
-            "  dry (exit 0)  a dry rename: the answer the real rename would give, the base it needs and the carrier's seat hints; nothing landed"
+            "  dry (exit 0)  a dry rename: the answer the real rename would give, the base it needs and a preview (moves: the record and its slots with their new titles; relinks: the referrers the relinkers rewrite; stays: the count and the titles this face reads of records whose text still quotes the old title and would not follow; forwarder: the old title left behind); a refusal the door would raise answers as refused with the dry mark; nothing landed"
           ],
           "#/edges": [
             "  lar:///ha.ka.ba/lares/api/pono/affordance",
@@ -22239,7 +22239,7 @@
             "  absent (exit 3)  no record stands at the old title",
             "  refused (exit 4)  a fence refused by name; nothing moved",
             "  conflict (exit 4)  the base read stale; nothing moved",
-            "  dry (exit 0)  a dry rename: the answer the real rename would give, the base it needs and the carrier's seat hints; nothing landed",
+            "  dry (exit 0)  a dry rename: the answer the real rename would give, the base it needs and a preview (moves: the record and its slots with their new titles; relinks: the referrers the relinkers rewrite; stays: the count and the titles this face reads of records whose text still quotes the old title and would not follow; forwarder: the old title left behind); a refusal the door would raise answers as refused with the dry mark; nothing landed",
             "",
             "Skins (one affordance, every door):",
             "  cli: lares rename",
@@ -88570,7 +88570,7 @@
         "  absent (exit 3)  no record stands at the old title",
         "  refused (exit 4)  a fence refused by name; nothing moved",
         "  conflict (exit 4)  the base read stale; nothing moved",
-        "  dry (exit 0)  a dry rename: the answer the real rename would give, the base it needs and the carrier's seat hints; nothing landed",
+        "  dry (exit 0)  a dry rename: the answer the real rename would give, the base it needs and a preview (moves: the record and its slots with their new titles; relinks: the referrers the relinkers rewrite; stays: the count and the titles this face reads of records whose text still quotes the old title and would not follow; forwarder: the old title left behind); a refusal the door would raise answers as refused with the dry mark; nothing landed",
         "",
         "Skins (one affordance, every door):",
         "  cli: lares rename",
@@ -89073,7 +89073,7 @@
       ]
     }
   },
-  "hash": "sha256-57a74f9b1be95cce6eaeeecd1a30bcbfd6ff0290cb7161a3e84ce6e38e953c0d",
+  "hash": "sha256-b7c46f91f0bc235df65ceb353395e2262b3c01a6471728a5671a6181f4d3e1e9",
   "index": {
     "cli": [
       "  lares lar:///carriage.bag.clears  empty a bag but keep its identity; the effect log stays",
@@ -90124,7 +90124,7 @@
     "lar:///engine.record.removes#/skins/mcp": "!!! delete\n\n```memetic-wikitext\n<<has entity=`skin` name=`mcp` params=`spells/delete omits/realm,face ~ the seat; answers the receipt and its consequence`>>\n```",
     "lar:///engine.record.removes#/takes": "!! takes ~ title · container · because · face · base · family · way · mu\n\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>\n<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>\n\n```memetic-wikitext\n<<has entity=`arg` name=`mu` params=`takes/carry skins/console,cli default/?0 ~ the lens; this door's default reads ?0 (cup), the receipt's has line`>>\n<<has entity=`cell` name=`?0` params=`mu/cup ~ the receipt: the delete lands and answers its has line, the default`>>\n<<has entity=`cell` name=`!0` params=`mu/sword ~ the receipt asserted: the delete lands and a terminal prints the machine answer verbatim`>>\n<<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry run: the delete walks its law to the last step and answers the summary, landing nothing`>>\n<<has entity=`cell` name=`_?` params=`mu/overview ~ the dry summary: what the delete would land, the bag and layer, the base it needs, landing nothing`>>\n<<has entity=`cell` name=`_!` params=`mu/precision ~ the dry diff: the summary and each record it would move, fields before and after and text line by line, landing nothing`>>\n<<has entity=`arg` name=`title` params=`takes/title needs/required seat/1 as/<title> ~ the record removed; a slot title <root>#/x leaves as the cut on its parent`>>\n<<has entity=`arg` name=`because` params=`takes/word ~ with bag= alone: why this delete writes below the engine (genesis, custody, canon-copy-up, realm-book or sibling-lane); the receipt echoes it, and a bag delete naming none refuses bag-delete-unreasoned (cure: recipe=<slug>)`>>\n<<has entity=`arg` name=`base` params=`takes/hash ~ the hash last read; a stale one answers conflict and nothing moves`>>\n<<has entity=`arg` name=`family` params=`kind/switch ~ name the family act: a meme root leaves with its slots, one change`>>\n<<has entity=`arg` name=`way` params=`takes/kapae-or-reveal ~ the delete's own choice (the set panel's mode stays the shared key); over a lower layer's record: kapae hides it, reveal surfaces it; none, a plain delete`>>\n```",
     "lar:///engine.record.renames": "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/shows`>>\n\n<<~ kahea ahu slot=`#/takes`>>\n\n<<~ kahea ahu slot=`#/gate`>>\n\n<<~ kahea ahu slot=`#/refuses`>>\n\n<<~ kahea ahu slot=`#/answers`>>\n\n<<~ kahea ahu slot=`#/skins`>>\n\n<<~ kahea ahu slot=`#/edges`>>",
-    "lar:///engine.record.renames#/answers": "!! answers ~ renamed · absent · refused · conflict · dry\n\n```memetic-wikitext\n<<has entity=`band` name=`renamed` params=`exit/0 fields/[[recipe title to decision forwarder relinked moved skipped withheld hash]] ~ the record moved, its referrers relinked and the forwarder stands`>>\n<<has entity=`band` name=`absent` params=`exit/3 ~ no record stands at the old title`>>\n<<has entity=`band` name=`refused` params=`exit/4 fields/[[refusal why consequence unreachable]] ~ a fence refused by name; nothing moved`>>\n<<has entity=`band` name=`conflict` params=`exit/4 fields/[[hash]] ~ the base read stale; nothing moved`>>\n<<has entity=`band` name=`dry` params=`exit/0 fields/[[dry needs diff hints]] ~ a dry rename: the answer the real rename would give, the base it needs and the carrier's seat hints; nothing landed`>>\n```",
+    "lar:///engine.record.renames#/answers": "!! answers ~ renamed · absent · refused · conflict · dry\n\n```memetic-wikitext\n<<has entity=`band` name=`renamed` params=`exit/0 fields/[[recipe title to decision forwarder relinked moved skipped withheld hash]] ~ the record moved, its referrers relinked and the forwarder stands`>>\n<<has entity=`band` name=`absent` params=`exit/3 ~ no record stands at the old title`>>\n<<has entity=`band` name=`refused` params=`exit/4 fields/[[refusal why consequence unreachable]] ~ a fence refused by name; nothing moved`>>\n<<has entity=`band` name=`conflict` params=`exit/4 fields/[[hash]] ~ the base read stale; nothing moved`>>\n<<has entity=`band` name=`dry` params=`exit/0 fields/[[dry needs diff preview note]] ~ a dry rename: the answer the real rename would give, the base it needs and a preview (moves: the record and its slots with their new titles; relinks: the referrers the relinkers rewrite; stays: the count and the titles this face reads of records whose text still quotes the old title and would not follow; forwarder: the old title left behind); a refusal the door would raise answers as refused with the dry mark; nothing landed`>>\n```",
     "lar:///engine.record.renames#/edges": "!! edges ~ affordance · wiki-surface-scout\n\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>\n<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/wiki-surface-scout`>>",
     "lar:///engine.record.renames#/gate": "!! gate ~ write\n\nTestimony: the door checks; this slot grants nothing.\n\n```memetic-wikitext\n<<has entity=`gate` name=`write` params=`who/seat-or-hand ocap/write-on-the-working-layer ~ the move, its forwarder and every relinked referrer land in the working layer through the put law`>>\n```",
     "lar:///engine.record.renames#/head": "! engine.record.renames ~ a move over TiddlyWiki's own relink, the old title left as a forwarder\n\nA rename moves one record (a meme root takes its slots along) over TiddlyWiki's own relink: every reference the engine's relinkers rewrite follows (the core relinks tags and list fields; wikitext links follow only where a relink plugin mounts), and the old title stays as a forwarder, a pointer tiddler (`forward-to`) whose text transcludes the new one, so old roads keep answering. The address stays a candidate until the operator reads the landing's list.\n\nThe move runs in one wiki's engine and lands in its working layer alone, so it names a `recipe` and never a bag (`wiki-not-anchored`). A record resting in another layer (or one the shore still carries, with no layer named yet) refuses `rename-source-layer`; referrers outside the working layer refuse `rename-referrers-unreachable`, a count and never titles; a standing target refuses `rename-target-stands` and names the delete that clears it; a slot refuses `slot-without-root` and names its root; a `lar:` title another layer holds too takes a hand alone. A `$:/` title on either side refuses `rename-system-title`, since a forwarder would answer as the setting: put the new title, then delete the standing one.\n\nAn answer names only records this face reads and counts the rest (`withheld`); a referrer that stays home keeps its fields (`skipped`). `base` carries the hash last read: a record that moved past it answers `conflict` and nothing moves.",

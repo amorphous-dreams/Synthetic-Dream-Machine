@@ -97,7 +97,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`band` name=`absent` params=`exit/3 ~ no record stands at the old title`>>
 <<has entity=`band` name=`refused` params=`exit/4 fields/[[refusal why consequence unreachable]] ~ a fence refused by name; nothing moved`>>
 <<has entity=`band` name=`conflict` params=`exit/4 fields/[[hash]] ~ the base read stale; nothing moved`>>
-<<has entity=`band` name=`dry` params=`exit/0 fields/[[dry needs diff hints]] ~ a dry rename: the answer the real rename would give, the base it needs and the carrier's seat hints; nothing landed`>>
+<<has entity=`band` name=`dry` params=`exit/0 fields/[[dry needs diff preview note]] ~ a dry rename: the answer the real rename would give, the base it needs and a preview (moves: the record and its slots with their new titles; relinks: the referrers the relinkers rewrite; stays: the count and the titles this face reads of records whose text still quotes the old title and would not follow; forwarder: the old title left behind); a refusal the door would raise answers as refused with the dry mark; nothing landed`>>
 ```
 
 <<~/ahu>>
@@ -147,6 +147,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Gs2849QHH_HMeuAWMw4qB8rYi45vkDIgdmdr_oknu8I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xoavTATgi5FaSOocd3kG3BbhXBZe8WycLTto_8KJxhk`>>
 
 <<^ code=`&#x0004;` to=`?`>>
