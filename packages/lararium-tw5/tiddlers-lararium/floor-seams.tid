@@ -233,6 +233,7 @@ GUARDS swarm-spirit-floor-queue path packages/lararium-tw5/tests/floor-owes.test
 SEAM memory-stage
 MOVES memory-stage t memory-aftermath* memory-profile* memory-kinds* memory-pins* memory-witness* filters/memory-stage* lane-course-row* memory-burn-gate* native-navigator* memory-close-fold*
 MOVES memory-stage n memory-ash*
+MOVES memory-stage m stage-roots*
 MOVES memory-stage c commands/memory
 GUARDS memory-stage path packages/lararium-tw5/tests/memory-aftermath.test.ts packages/lararium-tw5/tests/memory-profile.test.ts packages/lararium-tw5/tests/memory-kinds.test.ts packages/lararium-tw5/tests/memory-pins.test.ts packages/lararium-tw5/tests/memory-witness.test.ts packages/lararium-node/tests/memory-ash.test.ts tools/memory-ash.test.mjs
 
@@ -278,7 +279,7 @@ MOVES sensorium-capture-recall c commands/analyze* commands/capture/** commands/
 MOVES island-vessel-boot m vessel-* host-task* node readiness* repo-root* repo-wear* answer-home* house-canon-doc* stood-document* cold-boot-ceremony* wiki-island-reach* find-or-throw* lar-ws-client-adapter* doctor-sweep* call-touches*
 MOVES island-vessel-boot n bulb* kindle* composition-shutdown* daemon-island-* doctor* engine-* node-host* node-call-scope* node-plugin-resolution* sovereign-island-model* vessel-* stop-receipt-fence* host-working-follow* commands/host* http-face-dispatcher* readiness-face* reach-face-watch* repo-helpers* fs-atomic* test-scratch-notice* switch-act-log* call-heads*
 MOVES island-vessel-boot t daemon-behavior* daemon-protocol-seed* engine-watch* face-engine* fake-dom* host-globals-lend* modules/host-globals* lazy-resolver* module-pins* wiki-engine* wiki-behavior* wiki-handler-options* worker-data-verbs* vessel-residency-wiring* view-channel* slot-wait* generated-tw5-version* types/** modules/lar-root-services* modules/lararium-writable* lar-field-engine*
-MOVES island-vessel-boot c build-freshness* container-target* host-bridge* integration-check* link-bin* shim-locate* stand-page* stand-socket-wait* surface-env* vessel-condition* commands/host-cmd* commands/surface* commands/scripted* commands/posture-plan* commands/lay* hook-pause* commands/hooks*
+MOVES island-vessel-boot c build-freshness* house-down-get* container-target* host-bridge* integration-check* link-bin* shim-locate* stand-page* stand-socket-wait* surface-env* vessel-condition* commands/host-cmd* commands/surface* commands/scripted* commands/posture-plan* commands/lay* hook-pause* commands/hooks*
 
 MOVES sealed-store-rest m ciphertext-cas* content-handle* stored-value* field-form* durability-receipt* receipt-with-heads* doc-census* doc-load-probe-contract* protected-doc-guard* anchor-store* held-rest-key* frontier-carry* merge-gate* agile-digest* plane-labels*
 MOVES sealed-store-rest path packages/lararium-mesh/src/automerge-doc-store/**
