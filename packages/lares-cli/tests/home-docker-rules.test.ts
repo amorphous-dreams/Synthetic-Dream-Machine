@@ -60,9 +60,9 @@ describe("the docker law rides home tend into every body", () => {
     expect(perms.allow.filter((r) => /^Bash\(docker /.test(r) && /^Bash\(docker compose \*/.test(r) && !r.includes("docker-compose.surface.yml"))).toEqual([]);
     // what destroys house state, and the stop that locks the rite
     for (const r of [
-      "Bash(docker system prune:*)", "Bash(docker volume prune:*)", "Bash(docker volume rm:*)", "Bash(docker image prune:*)",
+      "Bash(docker system prune:*)", "Bash(docker volume prune:*)", "Bash(docker volume rm:*)", "Bash(docker image prune *-a*)",
       "Bash(docker compose -p lares-surface *down*)", "Bash(docker compose *docker-compose.surface.yml *down*)",
-      "Bash(docker stop lares-surface-*)", "Bash(docker rm *lares-surface-*)",
+      "Bash(docker stop *lares-surface-lares-1*)", "Bash(docker rm *lares-surface-pulama-1*)",
     ]) expect(perms.deny).toContain(r);
     // the prior rows stand beside it
     expect(perms.allow).toContain("Bash(lares:*)");
@@ -114,7 +114,9 @@ function codexVerdict(cmd: string): "allow" | "deny" | "none" {
 describe("the argv the shim and the tools build meets the law, in both bodies", () => {
   const E = "--env-file /h/.lares/lares-surface.env -f /clone/docker-compose.surface.yml";
   const N = "--env-file /dev/null -f /clone/docker-compose.surface.yml";
-  const cases: Array<[string, "allow" | "deny" | "none"]> = [
+  type V = "allow" | "deny" | "none";
+  // [command, Claude's verdict, Codex's verdict]; a bare compose stop names no service, which a prefix rule cannot carve out.
+  const cases: Array<[string, V, V?]> = [
     [`docker compose ${E} up -d --wait lares forge`, "allow"],
     [`docker compose ${E} --profile pulama up -d --no-recreate pulama`, "allow"],
     [`docker compose ${E} ps -q --status running lares`, "allow"],
@@ -122,31 +124,51 @@ describe("the argv the shim and the tools build meets the law, in both bodies", 
     [`docker compose ${N} build lares`, "allow"],
     [`docker compose -f docker-compose.surface.yml config --hash lares,forge`, "allow"],
     [`docker compose -p lares-surface logs lares`, "allow"],
+    // kapu 1: the vessel and the pulama never stop raw
     [`docker compose ${E} down`, "deny"],
     [`docker compose ${N} stop lares`, "deny"],
     [`docker compose ${E} --profile pulama rm -f pulama`, "deny"],
-    [`docker compose -p lares-surface down -v`, "deny"],
-    [`docker restart lares-surface-lares-1`, "allow"],
-    [`docker rm lares-surface-lares-1`, "deny"],
-    [`docker rm -f lares-surface-lares-1`, "deny"],
-    [`docker rm --force lares-surface-forge-1`, "deny"],
-    [`docker rm -f -v lares-surface-pulama-1`, "deny"],
-    [`docker rm -fv lares-surface-lares-1`, "deny"],
+    [`docker compose -p lares-surface kill pulama-b`, "deny"],
+    [`docker compose ${E} stop`, "deny", "none"],
     [`docker stop lares-surface-lares-1`, "deny"],
     [`docker stop -t 10 lares-surface-pulama-1`, "deny"],
     [`docker kill -s KILL lares-surface-lares-1`, "deny"],
+    [`docker rm -f lares-surface-lares-1`, "deny"],
+    [`docker rm -f -v lares-surface-pulama-b-1`, "deny"],
+    [`docker rm -fv lares-surface-lares-1`, "deny"],
+    // kapu 2: custody volume
+    [`docker compose -p lares-surface down -v`, "deny"],
+    [`docker volume rm lares-surface_lares-pulama-device`, "deny"],
+    [`docker volume prune -f`, "deny"],
+    [`docker system prune --volumes`, "deny"],
+    // kapu 3 and 4: the rollback image, the bare system prune
+    [`docker image prune -a`, "deny"],
+    [`docker image prune --all -f`, "deny"],
+    [`docker image prune -af`, "deny"],
     [`docker system prune -af`, "deny"],
-    [`docker volume rm lares-surface_data`, "deny"],
-    [`docker image prune -f`, "deny"],
+    [`docker system prune`, "deny"],
+    [`docker container prune -f`, "deny"],
+    // loosened: cache prunes and the stateless services
+    [`docker builder prune`, "allow"],
+    [`docker builder prune -af`, "allow"],
+    [`docker image prune`, "allow"],
+    [`docker image prune -f`, "allow"],
+    [`docker compose ${N} stop forge`, "allow"],
+    [`docker compose ${E} rm -f forge`, "allow"],
+    [`docker compose -p lares-surface kill herm`, "allow"],
+    [`docker stop lares-surface-forge-1`, "allow"],
+    [`docker rm -f lares-surface-forge-1`, "allow"],
+    [`docker kill -s KILL lares-surface-terminator-1`, "allow"],
+    [`docker restart lares-surface-lares-1`, "allow"],
     [`docker ps -a`, "allow"],
     [`docker logs --tail 50 lares-surface-lares-1`, "allow"],
     [`docker inspect lares-surface-lares-1`, "allow"],
     [`docker stats --no-stream`, "allow"],
   ];
-  for (const [cmd, want] of cases) {
+  for (const [cmd, want, wantCodex] of cases) {
     it(`${want}: ${cmd}`, () => {
       expect(claudeVerdict(cmd)).toBe(want);
-      expect(codexVerdict(cmd)).toBe(want);
+      expect(codexVerdict(cmd)).toBe(wantCodex ?? want);
     });
   }
 });

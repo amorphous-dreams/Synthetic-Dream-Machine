@@ -243,7 +243,7 @@ kind = "docker-claude"
 file = ".claude/settings.json"
 key = "permissions.allow"
 list = "allow"
-what = "any familiar tends the house's containers: the engine's reads (`ps`, `logs`, `inspect`, `stats`) and the house project's own `up`, `restart` and `build` (compose project `lares-surface`, file `docker-compose.surface.yml`, named, never a bare wildcard), plus a restart of a house container. The list stands in `packages/lares-cli/src/reality-tunnel/docker-law.ts` and Codex's rules file renders from the same list"
+what = "any familiar tends the house's containers: the engine's reads (`ps`, `logs`, `inspect`, `stats`), the house project's own `up`, `restart` and `build` (compose project `lares-surface`, file `docker-compose.surface.yml`, named, never a bare wildcard), a restart of a house container, the cache-only prunes (`builder prune`, `image prune` without `-a`/`--all`: the operator ruled them after each kukulu, and VHD space crashed the host twice), and stop, kill and rm of the stateless services (forge, herm, terminator, resolver, records, issuer, zone-owner, offline), which hold no shore and restand from the image. House state lives in the LARES_HOUSE host binds, which no docker prune reaches. The list stands in `packages/lares-cli/src/reality-tunnel/docker-law.ts` and Codex's rules file renders from the same list"
 
 [[home]]
 id = "claude.docker-deny"
@@ -253,7 +253,7 @@ kind = "docker-claude"
 file = ".claude/settings.json"
 key = "permissions.deny"
 list = "deny"
-what = "what destroys house state stays shut (every `prune`, a `volume rm`), and so does every raw stop of the house (`stop`, `kill`, `rm`, compose `down` in any flag order, `down -v` included): a stop ahead of `lares rite kukulu` leaves the new vessel locked, since the rite begins on an open vessel, so a stop rides `lares down` (which reads the census) or the rite"
+what = "four kapu stand shut: (1) stop, kill, rm and compose stop, kill, rm or down of the vessel (`lares`) or the pulama keepers, since a raw stop ahead of `lares rite kukulu` locks the rite and SIGKILL skips the graceful shore flush (route through `lares down` or `lares rite kukulu`), and a bare compose `down` takes the vessel; (2) `down -v`, `volume rm`, `volume prune`, `system prune --volumes`, since the named volume `lares-pulama-device` holds the hoala lei device key (losing it re-founds); (3) `image prune -a` and `system prune -a`, which take the prior revision image that `lares rite kukulu rollback=<rev>` raises; (4) a bare `system prune`, which reaches stopped house containers and overlaps the targeted prunes (container and network prune stay shut beside it)"
 
 [[home]]
 id = "claude.host-acts-ask"
@@ -437,7 +437,7 @@ id = "codex.docker-rules"
 host = "codex"
 kind = "docker-codex"
 file = ".codex/rules/lares-docker.rules"
-what = "Codex carries the same docker law as Claude through its execpolicy rules (a `prefix_rule` per row: allow reads and the house project's tending, forbid the prunes, the volume rm and every raw stop of the house); a rules file the house never wrote stays as it stands"
+what = "Codex carries the same docker law as Claude through its execpolicy rules (a `prefix_rule` per row: allow reads, the house project's tending, the cache-only prunes and the stateless services' stops; forbid the four kapu). A prefix rule cannot carve an exception from a broader one, so a bare compose stop names no rule here and falls to Codex's own approval; a rules file the house never wrote stays as it stands"
 
 [[home]]
 id = "codex.retain"
@@ -575,6 +575,6 @@ A fire that wakes into the house returns through `lares spirit handback <pet>[#<
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;htz_DIw09LfjAMYiyE43DeDnE96tPC9G4FI3XLqy6Ec`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;A18R4xp-7uiMn6AW6Wka0cuAXRuVsuB7AyK7knlQPqM`>>
 
 <<^ code=`&#x0004;` to=`?`>>
