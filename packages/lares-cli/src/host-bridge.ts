@@ -29,6 +29,7 @@
  * `wsl.exe lares …` with an argv array (no .cmd shim), and the house root stays on WSL ext4.
  */
 
+import { answerHouseDown } from "./house-down-get.js";
 import { locateShim, SHIM_ABSENT_EXIT } from "./shim-locate.js";
 export { locateShim, SHIM_ABSENT_EXIT };
 import { spawn } from "node:child_process";
@@ -477,7 +478,13 @@ async function forwardAfterHold(argvIn: readonly string[], shim: string | null):
     const house = envValue("LARES_HOUSE", process.env, envFileText);
     const composeFile = process.env["LARES_COMPOSE_FILE"]?.trim() || join(dirname(dirname(shim as string)), "docker-compose.surface.yml");
     const door = await seatDoor({ argv: translated.argv, composeFile, house: house.startsWith("/") ? real(house) : house, env });
-    if ("refused" in door) { console.error(door.refused); return DOOR_REFUSED_EXIT; }
+    if ("refused" in door) {
+      // A HOUSE THAT STANDS DOWN (no vessel, a silent door) ANSWERS A `get` FROM ITS PROJECTION: the bare file path, or the await
+      // naming the command to run once the house stands (`house-down-get.ts`); every other record call refuses by name.
+      const said = house.startsWith("/") ? answerHouseDown(translated.argv, real(house)) : null;
+      if (said !== null) return said;
+      console.error(door.refused); return DOOR_REFUSED_EXIT;
+    }
     return { dispatch: translated.argv };
   }
   return await forwardToShim(shim as string, translated.argv, env);
