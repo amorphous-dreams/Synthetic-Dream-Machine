@@ -243,7 +243,7 @@ kind = "docker-claude"
 file = ".claude/settings.json"
 key = "permissions.allow"
 list = "allow"
-what = "any familiar tends the house's containers: the engine's reads (`ps`, `logs`, `inspect`, `stats`), the house project's own `up`, `restart` and `build` (compose project `lares-surface`, file `docker-compose.surface.yml`, named, never a bare wildcard), a restart of a house container, the cache-only prunes (`builder prune`, `image prune` without `-a`/`--all`: the operator ruled them after each kukulu, and VHD space crashed the host twice), and stop, kill and rm of the stateless services (forge, herm, terminator, resolver, records, issuer, zone-owner, offline), which hold no shore and restand from the image. House state lives in the LARES_HOUSE host binds, which no docker prune reaches. The list stands in `packages/lares-cli/src/reality-tunnel/docker-law.ts` and Codex's rules file renders from the same list"
+what = "one docker law in one grammar for every body (spirit streams hold parity: a Codex body may wear a Claude familiar's pet-name): argv prefixes, rendered to Claude as `Bash(<prefix>:*)` and to Codex as `prefix_rule`. Allowed: the engine's reads, the house project's compose `ps`, `logs`, `config`, `up`, `restart`, `build` in the shim's forms (project `lares-surface`, file `docker-compose.surface.yml`), `docker builder prune` and `docker image prune` (cache-only, ruled after each kukulu), a restart of a house container, and stop or rm of a stateless container (forge, herm, terminator, resolver, records, issuer, zone-owner, offline). House state lives in the LARES_HOUSE host binds, which no docker prune reaches. The list stands in `packages/lares-cli/src/reality-tunnel/docker-law.ts`"
 
 [[home]]
 id = "claude.docker-deny"
@@ -253,7 +253,7 @@ kind = "docker-claude"
 file = ".claude/settings.json"
 key = "permissions.deny"
 list = "deny"
-what = "four kapu stand shut: (1) stop, kill, rm and compose stop, kill, rm or down of the vessel (`lares`) or the pulama keepers, since a raw stop ahead of `lares rite kukulu` locks the rite and SIGKILL skips the graceful shore flush (route through `lares down` or `lares rite kukulu`), and a bare compose `down` takes the vessel; (2) `down -v`, `volume rm`, `volume prune`, `system prune --volumes`, since the named volume `lares-pulama-device` holds the hoala lei device key (losing it re-founds); (3) `image prune -a` and `system prune -a`, which take the prior revision image that `lares rite kukulu rollback=<rev>` raises; (4) a bare `system prune`, which reaches stopped house containers and overlaps the targeted prunes (container and network prune stay shut beside it)"
+what = "three kapu stand shut in every body: the vessel's custody (stop, kill or rm of `lares-surface-lares-1` or a pulama container, and every compose stop, kill, rm or down whole: a raw stop ahead of `lares rite kukulu` locks the rite, which must begin on an open vessel, and a kill skips the shore flush; stop through `lares down` or the rite); the device key (`volume rm`, `volume prune`, `system prune`: the volume `lares-pulama-device` holds the hoala lei key); the rollback image (`image prune -a` or `--all`)"
 
 [[home]]
 id = "claude.host-acts-ask"
@@ -437,7 +437,7 @@ id = "codex.docker-rules"
 host = "codex"
 kind = "docker-codex"
 file = ".codex/rules/lares-docker.rules"
-what = "Codex carries the same docker law as Claude through its execpolicy rules (a `prefix_rule` per row: allow reads, the house project's tending, the cache-only prunes and the stateless containers' docker stops; forbid the four kapu). A prefix rule cannot carve an exception from a broader one and Codex bodies run with approval_policy never, so Codex forbids every compose stop, kill, rm and down outright (a stateless service restands through compose restart or up -d --force-recreate, both allowed) while Claude keeps the finer law; a rules file the house never wrote stays as it stands"
+what = "Codex carries the same docker law as Claude, the same argv prefixes rendered as `prefix_rule` rows (allow and forbid alike); no body carries a fence the other lacks, and a gap a prefix leaves (a flag spelling no row names) stands unruled in both. A rules file the house never wrote stays as it stands"
 
 [[home]]
 id = "codex.retain"
@@ -575,6 +575,6 @@ A fire that wakes into the house returns through `lares spirit handback <pet>[#<
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;CXVLYl_32m7K5yD7_v2cY1JTs1VsmkEfk7cHWcUsdqA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;07Re-34RW4SMLt7TR3G_NqnogwJXbRbmukNtPtP84Do`>>
 
 <<^ code=`&#x0004;` to=`?`>>

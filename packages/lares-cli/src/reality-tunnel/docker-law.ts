@@ -1,151 +1,117 @@
 /**
- * reality-tunnel/docker-law — the house's docker law, written once and rendered for each body that tends the house.
+ * reality-tunnel/docker-law — the house's docker law: one list of argv prefixes, rendered the same way for every body.
  *
  * The house runs its containers as the compose project `lares-surface` from `docker-compose.surface.yml`, and the host shim
  * `tools/lares-container.sh` drives the engine. House state lives in the LARES_HOUSE host binds (hearth, sensoriums, projections,
- * library, config), which no docker prune reaches; the one named volume that holds custody is `lares-pulama-device`. The law
- * follows that shim and the operator's rulings:
+ * library, config), which no docker prune reaches; the one named volume that holds custody is `lares-pulama-device`.
  *
- *   reads    ps, logs, inspect, stats, and the house project's compose ps, logs, config
- *   tends    the house project's compose up, restart, build, and a restart of a house container
- *   cache    `docker builder prune` and `docker image prune` without -a/--all: the operator ruled cache-only prunes after each
- *            kukulu, and VHD space crashed the host twice, so dangling images and build cache go freely
- *   stateless  stop, kill and rm of forge, herm, terminator, resolver, records, issuer, zone-owner and offline stay open: they
- *            hold no shore and restand from the image
+ * ONE LAW, ONE GRAMMAR. Spirit streams hold parity: a Codex body may wear the same familiar pet-name as a Claude body, so no body
+ * carries a fence the other lacks. Each rule names an argv prefix and a decision; Claude renders it as `Bash(<prefix>:*)` and
+ * Codex as a `prefix_rule`, each from this list alone. Both bodies match a prefix word by word and read the strictest decision
+ * (a forbid beats an allow). A gap a prefix leaves (a flag spelling no row names, a stop spelled inside a compound shell script,
+ * a bare compose stop's carve-out) stands identically unruled in both bodies.
  *
- * Four kapu stand shut, each for its own reason:
- *   1  stop, kill, rm, and compose stop/kill/rm/down of the vessel (`lares`) or the pūlama keepers: a raw stop ahead of `lares
- *      rite kukulu` locks the rite (it must BEGIN on an open vessel), and SIGKILL skips the graceful shore flush; route a stop
- *      through `lares down` or `lares rite kukulu`. A bare compose `down` takes the vessel, so it stays shut too.
- *   2  `down -v`, `volume rm`, `volume prune`, `system prune --volumes`: the named volume `lares-pulama-device` holds the hoala
- *      lei device key (custody), and losing it re-founds the house.
- *   3  `image prune -a` and `system prune -a`: they take the prior revision image that the rite's rollback
- *      (`lares rite kukulu rollback=<rev>`) raises.
- *   4  a bare `system prune`: it reaches stopped house containers and overlaps the targeted prunes. Container and network
- *      prune stay shut beside it.
+ *   ALLOW  docker ps, logs, inspect, stats (reads stay broad: they harm nothing, and the house rules hospitality over permission
+ *          anxiety); compose ps, logs, config, up, restart, build in the forms the shim emits (`-p lares-surface`, `-f <file>`,
+ *          `--env-file <env> -f <file>`, each with or without `--profile pulama`); `docker builder prune` and `docker image prune`
+ *          (the operator ruled cache-only prunes after each kukulu, and VHD space crashed the host twice); `docker restart` of a house
+ *          container; `docker stop` and `rm` of a stateless container (forge, herm, terminator, resolver, records, issuer,
+ *          zone-owner, offline), which holds no shore and restands from the image.
+ *   FORBID three kapu:
+ *     the vessel's custody  `docker stop|kill|rm` of `lares-surface-lares-1` or a pulama container, and every compose
+ *          stop, kill, rm or down, whole with no carve-out. A raw stop ahead of `lares rite kukulu` locks the rite: the rite
+ *          must BEGIN on an open vessel (lar:///ha.ka.ba/kahua/memory/claude/feedback/never-stop-before-kukulu), and a kill skips
+ *          the graceful shore flush. The vessel stops through `lares down` or the rite; a stateless stop rides `docker stop
+ *          <container>`.
+ *     the device key  `docker volume rm`, `docker volume prune`, `docker system prune`: the named volume `lares-pulama-device`
+ *          holds the hoala lei device key, and losing it re-founds the house. A bare `system prune` also reaches stopped house
+ *          containers and overlaps the targeted prunes.
+ *     the rollback image  `docker image prune -a` and `--all`: they take the prior revision image that
+ *          `lares rite kukulu rollback=<rev>` raises.
  *
  * `lares home tend` seats the Claude rendering in `permissions.allow` and `permissions.deny` and the Codex rendering as one
- * execpolicy rules file; both read this one list, so the bodies never drift apart. The one divergence: Codex shuts every compose
- * stop/kill/rm/down (see codexDockerRuleSet), since a prefix rule cannot carve the stateless exception and its approval policy never asks.
+ * execpolicy rules file.
  */
 
 export const HOUSE_PROJECT = "lares-surface";
 export const HOUSE_COMPOSE_FILE = "docker-compose.surface.yml";
-/** The container-name prefix compose gives every service of the house project. */
-export const HOUSE_CONTAINERS = `${HOUSE_PROJECT}-`;
-/** The services that hold the shore or the custody: the vessel and the two pūlama keepers. */
-const VESSEL_SERVICES = ["lares", "pulama", "pulama-b"];
-/** The services that hold no shore and restand from the image. */
-const STATELESS_SERVICES = ["forge", "herm", "terminator", "resolver", "records", "issuer", "zone-owner", "offline"];
-const containerOf = (svc: string): string => `${HOUSE_CONTAINERS}${svc}-1`;
-
 /** The first line of the Codex rules file; a file without it belongs to another hand. */
 export const CODEX_MARKER = "# written by lares home tend";
 
-// The engine's reads stay broad on purpose: ps, logs, inspect and stats across every container harm nothing, and the house
-// rules hospitality over permission anxiety (operator ruling), so no read scopes to the house project.
-const READS = ["ps", "logs", "inspect", "stats"];
-const COMPOSE_READS = ["ps", "logs", "config"];
-const COMPOSE_TENDS = ["up", "restart", "build"];
-const CONTAINER_TENDS = ["restart"];
-/** `docker <noun> <verb>` pairs that stay shut whatever flags ride along (kapu 2, 4). */
-const KAPU_PRUNES: Array<[string, string]> = [["system", "prune"], ["volume", "prune"], ["volume", "rm"], ["container", "prune"], ["network", "prune"]];
-/** The cache prunes the operator ruled open (`image prune` shuts again under -a/--all, kapu 3). */
-const CACHE_PRUNES: Array<[string, string]> = [["builder", "prune"], ["image", "prune"]];
-const STOPS = ["stop", "kill", "rm"];
-/** Compose verbs that take a service down; `down` reaches the whole project and stays shut (kapu 1, 2). */
-const COMPOSE_STOPS = ["stop", "kill", "rm"];
+export interface Where { readonly home: string; readonly clone: string }
+/** One argv word, or a list of words any one of which fits. */
+export type Tok = string | readonly string[];
+export interface Rule { readonly decision: "allow" | "forbidden"; readonly argv: readonly Tok[]; readonly why: string }
 
-export interface Rendered { readonly allow: string[]; readonly deny: string[] }
+const containerOf = (svc: string): string => `${HOUSE_PROJECT}-${svc}-1`;
+/** The services that hold the shore or the custody: the vessel and the two pūlama keepers. */
+const VESSEL = ["lares", "pulama", "pulama-b"].map(containerOf);
+/** The services that hold no shore and restand from the image. */
+const STATELESS = ["forge", "herm", "terminator", "resolver", "records", "issuer", "zone-owner", "offline"].map(containerOf);
 
-/** Claude Code's Bash rule syntax (`Bash(prefix:*)` and glob forms). A compose scope names the project or reaches the file by any path. */
-export function claudeDockerRules(): Rendered {
-  // The shim emits `docker compose --env-file <env> -f <file> [--profile pulama] <verb>`, so the file scope reaches past the env-file
-  // and the profile; the project scope covers `-p lares-surface <verb>`.
-  const scopes = [`-p ${HOUSE_PROJECT} `, `*${HOUSE_COMPOSE_FILE} `, `*${HOUSE_COMPOSE_FILE} --profile pulama `];
-  const allow = [
-    ...READS.map((v) => `Bash(docker ${v}:*)`),
-    ...scopes.flatMap((s) => [...COMPOSE_READS, ...COMPOSE_TENDS].map((v) => `Bash(docker compose ${s}${v}*)`)),
-    ...CONTAINER_TENDS.map((v) => `Bash(docker ${v} ${HOUSE_CONTAINERS}*)`),
-    ...CACHE_PRUNES.map(([n, v]) => `Bash(docker ${n} ${v}:*)`),
-    // A glob cannot carve an exception from a deny, so each stateless service stands named; deny wins where a vessel service rides along.
-    ...scopes.flatMap((s) => COMPOSE_STOPS.flatMap((v) => STATELESS_SERVICES.map((svc) => `Bash(docker compose ${s}${v} *${svc}*)`))),
-    ...STOPS.flatMap((v) => STATELESS_SERVICES.map((svc) => `Bash(docker ${v} *${containerOf(svc)}*)`)),
-  ];
-  const deny = [
-    ...KAPU_PRUNES.map(([n, v]) => `Bash(docker ${n} ${v}:*)`),
-    // -a and --all both hold "-a": an image prune that takes the prior revision image shuts.
-    "Bash(docker image prune *-a*)",
-    ...scopes.flatMap((s) => [
-      `Bash(docker compose ${s}*down*)`,
-      ...COMPOSE_STOPS.flatMap((v) => [`Bash(docker compose ${s}${v})`, ...VESSEL_SERVICES.map((svc) => `Bash(docker compose ${s}${v} *${svc}*)`)]),
-    ]),
-    ...STOPS.flatMap((v) => VESSEL_SERVICES.flatMap((svc) => [`Bash(docker ${v} *${containerOf(svc)}*)`, `Bash(docker container ${v} *${containerOf(svc)}*)`])),
-  ];
-  return { allow, deny };
-}
-
-/** One Codex `prefix_rule`: an argv prefix whose tokens each name one word or a list of alternatives. */
-export interface CodexRule { readonly pattern: ReadonlyArray<string | readonly string[]>; readonly decision: "allow" | "forbidden"; readonly why: string }
-export interface CodexWhere { readonly home: string; readonly clone: string }
-
-const STOP_WHY = "Never stop the vessel or the pulama ahead of `lares rite kukulu`: the rite begins on an open vessel, and a kill skips the shore flush. Stop through `lares down` or the rite.";
-const VOLUME_WHY = "The named volume lares-pulama-device holds the hoala lei device key (custody); losing it re-founds the house.";
-const ROLLBACK_WHY = "A prune of every image takes the prior revision image that `lares rite kukulu rollback=<rev>` raises.";
-/** The flag runs a stop, kill or rm carries before its container: none, or one flag form (Codex matches argv prefixes, so each form stands by name). */
-const FLAG_RUNS: Record<string, string[][]> = {
-  rm: [[], ["-f"], ["--force"], ["-v"], ["--volumes"], ["-fv"], ["-vf"], ["-f", "-v"], ["-v", "-f"], ["--force", "--volumes"]],
-  stop: [[], ...["0", "1", "5", "10", "30", "60"].flatMap((n) => [["-t", n], ["--time", n]])],
-  kill: [[], ...["KILL", "TERM", "9", "15"].flatMap((n) => [["-s", n], ["--signal", n]])],
+/** Flag runs a stop, kill or rm may carry before its container: none, or one named form. Any other spelling stands unruled in both bodies. */
+const FLAGS: Record<string, string[][]> = {
+  rm: [[], ["-f"], ["--force"], ["-v"], ["-fv"], ["-f", "-v"]],
+  stop: [[], ["-t", "0"], ["-t", "10"], ["-t", "30"]],
+  kill: [[], ["-s", "KILL"], ["-s", "9"]],
 };
-/** Flag spellings that make an image prune take every image. */
 const PRUNE_ALL = [["-a"], ["--all"], ["-af"], ["-fa"], ["-f", "-a"], ["-f", "--all"], ["--force", "-a"], ["--force", "--all"]];
 
-/**
- * Codex's rules as data. A compose scope reaches every argv the shim and the tools build: `-p lares-surface`, `-f <file>` and
- * `--env-file <env> -f <file>` (the env a home's `~/.lares/lares-surface.env` or `/dev/null`, the file the main clone's compose
- * file or its bare name), each with or without `--profile pulama`. A prefix rule cannot carve an exception from a broader one, and
- * Codex bodies run with approval_policy never, so an unruled bare compose stop would simply run: Codex forbids every compose
- * stop, kill, rm and down outright (a Codex familiar tends a stateless service through `compose restart <svc>` or `up -d
- * --force-recreate <svc>`, both allowed), while Claude keeps the finer law (stateless services open, the vessel and pulama shut).
- */
-export function codexDockerRuleSet(where: CodexWhere, containers: readonly string[] = VESSEL_SERVICES.map(containerOf)): CodexRule[] {
+const KAPU_VESSEL = "Never stop the vessel or the pulama ahead of `lares rite kukulu`: the rite begins on an open vessel (a stop first locks the custody cycle), and a kill skips the shore flush. Stop through `lares down` or the rite.";
+const KAPU_KEY = "The named volume lares-pulama-device holds the hoala lei device key; losing it re-founds the house.";
+const KAPU_ROLLBACK = "A prune of every image takes the prior revision image that `lares rite kukulu rollback=<rev>` raises.";
+
+/** The law as argv prefixes. */
+export function dockerLaw(where: Where): Rule[] {
   const files = [HOUSE_COMPOSE_FILE, `${where.clone}/${HOUSE_COMPOSE_FILE}`];
   const envs = [`${where.home}/.lares/lares-surface.env`, "/dev/null"];
-  const scopes: Array<Array<string | readonly string[]>> = [
+  const scopes: Tok[][] = [
     ["-p", HOUSE_PROJECT], ["-f", files], ["-f", files, "--profile", "pulama"],
     ["--env-file", envs, "-f", files], ["--env-file", envs, "-f", files, "--profile", "pulama"],
   ];
-  const compose = (scope: Array<string | readonly string[]>, verbs: readonly string[]) => ["docker", "compose", ...scope, verbs] as const;
-  const names = (svcs: readonly string[]): string[] => svcs.map(containerOf);
-  const stopsOf = (containersOf: readonly string[], decision: "allow" | "forbidden", why: string): CodexRule[] => [
-    ...STOPS.flatMap((v) => (FLAG_RUNS[v] ?? [[]]).map((flags) => ({ pattern: ["docker", v, ...flags, containersOf] as CodexRule["pattern"], decision, why }))),
-  ];
-  return [
-    { pattern: ["docker", READS], decision: "allow", why: "Reads of the engine change nothing." },
-    { pattern: ["docker", "image", "inspect"], decision: "allow", why: "Reads of the engine change nothing." },
-    ...scopes.map((s) => ({ pattern: compose(s, [...COMPOSE_READS, ...COMPOSE_TENDS]), decision: "allow" as const, why: `The house project (${HOUSE_PROJECT}) tends its own services.` })),
-    { pattern: ["docker", CONTAINER_TENDS, [...containers, ...names(STATELESS_SERVICES)]], decision: "allow", why: "A restart of a house container counts as house tending." },
-    ...CACHE_PRUNES.map(([n, v]) => ({ pattern: ["docker", n, v] as CodexRule["pattern"], decision: "allow" as const, why: "Cache-only prunes after each kukulu keep the VHD from filling." })),
-    ...PRUNE_ALL.map((f) => ({ pattern: ["docker", "image", "prune", ...f] as CodexRule["pattern"], decision: "forbidden" as const, why: ROLLBACK_WHY })),
-    ...KAPU_PRUNES.map(([n, v]) => ({ pattern: ["docker", n, v] as CodexRule["pattern"], decision: "forbidden" as const, why: n === "volume" || n === "system" ? VOLUME_WHY : "This reaches stopped house containers; the operator runs it by hand." })),
-    ...scopes.map((s) => ({ pattern: compose(s, COMPOSE_STOPS), decision: "forbidden" as const, why: `${STOP_WHY} A Codex familiar tends a stateless service through compose restart or up -d --force-recreate.` })),
-    ...scopes.map((s) => ({ pattern: compose(s, ["down"]), decision: "forbidden" as const, why: `${STOP_WHY} ${VOLUME_WHY}` })),
-    ...stopsOf(containers, "forbidden", STOP_WHY),
-    ...stopsOf(names(STATELESS_SERVICES), "allow", "A stateless service holds no shore and restands from the image."),
-  ];
+  const compose = (verbs: readonly string[]): Tok[][] => scopes.map((s) => ["docker", "compose", ...s, verbs]);
+  const withFlags = (verb: string, names: readonly string[]): Tok[][] => (FLAGS[verb] ?? [[]]).map((f) => ["docker", verb, ...f, names]);
+  const rules: Rule[] = [];
+  const add = (decision: Rule["decision"], argvs: Tok[][], why: string): void => { for (const argv of argvs) rules.push({ decision, argv, why }); };
+  const reads = "Reads of the engine change nothing.";
+  add("allow", [["docker", ["ps", "logs", "inspect", "stats"]], ["docker", "image", "inspect"]], reads);
+  add("allow", compose(["ps", "logs", "config", "up", "restart", "build"]), `The house project (${HOUSE_PROJECT}) tends its own services.`);
+  add("allow", [["docker", "restart", [...VESSEL, ...STATELESS]]], "A restart of a house container counts as house tending.");
+  add("allow", [["docker", "builder", "prune"], ["docker", "image", "prune"]], "Cache-only prunes after each kukulu keep the VHD from filling.");
+  add("allow", [...withFlags("stop", STATELESS), ...withFlags("rm", STATELESS)], "A stateless service holds no shore and restands from the image.");
+  add("forbidden", [["docker", "volume", ["rm", "prune"]], ["docker", "system", "prune"]], KAPU_KEY);
+  add("forbidden", [...compose(["down"])], `${KAPU_VESSEL} ${KAPU_KEY}`);
+  add("forbidden", [...compose(["stop", "kill", "rm"])], KAPU_VESSEL);
+  add("forbidden", [...withFlags("stop", VESSEL), ...withFlags("kill", VESSEL), ...withFlags("rm", VESSEL)], KAPU_VESSEL);
+  add("forbidden", PRUNE_ALL.map((f) => ["docker", "image", "prune", ...f]), KAPU_ROLLBACK);
+  return rules;
 }
 
-const tok = (t: string | readonly string[]): string => (typeof t === "string" ? JSON.stringify(t) : t.length === 1 ? JSON.stringify(t[0]) : `[${t.map((x) => JSON.stringify(x)).join(", ")}]`);
+/** Every concrete argv a prefix names: each list of alternatives multiplies out. */
+export function expand(argv: readonly Tok[]): string[][] {
+  return argv.reduce<string[][]>((acc, t) => acc.flatMap((p) => (typeof t === "string" ? [[...p, t]] : t.map((x) => [...p, x]))), [[]]);
+}
 
-/** Codex's execpolicy file, one `prefix_rule` per rule. */
-export function codexDockerRules(where: CodexWhere, containers: readonly string[] = VESSEL_SERVICES.map(containerOf)): string {
-  const rules = codexDockerRuleSet(where, containers).map((r) =>
-    `prefix_rule(\n    pattern = [${r.pattern.map(tok).join(", ")}],\n    decision = "${r.decision}",\n    justification = ${JSON.stringify(r.why)},\n)\n`);
+export interface Rendered { readonly allow: string[]; readonly deny: string[] }
+
+/** Claude Code's Bash rule syntax: one `Bash(<prefix>:*)` per concrete prefix. */
+export function claudeDockerRules(where: Where): Rendered {
+  const out: Rendered = { allow: [], deny: [] };
+  for (const r of dockerLaw(where)) {
+    for (const p of expand(r.argv)) (r.decision === "allow" ? out.allow : out.deny).push(`Bash(${p.join(" ")}:*)`);
+  }
+  return out;
+}
+
+const tok = (t: Tok): string => (typeof t === "string" ? JSON.stringify(t) : t.length === 1 ? JSON.stringify(t[0]) : `[${t.map((x) => JSON.stringify(x)).join(", ")}]`);
+
+/** Codex's execpolicy file, one `prefix_rule` per rule (alternatives ride a list). */
+export function codexDockerRules(where: Where): string {
+  const rules = dockerLaw(where).map((r) =>
+    `prefix_rule(\n    pattern = [${r.argv.map(tok).join(", ")}],\n    decision = "${r.decision}",\n    justification = ${JSON.stringify(r.why)},\n)\n`);
   return [
     CODEX_MARKER,
-    "# The house's docker law (packages/lares-cli/src/reality-tunnel/docker-law.ts), the same list Claude's permissions carry.",
-    "# Codex compares argument prefixes and splits only simple chains: a spelling inside a compound shell script can slip past a rule.",
+    "# The house's docker law (packages/lares-cli/src/reality-tunnel/docker-law.ts): the same argv prefixes Claude's permissions carry.",
     "",
     ...rules,
   ].join("\n");

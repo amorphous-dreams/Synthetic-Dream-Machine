@@ -312,7 +312,7 @@ function homeItem(
     case "json-set": return base({ transform: jsonSet([str(s, "key")], s["value"]), foreign: jsonForeign });
     case "json-includes": return base(includes(s));
     // The house's docker law, one list rendered per body: Claude's rule lists and Codex's execpolicy file.
-    case "docker-claude": return base(includes({ ...s, values: claudeDockerRules()[str(s, "list") === "deny" ? "deny" : "allow"] }));
+    case "docker-claude": return base(includes({ ...s, values: claudeDockerRules({ home, clone })[str(s, "list") === "deny" ? "deny" : "allow"] }));
     case "docker-codex": return base(owned(codexDockerRules({ home, clone }), CODEX_MARKER));
     case "claude-statusline": {
       // The tool aims at the main clone; its log stands in the home that holds the line (`log` reads relative to it).

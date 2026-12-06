@@ -6,12 +6,12 @@
  */
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { Ledger, read, tend } from "../src/reality-tunnel/engine.js";
 import { CARRIER, declared, homeItems } from "../src/reality-tunnel/catalog.js";
-import { claudeDockerRules, codexDockerRuleSet } from "../src/reality-tunnel/docker-law.js";
+import { claudeDockerRules, dockerLaw, expand } from "../src/reality-tunnel/docker-law.js";
 
 const REPO = join(import.meta.dirname, "..", "..", "..");
 const MCP = { command: "/usr/bin/python3", args: ["/clone/lares_mcp.py"], env: { PYTHONPATH: "/clone/mp" } };
@@ -48,22 +48,12 @@ describe("the docker law rides home tend into every body", () => {
     await tend(items(), l);
 
     const perms = JSON.parse(readFileSync(join(native, ".claude/settings.json"), "utf8")).permissions as { allow: string[]; deny: string[] };
-    // reads
-    for (const r of ["Bash(docker ps:*)", "Bash(docker logs:*)", "Bash(docker inspect:*)", "Bash(docker stats:*)"]) expect(perms.allow).toContain(r);
-    // the house project's tending, scoped by project name and by compose file, never a bare wildcard
-    for (const r of [
-      "Bash(docker compose -p lares-surface ps*)", "Bash(docker compose -p lares-surface up*)", "Bash(docker compose -p lares-surface restart*)",
-      "Bash(docker compose *docker-compose.surface.yml restart*)", "Bash(docker compose *docker-compose.surface.yml up*)", "Bash(docker compose *docker-compose.surface.yml build*)",
-      "Bash(docker restart lares-surface-*)",
-    ]) expect(perms.allow).toContain(r);
+    for (const r of ["Bash(docker ps:*)", "Bash(docker logs:*)", "Bash(docker inspect:*)", "Bash(docker stats:*)", "Bash(docker builder prune:*)", "Bash(docker image prune:*)"]) expect(perms.allow).toContain(r);
+    // the house project's tending rides its project name and compose file, never a bare wildcard
+    for (const r of ["Bash(docker compose -p lares-surface restart:*)", "Bash(docker compose -f docker-compose.surface.yml up:*)", `Bash(docker compose --env-file ${native}/.lares/lares-surface.env -f ${realpathSync(root)}/docker-compose.surface.yml build:*)`, "Bash(docker restart lares-surface-lares-1:*)", "Bash(docker stop lares-surface-forge-1:*)"]) expect(perms.allow).toContain(r);
     expect(perms.allow).not.toContain("Bash(docker:*)");
-    expect(perms.allow.filter((r) => /^Bash\(docker /.test(r) && /^Bash\(docker compose \*/.test(r) && !r.includes("docker-compose.surface.yml"))).toEqual([]);
-    // what destroys house state, and the stop that locks the rite
-    for (const r of [
-      "Bash(docker system prune:*)", "Bash(docker volume prune:*)", "Bash(docker volume rm:*)", "Bash(docker image prune *-a*)",
-      "Bash(docker compose -p lares-surface *down*)", "Bash(docker compose *docker-compose.surface.yml *down*)",
-      "Bash(docker stop *lares-surface-lares-1*)", "Bash(docker rm *lares-surface-pulama-1*)",
-    ]) expect(perms.deny).toContain(r);
+    expect(perms.allow.filter((r) => /^Bash\(docker compose (?!-p lares-surface|-f|--env-file)/.test(r))).toEqual([]);
+    for (const r of ["Bash(docker system prune:*)", "Bash(docker volume prune:*)", "Bash(docker volume rm:*)", "Bash(docker image prune -a:*)", "Bash(docker image prune --all:*)", "Bash(docker compose -p lares-surface down:*)", "Bash(docker compose -p lares-surface stop:*)", "Bash(docker stop lares-surface-lares-1:*)", "Bash(docker rm -f lares-surface-pulama-1:*)"]) expect(perms.deny).toContain(r);
     // the prior rows stand beside it
     expect(perms.allow).toContain("Bash(lares:*)");
 
@@ -73,6 +63,7 @@ describe("the docker law rides home tend into every body", () => {
     expect(rules).toContain('"lares-surface"');
     expect(rules).toContain('"docker-compose.surface.yml"');
     expect(rules).toContain('"prune"');
+    expect(rules).toContain("lares-surface-lares-1");
 
     expect((await tend(items(), l)).wrote).toEqual([]);
     const rows = read(items(), l).filter((r) => /docker/.test(r.id));
@@ -93,84 +84,86 @@ describe("the docker law rides home tend into every body", () => {
   });
 });
 
-/** Claude's rule match: `prefix:*` reads a word-bounded prefix, any other `*` a glob over the whole command; deny reads before allow. */
+const WHERE = { home: "/h", clone: "/clone" };
+/** Claude's rule match: `Bash(<prefix>:*)` reads a word-bounded prefix; deny reads before allow. */
 function claudeVerdict(cmd: string): "allow" | "deny" | "none" {
-  const { allow, deny } = claudeDockerRules();
-  const hit = (rules: string[]): boolean => rules.some((r) => {
-    const body = r.slice("Bash(".length, -1);
-    if (body.endsWith(":*")) { const p = body.slice(0, -2); return cmd === p || cmd.startsWith(`${p} `); }
-    return new RegExp(`^${body.split("*").map((x) => x.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*")}$`).test(cmd);
-  });
+  const { allow, deny } = claudeDockerRules(WHERE);
+  const hit = (rules: string[]): boolean => rules.some((r) => { const p = r.slice("Bash(".length, -3); return cmd === p || cmd.startsWith(`${p} `); });
   return hit(deny) ? "deny" : hit(allow) ? "allow" : "none";
 }
-/** Codex's rule match: an argv prefix whose tokens each name one word or a list; the strictest verdict wins. */
+/** Codex's rule match: an argv prefix whose words each fit; the strictest verdict wins. */
 function codexVerdict(cmd: string): "allow" | "deny" | "none" {
   const argv = cmd.split(" ");
-  const rules = codexDockerRuleSet({ home: "/h", clone: "/clone" }).filter((r) =>
-    r.pattern.length <= argv.length && r.pattern.every((t, i) => (typeof t === "string" ? t === argv[i] : t.includes(argv[i]!))));
-  return rules.some((r) => r.decision === "forbidden") ? "deny" : rules.length > 0 ? "allow" : "none";
+  const hits = dockerLaw(WHERE).filter((r) => r.argv.length <= argv.length && r.argv.every((t, i) => (typeof t === "string" ? t === argv[i] : t.includes(argv[i]!))));
+  return hits.some((r) => r.decision === "forbidden") ? "deny" : hits.length > 0 ? "allow" : "none";
 }
 
 describe("the argv the shim and the tools build meets the law, in both bodies", () => {
   const E = "--env-file /h/.lares/lares-surface.env -f /clone/docker-compose.surface.yml";
   const N = "--env-file /dev/null -f /clone/docker-compose.surface.yml";
   type V = "allow" | "deny" | "none";
-  // [command, Claude's verdict, Codex's verdict]; Codex shuts every compose stop, kill, rm and down, since a prefix rule cannot carve the stateless exception.
-  const cases: Array<[string, V, V?]> = [
+  // One table: both bodies must give the same decision (parity).
+  const cases: Array<[string, V]> = [
     [`docker compose ${E} up -d --wait lares forge`, "allow"],
     [`docker compose ${E} --profile pulama up -d --no-recreate pulama`, "allow"],
     [`docker compose ${E} ps -q --status running lares`, "allow"],
     [`docker compose ${N} restart lares`, "allow"],
+    [`docker compose ${N} up -d --force-recreate forge`, "allow"],
     [`docker compose ${N} build lares`, "allow"],
     [`docker compose -f docker-compose.surface.yml config --hash lares,forge`, "allow"],
     [`docker compose -p lares-surface logs lares`, "allow"],
-    // kapu 1: the vessel and the pulama never stop raw
+    // the vessel's custody: no compose stop, kill, rm or down, whole
     [`docker compose ${E} down`, "deny"],
+    [`docker compose -p lares-surface down -v`, "deny"],
     [`docker compose ${N} stop lares`, "deny"],
+    [`docker compose ${N} stop forge`, "deny"],
     [`docker compose ${E} --profile pulama rm -f pulama`, "deny"],
-    [`docker compose -p lares-surface kill pulama-b`, "deny"],
+    [`docker compose -p lares-surface kill herm`, "deny"],
     [`docker compose ${E} stop`, "deny"],
-    [`docker compose ${N} up -d --force-recreate forge`, "allow"],
-    [`docker compose ${N} restart forge`, "allow"],
     [`docker stop lares-surface-lares-1`, "deny"],
     [`docker stop -t 10 lares-surface-pulama-1`, "deny"],
     [`docker kill -s KILL lares-surface-lares-1`, "deny"],
     [`docker rm -f lares-surface-lares-1`, "deny"],
     [`docker rm -f -v lares-surface-pulama-b-1`, "deny"],
     [`docker rm -fv lares-surface-lares-1`, "deny"],
-    // kapu 2: custody volume
-    [`docker compose -p lares-surface down -v`, "deny"],
+    // the device key
     [`docker volume rm lares-surface_lares-pulama-device`, "deny"],
     [`docker volume prune -f`, "deny"],
     [`docker system prune --volumes`, "deny"],
-    // kapu 3 and 4: the rollback image, the bare system prune
+    [`docker system prune`, "deny"],
+    // the rollback image
     [`docker image prune -a`, "deny"],
     [`docker image prune --all -f`, "deny"],
     [`docker image prune -af`, "deny"],
-    [`docker system prune -af`, "deny"],
-    [`docker system prune`, "deny"],
-    [`docker container prune -f`, "deny"],
-    // loosened: cache prunes and the stateless services
+    // loosened: cache prunes and stateless containers
     [`docker builder prune`, "allow"],
     [`docker builder prune -af`, "allow"],
     [`docker image prune`, "allow"],
     [`docker image prune -f`, "allow"],
-    [`docker compose ${N} stop forge`, "allow", "deny"],
-    [`docker compose ${E} rm -f forge`, "allow", "deny"],
-    [`docker compose -p lares-surface kill herm`, "allow", "deny"],
     [`docker stop lares-surface-forge-1`, "allow"],
+    [`docker stop -t 10 lares-surface-herm-1`, "allow"],
     [`docker rm -f lares-surface-forge-1`, "allow"],
-    [`docker kill -s KILL lares-surface-terminator-1`, "allow"],
+    [`docker rm lares-surface-zone-owner-1`, "allow"],
     [`docker restart lares-surface-lares-1`, "allow"],
+    [`docker restart lares-surface-forge-1`, "allow"],
     [`docker ps -a`, "allow"],
     [`docker logs --tail 50 lares-surface-lares-1`, "allow"],
     [`docker inspect lares-surface-lares-1`, "allow"],
     [`docker stats --no-stream`, "allow"],
+    // a gap a prefix leaves stands unruled in both bodies
+    [`docker exec lares-surface-lares-1 ls`, "none"],
   ];
-  for (const [cmd, want, wantCodex] of cases) {
+  for (const [cmd, want] of cases) {
     it(`${want}: ${cmd}`, () => {
       expect(claudeVerdict(cmd)).toBe(want);
-      expect(codexVerdict(cmd)).toBe(wantCodex ?? want);
+      expect(codexVerdict(cmd)).toBe(want);
     });
   }
+});
+
+it("the law expands to the same prefixes in both bodies", () => {
+  const prefixes = (d: "allow" | "forbidden"): string[] => dockerLaw(WHERE).filter((r) => r.decision === d).flatMap((r) => expand(r.argv).map((p) => p.join(" "))).sort();
+  const claude = claudeDockerRules(WHERE);
+  expect(claude.allow.map((r) => r.slice(5, -3)).sort()).toEqual(prefixes("allow"));
+  expect(claude.deny.map((r) => r.slice(5, -3)).sort()).toEqual(prefixes("forbidden"));
 });
