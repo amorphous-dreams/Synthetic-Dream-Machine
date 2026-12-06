@@ -2,7 +2,7 @@
 // Reap registered forge and scratch worktrees only after their recorded work closes.
 import { spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stopIfIdle } from './forge-lifecycle.mjs';
@@ -13,17 +13,15 @@ const inside = (root, path) => { const rel = relative(resolve(root), resolve(pat
 export function parseWorktrees(text) {
   return text.split('\0\0').filter(Boolean).map(row => Object.fromEntries(row.split('\0').filter(Boolean).map(line => { const i = line.indexOf(' '); return i < 0 ? [line, true] : [line.slice(0, i), line.slice(i + 1)]; })));
 }
-// One decision per bench, ranked: unsaved tracked work keeps it, a living seat keeps it, an unlanded head keeps it; past those
-// three it goes once its seat closed, or once it stood idle past IDLE_MS with no seat ever recorded. Generated output never counts as work.
-export const IDLE_MS = 3_600_000;
-export function decide({ dirty, live, closed, landed, idleMs = 0, readable = true }) {
+// One decision per bench, ranked: unsaved work keeps it, a living seat or provisioner keeps it, a held claim keeps it, an unlanded head
+// keeps it; past those it goes. No clock decides: liveness reads from pids, the head from refs, the claim from the forge's own cuts.
+export function decide({ dirty, live, held = false, closed, landed, readable = true }) {
   if (!readable) return ['kept', 'record or tree unreadable'];
   if (dirty) return ['kept', 'uncommitted work'];
   if (live) return ['kept', 'seat lives'];
+  if (held) return ['kept', 'cut by this forge, seat not yet carded'];
   if (!landed) return ['kept', 'head neither landed nor pushed'];
-  if (closed) return ['reap', 'seat closed and head landed'];
-  if (idleMs >= IDLE_MS) return ['reap', 'no seat, head landed, bench idle'];
-  return ['kept', 'bench young, no seat record yet'];
+  return ['reap', closed ? 'seat closed and head landed' : 'no seat, head landed'];
 }
 // Changes outside the generated paths (landing-laws' one list) read as work, a new untracked source file included; generated output and submodule pointers never do.
 export function dirtyOutsideGenerated(porcelainZ) {
@@ -80,18 +78,21 @@ function readEdges(cwd) {
   });
 }
 const pidLives = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
-// Real readers of a bench: its held logs, its provisioning marker, its age.
-function readBench(bench, alive = pidLives) {
+// Real readers of a bench: its held logs and its provisioning marker. The marker records the provisioner's pid; that pid answering names a bench still under construction.
+export function readBench(bench, alive = pidLives) {
   const dir = resolve(bench, '.lares');
   let names = [];
   try { names = readdirSync(dir).filter(n => /^body-.*\.log$/.test(n)); } catch { /* no seat ever stood */ }
   const texts = names.map(n => { try { return readFileSync(resolve(dir, n), 'utf8'); } catch { return ''; } });
   const evidence = seatEvidence(texts, alive);
-  let idleMs = Infinity, provisioning = false;
-  try { idleMs = Date.now() - statSync(bench).mtimeMs; } catch { /* kept below as unreadable */ }
-  try { provisioning = Date.now() - statSync(resolve(bench, '.forge-owner')).mtimeMs < 600_000; } catch { /* no marker */ }
-  for (const n of names) { try { idleMs = Math.min(idleMs, Date.now() - statSync(resolve(dir, n)).mtimeMs); } catch { /* skip */ } }
-  return { ...evidence, live: evidence.live || provisioning, idleMs };
+  let provisioning = false;
+  try {
+    const raw = readFileSync(resolve(bench, '.forge-owner'), 'utf8');
+    let pid = null;
+    try { pid = JSON.parse(raw).pid; } catch { /* an unreadable marker holds the bench */ }
+    provisioning = typeof pid === 'number' ? alive(pid) : true;
+  } catch { /* no marker */ }
+  return { ...evidence, live: evidence.live || provisioning, carded: names.length > 0 || existsSync(resolve(dir, 'seat')) };
 }
 // Mirrors the forge cuts from: every bare repo under `repos` (the library mirrors, /lar/library/repos in the container).
 export function mirrorsIn(repos) {
@@ -109,7 +110,7 @@ export function defaultSources({ cwd = process.cwd(), env = process.env, home = 
   sources.push({ repo: cwd, roots: [resolve(home, '.lares-scratch')] });
   return sources;
 }
-export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd }), git = (args, where) => call('git', args, where), edges = () => readEdges(cwd), bench = readBench, lock = (_repo, work) => work(), out = console.log } = {}) {
+export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd }), git = (args, where) => call('git', args, where), edges = () => readEdges(cwd), bench = readBench, lock = (_repo, work) => work(), held = () => false, out = console.log } = {}) {
   let records = [], edgeError = null;
   try { records = edges(); } catch (e) { edgeError = e.message; }
   let count = 0;
@@ -133,7 +134,7 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
             try { git(['merge-base', '--is-ancestor', tree.HEAD, target], repo); landed = true; break; } catch { /* unmerged or unreadable: keep */ }
           }
         }
-        result = decide({ dirty, live: open || seat.live, closed: seat.closed || handed, landed, idleMs: seat.idleMs });
+        result = decide({ dirty, live: open || seat.live, held: held(tree.worktree, seat), closed: seat.closed || handed, landed });
         if (result[0] === 'reap') {
           // The mirror's own lock (the forge's cut and the bench-hand take it too) covers each remove and prune.
           await lock(repo, async () => {

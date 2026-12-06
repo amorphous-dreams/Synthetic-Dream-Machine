@@ -144,11 +144,15 @@ export function provisionInvocation(bench, branch, { env = process.env, here = H
 // The forge reaps its own benches: a sweep at start, each ten minutes, and before each cut. One sweep at a time; a refusal logs and
 // leaves every bench standing. `reap` keeps any bench whose seat lives, whose head stands unlanded, or whose tracked files changed.
 let sweeping = false;
+// A bench this process cut stands claimed until its seat card or a held log appears: the gap between a cut and its seat holds no other record.
+const claimed = new Set();
+export const claimBench = (bench) => { claimed.add(bench); return bench; };
+export const claimHeld = (bench, seat) => { if (seat?.carded) claimed.delete(bench); return claimed.has(bench); };
 export async function sweepBenches(doReap = reap, say = (line) => console.log(`forge-reap: ${line}`)) {
   if (sweeping) return false;
   sweeping = true;
   // Each remove and prune takes the mirror's owner-checked lock, so a peer process's cut or merge never meets a half-removed bench.
-  try { await doReap({ out: say, lock: (repo, work) => repo.endsWith(".git") ? withMirrorLock(repo, work) : work() }); } catch (error) { say(`sweep refused: ${String(error?.message ?? error).replace(/\s+/g, " ")}`); } finally { sweeping = false; }
+  try { await doReap({ out: say, held: claimHeld, lock: (repo, work) => repo.endsWith(".git") ? withMirrorLock(repo, work) : work() }); } catch (error) { say(`sweep refused: ${String(error?.message ?? error).replace(/\s+/g, " ")}`); } finally { sweeping = false; }
   return true;
 }
 
@@ -346,7 +350,7 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
   if (!ready.ok) return ready;
   let cwd = ask.cwd;
   if (ask.branch != null) {
-    try { cwd = await provision(ask.branch); }
+    try { cwd = claimBench(await provision(ask.branch)); }
     catch (error) { return { ok: false, code: "launch-bench-refused", message: `launch-bench-refused: ${error.message}; nothing started.` }; }
   }
   const args = ["--cap", ask.cap, "--prompt", ask.prompt, "--cwd", cwd, ...(ask.model === null ? [] : ["--model", ask.model]), ...(ask.allowedTools === null ? [] : ["--allowed-tools", ask.allowedTools]), ...(ask.log === null ? [] : ["--log", ask.log]), ...(ask.doorsOnly === true ? ["--doors-only"] : []), ...(ask.seatCard == null ? [] : ["--seat-card", ask.seatCard]), ...(ask.seatCardText == null ? [] : ["--seat-card-text", ask.seatCardText])];
@@ -360,7 +364,7 @@ export async function benchAnswer(ask, probe = readiness, provision = provisionB
   if (!ask || typeof ask !== "object" || typeof ask.branch !== "string") return { ok: false, code: "launch-ask-malformed", message: "launch-ask-malformed: a bench ask names the branch to cut; nothing started." };
   const ready = await probe(undefined, signal);
   if (!ready.ok) return ready;
-  try { return { ok: true, bench: await provision(ask.branch) }; }
+  try { return { ok: true, bench: claimBench(await provision(ask.branch)) }; }
   catch (error) { return { ok: false, code: "launch-bench-refused", message: `launch-bench-refused: ${error.message}; no bench was cut.` }; }
 }
 
