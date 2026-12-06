@@ -23,8 +23,11 @@
  * silent past the dial's liveness bound holds no floor back: the floor composes meanwhile, and the dial, once it lands,
  * composes over it as a custody unlock does. The bound paces that one interim floor and reads no verdict: which composition
  * the vessel ends on follows the session's own events. Nothing stored lifts a boot: with no session served, the floor stands.
- * No timer redials: `lares vault
- * unlock` asks the custody door, which runs this same dial. That unlock gathers no credential and sends none: the door
+ * A dropped session redials: the floor composes first, then a bounded redial (`REDIAL_DELAYS_MS`, a few minutes of backoff, one
+ * dial per delay) runs this same dial until a session stands; where the pūlama serves none by the last delay, the vessel keeps the
+ * floor and `lares vault
+ * unlock` asks the custody door, which runs this same dial. A vessel that dials with no offer stands served again where the host
+ * reports an admitted image (no lei spent), so the redial asks no human. The unlock gathers no credential and sends none: the door
  * names a pūlama in its `custody` reading, so the command asks nobody anything and answers what the pūlama waits on.
  *
  * ── THE FACE LAST WORN COMES BACK WITH THE SESSION ──────────────────────────────────────────────
@@ -87,6 +90,9 @@ export function vesselPulamaHolder(homes: CustodyHomes, env: Readonly<Record<str
   return makePulamaHolder({ homes, dial: () => dialPulama(socket), offer: () => readKukuluOffer(env[KUKULU_OFFER_ENV]), ...(life ? { life: () => life } : {}) });
 }
 
+/** The backoff of a dropped session's redial: one dial after each delay, then the vessel keeps the floor (about four minutes in all). */
+export const REDIAL_DELAYS_MS: readonly number[] = [2_000, 4_000, 8_000, 16_000, 32_000, 60_000, 60_000, 60_000];
+
 /** What a dial left standing: a session, or the reading the pūlama waits on. */
 export interface PulamaStandingBy {
   readonly session: boolean; readonly waits: string | null;
@@ -107,14 +113,36 @@ export function pulamaStandBy(a: {
   readonly consumeOffer?: () => boolean;
   /** The face the house last wore (`readHouseWornFace` over the config home), read at each dial; absent, the house names none. */
   readonly houseWorn?: () => number | undefined;
+  /** The redial's backoff, one delay per attempt; `REDIAL_DELAYS_MS` where none rides. An empty list redials never. */
+  readonly redialDelaysMs?: readonly number[];
+  /** The redial's timer seat (tests fire it by hand): it calls `fn` once after `ms` unless the returned stop runs first. */
+  readonly after?: (fn: () => void, ms: number) => () => void;
 }): { dial(): Promise<PulamaStandingBy>; waits(): string | null; goodbye(): Promise<boolean> } {
   let leaving = false;
   /** Why the last dial stood no session (`composition-refused` among the pūlama's own readings); null while a session stands. */
   let lastWaits: string | null = null;
+  const delays = a.redialDelaysMs ?? REDIAL_DELAYS_MS;
+  const schedule = a.after ?? timerAfter;
+  let stopRedial: (() => void) | null = null;
+  /** One bounded redial: each attempt waits its delay, then dials through the one-dial guard; a session that stands, a leaving, or a
+   *  fresh drop (which seats its own redial) ends it. */
+  const redial = (attempt: number): void => {
+    if (attempt >= delays.length) { a.onLog(`the pūlama served no session in ${delays.length} redials; this vessel keeps the floor until a dial asks again`); return; }
+    stopRedial = schedule(() => {
+      stopRedial = null;
+      if (leaving || a.holder.isUnlocked()) return;
+      dial().then((by) => {
+        if (by.session) { a.onLog("the redial stood a session"); return; }
+        if (!leaving) redial(attempt + 1);
+      }, () => { if (!leaving) redial(attempt + 1); });
+    }, delays[attempt]!);
+  };
   a.holder.onClosed(() => {
     if (leaving) return;
     a.onLog("the pūlama session dropped; composing at the floor");
     a.recompose(false).catch((err: unknown) => a.onLog(`the floor did not compose after the session dropped: ${err instanceof Error ? err.message : String(err)}`));
+    stopRedial?.();
+    redial(0);
   });
   /** Wear the face the pūlama remembers (else the face the house remembers), where this vessel names no mount and the lend
    *  holds that face lit; answers whether it did. */
@@ -185,7 +213,7 @@ export function pulamaStandBy(a: {
   return {
     dial, waits: () => (a.holder.isUnlocked() ? null : lastWaits),
     // THE CLEAN GOODBYE: the vessel drained every save and leaves; the session the goodbye ends composes no floor after it.
-    goodbye: () => { leaving = true; return a.holder.goodbye(); },
+    goodbye: () => { leaving = true; stopRedial?.(); stopRedial = null; return a.holder.goodbye(); },
   };
 }
 

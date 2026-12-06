@@ -162,6 +162,17 @@ const error = (r: { printed: Record<string, unknown> }) => r.printed["error"] as
 const closed = (r: { printed: Record<string, unknown> }) => data(r)["edge"] as Record<string, unknown>;
 const fieldsOf = (title: string) => h.store.get(title)?.fields ?? null;
 
+test("mandate title= takes its body from that tiddler's text through the door; exactly one of file/text/title", async () => {
+  const src = "lar:///ha.ka.ba/memory/mandate/handoff-true";
+  h.store.set(src, { fields: { text: "Hand the report back true." }, rev: 1 });
+  const landed = data(await run(argv(["mandate", "cold-reader#00002"], { title: src })));
+  expect(h.store.get(String(landed["uri"]))!.fields["text"]).toBe("Hand the report back true.");
+  const both = await run(argv(["mandate", "cold-reader#00002"], { title: src, text: "x" }));
+  expect(error(both).code).toBeDefined();
+  const bare = await run(argv(["mandate", "cold-reader#00002"], { title: "lar:///ha.ka.ba/memory/mandate/absent" }));
+  expect(bare.exit).not.toBe(0);
+});
+
 test("mandate finds a shrine through the spirit resolver", async () => {
   const title = `lar:///ha.ka.ba/shrine/spirit/cold-reader`;
   h.store.set(title, { fields: { pet: "cold-reader", type: "text/memetic-wikitext+tiddlywiki" }, rev: 1 });

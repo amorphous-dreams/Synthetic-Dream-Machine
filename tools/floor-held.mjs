@@ -13,7 +13,7 @@
  *   node tools/floor-held.mjs     prints the held run's key and exits 0 inside a `lares floor run`; exits 1 outside
  */
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -46,9 +46,23 @@ export function floorHeld({ env = process.env, pid = process.pid, proc = "/proc"
   return null;
 }
 
-/** The `lares` a tool enters the floor through: LARES_BIN where named, else this checkout's own bin. */
-export function laresBin(env = process.env) {
-  return env.LARES_BIN?.trim() || CHECKOUT_BIN;
+/** The main checkout's own bin, read off a linked worktree's `.git` file (`gitdir: <common>/worktrees/<name>`); null where this tree stands alone. */
+function mainCheckoutBin(root = fileURLToPath(new URL("..", import.meta.url))) {
+  try {
+    const m = /^gitdir:\s*(.+?)\s*$/m.exec(readFileSync(join(root, ".git"), "utf8"));
+    if (!m) return null;
+    return join(dirname(dirname(dirname(m[1]))), "packages/lares-cli/bin/lares.mjs");
+  } catch { return null; }
+}
+
+/** The `lares` a tool enters the floor through: LARES_BIN where named, else this checkout's own bin once it stands built.
+ *  A fresh branch worktree holds no dist, so its bin answers "not built yet" and the floor never opens (the very bench
+ *  `provision-worktree.mjs --existing` builds); there the main checkout's built bin stands in. */
+export function laresBin(env = process.env, { built = (bin) => existsSync(join(dirname(bin), "../dist/src/bin/lares.js")), main = mainCheckoutBin } = {}) {
+  if (env.LARES_BIN?.trim()) return env.LARES_BIN.trim();
+  if (built(CHECKOUT_BIN)) return CHECKOUT_BIN;
+  const other = main();
+  return other && built(other) ? other : CHECKOUT_BIN;
 }
 
 /** The argv (after node) that asks the floor for a run: `lares floor run holder=… [ref=…] [budget=…] -- <command…>`. */
