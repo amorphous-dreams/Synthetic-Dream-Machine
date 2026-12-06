@@ -16,6 +16,13 @@ cd "$(dirname "$0")/.." || exit 1
 REPO_ROOT="$(pwd)"
 HOOK="$REPO_ROOT/tools/submission-currency-staged.sh"
 LARES="$REPO_ROOT/packages/lares-cli/dist/src/bin/lares.js"
+# A worktree without a build borrows the common checkout's CLI to stamp fixtures; the hook itself resolves the same way (tools/staged-lares.sh).
+if [ ! -f "$LARES" ]; then
+  COMMON="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+  LARES="$COMMON/packages/lares-cli/dist/src/bin/lares.js"
+fi
+# The scratch repo stands as its own common dir, so the hook takes the CLI by explicit choice here.
+export LARES_BIN="$LARES"
 PRISM_SRC="$REPO_ROOT/bags/lares/ha.ka.ba/lares/api/pono/prism.mem"
 
 FAILED=0
@@ -89,10 +96,12 @@ if OUT=$(cd "$WORK" && "$HOOK" 2>&1); then bad "passed a hand-edited pair"
 elif printf '%s' "$OUT" | grep -q 'prism' && printf '%s' "$OUT" | grep -qi 'DRIFTED'; then ok
 else bad "refused without naming DRIFTED"; printf '%s\n' "$OUT" | tail -6 | sed 's/^/      /'; fi
 
-step "⑤ FAIL-CLOSED: an involved pair staged, no binary → refuses, naming the build"
-if OUT=$(cd "$WORK" && LARES_BIN=/nonexistent "$HOOK" 2>&1); then bad "passed with no instrument"
-elif printf '%s' "$OUT" | grep -q 'no built CLI'; then ok
-else bad "refused without naming the build"; fi
+step "⑤ FAIL-CLOSED: an involved pair staged, no binary → refuses, naming the CLI that could not start"
+# The hook copied into the scratch repo leaves no checkout CLI beside it or in its common dir, so no candidate can start.
+mkdir -p "$WORK/tools" && cp "$HOOK" "$REPO_ROOT/tools/staged-lares.sh" "$WORK/tools/"
+if OUT=$(cd "$WORK" && LARES_BIN=/nonexistent "$WORK/tools/$(basename "$HOOK")" 2>&1); then bad "passed with no instrument"
+elif printf '%s' "$OUT" | grep -q 'no CLI could start'; then ok
+else bad "refused without naming the main checkout CLI"; fi
 git -C "$WORK" reset -q -- "$SHELF/prism.md"
 
 # LOOP 6: THE PAIR READS AS PROJECTED. A second fixture, woven under `--dialect GFM --tongue en`,

@@ -15,7 +15,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -66,6 +66,41 @@ test("the gate run under a worktree's hook env leaves the shared core.bare false
   try {
     spawnSync("bash", [GATE], { cwd: wt, env: cleanEnv(hookEnv), encoding: "utf8" });
     assert.equal(git(main, "config", "--get", "core.bare"), "false");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a cold seat shim falls back to the common checkout CLI and preserves check failures", () => {
+  const { root, main, wt, hookEnv } = repoWithWorktree();
+  try {
+    const mainCli = join(main, "packages/lares-cli/bin/lares.mjs");
+    mkdirSync(dirname(mainCli), { recursive: true });
+    writeFileSync(mainCli, `if (process.argv[2] === "help") process.exit(0);
+console.error("check exploded"); process.exit(3);
+`);
+    const coldCli = join(root, "cold.mjs");
+    writeFileSync(coldCli, `console.error("not built yet"); process.exit(1);
+`);
+    const result = spawnSync("bash", [GATE], { cwd: wt, env: cleanEnv({ ...hookEnv, LARES_BIN: coldCli }), encoding: "utf8" });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /cold\.mjs:[\s\S]*not built yet/);
+    assert.match(result.stderr, /CLI check failed[\s\S]*check exploded/);
+    assert.doesNotMatch(result.stderr, /drifted from canonical/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a working explicit CLI takes precedence over the common checkout", () => {
+  const { root, wt, hookEnv } = repoWithWorktree();
+  try {
+    const cli = join(root, "working.mjs");
+    writeFileSync(cli, `process.exit(0);
+`);
+    const result = spawnSync("bash", [GATE], { cwd: wt, env: cleanEnv({ ...hookEnv, LARES_BIN: cli }), encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /staged carrier\(s\) canonical/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

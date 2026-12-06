@@ -27,8 +27,8 @@
 # MODULE'S OWN on-disk location and never on `cwd` — so a scratch mirror needs `--root <scratch>` to be
 # read from at all; `meme.ts` grew that door for exactly this seat.
 #
-# FAIL CLOSED, same as `meme-check-staged`: a missing binary refuses with the build named.
-# `git commit --no-verify` remains the operator's override, and says so in the refusal.
+# FAIL CLOSED, same as `meme-check-staged`: a CLI that cannot start refuses with the main checkout named.
+# The refusal never advises skipping the hook: a dist-less worktree reaches the common checkout's CLI instead (tools/staged-lares.sh).
 #
 #   install:  git config core.hooksPath .githooks        (`.githooks/pre-commit` execs this beside meme-check-staged)
 #   witness:  tools/submission-currency-hook-witness.sh
@@ -36,7 +36,8 @@ set -uo pipefail
 REPO="$(git rev-parse --show-toplevel)" || exit 1
 cd "$REPO" || exit 1
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-LARES="${LARES_BIN:-$HERE/packages/lares-cli/dist/src/bin/lares.js}"
+GATE="submission-currency-staged"
+source "$HERE/tools/staged-lares.sh"
 SHELF="bags/lares/ha.ka.ba/lares/api/pono/submissions"
 
 mapfile -d '' STAGED < <(git diff --cached --name-only --diff-filter=ACMR -z)
@@ -72,11 +73,7 @@ done
 
 [ "${#INVOLVED_MD[@]}" -eq 0 ] && exit 0
 
-if [ ! -f "$LARES" ]; then
-  echo "[submission-currency-staged] REFUSED — a submission source/pair staged and no built CLI at $LARES" >&2
-  echo "  build it (pnpm --filter @lares/cli build), or commit with --no-verify to skip the check." >&2
-  exit 1
-fi
+resolve_staged_lares || exit 1
 
 SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/submission-currency-staged-XXXXXX")" || exit 1
 trap 'rm -rf "$SCRATCH"' EXIT
@@ -131,6 +128,10 @@ if [ "$CODE" -eq 0 ]; then
   exit 0
 fi
 
+if ! printf '%s\n' "$OUT" | grep -Eq '^  [A-Za-z0-9_.-]+: '; then
+  printf '[submission-currency-staged] REFUSED — CLI check failed at %s:\n%s\n' "$LARES" "$OUT" >&2
+  exit 1
+fi
 echo "[submission-currency-staged] REFUSED — a submission pair drifted from its source:" >&2
 printf '%s\n' "$OUT" | grep -E '^  [A-Za-z0-9_.-]+: ' | while IFS= read -r line; do
   echo "  $line" >&2
@@ -140,5 +141,4 @@ printf '%s\n' "$OUT" | grep -E '^  [A-Za-z0-9_.-]+: ' | while IFS= read -r line;
   echo "    cure: lares meme project to=md $src out=$SHELF" >&2
   echo "          then re-stage: git add $SHELF/$name.md $SHELF/$name.md.meta" >&2
 done
-echo "  (or commit with --no-verify to skip the check.)" >&2
 exit 1
