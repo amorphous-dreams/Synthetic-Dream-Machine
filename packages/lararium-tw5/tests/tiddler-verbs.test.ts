@@ -2541,7 +2541,7 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     expect(r.engine.wiki.getTiddler("Fresh two")?.fields["tags"]).toEqual(["stamped"]);
   });
 
-  test("RED: the binding refuses by name with a cure: an unknown param names the nearest, both containers double, a shared word naming both choices names both", async () => {
+  test("RED: the binding refuses by name with a cure: an unknown param names the nearest, a bag the recipe does not stack refuses, a shared word naming both choices names both", async () => {
     const r = await callRig();
     // A shared word naming neither choice takes the `default/true` row (the record read), whose binding names the nearest param.
     await expect(r.call("get", { titel: "Note 04" })).rejects.toMatchObject({ reason: "param-unknown" });
@@ -2549,7 +2549,7 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     await expect(r.call("get", { title: "Note 04", titel: "x" })).rejects.toMatchObject({ reason: "param-unknown" });
     await expect(r.call("get", { title: "Note 04", titel: "x" })).rejects.toThrow(/\(its takes: [^)]*\)$/);
     await expect(r.call("get", { titel: "Note 04" })).rejects.toThrow(/the nearest: title.*cure: <<~ lares get=`Note 04`>>$/);
-    await expect(r.call("get", { title: "Note 04", recipe: "default", bag: "lares" })).rejects.toMatchObject({ reason: "wiki-layer-unstacked" });
+    await expect(r.call("get", { title: "Note 04", recipe: "default", bag: "elsewhere" })).rejects.toMatchObject({ reason: "wiki-layer-unstacked" });
     await expect(r.call("put", { text: "no title" })).rejects.toMatchObject({ reason: "param-needed" });
     await expect(r.call("fetch", { title: "Note 04" })).rejects.toMatchObject({ reason: "call-unrouted" });
   });
