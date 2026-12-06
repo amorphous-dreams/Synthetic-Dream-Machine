@@ -64,6 +64,29 @@ export function openActsLine(uri: string, acts: readonly WorkAct[] | null, rank:
 }
 
 /**
+ * THE ACTS THE CARD INLINES: each open act as `(n) text` on its own line, compact at the rank (the same grain `openActsLine` keeps),
+ * and `scan`, the open acts' whole text for the card's affordance reader. Null where the rank names no act (pulse) or none stands open.
+ */
+export function openActLines(acts: readonly WorkAct[] | null, rank: UnfoldRank): { readonly lines: string; readonly scan: string } | null {
+  if (acts === null) return null;
+  const open = acts.filter((a) => a.open);
+  const grain = ACT_GRAIN[rank];
+  if (open.length === 0 || grain.acts === 0) return null;
+  const shown = open.slice(0, grain.acts).map((a) => `(${a.n}) ${cut(a.text, grain.chars)}`);
+  const more = open.length > shown.length ? [`… ${open.length - shown.length} more open: read the record whole`] : [];
+  return { lines: [...shown, ...more].join("\n"), scan: open.map((a) => a.text).join("\n") };
+}
+
+/** Who wrote an entry: its writer, else the stream or the seat that holds it, else a question mark the card never prints bare. */
+export const authorOf = (fields: Readonly<Record<string, unknown>>): string => {
+  for (const key of ["writer", "stream", "seat"]) {
+    const word = String(fields[key] ?? "").trim();
+    if (word !== "") return word;
+  }
+  return "?";
+};
+
+/**
  * COMMS VIA TIDDLYWIKI (lar:///ha.ka.ba/lares/api/pono/weave#/hearing): `[lares.heard[<stream>]]` answers the partner beats past the
  * seat's `heard` cursor, sliced by writer family at the reader's own pace. The wake names how many stand unread and each one's
  * writer and note, compact at the rank as the acts are; the read that shows them rides last. The read advances no cursor.
@@ -78,8 +101,7 @@ export function heardLine(stream: string, rows: readonly HeardRow[] | null, rank
   const grain = ACT_GRAIN[rank];
   const shown = rows.slice(0, grain.acts).map((row) => {
     const note = String(row.fields["note"] ?? "").replace(/\s+/g, " ").trim();
-    const writer = String(row.fields["writer"] ?? "").trim();
-    return `${writer === "" ? "" : `${writer}: `}${cut(note, grain.chars)}`;
+    return `${authorOf(row.fields)}: ${cut(note, grain.chars)}`;
   });
   const more = rows.length > shown.length && shown.length > 0 ? `; ${rows.length - shown.length} more` : "";
   return `${rows.length} unread on ${stream}${shown.length > 0 ? `: ${shown.join("; ")}${more}` : ""} · read them: lares get filter='${heardFilter(stream)}' recipe=default`;

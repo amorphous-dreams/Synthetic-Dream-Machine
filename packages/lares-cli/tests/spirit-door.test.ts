@@ -1502,6 +1502,60 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(data(r)["seat"]).toBeUndefined();
   });
 
+  test("RED: om hands the card the work record's acts, and the card lands them inline (goalpost 3, gap 1)", async () => {
+    const WORK = `${MEMORY_PREFIX}work/lares-alpha`;
+    stage({ carrier: "<<c>>", weave: "<<w>>", wakingCard: "! Waking card ~ lares-alpha at measure", residue: { [WORK]: { text: "Acts: (1) read lar:///engine.record.reads; (2) true the card." } } });
+    const r = await run(argv(["om", "lares-alpha"]));
+    expect(r.exit).toBe(0);
+    const cards = h.calls.filter((c) => c.verb === "wiki-render" && String(c.args["text"]).includes(WAKING_CARD_URI));
+    expect(cards.map((c) => c.args["text"])).toEqual([wakingCardCall("lares-alpha", "measure", null, null, { acts: "(1) read lar:///engine.record.reads\n(2) true the card", scan: "read lar:///engine.record.reads\ntrue the card" })]);
+    expect(String(cards[0]!.args["text"])).toContain('acts="""(1) read lar:///engine.record.reads\n(2) true the card\n"""');
+  });
+
+  test("RED: a card past the wake's room folds only its weave slots, a rank at a time, and keeps the acts it was handed", async () => {
+    const WORK = `${MEMORY_PREFIX}work/lares-alpha`;
+    const big = (n: number): string => `! Waking card\n${"w".repeat(n)}`;
+    let renders = 0;
+    stage({ carrier: "<<c>>", weave: "<<w>>", residue: { [WORK]: { text: "Acts: (1) keep this act." } } });
+    const answer = h.answer;
+    h.answer = (verb, args) => {
+      if (verb === "wiki-render" && String(args["text"]).includes(WAKING_CARD_URI)) {
+        renders++;
+        return { recipe: args["recipe"], form: args["form"], text: /weave="pulse"/.test(String(args["text"])) ? big(100) : big(20_000), truncated: false, next: null };
+      }
+      return answer(verb, args);
+    };
+    const r = await run(argv(["om", "lares-alpha"]));
+    expect(r.exit).toBe(0);
+    const cards = h.calls.filter((c) => c.verb === "wiki-render" && String(c.args["text"]).includes(WAKING_CARD_URI)).map((c) => String(c.args["text"]));
+    expect(renders).toBe(cards.length);
+    expect(cards.length).toBeGreaterThan(1);
+    expect(cards.every((c) => c.includes('acts="""(1) keep this act\n'))).toBe(true);
+    expect(cards.at(-1)).toContain('weave="pulse"');
+    expect(String(data(r)["text"])).toContain(big(100));
+    expect(String(data(r)["text"]).split("\n").at(-1)).toBe("span: pulse");
+  });
+
+  test("RED: the span echo names the grain the wake rendered: the shrine folded to pulse under the cap reads pulse, never the rank asked", async () => {
+    stage({ carrier: (rank) => (rank === "pulse" ? "<<c at pulse>>" : "x".repeat(20_000)), weave: "<<w>>", wakingCard: "! Waking card ~ lares-alpha at measure" });
+    const r = await run(argv(["om", "lares-alpha"]));
+    expect(data(r)).toMatchObject({ aperture: "pulse", span: "pulse" });
+    expect(String(data(r)["text"]).split("\n").at(-1)).toBe("span: pulse");
+  });
+
+  test("RED: a pet with no record reads the same card as a seated pet, rendered after the starter shrine stands", async () => {
+    stage({ kind: "none", weave: "<<the weave at measure>>", wakingCard: "! Waking card ~ lares-alpha at measure\n\nNo work record stands for lares-alpha yet; its next move: lares spirit seat work=lares-alpha body=<codex|claude-cli|agent>" });
+    const r = await run(argv(["om", "lares-alpha"]));
+    expect(data(r)["starter"]).toBe(true);
+    const text = String(data(r)["text"]);
+    expect(text).toContain("! Waking card ~ lares-alpha at measure");
+    expect(text).toContain("its next move: lares spirit seat work=lares-alpha");
+    expect(text).not.toContain("<<the weave at measure>>");
+    expect(text.indexOf("Waking card")).toBeLessThan(text.indexOf("no record answers this pet name yet"));
+    expect(data(r)).toMatchObject({ card: { uri: WAKING_CARD_URI, aperture: "measure" } });
+    expect(h.calls.filter((c) => String(c.args["text"] ?? "").includes(WEAVE_URI))).toEqual([]);
+  });
+
   test("RED: om closes on one line naming the effective span: the named span, else the aperture a hand names, else the rank the wake bound", async () => {
     stage({ carrier: "<<c>>", weave: "<<w>>" });
     const last = (r: { printed: Record<string, unknown> }): string => String(data(r)["text"]).split("\n").at(-1)!;

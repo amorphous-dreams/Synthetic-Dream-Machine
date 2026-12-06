@@ -102,7 +102,7 @@ import {
 } from "@lararium/mesh/spirit-shrine";
 import { transcriptHandbacks, unreadWitness, witnessLine, witnessOf, witnessTally, type Witnessed } from "@lararium/mesh/spirit-witness";
 import { STACK_SLOT, capHolder, capLine, profilesOf, sealedOf, spiritOf, stackBody, stackLine, stackOf, stackWrite } from "@lararium/mesh/spirit-stack";
-import { FOLD_OPERATOR, UNFOLD_RANKS, WAKING_CARD_URI, WEAVE_URI, faceBound, narrowerRank, unfoldCall, unfoldRank, wakingCardCall, weaveCall, type UnfoldRank } from "@lararium/mesh/spirit-unfold";
+import { FOLD_OPERATOR, UNFOLD_RANKS, WAKING_CARD_URI, WEAVE_URI, faceBound, narrowerRank, unfoldCall, unfoldRank, wakingCardCall, weaveCall, type UnfoldRank, type WakingRead } from "@lararium/mesh/spirit-unfold";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import { ASH_READY, STREAM_STAGE, entryOf, noteFault, readStream, settledOf, streamRootOf, type StreamEntry } from "@lararium/tw5/stream-entries";
 import { WEAVE_HEARD_FIELD, freshOf, heardCursorOf, heardEntryOf, heardLedgerMove, movesForward, streamOrderOf, type HeardEntry } from "@lararium/tw5/stream-hearing";
@@ -115,7 +115,7 @@ import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import { LANE_FIELDS, defaultHeads, defaultLandedRead, finalHum, otakiageScoped, shedLanded, type LandedRead } from "./spirit-otakiage.js";
 import { DoorUsage, guardDoor, runDoor, tryDoor, wordOf } from "./door-call.js";
-import { actsOf, heardFilter, heardLine, identityLine, openActsLine, seatOf, workOf } from "../wake-reads.js";
+import { actsOf, heardFilter, heardLine, identityLine, openActLines, openActsLine, seatOf, workOf, type WorkAct } from "../wake-reads.js";
 import { owedLine } from "../verb-result.js";
 import { tableCovers } from "../verb-table.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -343,18 +343,45 @@ const weaveData = (w: Weave): Record<string, unknown> => ({ weave: { uri: WEAVE_
  * the wake's rank. A wiki whose canon holds no template, or a render door that refuses, answers null, and the wake reads those
  * integrities line by line instead; the card never fails a wake.
  */
-async function cardOfWake(args: ParsedArgs, pet: string, stream: string, rank: UnfoldRank, face: string | null): Promise<string | null> {
-  const call = wakingCardCall(pet, rank, stream === pet ? null : stream, face);
-  if (call === null) return null;
+async function cardOfWake(args: ParsedArgs, pet: string, stream: string, rank: UnfoldRank, face: string | null, budget: number | null): Promise<{ readonly text: string; readonly weave: UnfoldRank } | null> {
+  // The work record's acts ride in whole: om reads them (one shape reader) and hands the template their lines.
+  const acts = openActLines((await workActsOf(args, pet)), rank);
+  const read: WakingRead = { acts: acts?.lines ?? null, scan: acts?.scan ?? null };
+  // The card keeps its holders and acts at every size: past the budget, only the weave's slots fold, a rank at a time.
+  for (let weave: UnfoldRank | null = rank; weave !== null; weave = narrowerRank(weave)) {
+    const call = wakingCardCall(pet, rank, stream === pet ? null : stream, face, { ...read, weave });
+    if (call === null) return null;
+    try {
+      const answer = await tryDoor(args, { verb: "wiki-render", args: { recipe: RECIPE, text: call, form: "text", maxBytes: FOLD_RENDER_BYTES } });
+      if (!answer.ok || typeof answer.output["text"] !== "string" || answer.output["truncated"] === true) return null;
+      const text = answer.output["text"].replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim();
+      if (text === "") return null;
+      if (budget === null || text.length <= budget || narrowerRank(weave) === null) return { text, weave };
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+/** The work record's acts as a wake reads them; null where no record answers. */
+async function workActsOf(args: ParsedArgs, pet: string): Promise<WorkAct[] | null> {
   try {
-    const answer = await tryDoor(args, { verb: "wiki-render", args: { recipe: RECIPE, text: call, form: "text", maxBytes: FOLD_RENDER_BYTES } });
-    if (!answer.ok || typeof answer.output["text"] !== "string" || answer.output["truncated"] === true) return null;
-    const text = answer.output["text"].replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim();
-    return text === "" ? null : text;
+    const answer = await tryDoor(args, { verb: "tiddler-get", args: { recipe: RECIPE, title: workOf(pet) } });
+    const text = answer.ok ? (answer.output["tiddler"] as { fields?: Record<string, unknown> } | null | undefined)?.fields?.["text"] : undefined;
+    return typeof text === "string" ? actsOf(text) : null;
   } catch {
     return null;
   }
 }
+
+/** The room the wake's testimony, doors and narrowed shrine fold keep past the card; the card folds its weave slots to fit the rest. */
+const CARD_RESERVE_CHARS = 2400;
+/** The room a first wake's starter shrine skeleton takes past the card. */
+const STARTER_RESERVE_CHARS = 2000;
+/** The narrowest rank a wake actually rendered at: the asked rank, narrowed by the shrine's fold and the weave's fold where they ran narrower. */
+const spanRendered = (asked: UnfoldRank, ...ran: ReadonlyArray<UnfoldRank | null>): UnfoldRank =>
+  ran.reduce<UnfoldRank>((low, r) => (r !== null && UNFOLD_RANKS.indexOf(r) < UNFOLD_RANKS.indexOf(low) ? r : low), asked);
 
 /** The stream's seat as a wake read it: the seat, its holder, and the line; null where no seat answers. */
 interface SeatRead { readonly uri: string; readonly holder: string; readonly line: string }
@@ -381,7 +408,7 @@ interface HeardRead { readonly stream: string; readonly unread: number; readonly
  */
 async function heardOfWake(args: ParsedArgs, stream: string, rank: UnfoldRank): Promise<HeardRead | null> {
   try {
-    const listed = await tryDoor(args, { verb: "wiki-filter", args: { recipe: RECIPE, filter: heardFilter(stream), fields: ["title", "note", "writer"] } });
+    const listed = await tryDoor(args, { verb: "wiki-filter", args: { recipe: RECIPE, filter: heardFilter(stream), fields: ["title", "note", "writer", "stream", "seat"] } });
     if (!listed.ok) return null;
     const rows = rowsOf(listed.output);
     const line = heardLine(stream, rows, rank);
@@ -846,14 +873,17 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const pet = turn.starter ?? turn.to?.pet ?? given;
   if (found === null) {
     // A first wake: no record yet. The instance reads the skeleton and lands its own shrine; a precompact hands back no shape.
-    const weave = source === "precompact" ? null : await weaveOf(args, bound.rank, bound.face);
     // THE FIRST BREATH WRITES THE RECORD: a wake naming a pet outright (never a title's offer) founds the starter shrine, so the next ah and
     // hum answer from this wake. A title's offer stays an offer until an ah lands: a title that came by itself founds nothing.
     const foundedNow = source !== "precompact" && turn.starter === null;
     if (foundedNow) await foundedRecord(args, ctx, "om", pet);
+    // THE SAME CARD A SEATED PET READS: the template renders for a pet with no record too, its empty states naming each next move;
+    // only a wiki holding no template reads the weave alone.
+    const startCard = source === "precompact" ? null : await cardOfWake(args, pet, pet, bound.rank, bound.face, ask.named ? null : OM_CAP_CHARS - CARD_RESERVE_CHARS - STARTER_RESERVE_CHARS);
+    const weave: Weave | null = startCard !== null ? { rank: startCard.weave, text: startCard.text, folded: true } : source === "precompact" ? null : await weaveOf(args, bound.rank, bound.face);
     const foundedLine = foundedNow ? `Lares spirit om · ${pet}: this wake founded the starter shrine at ${spiritOf(pet)}; its slots hold their prompts, and \`lares spirit ah ${pet} slot=<slot> text=<words>\` answers each.` : null;
     const text = source === "precompact" ? "" : bind([summoned?.lead ?? null, turn.line, weave!.text, foundedLine, starterText(pet)].flatMap((l) => (l === null ? [] : [l])).join("\n\n"));
-    emit(args, { ok: true, data: { pet, starter: true, ...(foundedNow ? { founded: true } : {}), ...(weave === null ? {} : weaveData(weave)), ...(turn.starter !== null ? { offer: true } : {}), source, every: TRUE_UP_EVERY, carryShape: null, chars: text.length, text }, human: () => console.log(text) });
+    emit(args, { ok: true, data: { pet, starter: true, ...(foundedNow ? { founded: true } : {}), ...(weave === null ? {} : weaveData(weave)), ...(startCard === null ? {} : { card: { uri: WAKING_CARD_URI, aperture: bound.rank } }), ...(turn.starter !== null ? { offer: true } : {}), source, every: TRUE_UP_EVERY, carryShape: null, chars: text.length, text }, human: () => console.log(text) });
     return 0;
   }
   const rec = found;
@@ -943,10 +973,10 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const stream = summoned !== null && readStream(summoned.mandate.tag) !== null ? summoned.mandate.tag : pet;
   // THE CARD FIRST: where the canon template stands, one render carries the weave, identity, acts, comms, landing, floor, grant
   // and close, so the line-by-line reads below stay unread.
-  const card = await cardOfWake(args, pet, stream, bound.rank, bound.face);
+  const card = await cardOfWake(args, pet, stream, bound.rank, bound.face, ask.named ? null : OM_CAP_CHARS - CARD_RESERVE_CHARS);
   // The card speaks the cap and stack holders itself (its holders procedure); a wake with no card carries the stack as the has line.
   if (card === null) testimony.splice(stackAt, 0, `The stack (${STACK_SLOT}: \`lares spirit hum ${pet} fold='${STACK_SLOT}'\` lists it cap by cap): ${stackLine(pet, rec.fields)}`);
-  const woven: Weave = card !== null ? { rank: bound.rank, text: card, folded: true } : await weaveOf(args, bound.rank, bound.face);
+  const woven: Weave = card !== null ? { rank: card.weave, text: card.text, folded: true } : await weaveOf(args, bound.rank, bound.face);
   // The work's open acts ride beneath the weave: the weave tells how streams move, the work names what they carry.
   const work = card !== null ? null : await workOfWake(args, pet, bound.rank);
   // And the stream's unread partner beats, its comms via TiddlyWiki: what the cloth said since this seat last heard.
@@ -957,7 +987,8 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const fixed = (leadText?.length ?? 0) + testimony.join("\n").length + weave.text.length + 600 + (answeredFace === null ? 0 : 240);
   const fold = await foldSpirit(args, pet, bound, ask.named ? null : Math.max(0, OM_CAP_CHARS - fixed));
   // The wake closes on the span it speaks at: the named span, else the aperture a hand names, else the rank the wake bound.
-  const span = spanOf(args, bound.rank)!;
+  // Unnamed, it echoes the grain the wake rendered: the narrowest of the shrine's fold and the weave's fold, never the rank only asked.
+  const span = spanOf(args, spanRendered(bound.rank, fold.carrier !== null ? fold.rank : null, woven.rank))!;
   const wakeText = `${bind(fold.carrier !== null
     ? foldedWake(pet, { ...fold, carrier: fold.carrier }, { lead: leadText, testimony, attention, weave: weave.text }, ask.named ? null : OM_CAP_CHARS)
     : omText(rec, { open: open?.text ?? null, testimony: [...testimony, unfoldedLine(fold, rec.uri), weave.text], attention, lead: leadText }))}`;
