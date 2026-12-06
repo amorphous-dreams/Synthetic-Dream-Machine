@@ -1796,6 +1796,33 @@ def build_mcp(coordinator: LaresCoordinator):
         said = ((body or {}).get("error") or {}).get("message") if isinstance(body, dict) else None
         raise uds.LaresVerbError(said or (ran.stderr or "").strip() or f"work-door-failed: `lares get work=` answered {ran.returncode}")
 
+    def house_down_get(bound: dict) -> dict:
+        """A `get` while no daemon holds the socket: run the CLI's `get` line, whose resolver answers the bare projection path of the
+        title, or the await (the read and the exact command to run once the house stands). One resolver serves both surfaces."""
+        import shutil
+        import subprocess
+        named = os.environ.get("LARES_BIN", "").strip()
+        if named:
+            cli = ["node", named] if named.endswith((".mjs", ".js")) else [named]
+        else:
+            found = shutil.which("lares")
+            if found is None:
+                raise SeatVerbOwed("house-down: the house stands down and no `lares` stands on this seat's path to read its projection (set LARES_BIN to the built CLI). "
+                                   f"Await: run `lares get {' '.join(f'{k}={v}' for k, v in bound.items())}` once the house stands.")
+            cli = [found]
+        argv = [*cli, "get", *(f"{k}={v}" for k, v in bound.items() if v is not None), "json=true"]
+        ran = subprocess.run(argv, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+        for line in reversed((ran.stdout or "").strip().splitlines()):
+            try:
+                body = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(body, dict) and body.get("ok") is True and isinstance(body.get("data"), dict):
+                return body["data"]
+            said = ((body or {}).get("error") or {}).get("message") if isinstance(body, dict) else None
+            raise uds.LaresVerbError(said or "house-down-get failed")
+        raise uds.LaresVerbError((ran.stderr or "").strip() or f"house-down-get: `lares get` answered {ran.returncode}")
+
     # THE SEAT'S OWN ACTS, BY ADDRESS (fork 10): the vessel binds each against its carrier's #/takes and answers
     # `handler/seat` with the bound args; the seat runs the handler here, in its own process.
     seat_acts = {
@@ -1886,7 +1913,12 @@ def build_mcp(coordinator: LaresCoordinator):
         bound = _params({"title": title, "filter": filter, "mu": mu, "aperture": aperture, "recipe": recipe, "bag": bag, "slot": slot,
                          "after": after}, params)
         address = record_address("get", bound)
-        first = _door(address, bound, "get")
+        try:
+            first = _door(address, bound, "get")
+        except uds.LaresDaemonUnreachable:
+            # A HOUSE THAT STANDS DOWN ANSWERS FROM ITS PROJECTION: the CLI's own resolver (`house-down-get.ts`) names the bare file
+            # path of the tiddler or meme, or an await carrying the command to run once the house stands.
+            return house_down_get(bound)
         # THE WHOLE RIDES THE RANGE DIAL (the keyword head): aperture arc or theme (13 and past) follows every page; mu names the lens.
         if address != RECORD_ADDRESSES["get"][0] or not aperture_reaches_whole(bound.get("aperture")):
             return first

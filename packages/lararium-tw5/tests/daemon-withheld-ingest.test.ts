@@ -32,7 +32,7 @@ const ctx = (composite: CompositeStore, args: Record<string, unknown>): VerbCont
 const CAP = `${DAEMON_BAG_ID}/cap/0123456789abcdef01234567/deadbeef`;
 const SEAL = "lar:///ha.ka.ba/bags/persona/group-secret/abc";
 const CHECKPOINT = "lar:///ha.ka.ba/dreamnet/face-founding-checkpoint/c1";
-const MEMORY = "lar:///ha.ka.ba/kahua/memory/heron";
+const MEMORY = "lar:///ha.ka.ba/memory/heron";
 const tid = (title: string): string => `title: ${title}\ntype: text/vnd.tiddlywiki\n\nwords\n`;
 const carrier = (uri: string) => ({ uri, file: `/scratch/${uri.split("/").pop()}.tid`, text: tid(uri), diskHash: carrierHash(tid(uri)), syncedHash: null, ext: ".tid" });
 

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { ASK, findingsOf, laneFold, type FoldWorld } from "../src/memory-close-fold.js";
 
-const root = "lar:///ha.ka.ba/kahua/memory/";
+const root = "lar:///ha.ka.ba/memory/";
 const s = (h8: string, slug: string) => `${root}stream/ferry-1-${h8}-${slug}`;
 const DAY = "2026-12-03";
 
@@ -22,7 +22,7 @@ function house() {
   put(`${root}touch/ferry`, { text: "touched" });
   put(`${root}aftermath-invitation/ferry`, { "aftermath-status": "landed" });
   put(`${root}aftermath/ferry`, { lane: "ferry", text: "[]" });
-  put(`${root}work/ferry`, { text: "! Ferry" });
+  put(`${root}forge/ferry`, { text: "! Ferry" });
   return { store, world, put };
 }
 const ALL = new Set([s("11111111", "claim"), s("22222222", "finding-the-test"), s("33333333", "answer"), s("44444444", "finding-open"), s("55555555", "ruling"), s("66666666", "operator"), s("77777777", "hand-back")]);
@@ -37,7 +37,7 @@ describe("a bare hum folds the lane by class", () => {
     const f = fold(house());
     expect(f.classes).toMatchObject({ plain: 8, "finding-answered": 1, "finding-open": 1, ruling: 1, "operator-words": 1, "hand-back": 1, "lane-record": 1 });
     expect(f.ashReady).toEqual(expect.arrayContaining([s("11111111", "claim"), s("33333333", "answer"), s("22222222", "finding-the-test"), `${root}seat/ferry/1`, `${root}touch/ferry`, `${root}stream/ferry-1`, `${root}aftermath-invitation/ferry`, `${root}aftermath/ferry`]));
-    for (const kept of [s("44444444", "finding-open"), s("55555555", "ruling"), s("66666666", "operator"), s("77777777", "hand-back"), `${root}work/ferry`]) expect(f.ashReady).not.toContain(kept);
+    for (const kept of [s("44444444", "finding-open"), s("55555555", "ruling"), s("66666666", "operator"), s("77777777", "hand-back"), `${root}forge/ferry`]) expect(f.ashReady).not.toContain(kept);
     expect(f.lines).toContain(`* ferry#1 · 3 folded through [[${s("33333333", "answer")}]] · answer: the test runs now`);
     expect(f.lines.find((l) => l.startsWith("* ferry traces"))).toContain("seat/1");
   });
@@ -130,10 +130,10 @@ describe("the lane's final fold sheds the work record too", () => {
   test("RED: final marks lane-head and the work record, counts every stream entry settled, and waits while a seat stands open", () => {
     const h = house();
     const live = laneFold(h.world, "ferry", { day: DAY, settled: ALL });
-    expect(live.ashReady).not.toContain(`${root}work/ferry`);
+    expect(live.ashReady).not.toContain(`${root}forge/ferry`);
     const fin = laneFold(h.world, "ferry", { day: DAY, settled: new Set(), final: true });
-    expect(fin.ashReady).toEqual(expect.arrayContaining([`${root}work/ferry`, `${root}lane-head/ferry`, s("11111111", "claim")]));
-    expect(findingsOf("ferry")).toBe(`${root}finding/ferry#/findings`);
+    expect(fin.ashReady).toEqual(expect.arrayContaining([`${root}forge/ferry`, `${root}lane-head/ferry`, s("11111111", "claim")]));
+    expect(findingsOf("ferry")).toBe("lar:///ha.ka.ba/memory/finding/ferry#/findings");
     h.put(`${root}seat/ferry/2`, { status: "seated" });
     expect(laneFold(h.world, "ferry", { day: DAY, settled: new Set(), final: true }).ashReady).toEqual([]);
   });

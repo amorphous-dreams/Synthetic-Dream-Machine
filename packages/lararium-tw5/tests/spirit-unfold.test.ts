@@ -18,7 +18,7 @@ import { carrierSlotText } from "../src/read-gradient.js";
 import { TW5Engine } from "../src/tw5-vm.js";
 import { bootTestWiki, GLOBAL_IMPORT, wikiSkip, skipNote } from "./test-wiki.js";
 
-const MEM = "lar:///ha.ka.ba/kahua/memory/";
+const MEM = "lar:///ha.ka.ba/memory/";
 function WORDS_OF(): string { return SHRINE_SLOTS.map(([slot, body]) => `<<~ ahu slot=\`${slot}\`>>\n\n${body}\n\n<<~/ahu>>`).join("\n\n"); }
 const TEMPLATE = `${MEM}template/tasked-spirit`;
 /** A shrine lands at the one address every spirit answers at. */
@@ -195,7 +195,7 @@ describe("the fold's pure core", () => {
   });
 
   test("every printed command quotes a word a shell would split or expand", () => {
-    expect(shellWord("lar:///ha.ka.ba/kahua/memory/spirit/verb-wright")).toBe("lar:///ha.ka.ba/kahua/memory/spirit/verb-wright");
+    expect(shellWord("lar:///ha.ka.ba/memory/spirit/verb-wright")).toBe("lar:///ha.ka.ba/memory/spirit/verb-wright");
     expect(slotCommand("lar:///a.b.c/x", "#/open")).toBe("lares get title=lar:///a.b.c/x recipe=default slot='#/open' aperture=arc");
     const wild = "A title; rm -rf $HOME `id` it's";
     const quoted = `'A title; rm -rf $HOME \`id\` it'\\''s'`;

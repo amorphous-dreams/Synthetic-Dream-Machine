@@ -7,10 +7,11 @@
  * `done` or `landed` reads closed. The reader takes no clock and writes nothing; the line it gives back names the read that shows
  * the record whole.
  */
+import { FORGE_BRANCH, stageTitleOf } from "@lararium/mesh/stage-roots";
 import type { UnfoldRank } from "@lararium/mesh/spirit-unfold";
 
 /** Where a Spirit's work record stands on the memory stage: `work/<pet>`, the record `lares spirit seat work=<slug>` names. */
-export const WORK_PREFIX = "lar:///ha.ka.ba/kahua/memory/work/";
+export const WORK_PREFIX = FORGE_BRANCH;
 export const workOf = (pet: string): string => `${WORK_PREFIX}${pet}`;
 
 export interface WorkAct { readonly n: number; readonly text: string; readonly open: boolean }
@@ -112,7 +113,7 @@ export function heardLine(stream: string, rows: readonly HeardRow[] | null, rank
  * (pet:gesture), its current (the model or `auto`), its body, its place (the session's host), its bench and its branch. The wake
  * names them in one line, so a brief need not; pulse keeps the holder and the seat alone. A seat that names no holder gives none.
  */
-export const SEAT_PREFIX = "lar:///ha.ka.ba/kahua/memory/seat/";
+export const SEAT_PREFIX = stageTitleOf("seat/");
 export function seatOf(stream: string): string | null {
   const m = /^([a-z0-9][a-z0-9-]*)(?:#([0-9]+))?$/.exec(stream.trim());
   return m === null ? null : `${SEAT_PREFIX}${m[1]}/${m[2] ?? "1"}`;

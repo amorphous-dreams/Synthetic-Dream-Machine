@@ -13,10 +13,11 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
+import { STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { laneLanded } from "./living-lanes.js";
 import { parseCandidates } from "./memory-aftermath.js";
 
-const ROOT = "lar:///ha.ka.ba/kahua/memory/";
+const ROOT = STAGE_ROOT;
 export const LANE_HEAD = `${ROOT}lane-head/`;
 export const INVITATION = `${ROOT}aftermath-invitation/`;
 export const SEAT = `${ROOT}seat/`;

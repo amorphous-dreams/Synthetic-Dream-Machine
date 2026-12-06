@@ -81,7 +81,7 @@ describe("the real git reads a scratch repository and moves nothing", () => {
     sh(root, "clone", "-q", "--bare", bench, mirror);
     sh(mirror, "update-ref", "refs/remotes/origin/develop", sh(origin, "rev-parse", "develop").trim());
     sh(mirror, "update-ref", "refs/remotes/origin/spirit/ferry", "refs/heads/spirit/ferry");
-    const card = { instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/kahua/memory/work/ferry", body: "agent", bench, branch: "spirit/ferry", stream: "ferry#1", holder: "ferry#1", mandate: "m@h", shrine: "s", mirror: "m", seated: "t", depth: "1", current: "auto", bearing: "ferry.seated.carries", session: "lar://ferry@bench/ferry.seated.carries", gesture: "writer" } as const;
+    const card = { instance: "ferry#1", pet: "ferry", n: "1", work: "lar:///ha.ka.ba/memory/forge/ferry", body: "agent", bench, branch: "spirit/ferry", stream: "ferry#1", holder: "ferry#1", mandate: "m@h", shrine: "s", mirror: "m", seated: "t", depth: "1", current: "auto", bearing: "ferry.seated.carries", session: "lar://ferry@bench/ferry.seated.carries", gesture: "writer" } as const;
     const live = { ...liveWorkPorts(async () => [cardText(card as never)]), mirror: async () => mirror };
     // refs the bench knows: origin/develop stands as the clone's remote head
     const diff = await readWork(askOf({ seat: "ferry" }), live);

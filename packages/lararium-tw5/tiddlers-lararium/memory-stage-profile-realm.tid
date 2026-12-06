@@ -10,20 +10,20 @@ fold-events: never
 protected-kinds: ruling story hand-back player-record referee-record
 scent-mode: off
 ash-home: archive
-retention-root: lar:///ha.ka.ba/kahua/memory/archive/
+retention-root: lar:///ha.ka.ba/memory/archive/
 frontier-policy: retain
 
 # THE REALM PROFILE the house skin ships: the same schema and fold as the face, other values (working-memory-stage
 # #/profiles). The realm keeps holding and working records in the wiki, its log in git, and folds never until its wiki
 # chooses session-close. Grammar: lar:///ha.ka.ba/lararium/tw5/memory-stage/schema.
 
-REACH lar:///ha.ka.ba/kahua/memory/
+REACH lar:///ha.ka.ba/memory/
 
-ROOT course [[lar:///ha.ka.ba/kahua/memory/state/course]] [tag[stage/course]!regexp[#]!has[proof]]
-ROOT reference [prefix[lar:///ha.ka.ba/kahua/memory/reference/]!regexp[#]]
-ROOT work [prefix[lar:///ha.ka.ba/kahua/memory/work/]!regexp[#]!tag[work/landed]!tag[work/rejected]]
+ROOT course [[lar:///ha.ka.ba/memory/state/course]] [tag[stage/course]!regexp[#]!has[proof]]
+ROOT reference [prefix[lar:///ha.ka.ba/memory/reference/]!regexp[#]]
+ROOT work [prefix[lar:///ha.ka.ba/memory/forge/]!regexp[#]!tag[work/landed]!tag[work/rejected]]
 
-KINDOF holding [prefix[lar:///ha.ka.ba/kahua/memory/reference/]] [prefix[lar:///ha.ka.ba/kahua/memory/ruling/]]
-KINDOF working [prefix[lar:///ha.ka.ba/kahua/memory/work/]] [prefix[lar:///ha.ka.ba/kahua/memory/course/]] [prefix[lar:///ha.ka.ba/kahua/memory/state/]]
+KINDOF holding [prefix[lar:///ha.ka.ba/memory/reference/]] [prefix[lar:///ha.ka.ba/memory/ruling/]]
+KINDOF working [prefix[lar:///ha.ka.ba/memory/forge/]] [prefix[lar:///ha.ka.ba/memory/course/]] [prefix[lar:///ha.ka.ba/memory/state/]]
 
-OWNS lar:///ha.ka.ba/kahua/memory/work/
+OWNS lar:///ha.ka.ba/memory/forge/

@@ -12,7 +12,7 @@ export function renderSeatWake(wiki: SeatWakeWiki, seat: SeatWakeInput): string 
     `<<~ set lares=\`aim\` from=\`${seat.mandate}\` to=\`${seat.work}\` ooda-ha=\`5/declare-glyphs\` drift-ward=\`the work record names the task to read\`>>`,
     `lares spirit om ${seat.pet} mandate=${seat.mandate} instance=${seat.instance}`,
     `lares get title=${seat.work} aperture=arc`,
-    "lares get=lar:///ha.ka.ba/kahua/memory/state/operator-environment",
+    "lares get=lar:///ha.ka.ba/memory/state/operator-environment",
     `seat: ${seat.pet}#${seat.instance} (${seat.body}) on ${seat.bench}`,
     wards.trim(),
     ...(lenses?.trim() ? [lenses.trim()] : []),

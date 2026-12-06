@@ -2,8 +2,8 @@ import { describe, expect, test } from "vitest";
 import { burnGate } from "../src/memory-burn-gate.js";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 
-const a = "lar:///ha.ka.ba/kahua/memory/work/a";
-const b = "lar:///ha.ka.ba/kahua/memory/work/b";
+const a = "lar:///ha.ka.ba/memory/work/a";
+const b = "lar:///ha.ka.ba/memory/work/b";
 
 test("the gate fails closed on a missing verdict and preserves retain reasons", () => {
   expect(burnGate([a], [`REVIEW ${a} · kind=log`])).toEqual({ ok: true });

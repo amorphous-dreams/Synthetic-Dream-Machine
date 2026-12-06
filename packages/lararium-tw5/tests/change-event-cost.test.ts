@@ -20,7 +20,7 @@ const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 20));
 
 describe.skipIf(wikiSkip)(`a write that moves no tag costs no whole-wiki pass${skipNote}`, () => {
   test("fifty untagged writes rebuild the tag index at most once and walk the wiki less than once each", async () => {
-    const tiddlers = Array.from({ length: 2000 }, (_, i) => ({ title: `lar:///ha.ka.ba/kahua/memory/stream/seed-${i}`, stream: "seed#1", note: `beat ${i}`, text: "" }));
+    const tiddlers = Array.from({ length: 2000 }, (_, i) => ({ title: `lar:///ha.ka.ba/memory/stream/seed-${i}`, stream: "seed#1", note: `beat ${i}`, text: "" }));
     const engine = await bootTestWiki({ tiddlers });
     const wiki = engine.wiki as unknown as CountedWiki;
     // A tag lookup builds the index once before counting starts.
@@ -38,7 +38,7 @@ describe.skipIf(wikiSkip)(`a write that moves no tag costs no whole-wiki pass${s
 
     const WRITES = 50;
     for (let i = 0; i < WRITES; i++) {
-      engine.setTiddler({ title: `lar:///ha.ka.ba/kahua/memory/stream/probe-${i}`, stream: "probe#1", note: `probe ${i}`, text: "" });
+      engine.setTiddler({ title: `lar:///ha.ka.ba/memory/stream/probe-${i}`, stream: "probe#1", note: `probe ${i}`, text: "" });
       await settle();   // the change event dispatches on the next tick, as in a vessel
     }
 

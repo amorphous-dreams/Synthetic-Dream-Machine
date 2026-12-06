@@ -14,9 +14,10 @@
  */
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { stageTitleOf } from "./stage-root.mjs";
 
-export const LANE_HEAD = "lar:///ha.ka.ba/kahua/memory/lane-head/";
-const SEAT_PREFIX = "lar:///ha.ka.ba/kahua/memory/seat/";
+export const LANE_HEAD = stageTitleOf("lane-head/");
+const SEAT_PREFIX = stageTitleOf("seat/");
 
 /** A commit's ISO committer date in the TW5 stamp form (`YYYYMMDDHHMMSSmmm`, UTC), or "" where it names none. */
 export function twStamp(iso) {

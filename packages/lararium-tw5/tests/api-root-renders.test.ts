@@ -1,7 +1,7 @@
 /**
  * api-root-renders — the API root (lar:///ha.ka.ba/lares/api) renders two halves live in the wiki's own engine: the acts by tag,
  * grouped by the compass the title carries (`lar.ha`, `lar.ka`, `lar.ba`), and the law by path. A carrier seated wearing the tag
- * appears at once (operator, 2026-12-04, RULED on lar:///ha.ka.ba/kahua/memory/work/affords-surface).
+ * appears at once (operator, 2026-12-04, RULED on lar:///ha.ka.ba/memory/work/affords-surface).
  *
  * Meme: lar:///ha.ka.ba/lares/api
  */

@@ -1,5 +1,5 @@
 /**
- * residue-view: THE HERM SHOWS THE RATIO ACROSS LANES AND CREST (lar:///ha.ka.ba/kahua/memory/work/residue-gauge act 3).
+ * residue-view: THE HERM SHOWS THE RATIO ACROSS LANES AND CREST (lar:///ha.ka.ba/memory/work/residue-gauge act 3).
  * The view reads the herm's tally and records; it renders a list per lane, one line per crest, tracked over time.
  */
 import { describe, expect, test } from "vitest";
@@ -31,6 +31,17 @@ describe.skipIf(!!wikiSkip)(`the herm residue view${skipNote}`, () => {
     // The open tally with writing in it lists; a closed one (zero written) does not.
     expect(html).toContain("321");
     expect(html.match(/<td>tern<\/td>/g) ?? []).toHaveLength(0);
+  });
+  test("RED: sha-keyed crest rows order by their at stamp, each bar naming the sha's head", async () => {
+    const late = "b".repeat(40), early = "c".repeat(40);
+    const engine = await bootTestWiki({ tiddlers: [
+      { ...row("ferry", late, 1000, 500, 0), at: "20261205T1" }, { ...row("ferry", early, 1000, 250, 0), at: "20261204T1" },
+    ] });
+    engine.setTiddler({ title: "$:/test/residue-host", type: "text/vnd.tiddlywiki", text: `${GLOBAL_IMPORT}{{${ROOT}}}` });
+    const html = engine.wiki.renderTiddler("text/html", "$:/test/residue-host").replace(/\s+/g, " ");
+    expect(html.indexOf("cccccccccccc")).toBeGreaterThan(-1);
+    expect(html.indexOf("cccccccccccc")).toBeLessThan(html.indexOf("bbbbbbbbbbbb"));
+    expect(html).not.toContain("b".repeat(13));
   });
   test("RED: with no record the view says no crest has read a ratio yet", async () => {
     const engine = await bootTestWiki();

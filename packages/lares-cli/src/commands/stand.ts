@@ -367,7 +367,7 @@ export async function cmdStand(args: ParsedArgs): Promise<number> {
     `(These three name the founding KAHU QUORUM, never a limit on faces — this vessel's own slot ceiling rides LAR_PERSONA_SLOTS.)`,
     // WHAT THE VAULT HOLDS, said HERE: the founding sealed every private row under the vessel key, so nothing waits
     // on a sealing movement, and each boot rests at the floor until a person unlocks it.
-    "This vessel's private rows rest sealed under its vessel key from the founding. Every boot stands at the floor until `lares vault unlock`; `lares vault status` gives one reading of each file.",
+    "This vessel's private records rest sealed under its vessel key from the founding. Every boot stands at the floor until `lares vault unlock`; `lares vault status` gives one reading of each file.",
   ];
 
   // 3. Emit the live-delta frame (dual output). Graceful: never hard-fail the wake.

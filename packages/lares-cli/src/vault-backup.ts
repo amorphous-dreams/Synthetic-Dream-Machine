@@ -81,7 +81,7 @@ export function backupLines(landed: BackupLanded): string[] {
     `  standing: the root, its roster line, ${landed.carries.keyEvents} key event(s), ${landed.carries.faceProofKeys} face proof key(s), ${landed.carries.handleBookRecords} handle-book record(s)` +
       `${landed.carries.petname ? ", its pet-name" : ""}${landed.carries.handle ? ", its declared Handle" : ""}` +
       `${landed.carries.recoveryContacts > 0 ? `, the recovery-contact set its key history commits (${landed.carries.recoveryContacts} recovery contact key(s))` : ""}.`,
-    "  never in a bundle: a veil key, a vessel key, a seat, or a row of another face. A restore takes a NEW seat.",
+    "  never in a bundle: a veil key, a vessel key, a seat, or a record of another face. A restore takes a NEW seat.",
   ];
   if (landed.holds.length === 0) {
     lines.push("  memory: no content key. This vessel counted and held none for this face at the cut.");

@@ -15,6 +15,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, realpathSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
+import { stageTitleOf } from "../stage-root.mjs";
 
 export const RUNBOOK = "bags/lararium/ha.ka.ba/lararium/mesh/founding-runbook.mem";
 export const RITE_SLOT = "#/the-three-face-rite";
@@ -268,7 +269,7 @@ export async function walk(bound, { run, standIn = async () => {}, now = () => p
 
 export const FACES = Object.freeze({ steward: "joshua-fontany", engineer: "joshua-fontany-engineer", referee: "joshua-fontany-referee" });
 const NOTE = (face) => `lar:///ha.ka.ba/rite-walk/notes/${face}`;
-const MEMORY = "lar:///ha.ka.ba/kahua/memory/project/rite-walk";
+const MEMORY = stageTitleOf("project/rite-walk");
 const OFFERED = "lar:///ha.ka.ba/lares/docs/rite-walk-offered";
 const STAGED = "lar:///ha.ka.ba/kahua/law/rite-walk";
 

@@ -143,7 +143,7 @@ export async function wearOpenFace(args: ParsedArgs, face: number, verb: string)
 function sharesLines(landed: { granted: number; lifted: number; pending: number } | null, face: number): string[] {
   if (!landed) return [];
   return [
-    ...(landed.lifted > 0 ? [`shares: ${landed.lifted} granted row(s) now stand in h${face}'s catalog`] : []),
+    ...(landed.lifted > 0 ? [`shares: ${landed.lifted} granted share(s) now stand in h${face}'s catalog`] : []),
     ...(landed.granted > 0 ? [`shares: ${landed.granted} grant(s) landed for the faces this vessel holds lit`] : []),
     ...(landed.pending > 0 ? [`shares: ${landed.pending} grant(s) wait for a shut face (\`lares vault unlock face=N\`)`] : []),
   ];

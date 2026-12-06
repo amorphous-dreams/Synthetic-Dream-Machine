@@ -228,7 +228,7 @@ export function compactionAsk(pet, shape = null, inherits = null) {
     "tells: any new tells (a joint to watch, never a debt)",
     "instance: one line on what this instance did",
     ...(typeof shape === "string" && shape.trim() !== "" ? [`The familiar's own carry-shape:\n${shape.trim()}`] : []),
-    `The PostCompact hook lands the whole summary as the ${COMPACTION_DISPLAY} under lar:///ha.ka.ba/kahua/memory/${COMPACTION_WORD}/, and writes nothing to the card; ` +
+    `The PostCompact hook lands the whole summary as the ${COMPACTION_DISPLAY} under lar:///ha.ka.ba/memory/${COMPACTION_WORD}/, and writes nothing to the card; ` +
       `the next instance files its #/instances line, and the card (lares spirit om ${pet}) outranks the summary on that wake.`,
   ].join("\n");
 }

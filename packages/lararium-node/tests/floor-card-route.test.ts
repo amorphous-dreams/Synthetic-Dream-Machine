@@ -43,6 +43,6 @@ describe.skipIf(wikiSkip)(`the floor card on the real tiddler door${skipNote}`, 
     expect(fields["floor-state"]).toBe("armed");
     expect(fields["tags"]).toBe("floor-card");
     expect((await put(cardFor(2)))["decision"]).toBe("put");
-    expect(first.title.startsWith("lar:///ha.ka.ba/kahua/memory/state/floor-")).toBe(true);
+    expect(first.title.startsWith("lar:///ha.ka.ba/memory/state/floor-")).toBe(true);
   });
 });

@@ -1,5 +1,5 @@
 /**
- * flowstate-dials — THE OPERATOR'S THREE DIALS (lar:///ha.ka.ba/kahua/memory/work/seat-depth, move 2): `reach` (arms at once),
+ * flowstate-dials — THE OPERATOR'S THREE DIALS (lar:///ha.ka.ba/memory/work/seat-depth, move 2): `reach` (arms at once),
  * `depth` (agents per arm) and `pace` (mana target, %/h), each a row tiddler under `$:/config/lares/flowstate/dials/` in the
  * daemon-face wiki with an `auto` default. A row reads `auto` where absent or blank; a bad row throws naming itself.
  * RED-FIRST: written by seat-depth#1.

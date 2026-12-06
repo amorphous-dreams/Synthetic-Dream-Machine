@@ -20,11 +20,12 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
+import { STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { laneLanded } from "./living-lanes.js";
 import { ASH_READY } from "./stream-entries.js";
 import { entryIdOf, isFinding } from "./stream-hearing.js";
 
-const ROOT = "lar:///ha.ka.ba/kahua/memory/";
+const ROOT = STAGE_ROOT;
 const STREAM = `${ROOT}stream/`;
 /** The one batched ask per day: rows waiting on a named human yes. */
 export const ASK = `${ROOT}aftermath-ask/`;
@@ -50,7 +51,7 @@ const esc = (lane: string): string => lane.replace(/\./g, "\\.");
 /** The lane's findings slot, apart from its work record, so the work record burns whole once its words lift. */
 export const findingsOf = (lane: string): string => `${ROOT}finding/${lane}#/findings`;
 /** The slot the work record once held its findings in; the final hum carries what stands there to `findingsOf`, so the work record burns whole into the git pin. */
-export const workFindingsOf = (lane: string): string => `${ROOT}work/${lane}#/findings`;
+export const workFindingsOf = (lane: string): string => `${ROOT}forge/${lane}#/findings`;
 
 /** True where the entry's own words come from the operator: the operator's stream or writer, a quoted operator line, or words beyond the note. */
 function operatorWords(f: Fields): boolean {
@@ -87,12 +88,12 @@ export function isLaneTrace(title: string, f: Fields | undefined, lane: string):
     return own.test(title) && text(f?.["stream"]).split("#")[0] === lane;
   }
   const under = (n: string): boolean => title === `${ROOT}${n}/${lane}` || title.startsWith(`${ROOT}${n}/${lane}/`) || title.startsWith(`${ROOT}${n}/${lane}#`);
-  return title.startsWith(`${SEAT}${lane}/`) || under("touch") || under("work") || under("aftermath") || under("lane-head") || title === `${ROOT}aftermath-invitation/${lane}`;
+  return title.startsWith(`${SEAT}${lane}/`) || under("touch") || under("forge") || under("aftermath") || under("lane-head") || title === `${ROOT}aftermath-invitation/${lane}`;
 }
 
 /** The lane's records the fold classes: its streams (root and entries), its seat mirrors, its touch, its work record. */
 function laneTitles(world: FoldWorld, lane: string): string[] {
-  const near = [STREAM, SEAT, `${ROOT}touch/`, `${ROOT}work/`, `${ROOT}aftermath/`, `${ROOT}aftermath-invitation/`, `${ROOT}lane-head/`].flatMap((p) => world.titles(`${p}${lane}`));
+  const near = [STREAM, SEAT, `${ROOT}touch/`, `${ROOT}forge/`, `${ROOT}aftermath/`, `${ROOT}aftermath-invitation/`, `${ROOT}lane-head/`].flatMap((p) => world.titles(`${p}${lane}`));
   return [...new Set(near)].filter((t) => world.get(t) !== undefined && isLaneTrace(t, world.get(t), lane)).sort();
 }
 
@@ -103,7 +104,7 @@ export function classesOf(world: FoldWorld, lane: string): Classed[] {
   const titles = laneTitles(world, lane);
   const entries = titles.filter((t) => t.startsWith(STREAM) && text(world.get(t)?.["note"]).trim() !== "");
   return titles.map((title): Classed => {
-    if (title.startsWith(`${ROOT}work/`)) return { title, cls: "lane-record" };
+    if (title.startsWith(`${ROOT}forge/`)) return { title, cls: "lane-record" };
     const f = world.get(title) ?? {};
     if (!title.startsWith(STREAM) || text(f["note"]).trim() === "") return { title, cls: "plain" };
     const cls = entryClassOf(f);

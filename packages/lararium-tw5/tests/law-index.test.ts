@@ -48,7 +48,7 @@ const CANON_ROWS = [
   law(HYPHEN, "a hyphenated bag's law"),
   law(`${API}/pono/lar-uri#/anatomy`, "a slot"),
   law("lar:///ha.ka.ba/lares/docs/pono/grammar-watch", "a docs record"),
-  law("lar:///ha.ka.ba/kahua/memory/state/handoff", "a memory row"),
+  law("lar:///ha.ka.ba/memory/state/handoff", "a memory row"),
 ];
 /** What the canon law reads, sorted by title. */
 const CANON_LAW = [
@@ -217,7 +217,7 @@ describe.skipIf(wikiSkip)(`the house's functions resolve through the stack${skip
     expect(await r.filter(LAW_INDEX_FILTER)).toEqual(["lar:///planted/everything"]);
     // lares.law.pins calls lares.law, so the re-seat reaches it; lares.stage, left out, reads from the floor.
     expect(await r.filter("[lares.law.pins[]]")).toEqual([]);
-    expect(await r.filter("[lares.stage[state]!regexp[#]]")).toEqual(await r.filter("[prefix[lar:///ha.ka.ba/kahua/memory/state/]!regexp[#]]"));
+    expect(await r.filter("[lares.stage[state]!regexp[#]]")).toEqual(await r.filter("[prefix[lar:///ha.ka.ba/memory/state/]!regexp[#]]"));
   });
 
   test("RED: a carrier seated above adds a lares. function beside the house set, and a filter reaches it by name", async () => {
@@ -279,7 +279,7 @@ describe.skipIf(wikiSkip)(`the house's functions resolve through the stack${skip
       const r = await rig(true, text);
       expect(await r.filter("[lares.law[]]")).toEqual(answer);
       expect((await r.filter("[lares.law[]]")).length).toBeLessThan(all);
-      expect(await r.filter("[lares.stage[state]!regexp[#]]")).toEqual(await r.filter("[prefix[lar:///ha.ka.ba/kahua/memory/state/]!regexp[#]]"));
+      expect(await r.filter("[lares.stage[state]!regexp[#]]")).toEqual(await r.filter("[prefix[lar:///ha.ka.ba/memory/state/]!regexp[#]]"));
     }
   });
 
@@ -319,7 +319,7 @@ describe.skipIf(wikiSkip)(`the house's functions resolve through the stack${skip
 
   test("course standings derive from proof and other stage citations; waves list their tag", async () => {
     const r = await rig();
-    const base = "lar:///ha.ka.ba/kahua/memory/";
+    const base = "lar:///ha.ka.ba/memory/";
     const open = `${base}course/open.one.waits`;
     const closed = `${base}course/closed.one.waits`;
     const ready = `${base}course/ready.one.waits`;
@@ -346,7 +346,7 @@ describe.skipIf(wikiSkip)(`the house's functions resolve through the stack${skip
 
   test("only whole, case-sensitive citations from other stage records block ash", async () => {
     const r = await rig();
-    const base = "lar:///ha.ka.ba/kahua/memory/";
+    const base = "lar:///ha.ka.ba/memory/";
     const item = (name: string) => `${base}course/${name}.one.waits`;
     for (const name of ["linked", "self", "external", "slot", "prefix", "case"]) r.write(item(name), { tags: "stage/course", proof: "git:abc" });
     r.write(`${base}state/linker`, { text: `[[${item("linked")}]]` });
@@ -361,7 +361,7 @@ describe.skipIf(wikiSkip)(`the house's functions resolve through the stack${skip
 
   test("a sentence-ending period cites a course item without matching a longer dotted title", async () => {
     const r = await rig();
-    const base = "lar:///ha.ka.ba/kahua/memory/";
+    const base = "lar:///ha.ka.ba/memory/";
     const cited = `${base}course/period.one.lands`;
     const longer = `${base}course/dotted.one.lands`;
     for (const title of [cited, longer]) r.write(title, { tags: "stage/course", proof: "git:abc" });
@@ -372,7 +372,7 @@ describe.skipIf(wikiSkip)(`the house's functions resolve through the stack${skip
 
   test("another stage record citing a slot holds its carrier", async () => {
     const r = await rig();
-    const base = "lar:///ha.ka.ba/kahua/memory/";
+    const base = "lar:///ha.ka.ba/memory/";
     const direct = `${base}course/slot.one.lands`;
     const loulou = `${base}course/loulou.one.lands`;
     for (const title of [direct, loulou]) r.write(title, { tags: "stage/course", proof: "git:abc" });
@@ -383,7 +383,7 @@ describe.skipIf(wikiSkip)(`the house's functions resolve through the stack${skip
 
   test("the course board renders the chosen wave and each standing", async () => {
     const r = await rig();
-    const base = "lar:///ha.ka.ba/kahua/memory/";
+    const base = "lar:///ha.ka.ba/memory/";
     const wave = `${base}wave/first`;
     const item = `${base}course/open.one.waits`;
     const ready = `${base}course/ready.one.waits`;
@@ -421,7 +421,7 @@ describe.skipIf(wikiSkip)(`the house's functions resolve through the stack${skip
 
   test("attractor stores follow convention order, and a carrier seated above re-seats the function", async () => {
     const r = await rig();
-    const base = "lar:///ha.ka.ba/kahua/memory/reference/";
+    const base = "lar:///ha.ka.ba/memory/reference/";
     const titles = ["discordian-catmas", "pattern-integrities", "practices"].map((name) => base + name);
     expect(await r.filter("[lares.attractors[]]")).toEqual([]);
     for (const title of [...titles].reverse()) r.write(title);
@@ -433,7 +433,7 @@ describe.skipIf(wikiSkip)(`the house's functions resolve through the stack${skip
 
   test("attractor stores exclude a store hidden from the reader view", async () => {
     const r = await rig();
-    const base = "lar:///ha.ka.ba/kahua/memory/reference/";
+    const base = "lar:///ha.ka.ba/memory/reference/";
     const visible = base + "discordian-catmas", hidden = base + "practices";
     const sealed = bagUri("sealed");
     r.write(visible);
@@ -446,7 +446,7 @@ describe.skipIf(wikiSkip)(`the house's functions resolve through the stack${skip
 
   test("[lares.stage[state]] lists the stage's titles, root memes with !regexp[#]", async () => {
     const r = await rig();
-    const stage = "lar:///ha.ka.ba/kahua/memory";
+    const stage = "lar:///ha.ka.ba/memory";
     for (const t of [`${stage}/state/handoff`, `${stage}/state/other`, `${stage}/state/other#/entry`, `${stage}/statement/x`, `${stage}/index/y`]) r.engine.wiki.addTiddler({ title: t, text: "", tags: "stage/index" });
     expect(await r.filter("[lares.stage[state]!regexp[#]]")).toEqual(await r.filter(`[prefix[${stage}/state/]!regexp[#]]`));
     expect(await r.filter("[lares.stage[state]!regexp[#]]")).toEqual([`${stage}/state/handoff`, `${stage}/state/other`].sort());
@@ -459,14 +459,14 @@ describe.skipIf(wikiSkip)(`the house's functions resolve through the stack${skip
 describe.skipIf(wikiSkip)(`stage reference reaches${skipNote}`, () => {
   test("broken references retain fragments and trim punctuation", async () => {
     const r = await rig();
-    const source = "lar:///ha.ka.ba/kahua/memory/state/source";
-    const missing = "lar:///ha.ka.ba/kahua/memory/state/missing#/slot";
+    const source = "lar:///ha.ka.ba/memory/state/source";
+    const missing = "lar:///ha.ka.ba/memory/state/missing#/slot";
     r.write(source, { text: `See ${missing}.` });
     expect(await r.filter("[lares.broken[]]")).toContain(missing);
   });
   test("broken considers only targets and sources inside memory", async () => {
     const r = await rig();
-    const base = "lar:///ha.ka.ba/kahua/memory/state/";
+    const base = "lar:///ha.ka.ba/memory/state/";
     r.write(`${base}source`, { text: `See ${base}missing and lar:///x.y.z/outside` });
     r.write("lar:///x.y.z/source", { text: `See ${base}from-outside` });
     const result = await r.filter("[lares.broken[]]");
@@ -476,7 +476,7 @@ describe.skipIf(wikiSkip)(`stage reference reaches${skipNote}`, () => {
   });
   test("bare prose and tags reach stage roots, while another root stays unreached", async () => {
     const r = await rig();
-    const base = "lar:///ha.ka.ba/kahua/memory/state/";
+    const base = "lar:///ha.ka.ba/memory/state/";
     r.write(`${base}source`, { text: `See ${base}target#/slot,`, tags: `[[${base}tagged]]` });
     r.write(`${base}target`);
     r.write(`${base}tagged`);
@@ -488,7 +488,7 @@ describe.skipIf(wikiSkip)(`stage reference reaches${skipNote}`, () => {
   });
   test("unreached scans 1500 records within a practical bound", async () => {
     const r = await rig();
-    const base = "lar:///ha.ka.ba/kahua/memory/benchmark/";
+    const base = "lar:///ha.ka.ba/memory/benchmark/";
     for (let i = 0; i < 1500; i++) r.write(base + i, { text: "lorem ipsum dolor ".repeat(150) + ` ${base}${(i + 1) % 1500}` });
     const start = performance.now();
     const result = await r.filter("[lares.unreached[]]");
@@ -498,7 +498,7 @@ describe.skipIf(wikiSkip)(`stage reference reaches${skipNote}`, () => {
   }, 20_000);
   test("a carrier seated above re-seats the reach functions, and a $:/tags/Global tiddler at another title moves neither", async () => {
     const r = await rig();
-    const title = "lar:///ha.ka.ba/kahua/memory/state/alone";
+    const title = "lar:///ha.ka.ba/memory/state/alone";
     r.write(title);
     const reseat = "\\function lares.unreached()\n[[reseated]]\n\\end\n\\function lares.broken()\n[[reseated]]\n\\end";
     r.write("lar:///ha.ka.ba/wikis/daemon/working/mine", { text: reseat, tags: "$:/tags/Global", type: "text/vnd.tiddlywiki" });

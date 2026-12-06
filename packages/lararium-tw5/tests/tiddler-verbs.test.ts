@@ -302,7 +302,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
 
   test("a title pinned with @<sha256> reads the record when the base matches and refuses pin-mismatch naming both hashes when it differs", async () => {
     const r = await rig();
-    const title = "lar:///ha.ka.ba/kahua/memory/mandate/pin-note";
+    const title = "lar:///ha.ka.ba/memory/mandate/pin-note";
     await makeTiddlerPutReactor(r.opts)({ ...A, title, text: "the mandate words" }, ctx());
     const plain = await makeTiddlerGetReactor(r.opts)({ ...A, title }, ctx());
     const base = (plain["tiddler"] as { hash: string }).hash.replace(/^sha256-/, "");
@@ -577,7 +577,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(row.slots.map((x) => x.slot)).toEqual(["#/a"]);
   });
 
-  // S5 THE LINES LENS (lar:///ha.ka.ba/kahua/memory/course/ai-surface-gestures): a sweep reads its matches in one call.
+  // S5 THE LINES LENS (lar:///ha.ka.ba/memory/course/ai-surface-gestures): a sweep reads its matches in one call.
   const PROSE = "line one\nthe floor is green\nline three\nline four\nline five\nthe sky is wide\r\nline seven";
   test("S5 filter-lines: `match` carries each row's matching lines under its full title, `matches` counting them; `context` adds the lines around each, touching windows merged; a `/regexp/` spelling reads as a regexp; CONTROL: no match leaves the rows as they were", async () => {
     const r = await rig();
@@ -866,7 +866,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(r.engine.wiki.getTiddlerText("Ledger")).toBe("one\ntwo\nthree");
   });
 
-  // S4, REPLACE IN PLACE (lar:///ha.ka.ba/kahua/memory/course/ai-surface-gestures #/stories): one exact span changes, the
+  // S4, REPLACE IN PLACE (lar:///ha.ka.ba/memory/course/ai-surface-gestures #/stories): one exact span changes, the
   // rest of the text never crosses the wire, and the write rides the one put law (base, swap, family split).
   test("a replace changes one exact span: it refuses a span that occurs 0 or 2+ times by name with the count and the read that cures it, rides the base guard, and lands nothing on a refusal", async () => {
     const r = await rig();
@@ -1005,8 +1005,8 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(await put({ ...A, title: MEME, text: memeText(["a"]), cut: ["#/b"] }, ctx())).toMatchObject({ decision: "put", kept: [], tombstoned: expect.arrayContaining([`${MEME}#/b`]) });
     expect((await coherent())).not.toContain("body of b");
     await expect(put({ ...A, title: "$:/temp/lares/secret", text: "y" }, ctx())).rejects.toMatchObject({ reason: "tiddler-withheld" });
-    await expect(put({ ...A, title: "lar:///ha.ka.ba/kahua/memory/Feedback/x", text: "y" }, ctx())).rejects.toMatchObject({ reason: "stage-path-shape" });
-    expect(await put({ ...A, title: "lar:///ha.ka.ba/kahua/memory/feedback/x", text: "y" }, ctx())).toMatchObject({ decision: "put" });
+    await expect(put({ ...A, title: "lar:///ha.ka.ba/memory/Feedback/x", text: "y" }, ctx())).rejects.toMatchObject({ reason: "stage-path-shape" });
+    expect(await put({ ...A, title: "lar:///ha.ka.ba/memory/feedback/x", text: "y" }, ctx())).toMatchObject({ decision: "put" });
   });
 
   test("RED (#428 F1): a full-shape effect record forged through the tiddler door refuses `effect-ledger-house-only`; nothing lands, and no delete reaches a ledger row", async () => {
@@ -1917,7 +1917,7 @@ describe.skipIf(wikiSkip)(`the reader's view: a filter and a render compute over
 
   test("hidden citers never reach a target through the reader view", async () => {
     const r = await rig();
-    const base = "lar:///ha.ka.ba/kahua/memory/state/";
+    const base = "lar:///ha.ka.ba/memory/state/";
     const target = `${base}target`, hidden = `${base}hidden`;
     r.engine.wiki.addTiddler({ title: target, text: "", "$origin-bag": DAEMON });
     r.engine.wiki.addTiddler({ title: hidden, text: `See ${target}`, "$origin-bag": bagUri("sealed") });
@@ -2155,7 +2155,7 @@ describe.skipIf(wikiSkip)(`a family's slot moves by the plain put${skipNote}`, (
     const r = await rig();
     const put = makeTiddlerPutReactor(r.opts);
     const get = makeTiddlerGetReactor(r.opts);
-    const URI = "lar:///ha.ka.ba/kahua/memory/mandate/0123456789abcdef";
+    const URI = "lar:///ha.ka.ba/memory/mandate/0123456789abcdef";
     const SEED = "ab".repeat(32);
     const carrier = stampCarrier(
       `<<^ code=\`&#x0001;\` from=\`?\` to=\`${URI}\`>>\n<<^ code=\`&#x0002;\`>>\n\n` +
@@ -2213,7 +2213,7 @@ describe.skipIf(wikiSkip)(`a bag takes the plain put and the delete through its 
   test("RED (delete-native act 3): a stream entry leaves a bag as any record leaves it; the bag door reasons about no successor", async () => {
     const r = await rig();
     const store = r.composite.storeForBag(DAEMON)!;
-    const entry = "lar:///ha.ka.ba/kahua/memory/stream/skein-1-00000001-first";
+    const entry = "lar:///ha.ka.ba/memory/stream/skein-1-00000001-first";
     await store.put({ tiddler: { title: entry, stream: "skein#1", note: "first" }, meta: {} }, { kind: "lares-verb", requestId: "seed" });
     await r.landed();
     const gone = await makeTiddlerDeleteReactor(r.opts)({ ...BAG, title: entry }, ctx());
@@ -3148,7 +3148,7 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
   test("RED: a first msg founds its stream's root and lands one entry; a second names the first as prev", async () => {
     const r = await msgRig();
     const root = `${STREAM_STAGE}skein-1`;
-    const mandate = "lar:///ha.ka.ba/kahua/memory/course/comms-ux-enacts";
+    const mandate = "lar:///ha.ka.ba/memory/course/comms-ux-enacts";
     const first = await r.msg({ stream: "skein#1", note: "the first thought", seat: "claude-code", model: "opus", mandate });
     expect(first).toMatchObject({ decision: "put", created: true, stream: "skein#1", prev: null, root, founded: true });
     expect(String(first["title"])).toMatch(new RegExp(`^${literally(root)}-[0-9a-f]{8}-the-first-thought$`));
@@ -3165,16 +3165,27 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
     expect((await r.titles(`[prefix[${STREAM_STAGE}]has[note]]`)).sort()).toEqual([String(first["title"]), String(second["title"])].sort());
   });
 
+  // RED (era-sever, 2026-12-05): one root. A stream's root and entries land under `lar:///ha.ka.ba/memory/`; a record under the
+  // kahua layer's prefix stays a plain tiddler that no stream read treats as stage.
+  test("RED: a new stream's root and entry land under memory/, and a kahua-layer tiddler of the same name founds nothing and heads nothing", async () => {
+    const r = await msgRig();
+    r.engine.wiki.addTiddler({ title: "lar:///ha.ka.ba/kahua/memory/stream/skein-7", stream: "skein#7", seat: "claude-code" });
+    const first = await r.msg({ stream: "skein#7", note: "the first beat under the one root" });
+    expect(String(first["title"])).toMatch(/^lar:\/\/\/ha\.ka\.ba\/memory\/stream\/skein-7-[0-9a-f]{8}-/);
+    expect(first).toMatchObject({ root: "lar:///ha.ka.ba/memory/stream/skein-7", founded: true, prev: null });
+    expect(r.fieldsOf("lar:///ha.ka.ba/memory/stream/skein-7")).toMatchObject({ stream: "skein#7" });
+  });
+
   test("RED: a msg with to lands beside its cross-stream re; the writer's panel rides as fields, the carry as mu", async () => {
     const r = await msgRig();
     const mandate = await r.msg({ stream: "lares-alpha#3", note: "the batched head, 14 15 16a" });
     const back = await r.msg({
-      stream: "skein#1", to: "lares-alpha#3", re: mandate["title"], about: "lar:///ha.ka.ba/kahua/memory/x@sha256-ab", note: "built; floor ticket inside",
+      stream: "skein#1", to: "lares-alpha#3", re: mandate["title"], about: "lar:///ha.ka.ba/memory/x@sha256-ab", note: "built; floor ticket inside",
       carry: "*!", mode: "draft", scent: "trail", topic: "floor-work", mood: "patient", stance: "philosopher satirist", aperture: "16/arc", "drift-ward": "the floor never ran it",
     });
     expect(back).toMatchObject({ decision: "put", stream: "skein#1", prev: null });
     expect(r.fieldsOf(String(back["title"]))).toMatchObject({
-      stream: "skein#1", to: "lares-alpha#3", re: String(mandate["title"]), about: "lar:///ha.ka.ba/kahua/memory/x@sha256-ab", note: "built; floor ticket inside",
+      stream: "skein#1", to: "lares-alpha#3", re: String(mandate["title"]), about: "lar:///ha.ka.ba/memory/x@sha256-ab", note: "built; floor ticket inside",
       mu: "*!", mode: "draft", scent: "trail", topic: "floor-work", mood: "patient", stance: "philosopher satirist", aperture: "16/arc", "drift-ward": "the floor never ran it",
     });
     // CONTROL: the reply lands on the writer's stream alone; the addressee's entry keeps its own.
@@ -3409,8 +3420,8 @@ describe.skipIf(wikiSkip)(`lares.clues[]: the clue view over drift-ward entries$
 
   test("RED: a clue reads open while unnamed and its about stands at the put's hash; a reply contacts it; a moved about moots it", async () => {
     const r = await msgRig();
-    const target = "lar:///ha.ka.ba/kahua/memory/draft/clue-target";
-    const other = "lar:///ha.ka.ba/kahua/memory/draft/clue-other";
+    const target = "lar:///ha.ka.ba/memory/draft/clue-target";
+    const other = "lar:///ha.ka.ba/memory/draft/clue-other";
     const pinT = await pinned(r, target, "the first draft", true);
     const pinO = await pinned(r, other, "another draft", true);
     const c1 = String((await r.msg({ stream: "skein#1", about: pinT, "drift-ward": "the floor never ran it", note: "built" }))["title"]);
@@ -3436,7 +3447,7 @@ describe.skipIf(wikiSkip)(`lares.clues[]: the clue view over drift-ward entries$
 
   test("RED: the inbox read answers the open clues beside the unseen entries: the stream's own, or every stream's on a named about", async () => {
     const r = await msgRig();
-    const target = "lar:///ha.ka.ba/kahua/memory/draft/clue-target";
+    const target = "lar:///ha.ka.ba/memory/draft/clue-target";
     const pin = await pinned(r, target, "the draft", true);
     const mine = String((await r.msg({ stream: "lares-alpha#3", about: pin, "drift-ward": "the wake never read it", note: "wired" }))["title"]);
     const theirs = String((await r.msg({ stream: "skein#1", about: pin, "drift-ward": "a sibling reads it otherwise", note: "built" }))["title"]);
@@ -3453,7 +3464,7 @@ describe.skipIf(wikiSkip)(`lares.clues[]: the clue view over drift-ward entries$
 });
 
 describe.skipIf(wikiSkip)("lane touch logs", () => {
-  const root = (slug: string) => `lar:///ha.ka.ba/kahua/memory/work/${slug}`;
+  const root = (slug: string) => `lar:///ha.ka.ba/memory/forge/${slug}`;
   test("put logs each title once per lane, never on the target, and leaves unassigned writes unlogged", async () => {
     const r = await rig();
     const put = makeTiddlerPutReactor(r.opts);
@@ -3464,7 +3475,7 @@ describe.skipIf(wikiSkip)("lane touch logs", () => {
     await put({ ...A, title: "Unassigned note", text: "four" }, ctx());
     await r.landed();
     for (const lane of ["bridge", "road"]) {
-      const log = r.engine.wiki.getTiddlerText(`lar:///ha.ka.ba/kahua/memory/touch/${lane}`) ?? "";
+      const log = r.engine.wiki.getTiddlerText(`lar:///ha.ka.ba/memory/touch/${lane}`) ?? "";
       expect(log.match(/\[\[Shared note\]\]/g)).toHaveLength(1);
       expect(log).not.toContain("Unassigned note");
     }
@@ -3476,13 +3487,13 @@ describe.skipIf(wikiSkip)("lane touch logs", () => {
     await put({ ...A, title: root("bridge"), text: "! bridge" }, ctx());
     const entry = await r.msg({ stream: "skein#1", note: "one", about: "spirit/bridge@abc123" });
     const title = String(entry["title"]);
-    expect(r.engine.wiki.getTiddlerText("lar:///ha.ka.ba/kahua/memory/touch/bridge")).toContain(`[[${title}]]`);
+    expect(r.engine.wiki.getTiddlerText("lar:///ha.ka.ba/memory/touch/bridge")).toContain(`[[${title}]]`);
     expect(r.fieldsOf(title)?.["work"]).toBeUndefined();
   });
 });
 
 describe.skipIf(wikiSkip)(`a beat advances its writer's seat cursor (weave#/hearing)${skipNote}`, () => {
-  const SEAT = "lar:///ha.ka.ba/kahua/memory/seat/skein/1";
+  const SEAT = "lar:///ha.ka.ba/memory/seat/skein/1";
   test("RED: msg heard=<seat> lands the entry, then sets the seat's heard field to it; writer= rides as the entry's writer", async () => {
     const r = await msgRig();
     await makeTiddlerPutReactor(r.opts)({ ...A, title: SEAT, fields: { holder: "skein:writer", stream: "skein#1" }, text: "instance: skein#1" }, ctx());

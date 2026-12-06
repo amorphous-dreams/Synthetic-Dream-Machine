@@ -241,7 +241,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     const r = await rig();
     const out = await r.cast({
       recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", at: AT,
-      uncertain: "two leans, neither grounded", observe: ["lar:///ha.ka.ba/kahua/memory/plan/x", "spirit/lane"],
+      uncertain: "two leans, neither grounded", observe: ["lar:///ha.ka.ba/memory/plan/x", "spirit/lane"],
     }, r.ctx);
     expect(out).toMatchObject({ band: "answered", created: true, replayed: false, uncertain: "two leans, neither grounded" });
     const title = String(out["title"]);
@@ -249,7 +249,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(slots.map((s) => s.slot)).toEqual(SLOT_NAMES);
     expect(slots.map((s) => s.owed)).toEqual([false, false, true, true, true]);
     const slotText = (name: string): string => String(r.engine.wiki.getTiddler(`${title}${name}`)?.fields["text"] ?? "");
-    expect(slotText(SLOT_NAMES[0]!)).toContain("lar:///ha.ka.ba/kahua/memory/plan/x");
+    expect(slotText(SLOT_NAMES[0]!)).toContain("lar:///ha.ka.ba/memory/plan/x");
     expect(slotText(SLOT_NAMES[1]!)).toContain("two leans, neither grounded");
     // The cast points at the library (2a1945b3b): the reading and its credit ride transclusions, never copies.
     const doa15 = "lar:///ha.ka.ba/lares/library/oracles/doa/hexagram-15";

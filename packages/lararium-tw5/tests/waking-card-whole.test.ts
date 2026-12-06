@@ -17,7 +17,7 @@ import { bootTestWiki, GLOBAL_IMPORT, REPO, wikiSkip, skipNote } from "./test-wi
 type Rec = Record<string, string | string[]>;
 const PET = "whole-fixture";
 const BARE = "bare-fixture";
-const WORK = `lar:///ha.ka.ba/kahua/memory/work/${PET}`;
+const WORK = `lar:///ha.ka.ba/memory/forge/${PET}`;
 const SHRINE = `lar:///ha.ka.ba/shrine/spirit/${PET}`;
 const API = "lar:///ha.ka.ba/lares/api";
 const canon = (path: string, title: string): Rec[] => memeticWikitextDeserializer(readFileSync(`${REPO}bags/lares/${path}`, "utf8"), { title }) as Rec[];

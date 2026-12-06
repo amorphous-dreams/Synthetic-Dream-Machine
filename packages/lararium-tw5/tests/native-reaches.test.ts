@@ -4,8 +4,8 @@ import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 
 describe.skipIf(wikiSkip)(`lar references through the wiki filter${skipNote}`, () => {
   let engine: TW5Engine;
-  const source = "lar:///ha.ka.ba/kahua/memory/state/source";
-  const target = "lar:///ha.ka.ba/kahua/memory/state/target";
+  const source = "lar:///ha.ka.ba/memory/state/source";
+  const target = "lar:///ha.ka.ba/memory/state/target";
   beforeAll(async () => {
     engine = await bootTestWiki({ tiddlers: [{ title: source, text: `[[${target}]] See ${target}#/slot, <<~ go to=\`${target}\`>>` }] });
   }, 60_000);

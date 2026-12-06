@@ -271,7 +271,7 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   const heardWord = lineOf(args, "heard", "heard");
   const seat = heardWord === null ? null : seatNamed(heardWord);
   if (heardWord !== null && seat === null) {
-    throw new CallRefusal("heard-malformed", `"${heardWord}" names no seat: heard names a seat by its record (lar:///ha.ka.ba/kahua/memory/seat/<pet>/<n>) or its instance (<pet>#<n>)`, cureCall("msg", { stream, heard: "<pet>#<n>", note }));
+    throw new CallRefusal("heard-malformed", `"${heardWord}" names no seat: heard names a seat by its record (lar:///ha.ka.ba/memory/seat/<pet>/<n>) or its instance (<pet>#<n>)`, cureCall("msg", { stream, heard: "<pet>#<n>", note }));
   }
   const { recipe, view } = await readerViewOf(opts, args, ctx, "msg");
   const entries = entriesIn(view);

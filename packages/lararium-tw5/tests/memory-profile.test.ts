@@ -95,7 +95,7 @@ describe("fail closed", () => {
 
   test("RED 6: a changed value moves the digest and leaves an earlier preview stale; comments and blank lines move nothing", () => {
     const face = profileOf(FACE_PROFILE, FACE, schema);
-    const preview = { title: "lar:///ha.ka.ba/kahua/memory/work/x#/preview", fields: { profile: FACE_PROFILE, "profile-digest": face.digest } };
+    const preview = { title: "lar:///ha.ka.ba/memory/work/x#/preview", fields: { profile: FACE_PROFILE, "profile-digest": face.digest } };
     expect(stalePreviews(face, [preview])).toEqual([]);
     const moved = profileOf(FACE_PROFILE, { ...FACE, "scent-mode": "observe" }, schema);
     expect(moved.digest).not.toBe(face.digest);

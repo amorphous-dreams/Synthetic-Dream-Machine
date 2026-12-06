@@ -10,7 +10,7 @@ import { MEMORY_SCHEMA } from "../src/memory-profile.js";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 
-const M = "lar:///ha.ka.ba/kahua/memory/";
+const M = "lar:///ha.ka.ba/memory/";
 const PROFILE = "lar:///test/memory-stage/profile";
 const FIELDS: Record<string, string> = {
   "memory-profile": "test", version: "1", wiki: "test", kinds: "holding working log", "log-home": "wiki", "fold-events": "lane-landing",

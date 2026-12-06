@@ -289,7 +289,7 @@ export const namesSeed = (line: string): boolean =>
   line.includes("[noosphere-boot.mem](") || /^\s*@\S*noosphere-boot\S*\s*$/.test(line) || /^\s*\S*noosphere-boot\.mem\s*$/.test(line);
 
 /** The mark every memory-pointer line opens with: a copy of the pointer found lower in a file moves to the top. */
-const POINTER_MARK = "> **Memory lives in the Lararium.**";
+const POINTER_MARK = "**Memory lives in the Lararium.**";
 
 /**
  * A file headed by `line`, with every other seed pointer lifted; an absent file takes `render`. A row that names a

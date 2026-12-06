@@ -104,6 +104,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/tiddler-verbs
  */
 
+import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { NoWorkingLayerRefusal, type CompositeStore } from "@lararium/mesh/composite-store";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { verifyCidBytes } from "@lararium/mesh/cas-transit";
@@ -1551,7 +1552,7 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
 }
 
 /** The plain record a lane's touch log stands at: one `[[title]]` line per title the lane wrote, never a field on the target. */
-const touchLogTitle = (slug: string): string => `lar:///ha.ka.ba/kahua/memory/touch/${slug}`;
+const touchLogTitle = (slug: string): string => stageTitleOf(`touch/${slug}`);
 const LANE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** A title as one link line, or null where it cannot read as a link. */
 const touchLineOf = (title: string): string | null => title === "" || title.includes("]]") || title.includes("[[") || title.includes("\n") ? null : `[[${title}]]`;

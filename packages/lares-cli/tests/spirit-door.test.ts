@@ -1,7 +1,7 @@
 /**
  * spirit-door.test.ts — `lares spirit om | ah | hum | round | residue | otakiage <pet-name>`: the pet name resolves the record,
  * the doors carry every act, the budgets refuse growth by name, and otakiage reads a hand.
- * Wave: lar:///ha.ka.ba/kahua/memory/wave/spirit-om-ah-hum
+ * Wave: lar:///ha.ka.ba/memory/wave/spirit-om-ah-hum
  */
 import { createHash } from "node:crypto";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -269,7 +269,7 @@ describe("the spirit door stands in the command table", () => {
 
 describe("found: the course row founds a lane through the engine's one act", () => {
   test("the door forwards work and lead as lane-found, and prints the founding", async () => {
-    h.answer = (verb) => (verb === "lane-found" ? { verb, decision: "founded", work: "lar:///ha.ka.ba/kahua/memory/work/ferry", course: "c", row: "# Ferry.\n", created: true } : {});
+    h.answer = (verb) => (verb === "lane-found" ? { verb, decision: "founded", work: "lar:///ha.ka.ba/memory/forge/ferry", course: "c", row: "# Ferry.\n", created: true } : {});
     const r = await run(argv(["found"], { work: "ferry", lead: "Ferry" }));
     expect(r.exit).toBe(0);
     expect(h.calls.map((c) => [c.verb, c.args])).toEqual([["lane-found", { work: "ferry", lead: "Ferry" }]]);
@@ -1451,7 +1451,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
   });
 
   test("RED: om names the work record's open acts beside the weave, compact at the wake's aperture (weave#/work-drives)", async () => {
-    const WORK = `${MEMORY_PREFIX}work/lares-alpha`;
+    const WORK = `${MEMORY_PREFIX}forge/lares-alpha`;
     stage({ carrier: "<<c>>", weave: "<<w>>", residue: { [WORK]: { text: "Acts: (1) find the cause; (2) show the acts. Red tests first." } } });
     const r = await run(argv(["om", "lares-alpha"]));
     expect(r.exit).toBe(0);
@@ -1503,7 +1503,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
   });
 
   test("RED: om hands the card the work record's acts, and the card lands them inline (goalpost 3, gap 1)", async () => {
-    const WORK = `${MEMORY_PREFIX}work/lares-alpha`;
+    const WORK = `${MEMORY_PREFIX}forge/lares-alpha`;
     stage({ carrier: "<<c>>", weave: "<<w>>", wakingCard: "! Waking card ~ lares-alpha at measure", residue: { [WORK]: { text: "Acts: (1) read lar:///engine.record.reads; (2) true the card." } } });
     const r = await run(argv(["om", "lares-alpha"]));
     expect(r.exit).toBe(0);
@@ -1513,7 +1513,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
   });
 
   test("RED: a card past the wake's room folds only its weave slots, a rank at a time, and keeps the acts it was handed", async () => {
-    const WORK = `${MEMORY_PREFIX}work/lares-alpha`;
+    const WORK = `${MEMORY_PREFIX}forge/lares-alpha`;
     const big = (n: number): string => `! Waking card\n${"w".repeat(n)}`;
     let renders = 0;
     stage({ carrier: "<<c>>", weave: "<<w>>", residue: { [WORK]: { text: "Acts: (1) keep this act." } } });
@@ -1581,7 +1581,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
   });
 
   test("RED: where the card renders, the stack's has line stays off the testimony: the card speaks the holders itself", async () => {
-    stage({ kind: "none", one: { pet: "lares-alpha", tags: "stage/spirit lar:///spirit.lane.holds", lane: "read a PR cold", text: "{{||lar:///ha.ka.ba/kahua/memory/template/tasked-spirit}}" }, carrier: "<<c>>", weave: "<<w>>", wakingCard: "! Waking card ~ lares-alpha at measure\n\nThe stack it holds:\n* lane.holds (instance) set" });
+    stage({ kind: "none", one: { pet: "lares-alpha", tags: "stage/spirit lar:///spirit.lane.holds", lane: "read a PR cold", text: "{{||lar:///ha.ka.ba/memory/template/tasked-spirit}}" }, carrier: "<<c>>", weave: "<<w>>", wakingCard: "! Waking card ~ lares-alpha at measure\n\nThe stack it holds:\n* lane.holds (instance) set" });
     const r = await run(argv(["om", "lares-alpha"]));
     const text = String(data(r)["text"]);
     expect(text).toContain("The stack it holds:\n* lane.holds");
@@ -1728,7 +1728,7 @@ describe.skipIf(wikiSkip)(`the fold renders through the real wiki-render verb${s
    * can find. The fold's behaviour (which slots a rank opens) rides here; the canon weave's prose stays canon's to change.
    */
   const WEAVE_SLOTS: readonly (readonly [string, string])[] = [
-    ["#/work-drives", "''The work drives the weave.''\n\n<<~ kahea uri=`lar:///ha.ka.ba/kahua/memory/reference/weave-probe`>>"],
+    ["#/work-drives", "''The work drives the weave.''\n\n<<~ kahea uri=`lar:///ha.ka.ba/memory/reference/weave-probe`>>"],
     ["#/two-hands", "!! Two hands ~ the act chooses the hand"],
     ["#/slots", "!! Slots ~ om"],
     ["#/layers", "!! Layers ~ free"],
@@ -1783,7 +1783,7 @@ describe.skipIf(wikiSkip)(`the fold renders through the real wiki-render verb${s
     expect(data(r)).toMatchObject({ weave: { aperture: "measure", folded: true } });
     expect(text).toContain("to=`lar:///ha.ka.ba/lares/api/pono/weave`");
     expect(text).toContain("''The work drives the weave.''");
-    expect(text).toContain("<<~ kahea uri=`lar:///ha.ka.ba/kahua/memory/reference/weave-probe`>>");
+    expect(text).toContain("<<~ kahea uri=`lar:///ha.ka.ba/memory/reference/weave-probe`>>");
     expect(text).toContain("!! Two hands ~ the act chooses the hand");
     expect(text).toContain("!! Close ~ answer your partners");
     for (const slot of ["#/slots", "#/layers", "#/hearing"]) expect(text).toContain(`lares get title=${WEAVE_URI} recipe=default face=1 slot='${slot}' aperture=arc`);
@@ -1868,7 +1868,7 @@ describe("the pure parts", () => {
 });
 
 describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers first, an instance echoes before it writes", () => {
-  const CARD_FIELDS = (): Record<string, string> => ({ pet: "lares-alpha", lane: "read a PR cold and return PASS or FAIL", instances: "2026-11-24 · one", text: "{{||lar:///ha.ka.ba/kahua/memory/template/tasked-spirit}}", tags: "stage/spirit-card" });
+  const CARD_FIELDS = (): Record<string, string> => ({ pet: "lares-alpha", lane: "read a PR cold and return PASS or FAIL", instances: "2026-11-24 · one", text: "{{||lar:///ha.ka.ba/memory/template/tasked-spirit}}", tags: "stage/spirit-card" });
   const flagged = (positional: string[], options: Record<string, string>, flags: Record<string, boolean>): ParsedArgs =>
     ({ command: "spirit", positional, options, flags: { json: true, ...flags } } as unknown as ParsedArgs);
   const MANDATE = "read PR 564 cold and return PASS or FAIL with file:line findings";
@@ -1916,10 +1916,10 @@ describe("the ʻĀlana Circle: a card answers the slot verbs, a summon offers fi
   test("ʻālana: a summon lands the offering on the shelf (the mandate, its hash, the lane's memory, the grant) and wakes no instance", async () => {
     const o: StageOpts = { kind: "none", one: CARD_FIELDS() };
     stage(o);
-    const r = await run(flagged(["ah", "lares-alpha"], { text: MANDATE, lane: "lar:///ha.ka.ba/kahua/memory/wave/w1", grant: "read-only" }, { offer: true }));
+    const r = await run(flagged(["ah", "lares-alpha"], { text: MANDATE, lane: "lar:///ha.ka.ba/memory/wave/w1", grant: "read-only" }, { offer: true }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(puts(ALANA)).toHaveLength(1);
-    expect(o.offering).toMatchObject({ text: MANDATE, "mandate-hash": sha(MANDATE), "offer-seq": "1", lane: "lar:///ha.ka.ba/kahua/memory/wave/w1", grant: "read-only" });
+    expect(o.offering).toMatchObject({ text: MANDATE, "mandate-hash": sha(MANDATE), "offer-seq": "1", lane: "lar:///ha.ka.ba/memory/wave/w1", grant: "read-only" });
     expect(data(r)).toMatchObject({ uri: ALANA, mandate: sha(MANDATE), seq: 1 });
     expect(puts(SIDE)).toEqual([]);
   });
@@ -2157,8 +2157,8 @@ describe("one spirit record: a pet name answers at shrine/spirit/<pet>, holding 
   const LANE = "lar:///spirit.lane.holds";
   const FACE = "lar:///spirit.face.serves";
   const CANON = "lar:///spirit.canon.transcludes";
-  const one = (): Record<string, string> => ({ pet: "lares-alpha", tags: `stage/spirit ${LANE}`, lane: "read a PR cold and return PASS or FAIL", model: "sonnet", instances: "2026-11-24 · one", text: "{{||lar:///ha.ka.ba/kahua/memory/template/tasked-spirit}}" });
-  const mask = (): Record<string, string> => ({ pet: "lares-alpha", canon: "lar:///ha.ka.ba/elyncia/lindwyrm", keepers: "the table", stage: "10", instances: "", text: "{{||lar:///ha.ka.ba/kahua/memory/template/mask-spirit}}" });
+  const one = (): Record<string, string> => ({ pet: "lares-alpha", tags: `stage/spirit ${LANE}`, lane: "read a PR cold and return PASS or FAIL", model: "sonnet", instances: "2026-11-24 · one", text: "{{||lar:///ha.ka.ba/memory/template/tasked-spirit}}" });
+  const mask = (): Record<string, string> => ({ pet: "lares-alpha", canon: "lar:///ha.ka.ba/elyncia/lindwyrm", keepers: "the table", stage: "10", instances: "", text: "{{||lar:///ha.ka.ba/memory/template/mask-spirit}}" });
   const stackOf = (r: { printed: Record<string, unknown> }) => (data(r)["stack"] as Array<{ cap: string; value: string }>).map((h) => `${h.cap} ${h.value}`.trim());
 
   test("om wakes the one record: its address, its profiles, its stack, and the stack as one has line ahead of the wake", async () => {
@@ -2344,7 +2344,7 @@ describe.skipIf(wikiSkip)(`the one record lands and holds its stack through the 
 describe("the instance names a spirit's model stream (ruling 2026-11-25-body-becomes-instance)", () => {
   const MANDATE = "read PR 575 cold and return PASS or FAIL";
   const offered = (): Record<string, string> => ({ pet: "lares-alpha", text: MANDATE, "mandate-hash": sha(MANDATE), "offer-seq": "1", lane: ONE, grant: "read-only", "offered-by": "hand" });
-  const card = (): Record<string, string> => ({ pet: "lares-alpha", lane: "read a PR cold", text: "{{||lar:///ha.ka.ba/kahua/memory/template/tasked-spirit}}", tags: "stage/spirit-card" });
+  const card = (): Record<string, string> => ({ pet: "lares-alpha", lane: "read a PR cold", text: "{{||lar:///ha.ka.ba/memory/template/tasked-spirit}}", tags: "stage/spirit-card" });
 
   test("the spirit row accepts --instance; body= names only a seat's body kind (seat-by-intent, 2026-12-02), never an instance", () => {
     const row = COMMANDS.find((c) => c.name === "spirit")!;
@@ -2381,7 +2381,7 @@ describe("the instance names a spirit's model stream (ruling 2026-11-25-body-bec
 });
 
 describe("a bare hum folds settled entries into the shrine (comms-ux-enacts landing 17; hum-bare)", () => {
-  const S = "lar:///ha.ka.ba/kahua/memory/stream/";
+  const S = "lar:///ha.ka.ba/memory/stream/";
   const row = (title: string, fields: Record<string, string>) => ({ title, fields: { title, ...fields } });
   const fd = (r: Parameters<typeof data>[0]) => data(r)["fold"] as Record<string, unknown>;
   const humStreams = (options: Record<string, string> = {}): ParsedArgs =>
@@ -2432,9 +2432,9 @@ describe("a bare hum folds settled entries into the shrine (comms-ux-enacts land
   });
 });
 
-describe("a bare hum folds the lane by class (lar:///ha.ka.ba/kahua/memory/work/close-folds)", () => {
-  const S = "lar:///ha.ka.ba/kahua/memory/stream/";
-  const M = "lar:///ha.ka.ba/kahua/memory/";
+describe("a bare hum folds the lane by class (lar:///ha.ka.ba/memory/forge/close-folds)", () => {
+  const S = "lar:///ha.ka.ba/memory/stream/";
+  const M = "lar:///ha.ka.ba/memory/";
   const row = (title: string, fields: Record<string, string>) => ({ title, fields: { title, ...fields } });
   const fd = (r: Parameters<typeof data>[0]) => data(r)["fold"] as Record<string, unknown>;
   const humLane = (): ParsedArgs => ({ command: "spirit", positional: ["hum", "lares-alpha"], options: {}, flags: { json: true } } as unknown as ParsedArgs);
@@ -2460,8 +2460,8 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/kahua/memory/work/
     expect(d["folded"]).toEqual(expect.arrayContaining([e("11111111", "claim"), e("22222222", "finding"), e("33333333", "answer"), `${M}seat/lares-alpha/3`, `${M}aftermath-invitation/lares-alpha`]));
     for (const kept of [e("44444444", "ruling"), e("55555555", "close"), `${M}touch/lares-alpha`]) expect(d["folded"]).not.toContain(kept);
     expect(d["asked"]).toEqual([`${M}touch/lares-alpha`]);
-    expect(d["ask"]).toBe(`${M}aftermath-ask/2026-11-24`);
-    const findings = h.calls.find((c) => c.verb === "tiddler-put" && c.args["title"] === `${M}finding/lares-alpha#/findings`);
+    expect(d["ask"]).toBe(`${MEMORY_PREFIX}aftermath-ask/2026-11-24`);
+    const findings = h.calls.find((c) => c.verb === "tiddler-put" && c.args["title"] === `${MEMORY_PREFIX}finding/lares-alpha#/findings`);
     expect(String(findings!.args["text"])).toContain("* 22222222 · finding: the test never runs -> answer: it runs now");
     const bytes = d["bytes"] as { before: number; after: number };
     expect(bytes.before).toBeGreaterThan(bytes.after);
@@ -2523,10 +2523,10 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/kahua/memory/work/
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     const final = data(r)["final"] as { lifts: Array<{ id: string; home: string }>; list: string; refused: { code: string } | null; otakiage: unknown };
     expect(final.lifts.map((l) => l.id)).toEqual(["44444444"]);
-    expect(final.lifts[0]!.home).toBe(`${M}finding/lares-alpha#/findings`);
+    expect(final.lifts[0]!.home).toBe(`${MEMORY_PREFIX}finding/lares-alpha#/findings`);
     expect(final.list).toBeUndefined();
     const lifted = h.calls.find((c) => c.verb === "tiddler-put" && c.args["title"] === e("44444444", "ruling"));
-    expect(lifted!.args).toMatchObject({ fields: { folded: `${M}finding/lares-alpha#/findings` }, tagsAdd: ["ash-ready"] });
+    expect(lifted!.args).toMatchObject({ fields: { folded: `${MEMORY_PREFIX}finding/lares-alpha#/findings` }, tagsAdd: ["ash-ready"] });
     // The rite ran in the lane's scope: this stage's retain law answers no verdict, so every row holds and nothing deletes.
     expect(final.refused).toBeNull();
     expect(final.otakiage).toMatchObject({ scope: "lane:lares-alpha", burned: [] });
@@ -2547,7 +2547,7 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/kahua/memory/work/
 
 describe("the weave shows what is new: om and ah answer the sibling beats since the instance's cursor and the pending msgs", () => {
   const STREAM = "lares-alpha#1";
-  const ROOT = "lar:///ha.ka.ba/kahua/memory/stream/lares-alpha-1";
+  const ROOT = `${MEMORY_PREFIX}stream/lares-alpha-1`;
   const B = (n: string) => `${ROOT}-0000000${n}-beat-${n}`;
   const beats = (): Array<{ title: string; fields: Record<string, string> }> => [
     { title: B("1"), fields: { stream: STREAM, note: "scout: the filter lives in stream.ts", writer: "lares-alpha#s-scout" } },

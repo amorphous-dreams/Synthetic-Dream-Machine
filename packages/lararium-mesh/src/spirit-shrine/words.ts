@@ -3,6 +3,7 @@
  *
  * A module of the spirit door's pure core (`../spirit-shrine.ts` re-exports every name). Platform-blind and pure.
  */
+import { STAGE_ROOT } from "../stage-roots.js";
 
 /**
  * THE WORDS A SPIRIT'S CARRY TAKES, IN ONE PLACE: each name rides as a pair, its command spelling (ASCII: the `lares spirit`
@@ -17,7 +18,7 @@
 export const COMPACTION_WORD = "hooili" as const;
 export const COMPACTION_DISPLAY = "hoʻoili" as const;
 /** The memory stage every record and residue rests on. */
-export const MEMORY_PREFIX = "lar:///ha.ka.ba/kahua/memory/";
+export const MEMORY_PREFIX = STAGE_ROOT;
 /** The recipe every spirit act reads and writes: the worn face's memory stage. */
 export const SPIRIT_RECIPE = "default";
 /**

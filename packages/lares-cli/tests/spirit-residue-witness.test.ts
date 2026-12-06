@@ -3,7 +3,7 @@
  * under the pet and every hand-back the named transcripts carry, read for the frame and the Personas. One receipt line per
  * reading and one tally; the command exits 0 on every reading, an unreadable transcript answering a named unread line.
  * The door rides a mock stage; transcripts stand synthetic in a scratch directory, in the shape a subagent transcript takes.
- * Plan: lar:///ha.ka.ba/kahua/memory/plan/the-house-summons (H4)
+ * Plan: lar:///ha.ka.ba/memory/plan/the-house-summons (H4)
  */
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
