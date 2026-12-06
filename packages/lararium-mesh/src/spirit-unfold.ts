@@ -151,12 +151,12 @@ export function wakingCardCall(pet: string, rank: UnfoldRank, stream?: string | 
   if (named !== "" && !STREAM.test(named)) return null;
   const faced = face == null ? "" : face;
   if (faced !== "" && !FACE.test(faced)) return null;
-  const extra = `${attr("acts", read?.acts)}${attr("scan", read?.scan)}${read?.weave != null && read.weave !== rank ? ` weave="${read.weave}"` : ""}`;
+  const extra = `${attr("acts", read?.acts)}${attr("scan", read?.scan)}${attr("holders", read?.holders)}${read?.weave != null && read.weave !== rank ? ` weave="${read.weave}"` : ""}`;
   return `<$transclude $tiddler="${WAKING_CARD_URI}" $mode="inline" pet="${pet}" aperture="${rank}" stream="${named}" face="${faced}"${extra}/>`;
 }
 
 /** What om read beside the template and hands it: the open acts as lines, their whole text for the affordance reader, and the rank its weave folds at. */
-export interface WakingRead { readonly acts?: string | null; readonly scan?: string | null; readonly weave?: UnfoldRank | null }
+export interface WakingRead { readonly acts?: string | null; readonly scan?: string | null; readonly holders?: string | null; readonly weave?: UnfoldRank | null }
 /** A triple-quoted attribute: runs of three quotes inside the value shorten to two, and a closing newline keeps a trailing quote off the delimiter. */
 const attr = (name: string, value: string | null | undefined): string => (value == null || value === "" ? "" : ` ${name}="""${value.replace(/"{3,}/g, '""')}\n"""`);
 

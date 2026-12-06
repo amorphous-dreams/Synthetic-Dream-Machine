@@ -101,7 +101,7 @@ import {
   type SpiritOffering, type SideWrite, type SlotWrite, type SpiritAwake, type SpiritCarry, type SpiritRecord, type SpiritRow, type SpiritSource,
 } from "@lararium/mesh/spirit-shrine";
 import { transcriptHandbacks, unreadWitness, witnessLine, witnessOf, witnessTally, type Witnessed } from "@lararium/mesh/spirit-witness";
-import { STACK_SLOT, capHolder, capLine, profilesOf, sealedOf, spiritOf, stackBody, stackLine, stackOf, stackWrite } from "@lararium/mesh/spirit-stack";
+import { STACK_SLOT, type SpiritHold, capHolder, capLine, profilesOf, sealedOf, spiritOf, stackBody, stackLine, stackOf, stackWrite } from "@lararium/mesh/spirit-stack";
 import { FOLD_OPERATOR, UNFOLD_RANKS, WAKING_CARD_URI, WEAVE_URI, faceBound, narrowerRank, unfoldCall, unfoldRank, wakingCardCall, weaveCall, type UnfoldRank, type WakingRead } from "@lararium/mesh/spirit-unfold";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import { ASH_READY, STREAM_STAGE, entryOf, noteFault, readStream, settledOf, streamRootOf, type StreamEntry } from "@lararium/tw5/stream-entries";
@@ -343,10 +343,10 @@ const weaveData = (w: Weave): Record<string, unknown> => ({ weave: { uri: WEAVE_
  * the wake's rank. A wiki whose canon holds no template, or a render door that refuses, answers null, and the wake reads those
  * integrities line by line instead; the card never fails a wake.
  */
-async function cardOfWake(args: ParsedArgs, pet: string, stream: string, rank: UnfoldRank, face: string | null, budget: number | null): Promise<{ readonly text: string; readonly weave: UnfoldRank } | null> {
+async function cardOfWake(args: ParsedArgs, pet: string, stream: string, rank: UnfoldRank, face: string | null, budget: number | null, holders: string | null = null): Promise<{ readonly text: string; readonly weave: UnfoldRank } | null> {
   // The work record's acts ride in whole: om reads them (one shape reader) and hands the template their lines.
   const acts = openActLines((await workActsOf(args, pet)), rank);
-  const read: WakingRead = { acts: acts?.lines ?? null, scan: acts?.scan ?? null };
+  const read: WakingRead = { acts: acts?.lines ?? null, scan: acts?.scan ?? null, holders };
   // The card keeps its holders and acts at every size: past the budget, only the weave's slots fold, a rank at a time.
   for (let weave: UnfoldRank | null = rank; weave !== null; weave = narrowerRank(weave)) {
     const call = wakingCardCall(pet, rank, stream === pet ? null : stream, face, { ...read, weave });
@@ -375,6 +375,9 @@ async function workActsOf(args: ParsedArgs, pet: string): Promise<WorkAct[] | nu
   }
 }
 
+/** The stack's holders as card rows: each cap's name, who strings it and that it stands set; a value never rides. */
+const holderRows = (stack: readonly SpiritHold[]): string | null =>
+  stack.length === 0 ? null : stack.map((h) => `* ${h.cap.replace(/^lar:\/\/\/(?:spirit\.)?/, "")} (${h.held}) set`).join("\n");
 /** The room the wake's testimony, doors and narrowed shrine fold keep past the card; the card folds its weave slots to fit the rest. */
 const CARD_RESERVE_CHARS = 2400;
 /** The room a first wake's starter shrine skeleton takes past the card. */
@@ -973,7 +976,7 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const stream = summoned !== null && readStream(summoned.mandate.tag) !== null ? summoned.mandate.tag : pet;
   // THE CARD FIRST: where the canon template stands, one render carries the weave, identity, acts, comms, landing, floor, grant
   // and close, so the line-by-line reads below stay unread.
-  const card = await cardOfWake(args, pet, stream, bound.rank, bound.face, ask.named ? null : OM_CAP_CHARS - CARD_RESERVE_CHARS);
+  const card = await cardOfWake(args, pet, stream, bound.rank, bound.face, ask.named ? null : OM_CAP_CHARS - CARD_RESERVE_CHARS, holderRows(stack));
   // The card speaks the cap and stack holders itself (its holders procedure); a wake with no card carries the stack as the has line.
   if (card === null) testimony.splice(stackAt, 0, `The stack (${STACK_SLOT}: \`lares spirit hum ${pet} fold='${STACK_SLOT}'\` lists it cap by cap): ${stackLine(pet, rec.fields)}`);
   const woven: Weave = card !== null ? { rank: card.weave, text: card.text, folded: true } : await weaveOf(args, bound.rank, bound.face);

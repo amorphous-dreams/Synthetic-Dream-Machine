@@ -1536,6 +1536,15 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(String(data(r)["text"]).split("\n").at(-1)).toBe("span: pulse");
   });
 
+  test("RED: a seated pet's holders ride to the card as rows, names and holders only, never a value", async () => {
+    stage({ kind: "none", one: { pet: "lares-alpha", tags: "stage/spirit lar:///spirit.lane.holds lar:///spirit.mandate.offers", lane: "read a PR cold", "mandate-hash": "abc123", text: "{{||lar:///ha.ka.ba/kahua/memory/template/tasked-spirit}}" }, carrier: "<<c>>", weave: "<<w>>", wakingCard: "! Waking card" });
+    await run(argv(["om", "lares-alpha"]));
+    const call = String(h.calls.find((c) => c.verb === "wiki-render" && String(c.args["text"]).includes(WAKING_CARD_URI))!.args["text"]);
+    expect(call).toContain('holders="""* lane.holds (instance) set\n* mandate.offers (door) set\n"""');
+    expect(call).not.toContain("read a PR cold");
+    expect(call).not.toContain("abc123");
+  });
+
   test("RED: the span echo names the grain the wake rendered: the shrine folded to pulse under the cap reads pulse, never the rank asked", async () => {
     stage({ carrier: (rank) => (rank === "pulse" ? "<<c at pulse>>" : "x".repeat(20_000)), weave: "<<w>>", wakingCard: "! Waking card ~ lares-alpha at measure" });
     const r = await run(argv(["om", "lares-alpha"]));

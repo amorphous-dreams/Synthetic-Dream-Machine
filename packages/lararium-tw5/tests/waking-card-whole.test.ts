@@ -90,4 +90,10 @@ describe.skipIf(wikiSkip)(`a waking stream arrives whole${skipNote}`, () => {
     const card = render(PET, "measure", { acts: '(1) say """hi""" then stop' });
     expect(card).toContain('(1) say ""hi"" then stop');
   });
+
+  test("RED: holder rows om read ride in as a parameter and print by name, the wiki's record unread, no value", () => {
+    const card = render(BARE, "measure", { holders: "* lane.holds (instance) set\n* mandate.offers (door) set" });
+    expect(card).toContain("The stack it holds:\n* lane.holds (instance) set\n* mandate.offers (door) set");
+    expect(card).not.toContain("nothing set yet");
+  });
 });

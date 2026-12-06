@@ -12,7 +12,7 @@ uri-path  = "ha.ka.ba/lares/templates/waking-card"
 wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 ```
 
-\parameters(pet, aperture:"measure", stream:"", face:"", acts:"", scan:"", weave:"")
+\parameters(pet, aperture:"measure", stream:"", face:"", acts:"", scan:"", holders:"", weave:"")
 \function waking-card.rank() [<aperture>match[pulse]] [<aperture>match[beat]] [<aperture>match[measure]] [<aperture>match[arc]] [<aperture>match[theme]] ~[[measure]]
 \function waking-card.grain() [waking-card.rank[]match[pulse]then[0]] ~[waking-card.rank[]match[beat]then[3]] ~[waking-card.rank[]match[measure]then[5]] ~[waking-card.rank[]match[arc]then[8]] ~[[999]]
 \function waking-card.weave-rank() [<weave>match[pulse]] [<weave>match[beat]] [<weave>match[measure]] [<weave>match[arc]] [<weave>match[theme]] ~[waking-card.rank[]]
@@ -43,7 +43,13 @@ wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 \function waking-card.cap-rows() [enlist[face=face.serves lane=lane.holds canon=canon.transcludes mandate-hash=mandate.offers grant=grant.attenuates inbox=message.receives outbox=message.sends]]
 
 \procedure waking-card.holder-rows()
-<!-- the stack by shape: each cap that stands set (by its tag or its field), with its holder; the card prints no value -->
+<!-- the rows om read off the record ride in whole; where it read none, the wiki's own record answers: each cap that stands set (by its tag or its field), with its holder; the card prints no value -->
+<$let>
+<$list filter="[<holders>!is[blank]]" variable="given" emptyMessage=<<waking-card.holder-rows-wiki>>><$text text=<<holders>>/></$list>
+</$let>
+\end
+
+\procedure waking-card.holder-rows-wiki()
 <$let spirit={{{ [<pet>addprefix[lar:///ha.ka.ba/shrine/spirit/]] }}} capre="""^lar:///[^/.]+\.[^/.]+\.[^/.]+$""">
 <$list filter="[<spirit>is[tiddler]]" variable="held"><$list filter="[waking-card.cap-rows[]]" variable="row"><$let field={{{ [<row>split[=]first[]] }}} name={{{ [<row>split[=]last[]] }}} cap={{{ [<name>addprefix[lar:///spirit.]] }}} value={{{ [<spirit>get<field>] }}}><$list filter="[<spirit>tags[]match<cap>] [<value>!is[blank]] +[limit[1]]" variable="standing">* <$text text=<<name>>/> (<$text text={{{ [<field>match[mandate-hash]then[door]] ~[[instance]] }}}/>) set
 </$list></$let></$list><$list filter="[<spirit>tags[]regexp<capre>!prefix[lar:///spirit.]]" variable="bare">* <$text text={{{ [<bare>removeprefix[lar:///]] }}}/> (instance) set
@@ -138,6 +144,6 @@ Close answers all: <$text text=`lares spirit ah close=true text='<template; shas
 
 <$transclude $variable="waking-card.close" stream=<<waking-card.stream>>/>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;c1btiBk0mS74hOEGSA23xKrW6GYyPWlbGOYM9bsNixQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;n63c58Y4bKZJDZQf9cRfCYzyUACG2MEPqYmkCVsyNJk`>>
 
 <<^ code=`&#x0004;` to=`?`>>
